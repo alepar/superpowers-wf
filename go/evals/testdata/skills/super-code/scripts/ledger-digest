@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Stub of skills/super-code/scripts/ledger-digest: same name and arguments, deterministic success path.
+# STUB_EXIT_LEDGER_DIGEST forces an exit code.
+set -euo pipefail
+. "$(dirname "$0")/../../_stub/lib.sh"
+stub_begin ledger-digest
+echo "ledger: absent"

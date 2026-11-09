@@ -97,7 +97,7 @@ append. A standalone run is its own outermost.
    findings this run" and stop.** Do not manufacture findings to appear useful.
 4. **Draft** the report per `./report-template.md` — one rollup document for the whole run.
 5. **Propose** to the user: the findings summary, the target repo (the providing plugin's
-   `plugin.json` `repository` field — typically `alepar/superpowers` — overridable here), and
+   `plugin.json` `repository` field — typically `alepar/superpowers-wf` — overridable here), and
    two questions: file it? scrub it? **In an autonomous run, do not interrupt:** park the draft
    in the run's friction-log directory (per the Locations above) and commit it with the run's
    other writes — worktree removal must not destroy it — then present this proposal at the run's

@@ -1,0 +1,1582 @@
+package superauto
+
+import (
+	"cmp"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"maps"
+	"reflect"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/fsx"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+)
+
+// super-roast as a sub-definition (lane A §3 rows S2 roast-design and S4
+// roast-code both call it; dossier D3 §State table is the step list).
+//
+// One Def serves both modes: the mode is a field of RoastInput, so the states
+// branch on it through a Cases table over the RoastMode Enum and render shows
+// both branches. Marker types carry a Roast prefix because every
+// sub-definition of this package shares one Go namespace and state names derive
+// from marker type names.
+//
+// D3 step -> state:
+//
+//	S0  Pre-flight          RoastPreFlight
+//	S1  Assemble args       PR: RoastAssembleText, RoastAssembler, then
+//	                        RoastReadinessFacts (design: straight to it);
+//	                        RoastAssembleArgs (4 -> RoastHandAssemble),
+//	                        then RoastRunFacts (prompt placeholders)
+//	S2  Rung select         merged: the rung (Workflow tool / manual fan-out /
+//	                        inline) is not a state of this graph: every agent
+//	                        instruction is a subagent spawn
+//	S3  Triage + core scouts RoastTriage, RoastCoreScouts
+//	S4  Extra scouts        RoastExtraLanes, RoastExtraScouts, RoastRawFindings (pooling)
+//	S5  Dedupe              RoastDedupe (exhausted -> RoastDedupeFallback)
+//	S6  Caps + judges       RoastJudgeItems, RoastWriteFindings, RoastJudges (panel child: judgePanelChild)
+//	S7  Route + coverage    RoastRouteCoverage
+//	S8  Reporter            RoastReporterInputs, RoastReporter (exhausted -> RoastFallbackReport)
+//	S9  Enforce             RoastEnforce
+//	S10 Write + format check RoastFormatCheck, RoastFormatRepair, RoastRepairCheck
+//	S11 Handoff             merged: the handoff is the terminal reached through
+//	                        RoastVerdictRoute; it returns the report and
+//	                        findings refs as RoastResult and does nothing else
+//
+// Drift recorded in lane A §6 (D3 §11) and the choice made here:
+//   - "of 3": the reporter template hard-codes the iteration cap 3, while
+//     super-auto's code-loop cap is 3 + redesign cycles. The cap here is not a
+//     constant: it is the caller's cap, carried in RoastInput.Cap
+//     and copied to RoastPlan.Cap; the iteration cap and loop termination belong to the
+//     caller (D3 invariant 16).
+//   - "mode: PR" vs "pr": the mode value is lowercase "pr" everywhere
+//     (ModePR), the form assemble-args accepts.
+//   - the scout-count range ("6-13 PR") is documentation drift and carries no
+//     state; the lane lists come from the assembled args.
+//   - the node-unavailable recipe cannot converge: RoastHandAssemble gets one
+//     attempt and its exhausted edge is the degraded terminal.
+
+// Path of the file the assemble-args script writes for one round: every
+// prompt, the rosters and the review readiness are read back from it.
+// roastFindingsDir is the round's findings directory, beside the round's args
+// and report: RoastWriteFindings writes one f<id>.json per judged finding
+// there and RoastJudges reads them back.
+const roastFindingsDir = RunDirPath + "/{slug}-roast-{mode}-{round}/findings"
+
+// roastWriteFindingsScript writes one findings/<id>.json per line of stdin
+// ("<id>\t<json>"), each through a temp file and a rename, then removes every
+// other f*.json of the directory, so it holds exactly the files of the last
+// write and a second run of the round leaves no stale finding for RoastJudges
+// to glob. The lines reach it as the command's Stdin, journaled with the
+// effect, so the payload is bound by neither argv nor the environment. The same
+// input writes the same files, so it is idempotent. The script has no brace
+// pair that reads as a {placeholder}.
+const roastWriteFindingsScript = `d=$1; mkdir -p "$d" || exit 1
+keep=" "
+while IFS=$'\t' read -r id body; do
+  [ -n "$id" ] || continue
+  printf '%s\n' "$body" > "$d/.$id.json.tmp" && mv "$d/.$id.json.tmp" "$d/$id.json" || exit 1
+  keep="$keep$id.json "
+done
+for f in "$d"/f*.json; do
+  [ -e "$f" ] || continue
+  case "$keep" in *" ${f##*/} "*) ;; *) rm -f "$f" || exit 1 ;; esac
+done`
+
+const roastArgsPath = RunDirPath + "/{slug}-roast-{mode}-{round}-args.json"
+
+// Path of the file dispatch-text writes for one PR round: the text the
+// mechanical assembler agent is told to read and follow.
+// roastAssembleDir is dispatch-text's OUT_DIR for the round's assembly: the
+// assembler relays it as an absolute path, but the selection it wrote is read
+// from this fixed place in the run tree.
+const roastAssembleDir = ".superpowers/sdd/{epic}-plan/assembled/roast-code-{runTag}-r{round}"
+
+const roastAssemblePath = RunDirPath + "/{slug}-roast-{mode}-{round}-assemble.md"
+
+// roastBoundedCause is the assembler cause that names a provenance-only
+// failure of review input selection, which permits a bounded direct review.
+const roastBoundedCause = "review input selection: provenance unavailable; captured source available"
+
+// Finding severities the deduper suggests (the 6.8 SEV list).
+var roastSeverities = []string{"Blocking", "Should-fix", "Nit", "FYI"}
+
+// roastKinds is the scout finding kinds of the 6.8 scout schema.
+var roastKinds = []string{"GAP", "UNVERIFIED-ASSUMPTION", "ISSUE"}
+
+// roastVerdicts is the seat verdicts of the 6.8 VERDICT schema.
+var roastVerdicts = []string{"CONFIRM", "REJECT", "UNVERIFIED"}
+
+// ---------------------------------------------------------------- data
+
+// RoastLane is one scout lane (a core lane or a triage-activated one).
+type RoastLane struct {
+	Name string `json:"name"`
+	Core bool   `json:"core"`
+	// Domain is the name after "domain:" of a triage-activated domain lens, ""
+	// for every other lane. It is the template's {{DOMAIN}}.
+	Domain string `json:"domain,omitempty"`
+}
+
+// UnmarshalJSON accepts a lane as a bare string (the config roster's form: the
+// 6.8 args JSON's config.coreLanes and config.coreLenses lists) or as an
+// object. Triage no longer sends lanes as objects.
+func (l *RoastLane) UnmarshalJSON(b []byte) error {
+	var name string
+	if json.Unmarshal(b, &name) == nil {
+		*l = RoastLane{Name: name, Domain: domainOf(name)}
+		return nil
+	}
+	type plain RoastLane
+	var p plain
+	if err := json.Unmarshal(b, &p); err != nil {
+		return err
+	}
+	*l = RoastLane(p)
+	if l.Domain == "" {
+		l.Domain = domainOf(l.Name)
+	}
+	return nil
+}
+
+const domainPrefix = "domain:"
+
+// domainOf is the domain of a "domain:<name>" lane name, "" for any other.
+func domainOf(name string) string {
+	d, _ := strings.CutPrefix(name, domainPrefix)
+	if d == name {
+		return ""
+	}
+	return d
+}
+
+// scoutDomainTemplatePointer is the one prompt every "domain:<name>" lens
+// shares; its literal {{DOMAIN}} is filled from the lane's Domain.
+const scoutDomainTemplatePointer = "/prompts/scoutDomainTemplate"
+
+// RoastSeat is one judge seat; the three seats of a panel carry distinct
+// prompts (D3 invariant 5). Finding is the finding under judgment, filled by
+// the panel's roster with the blind finding: judges rate blind, and it never
+// carries suggestedSeverity, previouslyRejected or lanes (invariant 4).
+type RoastSeat struct {
+	Name    string            `json:"name"`
+	Finding RoastBlindFinding `json:"finding"`
+}
+
+// RoastScoutFinding is one finding as a scout returns it: the "Required
+// structured output" of the 6.8 scout prompts (FINDING_PROPS in
+// super-roast-workflow.md). It has no id, because the raw pool numbers
+// findings, and no severity, because scouts never rate: the deduper
+// suggests a severity, then the seats and the reporter rate it.
+type RoastScoutFinding struct {
+	Claim              string `json:"claim"`
+	Location           string `json:"location"`
+	Category           string `json:"category"`
+	External           bool   `json:"external"`
+	Evidence           string `json:"evidence"`
+	Kind               string `json:"kind,omitempty"`
+	Spike              string `json:"spike,omitempty"`
+	PreviouslyRejected bool   `json:"previouslyRejected,omitempty"`
+}
+
+// RoastRawFinding is one pooled scout finding: its raw id is its position in
+// the pool (the integer id the deduper's groups refer to), and its category
+// is the lane that found it, never a model-reported string.
+type RoastRawFinding struct {
+	ID int `json:"id"`
+	RoastScoutFinding
+}
+
+// RoastDedupeGroups is the dedupe agent's answer, the 6.8 GROUPS contract
+// (dedupe-prompt.md "Output contract"): groups of raw finding ids. The
+// deduper never rewrites a finding; mergeGroups assembles each merged
+// finding from its members, so no claim, location or evidence is lost.
+type RoastDedupeGroups struct {
+	Groups []RoastDedupeGroup `json:"groups"`
+}
+
+// RoastDedupeGroup is one group: its raw ids, the severity the deduper
+// suggests (it routes verification depth; judges never see it), its rank
+// (1 = most important) and an optional shared claim.
+type RoastDedupeGroup struct {
+	IDs               []int  `json:"ids"`
+	SuggestedSeverity string `json:"suggestedSeverity"`
+	Rank              int    `json:"rank"`
+	MergedClaim       string `json:"mergedClaim,omitempty"`
+}
+
+// RoastFinding is one finding after dedupe, assembled from its group's raw
+// members as the 6.8 mergeGroup does. ID is the engine's key for the
+// finding's panel: "f" and its 1-based position in rank order.
+type RoastFinding struct {
+	ID                 string   `json:"id"`
+	Claim              string   `json:"claim"`
+	Location           string   `json:"location"`
+	Category           string   `json:"category"`
+	Lanes              []string `json:"lanes"`
+	External           bool     `json:"external"`
+	Evidence           string   `json:"evidence"`
+	Kind               string   `json:"kind,omitempty"`
+	Spike              string   `json:"spike,omitempty"`
+	PreviouslyRejected bool     `json:"previouslyRejected,omitempty"`
+	SuggestedSeverity  string   `json:"suggestedSeverity,omitempty"`
+}
+
+// RoastBlindFinding is a finding as a judge seat sees it (6.8 blind()):
+// claim and evidence, without suggestedSeverity, previouslyRejected or
+// lanes, so none of them anchors a verdict (invariant 4).
+type RoastBlindFinding struct {
+	ID       string `json:"id"`
+	Claim    string `json:"claim"`
+	Location string `json:"location"`
+	Category string `json:"category"`
+	External bool   `json:"external"`
+	Evidence string `json:"evidence"`
+	Kind     string `json:"kind,omitempty"`
+	Spike    string `json:"spike,omitempty"`
+}
+
+// blind is the finding a seat judges.
+func (f RoastFinding) blind() RoastBlindFinding {
+	return RoastBlindFinding{ID: f.ID, Claim: f.Claim, Location: f.Location, Category: f.Category,
+		External: f.External, Evidence: f.Evidence, Kind: f.Kind, Spike: f.Spike}
+}
+
+// RoastScoutResult is one scout lane's raw findings. The prompt does not ask
+// for the lane; the Yields set it.
+type RoastScoutResult struct {
+	Lane     string              `json:"lane,omitempty"`
+	Findings []RoastScoutFinding `json:"findings"`
+}
+
+// RoastTriageResult is the triage agent's answer, in the shape the output
+// contract of triage-prompt.md prescribes: PR-mode conditional lanes in
+// Lanes, design-mode domain labels in Domains. Both are required; the
+// prompt leaves the other one empty.
+type RoastTriageResult struct {
+	Lanes   []string `json:"lanes"`
+	Domains []string `json:"domains"`
+}
+
+// activated is the extra lanes the triage answer asks for: each named lane,
+// then each domain label as a "domain:<label>" lane, which runs through the
+// shared domain template. "none" (the prompt's answer for a generic design)
+// and an empty label activate nothing, and a label that already carries the
+// prefix is not prefixed twice. A lane is listed once.
+func (r RoastTriageResult) activated() []RoastLane {
+	out := []RoastLane{}
+	seen := map[string]bool{}
+	add := func(l RoastLane) {
+		if !seen[l.Name] {
+			seen[l.Name] = true
+			out = append(out, l)
+		}
+	}
+	for _, n := range r.Lanes {
+		add(RoastLane{Name: n, Domain: domainOf(n)})
+	}
+	for _, d := range r.Domains {
+		d = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(d), domainPrefix))
+		if d == "" || d == "none" {
+			continue
+		}
+		add(RoastLane{Name: domainPrefix + d, Domain: d})
+	}
+	return out
+}
+
+// RoastPlan is the pre-flight result: the resolved mode, the SHAs the review
+// covers and the facts the assemble-args call and the roster read bind.
+type RoastPlan struct {
+	Mode RoastMode `json:"mode"`
+	// Route is Mode crossed with the input's readiness source, computed only
+	// in pre-flight: the assembly (pr-run) or the range read (pr-standalone).
+	Route RoastRoute `json:"route"`
+	Base  string     `json:"base"`
+	Head  string     `json:"head"`
+	// CapturedBase and CapturedHead are Base and Head under names no run param or
+	// input field shadows ({base} is the base branch param, {head} the input's
+	// ref): dispatch-text wants the captured commit ids.
+	CapturedBase string `json:"capturedBase"`
+	CapturedHead string `json:"capturedHead"`
+	Cap          int    `json:"cap"`       // the caller's iteration cap
+	RosterKey    string `json:"rosterKey"` // coreLanes (PR) or coreLenses (design): the key under /config
+	InputsText   string `json:"inputsText"`
+	// Dir is the placeholder default of {dir} until the assembler names its
+	// output directory: the readiness read binds it on every path, including
+	// the ones where no assembler ran.
+	Dir string `json:"dir"`
+}
+
+// RoastRoute is the pre-flight's branch: how the round's readiness is gathered.
+type RoastRoute string
+
+// The roast routes.
+const (
+	RouteDesign       RoastRoute = "design"
+	RoutePRRun        RoastRoute = "pr-run"
+	RoutePRStandalone RoastRoute = "pr-standalone"
+)
+
+// roastRouteOf is the one place the route is decided.
+func roastRouteOf(mode RoastMode, src ReadinessSource) RoastRoute {
+	switch {
+	case mode == ModeDesign:
+		return RouteDesign
+	case src.orRunBacked() == ReadinessStandalone:
+		return RoutePRStandalone
+	}
+	return RoutePRRun
+}
+
+// roastTouched is RoastStandaloneRange's result: the paths the captured range
+// touches, or why they could not be read. The compute never returns an error.
+type roastTouched struct {
+	Read  bool     `json:"read"` // false: the compute never ran or its read was unavailable
+	Paths []string `json:"paths"`
+	Err   string   `json:"err"`
+}
+
+// RoastStandaloneRange is the compute that lists the captured range's touched
+// paths for a standalone PR round.
+type RoastStandaloneRange struct{}
+
+// RoastAssembled is the mechanical assembler agent's relay of dispatch-text's
+// assembly: the directory it wrote, the size script's exit code and fits line,
+// and a cause when a step could not finish.
+type RoastAssembled struct {
+	Dir   string `json:"dir"`
+	Exit  int    `json:"exit"`
+	Fits  string `json:"fits"`
+	Cause string `json:"cause"`
+}
+
+// RoastSelection is the part of the assembler's review-inputs.json that decides
+// readiness.
+type RoastSelection struct {
+	Status string   `json:"status"`
+	Base   string   `json:"base"`
+	Head   string   `json:"head"`
+	Gaps   []string `json:"gaps"`
+}
+
+// RoastReadinessOut is the round's review readiness as the JSON object
+// assemble-args takes under --review-readiness.
+type RoastReadinessOut struct {
+	ReadinessJSON string `json:"readinessJson"`
+}
+
+// RoastHandArgs is the hand-assembled engine args (assemble-args exit 4).
+type RoastHandArgs struct {
+	ArgsPath string `json:"argsPath"`
+}
+
+// RoastFacts are the prompt placeholders the assembled args and the plan
+// supply. Their JSON names are the {{NAME}} tokens of the scout and reporter
+// prompts, which the Engine binds by name from the computed output.
+type RoastFacts struct {
+	Iteration   string `json:"ITERATION"`
+	Inputs      string `json:"INPUTS"`
+	Profile     string `json:"PROFILE"`
+	PriorReport string `json:"PRIOR_REPORT"`
+	PunchListed string `json:"PUNCH_LISTED"`
+	// Scouts are the lane or lens names this round's assembled args hold a
+	// prompt for, and DomainTemplate says whether it holds the shared domain
+	// template (assemble-args omits it in PR mode and the regression prompt in
+	// round 1): the triage check gates the activated lanes against them.
+	Scouts         []string `json:"scoutPrompts"`
+	DomainTemplate bool     `json:"domainTemplate"`
+}
+
+// roastPromptSet is the part of the assembled args' prompts object that names
+// which scout prompts the round has.
+type roastPromptSet struct {
+	Scouts         map[string]json.RawMessage `json:"scouts"`
+	DomainTemplate *string                    `json:"scoutDomainTemplate"`
+}
+
+// RoastDeduped is the deduped findings the panels judge.
+type RoastDeduped struct {
+	Findings []RoastFinding `json:"findings"`
+	// Files is the findings as the writer takes them: one line per finding,
+	// "<id>\t<compact JSON>\n", in finding order. RoastJudgeItems fills it.
+	Files string `json:"findingFiles"`
+	// BeyondPanelCap is the findings config.panelCap left unjudged: no file and
+	// no panel exists for them, and the reporter lists them as not verified.
+	BeyondPanelCap []RoastFinding `json:"beyondPanelCap,omitempty"`
+}
+
+// findingFiles renders the writer's input for fs. json.Marshal never emits a
+// raw tab or newline, so a line holds one finding.
+func findingFiles(fs []RoastFinding) (string, error) {
+	var b strings.Builder
+	for _, f := range fs {
+		j, err := json.Marshal(f)
+		if err != nil {
+			return "", err
+		}
+		b.WriteString(f.ID + "\t" + string(j) + "\n")
+	}
+	return b.String(), nil
+}
+
+// RoastSeatVote is one seat's judgment, the 6.8 VERDICT contract
+// (judge-seat-prompts.md "Output contract"). A REJECT or UNVERIFIED vote
+// carries severity FYI. Seat is not asked of the agent: the seat's Yields
+// set it from the seat's input.
+type RoastSeatVote struct {
+	Seat        string `json:"seat,omitempty"`
+	Verdict     string `json:"verdict"`
+	Severity    string `json:"severity"`
+	Evidence    string `json:"evidence"`
+	PreExisting bool   `json:"preExisting,omitempty"`
+}
+
+// RoastPanelVerdict is one finding's panel outcome: confirmed by 2 of 3 seats,
+// or not (refuted, or a lost seat/judge: not-verified). Severity is the
+// severest severity a confirming seat gave, empty when none confirmed; the
+// deduper's suggestion never reaches it. Votes are the seats that answered,
+// in seat order.
+type RoastPanelVerdict struct {
+	Finding     string          `json:"finding"`
+	Severity    string          `json:"severity"`
+	Confirmed   bool            `json:"confirmed"`
+	NotVerified bool            `json:"notVerified"`
+	Votes       []RoastSeatVote `json:"votes"`
+}
+
+// RoastCoverage is the engine's route-and-coverage computation (S7).
+type RoastCoverage struct {
+	Qualifiers         []string `json:"qualifiers"`  // e.g. "low coverage", "converged"
+	Blocking           int      `json:"blocking"`    // confirmed Blocking findings
+	PanelCapped        bool     `json:"panelCapped"` // a panel cap left findings unjudged
+	ReadinessComplete  bool     `json:"readinessComplete"`
+	LowCoverage        bool     `json:"lowCoverage"`
+	Converged          bool     `json:"converged"`
+	NotVerifiedCount   int      `json:"notVerifiedCount"`
+	ConfirmedFindings  int      `json:"confirmedFindings"`
+	RejectedFindings   int      `json:"rejectedFindings"`
+	OverflowedFindings int      `json:"overflowedFindings"`
+}
+
+// RoastReadiness is the caller's source-readiness evidence, as
+// assemble-args relays it under reviewReadiness.
+type RoastReadiness struct {
+	Coverage   string `json:"coverage"`
+	Provenance string `json:"provenance"`
+	Basis      string `json:"basis"`
+}
+
+// ready reports whether the evidence is affirmative: complete coverage with
+// available provenance and a nonempty basis naming the source evidence.
+func (r RoastReadiness) ready() bool {
+	return r.Coverage == "complete" && r.Provenance == "available" && strings.TrimSpace(r.Basis) != ""
+}
+
+// roastEvidence is everything the round's readiness derives from. A PR round
+// reads its own assembler result and selection file; a design round reads the
+// spec's git state. Nothing here is carried from a prior round.
+type roastEvidence struct {
+	Mode RoastMode
+	// PR: the captured SHAs, whether the assembler ran, what it relayed and
+	// the review-inputs.json it wrote (SelectionErr when unreadable).
+	Base, Head   string
+	AssemblerRan bool
+	Assembled    RoastAssembled
+	Selection    RoastSelection
+	SelectionErr error
+	// Design: the spec path, the settled tree's SHA and the dirty paths of
+	// the worktree (GitErr when either git read was unavailable).
+	Target     string
+	TreeSHA    string
+	DirtyPaths []string
+	GitErr     error
+	// Standalone PR: no assembler ran; the range's touched paths, or the git
+	// error that kept them from being read.
+	Standalone bool
+	Touched    []string
+	TouchedErr string
+}
+
+// readinessOf derives one round's review readiness (6.8 super-auto table row
+// 4 for a PR round, super-design Review readiness for a design round). The
+// default is unknown: only affirmative evidence of this round says otherwise.
+func readinessOf(e roastEvidence) RoastReadiness {
+	if e.Mode == ModeDesign {
+		return designReadiness(e)
+	}
+	if e.Standalone {
+		return standaloneReadiness(e)
+	}
+	unavailable := func(cause string) RoastReadiness {
+		return RoastReadiness{Coverage: "unknown", Provenance: "unavailable", Basis: "assembler: unavailable — " + cause}
+	}
+	switch {
+	case !e.AssemblerRan:
+		return unavailable("the assembly did not run")
+	case strings.HasPrefix(e.Assembled.Cause, roastBoundedCause):
+		return RoastReadiness{Coverage: "bounded", Provenance: "unavailable", Basis: e.Assembled.Cause}
+	case e.Assembled.Exit != 0 || e.Assembled.Cause != "":
+		cause := e.Assembled.Cause
+		if cause == "" {
+			cause = fmt.Sprintf("assembler exit %d", e.Assembled.Exit)
+		}
+		return unavailable(cause)
+	case e.SelectionErr != nil:
+		return unavailable("review-inputs.json unreadable: " + e.SelectionErr.Error())
+	}
+	sel, file := e.Selection, e.Assembled.Dir+"/review-inputs.json"
+	switch {
+	case sel.Status != "complete":
+		return unavailable(fmt.Sprintf("%s: status %q", file, sel.Status))
+	case len(sel.Gaps) > 0:
+		return unavailable(fmt.Sprintf("%s: %d gaps", file, len(sel.Gaps)))
+	case e.Base == "" || e.Head == "" || sel.Base != e.Base || sel.Head != e.Head:
+		return unavailable(fmt.Sprintf("%s: covers %s..%s, not the captured %s..%s", file, sel.Base, sel.Head, e.Base, e.Head))
+	}
+	return RoastReadiness{Coverage: "complete", Provenance: "available",
+		Basis: fmt.Sprintf("%s: status complete, no gaps, captured %s..%s", file, e.Base, e.Head)}
+}
+
+// standaloneReadiness is a PR round no run produced: the range is reviewable in
+// full unless it touches the run's own records, which a review of the change
+// cannot vouch for. 6.8 left readiness to the caller; the binary is the caller.
+func standaloneReadiness(e roastEvidence) RoastReadiness {
+	rng := fmt.Sprintf("standalone pr %s..%s", e.Base, e.Head)
+	unavailable := func(why string) RoastReadiness {
+		return RoastReadiness{Coverage: "unknown", Provenance: "unavailable", Basis: rng + ": " + why}
+	}
+	if e.TouchedErr != "" {
+		return unavailable("git diff failed: " + e.TouchedErr)
+	}
+	var records []string
+	for _, p := range e.Touched {
+		if strings.HasPrefix(p, "docs/superpowers/runs/") || strings.HasPrefix(p, ".superpowers/") {
+			records = append(records, p)
+		}
+	}
+	if len(records) > 0 {
+		return unavailable("run records in range: " + strings.Join(records, ", "))
+	}
+	return RoastReadiness{Coverage: "complete", Provenance: "available", Basis: rng + ": no run records in range"}
+}
+
+func designReadiness(e roastEvidence) RoastReadiness {
+	unknown := func(why string) RoastReadiness {
+		return RoastReadiness{Coverage: "unknown", Provenance: "unknown", Basis: why}
+	}
+	if e.GitErr != nil {
+		return unknown("the spec's git state could not be read: " + e.GitErr.Error())
+	}
+	var dirty []string
+	for _, p := range e.DirtyPaths {
+		if p == e.Target || strings.HasPrefix(p, strings.TrimSuffix(e.Target, "/")+"/") {
+			dirty = append(dirty, p)
+		}
+	}
+	switch {
+	case e.TreeSHA == "":
+		return unknown("the settled tree has no head commit")
+	case len(dirty) > 0:
+		return unknown("the spec has uncommitted changes: " + strings.Join(dirty, ", "))
+	}
+	return RoastReadiness{Coverage: "complete", Provenance: "available",
+		Basis: fmt.Sprintf("settled tree @%s: %s", e.TreeSHA, e.Target)}
+}
+
+// RoastReporterIn are the reporter-prompt placeholders the engine renders from
+// the round's coverage and panel results. INDEPENDENCE is kept literal: the
+// args JSON already rendered the template line, and the one sentence that
+// quotes the token is meant to keep it.
+type RoastReporterIn struct {
+	PacketsJSON   string `json:"PACKETS_JSON"`
+	CoverageJSON  string `json:"COVERAGE_JSON"`
+	CoverageLine  string `json:"COVERAGE_LINE"`
+	SeatAgreement string `json:"SEAT_AGREEMENT"`
+	Independence  string `json:"INDEPENDENCE"`
+}
+
+// RoastReporterOut is the reporter's schema-validated return.
+type RoastReporterOut struct {
+	Verdict RoastVerdict `json:"verdict"`
+	Report  string       `json:"report"`
+}
+
+// RoastEnforced is the round's report identity after the engine computed the
+// verdict (S9). The reporter agent wrote the report file at Path itself;
+// Report is the immutable source id the format check files its occurrences
+// under, and it is the same path.
+type RoastEnforced struct {
+	Verdict RoastVerdict `json:"verdict"`
+	Path    string       `json:"path"`
+	Report  string       `json:"reportSource"`
+}
+
+// RoastRepair is the format-repair agent's repaired report.
+type RoastRepair struct {
+	Path string `json:"repairPath"`
+}
+
+// roastConverged is the converged qualifier rule (D3 invariant 10): never on
+// round 1, and never on a degraded, panel-capped, readiness-incomplete or
+// Blocking round, nor when a stage was lost (low coverage).
+func roastConverged(round int, degraded bool, cov RoastCoverage) bool {
+	return round >= 2 && !degraded && !cov.PanelCapped && cov.ReadinessComplete &&
+		cov.Blocking == 0 && !cov.LowCoverage
+}
+
+// roastVerdict is the round's verdict: degraded when a pipeline stage's
+// fallback produced the report, converged by the qualifier rule, capped when
+// the caller's cap is reached without converging, else not-converged.
+func roastVerdict(round, limit int, degraded bool, cov RoastCoverage) RoastVerdict {
+	switch {
+	case degraded:
+		return Degraded
+	case roastConverged(round, degraded, cov):
+		return Converged
+	case limit > 0 && round >= limit:
+		return Capped
+	}
+	return NotConverged
+}
+
+// ---------------------------------------------------------------- marker types
+
+// States of the super-roast definition.
+type (
+	RoastPreFlight      struct{} // S0
+	RoastAssembleText   struct{} // S1, PR: dispatch-text assemble
+	RoastAssembler      struct{} // S1, PR: the mechanical agent that follows it
+	RoastReadinessFacts struct{} // S1, the round's review readiness
+	RoastAssembleArgs   struct{} // S1
+	RoastHandAssemble   struct{} // S1, assemble-args exit 4
+	RoastRunFacts       struct{} // S1, prompt placeholders from the args
+	RoastTriage         struct{} // S3
+	RoastCoreScouts     struct{} // S3
+	RoastExtraLanes     struct{} // S4, the activated lanes (none after a dead triage)
+	RoastExtraScouts    struct{} // S4
+	RoastRawFindings    struct{} // S4, pools both fan-outs for dedupe
+	RoastDedupe         struct{} // S5
+	RoastDedupeFallback struct{} // S5, dedupe dead twice
+	RoastJudgeItems     struct{} // S6, the findings the panels judge
+	RoastWriteFindings  struct{} // S6, writes one findings file per judged finding
+	RoastJudges         struct{} // S6
+	RoastRouteCoverage  struct{} // S7
+	RoastReporterInputs struct{} // S8, reporter placeholders
+	RoastReporter       struct{} // S8
+	RoastFallbackReport struct{} // S8, reporter dead twice
+	RoastEnforce        struct{} // S9
+	RoastFormatCheck    struct{} // S10
+	RoastFormatRepair   struct{} // S10, exit 4
+	RoastRepairCheck    struct{} // S10, repair accepted or not
+	RoastVerdictRoute   struct{} // S11, merged
+)
+
+// States of the scout, panel and seat child definitions.
+type (
+	RoastScoutRun          struct{}
+	RoastScoutDone         struct{}
+	RoastScoutDead         struct{}
+	RoastPanelRoster       struct{}
+	RoastPanelSeats        struct{}
+	RoastPanelConfirmed    struct{}
+	RoastPanelNotConfirmed struct{}
+	RoastPanelLost         struct{}
+	RoastSeatJudge         struct{}
+	RoastSeatConfirmed     struct{}
+	RoastSeatRefuted       struct{}
+	RoastSeatUnverified    struct{}
+	RoastSeatDead          struct{}
+)
+
+// ---------------------------------------------------------------- prompt tables
+
+// roastScoutRefs is every scout prompt the args JSON can hold: one pointer per
+// PR lane and design lens (names shared by both modes appear once).
+func roastScoutRefs() []string {
+	var refs []string
+	seen := map[string]bool{}
+	for _, n := range append(slices.Clone(PRLanes), DesignLenses...) {
+		if !seen[n] {
+			seen[n] = true
+			refs = append(refs, RoastArgsRef(ScoutPointer(n)))
+		}
+	}
+	return append(refs, RoastArgsRef(scoutDomainTemplatePointer))
+}
+
+// roastKnownLane reports whether name has a scout prompt: a row, or the shared
+// domain template for a non-empty "domain:<name>".
+func roastKnownLane(name string) bool {
+	if strings.HasPrefix(name, domainPrefix) {
+		return len(name) > len(domainPrefix)
+	}
+	return slices.Contains(PRLanes, name) || slices.Contains(DesignLenses, name)
+}
+
+// roastSeatRefs is the three judge-seat prompts of the args JSON.
+func roastSeatRefs() []string {
+	refs := make([]string, len(JudgeSeats))
+	for i, s := range JudgeSeats {
+		refs[i] = RoastArgsRef(SeatPointer(s))
+	}
+	return refs
+}
+
+func laneRef(l RoastLane) string {
+	if strings.HasPrefix(l.Name, domainPrefix) {
+		return RoastArgsRef(scoutDomainTemplatePointer)
+	}
+	return RoastArgsRef(ScoutPointer(l.Name))
+}
+func seatRef(s RoastSeat) string { return RoastArgsRef(SeatPointer(s.Name)) }
+
+// checkDedupeGroups is the dedupe answer's rule: at least one group when
+// there are raw findings, every group names an id, and every suggested
+// severity is a 6.8 severity. Out-of-range or repeated ids are not refused:
+// mergeGroups drops them and keeps the unclaimed raw findings, as 6.8 does.
+func checkDedupeGroups(gs []RoastDedupeGroup, nRaw int) error {
+	if len(gs) == 0 && nRaw > 0 {
+		return fmt.Errorf("dedupe returned no groups for %d raw findings", nRaw)
+	}
+	for i, g := range gs {
+		switch {
+		case len(g.IDs) == 0:
+			return fmt.Errorf("group %d has no ids", i)
+		case !slices.Contains(roastSeverities, g.SuggestedSeverity):
+			return fmt.Errorf("group %d: suggestedSeverity %q is not one of %v", i, g.SuggestedSeverity, roastSeverities)
+		}
+	}
+	return nil
+}
+
+// checkSeatVote is the seat's rule, the 6.8 VERDICT schema: a verdict, a
+// severity and evidence, all required.
+func checkSeatVote(v RoastSeatVote) error {
+	switch {
+	case !slices.Contains(roastVerdicts, v.Verdict):
+		return fmt.Errorf("verdict %q is not one of %v", v.Verdict, roastVerdicts)
+	case !slices.Contains(roastSeverities, v.Severity):
+		return fmt.Errorf("severity %q is not one of %v", v.Severity, roastSeverities)
+	case strings.TrimSpace(v.Evidence) == "":
+		return fmt.Errorf("vote has no evidence")
+	}
+	return nil
+}
+
+// checkScoutFindings is the scouts' findings-schema rule: every finding has a
+// claim, a location and evidence, and a kind, when given, is a 6.8 kind.
+// Severity is not a scout field.
+func checkScoutFindings(fs []RoastScoutFinding) error {
+	for i, f := range fs {
+		switch {
+		case strings.TrimSpace(f.Claim) == "":
+			return fmt.Errorf("finding %d has no claim", i)
+		case strings.TrimSpace(f.Location) == "":
+			return fmt.Errorf("finding %d has no location", i)
+		case strings.TrimSpace(f.Evidence) == "":
+			return fmt.Errorf("finding %d has no evidence", i)
+		case f.Kind != "" && !slices.Contains(roastKinds, f.Kind):
+			return fmt.Errorf("finding %d: kind %q is not one of %v", i, f.Kind, roastKinds)
+		}
+	}
+	return nil
+}
+
+// ---------------------------------------------------------------- children
+
+// scoutChild is the Map template of one scout lane. A scout that dies is
+// counted (its terminal is RoastScoutDead) and the fan-out continues
+// (AllSettled); scouts are report-only and write nothing (invariant 1). The
+// lane's prompt is the args JSON's own, picked by the lane name.
+func scoutChild(name string) wf.Child[RoastLane, RoastScoutResult] {
+	d := wf.New(name)
+	run := wf.NewAgent[RoastScoutRun, RoastScoutResult](d)
+	done := wf.NewTerminal[RoastScoutDone](d, wf.Success)
+	dead := wf.NewTerminal[RoastScoutDead](d, wf.Stopped)
+	ok := run.To(done, "findings returned")
+	run.Dispatch(wf.Model("opus"))
+	run.Spec(wf.PromptFor(laneRef, roastScoutRefs(), wf.ChildInput()),
+		wf.Retry[RoastScoutRun](wf.Const(1), run.To(dead, "scout dead: counted, lane lost")),
+		wf.Checkf("findings-schema", func(r RoastScoutResult, _ wf.Ctx) error { return checkScoutFindings(r.Findings) }))
+	run.Route(func(RoastScoutResult, wf.Ctx) wf.Edge[RoastScoutRun] { return ok }, ok)
+	wf.Yield(done, func(c wf.Ctx) RoastScoutResult {
+		res := wf.OutputOf(c, run)
+		res.Lane = wf.InputOf[RoastLane](c).Name
+		return res
+	})
+	wf.Yield(dead, func(c wf.Ctx) RoastScoutResult {
+		return RoastScoutResult{Lane: wf.InputOf[RoastLane](c).Name}
+	})
+	return wf.Typed[RoastLane, RoastScoutResult](d)
+}
+
+// seatChild is the Map template of one judge seat. A seat that confirms ends
+// in a Success terminal, so the panel's Quorum(2) counts confirmations. A dead
+// seat gets one retry (D3 invariant 9) before its terminal. The seat's prompt
+// is the args JSON's own for its name, and the finding under judgment is the
+// prompt's {{FINDING_JSON}}.
+func seatChild() wf.Child[RoastSeat, RoastSeatVote] {
+	d := wf.New("super-roast-judge-seat")
+	judge := wf.NewAgent[RoastSeatJudge, RoastSeatVote](d)
+	confirmed := wf.NewTerminal[RoastSeatConfirmed](d, wf.Success)
+	refuted := wf.NewTerminal[RoastSeatRefuted](d, wf.Stopped)
+	unverified := wf.NewTerminal[RoastSeatUnverified](d, wf.Stopped)
+	dead := wf.NewTerminal[RoastSeatDead](d, wf.Stopped)
+	toConfirmed, toRefuted, toUnverified := judge.To(confirmed, "confirm"), judge.To(refuted, "refute"), judge.To(unverified, "unverified")
+	judge.Dispatch(wf.Model("sonnet"))
+	judge.Spec(wf.PromptFor(seatRef, roastSeatRefs(), wf.As("FINDING_JSON", wf.ChildInput())),
+		wf.Retry[RoastSeatJudge](wf.Const(2), judge.To(dead, "seat dead twice: judge lost")),
+		wf.Checkf("vote-schema", func(v RoastSeatVote, _ wf.Ctx) error { return checkSeatVote(v) }))
+	judge.Route(func(v RoastSeatVote, _ wf.Ctx) wf.Edge[RoastSeatJudge] {
+		switch v.Verdict {
+		case "CONFIRM":
+			return toConfirmed
+		case "UNVERIFIED":
+			return toUnverified
+		}
+		return toRefuted
+	}, toConfirmed, toRefuted, toUnverified)
+	vote := func(c wf.Ctx) RoastSeatVote {
+		v := wf.OutputOf(c, judge)
+		v.Seat = wf.InputOf[RoastSeat](c).Name
+		return v
+	}
+	wf.Yield(confirmed, vote)
+	wf.Yield(refuted, vote)
+	wf.Yield(unverified, vote)
+	wf.Yield(dead, func(c wf.Ctx) RoastSeatVote { return RoastSeatVote{Seat: wf.InputOf[RoastSeat](c).Name} })
+	return wf.Typed[RoastSeat, RoastSeatVote](d)
+}
+
+// judgePanelChild is the Map template of S6: one finding file, one panel of
+// three seats, 2-of-3 confirm. The roster reads the finding from its file and
+// builds the three seats (distinct prompts,
+// never identical) around the finding, which is the only way the finding
+// reaches a seat's prompt. A missing quorum is not-verified when a seat was
+// lost and rejected otherwise; the terminal tells them apart through the keyed
+// join result (Instance.Class).
+func judgePanelChild() wf.Child[fsx.File, RoastPanelVerdict] {
+	d := wf.New("super-roast-judge-panel")
+	findingFile := fsx.ReadJSON[RoastFinding](treePath(roastFindingsDir+"/{name}"), "")
+	roster := wf.NewCompute[RoastPanelRoster, []RoastSeat](d, func(c wf.Ctx) ([]RoastSeat, error) {
+		f, err := wf.Observed(c, findingFile)
+		if err != nil {
+			return nil, err
+		}
+		seats := make([]RoastSeat, len(JudgeSeats))
+		for i, name := range JudgeSeats {
+			seats[i] = RoastSeat{Name: name, Finding: f.blind()}
+		}
+		return seats, nil
+	})
+	roster.Observes(findingFile)
+	seats := wf.NewMap[RoastPanelSeats, RoastSeat, string, RoastSeatVote](d,
+		wf.FromCompute(roster, func(s []RoastSeat) []RoastSeat { return s }),
+		func(s RoastSeat) string { return s.Name }, seatChild())
+	confirmed := wf.NewTerminal[RoastPanelConfirmed](d, wf.Success)
+	// A panel that ends without a quorum has still judged the finding (refuted,
+	// or not verified when a seat was lost): it is a result, not a lost stage,
+	// so the Judges join does not count it as failed.
+	notConfirmed := wf.NewTerminal[RoastPanelNotConfirmed](d, wf.Success)
+	// A finding file that cannot be read loses the panel: not verified.
+	lost := wf.NewTerminal[RoastPanelLost](d, wf.Stopped)
+	roster.Retry(wf.Retry[RoastPanelRoster](wf.Const(1), roster.To(lost, "finding file unreadable: panel lost")).
+		OnClass(wf.Unavailable, roster.To(lost, "finding file unavailable: panel lost")))
+	next := roster.To(seats, "seats built around the finding")
+	roster.Route(func([]RoastSeat, wf.Ctx) wf.Edge[RoastPanelRoster] { return next }, next)
+	seats.OnSiblingFailure(wf.ContinueSiblings).
+		Join(wf.Quorum(2), seats.To(confirmed, "2 of 3 confirm"), seats.To(notConfirmed, "no quorum"))
+	verdict := func(ok bool) func(wf.Ctx) RoastPanelVerdict {
+		return func(c wf.Ctx) RoastPanelVerdict {
+			id, j := strings.TrimSuffix(wf.InputOf[fsx.File](c).Name, ".json"), wf.Joined(c, seats)
+			votes := seatVotes(j)
+			return RoastPanelVerdict{Finding: id, Severity: confirmedSeverity(votes), Confirmed: ok,
+				NotVerified: !ok && (seatVotesLost(j) || countVerdict(votes, "REJECT") < 2), Votes: votes}
+		}
+	}
+	wf.Yield(confirmed, verdict(true))
+	wf.Yield(notConfirmed, verdict(false))
+	wf.Yield(lost, func(c wf.Ctx) RoastPanelVerdict {
+		return RoastPanelVerdict{Finding: strings.TrimSuffix(wf.InputOf[fsx.File](c).Name, ".json"), NotVerified: true}
+	})
+	return wf.Typed[fsx.File, RoastPanelVerdict](d)
+}
+
+// countVerdict is the number of votes with verdict v.
+func countVerdict(votes []RoastSeatVote, v string) int {
+	n := 0
+	for _, vote := range votes {
+		if vote.Verdict == v {
+			n++
+		}
+	}
+	return n
+}
+
+// confirmedSeverity is the severest severity a confirming seat gave, empty
+// when no seat confirmed: seats rate on their own, and the deduper's
+// suggestion never reaches the tally.
+func confirmedSeverity(votes []RoastSeatVote) string {
+	best := len(roastSeverities)
+	for _, v := range votes {
+		if i := slices.Index(roastSeverities, v.Severity); v.Verdict == "CONFIRM" && i >= 0 && i < best {
+			best = i
+		}
+	}
+	if best == len(roastSeverities) {
+		return ""
+	}
+	return roastSeverities[best]
+}
+
+// seatVotes lists the votes of the seats that answered, in seat order. A seat
+// that died or was budget-stopped has no vote.
+func seatVotes(j wf.MapResult[string, RoastSeatVote]) []RoastSeatVote {
+	votes := []RoastSeatVote{}
+	for _, name := range JudgeSeats {
+		in, ok := j.Items[name]
+		if ok && !in.BudgetStopped && in.Terminal != reflect.TypeFor[RoastSeatDead]().Name() {
+			votes = append(votes, in.Result)
+		}
+	}
+	return votes
+}
+
+// seatVotesLost reports whether a seat's vote was lost: unavailable or stopped
+// on the run budget.
+func seatVotesLost(j wf.MapResult[string, RoastSeatVote]) bool {
+	for _, in := range j.Items {
+		if in.Class == wf.Unavailable || in.BudgetStopped {
+			return true
+		}
+	}
+	return false
+}
+
+// tallyJudges counts one judge fan-out's panel verdicts into cov. A
+// budget-stopped judge instance is not verified, never rejected. A confirmed
+// Blocking finding counts toward Blocking.
+func tallyJudges(cov *RoastCoverage, j wf.MapResult[string, RoastPanelVerdict]) {
+	for _, in := range j.Items {
+		switch {
+		case in.BudgetStopped:
+			cov.NotVerifiedCount++
+		case in.Result.Confirmed:
+			cov.ConfirmedFindings++
+			if in.Result.Severity == "Blocking" {
+				cov.Blocking++
+			}
+		case in.Result.NotVerified:
+			cov.NotVerifiedCount++
+		default:
+			cov.RejectedFindings++
+		}
+	}
+}
+
+// pooledFindings appends the findings of one scout fan-out, in lane order. A
+// finding's id is its position in the pool and its category is the lane.
+func pooledFindings(out []RoastRawFinding, j wf.MapResult[string, RoastScoutResult]) []RoastRawFinding {
+	for _, k := range slices.Sorted(maps.Keys(j.Items)) {
+		for _, f := range j.Items[k].Result.Findings {
+			f.Category = k
+			out = append(out, RoastRawFinding{ID: len(out), RoastScoutFinding: f})
+		}
+	}
+	return out
+}
+
+// mergeGroups assembles the deduped findings from the deduper's groups, as
+// the 6.8 engine does: an id out of range or already claimed by an earlier
+// group is dropped, a group left with no id is dropped, and a raw finding no
+// group claims is kept as a Nit ranked after every group, so a merge slip
+// never drops a finding. The result is in rank order, numbered f1, f2, ...
+func mergeGroups(raw []RoastRawFinding, groups []RoastDedupeGroup) []RoastFinding {
+	claimed := map[int]bool{}
+	var kept []RoastDedupeGroup
+	maxRank := 0
+	for _, g := range groups {
+		var ids []int
+		for _, i := range g.IDs {
+			if i >= 0 && i < len(raw) && !claimed[i] {
+				claimed[i] = true
+				ids = append(ids, i)
+			}
+		}
+		if len(ids) > 0 {
+			g.IDs = ids
+			kept = append(kept, g)
+			maxRank = max(maxRank, g.Rank)
+		}
+	}
+	for i := range raw {
+		if !claimed[i] {
+			maxRank++
+			kept = append(kept, RoastDedupeGroup{IDs: []int{i}, SuggestedSeverity: "Nit", Rank: maxRank})
+		}
+	}
+	slices.SortStableFunc(kept, func(a, b RoastDedupeGroup) int { return cmp.Compare(a.Rank, b.Rank) })
+	out := make([]RoastFinding, len(kept))
+	for n, g := range kept {
+		out[n] = mergeGroup(raw, g)
+		out[n].ID = "f" + strconv.Itoa(n+1)
+	}
+	return out
+}
+
+// mergeGroup is one merged finding from its members (6.8 mergeGroup). The
+// ids are valid indexes into raw.
+func mergeGroup(raw []RoastRawFinding, g RoastDedupeGroup) RoastFinding {
+	ms := make([]RoastRawFinding, len(g.IDs))
+	for i, id := range g.IDs {
+		ms[i] = raw[id]
+	}
+	uniq := func(get func(RoastRawFinding) string) []string {
+		var out []string
+		for _, m := range ms {
+			if v := get(m); v != "" && !slices.Contains(out, v) {
+				out = append(out, v)
+			}
+		}
+		return out
+	}
+	f := RoastFinding{
+		Claim:             cmp.Or(g.MergedClaim, ms[0].Claim),
+		Location:          strings.Join(uniq(func(m RoastRawFinding) string { return m.Location }), "; "),
+		Category:          ms[0].Category,
+		Lanes:             uniq(func(m RoastRawFinding) string { return m.Category }),
+		Evidence:          ms[0].Evidence,
+		Spike:             strings.Join(uniq(func(m RoastRawFinding) string { return m.Spike }), "\n"),
+		SuggestedSeverity: g.SuggestedSeverity,
+	}
+	if kinds := uniq(func(m RoastRawFinding) string { return m.Kind }); len(kinds) > 0 {
+		f.Kind = kinds[0]
+	}
+	if len(ms) > 1 {
+		parts := make([]string, len(ms))
+		for i, m := range ms {
+			parts[i] = "[" + m.Location + "] " + m.Evidence
+		}
+		f.Evidence = strings.Join(parts, "\n---\n")
+	}
+	for _, m := range ms {
+		f.External = f.External || m.External
+		f.PreviouslyRejected = f.PreviouslyRejected || m.PreviouslyRejected
+	}
+	return f
+}
+
+// roastPacketRoute is the engine's mechanical placement of one judged finding.
+func roastPacketRoute(v RoastPanelVerdict) string {
+	switch {
+	case v.Confirmed:
+		return "confirmed"
+	case v.NotVerified:
+		return "unverified"
+	}
+	return "rejected"
+}
+
+// roastSeatAgreement is the engine-rendered seat-agreement header line: one
+// confirm/answered ratio per finding that had a full panel, empty when none did.
+func roastSeatAgreement(items []RoastFinding, j wf.MapResult[string, RoastPanelVerdict]) string {
+	var parts []string
+	for _, f := range items {
+		v := j.Items[f.ID].Result
+		if len(v.Votes) != len(JudgeSeats) {
+			continue
+		}
+		n := 0
+		for _, vote := range v.Votes {
+			if vote.Verdict == "CONFIRM" {
+				n++
+			}
+		}
+		parts = append(parts, fmt.Sprintf("%s %d/%d", f.ID, n, len(v.Votes)))
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return "seat agreement: " + strings.Join(parts, ", ")
+}
+
+// ---------------------------------------------------------------- definition
+
+// Roast is the super-roast sub-definition (lane A S2, S4): scouts, critics and
+// a judge fan-out, 2-of-3 confirm, dedupe and reporter retried once, a
+// fallback report, the converged qualifier and a format check with at most
+// one repair. Its terminals carry the verdict; the report and findings
+// artifacts leave through RoastResult.
+//
+// Every prompt is read from the round's assembled args JSON through a prompt
+// reference, and every agent carries the model hint of the 6.8
+// assemble-args config.models (triage sonnet, scout opus, dedupe fable, judge
+// sonnet, reporter fable; the two mechanical agents haiku).
+func Roast() wf.Child[RoastInput, RoastResult] {
+	d := wf.New("super-roast")
+	verdicts := roastOutcomes(d)
+	routes := wf.NewEnum(d, "roast-route", RouteDesign, RoutePRRun, RoutePRStandalone)
+	lowCoverage := d.Counter("lowCoverage")             // any stage loss => [low coverage]
+	reporterFallbacks := d.Counter("reporterFallbacks") // reporter dead twice => degraded
+	formatFriction := d.Counter("formatFriction")       // original report stands: friction note
+	triageLost := d.Counter("triageLost")               // triage dead: its output is never read
+	assembled := d.Counter("assembled")                 // the PR assembler agent answered
+	assemblerLost := d.Counter("assemblerLost")         // the PR assembly failed: readiness unavailable
+
+	// States are declared in graph order (the first is the start state), then
+	// wired.
+	pre := wf.NewCompute[RoastPreFlight, RoastPlan](d, func(c wf.Ctx) (RoastPlan, error) {
+		in := wf.InputOf[RoastInput](c)
+		head, err := wf.Observed(c, git.RevParse("{integrationWorktree}", in.Head))
+		if err != nil {
+			return RoastPlan{}, err
+		}
+		// The merge-base read is the declared one: it names the base param and the
+		// input's head, not the SHA the first read resolved it to. The base is the
+		// run's base branch: a repo needs no origin for its range.
+		base, err := wf.Observed(c, git.MergeBase("{integrationWorktree}", "{base}", in.Head))
+		if err != nil {
+			return RoastPlan{}, err
+		}
+		plan := RoastPlan{Mode: in.Mode, Base: base, Head: head, CapturedBase: base, CapturedHead: head, Cap: in.Cap,
+			RosterKey: "coreLanes", InputsText: head + " vs " + base, Dir: ".",
+			Route: roastRouteOf(in.Mode, in.Readiness)}
+		if in.Mode == ModeDesign {
+			plan.RosterKey, plan.InputsText = "coreLenses", in.Target.Path
+		}
+		return plan, nil
+	})
+	pre.Observes(git.RevParse("{integrationWorktree}", "{head}"), git.MergeBase("{integrationWorktree}", "{base}", "{head}"))
+	// One argv serves both modes and every round: assemble-args ignores the
+	// PR source flags in design mode and --spec in PR mode, and an empty
+	// --prior-report is the same as none (round 1).
+	assemble := Invoke[RoastAssembleArgs](d, AssembleArgs,
+		"--mode", "{mode}", "--inputs", "{inputsText}", "--iteration", "{round}", "--out", roastArgsPath,
+		"--spec", "{target.path}", "--repo", ".", "--base", "{base}", "--head", "{head}",
+		"--prior-report", "{prior.path}", "--review-readiness", "{readinessJson}")
+	// S1, PR: the round's own assembly of the captured base..head (6.8
+	// super-auto table row 4); the readiness is derived from its result.
+	assembleText := Invoke[RoastAssembleText](d, DispatchTextAssemble,
+		"--ledger", ".superpowers/sdd/{epic}-plan/progress.md", "--run-tag", "{runTag}", "--out", roastAssemblePath,
+		"assemble", "--consumer", "roast-code", "--instance", "r{round}", "--base", "{capturedBase}", "--head", "{capturedHead}",
+		"--spec", "{target.path}")
+	assembler := wf.NewAgent[RoastAssembler, RoastAssembled](d)
+	selection := fsx.ReadJSON[RoastSelection](treePath(roastAssembleDir+"/review-inputs.json"), "")
+	treeHead, treeStatus := git.Head("{integrationWorktree}"), git.Status("{integrationWorktree}")
+	// Standalone PR: the files the captured range touches. A failed read is
+	// data for readinessOf, never an error of the compute.
+	rangeDiff := shell.Observe(shell.Run("git", "diff", "--name-only", "{capturedBase}...{capturedHead}").In("{integrationWorktree}"))
+	standaloneRange := wf.NewCompute[RoastStandaloneRange, roastTouched](d, func(c wf.Ctx) (roastTouched, error) {
+		r, err := wf.Observed(c, rangeDiff)
+		if err != nil {
+			return roastTouched{Read: true, Err: err.Error()}, nil
+		}
+		if r.Exit != 0 {
+			return roastTouched{Read: true, Err: fmt.Sprintf("exit %d: %s", r.Exit, strings.TrimSpace(r.Stderr))}, nil
+		}
+		return roastTouched{Read: true, Paths: strings.Fields(r.Stdout)}, nil
+	})
+	standaloneRange.Observes(rangeDiff)
+	readiness := wf.NewCompute[RoastReadinessFacts, RoastReadinessOut](d, func(c wf.Ctx) (RoastReadinessOut, error) {
+		plan := wf.ComputedOf(c, pre)
+		ev := roastEvidence{Mode: plan.Mode, Base: plan.Base, Head: plan.Head, Target: wf.InputOf[RoastInput](c).Target.Path}
+		if plan.Route == RoutePRStandalone {
+			t := wf.ComputedOf(c, standaloneRange)
+			ev.Standalone, ev.Touched, ev.TouchedErr = true, t.Paths, t.Err
+			if !t.Read { // the declared route was taken: the read was unavailable
+				ev.TouchedErr = "range read unavailable"
+			}
+		} else if plan.Mode == ModeDesign {
+			sha, headErr := wf.Observed(c, treeHead)
+			st, statusErr := wf.Observed(c, treeStatus)
+			ev.TreeSHA, ev.DirtyPaths, ev.GitErr = sha, st.Paths, errors.Join(headErr, statusErr)
+		} else if ev.AssemblerRan = c.Count(assembled) > 0; ev.AssemblerRan {
+			ev.Assembled = wf.OutputOf(c, assembler)
+			ev.Selection, ev.SelectionErr = wf.Observed(c, selection)
+		}
+		b, err := json.Marshal(readinessOf(ev))
+		return RoastReadinessOut{ReadinessJSON: string(b)}, err
+	})
+	readiness.Observes(selection, treeHead, treeStatus)
+	hand := wf.NewAgent[RoastHandAssemble, RoastHandArgs](d)
+	profile, priorReport, punchListed := fsx.ReadJSON[string](treePath(roastArgsPath), "/profile"),
+		fsx.ReadJSON[string](treePath(roastArgsPath), "/priorReport"), fsx.ReadJSON[string](treePath(roastArgsPath), "/punchListed")
+	promptSet := fsx.ReadJSON[roastPromptSet](treePath(roastArgsPath), "/prompts")
+	facts := wf.NewCompute[RoastRunFacts, RoastFacts](d, func(c wf.Ctx) (RoastFacts, error) {
+		f := RoastFacts{Iteration: strconv.Itoa(wf.InputOf[RoastInput](c).Iteration), Inputs: wf.ComputedOf(c, pre).InputsText}
+		var err error
+		if f.Profile, err = wf.Observed(c, profile); err != nil {
+			return RoastFacts{}, err
+		}
+		if f.PriorReport, err = wf.Observed(c, priorReport); err != nil {
+			return RoastFacts{}, err
+		}
+		if f.PunchListed, err = wf.Observed(c, punchListed); err != nil {
+			return RoastFacts{}, err
+		}
+		set, err := wf.Observed(c, promptSet)
+		if err != nil {
+			return RoastFacts{}, err
+		}
+		for name := range set.Scouts {
+			f.Scouts = append(f.Scouts, name)
+		}
+		slices.Sort(f.Scouts)
+		f.DomainTemplate = set.DomainTemplate != nil
+		return f, nil
+	})
+	facts.Observes(profile, priorReport, punchListed, promptSet)
+	triage := wf.NewAgent[RoastTriage, RoastTriageResult](d)
+	core := wf.NewMap[RoastCoreScouts, RoastLane, string, RoastScoutResult](d,
+		wf.FromObservation(fsx.ReadJSON[[]RoastLane](treePath(roastArgsPath), "/config/{rosterKey}")),
+		func(l RoastLane) string { return l.Name }, scoutChild("super-roast-core-scout"))
+	extraLanes := wf.NewCompute[RoastExtraLanes, []RoastLane](d, func(c wf.Ctx) ([]RoastLane, error) {
+		if c.Count(triageLost) > 0 {
+			return []RoastLane{}, nil // the triage-dead route: core lanes only
+		}
+		return wf.OutputOf(c, triage).activated(), nil
+	})
+	extra := wf.NewMap[RoastExtraScouts, RoastLane, string, RoastScoutResult](d,
+		wf.FromCompute(extraLanes, func(l []RoastLane) []RoastLane { return l }),
+		func(l RoastLane) string { return l.Name }, scoutChild("super-roast-extra-scout"))
+	raw := wf.NewCompute[RoastRawFindings, []RoastRawFinding](d, func(c wf.Ctx) ([]RoastRawFinding, error) {
+		pooled := pooledFindings([]RoastRawFinding{}, wf.Joined(c, core))
+		return pooledFindings(pooled, wf.Joined(c, extra)), nil
+	})
+	dedupe := wf.NewAgent[RoastDedupe, RoastDedupeGroups](d)
+	dedupeFallback := wf.NewCompute[RoastDedupeFallback, RoastDeduped](d, func(c wf.Ctx) (RoastDeduped, error) {
+		// No stage suggested a severity, so it stays empty. The "dedupe-failed"
+		// round already sets lowCoverage, so it never converges.
+		pool := wf.ComputedOf(c, raw)
+		fs := make([]RoastFinding, len(pool))
+		for i := range pool {
+			fs[i] = mergeGroup(pool, RoastDedupeGroup{IDs: []int{i}})
+			fs[i].ID = "f" + strconv.Itoa(i+1)
+		}
+		return RoastDeduped{Findings: fs}, nil
+	})
+	// config.panelCap is optional in the round's args: absent, unreadable or
+	// <= 0 means no cap.
+	panelCapArg := fsx.ReadJSON[int](treePath(roastArgsPath), "/config/panelCap")
+	judgeItems := wf.NewCompute[RoastJudgeItems, RoastDeduped](d, func(c wf.Ctx) (RoastDeduped, error) {
+		out := wf.ComputedOf(c, dedupeFallback)
+		if g := wf.OutputOf(c, dedupe); len(g.Groups) > 0 {
+			out = RoastDeduped{Findings: mergeGroups(wf.ComputedOf(c, raw), g.Groups)}
+		}
+		if n, err := wf.Observed(c, panelCapArg); err == nil && n > 0 && len(out.Findings) > n {
+			out.BeyondPanelCap = slices.Clone(out.Findings[n:])
+			out.Findings = slices.Clone(out.Findings[:n])
+		}
+		var err error
+		out.Files, err = findingFiles(out.Findings)
+		return out, err
+	})
+	judgeItems.Observes(panelCapArg)
+	writer := shell.Command[RoastWriteFindings](d,
+		shell.Run("bash", "-c", roastWriteFindingsScript, "roast-write-findings", roastFindingsDir).WithStdin("{findingFiles}")).
+		Key("roast-write-findings", "{slug}", "{mode}", "{round}").Idempotent()
+	judges := wf.NewMap[RoastJudges, fsx.File, string, RoastPanelVerdict](d,
+		wf.FromObservation(fsx.Glob(treePath(roastFindingsDir), "f*.json")),
+		func(f fsx.File) string { return strings.TrimSuffix(f.Name, ".json") }, judgePanelChild())
+	readinessArg := fsx.ReadJSON[RoastReadiness](treePath(roastArgsPath), "/reviewReadiness")
+	coverage := wf.NewCompute[RoastRouteCoverage, RoastCoverage](d, func(c wf.Ctx) (RoastCoverage, error) {
+		cov := RoastCoverage{LowCoverage: c.Count(lowCoverage) > 0}
+		// Absent evidence is unknown, never ready: only affirmative readiness
+		// in the round's args counts.
+		switch r, err := wf.Observed(c, readinessArg); {
+		case errors.Is(err, wf.ErrUnavailable):
+			return RoastCoverage{}, err
+		case err == nil:
+			cov.ReadinessComplete = r.ready()
+		}
+		tallyJudges(&cov, wf.Joined(c, judges))
+		cov.PanelCapped = len(wf.ComputedOf(c, judgeItems).BeyondPanelCap) > 0
+		cov.LowCoverage = cov.LowCoverage || cov.NotVerifiedCount > 0 // a lost judge or seat is a lost stage
+		round := wf.InputOf[RoastInput](c).Iteration
+		cov.Converged = roastConverged(round, c.Count(reporterFallbacks) > 0, cov)
+		if cov.LowCoverage {
+			cov.Qualifiers = append(cov.Qualifiers, "low coverage")
+		}
+		if !cov.ReadinessComplete {
+			cov.Qualifiers = append(cov.Qualifiers, "review readiness incomplete")
+		}
+		if cov.Converged {
+			cov.Qualifiers = append(cov.Qualifiers, "converged")
+		}
+		return cov, nil
+	})
+	coverage.Observes(readinessArg)
+	reporterIn := wf.NewCompute[RoastReporterInputs, RoastReporterIn](d, func(c wf.Ctx) (RoastReporterIn, error) {
+		cov, deduped, j := wf.ComputedOf(c, coverage), wf.ComputedOf(c, judgeItems), wf.Joined(c, judges)
+		items := deduped.Findings
+		covJSON, err := json.Marshal(cov)
+		if err != nil {
+			return RoastReporterIn{}, err
+		}
+		type packet struct {
+			Finding      RoastFinding    `json:"finding"`
+			Votes        []RoastSeatVote `json:"votes"`
+			Tier         string          `json:"tier"`
+			Valid        int             `json:"valid"`
+			DefaultRoute string          `json:"defaultRoute"`
+		}
+		packets := []packet{}
+		for _, f := range items {
+			v := j.Items[f.ID].Result
+			if v.Votes == nil {
+				v.Votes = []RoastSeatVote{}
+			}
+			packets = append(packets, packet{f, v.Votes, "panel", len(v.Votes), roastPacketRoute(v)})
+		}
+		for _, f := range deduped.BeyondPanelCap {
+			packets = append(packets, packet{f, []RoastSeatVote{}, "beyond-cap", 0, "not-verified"})
+		}
+		pj, err := json.Marshal(packets)
+		if err != nil {
+			return RoastReporterIn{}, err
+		}
+		line := fmt.Sprintf("coverage: %d confirmed, %d rejected, %d not verified", cov.ConfirmedFindings, cov.RejectedFindings, cov.NotVerifiedCount)
+		if len(cov.Qualifiers) > 0 {
+			line += " [" + strings.Join(cov.Qualifiers, "] [") + "]"
+		}
+		return RoastReporterIn{PacketsJSON: string(pj), CoverageJSON: string(covJSON), CoverageLine: line,
+			SeatAgreement: roastSeatAgreement(items, j), Independence: "{{INDEPENDENCE}}"}, nil
+	})
+	reporter := wf.NewAgent[RoastReporter, RoastReporterOut](d)
+	fallback := wf.NewCompute[RoastFallbackReport, RoastReporterOut](d, func(c wf.Ctx) (RoastReporterOut, error) {
+		return RoastReporterOut{Verdict: Degraded, Report: fmt.Sprintf("fallback report: %d confirmed",
+			wf.ComputedOf(c, coverage).ConfirmedFindings)}, nil
+	})
+	var report wf.Artifact[RoastReport]
+	enforce := wf.NewCompute[RoastEnforce, RoastEnforced](d, func(c wf.Ctx) (RoastEnforced, error) {
+		degraded := c.Count(reporterFallbacks) > 0
+		in := wf.InputOf[RoastInput](c)
+		limit := wf.ComputedOf(c, pre).Cap
+		path := wf.RefOf(c, report).Path
+		return RoastEnforced{Verdict: roastVerdict(in.Iteration, limit, degraded, wf.ComputedOf(c, coverage)),
+			Path: path, Report: path}, nil
+	})
+	format := Invoke[RoastFormatCheck](d, ReportVerdictComplete, "--source", "{reportSource}", RoastReportPath)
+	repair := wf.NewAgent[RoastFormatRepair, RoastRepair](d)
+	repairCheck := Invoke[RoastRepairCheck](d, ReportVerdictRepairCheck, RoastReportPath, "{repairPath}")
+	route := wf.NewCompute[RoastVerdictRoute, RoastVerdict](d, func(c wf.Ctx) (RoastVerdict, error) {
+		return wf.ComputedOf(c, enforce).Verdict, nil
+	})
+	converged := wf.NewTerminal[RoastConverged](d, wf.Success)
+	notConverged := wf.NewTerminal[RoastNotConverged](d, wf.Success)
+	capped := wf.NewTerminal[RoastCapped](d, wf.Stopped)
+	degraded := wf.NewTerminal[RoastDegraded](d, wf.Stopped)
+
+	// Artifacts: the round's report (written by the reporter agent at the
+	// path its inputs name, before the format check reads it) and the findings
+	// with panel votes.
+	report = wf.NewArtifact[RoastReport](reporter, "roast-report", RoastReportPath)
+	findings := wf.NewArtifact[FindingsLedger](coverage, "roast-findings", RunDirPath+"/{slug}-roast-{mode}-{round}-findings.json")
+	wf.Export(d, report)
+	wf.Export(d, findings)
+	wf.Consumes(enforce, findings)
+	wf.Consumes(format.Cmd, report)
+
+	// S0: mode branch. Both modes continue to assemble-args; the mode reaches
+	// the engine as --mode and decides its lanes and prompts.
+	pre.Retry(wf.Retry[RoastPreFlight](wf.Const(1), pre.To(degraded, "RoastPreFlight failed x1")).
+		OnClass(wf.Unavailable, pre.To(degraded, "pre-flight read unavailable: degraded")))
+	pre.RouteCases(wf.Cases[RoastPreFlight, RoastPlan](func(p RoastPlan) RoastRoute { return p.Route }, routes,
+		wf.On(RouteDesign, pre.To(readiness, "design: spec review lanes")),
+		wf.On(RoutePRRun, pre.To(assembleText.Cmd, "pr: diff review lanes, base..head")),
+		wf.On(RoutePRStandalone, pre.To(standaloneRange, "pr, no run: readiness from the range's git diff"))))
+	standaloneRange.Retry(wf.Retry[RoastStandaloneRange](wf.Const(1), standaloneRange.To(readiness, "range read failed x1: readiness unavailable")).
+		OnClass(wf.Unavailable, standaloneRange.To(readiness, "range read unavailable: readiness unavailable")))
+	standaloneRange.RouteCases(topNext[RoastStandaloneRange, roastTouched](standaloneRange.To(readiness, "range read")))
+
+	// S1, readiness: PR assembles the captured range first; every failure
+	// there leaves the round's readiness unavailable and the round goes on.
+	assembleText.Route(
+		wf.On(DispatchOK, assembleText.To(assembler, "assembly text written")),
+		wf.On(DispatchBadInput, assembleText.To(readiness, "assembly unavailable: bad input").With(assemblerLost.Inc())),
+		wf.On(DispatchNoCoordinator, assembleText.To(readiness, "assembly unavailable: no coordinator").With(assemblerLost.Inc())),
+		wf.On(DispatchNodeUnavailable, assembleText.To(readiness, "assembly unavailable: node").With(assemblerLost.Inc())))
+	assembler.Dispatch(wf.Model("haiku"))
+	assembler.Spec(wf.PromptText("Read "+strings.NewReplacer("{", "{{", "}", "}}").Replace(roastAssemblePath)+" and follow it exactly"),
+		wf.Retry[RoastAssembler](wf.Const(1), assembler.To(readiness, "assembler dead: readiness unavailable").With(assemblerLost.Inc())),
+		wf.Checkf("assembly-result", func(r RoastAssembled, _ wf.Ctx) error {
+			if r.Dir == "" {
+				return fmt.Errorf("the assembly result names no dir")
+			}
+			return nil
+		}))
+	assembledNext := assembler.To(readiness, "assembly relayed").With(assembled.Inc())
+	assembler.Route(func(RoastAssembled, wf.Ctx) wf.Edge[RoastAssembler] { return assembledNext }, assembledNext)
+	readiness.Retry(wf.Retry[RoastReadinessFacts](wf.Const(1), readiness.To(degraded, "RoastReadinessFacts failed x1")))
+	readinessNext := readiness.To(assemble.Cmd, "review readiness derived")
+	readiness.Route(func(RoastReadinessOut, wf.Ctx) wf.Edge[RoastReadinessFacts] { return readinessNext }, readinessNext)
+
+	// S1: 0 -> triage; 2 bad input and 3 prompt-file drift -> degraded; 4 node
+	// unavailable -> hand assembly (the recipe cannot converge: one attempt).
+	assemble.Route(
+		wf.On(AssembleArgsOK, assemble.To(facts, "args assembled")),
+		wf.On(AssembleArgsBadInput, assemble.To(degraded, "degraded: bad input to assemble-args")),
+		wf.On(AssembleArgsPromptDrift, assemble.To(degraded, "degraded: prompt-file drift")),
+		wf.On(AssembleArgsNodeUnavailable, assemble.To(hand, "node unavailable: hand assembly")))
+	hand.Dispatch(wf.Model("haiku"))
+	hand.Spec(wf.PromptFile(SkillPrompt("super-roast/hand-assemble-prompt.md"), wf.ChildInput(), wf.Out(pre), wf.Out(readiness),
+		wf.Bound("ARGS_PATH", roastArgsPath), wf.Bound("ROAST_SKILL_DIR", "{"+SkillsRootParam+"}/super-roast")),
+		wf.Retry[RoastHandAssemble](wf.Const(1), hand.To(degraded, "degraded: hand assembly failed")))
+	handNext := hand.To(facts, "args assembled by hand")
+	hand.Route(func(RoastHandArgs, wf.Ctx) wf.Edge[RoastHandAssemble] { return handNext }, handNext)
+	facts.Retry(wf.Retry[RoastRunFacts](wf.Const(1), facts.To(degraded, "RoastRunFacts failed x1")).
+		OnClass(wf.Unavailable, facts.To(degraded, "args unreadable: degraded")))
+	factsNext := facts.To(triage, "prompt facts read")
+	facts.Route(func(RoastFacts, wf.Ctx) wf.Edge[RoastRunFacts] { return factsNext }, factsNext)
+
+	// S3: triage (sonnet) and the core scouts (opus) do not depend on each
+	// other and may run in parallel; triage is declared first
+	// because only S4 needs its output. A dead triage means core scouts only and
+	// a low-coverage qualifier.
+	triage.Dispatch(wf.Model("sonnet"))
+	triage.Spec(wf.PromptFile(RoastArgsRef("/prompts/triage")),
+		wf.Retry[RoastTriage](wf.Const(1), triage.To(core, "triage dead: core lanes only, low coverage").With(lowCoverage.Inc(), triageLost.Inc())),
+		wf.Checkf("triage-schema", func(r RoastTriageResult, c wf.Ctx) error {
+			round := wf.ComputedOf(c, facts)
+			for _, l := range r.activated() {
+				switch {
+				case !roastKnownLane(l.Name):
+					return fmt.Errorf("activated lane %q has no scout prompt", l.Name)
+				case l.Domain != "" && !round.DomainTemplate:
+					return fmt.Errorf("activated lane %q: this round's args have no domain template (PR mode)", l.Name)
+				case l.Domain == "" && !slices.Contains(round.Scouts, l.Name):
+					return fmt.Errorf("activated lane %q: this round's args hold no prompt for it", l.Name)
+				}
+			}
+			return nil
+		}))
+	triageNext := triage.To(core, "lanes activated")
+	triage.Route(func(RoastTriageResult, wf.Ctx) wf.Edge[RoastTriage] { return triageNext }, triageNext)
+	core.OnSiblingFailure(wf.ContinueSiblings).
+		Join(wf.AllSettled(), core.To(extraLanes, "core scouts settled"),
+			core.To(extraLanes, "a core scout died: low coverage").With(lowCoverage.Inc()))
+	extraNext := extraLanes.To(extra, "extra lanes chosen")
+	extraLanes.Route(func([]RoastLane, wf.Ctx) wf.Edge[RoastExtraLanes] { return extraNext }, extraNext)
+
+	// S4: the activated lanes (empty after a dead triage, whose output is
+	// never read: RoastExtraLanes yields none and the map settles at once). An unknown lane is
+	// logged by the executor, not routed. Both fan-outs are then pooled.
+	extra.OnSiblingFailure(wf.ContinueSiblings).
+		Join(wf.AllSettled(), extra.To(raw, "extra scouts settled"),
+			extra.To(raw, "an extra scout died: low coverage").With(lowCoverage.Inc()))
+	rawNext := raw.To(dedupe, "findings pooled")
+	raw.Route(func([]RoastRawFinding, wf.Ctx) wf.Edge[RoastRawFindings] { return rawNext }, rawNext)
+
+	// S5: dedupe retried once; dead twice -> every raw finding goes on as
+	// dedupe-failed (not-verified), skipping nothing silently (invariant 7).
+	dedupe.Dispatch(wf.Model("fable"))
+	dedupe.Spec(wf.PromptFile(RoastArgsRef("/prompts/dedupe"), wf.As("FINDINGS_JSON", wf.Out(raw))),
+		wf.Retry[RoastDedupe](wf.Const(2), dedupe.To(dedupeFallback, "dedupe-failed: raw findings, not-verified").With(lowCoverage.Inc())),
+		wf.Checkf("groups-nonempty", func(o RoastDedupeGroups, c wf.Ctx) error {
+			return checkDedupeGroups(o.Groups, len(wf.ComputedOf(c, raw)))
+		}))
+	dedupeNext := dedupe.To(judgeItems, "findings deduped")
+	dedupe.Route(func(RoastDedupeGroups, wf.Ctx) wf.Edge[RoastDedupe] { return dedupeNext }, dedupeNext)
+	fallbackNext0 := dedupeFallback.To(judgeItems, "raw findings stand in for the groups")
+	dedupeFallback.Route(func(RoastDeduped, wf.Ctx) wf.Edge[RoastDedupeFallback] { return fallbackNext0 }, fallbackNext0)
+	judgeItems.Retry(wf.Retry[RoastJudgeItems](wf.Const(1), judgeItems.To(degraded, "RoastJudgeItems failed x1")))
+	itemsNext := judgeItems.To(writer, "findings to judge")
+	judgeItems.Route(func(RoastDeduped, wf.Ctx) wf.Edge[RoastJudgeItems] { return itemsNext }, itemsNext)
+	writer.RouteCases(wf.CasesOpen[RoastWriteFindings, wf.RunResult](func(r wf.RunResult) int { return r.Exit },
+		wf.On(0, writer.To(judges, "findings files written")),
+	).Otherwise(writer.To(degraded, "findings files not written: degraded")))
+
+	// S6: one panel per finding file. config.panelCap bounds what
+	// RoastJudgeItems selects; the overflow is listed in the report as not
+	// verified, never dropped (invariant 6). The panels come from the files RoastWriteFindings
+	// wrote, so a coordinator that dies after the writer loses no judge. A lost
+	// panel is not-verified and lowers coverage.
+	judges.Requery().OnSiblingFailure(wf.ContinueSiblings).
+		Join(wf.AllSettled(), judges.To(coverage, "panels settled"),
+			judges.To(coverage, "a panel was lost: not-verified, low coverage").With(lowCoverage.Inc()))
+
+	// S7: qualifiers and the converged rule (roastConverged).
+	coverage.Retry(wf.Retry[RoastRouteCoverage](wf.Const(1), coverage.To(degraded, "RoastRouteCoverage failed x1")).
+		OnClass(wf.Unavailable, coverage.To(degraded, "args unreadable: degraded")))
+	coverageNext := coverage.To(reporterIn, "coverage computed")
+	coverage.Route(func(RoastCoverage, wf.Ctx) wf.Edge[RoastRouteCoverage] { return coverageNext }, coverageNext)
+
+	// S8: the reporter's placeholders, then the reporter retried once; dead
+	// twice -> the engine's fallback report. The reporter writes the report
+	// file itself, and its check holds it to that.
+	inNext := reporterIn.To(reporter, "reporter inputs rendered")
+	reporterIn.Route(func(RoastReporterIn, wf.Ctx) wf.Edge[RoastReporterInputs] { return inNext }, inNext)
+	reportExists := fsx.Exists(treePath(RoastReportPath))
+	reporter.Dispatch(wf.Model("fable"))
+	reporter.Spec(wf.PromptFile(RoastArgsRef("/prompts/reporter"), report),
+		wf.Retry[RoastReporter](wf.Const(2), reporter.To(fallback, "reporter dead twice: fallback report").With(reporterFallbacks.Inc())),
+		wf.Checkf("report-schema", func(o RoastReporterOut, c wf.Ctx) error {
+			switch {
+			case strings.TrimSpace(o.Report) == "":
+				return fmt.Errorf("report is empty")
+			case !slices.Contains(RoastVerdicts, o.Verdict):
+				return fmt.Errorf("verdict %q is not one of %v", o.Verdict, RoastVerdicts)
+			}
+			ok, err := wf.Observed(c, reportExists)
+			switch {
+			case err != nil:
+				return err
+			case !ok:
+				return fmt.Errorf("the report file was not written at its path")
+			}
+			return nil
+		}).Observes(reportExists))
+	reporterNext := reporter.To(enforce, "report written")
+	reporter.Route(func(RoastReporterOut, wf.Ctx) wf.Edge[RoastReporter] { return reporterNext }, reporterNext)
+	fallbackNext := fallback.To(enforce, "fallback report")
+	fallback.Route(func(RoastReporterOut, wf.Ctx) wf.Edge[RoastFallbackReport] { return fallbackNext }, fallbackNext)
+
+	// S9
+	enforceNext := enforce.To(format.Cmd, "headers enforced")
+	enforce.Route(func(RoastEnforced, wf.Ctx) wf.Edge[RoastEnforce] { return enforceNext }, enforceNext)
+
+	// S10: report-verdict --complete; exit 4 -> one repair, accepted only by
+	// --repair-check; a second failure (or exit 2) leaves the original in place
+	// with a friction note.
+	format.Route(
+		wf.On(VerdictCompleteOK, format.To(route, "format ok")),
+		wf.On(VerdictCompleteBadInput, format.To(route, "usage or I/O error: original stands, friction note").With(formatFriction.Inc())),
+		wf.On(VerdictCompleteGrammar, format.To(repair, "grammar failure: one repair")))
+	repair.Dispatch(wf.Model("haiku"))
+	repair.Spec(wf.PromptFile(SkillPrompt("super-roast/format-repair-prompt.md"), wf.Out(enforce),
+		wf.Bound("FORMAT_ERROR", "{Stderr}"), wf.Bound("REPAIR_PATH", strings.TrimSuffix(RoastReportPath, ".md")+"-format-repair.md")),
+		wf.Retry[RoastFormatRepair](wf.Const(1), repair.To(route, "repair failed: original stands, friction note").With(formatFriction.Inc())))
+	repairNext := repair.To(repairCheck.Cmd, "repair written")
+	repair.Route(func(RoastRepair, wf.Ctx) wf.Edge[RoastFormatRepair] { return repairNext }, repairNext)
+	repairCheck.Route(
+		wf.On(VerdictCompleteOK, repairCheck.To(route, "repair accepted")),
+		wf.On(VerdictCompleteBadInput, repairCheck.To(route, "repair check error: original stands, friction note").With(formatFriction.Inc())),
+		wf.On(VerdictCompleteGrammar, repairCheck.To(route, "repair rejected: original stands, friction note").With(formatFriction.Inc())))
+
+	// S11: the verdict picks the terminal.
+	route.RouteCases(wf.Cases[RoastVerdictRoute, RoastVerdict](func(v RoastVerdict) RoastVerdict { return v }, verdicts,
+		wf.On(Converged, route.To(converged, "converged")),
+		wf.On(NotConverged, route.To(notConverged, "not converged")),
+		wf.On(Capped, route.To(capped, "capped")),
+		wf.On(Degraded, route.To(degraded, "degraded"))))
+
+	yield := func(v RoastVerdict) func(wf.Ctx) RoastResult {
+		return func(c wf.Ctx) RoastResult {
+			return RoastResult{Verdict: v, Blocking: wf.ComputedOf(c, coverage).Blocking,
+				Report: wf.RefOf(c, report), Findings: wf.RefOf(c, findings)}
+		}
+	}
+	wf.Yield(converged, yield(Converged))
+	wf.Yield(notConverged, yield(NotConverged))
+	wf.Yield(capped, yield(Capped))
+	// Reached before any report exists when assemble-args fails: the refs are
+	// then empty.
+	wf.Yield(degraded, yield(Degraded))
+	return wf.Typed[RoastInput, RoastResult](d)
+}

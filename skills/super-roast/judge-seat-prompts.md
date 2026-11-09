@@ -4,7 +4,7 @@ Tested replacement for a naive identical-judge panel. Every Blocking/Should-fix 
 that reaches the Judge stage is dispatched to **three judges, one per seat — reproduce,
 refute, ground** — same model tier (sonnet), same ≥2-of-3 aggregation, same
 `{verdict, severity, evidence}` output contract. Nit/FYI candidates get only the refute seat
-as a spot check (see SKILL.md "Tiered verification"). Never dispatch three copies of one
+as a spot check (Blocking and Should-fix candidates get the full three-seat panel; Nit and FYI candidates get one refute-seat spot check). Never dispatch three copies of one
 seat: in eval, an identical-prompt panel confirmed a not-material finding 2-of-3 (correlated confirm-bias) on the exact same input
 that the seat split rejected 0-of-3, while a real gap stayed confirmed. Full eval record:
 `docs/superpowers/plans/eval/2026-07-28-judge-seats/eval-record.md`; fixture used there:

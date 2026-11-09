@@ -17,3 +17,18 @@ __pycache__/
 *.pyc
 *.pyo
 .pytest_cache/
+
+# Beads / Dolt files (added by bd init)
+.dolt/
+*.db
+.beads-credential-key
+.beads/proxieddb/
+*.gate.lock*
+
+# super-* run worktrees
+.worktrees/
+
+# Go engine symlink (go/scripts/link-engine)
+go/.engine
+# go/evals is the Go eval module package, not the local eval-harness clone above
+!go/evals/

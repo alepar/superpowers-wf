@@ -1,0 +1,288 @@
+package superauto
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func needBash(t *testing.T) {
+	t.Helper()
+	if _, err := exec.LookPath("bash"); err != nil {
+		t.Skip("bash not installed")
+	}
+}
+
+// ctxScript is a context-preflight stand-in that prints two lines: the file
+// must keep the first, verbatim.
+func ctxScript(t *testing.T, dir string) string {
+	t.Helper()
+	p := filepath.Join(dir, "context-preflight")
+	if err := os.WriteFile(p, []byte("echo 'Context: claude · planner=200K/167K'\necho 'second line'\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+func createRunMD(t *testing.T, dir, path, ctx string, idea string) string {
+	t.Helper()
+	out, err := exec.Command("bash", "-c", runMDCreateScript, "run-md", path, "2026-11-04-demo",
+		"false", "true", "false", "true", "workflow", "demo-20261104T010203", ctx, idea, "main").CombinedOutput()
+	if err != nil {
+		t.Fatalf("create script: %v\n%s", err, out)
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+func TestRunMDCreateFormat(t *testing.T) {
+	needBash(t)
+	dir := t.TempDir()
+	path := filepath.Join(dir, "docs", "runs", "demo", "run.md")
+	got := createRunMD(t, dir, path, ctxScript(t, dir), "first line\nsecond line")
+	want := "# super-auto run — 2026-11-04-demo\n" +
+		"\n" +
+		"flags: planOneShot=f skipPlanRoast=t skipCodeRoast=f autonomous=t\n" +
+		"phase: design\n" +
+		"codeMechanism: Workflow\n" +
+		"runTag: demo-20261104T010203\n" +
+		"context: Context: claude · planner=200K/167K\n" +
+		"\n" +
+		"idea: first line second line\n" +
+		"branch: super-auto/2026-11-04-demo\n" +
+		"base: main\n"
+	if got != want {
+		t.Fatalf("run.md:\n%s\nwant:\n%s", got, want)
+	}
+	// A re-run leaves a live record alone.
+	if err := os.WriteFile(path, []byte(got+"epic: E1\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if again := createRunMD(t, dir, path, ctxScript(t, dir), "another idea"); again != got+"epic: E1\n" {
+		t.Errorf("second run rewrote run.md:\n%s", again)
+	}
+	if left, _ := filepath.Glob(path + ".*"); len(left) != 0 {
+		t.Errorf("temp files left behind: %v", left)
+	}
+}
+
+func TestRunMDCreateSubagentsMechanism(t *testing.T) {
+	needBash(t)
+	dir := t.TempDir()
+	path := filepath.Join(dir, "run.md")
+	out, err := exec.Command("bash", "-c", runMDCreateScript, "run-md", path, "s",
+		"true", "false", "false", "false", "subagents", "t", ctxScript(t, dir), "i", "main").CombinedOutput()
+	if err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	b, _ := os.ReadFile(path)
+	for _, line := range []string{"codeMechanism: ordinary-subagents", "flags: planOneShot=t skipPlanRoast=f skipCodeRoast=f autonomous=f"} {
+		if !strings.Contains(string(b), line+"\n") {
+			t.Errorf("run.md lacks %q:\n%s", line, b)
+		}
+	}
+}
+
+func setField(t *testing.T, path, field, value string) {
+	t.Helper()
+	if out, err := exec.Command("bash", "-c", runFieldScript, "run-field", field, value, path).CombinedOutput(); err != nil {
+		t.Fatalf("set %s: %v\n%s", field, err, out)
+	}
+}
+
+func TestRunFieldReplacesAndAppends(t *testing.T) {
+	needBash(t)
+	path := filepath.Join(t.TempDir(), "run.md")
+	start := "# title\n\nphase: design\nphaseX: keep\nidea: a: b\nroastCodeExit: old\nroastCodeExit: dup\n"
+	if err := os.WriteFile(path, []byte(start), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	setField(t, path, "phase", "code")
+	setField(t, path, "roastCodeExit", "capped")
+	setField(t, path, "roastCodeCapped", `capped-round-3 · docs/r\n3.md & more`)
+	got, _ := os.ReadFile(path)
+	want := "# title\n\nphase: code\nphaseX: keep\nidea: a: b\nroastCodeExit: capped\nroastCodeExit: dup\n" +
+		`roastCodeCapped: capped-round-3 · docs/r\n3.md & more` + "\n"
+	if string(got) != want {
+		t.Fatalf("run.md:\n%s\nwant:\n%s", got, want)
+	}
+	if left, _ := filepath.Glob(path + ".*"); len(left) != 0 {
+		t.Errorf("temp files left behind: %v", left)
+	}
+}
+
+func TestRunWritersTakeHostileValuesAsData(t *testing.T) {
+	needBash(t)
+	dir := t.TempDir()
+	hostile := "x$(touch pwn)"
+	path := filepath.Join(dir, "run.md")
+	cmd := exec.Command("bash", "-c", runMDCreateScript, "run-md", path, hostile,
+		"false", "false", "false", "false", "workflow", hostile, ctxScript(t, dir), hostile, hostile)
+	cmd.Dir = dir
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	cmd = exec.Command("bash", "-c", runFieldScript, "run-field", hostile, hostile, path)
+	cmd.Dir = dir
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "pwn")); err == nil {
+		t.Fatal("a value was executed: pwn exists")
+	}
+	b, _ := os.ReadFile(path)
+	for _, line := range []string{"# super-auto run — " + hostile, "idea: " + hostile, "branch: super-auto/" + hostile,
+		"base: " + hostile, "runTag: " + hostile, hostile + ": " + hostile} {
+		if !strings.Contains(string(b)+"\n", line+"\n") {
+			t.Errorf("run.md lacks the literal line %q:\n%s", line, b)
+		}
+	}
+}
+
+func TestParsePhase(t *testing.T) {
+	for _, c := range []struct {
+		in   string
+		want Phase
+		ok   bool
+	}{
+		{"code\n", PhaseCode, true},
+		{"roast-design (skipped)\n", PhaseRoastDesign, true},
+		{"  fix-loop  ", PhaseFixLoop, true},
+		{"capped-blocking\n", "", false},
+		{"", "", false},
+		{"bogus", "", false},
+	} {
+		got, ok := parsePhase(c.in)
+		if got != c.want || ok != c.ok {
+			t.Errorf("parsePhase(%q) = %q, %v; want %q, %v", c.in, got, ok, c.want, c.ok)
+		}
+	}
+}
+
+// The producer and the real consumer agree: report-status from the real 6.8
+// skills root accepts the file the create script wrote.
+func TestRealReportStatusAcceptsCreatedRunMD(t *testing.T) {
+	root := realRoot(t)
+	needBash(t)
+	dir := t.TempDir()
+	path := filepath.Join(dir, "run.md")
+	createRunMD(t, dir, path, filepath.Join(root, "super-code", "scripts", "context-preflight"), "an idea")
+	out, err := exec.Command("bash", filepath.Join(root, "super-auto", "scripts", "report-status"), path).CombinedOutput()
+	if err != nil {
+		t.Fatalf("report-status rejected the created run.md: %v\n%s", err, out)
+	}
+	if !strings.HasPrefix(string(out), "status: ") {
+		t.Errorf("report-status output %q, want a status line", out)
+	}
+}
+
+func writeBuckets(t *testing.T, root, runMD, review string, stalled string, verdictScript string, kept ...string) {
+	t.Helper()
+	args := append([]string{"-c", runBucketsScript, "run-buckets", runMD, stalled, review, verdictScript}, kept...)
+	cmd := exec.Command("bash", args...)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("buckets script: %v\n%s", err, out)
+	}
+}
+
+func TestRunBucketsReplacesTheBlock(t *testing.T) {
+	needBash(t)
+	dir := t.TempDir()
+	runMD := filepath.Join(dir, "run.md")
+	verdict := filepath.Join(dir, "report-verdict")
+	if err := os.WriteFile(verdict, []byte("echo 'verdict: CLEAN'\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	base := "flags: a=t\nphase: code\ncodeBuckets:\n  stalled: false\n  review: old\nbranch: b\n"
+	if err := os.WriteFile(runMD, []byte(base), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// No review file: review none; the old block is replaced, the lines after it stay.
+	writeBuckets(t, dir, runMD, filepath.Join(dir, "absent.md"), "true", verdict)
+	got, _ := os.ReadFile(runMD)
+	if want := "flags: a=t\nphase: code\nbranch: b\ncodeBuckets:\n  stalled: true\n  review: none\n  worktreesKept: \n"; string(got) != want {
+		t.Errorf("run.md:\n%s\nwant:\n%s", got, want)
+	}
+	// A review file: its verdict line is recorded, and the block is still one block.
+	review := filepath.Join(dir, "final-review.md")
+	if err := os.WriteFile(review, []byte("## Verdict\nready\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	writeBuckets(t, dir, runMD, review, "false", verdict)
+	got, _ = os.ReadFile(runMD)
+	if n := strings.Count(string(got), "codeBuckets:"); n != 1 || !strings.Contains(string(got), "  stalled: false\n  review: CLEAN\n  worktreesKept: \n") {
+		t.Errorf("run.md after a second write:\n%s", got)
+	}
+}
+
+// TestRunBucketsWorktreesKept: the kept file's entries become one
+// worktreesKept line joined by ", " (blank lines dropped); an absent or empty
+// file leaves the value empty, and a later write replaces the earlier value.
+func TestRunBucketsWorktreesKept(t *testing.T) {
+	needBash(t)
+	dir := t.TempDir()
+	runMD := filepath.Join(dir, "run.md")
+	if err := os.WriteFile(runMD, []byte("phase: code\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	verdict := filepath.Join(dir, "report-verdict")
+	if err := os.WriteFile(verdict, []byte("echo 'verdict: CLEAN'\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	kept := filepath.Join(dir, "worktrees-kept.txt")
+	if err := os.WriteFile(kept, []byte("/w/a — a is not merged into i\n\n/w/b — uncommitted or untracked changes\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	writeBuckets(t, dir, runMD, filepath.Join(dir, "absent.md"), "true", verdict, kept)
+	got, _ := os.ReadFile(runMD)
+	if want := "phase: code\ncodeBuckets:\n  stalled: true\n  review: none\n  worktreesKept: /w/a — a is not merged into i, /w/b — uncommitted or untracked changes\n"; string(got) != want {
+		t.Errorf("run.md:\n%s\nwant:\n%s", got, want)
+	}
+	if err := os.WriteFile(kept, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	writeBuckets(t, dir, runMD, filepath.Join(dir, "absent.md"), "true", verdict, kept)
+	got, _ = os.ReadFile(runMD)
+	if strings.Count(string(got), "codeBuckets:") != 1 || !strings.HasSuffix(string(got), "  worktreesKept: \n") {
+		t.Errorf("run.md with an empty kept file:\n%s", got)
+	}
+}
+
+// TestRealReportStatusStalledWhenCodeStalled runs the literal scripts against
+// the real report-status: a stalled launch's block makes it print the stalled
+// status, and a clean one with no review prints the missing-review qualifier.
+func TestRealReportStatusStalledWhenCodeStalled(t *testing.T) {
+	root := realRoot(t)
+	needBash(t)
+	if _, err := exec.LookPath("node"); err != nil {
+		t.Skip("node is not installed")
+	}
+	dir := t.TempDir()
+	runMD := filepath.Join(dir, "run.md")
+	if err := os.WriteFile(runMD, []byte("# super-auto run — demo\n\nflags: planOneShot=f skipPlanRoast=f skipCodeRoast=f autonomous=t\nphase: code\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	verdict := filepath.Join(root, "super-code", "scripts", "report-verdict")
+	status := func() string {
+		cmd := exec.Command("bash", filepath.Join(root, "super-auto", "scripts", "report-status"), runMD)
+		cmd.Dir = dir
+		out, err := cmd.Output()
+		if err != nil {
+			t.Fatalf("report-status: %v", err)
+		}
+		return string(out)
+	}
+	writeBuckets(t, dir, runMD, filepath.Join(dir, "absent.md"), "true", verdict)
+	if got := status(); !strings.Contains(got, "stalled at phase code") {
+		t.Errorf("a stalled launch: report-status printed %q, want stalled at phase code", got)
+	}
+	writeBuckets(t, dir, runMD, filepath.Join(dir, "absent.md"), "false", verdict)
+	if got := status(); strings.Contains(got, "stalled at phase code") {
+		t.Errorf("a drained launch: report-status printed %q, want no stalled status", got)
+	}
+}

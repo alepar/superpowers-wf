@@ -26,20 +26,20 @@ Superpowers for large-scope autonomous software development. Give it a vision an
 
 ## Quick start
 
-**Prerequisite for `super-auto` and `super-code`:** install [beads](https://github.com/gastownhall/beads) (`bd`), for example `brew install beads`, then run `bd init` in the repository you want to work on. `super-roast` needs nothing extra.
+**Prerequisite for `super-auto` and `super-code`:** install [beads](https://github.com/gastownhall/beads) (`bd`), for example `brew install beads`, then run `bd init` in the repository you want to work on. Every `super-*` skill (including `super-roast`) starts through `.superpowers/bin/super`, which `super install --into <repo>` puts in the target repository; build and install it as described in [go/README.md](go/README.md). A plugin-only install has no binary to install from, so these skills do not work from the plugin alone yet (known gap, see "Gaps to report" item 3 in `docs/superpowers/runs/2026-11-09-superpowers-wf-reimplementation/2026-11-09-superpowers-wf-reimplementation--driver-skills-design.md`).
 
 **Claude Code** (slash commands, typed inside Claude Code):
 
 ```text
-/plugin marketplace add alepar/superpowers
-/plugin install superpowers@superpowers-alepar
+/plugin marketplace add alepar/superpowers-wf
+/plugin install superpowers@superpowers-wf
 ```
 
 **Codex** (CLI; the Codex app uses the same plugins):
 
 ```bash
-codex plugin marketplace add alepar/superpowers
-codex plugin add superpowers@superpowers-alepar
+codex plugin marketplace add alepar/superpowers-wf
+codex plugin add superpowers@superpowers-wf
 ```
 
 **Two things to try first:**
@@ -49,18 +49,18 @@ codex plugin add superpowers@superpowers-alepar
 
 ## Other harnesses (best effort)
 
-The fork also ships manifests for these harnesses. They are not tested with the fork. If one breaks, please [open an issue](https://github.com/alepar/superpowers/issues).
+The fork also ships manifests for these harnesses. They are not tested with the fork. If one breaks, please [open an issue](https://github.com/alepar/superpowers-wf/issues).
 
 | Harness | Install the fork |
 |---|---|
-| Antigravity | `agy plugin install https://github.com/alepar/superpowers` |
-| Devin CLI | `devin plugins install alepar/superpowers` |
-| Gemini CLI | `gemini extensions install https://github.com/alepar/superpowers` |
-| GitHub Copilot CLI | `copilot plugin marketplace add alepar/superpowers`, then `copilot plugin install superpowers@superpowers-alepar` |
-| Hermes Agent | `hermes plugins install alepar/superpowers --enable` |
-| Kimi Code | `/plugins install https://github.com/alepar/superpowers` ([details](docs/README.kimi.md)) |
-| OpenCode | Tell OpenCode: `Fetch and follow instructions from https://raw.githubusercontent.com/alepar/superpowers/refs/heads/main/.opencode/INSTALL.md` ([details](docs/README.opencode.md)) |
-| Pi | `pi install git:github.com/alepar/superpowers` |
+| Antigravity | `agy plugin install https://github.com/alepar/superpowers-wf` |
+| Devin CLI | `devin plugins install alepar/superpowers-wf` |
+| Gemini CLI | `gemini extensions install https://github.com/alepar/superpowers-wf` |
+| GitHub Copilot CLI | `copilot plugin marketplace add alepar/superpowers-wf`, then `copilot plugin install superpowers@superpowers-wf` |
+| Hermes Agent | `hermes plugins install alepar/superpowers-wf --enable` |
+| Kimi Code | `/plugins install https://github.com/alepar/superpowers-wf` ([details](docs/README.kimi.md)) |
+| OpenCode | Tell OpenCode: `Fetch and follow instructions from https://raw.githubusercontent.com/alepar/superpowers-wf/refs/heads/main/.opencode/INSTALL.md` ([details](docs/README.opencode.md)) |
+| Pi | `pi install git:github.com/alepar/superpowers-wf` |
 | Cursor | Cursor's marketplace lists upstream Superpowers, not this fork. Clone this repository and load it as a local plugin. |
 
 ## Skills
@@ -92,7 +92,7 @@ Skills are used when you ask for them, for example *"Use super-roast…"*. Routi
 
 ## Upstream
 
-Upstream [Superpowers](https://github.com/obra/superpowers) is by Jesse Vincent and Prime Radiant. For the methodology behind the upstream skills, community, commercial support and contributing, see the upstream repository. Issues with this fork go to [alepar/superpowers](https://github.com/alepar/superpowers/issues).
+Upstream [Superpowers](https://github.com/obra/superpowers) is by Jesse Vincent and Prime Radiant. For the methodology behind the upstream skills, community, commercial support and contributing, see the upstream repository. Issues with this fork go to [alepar/superpowers-wf](https://github.com/alepar/superpowers-wf/issues).
 
 ## License
 

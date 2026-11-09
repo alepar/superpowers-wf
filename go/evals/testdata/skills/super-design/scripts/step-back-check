@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Stub of skills/super-design/scripts/step-back-check: same name and arguments, deterministic success path.
+# STUB_EXIT_STEP_BACK_CHECK forces an exit code.
+# Like the real script: --step-back and --keys files must exist, and --ledger when given.
+set -euo pipefail
+. "$(dirname "$0")/../../_stub/lib.sh"
+stub_begin step-back-check
+sb=""; keys=""; ledger=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --step-back) sb="${2:-}"; shift ;;
+    --keys) keys="${2:-}"; shift ;;
+    --ledger) ledger="${2:-}"; shift ;;
+    *) echo "usage: step-back-check --step-back STEP_BACK_FILE --keys KEYS_FILE [--ledger LEDGER_FILE]" >&2; exit 2 ;;
+  esac
+  shift
+done
+stub_need_file "$sb"
+stub_need_file "$keys"
+[ -z "$ledger" ] || stub_need_file "$ledger"
+echo ok

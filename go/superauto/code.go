@@ -1,0 +1,895 @@
+package superauto
+
+import (
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+)
+
+// super-code coordinator (lane A §3 S3 and S5.5; dossier D4; Workflow path of
+// §4). Replaces the sw-95n.19 stub in place: Code, CodeInput, CodeResult, the
+// outcome Enum and the five terminal markers keep the names contracts.go gives
+// them.
+//
+// Shape: a round loop (CloseReady, ReadyProbe, Round, RoundEnd) over the epic's
+// ready beads, where Round is a Map whose child is the per-task loop
+// (taskChild: Implement, Review, Fix, Merge, Close, Blocker, Triage). Values
+// that only exist at run time (epic id, task id, branch, head) appear in
+// argv, keys and effect arguments as {placeholders} the executor binds from
+// the Param, the Map item and the journal; nothing here runs at lint or
+// render time.
+//
+// Root acceptance is not decided here: RootAcceptance: "caller" is passed in by
+// super-auto, which owns `report-status --acceptance` and the root close
+// (lane A §3.1 invariant 16). CloseInTreeEpics runs with --exclude-root on
+// every helper pass for the same reason. Ready-drained is reported as
+// CodeDrained only after Finish (sweep unless DeferSweep, final review); an
+// empty ready set is never by itself a completion claim.
+
+// TaskItem is one ready bead the Map fans out over.
+type TaskItem struct {
+	ID string `json:"id"`
+}
+
+// TaskStatus is how one task's child instance ended.
+type TaskStatus string
+
+// The task statuses.
+const (
+	TaskMergedStatus        TaskStatus = "merged"
+	TaskAlreadyMergedStatus TaskStatus = "already-merged"
+	TaskBlockedStatus       TaskStatus = "blocked"
+	TaskQuarantinedStatus   TaskStatus = "quarantined"
+)
+
+// TaskStatuses lists every TaskStatus.
+var TaskStatuses = []TaskStatus{TaskMergedStatus, TaskAlreadyMergedStatus, TaskBlockedStatus, TaskQuarantinedStatus}
+
+// TaskResult is the typed result of one task instance, keyed by TaskItem.ID in
+// the Map's join result.
+type TaskResult struct {
+	Status TaskStatus `json:"status"`
+	Head   string     `json:"head"`
+}
+
+// codeRound is how a super-code round ended (the stop-reason computation).
+type codeRound string
+
+const (
+	roundProgress   codeRound = "progress"    // at least one task landed or closed: next round
+	roundDrained    codeRound = "drained"     // ready set empty and no open work: Finish
+	roundBlocked    codeRound = "blocked"     // open work remains, none ready, all blocked or quarantined
+	roundNoProgress codeRound = "no-progress" // ready work existed, nothing settled, no null swallowed: stalled
+	roundBudget     codeRound = "budget"      // run budget stop (turns, tokens, wall clock)
+	roundNullRetry  codeRound = "null-retry"  // no progress while swallowing a null: one more round (bounded)
+	roundNullOutage codeRound = "null-outage" // the third such round, most of its dispatches null: outage
+)
+
+var codeRounds = []codeRound{roundProgress, roundDrained, roundBlocked, roundNoProgress, roundBudget, roundNullRetry, roundNullOutage}
+
+// nullRetryRounds is the bounded null-retry of coordinator-workflow.md: a
+// round with no forward progress that swallowed a null is retried up to two
+// consecutive times; the next such round stops the run.
+const nullRetryRounds = 2
+
+// isNull reports whether a settled task instance is a swallowed null: a
+// dispatch that died (Unavailable), a halted child (Blocked) or an abandoned
+// attempt (no status). A blocked or quarantined status is a settled task, not
+// a null, whatever class it settled with. A round whose join carries a
+// SourceError (the task source read failed) counts as one null as well.
+func isNull(in wf.Instance[TaskResult]) bool {
+	if in.Class == wf.Unavailable {
+		return true
+	}
+	if in.Result.Status == TaskBlockedStatus || in.Result.Status == TaskQuarantinedStatus {
+		return false
+	}
+	return in.Class == wf.Blocked || in.Result.Status == ""
+}
+
+// reduceRound is RoundEnd's stop-reason computation over one round's join
+// result, under the 6.8 rules. rootEligible reports bd epic close-eligible for
+// the root (no open work left in the tree); nullRounds is the count of
+// consecutive null-swallowing no-progress rounds so far (zeroed by progress).
+// Order: a budget-stopped instance means the executor's run budget ended the
+// round (budget); any merged or already-merged task is progress; an empty
+// round is drained when nothing is open and blocked otherwise. Without
+// progress, a round that swallowed a null retries while nullRounds is below
+// two, and the round after that stops as outage when more than half of the
+// round's dispatches were null, else as no-progress; a round of only blocked,
+// quarantined or Refused tasks is blocked; any other round without a null
+// (a lease expiry, say) is no-progress and stalls at once.
+func reduceRound(j wf.MapResult[string, TaskResult], rootEligible bool, nullRounds int) codeRound {
+	allStuck, progress, nulls := true, false, 0
+	for _, in := range j.Items {
+		if in.BudgetStopped {
+			return roundBudget
+		}
+		if in.Class == wf.Refused {
+			continue
+		}
+		if isNull(in) {
+			nulls++
+		}
+		switch in.Result.Status {
+		case TaskMergedStatus, TaskAlreadyMergedStatus:
+			progress = true
+		case TaskBlockedStatus, TaskQuarantinedStatus:
+		default:
+			allStuck = false
+		}
+	}
+	if j.SourceError != "" && !progress {
+		// The source read failed (a bd hiccup): the round saw nothing, which
+		// is a swallowed null, never an empty or blocked tree.
+		nulls++
+		allStuck = false
+	}
+	switch {
+	case progress:
+		return roundProgress
+	case len(j.Items) == 0 && j.SourceError == "" && rootEligible:
+		return roundDrained
+	case nulls > 0 && nullRounds < nullRetryRounds:
+		return roundNullRetry
+	case nulls > 0 && 2*nulls > len(j.Items):
+		return roundNullOutage
+	case nulls == 0 && allStuck:
+		return roundBlocked
+	}
+	return roundNoProgress
+}
+
+// codeRoundOut is RoundEnd's output: the round's stop reason and the task
+// tallies accumulated over the launch's rounds (the codeBuckets ledger facts).
+type codeRoundOut struct {
+	Round    codeRound `json:"round"`
+	Closed   int       `json:"closed"`
+	Blocked  int       `json:"blocked"`
+	Deferred int       `json:"deferred"`
+}
+
+// tallyRound adds one round's settled tasks to the running tallies: merged and
+// already-merged are closed, blocked and quarantined are blocked, anything
+// else (a null, a Refused child, a budget stop) is deferred to a later round.
+func tallyRound(prev codeRoundOut, j wf.MapResult[string, TaskResult], r codeRound) codeRoundOut {
+	out := codeRoundOut{Round: r, Closed: prev.Closed, Blocked: prev.Blocked, Deferred: prev.Deferred}
+	for _, in := range j.Items {
+		switch {
+		case in.BudgetStopped:
+			out.Deferred++
+		case in.Result.Status == TaskMergedStatus || in.Result.Status == TaskAlreadyMergedStatus:
+			out.Closed++
+		case in.Result.Status == TaskBlockedStatus || in.Result.Status == TaskQuarantinedStatus:
+			out.Blocked++
+		default:
+			out.Deferred++
+		}
+	}
+	return out
+}
+
+// codeRootState is the root bead's state after the helper closure pass.
+type codeRootState string
+
+const (
+	rootClosed codeRootState = "closed"
+	rootOpen   codeRootState = "open"
+)
+
+type (
+	codeLaunchOut struct{}
+	codeSweepOut  struct { // the `sweep @ <sha>` ledger line
+		Tip  string `json:"tip"`
+		Line string `json:"line"`
+	}
+	codeReviewOut struct {
+		Path    string `json:"path"`
+		Verdict string `json:"verdict"`
+	}
+	codePlan struct {
+		Sweep bool `json:"sweep"`
+	}
+)
+
+// codeObligations maps each row of lane A §4 (Workflow path vs fallback) to the
+// state or API element that expresses it, or to "comment: <why>" when the row
+// is prose on both paths and nothing in a definition can carry it. The keys are
+// the row names verbatim; TestCodeObligationsCovered pins them.
+var codeObligations = map[string]string{
+	"Mechanism selection":                                                              "comment: prose on both paths; every agent instruction is a subagent spawn, and the coordinator's slot count (wf next <n>) is the concurrency window",
+	"Pre-flight, permission probe, script copy":                                        "Preflight (ContextPreflight) + Launch (RunMarkerRegister); script copy is comment: the run binds {skillsRoot} in Script.Argv, no definition step copies files",
+	"Round loop, stopReason, no-progress bound":                                        "RoundEnd + progressRounds / nullRounds counters (nullRounds scoped to progressRounds): a no-progress round with a swallowed null retries up to twice (consecutive), the third stops as outage or stalled; a no-progress round without a null stalls at once (6.8 bounded null-retry)",
+	"Concurrency window, hot-file cap":                                                 "Round Map: Requery over bd ready with no Parallel cap; the window is the coordinator's slot count (wf next <n>). Beads declare no write set, so overlapping files are not predicted: a conflicting merge takes the task's one Rebase pass (Merge -> Rebase), a second conflict goes to Blocker",
+	"Single-flight merge, merge priority":                                              "task Merge: wf.Hold(merge, mergeLock) with mergeLock = d.Lock(\"merge\", wf.LockRunKey); the keyed git.Merge rides on the edges into Merge (Review CLEAN, Fix, Rebase rebased) and runs under that lock per wf.Hold's rule (lint hold-effect-outside), then Merge's containment check runs under the same lock; merge priority is comment: ready order from ReadyProbe, nothing reorders it here",
+	"Result schemas, typed null semantics":                                             "typed Agent outputs + Enum-checked Cases tables; null reply is wf.Unavailable via Retry.OnClassBackoff (ReadyProbe)",
+	"INVALID→retry once→BLOCKED; RESOLVE once":                                         "task Review (INVALID case, Retry(Const(2)), oncePerScope over invalidRetries/resolves) → Blocker; Triage MaxVisits(Const(1)) bounds RESOLVE",
+	"Merge evidence fail-closed":                                                       "task Merge: exit 0 AND `merge-base --is-ancestor` evidence, else not merged: the first miss takes Rebase (once per pass) and the merge is retried at the new head, the second goes to Blocker; a failed git.merge aborts in the runtime, so the MERGE_HEAD claim is comment: a finished or aborted merge leaves no MERGE_HEAD and containment is the checkable evidence",
+	"Ledger line formats, Recovery records":                                            "LedgerRead (LedgerDigest) and the sweepOut Line; line formats themselves are comment: written by agents under the CodeLedger artifact, not by the definition",
+	"Edge adds, oversized split routing":                                               "comment: agent-executed bd dep writes and SplitOversized/ReviewBead are prompt-side in the Implement agent; the ReviewBead and SplitOversized contracts exist in scripts.go for the caller",
+	"Background edge audit":                                                            "comment: Workflow path only and absent in the fallback; a background observer, not a state",
+	"Ready scoping, epic closure, already-merged, cleanup":                             "ReadyProbe (ReadyInTree), CloseReady (CloseInTreeEpics --exclude-root), task Implement ALREADY_MERGED case; cleanup is RemoveTaskWorktree/StopRunProcesses run by the finish sub-definition and per-task agents",
+	"Write fence, no `git stash`, blocker-bead shape":                                  "comment: write fence and no-stash are prompt text only; blocker-bead shape is typed in bd.Issue on Blocker",
+	"Relaunch/backoff, keepalive, slowness watch, run-profile, friction, marker clear": "comment: session prose (relaunch on budget/outage stops is super-auto's CodeBudget/CodeOutage routing, not this definition)",
+	"All super-auto routing in §3":                                                     "comment: lives in the top-level super-auto definition; this sub-definition only exposes its five terminals",
+}
+
+// Code is the super-code sub-definition (lane A S3, S5.5).
+func Code() wf.Child[CodeInput, CodeResult] {
+	d := wf.New("super-code")
+	rounds := wf.NewEnum(d, "round-verdict", codeRounds...)
+	roots := wf.NewEnum(d, "root-state", rootClosed, rootOpen)
+	// progressRounds rises on every progress edge; nullRounds counts the
+	// consecutive null-swallowing no-progress rounds and is zeroed with it.
+	progressRounds := d.Counter("progressRounds")
+	nullRounds := d.Counter("nullRounds", wf.ScopedTo(progressRounds))
+
+	// Marker types are local so the state names (Launch, Finish, ...) do not
+	// collide with package-level identifiers of the other sub-definitions.
+	type (
+		Preflight  struct{}
+		LedgerRead struct{}
+		Launch     struct{}
+		CloseReady struct{}
+		RootState  struct{}
+		ReadyProbe struct{}
+		Round      struct{}
+		RoundEnd   struct{}
+		Finish     struct{}
+		Sweep      struct{}
+		FinalRev   struct{}
+	)
+
+	// Start: context preflight (warn-only, always exit 0).
+	pre := Invoke[Preflight](d, ContextPreflight, "--json")
+	ledger := Invoke[LedgerRead](d, LedgerDigest, "{ledger}")
+	launch := Invoke[Launch](d, RunMarkerRegister, "--skill", "super-code", "--worktree", "{workspace}/{worktree}", "--epic", "{epic}", "--run-tag", "{runTag}")
+	closeReady := Invoke[CloseReady](d, CloseInTreeEpics, "{epic}", "--exclude-root")
+	root := wf.NewCompute[RootState, codeRootState](d, func(c wf.Ctx) (codeRootState, error) {
+		b, err := wf.Observed(c, bd.Show(wf.InputOf[CodeInput](c).EpicID))
+		if err == nil && b.Status == bd.Closed {
+			return rootClosed, nil
+		}
+		return rootOpen, err
+	})
+	root.Observes(bd.Show("{epic}"))
+	probe := Invoke[ReadyProbe](d, ReadyInTree, "{epic}")
+
+	// bd.Ready("{epic}") with each bead projected to its id.
+	readyTasks := wf.Observe[[]TaskItem]("bd", "ready", map[string]any{"epic": "{epic}"})
+	taskMap := wf.NewMap[Round, TaskItem, string, TaskResult](d,
+		wf.FromObservation(readyTasks),
+		func(i TaskItem) string { return i.ID },
+		taskChild())
+	var roundEnd *wf.Compute[RoundEnd, codeRoundOut]
+	roundEnd = wf.NewCompute[RoundEnd, codeRoundOut](d, func(c wf.Ctx) (codeRoundOut, error) {
+		// Reduction of the join result by reduceRound. "No open work" is the
+		// bd.epic_close_eligible observation; an unavailable read is an error,
+		// never "drained". The tallies add this round to the previous RoundEnd
+		// output (the latest computed value), so nothing is read from the world.
+		epic := wf.InputOf[CodeInput](c).EpicID
+		ids, err := wf.Observed(c, bd.CloseEligible(epic))
+		if err != nil {
+			return codeRoundOut{}, err
+		}
+		j := wf.Joined(c, taskMap)
+		return tallyRound(wf.ComputedOf(c, roundEnd), j, reduceRound(j, slices.Contains(ids, epic), c.Count(nullRounds))), nil
+	})
+	roundEnd.Observes(bd.CloseEligible("{epic}"))
+
+	plan := wf.NewCompute[Finish, codePlan](d, func(c wf.Ctx) (codePlan, error) {
+		return codePlan{Sweep: !wf.InputOf[CodeInput](c).DeferSweep}, nil
+	})
+	sweep := wf.NewAgent[Sweep, codeSweepOut](d).Dispatch(wf.Model("sonnet"), wf.Effort("low"))
+	final := wf.NewAgent[FinalRev, codeReviewOut](d).Dispatch(wf.Model("opus"), wf.Effort("high"))
+
+	// Terminals are declared after the start state so Preflight is the start.
+	// Every yield carries the same facts: the ledger ref and the tallies from
+	// RoundEnd, the stop reason, and (when the final review ran) its ref and
+	// verdict.
+	result := func(o CodeOutcome) func(wf.Ctx) CodeResult {
+		return func(c wf.Ctx) CodeResult {
+			tally := wf.ComputedOf(c, roundEnd)
+			rev := wf.OutputOf(c, final)
+			reviewArg, verdict := rev.Path, rev.Verdict
+			if rev.Path == "" {
+				reviewArg, verdict = "none", "not-run"
+			}
+			return CodeResult{
+				Outcome:       o,
+				Ledger:        wf.Ref[CodeLedger]{Path: wf.InputOf[CodeInput](c).LedgerPath},
+				Counts:        CodeLedger{Closed: tally.Closed, Blocked: tally.Blocked, Deferred: tally.Deferred, StopReason: string(o)},
+				Review:        wf.Ref[FinalReview]{Path: rev.Path},
+				ReviewVerdict: verdict,
+				ReviewArg:     reviewArg,
+				InvocationID:  wf.InputOf[CodeInput](c).InvocationID,
+				EpicID:        wf.InputOf[CodeInput](c).EpicID,
+			}
+		}
+	}
+	drained := wf.NewTerminal[CodeDrained](d, wf.Success)
+	wf.Yield(drained, result(CodeDrainedOutcome))
+	budget := wf.NewTerminal[CodeBudget](d, wf.Stopped)
+	wf.Yield(budget, result(CodeBudgetOutcome))
+	outage := wf.NewTerminal[CodeOutage](d, wf.Stopped)
+	wf.Yield(outage, result(CodeOutageOutcome))
+	blocked := wf.NewTerminal[CodeBlocked](d, wf.Stopped)
+	wf.Yield(blocked, result(CodeBlockedOutcome))
+	stalled := wf.NewTerminal[CodeStalled](d, wf.Stalled)
+	wf.Yield(stalled, result(CodeStalledOutcome))
+
+	// Edges. Preflight -> LedgerRead -> Launch -> CloseReady.
+	pre.Route(wf.On(PreflightOK, pre.To(ledger.Cmd, "ok")))
+	ledger.Route(
+		wf.On(DigestOK, ledger.To(launch.Cmd, "ledger read (missing ledger is an observation, not an error)")),
+		wf.On(DigestBadInput, ledger.To(blocked, "bad ledger argument")),
+	)
+	launch.Route(wf.On(MarkerOK, launch.To(closeReady.Cmd, "marker registered").With(launchLedgerEffect())))
+
+	// Helper closure pass, then the root check: a closed root ends the run as
+	// drained without a sweep (nothing left to sweep).
+	closeReady.Route(
+		wf.On(TreeOK, closeReady.To(root, "closed eligible epics")),
+		wf.On(TreeBadInput, closeReady.To(blocked, "unknown epic")),
+		wf.On(TreeJQUnavailable, closeReady.To(outage, "jq unavailable")),
+	)
+	root.RouteCases(wf.Cases[RootState, codeRootState](func(s codeRootState) codeRootState { return s }, roots,
+		wf.On(rootClosed, root.To(drained, "root closed")),
+		wf.On(rootOpen, root.To(probe.Cmd, "root open")),
+	))
+
+	// RootState and RoundEnd read bd through Observed: an unavailable read is
+	// the Compute's Unavailable class and takes the ReadyProbe policy below
+	// (backoff 30s, 1m, 2m, then the outage stop).
+	root.Retry(wf.Retry[RootState](wf.Const(3), root.To(outage, "bd show failed x3")).
+		OnClassBackoff(wf.Unavailable, root.To(outage, "bd show unavailable after backoff: pause (outage stop)"),
+			30*time.Second, time.Minute, 2*time.Minute))
+	roundEnd.Retry(wf.Retry[RoundEnd](wf.Const(3), roundEnd.To(outage, "close-eligible failed x3")).
+		OnClassBackoff(wf.Unavailable, roundEnd.To(outage, "close-eligible unavailable after backoff: pause (outage stop)"),
+			30*time.Second, time.Minute, 2*time.Minute))
+
+	// Ready query: an unavailable bd reply is retried after 30s, 1m and 2m; a
+	// fourth unavailable reply stops as CodeOutage (super-auto relaunches). A
+	// failed attempt of any other class consumes the 3-attempt budget, then
+	// outage.
+	probe.Cmd.Retry(wf.Retry[ReadyProbe](wf.Const(3), probe.To(outage, "ready failed x3")).
+		OnClassBackoff(wf.Unavailable, probe.To(outage, "ready unavailable after backoff: pause (outage stop)"),
+			30*time.Second, time.Minute, 2*time.Minute))
+	probe.Route(
+		wf.On(TreeOK, probe.To(taskMap, "ready listed")),
+		wf.On(TreeBadInput, probe.To(blocked, "unknown epic")),
+		wf.On(TreeJQUnavailable, probe.To(outage, "jq unavailable")),
+	)
+
+	// One round: a ready-set Map over bd ready. The source is re-read at every
+	// hand-out and after every task settles, so tasks unblocked by a merge join
+	// the same round and a bead closed elsewhere is withdrawn while not yet
+	// started. Throughput is the coordinator's slot count, not a cap here.
+	// Concurrent instances may conflict at merge, which the task's Rebase route
+	// handles; they are leased so a dead instance frees its task.
+	// Settled-with-failures still ends the round: failures are task results
+	// (blocked, quarantined), not round failures.
+	taskMap.
+		Lease(45*time.Minute).
+		Requery().
+		Join(wf.AllSettled(), taskMap.To(roundEnd, "round settled"), taskMap.To(roundEnd, "round settled with failures"))
+
+	// RoundEnd: the stop-reason computation (6.8 bounded null-retry). Progress
+	// raises progressRounds, which zeroes nullRounds. A no-progress round that
+	// swallowed a null raises nullRounds and goes round again; reduceRound sends
+	// the round after two such retries to outage or stalled. A no-progress round
+	// with no null stalls at once.
+	roundEnd.RouteCases(wf.Cases[RoundEnd, codeRoundOut](func(o codeRoundOut) codeRound { return o.Round }, rounds,
+		wf.On(roundProgress, roundEnd.To(closeReady.Cmd, "progress").With(progressRounds.Inc())),
+		wf.On(roundDrained, roundEnd.To(plan, "ready drained")),
+		wf.On(roundBlocked, roundEnd.To(blocked, "only blocked work remains").With(taskWorktreeSweep())),
+		wf.On(roundNullRetry, roundEnd.To(closeReady.Cmd, "no progress, null swallowed: one more round").With(nullRounds.Inc())),
+		wf.On(roundNullOutage, roundEnd.To(outage, "third null round, most dispatches null")),
+		wf.On(roundNoProgress, roundEnd.To(stalled, "no progress").With(taskWorktreeSweep())),
+		wf.On(roundBudget, roundEnd.To(budget, "budget stop")),
+	))
+
+	// Finish: sweep unless the caller deferred it, then the final whole-epic
+	// review. Root acceptance stays with the caller (RootAcceptance: "caller").
+	// Both Finish edges carry the task-worktree sweep, so it runs whether or not
+	// the test sweep does; the blocked and stalled stops (which skip Finish)
+	// carry the same keyed effect.
+	toSweep, toReview := plan.To(sweep, "sweep").With(taskWorktreeSweep()), plan.To(final, "sweep deferred").With(taskWorktreeSweep())
+	plan.Route(func(p codePlan, _ wf.Ctx) wf.Edge[Finish] {
+		if p.Sweep {
+			return toSweep
+		}
+		return toReview
+	}, toSweep, toReview)
+	sweep.Spec(wf.PromptFile(SkillPrompt("super-code/sweep-prompt.md"), wf.ChildInput(),
+		wf.Bound("SWEEP_COMMAND", "{"+SuiteParam+"}"),
+		wf.Bound("WORKTREE", "{workspace}/{worktree}"),
+		wf.Bound("INTEGRATION_BRANCH", topSkillBranchPrefix+"{slug}")),
+		wf.Retry[Sweep](wf.Const(2), sweep.To(blocked, "sweep failed")))
+	swept := sweep.To(final, "swept")
+	sweep.Route(func(codeSweepOut, wf.Ctx) wf.Edge[Sweep] { return swept }, swept)
+	final.Spec(wf.PromptFile(SkillPrompt("super-code/final-review-prompt.md"), wf.ChildInput(), wf.Out(sweep),
+		wf.Bound("EPIC", "{epic}"),
+		wf.Bound("WORKTREE", "{workspace}/{worktree}"),
+		wf.Bound("INTEGRATION_BRANCH", topSkillBranchPrefix+"{slug}"),
+		wf.Bound("BASE", "{base}"),
+		wf.Bound("LEDGER", "{ledger}"),
+		wf.Bound("REPORT_VERDICT", "{"+SkillsRootParam+"}/super-code/scripts/report-verdict"),
+		wf.Bound("FINAL_REVIEW_PATH", inWorktree(FinalReviewPath))),
+		wf.Retry[FinalRev](wf.Const(2), final.To(blocked, "review failed")))
+	reviewed := final.To(drained, "reviewed")
+	final.Route(func(codeReviewOut, wf.Ctx) wf.Edge[FinalRev] { return reviewed }, reviewed)
+
+	return wf.Typed[CodeInput, CodeResult](d)
+}
+
+// ---------------------------------------------------------------- per-task child
+
+type (
+	codeImplStatus string
+	codeVerdict    string
+	codeFixStatus  string
+	codeRebase     string
+	codeTriage     string
+	codeCloseKind  string
+)
+
+const (
+	implDone          codeImplStatus = "implemented"
+	implAlreadyMerged codeImplStatus = "already-merged"
+	implBlocked       codeImplStatus = "blocked"
+
+	verdictClean    codeVerdict = "CLEAN"
+	verdictNeedsFix codeVerdict = "NEEDS_FIX"
+	verdictInvalid  codeVerdict = "INVALID"
+
+	fixDone    codeFixStatus = "fixed"
+	fixBlocked codeFixStatus = "blocked"
+
+	rebaseDone    codeRebase = "rebased"
+	rebaseBlocked codeRebase = "blocked"
+
+	triageResolve  codeTriage = "RESOLVE"
+	triageEscalate codeTriage = "ESCALATE"
+
+	closeMerged  codeCloseKind = "merged"
+	closeAlready codeCloseKind = "already-merged"
+)
+
+type (
+	codeImplOut struct {
+		Status codeImplStatus `json:"status"`
+		Head   string         `json:"head"`
+		Reason string         `json:"reason,omitempty"` // why a blocked implementation is blocked
+		// CompletionKind and TestPathspecs fill the reviewer prompt's
+		// [COMPLETION_KIND] and [TEST_PATHSPECS].
+		CompletionKind string `json:"completionKind"`
+		TestPathspecs  string `json:"testPathspecs"`
+	}
+	codeReviewVerdict struct {
+		Verdict codeVerdict `json:"verdict"`
+		Head    string      `json:"head"`
+		Reason  string      `json:"reason,omitempty"` // the INVALID finding
+	}
+	codeFixOut struct {
+		Status codeFixStatus `json:"status"`
+		Reason string        `json:"reason,omitempty"` // why a blocked fix is blocked
+	}
+	// codeRebaseOut is the Rebase agent's answer: the task branch's new head
+	// after rebasing onto the integration branch.
+	codeRebaseOut struct {
+		Status codeRebase `json:"status"`
+		Head   string     `json:"head"`
+		Reason string     `json:"reason,omitempty"` // why a blocked rebase is blocked
+	}
+	codeTriageOut struct {
+		Verdict codeTriage `json:"verdict"`
+	}
+	// codeBriefOut is the bead the implementer works from.
+	codeBriefOut struct {
+		ID          string `json:"id"`
+		Title       string `json:"title"`
+		Description string `json:"description"`
+	}
+	// codePrepared is where one task works: its worktree (also the {workdir}
+	// of every agent of the child), the integration tip it was cut from and
+	// the branch that tip belongs to.
+	codePrepared struct {
+		Workdir           string `json:"workdir"`
+		TaskWorktree      string `json:"taskWorktree"`
+		TaskBase          string `json:"taskBase"`
+		IntegrationBranch string `json:"integrationBranch"`
+	}
+	// codeBlockerOut carries the reason into the blocker bead.
+	codeBlockerOut struct {
+		Reason string `json:"reason"`
+	}
+)
+
+// taskChild is the per-task loop the Round Map instantiates for each ready
+// bead: implementer, task review, one fix pass, a single-flight merge (a
+// conflicting merge aborts and takes one Rebase pass, then merges again),
+// close; INVALID review and blocked implementations go to a blocker bead and one
+// triage pass.
+func taskChild() wf.Child[TaskItem, TaskResult] {
+	d := wf.New("task")
+	impls := wf.NewEnum(d, "impl-status", implDone, implAlreadyMerged, implBlocked)
+	verdicts := wf.NewEnum(d, "review-verdict", verdictClean, verdictNeedsFix, verdictInvalid)
+	fixes := wf.NewEnum(d, "fix-status", fixDone, fixBlocked)
+	rebasesE := wf.NewEnum(d, "rebase-status", rebaseDone, rebaseBlocked)
+	triages := wf.NewEnum(d, "triage-verdict", triageResolve, triageEscalate)
+	closes := wf.NewEnum(d, "close-kind", closeMerged, closeAlready)
+	mergeLock := d.Lock("merge", wf.LockRunKey)
+	// resolves rises on the Triage RESOLVE edge, the entry edge of each later
+	// implementation pass; invalidRetries is zeroed with it, so every pass gets
+	// its own one INVALID re-dispatch.
+	resolves := d.Counter("resolves")
+	invalidRetries := d.Counter("invalidRetries", wf.ScopedTo(resolves))
+	// rebases rises on the Merge -> Rebase edge: one rebase per implementation
+	// pass, zeroed with resolves.
+	rebases := d.Counter("rebases", wf.ScopedTo(resolves))
+
+	type (
+		TaskBrief       struct{}
+		TaskPrepare     struct{}
+		Implement       struct{}
+		Review          struct{}
+		Fix             struct{}
+		Rebase          struct{}
+		Merge           struct{}
+		Close           struct{}
+		Blocker         struct{}
+		Triage          struct{}
+		TaskDone        struct{}
+		TaskAlready     struct{}
+		TaskBlocked     struct{}
+		TaskQuarantined struct{}
+	)
+
+	// TaskBrief is the start state: it reads the bead the implementer works from.
+	brief := wf.NewCompute[TaskBrief, codeBriefOut](d, func(c wf.Ctx) (codeBriefOut, error) {
+		b, err := wf.Observed(c, bd.Show(wf.InputOf[TaskItem](c).ID))
+		return codeBriefOut{ID: b.ID, Title: b.Title, Description: b.Description}, err
+	})
+	brief.Observes(bd.Show("{id}"))
+	// TaskPrepare names the task worktree and the integration tip it is cut
+	// from. Its workdir becomes the {workdir} of every agent of this child.
+	slug := d.Param("slug")
+	prepare := wf.NewCompute[TaskPrepare, codePrepared](d, func(c wf.Ctx) (codePrepared, error) {
+		tip, err := wf.Observed(c, git.RevParse("{worktree}", "HEAD"))
+		wt := strings.ReplaceAll(taskWorktreePath, "{slug}", c.Param(slug)) + wf.InputOf[TaskItem](c).ID
+		return codePrepared{Workdir: wt, TaskWorktree: wt, TaskBase: tip, IntegrationBranch: topSkillBranchPrefix + c.Param(slug)}, err
+	})
+	prepare.Observes(git.RevParse("{worktree}", "HEAD"))
+	impl := wf.NewAgent[Implement, codeImplOut](d).Dispatch(wf.Model("sonnet"))
+	review := wf.NewAgent[Review, codeReviewVerdict](d).Dispatch(wf.Model("sonnet"))
+	fix := wf.NewAgent[Fix, codeFixOut](d).Dispatch(wf.Model("sonnet"))
+	rebase := wf.NewAgent[Rebase, codeRebaseOut](d).Dispatch(wf.Model("sonnet"))
+	// The containment check runs in the integration worktree: {workdir} is the
+	// task worktree, where HEAD is task-{id} and the check would always pass.
+	merge := wf.NewCommand[Merge](d, "git", "merge-base", "--is-ancestor", "task-{id}", "HEAD").In("{integrationWorktree}")
+	wf.Hold(merge, mergeLock)
+	// The containment check below owns the outcome of the git.Merge on the edges
+	// into Merge: only its exit 0 counts as merged.
+	wf.ChecksEdge(merge)
+	closeBead := wf.NewCompute[Close, codeCloseKind](d, func(c wf.Ctx) (codeCloseKind, error) {
+		if wf.OutputOf(c, impl).Status == implAlreadyMerged {
+			return closeAlready, nil
+		}
+		return closeMerged, nil
+	})
+	// edgeErr is the error an edge check into Blocker recorded (the diff write,
+	// the bead close, the worktree removal); set once those checks exist below.
+	var edgeErr func(wf.Ctx) string
+	blocker := wf.NewCompute[Blocker, codeBlockerOut](d, func(c wf.Ctx) (codeBlockerOut, error) {
+		// The stage that failed last in a pass is the latest in flow order: a
+		// blocked rebase, a blocked fix, else an INVALID review, else a blocked implementation.
+		// A stage that failed without saying why (two failed attempts) gets a
+		// generic reason naming it.
+		id := wf.InputOf[TaskItem](c).ID
+		if r := wf.OutputOf(c, rebase); r.Status == rebaseBlocked {
+			return codeBlockerOut{Reason: reasonOr(r.Reason, "task "+id+": rebase blocked")}, nil
+		}
+		if f := wf.OutputOf(c, fix); f.Status == fixBlocked {
+			return codeBlockerOut{Reason: reasonOr(f.Reason, "task "+id+": fix blocked")}, nil
+		}
+		if r := wf.OutputOf(c, review); r.Verdict == verdictInvalid {
+			return codeBlockerOut{Reason: reasonOr(r.Reason, "task "+id+": review INVALID twice")}, nil
+		}
+		if i := wf.OutputOf(c, impl); i.Status == implBlocked {
+			return codeBlockerOut{Reason: reasonOr(i.Reason, "task "+id+": implementation blocked")}, nil
+		}
+		if e := edgeErr(c); e != "" {
+			return codeBlockerOut{Reason: "task " + id + ": an edge effect failed: " + e}, nil
+		}
+		return codeBlockerOut{Reason: "task " + id + ": a dispatch failed twice, the merge did not land or the bead did not close"}, nil
+	})
+	triage := wf.NewAgent[Triage, codeTriageOut](d).Dispatch(wf.Model("opus"), wf.Effort("high"))
+
+	merged := wf.NewTerminal[TaskDone](d, wf.Success)
+	wf.Yield(merged, func(c wf.Ctx) TaskResult {
+		return TaskResult{Status: TaskMergedStatus, Head: wf.OutputOf(c, impl).Head}
+	})
+	already := wf.NewTerminal[TaskAlready](d, wf.Success)
+	wf.Yield(already, func(c wf.Ctx) TaskResult {
+		return TaskResult{Status: TaskAlreadyMergedStatus, Head: wf.OutputOf(c, impl).Head}
+	})
+	blockedT := wf.NewTerminal[TaskBlocked](d, wf.Stopped)
+	wf.Yield(blockedT, func(c wf.Ctx) TaskResult {
+		return TaskResult{Status: TaskBlockedStatus, Head: wf.OutputOf(c, impl).Head}
+	})
+	quarantined := wf.NewTerminal[TaskQuarantined](d, wf.Stopped)
+	wf.Yield(quarantined, func(c wf.Ctx) TaskResult {
+		return TaskResult{Status: TaskQuarantinedStatus, Head: wf.OutputOf(c, impl).Head}
+	})
+
+	// A failed external effect on these edges would falsify the state they enter,
+	// and the target (an agent or a terminal) cannot check for itself: each goes
+	// through an edge check (edgecheck.go). A worktree that was not cut leaves
+	// the task blocked; a missing diff, a bead that did not close and a blocker
+	// bead that was not filed are what the blocker and its triage exist for,
+	// except the blocker bead itself, whose failure leaves the task blocked.
+	prepareChk := edgeCheck[PrepareChecked](d, impl, blockedT)
+	diffChk := edgeCheck[DiffChecked](d, review, blocker)
+	closeChk := edgeCheck[CloseChecked](d, merged, blocker)
+	alreadyChk := edgeCheck[AlreadyChecked](d, already, blocker)
+	blockerChk := edgeCheck[BlockerFiled](d, triage, blockedT)
+	edgeErr = func(c wf.Ctx) string {
+		for _, e := range []edgeChecked{wf.ComputedOf(c, diffChk), wf.ComputedOf(c, closeChk), wf.ComputedOf(c, alreadyChk)} {
+			if e.Failed {
+				return e.Error
+			}
+		}
+		return ""
+	}
+
+	// TaskBrief: an unavailable bd read retries on the ReadyProbe schedule; the
+	// task then settles blocked with the Unavailable class, which RoundEnd
+	// counts as a swallowed null rather than a blocked task.
+	brief.Retry(wf.Retry[TaskBrief](wf.Const(3), brief.To(blockedT, "bd show failed x3")).
+		OnClassBackoff(wf.Unavailable, brief.To(blockedT, "bd show unavailable after backoff"),
+			30*time.Second, time.Minute, 2*time.Minute))
+	toPrepare := brief.To(prepare, "brief read")
+	brief.Route(func(codeBriefOut, wf.Ctx) wf.Edge[TaskBrief] { return toPrepare }, toPrepare)
+
+	// TaskPrepare: cut the task worktree and branch and write the brief, both
+	// keyed so a retry after a crash repeats nothing.
+	prepare.Retry(wf.Retry[TaskPrepare](wf.Const(3), prepare.To(blockedT, "git rev-parse failed x3")).
+		OnClassBackoff(wf.Unavailable, prepare.To(blockedT, "git rev-parse unavailable after backoff"),
+			30*time.Second, time.Minute, 2*time.Minute))
+	toImpl := prepare.To(prepareChk, "task worktree prepared").With(
+		git.WorktreeAddOrRecut(wf.KeyOf("task-worktree", "{id}"), "{taskWorktree}", "task-{id}", "{taskBase}"),
+		shell.Effect(wf.KeyOf("task-brief", "{id}"), shell.Run("bash", "-c", `mkdir -p "$(dirname "$1")" && printf '# %s: %s\n\n%s\n' "$2" "$3" "$4" > "$1"`,
+			"_", taskFile("brief.md"), "{id}", "{title}", "{description}").In("{integrationWorktree}")))
+	prepare.Route(func(codePrepared, wf.Ctx) wf.Edge[TaskPrepare] { return toImpl }, toImpl)
+
+	// Implement: ALREADY_MERGED is close-only. The prompt carries the task item
+	// and its bead.
+	impl.Spec(wf.PromptFile(SkillPrompt("super-code/implementer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(brief)}, implementerParams()...)...),
+		wf.Retry[Implement](wf.Const(2), impl.To(blocker, "implementer failed twice")))
+	impl.RouteCases(wf.Cases[Implement, codeImplOut](func(o codeImplOut) codeImplStatus { return o.Status }, impls,
+		wf.On(implDone, impl.To(diffChk, "implemented").With(
+			shell.Effect(wf.KeyOf("task-diff", "{id}", "{head}"), shell.Run("bash", "-c", `mkdir -p "$(dirname "$3")" && git diff "$1..$2" > "$3"`,
+				"_", "{taskBase}", "{head}", taskFile("diff.patch")).In("{integrationWorktree}")))),
+		wf.On(implAlreadyMerged, impl.To(closeBead, "already merged: close only")),
+		wf.On(implBlocked, impl.To(blocker, "implementer blocked")),
+	))
+
+	// Review: one INVALID re-dispatch per implementation pass (oncePerScope over
+	// invalidRetries/resolves); a second INVALID in the pass, or two failed
+	// attempts, goes to Blocker, and a RESOLVE starts a new pass with a fresh
+	// allowance. Triage's MaxVisits(Const(1)) bounds the passes to two; CLEAN takes the edge into Merge carrying the
+	// keyed git.Merge effect, which runs under the merge lock because Merge
+	// Holds it (wf.Hold: effects on an edge into a held state run under its
+	// locks); NEEDS_FIX gets the one fix pass.
+	review.Spec(wf.PromptFile(SkillPrompt("super-code/task-reviewer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(impl)}, reviewerParams()...)...),
+		wf.Retry[Review](wf.Const(2), review.To(blocker, "review failed twice")))
+	redo := review.To(review, "INVALID: re-dispatch once")
+	invalidTwice := review.To(blocker, "INVALID twice in this pass")
+	review.RouteCases(wf.Cases[Review, codeReviewVerdict](func(o codeReviewVerdict) codeVerdict { return o.Verdict }, verdicts,
+		wf.On(verdictClean, review.To(merge, "clean").With(
+			git.Merge(wf.KeyOf("merge", "{id}", "{head}"), "{worktree}", "task-{id}", true))),
+		wf.On(verdictNeedsFix, review.To(fix, "needs fix")),
+		oncePerScope(verdictInvalid, invalidRetries, redo, invalidTwice),
+	))
+
+	// Fix: the only fix pass; it merges after without another review.
+	fix.Spec(wf.PromptFile(SkillPrompt("super-code/implementer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(review)}, implementerParams()...)...),
+		wf.Retry[Fix](wf.Const(2), fix.To(blocker, "fix failed twice")))
+	fix.RouteCases(wf.Cases[Fix, codeFixOut](func(o codeFixOut) codeFixStatus { return o.Status }, fixes,
+		wf.On(fixDone, fix.To(merge, "fixed").With(
+			git.Merge(wf.KeyOf("merge", "{id}", "{head}"), "{worktree}", "task-{id}", true))),
+		wf.On(fixBlocked, fix.To(blocker, "fix blocked")),
+	))
+
+	// Merge: fail closed. The git.Merge effect on the edges in ran under the
+	// merge lock; the containment check runs under the same lock, and only
+	// its exit 0 counts as merged. A conflicting merge was aborted by the
+	// runtime, so the integration worktree is clean: any other exit takes the
+	// one Rebase pass of the implementation pass, else Blocker.
+	landed := merge.To(closeBead, "merged and contained")
+	toRebase := merge.To(rebase, "not merged: rebase onto the integration branch").With(rebases.Inc())
+	notMerged := merge.To(blocker, "not merged after a rebase")
+	merge.Route(func(r wf.RunResult, c wf.Ctx) wf.Edge[Merge] {
+		switch {
+		case r.Exit == 0:
+			return landed
+		case onceLeft(c.Count(rebases)):
+			return toRebase
+		}
+		return notMerged
+	}, landed, toRebase, notMerged)
+
+	// Rebase: the agent rebases task-{id} onto the integration branch in the
+	// task worktree and reports the new head; the merge is then retried at that
+	// head (a new effect key) under the merge lock.
+	rebase.Spec(wf.PromptFile(SkillPrompt("super-code/rebase-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(impl)}, rebaseParams()...)...),
+		wf.Retry[Rebase](wf.Const(2), rebase.To(blocker, "rebase failed twice")))
+	rebase.RouteCases(wf.Cases[Rebase, codeRebaseOut](func(o codeRebaseOut) codeRebase { return o.Status }, rebasesE,
+		wf.On(rebaseDone, rebase.To(merge, "rebased").With(
+			git.Merge(wf.KeyOf("merge", "{id}", "{head}"), "{worktree}", "task-{id}", true))),
+		wf.On(rebaseBlocked, rebase.To(blocker, "rebase blocked")),
+	))
+
+	// Close: keyed bd.Close on both ways in, then the task worktree goes (never
+	// forced: a dirty tree fails and the failure is visible).
+	removeTaskWorktree := git.WorktreeRemove(wf.KeyOf("task-worktree-rm", "{id}"), "{taskWorktree}")
+	closeBead.RouteCases(wf.Cases[Close, codeCloseKind](func(k codeCloseKind) codeCloseKind { return k }, closes,
+		wf.On(closeMerged, closeBead.To(closeChk, "closed").With(bd.Close(wf.KeyOf("close", "{id}"), "{id}", "merged"), removeTaskWorktree)),
+		wf.On(closeAlready, closeBead.To(alreadyChk, "closed (already merged)").With(bd.Close(wf.KeyOf("close", "{id}"), "{id}", "already merged"), removeTaskWorktree)),
+	))
+
+	// Blocker: file the blocker bead (label `blocker` only, no parent), then
+	// Triage.
+	toTriage := blocker.To(blockerChk, "blocker filed").With(bd.Create(bd.IssueKey("blocker", "{id}"), bd.Issue{
+		Title:       "blocker: {id}",
+		Type:        "task",
+		Labels:      []string{"blocker"},
+		Description: "{reason}",
+	}))
+	blocker.Route(func(codeBlockerOut, wf.Ctx) wf.Edge[Blocker] { return toTriage }, toTriage)
+
+	// Triage: RESOLVE at most once per task instance (max visits 1: a second
+	// arrival in the same Map item takes the over edge); ESCALATE leaves the task blocked.
+	triage.Spec(wf.PromptFile(SkillPrompt("super-code/triage-prompt.md"), wf.ChildInput(), wf.Out(blocker),
+		wf.Bound("bd-id", "{id}"),
+		wf.Bound("blocker bead id", `the bead titled "blocker: {id}" (label blocker; find it with bd list -l blocker)`),
+		wf.Bound("FULL TEXT of", "{reason}"),
+		wf.Bound("The blocked task's", taskAbs("brief.md")),
+		wf.Bound("The passage of the spec", "run bd show {epic} for the epic's description, then read the design doc it references")),
+		wf.Retry[Triage](wf.Const(2), triage.To(blockedT, "triage failed")))
+	triage.RouteCases(wf.Cases[Triage, codeTriageOut](func(o codeTriageOut) codeTriage { return o.Verdict }, triages,
+		wf.On(triageResolve, triage.To(impl, "RESOLVE: re-implement").With(resolves.Inc())),
+		wf.On(triageEscalate, triage.To(blockedT, "ESCALATE")),
+	))
+	wf.MaxVisits(wf.Const(1), triage.To(quarantined, "RESOLVE already used: quarantine"))
+
+	return wf.Typed[TaskItem, TaskResult](d)
+}
+
+// taskWorktreePath is a task worktree's path prefix relative to the workspace;
+// the task id follows.
+const taskWorktreePath = ".worktrees/super-auto/{slug}--task-"
+
+// worktreesKeptPath is the file the task-worktree sweep writes its `kept:`
+// facts to, relative to the integration worktree; setCodeBuckets reads it into
+// codeBuckets.worktreesKept.
+const worktreesKeptPath = PlanWorkspacePath + "/worktrees-kept-{invocationId}.txt"
+
+// taskSweepScript is Finish's sweep of this run's task worktrees: $1 the
+// workspace, $2 the slug, $3 the integration branch, $4 remove-task-worktree,
+// $5 the kept file (truncated first). Run in the integration worktree. Each
+// worktree under this run's task prefix goes through remove-task-worktree's
+// default mode (dirty and unmerged guards, process stop, never forced); its
+// `kept:` lines are written to the kept file, exit 3 (kept) and 4 (inspection
+// unverified) are recorded rather than failing, anything else fails. `--sweep`
+// is not used: its ROOT would have to contain only this run's worktrees, and
+// task worktrees are siblings of other runs' under .worktrees/super-auto.
+// Merged task-* branches left without a worktree are then deleted.
+const taskSweepScript = `ws=$(cd "$1" && pwd -P) || exit 2
+slug=$2 integ=$3 rm=$4 kept=$5 fail=0
+mkdir -p "$(dirname "$kept")" && : > "$kept" || exit 1
+prefix="$ws/.worktrees/super-auto/$slug--task-"
+wt="" br=""
+while IFS= read -r line; do
+  case "$line" in
+    "worktree "*) wt=${line#worktree } br="" ;;
+    "branch refs/heads/"*) br=${line#branch refs/heads/} ;;
+    "")
+      case "$wt" in
+        "$prefix"*)
+          if [ -z "$br" ]; then echo "$wt — detached HEAD" >> "$kept"
+          else
+            rc=0; out=$(bash "$rm" "$wt" "$br" "$integ" 2>&1) || rc=$?
+            printf '%s
+' "$out" | sed -n 's/^kept: //p' >> "$kept"
+            case $rc in
+              0|3) ;;
+              4) printf '%s
+' "$out" | grep -qF "kept: $wt " || echo "$wt — process inspection unverified" >> "$kept" ;;
+              *) printf '%s
+' "$out" >&2; fail=1 ;;
+            esac
+          fi ;;
+      esac
+      wt="" br="" ;;
+  esac
+done < <(git worktree list --porcelain; echo)
+for br in $(git for-each-ref --format='%(refname:short)' 'refs/heads/task-*'); do
+  git worktree list --porcelain | grep -qx "branch refs/heads/$br" && continue
+  git merge-base --is-ancestor "$br" "$integ" && git branch -d "$br" >/dev/null 2>&1
+done
+exit $fail`
+
+// taskWorktreeSweep is the keyed sweep effect of Finish and of the blocked and
+// stalled stops.
+func taskWorktreeSweep() wf.Effect {
+	return shell.Effect(wf.KeyOf("task-worktree-sweep", "{epic}", "{invocationId}"), shell.Run("bash", "-c", taskSweepScript, "task-sweep",
+		"{workspace}", "{slug}", topSkillBranchPrefix+"{slug}", "{"+SkillsRootParam+"}/super-code/scripts/remove-task-worktree",
+		worktreesKeptPath).In("{integrationWorktree}"))
+}
+
+// taskFile is a per-task file of the run's plan workspace, relative to the
+// integration worktree.
+func taskFile(name string) string { return ".superpowers/sdd/{epic}-plan/task-{id}-" + name }
+
+// taskAbs is taskFile as the absolute path an agent is given.
+func taskAbs(name string) string { return "{workspace}/{integrationWorktree}/" + taskFile(name) }
+
+// implementerParams are the bracket parameters of super-code's
+// implementer-prompt.md, bound from the prepared task worktree and the plan
+// workspace (the Implement and Fix prompts share them).
+func implementerParams() []wf.Input {
+	return []wf.Input{
+		wf.Bound("WORKTREE", "{workspace}/{taskWorktree}"),
+		wf.Bound("BRANCH", "task-{id}"),
+		wf.Bound("INTEGRATION_BRANCH", "{integrationBranch}"),
+		wf.Bound("BASE", "{taskBase}"),
+		wf.Bound("TASK_ID", "{id}"),
+		wf.Bound("WORKSPACE_SETUP", "No setup steps: the engine cut the worktree and branch and wrote the brief. Check `git -C {workspace}/{taskWorktree} status`, then continue."),
+		wf.Bound("BRIEF_FILE", taskAbs("brief.md")),
+		wf.Bound("REPORT_FILE", taskAbs("report.md")),
+		wf.Bound("REVIEW_FILE", taskAbs("review.md")),
+	}
+}
+
+// rebaseParams are the bracket parameters of the Rebase prompt.
+func rebaseParams() []wf.Input {
+	return []wf.Input{
+		wf.Bound("WORKTREE", "{workspace}/{taskWorktree}"),
+		wf.Bound("BRANCH", "task-{id}"),
+		wf.Bound("INTEGRATION_BRANCH", "{integrationBranch}"),
+	}
+}
+
+// reviewerParams are the bracket parameters of super-code's
+// task-reviewer-prompt.md. A definition run has no plan file: the brief is its
+// one task section.
+func reviewerParams() []wf.Input {
+	return []wf.Input{
+		wf.Bound("WORKTREE", "{workspace}/{taskWorktree}"),
+		wf.Bound("BASE", "{taskBase}"),
+		wf.Bound("HEAD", "{head}"),
+		wf.Bound("BRIEF_FILE", taskAbs("brief.md")),
+		wf.Bound("REPORT_FILE", taskAbs("report.md")),
+		wf.Bound("REVIEW_FILE", taskAbs("review.md")),
+		wf.Bound("DIFF_FILE", taskAbs("diff.patch")),
+		wf.Bound("COMPLETION_KIND", "{completionKind}"),
+		wf.Bound("PLAN_FILE", taskAbs("brief.md")),
+		wf.Bound("SDD_SCRIPTS", "{"+SkillsRootParam+"}/subagent-driven-development/scripts"),
+		wf.Bound("TEST_PATHSPECS", "{testPathspecs}"),
+	}
+}
+
+// reasonOr returns reason, or fallback when the agent gave none.
+func reasonOr(reason, fallback string) string {
+	if reason == "" {
+		return fallback
+	}
+	return reason
+}

@@ -251,11 +251,11 @@ case "$out" in JQ_UNAVAILABLE:*) pass "no jq prints a JQ_UNAVAILABLE: instructio
   *) fail "no jq prints a JQ_UNAVAILABLE: instruction"; echo "    got: $out" ;; esac
 
 echo "prompt-text: shaped units"
-SK="$REPO_ROOT/skills/super-design/SKILL.md"
+SK="$REPO_ROOT/skills/super-design/decompose-prompt.md"
 PR="$REPO_ROOT/skills/super-design/promotion-reviewer-prompt.md"
 has() { grep -qF -- "$2" "$1"; }
 for phrase in "one feature in one subsystem" "Tightly coupled" "checkable list" "- [ ]" "heavy mutual calls or imports"; do
-  if has "$SK" "$phrase"; then pass "SKILL.md has: $phrase"; else fail "SKILL.md has: $phrase"; fi
+  if has "$SK" "$phrase"; then pass "decompose prompt has: $phrase"; else fail "decompose prompt has: $phrase"; fi
 done
 for phrase in "one feature in one subsystem" "tightly coupled files" "heavy mutual calls or imports"; do
   if has "$PR" "$phrase"; then pass "promotion prompt has: $phrase"; else fail "promotion prompt has: $phrase"; fi

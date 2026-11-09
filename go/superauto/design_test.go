@@ -1,0 +1,840 @@
+package superauto
+
+import (
+	"encoding/json"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
+)
+
+// placeholderRe is the shape the engine binds ({name}); the apply script holds
+// awk braces, which are not placeholders.
+var placeholderRe = regexp.MustCompile(`\{([A-Za-z][A-Za-z0-9_.-]*)\}`)
+
+func designView(t *testing.T) wf.DefView {
+	t.Helper()
+	return wf.Inspect(Design().Def())
+}
+
+func designState(t *testing.T, name string) wf.StateView {
+	t.Helper()
+	for _, s := range designView(t).States {
+		if s.Name == name {
+			return s
+		}
+	}
+	t.Fatalf("no state %s", name)
+	return wf.StateView{}
+}
+
+func TestDesignLintsAndRenders(t *testing.T) {
+	d := Design().Def()
+	if d.Name() != "super-design" || strings.HasPrefix(d.Name(), "stub-") {
+		t.Fatalf("def name %q, want super-design", d.Name())
+	}
+	if ps := d.Lint(); len(ps) != 0 {
+		t.Fatalf("lint problems: %v", ps)
+	}
+	out := d.Render()
+	for _, want := range []string{"TopSplit", "DesignRoast", "DesignCappedBlocking", "policy-answerable"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("render lacks %q", want)
+		}
+	}
+	n := 0
+	for _, s := range designView(t).States {
+		if s.Kind == "terminal" {
+			n++
+		}
+	}
+	if n != len(DesignOutcomes) {
+		t.Errorf("%d terminals, want %d", n, len(DesignOutcomes))
+	}
+}
+
+func TestDesignStatesNamed(t *testing.T) {
+	have := map[string]bool{}
+	for _, s := range designView(t).States {
+		have[s.Name] = true
+	}
+	required := []string{"LAUNCH", "ROOT_BRAINSTORM", "KEY_ABS", "DECOMPOSE", "PROMO_REVIEW", "APPLY_PROMO",
+		"TOP_SPLIT", "DESCEND", "COVERAGE_R(N)", "SWEEP", "ROAST_R(N)", "STEP1", "FIX", "AMEND",
+		"ROAST_EXIT", "GRAPH_PASS", "DESIGN_READY/HANDOFF", "S1", "S2", "S2a"}
+	if len(required) != 20 {
+		t.Fatalf("test lists %d rows, want 17 D2 rows + S1, S2, S2a", len(required))
+	}
+	for _, k := range required {
+		v, ok := designStates[k]
+		if !ok || v == "" {
+			t.Errorf("row %q missing from designStates", k)
+			continue
+		}
+		if !strings.HasPrefix(v, "merged: ") && !have[v] {
+			t.Errorf("row %q maps to %q, which is not a state of the definition", k, v)
+		}
+	}
+	for k, v := range designStates {
+		if !strings.HasPrefix(v, "merged: ") && !have[v] {
+			t.Errorf("designStates[%q] = %q is not a state", k, v)
+		}
+	}
+}
+
+func TestDesignRoastIsSub(t *testing.T) {
+	s := designState(t, "DesignRoast")
+	if s.Kind != "sub" || s.Child != "super-roast" {
+		t.Errorf("DesignRoast kind %q child %q, want sub over super-roast", s.Kind, s.Child)
+	}
+	a := designState(t, "Amend")
+	if a.Kind != "sub" || a.Child != "redesign-cycle" {
+		t.Errorf("Amend kind %q child %q, want sub over redesign-cycle", a.Kind, a.Child)
+	}
+}
+
+// reaches reports whether dst is reachable from src through declared edges.
+func reaches(states []wf.StateView, src, dst string) bool {
+	next := map[string][]string{}
+	for _, s := range states {
+		for _, e := range s.Edges {
+			next[s.Name] = append(next[s.Name], e.To)
+		}
+	}
+	seen := map[string]bool{src: true}
+	q := []string{src}
+	for len(q) > 0 {
+		n := q[0]
+		q = q[1:]
+		if n == dst {
+			return true
+		}
+		for _, m := range next[n] {
+			if !seen[m] {
+				seen[m] = true
+				q = append(q, m)
+			}
+		}
+	}
+	return false
+}
+
+func TestFindingsRouteIntoRedesign(t *testing.T) {
+	s := designState(t, "DesignRoast")
+	label, ok := s.Exits["RoastNotConverged"]
+	if !ok {
+		t.Fatalf("DesignRoast has no not-converged exit: %v", s.Exits)
+	}
+	var target string
+	for _, e := range s.Edges {
+		if e.Label == label {
+			target = e.To
+		}
+	}
+	if target == "" || target == "RoastExit" {
+		t.Fatalf("not-converged exit goes to %q, want the Step 1 path", target)
+	}
+	if !reaches(designView(t).States, target, "Amend") {
+		t.Errorf("no edge path from %s to Amend", target)
+	}
+	// Amend's applied exit returns to the roast; aborted goes local.
+	am := designState(t, "Amend")
+	for _, e := range am.Edges {
+		if e.Label == am.Exits["RedesignApplied"] && e.To != "DesignRoast" {
+			t.Errorf("applied exit goes to %s", e.To)
+		}
+		if e.Label == am.Exits["RedesignAborted"] && e.To != "Fix" {
+			t.Errorf("aborted exit goes to %s", e.To)
+		}
+	}
+}
+
+func TestDesignCap(t *testing.T) {
+	if got := designState(t, "DesignRoast").MaxVisits; !strings.Contains(got, "3 + redesignCycles.design") {
+		t.Errorf("DesignRoast max visits %q lacks 3 + redesignCycles.design", got)
+	}
+	if got := designState(t, "DesignRoast").MaxVisits; !strings.Contains(got, "extensionRound") {
+		t.Errorf("cap %q lacks the extension round", got)
+	}
+	if got := designState(t, "Coverage").MaxVisits; got != "2" {
+		t.Errorf("Coverage max visits %q, want 2", got)
+	}
+	// The capped path ends in the capped-blocking terminal only through the gate.
+	for _, s := range designView(t).States {
+		for _, e := range s.Edges {
+			if e.To == "DesignCappedBlocking" && s.Name != "CappedGate" {
+				t.Errorf("%s reaches DesignCappedBlocking without the gate", s.Name)
+			}
+		}
+	}
+	var rules []string
+	for _, p := range designView(t).Policy {
+		rules = append(rules, p.Gate+"/"+p.Answer+"/"+p.When)
+	}
+	joined := strings.Join(rules, " ")
+	for _, want := range []string{"TopSplit/apply/Autonomous=true", "CappedGate/proceed/Autonomous=true"} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("policy lacks %s: %v", want, rules)
+		}
+	}
+}
+
+func TestDesignSkipAndReviewGuards(t *testing.T) {
+	var skip, review bool
+	for _, e := range designState(t, "RoastOffer").Edges {
+		if e.To == "GraphPass" && strings.Contains(e.When, "SkipPlanRoast=true") {
+			skip = true
+		}
+	}
+	for _, e := range designState(t, "DesignReadyState").Edges {
+		if e.To == "DesignReview" && strings.Contains(e.When, "PlanOneShot=true") && strings.Contains(e.When, "not Autonomous=true") {
+			review = true
+		}
+	}
+	if !skip || !review {
+		t.Errorf("skip guard %v, review guard %v", skip, review)
+	}
+}
+
+// ---------------------------------------------------------------- engine tests
+
+// skillsRootFor writes the prompt files the design and redesign agents read
+// under a temp skills root and returns it.
+func skillsRootFor(t *testing.T) string {
+	t.Helper()
+	root := t.TempDir()
+	for _, f := range []string{"root-brainstorm", "decompose", "descend", "key-abstractions", "promotion-reviewer", "coverage-reviewer", "coverage-canon", "coverage-union", "coverage-apply", "design-fix", "step-back", "graph-pass", "amend"} {
+		p := filepath.Join(root, "super-design", f+"-prompt.md")
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte("prompt "+f), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return root
+}
+
+// fakeRoastRound is the single agent state of fakeRoast.
+type fakeRoastRound struct{}
+
+// fakeRoast stands in for super-roast: one agent whose submitted RoastResult
+// picks the terminal and is the child's result. The real roast runs in its own
+// task's tests.
+func fakeRoast() wf.Child[RoastInput, RoastResult] {
+	d := wf.New("super-roast")
+	verdicts := roastOutcomes(d)
+	round := wf.NewAgent[fakeRoastRound, RoastResult](d)
+	conv := wf.NewTerminal[RoastConverged](d, wf.Success)
+	notConv := wf.NewTerminal[RoastNotConverged](d, wf.Success)
+	capped := wf.NewTerminal[RoastCapped](d, wf.Stopped)
+	degraded := wf.NewTerminal[RoastDegraded](d, wf.Stopped)
+	round.Spec(wf.PromptText("fake roast round"), wf.Retry[fakeRoastRound](wf.Const(1), round.To(degraded, "dead")))
+	round.RouteCases(wf.Cases[fakeRoastRound, RoastResult](func(o RoastResult) RoastVerdict { return o.Verdict }, verdicts,
+		wf.On(Converged, round.To(conv, "converged")), wf.On(NotConverged, round.To(notConv, "not converged")),
+		wf.On(Capped, round.To(capped, "capped")), wf.On(Degraded, round.To(degraded, "degraded"))))
+	for _, t := range []wf.State{conv, notConv, capped, degraded} {
+		switch t := t.(type) {
+		case *wf.Terminal[RoastConverged]:
+			wf.Yield(t, func(c wf.Ctx) RoastResult { return wf.OutputOf(c, round) })
+		case *wf.Terminal[RoastNotConverged]:
+			wf.Yield(t, func(c wf.Ctx) RoastResult { return wf.OutputOf(c, round) })
+		case *wf.Terminal[RoastCapped]:
+			wf.Yield(t, func(c wf.Ctx) RoastResult { return wf.OutputOf(c, round) })
+		case *wf.Terminal[RoastDegraded]:
+			wf.Yield(t, func(c wf.Ctx) RoastResult { return wf.OutputOf(c, round) })
+		}
+	}
+	return wf.Typed[RoastInput, RoastResult](d)
+}
+
+func roastRound(v RoastVerdict, blocking int, report string) wftest.Step {
+	return wftest.SubmitAt("fakeRoastRound", RoastResult{Verdict: v, Blocking: blocking, Report: wf.Ref[RoastReport]{Path: report}})
+}
+
+func designWorld(leaves ...bd.Issue) *wftest.World {
+	w := wftest.NewWorld()
+	wftest.Set(w, bd.ListByLabel("sp:e1"), append([]bd.Issue{}, leaves...))
+	// The read-only scripts whose stdout the reviewers' and the judge's prompts hold.
+	wftest.OnRead(w, designScriptReads)
+	return w
+}
+
+// designScriptReads answers the read-only scripts whose stdout the reviewers'
+// and the judge's prompts hold.
+func designScriptReads(d wf.ObservationDesc) (json.RawMessage, bool) {
+	if d.Adapter != "shell" || d.Op != "run" {
+		return nil, false
+	}
+	argv, _ := json.Marshal(d.Args["argv"])
+	for _, name := range []string{"coverage-inputs", "coverage-precheck", "graph-shape"} {
+		if strings.Contains(string(argv), name) {
+			out, _ := json.Marshal(shell.Result{Stdout: "stdout of " + name + "\n"})
+			return out, true
+		}
+	}
+	return nil, false
+}
+
+// designThroughCoverage scripts a root run from the brainstorm to the end of a
+// one-round coverage loop that changed nothing.
+func designThroughCoverage() []wftest.Step {
+	return []wftest.Step{
+		wftest.SubmitAt("RootBrainstorm", brainstormOut{Spec: Spec{Path: "docs/superpowers/runs/demo/demo-design.md", Goal: "demo goal"}}),
+		wftest.SubmitAt("KeyAbs", keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends demo.\n"}),
+		wftest.SubmitAt("Decompose", designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1"}}}),
+		wftest.SubmitAt("PromoReview", promoOut{Status: promoComplete, Split: true, Promoted: []string{"c1"}}),
+		wftest.SubmitAt("Descend", descendOut{Status: descendDone}),
+		wftest.SubmitAt("CoverageCanon", coverageCanon{Requirements: 1}),
+		wftest.SubmitAt("CoverageReview", coverageReview{Path: "r1"}),
+		wftest.SubmitAt("CoverageReview2", coverageReview{Path: "r2"}),
+		wftest.SubmitAt("CoverageUnion", coverageReviews{Valid: 2}),
+		wftest.SubmitAt("CoverageApply", coverageApplied{}),
+	}
+}
+
+// designHarness runs super-design as a child of a one-state parent, as the top
+// level does, mapping each design outcome to a terminal of the same name.
+func designHarness(handedIn string) *wf.Def {
+	d := wf.New("design-harness")
+	opts := wf.Options[Options](d)
+	sub := wf.NewSub[harnessRun](d, buildDesign(fakeRoast()), func(c wf.Ctx) DesignInput {
+		return DesignInput{Goal: "demo goal", EpicID: handedIn, Options: wf.OptionsOf(c, opts), IntegrationWorktree: "/wt"}
+	})
+	ready := wf.NewTerminal[DesignReady](d, wf.Success)
+	review := wf.NewTerminal[DesignReview](d, wf.Success)
+	capped := wf.NewTerminal[DesignCappedBlocking](d, wf.Stopped)
+	stopped := wf.NewTerminal[DesignStopped](d, wf.Stopped)
+	sub.Exits(
+		wf.OnExit[DesignReady](sub.To(ready, "ready")),
+		wf.OnExit[DesignReview](sub.To(review, "design review")),
+		wf.OnExit[DesignCappedBlocking](sub.To(capped, "capped")),
+		wf.OnExit[DesignStopped](sub.To(stopped, "stopped")),
+	)
+	return d
+}
+
+func runDesign(t *testing.T, o Options, w *wftest.World, steps ...wftest.Step) *wftest.Trace {
+	t.Helper()
+	return runDesignFrom(t, "", o, w, steps...)
+}
+
+func runDesignFrom(t *testing.T, handedIn string, o Options, w *wftest.World, steps ...wftest.Step) *wftest.Trace {
+	t.Helper()
+	params := map[string]string{"slug": "demo", "skillsRoot": skillsRootFor(t), "workdir": "/wt"}
+	return wftest.New(designHarness(handedIn), wftest.WithOptions(o), wftest.WithParams(params),
+		wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+}
+
+// visitsOf counts the arrivals at a state of the design child.
+func visitsOf(tr *wftest.Trace, state string) int {
+	n := 0
+	for _, s := range tr.Route() {
+		if s == "super-design/"+state {
+			n++
+		}
+	}
+	return n
+}
+
+func autoAnswered(t *testing.T, tr *wftest.Trace) []string {
+	t.Helper()
+	var out []string
+	for _, r := range tr.Journal() {
+		if r.Kind == wf.JournalAutoAnswered {
+			var d wf.AutoAnsweredData
+			if err := json.Unmarshal(r.Data, &d); err != nil {
+				t.Fatal(err)
+			}
+			out = append(out, d.Answer)
+		}
+	}
+	return out
+}
+
+func TestDesignHandsOffReady(t *testing.T) {
+	steps := append(designThroughCoverage(),
+		roastRound(NotConverged, 1, "docs/superpowers/runs/demo/demo-roast-design-1.md"),
+		wftest.SubmitAt("Step1", stepBackOut{Decision: "local"}),
+		wftest.SubmitAt("Fix", fixOut{Fixed: true}),
+		roastRound(Converged, 0, "docs/superpowers/runs/demo/demo-roast-design-2.md"),
+		wftest.SubmitAt("GraphJudge", graphProposal{Applied: 1, Proposed: 1}),
+	)
+	w := designWorld(bd.Issue{ID: "l1"})
+	tr := runDesign(t, Options{Autonomous: true}, w, steps...)
+
+	if got := tr.Terminal(); got != "DesignReady" {
+		t.Fatalf("terminal %q, want DesignReady; route %v", got, tr.Route())
+	}
+	if n := visitsOf(tr, "DesignRoast"); n != 2 {
+		t.Errorf("DesignRoast entered %d times, want 2 (not converged, then converged)", n)
+	}
+	for _, s := range []string{"Launch", "LaunchRoot"} {
+		want := 1
+		if s == "LaunchRoot" {
+			want = 0
+		}
+		if n := visitsOf(tr, s); n != want {
+			t.Errorf("%s entered %d times, want %d: a fresh run reads no root epic", s, n, want)
+		}
+	}
+	if got := autoAnswered(t, tr); len(got) != 1 || got[0] != string(splitApply) {
+		t.Errorf("auto-answered gates %v, want [apply] (the top split; the cap gate was never reached)", got)
+	}
+	// The ledger was rebuilt from the one report of round 1, as a --report flag.
+	var ledgerArgv string
+	for _, e := range wftest.Applied(w) {
+		if argv := argvString(e); strings.Contains(argv, "--loop design") {
+			ledgerArgv = argv
+		}
+	}
+	if !strings.Contains(ledgerArgv, "--report 1=docs/superpowers/runs/demo/demo-roast-design-1.md") {
+		t.Errorf("ledger argv %q lacks round 1's report", ledgerArgv)
+	}
+	if res := designResultOf(t, tr); res.Outcome != DesignReadyOutcome || res.EpicID != "e1" {
+		t.Errorf("design result %+v, want outcome ready with the epic id Decompose reported", res)
+	}
+	for _, e := range wftest.Applied(w) {
+		if a := argvString(e); placeholderRe.MatchString(a) {
+			t.Errorf("applied command carries an unbound placeholder: %q", a)
+		}
+	}
+	// Every bead past the root epic is filed under it, with its sp: root label.
+	filed := 0
+	for _, e := range wftest.Applied(w) {
+		if e.Adapter != "bd" || e.Op != "create" {
+			continue
+		}
+		b, _ := json.Marshal(e.Args["issue"])
+		var is struct{ Title, Type, Parent, RootLabel string }
+		_ = json.Unmarshal(b, &is)
+		if is.Type == "epic" {
+			continue
+		}
+		filed++
+		if is.Parent != "e1" || is.RootLabel != "sp:e1" {
+			t.Errorf("bead %q filed with parent %q root label %q, want e1 and sp:e1", is.Title, is.Parent, is.RootLabel)
+		}
+	}
+	// The Decompose and Fix agents file their beads themselves (bd, per their
+	// prompts), so the engine files none past the epic with one leaf and no sweep.
+	if filed != 0 {
+		t.Errorf("%d beads filed by the engine past the root epic, want 0", filed)
+	}
+	// The keys step runs before the ledger and writes the file step-back-check reads.
+	assertOrder(t, tr.Route(), "ReportsArg", "StepKeys", "StepLedger", "Step1", "StepCheck")
+}
+
+// argvString joins the argv of an applied shell command, or returns "".
+func argvString(e wf.ExternalEffect) string {
+	raw, err := json.Marshal(e.Args["argv"])
+	if err != nil || e.Adapter != "shell" {
+		return ""
+	}
+	var argv []string
+	_ = json.Unmarshal(raw, &argv)
+	// The run.md writer scripts are fixed text; the argv after them is the data.
+	a := strings.Join(argv, " ")
+	a = strings.ReplaceAll(a, runFieldScript, "<run-field-script>")
+	a = strings.ReplaceAll(a, runBucketsScript, "<run-buckets-script>")
+	a = strings.ReplaceAll(a, treeDumpScript, "<tree-dump-script>")
+	a = strings.ReplaceAll(a, progressLaunchScript, "<progress-launch-script>")
+	return strings.ReplaceAll(a, runMDCreateScript, "<run-md-script>")
+}
+
+func assertOrder(t *testing.T, route []string, states ...string) {
+	t.Helper()
+	at := 0
+	for _, s := range states {
+		i := slices.Index(route[at:], "super-design/"+s)
+		if i < 0 {
+			t.Errorf("route lacks %s after %v: %v", s, route[:at], route)
+			return
+		}
+		at += i + 1
+	}
+}
+
+func TestDesignSkipPlanRoast(t *testing.T) {
+	steps := append(designThroughCoverage(), wftest.SubmitAt("GraphJudge", graphProposal{}))
+	w := designWorld()
+	tr := runDesign(t, Options{Autonomous: true, SkipPlanRoast: true}, w, steps...)
+
+	if got := tr.Terminal(); got != "DesignReady" {
+		t.Fatalf("terminal %q, want DesignReady; route %v", got, tr.Route())
+	}
+	if n := visitsOf(tr, "DesignRoast"); n != 0 {
+		t.Errorf("DesignRoast entered %d times, want 0 under skipPlanRoast", n)
+	}
+	var phase string
+	for _, e := range wftest.Applied(w) {
+		if a := argvString(e); strings.Contains(a, "<run-field-script> run-field phase ") {
+			phase = a
+		}
+	}
+	if !strings.Contains(phase, "run-field phase roast-design (skipped) ") {
+		t.Errorf("phase write %q lacks the skipped token", phase)
+	}
+	if n := visitsOf(tr, "Sweep"); n != 1 {
+		t.Errorf("Sweep entered %d times, want 1", n)
+	}
+}
+
+func TestDesignHandedInRoot(t *testing.T) {
+	root := func(status bd.Status) *wftest.World {
+		w := designWorld()
+		wftest.Set(w, bd.Show("e1"), bd.Issue{ID: "e1", Status: status})
+		return w
+	}
+	open := runDesignFrom(t, "e1", Options{}, root(bd.Open), wftest.SubmitAt("RootBrainstorm", brainstormOut{}))
+	if visitsOf(open, "LaunchRoot") != 1 || visitsOf(open, "KeyAbs") != 1 {
+		t.Errorf("an open handed-in root: route %v, want LaunchRoot then on to KeyAbs", open.Route())
+	}
+	closed := runDesignFrom(t, "e1", Options{}, root(bd.Closed), wftest.Resume())
+	if got := closed.Terminal(); got != "DesignStopped" || visitsOf(closed, "RootBrainstorm") != 0 {
+		t.Errorf("a closed handed-in root: terminal %q route %v, want DesignStopped before the brainstorm", got, closed.Route())
+	}
+}
+
+func TestDesignCoverageRoundTwo(t *testing.T) {
+	steps := designThroughCoverage()
+	steps = append(steps[:len(steps)-1],
+		wftest.SubmitAt("CoverageApply", coverageApplied{TreeChanged: true}),
+		wftest.SubmitAt("CoverageCanon", coverageCanon{Requirements: 1}),
+		wftest.SubmitAt("CoverageReview", coverageReview{Path: "r1"}),
+		wftest.SubmitAt("CoverageReview2", coverageReview{Path: "r2"}),
+		wftest.SubmitAt("CoverageUnion", coverageReviews{Valid: 2}),
+		wftest.SubmitAt("CoverageApply", coverageApplied{}),
+		wftest.SubmitAt("GraphJudge", graphProposal{}))
+	w := designWorld()
+	tr := runDesign(t, Options{Autonomous: true, SkipPlanRoast: true}, w, steps...)
+	if got := tr.Terminal(); got != "DesignReady" {
+		t.Fatalf("terminal %q, want DesignReady; route %v", got, tr.Route())
+	}
+	var diverge []string
+	for _, e := range wftest.Applied(w) {
+		if a := argvString(e); strings.Contains(a, "coverage-divergence") {
+			diverge = append(diverge, a[strings.Index(a, "coverage-divergence"):])
+		}
+	}
+	want := []string{
+		"coverage-divergence docs/superpowers/runs/demo/coverage-findings-round-1.md docs/superpowers/runs/demo/coverage-findings-round-1.md",
+		"coverage-divergence docs/superpowers/runs/demo/coverage-findings-round-1.md docs/superpowers/runs/demo/coverage-findings-round-2.md",
+	}
+	if !slices.Equal(diverge, want) {
+		t.Errorf("divergence runs %q, want %q", diverge, want)
+	}
+	if n := visitsOf(tr, "Coverage"); n != 2 {
+		t.Errorf("Coverage entered %d times, want 2 rounds", n)
+	}
+}
+
+// designResultOf reads the DesignResult the design child ended with.
+func designResultOf(t *testing.T, tr *wftest.Trace) DesignResult {
+	t.Helper()
+	for _, r := range tr.Journal() {
+		if r.Kind != wf.JournalChildSettled {
+			continue
+		}
+		var d wf.ChildSettledData
+		if err := json.Unmarshal(r.Data, &d); err != nil {
+			t.Fatal(err)
+		}
+		if d.State != "harnessRun" {
+			continue
+		}
+		var res DesignResult
+		if err := json.Unmarshal(d.Result, &res); err != nil {
+			t.Fatal(err)
+		}
+		return res
+	}
+	t.Fatal("the design child never ended")
+	return DesignResult{}
+}
+
+// stubScan returns the func literals of file that can only return nothing: a
+// body that is one return of nil and empty composite literals.
+func stubScan(t *testing.T, file string) []string {
+	t.Helper()
+	fset := token.NewFileSet()
+	f, err := parser.ParseFile(fset, file, nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var found []string
+	ast.Inspect(f, func(n ast.Node) bool {
+		fl, ok := n.(*ast.FuncLit)
+		if !ok || len(fl.Body.List) != 1 {
+			return true
+		}
+		ret, ok := fl.Body.List[0].(*ast.ReturnStmt)
+		if !ok {
+			return true
+		}
+		stub := true
+		for _, r := range ret.Results {
+			switch x := r.(type) {
+			case *ast.Ident:
+				stub = stub && x.Name == "nil"
+			case *ast.CompositeLit:
+				stub = stub && len(x.Elts) == 0
+			default:
+				stub = false
+			}
+		}
+		if stub {
+			found = append(found, fset.Position(fl.Pos()).String())
+		}
+		return true
+	})
+	return found
+}
+
+func TestNoStubYieldInDesign(t *testing.T) {
+	if stubs := stubScan(t, "design.go"); len(stubs) != 0 {
+		t.Errorf("stub yields or always-nil checks in design.go: %v", stubs)
+	}
+}
+
+// Every file the coverage tally and divergence scripts read is written by a
+// state of the round, whose instruction names its path, and the single review
+// the tally expects twice is two reviewer states.
+func TestCoverageInputsProduced(t *testing.T) {
+	steps := append(designThroughCoverage(), wftest.SubmitAt("GraphJudge", graphProposal{}))
+	w := designWorld()
+	tr := runDesign(t, Options{Autonomous: true, SkipPlanRoast: true}, w, steps...)
+	if got := tr.Terminal(); got != "DesignReady" {
+		t.Fatalf("terminal %q, want DesignReady; route %v", got, tr.Route())
+	}
+	run := "docs/superpowers/runs/demo/"
+	canon, r1, r2, findings := run+"coverage-round-1-requirements.md", run+"coverage-round-1-review-1.md",
+		run+"coverage-round-1-review-2.md", run+"coverage-findings-round-1.md"
+	issued := firstIssued(t, tr)
+	for state, path := range map[string]string{"CoverageCanon": canon, "CoverageReview": r1, "CoverageReview2": r2, "CoverageUnion": findings} {
+		in, ok := issued[state]
+		if !ok {
+			t.Errorf("%s was never issued; route %v", state, tr.Route())
+			continue
+		}
+		if !strings.Contains(in.Prompt, path) {
+			t.Errorf("%s instruction does not name %s", state, path)
+		}
+	}
+	assertOrder(t, tr.Route(), "CoveragePre", "CoverageCanon", "CoverageReview", "CoverageReview2", "CoverageUnion", "CoverageTally", "CoverageDiverge", "CoverageApply")
+	var tally, diverge string
+	for _, e := range wftest.Applied(w) {
+		switch a := argvString(e); {
+		case strings.Contains(a, "requirements-tally"):
+			tally = a
+		case strings.Contains(a, "coverage-divergence"):
+			diverge = a
+		}
+	}
+	if !strings.HasSuffix(tally, "requirements-tally "+canon+" "+r1+" "+r2) {
+		t.Errorf("tally argv %q does not read the written files", tally)
+	}
+	if !strings.HasSuffix(diverge, "coverage-divergence "+findings+" "+findings) {
+		t.Errorf("divergence argv %q does not read the written findings file", diverge)
+	}
+	produced := map[string]string{}
+	for _, s := range designView(t).States {
+		for _, a := range s.Produces {
+			produced[a] = s.Name
+		}
+	}
+	for a, want := range map[string]string{"coverage-requirements": "CoverageCanon", "coverage-review-1": "CoverageReview",
+		"coverage-review-2": "CoverageReview2", "coverage-findings": "CoverageUnion"} {
+		if produced[a] != want {
+			t.Errorf("artifact %s produced by %q, want %s", a, produced[a], want)
+		}
+	}
+}
+
+func TestDesignHintsAndPromptFiles(t *testing.T) {
+	files := map[string]string{
+		"RootBrainstorm": "root-brainstorm-prompt.md", "Decompose": "decompose-prompt.md", "Descend": "descend-prompt.md",
+		"KeyAbs": "key-abstractions-prompt.md", "PromoReview": "promotion-reviewer-prompt.md",
+		"CoverageCanon": "coverage-canon-prompt.md", "CoverageUnion": "coverage-union-prompt.md", "CoverageApply": "coverage-apply-prompt.md", "Fix": "design-fix-prompt.md",
+		"CoverageReview": "coverage-reviewer-prompt.md", "CoverageReview2": "coverage-reviewer-prompt.md", "Step1": "step-back-prompt.md", "GraphJudge": "graph-pass-prompt.md",
+	}
+	for _, s := range designView(t).States {
+		switch s.Kind {
+		case "agent":
+			if s.Dispatch != "model=opus" {
+				t.Errorf("%s dispatch %q, want model=opus", s.Name, s.Dispatch)
+			}
+			if f, ok := files[s.Name]; ok && s.Prompt != "{skillsRoot}/super-design/"+f {
+				t.Errorf("%s prompt %q, want the skills-root file %s", s.Name, s.Prompt, f)
+			}
+		case "command":
+			if s.Dispatch != "" {
+				t.Errorf("command %s carries dispatch hints %q", s.Name, s.Dispatch)
+			}
+		}
+	}
+}
+
+func TestDesignSweepBead(t *testing.T) {
+	sweepIssue := bd.Issue{ID: "s1", Title: "Integration sweep: demo"}
+	// run returns the sweep titles the engine created and the dependency pairs
+	// (dependent, blocker) it added. A created sweep shows up in the next list.
+	run := func(preexisting bool, leaves ...bd.Issue) (created []string, deps [][2]string) {
+		w := designWorld(leaves...)
+		list := append([]bd.Issue{}, leaves...)
+		if preexisting {
+			list = append(list, sweepIssue)
+		}
+		wftest.Set(w, bd.ListByLabel("sp:e1"), list)
+		// The hooks run under the world's lock, so they only flip a flag.
+		filed := false
+		wftest.OnApply(w, func(e wf.ExternalEffect) {
+			if e.Adapter == "bd" && e.Op == "create" {
+				raw, _ := json.Marshal(e.Args["issue"])
+				filed = filed || strings.Contains(string(raw), `"Title":"Integration sweep:`)
+			}
+		})
+		wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+			if !filed || d.Adapter != "bd" || d.Op != "list" {
+				return designScriptReads(d)
+			}
+			b, _ := json.Marshal(append(list, sweepIssue))
+			return b, true
+		})
+		tr := runDesign(t, Options{Autonomous: true, SkipPlanRoast: true}, w,
+			append(designThroughCoverage(), wftest.SubmitAt("GraphJudge", graphProposal{}))...)
+		if got := tr.Terminal(); got != "DesignReady" {
+			t.Fatalf("terminal %q, want DesignReady; route %v", got, tr.Route())
+		}
+		for _, e := range wftest.Applied(w) {
+			if e.Adapter != "bd" {
+				continue
+			}
+			switch e.Op {
+			case "create":
+				b, _ := json.Marshal(e.Args["issue"])
+				var is struct{ Title, Description string }
+				_ = json.Unmarshal(b, &is)
+				if strings.HasPrefix(is.Title, "Integration sweep:") {
+					created = append(created, is.Title)
+					if is.Description == "" {
+						t.Errorf("sweep bead %q has no description", is.Title)
+					}
+				}
+			case "dep_add":
+				dep, _ := e.Args["dependent"].(string)
+				blk, _ := e.Args["blocker"].(string)
+				deps = append(deps, [2]string{dep, blk})
+				if reason, _ := e.Args["reason"].(string); reason != "blocked-by "+blk+": consumes all leaves (integration sweep)" {
+					t.Errorf("sweep dep reason %q does not name its blocker %q", reason, blk)
+				}
+			}
+		}
+		return created, deps
+	}
+	wantDeps := [][2]string{{"s1", "l1"}, {"s1", "l2"}}
+	two := []bd.Issue{{ID: "l1"}, {ID: "l2"}}
+	created, deps := run(false, two...)
+	if !slices.Equal(created, []string{"Integration sweep: demo"}) || !slices.Equal(deps, wantDeps) {
+		t.Errorf("two leaves, no sweep: created %q deps %v, want the one sweep blocked on both leaves", created, deps)
+	}
+	created, deps = run(true, two...)
+	if len(created) != 0 || !slices.Equal(deps, wantDeps) {
+		t.Errorf("two leaves, sweep already filed: created %q deps %v, want it adopted (none created) and wired", created, deps)
+	}
+	// The epic and the sweep itself are not leaves.
+	created, deps = run(true, bd.Issue{ID: "l1"}, bd.Issue{ID: "e1", Type: "epic"})
+	if len(created) != 0 || len(deps) != 0 {
+		t.Errorf("one leaf plus the epic and a sweep: created %q deps %v, want no sweep work", created, deps)
+	}
+	created, deps = run(false, bd.Issue{ID: "l1"})
+	if len(created) != 0 || len(deps) != 0 {
+		t.Errorf("one leaf: created %q deps %v, want no sweep", created, deps)
+	}
+}
+
+// TestKeyAbsEdgeAppliesTheSection: the KeyAbs edge inserts the returned section
+// into the spec before the commit, so the commit carries it.
+func TestKeyAbsEdgeAppliesTheSection(t *testing.T) {
+	tr := runDesign(t, Options{Autonomous: true}, designWorld(), designThroughCoverage()[:3]...)
+	var ops []string
+	var apply wf.EffectData
+	for _, r := range records(tr, wf.JournalEffectIntent) {
+		var d wf.EffectIntentData
+		if err := json.Unmarshal(r.Data, &d); err != nil {
+			t.Fatal(err)
+		}
+		e := d.Effect
+		if strings.Contains(e.Key, "key-abstractions-apply") {
+			apply = e
+		}
+		if len(ops) < 2 && (strings.Contains(e.Key, "key-abstractions") || e.Op == "create") {
+			ops = append(ops, e.Adapter+"."+e.Op+":"+e.Key)
+		}
+	}
+	if len(ops) < 2 || !strings.HasPrefix(ops[0], "shell.run:") || !strings.Contains(ops[0], "key-abstractions-apply") ||
+		!strings.HasPrefix(ops[1], "git.commit:") {
+		t.Fatalf("first KeyAbs effects %v, want shell.run key-abstractions-apply then git.commit", ops)
+	}
+	argv, _ := json.Marshal(apply.Args["argv"])
+	if !strings.Contains(string(argv), "No new abstractions; extends demo.") {
+		t.Errorf("apply argv %s lacks the section text", argv)
+	}
+}
+
+func TestKeyAbsAnswerWithoutHeadingRefused(t *testing.T) {
+	tr := runDesign(t, Options{}, designWorld(),
+		wftest.SubmitAt("RootBrainstorm", brainstormOut{Spec: Spec{Path: "docs/superpowers/runs/demo/demo-design.md", Goal: "demo goal"}}),
+		wftest.SubmitAt("KeyAbs", keyAbsOut{Section: "abstractions: none"}))
+	wftest.AssertClass(t, tr, "KeyAbs", wf.Refused)
+}
+
+// TestKeyAbsApplyScript runs the apply script on temp files.
+func TestKeyAbsApplyScript(t *testing.T) {
+	needBash(t)
+	apply := func(spec, section string) (string, error) {
+		path := filepath.Join(t.TempDir(), "spec.md")
+		if err := os.WriteFile(path, []byte(spec), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		_, err := exec.Command("bash", "-c", keyAbsApplyScript, "key-abs-apply", path, section).CombinedOutput()
+		b, _ := os.ReadFile(path)
+		return string(b), err
+	}
+	const sec = "## Key abstractions\n\n- X: owns y.\n"
+	got, err := apply("## Goal\n\ng\n\n## Post-Implementation Notes\n\nn\n", sec)
+	want := "## Goal\n\ng\n\n## Key abstractions\n\n- X: owns y.\n\n## Post-Implementation Notes\n\nn\n"
+	if err != nil || got != want {
+		t.Errorf("(a) err %v spec:\n%q\nwant:\n%q", err, got, want)
+	}
+	got, err = apply("## Goal\n\ng\n", sec)
+	want = "## Goal\n\ng\n\n## Key abstractions\n\n- X: owns y."
+	if err != nil || strings.TrimRight(got, "\n") != want {
+		t.Errorf("(b) err %v spec:\n%q\nwant:\n%q", err, got, want)
+	}
+	again, err := apply(got, sec)
+	if err != nil || again != got {
+		t.Errorf("(c) rerun err %v changed the spec:\n%q\n->\n%q", err, got, again)
+	}
+	hostile := "## Key abstractions\n\n$HOME %s \\n back\\slash\n"
+	got, err = apply("## Goal\n", hostile)
+	if err != nil || !strings.Contains(got, "\n## Key abstractions\n\n$HOME %s \\n back\\slash\n") ||
+		strings.HasSuffix(got, "\n\n") {
+		t.Errorf("(d) err %v spec %q: section not kept verbatim", err, got)
+	}
+	const orig = "## Goal\n\ng\n"
+	got, err = apply(orig, "no heading here\n")
+	if err == nil || got != orig {
+		t.Errorf("(e) err %v spec %q, want refusal and the spec untouched", err, got)
+	}
+}

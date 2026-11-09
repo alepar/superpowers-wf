@@ -1,6 +1,6 @@
 # Scope-filter prompt
 
-Dispatched per SKILL.md §Subagent dispatch (scope filter row), once per fix-loop round at phase 5, before any confirmed finding is filed as a bead. It never overrules a roast's severity; it sorts already-confirmed findings into what the goal as stated requires versus what is real but out of scope for this run. Data framing for readers: SKILL.md §Data framing; the clause the filter needs is inline in the prompt below.
+Dispatched once per fix-loop round (sonnet, read-only) at phase 5, before any confirmed finding is filed as a bead. It never overrules a roast's severity; it sorts already-confirmed findings into what the goal as stated requires versus what is real but out of scope for this run. The data-framing clause the filter needs is inline in the prompt below.
 
 ## Inputs
 
@@ -8,7 +8,7 @@ The orchestrator fills these tokens, and the filter uses nothing else:
 
 - `{{GOAL_AND_SCOPE}}`: the root spec's `## Goal` section plus any stated scope and non-goals, copied from the spec.
 - `{{CONFIRMED_FINDINGS}}`: the round's confirmed findings the step-back did not dissolve, each copied verbatim from the roast report and wrapped in its own `<finding>` tag.
-- `{{CLUSTERS}}`: the step-back's `clusters:` lines restricted to this round's members, keys without the `rN` prefix; `none` when there are none or when the round's step-back record was rejected (SKILL.md §Step 1 — step back).
+- `{{CLUSTERS}}`: the step-back's `clusters:` lines restricted to this round's members, keys without the `rN` prefix; `none` when there are none or when the round's step-back record was rejected (step-back-check exited 3 on it).
 
 ## Prompt
 

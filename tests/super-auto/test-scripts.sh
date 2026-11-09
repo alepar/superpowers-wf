@@ -294,7 +294,7 @@ ATTR
 run bash "$RS" "$T/attribution-run.md" --tip 3f9c2e1
 assert_eq "$code" 0 "caller run.md accepts durable regression and gap pointers in existing parked records"
 case "$out" in *"run-regression F owner bd-A"*"attribution gap G"*) pass "clean latest buckets preserve run owner and attribution gap qualifiers" ;; *) fail "clean latest buckets preserve run owner and attribution gap qualifiers" ;; esac
-for contract in "$REPO_ROOT/skills/super-auto/SKILL.md" "$REPO_ROOT/skills/super-auto/run-state.md" "$REPO_ROOT/skills/super-auto/report-prompt.md"; do
+for contract in "$REPO_ROOT/skills/super-auto/run-state.md" "$REPO_ROOT/skills/super-auto/report-prompt.md"; do
   if grep -qF 'run-regression' "$contract" && grep -qF 'attribution gap' "$contract"; then pass "$(basename "$contract") carries regression and missing-baseline obligations"; else fail "$(basename "$contract") carries regression and missing-baseline obligations"; fi
 done
 

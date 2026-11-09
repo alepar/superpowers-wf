@@ -229,7 +229,7 @@ judge can weigh it rather than guess.
 > Framing for this lane is sourced from the user's stated review priorities (premortem /
 > potential incident blast radius / pragmatic derisking) — the vendored taxonomy references
 > this category by name but does not contain it; the hunt list below is drawn from taxonomy
-> §D (Reliability & Resilience) and §M (Resource Management) instead.
+> section D (Reliability & Resilience) and section M (Resource Management) instead.
 
 ```
 **Scope:** Assume this PR shipped and something broke badly in production a month later —
@@ -267,7 +267,7 @@ invocation rate, and when you do report it there, state the lifetime in `evidenc
 > implementation/exposure at the right abstraction level) — the vendored taxonomy references
 > these categories by name but does not contain them; only the module-boundary items below
 > (shallow modules, information leakage, pass-through, duplicated interfaces) are drawn from
-> taxonomy §J's Ousterhout red-flag bullet.
+> taxonomy section J's Ousterhout red-flag bullet.
 
 ```
 **Scope:** Is the change as simple as the problem justifies, cleanly factored by
@@ -321,7 +321,7 @@ alternative isn't clearly better.
 > stack-allocated objects escape, preallocate to known max usage, use object pools where
 > appropriate, but don't overengineer marginal wins off the hot path) — the vendored taxonomy
 > references this category by name but does not contain it. The I/O-side items are drawn from
-> taxonomy §E (Performance & Scalability Beyond GC).
+> taxonomy section E (Performance & Scalability Beyond GC).
 
 ```
 **Scope:** Does the change add allocation/GC pressure, or I/O and algorithmic cost, on a path
@@ -366,7 +366,7 @@ if you report it anyway, name the call frequency in `evidence`.
 > likely call stacks, prefer safe publication over synchronizing on every access, atomics/
 > CAS or rwlocks on read-heavy paths where feasible, full mutexes only when contention is
 > low) — the vendored taxonomy references this category by name but does not contain it. The
-> async-runtime items are drawn from taxonomy §N (Async/Cancellation/Ordering).
+> async-runtime items are drawn from taxonomy section N (Async/Cancellation/Ordering).
 
 ```
 **Scope:** Does the change introduce a race, deadlock, or async-runtime failure mode —

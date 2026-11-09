@@ -1,7 +1,6 @@
 # Amend Designer Prompt Template
 
-Use this template for the amend designer of a redesign cycle: dispatched by `super-design`
-§Amend Mode once per cycle, after a roast fix loop's step-back pass has chosen and validated
+Use this template for the amend designer of a redesign cycle: dispatched once per redesign cycle, after a roast fix loop's step-back pass has chosen and validated
 `redesign`. It turns that decision into spec amendments plus a structured record. It asks one
 question of every open finding: which design decision owns it, and should that decision change?
 **Model: opus** (fable where available). Fresh context, and never an agent that wrote the specs' fixes.

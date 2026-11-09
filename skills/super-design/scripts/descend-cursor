@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# The nested-design cursor and tripwire, for the descent pass. Read-only: it never changes a bead.
+#   next     = the next epic to design: open, labelled sp:needs-design, and every lower-sp_order
+#              sibling's subtree is fully designed (no sp:needs-design anywhere under it). Among
+#              the eligible, the first in depth-first order (the sp_order chain from the root
+#              down). `none` when no epic is eligible.
+#   depth    = the next epic's sp_depth (the root's direct subepics are 1); with no next epic,
+#              the deepest sp_depth in the tree (0 for a flat tree).
+#   count    = every epic carrying the label sp:<root> (the root itself included), scoped to
+#              this label, never repo-global.
+#   tripwire = fire when there is a next epic and its depth is 3 or more, or count is above 10;
+#              otherwise none.
+#
+# Usage: descend-cursor ROOT_EPIC_ID
+# Output (one line): next: <id|none> · depth: <N> · count: <M> · tripwire: none|fire
+# Queries: bd show ROOT_EPIC_ID --json; bd list --label sp:ROOT_EPIC_ID --all --json --limit 0
+# Exit 0 ok, 2 bad input (missing, extra or unknown root id), 4 jq unavailable.
+set -euo pipefail
+
+usage() { echo "usage: descend-cursor ROOT_EPIC_ID" >&2; exit 2; }
+
+[ $# -eq 1 ] && [ -n "$1" ] || usage
+root=$1
+
+command -v jq >/dev/null 2>&1 || { echo "descend-cursor: jq unavailable" >&2; exit 4; }
+
+shown=$(bd show "$root" --json 2>/dev/null) || { echo "descend-cursor: unknown root epic: $root" >&2; exit 2; }
+printf '%s' "$shown" | jq -e --arg root "$root" '(if type == "array" then .[0] else . end).id == $root' >/dev/null 2>&1 ||
+  { echo "descend-cursor: unknown root epic: $root" >&2; exit 2; }
+
+tree=$(bd list --label "sp:${root}" --all --json --limit 0) || { echo "descend-cursor: bd list failed for sp:${root}" >&2; exit 2; }
+
+printf '%s' "$tree" | jq -r --arg root "$root" '
+  def num($d): if . == null then $d else tonumber end;
+  . as $all
+  | ($all | map({key: .id, value: .}) | from_entries) as $by
+  | def ord: (.metadata.sp_order | num(0));
+    def chain: (.id) as $id | [$id] + (if (.parent // null) != null and .parent != $root and ($by[.parent] != null)
+                                       then ($by[.parent] | chain) else [] end);
+    def path: (if (.parent // null) != null and .parent != $root and ($by[.parent] != null)
+               then ($by[.parent] | path) else [] end) + [ord];
+    def pending: ((.labels // []) | index("sp:needs-design")) != null and .status != "closed";
+  ($all | map(select(pending))) as $pend
+  | ($pend | map(chain)) as $pendChains
+  | def subtreePending($id): any($pendChains[]; index($id) != null);
+  ($pend
+     | map(select(. as $e
+         | all($all[]; . as $s
+             | if $s.id != $e.id and ($s.parent // null) == ($e.parent // null) and ($s | ord) < ($e | ord)
+               then (subtreePending($s.id) | not) else true end)))
+     | map(. + {p: path})
+     | sort_by(.p, .id)) as $elig
+  | ($all | map(select(.issue_type == "epic")) | length) as $count
+  | ($all | map(select(.id != $root) | (.metadata.sp_depth | num(0))) | max // 0) as $maxDepth
+  | if ($elig | length) == 0
+    then "next: none · depth: \($maxDepth) · count: \($count) · tripwire: none"
+    else ($elig[0]) as $n
+      | ($n.metadata.sp_depth | num($n.p | length)) as $d
+      | "next: \($n.id) · depth: \($d) · count: \($count) · tripwire: \(if $d >= 3 or $count > 10 then "fire" else "none" end)"
+    end'

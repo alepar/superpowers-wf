@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Stub of skills/super-code/scripts/already-merged: same name and arguments, deterministic success path.
+# STUB_EXIT_ALREADY_MERGED forces an exit code.
+set -euo pipefail
+. "$(dirname "$0")/../../_stub/lib.sh"
+stub_begin already-merged
+case "${1:-}" in
+  --landed) ;;
+  *) echo "false" ;;
+esac

@@ -1,0 +1,1139 @@
+package superauto
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+)
+
+// super-design as a sub-definition (lane A §3 rows S1 design and S2
+// roast-design, S2a skipped; dossier D2 §State table). Replaces the sw-95n.19
+// stub in place: Design, DesignInput, DesignResult, the outcome Enum and the
+// four terminal markers keep the names contracts.go gives them.
+//
+// This Def is the ROOT run of super-design. A nested run (handed a spec rather
+// than a goal) has no coverage, roast, parallelism pass or hand-off (D2 §1), so
+// it is not a second use of this Def: Descend recurses by dispatching a nested
+// super-design as agent work, and the cursor "next eligible sp:needs-design
+// epic" is a re-query through Descend's self-loop edge, never new states.
+//
+// D2 state -> state of this Def, in flow order (designStates is the checked copy):
+//
+//	LAUNCH         Launch, LaunchRoot  handed-in root? closable-root check
+//	ROOT_BRAINSTORM RootBrainstorm   brainstorming, baseline
+//	KEY_ABS        KeyAbs            key abstractions, commit, root epic
+//	DECOMPOSE      Decompose         children, flag triple, reason lines
+//	PROMO_REVIEW   PromoReview       promotion reviewer, ISSUES loop
+//	APPLY_PROMO    ApplyPromo        promote, metadata, sp:needs-design
+//	TOP_SPLIT      TopSplit          policy-answerable gate
+//	DESCEND        Descend           nested brainstorm + recursion
+//	COVERAGE_R(N)  CoverageRound ... CoverageApply   two rounds
+//	SWEEP          Sweep             integration sweep bead
+//	(ROAST_OFFER)  RoastOffer        skipPlanRoast -> S2a token
+//	ROAST_R(N)     DesignRoast       Sub over super-roast, ModeDesign
+//	STEP1          ReportsArg, StepKeys, StepLedger, Step1, StepCheck, StepBranch
+//	FIX            Fix               local fix, re-roast
+//	AMEND          Amend             Sub over the redesign cycle, LoopDesign
+//	ROAST_EXIT     RoastExit, CappedGate
+//	GRAPH_PASS     GraphPass, GraphJudge
+//	DESIGN_READY   DesignReadyState  one-shot stop or ready
+//
+// Counters. roastDesignRound and redesignCycles.design are declared here
+// because super-design owns the design loop and writes them to run.md
+// (invariant 6); they are only ever Inc()ed on the round and cycle edges.
+// roastDesignRound also rises for the amend design roast of each applied
+// redesign cycle (the Amend exit edge), since the cycle's own instance is
+// fresh per entry. The top level owns roastCodeRound and redesignCycles.code.
+
+// designStates maps every D2 state-table row and lane A S1, S2, S2a to a state
+// name of Design(), or to "merged: <why>" when the step is not a state.
+var designStates = map[string]string{
+	"LAUNCH":               "Launch",
+	"LAUNCH_ROOT":          "LaunchRoot",
+	"ROOT_BRAINSTORM":      "RootBrainstorm",
+	"KEY_ABS":              "KeyAbs",
+	"DECOMPOSE":            "Decompose",
+	"PROMO_REVIEW":         "PromoReview",
+	"APPLY_PROMO":          "ApplyPromo",
+	"TOP_SPLIT":            "TopSplit",
+	"DESCEND":              "Descend",
+	"COVERAGE_R(N)":        "Coverage",
+	"SWEEP":                "Sweep",
+	"ROAST_R(N)":           "DesignRoast",
+	"STEP1":                "Step1",
+	"FIX":                  "Fix",
+	"AMEND":                "Amend",
+	"ROAST_EXIT":           "RoastExit",
+	"GRAPH_PASS":           "GraphPass",
+	"DESIGN_READY/HANDOFF": "DesignReadyState",
+	"ROAST_OFFER":          "RoastOffer",
+	"S1":                   "RootBrainstorm",
+	"S2":                   "DesignRoast",
+	"S2a":                  "RoastOffer",
+	// Pieces of a D2 row that are not states of their own:
+	"tripwire":         "merged: the depth-3 / ten-epic tripwire is decided inside Descend (unattended: continue, then stop); a stop is Descend's frozen exit",
+	"hand-off":         "merged: the hand-off belongs to super-auto (D2 §0 'the hand-off is super-auto's'); DesignReadyState only picks the terminal",
+	"coverage-amend":   "merged: the amend coverage round sits outside the two-round cap and runs inside the redesign cycle (redesign.go)",
+	"capped-blocking":  "CappedGate",
+	"S5.1 breach test": "merged: the thrash/lastGood breach test is part of Step1's output; StepBranch only routes it",
+}
+
+// Counter names declared on the Def. redesignCyclesDesignName uses the dotted
+// run.md field name the lane A table uses.
+const redesignCyclesDesignName = "redesignCycles.design"
+
+// Paths of the coverage and graph-pass records (D2 §2).
+const (
+	coverageLedgerPath   = RunDirPath + "/coverage-ledger.md"
+	coverageReviewPath   = RunDirPath + "/coverage-round-{round}-review-%d.md" // %d: the reviewer, 1 or 2
+	coverageCanonPath    = RunDirPath + "/coverage-round-{round}-requirements.md"
+	coverageFindingsPath = RunDirPath + "/coverage-findings-round-{round}.md"
+)
+
+// The design loop's run-state paths: the shared templates with {loop} and
+// {mode} fixed to design, so every remaining placeholder is one the Def binds.
+var (
+	designLedgerPath    = strings.ReplaceAll(FindingsLedgerPath, "{loop}", "design")
+	designStepBackPath  = strings.ReplaceAll(StepBackPath, "{mode}", "design")
+	designOverridesPath = designLedgerPath + ".overrides"
+)
+
+// The two step scripts below run through bash -c because their argv cannot
+// say what the plain script does not: report-verdict --keys prints the keys to
+// stdout, but step-back-check reads a keys file; findings-ledger takes one
+// --report flag per round and needs a readable overrides file, which the Fix
+// agent writes only when it dissolves a finding.
+var (
+	designKeysScript = withArgv(ReportVerdictKeys,
+		"bash", "-c", `bash "$1" --keys "$2" > "$3"`, "keys-to-file",
+		"{skillsRoot}/super-code/scripts/report-verdict", "{reportPath}", topKeysPath)
+	designLedgerScript = withArgv(FindingsLedgerScript,
+		"bash", "-c", `: >> "$4"; bash "$1" --loop design --out "$2" $3 --overrides "$4"`, "ledger",
+		"{skillsRoot}/super-design/scripts/findings-ledger", designLedgerPath, "{reports}", designOverridesPath)
+)
+
+func withArgv[E ~int](s Script[E], argv ...string) Script[E] {
+	s.Argv = argv
+	return s
+}
+
+// ---------------------------------------------------------------- data
+
+// keyAbsHeading opens the section the designer returns and the spec holds.
+const keyAbsHeading = "## Key abstractions"
+
+// keyAbsApplyScript inserts the section ($2) into the spec ($1) immediately
+// before `## Post-Implementation Notes`, or at the end when the spec has no
+// such heading (super-design SKILL.md §Key Abstractions, Apply). A section
+// without the heading is refused before anything is written. A spec that
+// already holds the section keeps it (§Re-entry: adopt it), so a re-run after
+// a crash changes nothing. It exits non-zero unless the spec then holds the
+// heading. The section reaches awk through the environment; the result goes
+// through a temp file and a rename. The script has no brace pair that reads
+// as a {placeholder}.
+const keyAbsApplyScript = `printf '%s\n' "$2" | grep -q '^## Key abstractions' || exit 1
+grep -q '^## Key abstractions' "$1" && exit 0
+t=$(mktemp "$1.XXXXXX") || exit 1
+S="$2" awk 'BEGIN { s = ENVIRON["S"]; sub(/\n+$/, "", s); done = 0 }
+/^## Post-Implementation Notes/ && !done { print s; print ""; done = 1 }
+{ print }
+END { if (!done) { print ""; print s } }' "$1" > "$t" && chmod 644 "$t" && mv "$t" "$1" || { rm -f "$t"; exit 1; }
+grep -q '^## Key abstractions' "$1"`
+
+type (
+	// designPlan is the Decompose agent's output: the bead list to file.
+	designPlan struct {
+		Epic   EpicRecord `json:"epic"`
+		EpicID string     `json:"epicId"`
+		Items  []WorkItem `json:"items"`
+	}
+	// brainstormOut is the root brainstorm: the committed spec.
+	brainstormOut struct {
+		Spec Spec `json:"spec"`
+	}
+	// keyAbsOut is the key-abstractions designer's answer: the `## Key
+	// abstractions` section, as text (key-abstractions-prompt.md is read-only;
+	// it returns the section and edits nothing). The KeyAbs edge inserts it into
+	// the spec and commits it.
+	keyAbsOut struct {
+		Section string `json:"keyAbstractions"`
+	}
+	// promoOut is the promotion reviewer's settled verdicts: whether the root
+	// splits and the ids of the children promoted to epics.
+	promoOut struct {
+		Status   promoStatus `json:"status"`
+		Split    bool        `json:"split"`
+		Promoted []string    `json:"promoted"`
+	}
+	// applyOut is what ApplyPromo hands TopSplit to present.
+	applyOut struct {
+		Split    bool     `json:"split"`
+		Promoted []string `json:"promoted"`
+	}
+	// descendOut is one pass of the descent cursor; Next names the epic the
+	// re-query found when Status is more.
+	descendOut struct {
+		Status descendStatus `json:"status"`
+		Next   string        `json:"next"`
+	}
+	// roundOut is the coverage round about to run and the round whose findings
+	// the divergence check compares it with (round 1 compares with itself).
+	roundOut struct {
+		Round     int `json:"round"`
+		PrevRound int `json:"prevRound"`
+	}
+	// coverageBriefOut is the coverage reviewers' read-only script output: the
+	// BASELINE text (coverage-inputs prints the goals and the task tree too)
+	// and the PRECHECK lines.
+	coverageBriefOut struct {
+		Baseline string `json:"baseline"`
+		Precheck string `json:"precheck"`
+	}
+	// graphBriefOut is graph-shape's output for the graph judge.
+	graphBriefOut struct {
+		GraphShape string `json:"graphShape"`
+	}
+	// coverageCanon is the round's canonical requirement list, written to
+	// coverage-round-N-requirements.md before either reviewer is dispatched.
+	coverageCanon struct {
+		Requirements int `json:"requirements"` // how many R-ids the list holds
+	}
+	// coverageReview is one coverage reviewer's return: the review file it wrote.
+	coverageReview struct {
+		Path string `json:"path"`
+	}
+	// coverageReviews is the round's union of the two reviews (precheck findings
+	// included), written to coverage-findings-round-N.md: how many reviews were
+	// valid and how many deduped findings the file holds.
+	coverageReviews struct {
+		Valid    int `json:"valid"`
+		Findings int `json:"findings"`
+	}
+	// coverageRecord marks the coverage round's files: the canonical list, the
+	// two reviews and the findings file.
+	coverageRecord struct{}
+	// offerOut is the roast offer's decision; SkippedToken is the phase token
+	// written when the roast is skipped.
+	offerOut struct {
+		Skip         bool   `json:"skip"`
+		SkippedToken string `json:"skippedToken"`
+	}
+	// reportsOut is the argument set of the ledger and keys scripts for the
+	// round that just ended: one --report flag per round so far, the latest
+	// report and the round.
+	reportsOut struct {
+		Pairs      []string `json:"pairs"` // ROUND=PATH, accumulated across rounds
+		Reports    string   `json:"reports"`
+		ReportPath string   `json:"reportPath"`
+		Round      int      `json:"round"`
+		Mode       string   `json:"mode"`
+	}
+	// coverageApplied is the verified-and-applied findings.
+	coverageApplied struct {
+		TreeChanged bool `json:"treeChanged"`
+		Degraded    bool `json:"degraded"` // fewer than two valid reviews: advisory, parked when unattended
+	}
+	// graphProposal is the parallelism-pass judge's verified proposal.
+	graphProposal struct {
+		Applied  int `json:"applied"`
+		Proposed int `json:"proposed"`
+	}
+	// fixOut is the local fix pass.
+	fixOut struct {
+		Fixed bool `json:"fixed"`
+	}
+	// stepBackOut is Step 1's decision after the breach test.
+	stepBackOut struct {
+		Decision string `json:"decision"` // "local" or "redesign"
+		Thrash   bool   `json:"thrash"`   // breach test: lastGood breach or recurrence with no progress
+	}
+)
+
+// freshStepBack is the part of Step 1's record StepBranch may act on:
+// OutputOf is the latest accepted record of the run, so a record this round's
+// step-back-check did not accept (rejected twice, or never repaired) keeps its
+// breach-test Thrash but loses its Decision, and the branch decides local.
+func freshStepBack(out stepBackOut, validThisRound int) stepBackOut {
+	if validThisRound > 0 {
+		return out
+	}
+	return stepBackOut{Thrash: out.Thrash}
+}
+
+type promoStatus string
+
+// The promotion review settle states.
+const (
+	promoComplete promoStatus = "complete"
+	promoIssues   promoStatus = "issues"
+)
+
+type descendStatus string
+
+// The descent cursor states.
+const (
+	descendMore   descendStatus = "more"   // an eligible sp:needs-design epic remains
+	descendDone   descendStatus = "done"   // none eligible: the tree is settled
+	descendFrozen descendStatus = "frozen" // tripwire stop: sp:frozen-promotion
+)
+
+type splitAnswer string
+
+// The top-split gate answers.
+const (
+	splitApply   splitAnswer = "apply"
+	splitDecline splitAnswer = "decline"
+)
+
+type stepBranchKind string
+
+// The Step 1 branches (D2 STEP1 exits).
+const (
+	branchLocal    stepBranchKind = "local"
+	branchRedesign stepBranchKind = "redesign"
+	branchThrash   stepBranchKind = "thrash"
+)
+
+type roastExitKind string
+
+// How the design roast loop ended.
+const (
+	exitClear  roastExitKind = "clear"  // converged, or capped with no Blocking left
+	exitCapped roastExitKind = "capped" // cap reached with Blocking findings
+	exitThrash roastExitKind = "thrash" // the redesign cycle ended in a thrash
+)
+
+type cappedAnswer string
+
+// The capped-blocking decision (D2 §4: interactive and one-shot stop,
+// autonomous parks and proceeds).
+const (
+	cappedStop    cappedAnswer = "stop"
+	cappedProceed cappedAnswer = "proceed"
+)
+
+// setPhase is the keyed run.md write of a phase token: a single-valued field,
+// replaced, never appended (D2 §2 "single-valued fields are replaced").
+func setPhase(token string) wf.Effect {
+	return setRunField(wf.KeyOf("run-phase", "{slug}", token), "phase", token)
+}
+
+// sweepTitlePrefix starts the title of the Integration sweep bead.
+const sweepTitlePrefix = "Integration sweep:"
+
+// sweepWireOut is the sweep bead and the leaves it must be blocked on.
+type sweepWireOut struct {
+	SweepID string   `json:"sweepId"`
+	Leaves  []string `json:"leaves"`
+}
+
+// sweepLeaves are the work beads of the tree: not the epics, not the sweep.
+func sweepLeaves(all []bd.Issue) []bd.Issue {
+	var out []bd.Issue
+	for _, is := range all {
+		if is.Type != "epic" && !strings.HasPrefix(is.Title, sweepTitlePrefix) {
+			out = append(out, is)
+		}
+	}
+	return out
+}
+
+func sweepDepReason(leaf string) string {
+	return "blocked-by " + leaf + ": consumes all leaves (integration sweep)"
+}
+
+// designIssue is the bead shape every design-time bead is filed with: the I3
+// flag triple (Parent, NoInheritLabels, RootLabel) typed, not prompted.
+func designIssue(title, desc string, labels ...string) bd.Issue {
+	return designIssueIn("{epic}", title, desc, labels...)
+}
+
+// designIssueIn is designIssue under the root epic that the placeholder epic
+// binds: super-design binds the epic Decompose reported as {epicId}.
+func designIssueIn(epic, title, desc string, labels ...string) bd.Issue {
+	return bd.Issue{Title: title, Description: desc, Labels: labels,
+		Parent: epic, NoInheritLabels: true, RootLabel: "sp:" + epic}
+}
+
+// Design is the super-design sub-definition (lane A S1, S2).
+//
+// Owns: the root design run: spec, key abstractions, decomposition,
+// promotions, the top-split gate, coverage (two rounds), the design roast with
+// its fix / step-back / redesign loop, the parallelism pass and the design
+// outcome.
+// Does not: hand off to super-code (the top level does), run a nested
+// super-design as states, or touch the code loop's counters.
+// Extend by: a new design phase is a state and an edge; a new outcome is a
+// DesignOutcome value, a terminal and an OnExit in the parent.
+func Design() wf.Child[DesignInput, DesignResult] { return buildDesign(Roast()) }
+
+// buildDesign builds super-design over roastChild, the super-roast definition its
+// design roast and its redesign cycles run; Design passes the real one.
+func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignInput, DesignResult] {
+	d := wf.New("super-design")
+	opts := wf.Options[Options](d)
+	autonomous := wf.Field(opts, func(o *Options) *bool { return &o.Autonomous }).Is(true)
+	planOneShot := wf.Field(opts, func(o *Options) *bool { return &o.PlanOneShot }).Is(true)
+	skipPlanRoast := wf.Field(opts, func(o *Options) *bool { return &o.SkipPlanRoast }).Is(true)
+
+	handedIn := wf.NewEnum(d, "handed-in-root", true, false)
+	closable := wf.NewEnum(d, "root-closable", true, false)
+	promos := wf.NewEnum(d, "promo-status", promoComplete, promoIssues)
+	splits := wf.NewEnum(d, "split-answer", splitApply, splitDecline)
+	descends := wf.NewEnum(d, "descend-status", descendMore, descendDone, descendFrozen)
+	branches := wf.NewEnum(d, "step-branch", branchLocal, branchRedesign, branchThrash)
+	exits := wf.NewEnum(d, "roast-exit", exitClear, exitCapped, exitThrash)
+	cappeds := wf.NewEnum(d, "capped-answer", cappedStop, cappedProceed)
+	sweeps := wf.NewEnum(d, "sweep-needed", true, false)
+
+	roastDesignRound := d.Counter("roastDesignRound")
+	redesignCyclesDesign := d.Counter(redesignCyclesDesignName)
+	extensionRound := d.Counter("extensionRound")
+	coverageRound := d.Counter("coverageRound")
+	// stepBackRecords rises on each step-back record written; it stays run-wide
+	// (it feeds the one-repair-per-run MaxVisits cap). The per-round counters are
+	// zeroed when roastDesignRound rises: the one re-dispatch and the records
+	// step-back-check accepted this round.
+	stepBackRecords := d.Counter("stepBackRecords")
+	stepBackRedispatches := d.Counter("stepBackRedispatches", wf.ScopedTo(roastDesignRound))
+	stepBackValid := d.Counter("stepBackValid", wf.ScopedTo(roastDesignRound))
+
+	// Marker types are local so the state names (Launch, Fix, Sweep, ...) do
+	// not collide with package-level identifiers of the other sub-definitions.
+	type (
+		Launch           struct{}
+		LaunchRoot       struct{}
+		RootBrainstorm   struct{}
+		KeyAbs           struct{}
+		Decompose        struct{}
+		PromoReview      struct{}
+		ApplyPromo       struct{}
+		TopSplit         struct{}
+		Descend          struct{}
+		CoverageRound    struct{}
+		Coverage         struct{}
+		CoveragePre      struct{}
+		CoverageBrief    struct{}
+		CoverageCanon    struct{}
+		CoverageReview   struct{}
+		CoverageReview2  struct{}
+		CoverageUnion    struct{}
+		CoverageTally    struct{}
+		CoverageDiverge  struct{}
+		CoverageApply    struct{}
+		Sweep            struct{}
+		SweepWire        struct{}
+		RoastOffer       struct{}
+		DesignRoast      struct{}
+		ReportsArg       struct{}
+		StepKeys         struct{}
+		StepLedger       struct{}
+		Step1            struct{}
+		StepCheck        struct{}
+		StepBranch       struct{}
+		Fix              struct{}
+		Amend            struct{}
+		RoastExit        struct{}
+		CappedGate       struct{}
+		GraphPass        struct{}
+		GraphBrief       struct{}
+		GraphJudge       struct{}
+		DesignReadyState struct{}
+	)
+
+	// ------------------------------------------------ states, in flow order
+	// S1. LAUNCH: a handed-in root must be closable by this run.
+	// A fresh run has no root epic yet (Decompose files it), so Launch reads no
+	// observation: only a handed-in root (DesignInput.EpicID) goes on to
+	// LaunchRoot to check it is closable by this run.
+	launch := wf.NewCompute[Launch, bool](d, func(c wf.Ctx) (bool, error) {
+		return wf.InputOf[DesignInput](c).EpicID != "", nil
+	})
+	launchRoot := wf.NewCompute[LaunchRoot, bool](d, func(c wf.Ctx) (bool, error) {
+		root, err := wf.Observed(c, bd.Show("{epic}"))
+		if err != nil {
+			return false, err
+		}
+		return root.Status != bd.Closed, nil
+	})
+	launchRoot.Observes(bd.Show("{epic}"))
+	// The agents run on opus (the 6.8 design hints); the script states are
+	// Commands and carry no model.
+	brainstorm := wf.NewAgent[RootBrainstorm, brainstormOut](d).Dispatch(wf.Model("opus"))
+	spec := wf.NewArtifact[Spec](brainstorm, "spec", SpecPath)
+	keyabs := wf.NewAgent[KeyAbs, keyAbsOut](d).Dispatch(wf.Model("opus"))
+	decompose := wf.NewAgent[Decompose, designPlan](d).Dispatch(wf.Model("opus"))
+	epic := wf.NewArtifact[EpicRecord](decompose, "epic", EpicRecordPath)
+	// epicIDOf is the root epic's id: the one Decompose reported, else the
+	// handed-in one.
+	epicIDOf := func(c wf.Ctx) string {
+		if id := wf.OutputOf(c, decompose).EpicID; id != "" {
+			return id
+		}
+		return wf.InputOf[DesignInput](c).EpicID
+	}
+	promo := wf.NewAgent[PromoReview, promoOut](d).Dispatch(wf.Model("opus"))
+	apply := wf.NewCompute[ApplyPromo, applyOut](d, func(c wf.Ctx) (applyOut, error) {
+		o := wf.OutputOf(c, promo)
+		return applyOut{Split: o.Split, Promoted: o.Promoted}, nil
+	})
+	split := wf.NewGate[TopSplit, splitAnswer](d,
+		"Apply the top split (promoted children become epics to descend into), or keep the root flat?", splits, wf.PolicyAnswerable)
+	descend := wf.NewAgent[Descend, descendOut](d).Dispatch(wf.Model("opus"))
+
+	// CoverageRound names the round about to run (entered once per round) so
+	// the round's paths and the divergence input bind.
+	covRound := wf.NewCompute[CoverageRound, roundOut](d, func(c wf.Ctx) (roundOut, error) {
+		round := c.Count(coverageRound) + 1
+		return roundOut{Round: round, PrevRound: max(round-1, 1)}, nil
+	})
+	covInputs := Invoke[Coverage](d, CoverageInputs, "{epicId}", SpecPath)
+	covPre := Invoke[CoveragePre](d, CoveragePrecheck, "{epicId}", coverageLedgerPath)
+	// The reviewers' prompts hold the scripts' stdout; a Command's stdout is not
+	// a value a later state reads, so a Compute observes the same read-only
+	// scripts and projects each stdout to a named field.
+	covInputsOut := shell.Observe(shell.Run(append(slices.Clone(CoverageInputs.Argv), "{epicId}", SpecPath)...).In("{workdir}"))
+	covPreOut := shell.Observe(shell.Run(append(slices.Clone(CoveragePrecheck.Argv), "{epicId}", coverageLedgerPath)...).In("{workdir}"))
+	covBrief := wf.NewCompute[CoverageBrief, coverageBriefOut](d, func(c wf.Ctx) (coverageBriefOut, error) {
+		in, err := wf.Observed(c, covInputsOut)
+		if err != nil {
+			return coverageBriefOut{}, err
+		}
+		pre, err := wf.Observed(c, covPreOut)
+		return coverageBriefOut{Baseline: in.Stdout, Precheck: pre.Stdout}, err
+	}).Observes(covInputsOut, covPreOut)
+	covCanon := wf.NewAgent[CoverageCanon, coverageCanon](d).Dispatch(wf.Model("opus"))
+	covReview := wf.NewAgent[CoverageReview, coverageReview](d).Dispatch(wf.Model("opus"))
+	covReview2 := wf.NewAgent[CoverageReview2, coverageReview](d).Dispatch(wf.Model("opus"))
+	covUnion := wf.NewAgent[CoverageUnion, coverageReviews](d).Dispatch(wf.Model("opus"))
+	review1Path, review2Path := fmt.Sprintf(coverageReviewPath, 1), fmt.Sprintf(coverageReviewPath, 2)
+	canonArt := wf.NewArtifact[coverageRecord](covCanon, "coverage-requirements", coverageCanonPath)
+	review1Art := wf.NewArtifact[coverageRecord](covReview, "coverage-review-1", review1Path)
+	review2Art := wf.NewArtifact[coverageRecord](covReview2, "coverage-review-2", review2Path)
+	findingsArt := wf.NewArtifact[coverageRecord](covUnion, "coverage-findings", coverageFindingsPath)
+	covTally := Invoke[CoverageTally](d, RequirementsTally, coverageCanonPath, review1Path, review2Path)
+	covDiverge := Invoke[CoverageDiverge](d, CoverageDivergence,
+		strings.ReplaceAll(coverageFindingsPath, "{round}", "{prevRound}"), coverageFindingsPath)
+	covApply := wf.NewAgent[CoverageApply, coverageApplied](d).Dispatch(wf.Model("opus"))
+
+	sweep := wf.NewCompute[Sweep, bool](d, func(c wf.Ctx) (bool, error) {
+		all, err := wf.Observed(c, bd.ListByLabel("sp:{epicId}"))
+		return len(sweepLeaves(all)) >= 2, err
+	})
+	sweep.Observes(bd.ListByLabel("sp:{epicId}"))
+	// SweepWire reads the tree after the sweep bead exists (the agent filed one in
+	// Decompose, or the Sweep edge just did) and blocks it on every leaf: an
+	// effect's result is not in bind scope, so the ids come from this observation.
+	sweepWire := wf.NewCompute[SweepWire, sweepWireOut](d, func(c wf.Ctx) (sweepWireOut, error) {
+		all, err := wf.Observed(c, bd.ListByLabel("sp:{epicId}"))
+		if err != nil {
+			return sweepWireOut{}, err
+		}
+		out := sweepWireOut{}
+		for _, is := range all {
+			if strings.HasPrefix(is.Title, sweepTitlePrefix) {
+				out.SweepID = is.ID
+			}
+		}
+		if out.SweepID == "" {
+			return out, fmt.Errorf("no %q bead under the epic yet", sweepTitlePrefix)
+		}
+		for _, is := range sweepLeaves(all) {
+			out.Leaves = append(out.Leaves, is.ID)
+		}
+		return out, nil
+	})
+	sweepWire.Observes(bd.ListByLabel("sp:{epicId}"))
+	offer := wf.NewCompute[RoastOffer, offerOut](d, func(c wf.Ctx) (offerOut, error) {
+		if wf.OptionsOf(c, opts).SkipPlanRoast {
+			return offerOut{Skip: true, SkippedToken: string(PhaseRoastDesign) + " (skipped)"}, nil
+		}
+		return offerOut{}, nil
+	})
+
+	// S2. The design roast: a Sub over super-roast. The cap is the budget on
+	// DesignRoast's visits.
+	var designRoast *wf.Sub[DesignRoast, RoastInput, RoastResult]
+	designRoast = wf.NewSub[DesignRoast](d, roastChild, func(c wf.Ctx) RoastInput {
+		in := wf.InputOf[DesignInput](c)
+		return RoastInput{
+			Mode:      ModeDesign,
+			Head:      "HEAD", // pre-flight resolves it; a design roast has no PR head
+			Target:    wf.RefOf(c, spec),
+			Iteration: c.Count(roastDesignRound),
+			Cap:       3 + c.Count(redesignCyclesDesign),
+			EpicID:    epicIDOf(c),
+			Prior:     wf.ChildResult(c, designRoast).Report,
+			Run:       in.Run,
+			Options:   in.Options,
+		}
+	})
+
+	// The round just ended, as the scripts' arguments: the reports of every
+	// round so far (the ledger is rebuilt from all of them), the latest report
+	// whose keys step-back-check reads, and the round the paths carry.
+	var reportsArg *wf.Compute[ReportsArg, reportsOut]
+	reportsArg = wf.NewCompute[ReportsArg, reportsOut](d, func(c wf.Ctx) (reportsOut, error) {
+		round := c.Count(roastDesignRound)
+		path := wf.ChildResult(c, designRoast).Report.Path
+		out := reportsOut{Round: round, Mode: "design", ReportPath: path}
+		prefix := fmt.Sprintf("%d=", round)
+		for _, p := range wf.ComputedOf(c, reportsArg).Pairs {
+			if !strings.HasPrefix(p, prefix) {
+				out.Pairs = append(out.Pairs, p)
+			}
+		}
+		if path != "" {
+			out.Pairs = append(out.Pairs, prefix+path)
+		}
+		flags := make([]string, len(out.Pairs))
+		for i, p := range out.Pairs {
+			flags[i] = "--report " + p
+		}
+		out.Reports = strings.Join(flags, " ")
+		return out, nil
+	})
+	keysCall := Invoke[StepKeys](d, designKeysScript)
+	ledgerCall := Invoke[StepLedger](d, designLedgerScript)
+	ledger := wf.NewArtifact[FindingsLedger](ledgerCall.Cmd, "ledger", designLedgerPath)
+	step1 := wf.NewAgent[Step1, stepBackOut](d).Dispatch(wf.Model("opus"))
+	stepBack := wf.NewArtifact[StepBackRecord](step1, "step-back", designStepBackPath)
+	stepCheck := Invoke[StepCheck](d, StepBackCheck,
+		"--step-back", designStepBackPath, "--keys", topKeysPath, "--ledger", designLedgerPath)
+	branch := wf.NewCompute[StepBranch, stepBranchKind](d, func(c wf.Ctx) (stepBranchKind, error) {
+		out := freshStepBack(wf.OutputOf(c, step1), c.Count(stepBackValid))
+		switch {
+		case out.Thrash:
+			return branchThrash, nil
+		case out.Decision == "redesign" && c.Count(redesignCyclesDesign) < 2:
+			return branchRedesign, nil
+		}
+		return branchLocal, nil
+	})
+	fix := wf.NewAgent[Fix, fixOut](d).Dispatch(wf.Model("opus"))
+
+	// The redesign cycle (S5.D): the same Def the code loop uses, run with
+	// LoopDesign. Cycle is the number of cycles started, counted on the edge in.
+	amend := wf.NewSub[Amend](d, buildRedesign(roastChild), func(c wf.Ctx) RedesignInput {
+		in := wf.InputOf[DesignInput](c)
+		return RedesignInput{
+			Loop:                LoopDesign,
+			Cycle:               c.Count(redesignCyclesDesign),
+			Round:               c.Count(roastDesignRound),
+			EpicID:              epicIDOf(c),
+			Spec:                wf.RefOf(c, spec),
+			Findings:            wf.RefOf(c, ledger),
+			Run:                 in.Run,
+			Options:             in.Options,
+			IntegrationWorktree: in.IntegrationWorktree,
+		}
+	})
+
+	exit := wf.NewCompute[RoastExit, roastExitKind](d, func(c wf.Ctx) (roastExitKind, error) {
+		switch {
+		case wf.ChildResult(c, amend).Outcome == Thrash:
+			return exitThrash, nil
+		case wf.ChildResult(c, designRoast).Verdict == Converged, wf.ChildResult(c, designRoast).Blocking == 0:
+			return exitClear, nil
+		}
+		return exitCapped, nil
+	})
+	capped := wf.NewGate[CappedGate, cappedAnswer](d,
+		"The design roast hit its cap with Blocking findings: stop for review, or park and proceed?", cappeds, wf.PolicyAnswerable)
+
+	graph := Invoke[GraphPass](d, GraphShape, "{epicId}")
+	graphShapeOut := shell.Observe(shell.Run(append(slices.Clone(GraphShape.Argv), "{epicId}")...).In("{workdir}"))
+	graphBrief := wf.NewCompute[GraphBrief, graphBriefOut](d, func(c wf.Ctx) (graphBriefOut, error) {
+		r, err := wf.Observed(c, graphShapeOut)
+		return graphBriefOut{GraphShape: r.Stdout}, err
+	}).Observes(graphShapeOut)
+	judge := wf.NewAgent[GraphJudge, graphProposal](d).Dispatch(wf.Model("opus"))
+	ready := wf.NewCompute[DesignReadyState, bool](d, func(c wf.Ctx) (bool, error) {
+		o := wf.OptionsOf(c, opts)
+		return o.PlanOneShot && !o.Autonomous, nil
+	})
+
+	// Terminals.
+	tReady := wf.NewTerminal[DesignReady](d, wf.Success)
+	tReview := wf.NewTerminal[DesignReview](d, wf.Success)
+	tCapped := wf.NewTerminal[DesignCappedBlocking](d, wf.Stopped)
+	tStopped := wf.NewTerminal[DesignStopped](d, wf.Stopped)
+	for _, t := range []wf.State{tReady, tReview, tCapped} {
+		wf.Consumes(t, spec, epic, ledger)
+	}
+	result := func(o DesignOutcome) func(wf.Ctx) DesignResult {
+		return func(c wf.Ctx) DesignResult {
+			return DesignResult{Outcome: o, EpicID: epicIDOf(c),
+				Spec: wf.RefOf(c, spec), Epic: wf.RefOf(c, epic), Ledger: wf.RefOf(c, ledger)}
+		}
+	}
+	wf.Yield(tReady, result(DesignReadyOutcome))
+	wf.Yield(tReview, result(DesignReviewOutcome))
+	wf.Yield(tCapped, result(DesignCappedBlockingOutcome))
+	// Stopped is reached before the spec, the epic or any ledger may exist: the
+	// refs are then empty.
+	wf.Yield(tStopped, result(DesignStoppedOutcome))
+
+	// ------------------------------------------------ S1: spec, abstractions, tree
+	// LaunchRoot and Sweep read bd: an unavailable read stops the run (the
+	// tracker is unreachable) after the ReadyProbe backoff.
+	launchRoot.Retry(wf.Retry[LaunchRoot](wf.Const(3), launchRoot.To(tStopped, "LaunchRoot failed x3")).
+		OnClassBackoff(wf.Unavailable, launchRoot.To(tStopped, "bd show unavailable after backoff: stop"),
+			30*time.Second, time.Minute, 2*time.Minute))
+	sweep.Retry(wf.Retry[Sweep](wf.Const(3), sweep.To(tStopped, "Sweep failed x3")).
+		OnClassBackoff(wf.Unavailable, sweep.To(tStopped, "bd list unavailable after backoff: stop"),
+			30*time.Second, time.Minute, 2*time.Minute))
+	sweepWire.Retry(wf.Retry[SweepWire](wf.Const(3), sweepWire.To(tStopped, "SweepWire failed x3: the sweep bead is not in the tree")).
+		OnClassBackoff(wf.Unavailable, sweepWire.To(tStopped, "bd list unavailable after backoff: stop"),
+			30*time.Second, time.Minute, 2*time.Minute))
+	launch.RouteCases(wf.Cases[Launch, bool](func(handed bool) bool { return handed }, handedIn,
+		wf.On(true, launch.To(launchRoot, "handed-in root: check it is closable")),
+		wf.On(false, launch.To(brainstorm, "fresh run: no root epic yet")),
+	))
+	launchRoot.RouteCases(wf.Cases[LaunchRoot, bool](func(ok bool) bool { return ok }, closable,
+		wf.On(true, launchRoot.To(brainstorm, "root closable")),
+		wf.On(false, launchRoot.To(tStopped, "handed-in root is not closable by this run: stop")),
+	))
+
+	brainstorm.Spec(wf.PromptFile(SkillPrompt("super-design/root-brainstorm-prompt.md"), wf.ChildInput(), spec,
+		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("REPO_ROOT", "{workspace}/{integrationWorktree}")),
+		wf.Retry[RootBrainstorm](wf.Const(2), brainstorm.To(tStopped, "brainstorm failed twice")))
+	brainstormNext := brainstorm.To(keyabs, "spec committed")
+	brainstorm.Route(func(brainstormOut, wf.Ctx) wf.Edge[RootBrainstorm] { return brainstormNext }, brainstormNext)
+
+	// KEY_ABS: the real prompt is read-only and returns the section as text, so
+	// the answer carries it and the edge applies it to the spec, then commits
+	// it, then files the root epic; the epic is filed once spec and abstractions
+	// are committed (D2 §3 "root sync
+	// at epic creation"). Its sp:<id> label names the id it does not have yet,
+	// so Decompose labels it and reports the id (designPlan.EpicID), which every
+	// later {epicId} binds.
+	keyabs.Spec(wf.PromptFile(SkillPrompt("super-design/key-abstractions-prompt.md"), wf.ChildInput(), spec,
+		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("DISTILLATE_PATH", "{skillsRoot}/super-design/design-distillate.md"),
+		wf.Bound("REPO_ROOT", "{workspace}/{integrationWorktree}"), wf.Bound("KEY_ABSTRACTIONS_SO_FAR", "none: this is the root spec"),
+		wf.Bound("spec name", "{slug}-design")),
+		wf.Retry[KeyAbs](wf.Const(2), keyabs.To(tStopped, "key abstractions failed twice")),
+		wf.Checkf("section-heading", func(o keyAbsOut, _ wf.Ctx) error {
+			if !strings.HasPrefix(strings.TrimSpace(o.Section), keyAbsHeading) {
+				return fmt.Errorf("the answer does not start with the %q heading", keyAbsHeading)
+			}
+			return nil
+		}))
+	// Every design edge that files or commits goes through an edge check
+	// (edgecheck.go): a failed commit or bd call stops the design rather than
+	// letting the next state work over a tree that is not there.
+	keyabsChk := edgeCheck[KeyAbsChecked](d, decompose, tStopped)
+	keyabsNext := keyabs.To(keyabsChk, "abstractions applied").With(
+		shell.Effect(wf.KeyOf("key-abstractions-apply", "{slug}"),
+			shell.Run("bash", "-c", keyAbsApplyScript, "key-abs-apply", SpecPath, "{keyAbstractions}").In("{workdir}")),
+		git.Commit(wf.KeyOf("key-abstractions", "{slug}"), "{integrationWorktree}", "{slug}: key abstractions", SpecPath),
+		// The title is the slug (bd caps a title at 500 characters; a goal is prose);
+		// the goal is the description.
+		bd.Create(bd.IssueKey("design-root", "{slug}"), bd.Issue{Title: "{slug}", Description: "{goal}", Type: "epic"}))
+	keyabs.Route(func(keyAbsOut, wf.Ctx) wf.Edge[KeyAbs] { return keyabsNext }, keyabsNext)
+
+	// DECOMPOSE: every bead carries the flag triple (invariant 2); every
+	// blocking edge carries its blocked-by reason line (invariant 3).
+	decompose.Spec(wf.PromptFile(SkillPrompt("super-design/decompose-prompt.md"), wf.ChildInput(), spec,
+		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("ROOT_EPIC_TITLE", "{slug}"),
+		wf.Bound("GRAPH_SHAPE_SCRIPT", "{skillsRoot}/super-design/scripts/graph-shape"),
+		wf.Bound("EDGE_RULES_PATH", "{skillsRoot}/super-design/edge-rules.md")),
+		wf.Retry[Decompose](wf.Const(2), decompose.To(tStopped, "decomposition failed twice")))
+	// The agent files the tree through bd (the prompt says how), so the edge that
+	// runs carries no per-item effects. The declared candidate keeps the typed
+	// per-bead shape for render, hash and the invariants: a Route closure's
+	// identity is the underlying edge, so the base edge matches it.
+	decomposeChk := edgeCheck[DecomposeChecked](d, promo, tStopped)
+	promoDump := treeDumpEffect(wf.KeyOf("tree-dump", "promo", "{epicId}"), "{epicId}")
+	decomposeBase := decompose.To(decomposeChk, "tree filed").With(promoDump)
+	decomposeDeclared := decomposeBase.With(
+		bd.Create(bd.IssueKey("sp:{epicId}", "{work.title}"), designIssueIn("{epicId}", "{work.title}", "{work.description}", "sp:{epicId}")),
+		bd.DepAdd(wf.KeyOf("design", "dep", "{work.title}", "{blocker.title}"),
+			"{work.id}", "{blocker.id}", "blocked-by {blocker.id}: consumes {work.consumes}"))
+	decompose.Route(func(designPlan, wf.Ctx) wf.Edge[Decompose] { return decomposeBase }, decomposeDeclared)
+
+	// PROMO_REVIEW: ISSUES are fixed and re-reviewed; promotion happens only
+	// when the verdicts settle complete (D2 §3 gates).
+	promo.Spec(wf.PromptFile(SkillPrompt("super-design/promotion-reviewer-prompt.md"), wf.ChildInput(), spec,
+		wf.Bound("spec name", "{slug}-design"), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)),
+		wf.Bound("for each child task", "the children of {epicId} in "+inWorktree(treeDumpPath)),
+		wf.Bound("chain of ## Goal sections", "the root spec's ## Goal: this level is the root"),
+		wf.Bound("specs of already-designed siblings", "none — this is the first child")),
+		wf.Retry[PromoReview](wf.Const(2), promo.To(tStopped, "promotion review failed twice")))
+	promo.RouteCases(wf.Cases[PromoReview, promoOut](func(o promoOut) promoStatus { return o.Status }, promos,
+		wf.On(promoComplete, promo.To(apply, "verdicts settled")),
+		wf.On(promoIssues, promo.To(promo, "ISSUES: fix and re-review")),
+	))
+	// Arrivals 1..3 are the reviews; ISSUES after the third takes the over edge.
+	wf.MaxVisits(wf.Const(3), promo.To(tStopped, "ISSUES not fixed after three reviews"))
+
+	// APPLY_PROMO: each promotion is `bd update <id> -t epic` plus the depth,
+	// order and needs-design markers. bd has no typed update beyond status, so
+	// these are keyed shell effects (idempotent: the same values are written).
+	// The declared candidate keeps the template promotion for render and hash; the
+	// route closure returns the same edge with one concrete promotion per child
+	// the reviewer promoted (depth 1: the children of the root, in review order).
+	applyChk := edgeCheck[ApplyChecked](d, split, tStopped)
+	applyBase := apply.To(applyChk, "promotions applied")
+	applyDeclared := applyBase.With(
+		shell.Effect(wf.KeyOf("promote", "{id}"), shell.Run("bd", "update", "{id}", "-t", "epic",
+			"--set-metadata", "sp_depth={depth}", "--set-metadata", "sp_order={order}", "--add-label", "sp:needs-design").In(".")))
+	apply.Route(func(o applyOut, _ wf.Ctx) wf.Edge[ApplyPromo] {
+		effs := make([]wf.Effect, len(o.Promoted))
+		for i, id := range o.Promoted {
+			effs[i] = shell.Effect(wf.KeyOf("promote", id), shell.Run("bd", "update", id, "-t", "epic",
+				"--set-metadata", "sp_depth=1", "--set-metadata", fmt.Sprintf("sp_order=%d", i+1), "--add-label", "sp:needs-design").In("."))
+		}
+		return applyBase.With(effs...)
+	}, applyDeclared)
+
+	// TOP_SPLIT: asked in Mode A; applied in Mode B and when autonomous (a
+	// recorded default, parked). Declining keeps the root flat, so there is
+	// nothing to descend into.
+	split.Answers(
+		wf.On(splitApply, split.To(descend, "apply the top split")),
+		wf.On(splitDecline, split.To(covRound, "root kept flat: no descent")),
+	)
+	d.SetPolicy(wf.Policy(
+		wf.PolicyAnswer(split, splitApply, autonomous).Park("top split applied without asking"),
+		wf.PolicyAnswer(split, splitApply, planOneShot),
+		wf.PolicyAnswer(capped, cappedProceed, autonomous).Park("design roast capped with Blocking findings; proceeding"),
+		wf.PolicyAnswer(capped, cappedStop, wf.Not(autonomous)),
+	))
+
+	// DESCEND: one pass takes the next eligible sp:needs-design epic through the
+	// tripwire, a nested brainstorm and a nested super-design. The cursor is a
+	// re-query of the label, so nesting is the self-loop, not more states.
+	descend.Spec(wf.PromptFile(SkillPrompt("super-design/descend-prompt.md"), wf.ChildInput(), spec,
+		wf.Bound("ROOT_EPIC_ID", "{epicId}"), wf.Bound("RUN_DIR", inWorktree(RunDirPath)),
+		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)),
+		wf.Bound("CURSOR_SCRIPT", "{skillsRoot}/super-design/scripts/descend-cursor"),
+		wf.Bound("KEY_ABSTRACTIONS_PROMPT", "{skillsRoot}/super-design/key-abstractions-prompt.md"),
+		wf.Bound("DECOMPOSE_PROMPT", "{skillsRoot}/super-design/decompose-prompt.md"),
+		wf.Bound("PROMOTION_PROMPT", "{skillsRoot}/super-design/promotion-reviewer-prompt.md"),
+		wf.Bound("DISTILLATE_PATH", "{skillsRoot}/super-design/design-distillate.md")),
+		wf.Retry[Descend](wf.Const(2), descend.To(tStopped, "descent failed twice")),
+		wf.Checkf("cursor requeried", func(o descendOut, c wf.Ctx) error {
+			if o.Status != descendMore {
+				return nil
+			}
+			open, err := wf.Observed(c, bd.ListByLabel("sp:needs-design"))
+			if err != nil {
+				return err
+			}
+			if !slices.ContainsFunc(open, func(i bd.Issue) bool { return i.ID == o.Next }) {
+				return fmt.Errorf("next epic %q is not an open sp:needs-design epic", o.Next)
+			}
+			return nil
+		}).Observes(bd.ListByLabel("sp:needs-design")))
+	descend.RouteCases(wf.Cases[Descend, descendOut](func(o descendOut) descendStatus { return o.Status }, descends,
+		wf.On(descendMore, descend.To(descend, "next eligible sp:needs-design epic (cursor re-query)")),
+		wf.On(descendDone, descend.To(covRound, "no eligible epic: tree settled")),
+		wf.On(descendFrozen, descend.To(tStopped, "tripwire stop: sp:frozen-promotion")),
+	))
+
+	// ------------------------------------------------ coverage: two rounds
+	// Round 2 runs only if round 1 changed the tree; there is never a round 3,
+	// even when findings widen (D2 §4). Tooling failures (exit 2 or 4) stop the
+	// run: a missing jq or a bad call is not something a design can proceed past.
+	coverageNext := covRound.To(covInputs.Cmd, "coverage round named")
+	covRound.Route(func(roundOut, wf.Ctx) wf.Edge[CoverageRound] { return coverageNext }, coverageNext)
+	covInputs.Route(
+		wf.On(DesignJQOK, covInputs.To(covPre.Cmd, "inputs assembled")),
+		wf.On(DesignJQBadInput, covInputs.To(tStopped, "coverage-inputs: bad input")),
+		wf.On(DesignJQUnavailable, covInputs.To(tStopped, "coverage-inputs: jq unavailable")),
+	)
+	// Arrivals 1 and 2 are the two coverage rounds; a third arrival goes to the
+	// sweep (covApply's coverageRound < 1 guard keeps this edge a backstop).
+	wf.MaxVisits(wf.Const(2), covInputs.To(sweep, "two coverage rounds spent: no round 3"))
+	covPre.Route(
+		wf.On(DesignJQOK, covPre.To(covBrief, "mechanical findings computed")),
+		wf.On(DesignJQBadInput, covPre.To(tStopped, "coverage-precheck: bad input")),
+		wf.On(DesignJQUnavailable, covPre.To(tStopped, "coverage-precheck: jq unavailable")),
+	)
+	covBriefNext := covBrief.To(covCanon, "reviewer inputs read")
+	covBrief.Route(func(coverageBriefOut, wf.Ctx) wf.Edge[CoverageBrief] { return covBriefNext }, covBriefNext)
+	covBrief.Retry(wf.Retry[CoverageBrief](wf.Const(1), covBrief.To(tStopped, "coverage inputs unreadable")))
+	// The orchestrator's steps of the 6.8 coverage round are states here: the
+	// canonical list before dispatch, two reviewers that each write their review,
+	// and the union that writes the findings file the divergence check reads.
+	covCanon.Spec(wf.PromptFile(SkillPrompt("super-design/coverage-canon-prompt.md"),
+		wf.ChildInput(), spec, wf.Bound("ROUND", "{round}"), wf.Bound("REQUIREMENTS_FILE", coverageCanonPath),
+		wf.Bound("ROUND1_REQUIREMENTS_FILE", strings.ReplaceAll(coverageCanonPath, "{round}", "1")),
+		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath))),
+		wf.Retry[CoverageCanon](wf.Const(2), covCanon.To(tStopped, "canonical requirement list failed twice")))
+	covCanonNext := covCanon.To(covReview, "canonical list written: dispatch reviewer 1").With(
+		treeDumpEffect(wf.KeyOf("tree-dump", "coverage", "{epicId}", "{round}"), "{epicId}"))
+	covCanon.Route(func(coverageCanon, wf.Ctx) wf.Edge[CoverageCanon] { return covCanonNext }, covCanonNext)
+	reviewerInputs := func(k int, path string) []wf.Input {
+		return []wf.Input{wf.ChildInput(), spec,
+			wf.Bound("ROOT_GOAL_SHORT", "{slug}"), wf.Bound("BASELINE", "{baseline}"),
+			// coverage-inputs prints the goals and the task tree inside the BASELINE text.
+			wf.Bound("GOALS", "the Goals block of the BASELINE text above"), wf.Bound("TASK_TREE", "the task-tree block of the BASELINE text above"),
+			wf.Bound("PRECHECK", "{precheck}"),
+			wf.Bound("CHANGED_TASKS", "none in round 1; from round 2, the tasks the earlier round changed, listed in "+inWorktree(coverageLedgerPath)),
+			wf.Bound("COVERAGE_LEDGER", inWorktree(coverageLedgerPath)), wf.Bound("APPENDED_SPECS", "none"),
+			wf.Bound("REQUIREMENTS_CANONICAL", "Read the canonical list from "+inWorktree(coverageCanonPath)+"; map every R-id in it."),
+			wf.Bound("REVIEW_FILE", fmt.Sprintf("You are coverage reviewer %d of 2. Write your review, in the Output format above, to %s before you submit, and submit that path.", k, path))}
+	}
+	wf.Consumes(covReview, canonArt)
+	wf.Consumes(covReview2, canonArt)
+	covReview.Spec(wf.PromptFile(SkillPrompt("super-design/coverage-reviewer-prompt.md"), reviewerInputs(1, review1Path)...),
+		wf.Retry[CoverageReview](wf.Const(2), covReview.To(tStopped, "coverage review failed twice")))
+	covReviewNext := covReview.To(covReview2, "reviewer 1 returned: dispatch reviewer 2")
+	covReview.Route(func(coverageReview, wf.Ctx) wf.Edge[CoverageReview] { return covReviewNext }, covReviewNext)
+	covReview2.Spec(wf.PromptFile(SkillPrompt("super-design/coverage-reviewer-prompt.md"), reviewerInputs(2, review2Path)...),
+		wf.Retry[CoverageReview2](wf.Const(2), covReview2.To(tStopped, "coverage review failed twice")))
+	covReview2Next := covReview2.To(covUnion, "reviewer 2 returned")
+	covReview2.Route(func(coverageReview, wf.Ctx) wf.Edge[CoverageReview2] { return covReview2Next }, covReview2Next)
+	wf.Consumes(covUnion, review1Art, review2Art)
+	covUnion.Spec(wf.PromptFile(SkillPrompt("super-design/coverage-union-prompt.md"),
+		wf.ChildInput(), spec, wf.Bound("ROUND", "{round}"), wf.Bound("REVIEW_1_FILE", review1Path),
+		wf.Bound("REVIEW_2_FILE", review2Path), wf.Bound("FINDINGS_FILE", coverageFindingsPath),
+		wf.Bound("REQUIREMENTS_FILE", coverageCanonPath), wf.Bound("PRECHECK", "{precheck}"),
+		wf.Bound("TALLY_SCRIPT", "{skillsRoot}/super-design/scripts/requirements-tally")),
+		wf.Retry[CoverageUnion](wf.Const(2), covUnion.To(tStopped, "coverage union failed twice")))
+	covUnionNext := covUnion.To(covTally.Cmd, "two reviews unioned (a degraded round is advisory)")
+	covUnion.Route(func(coverageReviews, wf.Ctx) wf.Edge[CoverageUnion] { return covUnionNext }, covUnionNext)
+	wf.Consumes(covTally.Cmd, canonArt, review1Art, review2Art)
+	wf.Consumes(covDiverge.Cmd, findingsArt)
+	covTally.Route(
+		wf.On(DesignOK, covTally.To(covDiverge.Cmd, "requirements tallied")),
+		wf.On(DesignBadInput, covTally.To(tStopped, "requirements-tally: bad input")),
+	)
+	covDiverge.Route(
+		wf.On(DesignOK, covDiverge.To(covApply, "divergence computed")),
+		wf.On(DesignBadInput, covDiverge.To(tStopped, "coverage-divergence: bad input")),
+	)
+	covApply.Spec(wf.PromptFile(SkillPrompt("super-design/coverage-apply-prompt.md"), wf.ChildInput(), spec, wf.Out(covUnion),
+		wf.Bound("ROUND", "{round}"), wf.Bound("FINDINGS_FILE", coverageFindingsPath),
+		wf.Bound("COVERAGE_LEDGER", inWorktree(coverageLedgerPath)), wf.Bound("ROOT_EPIC_ID", "{epicId}"),
+		wf.Bound("DUMP_PATH", inWorktree(treeDumpPath)), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)),
+		wf.Bound("EDGE_RULES_PATH", "{skillsRoot}/super-design/edge-rules.md")),
+		wf.Retry[CoverageApply](wf.Const(2), covApply.To(tStopped, "coverage apply failed twice")))
+	nextRound := covApply.To(covRound, "round 1 changed the tree: round 2").With(coverageRound.Inc())
+	covDone := covApply.To(sweep, "coverage settled")
+	covApply.Route(func(o coverageApplied, c wf.Ctx) wf.Edge[CoverageApply] {
+		if o.TreeChanged && c.Count(coverageRound) < 1 {
+			return nextRound
+		}
+		return covDone
+	}, nextRound, covDone)
+
+	// SWEEP: one Integration sweep: bead, blocked by every leaf, with the fixed
+	// reason token (invariants 3 and 15). With fewer than two leaves there is
+	// nothing to integrate.
+	// The agent may have filed the sweep in Decompose (adopt it, never a second);
+	// the edge creates one only when none exists. SweepWire then blocks it on
+	// every leaf with their real ids.
+	sweepChk := edgeCheck[SweepChecked](d, sweepWire, tStopped)
+	sweepBase := sweep.To(sweepChk, "sweep bead ensured")
+	sweepCreate := func(slug string) wf.Effect {
+		title := sweepTitlePrefix + " " + slug
+		return bd.Create(bd.IssueKey("sp:{epicId}", title),
+			designIssueIn("{epicId}", title, "Run the integrated checks across all leaves.", "sp:{epicId}"))
+	}
+	sweepDeclared := sweepBase.With(sweepCreate("{slug}"))
+	sweep.RouteCases(wf.Cases[Sweep, bool](func(b bool) bool { return b }, sweeps,
+		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[Sweep] {
+			all, err := wf.Observed(c, bd.ListByLabel("sp:{epicId}"))
+			if err == nil && slices.ContainsFunc(all, func(i bd.Issue) bool { return strings.HasPrefix(i.Title, sweepTitlePrefix) }) {
+				return sweepBase
+			}
+			return sweepBase.With(sweepCreate("{slug}"))
+		}, sweepDeclared),
+		wf.On(false, sweep.To(offer, "fewer than two leaves: no sweep")),
+	))
+	wireChk := edgeCheck[WireChecked](d, offer, tStopped)
+	wireBase := sweepWire.To(wireChk, "sweep blocked on every leaf")
+	wireDeclared := wireBase.With(
+		bd.DepAdd(wf.KeyOf("design", "sweep-dep", "{leaf.id}"), "{sweep.id}", "{leaf.id}", sweepDepReason("{leaf.id}")))
+	sweepWire.Route(func(o sweepWireOut, _ wf.Ctx) wf.Edge[SweepWire] {
+		effs := make([]wf.Effect, len(o.Leaves))
+		for i, id := range o.Leaves {
+			effs[i] = bd.DepAdd(wf.KeyOf("design", "sweep-dep", id), o.SweepID, id, sweepDepReason(id))
+		}
+		return wireBase.With(effs...)
+	}, wireDeclared)
+
+	// ------------------------------------------------ S2 / S2a: the design roast
+	// skipPlanRoast pre-decides the offer (D2 ROAST_R declined): the skipped
+	// token is written (S2a) and the roast loop is bypassed.
+	toRoast := offer.To(designRoast, "roast the design").With(
+		setPhase(string(PhaseRoastDesign)), roastDesignRound.Inc()).When(wf.Not(skipPlanRoast))
+	toSkip := offer.To(graph.Cmd, "skipPlanRoast: write the skipped token (S2a)").With(
+		setPhase("{skippedToken}")).When(skipPlanRoast)
+	offer.Route(func(o offerOut, _ wf.Ctx) wf.Edge[RoastOffer] {
+		if o.Skip {
+			return toSkip
+		}
+		return toRoast
+	}, toSkip, toRoast)
+
+	// Cap: 3 + redesignCycles.design rounds, plus the one extension round. One
+	// arrival per round: arrivals 1..3 enter, round 4 takes "cap reached" and
+	// RoastExit grants the extension (extensionRound rises on that edge, which
+	// lifts the cap to 4 for the next arrival).
+	// roastDesignRound only rises on edges into DesignRoast; the budget caps
+	// visits of the state, and the over edge hands the loop to RoastExit.
+	wf.MaxVisits(wf.Const(3).Plus(wf.Count(redesignCyclesDesign)).Plus(wf.Count(extensionRound)),
+		designRoast.To(exit, "cap reached"))
+	designRoast.Exits(
+		wf.OnExit[RoastConverged](designRoast.To(exit, "converged")),
+		wf.OnExit[RoastNotConverged](designRoast.To(reportsArg, "findings: Step 1")),
+		wf.OnExit[RoastCapped](designRoast.To(exit, "roast cap")),
+		wf.OnExit[RoastDegraded](designRoast.To(reportsArg, "degraded round: Step 1")),
+	)
+
+	// ------------------------------------------------ Step 1
+	// Round order (D2 §3): converged test, then Step 1, then thrash/cap, then the
+	// branch. The ledger is rebuilt first; the step-back record must pass
+	// step-back-check before anything acts on it (invariant 8).
+	reportsNext := reportsArg.To(keysCall.Cmd, "round named, reports joined")
+	reportsArg.Route(func(reportsOut, wf.Ctx) wf.Edge[ReportsArg] { return reportsNext }, reportsNext)
+	keysCall.Route(
+		wf.On(VerdictKeysOK, keysCall.To(ledgerCall.Cmd, "report keys written")),
+		wf.On(VerdictKeysBadInput, keysCall.To(tStopped, "report-verdict --keys: bad input")),
+		wf.On(VerdictKeysNoKeys, keysCall.To(tStopped, "report-verdict --keys: the report has no keys")),
+	)
+	ledgerCall.Route(
+		wf.On(LedgerOK, ledgerCall.To(step1, "ledger rebuilt").With(
+			treeDumpEffect(wf.KeyOf("tree-dump", "step1", "{epicId}", "{round}"), "{epicId}"))),
+		wf.On(LedgerBadInput, ledgerCall.To(ledgerCall.Cmd, "bad input: drop the named report and retry")),
+	)
+	// One arrival per design round, so cap = roastDesignRound + 1 leaves one
+	// repair of a bad input per run (growing with rounds, as the code loop's
+	// StepLedger); the arrival past it stops.
+	wf.MaxVisits(wf.Count(roastDesignRound).Plus(wf.Const(1)), ledgerCall.To(tStopped, "ledger input never repaired"))
+	step1.Spec(wf.PromptFile(SkillPrompt("super-design/step-back-prompt.md"), wf.ChildInput(), ledger, stepBack,
+		wf.Bound("MODE", "design"), wf.Bound("ARTIFACT", inWorktree(SpecPath)+" and the task-tree dump "+inWorktree(treeDumpPath)),
+		wf.Bound("LEDGER_PATH", inWorktree(designLedgerPath)), wf.Bound("KEYS_FILE", inWorktree(topKeysPath)),
+		wf.Bound("ROOT_SPEC_PATH", inWorktree(SpecPath)), wf.Bound("ROOT_TOPIC", "{slug}"), wf.Bound("N", "{round}"),
+		wf.Bound("ABS_PATH", inWorktree("{reportPath}")),
+		wf.Bound("Each earlier round's step-back file", "none — first round; from round 2, the earlier rounds' *-step-back.md files in "+inWorktree(RunDirPath))),
+		wf.Retry[Step1](wf.Const(2), step1.To(tStopped, "step-back failed twice")))
+	step1Next := step1.To(stepCheck.Cmd, "step-back written").With(stepBackRecords.Inc())
+	step1.Route(func(stepBackOut, wf.Ctx) wf.Edge[Step1] { return step1Next }, step1Next)
+
+	// step-back-check: 0 -> branch; 3 -> one re-dispatch per round reached
+	// (oncePerScope over stepBackRedispatches/roastDesignRound), else the branch decides (local without a record); 2 ->
+	// fix the call and re-run, once per run. Every record written is one arrival,
+	// so arrivals = records + repairs and cap = stepBackRecords + 1; a call still
+	// wrong past it reaches the branch too.
+	redispatch := stepCheck.To(step1, "rejected: one re-dispatch")
+	rejectedTwice := stepCheck.To(branch, "rejected twice: branch decides (local without a record)")
+	stepCheck.Route(
+		wf.On(StepBackOK, stepCheck.To(branch, "record valid").With(stepBackValid.Inc())),
+		oncePerScope(StepBackRejected, stepBackRedispatches, redispatch, rejectedTwice),
+		wf.On(StepBackBadInput, stepCheck.To(stepCheck.Cmd, "bad invocation: fix the call and re-run")),
+	)
+	wf.MaxVisits(wf.Count(stepBackRecords).Plus(wf.Const(1)),
+		stepCheck.To(branch, "step-back call never repaired: branch decides (local without a record)"))
+
+	// Branch: local -> Fix; redesign inside -> Amend (budget: two cycles, never
+	// reset); thrash -> RoastExit. The cycle is counted on the edge in.
+	branch.RouteCases(wf.Cases[StepBranch, stepBranchKind](func(k stepBranchKind) stepBranchKind { return k }, branches,
+		wf.On(branchLocal, branch.To(fix, "local")),
+		wf.On(branchRedesign, branch.To(amend, "redesign inside").With(redesignCyclesDesign.Inc(),
+			treeDumpEffect(wf.KeyOf("tree-dump", "amend-design", "{epicId}", "{round}"), "{epicId}"))),
+		wf.On(branchThrash, branch.To(exit, "thrash")),
+	))
+
+	// FIX: one task per finding or cluster (flag triple, sweep edge), then a
+	// re-roast; the round counter rises on the edge back into the roast.
+	fix.Spec(wf.PromptFile(SkillPrompt("super-design/design-fix-prompt.md"), wf.ChildInput(), ledger,
+		wf.Bound("OVERRIDES_PATH", inWorktree(designOverridesPath)), wf.Bound("STEP_BACK_PATH", inWorktree(designStepBackPath)),
+		wf.Bound("REPORT_PATHS", "{reports}"), wf.Bound("ROOT_EPIC_ID", "{epicId}"),
+		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath))),
+		wf.Retry[Fix](wf.Const(2), fix.To(tStopped, "fix failed twice")))
+	// The agent files the fix tasks itself (the prompt says so; fixOut carries no
+	// finding data to expand), so the edge that runs only raises the round. The
+	// declared candidate keeps the typed per-finding bead for render and hash.
+	fixChk := edgeCheck[DesignFixChecked](d, designRoast, tStopped)
+	fixBase := fix.To(fixChk, "fixed: re-roast")
+	fixDeclared := fixBase.With(
+		bd.Create(bd.IssueKey("sp:{epicId}", "fix-design-{round}: {finding.title}"),
+			designIssueIn("{epicId}", "fix-design-{round}: {finding.title}", "{finding.description}", "sp:{epicId}")),
+		roastDesignRound.Inc())
+	fix.Route(func(fixOut, wf.Ctx) wf.Edge[Fix] { return fixBase.With(roastDesignRound.Inc()) }, fixDeclared)
+
+	// AMEND: the redesign cycle's exits. Applied re-roasts; an aborted cycle
+	// falls back to a local fix; a thrash ends the loop; a cycle whose specs
+	// commit landed but whose beads were not filed stops the design (never proceeds
+	// to code with an unfiled tree). When the redesign
+	// budget (two) is spent the cycle is not started: local fix instead.
+	amend.Exits(
+		wf.OnExit[RedesignApplied](amend.To(designRoast, "amend applied: re-roast").With(
+			// One Inc counts the amend design roast the cycle ran, the other
+			// the re-roast this edge enters.
+			roastDesignRound.Inc(), roastDesignRound.Inc())),
+		wf.OnExit[RedesignAborted](amend.To(fix, "amend aborted: local fix")),
+		wf.OnExit[RedesignThrash](amend.To(exit, "thrash")),
+		wf.OnExit[RedesignUnfiled](amend.To(tStopped, "specs committed, beads not filed: stop (resume replays specs-committed)")),
+	)
+	// Arrivals 1 and 2 are the two redesign cycles; the third parks as a local fix.
+	wf.MaxVisits(wf.Const(2), amend.To(fix, "redesign budget spent: park, local fix"))
+
+	// ------------------------------------------------ ROAST_EXIT
+	// clear -> GraphPass. capped -> one extension round (extensionRound < 1),
+	// then the CappedGate. thrash -> the gate directly (another round cannot
+	// help). Autonomous parks and proceeds; otherwise the run stops with
+	// capped-blocking.
+	extend := exit.To(designRoast, "extension round (extensionRound < 1)").With(extensionRound.Inc(), roastDesignRound.Inc())
+	toGate := exit.To(capped, "cap spent with Blocking findings")
+	thrashGate := exit.To(capped, "thrash: no further round")
+	exit.RouteCases(wf.Cases[RoastExit, roastExitKind](func(k roastExitKind) roastExitKind { return k }, exits,
+		wf.On(exitClear, exit.To(graph.Cmd, "clear")),
+		wf.OnRoute(exitCapped, func(c wf.Ctx) wf.Edge[RoastExit] {
+			if c.Count(extensionRound) < 1 {
+				return extend
+			}
+			return toGate
+		}, extend, toGate),
+		wf.On(exitThrash, thrashGate),
+	))
+	capped.Answers(
+		wf.On(cappedStop, capped.To(tCapped, "capped-blocking: stop")),
+		wf.On(cappedProceed, capped.To(graph.Cmd, "park and proceed")),
+	)
+
+	// ------------------------------------------------ GRAPH_PASS and DESIGN_READY
+	// graph-shape feeds the parallelism judge; the pass is advisory, so a
+	// script failure skips it rather than stopping the design. Safe changes are
+	// applied (Mode B / autonomous) and recorded as the `graph-pass:` line.
+	graph.Route(
+		wf.On(DesignJQOK, graph.To(graphBrief, "shape computed")),
+		wf.On(DesignJQBadInput, graph.To(ready, "graph-shape failed: pass skipped")),
+		wf.On(DesignJQUnavailable, graph.To(ready, "jq unavailable: pass skipped")),
+	)
+	graphBriefNext := graphBrief.To(judge, "shape read").With(treeDumpEffect(wf.KeyOf("tree-dump", "graph", "{epicId}"), "{epicId}"))
+	graphBrief.Route(func(graphBriefOut, wf.Ctx) wf.Edge[GraphBrief] { return graphBriefNext }, graphBriefNext)
+	graphBrief.Retry(wf.Retry[GraphBrief](wf.Const(1), graphBrief.To(ready, "graph-shape unreadable: pass skipped")))
+	judge.Spec(wf.PromptFile(SkillPrompt("super-design/graph-pass-prompt.md"), wf.ChildInput(), spec,
+		wf.Bound("ROOT_TOPIC", "{slug}"), wf.Bound("GRAPH_SHAPE_OUTPUT", "{graphShape}"),
+		wf.Bound("DUMP_PATH", inWorktree(treeDumpPath)),
+		wf.Bound("EDGE_RULES_PATH", "{skillsRoot}/super-design/edge-rules.md")),
+		wf.Retry[GraphJudge](wf.Const(2), judge.To(ready, "graph judge failed: pass skipped")))
+	judgeNext := judge.To(ready, "graph pass recorded")
+	judge.Route(func(graphProposal, wf.Ctx) wf.Edge[GraphJudge] { return judgeNext }, judgeNext)
+
+	// DESIGN_READY: planOneShot and not autonomous stops for design review
+	// (`design-review · pending`); everything else is ready.
+	oneShot := planOneShot.And(wf.Not(autonomous))
+	toReview := ready.To(tReview, "plan one-shot: stop for design review").When(oneShot)
+	toReady := ready.To(tReady, "design ready").When(wf.Not(oneShot))
+	ready.Route(func(review bool, _ wf.Ctx) wf.Edge[DesignReadyState] {
+		if review {
+			return toReview
+		}
+		return toReady
+	}, toReview, toReady)
+
+	return wf.Typed[DesignInput, DesignResult](d)
+}

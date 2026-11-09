@@ -66,11 +66,15 @@
 # exit 0 preserved, 3 evidence gaps, 2 bad input, 4 Node unavailable.
 set -euo pipefail
 
+# dirof PATH: the directory part of PATH, with no external dirname (the status path must
+# run with only bash and awk on PATH).
+dirof() { case $1 in */*) _d=${1%/*}; printf '%s\n' "${_d:-/}" ;; *) printf '.\n' ;; esac; }
+
 # This is a read-only root-close gate. Requirements and producer facts live in the
 # existing approvals block; neither completed leaves nor the latest verdict supplies them.
 if [ "${1:-}" = --acceptance ]; then
   command -v node >/dev/null 2>&1 || { echo 'NODE_UNAVAILABLE: caller root acceptance unverified' >&2; exit 4; }
-  script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+  script_dir=$(CDPATH= cd -- "$(dirof "$0")" && pwd)
   node - "$script_dir" "$@" <<'ACCEPTANCE'
 const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process'),crypto=require('node:crypto');
 const [scripts,,run,...args]=process.argv.slice(2);
@@ -420,7 +424,7 @@ fi
 # cannot establish settlement. Ordinary status mode below remains read-only.
 if [ "${1:-}" = --collect ]; then
   command -v node >/dev/null 2>&1 || { echo 'NODE_UNAVAILABLE: retain source bundles; collection is unverified' >&2; exit 4; }
-  script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+  script_dir=$(CDPATH= cd -- "$(dirof "$0")" && pwd)
   node - "$script_dir" "$@" <<'COLLECT'
 const fs=require('node:fs'), path=require('node:path'), crypto=require('node:crypto'), cp=require('node:child_process');
 const [scriptDir,,run,...args]=process.argv.slice(2);
@@ -578,12 +582,12 @@ case "$stalled" in
   *) echo "not a stallable phase: $stalled" >&2; exit 2 ;;
 esac
 [ -z "$tip" ] || [[ "$tip" =~ ^[0-9a-f]{7,40}$ ]] || { echo "not a commit SHA: $tip" >&2; exit 2; }
-rundir=$(CDPATH= cd -- "$(dirname -- "$run")" && pwd)
+rundir=$(CDPATH= cd -- "$(dirof "$run")" && pwd)
 
 continuity=''
 if awk '/^- (finding-|review-collection)/ { found=1; exit } END { exit !found }' "$run"; then
   if command -v node >/dev/null 2>&1; then
-    script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+    script_dir=$(CDPATH= cd -- "$(dirof "$0")" && pwd)
     continuity=$(node - "$script_dir" "$run" <<'STATUS'
 const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process'),crypto=require('node:crypto');
 const [scripts,run]=process.argv.slice(2),text=fs.readFileSync(run,'utf8');

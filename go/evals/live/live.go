@@ -1,0 +1,310 @@
+// Package live is the live tier of the tinycalc eval: prepare a fresh repo and
+// start a super-auto run for a coordinator session to drive, then verify the
+// finished run.
+//
+// Owns: the environment of the run (evalenv, also handed to the scripts through
+// the state dir's env sidecar, which also pins bd to the eval repo's tracker), building the throwaway repo (fixture, git, bd tracker, local origin),
+// starting the run through the ./super binary (cmd/super, the default
+// superauto entry, its params derived) with the downgraded model map, filling the coordinator
+// prompt, the kill-and-resume scenario and the finish-menu check on top of
+// verify.Verify.
+// Does not: drive the run (the coordinator does, per COORDINATOR.md, through
+// the paged verbs `wf next <n>`, `started`, `prompt`, `done`, `wait` and
+// `heartbeat`, reading `wf status --json`), answer instructions (evals/oracle
+// does for the offline tier) or touch the host checkout: everything lives
+// under the prepared directory and its siblings.
+// Extend by: a new eval project is a sibling of Prepare taking its own fixture
+// and Expectation; the prompt filling and the check do not change. A new
+// live scenario is a Scenario value next to KillAndResume.
+package live
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/superpowers-wf/go/evals/evalenv"
+	"github.com/alepar/superpowers-wf/go/evals/tinycalc"
+	"github.com/alepar/superpowers-wf/go/evals/verify"
+	"github.com/alepar/superpowers-wf/go/superauto"
+)
+
+// ModelMap downgrades the whole run one step: opus to sonnet, fable to sonnet
+// and sonnet to haiku.
+const ModelMap = "opus=sonnet,fable=sonnet,sonnet=haiku"
+
+// MenuGate is the qualified finish menu gate the coordinator answers.
+const MenuGate = "finish/Menu"
+
+// MenuAnswer keeps the branch: the throwaway repo has no remote worth pushing to.
+const MenuAnswer = "keep"
+
+// CheckFinishKept names the failure of the finish menu check.
+const CheckFinishKept = "finish-menu-kept"
+
+// PrepareOptions says where and how to prepare.
+type PrepareOptions struct {
+	Dir        string // the repo directory; "" makes a fresh temp one
+	StateDir   string // the journal directory; "" means DefaultStateDir(Dir)
+	SkillsRoot string // absolute path of the skills root the run reads
+	Bin        string // the ./super binary (cmd/super) the run is started and driven with; required
+}
+
+// Prepared is a started run waiting for a coordinator.
+type Prepared struct {
+	Dir, StateDir, Bin string
+	Run                wf.RunID
+	Prompt             string // coordinator-prompt.md filled in
+}
+
+// DefaultStateDir is where the journal of the run in dir lives unless told otherwise.
+func DefaultStateDir(dir string) string { return dir + ".state" }
+
+func originDir(dir string) string { return dir + ".origin.git" }
+
+// EnvRoot is where HOME, XDG state and config of the run with stateDir live:
+// under the state dir, one of the directories prepare prints.
+func EnvRoot(stateDir string) string { return filepath.Join(stateDir, "evalenv") }
+
+// stateEnvName is the sidecar the workflow binary reads from a state dir (wf.applyStateEnv).
+const stateEnvName = "env"
+
+// Options are the run options of the eval: the default options of ./super run
+// (autonomous, both roasts on), so the eval passes no --options.
+func Options() superauto.Options { return superauto.DefaultOptions() }
+
+// Params are the run params the eval passes; ./super run derives the rest
+// (runTag, repo, base main, tools, the plugin and upstream params). The slug
+// is pinned so the run worktree is .worktrees/super-auto/tinycalc, which the
+// oracle and the verifier read.
+func Params(skillsRoot string) map[string]string {
+	return map[string]string{
+		"slug": "tinycalc", "goal": tinycalc.Idea(), superauto.SkillsRootParam: skillsRoot,
+		superauto.SuiteParam: "go test ./...",
+	}
+}
+
+// RunArgs is the argument list of the `run` subcommand of ./super that starts
+// the eval run: superauto is the default entry, so the line names none.
+func RunArgs(dir, stateDir, skillsRoot string) []string {
+	args := []string{"run", "--state-dir", stateDir, "--workspace", dir, "--model-map", ModelMap}
+	params := Params(skillsRoot)
+	keys := make([]string, 0, len(params))
+	for k := range params {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		args = append(args, "--param", k+"="+params[k])
+	}
+	return args
+}
+
+func command(dir, envRoot string, argv ...string) error {
+	cmd := exec.Command(argv[0], argv[1:]...)
+	cmd.Dir = dir
+	cmd.Env = evalenv.Build(os.Environ(), envRoot)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("%s: %w\n%s", strings.Join(argv, " "), err, strings.TrimSpace(string(out)))
+	}
+	return nil
+}
+
+// Prepare builds the throwaway repo, starts the run through the ./super binary
+// and returns the filled coordinator prompt.
+func Prepare(o PrepareOptions) (Prepared, error) {
+	var p Prepared
+	if !filepath.IsAbs(o.SkillsRoot) {
+		return p, fmt.Errorf("--skills-root must be an absolute path, got %q", o.SkillsRoot)
+	}
+	if st, err := os.Stat(o.SkillsRoot); err != nil || !st.IsDir() {
+		return p, fmt.Errorf("--skills-root %s is not a directory", o.SkillsRoot)
+	}
+	dir := o.Dir
+	if dir == "" {
+		root, err := os.MkdirTemp("", "tinycalc-eval-")
+		if err != nil {
+			return p, err
+		}
+		dir = filepath.Join(root, "repo")
+	}
+	dir, err := filepath.Abs(dir)
+	if err != nil {
+		return p, err
+	}
+	if entries, err := os.ReadDir(dir); err == nil && len(entries) > 0 {
+		return p, fmt.Errorf("--dir %s is not empty", dir)
+	}
+	stateDir := o.StateDir
+	if stateDir == "" {
+		stateDir = DefaultStateDir(dir)
+	}
+	if stateDir, err = filepath.Abs(stateDir); err != nil {
+		return p, err
+	}
+	if o.Bin == "" {
+		return p, errors.New("the ./super binary is required: build cmd/super and pass its path")
+	}
+	bin, err := filepath.Abs(o.Bin)
+	if err != nil {
+		return p, err
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return p, err
+	}
+	if err := os.MkdirAll(stateDir, 0o755); err != nil {
+		return p, err
+	}
+	// Everything the run executes, from the build of the repo to the scripts a
+	// coordinator's later calls start, sees this environment and no other.
+	envRoot := EnvRoot(stateDir)
+	if err := evalenv.Setup(envRoot); err != nil {
+		return p, err
+	}
+	if err := os.WriteFile(filepath.Join(stateDir, stateEnvName), []byte(evalenv.StateFile(envRoot, dir)), 0o644); err != nil {
+		return p, err
+	}
+	if err := buildRepo(dir, envRoot); err != nil {
+		return p, err
+	}
+	cmd := exec.Command(bin, RunArgs(dir, stateDir, o.SkillsRoot)...)
+	cmd.Dir = dir
+	cmd.Env = evalenv.Build(os.Environ(), envRoot)
+	var stdout, stderr strings.Builder
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	if err := cmd.Run(); err != nil {
+		return p, fmt.Errorf("starting the run with %s: %w\n%s", bin, err, strings.TrimSpace(stderr.String()))
+	}
+	run := wf.RunID(strings.TrimSpace(stdout.String()))
+	if run == "" {
+		return p, errors.New("the run subcommand printed no run id")
+	}
+	return Prepared{Dir: dir, StateDir: stateDir, Bin: bin, Run: run, Prompt: FillPrompt(run, stateDir, bin)}, nil
+}
+
+// buildRepo writes the fixture into dir with a first commit, a bd tracker and
+// a local bare origin, as a real project has.
+func buildRepo(dir, envRoot string) error {
+	if err := tinycalc.WriteFixture(dir); err != nil {
+		return err
+	}
+	origin := originDir(dir)
+	for _, argv := range [][]string{
+		{"git", "init", "-q", "-b", "main"},
+		{"git", "config", "user.name", "tinycalc eval"},
+		{"git", "config", "user.email", "eval@example.invalid"},
+		{"git", "config", "commit.gpgsign", "false"},
+		{"bd", "init", "--quiet", "--prefix", "tc"},
+		{"git", "add", "-A"},
+		{"git", "commit", "-q", "-m", "fixture"},
+		{"git", "init", "-q", "--bare", "-b", "main", origin},
+		{"git", "remote", "add", "origin", origin},
+		{"git", "push", "-q", "origin", "main"},
+		{"git", "remote", "set-head", "origin", "main"},
+	} {
+		if err := command(dir, envRoot, argv...); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// FillPrompt fills coordinator-prompt.md with the run id, the absolute state
+// dir and the ./super binary, and the one gate the coordinator may answer. The
+// prompt's `workflow` is `<bin> wf`, and the named binary takes the
+// run id from the state dir, so the run id argument the template shows after a
+// verb is dropped from the command lines.
+func FillPrompt(run wf.RunID, stateDir, bin string) string {
+	gate := fmt.Sprintf("This run is a throwaway eval repo with no remote, so you stand in for the human at one gate, "+
+		"the finish menu. When `%s` appears, keep the branch: run `workflow %s`, with `--state-dir %s` as usual.",
+		MenuGate, AnswerLine(), stateDir)
+	tmpl := runIDArg.ReplaceAllString(goapi.CoordinatorPrompt, "$1")
+	return strings.NewReplacer(
+		"{{RUN_ID}}", string(run),
+		"{{STATE_DIR}}", stateDir,
+		"{{WORKFLOW_BIN}}", bin+" wf",
+		"{{GATE_ANSWERS}}", gate,
+	).Replace(tmpl)
+}
+
+// runIDArg matches `workflow <verb> {{RUN_ID}}`, the verb line of the template.
+var runIDArg = regexp.MustCompile(`(workflow [a-z]+) \{\{RUN_ID\}\}`)
+
+// AnswerLine is the answer verb that keeps the branch, without the state dir
+// and the run id (./super reads it from the state dir).
+func AnswerLine() string {
+	return fmt.Sprintf("answer --gate %s --value %s", MenuGate, MenuAnswer)
+}
+
+// Scenario is a live scenario: a name the orchestrator's live run selects and
+// the steps a live coordinator follows. The offline twin of each scenario runs
+// the same steps with the oracle (see live_test.go).
+type Scenario struct {
+	Name   string
+	KillAt string   // substring of the qualified state at whose claim the first coordinator is killed
+	Steps  []string // what the orchestrator and the coordinators do, in order
+}
+
+// KillAndResume is driver spec section 12's resume scenario: the coordinator
+// dies while roast units are claimed, and a fresh session finishes the run
+// knowing only the run id.
+var KillAndResume = Scenario{
+	Name:   "kill-and-resume",
+	KillAt: "RoastScoutRun",
+	Steps: []string{
+		"drive the run as usual until roast scout units are claimed (a unit whose state contains RoastScoutRun)",
+		"kill the coordinator session without submitting anything: its claimed units become orphans of that session",
+		"start a fresh coordinator session that is told only the state dir: `<bin> next --state-dir <dir>`",
+		"run the bootstrap's `wf heartbeat died --session <old>` line once",
+		"continue the loop from its first step until the run ends",
+		"verify the finished run as usual",
+	},
+}
+
+// ResumePrompt is the whole brief of the fresh session in a resume scenario:
+// the bootstrap prints the loop, the run id and the line that marks the dead
+// session's units lost.
+func ResumePrompt(bin, stateDir string) string {
+	return fmt.Sprintf("You are the coordinator of a resumed workflow run. Run `%s next --state-dir %s` and follow what it prints.\n", bin, stateDir)
+}
+
+// Verify checks the finished run in dir: verify.Verify against the tinycalc
+// expectation, plus that the finish menu was answered keep.
+func Verify(dir, stateDir string, run wf.RunID) (verify.Result, error) {
+	res, err := verify.Verify(stateDir, run, dir, tinycalc.Expectation, superauto.Surface())
+	if err != nil {
+		return res, err
+	}
+	recs, err := verify.ReadJournal(stateDir, run)
+	if err != nil {
+		return res, err
+	}
+	if !menuKept(recs) {
+		res.Failed = append(res.Failed, verify.Failure{Check: CheckFinishKept,
+			Detail: fmt.Sprintf("no gate_answered record answers %s with %q", MenuGate, MenuAnswer)})
+	}
+	return res, nil
+}
+
+func menuKept(recs []wf.JournalRecord) bool {
+	for _, r := range recs {
+		// The record names the child instance ("Finish#1") and the state ("Menu"),
+		// which MenuGate spells as the qualified "finish/Menu".
+		if r.Kind != wf.JournalGateAnswered || r.State != "Menu" || !strings.HasPrefix(r.Instance, "Finish#") {
+			continue
+		}
+		var d wf.GateAnsweredData
+		if json.Unmarshal(r.Data, &d) == nil && d.Answer == MenuAnswer {
+			return true
+		}
+	}
+	return false
+}

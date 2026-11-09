@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Stub of skills/super-design/scripts/graph-shape: same name and arguments, deterministic success path.
+# STUB_EXIT_GRAPH_SHAPE forces an exit code.
+set -euo pipefail
+. "$(dirname "$0")/../../_stub/lib.sh"
+stub_begin graph-shape
+printf 'leaves: 1\ndepth: 1\nwidth: 1.0\n'

@@ -1,0 +1,175 @@
+package superauto
+
+import (
+	"errors"
+	"fmt"
+	"os/exec"
+	"strings"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+)
+
+// The run params of the entries and their defaults: `./super run` computes
+// every param it can, so a caller passes only what the binary cannot know.
+//
+// Owns: the param table of each entry (required, fixed default or derived) and
+// the default options; skillsRoot, skillVersion and pluginRef come from the
+// build checkout (BuildCheckout), not from constants.
+// Does not: read the world beyond the workspace's current branch, or derive
+// the suite command (a project's test command is the caller's to state).
+// Extend by: a new param is a ParamSpec in the entry's table.
+
+// Defaults of the plugin and upstream params: the Superpowers fork the skills
+// and the feedback belong to. The skill version and its release ref are
+// derived from the skills root's checkout (BuildCheckout).
+const (
+	DefaultPluginRepo   = "alepar/superpowers-wf"
+	DefaultUpstreamRepo = "alepar/superpowers-wf"
+	DefaultTools        = "subagents"
+)
+
+// slugMax bounds a derived slug; a longer one is cut at a word boundary.
+const slugMax = 40
+
+// Slug is the kebab-case of s: lowercase ASCII letters and digits, every other
+// run of characters one hyphen, at most slugMax long. An s with no letter or
+// digit gives "run".
+func Slug(s string) string {
+	var b strings.Builder
+	dash := false
+	for _, r := range strings.ToLower(s) {
+		if r >= 'a' && r <= 'z' || r >= '0' && r <= '9' {
+			if dash && b.Len() > 0 {
+				b.WriteByte('-')
+			}
+			b.WriteRune(r)
+			dash = false
+			continue
+		}
+		dash = true
+	}
+	out := b.String()
+	if len(out) > slugMax {
+		out = out[:slugMax]
+		if i := strings.LastIndexByte(out, '-'); i > 0 {
+			out = out[:i]
+		}
+	}
+	if out == "" {
+		return "run"
+	}
+	return out
+}
+
+// RunTagFormat is the UTC timestamp of a derived runTag.
+const RunTagFormat = "20060102T150405"
+
+// currentBranch is the branch checked out in dir.
+func currentBranch(dir string) (string, error) {
+	out, err := exec.Command("git", "-C", dir, "symbolic-ref", "--short", "-q", "HEAD").Output()
+	b := strings.TrimSpace(string(out))
+	if err != nil || b == "" {
+		return "", fmt.Errorf("%s has no current branch (detached HEAD or not a git repo)", dir)
+	}
+	return b, nil
+}
+
+func deriveFrom(param string) func(wf.RunContext) (string, error) {
+	return func(rc wf.RunContext) (string, error) { return Slug(rc.Params[param]), nil }
+}
+
+func deriveRunTag(rc wf.RunContext) (string, error) {
+	return rc.Params["slug"] + "-" + rc.Now.Format(RunTagFormat), nil
+}
+
+func deriveBase(rc wf.RunContext) (string, error) { return currentBranch(rc.Workspace) }
+
+// commonParams are the params every entry takes, around its own: skillsRoot,
+// then the entry's own (which the slug may derive from), then the derived
+// rest. slugFrom names the param the slug is derived from.
+func commonParams(bc BuildCheckout, ok bool, slugFrom string, own []wf.ParamSpec, base func(wf.RunContext) (string, error)) []wf.ParamSpec {
+	ps := []wf.ParamSpec{skillsRootSpec(bc, ok)}
+	ps = append(ps, own...)
+	return append(ps,
+		wf.ParamSpec{Name: "slug", Value: "<slug>", Source: "kebab-case of " + slugFrom + ", at most 40 chars", Derive: deriveFrom(slugFrom)},
+		wf.ParamSpec{Name: "runTag", Value: "<slug>-<yyyymmddThhmmss>", Source: "slug and the UTC start time", Derive: deriveRunTag},
+		wf.ParamSpec{Name: "repo", Value: ".", Source: "the workspace"},
+		wf.ParamSpec{Name: "base", Value: "<branch>", Source: "the current branch of --workspace", Derive: base},
+		wf.ParamSpec{Name: "tools", Value: DefaultTools, Source: "ordinary subagents (the Workflow tool needs the user's opt-in)"},
+	)
+}
+
+// skillsRootSpec is skillsRoot derived from the build checkout, else required.
+func skillsRootSpec(bc BuildCheckout, ok bool) wf.ParamSpec {
+	if !ok {
+		return wf.ParamSpec{Name: SkillsRootParam, Required: true, Value: "<abs path>", Source: "the skills tree the prompts and scripts are read from"}
+	}
+	return wf.ParamSpec{Name: SkillsRootParam, Value: bc.SkillsDir, Source: "build checkout",
+		Derive: func(wf.RunContext) (string, error) { return bc.SkillsDir, nil }}
+}
+
+// deriveSkillVersion is the plugin.json version of the checkout holding the
+// effective skillsRoot, explicit or derived.
+func deriveSkillVersion(rc wf.RunContext) (string, error) {
+	return checkoutVersion(rc.Params[SkillsRootParam])
+}
+
+func derivePluginRef(rc wf.RunContext) (string, error) { return "v" + rc.Params["skillVersion"], nil }
+
+var (
+	goalParam  = wf.ParamSpec{Name: "goal", Required: true, Value: "<text>", Source: "the idea; @<path> reads it from a file in the workspace", File: true}
+	suiteParam = wf.ParamSpec{Name: SuiteParam, Required: true, Value: "<cmd>", Source: "the project's test command; never derived"}
+)
+
+// DefaultOptions are the options of a run started without --options:
+// unattended, both roasts on.
+func DefaultOptions() Options { return Options{Autonomous: true} }
+
+// Registrations are the entries of the ./super binary, superauto first (the
+// entry `run` starts when none is named).
+func Registrations() []wf.Registration {
+	bc, ok := Build()
+	return paramsWith(bc, ok)
+}
+
+// paramsWith is Registrations for the given build checkout.
+func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
+	auto := append(commonParams(bc, ok, "goal", []wf.ParamSpec{goalParam, suiteParam}, deriveBase),
+		wf.ParamSpec{Name: "skillVersion", Value: "<version>", Source: "plugin.json of the skills root's checkout", Derive: deriveSkillVersion},
+		wf.ParamSpec{Name: "pluginRepo", Value: DefaultPluginRepo, Source: "the Superpowers fork the skill version is checked against"},
+		wf.ParamSpec{Name: "pluginRef", Value: "v<version>", Source: "the release tag of that version", Derive: derivePluginRef},
+		wf.ParamSpec{Name: "upstream-repo", Value: DefaultUpstreamRepo, Source: "where approved skill feedback is filed"},
+	)
+	code := commonParams(bc, ok, "epic", []wf.ParamSpec{
+		{Name: "epic", Required: true, Value: "<id>", Source: "the beads epic to execute"},
+		suiteParam,
+		{Name: "goal", Value: "<text>", Source: `"Execute epic <epic>", run.md's idea line`,
+			Derive: func(rc wf.RunContext) (string, error) { return "Execute epic " + rc.Params["epic"], nil }},
+	}, deriveBase)
+	design := commonParams(bc, ok, "goal", []wf.ParamSpec{goalParam}, deriveBase)
+	roast := commonParams(bc, ok, "target", []wf.ParamSpec{
+		{Name: "mode", Required: true, Value: "design|pr", Source: "what is roasted: a design doc or a change"},
+		{Name: "target", Required: true, Value: "<doc>|<base>..<head>|<branch>", Source: "the doc path (design) or the range (pr; a branch is diffed against base)"},
+	}, deriveRoastBase)
+	opts := DefaultOptions()
+	return []wf.Registration{
+		{Def: Definition(), Params: auto, DefaultOptions: opts},
+		{Def: SuperCode(), Params: code, DefaultOptions: opts},
+		{Def: SuperDesign(), Params: design, DefaultOptions: opts},
+		{Def: SuperRoast(), Params: roast, DefaultOptions: opts},
+	}
+}
+
+// deriveRoastBase is the base of a roast: <base> of a pr target <base>..<head>,
+// else the current branch.
+func deriveRoastBase(rc wf.RunContext) (string, error) {
+	if rc.Params["mode"] == string(ModePR) {
+		if b, _, ok := strings.Cut(rc.Params["target"], ".."); ok {
+			if b == "" {
+				return "", errors.New("target ..<head> names no base")
+			}
+			return b, nil
+		}
+	}
+	return currentBranch(rc.Workspace)
+}

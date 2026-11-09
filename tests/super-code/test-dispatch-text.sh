@@ -253,8 +253,7 @@ lacks_f "step-back-prompt.md has no verdict form" "$VERDICT_RULE" "$STEP"
 lacks_f "scope-filter-prompt.md has no verdict form" "$VERDICT_RULE" "$SCOPE"
 has_f "report-prompt.md describes the draft handoff" "report.draft.md" "$REPORT"
 has_f "report-prompt.md names the status placeholder" "{{STATUS_BLOCK}}" "$REPORT"
-row=$(grep '^| report drafter' "$REPO_ROOT/skills/super-auto/SKILL.md" || true)
-assert_has "$row" "report.draft.md" "SKILL.md's report drafter row names report.draft.md"
+assert_has "$(cat "$REPORT")" "report.draft.md" "report-prompt.md names report.draft.md"
 
 echo "dispatch-text: assemble"
 printf '%s\n' '# SDD ledger — plan: ep-plan.md' \

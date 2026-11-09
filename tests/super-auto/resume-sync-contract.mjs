@@ -6,14 +6,13 @@ import { readFileSync } from 'node:fs';
 const root = new URL('../../', import.meta.url);
 const sources = {
   auto: readFileSync(new URL('skills/super-auto/resume.md', root), 'utf8'),
-  design: readFileSync(new URL('skills/super-design/SKILL.md', root), 'utf8'),
 };
 const bullet = (text, state) => text.match(new RegExp('^- `' + state + '`:[^\\n]*', 'm'))?.[0] ?? '';
 const step3 = text => text.match(/^3\. \*\*Commit\*\*[\s\S]*?(?=^4\. \*\*File)/m)?.[0] ?? '';
 
 function problems(texts) {
   const errors = [];
-  for (const name of ['auto', 'design']) {
+  for (const name of ['auto', 'design'].filter(n => n in texts)) {
     const committed = bullet(texts[name], 'specs-committed');
     if (!/Key Abstractions sync[\s\S]*then file/.test(committed)) {
       errors.push(`${name}: specs-committed must replay sync before filing`);
@@ -23,6 +22,7 @@ function problems(texts) {
       errors.push(`${name}: landed amend-checked must use the same specs-committed boundary`);
     }
   }
+  if (!('design' in texts)) return errors;
   const sync = step3(texts.design);
   for (const required of ['committed sections', 'already completed', 'adopt existing owners',
     'retain `specs-committed`', 'before filing or advancing']) {

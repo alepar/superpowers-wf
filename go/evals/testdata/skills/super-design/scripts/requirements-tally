@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Stub of skills/super-design/scripts/requirements-tally: same name and arguments, deterministic success path.
+# STUB_EXIT_REQUIREMENTS_TALLY forces an exit code.
+# Like the real script: the canonical file and at least one review file must exist; prints its line.
+set -euo pipefail
+. "$(dirname "$0")/../../_stub/lib.sh"
+stub_begin requirements-tally
+[ $# -ge 2 ] || { echo "usage: requirements-tally CANONICAL_FILE REVIEW_FILE..." >&2; exit 2; }
+for f in "$@"; do stub_need_file "$f"; done
+n=$(grep -cE '^[[:space:]]*R[0-9]+' "$1" || true)
+echo "requirements: $n · mapped: $n · unmapped: 0"

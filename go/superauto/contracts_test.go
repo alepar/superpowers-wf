@@ -1,0 +1,393 @@
+package superauto
+
+import (
+	"encoding/json"
+	"reflect"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+)
+
+type stubCase struct {
+	name     string
+	def      *wf.Def
+	terminal int // expected terminal states (one per outcome)
+}
+
+func stubCases() []stubCase {
+	return []stubCase{
+		{"super-design", Design().Def(), len(DesignOutcomes)},
+		{"super-code", Code().Def(), len(CodeOutcomes)},
+	}
+}
+
+// replacedStubs names the sub-definitions whose implementing task has landed.
+var replacedStubs = map[string]bool{"super-code": true, "super-design": true}
+
+func TestStubsCompileAndLint(t *testing.T) {
+	for _, c := range stubCases() {
+		// A sub-definition replaced in place by its implementing task is no
+		// longer a stub and drops the "stub-" name prefix.
+		if !replacedStubs[c.name] {
+			if want := "stub-" + c.name; c.def.Name() != want {
+				t.Errorf("%s: def name %q, want %q", c.name, c.def.Name(), want)
+			}
+			if !strings.HasPrefix(c.def.Name(), "stub-") {
+				t.Errorf("%s: name lacks the stub- prefix", c.name)
+			}
+		}
+		if ps := c.def.Lint(); len(ps) != 0 {
+			t.Errorf("%s: lint problems: %v", c.name, ps)
+		}
+		n := 0
+		for _, s := range wf.Inspect(c.def).States {
+			if s.Kind == "terminal" {
+				n++
+			}
+		}
+		if n != c.terminal {
+			t.Errorf("%s: %d terminal states, want %d", c.name, n, c.terminal)
+		}
+	}
+}
+
+func checkOutcomes[V comparable](t *testing.T, name string, slice []V, reg func(*wf.Def) wf.Enum[V]) {
+	t.Helper()
+	seen := map[V]bool{}
+	for _, v := range slice {
+		if seen[v] {
+			t.Errorf("%s: duplicate value %v", name, v)
+		}
+		seen[v] = true
+	}
+	got := reg(wf.New("probe")).Values()
+	if !slices.Equal(got, slice) {
+		t.Errorf("%s: Enum values %v, want %v", name, got, slice)
+	}
+}
+
+func TestOutcomeEnumsDeclaredOnce(t *testing.T) {
+	checkOutcomes(t, "roast", RoastVerdicts, roastOutcomes)
+	checkOutcomes(t, "redesign", RedesignOutcomes, redesignOutcomes)
+	checkOutcomes(t, "design", DesignOutcomes, designOutcomes)
+	checkOutcomes(t, "code", CodeOutcomes, codeOutcomes)
+	checkOutcomes(t, "finish", FinishOutcomes, finishOutcomes)
+	// The spec'd string values are part of the contract.
+	if got := []string{string(DesignReadyOutcome), string(DesignReviewOutcome), string(DesignCappedBlockingOutcome), string(DesignStoppedOutcome)}; !slices.Equal(got, []string{"ready", "design-review", "capped-blocking", "stopped"}) {
+		t.Errorf("design outcome values %v", got)
+	}
+	if len(Phases) != 8 || Phases[0] != PhaseDesign || Phases[7] != PhaseDone {
+		t.Errorf("Phases = %v", Phases)
+	}
+}
+
+type pSub struct{}
+type pEnd struct{}
+
+// unmapped lints a throwaway parent whose Sub maps the exits mk returns and
+// reports the sub-exit-unmapped problems.
+func unmapped[I, R any](child wf.Child[I, R], mk func(s *wf.Sub[pSub, I, R], end wf.State) []wf.ExitCase[pSub]) []wf.Problem {
+	d := wf.New("parent")
+	end := wf.NewTerminal[pEnd](d, wf.Success)
+	s := wf.NewSub[pSub](d, child, func(wf.Ctx) I { var z I; return z })
+	s.Exits(mk(s, end)...)
+	var out []wf.Problem
+	for _, p := range d.Lint() {
+		if p.Rule == wf.RuleSubExitUnmapped {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+func TestParentCanMapEveryExit(t *testing.T) {
+	if ps := unmapped(Roast(), func(s *wf.Sub[pSub, RoastInput, RoastResult], end wf.State) []wf.ExitCase[pSub] {
+		return []wf.ExitCase[pSub]{
+			wf.OnExit[RoastConverged](s.To(end, "converged")),
+			wf.OnExit[RoastNotConverged](s.To(end, "not converged")),
+			wf.OnExit[RoastCapped](s.To(end, "capped")),
+			wf.OnExit[RoastDegraded](s.To(end, "degraded")),
+		}
+	}); len(ps) != 0 {
+		t.Errorf("roast: %v", ps)
+	}
+	if ps := unmapped(Redesign(), func(s *wf.Sub[pSub, RedesignInput, RedesignResult], end wf.State) []wf.ExitCase[pSub] {
+		return []wf.ExitCase[pSub]{
+			wf.OnExit[RedesignApplied](s.To(end, "applied")),
+			wf.OnExit[RedesignAborted](s.To(end, "aborted")),
+			wf.OnExit[RedesignThrash](s.To(end, "thrash")),
+			wf.OnExit[RedesignUnfiled](s.To(end, "unfiled")),
+		}
+	}); len(ps) != 0 {
+		t.Errorf("redesign: %v", ps)
+	}
+	if ps := unmapped(Design(), func(s *wf.Sub[pSub, DesignInput, DesignResult], end wf.State) []wf.ExitCase[pSub] {
+		return []wf.ExitCase[pSub]{
+			wf.OnExit[DesignReady](s.To(end, "ready")),
+			wf.OnExit[DesignReview](s.To(end, "review")),
+			wf.OnExit[DesignCappedBlocking](s.To(end, "capped")),
+			wf.OnExit[DesignStopped](s.To(end, "stopped")),
+		}
+	}); len(ps) != 0 {
+		t.Errorf("design: %v", ps)
+	}
+	if ps := unmapped(Code(), func(s *wf.Sub[pSub, CodeInput, CodeResult], end wf.State) []wf.ExitCase[pSub] {
+		return []wf.ExitCase[pSub]{
+			wf.OnExit[CodeDrained](s.To(end, "drained")),
+			wf.OnExit[CodeBudget](s.To(end, "budget")),
+			wf.OnExit[CodeOutage](s.To(end, "outage")),
+			wf.OnExit[CodeBlocked](s.To(end, "blocked")),
+			wf.OnExit[CodeStalled](s.To(end, "stalled")),
+		}
+	}); len(ps) != 0 {
+		t.Errorf("code: %v", ps)
+	}
+	if ps := unmapped(Finish(), func(s *wf.Sub[pSub, FinishInput, FinishResult], end wf.State) []wf.ExitCase[pSub] {
+		return []wf.ExitCase[pSub]{
+			wf.OnExit[FinishMerged](s.To(end, "merged")),
+			wf.OnExit[FinishPR](s.To(end, "pr")),
+			wf.OnExit[FinishKept](s.To(end, "kept")),
+			wf.OnExit[FinishDiscarded](s.To(end, "discarded")),
+			wf.OnExit[FinishStalled](s.To(end, "stalled")),
+		}
+	}); len(ps) != 0 {
+		t.Errorf("finish: %v", ps)
+	}
+}
+
+// A parent that forgets an exit is flagged: the check above can fail.
+func TestParentMissingExitIsFlagged(t *testing.T) {
+	ps := unmapped(Roast(), func(s *wf.Sub[pSub, RoastInput, RoastResult], end wf.State) []wf.ExitCase[pSub] {
+		return []wf.ExitCase[pSub]{wf.OnExit[RoastConverged](s.To(end, "converged"))}
+	})
+	if len(ps) != 3 {
+		t.Errorf("got %d sub-exit-unmapped problems, want 3: %v", len(ps), ps)
+	}
+}
+
+// wireTypes is the checked list of every type that crosses the wire: agent
+// outputs, Sub and Map inputs and results, and the types they contain. A new
+// agent output type missing here fails TestEveryWireTypeRoundTripsWithTags.
+var wireTypes = []reflect.Type{
+	reflect.TypeFor[Options](), reflect.TypeFor[RunMD](), reflect.TypeFor[Spec](), reflect.TypeFor[EpicRecord](),
+	reflect.TypeFor[BaseRecord](), reflect.TypeFor[topResumeRecord](), reflect.TypeFor[WorktreeRecord](), reflect.TypeFor[FindingsLedger](),
+	reflect.TypeFor[RoastReport](), reflect.TypeFor[PunchList](), reflect.TypeFor[StepBackRecord](),
+	reflect.TypeFor[ScopeFilter](), reflect.TypeFor[AmendRecord](), reflect.TypeFor[CodeLedger](),
+	reflect.TypeFor[FinalReview](), reflect.TypeFor[FinalReport](), reflect.TypeFor[CleanupFacts](),
+	reflect.TypeFor[RoastInput](), reflect.TypeFor[RoastResult](), reflect.TypeFor[RedesignInput](),
+	reflect.TypeFor[RedesignResult](), reflect.TypeFor[DesignInput](), reflect.TypeFor[DesignResult](),
+	reflect.TypeFor[CodeInput](), reflect.TypeFor[CodeResult](), reflect.TypeFor[FinishInput](),
+	reflect.TypeFor[FinishResult](), reflect.TypeFor[TaskItem](), reflect.TypeFor[TaskResult](),
+	reflect.TypeFor[RoastLane](), reflect.TypeFor[RoastSeat](), reflect.TypeFor[RoastFinding](),
+	reflect.TypeFor[RoastScoutResult](), reflect.TypeFor[RoastScoutFinding](), reflect.TypeFor[RoastRawFinding](), reflect.TypeFor[RoastFacts](), reflect.TypeFor[RoastReporterIn](), reflect.TypeFor[RoastTriageResult](),
+	reflect.TypeFor[RoastPlan](), reflect.TypeFor[roastTouched](), reflect.TypeFor[RoastHandArgs](), reflect.TypeFor[RoastDeduped](),
+	reflect.TypeFor[RoastDedupeGroups](), reflect.TypeFor[RoastDedupeGroup](), reflect.TypeFor[RoastBlindFinding](),
+	reflect.TypeFor[RoastAssembled](), reflect.TypeFor[RoastReadinessOut](),
+	reflect.TypeFor[RoastSeatVote](), reflect.TypeFor[RoastPanelVerdict](), reflect.TypeFor[RoastCoverage](),
+	reflect.TypeFor[RoastReporterOut](), reflect.TypeFor[RoastEnforced](), reflect.TypeFor[RoastRepair](),
+	reflect.TypeFor[AmendDraft](), reflect.TypeFor[WorkItem](), reflect.TypeFor[BeadPlan](), reflect.TypeFor[beadDep](), reflect.TypeFor[regressionItem](),
+	reflect.TypeFor[ReadyFacts](), reflect.TypeFor[FeedbackFactsOut](), reflect.TypeFor[FeedbackDraft](), reflect.TypeFor[edgeChecked](),
+	reflect.TypeFor[topFixBeads](), reflect.TypeFor[topPunchItem](), reflect.TypeFor[topDrift](), reflect.TypeFor[absorbOutcome](), reflect.TypeFor[topReportInputs](),
+	reflect.TypeFor[designPlan](), reflect.TypeFor[brainstormOut](), reflect.TypeFor[keyAbsOut](),
+	reflect.TypeFor[promoOut](), reflect.TypeFor[descendOut](), reflect.TypeFor[coverageCanon](), reflect.TypeFor[coverageReview](), reflect.TypeFor[coverageReviews](),
+	reflect.TypeFor[coverageApplied](), reflect.TypeFor[coverageBriefOut](), reflect.TypeFor[graphBriefOut](), reflect.TypeFor[graphProposal](), reflect.TypeFor[fixOut](),
+	reflect.TypeFor[stepBackOut](), reflect.TypeFor[applyOut](), reflect.TypeFor[roundOut](),
+	reflect.TypeFor[offerOut](), reflect.TypeFor[reportsOut](), reflect.TypeFor[sweepWireOut](),
+	reflect.TypeFor[codeLaunchOut](), reflect.TypeFor[codeSweepOut](), reflect.TypeFor[codeReviewOut](),
+	reflect.TypeFor[codeRoundOut](), reflect.TypeFor[codePlan](), reflect.TypeFor[codeImplOut](),
+	reflect.TypeFor[codeReviewVerdict](), reflect.TypeFor[codeFixOut](), reflect.TypeFor[codeRebaseOut](), reflect.TypeFor[codeTriageOut](),
+	reflect.TypeFor[codeBlockerOut](), reflect.TypeFor[codeBriefOut](), reflect.TypeFor[codePrepared](), reflect.TypeFor[codeRootState](), reflect.TypeFor[codeRound](),
+	reflect.TypeFor[codeCloseKind](),
+	reflect.TypeFor[topKeysFile](), reflect.TypeFor[topStepOut](), reflect.TypeFor[topFilterOut](),
+	reflect.TypeFor[topConflictOut](), reflect.TypeFor[topSweepFixOut](), reflect.TypeFor[topDraftOut](),
+	reflect.TypeFor[topCapability](), reflect.TypeFor[topSkill](), reflect.TypeFor[topResume](),
+	reflect.TypeFor[topVerdict](), reflect.TypeFor[topCap](), reflect.TypeFor[topRedesign](),
+	reflect.TypeFor[promoStatus](), reflect.TypeFor[descendStatus](), reflect.TypeFor[splitAnswer](),
+	reflect.TypeFor[stepBranchKind](), reflect.TypeFor[roastExitKind](), reflect.TypeFor[cappedAnswer](),
+	reflect.TypeFor[RoastVerdict](), reflect.TypeFor[FinishOutcome](), reflect.TypeFor[bool](),
+}
+
+// untagged returns the exported fields of t, and of the superauto struct types
+// it contains, that carry no json tag name.
+func untagged(t reflect.Type, seen map[reflect.Type]bool) []string {
+	for t.Kind() == reflect.Slice || t.Kind() == reflect.Pointer || t.Kind() == reflect.Array {
+		t = t.Elem()
+	}
+	if t.Kind() != reflect.Struct || t.PkgPath() != reflect.TypeFor[Options]().PkgPath() || seen[t] {
+		return nil
+	}
+	seen[t] = true
+	var out []string
+	for i := 0; i < t.NumField(); i++ {
+		f := t.Field(i)
+		if !f.IsExported() {
+			continue
+		}
+		if name, _, _ := strings.Cut(f.Tag.Get("json"), ","); name == "" && !f.Anonymous {
+			out = append(out, t.Name()+"."+f.Name)
+		}
+		out = append(out, untagged(f.Type, seen)...)
+	}
+	return out
+}
+
+// fill sets every field of v to a distinct non-zero value.
+func fill(v reflect.Value, n *int) {
+	*n++
+	switch v.Kind() {
+	case reflect.String:
+		v.SetString("s" + strconv.Itoa(*n))
+	case reflect.Bool:
+		v.SetBool(true)
+	case reflect.Int, reflect.Int64:
+		v.SetInt(int64(*n))
+	case reflect.Slice:
+		v.Set(reflect.MakeSlice(v.Type(), 1, 1))
+		fill(v.Index(0), n)
+	case reflect.Struct:
+		for i := 0; i < v.NumField(); i++ {
+			if v.Type().Field(i).IsExported() {
+				fill(v.Field(i), n)
+			}
+		}
+	}
+}
+
+func TestEveryWireTypeRoundTripsWithTags(t *testing.T) {
+	byName := map[string]reflect.Type{}
+	for _, ty := range wireTypes {
+		byName[ty.Name()] = ty
+	}
+	// Completeness: every agent and compute output of the top-level
+	// definition and its children is in the list, and so is every Sub and Map
+	// input and result type.
+	var walk func(v wf.DefView)
+	walk = func(v wf.DefView) {
+		for _, s := range v.States {
+			if s.Output != "" && byName[s.Output] == nil {
+				t.Errorf("%s: output type %s is not in wireTypes", s.Path, s.Output)
+			}
+			if s.Result != "" {
+				name := strings.TrimPrefix(s.Result, "superauto.")
+				if byName[name] == nil {
+					t.Errorf("%s: result type %s is not in wireTypes", s.Path, s.Result)
+				}
+			}
+		}
+		for _, c := range v.Children {
+			walk(c)
+		}
+	}
+	walk(wf.Inspect(Definition()))
+	for _, ty := range []reflect.Type{
+		reflect.TypeFor[RoastInput](), reflect.TypeFor[RedesignInput](), reflect.TypeFor[DesignInput](),
+		reflect.TypeFor[CodeInput](), reflect.TypeFor[FinishInput](), reflect.TypeFor[TaskItem](),
+		reflect.TypeFor[RoastLane](), reflect.TypeFor[RoastSeat](), reflect.TypeFor[RoastFinding](),
+	} {
+		if byName[ty.Name()] == nil {
+			t.Errorf("input type %s is not in wireTypes", ty.Name())
+		}
+	}
+	for _, ty := range wireTypes {
+		if miss := untagged(ty, map[reflect.Type]bool{}); len(miss) > 0 {
+			t.Errorf("%s: fields without a json tag: %v", ty.Name(), miss)
+		}
+		if ty.Kind() != reflect.Struct {
+			continue
+		}
+		in := reflect.New(ty)
+		n := 0
+		fill(in.Elem(), &n)
+		b, err := json.Marshal(in.Interface())
+		if err != nil {
+			t.Errorf("%s: marshal: %v", ty.Name(), err)
+			continue
+		}
+		out := reflect.New(ty)
+		if err := json.Unmarshal(b, out.Interface()); err != nil {
+			t.Errorf("%s: unmarshal %s: %v", ty.Name(), b, err)
+			continue
+		}
+		if !reflect.DeepEqual(in.Elem().Interface(), out.Elem().Interface()) {
+			t.Errorf("%s: round trip lost data: %s", ty.Name(), b)
+		}
+	}
+}
+
+// The data-flow fields later beads bind placeholders to keep these exact names.
+func TestWireNamesOfDataFlowFields(t *testing.T) {
+	for _, c := range []struct {
+		v    any
+		keys []string
+	}{
+		{DesignResult{}, []string{"epicId", "outcome"}},
+		{designPlan{}, []string{"epicId"}},
+		{DesignInput{}, []string{"epic"}},
+		{CodeInput{}, []string{"epic", "worktree"}},
+		{RoastInput{}, []string{"mode", "round", "head", "epic"}},
+		{RedesignInput{}, []string{"loop", "cycle", "epic"}},
+		{FinishInput{}, []string{"epic", "worktree", "branch", "base"}},
+		{RoastResult{}, []string{"blocking"}},
+		{TaskItem{}, []string{"id"}},
+	} {
+		b, _ := json.Marshal(c.v)
+		var m map[string]any
+		if err := json.Unmarshal(b, &m); err != nil {
+			t.Fatal(err)
+		}
+		for _, k := range c.keys {
+			if _, ok := m[k]; !ok {
+				t.Errorf("%T: no %q key in %s", c.v, k, b)
+			}
+		}
+	}
+}
+
+func TestSkillsRootIsDeclaredParam(t *testing.T) {
+	if !slices.Contains(wf.Inspect(Definition()).Params, SkillsRootParam) || SkillsRootParam != "skillsRoot" {
+		t.Errorf("params %v lack %q", wf.Inspect(Definition()).Params, SkillsRootParam)
+	}
+	for _, s := range ScriptContracts() {
+		if len(s.Argv) < 2 || !strings.HasPrefix(s.Argv[1], "{skillsRoot}/") {
+			t.Errorf("%s: argv %v is not skillsRoot-relative", s.Name, s.Argv)
+		}
+	}
+	if len(ScriptContracts()) != len(allScripts()) {
+		t.Errorf("ScriptContracts has %d entries, allScripts %d", len(ScriptContracts()), len(allScripts()))
+	}
+}
+
+func TestRunSurfaceDeclared(t *testing.T) {
+	s := Surface()
+	if !slices.Equal(s.Terminals, stopSet) {
+		t.Errorf("Terminals %v, want stopSet %v", s.Terminals, stopSet)
+	}
+	if !slices.Contains(s.Terminals, s.Success) {
+		t.Errorf("Success %q is not a terminal", s.Success)
+	}
+	v := wf.Inspect(Definition())
+	var epic *wf.StateView
+	for i := range v.States {
+		if v.States[i].Name == s.EpicState {
+			epic = &v.States[i]
+		}
+	}
+	if epic == nil || epic.Kind != "sub" {
+		t.Fatalf("EpicState %q is not a Sub of the top-level Def: %+v", s.EpicState, epic)
+	}
+	if epic.Child != Design().Def().Name() {
+		t.Errorf("EpicState child %q, want the super-design Def", epic.Child)
+	}
+	if f, ok := reflect.TypeFor[DesignResult]().FieldByName("EpicID"); !ok || f.Tag.Get("json") != s.EpicField {
+		t.Errorf("EpicField %q is not DesignResult.EpicID's tag", s.EpicField)
+	}
+	if f, ok := reflect.TypeFor[FinishResult]().FieldByName("Outcome"); !ok || f.Tag.Get("json") != s.KeptField {
+		t.Errorf("KeptField %q is not FinishResult.Outcome's tag", s.KeptField)
+	}
+	if !slices.Contains(v.Params, s.BranchParam) || s.BranchPrefix != "super-auto/" {
+		t.Errorf("branch = %q + param %q; params %v", s.BranchPrefix, s.BranchParam, v.Params)
+	}
+}

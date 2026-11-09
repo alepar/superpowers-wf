@@ -1,0 +1,128 @@
+package superauto
+
+import (
+	"strings"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+)
+
+// runFieldScript replaces the first `field:` line of run.md with `field:
+// value`, or appends one when the file has none (roastCodeExit, for one, is
+// absent at creation, and a plain sed substitution on an absent field is a
+// silent no-op). It takes field, value and path as $1, $2 and $3; the field and
+// value reach awk through the environment, so neither is interpreted as a
+// program or an escape sequence. The result goes through a temp file and a
+// rename. The script has no brace pair that reads as a {placeholder}.
+const runFieldScript = `t=$(mktemp "$3.XXXXXX") || exit 1
+F="$1" V="$2" awk 'BEGIN { f = ENVIRON["F"]; v = ENVIRON["V"]; done = 0 }
+index($0, f ":") == 1 && !done { print f ": " v; done = 1; next }
+{ print }
+END { if (!done) print f ": " v }' "$3" > "$t" && chmod 644 "$t" && mv "$t" "$3" || { rm -f "$t"; exit 1; }`
+
+// runMDCreateScript writes run.md in the shape of skills/super-auto/SKILL.md
+// §Pre-flight step 4. Its arguments, all data: path, slug, the four flag
+// values (true or false), the capability (workflow or subagents), the runTag,
+// the path of the context-preflight script, the idea and the base branch. An
+// existing file is left alone: a re-run must not rewrite a live record.
+const runMDCreateScript = `p=$1; slug=$2; plan=$3; skipplan=$4; skipcode=$5; auto=$6; tools=$7; tag=$8; ctxscript=$9
+shift 9
+idea=$1; base=$2
+[ -e "$p" ] && exit 0
+tf() { case "$1" in true) printf t ;; *) printf f ;; esac; }
+mech=ordinary-subagents
+[ "$tools" = workflow ] && mech=Workflow
+ctx=$(bash "$ctxscript" 2>/dev/null | head -n 1)
+idea=$(printf %s "$idea" | tr '\n' ' ')
+mkdir -p "$(dirname "$p")" || exit 1
+t=$(mktemp "$p.XXXXXX") || exit 1
+{
+printf '# super-auto run — %s\n\n' "$slug"
+printf 'flags: planOneShot=%s skipPlanRoast=%s skipCodeRoast=%s autonomous=%s\n' "$(tf "$plan")" "$(tf "$skipplan")" "$(tf "$skipcode")" "$(tf "$auto")"
+printf 'phase: design\n'
+printf 'codeMechanism: %s\n' "$mech"
+printf 'runTag: %s\n' "$tag"
+printf 'context: %s\n\n' "$ctx"
+printf 'idea: %s\n' "$idea"
+printf 'branch: super-auto/%s\n' "$slug"
+printf 'base: %s\n' "$base"
+} > "$t" && chmod 644 "$t" && mv "$t" "$p" || { rm -f "$t"; exit 1; }`
+
+// runBucketsScript replaces the `codeBuckets:` block of run.md (path $1) with
+// the facts report-status reads from a finished launch: `stalled` ($2, true
+// or false), `review`, the verdict line of the final review file ($3, via the
+// report-verdict script $4), or `none` when the launch wrote no review, and
+// `worktreesKept`, the entries of the sweep's kept file ($5) joined by ", "
+// (empty when the file is absent or empty). Temp file then mv, as runFieldScript.
+const runBucketsScript = `t=$(mktemp "$1.XXXXXX") || exit 1
+rv=none
+if [ -f "$3" ]; then rv=$(bash "$4" "$3" 2>/dev/null | sed -n 's/^verdict: //p' | head -n 1); [ -n "$rv" ] || rv=none; fi
+wk=; [ -f "$5" ] && wk=$(awk 'NF { printf "%s%s", (n++ ? ", " : ""), $0 }' "$5")
+awk '/^codeBuckets:/ { skip = 1; next } skip && /^[ \t]/ { next } { skip = 0; print }' "$1" > "$t" &&
+printf 'codeBuckets:\n  stalled: %s\n  review: %s\n  worktreesKept: %s\n' "$2" "$rv" "$wk" >> "$t" && chmod 644 "$t" && mv "$t" "$1" || { rm -f "$t"; exit 1; }`
+
+// setCodeBuckets is the keyed write of the codeBuckets block after a launch of
+// super-code, keyed by the launch's invocation id. stalled is true on the
+// blocked and stalled exits.
+func setCodeBuckets(stalled bool) wf.Effect {
+	v := "false"
+	if stalled {
+		v = "true"
+	}
+	return shell.Effect(wf.KeyOf("run-buckets", "{invocationId}", v), shell.Run("bash", "-c", runBucketsScript, "run-buckets",
+		RunMDPath, v, FinalReviewPath, "{skillsRoot}/super-code/scripts/report-verdict", worktreesKeptPath).In("{workdir}"))
+}
+
+// treeDumpScript writes the task-tree dump ($2) of the tracker's sp:<epic>
+// label ($1): the file the design and fix prompts name. Temp file then mv.
+const treeDumpScript = `t=$(mktemp "$2.XXXXXX") || exit 1
+bd list --label "$1" --all --json --limit 0 > "$t" && chmod 644 "$t" && mv "$t" "$2" || { rm -f "$t"; exit 1; }`
+
+// treeDumpEffect is the keyed dump of the epic's tree, on the edges into the
+// states whose prompts name it; bd finds the shared tracker from the worktree.
+func treeDumpEffect(key wf.Key, epic string) wf.Effect {
+	return shell.Effect(key, shell.Run("bash", "-c", treeDumpScript, "tree-dump", "sp:"+epic, inWorktree(treeDumpPath)).In("{workdir}"))
+}
+
+// progressLaunchScript appends the `Launch:` line of the code ledger
+// (.superpowers/sdd/<epic>-plan/progress.md, $1) that dispatch-text reads its
+// epic, branch and integration worktree from: $2 epic, $3 branch, $4 the
+// integration worktree, $5 run tag, $6 invocation id.
+const progressLaunchScript = `mkdir -p "$(dirname "$1")" && printf 'Launch: mechanism ordinary-subagents · epic %s · branch %s · integrationWorktree %s · runTag %s · invocationId %s · mergeCheck none\n' "$2" "$3" "$4" "$5" "$6" >> "$1"`
+
+// launchLedgerEffect appends the Launch line when a launch of super-code starts.
+func launchLedgerEffect() wf.Effect {
+	return shell.Effect(wf.KeyOf("progress-launch", "{epic}", "{invocationId}"), shell.Run("bash", "-c", progressLaunchScript, "progress-launch",
+		".superpowers/sdd/{epic}-plan/progress.md", "{epic}", topSkillBranchPrefix+"{slug}", "{workspace}/{worktree}", "{runTag}", "{invocationId}").In("{integrationWorktree}"))
+}
+
+// runFieldReadScript prints the value of the first `field:` line of run.md:
+// $1 the path, $2 the field. It exits non-zero when the file cannot be read.
+const runFieldReadScript = `awk -F': ' -v f="$2" '$1 == f { print $2; exit }' "$1"`
+
+// readRunField observes one run.md field of the integration worktree by its
+// path from the workspace root: P3 reads it before {workdir} is bound. The
+// result is empty when the file has no such line.
+func readRunField(field string) wf.Observation[shell.Result] {
+	return shell.Observe(shell.Run("bash", "-c", runFieldReadScript, "run-field-read", topWorktreePath+"/"+RunMDPath, field))
+}
+
+// setRunField is the keyed write of one single-valued run.md field in the
+// integration worktree: replaced when present, appended when absent. The field
+// and value are argv, never part of the script text.
+func setRunField(key wf.Key, field, value string) wf.Effect {
+	return shell.Effect(key, shell.Run("bash", "-c", runFieldScript, "run-field", field, value, RunMDPath).In("{workdir}"))
+}
+
+// parsePhase reads the value of a `phase:` line: the token, with a trailing
+// " (skipped)" removed. ok is false when the token is not one of Phases
+// (capped-blocking among them: it is a stop, not a place to resume).
+func parsePhase(stdout string) (Phase, bool) {
+	tok := strings.TrimSuffix(strings.TrimSpace(stdout), " (skipped)")
+	for _, p := range Phases {
+		if string(p) == tok {
+			return p, true
+		}
+	}
+	return "", false
+}

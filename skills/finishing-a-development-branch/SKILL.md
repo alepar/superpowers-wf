@@ -220,9 +220,10 @@ missing cleanup results leave them unchecked. A later zero exit clears no retain
 fresh verification. Explicit discard confirmation covers only the named work, not other retained
 nested resources.
 
-Verify owned processes before deleting resources they may need. For `super-auto`, use its
-§Phase 7 — cleanup preconditions: allow the caller's verified leaf sweep first, then require
-successful final parent/root verification before this step removes the parent. The existing
+Verify owned processes before deleting resources they may need. For `super-auto`, use
+its finish step (`go/superauto/finish.go`, fail-closed cleanup; retained resources reported per
+`skills/super-auto/report-prompt.md` §Phase-7 cleanup updates): allow the caller's verified leaf sweep
+first, then require successful final parent/root verification before this step removes the parent. The existing
 `stop-run-processes` helper refuses parents still containing nested worktrees; a refusal is
 unknown inspection, not a reason to bypass guards, widen process matching or remove the parent.
 Use the existing helper from outside its roots with the explicit worktree/temp paths. Preserve

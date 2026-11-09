@@ -1,0 +1,350 @@
+package superauto
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
+)
+
+// The configuration smoke: the roast round (super-auto's judge Map over the
+// findings files, a sub-definition of Definition()) played by the paged
+// coordinator of wftest under harness caps of 1, 4 and 16, with the
+// coordinator dying at each attempt-machine point, and with its dynamic sources
+// moving. A cap or a death changes timing and unit names, never the outcome.
+
+// roundParams are the run parameters of the roast harness.
+func roundParams() map[string]string {
+	return map[string]string{"slug": roastTestSlug, "runTag": "tag1", SkillsRootParam: "/skills", "workdir": ".", "integrationWorktree": ".", "base": "main"}
+}
+
+// pagedRound plays one PR roast round (the round of TestRoastPRConverged) under
+// a paged coordinator with harness cap n. The RoastAssembler answer is added
+// ahead of script.
+func pagedRound(t *testing.T, r *roastRun, n int, script ...wftest.Step) *wftest.Trace {
+	t.Helper()
+	steps := append([]wftest.Step{wftest.SubmitAt("RoastAssembler", r.assembled)}, script...)
+	return wftest.New(roastHarness(r.in), wftest.WithParams(roundParams()),
+		wftest.WithWorld(r.world), wftest.WithTB(t), wftest.Cap(n)).Run(steps...)
+}
+
+// roundHead is the round's script up to the findings being deduped: triage, two
+// scouts, the dedupe. The writer and the judge Map follow inline.
+func roundHead() []wftest.Step {
+	return prRound(nil, RoastReporterOut{})[:4]
+}
+
+// roundTail is the reporter's answer after the panels.
+func roundTail() wftest.Step {
+	return wftest.SubmitAt("RoastReporter", RoastReporterOut{Verdict: Converged, Report: "# report"})
+}
+
+// roundOutcome is what a configuration must not change: the terminal, the route
+// and, per state, the multiset of outputs the engine accepted. Unit names,
+// attempt numbers, tokens and timing are left out on purpose.
+type roundOutcome struct {
+	Terminal string
+	Route    []string
+	Accepted map[string][]string
+}
+
+func outcome(tr *wftest.Trace) roundOutcome {
+	o := roundOutcome{Terminal: tr.Terminal(), Route: tr.Route(), Accepted: map[string][]string{}}
+	wd, _ := os.Getwd()
+	type key struct {
+		instance, state string
+		attempt         int
+	}
+	out := map[key]string{} // the last submitted output per attempt
+	for _, rec := range tr.Journal() {
+		k := key{rec.Instance, rec.State, rec.Attempt}
+		switch rec.Kind {
+		case wf.JournalSubmitted:
+			var d struct{ Output json.RawMessage }
+			if json.Unmarshal(rec.Data, &d) == nil {
+				out[k] = strings.ReplaceAll(string(d.Output), wd, "<wd>")
+			}
+		case wf.JournalAccepted:
+			if s, ok := out[k]; ok {
+				o.Accepted[rec.State] = append(o.Accepted[rec.State], s)
+			}
+		}
+	}
+	for _, v := range o.Accepted {
+		slices.Sort(v)
+	}
+	return o
+}
+
+// waveOutcome is the round's outcome under wave play (no paged coordinator).
+func waveOutcome(t *testing.T, script []wftest.Step) roundOutcome {
+	t.Helper()
+	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
+	tr := r.run(script...)
+	o := outcome(tr)
+	if o.Terminal != "rhConverged" || len(o.Accepted["RoastSeatJudge"]) != 3 {
+		t.Fatalf("wave baseline %s is not a converged round with three seat votes: %v", o.Terminal, o.Accepted["RoastSeatJudge"])
+	}
+	return o
+}
+
+func fullScript() []wftest.Step {
+	return append(append(roundHead(), panelSteps(true, false, true)...), roundTail())
+}
+
+func assertSameOutcome(t *testing.T, what string, got, want roundOutcome) {
+	t.Helper()
+	if got.Terminal != want.Terminal {
+		t.Errorf("%s: terminal %q, want %q", what, got.Terminal, want.Terminal)
+	}
+	if !slices.Equal(got.Route, want.Route) {
+		t.Errorf("%s: route differs\n got: %v\nwant: %v", what, got.Route, want.Route)
+	}
+	for state, w := range want.Accepted {
+		if !slices.Equal(got.Accepted[state], w) {
+			t.Errorf("%s: accepted outputs of %s\n got: %v\nwant: %v", what, state, got.Accepted[state], w)
+		}
+	}
+	for state := range got.Accepted {
+		if _, ok := want.Accepted[state]; !ok {
+			t.Errorf("%s: accepted outputs of %s that wave play never accepted", what, state)
+		}
+	}
+}
+
+func assertCapOutcome(t *testing.T, n int) {
+	t.Helper()
+	want := waveOutcome(t, fullScript())
+	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
+	tr := pagedRound(t, r, n, fullScript()...)
+	assertSameOutcome(t, fmt.Sprintf("cap %d", n), outcome(tr), want)
+	if lost := tr.Lost(); len(lost) != 0 {
+		t.Errorf("cap %d lost %v, want nothing", n, lost)
+	}
+	if spent := tr.RetriesSpent(); spent != 0 {
+		t.Errorf("cap %d spent %d retries, want 0", n, spent)
+	}
+}
+
+func TestSuperautoCap1(t *testing.T)  { assertCapOutcome(t, 1) }
+func TestSuperautoCap4(t *testing.T)  { assertCapOutcome(t, 4) }
+func TestSuperautoCap16(t *testing.T) { assertCapOutcome(t, 16) }
+
+// assertDeathOutcome kills the coordinator at at during the roast judges, starts
+// a new one and finishes the round: the same outcome as wave play, the lost
+// attempts recovered, no retry spent. votesBefore is how many seat votes land
+// before the new coordinator (AfterDone dies inside the first of them).
+func assertDeathOutcome(t *testing.T, at wftest.KillPoint, votesBefore int, wantLost int) {
+	t.Helper()
+	want := waveOutcome(t, fullScript())
+	panel := panelSteps(true, false, true)
+	steps := append(roundHead(), wftest.KillCoordinator(at))
+	steps = append(steps, panel[:votesBefore]...)
+	steps = append(steps, wftest.NewCoordinator())
+	steps = append(steps, panel[votesBefore:]...)
+	steps = append(steps, roundTail())
+	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
+	tr := pagedRound(t, r, 4, steps...)
+	assertSameOutcome(t, at.String(), outcome(tr), want)
+	if spent := tr.RetriesSpent(); spent != 0 {
+		t.Errorf("%s: %d retries spent, want 0 on lost attempts", at, spent)
+	}
+	if lost := tr.Lost(); len(lost) != wantLost {
+		t.Errorf("%s: lost %v, want %d lost attempts", at, lost, wantLost)
+	}
+	if got := tr.Sessions(); !slices.Equal(got, []string{"wftest-1", "wftest-2"}) {
+		t.Errorf("%s: sessions %v, want wftest-1 and wftest-2", at, got)
+	}
+	if n := len(issued(t, tr, "RoastSeatJudge")); n < 3+wantLost {
+		t.Errorf("%s: %d seat instructions issued, want the 3 seats plus a reissue per lost attempt", at, n)
+	}
+}
+
+func TestSuperautoDeathAfterNext(t *testing.T)    { assertDeathOutcome(t, wftest.AfterNext, 0, 3) }
+func TestSuperautoDeathAfterSpawn(t *testing.T)   { assertDeathOutcome(t, wftest.AfterSpawn, 0, 3) }
+func TestSuperautoDeathAfterStarted(t *testing.T) { assertDeathOutcome(t, wftest.AfterStarted, 0, 3) }
+func TestSuperautoDeathWhileRunning(t *testing.T) { assertDeathOutcome(t, wftest.WhileRunning, 0, 3) }
+func TestSuperautoDeathAfterDone(t *testing.T)    { assertDeathOutcome(t, wftest.AfterDone, 1, 2) }
+
+// The code round's bead source moves between hand-outs: t1 is handed out, then
+// t2 is closed elsewhere and t3 becomes ready. The new bead runs; the closed one
+// is withdrawn and never handed out.
+func TestSuperautoReadySetChangesBetweenNext(t *testing.T) {
+	w := wftest.NewWorld()
+	tk := newTracker(w, trackedBead{ID: "t1"}, trackedBead{ID: "t2"})
+	wftest.Set(w, bd.Show("t3"), bd.Issue{ID: "t3", Title: "Task t3", Description: "Body of t3", Status: bd.Open})
+	moved := false
+	wftest.OnApply(w, func(e wf.ExternalEffect) {
+		switch {
+		case e.Adapter == "bd" && e.Op == "close":
+			tk.closed[e.Args["id"].(string)] = true
+		case e.Adapter == "git" && e.Op == "worktree_add" && !moved:
+			moved = true // t1 was handed out: the source changes before the next hand-out
+			tk.closed["t2"] = true
+			tk.beads = append(tk.beads, trackedBead{ID: "t3"})
+		}
+	})
+	steps := append(append(taskScript("h1"), taskScript("h3")...), finishScript()...)
+	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t), wftest.Cap(1)).Run(steps...)
+
+	if tr.Terminal() != "harnessDrained" {
+		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
+	}
+	if !moved {
+		t.Fatal("the source never moved: no task worktree was cut")
+	}
+	var closed []string
+	for _, e := range wftest.Applied(w) {
+		if e.Adapter == "bd" && e.Op == "close" {
+			closed = append(closed, e.Args["id"].(string))
+		}
+	}
+	if !slices.Equal(closed, []string{"t1", "t3"}) {
+		t.Errorf("beads closed by the round %v, want t1 and t3 (t2 was closed elsewhere)", closed)
+	}
+	var withdrawn []string
+	for _, r := range records(tr, wf.JournalWithdrawn) {
+		var d wf.WithdrawnData
+		if err := json.Unmarshal(r.Data, &d); err != nil {
+			t.Fatal(err)
+		}
+		withdrawn = append(withdrawn, d.Name)
+	}
+	if len(withdrawn) != 1 || !strings.Contains(withdrawn[0], "t2") {
+		t.Errorf("withdrawn %v, want exactly t2's unit", withdrawn)
+	}
+	var handed []string
+	for _, r := range records(tr, wf.JournalHandedOut) {
+		handed = append(handed, r.Instance)
+		if strings.Contains(r.Instance, "t2") {
+			t.Errorf("t2 was handed out as %s although it left the source first", r.Instance)
+		}
+	}
+	for _, id := range []string{"t1", "t3"} {
+		if !slices.ContainsFunc(handed, func(h string) bool { return strings.Contains(h, id) }) {
+			t.Errorf("%s was never handed out; handed %v", id, handed)
+		}
+	}
+	if spent := tr.RetriesSpent(); spent != 0 {
+		t.Errorf("%d retries spent, want 0", spent)
+	}
+}
+
+// confirmVotes scripts n confirming seat votes.
+func confirmVotes(n int) []wftest.Step {
+	var steps []wftest.Step
+	for range n {
+		steps = append(steps, wftest.SubmitAt("RoastSeatJudge",
+			RoastSeatVote{Verdict: "CONFIRM", Severity: "Should-fix", Evidence: "seat evidence"}))
+	}
+	return steps
+}
+
+// growFindings makes a second findings file, a copy of f1, appear the second
+// time the round lists its findings dir: after the first panel is handed out.
+func growFindings(t *testing.T, r *roastRun) (grown func() bool) {
+	t.Helper()
+	reads, done := 0, false
+	r.onGlob = func() {
+		if reads++; reads < 2 || done {
+			return
+		}
+		data, err := os.ReadFile(filepath.Join(roundFindingsDir(), "f1.json"))
+		if err != nil {
+			t.Errorf("the writer's f1.json is missing when the source grows: %v", err)
+			return
+		}
+		data = []byte(strings.Replace(string(data), `"f1"`, `"f2"`, 1))
+		if err := os.WriteFile(filepath.Join(roundFindingsDir(), "f2.json"), data, 0o644); err != nil {
+			t.Error(err)
+		}
+		done = true
+	}
+	return func() bool { return done }
+}
+
+// The findings file set grows while the judges run, and each panel's quorum is
+// decided while its third seat is still pending: the new file gets a panel, and
+// the pending seats are cancelled unrun.
+func TestSuperautoFindingsGrowWhileJudging(t *testing.T) {
+	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
+	grown := growFindings(t, r)
+	steps := append(roundHead(), confirmVotes(4)...)
+	tr := pagedRound(t, r, 1, append(steps, roundTail())...)
+
+	if !grown() {
+		t.Fatal("the findings dir was never listed a second time: the source did not grow")
+	}
+	if tr.Terminal() != "rhConverged" {
+		t.Fatalf("terminal %q, want rhConverged; route %v", tr.Terminal(), tr.Route())
+	}
+	panels := 0
+	for _, s := range tr.Route() {
+		if strings.HasSuffix(s, "/RoastPanelConfirmed") {
+			panels++
+		}
+	}
+	if panels != 2 {
+		t.Errorf("%d confirmed panels, want 2: f1 and the file that appeared mid-round", panels)
+	}
+	// The third seat of each panel was never handed out: the decided join
+	// cancelled it, and no vote of it exists.
+	cancelled := 0
+	for _, rec := range records(tr, wf.JournalChildSettled) {
+		var d wf.ChildSettledData
+		if err := json.Unmarshal(rec.Data, &d); err != nil {
+			t.Fatal(err)
+		}
+		if d.Cancelled && strings.HasSuffix(d.ID, "/RoastPanelSeats[ground]") {
+			cancelled++
+		}
+	}
+	if cancelled != 2 {
+		t.Errorf("%d cancelled third seats, want 2 (one per panel)", cancelled)
+	}
+	for _, rec := range records(tr, wf.JournalHandedOut) {
+		if strings.Contains(rec.Instance, "[ground]") {
+			t.Errorf("the pending third seat %s was handed out", rec.Instance)
+		}
+	}
+	if votes := len(outcome(tr).Accepted["RoastSeatJudge"]); votes != 4 {
+		t.Errorf("%d seat votes accepted, want 4 (two per panel)", votes)
+	}
+	if spent := tr.RetriesSpent(); spent != 0 {
+		t.Errorf("%d retries spent, want 0", spent)
+	}
+}
+
+// A seat that is already running when its panel's quorum is decided is not
+// cancelled: it finishes, and its vote is recorded late without moving the
+// decision.
+func TestSuperautoQuorumLateVote(t *testing.T) {
+	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
+	steps := append(roundHead(), panelSteps(true, true, false)...) // the third seat refutes, late
+	tr := pagedRound(t, r, 2, append(steps, roundTail())...)
+
+	if tr.Terminal() != "rhConverged" || !routed(tr, "super-roast/super-roast-judge-panel/RoastPanelConfirmed") {
+		t.Fatalf("terminal %q, route %v: want a converged round with a confirmed panel", tr.Terminal(), tr.Route())
+	}
+	votes := records(tr, wf.JournalLateVote)
+	if len(votes) != 1 {
+		t.Fatalf("%d late_vote records, want 1 for the seat that was running at the decision", len(votes))
+	}
+	var v wf.LateVoteData
+	if err := json.Unmarshal(votes[0].Data, &v); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(v.Output), `"REJECT"`) {
+		t.Errorf("late vote %s, want the third seat's REJECT recorded as it was cast", v.Output)
+	}
+	if spent := tr.RetriesSpent(); spent != 0 {
+		t.Errorf("%d retries spent, want 0", spent)
+	}
+}

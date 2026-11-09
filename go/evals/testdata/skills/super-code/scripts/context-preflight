@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Stub of skills/super-code/scripts/context-preflight: same name and arguments, deterministic success path.
+# STUB_EXIT_CONTEXT_PREFLIGHT forces an exit code.
+set -euo pipefail
+. "$(dirname "$0")/../../_stub/lib.sh"
+stub_begin context-preflight
+echo "preflight: ok"

@@ -1,0 +1,317 @@
+package evals
+
+// The unwired sweep: walks wf.Inspect(superauto.Definition()) and greps the
+// superauto sources for values that are declared but never reach an
+// instruction (an option field, a param, a model hint, a prompt candidate, a
+// run budget). The offline super-auto run supplies the journal that the
+// placeholder and model-hint checks read.
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"reflect"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/fsx"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/gh"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/superpowers-wf/go/evals/evalenv"
+	"github.com/alepar/superpowers-wf/go/evals/oracle"
+	"github.com/alepar/superpowers-wf/go/evals/tinycalc"
+	"github.com/alepar/superpowers-wf/go/evals/verify"
+	"github.com/alepar/superpowers-wf/go/internal/testroot"
+	"github.com/alepar/superpowers-wf/go/superauto"
+)
+
+// superautoSources returns the non-test Go sources of the superauto package.
+func superautoSources(t *testing.T) map[string]string {
+	t.Helper()
+	files, err := filepath.Glob(filepath.Join("..", "superauto", "*.go"))
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no superauto sources found: %v", err)
+	}
+	out := map[string]string{}
+	for _, f := range files {
+		if strings.HasSuffix(f, "_test.go") {
+			continue
+		}
+		b, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out[filepath.Base(f)] = string(b)
+	}
+	return out
+}
+
+func allSource(src map[string]string) string {
+	var sb strings.Builder
+	for _, s := range src {
+		sb.WriteString(s)
+	}
+	return sb.String()
+}
+
+// walk calls fn for every definition view of the tree, root first.
+func walk(v wf.DefView, fn func(wf.DefView)) {
+	fn(v)
+	for _, c := range v.Children {
+		walk(c, fn)
+	}
+}
+
+func TestEveryOptionFieldIsReadByAFieldHandle(t *testing.T) {
+	src := allSource(superautoSources(t))
+	typ := reflect.TypeFor[superauto.Options]()
+	for i := 0; i < typ.NumField(); i++ {
+		name := typ.Field(i).Name
+		handle := regexp.MustCompile(`wf\.Field\([^)]*func\(o \*Options\) \*bool \{ return &o\.` + name + ` \}\)`)
+		if !handle.MatchString(src) {
+			t.Errorf("Options.%s has no wf.Field handle in superauto: it is declared but never read", name)
+		}
+	}
+}
+
+func TestEveryDeclaredParamReachesAnInstructionOrClosure(t *testing.T) {
+	src := allSource(superautoSources(t))
+	bound := regexp.MustCompile(`(\w+)\s*:?=\s*\w+\.Param\("([^"]+)"\)`)
+	varOf := map[string]string{} // param name -> Go variable, when bound
+	for _, m := range bound.FindAllStringSubmatch(src, -1) {
+		varOf[m[2]] = m[1]
+	}
+	walk(wf.Inspect(superauto.Definition()), func(v wf.DefView) {
+		for _, p := range v.Params {
+			placeholder := regexp.MustCompile(`\{\{?` + regexp.QuoteMeta(p) + `\}\}?`)
+			used := placeholder.MatchString(src)
+			if name, ok := varOf[p]; ok && regexp.MustCompile(`\.Param\(`+name+`\)`).MatchString(src) {
+				used = true
+			}
+			if !used {
+				t.Errorf("def %s declares param %q but no argv, key, prompt or closure reads it", v.Name, p)
+			}
+		}
+	})
+}
+
+func TestEveryPromptLaneLensAndSeatIsAPromptForCandidate(t *testing.T) {
+	var cands []string
+	walk(wf.Inspect(superauto.Definition()), func(v wf.DefView) {
+		for _, s := range v.States {
+			cands = append(cands, s.PromptCandidates...)
+		}
+	})
+	if len(cands) == 0 {
+		t.Fatal("no PromptFor candidates found in the superauto tree")
+	}
+	has := func(ref string) bool {
+		return slices.ContainsFunc(cands, func(c string) bool { return strings.Contains(c, ref) })
+	}
+	for _, l := range superauto.PRLanes {
+		if !has(superauto.RoastArgsRef(superauto.ScoutPointer(l))) {
+			t.Errorf("PR lane %q is not a candidate of any PromptFor", l)
+		}
+	}
+	for _, l := range superauto.DesignLenses {
+		if !has(superauto.RoastArgsRef(superauto.ScoutPointer(l))) {
+			t.Errorf("design lens %q is not a candidate of any PromptFor", l)
+		}
+	}
+	for _, s := range superauto.JudgeSeats {
+		if !has(superauto.RoastArgsRef(superauto.SeatPointer(s))) {
+			t.Errorf("judge seat %q is not a candidate of any PromptFor", s)
+		}
+	}
+}
+
+// TestRunBudgetHasACallerOrIsDocumentedEngineOnly: EngineOptions.RunBudget is
+// set by no binary, so its field comment must say it is engine-only.
+func TestRunBudgetHasACallerOrIsDocumentedEngineOnly(t *testing.T) {
+	var callers []string
+	err := filepath.Walk("..", func(p string, info os.FileInfo, err error) error {
+		if err != nil || info.IsDir() || !strings.HasSuffix(p, ".go") || strings.HasSuffix(p, "_test.go") {
+			return err
+		}
+		if filepath.Base(filepath.Dir(p)) == "wf" {
+			return nil
+		}
+		b, err := os.ReadFile(p)
+		if err == nil && strings.Contains(string(b), "RunBudget:") {
+			callers = append(callers, p)
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(callers) > 0 {
+		return
+	}
+	b, err := os.ReadFile(filepath.Join("..", ".engine", "wf", "engine.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !regexp.MustCompile(`RunBudget\s+RunBudget\s+//[^\n]*engine-only`).Match(b) {
+		t.Error("EngineOptions.RunBudget has no caller outside wf and its field comment does not say engine-only")
+	}
+}
+
+// ---------------------------------------------------------------- offline run
+
+func requireTools(t *testing.T) {
+	t.Helper()
+	testroot.RequireTools(t, "the offline-journal sweep", "git", "bd", "go")
+}
+
+func sh(t *testing.T, dir string, argv ...string) {
+	t.Helper()
+	cmd := exec.Command(argv[0], argv[1:]...)
+	cmd.Dir = dir
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("%v: %v\n%s", argv, err, out)
+	}
+}
+
+// offlineJournal runs the full offline super-auto eval (the tinycalc oracle
+// answering every instruction, real git and bd under a temp HOME) and returns
+// its journal.
+func offlineJournal(t *testing.T) []wf.JournalRecord {
+	t.Helper()
+	requireTools(t)
+	dir := t.TempDir()
+	envRoot := t.TempDir()
+	evalenv.Apply(t, envRoot)
+	if err := evalenv.Setup(envRoot); err != nil {
+		t.Fatal(err)
+	}
+	if err := tinycalc.WriteFixture(dir); err != nil {
+		t.Fatal(err)
+	}
+	sh(t, dir, "git", "init", "-q", "-b", "main")
+	sh(t, dir, "bd", "init", "--quiet", "--prefix", "tc")
+	sh(t, dir, "git", "add", "-A")
+	sh(t, dir, "git", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "fixture")
+	origin := filepath.Join(t.TempDir(), "origin.git")
+	sh(t, dir, "git", "init", "-q", "--bare", "-b", "main", origin)
+	sh(t, dir, "git", "remote", "add", "origin", origin)
+	sh(t, dir, "git", "push", "-q", "origin", "main")
+	sh(t, dir, "git", "remote", "set-head", "origin", "main")
+
+	reg := wf.NewAdapters()
+	for _, rt := range []wf.AdapterRuntime{
+		fsx.Runtime(fsx.Config{}), shell.Runtime(shell.Config{}), git.Runtime(git.Config{}),
+		gh.Runtime(gh.Config{Bin: "gh-absent-offline-eval"}), bd.Runtime(bd.Config{}),
+	} {
+		if err := reg.Register(rt); err != nil {
+			t.Fatal(err)
+		}
+	}
+	stateDir := filepath.Join(dir, ".workflow")
+	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	n := 0
+	x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
+		Defs:      []*wf.Def{superauto.Definition()},
+		Workspace: dir,
+		Clock:     func() time.Time { now = now.Add(time.Second); return now },
+		Nonce:     func() string { n++; return fmt.Sprintf("n%04d", n) },
+	})
+	run, err := x.Run(superauto.Definition(), map[string]string{
+		"slug": "tinycalc", "goal": tinycalc.Idea(), "runTag": "t1", "tools": "subagents",
+		"skillVersion": "6.8", "pluginRepo": "offline/none", "pluginRef": "main",
+		superauto.SkillsRootParam: stubRoot, "repo": ".", "base": "main",
+		"sweepCommand": "go test ./...", "test-command": "go test ./...",
+	}, superauto.Options{Autonomous: true})
+	if err != nil {
+		t.Fatalf("starting the run: %v", err)
+	}
+	env := oracle.Env{
+		Dir: dir,
+		RunBd: func(args ...string) ([]byte, error) {
+			cmd := exec.Command("bd", args...)
+			cmd.Dir = dir
+			return cmd.Output()
+		},
+		Advance: func() { now = now.Add(time.Hour) },
+	}
+	st, err := oracle.TinyCalc(tinycalc.Expectation).Drive(x, run, env)
+	if err != nil {
+		t.Fatalf("driving the offline run: %v", err)
+	}
+	if st.Terminal != "Done" {
+		t.Fatalf("offline run ended at %q, want Done", st.Terminal)
+	}
+	recs, err := verify.ReadJournal(stateDir, run)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return recs
+}
+
+func TestOfflineJournalHasNoUnresolvedPlaceholderAndCarriesEveryModelHint(t *testing.T) {
+	recs := offlineJournal(t)
+
+	// Every placeholder has a binding: no record, of any kind, reports one unresolved.
+	for _, r := range recs {
+		if strings.Contains(string(r.Data), wf.ErrUnresolved.Error()) {
+			t.Errorf("journal seq %d (%v, state %q) reports an unresolved placeholder: %.300s", r.Seq, r.Kind, r.State, r.Data)
+		}
+	}
+
+	// Every model hint reaches an instruction: an issued instruction carries
+	// the dispatch hints its state declares (the offline run has no model map).
+	declared := map[string][]string{} // state name -> distinct declared dispatch hint strings
+	var hinted []string
+	walk(wf.Inspect(superauto.Definition()), func(v wf.DefView) {
+		for _, s := range v.States {
+			if s.Kind != "agent" {
+				continue
+			}
+			if s.Dispatch == "" {
+				continue
+			}
+			hinted = append(hinted, s.Name)
+			if !slices.Contains(declared[s.Name], s.Dispatch) {
+				declared[s.Name] = append(declared[s.Name], s.Dispatch)
+			}
+		}
+	})
+	issued := map[string]bool{}
+	for _, r := range recs {
+		if r.Kind != wf.JournalInstructionIssued {
+			continue
+		}
+		var d wf.InstructionIssuedData
+		if err := json.Unmarshal(r.Data, &d); err != nil {
+			t.Fatal(err)
+		}
+		issued[r.State] = true
+		want, ok := declared[r.State]
+		if !ok {
+			continue // an agent state with no declared hints
+		}
+		if !slices.Contains(want, d.Dispatch.String()) {
+			t.Errorf("seq %d: state %q issued with hints %q, declared %q", r.Seq, r.State, d.Dispatch.String(), want)
+		}
+	}
+	if len(issued) == 0 || len(hinted) == 0 {
+		t.Fatalf("no instructions (%d states) or no hinted agent states (%d) found", len(issued), len(hinted))
+	}
+	var visited int
+	for _, name := range hinted {
+		if issued[name] {
+			visited++
+		}
+	}
+	if visited == 0 {
+		t.Error("no agent state with dispatch hints was visited by the offline run")
+	}
+}

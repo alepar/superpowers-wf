@@ -118,6 +118,23 @@ case_run wn code work-no-covers.md spec-edit-ok.md
 assert_eq "$code" 3 "work: line without covers: exit 3"
 assert_has "$out" "reject: work: no covers: Orphan item" "orphan work line named"
 
+case_run ws code work-stray-pipe.md spec-edit-ok.md
+assert_eq "$code" 3 "work: title with a stray pipe: exit 3"
+assert_has "$out" 'reject: work: malformed title (stray "|"): Title |desc' "stray-pipe title named"
+
+case_run we code work-empty-title.md spec-edit-ok.md
+assert_eq "$code" 3 "work: item with an empty title: exit 3"
+assert_has "$out" "reject: work: empty title: | desc | scripts/x.sh | covers:" "empty-title item named"
+
+case_run wd code work-duplicate-title.md spec-edit-ok.md
+assert_eq "$code" 3 "work: duplicate title: exit 3"
+assert_has "$out" "reject: work: duplicate title: Same title" "duplicate title named"
+assert_eq "$(printf '%s\n' "$out" | grep -cF 'reject: work: duplicate title: Same title')" 1 "duplicate title reported once"
+
+case_run wp code work-padded-title.md spec-edit-ok.md
+assert_eq "$out" "ok" "padded title is trimmed, not rejected"
+assert_eq "$code" 0 "padded title: exit 0"
+
 case_run rl code reverse-local.md spec-edit-ok.md
 assert_eq "$code" 3 "open local key with no work: covers: exit 3"
 assert_has "$out" "reject: reverse: open item not covered by a work: line: [Should-fix] src/d.sh:3" "local key named"

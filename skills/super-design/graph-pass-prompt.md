@@ -1,13 +1,12 @@
 # Parallelism Pass Prompt Template
 
-Use this template for §Parallelism Pass: once per run, on the settled tree, after the roast loop
+Use this template for the parallelism pass: once per run, on the settled tree, after the roast loop
 and before the design-ready point. It looks at the whole bead graph for cheap ways to shorten
 the longest chain: edges that encode narrative order, epic-level gates whose dependents need only
 specific leaves, and chains serialized on one shared file. **Model: opus.** Fresh context.
 
-The numbers come from `scripts/graph-shape`; the reviewer judges only the edges. The caller
-pastes §Decomposition's "Blocking deps encode genuine blocking" paragraph and its five edge rules
-verbatim into `## Edge rules`.
+The numbers come from `scripts/graph-shape`; the reviewer judges only the edges. The edge rules
+are in [EDGE_RULES_PATH]; read the file in full first.
 
 ```
 Task tool (general-purpose), model: opus:
@@ -33,8 +32,7 @@ Task tool (general-purpose), model: opus:
     `blocked-by <id>: consumes <artifact>` line per blocking edge.]
 
     ## Edge rules
-    [Paste §Decomposition's "Blocking deps encode genuine blocking" paragraph and its five edge
-    rules here, verbatim.]
+    [EDGE_RULES_PATH — the "Blocking deps encode genuine blocking" paragraph and its five edge rules]
 
     ## What to look at
     - Every `edge:` line. Is the named artifact real, and does the dependent's work consume it?

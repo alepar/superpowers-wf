@@ -1,0 +1,4 @@
+super-auto	Use when taking a feature from a raw idea all the way to finished code in one invocation, unattended by default, in a repo with a beads (`bd`) tracker. Not for reviewing an existing PR or design (that is super-roast) and not for executing an epic that already has a task tree (that is super-code).
+super-code	Use when executing a beads (`bd`) epic as a work queue — autonomous or interactive. Not for running a hand-written plan file task by task (that is subagent-driven-development) and not for ad-hoc parallel investigation with no shared epic or work queue (that is dispatching-parallel-agents).
+super-design	Use when there's a goal or idea to design out, before execution starts.
+super-roast	Use when adversarially reviewing a design doc, spec, or RFC before implementation, or a PR, branch, or diff before merge. Not for reviewing prose style, and not for answering questions about what code does.

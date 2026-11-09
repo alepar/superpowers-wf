@@ -162,15 +162,16 @@ function triageInput() {
 }
 
 // ---- config defaults (rosters read from the skill's own files) ----
-const skillMd = read('SKILL.md')
+let rostersMd
+try { rostersMd = read('lens-rosters.md') } catch (e) { drift(`lens-rosters.md not readable: ${e.code ?? e.message}`) }
 const triageMd = read('triage-prompt.md')
 const listFrom = (text, re, what) => {
   const m = text.match(re); if (!m) drift(`${what} not found`)
   return [...m[1].matchAll(/['`]([a-z0-9-]+)['`]/g)].map(x => x[1])
 }
 const coreLanesDefault = listFrom(triageMd, /Core lanes \(([^)]*)\) always run/, 'triage-prompt.md core-lane list')
-const coreLensesDefault = listFrom(skillMd, /`config\.coreLenses`\*\*[^`]*`\[([^\]]*)\]`/, 'SKILL.md config.coreLenses')
-const widenLensesDefault = listFrom(skillMd, /`config\.widenLenses`\*\*[^`]*`\[([^\]]*)\]`/, 'SKILL.md config.widenLenses')
+const coreLensesDefault = listFrom(rostersMd, /`config\.coreLenses`\*\*[^`]*`\[([^\]]*)\]`/, 'lens-rosters.md config.coreLenses')
+const widenLensesDefault = listFrom(rostersMd, /`config\.widenLenses`\*\*[^`]*`\[([^\]]*)\]`/, 'lens-rosters.md config.widenLenses')
 const override = opt.config ? (() => { try { return JSON.parse(textArg(opt.config)) } catch (e) { die(2, `--config is not JSON: ${e.message}`) } })() : {}
 const config = {
   remainderCap: 50,

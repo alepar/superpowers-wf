@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Parses an amend record's `work:` items into the bead list the redesign cycle files.
+#
+#   amend-file-beads --amend FILE
+#
+# FILE: the amend designer's record, `amend-<loop>-<K>.md` (the grammar amend-check validates).
+#
+# Owns: the `work:` line grammar. A field header is a line at column 0 (`work:`); its items are the
+# `- ` lines that follow. An item is `<title> | <description> | ...`. After the `- ` marker is
+# stripped, prefix one space (so an item that starts with `| ` has an empty title); the title is the
+# text before the first ` | `, trimmed of spaces and tabs; the description is the text after that
+# first ` | `, verbatim. A title is rejected (exit 2) when empty, when it contains `|` (a stray
+# pipe: a separator written without both spaces), or when an earlier item has the same title: the
+# title is the bd.Create idempotency key, so two items with one title would file one bead.
+# amend-check's `work()` cuts and trims identically and rejects the same titles. JSON escaping is jq's.
+#
+# Prints one JSON object `{"items":[{"title":...,"description":...,"blockedBy":[]}, ...]}` on
+# stdout, in record order; `{"items":[]}` when the record has no `work:` items. `blockedBy` is
+# always empty: work lines carry no edges between items.
+#
+# Does not: call bd, file or wire beads, or write anything. Filing stays with the engine's keyed
+# bd.Create and BeadsWire effects. A new `work:` line grammar is added here and nowhere else.
+# Role: the parse step of the redesign cycle's beads-filed state; the engine reads this output.
+#
+# Exit 0 ok, 2 bad input (missing or unreadable file, a `work:` item with an empty, pipe-bearing or duplicate title), 4 jq unavailable.
+set -euo pipefail
+
+usage() { echo "usage: amend-file-beads --amend FILE" >&2; exit 2; }
+amend=''
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --amend) [ $# -ge 2 ] || usage; amend=$2; shift ;;
+    *) usage ;;
+  esac
+  shift
+done
+[ -n "$amend" ] || usage
+command -v jq >/dev/null 2>&1 || { echo "amend-file-beads: jq is not installed" >&2; exit 4; }
+[ -f "$amend" ] && [ -r "$amend" ] || { echo "amend-file-beads: cannot read $amend" >&2; exit 2; }
+
+field() { awk -v want="$1" '/^[A-Za-z][A-Za-z_-]*:/ { f = $0; sub(/:.*/, "", f); next }
+  f == want && /^[ \t]*- / { sub(/^[ \t]*- /, ""); sub(/[ \t\r]+$/, ""); print }' "$amend"; }
+
+n=0
+declare -A seen=()
+items=$(
+  while IFS= read -r item; do
+    n=$((n + 1))
+    s=" $item"
+    head=${s%%" | "*}
+    title=$(printf '%s' "$head" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
+    case $title in
+      '') echo "amend-file-beads: work item $n has an empty title" >&2; exit 2 ;;
+      *'|'*) echo "amend-file-beads: work item $n has a stray \"|\" in its title: $title" >&2; exit 2 ;;
+    esac
+    if [ -n "${seen[$title]+x}" ]; then
+      echo "amend-file-beads: work item $n repeats the title of item ${seen[$title]}: $title" >&2
+      exit 2
+    fi
+    seen[$title]=$n
+    description=''
+    [ "$head" = "$s" ] || description=${s#"$head | "}
+    jq -n --arg title "$title" --arg description "$description" '{title: $title, description: $description, blockedBy: []}'
+  done < <(field work)
+) || exit 2
+printf '%s' "$items" | jq -s '{items: .}'

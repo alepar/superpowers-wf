@@ -1,0 +1,445 @@
+package superauto
+
+import (
+	"strings"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/fsx"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/gh"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
+)
+
+// Phase-7 finish and cleanup (lane A §3 rows S7 and S8; invariants 3, 4, 16, 17;
+// dossier D5 §B finisher and upstream-feedback tables).
+//
+// The path, in the order the states are declared:
+//
+//	FinishReady     I2: report.md exists, phase is report, status is not stalled
+//	VerifyTests     the suite; a failing suite records "--stalled finish"
+//	FeedbackScope   upstream-feedback runs in the outermost run only
+//	FeedbackFacts   run.md's text and the documented absent value of every source the run does not keep
+//	UpstreamFeedback, FeedbackGate   draft, then file/park/skip (parked when autonomous)
+//	Menu            reserved: merge, pr, keep or discard; the base merge is human-owned
+//	Merge, OpenPR, Keep, ConfirmDiscard, Discard   the chosen disposition
+//	CleanupStop, CleanupRemove, DiscardRemove, RecordCleanup   fail-closed cleanup
+//	Disposition     root acceptance applies to everything but a discard
+//	RootAcceptance  report-status --acceptance gates the root close
+//	ClearMarker     run-marker clear, always exit 0
+//	Conclude        the chosen outcome selects the terminal
+//
+// Placeholders such as {worktree}, {branch}, {base} and {epic} in argv and
+// effect arguments are run-state values the executor binds from FinishInput
+// and run.md; the definition never reads them.
+
+// The finish states' marker types; each name is its state name.
+type (
+	FinishReady      struct{} // compute: gate I2
+	VerifyTests      struct{} // command: the project's test suite
+	StallStatus      struct{} // command: report-status --stalled finish
+	FeedbackScope    struct{} // compute: is this the outermost run
+	FeedbackFacts    struct{} // compute: the analyst prompt's run.md text and absent-source values
+	UpstreamFeedback struct{} // agent: draft the upstream-feedback report
+	FeedbackGate     struct{} // gate (policy-answerable): file, park or skip the draft
+	Menu             struct{} // gate (reserved): merge, pr, keep or discard
+	Merge            struct{} // compute: merge chosen
+	OpenPR           struct{} // compute: pr chosen
+	Keep             struct{} // compute: keep chosen
+	ConfirmDiscard   struct{} // gate (reserved): typed discard confirmation
+	Discard          struct{} // compute: discard confirmed
+	CleanupStop      struct{} // command: stop-run-processes
+	CleanupRemove    struct{} // command: remove-task-worktree (merged branch)
+	DiscardRemove    struct{} // command: remove-task-worktree --discard
+	RecordCleanup    struct{} // compute: the CleanupFacts artifact
+	Disposition      struct{} // compute: route by chosen outcome to acceptance or marker
+	RootAcceptance   struct{} // command: report-status --acceptance
+	ClearMarker      struct{} // command: run-marker clear
+	Conclude         struct{} // compute: route the chosen outcome to its terminal
+)
+
+// FeedbackFactsOut are the values of the analyst prompt's tokens that no state
+// produces: run.md's text, the version of the loaded skills, and the documented
+// absent value for each source this run does not keep. The prompt's agent calls
+// no tools, so every value is inline.
+type FeedbackFactsOut struct {
+	RunMD          string `json:"runMdText"`
+	Absent         string `json:"absent"`
+	MissingSources string `json:"missingSources"`
+}
+
+// feedbackAbsentSources are the analyst prompt's sources the run keeps no copy
+// of, all filled with the prompt's own absent value "not recorded".
+var feedbackAbsentSources = []string{"friction log", "ledger", "detector lines", "roast lines", "graph summary", "run metrics"}
+
+// ReadyFacts are the three file predicates of gate I2 (lane A §3.1 item 3).
+type ReadyFacts struct {
+	ReportExists bool   `json:"reportExists"`
+	Phase        Phase  `json:"phase"`
+	Status       string `json:"status"`
+	Ready        bool   `json:"ready"`
+}
+
+// FeedbackDraft is the upstream-feedback draft the agent produces.
+type FeedbackDraft struct {
+	Title string `json:"draft-title"` // binds {draft-title} in the filing effect
+	Body  string `json:"draft-body"`  // binds {draft-body}
+}
+
+// MenuAnswer is the finish menu's answer set.
+type MenuAnswer string
+
+// The finish menu answers.
+const (
+	MenuMerge   MenuAnswer = "merge"
+	MenuPR      MenuAnswer = "pr"
+	MenuKeep    MenuAnswer = "keep"
+	MenuDiscard MenuAnswer = "discard"
+)
+
+// MenuAnswers lists every MenuAnswer.
+var MenuAnswers = []MenuAnswer{MenuMerge, MenuPR, MenuKeep, MenuDiscard}
+
+// ConfirmAnswer is the discard confirmation's answer set. Only the typed word
+// is accepting; every other input is ConfirmOther.
+type ConfirmAnswer string
+
+// The discard confirmation answers.
+const (
+	ConfirmTyped ConfirmAnswer = "discard"
+	ConfirmOther ConfirmAnswer = "other"
+)
+
+// FeedbackAnswer is the upstream-feedback gate's answer set.
+type FeedbackAnswer string
+
+// The upstream-feedback gate answers.
+const (
+	FeedbackFile FeedbackAnswer = "file"
+	FeedbackPark FeedbackAnswer = "park"
+	FeedbackSkip FeedbackAnswer = "skip"
+)
+
+// Finish is the phase-7 finish sub-definition (lane A S7, S8).
+//
+// Owns: gate I2, the test verification, the outermost-only upstream-feedback
+// hook, the reserved finish menu with its typed discard confirmation, the
+// fail-closed cleanup, the root-acceptance close and the marker clear.
+// Does not: decide the base merge on the human's behalf (Menu is Reserved and
+// carries no policy rule) or remove anything after an unknown fact.
+// Extend by: a new disposition is a MenuAnswer value, a state and a Case.
+func Finish() wf.Child[FinishInput, FinishResult] {
+	d := wf.New("finish")
+	opts := wf.Options[Options](d)
+
+	// gate I2's status line is report-status's own computed line, never a file read.
+	readyStatus := shell.Observe(shell.Run("bash", "{skillsRoot}/super-auto/scripts/report-status", RunMDPath, "--tip", "{tip}").In("{workdir}"))
+	readyEnum := wf.NewEnum(d, "finish-ready", true, false)
+	scopeEnum := wf.NewEnum(d, "outermost", true, false)
+	menuEnum := wf.NewEnum(d, "menu-answer", MenuAnswers...)
+	confirmEnum := wf.NewEnum(d, "confirm-discard", ConfirmTyped, ConfirmOther)
+	feedbackEnum := wf.NewEnum(d, "feedback-answer", FeedbackFile, FeedbackPark, FeedbackSkip)
+	outcomeEnum := finishOutcomes(d)
+
+	// ------------------------------------------------ states, in flow order
+	ready := wf.NewCompute[FinishReady, ReadyFacts](d, func(c wf.Ctx) (ReadyFacts, error) {
+		exists, err := wf.Observed(c, fsx.Exists(treePath(ReportPath)))
+		if err != nil {
+			return ReadyFacts{}, err
+		}
+		st, err := wf.Observed(c, readyStatus)
+		if err != nil {
+			return ReadyFacts{}, err
+		}
+		// The phase is known to the caller: each phase boundary is a state of the
+		// definition, so the report phase arrives as input, not as a file read.
+		phase := wf.InputOf[FinishInput](c).Phase
+		status := strings.TrimSpace(strings.TrimPrefix(firstLine(st.Stdout), "status:"))
+		return ReadyFacts{ReportExists: exists, Phase: phase, Status: status,
+			Ready: exists && phase == PhaseReport && st.Exit == 0 && !strings.HasPrefix(status, "stalled")}, nil
+	})
+	verify := SuiteStep[VerifyTests](d, SuiteFlags{OnRed: SuiteStall, SkipIfGreen: true})
+	stall := Invoke[StallStatus](d, ReportStatusStalled, RunMDPath, "--stalled", "finish")
+	scope := wf.NewCompute[FeedbackScope, bool](d, func(c wf.Ctx) (bool, error) {
+		return wf.InputOf[FinishInput](c).Outermost, nil
+	})
+	runMDText := shell.Observe(shell.Run("cat", RunMDPath).In("{workdir}"))
+	feedbackFacts := wf.NewCompute[FeedbackFacts, FeedbackFactsOut](d, func(c wf.Ctx) (FeedbackFactsOut, error) {
+		r, err := wf.Observed(c, runMDText)
+		if err != nil {
+			return FeedbackFactsOut{}, err
+		}
+		return FeedbackFactsOut{RunMD: r.Stdout, Absent: "not recorded",
+			MissingSources: strings.Join(feedbackAbsentSources, ", ") + " (not recorded)"}, nil
+	}).Observes(runMDText)
+	feedback := wf.NewAgent[UpstreamFeedback, FeedbackDraft](d).Dispatch(wf.Model("sonnet"))
+	gate := wf.NewGate[FeedbackGate, FeedbackAnswer](d,
+		"File the upstream-feedback draft, park it, or skip it?", feedbackEnum, wf.PolicyAnswerable)
+	menu := wf.NewGate[Menu, MenuAnswer](d, "Merge, open a PR, keep, or discard?", menuEnum, wf.Reserved)
+	merge := wf.NewCompute[Merge, FinishOutcome](d, func(wf.Ctx) (FinishOutcome, error) { return FinishMergedOutcome, nil })
+	openPR := wf.NewCompute[OpenPR, FinishOutcome](d, func(wf.Ctx) (FinishOutcome, error) { return FinishPROutcome, nil })
+	keep := wf.NewCompute[Keep, FinishOutcome](d, func(wf.Ctx) (FinishOutcome, error) { return FinishKeptOutcome, nil })
+	confirm := wf.NewGate[ConfirmDiscard, ConfirmAnswer](d,
+		"Type the word discard to abandon this branch and its worktree.", confirmEnum, wf.Reserved)
+	discard := wf.NewCompute[Discard, FinishOutcome](d, func(wf.Ctx) (FinishOutcome, error) { return FinishDiscardedOutcome, nil })
+	stop := InvokeBase[CleanupStop](d, StopRunProcesses, "{worktree}")
+	remove := InvokeBase[CleanupRemove](d, RemoveTaskWorktree, "{worktree}", "{branch}", "{base}")
+	discardRemove := InvokeBase[DiscardRemove](d, RemoveTaskWorktree, "--discard", "{worktree}", "{branch}")
+
+	stopCheck := shell.Observe(shell.Run("bash", "{skillsRoot}/super-code/scripts/stop-run-processes", "--check", "{worktree}").In("."))
+	facts := wf.NewCompute[RecordCleanup, CleanupFacts](d, func(c wf.Ctx) (CleanupFacts, error) {
+		// A removed worktree has no status to read and nothing left to retain;
+		// the steps after it then run in the base checkout.
+		present, err := wf.Observed(c, fsx.Exists("{worktree}"))
+		if err != nil {
+			return CleanupFacts{}, err
+		}
+		out := CleanupFacts{WorktreeClean: true, Workdir: "."}
+		if present {
+			st, err := wf.Observed(c, git.Status("{worktree}"))
+			if err != nil {
+				return CleanupFacts{}, err
+			}
+			out = CleanupFacts{WorktreeClean: st.Clean, Retained: st.Paths, Workdir: wf.InputOf[FinishInput](c).WorktreePath}
+		}
+		left, err := wf.Observed(c, stopCheck)
+		if err != nil {
+			return CleanupFacts{}, err
+		}
+		out.ProcessesStopped = left.Exit == 0
+		return out, nil
+	})
+	cleanupFacts := wf.NewArtifact[CleanupFacts](facts, "cleanup-facts", CleanupFactsPath)
+	wf.Export(d, cleanupFacts)
+
+	// chosen is the outcome of whichever disposition state ran; the others
+	// have no computed value in the journal and read as "".
+	chosen := func(c wf.Ctx) FinishOutcome {
+		for _, o := range []FinishOutcome{
+			wf.ComputedOf(c, merge), wf.ComputedOf(c, openPR), wf.ComputedOf(c, keep), wf.ComputedOf(c, discard),
+		} {
+			if o != "" {
+				return o
+			}
+		}
+		return FinishStalledOutcome
+	}
+	disp := wf.NewCompute[Disposition, FinishOutcome](d, func(c wf.Ctx) (FinishOutcome, error) { return chosen(c), nil })
+	root := Invoke[RootAcceptance](d, ReportStatusAcceptance, RunMDPath)
+	clear := Invoke[ClearMarker](d, RunMarkerClear)
+	conclude := wf.NewCompute[Conclude, FinishOutcome](d, func(c wf.Ctx) (FinishOutcome, error) { return chosen(c), nil })
+
+	tMerged := wf.NewTerminal[FinishMerged](d, wf.Success)
+	tPR := wf.NewTerminal[FinishPR](d, wf.Success)
+	tKept := wf.NewTerminal[FinishKept](d, wf.Success)
+	tDiscarded := wf.NewTerminal[FinishDiscarded](d, wf.Success)
+	tStalled := wf.NewTerminal[FinishStalled](d, wf.Stalled)
+	result := func(o FinishOutcome) func(wf.Ctx) FinishResult {
+		return func(c wf.Ctx) FinishResult {
+			// Where the caller's later steps run: the base checkout once cleanup
+			// removed the worktree, the worktree while it is kept (no cleanup ran).
+			workdir := wf.ComputedOf(c, facts).Workdir
+			if workdir == "" {
+				workdir = wf.InputOf[FinishInput](c).WorktreePath
+			}
+			return FinishResult{Outcome: o, Cleanup: wf.RefOf(c, cleanupFacts), Workdir: workdir}
+		}
+	}
+	wf.Yield(tMerged, result(FinishMergedOutcome))
+	wf.Yield(tPR, result(FinishPROutcome))
+	wf.Yield(tKept, result(FinishKeptOutcome))
+	wf.Yield(tDiscarded, result(FinishDiscardedOutcome))
+	wf.Yield(tStalled, result(FinishStalledOutcome))
+
+	// FinishReady and RecordCleanup read the run directory, git and a check
+	// script: an unreadable world stops the run as stalled.
+	ready.Observes(fsx.Exists(treePath(ReportPath)), readyStatus)
+	ready.Retry(wf.Retry[FinishReady](wf.Const(1), ready.To(tStalled, "FinishReady failed x1")).
+		OnClass(wf.Unavailable, ready.To(tStalled, "run files unreadable: stalled")))
+	facts.Observes(fsx.Exists("{worktree}"), git.Status("{worktree}"), stopCheck)
+	facts.Retry(wf.Retry[RecordCleanup](wf.Const(1), facts.To(tStalled, "RecordCleanup failed x1")).
+		OnClass(wf.Unavailable, facts.To(tStalled, "cleanup facts unreadable: stalled")))
+
+	// ------------------------------------------------ gate I2 and the suite
+	ready.RouteCases(wf.Cases[FinishReady, ReadyFacts](func(r ReadyFacts) bool { return r.Ready }, readyEnum,
+		wf.On(true, ready.To(verify, "ready").With(setPhase(string(PhaseFinish)))),
+		wf.On(false, ready.To(tStalled, "not-ready")),
+	))
+
+	verify.RouteCases(wf.CasesOpen[VerifyTests, wf.RunResult](func(r wf.RunResult) int { return r.Exit },
+		wf.On(0, verify.To(scope, "suite-green")),
+		wf.On(suiteExitSkipped, verify.To(scope, "suite-skipped")),
+	).Otherwise(verify.To(stall.Cmd, "suite-failed")))
+
+	stalled := stall.To(tStalled, "stalled-recorded")
+	stall.Route(wf.On(StatusOK, stalled), wf.On(StatusBadInput, stalled))
+
+	// ------------------------------------------------ upstream-feedback hook
+	// Outermost run only (D5 U1: only the outermost super-* invocation runs
+	// feedback analysis). Outermost is an input field, not an option, so the
+	// branch is a Cases table over a bool Enum, not an Edge.When guard. An
+	// autonomous run parks the draft through the policy-answerable gate; no
+	// gh write happens without the gate's approval (D5 U5).
+	scope.RouteCases(wf.Cases[FeedbackScope, bool](func(outermost bool) bool { return outermost }, scopeEnum,
+		wf.On(true, scope.To(feedbackFacts, "outermost")),
+		wf.On(false, scope.To(menu, "nested: skip feedback")),
+	))
+	// The analyst's prompt is its whole window: run.md's text and the absent
+	// value of each source the run keeps no copy of are bound in.
+	factsNext := feedbackFacts.To(feedback, "run.md read")
+	feedbackFacts.Route(func(FeedbackFactsOut, wf.Ctx) wf.Edge[FeedbackFacts] { return factsNext }, factsNext)
+	feedbackFacts.Retry(wf.Retry[FeedbackFacts](wf.Const(1), feedbackFacts.To(menu, "feedback-skipped")))
+	feedback.Spec(
+		wf.PromptFile(SkillPrompt("upstream-feedback/analyst-prompt.md"), wf.ChildInput(),
+			wf.Bound("VERSION", "{skillVersion}"), wf.Bound("RUN_MD", "{runMdText}"),
+			wf.Bound("FRICTION_LOG", "{absent}"), wf.Bound("LEDGER", "{absent}"), wf.Bound("DETECTOR_LINES", "{absent}"),
+			wf.Bound("ROAST_LINES", "{absent}"), wf.Bound("GRAPH_SUMMARY", "{absent}"), wf.Bound("RUN_METRICS", "{absent}"),
+			wf.Bound("MISSING_SOURCES", "{missingSources}")),
+		// feedback never blocks the finish: exhausted attempts skip it.
+		wf.Retry[UpstreamFeedback](wf.Const(2), feedback.To(menu, "feedback-skipped")),
+	)
+	drafted := feedback.To(gate, "drafted")
+	feedback.Route(func(FeedbackDraft, wf.Ctx) wf.Edge[UpstreamFeedback] { return drafted }, drafted)
+
+	gate.Answers(
+		wf.On(FeedbackFile, gate.To(menu, "file").With(
+			gh.IssueCreate(wf.KeyOf("upstream-feedback", "{runTag}"), "{upstream-repo}", "{draft-title}", "{draft-body}"))),
+		wf.On(FeedbackPark, gate.To(menu, "park")),
+		wf.On(FeedbackSkip, gate.To(menu, "skip")),
+	)
+	d.SetPolicy(wf.Policy(
+		wf.PolicyAnswer(gate, FeedbackPark, wf.Field(opts, func(o *Options) *bool { return &o.Autonomous }).Is(true)).Park("upstream-feedback draft parked"),
+	))
+
+	// ------------------------------------------------ the reserved menu
+	// The base merge is human-owned (invariant 4): Menu is Reserved, so lint
+	// rejects any policy rule for it and autonomy parks the run here.
+	menu.Answers(
+		wf.On(MenuMerge, menu.To(merge, "merge")),
+		wf.On(MenuPR, menu.To(openPR, "pr")),
+		wf.On(MenuKeep, menu.To(keep, "keep")),
+		wf.On(MenuDiscard, menu.To(confirm, "discard")),
+	)
+
+	// Merge into the base: history is merged, never rewritten. The effect is
+	// keyed and runs when the edge is taken, after the human's answer.
+	// A merge, a PR or a root close that failed must not be reported as done: each
+	// goes through an edge check (edgecheck.go) that stalls the finish.
+	// {repo} is the human's checkout: the merge acts only when it has {base}
+	// out (6.8 Option 1 checks the base out first); on any other branch it
+	// fails and MergeChecked stalls the finish.
+	mergeChk := edgeCheck[MergeChecked](d, stop.Cmd, tStalled)
+	mergeEdge := merge.To(mergeChk, "merged").With(
+		git.MergeInto(wf.KeyOf("finish-merge", "{branch}"), "{repo}", "{branch}", "{base}", true))
+	merge.Route(func(FinishOutcome, wf.Ctx) wf.Edge[Merge] { return mergeEdge }, mergeEdge)
+	// gh has no PR-create constructor; the command is a keyed shell effect
+	// (re-running a created PR fails harmlessly). 6.8's Option 2 pushes the
+	// branch first (`gh pr create` refuses an unpushed one); a failed push skips
+	// the create and PRChecked stalls the finish. A PR keeps worktree and branch.
+	prChk := edgeCheck[PRChecked](d, disp, tStalled)
+	prEdge := openPR.To(prChk, "pr-opened").With(
+		shell.Effect(wf.KeyOf("finish-push", "{branch}"),
+			shell.Run("git", "push", "-u", "origin", "{branch}").In("{workdir}")),
+		shell.Effect(wf.KeyOf("finish-pr", "{branch}"),
+			shell.Run("gh", "pr", "create", "--head", "{branch}", "--base", "{base}", "--fill").In("{workdir}")))
+	openPR.Route(func(FinishOutcome, wf.Ctx) wf.Edge[OpenPR] { return prEdge }, prEdge)
+	keepEdge := keep.To(disp, "kept")
+	keep.Route(func(FinishOutcome, wf.Ctx) wf.Edge[Keep] { return keepEdge }, keepEdge)
+
+	// Discard is two decisions: the menu answer, then the typed word. Anything
+	// but the exact word goes back to the menu.
+	confirm.Answers(
+		wf.On(ConfirmTyped, confirm.To(discard, "typed-discard")),
+		wf.On(ConfirmOther, confirm.To(menu, "not-confirmed")),
+	)
+	discardEdge := discard.To(stop.Cmd, "discard")
+	discard.Route(func(FinishOutcome, wf.Ctx) wf.Edge[Discard] { return discardEdge }, discardEdge)
+
+	// ------------------------------------------------ cleanup, fail closed
+	// Invariant 17: every non-zero or unknown exit routes to RecordCleanup,
+	// which retains; the only edges into CleanupRemove and DiscardRemove are
+	// stop-run-processes exit 0 (verified stopped). No edge from an unknown
+	// fact reaches a removal.
+	toRemove := stop.To(remove.Cmd, "processes-stopped")
+	toDiscardRemove := stop.To(discardRemove.Cmd, "processes-stopped (discard)")
+	unknown := stop.To(facts, "process-unknown")
+	stop.Route(
+		wf.OnRoute(StopOK, func(c wf.Ctx) wf.Edge[CleanupStop] {
+			if chosen(c) == FinishDiscardedOutcome {
+				return toDiscardRemove
+			}
+			return toRemove
+		}, toDiscardRemove, toRemove),
+		wf.On(StopSurvived, stop.To(facts, "process-survived")),
+		wf.On(StopUnknown, unknown),
+		wf.On(StopBadInput, unknown),
+	)
+	routeRemove(remove, facts)
+	routeRemove(discardRemove, facts)
+
+	recorded := facts.To(disp, "recorded")
+	facts.Route(func(CleanupFacts, wf.Ctx) wf.Edge[RecordCleanup] { return recorded }, recorded)
+
+	// ------------------------------------------------ root acceptance, marker, terminal
+	// A discard abandons the work, so it never closes the root.
+	disp.RouteCases(wf.Cases[Disposition, FinishOutcome](func(o FinishOutcome) FinishOutcome { return o }, outcomeEnum,
+		wf.On(FinishMergedOutcome, disp.To(root.Cmd, "acceptance")),
+		wf.On(FinishPROutcome, disp.To(root.Cmd, "acceptance")),
+		wf.On(FinishKeptOutcome, disp.To(root.Cmd, "acceptance")),
+		wf.On(FinishDiscardedOutcome, disp.To(clear.Cmd, "discarded: no root close")),
+		wf.On(FinishStalledOutcome, disp.To(clear.Cmd, "stalled: no root close")),
+	))
+
+	// Exit 0 means eligible:true (report-status line 408); anything else keeps
+	// the root open, including bad input and an unavailable Node (fail closed).
+	rootChk := edgeCheck[RootClosed](d, clear.Cmd, tStalled)
+	keepOpen := root.To(clear.Cmd, "keep-root-open")
+	root.Route(
+		wf.On(AcceptanceEligible, root.To(rootChk, "close-root").With(
+			bd.Close(wf.KeyOf("close-root", "{epic}"), "{epic}", "root acceptance eligible"))),
+		wf.On(AcceptanceNotEligible, keepOpen),
+		wf.On(AcceptanceBadInput, keepOpen),
+		wf.On(AcceptanceNodeUnavailable, keepOpen),
+	)
+	cleared := clear.To(conclude, "marker-cleared")
+	clear.Route(wf.On(MarkerOK, cleared))
+
+	conclude.RouteCases(wf.Cases[Conclude, FinishOutcome](func(o FinishOutcome) FinishOutcome { return o }, outcomeEnum,
+		wf.On(FinishMergedOutcome, conclude.To(tMerged, "merged")),
+		wf.On(FinishPROutcome, conclude.To(tPR, "pr")),
+		wf.On(FinishKeptOutcome, conclude.To(tKept, "kept")),
+		wf.On(FinishDiscardedOutcome, conclude.To(tDiscarded, "discarded")),
+		wf.On(FinishStalledOutcome, conclude.To(tStalled, "stalled")),
+	))
+	return wf.Typed[FinishInput, FinishResult](d)
+}
+
+// routeRemove routes remove-task-worktree's exits into RecordCleanup, one
+// edge label per cleanup fact. Exit 3 splits by what was kept: uncommitted
+// work in the task worktree is task-retained, anything else (an unmerged
+// branch, a resource another task needs) is resource-retained. Exit 4 and bad
+// input are process-unknown. None of them reaches a second removal.
+func routeRemove[S any](c Call[S, RemoveExit], record wf.State) {
+	clean := c.To(record, "verified-clear")
+	taskKept := c.To(record, "task-retained")
+	resKept := c.To(record, "resource-retained")
+	unknown := c.To(record, "process-unknown")
+	c.Route(
+		wf.On(RemoveDone, clean),
+		wf.OnRoute(RemoveKept, func(x wf.Ctx) wf.Edge[S] {
+			if st, err := wf.Observed(x, git.Status("{worktree}")); err == nil && st.Clean {
+				return resKept
+			}
+			return taskKept
+		}, resKept, taskKept),
+		wf.On(RemoveUnverified, unknown),
+		wf.On(RemoveBadInput, unknown),
+	)
+}
+
+// firstLine returns s up to its first newline.
+func firstLine(s string) string {
+	line, _, _ := strings.Cut(s, "\n")
+	return line
+}

@@ -1,0 +1,190 @@
+package main
+
+import (
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/alepar/superpowers-wf/go/superauto"
+)
+
+// installVerb is `./super install --into <repo> [--skills-root <dir>]`.
+const installVerb = "install"
+
+// skillDirs are where the harnesses discover project skills: Claude Code reads
+// .claude/skills, Codex .agents/skills.
+var skillDirs = []string{".claude/skills", ".agents/skills"}
+
+// installBinPath is where install puts the binary, relative to the repo; the SKILL.md
+// files name it.
+const installBinPath = ".superpowers/bin/super"
+
+// ignored are the .gitignore lines install ensures: the binary is never
+// committed, nor the run state the skills put under .superpowers/state.
+var ignored = []string{".superpowers/bin/", ".superpowers/state/", ".worktrees/"}
+
+// usageErr is bad input to install: no skills root, or a root lacking a driver
+// skill. install maps it to exit 2 and every other error to exit 6; that
+// mapping is the only exit-code choice, and only installInto creates one.
+type usageErr struct{ msg string }
+
+func (e *usageErr) Error() string { return e.msg }
+
+// install copies the driver skills from the skills root into the repo for both
+// harnesses, copies the running binary next to them and ignores it in git. It
+// touches nothing outside the repo and is idempotent.
+func install(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet(installVerb, flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	into := fs.String("into", "", "the repository to install into")
+	skillsRoot := fs.String("skills-root", "", "the directory holding the driver skills (default: the build checkout's skills)")
+	if err := fs.Parse(args); err != nil {
+		if err == flag.ErrHelp {
+			return 0
+		}
+		return 2
+	}
+	if *into == "" || fs.NArg() > 0 {
+		fmt.Fprintln(stderr, "usage: super install --into <repo> [--skills-root <dir>]")
+		return 2
+	}
+	root := *skillsRoot
+	if root == "" {
+		if b, ok := superauto.Build(); ok {
+			root = b.SkillsDir
+		}
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		fmt.Fprintf(stderr, "install: locating the running binary: %v\n", err)
+		return 6
+	}
+	written, err := installInto(*into, exe, root)
+	for _, p := range written {
+		fmt.Fprintln(stdout, p)
+	}
+	if err != nil {
+		fmt.Fprintf(stderr, "install: %v\n", err)
+		if errors.As(err, new(*usageErr)) {
+			return 2
+		}
+		return 6
+	}
+	return 0
+}
+
+// installInto does the install into repo with the binary at exe and the driver
+// skills read from root, and returns the paths it wrote, relative to repo. It
+// reads every driver skill before writing anything.
+func installInto(repo, exe, root string) ([]string, error) {
+	if root == "" {
+		return nil, &usageErr{"no skills root: pass --skills-root <dir>"}
+	}
+	contents := make([][]byte, len(driverSkills))
+	for i, d := range driverSkills {
+		raw, err := os.ReadFile(filepath.Join(root, d.Skill, "SKILL.md"))
+		if errors.Is(err, os.ErrNotExist) {
+			return nil, &usageErr{fmt.Sprintf("%s has no %s/SKILL.md", root, d.Skill)}
+		}
+		if err != nil {
+			return nil, err
+		}
+		contents[i] = raw
+	}
+	st, err := os.Stat(repo)
+	if err != nil {
+		return nil, err
+	}
+	if !st.IsDir() {
+		return nil, fmt.Errorf("%s is not a directory", repo)
+	}
+	var written []string
+	for i, d := range driverSkills {
+		for _, dir := range skillDirs {
+			dst := filepath.Join(dir, d.Skill, "SKILL.md")
+			if err := writeFile(filepath.Join(repo, dst), contents[i], 0o644); err != nil {
+				return written, err
+			}
+			written = append(written, dst)
+		}
+	}
+	if err := copyBinary(exe, filepath.Join(repo, installBinPath)); err != nil {
+		return written, err
+	}
+	written = append(written, installBinPath)
+	if err := ensureIgnored(filepath.Join(repo, ".gitignore"), ignored); err != nil {
+		return written, err
+	}
+	return append(written, ".gitignore"), nil
+}
+
+// writeFile writes data to path through a temp file and a rename, creating
+// the parent directories.
+func writeFile(path string, data []byte, mode os.FileMode) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name())
+	if _, err := tmp.Write(data); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	if err := os.Chmod(tmp.Name(), mode); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), path)
+}
+
+// copyBinary copies the binary at src to dst; the binary installed there
+// re-installing itself leaves it alone.
+func copyBinary(src, dst string) error {
+	if s, err := filepath.EvalSymlinks(src); err == nil {
+		src = s
+	}
+	if d, err := filepath.EvalSymlinks(dst); err == nil && d == src {
+		return nil
+	}
+	raw, err := os.ReadFile(src)
+	if err != nil {
+		return err
+	}
+	return writeFile(dst, raw, 0o755)
+}
+
+// ensureIgnored appends each line missing from the .gitignore at path,
+// creating the file when absent.
+func ensureIgnored(path string, lines []string) error {
+	raw, err := os.ReadFile(path)
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	have := map[string]bool{}
+	for _, l := range strings.Split(string(raw), "\n") {
+		have[strings.TrimSpace(l)] = true
+	}
+	out := string(raw)
+	for _, l := range lines {
+		if have[l] {
+			continue
+		}
+		if out != "" && !strings.HasSuffix(out, "\n") {
+			out += "\n"
+		}
+		out += l + "\n"
+	}
+	if out == string(raw) {
+		return nil
+	}
+	return writeFile(path, []byte(out), 0o644)
+}

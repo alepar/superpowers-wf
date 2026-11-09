@@ -9,7 +9,7 @@ Two loops dispatch it, with different artifacts; everything else is identical:
 
 | Caller | `[MODE]` | `[ARTIFACT]` |
 |---|---|---|
-| `super-design` §Adversarial Review Loop | `design` | the root spec path, every subepic spec path, and the task-tree dump (`bd list --label sp:<root-epic-id> --json --status all`, or the no-beads task tables) |
+| `super-design` design roast loop | `design` | the root spec path, every subepic spec path, and the task-tree dump (`bd list --label sp:<root-epic-id> --json --status all`, or the no-beads task tables) |
 | `super-auto` phase-5 fix loop | `code` | the root spec path, the integration branch and base (`<branch>@<sha>` vs `<base>@<sha>`, reviewed with `git diff <base>...<branch>`), and the epic id |
 
 Both modes also fill `[LEDGER_PATH]` (the absolute path of the loop's findings ledger as rebuilt in
@@ -112,7 +112,7 @@ Task tool (general-purpose), model: opus:
       `- <cluster-id>: <member keys, comma-separated, each `rN [SEV] <location>` verbatim> | rule: <the one fix that applies to every instance, including instances the roast did not cite>`>
 
     For `redesign` only:
-    changes: <the owning decision or approach that changes, and where it is stated (spec §, file, bead)>
+    changes: <the owning decision or approach that changes, and where it is stated (spec section, file, bead)>
     to: <what replaces it, concretely enough to write into the spec>
     dissolves: <keys in canonical form `[SEV] <location>`, separated by `, ` (a key may itself contain `; ` or `, `); the findings this makes moot>
     remains: <keys in canonical form `[SEV] <location>`, separated by `, `; the findings that still need local fixes>

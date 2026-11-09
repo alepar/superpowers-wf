@@ -1,0 +1,245 @@
+#!/usr/bin/env bash
+# The fork's one test runner. Owns the ordered suite list: new suites are added
+# to SUITES here, and docs (AGENTS.md, COORDINATOR.md) never list suites.
+#
+# Runs every suite in order and stops at the first failure. Prints one line per
+# suite: `suite <name>: pass|SKIP|FAIL (<secs>s)`; exits non-zero on the first FAIL.
+# The gate never reports green over a suite it did not run:
+#   - NEEDS rows name a suite's host precondition and a probe of it (shasum, unzip,
+#     inspectable /proc). A suite whose probe fails is not run and FAILS, unless
+#     TEST_SUITE_ALLOW_SKIP=1 opts out; it is then printed SKIP and counted.
+#   - TOLERATED rows name a check a suite is known to fail while its probe fails: a
+#     known host limitation, never a product defect. The suite still runs; a non-zero
+#     exit passes only when every `[FAIL]` line it printed is a tolerated check by
+#     exact name AND the suite ran to completion: the log's last non-empty line is the
+#     suite's own summary line (its SUMMARY row) and the failure count it prints equals
+#     the number of tolerated `[FAIL]` lines. Any other non-zero exit, including an
+#     abort with no `[FAIL]` line or a suite with TOLERATED rows but no SUMMARY row, is
+#     red. The count is printed.
+#   - The last line carries the pass, skip and tolerated counts.
+#
+# TEST_SUITE_FORCE_FAIL=<name> treats that suite as failed without running it
+# (demonstrates stop-on-failure); it applies to NEEDS suites too.
+#
+# Every shipped tests/ directory is a SUITES row or named here with its reason:
+#   - tests/explicit-skill-requests and tests/opencode drive a live harness CLI or a model
+#     (claude, opencode); they are not offline. tests/claude-code is listed by its two
+#     offline files; its other scripts drive the claude CLI.
+#   - tests/version-bump needs yq, tests/writing-skills needs graphviz (dot) and tests/hermes
+#     needs pytest; none is installed on the reference host, so none was confirmed to pass
+#     here. Unlisted until the gate can run them (follow-up: NEEDS rows for the tools).
+#
+# Not a command, so not listed: the release step "if a Workflow engine changed
+# (skills/super-code/coordinator.js, skills/super-roast/super-roast-workflow.md),
+# also run its documented dryRun scenarios and compare agent counts" stays a
+# conditional manual step in COORDINATOR.md.
+set -uo pipefail
+
+# name|command, in run order. Name is the test file's basename (go for the Go module);
+# the two test-scripts.sh files carry their skill directory to stay unique.
+SUITES=(
+  'go|bash go/scripts/test'
+  'test-gate.sh|bash tests/test-suite/test-gate.sh'
+  'replay-harness.mjs|node tests/super-code/replay-harness.mjs'
+  'test-run-profile.sh|bash tests/super-code/test-run-profile.sh'
+  'test-dispatch-text.sh|bash tests/super-code/test-dispatch-text.sh'
+  'super-design/test-scripts.sh|bash tests/super-design/test-scripts.sh'
+  'test-findings-ledger.sh|bash tests/super-design/test-findings-ledger.sh'
+  'test-step-back-check.sh|bash tests/super-design/test-step-back-check.sh'
+  'test-amend-check.sh|bash tests/super-design/test-amend-check.sh'
+  'test-redesign-chain.sh|bash tests/super-design/test-redesign-chain.sh'
+  'test-redesign-cycle-filing.sh|bash tests/super-design/test-redesign-cycle-filing.sh'
+  'test-assemble-args.sh|bash tests/super-roast/test-assemble-args.sh'
+  'super-auto/test-scripts.sh|bash tests/super-auto/test-scripts.sh'
+  'test-contract-lint.sh|bash tests/super-auto/test-contract-lint.sh'
+  'review-inputs-range-scope.sh|bash tests/super-auto/review-inputs-range-scope.sh'
+  'review-continuity-e2e.sh|bash tests/super-auto/review-continuity-e2e.sh'
+  'test-bash-invocation.sh|bash tests/skill-scripts/test-bash-invocation.sh'
+  'test-marketplace-manifest.sh|bash tests/codex/test-marketplace-manifest.sh'
+  'test-run-marker.sh|bash tests/super-code/test-run-marker.sh'
+  'test-run-profile-in-flight.sh|bash tests/super-code/test-run-profile-in-flight.sh'
+  'test-report-verdict.sh|bash tests/super-code/test-report-verdict.sh'
+  'test-setup-reuse.sh|bash tests/super-code/test-setup-reuse.sh'
+  'test-run-digest.sh|bash tests/super-code/test-run-digest.sh'
+  'test-task-surface.sh|bash tests/super-code/test-task-surface.sh'
+  'test-split-oversized.sh|bash tests/super-code/test-split-oversized.sh'
+  'test-context-preflight.sh|bash tests/super-code/test-context-preflight.sh'
+  'test-assembled-size.sh|bash tests/super-code/test-assembled-size.sh'
+  'test-session-start.sh|bash tests/hooks/test-session-start.sh'
+  'test-run-block.sh|bash tests/hooks/test-run-block.sh'
+  'test-reinject-smoke.sh|bash tests/hooks/test-reinject-smoke.sh'
+  'test-package-codex-plugin.sh|bash tests/codex/test-package-codex-plugin.sh'
+  'test-sync-to-codex-plugin.sh|bash tests/codex-plugin-sync/test-sync-to-codex-plugin.sh'
+  'test-prompt-text-fresh-rounds.sh|bash tests/skill-scripts/test-prompt-text-fresh-rounds.sh'
+  'outer-cleanup-r1.sh|bash tests/super-auto/outer-cleanup-r1.sh'
+  'resume-sync-contract.mjs|node tests/super-auto/resume-sync-contract.mjs'
+  'current-review-selection.mjs|node tests/super-auto/current-review-selection.mjs'
+  'test-convergence-readiness.mjs|node tests/super-roast/test-convergence-readiness.mjs'
+  'kimi/run-tests.sh|bash tests/kimi/run-tests.sh'
+  'test-devin-plugin.sh|bash tests/devin/test-devin-plugin.sh'
+  'test-lint-shell.sh|bash tests/shell-lint/test-lint-shell.sh'
+  'test-find-polluter.sh|bash tests/systematic-debugging/test-find-polluter.sh'
+  'test-pi-extension.mjs|node --test tests/pi/test-pi-extension.mjs'
+  'antigravity/run-tests.sh|bash tests/antigravity/run-tests.sh'
+  'test-sdd-workspace.sh|bash tests/claude-code/test-sdd-workspace.sh'
+  'test-worktree-path-policy.sh|bash tests/claude-code/test-worktree-path-policy.sh'
+)
+
+# Probes: exit 0 when the host precondition holds.
+have_shasum() { command -v shasum >/dev/null 2>&1; }
+have_unzip() { command -v unzip >/dev/null 2>&1; }
+# The scripts that sweep processes read cwd, exe and environ of every process of this
+# user; a sandbox that denies any of them makes those scripts exit 4.
+proc_inspectable() {
+  (
+    uid=$(id -u)
+    for d in /proc/[0-9]*; do
+      [ "$(stat -c %u "$d" 2>/dev/null)" = "$uid" ] || continue
+      for f in cwd exe; do
+        readlink "$d/$f" >/dev/null 2>&1 || { [ -d "$d" ] && exit 1; }
+      done
+      tr '\0' '\n' <"$d/environ" >/dev/null 2>&1 || { [ -d "$d" ] && exit 1; }
+    done
+    exit 0
+  )
+}
+
+# name|probe|reason: the suite cannot run on a host where the probe fails.
+NEEDS=(
+  'review-continuity-e2e.sh|have_shasum|needs shasum, which is not installed'
+  'test-package-codex-plugin.sh|have_unzip|needs unzip, which is not installed'
+  'outer-cleanup-r1.sh|proc_inspectable|its verified-clear case needs remove-task-worktree --sweep to inspect other processes via /proc (cwd, exe, environ), which this host denies'
+)
+
+# name|probe|check: a check the suite fails by exact `[FAIL]` name while the probe fails.
+TOLERATED=(
+  'replay-harness.mjs|proc_inspectable|--check lists the orphan argument, HOME, executable and orphan tail -f matches; not the unrelated process, nor a non-orphan whose only reference is an argument (a user editor or command naming a worktree file)'
+  'replay-harness.mjs|proc_inspectable|--discard removes an abandoned worktree and branch'
+  'replay-harness.mjs|proc_inspectable|--keep-branch removes the worktree and keeps the branch'
+  'replay-harness.mjs|proc_inspectable|--sweep --tmp keeps the run temp root while anything was kept'
+  'replay-harness.mjs|proc_inspectable|--sweep --tmp removes the run temp root once nothing was kept'
+  'replay-harness.mjs|proc_inspectable|--tmp: the temp root goes with its worktree'
+  'replay-harness.mjs|proc_inspectable|a clean merged worktree: its process is stopped, then worktree and branch are removed'
+  'replay-harness.mjs|proc_inspectable|a merged worktree whose only extra state is in .tmp/ is removed (.tmp/ is git-excluded)'
+  "replay-harness.mjs|proc_inspectable|a root containing the caller's working directory is refused (a coordinating session stands there)"
+  'replay-harness.mjs|proc_inspectable|empty: truthful exit distinguishes verified, unknown and retained outcomes'
+  'replay-harness.mjs|proc_inspectable|empty: worktree and temp resources survive together until verified cleanup'
+  'replay-harness.mjs|proc_inspectable|interactive: deliberate preservation sends no signal'
+  'replay-harness.mjs|proc_inspectable|interactive: truthful exit distinguishes verified, unknown and retained outcomes'
+  'replay-harness.mjs|proc_inspectable|signal-failed: truthful exit distinguishes verified, unknown and retained outcomes'
+  'replay-harness.mjs|proc_inspectable|stop mode stops every match (orphan with an argument under the root; HOME under .tmp; executable under the root; orphan tail -f on a run-dir file)'
+  'replay-harness.mjs|proc_inspectable|successful authoritative enumeration verifies disappearance after ps -p exits 1'
+  'replay-harness.mjs|proc_inspectable|survivor: truthful exit distinguishes verified, unknown and retained outcomes'
+  'replay-harness.mjs|proc_inspectable|the sweep deletes the kept merged branch and keeps the unmerged and the dirty worktrees'
+  'replay-harness.mjs|proc_inspectable|vanished: truthful exit distinguishes verified, unknown and retained outcomes'
+  'replay-harness.mjs|proc_inspectable|vanished: worktree and temp resources survive together until verified cleanup'
+)
+
+# name|ERE with one group: the failure count. The pattern matches the suite's own final
+# summary line; one row per suite that has TOLERATED rows (no row: red on any failure).
+SUMMARY=(
+  'replay-harness.mjs|^[0-9]+ passed, ([0-9]+) failed$'
+)
+
+# tolerated <suite> <check>: true when the check is tolerated for the suite on this host.
+tolerated() {
+  local row rest probe
+  for row in "${TOLERATED[@]}"; do
+    [ "${row%%|*}" = "$1" ] || continue
+    rest=${row#*|}
+    probe=${rest%%|*}
+    [ "${rest#*|}" = "$2" ] || continue
+    "$probe" || return 0
+  done
+  return 1
+}
+
+# summary_count <suite> <log>: prints the failure count on the log's last non-empty line
+# when it is the suite's own summary line; returns 1 when the suite has no SUMMARY row or
+# the last line is not the summary line (an aborted run).
+summary_count() {
+  local row line
+  line=$(sed -n '/[^[:space:]]/h; ${x;p}' "$2")
+  for row in "${SUMMARY[@]}"; do
+    [ "${row%%|*}" = "$1" ] || continue
+    if [[ $line =~ ${row#*|} ]]; then
+      printf '%s\n' "${BASH_REMATCH[1]}"
+      return 0
+    fi
+  done
+  return 1
+}
+
+# verdict <suite> <rc> <log>: the post-run decision. Returns 0 for pass, 1 for red; on a
+# tolerated pass (non-zero rc) prints the number of tolerated checks.
+verdict() {
+  local name=$1 rc=$2 log=$3 n=0 bad=0 check count
+  [ "$rc" -eq 0 ] && return 0
+  while IFS= read -r check; do
+    if tolerated "$name" "$check"; then n=$((n + 1)); else bad=1; fi
+  done < <(sed -n 's/^  \[FAIL\] //p' "$log")
+  [ "$bad" = 0 ] && [ "$n" -gt 0 ] || return 1
+  count=$(summary_count "$name" "$log") || return 1
+  [ "$count" = "$n" ] || return 1
+  printf '%s\n' "$n"
+  return 0
+}
+
+main() {
+  cd "$(git rev-parse --show-toplevel)" || exit 1
+  log=$(mktemp)
+  trap 'rm -f "$log"' EXIT
+
+  passed=0
+  skipped=0
+  tolerated_n=0
+  for row in "${SUITES[@]}"; do
+    name=${row%%|*}
+    cmd=${row#*|}
+
+    start=$SECONDS
+    rc=0
+    note=""
+    skip=""
+    if [ "${TEST_SUITE_FORCE_FAIL:-}" = "$name" ]; then
+      rc=1
+    else
+      for need in "${NEEDS[@]}"; do
+        [ "${need%%|*}" = "$name" ] || continue
+        rest=${need#*|}
+        if ! "${rest%%|*}"; then
+          skip="${rest#*|}"
+          break
+        fi
+      done
+      if [ -n "$skip" ]; then
+        if [ "${TEST_SUITE_ALLOW_SKIP:-}" = 1 ]; then
+          echo "suite $name: SKIP ($skip; TEST_SUITE_ALLOW_SKIP=1)"
+          skipped=$((skipped + 1))
+          continue
+        fi
+        echo "suite $name: FAIL ($skip; set TEST_SUITE_ALLOW_SKIP=1 to skip it and count the skip)"
+        exit 1
+      fi
+      bash -c "$cmd" 2>&1 | tee "$log"
+      rc=${PIPESTATUS[0]}
+      if [ "$rc" -ne 0 ] && n=$(verdict "$name" "$rc" "$log"); then
+        rc=0
+        note=", $n known-failing checks tolerated"
+        tolerated_n=$((tolerated_n + n))
+      fi
+    fi
+    secs=$((SECONDS - start))
+
+    if [ "$rc" -ne 0 ]; then
+      echo "suite $name: FAIL (${secs}s)"
+      exit 1
+    fi
+    echo "suite $name: pass (${secs}s$note)"
+    passed=$((passed + 1))
+  done
+
+  echo "test-suite: $passed suites passed, $skipped skipped, $tolerated_n known-failing checks tolerated"
+}
+
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then main "$@"; fi

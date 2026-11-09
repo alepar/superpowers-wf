@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Stub of skills/super-roast/scripts/assemble-args: same name and arguments, deterministic success path.
+# STUB_EXIT_ASSEMBLE_ARGS forces an exit code. --review-readiness (json or @file) is relayed as
+# reviewReadiness; without it the real default (unknown/unknown, empty basis) is written.
+set -euo pipefail
+. "$(dirname "$0")/../../_stub/lib.sh"
+stub_begin assemble-args
+mode=""; iteration=1; out=""
+readiness='{"coverage":"unknown","provenance":"unknown","basis":""}'
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --mode) mode="$2"; shift ;;
+    --iteration) iteration="$2"; shift ;;
+    --out) out="$2"; shift ;;
+    --review-readiness) readiness="$2"; shift
+      case "$readiness" in @*) readiness="$(cat "${readiness#@}")" ;; esac ;;
+    --seats-safe) ;;
+    --*) shift ;;
+  esac
+  shift
+done
+case "$mode" in pr|design) ;; *) echo "assemble-args: --mode must be pr or design" >&2; exit 2 ;; esac
+if [ "$mode" = pr ]; then
+  names="correctness security premortem simplicity-design hot-path-perf concurrency-async data-migrations deploy-safety api-contract observability testing test-causality-lifecycle test-isolation-environment test-suite-cost dependency hygiene-docs"
+else
+  names="premortem completeness yagni failure-mode feasibility security maintainer"
+fi
+case "$iteration" in 1) ;; *) names="regression $names" ;; esac
+scouts=""; list=""
+for n in $names; do
+  scouts="$scouts${scouts:+,}\"$n\":\"Stub scout prompt for $n in $mode mode. You do not assign severity at all; leave it out entirely.\""
+  list="$list${list:+,}\"$n\""
+done
+# Real assemble-args emits the domain template in design mode only.
+domain=""
+[ "$mode" = design ] && domain='"scoutDomainTemplate":"Stub domain lens, category domain:{{DOMAIN}}. You do not assign severity at all; leave it out entirely.",'
+json="{\"mode\":\"$mode\",\"iteration\":\"$iteration\",\"profile\":\"stub\",\"priorReport\":\"\",\"punchListed\":\"\",\"config\":{\"coreLanes\":[$list],\"coreLenses\":[$list],\"models\":{\"triage\":\"sonnet\",\"scout\":\"opus\",\"dedupe\":\"fable\",\"judge\":\"sonnet\",\"reporter\":\"fable\"}},\"prompts\":{\"triage\":\"Stub triage prompt.\",\"scouts\":{$scouts},$domain\"dedupe\":\"Stub dedupe prompt. Findings: {{FINDINGS_JSON}}\",\"seats\":{\"reproduce\":\"Stub reproduce seat. Finding: {{FINDING_JSON}}\",\"refute\":\"Stub refute seat. Finding: {{FINDING_JSON}}\",\"ground\":\"Stub ground seat. Finding: {{FINDING_JSON}}\"},\"reporter\":\"Stub reporter prompt.\"},\"reviewReadiness\":$readiness}"
+if [ -n "$out" ]; then printf "%s\n" "$json" > "$out"; else printf "%s\n" "$json"; fi

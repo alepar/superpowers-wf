@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Stub of skills/super-design/scripts/coverage-inputs: same name and arguments, deterministic success path.
+# STUB_EXIT_COVERAGE_INPUTS forces an exit code.
+# Prints the real shape: markdown with a Goals and a Task tree block.
+set -euo pipefail
+. "$(dirname "$0")/../../_stub/lib.sh"
+stub_begin coverage-inputs
+printf '## Goals\n\n- stub root goal\n\n## Task tree\n\n- stub-1 · stub bead · deps: none\n'

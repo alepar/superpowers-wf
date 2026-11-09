@@ -1,0 +1,553 @@
+package superauto
+
+import (
+	"encoding/json"
+	"fmt"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/fsx"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
+)
+
+func finishState(t *testing.T, name string) wf.StateView {
+	t.Helper()
+	for _, s := range wf.Inspect(Finish().Def()).States {
+		if s.Name == name {
+			return s
+		}
+	}
+	t.Fatalf("no state %s", name)
+	return wf.StateView{}
+}
+
+func edgeLabels(s wf.StateView) []string {
+	var out []string
+	for _, e := range s.Edges {
+		out = append(out, e.Label)
+	}
+	return out
+}
+
+func TestFinishLintsAndRenders(t *testing.T) {
+	d := Finish().Def()
+	if d.Name() != "finish" {
+		t.Errorf("def name %q", d.Name())
+	}
+	if ps := d.Lint(); len(ps) != 0 {
+		t.Fatalf("lint problems: %v", ps)
+	}
+	out := d.Render()
+	for _, want := range []string{"Menu", "reserved", "FeedbackGate", "ConfirmDiscard"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("render lacks %q", want)
+		}
+	}
+}
+
+func TestMergeGateReserved(t *testing.T) {
+	if r := finishState(t, "Menu").Reservation; r != "reserved" {
+		t.Errorf("Menu reservation %q", r)
+	}
+	for _, p := range wf.Inspect(Finish().Def()).Policy {
+		if p.Gate == "Menu" || p.Gate == "ConfirmDiscard" {
+			t.Errorf("reserved gate %s has a policy rule", p.Gate)
+		}
+	}
+}
+
+func TestCleanupFactsRouted(t *testing.T) {
+	var all []string
+	for _, n := range []string{"CleanupStop", "CleanupRemove", "DiscardRemove"} {
+		all = append(all, edgeLabels(finishState(t, n))...)
+	}
+	for _, want := range []string{"task-retained", "resource-retained", "process-unknown", "process-survived", "verified-clear"} {
+		if !slices.Contains(all, want) {
+			t.Errorf("no cleanup edge labelled %s in %v", want, all)
+		}
+	}
+	// fail closed: the only edges into a removal state come from CleanupStop's
+	// verified-stopped exit.
+	for _, s := range wf.Inspect(Finish().Def()).States {
+		for _, e := range s.Edges {
+			if (e.To == "CleanupRemove" || e.To == "DiscardRemove") && s.Name != "CleanupStop" {
+				t.Errorf("%s -> %s bypasses stop verification", s.Name, e.To)
+			}
+		}
+	}
+}
+
+func TestDiscardNeedsTypedConfirm(t *testing.T) {
+	c := finishState(t, "ConfirmDiscard")
+	if c.Reservation != "reserved" {
+		t.Errorf("ConfirmDiscard reservation %q", c.Reservation)
+	}
+	if c.Cases == nil || !slices.ContainsFunc(c.Cases.Cases, func(x [2]string) bool { return x[0] == "discard" }) {
+		t.Errorf("ConfirmDiscard answers lack discard: %+v", c.Cases)
+	}
+	for _, x := range c.Cases.Cases {
+		if x[0] == "other" && x[1] != "not-confirmed" {
+			t.Errorf("other answer routes %q", x[1])
+		}
+	}
+	for _, s := range wf.Inspect(Finish().Def()).States {
+		for _, e := range s.Edges {
+			if e.To == "Discard" && s.Name != "ConfirmDiscard" {
+				t.Errorf("%s reaches Discard without confirmation", s.Name)
+			}
+		}
+	}
+}
+
+func TestFeedbackOutermostOnly(t *testing.T) {
+	for _, s := range wf.Inspect(Finish().Def()).States {
+		for _, e := range s.Edges {
+			if e.To == "FeedbackFacts" && (s.Name != "FeedbackScope" || e.Label != "outermost") {
+				t.Errorf("%s -%s-> FeedbackFacts", s.Name, e.Label)
+			}
+			if e.To == "UpstreamFeedback" && s.Name != "FeedbackFacts" {
+				t.Errorf("%s -%s-> UpstreamFeedback", s.Name, e.Label)
+			}
+		}
+	}
+	sc := finishState(t, "FeedbackScope")
+	if sc.Cases == nil || sc.Cases.Enum != "outermost" {
+		t.Fatalf("scope cases %+v", sc.Cases)
+	}
+	var park *wf.PolicyView
+	v := wf.Inspect(Finish().Def())
+	for i, p := range v.Policy {
+		if p.Gate == "FeedbackGate" {
+			park = &v.Policy[i]
+		}
+	}
+	if park == nil || park.Answer != "park" || park.Park == "" || !strings.Contains(park.When, "Autonomous=true") {
+		t.Errorf("feedback policy rule %+v", park)
+	}
+	if r := finishState(t, "FeedbackGate").Reservation; r != "policy-answerable" {
+		t.Errorf("FeedbackGate reservation %q", r)
+	}
+}
+
+// ---------------------------------------------------------------- engine tests
+
+// Finish harness terminals, one per finish outcome.
+type (
+	finishBind       struct{}
+	finishRun        struct{}
+	finishHMerged    struct{}
+	finishHPR        struct{}
+	finishHKept      struct{}
+	finishHDiscarded struct{}
+	finishHStalled   struct{}
+)
+
+type finishBound struct {
+	Workdir string `json:"workdir"`
+}
+
+// finishHarness runs Finish() as a Sub of a one-state parent, the way the top
+// level does, mapping each finish outcome to a terminal of the harness.
+func finishHarness(outermost bool) *wf.Def {
+	h := wf.New("finish-harness")
+	h.Param(SkillsRootParam)
+	// The top level binds {workdir} at P5; the harness stands in for it.
+	bind := wf.NewCompute[finishBind, finishBound](h, func(wf.Ctx) (finishBound, error) { return finishBound{Workdir: "/wt"}, nil })
+	sub := wf.NewSub[finishRun](h, Finish(), func(wf.Ctx) FinishInput {
+		return FinishInput{
+			Branch: "super-auto/demo", BaseBranch: "main", EpicID: "E1", WorktreePath: "/wt",
+			Phase: PhaseReport, Tip: "abc123", Outermost: outermost,
+		}
+	})
+	sub.Exits(
+		wf.OnExit[FinishMerged](sub.To(wf.NewTerminal[finishHMerged](h, wf.Success), "merged")),
+		wf.OnExit[FinishPR](sub.To(wf.NewTerminal[finishHPR](h, wf.Success), "pr")),
+		wf.OnExit[FinishKept](sub.To(wf.NewTerminal[finishHKept](h, wf.Success), "kept")),
+		wf.OnExit[FinishDiscarded](sub.To(wf.NewTerminal[finishHDiscarded](h, wf.Success), "discarded")),
+		wf.OnExit[FinishStalled](sub.To(wf.NewTerminal[finishHStalled](h, wf.Stalled), "stalled")),
+	)
+	toSub := bind.To(sub, "worktree bound")
+	bind.Route(func(finishBound, wf.Ctx) wf.Edge[finishBind] { return toSub }, toSub)
+	return h
+}
+
+func finishParams(t *testing.T) map[string]string {
+	return map[string]string{
+		SkillsRootParam: t.TempDir(), SuiteParam: "go test ./...", "repo": "/main",
+		"runTag": "t1", "upstream-repo": "o/r", "slug": "demo",
+	}
+}
+
+// finishWorld answers gate I2 (a report that exists) and the cleanup facts of
+// a clean worktree with every process stopped.
+func finishWorld(sk string) *wftest.World {
+	w := wftest.NewWorld()
+	wftest.Set(w, fsx.Exists("/wt/"+demoPath(ReportPath)), true)
+	wftest.Set(w, fsx.Exists("/wt"), true)
+	wftest.Set(w, shell.Observe(shell.Run("bash", sk+"/super-auto/scripts/report-status", demoPath(RunMDPath), "--tip", "abc123").In("/wt")), shell.Result{Stdout: "status: clean\n"})
+	wftest.Set(w, shell.Observe(shell.Run("cat", demoPath(RunMDPath)).In("/wt")), shell.Result{Stdout: "phase: finish\n"})
+	wftest.Set(w, git.Status("/wt"), git.StatusResult{Clean: true})
+	wftest.Set(w, shell.Observe(shell.Run("bash", sk+"/super-code/scripts/stop-run-processes", "--check", "/wt").In(".")), shell.Result{})
+	return w
+}
+
+func runFinish(t *testing.T, w *wftest.World, params map[string]string, outermost bool, steps ...wftest.Step) *wftest.Trace {
+	t.Helper()
+	return wftest.New(finishHarness(outermost), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+}
+
+func appliedOps(w *wftest.World) []string {
+	var out []string
+	for _, e := range wftest.Applied(w) {
+		out = append(out, e.Adapter+"."+e.Op)
+	}
+	return out
+}
+
+// A kept finish closes the root (acceptance exit 0), clears the marker and
+// removes nothing: neither the merge nor the cleanup runs.
+func TestFinishKept(t *testing.T) {
+	params := finishParams(t)
+	w := finishWorld(params[SkillsRootParam])
+	tr := runFinish(t, w, params, false, wftest.AnswerAt("finish/Menu", "keep"))
+	if tr.Terminal() != "finishHKept" {
+		t.Fatalf("terminal %q, want finishHKept; route %v", tr.Terminal(), tr.Route())
+	}
+	var closed, cleared bool
+	for _, e := range wftest.Applied(w) {
+		switch {
+		case e.Adapter == "bd" && e.Op == "close":
+			closed = e.Args["id"] == "E1"
+		case e.Adapter == "git" && e.Op == "merge":
+			t.Errorf("a kept finish merged: %v", e.Args)
+		case e.Adapter == "shell":
+			a := argvString(e)
+			cleared = cleared || strings.Contains(a, "run-marker clear")
+			if strings.Contains(a, "remove-task-worktree") {
+				t.Errorf("a kept finish removed the worktree: %s", a)
+			}
+			if strings.Contains(a, "{") {
+				t.Errorf("applied command carries an unbound placeholder: %q", a)
+			}
+		}
+	}
+	if !closed || !cleared {
+		t.Errorf("root closed %v, marker cleared %v; applied %v", closed, cleared, appliedOps(w))
+	}
+	assertRouteOrder(t, tr.Route(), "finish/FinishReady", "finish/VerifyTests", "finish/Menu", "finish/Keep", "finish/RootAcceptance", "finish/ClearMarker")
+}
+
+// A merge into the base is keyed and runs after the menu answer, then the
+// stopped processes and the removal and the recorded cleanup facts precede the
+// root close.
+func TestFinishMerged(t *testing.T) {
+	params := finishParams(t)
+	w := finishWorld(params[SkillsRootParam])
+	tr := runFinish(t, w, params, false, wftest.AnswerAt("finish/Menu", "merge"))
+	if tr.Terminal() != "finishHMerged" {
+		t.Fatalf("terminal %q, want finishHMerged; route %v", tr.Terminal(), tr.Route())
+	}
+	assertRouteOrder(t, tr.Route(), "finish/Menu", "finish/Merge", "finish/CleanupStop", "finish/CleanupRemove", "finish/RecordCleanup", "finish/Disposition", "finish/RootAcceptance", "finish/ClearMarker")
+	ops := appliedOps(w)
+	mi, ci := slices.Index(ops, "git.merge"), slices.Index(ops, "bd.close")
+	if mi < 0 || ci < 0 || mi > ci {
+		t.Errorf("applied %v: want git.merge before bd.close", ops)
+	}
+	for _, e := range wftest.Applied(w) {
+		if e.Adapter == "git" && e.Op == "merge" && (e.Args["branch"] != "super-auto/demo" || e.Args["worktree"] != "/main" && e.Args["dir"] != "/main") {
+			t.Errorf("git.merge args %v, want branch super-auto/demo into /main", e.Args)
+		}
+	}
+}
+
+// shellDirs maps each applied shell command's script name (the argv element
+// after bash, or the program) to the directory it ran in.
+func shellDirs(w *wftest.World) map[string]string {
+	out := map[string]string{}
+	for _, e := range wftest.Applied(w) {
+		if e.Adapter != "shell" {
+			continue
+		}
+		a := argvString(e)
+		dir, _ := e.Args["dir"].(string)
+		for _, name := range []string{"stop-run-processes", "remove-task-worktree", "report-status --acceptance", "run-marker clear", "go test"} {
+			if strings.Contains(a, name) {
+				out[name] = dir
+			}
+		}
+	}
+	return out
+}
+
+// The suite and the steps after the menu run in the integration worktree while
+// it exists; stopping and removing it are base-checkout operations.
+func TestFinishStepsFollowTheWorktree(t *testing.T) {
+	params := finishParams(t)
+	w := finishWorld(params[SkillsRootParam])
+	if tr := runFinish(t, w, params, false, wftest.AnswerAt("finish/Menu", "keep")); tr.Terminal() != "finishHKept" {
+		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
+	}
+	got := shellDirs(w)
+	for _, name := range []string{"go test", "report-status --acceptance", "run-marker clear"} {
+		if got[name] != "/wt" {
+			t.Errorf("%s ran in %q, want the kept worktree /wt (all: %v)", name, got[name], got)
+		}
+	}
+}
+
+// Once cleanup removed the worktree, the steps after it run in the base
+// checkout, steered by the Workdir the cleanup facts carry.
+func TestFinishAfterRemovalRunsInTheBase(t *testing.T) {
+	params := finishParams(t)
+	w := finishWorld(params[SkillsRootParam])
+	wftest.Set(w, fsx.Exists("/wt"), false) // removed: git.Status must not be read
+	tr := runFinish(t, w, params, false, wftest.AnswerAt("finish/Menu", "merge"))
+	if tr.Terminal() != "finishHMerged" {
+		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
+	}
+	got := shellDirs(w)
+	for name, want := range map[string]string{
+		"go test": "/wt", "stop-run-processes": ".", "remove-task-worktree": ".",
+		"report-status --acceptance": ".", "run-marker clear": ".",
+	} {
+		if got[name] != want {
+			t.Errorf("%s ran in %q, want %q (all: %v)", name, got[name], want, got)
+		}
+	}
+	var facts CleanupFacts
+	for _, rec := range tr.Journal() {
+		if rec.Kind == wf.JournalAccepted && rec.State == "RecordCleanup" {
+			var d wf.AcceptedData
+			if err := json.Unmarshal(rec.Data, &d); err != nil {
+				t.Fatal(err)
+			}
+			if err := json.Unmarshal(d.Output, &facts); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if facts.Workdir != "." || !facts.WorktreeClean {
+		t.Errorf("cleanup facts %+v, want Workdir \".\" and a clean (absent) worktree", facts)
+	}
+}
+
+// A failing suite never reaches the menu: the stalled status is recorded and
+// the finish ends stalled.
+func TestFinishStallsOnFailingSuite(t *testing.T) {
+	params := finishParams(t)
+	w := finishWorld(params[SkillsRootParam])
+	wftest.Exit(w, 1, "bash", "-c")
+	tr := runFinish(t, w, params, false, wftest.Resume())
+	if tr.Terminal() != "finishHStalled" {
+		t.Fatalf("terminal %q, want finishHStalled; route %v", tr.Terminal(), tr.Route())
+	}
+	for _, s := range tr.Route() {
+		if s == "finish/Menu" {
+			t.Errorf("a failing suite reached the menu: %v", tr.Route())
+		}
+	}
+	assertRouteOrder(t, tr.Route(), "finish/VerifyTests", "finish/StallStatus")
+}
+
+// Gate I2 holds back a report whose computed status is stalled.
+func TestFinishNotReadyOnStalledStatus(t *testing.T) {
+	params := finishParams(t)
+	w := finishWorld(params[SkillsRootParam])
+	sk := params[SkillsRootParam]
+	wftest.Set(w, shell.Observe(shell.Run("bash", sk+"/super-auto/scripts/report-status", demoPath(RunMDPath), "--tip", "abc123").In("/wt")), shell.Result{Stdout: "status: stalled at phase report\n"})
+	tr := runFinish(t, w, params, false, wftest.Resume())
+	if tr.Terminal() != "finishHStalled" {
+		t.Fatalf("terminal %q, want finishHStalled; route %v", tr.Terminal(), tr.Route())
+	}
+	for _, s := range tr.Route() {
+		if s == "finish/VerifyTests" {
+			t.Errorf("a stalled report reached the suite: %v", tr.Route())
+		}
+	}
+}
+
+// demoPath binds the {slug} of a run-state path template to the harness slug.
+func demoPath(p string) string { return strings.ReplaceAll(p, "{slug}", "demo") }
+
+// TestScenarioFailedPushSkipsPRAndStalls drives 6.8 Option 2's failure on the
+// engine: the push exits non-zero, so the gh pr create after it on the edge is
+// skipped, and PRChecked stalls the finish instead of reporting a pull request.
+func TestScenarioFailedPushSkipsPRAndStalls(t *testing.T) {
+	params := finishParams(t)
+	w := finishWorld(params[SkillsRootParam])
+	wftest.Exit(w, 1, "git", "push")
+	tr := runFinish(t, w, params, false, wftest.AnswerAt("finish/Menu", "pr"))
+	if tr.Terminal() != "finishHStalled" {
+		t.Fatalf("terminal %q, want finishHStalled (route %v)", tr.Terminal(), tr.Route())
+	}
+	assertRouteOrder(t, tr.Route(), "finish/OpenPR", "finish/PRChecked", "finish/FinishStalled")
+	if slices.Contains(tr.Route(), "finish/Disposition") {
+		t.Errorf("route %v: a failed push reached Disposition", tr.Route())
+	}
+	pushed := false
+	for _, e := range wftest.Applied(w) {
+		switch a := fmt.Sprint(e.Args["argv"]); {
+		case strings.HasPrefix(a, "[git push"):
+			pushed = true
+		case strings.HasPrefix(a, "[gh pr create"):
+			t.Errorf("gh pr create ran after a failed push: %s", a)
+		}
+	}
+	if !pushed {
+		t.Error("the push was never applied")
+	}
+	noUnchecked(t, tr)
+}
+
+// assertRouteOrder requires the qualified states to appear in the route in the
+// given order, not necessarily adjacent.
+func assertRouteOrder(t *testing.T, route []string, states ...string) {
+	t.Helper()
+	at := 0
+	for _, s := range states {
+		i := slices.Index(route[at:], s)
+		if i < 0 {
+			t.Errorf("route lacks %s after %v: %v", s, route[:at], route)
+			return
+		}
+		at += i + 1
+	}
+}
+
+// shellArgvs lists the argv of every applied shell command, in order.
+func shellArgvs(w *wftest.World) []string {
+	var out []string
+	for _, e := range wftest.Applied(w) {
+		if e.Adapter == "shell" {
+			out = append(out, argvString(e))
+		}
+	}
+	return out
+}
+
+func indexContaining(argvs []string, sub string) int {
+	return slices.IndexFunc(argvs, func(a string) bool { return strings.Contains(a, sub) })
+}
+
+// A PR finish pushes the branch, then creates the PR from it (6.8 Option 2:
+// `gh pr create` refuses an unpushed branch), keeps worktree and branch, and
+// closes the root and clears the marker.
+func TestFinishOpenPR(t *testing.T) {
+	params := finishParams(t)
+	w := finishWorld(params[SkillsRootParam])
+	tr := runFinish(t, w, params, false, wftest.AnswerAt("finish/Menu", "pr"))
+	if tr.Terminal() != "finishHPR" {
+		t.Fatalf("terminal %q, want finishHPR; route %v", tr.Terminal(), tr.Route())
+	}
+	assertRouteOrder(t, tr.Route(), "finish/Menu", "finish/OpenPR", "finish/Disposition", "finish/RootAcceptance", "finish/ClearMarker")
+	argvs := shellArgvs(w)
+	push := slices.Index(argvs, "git push -u origin super-auto/demo")
+	pr := slices.Index(argvs, "gh pr create --head super-auto/demo --base main --fill")
+	if push < 0 || pr < 0 || push > pr {
+		t.Errorf("shell commands %q: want the exact push, then the exact gh pr create", argvs)
+	}
+	for _, bad := range []string{"remove-task-worktree", "stop-run-processes"} {
+		if indexContaining(argvs, bad) >= 0 {
+			t.Errorf("a PR finish ran %s: %q", bad, argvs)
+		}
+	}
+	if indexContaining(argvs, "run-marker clear") < 0 {
+		t.Errorf("marker not cleared: %q", argvs)
+	}
+	var closed bool
+	for _, e := range wftest.Applied(w) {
+		if e.Adapter == "git" && e.Op == "merge" {
+			t.Errorf("a PR finish merged: %v", e.Args)
+		}
+		if e.Adapter == "bd" && e.Op == "close" && e.Args["id"] == "E1" {
+			closed = true
+		}
+	}
+	if !closed {
+		t.Errorf("root E1 not closed; applied %v", appliedOps(w))
+	}
+}
+
+// Discard needs the typed word: "other" returns to the menu, "discard" removes
+// the worktree after the processes are verified stopped, and nothing is closed
+// or merged.
+func TestFinishDiscard(t *testing.T) {
+	params := finishParams(t)
+	w := finishWorld(params[SkillsRootParam])
+	tr := runFinish(t, w, params, false,
+		wftest.AnswerAt("finish/Menu", "discard"), wftest.AnswerAt("finish/ConfirmDiscard", "other"),
+		wftest.AnswerAt("finish/Menu", "discard"), wftest.AnswerAt("finish/ConfirmDiscard", "discard"))
+	if tr.Terminal() != "finishHDiscarded" {
+		t.Fatalf("terminal %q, want finishHDiscarded; route %v", tr.Terminal(), tr.Route())
+	}
+	menus := 0
+	for _, s := range tr.Route() {
+		if s == "finish/Menu" {
+			menus++
+		}
+	}
+	if menus != 2 {
+		t.Errorf("Menu visited %d times, want 2 (the first confirmation was not the typed word)", menus)
+	}
+	argvs := shellArgvs(w)
+	stop := indexContaining(argvs, "stop-run-processes /wt")
+	rm := indexContaining(argvs, "remove-task-worktree --discard /wt super-auto/demo")
+	if stop < 0 || rm < 0 || stop > rm {
+		t.Errorf("shell commands %q: want stop-run-processes /wt before remove-task-worktree --discard /wt super-auto/demo", argvs)
+	}
+	removals := 0
+	for _, a := range argvs {
+		if strings.Contains(a, "remove-task-worktree") {
+			removals++
+		}
+	}
+	if removals != 1 {
+		t.Errorf("%d removals, want exactly 1", removals)
+	}
+	if indexContaining(argvs, "run-marker clear") < 0 {
+		t.Errorf("marker not cleared: %q", argvs)
+	}
+	for _, e := range wftest.Applied(w) {
+		if e.Adapter == "git" && e.Op == "merge" || e.Adapter == "bd" && e.Op == "close" {
+			t.Errorf("a discard applied %s.%s %v", e.Adapter, e.Op, e.Args)
+		}
+	}
+}
+
+// Invariant 17 on the destructive path: a process that survives the stop keeps
+// the worktree, and the finish records the retained cleanup instead.
+func TestFinishDiscardKeepsWorktreeWhenProcessesSurvive(t *testing.T) {
+	params := finishParams(t)
+	w := finishWorld(params[SkillsRootParam])
+	wftest.Exit(w, int(StopSurvived), "bash", params[SkillsRootParam]+"/super-code/scripts/stop-run-processes")
+	tr := runFinish(t, w, params, false,
+		wftest.AnswerAt("finish/Menu", "discard"), wftest.AnswerAt("finish/ConfirmDiscard", "discard"))
+	if indexContaining(shellArgvs(w), "remove-task-worktree") >= 0 {
+		t.Errorf("the worktree was removed with a surviving process: %q", shellArgvs(w))
+	}
+	assertRouteOrder(t, tr.Route(), "finish/ConfirmDiscard", "finish/Discard", "finish/RecordCleanup")
+}
+
+// The finish merge targets the base: the effect carries into={base}, so the git
+// runtime refuses a checkout left on another branch and MergeChecked stalls.
+func TestFinishMergeTargetsTheBase(t *testing.T) {
+	params := finishParams(t)
+	w := finishWorld(params[SkillsRootParam])
+	runFinish(t, w, params, false, wftest.AnswerAt("finish/Menu", "merge"))
+	var merges []wf.ExternalEffect
+	for _, e := range wftest.Applied(w) {
+		if e.Adapter == "git" && e.Op == "merge" {
+			merges = append(merges, e)
+		}
+	}
+	if len(merges) != 1 {
+		t.Fatalf("finish merges %v, want one git.merge", merges)
+	}
+	if into, _ := merges[0].Args["into"].(string); into != "main" {
+		t.Errorf("finish merge into %q, want the base main", into)
+	}
+}

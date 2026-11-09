@@ -1,0 +1,1389 @@
+package superauto
+
+import (
+	"fmt"
+	"reflect"
+	"regexp"
+	"slices"
+	"sort"
+	"strings"
+	"testing"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+)
+
+// One structural test per lane A §3.1 invariant. Each walks wf.Inspect of the
+// definition (recursing into Children where the enforcing element lives in a
+// sub-definition) and names the enforcing element in its failure message. No
+// test runs an executor or a simulation; invariantEnforcement records which
+// invariants the structure alone settles and which still need the executor.
+
+// invariantEnforcement has one row per §3.1 invariant (N 1-20) and one row per
+// §4 runtime obligation the invariants do not number (21, 22). Structure is
+// true when the shape of the definition settles the invariant, false when the
+// executor must also behave (journal, lock, lease, sandbox, timing).
+var invariantEnforcement = []struct {
+	N         int
+	Element   string
+	Structure bool
+}{
+	{1, "terminal markers == stopSet; no non-terminal state without an outgoing edge", true},
+	{2, "every Sub's Exits map covers each child terminal with a declared parent edge", true},
+	{3, "finish/FinishReady (ReadyFacts: report exists, phase, status) is the Finish child's start state; not-ready routes to FinishStalled", true},
+	{4, "finish/Menu and finish/ConfirmDiscard are Reserved gates with no Policy rule; finish/Merge is entered only from Menu", true},
+	{5, "FileFixBeads edge effects: bd.update_status, bd.create (bd.IssueKey), bd.dep_add (topFixDepReason); designIssue I3 triple", true},
+	{6, "counters roastCodeRound, redesignCycles.code, roastDesignRound, redesignCycles.design appear only as inc effects; CapThrashTest and RedesignCode Budgets", true},
+	{7, "ConvergedTest converged edge writes run-field roastCodeExit; FinalSHAGate cannot reach RoastCode", true},
+	{8, "script Cases on ConvergedTest, StepBack, ScopeFilter, Report and redesign-cycle/AmendChecked; agent states carry no case rows", true},
+	{9, "ScopeFilter Cases over ScopeDispositions exits; FileFixBeads is entered only from PunchProject, which follows ScopeFilter", true},
+	{10, "ResumeDiscovery resume edge per Phase value; replay of recorded decisions is the executor journal", false},
+	{11, "every external effect carries a non-? Key (bd.IssueKey, git.Merge key, run-field/run-phase keys); crash recovery needs the executor", false},
+	{12, "no write effect inside the Code Sub window beyond bd and the keyed git.merge; Round Map instances may conflict and the task Rebase route resolves it (no declared write set); agent file writes need the sandbox", false},
+	{13, "task/Merge holds the run-key lock merge; every git.merge effect lands on an edge into the lock-holding Merge state; wf.Hold runs incoming-edge effects under the lock; lint hold-effect-outside", false},
+	{14, "ConvergedTest bad-report edge writes roastCodeExit degraded; ReadyProbe unavailable edges reach CodeOutage; ReportCollect gap edges retain (collectionGap marker plus the collectionGaps counter that CapThrashTest and ConvergedTest read to block re-entry)", false},
+	{15, "ReportSweep red case guarded by the sweepFixes counter (one sweep-fix), entered only after FinalSHAGate; quiet-host timing is prose", false},
+	{16, "finish/RootAcceptance (report-status --acceptance): only the eligible edge carries bd.close close-root; super-code CloseReady --exclude-root", true},
+	{17, "finish/CleanupStop and CleanupRemove route survived, unknown, unverified and bad-input to RecordCleanup; removal states entered only from CleanupStop", true},
+	{18, "Report and ReportStalled run report-status; ReportDraft reaches Finish only through Report", true},
+	{19, "no Sub or Map in the tree has child superauto; no edge re-enters PreflightTracker; StaleGate follow edge keeps the recorded skillSource", true},
+	{20, "ReportCollect Cases include the gaps exit, which continues to CodeLanded and retains the gap (collectionGaps, read by the CapThrashTest and ConvergedTest guards); ReportCollect consumes the producer's codeBuckets", true},
+	{21, "task/Review INVALID route case re-dispatches once per implementation pass (invalidRetries/resolves), then routes to Blocker (runtime: INVALID -> retry once -> BLOCKED)", false},
+	{22, "super-code/RoundEnd: a no-progress round with no swallowed null routes to CodeStalled at once; one with a null retries up to twice (nullRounds scoped to progressRounds), the third stops as CodeOutage or CodeStalled (6.8 bounded null-retry); top-level Code stalled exit collects with the stalled status (runtime: stall)", false},
+}
+
+func TestInvariantTableComplete(t *testing.T) {
+	seen := map[int]int{}
+	for _, r := range invariantEnforcement {
+		seen[r.N]++
+		if strings.TrimSpace(r.Element) == "" {
+			t.Errorf("invariant %d has an empty Element", r.N)
+		}
+	}
+	for n := 1; n <= 22; n++ {
+		if seen[n] != 1 {
+			t.Errorf("invariant %d has %d rows, want exactly 1", n, seen[n])
+		}
+	}
+	if len(seen) != 22 {
+		t.Errorf("table has rows for %d distinct numbers, want 22 (1-20 plus the two §4 runtime rows)", len(seen))
+	}
+	for _, n := range []int{11, 13, 21, 22} {
+		for _, r := range invariantEnforcement {
+			if r.N == n && r.Structure {
+				t.Errorf("invariant %d is a runtime obligation: Structure must be false", n)
+			}
+		}
+	}
+}
+
+// ---------------------------------------------------------------- helpers
+
+// invEffects lists every effect string on every edge of s.
+func invEffects(s wf.StateView) []string {
+	var out []string
+	for _, e := range s.Edges {
+		out = append(out, e.Effects...)
+	}
+	return out
+}
+
+// invEdge returns s's edge with the given label.
+func invEdge(t *testing.T, s wf.StateView, label string) wf.EdgeView {
+	t.Helper()
+	for _, e := range s.Edges {
+		if e.Label == label {
+			return e
+		}
+	}
+	t.Fatalf("%s has no edge %q (edges %v)", s.Name, label, edgeLabels(s))
+	return wf.EdgeView{}
+}
+
+// invCaseEdge returns the edge a Cases row of s routes value to. A row routed by
+// a Route closure has no single edge and fails the test.
+func invCaseEdge(t *testing.T, s wf.StateView, value string) wf.EdgeView {
+	t.Helper()
+	if s.Cases == nil {
+		t.Fatalf("%s has no Cases table", s.Name)
+	}
+	for _, c := range s.Cases.Cases {
+		if c[0] == value {
+			if c[1] == "(route)" {
+				t.Fatalf("%s case %q is routed by a closure", s.Name, value)
+			}
+			return invEdge(t, s, c[1])
+		}
+	}
+	t.Fatalf("%s has no case %q (cases %v)", s.Name, value, s.Cases.Cases)
+	return wf.EdgeView{}
+}
+
+// invRouteEdges returns the candidate edges of the OnRoute row of s for value,
+// in declaration order. A row that is not a route case fails the test.
+func invRouteEdges(t *testing.T, s wf.StateView, value string) []wf.EdgeView {
+	t.Helper()
+	if s.Cases == nil {
+		t.Fatalf("%s has no Cases table", s.Name)
+	}
+	labels, ok := s.Cases.Routes[value]
+	if !ok {
+		t.Fatalf("%s case %q is not a route case (routes %v)", s.Name, value, s.Cases.Routes)
+	}
+	var out []wf.EdgeView
+	for _, l := range labels {
+		out = append(out, invEdge(t, s, l))
+	}
+	return out
+}
+
+// invIncoming lists, sorted, the states of states that have an edge to dst.
+func invIncoming(states []wf.StateView, dst string) []string {
+	set := map[string]bool{}
+	for _, s := range states {
+		for _, e := range s.Edges {
+			if e.To == dst {
+				set[s.Name] = true
+			}
+		}
+	}
+	var out []string
+	for n := range set {
+		out = append(out, n)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// invOnlyFrom fails unless every edge into dst comes from one of allowed.
+func invOnlyFrom(t *testing.T, enforcing string, states []wf.StateView, dst string, allowed ...string) {
+	t.Helper()
+	got := invIncoming(states, dst)
+	if len(got) == 0 {
+		t.Errorf("%s: nothing enters %s, the test would be vacuous", enforcing, dst)
+	}
+	for _, src := range got {
+		if !slices.Contains(allowed, src) {
+			t.Errorf("%s: %s -> %s is not an allowed entry (allowed %v)", enforcing, src, dst, allowed)
+		}
+	}
+}
+
+// invStates returns the states of the named definition of the tree.
+func invStates(t *testing.T, name string) []wf.StateView { return findDef(t, topView(t), name).States }
+
+// invTerminals lists the names of the terminal states of states.
+func invTerminals(states []wf.StateView) []string {
+	var out []string
+	for _, s := range states {
+		if s.Kind == "terminal" {
+			out = append(out, s.Name)
+		}
+	}
+	return out
+}
+
+// invAllEffects calls fn for every edge effect of every state of every
+// definition in the tree.
+func invAllEffects(v wf.DefView, fn func(def string, s wf.StateView, effect string)) {
+	walkDefs(v, func(dv wf.DefView) {
+		for _, s := range dv.States {
+			for _, ef := range invEffects(s) {
+				fn(dv.Name, s, ef)
+			}
+		}
+	})
+}
+
+// invReachesAvoiding reports whether dst is reachable from src without passing
+// through avoid.
+func invReachesAvoiding(states []wf.StateView, src, dst, avoid string) bool {
+	next := map[string][]string{}
+	for _, s := range states {
+		for _, e := range s.Edges {
+			next[s.Name] = append(next[s.Name], e.To)
+		}
+	}
+	seen := map[string]bool{src: true, avoid: true}
+	q := []string{src}
+	for len(q) > 0 {
+		n := q[0]
+		q = q[1:]
+		if n == dst {
+			return true
+		}
+		for _, m := range next[n] {
+			if !seen[m] {
+				seen[m] = true
+				q = append(q, m)
+			}
+		}
+	}
+	return false
+}
+
+// ---------------------------------------------------------------- 1-5
+
+func TestInvariant01ClosedStopSet(t *testing.T) {
+	v := topView(t)
+	got, want := invTerminals(v.States), slices.Clone(stopSet)
+	slices.Sort(got)
+	slices.Sort(want)
+	if !slices.Equal(got, want) {
+		t.Errorf("terminal markers %v differ from stopSet %v: a run may end only in the closed stop set", got, want)
+	}
+	// A state without an outgoing edge would be an implicit stop outside the set.
+	walkDefs(v, func(dv wf.DefView) {
+		for _, s := range dv.States {
+			if s.Kind != "terminal" && len(s.Edges) == 0 {
+				t.Errorf("%s/%s has no outgoing edge: an implicit stop outside the stop set", dv.Name, s.Name)
+			}
+		}
+	})
+}
+
+func TestInvariant02ExplicitTransitions(t *testing.T) {
+	subs := 0
+	walkDefs(topView(t), func(dv wf.DefView) {
+		for _, s := range dv.States {
+			if s.Kind != "sub" {
+				continue
+			}
+			subs++
+			var child *wf.DefView
+			for i := range dv.Children {
+				if dv.Children[i].Name == s.Child {
+					child = &dv.Children[i]
+				}
+			}
+			if child == nil {
+				t.Errorf("%s/%s: child %s is not in the walk", dv.Name, s.Name, s.Child)
+				continue
+			}
+			terms := invTerminals(child.States)
+			for _, term := range terms {
+				label, ok := s.Exits[term]
+				if !ok {
+					t.Errorf("%s/%s: Exits has no entry for %s's terminal %s: a return would be an implicit stop", dv.Name, s.Name, child.Name, term)
+					continue
+				}
+				if !slices.Contains(edgeLabels(s), label) {
+					t.Errorf("%s/%s: exit %s maps to %q, which is not a declared edge (edges %v)", dv.Name, s.Name, term, label, edgeLabels(s))
+				}
+			}
+			for term := range s.Exits {
+				if !slices.Contains(terms, term) {
+					t.Errorf("%s/%s: Exits names %s, which is not a terminal of %s", dv.Name, s.Name, term, child.Name)
+				}
+			}
+		}
+	})
+	if subs < 8 {
+		t.Errorf("found %d Sub states in the tree, want at least 8; the walk lost the Subs", subs)
+	}
+}
+
+func TestInvariant03FinishGateI2(t *testing.T) {
+	v := topView(t)
+	fin := findDef(t, v, "finish")
+	ready := fin.States[0]
+	if ready.Name != "FinishReady" || ready.Kind != "compute" || !strings.HasSuffix(ready.Output, "ReadyFacts") {
+		t.Fatalf("finish start state is %s (%s, output %q), want the FinishReady compute over ReadyFacts: gate I2 must be the first thing the Finish Sub does",
+			ready.Name, ready.Kind, ready.Output)
+	}
+	// The three file predicates (report.md exists, run.md phase, report status)
+	// are the gate's facts; Ready is their conjunction.
+	var fields []string
+	for i, rt := 0, reflect.TypeFor[ReadyFacts](); i < rt.NumField(); i++ {
+		fields = append(fields, rt.Field(i).Name)
+	}
+	if want := []string{"ReportExists", "Phase", "Status", "Ready"}; !slices.Equal(fields, want) {
+		t.Errorf("ReadyFacts fields %v, want %v: the three file predicates and their conjunction", fields, want)
+	}
+	if e := invCaseEdge(t, ready, "true"); e.To != "VerifyTests" {
+		t.Errorf("FinishReady true routes to %s, want VerifyTests", e.To)
+	}
+	notReady := invCaseEdge(t, ready, "false")
+	if notReady.To != "FinishStalled" {
+		t.Errorf("FinishReady false routes to %s, want FinishStalled", notReady.To)
+	}
+	if term := findState(t, fin, "FinishStalled"); term.Kind != "terminal" || term.Outcome != "stalled" {
+		t.Errorf("FinishStalled is %s/%s, want a stalled terminal", term.Kind, term.Outcome)
+	}
+	if got := topState(t, "Finish").Exits["FinishStalled"]; got == "" {
+		t.Error("Finish Sub does not map FinishStalled: a failed gate would be an implicit stop")
+	}
+	// Every way into the Finish Sub starts at FinishReady, and no edge writes
+	// phase: finish before the gate has read the phase (the gate requires
+	// phase == report).
+	invOnlyFrom(t, "Finish", v.States, "Finish", "Report", "ResumeDiscovery")
+	for _, s := range v.States {
+		for _, e := range s.Edges {
+			if e.To != "Finish" {
+				continue
+			}
+			for _, ef := range e.Effects {
+				if strings.Contains(ef, "run-phase/{slug}/"+string(PhaseFinish)) {
+					t.Errorf("%s -> Finish writes phase: finish (%s) before FinishReady evaluates it; I2 requires the predicates first", s.Name, ef)
+				}
+			}
+		}
+	}
+}
+
+func TestInvariant04ReservedMerge(t *testing.T) {
+	v := topView(t)
+	reserved := map[string]bool{}
+	walkDefs(v, func(dv wf.DefView) {
+		for _, s := range dv.States {
+			if s.Kind == "gate" && s.Reservation == "reserved" {
+				reserved[s.Name] = true
+			}
+		}
+	})
+	for _, name := range []string{"Menu", "ConfirmDiscard"} {
+		if !reserved[name] {
+			t.Errorf("gate finish/%s is not reserved: the merge decision must be human-only", name)
+		}
+	}
+	walkDefs(v, func(dv wf.DefView) {
+		for _, r := range dv.Policy {
+			if reserved[r.Gate] {
+				t.Errorf("%s: Policy rule answers %s, a reserved gate", dv.Name, r.Gate)
+			}
+		}
+	})
+	// Merging into base is entered only through the reserved menu.
+	fin := invStates(t, "finish")
+	invOnlyFrom(t, "finish/Merge", fin, "Merge", "Menu")
+	if got := invCaseEdge(t, findState(t, findDef(t, v, "finish"), "Menu"), "merge"); got.To != "Merge" {
+		t.Errorf("Menu merge answer routes to %s, want Merge", got.To)
+	}
+	// ... and the merge gate's escape hatches never lead past it.
+	if invReachesAvoiding(fin, "FinishReady", "Merge", "Menu") {
+		t.Error("finish/Merge is reachable from FinishReady without passing the reserved Menu gate")
+	}
+}
+
+func TestInvariant05TrackerWriteShape(t *testing.T) {
+	fix := topState(t, "FileFixBeads")
+	var create, dep, upd string
+	for _, ef := range append(invEffects(fix), invEffects(topState(t, "FixWire"))...) {
+		switch {
+		case strings.HasPrefix(ef, "bd.create key="):
+			create = ef
+		case strings.HasPrefix(ef, "bd.dep_add key="):
+			dep = ef
+		case strings.HasPrefix(ef, "bd.update_status key="):
+			upd = ef
+		}
+	}
+	if !strings.HasPrefix(create, "bd.create key=bd/sp:{epicId}/fix-code-") {
+		t.Errorf("FileFixBeads bd.create effect %q: want a bd.IssueKey (bd/<label>/<title>) under the sp:{epicId} label", create)
+	}
+	if !strings.HasPrefix(dep, "bd.dep_add key=fix/dep/") {
+		t.Errorf("FixWire bd.dep_add effect %q: want a keyed dependency edge", dep)
+	}
+	if upd == "" {
+		t.Error("FileFixBeads has no keyed bd.update_status (reopen the epic)")
+	}
+	// The dependency reason is an effect argument, which the walk does not show;
+	// the definition takes it from topFixDepReason, so check that.
+	if !regexp.MustCompile(`^blocked-by \{[^}]+\}: consumes \S`).MatchString(fmt.Sprintf(topFixDepReason, "{fix.id}", "src/x.go:1")) {
+		t.Errorf("topFixDepReason %q: want a `blocked-by <id>: consumes ...` line", topFixDepReason)
+	}
+	// The I3 flag triple is typed in designIssue, which FileFixBeads and the
+	// regression bead file through.
+	is := designIssue("t", "d")
+	if is.Parent == "" || !is.NoInheritLabels || is.RootLabel == "" {
+		t.Errorf("designIssue %+v: want the I3 triple (Parent, NoInheritLabels, RootLabel)", is)
+	}
+	// The regression bead is filed the same way, on the two candidates out of
+	// RegressionItems (the verdict edge into it only writes the marker): the
+	// template bead is the declared candidate, the closure files the concrete ones.
+	reg := topState(t, "RegressionItems")
+	var cands []wf.EdgeView
+	for _, e := range reg.Edges {
+		if e.Fallback == "" && (checkTarget(topView(t).States, e.To) == "RegressionPass" || checkTarget(topView(t).States, e.To) == "FinalSHAGate") {
+			cands = append(cands, e)
+		}
+	}
+	if len(cands) != 2 {
+		t.Fatalf("RegressionItems has %d regression candidates, want the re-entry and the blocked edge", len(cands))
+	}
+	for _, e := range cands {
+		if len(e.Effects) != 1 {
+			t.Fatalf("regression candidate %q has effects %v, want the bead", e.Label, e.Effects)
+		}
+		if !strings.HasPrefix(e.Effects[0], "bd.create key=") || !strings.Contains(e.Effects[0], "fix-regression-{round}") {
+			t.Errorf("regression candidate %q effects[0] = %q, want the keyed fix-regression bd.create", e.Label, e.Effects[0])
+		}
+	}
+}
+
+// ---------------------------------------------------------------- 6-10
+
+func TestInvariant06MonotoneCounters(t *testing.T) {
+	v := topView(t)
+	top, design := findDef(t, v, "superauto"), findDef(t, v, "super-design")
+	// roastDesignRound is declared by both parents of the redesign cycle:
+	// super-design counts the design phase, the top level the code loop's
+	// amend design roasts (the cycle's own instance is fresh per entry).
+	counters := map[string][]wf.DefView{
+		"roastCodeRound": {top}, "redesignCycles.code": {top},
+		"roastDesignRound": {design, top}, "redesignCycles.design": {design},
+	}
+	for name, owners := range counters {
+		for _, owner := range owners {
+			if !slices.Contains(owner.Counters, name) {
+				t.Errorf("%s does not declare counter %s", owner.Name, name)
+			}
+		}
+	}
+	incs := map[string]int{}
+	invAllEffects(v, func(def string, s wf.StateView, ef string) {
+		for name := range counters {
+			if !strings.Contains(ef, name) {
+				continue
+			}
+			// "inc x/name" raises the counter x scoped to name, not name itself.
+			if strings.HasPrefix(ef, "inc ") && strings.HasSuffix(ef, "/"+name) {
+				continue
+			}
+			if ef != "inc "+name {
+				t.Errorf("%s/%s: effect %q touches counter %s other than by inc: counters are monotone, never reset", def, s.Name, ef, name)
+				continue
+			}
+			incs[name]++
+		}
+	})
+	for name := range counters {
+		if incs[name] == 0 {
+			t.Errorf("counter %s is never incremented anywhere in the tree", name)
+		}
+	}
+	if got := topState(t, "CapThrashTest").MaxVisits; got != "2 + redesignCycles.code" {
+		t.Errorf("CapThrashTest Budget %q, want 2 + redesignCycles.code (round cap at roastCodeRound >= 3 + redesignCycles.code)", got)
+	}
+	if got := topState(t, "RedesignCode").MaxVisits; got != "2" {
+		t.Errorf("RedesignCode Budget %q, want 2 (redesign budget at most two)", got)
+	}
+	if got := findState(t, design, "DesignRoast").MaxVisits; !strings.Contains(got, "redesignCycles.design") {
+		t.Errorf("super-design/DesignRoast Budget %q lacks redesignCycles.design", got)
+	}
+	if got := findState(t, design, "Amend").MaxVisits; got != "2" {
+		t.Errorf("super-design/Amend Budget %q, want 2", got)
+	}
+}
+
+// isEffect reports whether the rendered effect string e is the effect head
+// (adapter.op key=...), ignoring the trailing sorted args Inspect appends.
+func isEffect(e, head string) bool { return e == head || strings.HasPrefix(e, head+" ") }
+
+// hasEffectHead reports whether any effect in es is the effect head.
+func hasEffectHead(es []string, head string) bool {
+	return slices.ContainsFunc(es, func(e string) bool { return isEffect(e, head) })
+}
+
+func TestInvariant07LoopExitMarker(t *testing.T) {
+	v := topView(t)
+	conv := topState(t, "ConvergedTest")
+	const marker = "shell.run key=run-field/{slug}/roastCodeExit/"
+	converged := invCaseEdge(t, conv, "converged")
+	if converged.To != "FinalSHAGate" || !hasEffectHead(converged.Effects, marker+"converged") {
+		t.Errorf("ConvergedTest converged edge -> %s %v: want FinalSHAGate with the roastCodeExit marker written on the edge", converged.To, converged.Effects)
+	}
+	// The marker is written on the edge that exits ConvergedTest, before any
+	// bead is filed; RegressionItems then routes by a closure (a retained
+	// collection gap blocks the re-entry) over two declared candidates.
+	toItems := invCaseEdge(t, conv, "converged-with-regression")
+	if toItems.To != "RegressionItems" || len(toItems.Effects) == 0 || !hasEffectHead(toItems.Effects[:1], marker+"converged") {
+		t.Errorf("ConvergedTest regression edge -> %s %v: want RegressionItems with the roastCodeExit marker written first", toItems.To, toItems.Effects)
+	}
+	wantTo := map[string]string{
+		"converged with [fix-regression]: file only those":                           "RegressionPass",
+		"converged with [fix-regression], collection gap retained: re-entry blocked": "FinalSHAGate",
+	}
+	for label, to := range wantTo {
+		if e := invEdge(t, topState(t, "RegressionItems"), label); checkTarget(topView(t).States, e.To) != to {
+			t.Errorf("RegressionItems candidate %q -> %s, want %q", label, e.To, to)
+		}
+	}
+	for _, name := range []string{"CapThrashTest", "ScopeFilter", "FileFixBeads"} {
+		found := false
+		for _, ef := range invEffects(topState(t, name)) {
+			found = found || strings.HasPrefix(ef, marker)
+		}
+		if !found {
+			t.Errorf("%s has no exit edge that writes the roastCodeExit marker", name)
+		}
+	}
+	// Once the loop leaves for FinalSHAGate no further round starts.
+	for _, round := range []string{"RoastCode", "ReenterCode", "RedesignCode", "StepBackAgent", "ScopeAgent"} {
+		if reaches(v.States, "FinalSHAGate", round) {
+			t.Errorf("FinalSHAGate reaches %s: a round could start after the loop-exit marker", round)
+		}
+	}
+}
+
+func TestInvariant08ValidatedRouting(t *testing.T) {
+	v := topView(t)
+	validators := map[string]string{
+		"ConvergedTest": "report-verdict", "StepBack": "step-back-check",
+		"ScopeFilter": "scope-dispositions", "Report": "report-status",
+	}
+	for name, script := range validators {
+		s := topState(t, name)
+		if s.Kind != "command" || s.Cases == nil || !strings.Contains(strings.Join(s.Argv, " "), script) {
+			t.Errorf("%s: kind %q cases %v argv %v, want a %s command routed by Cases", name, s.Kind, s.Cases, s.Argv, script)
+		}
+	}
+	amend := findState(t, findDef(t, v, "redesign-cycle"), "AmendChecked")
+	if amend.Kind != "command" || amend.Cases == nil || !strings.Contains(strings.Join(amend.Argv, " "), "amend-check") {
+		t.Errorf("redesign-cycle/AmendChecked: kind %q argv %v, want the amend-check command routed by Cases", amend.Kind, amend.Argv)
+	}
+	for _, s := range v.States {
+		switch s.Kind {
+		case "terminal", "sub", "map":
+			continue
+		}
+		// RegressionItems routes on a list its own script already validated
+		// (report-verdict --complete exits 4 on a bad grammar, which is the retry
+		// edge), and its closure reads that list and a counter, never free text.
+		if s.Cases == nil && s.Name != "RegressionItems" {
+			t.Errorf("%s (%s) has no Cases table: a Route closure would route on text the walk cannot see", s.Name, s.Kind)
+		}
+		// ConflictAgent and SweepFix route on the one boolean their output
+		// contract declares (resolved, fixed): the engine's output schema types it,
+		// so the table branches on a validated bool, never on free text.
+		if s.Kind == "agent" && s.Cases != nil && len(s.Cases.Cases) > 0 && s.Name != "ConflictAgent" && s.Name != "SweepFix" {
+			t.Errorf("agent %s routes on its own output (%d case rows); only scripts, computes and gates may branch", s.Name, len(s.Cases.Cases))
+		}
+	}
+	// An agent's output reaches a branch only through the validating script.
+	for agent, next := range map[string]string{"StepBackAgent": "StepBack", "ScopeAgent": "ScopeFilter", "ReportDraft": "Report"} {
+		found := false
+		for _, e := range topState(t, agent).Edges {
+			if e.Fallback == "" && e.To == next {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("agent %s does not hand its output to validator %s", agent, next)
+		}
+	}
+}
+
+func TestInvariant09BlockingInScope(t *testing.T) {
+	v := topView(t)
+	scope := topState(t, "ScopeFilter")
+	if scope.Cases == nil || scope.Cases.Enum != ScopeDispositions.Exit {
+		t.Fatalf("ScopeFilter Cases %v, want the %s exit table of the scope-dispositions contract", scope.Cases, ScopeDispositions.Exit)
+	}
+	var got, want []string
+	for _, c := range scope.Cases.Cases {
+		got = append(got, c[0])
+	}
+	for _, code := range ScopeDispositions.Codes {
+		want = append(want, code.String())
+	}
+	slices.Sort(got)
+	slices.Sort(want)
+	if !slices.Equal(got, want) {
+		t.Errorf("ScopeFilter cases %v, want exactly the scope-dispositions exits %v", got, want)
+	}
+	// Dispositions, hence the Blocking-always-in-scope rule, are computed by the
+	// script: the filter agent's JSON reaches the fix beads only through it.
+	// PunchItems only reads the projected list for FileFixBeads, which a route
+	// closure can only see as an earlier state's output.
+	invOnlyFrom(t, "FileFixBeads", v.States, "FileFixBeads", "PunchItems")
+	invOnlyFrom(t, "PunchItems", v.States, "PunchItems", "PunchProject")
+	invOnlyFrom(t, "PunchProject", v.States, "PunchProject", "ScopeFilter")
+	if invReachesAvoiding(v.States, "ScopeAgent", "FileFixBeads", "ScopeFilter") {
+		t.Error("ScopeAgent reaches FileFixBeads without passing ScopeFilter (scope-dispositions)")
+	}
+}
+
+func TestInvariant10ReplayNotRedo(t *testing.T) {
+	r := topState(t, "ResumeDiscovery")
+	target := map[Phase]string{
+		PhaseDesign: "Design", PhaseRoastDesign: "Design", PhaseCode: "Code", PhaseRoastCode: "RoastCode",
+		PhaseFixLoop: "RoundArg", PhaseReport: "ReportSweep", PhaseFinish: "Finish", PhaseDone: "Done",
+	}
+	for _, ph := range Phases {
+		want, ok := target[ph]
+		if !ok {
+			t.Errorf("phase %s is missing from the test's target table", ph)
+			continue
+		}
+		e := invCaseEdge(t, r, "resume:"+string(ph))
+		if e.To != want {
+			t.Errorf("ResumeDiscovery resume:%s -> %s, want %s (resume at the recorded phase, replaying recorded decisions)", ph, e.To, want)
+		}
+	}
+	if e := invCaseEdge(t, r, "none"); e.To != "Flags" {
+		t.Errorf("ResumeDiscovery none -> %s, want Flags", e.To)
+	}
+	if e := invCaseEdge(t, r, "many"); e.To != "StopAsk" {
+		t.Errorf("ResumeDiscovery many -> %s, want StopAsk", e.To)
+	}
+	if e := invCaseEdge(t, r, "unrecorded"); e.To != "StopAsk" {
+		t.Errorf("ResumeDiscovery unrecorded -> %s, want StopAsk (no epic: phase 1 never got that far)", e.To)
+	}
+	if n := len(r.Cases.Cases); n != len(Phases)+3 {
+		t.Errorf("ResumeDiscovery has %d cases, want one per Phase plus none, many and unrecorded (%d)", n, len(Phases)+3)
+	}
+}
+
+// ---------------------------------------------------------------- 11-15
+
+func TestInvariant11IdempotentEffects(t *testing.T) {
+	var nonIdem []string
+	external := 0
+	invAllEffects(topView(t), func(def string, s wf.StateView, ef string) {
+		if strings.HasPrefix(ef, "inc ") {
+			return
+		}
+		external++
+		where := def + "/" + s.Name + ": " + ef
+		switch {
+		case !strings.Contains(ef, " key="):
+			t.Errorf("%s has no key", where)
+		case strings.HasSuffix(ef, "key=?"):
+			t.Errorf("%s has a missing Key (key=?): an effect with no key cannot be checked after a crash", where)
+		case strings.HasSuffix(ef, "key=non-idempotent"):
+			nonIdem = append(nonIdem, where)
+		}
+		if strings.HasPrefix(ef, "bd.create key=") && !strings.HasPrefix(ef, "bd.create key=bd/") {
+			t.Errorf("%s: bead filing must dedupe by label + title (bd.IssueKey)", where)
+		}
+		if strings.Contains(ef, "rebase") {
+			t.Errorf("%s: base merges never rebase", where)
+		}
+	})
+	if external < 20 {
+		t.Errorf("only %d external effects found in the tree; the walk lost them", external)
+	}
+	if len(nonIdem) > 0 {
+		t.Errorf("non-idempotent effects %v: the NonIdempotent reason is not part of the walk; none are expected in super-auto", nonIdem)
+	}
+}
+
+func TestInvariant12WriteFences(t *testing.T) {
+	v := topView(t)
+	code := topState(t, "Code")
+	if code.Kind != "sub" || code.Child != "super-code" {
+		t.Fatalf("Code is %s over %q, want a Sub over super-code", code.Kind, code.Child)
+	}
+	// The exits are taken once the coordinator is done; the one write on them is the
+	// codeBuckets block of run.md that report-status reads.
+	for _, ef := range invEffects(code) {
+		if !strings.HasPrefix(ef, "shell.run key=run-buckets/") {
+			t.Errorf("Code Sub edge carries effect %q: the parent writes nothing while the coordinator runs", ef)
+		}
+	}
+	sc := findDef(t, v, "super-code")
+	var window []wf.DefView
+	walkDefs(sc, func(dv wf.DefView) {
+		if dv.Name == "super-code" || dv.Name == "task" {
+			window = append(window, dv)
+		}
+	})
+	if len(window) < 2 {
+		t.Fatalf("the Code window has %d definitions, want super-code and task", len(window))
+	}
+	for _, dv := range window {
+		for _, s := range dv.States {
+			for _, ef := range invEffects(s) {
+				// A task's private scratch (its worktree, brief and diff file) is not the
+				// integration branch: only the keyed merge writes that.
+				ok := strings.HasPrefix(ef, "bd.") || strings.HasPrefix(ef, "inc ") || strings.HasPrefix(ef, "git.merge key=") ||
+					strings.HasPrefix(ef, "git.worktree_add key=task-worktree/") || strings.HasPrefix(ef, "git.worktree_remove key=task-worktree-rm/") ||
+					strings.HasPrefix(ef, "shell.run key=task-brief/") || strings.HasPrefix(ef, "shell.run key=task-diff/") ||
+					strings.HasPrefix(ef, "shell.run key=progress-launch/") || // the code ledger's Launch line, written before any task runs
+					strings.HasPrefix(ef, "shell.run key=task-worktree-sweep/") // Finish's removal of task worktrees and its kept file in the plan workspace
+				if !ok {
+					t.Errorf("%s/%s: effect %q writes inside the Code window; only bd, counters, the keyed merge, a task's own worktree, brief and diff, and the Finish task-worktree sweep are allowed", dv.Name, s.Name, ef)
+				}
+			}
+		}
+	}
+	round := findState(t, sc, "Round")
+	if round.Kind != "map" || round.ItemWrites {
+		t.Errorf("super-code/Round kind %q ItemWrites %v, want a Map with no per-item write fence (beads declare no write set; a conflict takes the Rebase route)", round.Kind, round.ItemWrites)
+	}
+}
+
+func TestInvariant13SingleFlightMerge(t *testing.T) {
+	v := topView(t)
+	task := findDef(t, v, "task")
+	if !slices.Contains(task.Locks, "merge (run-key)") {
+		t.Errorf("task Def declares locks %v, want merge (run-key)", task.Locks)
+	}
+	merge := findState(t, task, "Merge")
+	if !slices.Contains(merge.Locks, "merge") {
+		t.Errorf("task/Merge holds %v, want the merge lock", merge.Locks)
+	}
+	merges := 0
+	for _, s := range task.States {
+		for _, e := range s.Edges {
+			for _, ef := range e.Effects {
+				if strings.HasPrefix(ef, "git.merge ") {
+					merges++
+					if e.To != "Merge" {
+						t.Errorf("task/%s edge %q carries %s but targets %s, not the lock-holding Merge state", s.Name, e.Label, ef, e.To)
+					}
+					// Look the target up by name: the effect runs under whatever
+					// locks that state holds (wf.Hold's incoming-edge rule).
+					idx := slices.IndexFunc(task.States, func(x wf.StateView) bool { return x.Name == e.To })
+					if idx < 0 {
+						t.Errorf("task/%s edge %q targets %s, which is not a task state", s.Name, e.Label, e.To)
+					} else if !slices.Contains(task.States[idx].Locks, "merge") {
+						t.Errorf("task/%s edge %q carries %s into %s, which holds %v, not the merge lock", s.Name, e.Label, ef, e.To, task.States[idx].Locks)
+					}
+				}
+			}
+		}
+	}
+	if merges != 3 {
+		t.Errorf("task has %d git.merge effects, want 3 (after a clean review, after the fix pass and after a rebase)", merges)
+	}
+	// The same effect never also rides an edge outside the lock.
+	for _, p := range Code().Def().Lint() {
+		if p.Rule == wf.RuleHoldEffectOutside {
+			t.Errorf("lint reports %s: %s", p.Rule, p.Msg)
+		}
+	}
+	// Only the merge state holds the lock: nothing else can interleave a merge.
+	for _, s := range task.States {
+		if s.Name != "Merge" && len(s.Locks) > 0 {
+			t.Errorf("task/%s holds %v; only Merge holds the lock", s.Name, s.Locks)
+		}
+	}
+}
+
+func TestInvariant14EvidenceMonotonicity(t *testing.T) {
+	v := topView(t)
+	conv := topState(t, "ConvergedTest")
+	bad := invCaseEdge(t, conv, "bad-report")
+	if len(bad.Effects) != 1 || !isEffect(bad.Effects[0], "shell.run key=run-field/{slug}/roastCodeExit/degraded") {
+		t.Errorf("ConvergedTest bad-report edge effects %v: an unreadable report must exit degraded, never converged", bad.Effects)
+	}
+	if slices.Contains(bad.Effects, "shell.run key=run-field/{slug}/roastCodeExit/converged") {
+		t.Error("ConvergedTest bad-report edge records converged")
+	}
+	// A null or unavailable ready query is an outage, not a drained epic.
+	probe := findState(t, findDef(t, v, "super-code"), "ReadyProbe")
+	for _, e := range probe.Edges {
+		if e.Fallback == "exhausted" || e.Label == "ready unavailable" {
+			if e.To != "CodeOutage" {
+				t.Errorf("super-code/ReadyProbe edge %q -> %s, want CodeOutage", e.Label, e.To)
+			}
+		}
+	}
+	if probe.Retry == nil || probe.Retry.ByClass["unavailable"] == "" {
+		t.Errorf("super-code/ReadyProbe retry %+v: the unavailable class needs its own route", probe.Retry)
+	}
+	// Evidence gaps are retained in run.md, never dropped.
+	collect := topState(t, "ReportCollect")
+	for _, gap := range []string{"gaps", "node-unavailable"} {
+		e := invCaseEdge(t, collect, gap)
+		// collectionGap is not a run-state.md field (I6): the counter carries the fact.
+		if slices.ContainsFunc(e.Effects, func(s string) bool { return strings.Contains(s, "collectionGap/") }) {
+			t.Errorf("ReportCollect %s edge effects %v: writes a collectionGap line, which run-state.md does not define", gap, e.Effects)
+		}
+		if !slices.Contains(e.Effects, "inc collectionGaps") {
+			t.Errorf("ReportCollect %s edge effects %v: want inc collectionGaps, the counter the re-entry guards read", gap, e.Effects)
+		}
+	}
+}
+
+func TestInvariant15SweepValidity(t *testing.T) {
+	v := topView(t)
+	sweep := topState(t, "ReportSweep")
+	if sweep.Kind != "command" || sweep.MaxVisits != "" {
+		t.Errorf("ReportSweep kind %q Budget %q, want a command with no MaxVisits (the sweepFixes guard replaces the visit cap)", sweep.Kind, sweep.MaxVisits)
+	}
+	// The red case is a counter-guarded route; both of its edges are declared.
+	if sweep.Cases == nil || !slices.Contains(sweep.Cases.Cases, [2]string{"false", "(route)"}) {
+		t.Errorf("ReportSweep cases %+v: want the red case routed by the sweepFixes guard", sweep.Cases)
+	}
+	if e := invEdge(t, sweep, "sweep red: one sweep-fix"); e.To != "SweepFix" {
+		t.Errorf("ReportSweep red edge -> %s, want SweepFix", e.To)
+	}
+	// ... and the red row's candidates are exactly the sweep-fix edge, which
+	// carries the counter bump, and the stalled edge.
+	cands := invRouteEdges(t, sweep, "false")
+	if len(cands) != 2 || cands[0].Label != "sweep red: one sweep-fix" || cands[1].Label != "sweep red after the sweep-fix: nothing can move" {
+		t.Fatalf("ReportSweep red row candidates %+v: want the sweep-fix and stalled edges", cands)
+	}
+	if !slices.Contains(cands[0].Effects, "inc sweepFixes") {
+		t.Errorf("ReportSweep sweep-fix candidate effects %v: want inc sweepFixes", cands[0].Effects)
+	}
+	invOnlyFrom(t, "ReportSweep", v.States, "ReportSweep", "CodeLanded", "GateChecked", "AbsorbChecked", "ConflictAgent", "SweepFix", "ResumeDiscovery")
+	over := invEdge(t, sweep, "sweep red after the sweep-fix: nothing can move")
+	if over.To != "ReportStalled" {
+		t.Errorf("ReportSweep over-budget edge -> %s, want ReportStalled", over.To)
+	}
+	fix := topState(t, "SweepFix")
+	if fix.Kind != "agent" || !slices.Contains(edgeLabels(fix), "re-sweep at the new tip") {
+		t.Errorf("SweepFix (%s) edges %v: the single fix must be followed by a re-sweep at the new tip", fix.Kind, edgeLabels(fix))
+	}
+	// fixed:true and fixed:false both lead to the re-sweep; only retry
+	// exhaustion stalls from SweepFix.
+	for _, label := range []string{"re-sweep at the new tip", "sweep-fix changed nothing: re-measure once"} {
+		if e := invEdge(t, fix, label); e.To != "ReportSweep" {
+			t.Errorf("SweepFix edge %q -> %s, want ReportSweep", label, e.To)
+		}
+	}
+	for _, e := range fix.Edges {
+		if e.To == "ReportStalled" && e.Label != "sweep-fix failed twice: nothing can move" {
+			t.Errorf("SweepFix edge %q -> ReportStalled: only retry exhaustion may stall", e.Label)
+		}
+	}
+	// The code child defers its sweep to this one: the phase-7 suite is not
+	// run twice in the integration worktree.
+	if !slices.Contains(edgeLabels(findState(t, findDef(t, v, "super-code"), "Finish")), "sweep deferred") {
+		t.Error("super-code/Finish has no `sweep deferred` edge: the caller's single sweep cannot replace the child's")
+	}
+}
+
+// ---------------------------------------------------------------- 16-20
+
+func TestInvariant16RootAcceptanceGate(t *testing.T) {
+	v := topView(t)
+	fin := findDef(t, v, "finish")
+	acc := findState(t, fin, "RootAcceptance")
+	if acc.Kind != "command" || !strings.Contains(strings.Join(acc.Argv, " "), strings.Join(ReportStatusAcceptance.Argv, " ")) {
+		t.Errorf("finish/RootAcceptance kind %q argv %v, want the report-status --acceptance contract", acc.Kind, acc.Argv)
+	}
+	closeRoot := "bd.close key=close-root/{epic}"
+	for _, c := range acc.Cases.Cases {
+		e := invCaseEdge(t, acc, c[0])
+		has := hasEffectHead(e.Effects, closeRoot)
+		if c[0] == "eligible" && !has {
+			t.Errorf("RootAcceptance eligible edge effects %v, want %s", e.Effects, closeRoot)
+		}
+		if c[0] != "eligible" && (has || e.To != "ClearMarker") {
+			t.Errorf("RootAcceptance %s edge -> %s %v: only the eligible exit may close the root", c[0], e.To, e.Effects)
+		}
+	}
+	// No other state closes the root; discard and stall skip the gate entirely.
+	invAllEffects(v, func(def string, s wf.StateView, ef string) {
+		if strings.HasPrefix(ef, "bd.close key=close-root/") && !(def == "finish" && s.Name == "RootAcceptance") {
+			t.Errorf("%s/%s carries %s: the root closes only through finish/RootAcceptance", def, s.Name, ef)
+		}
+	})
+	disp := findState(t, fin, "Disposition")
+	for _, v := range []string{"discarded", "stalled"} {
+		if e := invCaseEdge(t, disp, v); e.To != "ClearMarker" {
+			t.Errorf("finish/Disposition %s -> %s, want ClearMarker (no root close)", v, e.To)
+		}
+	}
+	// Helper closures never take the root.
+	ready := findState(t, findDef(t, v, "super-code"), "CloseReady")
+	if !slices.Contains(ready.Argv, "--exclude-root") {
+		t.Errorf("super-code/CloseReady argv %v lacks --exclude-root", ready.Argv)
+	}
+}
+
+func TestInvariant17CleanupFailsClosed(t *testing.T) {
+	fin := findDef(t, topView(t), "finish")
+	stop := findState(t, fin, "CleanupStop")
+	for _, val := range []string{"survived", "unknown", "bad-input"} {
+		if e := invCaseEdge(t, stop, val); e.To != "RecordCleanup" {
+			t.Errorf("finish/CleanupStop %s -> %s, want RecordCleanup (retain)", val, e.To)
+		}
+	}
+	for _, name := range []string{"CleanupRemove", "DiscardRemove"} {
+		rm := findState(t, fin, name)
+		for _, val := range []string{"unverified", "bad-input", "done"} {
+			if e := invCaseEdge(t, rm, val); e.To != "RecordCleanup" {
+				t.Errorf("finish/%s %s -> %s, want RecordCleanup", name, val, e.To)
+			}
+		}
+		for _, e := range rm.Edges {
+			if e.To != "RecordCleanup" {
+				t.Errorf("finish/%s edge %q -> %s: every removal outcome must be recorded", name, e.Label, e.To)
+			}
+		}
+		if e := invCaseEdge(t, rm, "unverified"); e.Label != "process-unknown" {
+			t.Errorf("finish/%s unverified edge %q, want process-unknown", name, e.Label)
+		}
+	}
+	// Removal is reached only after the process check came back clear.
+	invOnlyFrom(t, "finish/CleanupRemove", fin.States, "CleanupRemove", "CleanupStop")
+	invOnlyFrom(t, "finish/DiscardRemove", fin.States, "DiscardRemove", "CleanupStop")
+	if rc := findState(t, fin, "RecordCleanup"); !slices.Contains(rc.Produces, "cleanup-facts") {
+		t.Errorf("finish/RecordCleanup produces %v, want cleanup-facts", rc.Produces)
+	}
+	if !slices.Contains(topState(t, "Done").Consumes, "cleanup-facts") {
+		t.Error("Done does not consume cleanup-facts: retained resources would go unreported")
+	}
+}
+
+func TestInvariant18StatusComputed(t *testing.T) {
+	v := topView(t)
+	for _, name := range []string{"Report", "ReportStalled"} {
+		s := topState(t, name)
+		if s.Kind != "command" || s.Cases == nil || !strings.Contains(strings.Join(s.Argv, " "), "report-status") {
+			t.Errorf("%s: kind %q argv %v, want the report-status script routed by Cases", name, s.Kind, s.Argv)
+		}
+	}
+	// The drafter's text can reach Finish only through the computation.
+	invOnlyFrom(t, "Finish", v.States, "Finish", "Report", "ResumeDiscovery")
+	if invReachesAvoiding(v.States, "ReportDraft", "Finish", "Report") {
+		t.Error("ReportDraft reaches Finish without passing Report (report-status)")
+	}
+	for _, s := range v.States {
+		if s.Kind != "agent" {
+			continue
+		}
+		for _, e := range s.Edges {
+			if e.To == "Finish" || e.To == "Done" {
+				t.Errorf("agent %s has an edge to %s: status would be composed, not computed", s.Name, e.To)
+			}
+		}
+	}
+}
+
+func TestInvariant19SourcePinning(t *testing.T) {
+	v := topView(t)
+	n := 0
+	walkDefs(v, func(dv wf.DefView) {
+		for _, c := range dv.Children {
+			if c.Name == v.Name {
+				t.Errorf("%s has %s as a child: super-auto must not re-invoke itself", dv.Name, c.Name)
+			}
+		}
+		for _, s := range dv.States {
+			if s.Child != "" {
+				n++
+				if s.Child == v.Name {
+					t.Errorf("%s/%s runs child %s: super-auto must not re-invoke itself mid-run", dv.Name, s.Name, s.Child)
+				}
+			}
+		}
+	})
+	if n < 8 {
+		t.Errorf("only %d Sub/Map states found; the walk lost them", n)
+	}
+	// Nothing loops back to the start state: a run continues, it never restarts.
+	start := v.States[0].Name
+	walkDefs(v, func(dv wf.DefView) {
+		for _, s := range dv.States {
+			for _, e := range s.Edges {
+				if dv.Name == v.Name && e.To == start {
+					t.Errorf("%s -> %s re-enters the start state", s.Name, start)
+				}
+			}
+		}
+	})
+	follow := invCaseEdge(t, topState(t, "StaleGate"), "follow-cache")
+	if follow.To != "ResumeDiscovery" || !strings.Contains(follow.Label, "skillSource") {
+		t.Errorf("StaleGate follow-cache edge -> %s %q, want ResumeDiscovery recording skillSource", follow.To, follow.Label)
+	}
+}
+
+func TestInvariant20CompletenessReadsProducerDecisions(t *testing.T) {
+	collect := topState(t, "ReportCollect")
+	argv := strings.Join(collect.Argv, " ")
+	for _, a := range []string{"--collect", "--invocation", "--review", "--verdict"} {
+		if !strings.Contains(argv, a) {
+			t.Errorf("ReportCollect argv %q lacks %s", argv, a)
+		}
+	}
+	// The collector reads what the producer recorded, not what it expects.
+	for _, a := range []string{"codeBuckets", "final-review", "run.md"} {
+		if !slices.Contains(collect.Consumes, a) {
+			t.Errorf("ReportCollect consumes %v, want the producer's %s", collect.Consumes, a)
+		}
+	}
+	// The gaps exit is the deliberately-not-dispatched code: it continues to
+	// CodeLanded and retains the gap, instead of demanding the absent report.
+	gaps := invCaseEdge(t, collect, "gaps")
+	if gaps.To != "CodeLanded" || !slices.Contains(gaps.Effects, "inc collectionGaps") {
+		t.Errorf("ReportCollect gaps edge -> %s %v, want CodeLanded retaining the gap", gaps.To, gaps.Effects)
+	}
+	var got, want []string
+	for _, c := range collect.Cases.Cases {
+		got = append(got, c[0])
+	}
+	for _, code := range ReportStatusCollect.Codes {
+		want = append(want, code.String())
+	}
+	slices.Sort(got)
+	slices.Sort(want)
+	if !slices.Equal(got, want) {
+		t.Errorf("ReportCollect cases %v, want every collect exit %v", got, want)
+	}
+}
+
+// TestInvariantRuntimeElements checks that the elements the two §4 runtime rows
+// (21, 22) name exist; their behaviour needs the executor.
+func TestInvariantRuntimeElements(t *testing.T) {
+	v := topView(t)
+	task := findDef(t, v, "task")
+	review := findState(t, task, "Review")
+	if review.MaxVisits != "" {
+		t.Errorf("task/Review Budget %q, want none (the per-pass invalidRetries guard is the bound)", review.MaxVisits)
+	}
+	var to []string
+	for _, e := range invRouteEdges(t, review, "INVALID") {
+		to = append(to, e.To)
+	}
+	if !slices.Equal(to, []string{"Review", "Blocker"}) {
+		t.Errorf("task/Review INVALID route candidates go to %v, want [Review Blocker]", to)
+	}
+	code := findDef(t, v, "super-code")
+	if slices.ContainsFunc(code.States, func(st wf.StateView) bool { return st.Name == "NoProgress" }) {
+		t.Error("super-code still has the NoProgress state: the 6.8 rule has no MaxVisits-bounded retry")
+	}
+	re := findState(t, code, "RoundEnd")
+	for label, to := range map[string]string{
+		"no progress":                                 "CodeStalled",
+		"third null round, most dispatches null":      "CodeOutage",
+		"no progress, null swallowed: one more round": "CloseReady",
+	} {
+		if e := invEdge(t, re, label); e.To != to {
+			t.Errorf("super-code/RoundEnd edge %q -> %s, want %s", label, e.To, to)
+		}
+	}
+	if !slices.Contains(invEdge(t, re, "no progress, null swallowed: one more round").Effects, "inc nullRounds/progressRounds") {
+		t.Error("the null-retry edge does not raise nullRounds")
+	}
+	if !slices.Contains(invEdge(t, re, "progress").Effects, "inc progressRounds") {
+		t.Error("the progress edge does not raise progressRounds (which zeroes the scoped nullRounds)")
+	}
+	if !slices.Contains(code.Counters, "nullRounds/progressRounds") {
+		t.Errorf("super-code counters %v lack nullRounds scoped to progressRounds", code.Counters)
+	}
+	if got := topState(t, "Code").Exits["CodeStalled"]; got == "" {
+		t.Error("Code Sub does not map CodeStalled")
+	}
+}
+
+// TestPhaseFinishWrittenAfterGate: phase: finish is written on the edge that
+// leaves FinishReady (after gate I2 read phase == report), so the
+// ResumeDiscovery resume:finish edge has a phase to resume from.
+func TestPhaseFinishWrittenAfterGate(t *testing.T) {
+	ready := findState(t, findDef(t, topView(t), "finish"), "FinishReady")
+	want := "run-phase/{slug}/" + string(PhaseFinish)
+	for _, e := range ready.Edges {
+		if e.To != "VerifyTests" {
+			continue
+		}
+		for _, ef := range e.Effects {
+			if strings.Contains(ef, want) {
+				return
+			}
+		}
+	}
+	t.Errorf("no FinishReady -> VerifyTests edge writes %s; phase: finish is never written", want)
+}
+
+// ---------------------------------------------------------------- guarded exits
+
+// TestReentryCrossesGuards: every path from the code roast to a further
+// super-code launch crosses CapThrashTest (the cycle's bound, thrash test and
+// collection-gap guard), and a collected re-entry crosses ReportCollect.
+func TestReentryCrossesGuards(t *testing.T) {
+	v := topView(t)
+	for _, c := range []struct{ src, dst, avoid string }{
+		{"RoastCode", "ReenterCode", "CapThrashTest"},
+		{"RoastCode", "RedesignCode", "CapThrashTest"},
+		{"ReenterCode", "RoastCode", "ReportCollect"},
+	} {
+		if invReachesAvoiding(v.States, c.src, c.dst, c.avoid) {
+			t.Errorf("%s reaches %s without crossing %s", c.src, c.dst, c.avoid)
+		}
+	}
+	// StepBackAgent exhausted goes to the cap test, not around it.
+	if e := invEdge(t, topState(t, "StepBackAgent"), "step-back failed twice: cap and thrash test (no record: local)"); e.To != "CapThrashTest" {
+		t.Errorf("StepBackAgent exhausted -> %s, want CapThrashTest", e.To)
+	}
+	// The gap case ends the loop through the final-SHA gate with the exit recorded.
+	gap := invCaseEdge(t, topState(t, "CapThrashTest"), "collection-gap")
+	if gap.To != "FinalSHAGate" || !hasEffectHead(gap.Effects, "shell.run key=run-field/{slug}/roastCodeExit/collection-gap") {
+		t.Errorf("CapThrashTest collection-gap edge -> %s %v, want FinalSHAGate writing roastCodeExit/collection-gap", gap.To, gap.Effects)
+	}
+	// Both ReportCollect gap edges raise the counter the guards read.
+	for _, code := range []string{"gaps", "node-unavailable"} {
+		if e := invCaseEdge(t, topState(t, "ReportCollect"), code); !slices.Contains(e.Effects, "inc collectionGaps") {
+			t.Errorf("ReportCollect %s edge effects %v, want inc collectionGaps", code, e.Effects)
+		}
+	}
+	// The regression pass is a re-entry: ConvergedTest has the blocked edge.
+	blocked := invEdge(t, topState(t, "RegressionItems"), "converged with [fix-regression], collection gap retained: re-entry blocked")
+	if checkTarget(topView(t).States, blocked.To) != "FinalSHAGate" {
+		t.Errorf("RegressionItems blocked regression edge -> %s, want FinalSHAGate", blocked.To)
+	}
+	// CodeDrained from ReenterCode collects, then CodeLanded starts the next round.
+	if e := topState(t, "ReenterCode").Exits["CodeDrained"]; e == "" {
+		t.Error("ReenterCode does not map CodeDrained")
+	}
+	if e := invEdge(t, topState(t, "ReenterCode"), "drained: collect the review, then the next roast round"); e.To != "ReportCollect" || len(e.Effects) != 1 || !strings.HasPrefix(e.Effects[0], "shell.run key=run-buckets/") {
+		t.Errorf("ReenterCode drained edge -> %s %v, want ReportCollect with only the codeBuckets write", e.To, e.Effects)
+	}
+	if e := invCaseEdge(t, topState(t, "CodeLanded"), "true"); e.To != "RoastCode" || !slices.Contains(e.Effects, "inc roastCodeRound") {
+		t.Errorf("CodeLanded true edge -> %s %v, want RoastCode with inc roastCodeRound", e.To, e.Effects)
+	}
+}
+
+// TestCapOfBlocksReentryOnGap pins CapThrashTest's branch order.
+func TestCapOfBlocksReentryOnGap(t *testing.T) {
+	for _, c := range []struct {
+		name     string
+		out      topStepOut
+		gaps     int
+		redesign int
+		want     topCap
+	}{
+		{"zero output is local", topStepOut{}, 0, 0, capLocal},
+		{"redesign recommended, budget left", topStepOut{Decision: "redesign"}, 0, 1, capRedesign},
+		{"forced trigger, budget left", topStepOut{Trigger: true}, 0, 0, capRedesign},
+		{"redesign with the budget spent is local", topStepOut{Decision: "redesign"}, 0, 2, capLocal},
+		{"gap blocks a local round", topStepOut{Decision: "local"}, 1, 0, capGapBlocked},
+		{"gap beats a redesign recommendation", topStepOut{Decision: "redesign", Trigger: true}, 2, 0, capGapBlocked},
+		{"thrash beats the gap", topStepOut{Thrash: true, Decision: "redesign"}, 1, 0, capThrash},
+		{"thrash alone", topStepOut{Thrash: true}, 0, 0, capThrash},
+	} {
+		if got := capOf(c.out, c.gaps, c.redesign); got != c.want {
+			t.Errorf("%s: capOf(%+v, gaps %d, cycles %d) = %q, want %q", c.name, c.out, c.gaps, c.redesign, got, c.want)
+		}
+	}
+	if reentryBlocked(0) || !reentryBlocked(1) {
+		t.Errorf("reentryBlocked(0) = %v, reentryBlocked(1) = %v, want false, true", reentryBlocked(0), reentryBlocked(1))
+	}
+}
+
+// TestRedesignNeverAbortsAfterCommit: past SpecsCommitted the redesign cycle
+// cannot reach RedesignAborted; bead-filing exhaustion stops forward with
+// RedesignUnfiled, which both parents map without proceeding as applied.
+func TestRedesignNeverAbortsAfterCommit(t *testing.T) {
+	states := invStates(t, "redesign-cycle")
+	if invReachesAvoiding(states, "SpecsCommitted", "RedesignAborted", "-") {
+		t.Error("redesign-cycle: SpecsCommitted reaches RedesignAborted, an abort the parent treats as untouched")
+	}
+	filed := findState(t, findDef(t, topView(t), "redesign-cycle"), "BeadsFiled")
+	if e := invEdge(t, filed, "bead filing exhausted after the specs commit: stop, record stays specs-committed"); e.To != "RedesignUnfiled" || e.Fallback != "exhausted" {
+		t.Errorf("BeadsFiled exhausted edge -> %s (%s), want RedesignUnfiled", e.To, e.Fallback)
+	}
+	if topState(t, "RedesignCode").Exits["RedesignUnfiled"] == "" {
+		t.Error("RedesignCode does not map RedesignUnfiled")
+	}
+	e := invEdge(t, topState(t, "RedesignCode"), "specs committed, beads not filed: the loop exits, redesign recorded")
+	if e.To != "FinalSHAGate" || !hasEffectHead(e.Effects, "shell.run key=run-field/{slug}/roastCodeExit/redesign-unfiled") {
+		t.Errorf("RedesignCode unfiled edge -> %s %v, want FinalSHAGate writing roastCodeExit/redesign-unfiled", e.To, e.Effects)
+	}
+	amend := findState(t, findDef(t, topView(t), "super-design"), "Amend")
+	if amend.Exits["RedesignUnfiled"] == "" {
+		t.Error("super-design Amend does not map RedesignUnfiled")
+	}
+	if e := invEdge(t, amend, "specs committed, beads not filed: stop (resume replays specs-committed)"); e.To != "DesignStopped" {
+		t.Errorf("super-design Amend unfiled edge -> %s, want DesignStopped", e.To)
+	}
+}
+
+// TestExhaustedEdgesAudited pins the target of every retry-exhausted, over and
+// exit edge the audit covered: the two the audit changed and the ones it found
+// already passing their normal path's guard and collection states.
+func TestExhaustedEdgesAudited(t *testing.T) {
+	v := topView(t)
+	for _, r := range []struct{ def, state, label, wantTo string }{
+		// Changed by the audit.
+		{"superauto", "ConflictAgent", "conflicts unresolved: nothing can move", "ReportStalled"},
+		{"super-design", "StepCheck", "step-back call never repaired: branch decides (local without a record)", "StepBranch"},
+		{"super-design", "StepCheck", "rejected twice: branch decides (local without a record)", "StepBranch"},
+		{"superauto", "StepBackAgent", "step-back failed twice: cap and thrash test (no record: local)", "CapThrashTest"},
+		{"superauto", "ReenterCode", "drained: collect the review, then the next roast round", "ReportCollect"},
+		// superauto, unchanged.
+		{"superauto", "Code", "drained", "ReportCollect"},
+		{"superauto", "Code", "blocked: collect with the stalled status", "ReportCollect"},
+		{"superauto", "Code", "stalled: collect with the stalled status", "ReportCollect"},
+		{"superauto", "Code", "budget stop: relaunch", "Code"},
+		{"superauto", "Code", "outage stop: relaunch", "Code"},
+		{"superauto", "Code", "relaunch bound spent: collect with the stalled status", "ReportCollect"},
+		{"superauto", "ReenterCode", "blocked: collect with the stalled status", "ReportCollect"},
+		{"superauto", "ReenterCode", "stalled: collect with the stalled status", "ReportCollect"},
+		{"superauto", "ReenterCode", "relaunch bound spent: collect with the stalled status", "ReportCollect"},
+		{"superauto", "ReenterCode", "budget stop: relaunch", "ReenterCode"},
+		{"superauto", "ReenterCode", "outage stop: relaunch", "ReenterCode"},
+		{"superauto", "RegressionPass", "regression pass done", "FinalSHAGate"},
+		{"superauto", "RegressionPass", "blocked: reported at the gate", "FinalSHAGate"},
+		{"superauto", "RegressionPass", "stalled: reported at the gate", "FinalSHAGate"},
+		{"superauto", "RegressionPass", "relaunch bound spent", "FinalSHAGate"},
+		{"superauto", "StepLedger", "ledger degraded: step-back without it", "StepBackAgent"},
+		{"superauto", "StepBack", "rejected twice: forced redesign only on a trigger, else local", "CapThrashTest"},
+		{"superauto", "StepBack", "step-back call never repaired: cap and thrash test", "CapThrashTest"},
+		{"superauto", "CapThrashTest", "round cap reached: roastCodeRound >= 3 + redesignCycles.code", "FinalSHAGate"},
+		{"superauto", "StepKeys", "keys call never repaired: degrade", "FinalSHAGate"},
+		{"superauto", "ScopeFilter", "scope call never repaired: no routes, a gap", "FinalSHAGate"},
+		{"superauto", "ScopeAgent", "scope filter failed twice: no routes, a gap", "FinalSHAGate"},
+		{"superauto", "RedesignCode", "aborted: local fix", "ScopeAgent"},
+		{"superauto", "RedesignCode", "redesign budget spent: park, local fix", "ScopeAgent"},
+		{"superauto", "SweepFix", "sweep-fix failed twice: nothing can move", "ReportStalled"},
+		{"superauto", "ReportDraft", "drafter failed twice: nothing can move", "ReportStalled"},
+		{"superauto", "Report", "status call never repaired: nothing can move", "ReportStalled"},
+		{"superauto", "ReportCollect", "collection call never repaired", "StopHard"},
+		// super-code.
+		{"super-code", "ReadyProbe", "ready failed x3", "CodeOutage"},
+		{"super-code", "ReadyProbe", "ready unavailable after backoff: pause (outage stop)", "CodeOutage"},
+		// task.
+		{"task", "Review", "INVALID twice in this pass", "Blocker"},
+		// redesign-cycle, both before the commit.
+		{"redesign-cycle", "Started", "aborted — no amend produced", "RedesignAborted"},
+		{"redesign-cycle", "AmendChecked", "aborted — amend-check bad invocation not fixed", "RedesignAborted"},
+		// super-design.
+		{"super-design", "DesignRoast", "cap reached", "RoastExit"},
+		{"super-design", "Amend", "redesign budget spent: park, local fix", "Fix"},
+	} {
+		edges := findState(t, findDef(t, v, r.def), r.state).Edges
+		i := slices.IndexFunc(edges, func(e wf.EdgeView) bool { return e.Label == r.label })
+		if i < 0 {
+			t.Errorf("%s/%s: no edge %q", r.def, r.state, r.label)
+			continue
+		}
+		if edges[i].To != r.wantTo {
+			t.Errorf("%s/%s edge %q -> %s, want %s", r.def, r.state, r.label, edges[i].To, r.wantTo)
+		}
+	}
+}
+
+// TestCapOfFreshRecord pins that CapThrashTest decides only on a step-back
+// record fresh in the current round: capOf over freshStepOut.
+func TestCapOfFreshRecord(t *testing.T) {
+	stale := topStepOut{Decision: "redesign", Trigger: true, Thrash: true}
+	for _, c := range []struct {
+		name         string
+		out          topStepOut
+		written, ok  int
+		gaps, cycles int
+		want         topCap
+	}{
+		{"validated redesign", topStepOut{Decision: "redesign"}, 1, 1, 0, 0, capRedesign},
+		{"rejected twice: Decision ignored", topStepOut{Decision: "redesign"}, 1, 0, 0, 0, capLocal},
+		{"rejected with a trigger forces redesign", topStepOut{Trigger: true}, 2, 0, 0, 0, capRedesign},
+		{"rejected with thrash", topStepOut{Thrash: true}, 1, 0, 0, 0, capThrash},
+		{"stale record from an earlier round", stale, 0, 0, 0, 0, capLocal},
+		{"stale record with a collection gap", stale, 0, 0, 1, 0, capGapBlocked},
+	} {
+		if got := capOf(freshStepOut(c.out, c.written, c.ok), c.gaps, c.cycles); got != c.want {
+			t.Errorf("%s: capOf(freshStepOut(%+v, %d, %d), %d, %d) = %q, want %q", c.name, c.out, c.written, c.ok, c.gaps, c.cycles, got, c.want)
+		}
+	}
+	if got := freshStepBack(stepBackOut{Decision: "redesign", Thrash: true}, 0); got != (stepBackOut{Thrash: true}) {
+		t.Errorf("freshStepBack of an unvalidated record = %+v, want only Thrash kept", got)
+	}
+	if got := freshStepBack(stepBackOut{Decision: "redesign"}, 1); got.Decision != "redesign" {
+		t.Errorf("freshStepBack of a validated record = %+v, want it unchanged", got)
+	}
+}
+
+// TestPerRoundCapsAreScoped is the structural round-2 bound check: each
+// once-per-scope counter is ScopedTo its scope counter, the scope counter's Inc
+// lies on the round-entry edge, and the guard's again candidate raises exactly
+// the scoped counter (the closure reads that counter and nothing else).
+func TestPerRoundCapsAreScoped(t *testing.T) {
+	v := topView(t)
+	for _, r := range []struct {
+		def, state, value, again, spent, counter, scope, entry string
+	}{
+		{"superauto", "StepBack", "rejected", "rejected: one re-dispatch", "rejected twice: forced redesign only on a trigger, else local", "stepBackRedispatches/roastCodeRound", "roastCodeRound", "RoastCode"},
+		{"super-design", "StepCheck", "rejected", "rejected: one re-dispatch", "rejected twice: branch decides (local without a record)", "stepBackRedispatches/roastDesignRound", "roastDesignRound", "DesignRoast"},
+		{"task", "Review", "INVALID", "INVALID: re-dispatch once", "INVALID twice in this pass", "invalidRetries/resolves", "resolves", "Implement"},
+	} {
+		d := findDef(t, v, r.def)
+		if !slices.Contains(d.Counters, r.counter) {
+			t.Errorf("%s: counters %v lack %s", r.def, d.Counters, r.counter)
+		}
+		s := findState(t, d, r.state)
+		cands := invRouteEdges(t, s, r.value)
+		if len(cands) != 2 {
+			t.Errorf("%s/%s %s: %d candidates, want 2", r.def, r.state, r.value, len(cands))
+			continue
+		}
+		for _, e := range cands {
+			has := slices.Contains(e.Effects, "inc "+r.counter)
+			switch e.Label {
+			case r.again:
+				if !has {
+					t.Errorf("%s/%s again edge %q effects %v lack inc %s", r.def, r.state, e.Label, e.Effects, r.counter)
+				}
+			case r.spent:
+				if has {
+					t.Errorf("%s/%s spent edge %q raises %s", r.def, r.state, e.Label, r.counter)
+				}
+			default:
+				t.Errorf("%s/%s unexpected candidate %q", r.def, r.state, e.Label)
+			}
+		}
+		found := 0
+		for _, st := range d.States {
+			for _, e := range st.Edges {
+				if slices.Contains(e.Effects, "inc "+r.scope) {
+					found++
+					if checkTarget(d.States, e.To) != r.entry {
+						t.Errorf("%s: edge %q of %s raises %s but targets %s, want round-entry state %s", r.def, e.Label, st.Name, r.scope, e.To, r.entry)
+					}
+				}
+			}
+		}
+		if found == 0 {
+			t.Errorf("%s: no edge raises %s", r.def, r.scope)
+		}
+	}
+	top := findDef(t, v, "superauto")
+	if e := invEdge(t, findState(t, top, "StepBackAgent"), "step-back written"); !slices.Contains(e.Effects, "inc stepBackWritten/roastCodeRound") {
+		t.Errorf("StepBackAgent written edge effects %v lack inc stepBackWritten/roastCodeRound", e.Effects)
+	}
+	for _, r := range []struct{ def, state, counter string }{
+		{"superauto", "StepBack", "stepBackValid/roastCodeRound"},
+		{"super-design", "StepCheck", "stepBackValid/roastDesignRound"},
+	} {
+		e := invEdge(t, findState(t, findDef(t, v, r.def), r.state), "record valid")
+		if !slices.Contains(e.Effects, "inc "+r.counter) {
+			t.Errorf("%s/%s record valid effects %v lack inc %s", r.def, r.state, e.Effects, r.counter)
+		}
+	}
+}
+
+// dottedPlaceholder is a per-item placeholder such as {work.title}: a value
+// that exists only for one item of a list, never in the run's binding scope.
+var dottedPlaceholder = regexp.MustCompile(`\{[a-z]+\.[a-z]+\}`)
+
+// inputDocPlaceholders resolve from an input document of the state, so any
+// edge may carry them.
+var inputDocPlaceholders = map[string]bool{"{target.path}": true, "{prior.path}": true}
+
+// TestNoPlaceholderOutsideBindingScope walks every state of the top-level
+// definition and its children: an edge whose effects hold a per-item
+// placeholder must be a declared candidate of a Route or an OnRoute row, whose
+// closure builds the running edge from concrete values. Any other edge would
+// run with the placeholder unbound and halt the run.
+func TestNoPlaceholderOutsideBindingScope(t *testing.T) {
+	walkDefs(topView(t), func(def wf.DefView) {
+		for _, s := range def.States {
+			candidates := map[string]bool{}
+			for _, l := range s.Route {
+				candidates[l] = true
+			}
+			if s.Cases != nil {
+				for _, labels := range s.Cases.Routes {
+					for _, l := range labels {
+						candidates[l] = true
+					}
+				}
+			}
+			for _, e := range s.Edges {
+				for _, ef := range e.Effects {
+					for _, ph := range dottedPlaceholder.FindAllString(ef, -1) {
+						if !inputDocPlaceholders[ph] && !candidates[e.Label] {
+							t.Errorf("%s/%s edge %q: effect %q carries %s outside the binding scope on an edge no Route closure builds",
+								def.Name, s.Name, e.Label, ef, ph)
+						}
+					}
+				}
+			}
+		}
+	})
+}

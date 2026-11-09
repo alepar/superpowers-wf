@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Stub of skills/super-code/scripts/dispatch-text: same name and arguments, deterministic success path.
+# STUB_EXIT_DISPATCH_TEXT forces an exit code.
+# `assemble` writes the text the assembler agent is told to read (--out) and the assembly directory it
+# names, <ledger dir>/assembled/<consumer>-<run tag>-<instance>/, holding a complete review-inputs.json for the captured --base..--head.
+set -euo pipefail
+. "$(dirname "$0")/../../_stub/lib.sh"
+stub_begin dispatch-text
+out=""; base=""; head=""; kind=""; ledger=""; runtag=""; consumer=""; instance=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --out) out="$2"; shift ;;
+    --ledger) ledger="$2"; shift ;;
+    --run-tag) runtag="$2"; shift ;;
+    --consumer) consumer="$2"; shift ;;
+    --instance) instance="$2"; shift ;;
+    --base) base="$2"; shift ;;
+    --head) head="$2"; shift ;;
+    assemble) kind=assemble ;;
+    --*) shift ;;
+  esac
+  shift
+done
+# As the real script: a ledger that cannot be read is bad input (exit 2). The
+# stub only requires its directory.
+if [ -n "$ledger" ] && [ ! -d "$(dirname "$ledger")" ]; then
+  echo "dispatch-text: cannot read ledger $ledger" >&2
+  exit 2
+fi
+if [ "$kind" = assemble ] && [ -n "$out" ]; then
+  # The real layout: <ledger dir>/assembled/<consumer>-<run tag>-<instance>, relayed as an absolute path.
+  dir="$(cd "$(dirname "$ledger")" && pwd)/assembled/$consumer-$runtag-$instance"
+  mkdir -p "$dir/slices"
+  printf '{"base":"%s","head":"%s","status":"complete","gaps":[],"outOfRange":[]}\n' "$base" "$head" > "$dir/review-inputs.json"
+  printf 'stub assembly\ndir: %s\n' "$dir" > "$out"
+  echo "$out"
+else
+  echo "stub dispatch text"
+fi

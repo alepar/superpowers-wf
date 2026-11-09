@@ -1,0 +1,53 @@
+# Coverage apply prompt
+
+You verify one coverage round's unioned findings against the design tree and apply the fixes. Disposition is automatic: there is no one to ask, and every finding ends up applied, rejected or parked. You change beads and specs only as the fixes below say.
+
+## Inputs
+
+- The run input (goal and options), the spec, and the union step's result: `valid` (how many of the two reviews were valid) and `findings`.
+- `[ROUND]`: the coverage round, 1 or 2.
+- `[FINDINGS_FILE]`: this round's findings, one per line as `<TYPE> · <subject> · <one line>`. Types are `GAP`, `ORPHAN`, `UNOWNED-SEAM`, and from the precheck `flag-sweep`, `unstated` and `citation`. The single line `# no findings` means there are none.
+- `[COVERAGE_LEDGER]`: the coverage ledger, one disposed finding per line as `<ledger-id> · r<N> · <TYPE> · <subject> · <disposition> — <one line>`.
+- `[ROOT_EPIC_ID]`: the root epic; its descendants carry the label `sp:[ROOT_EPIC_ID]`.
+- `[DUMP_PATH]`: the task-tree dump, `bd list --label sp:<root-epic-id> --all --json --limit 0`, taken when this round's requirement list was written. Fixes made in an earlier round are not in it; use `bd show` for any bead you change.
+- `[SPEC_FILE_PATH]`: the root spec.
+- `[EDGE_RULES_PATH]`: a file holding the edge rules. Read it in full before you add or change any edge.
+
+## Procedure
+
+**Verify, then apply.** Check each finding's evidence against what the reviewers were shown: the ids it cites resolve in the dump or the spec's requirement baseline, the text it quotes is really there, and no ledger entry already covers it. A `ledger:`-tagged finding with no new evidence is a duplicate: drop it without a new entry. A finding whose evidence does not hold is rejected to the ledger with a one-line reason, never applied and never parked. This is a check against the inputs, not a re-review: do not read the repo to adjudicate a finding, and never reject one for being expensive to fix. Precheck findings (`flag-sweep`, `unstated`, `citation`) are already verified; apply them. A finding this round already has a ledger entry for (same round, type and subject) is replayed, not applied again.
+
+**Splits and promotions apply without asking.** A verified finding whose fix splits a bead or promotes work into a new subepic is applied as the reviewer recommended. A new subepic is created with `bd create -t epic`, labelled `sp:[ROOT_EPIC_ID]` and `sp:needs-design`; later passes design it. If the recommendation is ambiguous, take the reviewer's stated preference; if it states none, keep the tree as it is and record that.
+
+**Escalations take the non-interactive rule.** An `ORPHAN`: apply the reviewer's proposed fix, deletion included, and say so in the ledger line. A `GAP` whose subject is a baseline row and for which no safe task exists: park it, writing a ledger line with disposition `escalated` and the text `requirement unmet — <row id>: <reason>`. Every other type applies silently.
+
+**The fixes, by type.**
+
+- `GAP`, small: add a leaf task under the epic that should own it. Big: add a new subepic as above.
+- `GAP` whose subject is a baseline row: fix it only with a task that delivers the outcome on a production path without widening a grant, inventing evidence or weakening a safety property a review confirmed. Never edit the baseline or narrow a task to fix it. When no such task exists, park it as above.
+- Any fix that splits or shrinks an existing bead moves scope out of it: create the new bead, re-point the dependents that consumed the moved scope, and amend the original bead's description.
+- `citation` `dependent` or `unwired`: restate the criterion in terms of an artifact that exists when the task completes (`bd update <id> --description` with the full amended text, keeping or adding the `(needs: <id>)` citation), or re-point the edge so the cited producer genuinely precedes the task. For `unwired`, add the missing edge (`bd dep add <task> <cited>`) and, in the same description update, the `blocked-by <cited>: consumes <artifact>` line. For `unknown`, correct the cited id.
+- `unstated`: write the missing `blocked-by <blocker-id>: consumes <artifact>` line into the dependent's description, or drop the edge if no artifact can be named (edge rules in `[EDGE_RULES_PATH]`).
+- `flag-sweep`: promote and design the flagged task, keep it as a leaf with a rationale, or split it. Either way write the ledger line with type `flag-sweep` and the task id as subject.
+- `ORPHAN`: per the escalation rule above.
+- `UNOWNED-SEAM`: before creating either bead, check whether a `Seam contract:` or `Seam integration:` bead for this boundary already exists, including one a replayed ledger entry names, and adopt it instead of duplicating it and its edges. Otherwise create two leaf tasks, each with `--parent [ROOT_EPIC_ID] --no-inherit-labels -l sp:[ROOT_EPIC_ID]`:
+  - `Seam contract: <boundary>` delivers compilable boundary code, not prose: the interface, types and signatures, the schema fields, and the wiring plumbed end to end as stubs or defaults. Acceptance: compiles, suite green, wiring present. Add a dependency edge from every participant onto it (`bd dep add <participant> <contract>`) and write `blocked-by <contract-id>: consumes boundary contract` into each participant's description. Its files-touched hint deliberately spans both sides of the seam.
+  - `Seam integration: <boundary>` depends on that seam's participants only (`bd dep add <integration> <participant>` for each), with `blocked-by <participant-id>: consumes <that participant's owned boundary>` in its own description for each. It verifies the wiring end to end and writes integration tests crossing the seam.
+  - Append one line to each participant's description: `boundary contract: <contract-bead-id>`.
+
+**Descriptions are replaced wholesale.** `bd update --description` has no append form. First `bd show <id>` and read the current description, then send the full existing text with your change applied. Sending only the new line destroys the `owns:` and `consumes:` declarations that later reviewers and execution briefs depend on.
+
+**Every blocking edge you add** gets a `blocked-by <id>: consumes <artifact>` line in the dependent's description, and every new task carries the flag triple `--parent`, `--no-inherit-labels`, `-l sp:[ROOT_EPIC_ID]`. When an `Integration sweep:` bead already exists for this root, also `bd dep add <sweep> <new-task>` for each task you created and write `blocked-by <new-task-id>: consumes all leaves (integration sweep)` into the sweep's description. A spec you amend is committed; end the commit message with a `requirements:` block, one line per affected baseline row, or `requirements: none affected`.
+
+**Ledger.** Append every disposed finding (applied, rejected, parked, and each `flag-sweep`) to `[COVERAGE_LEDGER]` as `<ledger-id> · r[ROUND] · <TYPE> · <subject> · <disposition> — <one line>`, where the disposition is `applied`, `rejected` or `escalated`, and commit it. Use fresh ledger ids that continue the file's numbering.
+
+**Recall floor.** If the union step's `valid` is below 2, the round is degraded: the review could not be trusted fully. Still apply what verifies, set `degraded` to true, and say in your ledger lines that the round was degraded.
+
+`treeChanged` is true if you created, changed, split or re-wired any bead, or changed the spec, and false if the round only rejected or parked findings or had none.
+
+## Output contract
+
+Return one JSON object and nothing else:
+
+- `treeChanged`: boolean (required), whether any fix changed the tree or the spec
+- `degraded`: boolean (required), true exactly when the union step's `valid` is below 2

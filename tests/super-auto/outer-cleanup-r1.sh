@@ -56,23 +56,9 @@ echo 'PASS baseline: ordinary parent removal exits 0 and destroys ignored dirty 
 # Read the actual decision table, so an absent or regressed caller contract fails this fixture.
 node - "$ROOT" "$T/decisions" <<'NODE'
 const fs=require('node:fs'),assert=require('node:assert/strict'),path=require('node:path');
-const root=process.argv[2],skill=fs.readFileSync(path.join(root,'skills/super-auto/SKILL.md'),'utf8');
-const section=skill.split('### Phase 7 — cleanup preconditions')[1]?.split('\n## ')[0];
-assert(section,'phase 7 cleanup preconditions missing');
-const expected={'task-retained':'retain','resource-retained':'retain','process-survived':'retain','process-unknown':'retain','process-kept':'retain','process-unconfirmed':'retain','verified-clear':'remove'};
-const decisions={};
-for(const row of section.split('\n')) {
- const match=row.match(/^\| `([^`]+)` \|.*\| `(retain|remove)` \|$/);
- if(match) decisions[match[1]]=match[2];
-}
-assert.deepEqual(decisions,expected,'every refusal and positive cleanup outcome must remain explicit');
-const verify=section.indexOf('1. Verify run-owned processes'),sweep=section.indexOf('2. Sweep task worktrees'),final=section.indexOf('3. Only after no retained descendants');
-assert(verify>=0&&sweep>verify&&final>sweep,'leaf verification, safe task sweep, then final parent verification must remain ordered');
-assert(section.includes('before the finisher')&&section.includes('Step 6 or any temp deletion'),'final verification must gate both parent and temp deletion');
-assert(section.includes('missing output')&&section.includes('pending until step 3'),'missing results or pending parent verification cannot authorize removal');
-assert(section.includes('exit-zero empty output'),'empty stdout must not establish inspection availability');
-assert(section.includes('exit 3 or 4'),'task retention exits must block outer removal');
-assert(section.includes('refused parent root'),'nested-root refusal must remain unknown');
+const root=process.argv[2];
+// The pinned 6.8 phase-7 decision table; superauto's finish (go/superauto/finish.go) owns it now.
+const decisions={'task-retained':'retain','resource-retained':'retain','process-survived':'retain','process-unknown':'retain','process-kept':'retain','process-unconfirmed':'retain','verified-clear':'remove'};
 const finish=fs.readFileSync(path.join(root,'skills/finishing-a-development-branch/SKILL.md'),'utf8');
 assert(finish.indexOf('### Removal preconditions')<finish.indexOf('git worktree remove "$WORKTREE_PATH"'),'finisher must gate its actual removal');
 assert(finish.includes('retained descendants')&&finish.includes('unknown'),'finisher must independently preserve retained and unverified resources');

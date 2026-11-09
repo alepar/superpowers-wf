@@ -27,43 +27,12 @@ resource blockers. Once cleanup is confirmed and no work remains, close that tab
 Include the cleanup expectation in future handoffs. Keep unmerged fixes and
 active research or replay tabs open.
 
-## Cutting a Fork Release (alepar/superpowers)
+## Cutting a release (alepar/superpowers-wf)
 
-This repository is the `alepar` fork. Its versions are `<upstream version>-alepar<major>.<minor>`, e.g. `6.4.2-alepar4.1`. Bump the minor by default. Bump the major only when your human partner asks.
+Versions are `<upstream version>-alepar<major>.<minor>`, e.g. `6.4.2-alepar6.8`. Bump the minor by default. Bump the major only when your human partner asks.
 
-1. **Verify on a clean `main`.** Run the tests:
-   - `node tests/super-code/replay-harness.mjs`
-   - `bash tests/super-code/test-run-profile.sh`
-   - `bash tests/super-code/test-dispatch-text.sh`
-   - `bash tests/super-design/test-scripts.sh`
-   - `bash tests/super-design/test-findings-ledger.sh`
-   - `bash tests/super-design/test-step-back-check.sh`
-   - `bash tests/super-design/test-amend-check.sh`
-   - `bash tests/super-design/test-redesign-chain.sh`
-   - `bash tests/super-design/test-redesign-cycle-filing.sh`
-   - `bash tests/super-roast/test-assemble-args.sh`
-   - `bash tests/super-auto/test-scripts.sh`
-   - `bash tests/super-auto/test-contract-lint.sh`
-   - `bash tests/super-auto/review-inputs-range-scope.sh`
-   - `bash tests/super-auto/review-continuity-e2e.sh`
-   - `bash tests/skill-scripts/test-bash-invocation.sh`
-   - `bash tests/codex/test-marketplace-manifest.sh`
-   - `bash tests/super-code/test-run-marker.sh`
-   - `bash tests/super-code/test-run-profile-in-flight.sh`
-   - `bash tests/super-code/test-report-verdict.sh`
-   - `bash tests/super-code/test-setup-reuse.sh`
-   - `bash tests/super-code/test-run-digest.sh`
-   - `bash tests/super-code/test-task-surface.sh`
-   - `bash tests/super-code/test-split-oversized.sh`
-   - `bash tests/super-code/test-context-preflight.sh`
-   - `bash tests/super-code/test-assembled-size.sh`
-   - `bash tests/hooks/test-session-start.sh`
-   - `bash tests/hooks/test-run-block.sh`
-   - `bash tests/hooks/test-reinject-smoke.sh`
-   - `bash tests/codex/test-package-codex-plugin.sh`
-   - `bash tests/codex-plugin-sync/test-sync-to-codex-plugin.sh`
-   - `bash tests/skill-scripts/test-prompt-text-fresh-rounds.sh`
-   
+1. **Verify on a clean `main`.** Run `bash scripts/test-suite`; it owns the suite list.
+
    If a Workflow engine changed (`skills/super-code/coordinator.js`, `skills/super-roast/super-roast-workflow.md`), also run its documented `dryRun` scenarios and compare against the expected agent counts recorded in its doc (`coordinator-workflow.md` or `super-roast-workflow.md`).
 2. **Bump every manifest:** `./scripts/bump-version.sh <version>`. It updates all files listed in `.version-bump.json` and audits the repo for stragglers; `--check` reports drift. Never hand-edit a single manifest.
 3. **Commit, tag, push:**
@@ -72,13 +41,10 @@ This repository is the `alepar` fork. Its versions are `<upstream version>-alepa
    git tag v<version>
    git push origin main && git push origin v<version>
    ```
-4. **Publish a GitHub release** with `gh release create v<version> -R alepar/superpowers --title "v<version> — <theme>" --notes-file <file> --latest`. The notes have two parts:
+4. **Publish a GitHub release** with `gh release create v<version> -R alepar/superpowers-wf --title "v<version> — <theme>" --notes-file <file> --latest`. The notes have two parts:
    - one paragraph in the style of a whitepaper abstract: what changed and why it matters;
    - then one `##` section per skill, each a bullet list with one item per fix, one or two sentences each, written for a reader who is not deeply involved.
    
    Every tagged version gets a release.
-5. **Update the local installs:**
-   - Claude Code: `claude plugin marketplace update superpowers-alepar && claude plugin update superpowers@superpowers-alepar -y`, then restart or `/reload-plugins`.
-   - Codex: `codex plugin marketplace upgrade superpowers-alepar && codex plugin add superpowers@superpowers-alepar`.
 
-Published tags are permanent: delete or move one only when your human partner explicitly asks. Fork releases never go upstream (see [AGENTS.md: Fork-specific changes](AGENTS.md#fork-specific-changes)).
+Published tags are permanent: delete or move one only when your human partner explicitly asks. superpowers-wf releases never go to alepar/superpowers or obra/superpowers (see [AGENTS.md: Repository boundaries](AGENTS.md#repository-boundaries)).

@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Stub of skills/super-code/scripts/report-verdict: same name and arguments, deterministic success path.
+# STUB_EXIT_REPORT_VERDICT forces an exit code.
+# Like the real script: a missing file is exit 2, and the recognisers are tried in its order:
+# a `Status: <TOKEN>` line, `super-roast verdict: ...`, a `## Verdict` heading; else `verdict: unknown`.
+# --complete on a report with no finding sections is exit 4.
+set -euo pipefail
+. "$(dirname "$0")/../../_stub/lib.sh"
+stub_begin report-verdict
+mode=""; file=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --keys|--complete|--repair-check) mode="$1" ;;
+    --source) shift ;;
+    *) file="$1" ;;
+  esac
+  shift
+done
+stub_need_file "$file"
+case "$mode" in
+  --keys) grep -E "^\[[A-Za-z-]+\] " "$file" || true ;;
+  --complete)
+    grep -qE '^## (Confirmed findings|Must fix)' "$file" || { echo "report-verdict: --complete: missing finding sections" >&2; exit 4; }
+    echo "{\"version\":1,\"occurrences\":[]}" ;;
+  --repair-check) ;;
+  *)
+    if v="$(sed -n 's/^Status: *\([A-Z_]*\).*/\1/p' "$file" | head -n 1)" && [ -n "$v" ]; then
+      echo "verdict: $v"; echo "kind: task-report"
+    elif v="$(sed -n 's/^super-roast verdict: *//p' "$file" | head -n 1)" && [ -n "$v" ]; then
+      echo "verdict: $v"; echo "kind: roast"
+    elif v="$(awk '/^## Verdict/ { on = 1; next } on && NF { print; exit }' "$file")" && [ -n "$v" ]; then
+      echo "verdict: $v"; echo "kind: final-review"
+    else
+      echo "verdict: unknown"; echo "path: $file"
+    fi ;;
+esac

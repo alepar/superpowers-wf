@@ -1,0 +1,3 @@
+module tinycalc
+
+go 1.26

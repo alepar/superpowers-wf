@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Stub of skills/super-auto/scripts/scope-dispositions: same name and arguments, deterministic success path.
+# STUB_EXIT_SCOPE_DISPOSITIONS forces an exit code.
+# Like the real script: the --findings keys and --filter files (or the RUN_MD of --project) must exist.
+set -euo pipefail
+. "$(dirname "$0")/../../_stub/lib.sh"
+stub_begin scope-dispositions
+if [ "${1:-}" = --project ]; then
+  stub_need_file "${2:-}"
+  echo "{}"
+  exit 0
+fi
+findings=""; filter=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --findings) findings="${2:-}"; shift ;;
+    --filter) filter="${2:-}"; shift ;;
+    --round|--step-back) shift ;;
+  esac
+  shift
+done
+stub_need_file "$findings"
+stub_need_file "$filter"
+echo "{\"dispositions\":[]}"

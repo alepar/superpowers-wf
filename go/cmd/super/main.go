@@ -1,0 +1,61 @@
+// The super binary: the superauto, supercode, superdesign and superroast
+// entries, one run per state dir, the driver verbs under `wf`.
+// `./super next` prints the coordinator bootstrap; `./super install` packages
+// the binary and its skills into a repo; `./super eval tinycalc prepare|verify`
+// runs the tinycalc live eval.
+package main
+
+import (
+	"fmt"
+	"io"
+	"os"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/fsx"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/gh"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/superpowers-wf/go/superauto"
+)
+
+func main() { wf.MainWith(config()) }
+
+// config is the binary's wiring: the entry registrations, the adapter registry
+// and the detached effect runner, which re-executes this binary through the
+// hidden verb.
+func config() wf.MainConfig {
+	exe, err := os.Executable()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "locating the running binary: %v\n", err)
+		os.Exit(1)
+	}
+	return wf.MainConfig{
+		Defs:         superauto.Registrations(),
+		Adapters:     registry(),
+		EffectRunner: shell.DetachedRunner(exe),
+		Extra: map[string]func(args []string, stdout, stderr io.Writer) int{
+			shell.DetachedVerb: shell.RunDetached,
+			installVerb:        install,
+			evalVerb:           evalCommand,
+		},
+		Binary: "super",
+	}
+}
+
+// registry is the adapter registry of the binary: one runtime per tool.
+func registry() *wf.Adapters {
+	a := wf.NewAdapters()
+	for _, rt := range []wf.AdapterRuntime{
+		fsx.Runtime(fsx.Config{}),
+		shell.Runtime(shell.Config{}),
+		git.Runtime(git.Config{}),
+		gh.Runtime(gh.Config{}),
+		bd.Runtime(bd.Config{}),
+	} {
+		if err := a.Register(rt); err != nil {
+			panic(err)
+		}
+	}
+	return a
+}

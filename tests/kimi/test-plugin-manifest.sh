@@ -23,6 +23,9 @@ def assert_present(text, needle, label):
 
 assert_equal(manifest.get("name"), "superpowers", "plugin name")
 assert_equal(manifest.get("skills"), "./skills/", "skills path")
+FORK_URL = "https://github.com/alepar/superpowers-wf"
+assert_equal(manifest.get("homepage"), FORK_URL, "homepage")
+assert_equal(manifest.get("interface", {}).get("websiteURL"), FORK_URL, "interface.websiteURL")
 assert_equal(
     manifest.get("sessionStart", {}).get("skill"),
     "using-superpowers",

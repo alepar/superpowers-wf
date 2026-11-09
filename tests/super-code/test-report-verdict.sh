@@ -618,19 +618,11 @@ Escalations (need human)" "template-shaped: one occurrence per section"
 
 flat() { tr '\n' ' ' < "$1" | tr -s ' '; }
 RP=$(flat "$REPO_ROOT/skills/super-roast/reporter-prompt.md")
-SR=$(flat "$REPO_ROOT/skills/super-roast/SKILL.md")
-SA=$(flat "$REPO_ROOT/skills/super-auto/SKILL.md")
-SD=$(flat "$REPO_ROOT/skills/super-design/SKILL.md")
+FR=$(flat "$REPO_ROOT/skills/super-roast/format-repair-prompt.md")
 has() { if printf '%s\n' "$1" | grep -qF -- "$2"; then pass "$3"; else fail "$3"; echo "    missing: $2"; fi; }
 has "$RP" 'only `- ` items' "reporter-prompt: body rule, list items only"
 has "$RP" 'no prose preamble, sub-headings or bold labels' "reporter-prompt: body rule, no preamble"
-has "$SR" 'only `- ` items' "super-roast SKILL: body rule, list items only"
-has "$SR" 'no prose preamble, sub-headings or bold labels' "super-roast SKILL: body rule, no preamble"
-for phrase in '--complete --source format-check' 'only on exit 4' '-format-repair.md' '--repair-check' 'report format repair:' "round's report path"; do
-  has "$SR" "$phrase" "super-roast SKILL write step: $phrase"
-done
-has "$SA" "record and pass the round's report path" "super-auto SKILL: round's report path"
-has "$SD" "is the round's report path from super-roast's write step" "super-design SKILL: round's report path"
+has "$FR" '-format-repair' "format-repair-prompt: repair file name"
 
 echo "report-verdict: --repair-check rule (iv) guards every marker addition"
 # (iii) cases: marking the Confirmed continuation or demoting the Rejected heading changes the --keys sequence

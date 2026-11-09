@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Stub of skills/super-code/scripts/stop-run-processes: same name and arguments, deterministic success path.
+# STUB_EXIT_STOP_RUN_PROCESSES forces an exit code.
+set -euo pipefail
+. "$(dirname "$0")/../../_stub/lib.sh"
+stub_begin stop-run-processes
+exit 0

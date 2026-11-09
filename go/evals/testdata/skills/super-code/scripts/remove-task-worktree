@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Stub of skills/super-code/scripts/remove-task-worktree: same name and arguments, deterministic success path.
+# STUB_EXIT_REMOVE_TASK_WORKTREE forces an exit code.
+# Like the real default: `git worktree remove` and `git branch -d`, exit 3 on a dirty tree or an
+# unmerged branch. --discard forces both (`--force`, `-D`).
+set -euo pipefail
+. "$(dirname "$0")/../../_stub/lib.sh"
+stub_begin remove-task-worktree
+keep=0; discard=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --keep-branch) keep=1 ;;
+    --discard) discard=1 ;;
+    --tmp) shift ;;
+    *) break ;;
+  esac
+  shift
+done
+if [ $# -ge 2 ]; then
+  if [ "$discard" = 1 ]; then
+    git worktree remove --force "$1"
+    [ "$keep" = 1 ] || git branch -D "$2" >/dev/null
+  else
+    git worktree remove "$1" 2>&1 || { echo "remove-task-worktree: $1 is dirty or locked" >&2; exit 3; }
+    [ "$keep" = 1 ] || git branch -d "$2" >/dev/null 2>&1 || { echo "remove-task-worktree: $2 is not merged" >&2; exit 3; }
+  fi
+fi

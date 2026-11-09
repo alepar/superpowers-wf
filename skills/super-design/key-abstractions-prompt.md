@@ -1,6 +1,6 @@
 # Key Abstractions Designer Prompt Template
 
-Use this template for super-design's Key abstractions step (`./SKILL.md` §Key Abstractions):
+Use this template for super-design's Key abstractions step:
 once per spec, root and nested, after that level's spec is committed and before it is
 decomposed. **Model: opus.** Fresh context: the designer must not have written the spec.
 Read-only: it returns text and edits nothing.
@@ -129,4 +129,4 @@ Task tool (general-purpose), model: opus:
 
 **Designer returns:** a `## Key abstractions` section as text, and a `Digest:` block with one
 line per abstraction it adds (none when it adds none). The caller inserts the section into the
-spec and runs the sync (`./SKILL.md` §Key Abstractions).
+spec and commits it.

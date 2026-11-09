@@ -14,6 +14,8 @@
 #   owners:    - <key> -> owner: <spec> §<section> | -> local | -> disputed: <reason>   (arrow ` → ` or ` -> `)
 #   amended:   - <spec> §<section>        (`amended: none` inline lists no section)
 #   work:      - <title> | <description> | <files> | covers: <key>, <key>
+#              the title is the text before the first ` | ` (a space is prefixed first, so `| x` has an
+#              empty title), trimmed: the grammar amend-file-beads owns and parses identically
 #   supersedes: - <old bead id> -> <work: title that replaces it>   (design loop only; `supersedes: none` or absent lists nothing)
 #   unchanged: - <bullet>
 # Keys are canonical `[SEV] <location>` (a leading `rN ` is stripped everywhere; `; ` multi-location
@@ -22,7 +24,7 @@
 # is safe; its keys split only on `, [`.
 # Rules, checked in this order, each printing `reject: <rule>: <detail>`:
 #   owners    every open key is in owners:, and every owners: key is an open key, each key once
-#   work      every work: line covers at least one key
+#   work      every work: line has a non-empty, pipe-free, unique title and covers at least one key
 #   reverse   every non-disputed open key is in some work: covers:; under --loop design a key that
 #             is `owner:` a section listed in amended: also passes (a `local` key still needs a work:
 #             line); under --loop code it does not, since only a bead changes code
@@ -151,10 +153,14 @@ awk -v dir="$tmp" '
     }
     reject("owners: line is not <key> -> owner: <spec> §<section> | local | disputed: <reason>: " item)
   }
-  function work(item,   p, last, rest, title, c, k) {
+  function work(item,   p, last, rest, title, c, k, s, q) {
     last = 0; rest = item; p = 0
     while (match(rest, /[ \t]\|[ \t]*covers:/)) { last = p + RSTART; p += RSTART + RLENGTH - 1; rest = substr(rest, RSTART + RLENGTH) }
-    title = trim(item); sub(/ \|.*$/, "", title)
+    s = " " item; q = index(s, " | "); title = trim(q ? substr(s, 1, q - 1) : s)
+    if (title == "") { reject("work: empty title: " item); return }
+    if (index(title, "|")) { reject("work: malformed title (stray \"|\"): " title); return }
+    if (title in seen) { if (seen[title]++ == 1) reject("work: duplicate title: " title); return }
+    seen[title] = 1
     if (!last) { print title "\t" >> (dir "/work.txt"); return }
     c = substr(item, p + 1)
     nk = 0

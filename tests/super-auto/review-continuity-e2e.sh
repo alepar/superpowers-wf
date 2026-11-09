@@ -142,7 +142,7 @@ J="$T/s3out/review-inputs.json"
 cd "$REPO_ROOT"
 assert_eq "$(node -e 'const d=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));console.log(d.status+" "+d.gaps.length+" "+(d.outOfRange.length>0)+" "+(d.base===process.argv[2])+" "+(d.head===process.argv[3]))' "$J" "$B" "$H")" "complete 0 true true true" "S3 review-inputs.json: complete, no gaps, outOfRange non-empty, base/head are the captured SHAs"
 
-# Phase-4 readiness derivation (skills/super-auto/SKILL.md phase 4): exit 0 + status complete + empty
+# Phase-4 readiness derivation (superauto's phase-4 readiness compute): exit 0 + status complete + empty
 # gaps + base/head equal to the captured SHAs => complete/available with the stated basis.
 node - "$J" "$B" "$H" "$T/readiness.json" <<'NODE'
 const fs = require('node:fs');

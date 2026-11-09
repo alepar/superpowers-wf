@@ -1,0 +1,89 @@
+package superauto
+
+import (
+	"encoding/json"
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
+)
+
+// The super-auto status tests moved here from the engine's
+// wf/engine_status_test.go. Every RunStatus below comes from Engine.Status on a
+// real run, never from a literal.
+
+// checkRendered asserts the status view has one line per Units entry plus the
+// totals line, each unit line starting with its name, and that the status
+// survives a JSON round trip with the same Units.
+func checkRendered(t *testing.T, st wf.RunStatus) string {
+	t.Helper()
+	out := wf.RenderStatus(st)
+	lines := strings.Split(strings.TrimRight(out, "\n"), "\n")
+	if len(lines) < len(st.Units)+1 {
+		t.Fatalf("view has %d lines for %d units plus totals:\n%s", len(lines), len(st.Units), out)
+	}
+	for i, u := range st.Units {
+		if !strings.HasPrefix(lines[i], u.Name) || !strings.Contains(lines[i], u.State) {
+			t.Errorf("line %d = %q, want unit %s in state %s", i, lines[i], u.Name, u.State)
+		}
+	}
+	if want := wf.StatusTotals(st); lines[len(st.Units)] != want {
+		t.Errorf("line after the units = %q, want the totals line %q", lines[len(st.Units)], want)
+	}
+	raw, err := json.Marshal(st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var back wf.RunStatus
+	if err := json.Unmarshal(raw, &back); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(back.Units, st.Units) {
+		t.Errorf("Units after a JSON round trip = %+v, want %+v", back.Units, st.Units)
+	}
+	return out
+}
+
+func TestEngineStatusSuperautoFutureAndLowerBound(t *testing.T) {
+	d := Definition()
+	w := wftest.NewWorld()
+	wftest.OnRead(w, func(o wf.ObservationDesc) (json.RawMessage, bool) {
+		if o.Adapter == "gh" {
+			return json.RawMessage(`{"version":"v"}`), true
+		}
+		return json.RawMessage(`[]`), true
+	})
+	h := newHarness(t, d, w)
+	run := h.run(d, map[string]string{
+		"slug": "s1", "goal": "g", "runTag": "t1", "tools": "workflow", "skillVersion": "v", "skillsRoot": "/skills",
+		"repo": ".", "base": "main", "pluginRepo": "p", "pluginRef": "r", "upstream-repo": "u", "test-command": "go test ./..."})
+	if ins := h.next(run); len(ins) == 0 {
+		t.Fatal("no instruction: the run did not reach its first agent")
+	}
+	st := h.status(run)
+	counted, future := 0, 0
+	for _, u := range st.Units {
+		if u.State == "future" {
+			future++
+		} else {
+			counted++
+		}
+	}
+	if future == 0 || st.Future == 0 {
+		t.Fatalf("future rows = %d, Future = %d, want future steps ahead of the first agent", future, st.Future)
+	}
+	if !st.Progress.TotalIsLowerBound {
+		t.Errorf("Progress = %+v, want TotalIsLowerBound with unentered agent states", st.Progress)
+	}
+	if want := "subagents ≥ " + itoaTest(counted); !strings.HasPrefix(wf.StatusTotals(st), want) {
+		t.Errorf("totals = %q, want prefix %q (N = the %d counted units)", wf.StatusTotals(st), want, counted)
+	}
+	checkRendered(t, st)
+}
+
+func itoaTest(n int) string {
+	b, _ := json.Marshal(n)
+	return string(b)
+}

@@ -1,0 +1,982 @@
+package live_test
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"reflect"
+	"regexp"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/superpowers-wf/go/evals/evalenv"
+	"github.com/alepar/superpowers-wf/go/evals/live"
+	"github.com/alepar/superpowers-wf/go/evals/oracle"
+	"github.com/alepar/superpowers-wf/go/evals/tinycalc"
+	"github.com/alepar/superpowers-wf/go/evals/verify"
+	"github.com/alepar/superpowers-wf/go/internal/testroot"
+)
+
+// The live tier's harness, exercised without a model: prepare, verify and the
+// registry entry run through the real cmd/super binary; the CLI-tier test
+// drives a whole offline run through that binary, one process per call.
+
+var (
+	binDir string
+	built  = map[string]*builtBin{}
+	mu     sync.Mutex
+)
+
+type builtBin struct {
+	once sync.Once
+	path string
+	err  error
+}
+
+func TestMain(m *testing.M) {
+	code := m.Run()
+	if binDir != "" {
+		os.RemoveAll(binDir)
+	}
+	os.Exit(code)
+}
+
+// coordEnv, when set, is added to the environment of every process the harness
+// starts for the coordinator side (prepare, next, submit, answer, verify).
+var coordEnv []string
+
+func coordCmd(cmd *exec.Cmd) *exec.Cmd {
+	if coordEnv != nil {
+		cmd.Env = append(os.Environ(), coordEnv...)
+	}
+	return cmd
+}
+
+// build compiles ./cmd/<name> once per test process.
+func build(t *testing.T, name string) string {
+	t.Helper()
+	mu.Lock()
+	b := built[name]
+	if b == nil {
+		b = &builtBin{}
+		built[name] = b
+	}
+	mu.Unlock()
+	b.once.Do(func() {
+		mu.Lock()
+		if binDir == "" {
+			binDir, b.err = os.MkdirTemp("", "live-bin-")
+		}
+		dir := binDir
+		mu.Unlock()
+		if b.err != nil {
+			return
+		}
+		b.path = filepath.Join(dir, name)
+		cmd := exec.Command("go", "build", "-o", b.path, "./cmd/"+name)
+		cmd.Dir = filepath.Join("..", "..")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			b.err = fmt.Errorf("go build ./cmd/%s: %v\n%s", name, err, out)
+		}
+	})
+	if b.err != nil {
+		t.Fatal(b.err)
+	}
+	return b.path
+}
+
+// superBin builds cmd/super: the binary that carries `eval tinycalc prepare|verify`
+// and the one the run is started and driven with.
+func superBin(t *testing.T) string { return build(t, "super") }
+
+// setup fails without git, bd or go (SUPER_SMOKE_ALLOW_MISSING_TOOLS=1 skips), then isolates the process environment:
+// the evalenv environment (temp HOME, pinned git identity), and a gh that always fails so the run's
+// plugin.json read is unavailable and nothing reaches the network.
+func setup(t *testing.T) (bin, skillsRoot string) {
+	t.Helper()
+	testroot.RequireTools(t, "the live-tier harness test", "git", "bd", "go")
+	// built before evalenv.Apply moves HOME: a temp HOME means a cold GOCACHE
+	bin = superBin(t)
+	envRoot := t.TempDir()
+	evalenv.Apply(t, envRoot)
+	if err := evalenv.Setup(envRoot); err != nil {
+		t.Fatal(err)
+	}
+	shim := t.TempDir()
+	if err := os.WriteFile(filepath.Join(shim, "gh"), []byte("#!/bin/sh\nexit 1\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", shim+string(os.PathListSeparator)+os.Getenv("PATH"))
+	skillsRoot, err := filepath.Abs(filepath.Join("..", "testdata", "skills"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return bin, skillsRoot
+}
+
+// prepared runs `super eval tinycalc prepare` as a process and returns its
+// stdout and the run id, dir and state dir it printed.
+type preparedRun struct {
+	out, run, dir, stateDir, super string
+}
+
+func prepare(t *testing.T, bin, skillsRoot string) preparedRun {
+	t.Helper()
+	root := t.TempDir()
+	dir := filepath.Join(root, "repo")
+	var stdout, stderr bytes.Buffer
+	cmd := coordCmd(exec.Command(bin, "eval", "tinycalc", "prepare", "--dir", dir, "--skills-root", skillsRoot, "--super-bin", superBin(t)))
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	if err := cmd.Run(); err != nil {
+		t.Fatalf("eval tinycalc prepare: %v\n%s", err, stderr.String())
+	}
+	p := preparedRun{out: stdout.String(), dir: dir, stateDir: live.DefaultStateDir(dir), super: superBin(t)}
+	// The header lines come first; the prompt after them may hold a line of its own starting "run: ".
+	if v, ok := strings.CutPrefix(strings.SplitN(p.out, "\n", 2)[0], "run: "); ok {
+		p.run = v
+	}
+	if p.run == "" {
+		t.Fatalf("prepare printed no run line:\n%s", p.out)
+	}
+	return p
+}
+
+// exec runs the binary and returns stdout, stderr and the exit code.
+func execBin(t *testing.T, bin string, args ...string) (string, string, int) {
+	t.Helper()
+	var stdout, stderr bytes.Buffer
+	cmd := exec.Command(bin, args...)
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	err := cmd.Run()
+	code := 0
+	if ee, ok := err.(*exec.ExitError); ok {
+		code = ee.ExitCode()
+	} else if err != nil {
+		t.Fatalf("%s %v: %v", bin, args, err)
+	}
+	return stdout.String(), stderr.String(), code
+}
+
+func nextInstructions(t *testing.T, bin string, p preparedRun) []wf.Instruction {
+	t.Helper()
+	out, errOut, code := execBin(t, bin, "wf", "next", "1", "--state-dir", p.stateDir)
+	if code != 0 {
+		t.Fatalf("next: exit %d: %s", code, errOut)
+	}
+	var ins []wf.Instruction
+	if err := json.Unmarshal([]byte(out), &ins); err != nil {
+		t.Fatalf("parsing next output: %v\n%s", err, out)
+	}
+	return ins
+}
+
+var downgraded = []string{"sonnet", "haiku"}
+
+func TestPrepareStartsRunWithDowngradedModels(t *testing.T) {
+	bin, root := setup(t)
+	p := prepare(t, bin, root)
+	ins := nextInstructions(t, bin, p)
+	if len(ins) == 0 {
+		t.Fatal("a prepared run has no first instruction")
+	}
+	for _, in := range ins {
+		if in.Kind != wf.InstructionAgent {
+			continue
+		}
+		if !slices.Contains(downgraded, in.Dispatch.Model) {
+			t.Errorf("first instruction %q carries model %q, want one of %v", in.State, in.Dispatch.Model, downgraded)
+		}
+	}
+	// The repo exists with a tracker and a clean first commit.
+	for _, f := range []string{"README.md", "go.mod", "calc.go", ".beads"} {
+		if _, err := os.Stat(filepath.Join(p.dir, f)); err != nil {
+			t.Errorf("prepared repo lacks %s: %v", f, err)
+		}
+	}
+}
+
+// sidecarEnv applies the state dir's env sidecar to base the way the workflow
+// binary applies it to itself (wf.applyStateEnv): K=V sets, -K unsets, in order.
+func sidecarEnv(t *testing.T, base []string, stateDir string) []string {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(stateDir, "env"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	env := slices.Clone(base)
+	drop := func(k string) {
+		env = slices.DeleteFunc(env, func(kv string) bool { return strings.HasPrefix(kv, k+"=") })
+	}
+	for _, line := range strings.Split(string(raw), "\n") {
+		if line == "" {
+			continue
+		}
+		if k, ok := strings.CutPrefix(line, "-"); ok {
+			drop(k)
+		} else if k, _, ok := strings.Cut(line, "="); ok {
+			drop(k)
+			env = append(env, line)
+		}
+	}
+	return env
+}
+
+func bdIn(t *testing.T, dir string, env []string, args ...string) string {
+	t.Helper()
+	cmd := exec.Command("bd", args...)
+	cmd.Dir, cmd.Env = dir, env
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("bd %s in %s: %v\n%s", strings.Join(args, " "), dir, err, out)
+	}
+	return string(out)
+}
+
+// A run worktree is created by the run itself, so the harness cannot place a
+// .beads/redirect in it; the env sidecar pins bd to the eval repo's tracker.
+func TestRunWorktreeBdSeesMainTracker(t *testing.T) {
+	bin, root := setup(t)
+	p := prepare(t, bin, root)
+	buildEnv := evalenv.Build(os.Environ(), live.EnvRoot(p.stateDir))
+	var created struct{ ID string }
+	if err := json.Unmarshal([]byte(bdIn(t, p.dir, buildEnv, "create", "probe", "--json")), &created); err != nil || created.ID == "" {
+		t.Fatalf("bd create printed no id: %v", err)
+	}
+	wt := filepath.Join(p.dir, ".worktrees", "super-auto", "probe")
+	git := exec.Command("git", "worktree", "add", "-q", "-b", "probe", wt, "main")
+	git.Dir, git.Env = p.dir, buildEnv
+	if out, err := git.CombinedOutput(); err != nil {
+		t.Fatalf("git worktree add: %v\n%s", err, out)
+	}
+	runEnv := sidecarEnv(t, buildEnv, p.stateDir)
+	if out := bdIn(t, wt, runEnv, "list", "--json"); !strings.Contains(out, created.ID) {
+		t.Errorf("bd in the run worktree does not list %s:\n%s", created.ID, out)
+	}
+	// What live-2 hit: a fork of the tracker initialised inside the worktree.
+	// bd init refuses to run where it finds the main tracker, so aim it at a local one.
+	bdIn(t, wt, append(slices.Clone(buildEnv), "BEADS_DIR="+filepath.Join(wt, ".beads")), "init", "--quiet", "--prefix", "tc")
+	if _, err := os.Stat(filepath.Join(wt, ".beads", "embeddeddolt")); err != nil {
+		t.Fatalf("the stray fork was not created: %v", err)
+	}
+	if out := bdIn(t, wt, append(slices.Clone(buildEnv), "BEADS_DIR="+filepath.Join(wt, ".beads")), "list", "--json"); strings.Contains(out, created.ID) {
+		t.Fatalf("the stray fork already lists %s; it does not model live-2:\n%s", created.ID, out)
+	}
+	if out := bdIn(t, wt, runEnv, "list", "--json"); !strings.Contains(out, created.ID) {
+		t.Errorf("after a stray fork in the worktree, bd does not list %s:\n%s", created.ID, out)
+	}
+}
+
+func TestPrepareOptionsAndModelMapInRunStarted(t *testing.T) {
+	bin, root := setup(t)
+	p := prepare(t, bin, root)
+	recs, err := verify.ReadJournal(p.stateDir, wf.RunID(p.run))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(recs) == 0 || recs[0].Kind != wf.JournalRunStarted {
+		t.Fatalf("the journal must start with run_started, got %v", recs)
+	}
+	var d wf.RunStartedData
+	if err := json.Unmarshal(recs[0].Data, &d); err != nil {
+		t.Fatal(err)
+	}
+	var opts map[string]bool
+	if err := json.Unmarshal(d.Options, &opts); err != nil {
+		t.Fatalf("options %s: %v", d.Options, err)
+	}
+	want := map[string]bool{"autonomous": true, "skipPlanRoast": false, "skipCodeRoast": false}
+	for k, v := range want {
+		if got, ok := opts[k]; !ok || got != v {
+			t.Errorf("run_started option %s = %v (present %v), want %v", k, got, ok, v)
+		}
+	}
+	wantMap := map[string]string{"opus": "sonnet", "fable": "sonnet", "sonnet": "haiku"}
+	if len(d.ModelMap) != len(wantMap) {
+		t.Errorf("run_started model map = %v, want %v", d.ModelMap, wantMap)
+	}
+	for k, v := range wantMap {
+		if d.ModelMap[k] != v {
+			t.Errorf("model map %s = %q, want %q", k, d.ModelMap[k], v)
+		}
+	}
+	if d.Workspace != p.dir {
+		t.Errorf("run_started workspace = %q, want %q", d.Workspace, p.dir)
+	}
+	if live.ModelMap != "opus=sonnet,fable=sonnet,sonnet=haiku" {
+		t.Errorf("live.ModelMap = %q", live.ModelMap)
+	}
+}
+
+func TestPreparePrintsFilledPrompt(t *testing.T) {
+	bin, root := setup(t)
+	// The host checkout is read-only to prepare: its status must not change.
+	before := hostStatus(t)
+	p := prepare(t, bin, root)
+	for _, want := range []string{
+		"Run id: " + p.run,
+		"State dir (absolute): " + p.stateDir,
+		"Binary: " + p.super + " wf",
+		"workflow answer --gate finish/Menu --value keep",
+		"--state-dir " + p.stateDir,
+	} {
+		if !strings.Contains(p.out, want) {
+			t.Errorf("prepare output lacks %q", want)
+		}
+	}
+	// ./super takes the run id from the state dir: no verb line names it.
+	for _, bad := range []string{"next " + p.run, "wait " + p.run, "status " + p.run, "started " + p.run, "heartbeat " + p.run, "answer " + p.run} {
+		if strings.Contains(p.out, "workflow "+bad) {
+			t.Errorf("prepare output still passes the run id: %q", "workflow "+bad)
+		}
+	}
+	if strings.Contains(p.out, "{{") {
+		t.Errorf("prepare output keeps an unfilled placeholder:\n%s", p.out)
+	}
+	if after := hostStatus(t); after != before {
+		t.Errorf("prepare changed the host checkout:\nbefore %q\nafter  %q", before, after)
+	}
+}
+
+// hostStatus is the git state of the checkout the tests run in.
+func hostStatus(t *testing.T) string {
+	t.Helper()
+	head, err1 := exec.Command("git", "rev-parse", "HEAD").Output()
+	status, err2 := exec.Command("git", "status", "--porcelain").Output()
+	if err1 != nil || err2 != nil {
+		t.Skip("the test directory is not in a git checkout; cannot assert the host is untouched")
+	}
+	return string(head) + string(status)
+}
+
+func TestVerifyOnUnrunDirReportsFailuresByName(t *testing.T) {
+	bin, root := setup(t)
+	p := prepare(t, bin, root)
+	out, _, code := execBin(t, bin, "eval", "tinycalc", "verify", "--dir", p.dir, "--run", p.run, "--state-dir", p.stateDir)
+	if code == 0 {
+		t.Fatalf("verify passed on a run nobody drove:\n%s", out)
+	}
+	for _, check := range []string{verify.CheckTerminal, verify.CheckEpicExists, live.CheckFinishKept} {
+		if !strings.Contains(out, check+": ") {
+			t.Errorf("verify output lacks a %q failure:\n%s", check, out)
+		}
+	}
+	// The default state dir is the one prepare used.
+	out2, _, code2 := execBin(t, bin, "eval", "tinycalc", "verify", "--dir", p.dir, "--run", p.run)
+	if code2 == 0 || out2 != out {
+		t.Errorf("verify without --state-dir gave exit %d and %q, want the same failures as with it", code2, out2)
+	}
+}
+
+// skillsRoot is optional for a binary built from a checkout: the build checkout
+// (BuildCheckout) supplies it, so omitting it still starts a run.
+func TestRunSuperautoSkillsRootDefaultsToBuildCheckout(t *testing.T) {
+	bin, root := setup(t)
+	params := live.Params(root)
+	// The workspace is no git repo, so base cannot be derived from its branch.
+	params["base"] = "main"
+	args := func(withRoot bool) []string {
+		a := []string{"run", "superauto", "--state-dir", t.TempDir(), "--workspace", t.TempDir()}
+		for k, v := range params {
+			if k == "skillsRoot" && !withRoot {
+				continue
+			}
+			a = append(a, "--param", k+"="+v)
+		}
+		return a
+	}
+	out, errOut, code := execBin(t, bin, args(false)...)
+	if code != 0 || strings.TrimSpace(out) == "" {
+		t.Errorf("run without skillsRoot: exit %d, stdout %q, stderr %q; want a run id (skillsRoot derives from the build checkout)", code, out, errOut)
+	}
+	out, errOut, code = execBin(t, bin, args(true)...)
+	if code != 0 || strings.TrimSpace(out) == "" {
+		t.Errorf("run with skillsRoot: exit %d, stdout %q, stderr %q; want a run id", code, out, errOut)
+	}
+}
+
+func TestReadmeDocumentsTiers(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join("..", "README.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	readme := string(b)
+	for _, want := range []string{
+		"Offline tier", "Live tier",
+		"go test ./evals/...",
+		`go build -o "$SUPER" ./cmd/super`,
+		"--super-bin", live.KillAndResume.Name,
+		"eval tinycalc prepare", "eval tinycalc verify",
+		"COORDINATOR.md",
+		"--model-map", live.ModelMap,
+		"go/internal/testroot",
+	} {
+		if !strings.Contains(readme, want) {
+			t.Errorf("evals/README.md does not mention %q", want)
+		}
+	}
+}
+
+// pagedSlots is the harness cap on concurrent subagents of the offline coordinator.
+const pagedSlots = 4
+
+// errKilled is what a pagedExecutor returns when its coordinator is killed.
+var errKilled = errors.New("the coordinator session was killed")
+
+// pagedExecutor is a wf.Executor over the ./super binary that follows the
+// paged protocol of the coordinator prompt, one process per call: `wf next <n>`
+// hands out units, `wf started` claims each one (and `wf prompt` fetches its
+// prompt), `wf done` submits, `wf wait` blocks when nothing is due and
+// `wf status --json` reports. The run id is never passed: ./super reads it from
+// the state dir. The oracle drives it like any Executor; a unit's name stands
+// in for the token the oracle echoes back.
+type pagedExecutor struct {
+	wf.Executor // the rest of the interface: left nil, never called
+	t           *testing.T
+	bin         string
+	stateDir    string
+	dir         string   // scratch for output files
+	session     string   // the coordinator session the units are claimed under
+	killAt      string   // when set, the first hand-out of a state containing it kills the coordinator
+	running     []string // claimed and not yet submitted
+	models      []string // dispatch.model of every agent instruction seen
+	claimed     []string // every unit claimed, in order
+	calls       int
+	beat        bool // a heartbeat active was sent
+}
+
+func newPaged(t *testing.T, p preparedRun, session string) *pagedExecutor {
+	return &pagedExecutor{t: t, bin: p.super, stateDir: p.stateDir, dir: t.TempDir(), session: session}
+}
+
+// run starts `<bin> wf <verb> ... --state-dir <dir>` and returns its output and exit code.
+func (c *pagedExecutor) run(verb string, args ...string) (string, int) {
+	c.t.Helper()
+	c.calls++
+	argv := append(append([]string{"wf", verb}, args...), "--state-dir", c.stateDir)
+	var stdout, stderr bytes.Buffer
+	cmd := coordCmd(exec.Command(c.bin, argv...))
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	err := cmd.Run()
+	code := 0
+	if ee, ok := err.(*exec.ExitError); ok {
+		code = ee.ExitCode()
+	} else if err != nil {
+		c.t.Fatalf("%v: %v", argv, err)
+	}
+	if code != 0 {
+		return stdout.String() + stderr.String(), code
+	}
+	return stdout.String(), 0
+}
+
+func (c *pagedExecutor) Run(*wf.Def, map[string]string, any) (wf.RunID, error) {
+	return "", fmt.Errorf("the run is started by prepare")
+}
+
+// HandOut asks for up to slots units, claims every agent unit and fetches its
+// prompt, the way a coordinator spawns subagents.
+func (c *pagedExecutor) HandOut(_ wf.RunID, slots int) ([]wf.Instruction, error) {
+	out, code := c.run("next", fmt.Sprint(slots))
+	if code != 0 {
+		return nil, fmt.Errorf("wf next %d: exit %d: %s", slots, code, out)
+	}
+	var ins []wf.Instruction
+	if err := json.Unmarshal([]byte(out), &ins); err != nil {
+		return nil, fmt.Errorf("parsing wf next output: %w\n%s", err, out)
+	}
+	if len(ins) > slots && slots >= 0 {
+		var agents int
+		for _, in := range ins {
+			if in.Kind == wf.InstructionAgent {
+				agents++
+			}
+		}
+		if agents > slots {
+			return nil, fmt.Errorf("wf next %d handed out %d agent units", slots, agents)
+		}
+	}
+	kill := false
+	for i, in := range ins {
+		if in.Kind != wf.InstructionAgent {
+			continue
+		}
+		if in.Name == "" || in.Brief == "" || in.Token != "" || in.Prompt != "" {
+			return nil, fmt.Errorf("a paged unit carries a name and a brief, no token and no prompt: %+v", in)
+		}
+		args := []string{in.Name, "--harness", "offline", "--session", c.session, "--agent", "agent-" + in.Name}
+		if out, code := c.run("started", args...); code != 0 {
+			return nil, fmt.Errorf("wf started %s: exit %d: %s", in.Name, code, out)
+		}
+		c.claimed = append(c.claimed, in.Name)
+		c.running = append(c.running, in.Name)
+		prompt, code := c.run("prompt", in.Name)
+		if code != 0 {
+			return nil, fmt.Errorf("wf prompt %s: exit %d: %s", in.Name, code, prompt)
+		}
+		ins[i].Prompt, ins[i].Inputs = prompt, promptInputs(prompt)
+		ins[i].Token = in.Name
+		c.models = append(c.models, in.Dispatch.Model)
+		if !c.beat {
+			c.beat = true
+			if out, code := c.run("heartbeat", "active", in.Name); code != 0 {
+				return nil, fmt.Errorf("wf heartbeat active %s: exit %d: %s", in.Name, code, out)
+			}
+		}
+		kill = kill || (c.killAt != "" && strings.Contains(in.State, c.killAt))
+	}
+	if kill {
+		return nil, errKilled
+	}
+	return ins, nil
+}
+
+// Next is the oracle's way to ask for work: it asks for the free slots and, when
+// nothing is due (a detached effect is running), blocks in `wf wait`.
+func (c *pagedExecutor) Next(run wf.RunID, _ string) ([]wf.Instruction, error) {
+	for range 12 {
+		ins, err := c.HandOut(run, pagedSlots-len(c.running))
+		if err != nil || len(ins) > 0 {
+			return ins, err
+		}
+		out, code := c.run("wait", "--timeout", "5s")
+		if code != 0 {
+			return nil, fmt.Errorf("wf wait: exit %d: %s", code, out)
+		}
+		if hasBlockedLine(out) {
+			// wait reports blocked only for a run held at a halt (nothing moves
+			// it on without a human); a halt a Map or Sub settled prints no
+			// blocked line, and the loop goes on handing out.
+			return nil, nil // nothing to hand out: the oracle sees the blocked run
+		}
+	}
+	return nil, nil
+}
+
+// blockedLine reports whether a wf wait output line is a blocked event.
+func blockedLine(line string) bool { return strings.HasPrefix(line, "blocked ") }
+
+func hasBlockedLine(out string) bool {
+	return slices.ContainsFunc(strings.Split(out, "\n"), blockedLine)
+}
+
+func (c *pagedExecutor) settled(name string) {
+	c.running = slices.DeleteFunc(c.running, func(n string) bool { return n == name })
+}
+
+func (c *pagedExecutor) Submit(_ wf.RunID, s wf.Submission) (wf.SubmitResult, error) {
+	var res wf.SubmitResult
+	file := filepath.Join(c.dir, fmt.Sprintf("out-%d.json", c.calls))
+	if err := os.WriteFile(file, s.Output, 0o644); err != nil {
+		return res, err
+	}
+	out, code := c.run("done", s.Token, "--output", file)
+	if code != 0 {
+		return res, fmt.Errorf("wf done %s: exit %d: %s", s.Token, code, out)
+	}
+	c.settled(s.Token)
+	if err := json.Unmarshal([]byte(out), &res); err != nil {
+		return res, fmt.Errorf("parsing wf done output: %w\n%s", err, out)
+	}
+	return res, nil
+}
+
+func (c *pagedExecutor) Fail(_ wf.RunID, name, reason string) (wf.SubmitResult, error) {
+	var res wf.SubmitResult
+	out, code := c.run("failed", name, "--reason", reason)
+	if code != 0 {
+		return res, fmt.Errorf("wf failed %s: exit %d: %s", name, code, out)
+	}
+	c.settled(name)
+	return res, json.Unmarshal([]byte(out), &res)
+}
+
+func (c *pagedExecutor) Answer(_ wf.RunID, gate, value string) error {
+	if out, code := c.run("answer", "--gate", gate, "--value", value); code != 0 {
+		return fmt.Errorf("wf answer: exit %d: %s", code, out)
+	}
+	return nil
+}
+
+func (c *pagedExecutor) AnswerVisit(wf.RunID, wf.GateAnswer) error {
+	return fmt.Errorf("AnswerVisit is not driven by the live eval")
+}
+
+func (c *pagedExecutor) Settle(_ wf.RunID, effect int64, applied bool) error {
+	flag := "--not-applied"
+	if applied {
+		flag = "--applied"
+	}
+	if out, code := c.run("settle", "--effect", fmt.Sprint(effect), flag); code != 0 {
+		return fmt.Errorf("wf settle: exit %d: %s", code, out)
+	}
+	return nil
+}
+
+func (c *pagedExecutor) SettleRun(wf.RunID, int64, wf.RunResult) error {
+	return fmt.Errorf("settle with an exit code is not driven by the live eval")
+}
+
+func (c *pagedExecutor) Retry(_ wf.RunID, child string) error {
+	var args []string
+	if child != "" {
+		args = append(args, "--child", child)
+	}
+	if out, code := c.run("retry", args...); code != 0 {
+		return fmt.Errorf("wf retry: exit %d: %s", code, out)
+	}
+	return nil
+}
+
+// Status reads `wf status --json`: nothing parses the human view.
+func (c *pagedExecutor) Status(wf.RunID) (wf.RunStatus, error) {
+	var st wf.RunStatus
+	out, code := c.run("status", "--json")
+	if code != 0 {
+		return st, fmt.Errorf("wf status --json: exit %d: %s", code, out)
+	}
+	return st, json.Unmarshal([]byte(out), &st)
+}
+
+var _ wf.Executor = (*pagedExecutor)(nil)
+
+// promptInputs reads the name to value map of the "## Inputs" block of a
+// fetched prompt ("### NAME", a blank line, the value), which a paged
+// instruction does not carry.
+func promptInputs(prompt string) map[string]string {
+	_, block, ok := strings.Cut(prompt, "\n## Inputs\n")
+	if !ok {
+		return nil
+	}
+	if i := strings.Index(block, "\n## "); i >= 0 {
+		block = block[:i]
+	}
+	in := map[string]string{}
+	for _, sec := range strings.Split("\n"+block, "\n### ")[1:] {
+		name, value, _ := strings.Cut(sec, "\n")
+		in[name] = strings.TrimSpace(value)
+	}
+	return in
+}
+
+// offlineEnv is the oracle's environment on prepared run p.
+func offlineEnv(p preparedRun) oracle.Env {
+	return oracle.Env{
+		Dir: p.dir,
+		RunBd: func(args ...string) ([]byte, error) {
+			cmd := exec.Command("bd", args...)
+			cmd.Dir = p.dir
+			return cmd.Output()
+		},
+		Advance: func() { time.Sleep(time.Second) },
+	}
+}
+
+func TestPromptInputs(t *testing.T) {
+	prompt := "intro\n\n## Inputs\n\n### A\n\nx y\n\n### B_JSON\n\n{\"k\": [1, 2]}\n\n## Submission\n\nrun done\n"
+	got := promptInputs(prompt)
+	want := map[string]string{"A": "x y", "B_JSON": `{"k": [1, 2]}`}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("promptInputs = %v, want %v", got, want)
+	}
+	if promptInputs("no inputs here") != nil {
+		t.Error("a prompt without an Inputs block has inputs")
+	}
+}
+
+func TestCLITierOfflineRun(t *testing.T) {
+	bin, root := setup(t)
+	p := prepare(t, bin, root)
+	x := newPaged(t, p, "coord-1")
+	st, err := oracle.TinyCalc(tinycalc.Expectation).Drive(x, wf.RunID(p.run), offlineEnv(p))
+	if err != nil {
+		t.Fatalf("driving the run through the binary (%d processes): %v", x.calls, err)
+	}
+	if st.Terminal != tinycalc.Expectation.Terminal {
+		t.Errorf("terminal = %q, want %q", st.Terminal, tinycalc.Expectation.Terminal)
+	}
+	// status --json lists every unit the run materialised, each done and
+	// claimed by the one session that drove it.
+	if len(st.Units) == 0 {
+		t.Fatal("status --json lists no units")
+	}
+	if len(st.Units) < len(x.claimed) {
+		t.Errorf("status --json lists %d units, the coordinator claimed %d", len(st.Units), len(x.claimed))
+	}
+	for _, u := range st.Units {
+		if u.State != "done" {
+			t.Errorf("unit %s is %q after the run ended, want done", u.Name, u.State)
+		}
+		if u.Session != "" && u.Session != "coord-1" {
+			t.Errorf("unit %s is claimed by session %q, want coord-1", u.Name, u.Session)
+		}
+	}
+	res, err := live.Verify(p.dir, p.stateDir, wf.RunID(p.run))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range res.Failed {
+		t.Errorf("verify %s: %s", f.Check, f.Detail)
+	}
+	if len(x.models) == 0 {
+		t.Fatal("no agent instruction was issued")
+	}
+	for i, m := range x.models {
+		if !slices.Contains(downgraded, m) {
+			t.Errorf("agent instruction %d carries model %q, want one of %v", i, m, downgraded)
+		}
+	}
+	t.Logf("%d processes, %d units claimed", x.calls, len(x.claimed))
+}
+
+// claimedLive is whether a unit state (UnitStatus.State) holds a running agent.
+func claimedLive(state string) bool {
+	return slices.Contains([]string{"started", "running", "stalled"}, state)
+}
+
+var (
+	claimedSessionRE = regexp.MustCompile(`(?m)^session (\S+): (\d+) live claimed units`)
+	goneLineRE       = regexp.MustCompile(`(?m)^\s*if that coordinator is gone: (.+)$`)
+)
+
+// TestKillAndResumeScenarioOffline is the offline twin of live.KillAndResume:
+// the same steps with the oracle standing in for the subagents.
+func TestKillAndResumeScenarioOffline(t *testing.T) {
+	sc := live.KillAndResume
+	if sc.KillAt == "" || len(sc.Steps) == 0 || sc.Name != "kill-and-resume" {
+		t.Fatalf("scenario %+v lacks a kill point or steps", sc)
+	}
+	bin, root := setup(t)
+	p := prepare(t, bin, root)
+	table := oracle.TinyCalc(tinycalc.Expectation)
+	// Step 1 and 2: drive until roast units are claimed, then the coordinator dies.
+	first := newPaged(t, p, "coord-1")
+	first.killAt = sc.KillAt
+	if _, err := table.Drive(first, wf.RunID(p.run), offlineEnv(p)); !errors.Is(err, errKilled) {
+		t.Fatalf("the first coordinator was not killed at %s: %v", sc.KillAt, err)
+	}
+	orphans := 0
+	st, err := first.Status("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, u := range st.Units {
+		if u.Session == "coord-1" && claimedLive(u.State) {
+			orphans++
+		}
+	}
+	if orphans == 0 {
+		t.Fatalf("the killed coordinator left no live claimed unit: %+v", st.Units)
+	}
+	// Step 3: a fresh session knows only the state dir; the bootstrap names the dead one.
+	out, errOut, code := execBin(t, p.super, "next", "--state-dir", p.stateDir)
+	if code != 0 {
+		t.Fatalf("bootstrap: exit %d: %s", code, errOut)
+	}
+	m := claimedSessionRE.FindStringSubmatch(out)
+	if m == nil || m[1] != "coord-1" || m[2] != fmt.Sprint(orphans) {
+		t.Fatalf("the bootstrap does not name session coord-1 with %d live claimed units:\n%s", orphans, out)
+	}
+	gone := goneLineRE.FindStringSubmatch(out)
+	if gone == nil || !strings.Contains(gone[1], " wf heartbeat") || !strings.Contains(gone[1], "died --session coord-1") {
+		t.Fatalf("the bootstrap has no heartbeat died --session line:\n%s", out)
+	}
+	// Step 4: run that line once, as printed.
+	fresh := newPaged(t, p, "coord-2")
+	if out, code := fresh.sh(gone[1]); code != 0 {
+		t.Fatalf("%s: exit %d: %s", gone[1], code, out)
+	}
+	st, err = fresh.Status("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, u := range st.Units {
+		if u.Session == "coord-1" && claimedLive(u.State) {
+			t.Errorf("unit %s is still %q under the dead session", u.Name, u.State)
+		}
+	}
+	// Step 5 and 6: the fresh coordinator finishes the run, and it verifies.
+	st, err = table.Drive(fresh, wf.RunID(p.run), offlineEnv(p))
+	if err != nil {
+		t.Fatalf("the resumed coordinator did not finish the run: %v", err)
+	}
+	if st.Terminal != tinycalc.Expectation.Terminal {
+		t.Errorf("terminal = %q, want %q", st.Terminal, tinycalc.Expectation.Terminal)
+	}
+	res, err := live.Verify(p.dir, p.stateDir, wf.RunID(p.run))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range res.Failed {
+		t.Errorf("verify %s: %s", f.Check, f.Detail)
+	}
+	if prompt := live.ResumePrompt(p.super, p.stateDir); !strings.Contains(prompt, p.super+" next --state-dir "+p.stateDir) || strings.Contains(prompt, p.run) {
+		t.Errorf("the resume prompt must name the bootstrap and not the run id: %q", prompt)
+	}
+}
+
+// sh runs a command line with sh -c, counting it as one process call.
+func (c *pagedExecutor) sh(line string) (string, int) {
+	c.t.Helper()
+	c.calls++
+	cmd := coordCmd(exec.Command("sh", "-c", line))
+	out, err := cmd.CombinedOutput()
+	if ee, ok := err.(*exec.ExitError); ok {
+		return string(out), ee.ExitCode()
+	} else if err != nil {
+		c.t.Fatalf("sh -c %q: %v", line, err)
+	}
+	return string(out), 0
+}
+
+// snapshot lists every file under roots with a hash of its content, so a
+// canary that was written, created in or deleted from shows as a difference.
+func snapshot(t *testing.T, roots ...string) map[string]string {
+	t.Helper()
+	out := map[string]string{}
+	for _, root := range roots {
+		err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if d.IsDir() {
+				out[path] = "dir"
+				return nil
+			}
+			raw, err := os.ReadFile(path)
+			if err != nil {
+				return err
+			}
+			out[path] = fmt.Sprintf("%x", sha256.Sum256(raw))
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	return out
+}
+
+// TestLiveRunTouchesOnlyPrintedDirs drives a whole run through the binary from
+// a coordinator environment that holds a session id, a GIT_DIR and a HOME and
+// XDG_STATE_HOME of the user: none of them may be read or written by the run.
+func TestLiveRunTouchesOnlyPrintedDirs(t *testing.T) {
+	bin, root := setup(t)
+	canary := t.TempDir()
+	canaryGit := filepath.Join(canary, "repo", ".git")
+	canaryHome, canaryState := filepath.Join(canary, "home"), filepath.Join(canary, "state")
+	for _, d := range []string{canaryHome, canaryState} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := exec.Command("git", "init", "-q", filepath.Join(canary, "repo")).Run(); err != nil {
+		t.Fatal(err)
+	}
+	before := snapshot(t, canary)
+	// The coordinator's environment, on the processes it starts (prepare and the
+	// calls of the executor) but not on the oracle, which stands in for the
+	// subagents and runs git in this process.
+	coordEnv = []string{"CLAUDE_CODE_SESSION_ID=fake", "GIT_DIR=" + canaryGit, "HOME=" + canaryHome, "XDG_STATE_HOME=" + canaryState}
+	t.Cleanup(func() { coordEnv = nil })
+
+	p := prepare(t, bin, root)
+	x := newPaged(t, p, "coord-1")
+	st, err := oracle.TinyCalc(tinycalc.Expectation).Drive(x, wf.RunID(p.run), offlineEnv(p))
+	if err != nil {
+		t.Fatalf("driving the run: %v", err)
+	}
+	if st.Terminal != tinycalc.Expectation.Terminal {
+		t.Errorf("terminal = %q, want %q", st.Terminal, tinycalc.Expectation.Terminal)
+	}
+	// The coordinator runs the printed verify line from its own environment
+	// too: verify must read the run's repo and tracker, never the canaries.
+	var vout, verr bytes.Buffer
+	vcmd := coordCmd(exec.Command(bin, "eval", "tinycalc", "verify", "--dir", p.dir, "--run", p.run, "--state-dir", p.stateDir))
+	vcmd.Stdout, vcmd.Stderr = &vout, &verr
+	if err := vcmd.Run(); err != nil {
+		t.Errorf("eval tinycalc verify from the coordinator's environment: %v\n%s%s", err, vout.String(), verr.String())
+	}
+	after := snapshot(t, canary)
+	if !reflect.DeepEqual(before, after) {
+		for k, v := range after {
+			if before[k] != v {
+				t.Errorf("canary %s changed: %q -> %q", k, before[k], v)
+			}
+		}
+		for k := range before {
+			if _, ok := after[k]; !ok {
+				t.Errorf("canary %s was removed", k)
+			}
+		}
+	}
+	// The sidecar is what carries the environment to the coordinator's calls.
+	raw, err := os.ReadFile(filepath.Join(p.stateDir, "env"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(raw), "-CLAUDE_CODE_SESSION_ID\n") || !strings.Contains(string(raw), "HOME="+filepath.Join(live.EnvRoot(p.stateDir), "home")+"\n") {
+		t.Errorf("the state dir env file does not scrub the session and pin HOME:\n%s", raw)
+	}
+}
+
+func TestSetupBuildsBinariesBeforeIsolation(t *testing.T) {
+	setup(t)
+	mu.Lock()
+	defer mu.Unlock()
+	b := built["super"]
+	if b == nil {
+		t.Fatal("setup did not build super")
+	}
+	if b.path == "" || b.err != nil {
+		t.Errorf("built[super] = path %q, err %v; want a path and no error", b.path, b.err)
+	}
+}
+
+func TestBlockedLine(t *testing.T) {
+	if !blockedLine("blocked Build effect 3 settled as not applied") || blockedLine("done Build") {
+		t.Fatal("blockedLine must match a blocked event line and no other")
+	}
+	if !hasBlockedLine("done A\nblocked Build") || hasBlockedLine("done A\nfailed B") {
+		t.Fatal("hasBlockedLine must find a blocked line among others")
+	}
+}
+
+// fakeWf is a stand-in for ./super: `wf next` prints [] on its first call and
+// one non-agent instruction after; `wf wait` prints waitOut.
+func fakeWf(t *testing.T, waitOut string) *pagedExecutor {
+	t.Helper()
+	dir := t.TempDir()
+	script := "#!/bin/sh\n" +
+		"case \"$2\" in\n" +
+		"next) if [ -e \"" + dir + "/seen\" ]; then echo '[{\"Kind\":\"manual verification\"}]'; else : > \"" + dir + "/seen\"; echo '[]'; fi ;;\n" +
+		"wait) echo '" + waitOut + "' ;;\n" +
+		"esac\n"
+	bin := filepath.Join(dir, "super")
+	if err := os.WriteFile(bin, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return &pagedExecutor{t: t, bin: bin, stateDir: dir, dir: dir, session: "s"}
+}
+
+// wait reports blocked only for a held run: a wait with no blocked line (an
+// absorbed Map child halt prints none) keeps the loop handing out, while a
+// blocked line stops it with nothing.
+func TestPagedNextGoesOnPastAbsorbedHalt(t *testing.T) {
+	ins, err := fakeWf(t, "done Build").Next("r", "")
+	if err != nil || len(ins) != 1 {
+		t.Fatalf("Next = %+v, %v; want the loop to go on and hand out the next instruction", ins, err)
+	}
+	ins, err = fakeWf(t, "blocked Build effect 3 settled as not applied").Next("r", "")
+	if err != nil || len(ins) != 0 {
+		t.Fatalf("Next = %+v, %v; want nothing for a held run", ins, err)
+	}
+}

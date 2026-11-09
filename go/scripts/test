@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Go green: link-engine, build, vet, gofmt -l empty, go test -count=1.
+# -count=1 because the real-root eval tier reads skills/ outside the module,
+# which the Go test cache does not track. -v only so skips can be listed: a
+# passing run prints the package lines and the skipped tests with their reasons
+# and a count; a failing run prints the whole output.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+bash scripts/link-engine
+bash scripts/test-link-engine.sh
+go build ./...
+go vet ./...
+unformatted=$(gofmt -l .)
+if [ -n "$unformatted" ]; then
+  echo "gofmt -l is not empty:" >&2
+  echo "$unformatted" >&2
+  exit 1
+fi
+out=$(mktemp)
+trap 'rm -f "$out"' EXIT
+if ! go test -count=1 -v ./... >"$out" 2>&1; then
+  cat "$out"
+  exit 1
+fi
+grep -E '^(ok|\?|FAIL)[[:space:]]' "$out"
+awk '/^[[:space:]]*--- SKIP/ { print "SKIP " $3; getline; sub(/^[[:space:]]+/, ""); print "     " $0 }' "$out"
+echo "go test: $(grep -cE '^[[:space:]]*--- SKIP' "$out") skipped"

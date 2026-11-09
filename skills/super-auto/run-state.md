@@ -578,7 +578,7 @@ codeBuckets:
 
 The existing `codeBuckets.worktreesKept` and `codeBuckets.processSweep` also carry phase-7 cleanup
 results. Before finishing can remove the outer worktree, refresh these facts from actual helper
-results and the retained-resource inventory (SKILL.md §Phase 7 — cleanup preconditions).
+results and the retained-resource inventory (`go/superauto/finish.go`, fail-closed cleanup; `skills/super-auto/report-prompt.md` §Phase-7 cleanup updates).
 Retain each task cleanup exit 3 or 4 with its exact worktree/temp paths and reason, and include
 containing parent paths that cannot be removed. Refused roots, pending final parent inspection,
 unavailable invocations and missing results are unknown/unchecked, not verified empty.

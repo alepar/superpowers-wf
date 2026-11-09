@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Stub of skills/super-design/scripts/amend-file-beads: same name and arguments, deterministic success path.
+# STUB_EXIT_AMEND_FILE_BEADS forces an exit code.
+# Like the real script: the --amend file must exist.
+set -euo pipefail
+. "$(dirname "$0")/../../_stub/lib.sh"
+stub_begin amend-file-beads
+amend=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --amend) amend="${2:-}"; shift ;;
+    *) echo "usage: amend-file-beads --amend FILE" >&2; exit 2 ;;
+  esac
+  shift
+done
+stub_need_file "$amend"
+echo '{"items":[]}'

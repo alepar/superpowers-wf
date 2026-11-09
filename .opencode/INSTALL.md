@@ -10,7 +10,7 @@ Add superpowers to the `plugin` array in your `opencode.json` (global or project
 
 ```json
 {
-  "plugin": ["superpowers@git+https://github.com/alepar/superpowers.git"]
+  "plugin": ["superpowers@git+https://github.com/alepar/superpowers-wf.git"]
 }
 ```
 
@@ -59,7 +59,7 @@ To pin a specific version:
 
 ```json
 {
-  "plugin": ["superpowers@git+https://github.com/alepar/superpowers.git#v5.0.3"]
+  "plugin": ["superpowers@git+https://github.com/alepar/superpowers-wf.git#v5.0.3"]
 }
 ```
 
@@ -80,7 +80,7 @@ the plugin, try installing with system npm and pointing OpenCode at the local
 package:
 
 ```powershell
-npm install superpowers@git+https://github.com/alepar/superpowers.git --prefix "$HOME\.config\opencode"
+npm install superpowers@git+https://github.com/alepar/superpowers-wf.git --prefix "$HOME\.config\opencode"
 ```
 
 Then use the installed package path in `opencode.json`:
@@ -111,5 +111,5 @@ Skills speak in actions ("create a todo", "dispatch a subagent", "read a file").
 
 ## Getting Help
 
-- Report issues: https://github.com/alepar/superpowers/issues
-- Full documentation: https://github.com/alepar/superpowers/blob/main/docs/README.opencode.md
+- Report issues: https://github.com/alepar/superpowers-wf/issues
+- Full documentation: https://github.com/alepar/superpowers-wf/blob/main/docs/README.opencode.md
