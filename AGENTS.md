@@ -8,6 +8,14 @@ superpowers-wf is a fork of alepar/superpowers (itself a fork of obra/superpower
 
 Every feature or integration branch lands on `main` as a single rebase-squashed commit: rebase onto current `main`, squash into one commit that summarizes the branch, then fast-forward `main`. No merge commits and no multi-commit landings. The coordinator lands branches; other tabs hand theirs back.
 
+## Review scope
+
+Reviews (task reviews, whole-epic final reviews, code roasts) cover code only: product source,
+tests, skills and prompts. Never review run records (`docs/superpowers/runs/**`), evidence
+directories (`evidence/**`) or other generated run artifacts. They are inputs and records, not
+code under review. A review states its scope; excluding run records is the rule, not a
+degradation. (User rule, 2026-11-10.)
+
 ## Herdr development coordination
 
 Every current and future top-level agent tab working on superpowers-wf inside Herdr must join and stay subscribed to two threads: the active `superpowers-dev` thread and the active `super-workflow-dev` thread. Subagents must not join or change membership. Joining is pre-approved by the user. Never leave either thread unless the user explicitly asks. Both memberships are in addition to the mandatory system-wide `psa-global` subscription.
