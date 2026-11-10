@@ -206,7 +206,7 @@ item=$(printf '%s\n' "$out" | sed -n 3p)
 case "$item" in *…) pass "truncated item ends with an ellipsis";; *) fail "truncated item ends with an ellipsis"; echo "    got: $item";; esac
 assert_eq "$(printf '%s' "${item%…}" | wc -c | tr -d ' ')" 162 "kept text is '- ' plus 160 characters"
 
-RUNS="$REPO_ROOT/docs/superpowers/runs/2026-10-15-coordinator-subagent-compaction"
+RUNS="$REPO_ROOT/tests/super-code/fixtures/report-verdict"
 
 echo "report-verdict --keys: the real roast-pr-1 report"
 run bash "$R" --keys "$RUNS/2026-10-16-coordinator-subagent-compaction-roast-pr-1.md"

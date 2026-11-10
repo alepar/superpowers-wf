@@ -32,3 +32,7 @@ __pycache__/
 go/.engine
 # go/evals is the Go eval module package, not the local eval-harness clone above
 !go/evals/
+
+# Run records and evidence never live in the repo (AGENTS.md §Review scope)
+docs/superpowers/runs/
+evidence/
