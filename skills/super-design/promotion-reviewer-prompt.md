@@ -7,6 +7,16 @@ Its job is to counter the author's "they're all fine" bias.
 **Dispatch after:** the spec's child tasks are decomposed (title, description, files-touched hint,
 deps) and before any promotion is applied.
 
+When running as an engine unit, perform the review in this unit's fresh context;
+do not dispatch a reviewer or spawn agents. A local S1 input identifies the
+selected level with `localEpicId` and its tree with `treeRootId`. The bound tree
+snapshot supplies the local children and their deps; root-only phases are outside
+this review. Return the engine's JSON schema: `status` is `complete` or `issues`,
+`split` reports a split, `promoted` lists the local child ids to promote in
+dependency order, and `issues` carries every ISSUES finding with its evidence for
+the separate repair unit. Reviews are read-only; the engine applies promotions
+and clears the local marker after checked effects succeed.
+
 ```
 Task tool (general-purpose):
   description: "super-design promotion review: [spec name]"

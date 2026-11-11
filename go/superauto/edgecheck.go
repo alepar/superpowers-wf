@@ -93,6 +93,17 @@ type (
 	// superauto.go, not by edgeCheck: it has three ways out.
 	AbsorbChecked struct{}
 
+	// SweepReceiptChecked: ReportSweep to SweepMeasurement (the suite receipt).
+	SweepReceiptChecked struct{}
+	// SweepReportChecked: SweepMeasurementRead to ReportInputs (record and facts).
+	SweepReportChecked struct{}
+	// SweepFixChecked: SweepMeasurementRead to SweepFix (record and facts).
+	SweepFixChecked struct{}
+	// SweepStalledChecked: invalid measurement or ineligible diagnosis to ReportStalled.
+	SweepStalledChecked struct{}
+	// SweepSettledChecked: SweepRepairSettled to SweepPrepare (settled repair record).
+	SweepSettledChecked struct{}
+
 	// KeyAbsChecked: KeyAbs to Decompose (git.Commit, the root epic).
 	KeyAbsChecked struct{}
 	// DecomposeChecked: Decompose to PromoReview (the filed tree).

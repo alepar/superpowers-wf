@@ -1,0 +1,669 @@
+package superauto
+
+import (
+	"context"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
+)
+
+func TestStandaloneCodeAcceptedRootClose(t *testing.T) {
+	v := wf.Inspect(SuperCode())
+	code := findDef(t, v, "super-code")
+	gate := findState(t, code, "StandaloneAcceptance")
+	eligible := invCaseEdge(t, gate, "true")
+	if !hasEffectHead(eligible.Effects, "bd.close key=close-root/{epic}/{invocationId}") {
+		t.Fatalf("eligible edge has no keyed root close: %+v", eligible)
+	}
+	check := findState(t, code, eligible.To)
+	if !check.ChecksEdge {
+		t.Fatalf("root close is unchecked: %+v", check)
+	}
+}
+
+func TestStandaloneCodeEntryOwnsAcceptance(t *testing.T) {
+	d := wf.New("capture-code")
+	type Capture struct{}
+	s := wf.NewTerminal[CodeDrained](d, wf.Success)
+	wf.Yield(s, func(c wf.Ctx) CodeResult { return CodeResult{Outcome: CodeDrainedOutcome} })
+	child := wf.Typed[CodeInput, CodeResult](d)
+	w := wftest.NewWorld()
+	wftest.Exit(w, 0, "bash", "-c", runMDCreateScript)
+	wftest.Set(w, bd.Ready(""), []bd.Issue{})
+	wftest.Set(w, git.MergeBase(".", "main", "HEAD"), "base")
+	params := harnessParams(t)
+	params["repo"] = "."
+	params["goal"] = "implement E1"
+	params["tools"] = "native"
+	params["planOneShot"] = "false"
+	params["skipPlanRoast"] = "false"
+	params["skipCodeRoast"] = "false"
+	params["autonomous"] = "true"
+	tr := wftest.New(buildSuperCode(child), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(wftest.Resume())
+	for _, r := range tr.Journal() {
+		if r.Kind != wf.JournalChildSpawned {
+			continue
+		}
+		var spawned wf.ChildSpawnedData
+		if err := json.Unmarshal(r.Data, &spawned); err != nil {
+			t.Fatal(err)
+		}
+		var in CodeInput
+		if err := json.Unmarshal(spawned.Input, &in); err != nil {
+			t.Fatal(err)
+		}
+		if in.RootAcceptance != "super-code" || in.DeferSweep {
+			t.Fatalf("standalone input: %+v", in)
+		}
+		return
+	}
+	t.Fatalf("Code never spawned: %v", tr.Route())
+}
+
+func TestCallerCodeNeverClosesRoot(t *testing.T) {
+	for _, deferred := range []bool{false, true} {
+		for _, verdict := range []string{"ready", "not ready (caller repairs)"} {
+			t.Run(fmt.Sprint(deferred)+"/"+verdict, func(t *testing.T) {
+				w := wftest.NewWorld()
+				newTracker(w)
+				steps := []wftest.Step{}
+				if !deferred {
+					steps = append(steps, wftest.SubmitAt("Sweep", codeSweepOut{Tip: "head", Line: "measured sweep"}))
+				}
+				steps = append(steps, wftest.SubmitAt("FinalRev", codeReviewOut{Path: "review.md", Verdict: verdict}))
+				tr := wftest.New(codeHarness(deferred), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+				if tr.Terminal() != "harnessDrained" {
+					t.Fatalf("caller result lost: %v", tr.Route())
+				}
+				for _, e := range wftest.Applied(w) {
+					if e.Adapter == "bd" && e.Op == "close" && e.Args["id"] == "E1" {
+						t.Fatalf("caller Code closed root: %+v", e)
+					}
+				}
+			})
+		}
+	}
+}
+
+func TestCallerCodeFactoriesRetainAcceptance(t *testing.T) {
+	r := newTopRun(t)
+	tr := regressionRun(t, r, shell.Result{Stdout: completeTwoFindings}, append([]wftest.Step{wftest.SubmitAt("fakeCodeRun", drainedCodeResult())}, reportSteps()...)...)
+	seen := map[string]bool{}
+	for _, rec := range tr.Journal() {
+		if rec.Kind != wf.JournalChildSpawned {
+			continue
+		}
+		var child wf.ChildSpawnedData
+		if err := json.Unmarshal(rec.Data, &child); err != nil {
+			t.Fatal(err)
+		}
+		if child.Def != "super-code" {
+			continue
+		}
+		var in CodeInput
+		if err := json.Unmarshal(child.Input, &in); err != nil {
+			t.Fatal(err)
+		}
+		if in.RootAcceptance != "caller" {
+			t.Fatalf("superauto input: %+v", in)
+		}
+		seen[in.InvocationID] = true
+	}
+	if !seen["code"] || !seen["regression"] {
+		t.Fatalf("missing caller paths: %v; route %v", seen, tr.Route())
+	}
+}
+
+func TestStandaloneCodeHistoricalRootKeepsMissingEvidence(t *testing.T) {
+	w := wftest.NewWorld()
+	newTracker(w)
+	wftest.Set(w, bd.Show("E1"), bd.Issue{ID: "E1", Status: bd.Closed})
+	wftest.Set(w, git.MergeBase(".", "main", "HEAD"), "base")
+	tr := wftest.New(SuperCode(), wftest.WithParams(standaloneEntryParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(wftest.Resume())
+	if tr.Terminal() != "Drained" {
+		t.Fatalf("historical root route %v", tr.Route())
+	}
+	seen := false
+	for _, r := range records(tr, wf.JournalChildSettled) {
+		var out wf.ChildSettledData
+		if err := json.Unmarshal(r.Data, &out); err != nil {
+			t.Fatal(err)
+		}
+		seen = true
+		var result CodeResult
+		if err := json.Unmarshal(out.Result, &result); err != nil {
+			t.Fatal(err)
+		}
+		if result.ReviewVerdict != "not-run" || result.ReviewArg != "none" || result.Review.Path != "" {
+			t.Fatalf("manufactured historical evidence: %+v", result)
+		}
+	}
+	if !seen {
+		t.Fatal("missing historical Code result")
+	}
+	for _, e := range wftest.Applied(w) {
+		if e.Adapter == "bd" && e.Op == "close" {
+			t.Fatalf("historical root reclosed: %+v", e)
+		}
+	}
+}
+
+func standaloneEntryParams(t *testing.T) map[string]string {
+	params := harnessParams(t)
+	params["repo"] = "."
+	params["goal"] = "implement E1"
+	params["tools"] = "native"
+	params["planOneShot"] = "false"
+	params["skipPlanRoast"] = "false"
+	params["skipCodeRoast"] = "false"
+	params["autonomous"] = "true"
+	return params
+}
+
+func TestCallerCodeRepairFactoryRetainsAcceptance(t *testing.T) {
+	r := newTopRun(t)
+	r.verdictClean(topReport2)
+	r.scopeRound1("scopeFilter-round-1: [Blocking] a.go:1 in-scope — Blocking, always in-scope\nscope-filter: 1 in-scope · 0 punch-listed\n", "", bd.Issue{ID: "F1", Title: "fix-code-1: [Blocking] a.go:1"})
+	steps := append([]wftest.Step{designDone(), codeDrained(), roastRound(NotConverged, 1, topReport1), wftest.SubmitAt("StepBackAgent", topStepOut{Decision: "local"}), wftest.SubmitAt("ScopeAgent", topFilterOut{Path: "scope.json"}), wftest.SubmitAt("fakeCodeRun", drainedCodeResult()), roastRound(Converged, 0, topReport2)}, reportSteps()...)
+	tr := r.run(t, Options{Autonomous: true}, steps...)
+	found := false
+	for _, rec := range tr.Journal() {
+		if rec.Kind != wf.JournalChildSpawned {
+			continue
+		}
+		var child wf.ChildSpawnedData
+		if err := json.Unmarshal(rec.Data, &child); err != nil {
+			t.Fatal(err)
+		}
+		if child.Def != "super-code" {
+			continue
+		}
+		var in CodeInput
+		if err := json.Unmarshal(child.Input, &in); err != nil {
+			t.Fatal(err)
+		}
+		if in.RootAcceptance != "caller" {
+			t.Fatalf("superauto repair input: %+v", in)
+		}
+		found = found || in.InvocationID == "reenter-1"
+	}
+	if !found {
+		t.Fatalf("repair never spawned: %v", tr.Route())
+	}
+}
+
+// These engine scenarios retain actual recorded-command and observation
+// boundaries; the suite producer fixtures separately exercise real Git pairs.
+type standaloneSnapshotScenario struct {
+	pause    bool
+	damage   string
+	files    codeSnapshotFiles
+	producer SuiteMeasurementCheck
+}
+
+func standaloneScenario(t *testing.T, defect string, entry bool, snapshots ...*standaloneSnapshotScenario) (*wftest.Trace, *wftest.World) {
+	t.Helper()
+	id := SuiteIdentity{Available: true, Client: SuiteRepository{Root: "/client", Revision: "client1", Clean: true}, Engine: SuiteRepository{Root: "/engine", Revision: "engine1", Clean: true}, EngineTarget: "/engine/api", ArtifactDirectory: "/client/docs/superpowers/runs/s1"}
+	m := SuiteMeasurement{Before: id, After: id, Command: "go test ./...", Status: "pass", Exit: 0}
+	proof := SuiteRevalidation{Valid: true, MeasuredClient: "client1", Current: id, ChangedPaths: []string{}}
+	check := SuiteMeasurementCheck{Measurement: &m, MeasurementRef: "/client/docs/superpowers/runs/s1/suite-measurement.json", Revalidation: &proof}
+	initial := check
+	if defect == "suite-command" {
+		m.Command = "echo unrelated"
+	}
+	if defect == "suite-missing" {
+		initial.Measurement = nil
+	}
+	if defect == "suite-unavailable" {
+		m.Status = "unavailable"
+	}
+	if defect == "suite-invalid" {
+		m.Status = "invalid"
+	}
+	if defect == "suite-failed" || defect == "suite-exit" {
+		m.Status = "fail"
+		m.Exit = 1
+	}
+	payload, _ := json.Marshal(initial)
+	w := wftest.NewWorld()
+	files := make(codeSnapshotFiles)
+	var snapshot *standaloneSnapshotScenario
+	if len(snapshots) > 0 {
+		snapshot = snapshots[0]
+		snapshot.files = files
+		snapshot.producer = initial
+		if snapshot.damage == "effect" {
+			facts := CodeResult{Outcome: CodeOutcome("review"), ReviewVerdict: "not-run", Sweep: codeSweepFacts(initial).Line, Measurement: initial.Measurement, MeasurementRef: initial.MeasurementRef, Revalidation: initial.Revalidation}
+			wftest.Exit(w, 1, "bash", "-c", codeSnapshotScript, "code-snapshot", "docs/superpowers/runs/s1/run.md", snapshotCode(facts).SnapshotKey)
+		}
+	}
+	wftest.OnApply(w, func(e wf.ExternalEffect) {
+		files.apply(e)
+		if snapshot == nil || snapshot.damage == "" {
+			return
+		}
+		var argv []string
+		raw, _ := json.Marshal(e.Args["argv"])
+		_ = json.Unmarshal(raw, &argv)
+		stdin, _ := e.Args["stdin"].(string)
+		if len(argv) != 9 || argv[2] != codeSnapshotScript || strings.Contains(stdin, "sweep: not-run") {
+			return
+		}
+		dir, _ := e.Args["dir"].(string)
+		path := snapshotFixturePath(dir, argv[6])
+		switch snapshot.damage {
+		case "missing":
+			delete(files, path)
+		case "stale":
+			files[path] = []byte("Sweep: stale [code-sweep]\n")
+		}
+	})
+	wftest.Stdout(w, string(payload))
+	if defect == "close-failed" {
+		wftest.FailApply(w, "bd", "close", "close unavailable")
+	}
+	if defect == "suite-exit" || defect == "suite-exit-green" {
+		suiteExit(w, 1)
+	}
+	stamps, frontier, checks := 0, 0, 0
+	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		if raw, ok := files.read(d); ok {
+			return raw, true
+		}
+		var value any
+		switch {
+		case d.Adapter == "bd" && d.Op == "show":
+			value = bd.Issue{ID: "E1", Status: bd.Open}
+		case d.Adapter == "bd" && d.Op == "ready":
+			value = []TaskItem{}
+		case d.Adapter == "bd" && d.Op == "epic_close_eligible":
+			frontier++
+			if defect == "frontier" && frontier > 1 {
+				value = []string{}
+			} else {
+				value = []string{"E1"}
+			}
+		case d.Adapter == "git":
+			value = "base"
+		case d.Adapter == "shell":
+			raw, _ := json.Marshal(d.Args["argv"])
+			argv := string(raw)
+			result := wf.RunResult{}
+			switch {
+			case strings.Contains(argv, "sweep-check.json"):
+				result.Stdout = string(payload)
+			case strings.Contains(argv, "__suite-measurement"):
+				checks++
+				fresh := initial
+				changed := proof
+				if checks > 1 {
+					fresh = check
+				}
+				switch defect {
+				case "suite-stale", "engine-changed", "resume-engine-changed", "client-dirty", "engine-dirty", "retarget":
+					changed.Valid = checks == 1
+				}
+				if defect == "review-stale" && checks > 1 {
+					changed.Current.Client.Revision = "client2"
+				}
+				fresh.Revalidation = &changed
+				encoded, _ := json.Marshal(fresh)
+				result.Stdout = string(encoded)
+				if defect == "bridge-malformed" && checks > 1 {
+					result.Stdout = "not json"
+				}
+				if defect == "bridge-error" && checks > 1 {
+					result.Exit = 1
+				}
+			case strings.Contains(argv, "review-stamp"):
+				stamps++
+				result.Stdout = "old"
+				if stamps > 1 && defect != "review-not-written" {
+					result.Stdout = "new"
+				}
+				if defect == "review-missing" && stamps > 1 {
+					result.Stdout = ""
+				}
+			case strings.Contains(argv, "--complete"):
+				result.Stdout = `{"kind":"final-review","verdict":"ready","occurrences":[]}`
+				if defect == "review-malformed" {
+					result.Stdout = "broken"
+					result.Exit = 4
+				}
+				if defect == "review-not-ready" {
+					result.Stdout = `{"kind":"final-review","verdict":"not ready (missing)","occurrences":[]}`
+				}
+				if defect == "review-must-fix" || defect == "review-must-fix-hyphen" {
+					result.Stdout = `{"kind":"final-review","verdict":"ready","occurrences":[{"section":"Must fix before landing"}]}`
+				}
+			}
+			if defect == "review-must-fix-hyphen" {
+				result.Stdout = strings.ReplaceAll(result.Stdout, "Must fix", "Must-fix")
+			}
+			value = result
+		default:
+			return nil, false
+		}
+		raw, _ := json.Marshal(value)
+		return raw, true
+	})
+	params := standaloneEntryParams(t)
+	def := SuperCode()
+	invocation := "code"
+	if !entry {
+		def = codeHarnessOwner(defect == "suite-deferred", "")
+		params["workdir"] = "/wt"
+		invocation = ""
+	}
+	if defect == "unsupported-owner" {
+		def = codeHarnessOwner(false, "unsupported")
+		invocation = ""
+	}
+	review := codeReviewOut{Path: "/client/.superpowers/sdd/E1-plan/final-review-" + invocation + ".md", Verdict: "ready"}
+	if defect == "review-path" {
+		review.Path = "other-review.md"
+	}
+	noReview := strings.HasPrefix(defect, "suite-") && defect != "suite-stale"
+	noReview = noReview || defect == "unsupported-owner"
+	steps := []wftest.Step{wftest.Resume()}
+	if !noReview && (snapshot == nil || !snapshot.pause && snapshot.damage == "") {
+		steps = []wftest.Step{wftest.SubmitAt("FinalRev", review)}
+	}
+	if strings.HasPrefix(defect, "resume-") {
+		steps = []wftest.Step{wftest.CrashAt(wf.JournalInstructionIssued), wftest.Resume(), wftest.SubmitAt("FinalRev", review)}
+	}
+	tr := wftest.New(def, wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	return tr, w
+}
+
+func TestStandaloneCodeAcceptedRootCloseRuntime(t *testing.T) {
+	for _, entry := range []bool{true, false} {
+		for _, defect := range []string{"", "resume-unchanged"} {
+			tr, w := standaloneScenario(t, defect, entry)
+			want := "Drained"
+			if !entry {
+				want = "harnessDrained"
+			}
+			if tr.Terminal() != want {
+				t.Fatalf("accepted root did not drain: %v", tr.Route())
+			}
+			count := 0
+			for _, e := range wftest.Applied(w) {
+				if e.Adapter == "bd" && e.Op == "close" && e.Args["id"] == "E1" {
+					count++
+				}
+			}
+			if count != 1 {
+				t.Fatalf("root closes=%d, want exactly one", count)
+			}
+			id := SuiteIdentity{Available: true, Client: SuiteRepository{Root: "/client", Revision: "client1", Clean: true}, Engine: SuiteRepository{Root: "/engine", Revision: "engine1", Clean: true}, EngineTarget: "/engine/api", ArtifactDirectory: "/client/docs/superpowers/runs/s1"}
+			measurement := &SuiteMeasurement{Before: id, After: id, Command: "go test ./...", Status: "pass", Exit: 0}
+			proof := &SuiteRevalidation{Valid: true, MeasuredClient: "client1", Current: id, ChangedPaths: []string{}}
+			const sweepLine = "client1 — PASS — command: go test ./..."
+			settled := false
+			for _, rec := range records(tr, wf.JournalChildSettled) {
+				var child wf.ChildSettledData
+				if err := json.Unmarshal(rec.Data, &child); err != nil {
+					t.Fatal(err)
+				}
+				var result CodeResult
+				if err := json.Unmarshal(child.Result, &result); err != nil {
+					t.Fatal(err)
+				}
+				settled = true
+				if result.Sweep != sweepLine || result.MeasurementRef != "/client/docs/superpowers/runs/s1/suite-measurement.json" || !reflect.DeepEqual(result.Measurement, measurement) || !reflect.DeepEqual(result.Revalidation, proof) {
+					t.Errorf("standalone result lost measured evidence: %+v", result)
+				}
+			}
+			if !settled {
+				t.Error("missing settled standalone Code result")
+			}
+			snapshot := ""
+			for _, e := range wftest.Applied(w) {
+				var args struct {
+					Argv []string `json:"argv"`
+				}
+				raw, _ := json.Marshal(e.Args)
+				if err := json.Unmarshal(raw, &args); err != nil {
+					t.Fatal(err)
+				}
+				if len(args.Argv) > 5 && args.Argv[2] == codeSnapshotScript {
+					snapshot, _ = e.Args["stdin"].(string)
+				}
+			}
+			if !strings.Contains(snapshot, "  sweep: "+sweepLine+" — evidence-hex: ") {
+				t.Errorf("drained snapshot lost measured sweep: %q", snapshot)
+			}
+		}
+	}
+}
+
+func TestStandaloneCodeRejectsIncompleteEvidence(t *testing.T) {
+	for _, defect := range []string{"review-missing", "review-not-written", "review-malformed", "review-not-ready", "review-path", "review-stale", "review-must-fix", "review-must-fix-hyphen", "suite-command", "suite-missing", "suite-unavailable", "suite-invalid", "suite-failed", "suite-exit", "suite-stale", "engine-changed", "resume-engine-changed", "client-dirty", "engine-dirty", "retarget", "bridge-malformed", "bridge-error", "frontier", "close-failed", "suite-deferred", "unsupported-owner"} {
+		t.Run(defect, func(t *testing.T) {
+			tr, w := standaloneScenario(t, defect, defect != "suite-deferred" && defect != "unsupported-owner")
+			if tr.Terminal() != "Blocked" && tr.Terminal() != "harnessBlocked" {
+				t.Fatalf("incomplete evidence succeeded: %v", tr.Route())
+			}
+			if defect == "close-failed" {
+				return
+			}
+			for _, e := range wftest.Applied(w) {
+				if e.Adapter == "bd" && e.Op == "close" && e.Args["id"] == "E1" {
+					t.Fatalf("incomplete evidence closed root: %+v", e)
+				}
+			}
+		})
+	}
+}
+
+func TestStandaloneCodeAcceptanceUsesRealPairEvidence(t *testing.T) {
+	for _, mutation := range []string{"unchanged", "unlinked", "artifact-successor", "engine-commit", "client-commit", "engine-dirty", "client-dirty", "retarget", "not-ready", "malformed"} {
+		t.Run(mutation, func(t *testing.T) {
+			var client, engine *scriptRepo
+			if mutation == "unlinked" {
+				client = newScriptRepo(t)
+			} else {
+				client, engine = linkedSuiteRepo(t)
+			}
+			client.commit("E1-plan.md", "# Plan\n")
+			workspaceScript, err := filepath.Abs("../../skills/subagent-driven-development/scripts/sdd-workspace")
+			if err != nil {
+				t.Fatal(err)
+			}
+			initialize := exec.Command("bash", workspaceScript, "E1-plan.md")
+			initialize.Dir = client.dir
+			if out, err := initialize.CombinedOutput(); err != nil {
+				t.Fatalf("workspace initialization: %v: %s", err, out)
+			}
+			if rc, out := client.suite(SuiteFlags{}, "true"); rc != 0 {
+				t.Fatalf("suite %d: %s", rc, out)
+			}
+			if mutation == "artifact-successor" {
+				client.commit(scriptRunDir+"/review-context.md", "generated artifact\n")
+			}
+			check, err := EvaluateSuiteMeasurement(context.Background(), client.dir, scriptRunDir)
+			if err != nil || !codeGreenMeasurement(check) {
+				t.Fatalf("initial evidence %+v: %v", check, err)
+			}
+			path := filepath.Join(client.dir, ".superpowers/sdd/E1-plan/final-review-code.md")
+			source := codeReviewSource{Valid: true, Identity: check.Revalidation.Current, Path: path}
+			verdict := "ready"
+			if mutation == "not-ready" {
+				verdict = "not ready (missing requirement)"
+			}
+			client.write(strings.TrimPrefix(path, client.dir+"/"), "## Verdict\n"+verdict+"\n## Must fix before landing\n- none\n## Untested scope\n- none\n## Deferred OK\n- none\n")
+			if mutation == "malformed" {
+				client.write(strings.TrimPrefix(path, client.dir+"/"), "## Verdict\nready\n## Must fix before landing\nUnmarked finding\n")
+			}
+			switch mutation {
+			case "engine-commit":
+				engine.commit("other.go", "package other\n")
+			case "client-commit":
+				client.commit("other.go", "package other\n")
+			case "engine-dirty":
+				engine.write("a.go", "package changed\n")
+			case "client-dirty":
+				client.write("a.go", "package changed\n")
+			case "retarget":
+				other := &scriptRepo{t: t, dir: filepath.Join(t.TempDir(), "clone")}
+				engine.git("clone", "-q", engine.dir, other.dir)
+				if err := os.Remove(filepath.Join(client.dir, "go/.engine")); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Symlink(other.dir, filepath.Join(client.dir, "go/.engine")); err != nil {
+					t.Fatal(err)
+				}
+			}
+			latest, err := EvaluateSuiteMeasurement(context.Background(), client.dir, scriptRunDir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			stampCommand := exec.Command("bash", "-c", codeReviewStampScript, "stamp", path)
+			stampCommand.Dir = client.dir
+			stamp, err := stampCommand.Output()
+			if err != nil {
+				t.Fatal(err)
+			}
+			script, err := filepath.Abs("../../skills/super-code/scripts/report-verdict")
+			if err != nil {
+				t.Fatal(err)
+			}
+			actualCommand := exec.Command("bash", script, "--complete", "--source", "test", path)
+			actual, actualErr := actualCommand.Output()
+			result := wf.RunResult{Stdout: string(actual)}
+			if actualErr != nil {
+				result.Exit = 4
+			}
+			got := acceptStandaloneCode(source, codeReviewOut{Path: path, Verdict: "ready"}, latest, wf.RunResult{Stdout: string(stamp)}, result)
+			want := mutation == "unchanged" || mutation == "unlinked" || mutation == "artifact-successor"
+			if got != want {
+				t.Fatalf("accepted=%v want %v; evidence %+v", got, want, latest)
+			}
+			if mutation == "artifact-successor" && (!latest.Revalidation.ArtifactOnly || latest.Measurement.Before.Client.Revision == latest.Revalidation.Current.Client.Revision) {
+				t.Fatalf("artifact successor lost measured identity: %+v", latest)
+			}
+		})
+	}
+}
+
+func TestStandaloneMeasurementFactsPersistBeforeRouting(t *testing.T) {
+	for _, defect := range []string{"suite-failed", "suite-exit", "suite-exit-green", "suite-invalid", "suite-unavailable", "suite-missing"} {
+		t.Run(defect, func(t *testing.T) {
+			snapshot := &standaloneSnapshotScenario{}
+			tr, w := standaloneScenario(t, defect, true, snapshot)
+			if tr.Terminal() != "Blocked" {
+				t.Fatalf("terminal=%s route=%v", tr.Terminal(), tr.Route())
+			}
+			found := false
+			for _, record := range records(tr, wf.JournalChildSettled) {
+				var child wf.ChildSettledData
+				_ = json.Unmarshal(record.Data, &child)
+				var result CodeResult
+				_ = json.Unmarshal(child.Result, &result)
+				if result.EpicID != "E1" {
+					continue
+				}
+				found = true
+				if !reflect.DeepEqual(result.Measurement, snapshot.producer.Measurement) || result.MeasurementRef != snapshot.producer.MeasurementRef || !reflect.DeepEqual(result.Revalidation, snapshot.producer.Revalidation) {
+					t.Errorf("lost producer facts: result=%+v producer=%+v", result, snapshot.producer)
+				}
+				if result.ReviewVerdict != "not-run" || result.Sweep == "not-run" {
+					t.Errorf("untruthful terminal: %+v", result)
+				}
+			}
+			if !found {
+				t.Error("missing Code result")
+			}
+			assertStandaloneSnapshotEvidence(t, snapshot)
+			for _, effect := range wftest.Applied(w) {
+				if effect.Adapter == "bd" && effect.Op == "close" && effect.Args["id"] == "E1" {
+					t.Error("unsuccessful suite closed root")
+				}
+			}
+		})
+	}
+}
+
+func assertStandaloneSnapshotEvidence(t *testing.T, snapshot *standaloneSnapshotScenario) {
+	t.Helper()
+	encoded, _ := json.Marshal(snapshot.producer)
+	run, ledger := false, false
+	for path, data := range snapshot.files {
+		if !strings.HasSuffix(path, "/run.md") && !strings.HasSuffix(path, "/progress.md") {
+			continue
+		}
+		if !strings.Contains(string(data), "evidence-hex: "+hex.EncodeToString(encoded)) {
+			t.Errorf("%s lost structured producer facts: %s", path, data)
+		}
+		if strings.HasSuffix(path, "/run.md") {
+			run = true
+			if !strings.Contains(string(data), "review: not-run") {
+				t.Errorf("stale review in %s", data)
+			}
+		} else {
+			ledger = true
+		}
+	}
+	if !run || !ledger {
+		t.Errorf("missing durable files: run=%t ledger=%t", run, ledger)
+	}
+}
+
+func TestStandaloneFinalReviewSeesMeasuredSnapshot(t *testing.T) {
+	for _, entry := range []bool{false, true} {
+		t.Run(fmt.Sprint(entry), func(t *testing.T) {
+			// The ready set is empty: this is also the no-task standalone route.
+			snapshot := &standaloneSnapshotScenario{pause: true}
+			tr, _ := standaloneScenario(t, "", entry, snapshot)
+			issued := false
+			for _, record := range records(tr, wf.JournalInstructionIssued) {
+				if record.State == "FinalRev" {
+					issued = true
+					if !strings.Contains(issuedAt(t, record).Prompt, ".superpowers/sdd/E1-plan/progress.md") {
+						t.Error("review lacks real progress path")
+					}
+				}
+			}
+			if !issued {
+				t.Fatalf("review not dispatched: %v", tr.Route())
+			}
+			// Resume pauses at the review instruction, before submission or terminal
+			// writes, so these are exactly the writer's files at review entry.
+			assertStandaloneSnapshotEvidence(t, snapshot)
+		})
+	}
+}
+
+func TestStandaloneFinalReviewRejectsBrokenMeasuredSnapshot(t *testing.T) {
+	for _, damage := range []string{"missing", "stale", "effect"} {
+		t.Run(damage, func(t *testing.T) {
+			tr, w := standaloneScenario(t, "", true, &standaloneSnapshotScenario{damage: damage})
+			if tr.Terminal() != "Outage" {
+				t.Errorf("terminal=%s route=%v", tr.Terminal(), tr.Route())
+			}
+			for _, record := range records(tr, wf.JournalInstructionIssued) {
+				if record.State == "FinalRev" {
+					t.Error("review dispatched with broken measured snapshot")
+				}
+			}
+			for _, effect := range wftest.Applied(w) {
+				if effect.Adapter == "bd" && effect.Op == "close" && effect.Args["id"] == "E1" {
+					t.Error("broken snapshot closed root")
+				}
+			}
+		})
+	}
+}

@@ -404,26 +404,27 @@ type roastPromptSet struct {
 type RoastDeduped struct {
 	Findings []RoastFinding `json:"findings"`
 	// Files is the findings as the writer takes them: one line per finding,
-	// "<id>\t<compact JSON>\n", in finding order. RoastJudgeItems fills it.
+	// "<rank key>\t<compact JSON>\n", in finding order. RoastJudgeItems fills it.
 	Files string `json:"findingFiles"`
-	// BeyondPanelCap is the findings config.panelCap left unjudged: no file and
-	// no panel exists for them, and the reporter lists them as not verified.
-	BeyondPanelCap []RoastFinding `json:"beyondPanelCap,omitempty"`
+	// Unjudged retains Nit/FYI candidates without dispatching a judge.
+	Unjudged []RoastFinding `json:"unjudged,omitempty"`
 }
 
 // findingFiles renders the writer's input for fs. json.Marshal never emits a
 // raw tab or newline, so a line holds one finding.
 func findingFiles(fs []RoastFinding) (string, error) {
 	var b strings.Builder
-	for _, f := range fs {
+	for i, f := range fs {
 		j, err := json.Marshal(f)
 		if err != nil {
 			return "", err
 		}
-		b.WriteString(f.ID + "\t" + string(j) + "\n")
+		b.WriteString(findingKey(i) + "\t" + string(j) + "\n")
 	}
 	return b.String(), nil
 }
+
+func findingKey(rank int) string { return fmt.Sprintf("f%09d", rank+1) }
 
 // RoastSeatVote is one seat's judgment, the 6.8 VERDICT contract
 // (judge-seat-prompts.md "Output contract"). A REJECT or UNVERIFIED vote
@@ -437,11 +438,9 @@ type RoastSeatVote struct {
 	PreExisting bool   `json:"preExisting,omitempty"`
 }
 
-// RoastPanelVerdict is one finding's panel outcome: confirmed by 2 of 3 seats,
-// or not (refuted, or a lost seat/judge: not-verified). Severity is the
-// severest severity a confirming seat gave, empty when none confirmed; the
-// deduper's suggestion never reaches it. Votes are the seats that answered,
-// in seat order.
+// RoastPanelVerdict carries agreement or the refute tiebreak decision.
+// Severity comes from agreeing confirming seats, or the deciding refute seat.
+// Missing/invalid decisions remain not verified. Votes retain actual seat identity.
 type RoastPanelVerdict struct {
 	Finding     string          `json:"finding"`
 	Severity    string          `json:"severity"`
@@ -462,6 +461,7 @@ type RoastCoverage struct {
 	ConfirmedFindings  int      `json:"confirmedFindings"`
 	RejectedFindings   int      `json:"rejectedFindings"`
 	OverflowedFindings int      `json:"overflowedFindings"`
+	UnjudgedFindings   int      `json:"unjudgedFindings"`
 }
 
 // RoastReadiness is the caller's source-readiness evidence, as
@@ -684,8 +684,10 @@ type (
 	RoastScoutDead         struct{}
 	RoastPanelRoster       struct{}
 	RoastPanelSeats        struct{}
-	RoastPanelConfirmed    struct{}
-	RoastPanelNotConfirmed struct{}
+	RoastPanelDecision     struct{}
+	RoastPanelRefuteRoster struct{}
+	RoastPanelRefute       struct{}
+	RoastPanelSettled      struct{}
 	RoastPanelLost         struct{}
 	RoastSeatJudge         struct{}
 	RoastSeatConfirmed     struct{}
@@ -817,7 +819,7 @@ func scoutChild(name string) wf.Child[RoastLane, RoastScoutResult] {
 }
 
 // seatChild is the Map template of one judge seat. A seat that confirms ends
-// in a Success terminal, so the panel's Quorum(2) counts confirmations. A dead
+// in a Success terminal. A dead
 // seat gets one retry (D3 invariant 9) before its terminal. The seat's prompt
 // is the args JSON's own for its name, and the finding under judgment is the
 // prompt's {{FINDING_JSON}}.
@@ -854,13 +856,8 @@ func seatChild() wf.Child[RoastSeat, RoastSeatVote] {
 	return wf.Typed[RoastSeat, RoastSeatVote](d)
 }
 
-// judgePanelChild is the Map template of S6: one finding file, one panel of
-// three seats, 2-of-3 confirm. The roster reads the finding from its file and
-// builds the three seats (distinct prompts,
-// never identical) around the finding, which is the only way the finding
-// reaches a seat's prompt. A missing quorum is not-verified when a seat was
-// lost and rejected otherwise; the terminal tells them apart through the keyed
-// join result (Instance.Class).
+// judgePanelChild judges severe findings with ground/reproduce, adding one
+// fresh refute seat only when both initial decisions are valid and disagree.
 func judgePanelChild() wf.Child[fsx.File, RoastPanelVerdict] {
 	d := wf.New("super-roast-judge-panel")
 	findingFile := fsx.ReadJSON[RoastFinding](treePath(roastFindingsDir+"/{name}"), "")
@@ -869,42 +866,62 @@ func judgePanelChild() wf.Child[fsx.File, RoastPanelVerdict] {
 		if err != nil {
 			return nil, err
 		}
-		seats := make([]RoastSeat, len(JudgeSeats))
-		for i, name := range JudgeSeats {
-			seats[i] = RoastSeat{Name: name, Finding: f.blind()}
-		}
-		return seats, nil
+		return []RoastSeat{{Name: "ground", Finding: f.blind()}, {Name: "reproduce", Finding: f.blind()}}, nil
 	})
 	roster.Observes(findingFile)
 	seats := wf.NewMap[RoastPanelSeats, RoastSeat, string, RoastSeatVote](d,
-		wf.FromCompute(roster, func(s []RoastSeat) []RoastSeat { return s }),
-		func(s RoastSeat) string { return s.Name }, seatChild())
-	confirmed := wf.NewTerminal[RoastPanelConfirmed](d, wf.Success)
-	// A panel that ends without a quorum has still judged the finding (refuted,
-	// or not verified when a seat was lost): it is a result, not a lost stage,
-	// so the Judges join does not count it as failed.
-	notConfirmed := wf.NewTerminal[RoastPanelNotConfirmed](d, wf.Success)
-	// A finding file that cannot be read loses the panel: not verified.
-	lost := wf.NewTerminal[RoastPanelLost](d, wf.Stopped)
-	roster.Retry(wf.Retry[RoastPanelRoster](wf.Const(1), roster.To(lost, "finding file unreadable: panel lost")).
-		OnClass(wf.Unavailable, roster.To(lost, "finding file unavailable: panel lost")))
-	next := roster.To(seats, "seats built around the finding")
-	roster.Route(func([]RoastSeat, wf.Ctx) wf.Edge[RoastPanelRoster] { return next }, next)
-	seats.OnSiblingFailure(wf.ContinueSiblings).
-		Join(wf.Quorum(2), seats.To(confirmed, "2 of 3 confirm"), seats.To(notConfirmed, "no quorum"))
-	verdict := func(ok bool) func(wf.Ctx) RoastPanelVerdict {
-		return func(c wf.Ctx) RoastPanelVerdict {
-			id, j := strings.TrimSuffix(wf.InputOf[fsx.File](c).Name, ".json"), wf.Joined(c, seats)
-			votes := seatVotes(j)
-			return RoastPanelVerdict{Finding: id, Severity: confirmedSeverity(votes), Confirmed: ok,
-				NotVerified: !ok && (seatVotesLost(j) || countVerdict(votes, "REJECT") < 2), Votes: votes}
-		}
-	}
-	wf.Yield(confirmed, verdict(true))
-	wf.Yield(notConfirmed, verdict(false))
-	wf.Yield(lost, func(c wf.Ctx) RoastPanelVerdict {
-		return RoastPanelVerdict{Finding: strings.TrimSuffix(wf.InputOf[fsx.File](c).Name, ".json"), NotVerified: true}
+		wf.FromCompute(roster, func(s []RoastSeat) []RoastSeat { return s }), func(s RoastSeat) string { return s.Name }, seatChild())
+	decision := wf.NewCompute[RoastPanelDecision, bool](d, func(c wf.Ctx) (bool, error) {
+		votes := seatVotes(wf.Joined(c, seats))
+		return len(votes) == 2 && votes[0].Verdict != votes[1].Verdict, nil
 	})
+	refuteRoster := wf.NewCompute[RoastPanelRefuteRoster, []RoastSeat](d, func(c wf.Ctx) ([]RoastSeat, error) {
+		f := wf.ComputedOf(c, roster)[0].Finding
+		return []RoastSeat{{Name: "refute", Finding: f}}, nil
+	})
+	refute := wf.NewMap[RoastPanelRefute, RoastSeat, string, RoastSeatVote](d,
+		wf.FromCompute(refuteRoster, func(s []RoastSeat) []RoastSeat { return s }), func(s RoastSeat) string { return s.Name }, seatChild())
+	done := wf.NewTerminal[RoastPanelSettled](d, wf.Success)
+	lost := wf.NewTerminal[RoastPanelLost](d, wf.Stopped)
+	roster.Retry(wf.Retry[RoastPanelRoster](wf.Const(1), roster.To(lost, "finding file unreadable: panel lost")).OnClass(wf.Unavailable, roster.To(lost, "finding file unavailable: panel lost")))
+	next := roster.To(seats, "ground and reproduce built around the finding")
+	roster.Route(func([]RoastSeat, wf.Ctx) wf.Edge[RoastPanelRoster] { return next }, next)
+	seats.OnSiblingFailure(wf.ContinueSiblings).Join(wf.AllSettled(), seats.To(decision, "initial seats settled"), seats.To(decision, "initial seat lost"))
+	tie, settled := decision.To(refuteRoster, "valid decisions disagree: refute tiebreak"), decision.To(done, "agreement or missing decision")
+	decision.Route(func(split bool, _ wf.Ctx) wf.Edge[RoastPanelDecision] {
+		if split {
+			return tie
+		}
+		return settled
+	}, tie, settled)
+	refuteNext := refuteRoster.To(refute, "one fresh refute seat")
+	refuteRoster.Route(func([]RoastSeat, wf.Ctx) wf.Edge[RoastPanelRefuteRoster] { return refuteNext }, refuteNext)
+	refute.OnSiblingFailure(wf.ContinueSiblings).Join(wf.AllSettled(), refute.To(done, "tiebreak settled"), refute.To(done, "tiebreak lost"))
+	wf.Yield(done, func(c wf.Ctx) RoastPanelVerdict {
+		initial := seatVotes(wf.Joined(c, seats))
+		votes := initial
+		verdict := "UNVERIFIED"
+		if len(initial) == 2 {
+			if wf.ComputedOf(c, decision) {
+				last := seatVotes(wf.Joined(c, refute))
+				votes = append(votes, last...)
+				if len(last) == 1 {
+					verdict = last[0].Verdict
+				}
+			} else {
+				verdict = initial[0].Verdict
+			}
+		}
+		severity := ""
+		if verdict == "CONFIRM" {
+			severity = confirmedSeverity(votes)
+			if len(votes) == 3 {
+				severity = votes[2].Severity
+			}
+		}
+		return RoastPanelVerdict{Finding: wf.ComputedOf(c, roster)[0].Finding.ID, Severity: severity, Confirmed: verdict == "CONFIRM", NotVerified: verdict == "UNVERIFIED", Votes: votes}
+	})
+	wf.Yield(lost, func(wf.Ctx) RoastPanelVerdict { return RoastPanelVerdict{NotVerified: true} })
 	return wf.Typed[fsx.File, RoastPanelVerdict](d)
 }
 
@@ -939,9 +956,9 @@ func confirmedSeverity(votes []RoastSeatVote) string {
 // that died or was budget-stopped has no vote.
 func seatVotes(j wf.MapResult[string, RoastSeatVote]) []RoastSeatVote {
 	votes := []RoastSeatVote{}
-	for _, name := range JudgeSeats {
+	for _, name := range []string{"ground", "reproduce", "refute"} {
 		in, ok := j.Items[name]
-		if ok && !in.BudgetStopped && in.Terminal != reflect.TypeFor[RoastSeatDead]().Name() {
+		if ok && !in.BudgetStopped && in.Class != wf.Unavailable && in.Terminal != reflect.TypeFor[RoastSeatDead]().Name() && checkSeatVote(in.Result) == nil {
 			votes = append(votes, in.Result)
 		}
 	}
@@ -965,7 +982,7 @@ func seatVotesLost(j wf.MapResult[string, RoastSeatVote]) bool {
 func tallyJudges(cov *RoastCoverage, j wf.MapResult[string, RoastPanelVerdict]) {
 	for _, in := range j.Items {
 		switch {
-		case in.BudgetStopped:
+		case in.BudgetStopped || in.Class == wf.Unavailable:
 			cov.NotVerifiedCount++
 		case in.Result.Confirmed:
 			cov.ConfirmedFindings++
@@ -1084,12 +1101,12 @@ func roastPacketRoute(v RoastPanelVerdict) string {
 }
 
 // roastSeatAgreement is the engine-rendered seat-agreement header line: one
-// confirm/answered ratio per finding that had a full panel, empty when none did.
+// confirm/answered ratio per settled finding, empty when none settled.
 func roastSeatAgreement(items []RoastFinding, j wf.MapResult[string, RoastPanelVerdict]) string {
 	var parts []string
-	for _, f := range items {
-		v := j.Items[f.ID].Result
-		if len(v.Votes) != len(JudgeSeats) {
+	for i, f := range items {
+		v := j.Items[findingKey(i)].Result
+		if len(v.Votes) < 2 || v.NotVerified {
 			continue
 		}
 		n := 0
@@ -1109,7 +1126,7 @@ func roastSeatAgreement(items []RoastFinding, j wf.MapResult[string, RoastPanelV
 // ---------------------------------------------------------------- definition
 
 // Roast is the super-roast sub-definition (lane A S2, S4): scouts, critics and
-// a judge fan-out, 2-of-3 confirm, dedupe and reporter retried once, a
+// a judge fan-out with conditional refute tiebreaks, dedupe and reporter retried once, a
 // fallback report, the converged qualifier and a format check with at most
 // one repair. Its terminals carry the verdict; the report and findings
 // artifacts leave through RoastResult.
@@ -1261,23 +1278,24 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		}
 		return RoastDeduped{Findings: fs}, nil
 	})
-	// config.panelCap is optional in the round's args: absent, unreadable or
-	// <= 0 means no cap.
-	panelCapArg := fsx.ReadJSON[int](treePath(roastArgsPath), "/config/panelCap")
 	judgeItems := wf.NewCompute[RoastJudgeItems, RoastDeduped](d, func(c wf.Ctx) (RoastDeduped, error) {
 		out := wf.ComputedOf(c, dedupeFallback)
 		if g := wf.OutputOf(c, dedupe); len(g.Groups) > 0 {
 			out = RoastDeduped{Findings: mergeGroups(wf.ComputedOf(c, raw), g.Groups)}
 		}
-		if n, err := wf.Observed(c, panelCapArg); err == nil && n > 0 && len(out.Findings) > n {
-			out.BeyondPanelCap = slices.Clone(out.Findings[n:])
-			out.Findings = slices.Clone(out.Findings[:n])
+		severe := []RoastFinding{}
+		for _, f := range out.Findings {
+			if f.SuggestedSeverity == "Blocking" || f.SuggestedSeverity == "Should-fix" || f.SuggestedSeverity == "" {
+				severe = append(severe, f)
+			} else {
+				out.Unjudged = append(out.Unjudged, f)
+			}
 		}
+		out.Findings = severe
 		var err error
 		out.Files, err = findingFiles(out.Findings)
 		return out, err
 	})
-	judgeItems.Observes(panelCapArg)
 	writer := shell.Command[RoastWriteFindings](d,
 		shell.Run("bash", "-c", roastWriteFindingsScript, "roast-write-findings", roastFindingsDir).WithStdin("{findingFiles}")).
 		Key("roast-write-findings", "{slug}", "{mode}", "{round}").Idempotent()
@@ -1296,7 +1314,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			cov.ReadinessComplete = r.ready()
 		}
 		tallyJudges(&cov, wf.Joined(c, judges))
-		cov.PanelCapped = len(wf.ComputedOf(c, judgeItems).BeyondPanelCap) > 0
+		cov.UnjudgedFindings = len(wf.ComputedOf(c, judgeItems).Unjudged)
 		cov.LowCoverage = cov.LowCoverage || cov.NotVerifiedCount > 0 // a lost judge or seat is a lost stage
 		round := wf.InputOf[RoastInput](c).Iteration
 		cov.Converged = roastConverged(round, c.Count(reporterFallbacks) > 0, cov)
@@ -1327,15 +1345,19 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			DefaultRoute string          `json:"defaultRoute"`
 		}
 		packets := []packet{}
-		for _, f := range items {
-			v := j.Items[f.ID].Result
+		for i, f := range items {
+			in := j.Items[findingKey(i)]
+			v := in.Result
+			if in.BudgetStopped || in.Class == wf.Unavailable || v.Finding == "" {
+				v.NotVerified = true
+			}
 			if v.Votes == nil {
 				v.Votes = []RoastSeatVote{}
 			}
 			packets = append(packets, packet{f, v.Votes, "panel", len(v.Votes), roastPacketRoute(v)})
 		}
-		for _, f := range deduped.BeyondPanelCap {
-			packets = append(packets, packet{f, []RoastSeatVote{}, "beyond-cap", 0, "not-verified"})
+		for _, f := range deduped.Unjudged {
+			packets = append(packets, packet{f, []RoastSeatVote{}, "unjudged", 0, "unjudged"})
 		}
 		pj, err := json.Marshal(packets)
 		if err != nil {
@@ -1492,9 +1514,8 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		wf.On(0, writer.To(judges, "findings files written")),
 	).Otherwise(writer.To(degraded, "findings files not written: degraded")))
 
-	// S6: one panel per finding file. config.panelCap bounds what
-	// RoastJudgeItems selects; the overflow is listed in the report as not
-	// verified, never dropped (invariant 6). The panels come from the files RoastWriteFindings
+	// S6: one panel per severe finding file, without a cap. Nit/FYI are
+	// explicitly unjudged. The panels come from the files RoastWriteFindings
 	// wrote, so a coordinator that dies after the writer loses no judge. A lost
 	// panel is not-verified and lowers coverage.
 	judges.Requery().OnSiblingFailure(wf.ContinueSiblings).

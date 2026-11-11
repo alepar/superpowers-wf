@@ -6,46 +6,83 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
 )
 
-// The R7 lint: a prompt body is the whole procedure an agent follows, so it may
-// not point at a SKILL.md or at a section sign it does not carry. The lint reads
-// the raw file; nothing (comments, fences) is stripped.
+// The R7 lint checks prose (including HTML comments) for references to
+// procedures the prompt does not carry. Literal Markdown code is not prose.
+var promptSectionReference = regexp.MustCompile(`§[\pL\pN_<]`)
 
-// sectionSignAllowlist is the named format allowlist, one entry per consumer. A
-// match is removed from the line before the section-sign check, so a line passes
-// only when every section sign on it belongs to a named format.
-var sectionSignAllowlist = []*regexp.Regexp{
-	// amend-check (amend-prompt.md): the owner:/amended: template and the bare
-	// "- <spec path> §<section heading text>" list line.
-	regexp.MustCompile(`(?:(?:owner|amended): ?)?<spec path> §<section heading text>`),
-	// step-back-check and the findings ledger (step-back-prompt.md): a finding's
-	// key is its "[SEV] <location>" prefix, optionally round-tagged ("r2 [Blocking] §4.3").
-	regexp.MustCompile(`(?:r\d+ )?\[(?:Blocking|Should-fix|Nit|FYI|SEV)\] §\d+(?:\.\d+)*`),
-	// key-abstractions template (key-abstractions-prompt.md): "Per spec §<n>:".
-	regexp.MustCompile(`Per spec §<n>:`),
-}
-
-// lintPromptLines returns one problem per line of text that names SKILL.md or
-// carries a section sign outside sectionSignAllowlist.
+// lintPromptLines returns one problem per prose line naming SKILL.md or a section.
 func lintPromptLines(path, text string) []string {
 	var problems []string
+	var fence byte
+	var fenceLen int
 	for i, line := range strings.Split(text, "\n") {
+		trimmed := strings.TrimLeft(line, " ")
+		if len(line)-len(trimmed) <= 3 && len(trimmed) >= 3 && (trimmed[0] == '`' || trimmed[0] == '~') {
+			n := 0
+			for n < len(trimmed) && trimmed[n] == trimmed[0] {
+				n++
+			}
+			if fence == 0 && n >= 3 {
+				fence, fenceLen = trimmed[0], n
+				continue
+			}
+			if fence == trimmed[0] && n >= fenceLen && strings.TrimSpace(trimmed[n:]) == "" {
+				fence, fenceLen = 0, 0
+				continue
+			}
+		}
+		if fence != 0 {
+			continue
+		}
+		// Only matched runs of the same backtick length delimit literal code.
+		// An unmatched opener remains prose so it cannot hide a reference.
+		var prose strings.Builder
+		for start := 0; start < len(line); {
+			if line[start] != '`' {
+				prose.WriteByte(line[start])
+				start++
+				continue
+			}
+			end := start
+			for end < len(line) && line[end] == '`' {
+				end++
+			}
+			closeEnd := 0
+			for next := end; next < len(line); {
+				if line[next] != '`' {
+					next++
+					continue
+				}
+				runEnd := next
+				for runEnd < len(line) && line[runEnd] == '`' {
+					runEnd++
+				}
+				if runEnd-next == end-start {
+					closeEnd = runEnd
+					break
+				}
+				next = runEnd
+			}
+			if closeEnd == 0 {
+				prose.WriteString(line[start:end])
+				start = end
+			} else {
+				prose.WriteByte(' ')
+				start = closeEnd
+			}
+		}
 		bad := ""
 		switch {
-		case strings.Contains(line, "SKILL.md"):
+		case strings.Contains(prose.String(), "SKILL.md"):
 			bad = "SKILL.md"
-		default:
-			rest := line
-			for _, re := range sectionSignAllowlist {
-				rest = re.ReplaceAllString(rest, "")
-			}
-			if strings.Contains(rest, "§") {
-				bad = "§"
-			}
+		case promptSectionReference.MatchString(prose.String()):
+			bad = "§"
 		}
 		if bad != "" {
 			problems = append(problems, fmt.Sprintf("%s:%d: prompt body refers to %q (R7: copy the text it needs into the prompt)", path, i+1, bad))
@@ -71,28 +108,43 @@ func TestPromptLintCatchesPlantedReference(t *testing.T) {
 		return lintPromptLines(p, string(raw))
 	}
 
-	if got := lint(write("planted.md", "# P\n\nSee SKILL.md for details.\n")); len(got) != 1 || !strings.Contains(got[0], ":3:") || !strings.Contains(got[0], `"SKILL.md"`) {
-		t.Errorf("planted SKILL.md reference: want one problem on line 3, got %q", got)
+	tests := []struct {
+		name string
+		body string
+		line int
+		bad  string
+	}{
+		{"prose-skill", "# P\n\nSee SKILL.md for details.\n", 3, "SKILL.md"},
+		{"comment-skill", "<!-- see SKILL.md -->\n", 1, "SKILL.md"},
+		{"comment-section", "<!-- see §Coverage -->\n", 1, "§"},
+		{"numbered-section", "Look at §4.3 of the spec.\n", 1, "§"},
+		{"named-section", "Follow §Coverage.\n", 1, "§"},
+		{"template-in-prose", "owner: <spec path> §<section heading text>\n", 1, "§"},
+		{"bare-separator", "Separate the path and heading with §.\n", 0, ""},
+		{"inline-literals", "Examples: `SKILL.md` and `§Coverage` and `§4.3`.\n", 0, ""},
+		{"format-template", "Use `owner: <spec path> §<section heading text>`.\n", 0, ""},
+		{"backtick-fence", "# P\n\n```text\nSKILL.md and §Coverage\n```\n", 0, ""},
+		{"tilde-fence", "~~~text\nSKILL.md and §4.3\n~~~\n", 0, ""},
+		{"long-fence", "````text\n```\nSKILL.md and §4.3\n````\n", 0, ""},
+		{"after-fence", "```\nSKILL.md\n```\nSee §Coverage.\n", 4, "§"},
+		{"mixed-section", "`owner: <spec path> §<section heading text>` and also see §2\n", 1, "§"},
+		{"mixed-skill", "`SKILL.md` and see SKILL.md for details.\n", 1, "SKILL.md"},
+		{"long-inline", "``SKILL.md ` §Coverage``\n", 0, ""},
+		{"unmatched-inline", "An unmatched ` before SKILL.md\n", 1, "SKILL.md"},
 	}
-	if got := lint(write("fenced.md", "# P\n\n```\nsee §Coverage\n```\n")); len(got) != 1 || !strings.Contains(got[0], ":4:") || !strings.Contains(got[0], `"§"`) {
-		t.Errorf("prose section sign inside a fence: want one problem on line 4, got %q", got)
-	}
-	if got := lint(write("comment.md", "<!-- see SKILL.md -->\n")); len(got) != 1 {
-		t.Errorf("SKILL.md inside an HTML comment: the raw file is linted, want one problem, got %q", got)
-	}
-	if got := lint(write("prose-key.md", "Look at §4.3 of the spec.\n")); len(got) != 1 {
-		t.Errorf("a bare numbered section sign is not a [SEV] key: want one problem, got %q", got)
-	}
-	allowed := "- `owner: <spec path> §<section heading text>`: a design decision owns it\n" +
-		"- <key> → owner: <spec path> §<section heading text>\n" +
-		"    - <spec path> §<section heading text>\n" +
-		"verbatim: `[Blocking] §4.3`; form is `r2 [Blocking] §4.3`.\n" +
-		"<Per spec §<n>: <the decision>>\n"
-	if got := lint(write("allowed.md", allowed)); len(got) != 0 {
-		t.Errorf("allowlisted formats must pass, got %q", got)
-	}
-	if got := lint(write("mixed.md", "`owner: <spec path> §<section heading text>` and also see §2\n")); len(got) != 1 {
-		t.Errorf("an allowlisted template does not excuse a second prose section sign on the line: want one problem, got %q", got)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := lint(write(tt.name+".md", tt.body))
+			if tt.line == 0 {
+				if len(got) != 0 {
+					t.Errorf("literal code or separator must pass, got %q", got)
+				}
+				return
+			}
+			if len(got) != 1 || !strings.Contains(got[0], fmt.Sprintf(":%d:", tt.line)) || !strings.Contains(got[0], fmt.Sprintf("%q", tt.bad)) {
+				t.Errorf("want one %q problem on line %d, got %q", tt.bad, tt.line, got)
+			}
+		})
 	}
 }
 
@@ -178,21 +230,53 @@ func outputContractTags(t reflect.Type) []string {
 	return tags
 }
 
+// promptWithoutFields removes only fields owned by another producer from a
+// shared DTO. New fields and all other nested tags still join the prompt audit.
+func promptWithoutFields(typ reflect.Type, names ...string) reflect.Type {
+	for _, name := range names {
+		if _, ok := typ.FieldByName(name); !ok {
+			panic("unknown producer-owned output field: " + name)
+		}
+	}
+	var fields []reflect.StructField
+	for i := 0; i < typ.NumField(); i++ {
+		f := typ.Field(i)
+		if !slices.Contains(names, f.Name) {
+			fields = append(fields, f)
+		}
+	}
+	return reflect.StructOf(fields)
+}
+
 func TestOwnedPromptContracts(t *testing.T) {
 	skills, _ := promptLintFiles(t)
+	// Measurement/proof is decoded from the command, never supplied by Sweep.
+	sweepAgent := promptWithoutFields(reflect.TypeOf(codeSweepOut{}), "Measurement", "MeasurementRef", "Revalidation")
+	// WorkItem.Parent belongs to amendment filing. Decompose's typed effect
+	// selects the owning epic itself; the agent supplies only these item fields.
+	planType := reflect.TypeOf(designPlan{})
+	var decomposeFields []reflect.StructField
+	for i := 0; i < planType.NumField(); i++ {
+		f := planType.Field(i)
+		if f.Name == "Items" {
+			f.Type = reflect.SliceOf(promptWithoutFields(f.Type.Elem(), "Parent"))
+		}
+		decomposeFields = append(decomposeFields, f)
+	}
+	decomposeAgent := reflect.StructOf(decomposeFields)
 	table := []struct {
 		file  string
 		typ   reflect.Type
 		enums []string
 	}{
 		{"super-design/root-brainstorm-prompt.md", reflect.TypeOf(brainstormOut{}), nil},
-		{"super-design/decompose-prompt.md", reflect.TypeOf(designPlan{}), nil},
-		{"super-design/descend-prompt.md", reflect.TypeOf(descendOut{}), []string{"more", "done", "frozen"}},
+		{"super-design/decompose-prompt.md", decomposeAgent, nil},
+		{"super-design/descend-prompt.md", reflect.TypeOf(brainstormOut{}), nil},
 		{"super-design/coverage-canon-prompt.md", reflect.TypeOf(coverageCanon{}), nil},
 		{"super-design/coverage-union-prompt.md", reflect.TypeOf(coverageReviews{}), nil},
 		{"super-design/coverage-apply-prompt.md", reflect.TypeOf(coverageApplied{}), nil},
 		{"super-design/design-fix-prompt.md", reflect.TypeOf(fixOut{}), nil},
-		{"super-code/sweep-prompt.md", reflect.TypeOf(codeSweepOut{}), nil},
+		{"super-code/sweep-prompt.md", sweepAgent, nil},
 		{"super-code/final-review-prompt.md", reflect.TypeOf(codeReviewOut{}), []string{"ready", "not ready"}},
 		{"super-code/rebase-prompt.md", reflect.TypeOf(codeRebaseOut{}), []string{"rebased", "blocked"}},
 		{"super-auto/conflict-agent-prompt.md", reflect.TypeOf(topConflictOut{}), nil},
@@ -228,5 +312,22 @@ func TestOwnedPromptContracts(t *testing.T) {
 				t.Errorf("%s: output contract does not name the enum value %q", row.file, enum)
 			}
 		}
+	}
+}
+
+func TestConflictPromptRetryContract(t *testing.T) {
+	skills, _ := promptLintFiles(t)
+	raw, err := os.ReadFile(filepath.Join(skills, "super-auto/conflict-agent-prompt.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := string(raw)
+	for _, required := range []string{"fresh unit", "retry budget", "workflow journal <run>", "submitted outputs and refusal reasons", "git merge --abort", "git status --porcelain", "git rev-parse -q --verify MERGE_HEAD", "including both parents", "Only evidenced true"} {
+		if !strings.Contains(body, required) {
+			t.Errorf("conflict prompt missing %q", required)
+		}
+	}
+	if strings.Contains(body, "Dispatched once") {
+		t.Error("conflict prompt promises a single dispatch")
 	}
 }

@@ -179,6 +179,9 @@ func TestScenarioInvalidRetryOnceBlocked(t *testing.T) {
 // TestScenarioStalledCodeEndsStopStalled.
 func TestScenarioUnlandedRoundEndsBlocked(t *testing.T) {
 	w := wftest.NewWorld()
+	files := make(codeSnapshotFiles)
+	wftest.OnApply(w, files.apply)
+	wftest.OnRead(w, files.read)
 	wftest.Set(w, bd.Show("E1"), bd.Issue{ID: "E1", Status: bd.Open})
 	wftest.Set(w, git.RevParse("/wt", "HEAD"), "tip0")
 	wftest.Set(w, bd.Show("t1"), bd.Issue{ID: "t1", Status: bd.Open})

@@ -1,6 +1,8 @@
 package superauto
 
 import (
+	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -19,9 +21,8 @@ import (
 //
 // This Def is the ROOT run of super-design. A nested run (handed a spec rather
 // than a goal) has no coverage, roast, parallelism pass or hand-off (D2 §1), so
-// it is not a second use of this Def: Descend recurses by dispatching a nested
-// super-design as agent work, and the cursor "next eligible sp:needs-design
-// epic" is a re-query through Descend's self-loop edge, never new states.
+// Descend uses an acyclic local S1 Sub. The durable cursor re-queries pending
+// epics, admitting a fresh child instance for every selected level.
 //
 // D2 state -> state of this Def, in flow order (designStates is the checked copy):
 //
@@ -77,7 +78,7 @@ var designStates = map[string]string{
 	"S2":                   "DesignRoast",
 	"S2a":                  "RoastOffer",
 	// Pieces of a D2 row that are not states of their own:
-	"tripwire":         "merged: the depth-3 / ten-epic tripwire is decided inside Descend (unattended: continue, then stop); a stop is Descend's frozen exit",
+	"tripwire":         "TripwireFirst",
 	"hand-off":         "merged: the hand-off belongs to super-auto (D2 §0 'the hand-off is super-auto's'); DesignReadyState only picks the terminal",
 	"coverage-amend":   "merged: the amend coverage round sits outside the two-round cap and runs inside the redesign cycle (redesign.go)",
 	"capped-blocking":  "CappedGate",
@@ -170,6 +171,7 @@ type (
 		Status   promoStatus `json:"status"`
 		Split    bool        `json:"split"`
 		Promoted []string    `json:"promoted"`
+		Issues   []string    `json:"issues,omitempty"`
 	}
 	// applyOut is what ApplyPromo hands TopSplit to present.
 	applyOut struct {
@@ -236,8 +238,9 @@ type (
 	}
 	// coverageApplied is the verified-and-applied findings.
 	coverageApplied struct {
-		TreeChanged bool `json:"treeChanged"`
-		Degraded    bool `json:"degraded"` // fewer than two valid reviews: advisory, parked when unattended
+		TreeChanged bool                   `json:"treeChanged"`
+		Degraded    bool                   `json:"degraded"` // fewer than two valid reviews: advisory, parked when unattended
+		Requests    []coverageScopeRequest `json:"requests,omitempty"`
 	}
 	// graphProposal is the parallelism-pass judge's verified proposal.
 	graphProposal struct {
@@ -367,8 +370,8 @@ func designIssueIn(epic, title, desc string, labels ...string) bd.Issue {
 // promotions, the top-split gate, coverage (two rounds), the design roast with
 // its fix / step-back / redesign loop, the parallelism pass and the design
 // outcome.
-// Does not: hand off to super-code (the top level does), run a nested
-// super-design as states, or touch the code loop's counters.
+// Does not: hand off to super-code (the top level does), repeat root-only
+// phases in local S1, or touch the code loop's counters.
 // Extend by: a new design phase is a state and an edge; a new outcome is a
 // DesignOutcome value, a terminal and an OnExit in the parent.
 func Design() wf.Child[DesignInput, DesignResult] { return buildDesign(Roast()) }
@@ -396,6 +399,10 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	redesignCyclesDesign := d.Counter(redesignCyclesDesignName)
 	extensionRound := d.Counter("extensionRound")
 	coverageRound := d.Counter("coverageRound")
+	coverageFinished := d.Counter("coverageFinished")
+	tripwireContinues := d.Counter("tripwireContinues")
+	scopeIndex := d.Counter("coverageScopeIndex", wf.ScopedTo(coverageRound))
+	scopeChanges := d.Counter("coverageScopeChanges", wf.ScopedTo(coverageRound))
 	// stepBackRecords rises on each step-back record written; it stays run-wide
 	// (it feeds the one-repair-per-run MaxVisits cap). The per-round counters are
 	// zeroed when roastDesignRound rises: the one re-dispatch and the records
@@ -407,44 +414,65 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// Marker types are local so the state names (Launch, Fix, Sweep, ...) do
 	// not collide with package-level identifiers of the other sub-definitions.
 	type (
-		Launch           struct{}
-		LaunchRoot       struct{}
-		RootBrainstorm   struct{}
-		KeyAbs           struct{}
-		Decompose        struct{}
-		PromoReview      struct{}
-		ApplyPromo       struct{}
-		TopSplit         struct{}
-		Descend          struct{}
-		CoverageRound    struct{}
-		Coverage         struct{}
-		CoveragePre      struct{}
-		CoverageBrief    struct{}
-		CoverageCanon    struct{}
-		CoverageReview   struct{}
-		CoverageReview2  struct{}
-		CoverageUnion    struct{}
-		CoverageTally    struct{}
-		CoverageDiverge  struct{}
-		CoverageApply    struct{}
-		Sweep            struct{}
-		SweepWire        struct{}
-		RoastOffer       struct{}
-		DesignRoast      struct{}
-		ReportsArg       struct{}
-		StepKeys         struct{}
-		StepLedger       struct{}
-		Step1            struct{}
-		StepCheck        struct{}
-		StepBranch       struct{}
-		Fix              struct{}
-		Amend            struct{}
-		RoastExit        struct{}
-		CappedGate       struct{}
-		GraphPass        struct{}
-		GraphBrief       struct{}
-		GraphJudge       struct{}
-		DesignReadyState struct{}
+		Launch                     struct{}
+		LaunchRoot                 struct{}
+		RootBrainstorm             struct{}
+		KeyAbs                     struct{}
+		Decompose                  struct{}
+		PromoReview                struct{}
+		ApplyPromo                 struct{}
+		TopSplit                   struct{}
+		Descend                    struct{}
+		DescendCursor              struct{}
+		ScopeAdmission             struct{}
+		TripwireFirst              struct{}
+		TripwireLater              struct{}
+		TripwireFrozen             struct{}
+		TripwireFreezeChecked      struct{}
+		TripwireFirstChecked       struct{}
+		TripwireLaterChecked       struct{}
+		TripwireContinueChecked    struct{}
+		TripwireStopChecked        struct{}
+		CoverageRound              struct{}
+		Coverage                   struct{}
+		CoveragePre                struct{}
+		CoverageBrief              struct{}
+		CoverageCanon              struct{}
+		CoverageReview             struct{}
+		CoverageReview2            struct{}
+		CoverageUnion              struct{}
+		CoverageTally              struct{}
+		CoverageDiverge            struct{}
+		CoverageApply              struct{}
+		CoverageScope              struct{}
+		CoverageOrphan             struct{}
+		CoverageGap                struct{}
+		CoverageApplyDecision      struct{}
+		CoverageRetainDecision     struct{}
+		CoverageParkDecision       struct{}
+		CoverageStopDecision       struct{}
+		CoverageDisposition        struct{}
+		CoverageSettled            struct{}
+		CoverageRequestChecked     struct{}
+		CoverageDispositionChecked struct{}
+		Sweep                      struct{}
+		SweepWire                  struct{}
+		RoastOffer                 struct{}
+		DesignRoast                struct{}
+		ReportsArg                 struct{}
+		StepKeys                   struct{}
+		StepLedger                 struct{}
+		Step1                      struct{}
+		StepCheck                  struct{}
+		StepBranch                 struct{}
+		Fix                        struct{}
+		Amend                      struct{}
+		RoastExit                  struct{}
+		CappedGate                 struct{}
+		GraphPass                  struct{}
+		GraphBrief                 struct{}
+		GraphJudge                 struct{}
+		DesignReadyState           struct{}
 	)
 
 	// ------------------------------------------------ states, in flow order
@@ -485,7 +513,47 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	})
 	split := wf.NewGate[TopSplit, splitAnswer](d,
 		"Apply the top split (promoted children become epics to descend into), or keep the root flat?", splits, wf.PolicyAnswerable)
-	descend := wf.NewAgent[Descend, descendOut](d).Dispatch(wf.Model("opus"))
+	cursorRead := shell.Observe(shell.Run("bash", "-c", localCursorScript, "local-cursor", "{skillsRoot}/super-design/scripts/descend-cursor", "{epicId}").In("{workdir}"))
+	cursorTree := bd.ListByLabel("sp:{epicId}")
+	// bd.Issue deliberately omits dependency rows and metadata. Preserve the
+	// complete scoped graph as well, so edge-only human edits count on resume.
+	scopeRawTree := shell.Observe(shell.Run("bash", "-c", `set -euo pipefail; bd list --label "sp:$1" --all --json --limit 0 | jq -Sc 'sort_by(.id)'`, "scope-tree", "{epicId}").In("{workdir}"))
+	readRawTree := func(c wf.Ctx) (string, error) {
+		r, err := wf.Observed(c, scopeRawTree)
+		if err != nil {
+			return "", err
+		}
+		if r.Exit != 0 {
+			return "", fmt.Errorf("scope tree snapshot: exit %d: %s", r.Exit, r.Stderr)
+		}
+		return r.Stdout, nil
+	}
+	cursor := wf.NewCompute[DescendCursor, localDesignSelection](d, func(c wf.Ctx) (localDesignSelection, error) {
+		out, err := wf.Observed(c, cursorRead)
+		if err != nil {
+			return localDesignSelection{}, err
+		}
+		tree, err := wf.Observed(c, cursorTree)
+		if err != nil {
+			return localDesignSelection{}, err
+		}
+		return readLocalSelection(out.Stdout, wf.InputOf[DesignInput](c), epicIDOf(c), wf.RefOf(c, spec), tree)
+	}).Observes(cursorRead, cursorTree)
+	descend := wf.NewSub[Descend](d, localDesign(), func(c wf.Ctx) LocalDesignInput { return wf.ComputedOf(c, cursor).Local })
+	admission := wf.NewCompute[ScopeAdmission, tripwireCheckpoint](d, func(c wf.Ctx) (tripwireCheckpoint, error) {
+		tree, err := wf.Observed(c, cursorTree)
+		if err != nil {
+			return tripwireCheckpoint{}, err
+		}
+		raw, err := readRawTree(c)
+		depth, count := tripwireThresholds(c.Count(tripwireContinues))
+		return tripwireCheckpoint{Checkpoint: c.Count(tripwireContinues) + 1, DepthThreshold: depth, CountThreshold: count, Selection: wf.ComputedOf(c, cursor), Tree: tree, RawTree: raw}, err
+	}).Observes(cursorTree, scopeRawTree)
+	tripwireAnswers := wf.NewEnum(d, "tripwire-answer", tripwireContinue, tripwireStop)
+	checkpointArt := wf.NewArtifact[tripwireCheckpoint](admission, "design-scope-checkpoint", tripwireCheckpointPath)
+	tripFirst := wf.NewGate[TripwireFirst, tripwireAnswer](d, tripwireQuestion, tripwireAnswers, wf.PolicyAnswerable).Presents(checkpointArt)
+	tripLater := wf.NewGate[TripwireLater, tripwireAnswer](d, tripwireQuestion, tripwireAnswers, wf.PolicyAnswerable).Presents(checkpointArt)
+	frozen := wf.NewCompute[TripwireFrozen, bool](d, func(wf.Ctx) (bool, error) { return true, nil })
 
 	// CoverageRound names the round about to run (entered once per round) so
 	// the round's paths and the divergence input bind.
@@ -521,6 +589,56 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	covDiverge := Invoke[CoverageDiverge](d, CoverageDivergence,
 		strings.ReplaceAll(coverageFindingsPath, "{round}", "{prevRound}"), coverageFindingsPath)
 	covApply := wf.NewAgent[CoverageApply, coverageApplied](d).Dispatch(wf.Model("opus"))
+	scopeSpec := shell.Observe(shell.Run("cat", SpecPath).In("{workdir}"))
+	readScopeSnapshot := func(c wf.Ctx) (string, error) {
+		tree, err := wf.Observed(c, cursorTree)
+		if err != nil {
+			return "", err
+		}
+		text, err := wf.Observed(c, scopeSpec)
+		if err != nil {
+			return "", err
+		}
+		if text.Exit != 0 {
+			return "", fmt.Errorf("scope spec snapshot: exit %d", text.Exit)
+		}
+		raw, err := readRawTree(c)
+		if err != nil {
+			return "", err
+		}
+		return coverageInputSnapshot(tree, raw, text.Stdout), nil
+	}
+	covScope := wf.NewCompute[CoverageScope, coverageScopeSelection](d, func(c wf.Ctx) (coverageScopeSelection, error) {
+		o, err := selectCoverageScope(wf.OutputOf(c, covApply).Requests, c.Count(coverageRound)+1, c.Count(scopeIndex))
+		if err != nil || o.Done {
+			return o, err
+		}
+		o.InputSnapshot, err = readScopeSnapshot(c)
+		return o, err
+	}).Observes(cursorTree, scopeSpec, scopeRawTree)
+	scopeArt := wf.NewArtifact[coverageScopeSelection](covScope, "coverage-scope-request", RunDirPath+"/coverage-scope-request.json")
+	orphanAnswers := wf.NewEnum(d, "coverage-orphan-answer", scopeApply, scopeRetain)
+	gapAnswers := wf.NewEnum(d, "coverage-gap-answer", scopePark, scopeStop)
+	orphanGate := wf.NewGate[CoverageOrphan, coverageScopeAnswer](d, "Read the verified ORPHAN request and reviewer proposal. Apply the proposed fix (deletion included), or retain after supplying the missing goal justification through the spec/bead editing surface. Make human-selected edits before answering retain. No agent infers a human choice.", orphanAnswers, wf.PolicyAnswerable).Presents(scopeArt)
+	gapGate := wf.NewGate[CoverageGap, coverageScopeAnswer](d, "Read the exact unmet baseline row and evidence. No safe production task exists. Park acknowledges the unmet requirement; stop pauses for human scope amendment. Never rewrite the requirement baseline as a repair.", gapAnswers, wf.PolicyAnswerable).Presents(scopeArt)
+	decision := func(answer coverageScopeAnswer) func(wf.Ctx) (coverageScopeDisposition, error) {
+		return func(c wf.Ctx) (coverageScopeDisposition, error) {
+			before := wf.ComputedOf(c, covScope)
+			after, err := readScopeSnapshot(c)
+			return coverageScopeDisposition{coverageScopeSelection: before, Decision: string(answer), HumanChanged: before.InputSnapshot != after}, err
+		}
+	}
+	applyDecision := wf.NewCompute[CoverageApplyDecision, coverageScopeDisposition](d, decision(scopeApply)).Observes(cursorTree, scopeSpec, scopeRawTree)
+	retainDecision := wf.NewCompute[CoverageRetainDecision, coverageScopeDisposition](d, decision(scopeRetain)).Observes(cursorTree, scopeSpec, scopeRawTree)
+	parkDecision := wf.NewCompute[CoverageParkDecision, coverageScopeDisposition](d, decision(scopePark)).Observes(cursorTree, scopeSpec, scopeRawTree)
+	stopDecision := wf.NewCompute[CoverageStopDecision, coverageScopeDisposition](d, decision(scopeStop)).Observes(cursorTree, scopeSpec, scopeRawTree)
+	covDisposition := wf.NewAgent[CoverageDisposition, coverageApplied](d).Dispatch(wf.Model("opus"))
+	covSettled := wf.NewCompute[CoverageSettled, coverageApplied](d, func(c wf.Ctx) (coverageApplied, error) {
+		o := wf.OutputOf(c, covApply)
+		o.TreeChanged = o.TreeChanged || c.Count(scopeChanges) > 0
+		o.Degraded = wf.OutputOf(c, covUnion).Valid < 2
+		return o, nil
+	})
 
 	sweep := wf.NewCompute[Sweep, bool](d, func(c wf.Ctx) (bool, error) {
 		all, err := wf.Observed(c, bd.ListByLabel("sp:{epicId}"))
@@ -797,46 +915,86 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// recorded default, parked). Declining keeps the root flat, so there is
 	// nothing to descend into.
 	split.Answers(
-		wf.On(splitApply, split.To(descend, "apply the top split")),
+		wf.On(splitApply, split.To(cursor, "apply the top split")),
 		wf.On(splitDecline, split.To(covRound, "root kept flat: no descent")),
 	)
 	d.SetPolicy(wf.Policy(
+		wf.PolicyAnswer(tripFirst, tripwireContinue, autonomous).Park("first design scope fire: continue; snapshot and thresholds in design-scope-decisions.jsonl"),
+		wf.PolicyAnswer(tripLater, tripwireStop, autonomous).Park("next design scope fire: stop; snapshot and thresholds in design-scope-decisions.jsonl"),
+		wf.PolicyAnswer(orphanGate, scopeApply, autonomous).Park("verified ORPHAN: apply reviewer proposal; qualified request in design-scope-decisions.jsonl"),
+		wf.PolicyAnswer(gapGate, scopePark, autonomous).Park("requirement unmet: exact baseline row in design-scope-decisions.jsonl"),
 		wf.PolicyAnswer(split, splitApply, autonomous).Park("top split applied without asking"),
 		wf.PolicyAnswer(split, splitApply, planOneShot),
 		wf.PolicyAnswer(capped, cappedProceed, autonomous).Park("design roast capped with Blocking findings; proceeding"),
 		wf.PolicyAnswer(capped, cappedStop, wf.Not(autonomous)),
 	))
 
-	// DESCEND: one pass takes the next eligible sp:needs-design epic through the
-	// tripwire, a nested brainstorm and a nested super-design. The cursor is a
-	// re-query of the label, so nesting is the self-loop, not more states.
-	descend.Spec(wf.PromptFile(SkillPrompt("super-design/descend-prompt.md"), wf.ChildInput(), spec,
-		wf.Bound("ROOT_EPIC_ID", "{epicId}"), wf.Bound("RUN_DIR", inWorktree(RunDirPath)),
-		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)),
-		wf.Bound("CURSOR_SCRIPT", "{skillsRoot}/super-design/scripts/descend-cursor"),
-		wf.Bound("KEY_ABSTRACTIONS_PROMPT", "{skillsRoot}/super-design/key-abstractions-prompt.md"),
-		wf.Bound("DECOMPOSE_PROMPT", "{skillsRoot}/super-design/decompose-prompt.md"),
-		wf.Bound("PROMOTION_PROMPT", "{skillsRoot}/super-design/promotion-reviewer-prompt.md"),
-		wf.Bound("DISTILLATE_PATH", "{skillsRoot}/super-design/design-distillate.md")),
-		wf.Retry[Descend](wf.Const(2), descend.To(tStopped, "descent failed twice")),
-		wf.Checkf("cursor requeried", func(o descendOut, c wf.Ctx) error {
-			if o.Status != descendMore {
-				return nil
+	// Cursor re-query owns depth-first traversal; the acyclic child executes
+	// exactly one selected level. Scope gates attach before Descend admission.
+	cursor.Retry(wf.Retry[DescendCursor](wf.Const(2), cursor.To(tStopped, "descent cursor failed")))
+	cursorCoverage := cursor.To(covRound, "no eligible epic: tree settled")
+	cursorSweep := cursor.To(sweep, "two coverage rounds spent: tree settled")
+	cursor.RouteCases(wf.Cases[DescendCursor, localDesignSelection](func(o localDesignSelection) descendStatus { return o.Status }, descends,
+		wf.On(descendMore, cursor.To(admission, "check scope before local S1 admission")),
+		wf.OnRoute(descendDone, func(c wf.Ctx) wf.Edge[DescendCursor] {
+			if c.Count(coverageFinished) >= 2 {
+				return cursorSweep
 			}
-			open, err := wf.Observed(c, bd.ListByLabel("sp:needs-design"))
-			if err != nil {
-				return err
-			}
-			if !slices.ContainsFunc(open, func(i bd.Issue) bool { return i.ID == o.Next }) {
-				return fmt.Errorf("next epic %q is not an open sp:needs-design epic", o.Next)
-			}
-			return nil
-		}).Observes(bd.ListByLabel("sp:needs-design")))
-	descend.RouteCases(wf.Cases[Descend, descendOut](func(o descendOut) descendStatus { return o.Status }, descends,
-		wf.On(descendMore, descend.To(descend, "next eligible sp:needs-design epic (cursor re-query)")),
-		wf.On(descendDone, descend.To(covRound, "no eligible epic: tree settled")),
-		wf.On(descendFrozen, descend.To(tStopped, "tripwire stop: sp:frozen-promotion")),
+			return cursorCoverage
+		}, cursorCoverage, cursorSweep),
+		wf.On(descendFrozen, cursor.To(tStopped, "tripwire stop: sp:frozen-promotion")),
 	))
+	admit := admission.To(descend, "scope admitted: selected local S1")
+	firstChecked := edgeCheck[TripwireFirstChecked](d, tripFirst, tStopped)
+	laterChecked := edgeCheck[TripwireLaterChecked](d, tripLater, tStopped)
+	continueChecked := edgeCheck[TripwireContinueChecked](d, cursor, tStopped)
+	stopChecked := edgeCheck[TripwireStopChecked](d, frozen, tStopped)
+	firstFire := admission.To(firstChecked, "first scope checkpoint")
+	laterFire := admission.To(laterChecked, "later scope checkpoint")
+	writeCheckpoint := func(o tripwireCheckpoint) wf.Effect {
+		b, _ := json.Marshal(o)
+		return shell.Effect(wf.KeyOf("scope-checkpoint", fmt.Sprint(o.Checkpoint)), shell.Run("bash", "-c", scopePresentScript, "checkpoint", tripwireCheckpointPath).WithStdin(base64.StdEncoding.EncodeToString(b)).In("{workdir}"))
+	}
+	admission.Route(func(o tripwireCheckpoint, c wf.Ctx) wf.Edge[ScopeAdmission] {
+		if o.Selection.Depth < o.DepthThreshold && o.Selection.Count <= o.CountThreshold {
+			return admit
+		}
+		if c.Count(tripwireContinues) == 0 {
+			return firstFire.With(writeCheckpoint(o))
+		}
+		return laterFire.With(writeCheckpoint(o))
+	}, admit, firstFire.With(writeCheckpoint(tripwireCheckpoint{})), laterFire.With(writeCheckpoint(tripwireCheckpoint{})))
+	admission.Retry(wf.Retry[ScopeAdmission](wf.Const(2), admission.To(tStopped, "scope snapshot unavailable")))
+	tripRecord := func(c wf.Ctx, answer tripwireAnswer) wf.Effect {
+		o := wf.ComputedOf(c, admission)
+		return scopeRecordEffect(fmt.Sprintf("tripwire-%d", o.Checkpoint), fmt.Sprintf("tripwire/%d", o.Checkpoint), struct {
+			Answer   tripwireAnswer     `json:"answer"`
+			Snapshot tripwireCheckpoint `json:"snapshot"`
+		}{answer, o})
+	}
+	firstContinue := tripFirst.To(continueChecked, "continue: double thresholds and re-read human edits")
+	firstStop := tripFirst.To(stopChecked, "stop: guard every remaining promotion")
+	tripFirst.Answers(
+		wf.OnRoute(tripwireContinue, func(c wf.Ctx) wf.Edge[TripwireFirst] {
+			return firstContinue.With(tripRecord(c, tripwireContinue), tripwireContinues.Inc())
+		}, firstContinue.With(scopeRecordEffect("tripwire-{checkpoint}", "tripwire/{checkpoint}", tripwireCheckpoint{}), tripwireContinues.Inc())),
+		wf.OnRoute(tripwireStop, func(c wf.Ctx) wf.Edge[TripwireFirst] { return firstStop.With(tripRecord(c, tripwireStop)) }, firstStop.With(scopeRecordEffect("tripwire-{checkpoint}", "tripwire/{checkpoint}", tripwireCheckpoint{}))),
+	)
+	laterContinue := tripLater.To(continueChecked, "continue: double thresholds and re-read human edits")
+	laterStop := tripLater.To(stopChecked, "stop: guard every remaining promotion")
+	tripLater.Answers(
+		wf.OnRoute(tripwireContinue, func(c wf.Ctx) wf.Edge[TripwireLater] {
+			return laterContinue.With(tripRecord(c, tripwireContinue), tripwireContinues.Inc())
+		}, laterContinue.With(scopeRecordEffect("tripwire-{checkpoint}", "tripwire/{checkpoint}", tripwireCheckpoint{}), tripwireContinues.Inc())),
+		wf.OnRoute(tripwireStop, func(c wf.Ctx) wf.Edge[TripwireLater] { return laterStop.With(tripRecord(c, tripwireStop)) }, laterStop.With(scopeRecordEffect("tripwire-{checkpoint}", "tripwire/{checkpoint}", tripwireCheckpoint{}))),
+	)
+	frozenChecked := edgeCheck[TripwireFreezeChecked](d, tStopped, tStopped)
+	frozenNext := frozen.To(frozenChecked, "freeze only empty-child promotions and stop").With(shell.Effect(wf.KeyOf("scope-freeze", "{epicId}"), shell.Run("bash", "-c", freezePromotionsScript, "freeze", "{epicId}").In("{workdir}")))
+	frozen.Route(func(bool, wf.Ctx) wf.Edge[TripwireFrozen] { return frozenNext }, frozenNext)
+	descend.Exits(
+		wf.OnExit[LocalDesignComplete](descend.To(cursor, "local complete: cursor re-query")),
+		wf.OnExit[LocalDesignStopped](descend.To(tStopped, "local S1 incomplete: retain marker")),
+	)
 
 	// ------------------------------------------------ coverage: two rounds
 	// Round 2 runs only if round 1 changed the tree; there is never a round 3,
@@ -917,14 +1075,99 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.Bound("DUMP_PATH", inWorktree(treeDumpPath)), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)),
 		wf.Bound("EDGE_RULES_PATH", "{skillsRoot}/super-design/edge-rules.md")),
 		wf.Retry[CoverageApply](wf.Const(2), covApply.To(tStopped, "coverage apply failed twice")))
-	nextRound := covApply.To(covRound, "round 1 changed the tree: round 2").With(coverageRound.Inc())
-	covDone := covApply.To(sweep, "coverage settled")
-	covApply.Route(func(o coverageApplied, c wf.Ctx) wf.Edge[CoverageApply] {
-		if o.TreeChanged && c.Count(coverageRound) < 1 {
-			return nextRound
+	covApplyNext := covApply.To(covScope, "ordinary fixes verified: process scope requests")
+	covApply.Route(func(coverageApplied, wf.Ctx) wf.Edge[CoverageApply] { return covApplyNext }, covApplyNext)
+	scopeDone := covScope.To(covSettled, "scope requests disposed")
+	requestChecked := wf.NewCompute[CoverageRequestChecked, bool](d, func(c wf.Ctx) (bool, error) { return wf.EdgeOutcome(c).Failed(), nil })
+	wf.ChecksEdge(requestChecked)
+	requestToOrphan := requestChecked.To(orphanGate, "verified ORPHAN request presented")
+	requestToGap := requestChecked.To(gapGate, "verified unsafe GAP request presented")
+	requestToStop := requestChecked.To(tStopped, "scope request could not be written")
+	requestChecked.Route(func(failed bool, c wf.Ctx) wf.Edge[CoverageRequestChecked] {
+		if failed {
+			return requestToStop
+		}
+		if wf.ComputedOf(c, covScope).Request.Kind == "ORPHAN" {
+			return requestToOrphan
+		}
+		return requestToGap
+	}, requestToOrphan, requestToGap, requestToStop)
+	scopeOrphan := covScope.To(requestChecked, "verified ORPHAN requires scope decision")
+	scopeGap := covScope.To(requestChecked, "unsafe baseline GAP requires scope decision")
+	writeRequest := func(o coverageScopeSelection) wf.Effect {
+		b, _ := json.Marshal(o)
+		return shell.Effect(wf.KeyOf("scope-request", o.Identity), shell.Run("bash", "-c", scopePresentScript, "request", scopeArt.Path()).WithStdin(base64.StdEncoding.EncodeToString(b)).In("{workdir}"))
+	}
+	covScope.Route(func(o coverageScopeSelection, _ wf.Ctx) wf.Edge[CoverageScope] {
+		if o.Done {
+			return scopeDone
+		}
+		if o.Request.Kind == "ORPHAN" {
+			return scopeOrphan.With(writeRequest(o))
+		}
+		return scopeGap.With(writeRequest(o))
+	}, scopeDone, scopeOrphan.With(writeRequest(coverageScopeSelection{})), scopeGap.With(writeRequest(coverageScopeSelection{})))
+	covScope.Retry(wf.Retry[CoverageScope](wf.Const(1), covScope.To(tStopped, "invalid verified scope request")))
+	orphanGate.Answers(wf.On(scopeApply, orphanGate.To(applyDecision, "apply proposed ORPHAN fix")), wf.On(scopeRetain, orphanGate.To(retainDecision, "retain with human justification")))
+	gapGate.Answers(wf.On(scopePark, gapGate.To(parkDecision, "park exact unmet row")), wf.On(scopeStop, gapGate.To(stopDecision, "stop for human scope amendment")))
+	// Each finite answer becomes a typed, durable disposition before an agent
+	// may apply it. The agent re-reads inputs; it never supplies the choice.
+	dispositionChecked := edgeCheck[CoverageDispositionChecked](d, covDisposition, tStopped)
+	applyDecision.Retry(wf.Retry[CoverageApplyDecision](wf.Const(2), applyDecision.To(tStopped, "cannot re-read ORPHAN inputs")))
+	retainDecision.Retry(wf.Retry[CoverageRetainDecision](wf.Const(2), retainDecision.To(tStopped, "cannot re-read retained task")))
+	parkDecision.Retry(wf.Retry[CoverageParkDecision](wf.Const(2), parkDecision.To(tStopped, "cannot re-read unmet row")))
+	stopDecision.Retry(wf.Retry[CoverageStopDecision](wf.Const(2), stopDecision.To(tStopped, "cannot re-read stopped row")))
+	aNext := applyDecision.To(dispositionChecked, "apply answer recorded")
+	applyDecision.Route(func(o coverageScopeDisposition, _ wf.Ctx) wf.Edge[CoverageApplyDecision] {
+		return aNext.With(scopeRecordEffect(o.Identity, o.Identity, o))
+	}, aNext.With(scopeRecordEffect("{scopeIdentity}", "{scopeIdentity}", coverageScopeDisposition{})))
+	rNext := retainDecision.To(dispositionChecked, "retain answer recorded")
+	retainDecision.Route(func(o coverageScopeDisposition, _ wf.Ctx) wf.Edge[CoverageRetainDecision] {
+		return rNext.With(scopeRecordEffect(o.Identity, o.Identity, o))
+	}, rNext.With(scopeRecordEffect("{scopeIdentity}", "{scopeIdentity}", coverageScopeDisposition{})))
+	pNext := parkDecision.To(dispositionChecked, "park answer recorded")
+	parkDecision.Route(func(o coverageScopeDisposition, _ wf.Ctx) wf.Edge[CoverageParkDecision] {
+		return pNext.With(scopeRecordEffect(o.Identity, o.Identity, o))
+	}, pNext.With(scopeRecordEffect("{scopeIdentity}", "{scopeIdentity}", coverageScopeDisposition{})))
+	sNext := stopDecision.To(dispositionChecked, "stop answer recorded")
+	stopDecision.Route(func(o coverageScopeDisposition, _ wf.Ctx) wf.Edge[CoverageStopDecision] {
+		return sNext.With(scopeRecordEffect(o.Identity, o.Identity, o))
+	}, sNext.With(scopeRecordEffect("{scopeIdentity}", "{scopeIdentity}", coverageScopeDisposition{})))
+	covDisposition.Spec(wf.PromptFile(SkillPrompt("super-design/coverage-disposition-prompt.md"), wf.ChildInput(), spec, wf.Out(covUnion),
+		wf.Bound("DECISIONS_FILE", inWorktree(designScopeHistoryPath)), wf.Bound("REQUEST_FILE", inWorktree(scopeArt.Path())),
+		wf.Bound("COVERAGE_LEDGER", inWorktree(coverageLedgerPath)), wf.Bound("ROOT_EPIC_ID", "{epicId}"), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)),
+		wf.Bound("EDGE_RULES_PATH", "{skillsRoot}/super-design/edge-rules.md")), wf.Retry[CoverageDisposition](wf.Const(2), covDisposition.To(tStopped, "coverage disposition failed twice")))
+	moreScope := covDisposition.To(covScope, "disposition applied: next request")
+	stopScope := covDisposition.To(tStopped, "human scope amendment required")
+	covDisposition.Route(func(o coverageApplied, c wf.Ctx) wf.Edge[CoverageDisposition] {
+		current := wf.ComputedOf(c, covScope)
+		stopped := wf.ComputedOf(c, stopDecision)
+		if stopped.Identity == current.Identity && stopped.Decision == string(scopeStop) {
+			return stopScope
+		}
+		humanChanged := false
+		for _, decision := range []coverageScopeDisposition{wf.ComputedOf(c, applyDecision), wf.ComputedOf(c, retainDecision), wf.ComputedOf(c, parkDecision)} {
+			if decision.Identity == current.Identity {
+				humanChanged = decision.HumanChanged
+			}
+		}
+		if o.TreeChanged || humanChanged {
+			return moreScope.With(scopeIndex.Inc(), scopeChanges.Inc())
+		}
+		return moreScope.With(scopeIndex.Inc())
+	}, moreScope.With(scopeIndex.Inc()), moreScope.With(scopeIndex.Inc(), scopeChanges.Inc()), stopScope)
+	nextRound := covSettled.To(cursor, "round 1 changed the tree: descend before round 2").With(coverageFinished.Inc(), coverageRound.Inc())
+	lastChanged := covSettled.To(cursor, "round 2 changed the tree: descend without round 3").With(coverageFinished.Inc())
+	covDone := covSettled.To(sweep, "coverage settled").With(coverageFinished.Inc())
+	covSettled.Route(func(o coverageApplied, c wf.Ctx) wf.Edge[CoverageSettled] {
+		if o.TreeChanged {
+			if c.Count(coverageRound) < 1 {
+				return nextRound
+			}
+			return lastChanged
 		}
 		return covDone
-	}, nextRound, covDone)
+	}, nextRound, lastChanged, covDone)
 
 	// SWEEP: one Integration sweep: bead, blocked by every leaf, with the fixed
 	// reason token (invariants 3 and 15). With fewer than two leaves there is

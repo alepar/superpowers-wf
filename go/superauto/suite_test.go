@@ -65,7 +65,7 @@ func TestSuiteIsOnlyDetachedEffect(t *testing.T) {
 	}
 	walk(wf.Inspect(Definition()), "")
 	slices.Sort(got)
-	if want := []string{"ReportSweep", "finish/VerifyTests"}; !slices.Equal(got, want) {
+	if want := []string{"ReportSweep", "finish/VerifyTests", "super-code/StandaloneSuite"}; !slices.Equal(got, want) {
 		t.Errorf("detached states %v, want exactly %v", got, want)
 	}
 }
@@ -125,28 +125,22 @@ func runnerFailedResults(tr *wftest.Trace) []string {
 	return out
 }
 
-// Three dead launches in a step attempt settle a runner-failed red result, which
-// takes the sweep's on-red route like any non-zero exit: one SweepFix, one more
-// sweep, then the stall, with no manual verification.
+// Three dead launches settle unavailable evidence, which stalls without repair.
 func TestDeadSuiteRunnerRunsOutTakesOnRed(t *testing.T) {
 	r := newTopRun(t)
+	repairWorld(t, r, "unavailable")
 	fr := wftest.NewFakeRunner()
 	fr.SetStatus(0, wf.DetachedDead, wf.RunResult{})
-	steps := append(deadPasses(4), wftest.SubmitAt("SweepFix", topSweepFixOut{Fixed: true}))
-	tr := sweepRun(t, r, fr, append(steps, deadPasses(5)...)...)
-	route := tr.Route()
-	if tr.Terminal() != "StopStalled" || count(route, "SweepFix") != 1 || count(route, "ReportSweep") != 2 {
-		t.Fatalf("terminal %q, route %v: want the failed sweep, one SweepFix, a second failed sweep, then the stall", tr.Terminal(), route)
+	tr := sweepRun(t, r, fr, deadPasses(5)...)
+	if tr.Terminal() != "StopStalled" || count(tr.Route(), "SweepFix") != 0 || count(tr.Route(), "ReportSweep") != 1 {
+		t.Fatalf("unavailable measurement must not diagnose: %v", tr.Route())
 	}
-	if got := len(fr.Started()); got != 6 {
-		t.Errorf("launches = %d, want 6: three dead launches per sweep", got)
-	}
-	if res := runnerFailedResults(tr); len(res) != 2 {
-		t.Errorf("runner-failed results = %v, want one per sweep", res)
+	if len(fr.Started()) != 3 || len(runnerFailedResults(tr)) != 1 {
+		t.Fatalf("launches %d failed receipts %v", len(fr.Started()), runnerFailedResults(tr))
 	}
 	for _, rec := range tr.Journal() {
 		if rec.Kind == wf.JournalInstructionIssued && strings.Contains(string(rec.Data), string(wf.InstructionManualVerification)) {
-			t.Errorf("a dead suite runner asked for manual verification: %s", rec.Data)
+			t.Errorf("dead suite requested manual verification: %s", rec.Data)
 		}
 	}
 }
@@ -232,78 +226,46 @@ func count(route []string, state string) int {
 
 func TestRedSweepFixesOnceThenStalls(t *testing.T) {
 	r := newTopRun(t)
-	suiteExit(r.world, 1)
-	tr := sweepRun(t, r, nil, wftest.SubmitAt("SweepFix", topSweepFixOut{Fixed: true}))
-	if tr.Terminal() != "StopStalled" {
-		t.Fatalf("terminal %q, want StopStalled; route %v", tr.Terminal(), tr.Route())
+	repairWorld(t, r, "fail", "fail")
+	tr := sweepRun(t, r, nil, wftest.SubmitAt("SweepFix", repairDiagnosis(false)), codeDrained(), wftest.SubmitAt("SweepFix", repairDiagnosis(false)))
+	if tr.Terminal() != "StopStalled" || count(tr.Route(), "ReportSweep") != 2 || count(tr.Route(), "SweepRepairCode") != 1 {
+		t.Fatalf("route %v", tr.Route())
 	}
-	route := tr.Route()
-	if count(route, "ReportSweep") != 2 || count(route, "SweepFix") != 1 {
-		t.Errorf("route %v: want two sweeps around exactly one SweepFix", route)
-	}
-	assertRouteOrderIn(t, route, "", "ReportSweep", "SweepFix", "ReportSweep", "ReportStalled")
-	if slices.Contains(route, "ReportDraft") {
-		t.Errorf("a red sweep drafted a report: %v", route)
-	}
+	assertRouteOrderIn(t, tr.Route(), "", "ReportSweep", "SweepFix", "SweepRepairCode", "SweepRepairCollect", "ReportSweep", "ReportStalled")
 }
 
-// fixed:false is the sweep-fix prompt's answer for "could not fix" and for an
-// invalid, timed-out or unreproduced measurement with nothing changed. The
-// red may have been the measurement, so it is re-measured once under the same
-// one-fix budget; a green re-sweep drafts the report.
+// A diagnosis that proposes no reviewed repair cannot rerun or inherit green.
 func TestSweepFixNotFixedReSweepsOnce(t *testing.T) {
 	r := newTopRun(t)
-	suiteExit(r.world, 0)
-	wftest.ExitOnce(r.world, 1, "bash", "-c", suiteScript, "suite")
+	repairWorld(t, r, "fail", "pass")
 	tr := sweepRun(t, r, nil, wftest.SubmitAt("SweepFix", topSweepFixOut{Fixed: false}))
-	route := tr.Route()
-	if slices.Contains(route, "ReportStalled") {
-		t.Fatalf("a green re-measurement stalled: %v", route)
+	if tr.Terminal() != "StopStalled" || count(tr.Route(), "ReportSweep") != 1 || slices.Contains(tr.Route(), "ReportDraft") {
+		t.Fatalf("no repair must stop: %v", tr.Route())
 	}
-	if count(route, "ReportSweep") != 2 || count(route, "SweepFix") != 1 {
-		t.Errorf("route %v: want two sweeps around exactly one SweepFix", route)
-	}
-	assertRouteOrderIn(t, route, "", "ReportSweep", "SweepFix", "ReportSweep", "ReportDraft")
 }
 
-// A second red after the sweep-fix's fixed:false stalls without a second fix.
+// The obsolete fixed bit cannot authorize direct edits or another measurement.
 func TestSweepFixNotFixedThenRedStalls(t *testing.T) {
 	r := newTopRun(t)
-	suiteExit(r.world, 1)
-	tr := sweepRun(t, r, nil, wftest.SubmitAt("SweepFix", topSweepFixOut{Fixed: false}))
-	if tr.Terminal() != "StopStalled" {
-		t.Fatalf("terminal %q, want StopStalled; route %v", tr.Terminal(), tr.Route())
+	repairWorld(t, r, "fail")
+	tr := sweepRun(t, r, nil, wftest.SubmitAt("SweepFix", topSweepFixOut{Fixed: true}))
+	if tr.Terminal() != "StopStalled" || count(tr.Route(), "ReportSweep") != 1 || slices.Contains(tr.Route(), "SweepRepairCode") {
+		t.Fatalf("legacy fixed bit authorized repair: %v", tr.Route())
 	}
-	route := tr.Route()
-	if count(route, "ReportSweep") != 2 || count(route, "SweepFix") != 1 {
-		t.Errorf("route %v: want two sweeps and exactly one SweepFix", route)
-	}
-	assertRouteOrderIn(t, route, "", "ReportSweep", "SweepFix", "ReportSweep", "ReportStalled")
 }
 
-// A timed-out sweep, fixed:false from the sweep-fix (the prompt's answer for a
-// timed-out measurement), one re-measurement, then the stall. A timed-out suite
-// settles as exit 124 and is red like any other; the runner is never left waiting.
 func TestTimedOutSuiteTakesOnRed(t *testing.T) {
 	r := newTopRun(t)
+	repairWorld(t, r, "unavailable")
 	fr := wftest.NewFakeRunner()
-	// Each launch's intent is stamped before its Start, so by the next poll the
-	// clock is 2h past it: beyond the suite's 60m maximum.
 	base := time.Date(2026, 11, 7, 12, 0, 0, 0, time.UTC)
 	clock := wftest.WithClock(func() time.Time { return base.Add(2 * time.Hour * time.Duration(len(fr.Started()))) })
-	tr := sweepRunWith(t, r, fr, []wftest.Option{clock}, wftest.Resume(), wftest.SubmitAt("SweepFix", topSweepFixOut{Fixed: false}), wftest.Resume())
-	if tr.Terminal() != "StopStalled" {
-		t.Fatalf("terminal %q, want StopStalled; route %v", tr.Terminal(), tr.Route())
+	tr := sweepRunWith(t, r, fr, []wftest.Option{clock}, wftest.Resume())
+	if tr.Terminal() != "StopStalled" || count(tr.Route(), "ReportSweep") != 1 || count(tr.Route(), "SweepFix") != 0 {
+		t.Fatalf("timeout started repair: %v", tr.Route())
 	}
-	route := tr.Route()
-	if count(route, "SweepFix") != 1 || count(route, "ReportSweep") != 2 {
-		t.Errorf("route %v: want a timed-out sweep, one SweepFix, a second timed-out sweep, then the stall", route)
-	}
-	if got := len(fr.Terminated()); got != 2 {
-		t.Errorf("terminations = %d, want one per timed-out run (2)", got)
-	}
-	if got := len(fr.Started()); got != 2 {
-		t.Errorf("launches = %d, want 2: a timed-out suite is never re-run endlessly", got)
+	if len(fr.Started()) != 1 || len(fr.Terminated()) != 1 {
+		t.Fatalf("launches %d terminations %d", len(fr.Started()), len(fr.Terminated()))
 	}
 }
 
@@ -495,18 +457,17 @@ func TestSuiteScriptDirtyTreeNeverSkips(t *testing.T) {
 	}
 }
 
-// Only tracked changes outside the run dir block: a tracked file edited under
-// the run dir and an untracked file anywhere leave the tree clean.
+// Generated tracked and untracked run artifacts leave product inputs clean.
 func TestSuiteScriptRunDirChangesStayClean(t *testing.T) {
 	r := newScriptRepo(t)
 	r.commit(scriptRunDir+"/run.md", "run\n")
 	r.write(scriptRunDir+"/run.md", "run, edited\n")
-	r.write("scratch.txt", "untracked\n")
+	r.write(scriptRunDir+"/scratch.txt", "untracked\n")
 	if code, _ := r.suite(finishFlags, "true"); code != 0 || r.runs() != 1 {
 		t.Fatalf("first finish: exit %d, runs %d, want a real run", code, r.runs())
 	}
 	if r.tip() != r.git("rev-parse", "HEAD") {
-		t.Fatalf("green tip %q, want HEAD: run-dir and untracked changes are not dirt", r.tip())
+		t.Fatalf("green tip %q, want HEAD: run artifacts are not product dirt", r.tip())
 	}
 	if code, _ := r.suite(finishFlags, "true"); code != suiteExitSkipped || r.runs() != 1 {
 		t.Errorf("second finish: exit %d, runs %d, want skipped", code, r.runs())

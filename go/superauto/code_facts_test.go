@@ -1,0 +1,762 @@
+package superauto
+
+import (
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"reflect"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestCodeLatestTaskFacts(t *testing.T) {
+	first := wf.MapResult[string, TaskResult]{Items: map[string]wf.Instance[TaskResult]{
+		"actual-retry":    {Class: wf.Unavailable},
+		"actual-complete": {Result: TaskResult{Status: TaskMergedStatus}},
+		"actual-blocked":  {Result: TaskResult{Status: TaskBlockedStatus}},
+		"actual-parked":   {Result: TaskResult{Status: TaskQuarantinedStatus}},
+	}}
+	out := tallyRound(codeRoundOut{}, first, roundProgress)
+	out = tallyRound(out, wf.MapResult[string, TaskResult]{Items: map[string]wf.Instance[TaskResult]{"actual-retry": {Result: TaskResult{Status: TaskAlreadyMergedStatus}}}}, roundProgress)
+	if out.Closed != 2 || out.Blocked != 2 || out.Deferred != 0 {
+		t.Fatalf("latest counts = %+v; retry success must replace pending", out)
+	}
+	b, _ := json.Marshal(out)
+	var facts struct {
+		Completed    []string `json:"completed"`
+		Escalated    []string `json:"escalated"`
+		PendingRetry []string `json:"pendingRetry"`
+		Parked       []string `json:"parked"`
+	}
+	json.Unmarshal(b, &facts)
+	if !slices.Equal(facts.Completed, []string{"actual-complete", "actual-retry"}) || !slices.Equal(facts.Escalated, []string{"actual-blocked"}) || len(facts.PendingRetry) != 0 || !slices.Equal(facts.Parked, []string{"actual-parked"}) {
+		t.Fatalf("missing unique actual IDs: %s", b)
+	}
+}
+
+func TestCodeOuterBucketsDoNotClobber(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "run.md")
+	original := "phase: code\ncodeBuckets:\n  completed: actual-one\n  escalated: blocked\n  pendingRetry: retry\n  parked: parked\n  stalled: false\n  review: not-run\n  sweep: SWEEP DEFERRED (caller-owned)\n  slowness: retained\\value\n  worktreesKept: /unknown\n  processes: unknown\n"
+	os.WriteFile(p, []byte(original), 0600)
+	writeBuckets(t, dir, p, "absent", "true", "absent", "absent")
+	b, _ := os.ReadFile(p)
+	if string(b) != original {
+		t.Fatalf("outer writer clobbered child truth:\n%s", b)
+	}
+}
+
+func applyCodeSnapshot(t *testing.T, dir, ledger string, r CodeResult) {
+	t.Helper()
+	s := snapshotCode(r)
+	cmd := exec.Command("bash", "-c", codeSnapshotScript, "snapshot", filepath.Join(dir, "run.md"), s.SnapshotKey, ledger, filepath.Join(dir, "missing-kept"))
+	cmd.Stdin = strings.NewReader(s.Snapshot + "\x00" + s.ProgressRecords)
+	cmd.Dir = dir
+	if b, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("snapshot: %v\n%s", err, b)
+	}
+	run, err := os.ReadFile(filepath.Join(dir, "run.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	progress, err := os.ReadFile(ledger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := matchCodeSnapshot(s, string(run), string(progress)); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestCodeSnapshotLargeEvidence(t *testing.T) {
+	dir := t.TempDir()
+	ledger := filepath.Join(dir, "progress.md")
+	paths := make([]string, 1800)
+	for i := range paths {
+		paths[i] = fmt.Sprintf("artifacts/%04d/%s", i, strings.Repeat("x", 80))
+	}
+	result := CodeResult{Outcome: CodeBlockedOutcome, ReviewVerdict: "not-run", Sweep: "MEASUREMENT INVALID", MeasurementRef: "artifacts/measurement.json", Revalidation: &SuiteRevalidation{ChangedPaths: paths}}
+	applyCodeSnapshot(t, dir, ledger, result)
+	for _, path := range []string{filepath.Join(dir, "run.md"), ledger} {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		line := string(data)
+		_, proof, ok := strings.Cut(line, "evidence-hex: ")
+		if !ok {
+			t.Fatalf("%s lost complete evidence", path)
+		}
+		proof = strings.Fields(proof)[0]
+		raw, err := hex.DecodeString(proof)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var check SuiteMeasurementCheck
+		if err := json.Unmarshal(raw, &check); err != nil {
+			t.Fatal(err)
+		}
+		if check.MeasurementRef != "artifacts/measurement.json" || check.Revalidation == nil || !slices.Equal(check.Revalidation.ChangedPaths, paths) {
+			t.Fatalf("%s truncated or changed producer facts", path)
+		}
+		if !strings.Contains(line, "MEASUREMENT INVALID") {
+			t.Fatalf("%s lost unsuccessful status", path)
+		}
+	}
+}
+
+func TestCodeRealProgressLedger(t *testing.T) {
+	dir := t.TempDir()
+	ledger := filepath.Join(dir, "progress.md")
+	before := "Task 16 (actual-complete): minor (deferred): retained reviewer text\nRecovery: exact existing evidence\n"
+	os.WriteFile(ledger, []byte(before), 0600)
+	r := CodeResult{Outcome: CodeBudgetOutcome, Counts: CodeLedger{Completed: []string{"actual-complete"}, PendingRetry: []string{"actual-retry"}}, ReviewVerdict: "not-run", Sweep: "SWEEP DEFERRED (caller-owned)"}
+	applyCodeSnapshot(t, dir, ledger, r)
+	b, _ := os.ReadFile(ledger)
+	for _, v := range []string{before, "Task 16 (actual-complete): complete", "Task 17 (actual-retry): pending retry", "Merge: actual-complete — complete", "Sweep: SWEEP DEFERRED (caller-owned)"} {
+		if !strings.Contains(string(b), v) {
+			t.Fatalf("missing %q in %s", v, b)
+		}
+	}
+	first := string(b)
+	applyCodeSnapshot(t, dir, ledger, r)
+	b, _ = os.ReadFile(ledger)
+	if string(b) != first {
+		t.Fatalf("replay changed ledger:\n%s", b)
+	}
+	r.Counts.Completed = []string{"actual-complete", "actual-retry"}
+	r.Counts.PendingRetry = nil
+	applyCodeSnapshot(t, dir, ledger, r)
+	b, _ = os.ReadFile(ledger)
+	if strings.Count(string(b), "Task 17 (actual-retry):") != 1 || !strings.Contains(string(b), "Task 17 (actual-retry): complete") {
+		t.Fatalf("retry renumbered or duplicated: %s", b)
+	}
+	cmd := exec.Command("bash", filepath.Join(realRoot(t), "super-code", "scripts", "ledger-digest"), ledger)
+	digest, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("digest: %v %s", err, digest)
+	}
+	if !strings.Contains(string(digest), "Task 17 (actual-retry): complete") || !strings.Contains(string(digest), "Recovery: exact existing evidence") {
+		t.Fatalf("substantive digest: %s", digest)
+	}
+}
+
+func TestCodeBucketsPreserveCleanupAndIdentity(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "run.md")
+	ledger := filepath.Join(dir, "progress.md")
+	retained := "  slowness: unknown\\value & literal\n  worktreesKept: /retained space, branch\n  processes: unknown: /tmp/.git\n"
+	os.WriteFile(p, []byte("phase: code\ncodeBuckets:\n  review: ready\n"+retained+"branch: retained\n"), 0600)
+	m := &SuiteMeasurement{Before: SuiteIdentity{Client: SuiteRepository{Root: "/client root", Revision: "measured-client", Clean: true}, Engine: SuiteRepository{Root: "/engine root", Revision: "measured-engine", Clean: true}, EngineTarget: "/engine root/module", Available: true}, Status: "pass", Exit: 0}
+	m.After = m.Before
+	proof := &SuiteRevalidation{Valid: true, MeasuredClient: "measured-client", ArtifactOnly: true, ChangedPaths: []string{"docs/run/artifact"}, Current: m.After}
+	r := CodeResult{Outcome: CodeDrainedOutcome, Counts: CodeLedger{Completed: []string{"actual-id"}}, ReviewVerdict: "not-run", Sweep: "1 passed, 0 failed, 0 errors @ measured-client", Measurement: m, MeasurementRef: "/client root/run/suite-measurement.json", Revalidation: proof}
+	applyCodeSnapshot(t, dir, ledger, r)
+	b, _ := os.ReadFile(p)
+	for _, v := range []string{retained, "phase: code", "branch: retained", "  review: not-run"} {
+		if !strings.Contains(string(b), v) {
+			t.Fatalf("lost %q: %s", v, b)
+		}
+	}
+	if strings.Count(string(b), "codeBuckets:") != 1 {
+		t.Fatalf("duplicate buckets: %s", b)
+	}
+	if !strings.Contains(string(b), "  sweep: "+r.Sweep+" — evidence-hex: ") {
+		t.Fatalf("sweep summary/stamp changed: %s", b)
+	}
+	// Decode the actual durable facts, rather than an in-memory round trip.
+	for _, path := range []string{p, ledger} {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, encoded, ok := strings.Cut(string(data), " — evidence-hex: ")
+		if !ok {
+			t.Fatalf("%s missing evidence", path)
+		}
+		encoded, _, _ = strings.Cut(encoded, "\n")
+		encoded = strings.TrimSuffix(encoded, " [code-sweep]")
+		raw, err := hex.DecodeString(encoded)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var persisted SuiteMeasurementCheck
+		if err := json.Unmarshal(raw, &persisted); err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(persisted.Measurement, m) || !reflect.DeepEqual(persisted.Revalidation, proof) || persisted.MeasurementRef != r.MeasurementRef {
+			t.Fatalf("%s identity/proof changed: %+v", path, persisted)
+		}
+	}
+	r.Sweep = "SWEEP DEFERRED (caller-owned)"
+	r.Measurement = nil
+	r.MeasurementRef = ""
+	r.Revalidation = nil
+	applyCodeSnapshot(t, dir, ledger, r)
+	b, _ = os.ReadFile(p)
+	if !strings.Contains(string(b), retained) || !strings.Contains(string(b), "sweep: SWEEP DEFERRED (caller-owned)") {
+		t.Fatalf("stale invocation or lost unknown: %s", b)
+	}
+}
+
+func TestCodeProgressUsesPlanOrdinal(t *testing.T) {
+	dir := t.TempDir()
+	ledger := filepath.Join(dir, "progress.md")
+	plan := filepath.Join(dir, "E1-plan.md")
+	os.WriteFile(plan, []byte("## Task 16: Actual task\n\nBead: actual-id\n"), 0600)
+	s := snapshotCode(CodeResult{Counts: CodeLedger{Completed: []string{"actual-id"}}, ReviewVerdict: "not-run", Sweep: "not-run"})
+	cmd := exec.Command("bash", "-c", codeSnapshotScript, "snapshot", filepath.Join(dir, "run.md"), s.SnapshotKey, ledger, "absent", plan)
+	cmd.Stdin = strings.NewReader(s.Snapshot + "\x00" + s.ProgressRecords)
+	cmd.Dir = dir
+	if b, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("write: %v %s", err, b)
+	}
+	b, _ := os.ReadFile(ledger)
+	if !strings.Contains(string(b), "Task 16 (actual-id): complete") {
+		t.Fatalf("did not reuse plan ordinal: %s", b)
+	}
+}
+
+func TestCodeFailedSnapshotCannotClaimDrained(t *testing.T) {
+	w := wftest.NewWorld()
+	newTracker(w)
+	wftest.Set(w, bd.Show("E1"), bd.Issue{ID: "E1", Status: bd.Closed})
+	wftest.Exit(w, 1, "bash", "-c", codeSnapshotScript)
+	tr := wftest.New(codeHarness(true), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(wftest.Resume())
+	if tr.Terminal() == "harnessDrained" {
+		t.Fatalf("failed snapshot claimed drained: %v", tr.Route())
+	}
+}
+
+func TestCodeSnapshotsAllTerminalPaths(t *testing.T) {
+	view := wf.Inspect(Code().Def())
+	for _, c := range []struct {
+		snapshot, terminal string
+		outcome            CodeOutcome
+	}{
+		{"DrainedSnapshot", "CodeDrained", CodeDrainedOutcome}, {"BudgetSnapshot", "CodeBudget", CodeBudgetOutcome},
+		{"OutageSnapshot", "CodeOutage", CodeOutageOutcome}, {"BlockedSnapshot", "CodeBlocked", CodeBlockedOutcome}, {"StalledSnapshot", "CodeStalled", CodeStalledOutcome},
+	} {
+		t.Run(c.terminal, func(t *testing.T) {
+			s := findState(t, view, c.snapshot)
+			if len(s.Edges) != 1 || !slices.ContainsFunc(s.Edges[0].Effects, func(e string) bool { return strings.HasPrefix(e, "shell.run key=code-snapshot/") }) {
+				t.Fatalf("terminal snapshot missing: %+v", s)
+			}
+			check := findState(t, view, s.Edges[0].To)
+			if !check.ChecksEdge || !slices.ContainsFunc(check.Edges, func(e wf.EdgeView) bool { return e.Label == "snapshot persisted" && e.To == c.terminal }) {
+				t.Fatalf("unchecked terminal snapshot: %+v", check)
+			}
+			dir := t.TempDir()
+			r := CodeResult{Outcome: c.outcome, ReviewVerdict: "not-run", Sweep: "SWEEP DEFERRED (caller-owned)"}
+			applyCodeSnapshot(t, dir, filepath.Join(dir, "progress.md"), r)
+			b, _ := os.ReadFile(filepath.Join(dir, "run.md"))
+			for _, v := range []string{"  completed: \n", "  escalated: \n", "  pendingRetry: \n", "  parked: \n", "  review: not-run\n", "  sweep: SWEEP DEFERRED (caller-owned)\n"} {
+				if !strings.Contains(string(b), v) {
+					t.Fatalf("incomplete no-task snapshot, missing %q: %s", v, b)
+				}
+			}
+		})
+	}
+	for _, code := range []int{0, 2, 4} {
+		t.Run(fmt.Sprint("no-round-", code), func(t *testing.T) {
+			w := wftest.NewWorld()
+			tracker := newTracker(w)
+			roundSnapshotFiles(t, w, tracker, "")
+			wftest.Set(w, bd.Show("E1"), bd.Issue{ID: "E1", Status: bd.Closed})
+			params := harnessParams(t)
+			wftest.Exit(w, code, "bash", filepath.Join(params[SkillsRootParam], "super-code", "scripts", "close-in-tree-epics"))
+			tr := wftest.New(codeHarness(true), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(wftest.Resume())
+			want := map[int]string{0: "harnessDrained", 2: "harnessBlocked", 4: "harnessOutage"}[code]
+			if tr.Terminal() != want {
+				t.Fatalf("terminal %q route %v", tr.Terminal(), tr.Route())
+			}
+			found := false
+			for _, e := range wftest.Applied(w) {
+				raw, _ := json.Marshal(e.Args)
+				if strings.Contains(string(raw), "code-snapshot") {
+					found = true
+				}
+			}
+			if !found {
+				t.Fatal("no-round terminal did not persist a snapshot")
+			}
+		})
+	}
+}
+
+func TestCodeFinalReviewUsesRealLedger(t *testing.T) {
+	dir := t.TempDir()
+	w := wftest.NewWorld()
+	tracker := newTracker(w, trackedBead{ID: "t1"})
+	roundSnapshotFiles(t, w, tracker, "", dir)
+	tr := wftest.New(codeHarness(true), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(append(taskScript("h1"), wftest.SubmitAt("FinalRev", codeReviewOut{Path: "review.md", Verdict: "ready"}))...)
+	writes := 0
+	for _, effect := range wftest.Applied(w) {
+		if strings.Contains(argvString(effect), "code-snapshot") {
+			writes++
+		}
+	}
+	if tr.Terminal() != "harnessDrained" || writes < 3 {
+		t.Fatalf("terminal=%s writes=%d route=%v", tr.Terminal(), writes, tr.Route())
+	}
+	ledger := ".superpowers/sdd/E1-plan/progress.md"
+	b, err := os.ReadFile(filepath.Join(dir, ledger))
+	if err != nil || !strings.Contains(string(b), "Task 1 (t1): complete") {
+		t.Fatalf("real ledger: %v %s", err, b)
+	}
+	reviewed := false
+	preReview := false
+	for _, r := range tr.Journal() {
+		if r.Kind == wf.JournalEffectIntent && r.State == "ReviewSnapshot" {
+			var data wf.EffectIntentData
+			json.Unmarshal(r.Data, &data)
+			raw, _ := json.Marshal(data.Effect.Args)
+			preReview = strings.Contains(string(raw), "review: not-run") && strings.Contains(string(raw), "SWEEP DEFERRED (caller-owned)")
+		}
+		if r.Kind == wf.JournalInstructionIssued && r.State == "FinalRev" {
+			instruction := issuedAt(t, r)
+			reviewed = true
+			if !preReview || !strings.Contains(instruction.Prompt, ledger) || strings.Contains(instruction.Prompt, `LEDGER: run.md#codeBuckets`) {
+				t.Fatalf("FinalRev missing actual persisted progress: %s", instruction.Prompt)
+			}
+		}
+	}
+	if !reviewed {
+		t.Fatal("FinalRev not dispatched")
+	}
+	digest, err := exec.Command("bash", filepath.Join(realRoot(t), "super-code", "scripts", "ledger-digest"), filepath.Join(dir, ledger)).CombinedOutput()
+	if err != nil || !strings.Contains(string(digest), "Task 1 (t1): complete") {
+		t.Fatalf("real produced ledger rejected: %v %s", err, digest)
+	}
+}
+
+func TestCodeLegacyBucketsPreserveUnknownCleanup(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "run.md")
+	retained := "  slowness: retained\\value\n  worktreesKept: /unknown\n  processes: unknown\n"
+	os.WriteFile(p, []byte("phase: code\ncodeBuckets:\n  stalled: false\n  review: none\n"+retained), 0600)
+	writeBuckets(t, dir, p, "absent", "true", "absent", "absent")
+	b, _ := os.ReadFile(p)
+	for _, v := range strings.Split(strings.TrimSpace(retained), "\n") {
+		if !strings.Contains(string(b), strings.TrimSpace(v)) {
+			t.Fatalf("lost unresolved cleanup %q: %s", v, b)
+		}
+	}
+}
+
+func TestCodeOutageRetainsJustSettledTaskIDs(t *testing.T) {
+	w := wftest.NewWorld()
+	tracker := newTracker(w, trackedBead{ID: "t1"})
+	roundSnapshotFiles(t, w, tracker, "")
+	wftest.Unavailable(w, bd.CloseEligible("E1"))
+	now := time.Date(2026, 11, 9, 12, 0, 0, 0, time.UTC)
+	clock := func() time.Time {
+		if tracker.closed["t1"] {
+			now = now.Add(5 * time.Minute)
+		}
+		return now
+	}
+	steps := append(taskScript("h1"), wftest.Resume(), wftest.Resume(), wftest.Resume(), wftest.Resume())
+	tr := wftest.New(codeHarness(true), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithClock(clock), wftest.WithTB(t)).Run(steps...)
+	if tr.Terminal() != "harnessOutage" {
+		t.Fatalf("terminal %q route %v", tr.Terminal(), tr.Route())
+	}
+	var result CodeResult
+	for _, r := range records(tr, wf.JournalChildSettled) {
+		var data wf.ChildSettledData
+		json.Unmarshal(r.Data, &data)
+		if data.State == "harnessRun" {
+			json.Unmarshal(data.Result, &result)
+		}
+	}
+	if !slices.Equal(result.Counts.Completed, []string{"t1"}) {
+		t.Fatalf("outage lost just-settled Map result: %+v", result)
+	}
+}
+
+func TestCodeProgressReplayRetainsEarlierInvocationTasks(t *testing.T) {
+	dir := t.TempDir()
+	ledger := filepath.Join(dir, "progress.md")
+	r := CodeResult{Counts: CodeLedger{Completed: []string{"earlier-task"}}, ReviewVerdict: "ready", Sweep: "old sweep"}
+	applyCodeSnapshot(t, dir, ledger, r)
+	r = CodeResult{ReviewVerdict: "not-run", Sweep: "SWEEP DEFERRED (caller-owned)"}
+	applyCodeSnapshot(t, dir, ledger, r)
+	b, _ := os.ReadFile(ledger)
+	if !strings.Contains(string(b), "Task 1 (earlier-task): complete") || strings.Count(string(b), "Task 1 (earlier-task):") != 1 {
+		t.Fatalf("new no-task invocation erased history: %s", b)
+	}
+}
+
+func TestCodeProgressWorkspaceDoesNotDirtyProduct(t *testing.T) {
+	dir := t.TempDir()
+	run := func(argv ...string) string {
+		t.Helper()
+		cmd := exec.Command(argv[0], argv[1:]...)
+		cmd.Dir = dir
+		b, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("%v: %v %s", argv, err, b)
+		}
+		return string(b)
+	}
+	run("git", "init", "-q")
+	os.WriteFile(filepath.Join(dir, "product"), []byte("product\n"), 0600)
+	run("git", "add", "product")
+	run("git", "-c", "user.name=fixture", "-c", "user.email=fixture@example.test", "-c", "commit.gpgsign=false", "commit", "-qm", "fixture")
+	ledger := ".superpowers/sdd/E1-plan/progress.md"
+	run("bash", "-c", progressLaunchScript, "launch", ledger, "E1", "integration", "/worktree", "tag", "inv")
+	if status := run("git", "status", "--porcelain"); status != "" {
+		t.Fatalf("progress workspace dirtied product: %s", status)
+	}
+	os.WriteFile(filepath.Join(dir, "product"), []byte("changed product\n"), 0600)
+	if status := run("git", "status", "--porcelain"); !strings.Contains(status, "product") {
+		t.Fatalf("product change was hidden: %s", status)
+	}
+}
+
+func TestCodeSweepReportStatusCompatibility(t *testing.T) {
+	for _, marker := range []string{"FAIL", "DEFERRED", "INVALID", "UNAVAILABLE"} {
+		t.Run(marker, func(t *testing.T) {
+			dir := t.TempDir()
+			run := filepath.Join(dir, "run.md")
+			if err := os.WriteFile(run, []byte("flags: skipPlanRoast=false skipCodeRoast=false\nphase: report\n"), 0600); err != nil {
+				t.Fatal(err)
+			}
+			identity := SuiteIdentity{Client: SuiteRepository{Root: "/client/" + marker + "-fixture", Revision: "3f9c2e1", Clean: true}, Engine: SuiteRepository{Root: "/engine/" + marker + "-fixture", Revision: "abc1234", Clean: true}, EngineTarget: "/engine/" + marker + "-fixture/module", Available: true, ArtifactDirectory: dir}
+			m := &SuiteMeasurement{Before: identity, After: identity, Status: "pass", Exit: 0, Command: "suite"}
+			proof := &SuiteRevalidation{Valid: true, MeasuredClient: "3f9c2e1", Current: identity, ArtifactOnly: true, ChangedPaths: []string{"docs/run/" + marker + "-artifact"}}
+			// These are the existing SuiteStep artifacts; a bucket update must
+			// preserve their complete payloads and the authoritative reference.
+			measurementRef := filepath.Join(dir, marker+"-suite-measurement.json")
+			proofPath := filepath.Join(dir, "suite-revalidation.json")
+			for path, value := range map[string]any{measurementRef: m, proofPath: proof} {
+				data, err := json.Marshal(value)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(path, data, 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			r := CodeResult{Outcome: CodeDrainedOutcome, ReviewVerdict: "ready", Sweep: "3f9c2e1 — 1 passed, 0 failed, 0 errors, 0 skipped; failing: none; command: suite @ 3f9c2e1", Measurement: m, MeasurementRef: measurementRef, Revalidation: proof}
+			applyCodeSnapshot(t, dir, filepath.Join(dir, "progress.md"), r)
+			cmd := exec.Command("bash", filepath.Join(realRoot(t), "super-auto", "scripts", "report-status"), run, "--tip", "3f9c2e1")
+			out, err := cmd.CombinedOutput()
+			if err != nil || string(out) != "status: clean\n" {
+				t.Errorf("identity-only marker degraded production report-status: %v\n%s", err, out)
+			}
+			for path, value := range map[string]any{measurementRef: m, proofPath: proof} {
+				want, _ := json.Marshal(value)
+				got, err := os.ReadFile(path)
+				if err != nil || string(got) != string(want) {
+					t.Errorf("identity artifact changed: %s: %v %s", path, err, got)
+				}
+			}
+		})
+	}
+}
+
+// These boundaries execute the actual writer and read actual files. Removing a
+// producer guard or trusting exit zero instead of durable facts breaks the cases.
+func roundSnapshotFiles(t *testing.T, w *wftest.World, tracker *tracker, damage string, existingDir ...string) string {
+	t.Helper()
+	dir := t.TempDir()
+	if len(existingDir) > 0 {
+		dir = existingDir[0]
+	}
+	readyReads := 0
+	wftest.OnApply(w, func(e wf.ExternalEffect) {
+		if e.Adapter == "bd" && e.Op == "close" {
+			tracker.closed[e.Args["id"].(string)] = true
+		}
+		var argv []string
+		raw, _ := json.Marshal(e.Args["argv"])
+		_ = json.Unmarshal(raw, &argv)
+		if len(argv) < 4 || argv[3] != "code-snapshot" {
+			return
+		}
+		cmd := exec.Command(argv[0], argv[1:]...)
+		stdin, _ := e.Args["stdin"].(string)
+		cmd.Stdin = strings.NewReader(stdin)
+		cmd.Dir = dir
+		if b, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("snapshot writer: %v %s", err, b)
+		}
+		path := filepath.Join(dir, "docs/superpowers/runs/s1/run.md")
+		if strings.HasPrefix(damage, "ledger-") {
+			path = filepath.Join(dir, ".superpowers/sdd/E1-plan/progress.md")
+		}
+		switch strings.TrimPrefix(damage, "ledger-") {
+		case "missing":
+			if err := os.Remove(path); err != nil {
+				t.Fatal(err)
+			}
+		case "stale":
+			if err := os.WriteFile(path, []byte("codeBuckets:\n  completed: stale\nSweep: stale [code-sweep]\n"), 0600); err != nil {
+				t.Fatal(err)
+			}
+		case "malformed":
+			if err := os.WriteFile(path, []byte("not a snapshot\n"), 0600); err != nil {
+				t.Fatal(err)
+			}
+		}
+	})
+	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		if d.Adapter == "bd" && d.Op == "ready" {
+			readyReads++
+			if damage == "mixed-null" && readyReads%3 == 0 {
+				return nil, false
+			}
+			items := []TaskItem{}
+			for _, b := range tracker.beads {
+				if !tracker.closed[b.ID] && (b.BlockedBy == "" || tracker.closed[b.BlockedBy]) {
+					items = append(items, TaskItem{ID: b.ID})
+				}
+			}
+			raw, _ := json.Marshal(items)
+			return raw, true
+		}
+		if d.Adapter == "bd" && d.Op == "epic_close_eligible" {
+			ids := []string{}
+			if len(tracker.closed) == len(tracker.beads) {
+				ids = append(ids, "E1")
+			}
+			raw, _ := json.Marshal(ids)
+			return raw, true
+		}
+		if d.Adapter != "shell" {
+			return nil, false
+		}
+		var argv []string
+		raw, _ := json.Marshal(d.Args["argv"])
+		_ = json.Unmarshal(raw, &argv)
+		if len(argv) != 2 || argv[0] != "cat" || (!strings.HasSuffix(argv[1], "/run.md") && argv[1] != ".superpowers/sdd/E1-plan/progress.md") {
+			return nil, false
+		}
+		result := shell.Result{}
+		if damage == "unreadable" || damage == "ledger-unreadable" && !strings.HasSuffix(argv[1], "/run.md") {
+			result.Exit = 1
+		} else {
+			data, err := os.ReadFile(filepath.Join(dir, argv[1]))
+			if err != nil {
+				result.Exit = 1
+			} else {
+				result.Stdout = string(data)
+			}
+		}
+		raw, _ = json.Marshal(result)
+		return raw, true
+	})
+	return dir
+}
+
+func TestCodeRoundSnapshotProducingEdges(t *testing.T) {
+	view := wf.Inspect(Code().Def())
+	ends := findState(t, view, "RoundEnd")
+	producers := 0
+	for _, edge := range ends.Edges {
+		if !slices.ContainsFunc(edge.Effects, func(e string) bool { return strings.HasPrefix(e, "shell.run key=code-snapshot/") }) {
+			continue
+		}
+		producers++
+		check := findState(t, view, edge.To)
+		if !check.ChecksEdge {
+			t.Errorf("%s accepts unchecked producing snapshot at %s", edge.Label, edge.To)
+		}
+	}
+	if producers != 7 {
+		t.Fatalf("got %d producers", producers)
+	}
+	for _, scenario := range []string{"progress", "drained", "blocked", "null-outage", "no-progress"} {
+		t.Run(scenario, func(t *testing.T) {
+			w := wftest.NewWorld()
+			var steps []wftest.Step
+			var tracker *tracker
+			switch scenario {
+			case "progress":
+				tracker = newTracker(w, trackedBead{ID: "t1"})
+				steps = append(taskScript("h1"), wftest.SubmitAt("FinalRev", codeReviewOut{Path: "review.md", Verdict: "ready"}))
+			case "drained":
+				tracker = newTracker(w)
+				steps = []wftest.Step{wftest.SubmitAt("FinalRev", codeReviewOut{Path: "review.md", Verdict: "ready"})}
+			case "blocked":
+				tracker = newTracker(w, trackedBead{ID: "t1", BlockedBy: "missing"})
+			case "no-progress":
+				tracker = newTracker(w, trackedBead{ID: "t1"}, trackedBead{ID: "t2"})
+				for range 6 {
+					steps = append(steps, wftest.SubmitAt("Implement", codeImplOut{Status: implBlocked, Reason: "cannot build"}), wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
+				}
+			case "null-outage":
+				tracker = newTracker(w)
+				wftest.Unavailable(w, codeReady)
+			}
+			damage := ""
+			if scenario == "no-progress" {
+				damage = "mixed-null"
+			}
+			dir := roundSnapshotFiles(t, w, tracker, damage)
+			if len(steps) == 0 {
+				steps = []wftest.Step{wftest.Resume()}
+			}
+			tr := wftest.New(codeHarness(true), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+			want := map[string]string{"progress": "harnessDrained", "drained": "harnessDrained", "blocked": "harnessBlocked", "null-outage": "harnessOutage", "no-progress": "harnessStalled"}[scenario]
+			if tr.Terminal() != want {
+				t.Fatalf("terminal=%s route=%v", tr.Terminal(), tr.Route())
+			}
+			ledger, err := os.ReadFile(filepath.Join(dir, ".superpowers/sdd/E1-plan/progress.md"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if strings.Count(string(ledger), "Sweep: SWEEP DEFERRED (caller-owned) [code-sweep]") != 1 {
+				t.Fatalf("missing managed sweep: %s", ledger)
+			}
+			if scenario == "progress" && !strings.Contains(string(ledger), "Task 1 (t1): complete [code-state]") {
+				t.Fatalf("lost settled task: %s", ledger)
+			}
+			if scenario == "null-outage" && count(snapshotRoute(tr), "RoundEnd") != 3 {
+				t.Fatalf("null retry bound: %v", tr.Route())
+			}
+		})
+	}
+	t.Run("budget", func(t *testing.T) {
+		w := wftest.NewWorld()
+		tracker := newTracker(w, trackedBead{ID: "t1"}, trackedBead{ID: "t2"})
+		dir := roundSnapshotFiles(t, w, tracker, "")
+		d := codeHarness(true)
+		journal := wf.MemJournal()
+		adapters := wf.NewAdapters()
+		if err := adapters.Register(w); err != nil {
+			t.Fatal(err)
+		}
+		engine := wf.NewEngine(journal, adapters, wf.EngineOptions{Defs: []*wf.Def{d}, RunBudget: wf.RunBudget{Turns: 1}})
+		run, err := engine.Run(d, harnessParams(t), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		instructions, err := engine.Next(run, "")
+		if err != nil || len(instructions) != 1 {
+			t.Fatalf("budget instructions: %v %v", instructions, err)
+		}
+		data, _ := json.Marshal(codeImplOut{Status: implDone, Head: "h1"})
+		if _, err := engine.Submit(run, wf.Submission{Token: instructions[0].Token, Output: data}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := engine.Next(run, ""); err != nil {
+			t.Fatal(err)
+		}
+		status, err := engine.Status(run)
+		if err != nil || status.Terminal != "harnessBudget" {
+			t.Fatalf("budget result: %+v %v", status, err)
+		}
+		unlock, err := journal.Lock(run)
+		if err != nil {
+			t.Fatal(err)
+		}
+		records, err := journal.Records(run)
+		unlock()
+		if err != nil {
+			t.Fatal(err)
+		}
+		checked := false
+		for _, record := range records {
+			if record.Kind == wf.JournalTransition && strings.HasSuffix(record.State, "RoundSnapshotWritten") {
+				checked = true
+			}
+		}
+		if !checked {
+			t.Fatal("budget snapshot bypassed producer check")
+		}
+		ledger, err := os.ReadFile(filepath.Join(dir, ".superpowers/sdd/E1-plan/progress.md"))
+		if err != nil || !strings.Contains(string(ledger), "pending retry [code-state]") {
+			t.Fatalf("budget lost unsettled task facts: %s %v", ledger, err)
+		}
+	})
+
+}
+
+func TestCodeRoundSnapshotRejectsUnpersistedFacts(t *testing.T) {
+	for _, scenario := range []string{"drained", "progress", "blocked"} {
+		for _, damage := range []string{"effect-failed", "missing", "stale", "malformed", "unreadable", "ledger-missing", "ledger-stale", "ledger-malformed", "ledger-unreadable"} {
+			t.Run(scenario+"/"+damage, func(t *testing.T) {
+				w := wftest.NewWorld()
+				tracker := newTracker(w)
+				steps := []wftest.Step{wftest.Resume()}
+				if scenario == "progress" {
+					tracker = newTracker(w, trackedBead{ID: "t1"})
+					steps = taskScript("h1")
+				}
+				if scenario == "blocked" {
+					tracker = newTracker(w, trackedBead{ID: "t1", BlockedBy: "missing"})
+				}
+				roundSnapshotFiles(t, w, tracker, damage)
+				if damage == "effect-failed" {
+					wftest.Exit(w, 1, "bash", "-c", codeSnapshotScript)
+				}
+				tr := wftest.New(codeHarness(true), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+				route := snapshotRoute(tr)
+				if len(records(tr, wf.JournalRefused)) == 0 {
+					t.Errorf("missing verification failure journal: %v", route)
+				}
+				if !slices.Contains(route, "RoundEnd") {
+					t.Fatalf("producer not exercised: %v", route)
+				}
+				for _, unsafe := range []string{"Finish", "FinalRev", "DrainedSnapshot", "BlockedSnapshot", "StalledSnapshot", "OutageSnapshot", "BudgetSnapshot", "CodeDrained", "CloseReady"} {
+					if unsafe == "CloseReady" {
+						if count(route, unsafe) > 1 {
+							t.Errorf("failed snapshot reentered round: %v", route)
+						}
+					} else if slices.Contains(route, unsafe) {
+						t.Errorf("%s continued to %s: %v", damage, unsafe, route)
+					}
+				}
+				if tr.Terminal() == "harnessDrained" {
+					t.Fatalf("claimed persisted success: %v", route)
+				}
+			})
+		}
+	}
+}
+
+func snapshotRoute(tr *wftest.Trace) []string {
+	route := tr.Route()
+	for i, s := range route {
+		route[i] = strings.TrimPrefix(s, "super-code/")
+	}
+	return route
+}
+
+func TestCodeSnapshotSemanticRecords(t *testing.T) {
+	dir := t.TempDir()
+	ledger := filepath.Join(dir, "progress.md")
+	result := CodeResult{Counts: CodeLedger{Completed: []string{"actual"}, Escalated: []string{"blocked"}, PendingRetry: []string{"retry"}, Parked: []string{"parked"}}, ReviewVerdict: "not-run", Sweep: "SWEEP DEFERRED (caller-owned)"}
+	applyCodeSnapshot(t, dir, ledger, result)
+	run, _ := os.ReadFile(filepath.Join(dir, "run.md"))
+	progress, _ := os.ReadFile(ledger)
+	snap := snapshotCode(result)
+	if err := matchCodeSnapshot(snap, string(run), string(progress)); err != nil {
+		t.Fatal(err)
+	}
+	for _, change := range []struct{ old, new string }{
+		{"  completed: actual", "  completed: other"}, {"  escalated: blocked", "  escalated:"}, {"  pendingRetry: retry", "  pendingRetry:"}, {"  parked: parked", "  parked:"}, {"  stalled: false", "  stalled: true"}, {"  review: not-run", "  review: ready"}, {"  sweep: SWEEP DEFERRED (caller-owned)", "  sweep: green"},
+	} {
+		if err := matchCodeSnapshot(snap, strings.ReplaceAll(string(run), change.old, change.new), string(progress)); err == nil {
+			t.Errorf("accepted stale %s", change.old)
+		}
+	}
+	for _, change := range []struct{ old, new string }{
+		{"Task 1 (actual): complete [code-state]", ""}, {"complete [code-state]", "pending retry [code-state]"}, {"Merge: actual — complete [code-merge]", ""}, {"Task 2 (blocked): BLOCKED [code-state]", "Task x (blocked): BLOCKED [code-state]"}, {"Sweep: SWEEP DEFERRED (caller-owned) [code-sweep]", ""},
+	} {
+		if err := matchCodeSnapshot(snap, string(run), strings.ReplaceAll(string(progress), change.old, change.new)); err == nil {
+			t.Errorf("accepted missing/stale %s", change.old)
+		}
+	}
+}

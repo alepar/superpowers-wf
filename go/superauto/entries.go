@@ -172,6 +172,7 @@ func SuperCode() *wf.Def { return buildSuperCode(Code()) }
 
 func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult]) *wf.Def {
 	d := wf.New(EntrySuperCode).Version(1)
+	d.Param(measurementExecutableParam)
 	ps := declareEntryParams(d)
 	epic := d.Param("epic")
 	// run.md's idea line; derived from the epic id by default.
@@ -193,9 +194,10 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult]) *wf.Def {
 			Worktree:       wf.RefOf(c, p.wtArt),
 			RunTag:         c.Param(ps.runTag),
 			LedgerPath:     strings.ReplaceAll(CodeLedgerPath, "{slug}", c.Param(ps.slug)),
+			ProgressPath:   strings.ReplaceAll(ProgressLedgerPath, "{epic}", c.Param(epic)),
 			InvocationID:   "code",
 			DeferSweep:     false,
-			RootAcceptance: "caller",
+			RootAcceptance: "super-code",
 			Options:        wf.OptionsOf(c, p.opts),
 		}
 	})

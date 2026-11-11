@@ -12,6 +12,16 @@ You split a committed spec into the beads that implement it, connect them, and f
 
 ## Procedure
 
+**Local S1 input.** When `localEpicId` is present, it is the existing local parent;
+adopt it and use `treeRootId` as the tree label identity. File children with
+`--parent <localEpicId> --no-inherit-labels -l sp:<treeRootId>`. Read existing local
+children and adopt matching title/spec work before filing anything, including on
+resume and ISSUES repair. Return the local id as `epicId`. Skip root creation,
+root relabeling, root digest replacement and Integration sweep creation: those
+belong to the root workflow. A supplied `REPAIR_MODE` limits this pass to the
+preceding review's ISSUES. Separate engine units own review and promotion; this
+unit neither runs reviewers nor spawns agents nor clears needs-design.
+
 **The root epic.** One epic is the root. Decompose into it and never insert a layer beneath it, and never create an "implementation" epic under it: a root written as consider, investigate or evaluate describes the approval that produced the run, not a request for a sub-epic. Its direct children are the top split. Label the root epic `sp:<its own id>` with `bd update <id> --add-label sp:<id>` and read its id back as `epicId`.
 
 **Filing a bead.** For every child: `bd create ... --parent <epic> --no-inherit-labels -l sp:<root-epic-id>`, both flags together, every time. Together with `--parent` these are the flag triple. `--no-inherit-labels` alone strips the wanted root label; without it, parent labels (including `sp:needs-design`) smear onto every leaf. A child carries a title, a short description and a files-touched hint. Every leaf's acceptance criteria are a checkable list, one `- [ ]` item per criterion; the implementer's planner carries the list verbatim into the task, and each item is what the task reviewer checks.

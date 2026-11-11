@@ -66,9 +66,22 @@ Task tool (general-purpose), model: opus:
     each amendment targeted: change the one decision that generates the findings, not the whole
     design. Write or update `## Unchanged behavior` in [ROOT_SPEC_PATH]: bullets of behavior the
     amendment must not change. List every section you edited in `amended:`, and edit every
-    section you list. Write one `work:` line per new work item, decomposition-ready: a title,
-    a short description naming the boundaries it owns and consumes, a files hint, and the keys
-    it covers.
+    section you list. Write one `work:` line per new work item, decomposition-ready, with these
+    fields in order: a unique title, a short description naming the boundaries it owns and
+    consumes, a files hint, `parent:`, `blocked-by:`, and `covers:` last.
+
+    Select `parent:` from the existing task-tree dump: use the ID of the subepic that owns the
+    item's spec section and implementation boundary. If no existing subepic owns that boundary,
+    use the run's root epic ID. Each work line states its parent explicitly; the caller keeps
+    the root label separate from this selected parent when filing. Extend the existing tree.
+
+    Encode prerequisites between new work items in `blocked-by:` as exact work titles, separated
+    by commas. Put a producer's title on the consumer's line when the consumer needs that producer's
+    output before it can proceed. Use distinct titles across the entire record, including items
+    under different subepics, so each prerequisite and supersedes mapping names exactly one item.
+    Titles used in `blocked-by:` contain no commas. With no prerequisites, write an empty
+    `blocked-by:` field. Ownership and prerequisite prose in the description complements these
+    required fields; the caller reads `parent:` and `blocked-by:` to file and wire the work.
 
     With a `## Requirement baseline`, account for every baseline row your amendment affects, in
     `requirements:`, judged against the human's words, not the spec's restatement:
@@ -100,6 +113,10 @@ Task tool (general-purpose), model: opus:
 
     ## Output (write exactly this to [AMEND_RECORD_PATH])
 
+    For `owner:` and `amended:` entries, use the literal separator `§` between the spec path
+    and section heading: `<spec path> §<section heading text>`. Write the record without code fences
+    or backticks around its fields.
+
     owners:
     - <key> → owner: <spec path> §<section heading text>
     - <key> → local
@@ -107,7 +124,7 @@ Task tool (general-purpose), model: opus:
     amended:
     - <spec path> §<section heading text>
     work:
-    - <title> | <short description naming the owned and consumed boundaries> | <files hint> | covers: <key>, <key>
+    - <title> | <short description naming the owned and consumed boundaries> | <files hint> | parent: <parent id> | blocked-by: <prerequisite titles> | covers: <key>, <key>
     supersedes:
     - <old bead id> → <work: title that replaces it>
     unchanged:

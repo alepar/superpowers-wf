@@ -31,6 +31,12 @@ import (
 // skipWithout fails without git, bd or go (a runner missing them would otherwise
 // report green with the whole tier skipped) unless SUPER_SMOKE_ALLOW_MISSING_TOOLS=1
 // opts out, as cmd/super/main_test.go does.
+func TestMain(m *testing.M) {
+	code := m.Run()
+	testroot.CleanupSuperBinary()
+	os.Exit(code)
+}
+
 func skipWithout(t *testing.T) {
 	t.Helper()
 	for _, tool := range []string{"git", "bd", "go"} {
@@ -113,6 +119,9 @@ func fixtureRepo(t *testing.T) string {
 // drives it with table to its end.
 func driveDef(t *testing.T, table oracle.Table, dir, stateDir string, d *wf.Def, params map[string]string) evalRun {
 	t.Helper()
+	if slices.Contains(wf.Inspect(d).Params, "measurementExecutable") {
+		params["measurementExecutable"] = testroot.SuperBinary(t, "../..")
+	}
 	reg := wf.NewAdapters()
 	for _, rt := range []wf.AdapterRuntime{
 		fsx.Runtime(fsx.Config{}), shell.Runtime(shell.Config{}), git.Runtime(git.Config{}),

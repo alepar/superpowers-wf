@@ -178,12 +178,16 @@ type AmendRecord struct {
 	Cycle int      `json:"cycle"`
 }
 
-// CodeLedger is codeBuckets, overwritten verbatim from each super-code return.
+// CodeLedger is the authoritative structured codeBuckets result, separate from progress.md.
 type CodeLedger struct {
-	Closed     int    `json:"closed"`
-	Blocked    int    `json:"blocked"`
-	Deferred   int    `json:"deferred"`
-	StopReason string `json:"stopReason"`
+	Completed    []string `json:"completed"`
+	Escalated    []string `json:"escalated"`
+	PendingRetry []string `json:"pendingRetry"`
+	Parked       []string `json:"parked"`
+	Closed       int      `json:"closed"`
+	Blocked      int      `json:"blocked"`
+	Deferred     int      `json:"deferred"`
+	StopReason   string   `json:"stopReason"`
 }
 
 // FinalReview is super-code's final whole-epic review.
@@ -422,10 +426,11 @@ type CodeInput struct {
 	WorktreePath   string                 `json:"worktree"`
 	Worktree       wf.Ref[WorktreeRecord] `json:"worktreeRecord"`
 	RunTag         string                 `json:"runTag"`
-	LedgerPath     string                 `json:"ledger"` // the codeBuckets ledger path (CodeLedgerPath bound for the run)
+	LedgerPath     string                 `json:"ledger"`       // structured run.md#codeBuckets reference, never opened
+	ProgressPath   string                 `json:"progressPath"` // real integration-worktree progress ledger
 	InvocationID   string                 `json:"invocationId"`
 	DeferSweep     bool                   `json:"deferSweep"`
-	RootAcceptance string                 `json:"rootAcceptance"`
+	RootAcceptance string                 `json:"rootAcceptance"` // "super-code" (also the omitted default) or "caller"; independent of DeferSweep
 	Options        Options                `json:"options"`
 }
 
@@ -435,8 +440,12 @@ type CodeResult struct {
 	Ledger  wf.Ref[CodeLedger]  `json:"ledger"`
 	Review  wf.Ref[FinalReview] `json:"review"`
 	// Counts are the codeBuckets facts of the launch: tasks closed, blocked and
-	// deferred over its rounds, and the stop reason.
-	Counts CodeLedger `json:"counts"`
+	// deferred as unique latest task identities, and the stop reason.
+	Counts         CodeLedger         `json:"counts"`
+	Sweep          string             `json:"sweep"`
+	Measurement    *SuiteMeasurement  `json:"measurement,omitempty"`
+	MeasurementRef string             `json:"measurementRef,omitempty"`
+	Revalidation   *SuiteRevalidation `json:"revalidation,omitempty"`
 	// ReviewVerdict is the final whole-epic review's verdict, "not-run" when it
 	// did not run.
 	ReviewVerdict string `json:"reviewVerdict,omitempty"`

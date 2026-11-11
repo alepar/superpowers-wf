@@ -79,13 +79,32 @@ type AmendDraft struct {
 // WorkItem is one `work:` item of the amend record, filed as a bead.
 type WorkItem struct {
 	Title       string   `json:"title"`
+	Parent      string   `json:"parent,omitempty"` // selected subepic; empty means the run epic
 	Description string   `json:"description"`
 	BlockedBy   []string `json:"blockedBy"` // titles of the items it consumes from
 }
 
 // BeadPlan is the bead list amend-file-beads parses from the amend record.
 type BeadPlan struct {
-	Items []WorkItem `json:"items"`
+	Items      []WorkItem        `json:"items"`
+	Supersedes []beadReplacement `json:"supersedes,omitempty"`
+}
+
+// beadReplacement maps an obsolete bead to a replacement work title. The
+// replacement is resolved to its actual tracker ID only after filing succeeds.
+type beadReplacement struct {
+	Old         string `json:"old"`
+	Replacement string `json:"replacement"`
+}
+
+type beadFiling struct {
+	Plan     BeadPlan   `json:"plan"`
+	Existing []bd.Issue `json:"existing"`
+}
+
+type beadWiring struct {
+	Deps       []beadDep         `json:"deps"`
+	Supersedes []beadReplacement `json:"supersedes"` // replacement is now a resolved ID
 }
 
 // Started is state `started`: the cycle begins. The Amend Mode designer
@@ -156,26 +175,55 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	})
 	wf.ChecksEdge(committed)
 	amendFileBeads := shell.Observe(shell.Run(append(slices.Clone(AmendFileBeads.Argv), "--amend", AmendPath)...).In("{workdir}"))
-	filed := wf.NewCompute[BeadsFiled, BeadPlan](d, func(c wf.Ctx) (BeadPlan, error) {
+	filed := wf.NewCompute[BeadsFiled, beadFiling](d, func(c wf.Ctx) (beadFiling, error) {
 		res, err := wf.Observed(c, amendFileBeads)
 		if err != nil {
-			return BeadPlan{}, err
+			return beadFiling{}, err
 		}
 		if res.Exit != 0 {
-			return BeadPlan{}, fmt.Errorf("amend-file-beads exited %s: %s", AmendFileBeadsExit(res.Exit), strings.TrimSpace(res.Stderr))
+			return beadFiling{}, fmt.Errorf("amend-file-beads exited %s: %s", AmendFileBeadsExit(res.Exit), strings.TrimSpace(res.Stderr))
 		}
 		var plan BeadPlan
 		if err := json.Unmarshal([]byte(res.Stdout), &plan); err != nil {
-			return BeadPlan{}, fmt.Errorf("amend-file-beads stdout is not a BeadPlan: %w", err)
+			return beadFiling{}, fmt.Errorf("amend-file-beads stdout is not a BeadPlan: %w", err)
 		}
-		return plan, nil
+		existing, err := wf.Observed(c, bd.ListByLabel("sp:redesign-{loop}-{cycle}"))
+		if err != nil {
+			return beadFiling{}, err
+		}
+		if len(plan.Items) != 0 || len(plan.Supersedes) != 0 {
+			in := wf.InputOf[RedesignInput](c)
+			root, err := wf.Observed(c, bd.Show("{epic}"))
+			if err != nil {
+				return beadFiling{}, err
+			}
+			if root.ID != in.EpicID || root.Type != "epic" {
+				return beadFiling{}, fmt.Errorf("invalid amendment root %q", in.EpicID)
+			}
+			tree, err := wf.Observed(c, bd.ListByLabel("sp:{epic}"))
+			if err != nil {
+				return beadFiling{}, err
+			}
+			if err := validateAmendTrackerIdentities(plan, tree, in); err != nil {
+				return beadFiling{}, err
+			}
+		}
+		return beadFiling{Plan: plan, Existing: existing}, nil
 	})
-	wire := wf.NewCompute[BeadsWire, []beadDep](d, func(c wf.Ctx) ([]beadDep, error) {
+	wire := wf.NewCompute[BeadsWire, beadWiring](d, func(c wf.Ctx) (beadWiring, error) {
 		beads, err := wf.Observed(c, bd.ListByLabel("sp:redesign-{loop}-{cycle}"))
 		if err != nil {
-			return nil, err
+			return beadWiring{}, err
 		}
-		return wireDeps(wf.ComputedOf(c, filed), beads, wf.InputOf[RedesignInput](c))
+		in := wf.InputOf[RedesignInput](c)
+		var tree []bd.Issue
+		if len(wf.ComputedOf(c, filed).Plan.Items) != 0 || in.Loop == LoopDesign {
+			tree, err = wf.Observed(c, bd.ListByLabel("sp:{epic}"))
+			if err != nil {
+				return beadWiring{}, err
+			}
+		}
+		return resolveBeadWiring(wf.ComputedOf(c, filed).Plan, beads, tree, in)
 	})
 	roast := wf.NewSub[AmendRoast](d, roastChild, func(c wf.Ctx) RoastInput {
 		in := wf.InputOf[RedesignInput](c)
@@ -272,49 +320,57 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	// tracker.
 	label := "sp:redesign-{loop}-{cycle}"
 	issue := bd.Issue{Title: "{work.title}", Description: "{work.description}", Labels: []string{label},
-		Parent: "{epic}", NoInheritLabels: true, RootLabel: "sp:{epic}"}
+		Parent: "{work.parent}", NoInheritLabels: true, RootLabel: "sp:{epic}"}
 	// A bead that failed to file or to wire is past the specs commit: stop
 	// forward as unfiled. The commit itself is checked by SpecsCommitted.
 	filedChk := edgeCheck[FiledChecked](d, wire, unfiled)
 	wiredChk := edgeCheck[WiredChecked](d, roast, unfiled)
 	wireBase := filed.To(filedChk, "beads filed")
-	toWire := wireBase.With(bd.Create(bd.IssueKey(label, "{work.title}"), issue))
+	toWire := wireBase.With(bd.UpdateStatus(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "reopen"), "{epic}", bd.Open), bd.Create(wf.KeyOf("bd", label, "{epic}", "{work.parent}", "{work.title}"), issue))
 	filedGiveUp := filed.To(unfiled, "bead filing exhausted after the specs commit: stop, record stays specs-committed")
-	filed.Observes(amendFileBeads)
+	filed.Observes(amendFileBeads, bd.ListByLabel(label), bd.Show("{epic}"), bd.ListByLabel("sp:{epic}"))
 	filed.Retry(wf.Retry[BeadsFiled](wf.Const(2), filedGiveUp))
 	noWork := filed.To(roast, "no work items")
-	filed.Route(func(p BeadPlan, c wf.Ctx) wf.Edge[BeadsFiled] {
-		if len(p.Items) == 0 {
+	filed.Route(func(p beadFiling, c wf.Ctx) wf.Edge[BeadsFiled] {
+		if len(p.Plan.Items) == 0 {
 			return noWork
 		}
 		in := wf.InputOf[RedesignInput](c)
 		lbl := fmt.Sprintf("sp:redesign-%s-%d", in.Loop, in.Cycle)
-		effs := make([]wf.Effect, len(p.Items))
-		// Titles are unique and trimmed: amend-check rejects empty, pipe-bearing and duplicate
-		// titles and amend-file-beads exits 2 on them, so IssueKey(lbl, title) names one bead
-		// per item on a fresh run and on replay.
-		for i, it := range p.Items {
-			effs[i] = bd.Create(bd.IssueKey(lbl, it.Title), bd.Issue{Title: it.Title, Description: it.Description,
-				Labels: []string{lbl}, Parent: in.EpicID, NoInheritLabels: true, RootLabel: "sp:" + in.EpicID})
+		effs := []wf.Effect{bd.UpdateStatus(wf.KeyOf("redesign", in.EpicID, string(in.Loop), fmt.Sprint(in.Cycle), "reopen"), in.EpicID, bd.Open)}
+		// Adopt existing cycle-label/title records only under the selected parent.
+		// New keys include root and parent so equal titles in other trees cannot
+		// satisfy the adapter replay check.
+		for _, it := range p.Plan.Items {
+			parent := workParent(it, in)
+			if slices.ContainsFunc(p.Existing, func(b bd.Issue) bool { return b.ID != "" && b.Title == it.Title && b.Parent == parent }) {
+				continue
+			}
+			effs = append(effs, bd.Create(wf.KeyOf("bd", lbl, in.EpicID, parent, it.Title), bd.Issue{Title: it.Title, Description: it.Description,
+				Labels: []string{lbl}, Parent: parent, NoInheritLabels: true, RootLabel: "sp:" + in.EpicID}))
 		}
 		return wireBase.With(effs...)
 	}, toWire, noWork)
 
 	// beads-wire
-	wire.Observes(bd.ListByLabel(label))
+	wire.Observes(bd.ListByLabel(label), bd.ListByLabel("sp:{epic}"))
 	wireGiveUp := wire.To(unfiled, "bead wiring exhausted after the specs commit: stop, record stays specs-committed")
 	wire.Retry(wf.Retry[BeadsWire](wf.Const(2), wireGiveUp))
 	roastBase := wire.To(wiredChk, "beads blocked on the items they consume")
-	wire.Route(func(deps []beadDep, c wf.Ctx) wf.Edge[BeadsWire] {
+	wire.Route(func(w beadWiring, c wf.Ctx) wf.Edge[BeadsWire] {
 		in := wf.InputOf[RedesignInput](c)
-		effs := make([]wf.Effect, len(deps))
-		for i, d := range deps {
-			effs[i] = bd.DepAdd(wf.KeyOf("redesign", string(in.Loop), fmt.Sprint(in.Cycle), "dep", d.Work, d.Blocker),
-				d.WorkID, d.BlockerID, "blocked-by "+d.BlockerID+": consumes "+d.Blocker)
+		var effs []wf.Effect
+		for _, d := range w.Deps {
+			effs = append(effs, bd.DepAdd(wf.KeyOf("redesign", in.EpicID, string(in.Loop), fmt.Sprint(in.Cycle), "dep", d.WorkID, d.BlockerID),
+				d.WorkID, d.BlockerID, "blocked-by "+d.BlockerID+": consumes "+d.Blocker))
+		}
+		for _, r := range w.Supersedes {
+			effs = append(effs, bd.Supersede(wf.KeyOf("redesign", in.EpicID, string(in.Loop), fmt.Sprint(in.Cycle), "supersede", r.Old, r.Replacement), r.Old, r.Replacement))
 		}
 		return roastBase.With(effs...)
-	}, roastBase.With(bd.DepAdd(wf.KeyOf("redesign", "{loop}", "{cycle}", "dep", "{work.title}", "{blocker.title}"),
-		"{work.id}", "{blocker.id}", "blocked-by {blocker.id}: consumes {blocker.title}")))
+	}, roastBase.With(bd.DepAdd(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "dep", "{work.id}", "{blocker.id}"),
+		"{work.id}", "{blocker.id}", "blocked-by {blocker.id}: consumes {blocker.title}"),
+		bd.Supersede(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "supersede", "{old.id}", "{replacement.id}"), "{old.id}", "{replacement.id}")))
 
 	// amend design roast: nothing aborts after the specs commit (bead filing
 	// ends in RedesignUnfiled, a forward stop), so every child verdict ends the
@@ -382,12 +438,58 @@ type beadDep struct {
 	BlockerID string `json:"blockerId"`
 }
 
-// wireDeps resolves every BlockedBy title of the plan to the id of the bead
-// filed under it. A title with no bead is an error: the edge cannot be wired.
-func wireDeps(plan BeadPlan, beads []bd.Issue, in RedesignInput) ([]beadDep, error) {
+func workParent(it WorkItem, in RedesignInput) string {
+	if it.Parent != "" {
+		return it.Parent
+	}
+	return in.EpicID
+}
+
+// filedIDs rejects missing or ambiguous tracker identities before any wiring
+// effect can run. A same-title bead under a different parent cannot substitute.
+func filedIDs(plan BeadPlan, beads []bd.Issue, in RedesignInput) (map[string]string, error) {
 	ids := map[string]string{}
-	for _, b := range beads {
-		ids[b.Title] = b.ID
+	for _, it := range plan.Items {
+		for _, b := range beads {
+			if b.Title != it.Title || b.Parent != workParent(it, in) {
+				continue
+			}
+			if b.ID == "" {
+				continue
+			}
+			if ids[it.Title] != "" && ids[it.Title] != b.ID {
+				return nil, fmt.Errorf("ambiguous filed bead for %q", it.Title)
+			}
+			ids[it.Title] = b.ID
+		}
+		if ids[it.Title] == "" {
+			return nil, fmt.Errorf("redesign %s-%d: no bead filed for %q under %s", in.Loop, in.Cycle, it.Title, workParent(it, in))
+		}
+	}
+	// Existing same-cycle work can be a prerequisite of an amendment item.
+	for _, it := range plan.Items {
+		for _, title := range it.BlockedBy {
+			if ids[title] != "" {
+				continue
+			}
+			for _, b := range beads {
+				if b.Title == title && b.Parent == workParent(it, in) && b.ID != "" {
+					if ids[title] != "" && ids[title] != b.ID {
+						return nil, fmt.Errorf("ambiguous blocker %q", title)
+					}
+					ids[title] = b.ID
+				}
+			}
+		}
+	}
+	return ids, nil
+}
+
+// wireDeps resolves work prerequisites against parent-qualified filed IDs.
+func wireDeps(plan BeadPlan, beads []bd.Issue, in RedesignInput) ([]beadDep, error) {
+	ids, err := filedIDs(plan, beads, in)
+	if err != nil {
+		return nil, err
 	}
 	var out []beadDep
 	for _, it := range plan.Items {
@@ -397,6 +499,88 @@ func wireDeps(plan BeadPlan, beads []bd.Issue, in RedesignInput) ([]beadDep, err
 				return nil, fmt.Errorf("redesign %s-%d: no bead filed for %q or %q", in.Loop, in.Cycle, it.Title, blocker)
 			}
 			out = append(out, beadDep{Work: it.Title, Blocker: blocker, WorkID: wid, BlockerID: bid})
+		}
+	}
+	return out, nil
+}
+
+// The all-status root-label list is only a candidate set: a copied label does
+// not establish ownership. Follow actual parent relationships back to the root.
+// Closed (including superseded) descendants remain members during replay.
+func validateAmendTrackerIdentities(plan BeadPlan, tree []bd.Issue, in RedesignInput) error {
+	byID := make(map[string]bd.Issue, len(tree))
+	for _, b := range tree {
+		if b.ID != "" {
+			byID[b.ID] = b
+		}
+	}
+	inTree := func(id string) bool {
+		seen := map[string]bool{}
+		for id != in.EpicID {
+			if id == "" || seen[id] {
+				return false
+			}
+			seen[id] = true
+			b, ok := byID[id]
+			if !ok {
+				return false
+			}
+			id = b.Parent
+		}
+		return in.EpicID != ""
+	}
+	for _, it := range plan.Items {
+		parent := workParent(it, in)
+		if !inTree(parent) || (parent != in.EpicID && byID[parent].Type != "epic") {
+			return fmt.Errorf("amendment parent %q is not an epic in %s", parent, in.EpicID)
+		}
+	}
+	for _, r := range plan.Supersedes {
+		if r.Old == in.EpicID || !inTree(r.Old) {
+			return fmt.Errorf("superseded issue %q is not a descendant of %s", r.Old, in.EpicID)
+		}
+	}
+	return nil
+}
+
+func resolveBeadWiring(plan BeadPlan, beads, tree []bd.Issue, in RedesignInput) (beadWiring, error) {
+	if err := validateAmendTrackerIdentities(plan, tree, in); err != nil {
+		return beadWiring{}, err
+	}
+	deps, err := wireDeps(plan, beads, in)
+	if err != nil {
+		return beadWiring{}, err
+	}
+	out := beadWiring{Deps: deps}
+	if in.Loop != LoopDesign {
+		return out, nil
+	}
+	ids, err := filedIDs(plan, beads, in)
+	if err != nil {
+		return beadWiring{}, err
+	}
+	for _, r := range plan.Supersedes {
+		replacement := ids[r.Replacement]
+		if r.Old == "" || replacement == "" || r.Old == replacement {
+			return beadWiring{}, fmt.Errorf("unresolved or invalid supersedes mapping %q -> %q", r.Old, r.Replacement)
+		}
+		out.Supersedes = append(out.Supersedes, beadReplacement{Old: r.Old, Replacement: replacement})
+	}
+	var sweep string
+	for _, b := range tree {
+		if strings.HasPrefix(b.Title, "Integration sweep:") {
+			if b.ID == "" || (sweep != "" && sweep != b.ID) {
+				return beadWiring{}, errors.New("invalid or ambiguous Integration sweep identity")
+			}
+			sweep = b.ID
+		}
+	}
+	if sweep != "" {
+		for _, it := range plan.Items {
+			if sweep == ids[it.Title] {
+				return beadWiring{}, errors.New("amendment work item is the Integration sweep")
+			}
+			out.Deps = append(out.Deps, beadDep{Work: "Integration sweep", Blocker: "all leaves (integration sweep)", WorkID: sweep, BlockerID: ids[it.Title]})
 		}
 	}
 	return out, nil

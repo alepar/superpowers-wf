@@ -3,7 +3,9 @@ package superauto
 import (
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
@@ -84,6 +86,21 @@ func deriveRunTag(rc wf.RunContext) (string, error) {
 
 func deriveBase(rc wf.RunContext) (string, error) { return currentBranch(rc.Workspace) }
 
+func deriveMeasurementExecutable(wf.RunContext) (string, error) {
+	executable, err := os.Executable()
+	if err != nil {
+		return "", fmt.Errorf("locating the running executable: %w", err)
+	}
+	if !filepath.IsAbs(executable) {
+		return "", fmt.Errorf("running executable is not absolute: %q", executable)
+	}
+	return executable, nil
+}
+
+func measurementExecutableSpec() wf.ParamSpec {
+	return wf.ParamSpec{Name: measurementExecutableParam, Value: "<abs path>", Source: "the running executable", Derive: deriveMeasurementExecutable}
+}
+
 // commonParams are the params every entry takes, around its own: skillsRoot,
 // then the entry's own (which the slug may derive from), then the derived
 // rest. slugFrom names the param the slug is derived from.
@@ -134,7 +151,7 @@ func Registrations() []wf.Registration {
 
 // paramsWith is Registrations for the given build checkout.
 func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
-	auto := append(commonParams(bc, ok, "goal", []wf.ParamSpec{goalParam, suiteParam}, deriveBase),
+	auto := append(commonParams(bc, ok, "goal", []wf.ParamSpec{goalParam, suiteParam, measurementExecutableSpec()}, deriveBase),
 		wf.ParamSpec{Name: "skillVersion", Value: "<version>", Source: "plugin.json of the skills root's checkout", Derive: deriveSkillVersion},
 		wf.ParamSpec{Name: "pluginRepo", Value: DefaultPluginRepo, Source: "the Superpowers fork the skill version is checked against"},
 		wf.ParamSpec{Name: "pluginRef", Value: "v<version>", Source: "the release tag of that version", Derive: derivePluginRef},
@@ -143,6 +160,7 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 	code := commonParams(bc, ok, "epic", []wf.ParamSpec{
 		{Name: "epic", Required: true, Value: "<id>", Source: "the beads epic to execute"},
 		suiteParam,
+		measurementExecutableSpec(),
 		{Name: "goal", Value: "<text>", Source: `"Execute epic <epic>", run.md's idea line`,
 			Derive: func(rc wf.RunContext) (string, error) { return "Execute epic " + rc.Params["epic"], nil }},
 	}, deriveBase)

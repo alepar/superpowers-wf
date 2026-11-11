@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -223,6 +224,7 @@ func TestRoundEndUnavailableBacksOffThenOutage(t *testing.T) {
 	if probe.Retry == nil || len(probe.Retry.Backoff["unavailable"]) != 3 {
 		t.Fatalf("ReadyProbe retry %+v: want the 3-step unavailable backoff", probe.Retry)
 	}
+	requireCheckedSnapshot(t, v, "OutageSnapshot", "CodeOutage")
 	for name, obs := range map[string]string{"RootState": "bd.show", "RoundEnd": "bd.epic_close_eligible"} {
 		s := findState(t, v, name)
 		if len(s.Observes) != 1 || !strings.HasPrefix(s.Observes[0], obs) {
@@ -239,8 +241,8 @@ func TestRoundEndUnavailableBacksOffThenOutage(t *testing.T) {
 		for _, e := range s.Edges {
 			if e.Label == label {
 				found = true
-				if e.To != "CodeOutage" {
-					t.Errorf("%s unavailable edge %q -> %s, want CodeOutage", name, label, e.To)
+				if e.To != "OutageSnapshot" {
+					t.Errorf("%s unavailable edge %q -> %s, want OutageSnapshot", name, label, e.To)
 				}
 			}
 		}
@@ -265,14 +267,16 @@ type (
 
 // codeHarness runs Code() as a Sub of a one-state parent, the way super-auto
 // does: the parent supplies the CodeInput.
-func codeHarness(deferSweep bool) *wf.Def {
+func codeHarness(deferSweep bool) *wf.Def { return codeHarnessOwner(deferSweep, "caller") }
+
+func codeHarnessOwner(deferSweep bool, owner string) *wf.Def {
 	h := wf.New("code-harness")
 	epic, worktree, tag, ledger := h.Param("epic"), h.Param("worktree"), h.Param("runTag"), h.Param("ledger")
 	h.Param(SkillsRootParam)
 	h.Param("slug")
 	h.Param("integrationWorktree")
 	sub := wf.NewSub[harnessRun](h, Code(), func(c wf.Ctx) CodeInput {
-		return CodeInput{EpicID: c.Param(epic), WorktreePath: c.Param(worktree), RunTag: c.Param(tag), LedgerPath: c.Param(ledger), DeferSweep: deferSweep}
+		return CodeInput{EpicID: c.Param(epic), WorktreePath: c.Param(worktree), RunTag: c.Param(tag), LedgerPath: c.Param(ledger), DeferSweep: deferSweep, RootAcceptance: owner}
 	})
 	end := func(s wf.State) wf.State { return s }
 	d := wf.NewTerminal[harnessDrained](h, wf.Success)
@@ -307,11 +311,87 @@ func skillsRootDir(t *testing.T) string {
 }
 
 func harnessParams(t *testing.T) map[string]string {
-	return map[string]string{"epic": "E1", "worktree": "/wt", "runTag": "tag1", "ledger": "run.md#codeBuckets", SkillsRootParam: skillsRootDir(t),
+	// Shell effects are scripted by wftest; bind the executable dependency explicitly.
+	return map[string]string{measurementExecutableParam: "/fixture/super", "epic": "E1", "worktree": "/wt", "runTag": "tag1", "ledger": "run.md#codeBuckets", SkillsRootParam: skillsRootDir(t),
 		"slug": "s1", "integrationWorktree": ".worktrees/super-auto/s1", SuiteParam: "go test ./...", "base": "main"}
 }
 
 var codeReady = wf.Observe[[]TaskItem]("bd", "ready", map[string]any{"epic": "E1"})
+
+// codeSnapshotFiles retains bytes produced by actual snapshot scripts in canned
+// worlds. Keys include the declared working directory: reading another tree or
+// a file with no preceding write cannot acquire valid snapshot evidence.
+type codeSnapshotFiles map[string][]byte
+
+func snapshotFixturePath(dir, path string) string {
+	if filepath.IsAbs(path) {
+		return filepath.Clean(path)
+	}
+	return filepath.Join(dir, path)
+}
+
+func (files codeSnapshotFiles) apply(e wf.ExternalEffect) {
+	if e.Adapter != "shell" || e.Op != "run" {
+		return
+	}
+	var argv []string
+	raw, _ := json.Marshal(e.Args["argv"])
+	_ = json.Unmarshal(raw, &argv)
+	if len(argv) != 9 || argv[0] != "bash" || argv[1] != "-c" || argv[2] != codeSnapshotScript || argv[3] != "code-snapshot" {
+		return
+	}
+	dir, err := os.MkdirTemp("", "code-snapshot-files-")
+	if err != nil {
+		panic(err)
+	}
+	defer os.RemoveAll(dir)
+	original := slices.Clone(argv)
+	workingDir, _ := e.Args["dir"].(string)
+	for _, slot := range []struct {
+		index int
+		name  string
+	}{{4, "run.md"}, {6, "progress.md"}, {7, "kept.txt"}, {8, "plan.md"}} {
+		argv[slot.index] = filepath.Join(dir, slot.name)
+		if data, ok := files[snapshotFixturePath(workingDir, original[slot.index])]; ok {
+			if err := os.WriteFile(argv[slot.index], data, 0600); err != nil {
+				panic(err)
+			}
+		}
+	}
+	cmd := exec.Command(argv[0], argv[1:]...)
+	stdin, _ := e.Args["stdin"].(string)
+	cmd.Stdin = strings.NewReader(stdin)
+	cmd.Dir = dir
+	if out, err := cmd.CombinedOutput(); err != nil {
+		panic(fmt.Sprintf("snapshot fixture writer: %v: %s", err, out))
+	}
+	for _, index := range []int{4, 6} {
+		data, err := os.ReadFile(argv[index])
+		if err != nil {
+			panic(err)
+		}
+		files[snapshotFixturePath(workingDir, original[index])] = data
+	}
+}
+
+func (files codeSnapshotFiles) read(d wf.ObservationDesc) (json.RawMessage, bool) {
+	if d.Adapter != "shell" || d.Op != "run" {
+		return nil, false
+	}
+	var argv []string
+	raw, _ := json.Marshal(d.Args["argv"])
+	_ = json.Unmarshal(raw, &argv)
+	if len(argv) != 2 || argv[0] != "cat" {
+		return nil, false
+	}
+	dir, _ := d.Args["dir"].(string)
+	data, ok := files[snapshotFixturePath(dir, argv[1])]
+	if !ok {
+		return nil, false
+	}
+	raw, _ = json.Marshal(wf.RunResult{Stdout: string(data)})
+	return raw, true
+}
 
 // tracker is a stateful fake of bd for the code sub-definition: ready lists the
 // open beads whose blockers are closed, close-eligible lists the epic once
@@ -319,6 +399,7 @@ var codeReady = wf.Observe[[]TaskItem]("bd", "ready", map[string]any{"epic": "E1
 type tracker struct {
 	beads  []trackedBead
 	closed map[string]bool
+	files  codeSnapshotFiles
 }
 
 type trackedBead struct {
@@ -327,13 +408,16 @@ type trackedBead struct {
 }
 
 func newTracker(w *wftest.World, beads ...trackedBead) *tracker {
-	tr := &tracker{beads: beads, closed: map[string]bool{}}
+	tr := &tracker{beads: beads, closed: map[string]bool{}, files: make(codeSnapshotFiles)}
 	wftest.Set(w, bd.Show("E1"), bd.Issue{ID: "E1", Status: bd.Open})
 	wftest.Set(w, git.RevParse("/wt", "HEAD"), "tip0")
 	for _, b := range beads {
 		wftest.Set(w, bd.Show(b.ID), bd.Issue{ID: b.ID, Title: "Task " + b.ID, Description: "Body of " + b.ID, Status: bd.Open})
 	}
 	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		if raw, ok := tr.files.read(d); ok {
+			return raw, true
+		}
 		switch {
 		case d.Adapter == "bd" && d.Op == "ready":
 			ready := []TaskItem{}
@@ -355,6 +439,7 @@ func newTracker(w *wftest.World, beads ...trackedBead) *tracker {
 		return nil, false
 	})
 	wftest.OnApply(w, func(e wf.ExternalEffect) {
+		tr.files.apply(e)
 		if e.Adapter == "bd" && e.Op == "close" {
 			tr.closed[e.Args["id"].(string)] = true
 		}
@@ -466,9 +551,9 @@ func TestCodeDrainedScripted(t *testing.T) {
 	}
 	want := CodeResult{
 		Outcome: CodeDrainedOutcome, Ledger: wf.Ref[CodeLedger]{Path: "run.md#codeBuckets"},
-		Counts: CodeLedger{Closed: 1, StopReason: "drained"}, Review: wf.Ref[FinalReview]{Path: "final-review.md"}, ReviewVerdict: "ready", ReviewArg: "final-review.md", EpicID: "E1",
+		Counts: CodeLedger{Closed: 1, StopReason: "drained", Completed: []string{"t1"}, Escalated: []string{}, PendingRetry: []string{}, Parked: []string{}}, Review: wf.Ref[FinalReview]{Path: "final-review.md"}, ReviewVerdict: "ready", ReviewArg: "final-review.md", EpicID: "E1", Sweep: "sweep @ h1",
 	}
-	if res != want {
+	if !reflect.DeepEqual(res, want) {
 		t.Errorf("code result %+v, want %+v", res, want)
 	}
 }
@@ -524,6 +609,9 @@ func TestCodeNeverIssuesBlockedTaskEarly(t *testing.T) {
 // child with no status, the swallowed null of the 6.8 rule.
 func codeNullWorld() *wftest.World {
 	w := wftest.NewWorld()
+	files := make(codeSnapshotFiles)
+	wftest.OnApply(w, files.apply)
+	wftest.OnRead(w, files.read)
 	wftest.Set(w, bd.Show("E1"), bd.Issue{ID: "E1", Status: bd.Open})
 	wftest.Set(w, git.RevParse("/wt", "HEAD"), "tip0")
 	wftest.Set(w, bd.Show("t1"), bd.Issue{ID: "t1", Status: bd.Open})
@@ -567,13 +655,10 @@ func TestNoProgressWithoutNullStallsAtOnce(t *testing.T) {
 			t.Errorf("no progress, no null, nullRounds=%d: %q, want %q", nulls, got, roundNoProgress)
 		}
 	}
-	// The edge for it goes straight to CodeStalled, and no state retries it.
+	// Verification succeeds before the stalled snapshot; no round retries it.
 	v := wf.Inspect(Code().Def())
-	for _, e := range findState(t, v, "RoundEnd").Edges {
-		if e.Label == "no progress" && e.To != "CodeStalled" {
-			t.Errorf("RoundEnd no-progress edge goes to %s, want CodeStalled", e.To)
-		}
-	}
+	requireRoundSnapshotRoute(t, v, "no progress", "stalled snapshot persisted", "StalledSnapshot")
+	requireCheckedSnapshot(t, v, "StalledSnapshot", "CodeStalled")
 	if slices.ContainsFunc(v.States, func(s wf.StateView) bool { return s.Name == "NoProgress" }) {
 		t.Error("super-code still has a NoProgress state")
 	}
@@ -595,7 +680,12 @@ func TestScenarioNullRetryThenNoProgressStalls(t *testing.T) {
 	// A round reads bd ready once, then again after each of its two tasks
 	// settles; the third read of every round fails (no value in the world).
 	reads := 0
+	files := make(codeSnapshotFiles)
+	wftest.OnApply(w, files.apply)
 	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		if raw, ok := files.read(d); ok {
+			return raw, true
+		}
 		if d.Adapter != "bd" || d.Op != "ready" {
 			return nil, false
 		}
@@ -615,20 +705,25 @@ func TestScenarioNullRetryThenNoProgressStalls(t *testing.T) {
 	if tr.Terminal() != "harnessStalled" {
 		t.Fatalf("terminal %q, want harnessStalled (route %v)", tr.Terminal(), tr.Route())
 	}
-	var ends []string
+	var ends, checked []string
 	for _, r := range records(tr, wf.JournalTransition) {
-		if !strings.HasSuffix(r.State, "RoundEnd") {
-			continue
-		}
 		var d wf.TransitionData
 		if err := json.Unmarshal(r.Data, &d); err != nil {
 			t.Fatal(err)
 		}
-		ends = append(ends, d.To+fmt.Sprint(d.Incs))
+		if strings.HasSuffix(r.State, "RoundEnd") {
+			ends = append(ends, d.To+fmt.Sprint(d.Incs))
+		}
+		if strings.HasSuffix(r.State, "RoundSnapshotWritten") {
+			checked = append(checked, d.To)
+		}
 	}
-	want := []string{"CloseReady[nullRounds]", "CloseReady[nullRounds]", "CodeStalled[]"}
+	want := []string{"RoundSnapshotWritten[nullRounds]", "RoundSnapshotWritten[nullRounds]", "RoundSnapshotWritten[]"}
 	if !slices.Equal(ends, want) {
 		t.Errorf("RoundEnd took %v, want %v (two null retries, then the no-progress stall)", ends, want)
+	}
+	if !slices.Equal(checked, []string{"CloseReady", "CloseReady", "StalledSnapshot"}) {
+		t.Errorf("verified snapshots took %v, want two null retries then StalledSnapshot", checked)
 	}
 	if reads != 9 {
 		t.Errorf("bd ready read %d times, want 9 (three per round)", reads)
@@ -1233,20 +1328,14 @@ func TestFinishSweepDeferredStillSweeps(t *testing.T) {
 // carry the same keyed sweep on the edge into the terminal, since a blocked
 // task's worktree is exactly what is left behind.
 func TestBlockedAndStalledStopsSweepTaskWorktrees(t *testing.T) {
-	round := findState(t, wf.Inspect(Code().Def()), "RoundEnd")
-	for _, to := range []string{"CodeBlocked", "CodeStalled"} {
-		found := false
-		for _, e := range round.Edges {
-			if e.To != to {
-				continue
-			}
-			found = true
-			if !slices.ContainsFunc(e.Effects, func(ef string) bool { return strings.HasPrefix(ef, "shell.run key=task-worktree-sweep/") }) {
-				t.Errorf("RoundEnd -> %s effects %v lack the task-worktree sweep", to, e.Effects)
-			}
-		}
-		if !found {
-			t.Errorf("RoundEnd has no edge to %s ", to)
+	v := wf.Inspect(Code().Def())
+	for _, route := range []struct{ label, persisted, target string }{
+		{"only blocked work remains", "blocked snapshot persisted", "BlockedSnapshot"},
+		{"no progress", "stalled snapshot persisted", "StalledSnapshot"},
+	} {
+		edge := requireRoundSnapshotRoute(t, v, route.label, route.persisted, route.target)
+		if !slices.ContainsFunc(edge.Effects, func(ef string) bool { return strings.HasPrefix(ef, "shell.run key=task-worktree-sweep/") }) {
+			t.Errorf("RoundEnd %s effects %v lack the task-worktree sweep", route.label, edge.Effects)
 		}
 	}
 }

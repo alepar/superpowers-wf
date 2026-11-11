@@ -2,6 +2,7 @@ package superauto
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -144,13 +145,17 @@ type (
 
 // redesignHarness runs the redesign cycle as a child of a one-state parent, as
 // both loops do, with a fake super-roast for the amend roast.
-func redesignHarness() *wf.Def {
+func redesignHarness(loops ...LoopKind) *wf.Def {
+	loop := LoopDesign
+	if len(loops) > 0 {
+		loop = loops[0]
+	}
 	d := wf.New("redesign-harness")
 	opts := wf.Options[Options](d)
 	// The top level binds {workdir} at P5; the harness stands in for it.
 	bind := wf.NewCompute[redesignBind, finishBound](d, func(wf.Ctx) (finishBound, error) { return finishBound{Workdir: "/wt"}, nil })
 	sub := wf.NewSub[redesignRun](d, buildRedesign(fakeRoast()), func(c wf.Ctx) RedesignInput {
-		return RedesignInput{Loop: LoopDesign, Cycle: 1, Round: 2, EpicID: "e1", IntegrationWorktree: "/wt", Options: wf.OptionsOf(c, opts)}
+		return RedesignInput{Loop: loop, Cycle: 1, Round: 2, EpicID: "e1", IntegrationWorktree: "/wt", Options: wf.OptionsOf(c, opts)}
 	})
 	applied := wf.NewTerminal[RedesignApplied](d, wf.Success)
 	aborted := wf.NewTerminal[RedesignAborted](d, wf.Stopped)
@@ -169,9 +174,23 @@ func redesignHarness() *wf.Def {
 
 func redesignWorld() *wftest.World {
 	w := wftest.NewWorld()
+	created := false
+	wftest.OnApply(w, func(e wf.ExternalEffect) {
+		if e.Op == "create" {
+			created = true
+		}
+	})
+	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		if d.Adapter == "bd" && d.Op == "list" && strings.HasPrefix(fmt.Sprint(d.Args["label"]), "sp:redesign-") && !created {
+			return json.RawMessage(`[]`), true
+		}
+		return nil, false
+	})
+	wftest.Set(w, bd.Show("e1"), bd.Issue{ID: "e1", Type: "epic"})
+	wftest.Set(w, bd.ListByLabel("sp:e1"), []bd.Issue{{ID: "e1.2", Type: "epic", Parent: "e1"}, {ID: "e1.3", Type: "epic", Parent: "e1"}, {ID: "old", Parent: "e1.2"}})
 	wftest.Set(w, git.Head("/wt"), "head-after")
 	wftest.Set(w, git.RevParse("/wt", "last-good"), "head-before")
-	wftest.Set(w, bd.ListByLabel("sp:redesign-design-1"), []bd.Issue{{ID: "b0", Title: "t0"}, {ID: "b1", Title: "t1"}})
+	wftest.Set(w, bd.ListByLabel("sp:redesign-design-1"), []bd.Issue{{ID: "b0", Title: "t0", Parent: "e1"}, {ID: "b1", Title: "t1", Parent: "e1"}})
 	return w
 }
 
@@ -612,5 +631,381 @@ func TestRestoreSpecsRestoresTheWholeSet(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(run, "demo--new-design.md")); err == nil {
 		t.Errorf("the nested spec the amend created survived the restore")
+	}
+}
+
+// These assertions fail if filing drops the subepic, reopens too late, resolves
+// supersedes by a title from another subtree, or adds design edges in code mode.
+func TestRedesignAmendEffects(t *testing.T) {
+	for _, loop := range []LoopKind{LoopDesign, LoopCode} {
+		t.Run(string(loop), func(t *testing.T) {
+			w := redesignWorld()
+			label := "sp:redesign-" + string(loop) + "-1"
+			wftest.Set(w, bd.ListByLabel(label), []bd.Issue{{ID: "wrong", Title: "Replace", Parent: "other"}, {ID: "new", Title: "Replace", Parent: "e1.2"}})
+			wftest.Set(w, bd.ListByLabel("sp:e1"), []bd.Issue{{ID: "sweep", Title: "Integration sweep: goal", Parent: "e1"}, {ID: "e1.2", Type: "epic", Parent: "e1"}, {ID: "old", Parent: "e1.2"}})
+			root := skillsRootFor(t)
+			raw := `{"items":[{"title":"Replace","description":"owns cache","parent":"e1.2"}],"supersedes":[{"old":"old","replacement":"Replace"}]}`
+			wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "docs/superpowers/runs/demo/amend-"+string(loop)+"-1.md").In("/wt")), shell.Result{Stdout: raw})
+			tr := wftest.New(redesignHarness(loop), wftest.WithParams(map[string]string{"slug": "demo", "skillsRoot": root}), wftest.WithWorld(w), wftest.WithTB(t)).Run(amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "r.md"))
+			if tr.Terminal() != "RedesignApplied" {
+				t.Fatalf("terminal %s: %v", tr.Terminal(), tr.Route())
+			}
+			var created bool
+			var reopen, supersedes, sweep int
+			for _, e := range wftest.Applied(w) {
+				switch e.Op {
+				case "update_status":
+					if e.Args["id"] == "e1" && e.Args["status"] == string(bd.Open) {
+						reopen++
+					}
+				case "create":
+					if reopen != 1 {
+						t.Errorf("create before epic reopen")
+					}
+					b, _ := json.Marshal(e.Args["issue"])
+					var is bd.Issue
+					_ = json.Unmarshal(b, &is)
+					if is.Parent != "e1.2" || is.RootLabel != "sp:e1" || !is.NoInheritLabels {
+						t.Errorf("wrong create ownership: %+v", is)
+					}
+					if !strings.Contains(e.KeyID(), "e1.2") {
+						t.Errorf("create key lacks selected parent: %s", e.KeyID())
+					}
+					created = true
+				case "supersede":
+					supersedes++
+					if e.Args["old"] != "old" || e.Args["new"] != "new" {
+						t.Errorf("wrong supersede: %v", e.Args)
+					}
+				case "dep_add":
+					if e.Args["dependent"] == "sweep" {
+						sweep++
+						if e.Args["blocker"] != "new" || e.Args["reason"] != "blocked-by new: consumes all leaves (integration sweep)" {
+							t.Errorf("wrong sweep edge: %v", e.Args)
+						}
+					}
+				}
+			}
+			if !created || reopen != 1 {
+				t.Errorf("missing filing/reopen: created=%v reopen=%d", created, reopen)
+			}
+			want := 0
+			if loop == LoopDesign {
+				want = 1
+			}
+			if supersedes != want || sweep != want {
+				t.Errorf("%s: supersedes=%d sweep=%d want %d each", loop, supersedes, sweep, want)
+			}
+		})
+	}
+}
+
+func TestWireDepsRejectsMissingWorkItem(t *testing.T) {
+	if _, err := wireDeps(BeadPlan{Items: []WorkItem{{Title: "missing"}}}, nil, RedesignInput{EpicID: "e1", Loop: LoopDesign, Cycle: 1}); err == nil {
+		t.Fatal("accepted unresolved work item with no dependencies")
+	}
+}
+
+// Render the actual producer's work template, then cross both mandatory script
+// boundaries before the state machine files anything. Losing a metadata slot in
+// the prompt must lose the corresponding observable create/dependency effect.
+func producerAmendPlan(t *testing.T) BeadPlan {
+	t.Helper()
+	b, ok := Build()
+	if !ok {
+		t.Fatal("producer regression needs the build checkout")
+	}
+	root := b.SkillsDir
+	prompt, err := os.ReadFile(filepath.Join(root, "super-design/amend-prompt.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var template string
+	for _, line := range strings.Split(string(prompt), "\n") {
+		if strings.HasPrefix(strings.TrimSpace(line), "- <title> |") {
+			template = strings.TrimSpace(line)
+		}
+	}
+	if template == "" {
+		t.Fatal("producer has no work template")
+	}
+	work := func(title, parent, blockers, key string) string {
+		return strings.NewReplacer("<title>", title,
+			"<short description naming the owned and consumed boundaries>", "Own cache; consume API",
+			"<files hint>", "cache.go", "<parent id>", parent,
+			"<prerequisite titles>", blockers, "<key>, <key>", key).Replace(template)
+	}
+	dir := t.TempDir()
+	spec := filepath.Join(dir, "spec.md")
+	ledger := filepath.Join(dir, "ledger.md")
+	writeFile(t, spec, "# Spec\n\n## Goal\n\nPreserve user lookup.\n\n## Unchanged behavior\n\n- Lookup results stay the same.\n")
+	writeFile(t, ledger, "# Findings ledger\n- [HIGH] cache.go:10 · raised r1@abc · open · source roast · text r.md\n- [HIGH] api.go:20 · raised r1@abc · open · source roast · text r.md\n")
+	for _, argv := range [][]string{{"git", "init", "-q"}, {"git", "add", "."}, {"git", "commit", "-q", "-m", "baseline"}} {
+		if out, code := shellIn(t, dir, argv...); code != 0 {
+			t.Fatalf("%v: exit %d: %s", argv, code, out)
+		}
+	}
+	record := "owners:\n- [HIGH] cache.go:10 → local\n- [HIGH] api.go:20 → local\namended: none\nwork:\n" +
+		work("Replace", "e1.2", "Prepare API", "[HIGH] cache.go:10") + "\n" +
+		work("Prepare API", "e1.3", "", "[HIGH] api.go:20") +
+		"\nsupersedes:\n- old → Replace\nunchanged:\n- Lookup results stay the same.\n"
+	amend := filepath.Join(dir, "amend-design-1.md")
+	writeFile(t, amend, record)
+	if out, code := shellIn(t, dir, "bash", filepath.Join(root, "super-design/scripts/amend-check"), "--loop", "design", "--amend", amend, "--ledger", ledger, "--specs", spec); code != 0 || strings.TrimSpace(out) != "ok" {
+		t.Fatalf("producer record rejected: exit %d: %s\n%s", code, out, record)
+	}
+	out, code := shellIn(t, dir, "bash", filepath.Join(root, "super-design/scripts/amend-file-beads"), "--amend", amend)
+	if code != 0 {
+		t.Fatalf("parse producer record: exit %d: %s", code, out)
+	}
+	var plan BeadPlan
+	if err := json.Unmarshal([]byte(out), &plan); err != nil {
+		t.Fatal(err)
+	}
+	return plan
+}
+
+// Exercise the client-produced effects through the actual bd runtime. The CLI
+// fixture records argv and persists just the tracker evidence Check consumes.
+func TestRedesignAmendEffectsAdapterCallsAndReplay(t *testing.T) {
+	needJQ(t)
+	dir := t.TempDir()
+	bin := filepath.Join(dir, "bd")
+	script := `#!/usr/bin/env bash
+set -eu
+cd "$(dirname "$0")"
+jq -nc --args '$ARGS.positional' -- "$@" >> calls.jsonl
+case $1 in
+ create)
+ title=$2; shift 2
+ id=new; [ "$title" != "Prepare API" ] || id=api
+ parent=''; labels=''; description=''
+ while [ $# -gt 0 ]; do
+ case $1 in
+ --parent) parent=$2; shift ;;
+ --labels) labels=$2; shift ;;
+ --description) description=$2; shift ;;
+ esac
+ shift
+ done
+ jq -nc --arg id "$id" --arg title "$title" --arg parent "$parent" --arg labels "$labels" --arg description "$description" '{id:$id,title:$title,parent:$parent,description:$description,labels:($labels|split(",")),status:"open"}' > "$id.json"
+ cat "$id.json" ;;
+ list) jq -s '.' new.json api.json ;;
+ show)
+ case $2 in
+ new|api) jq -s '.' "$2.json" ;;
+ e1) printf '[{"id":"e1","status":"closed"}]' ;;
+ sweep) printf '[{"id":"sweep","description":"Keep this body","dependencies":[]}]' ;;
+ old)
+ if [ -f superseded ]; then printf '[{"id":"old","status":"closed","dependencies":[{"id":"new","dependency_type":"supersedes"}]}]'
+ else printf '[{"id":"old","status":"open","dependencies":[]}]'
+ fi ;;
+ esac ;;
+ supersede) [ "$2" = old ] && [ "$3" = --with ] && [ "$4" = new ]; touch superseded ;;
+ update|dep) printf '{}' ;;
+ *) exit 7 ;;
+esac
+`
+	if err := os.WriteFile(bin, []byte(script), 0700); err != nil {
+		t.Fatal(err)
+	}
+	w := redesignWorld()
+	wftest.Set(w, bd.ListByLabel("sp:redesign-design-1"), []bd.Issue{{ID: "new", Title: "Replace", Parent: "e1.2"}, {ID: "api", Title: "Prepare API", Parent: "e1.3"}})
+	wftest.Set(w, bd.ListByLabel("sp:e1"), []bd.Issue{{ID: "sweep", Title: "Integration sweep: goal", Parent: "e1"}, {ID: "e1.2", Type: "epic", Parent: "e1"}, {ID: "e1.3", Type: "epic", Parent: "e1"}, {ID: "old", Parent: "e1.2"}})
+	plan := producerAmendPlan(t)
+	if len(plan.Items) != 2 || plan.Items[0].Parent != "e1.2" || plan.Items[1].Parent != "e1.3" || !slices.Equal(plan.Items[0].BlockedBy, []string{"Prepare API"}) || len(plan.Items[1].BlockedBy) != 0 {
+		t.Fatalf("producer contract lost ownership or prerequisites: %+v", plan.Items)
+	}
+	tr := runRedesign(t, w, planOut(t, plan), amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "r.md"))
+	if tr.Terminal() != "RedesignApplied" {
+		t.Fatalf("route %v", tr.Route())
+	}
+	rt := bd.Runtime(bd.Config{Bin: bin})
+	var create wf.ExternalEffect
+	for _, e := range wftest.Applied(w) {
+		if e.Adapter != "bd" {
+			continue
+		}
+		if _, err := rt.Apply(dir, e); err != nil {
+			t.Fatalf("%s: %v", e.Op, err)
+		}
+		if e.Op == "create" {
+			create = e
+		}
+	}
+	// A replay checks the keyed create and exact supersede target against tracker
+	// evidence, so it must not call either mutating CLI operation a second time.
+	for _, e := range []wf.ExternalEffect{create, bd.Supersede(wf.KeyOf("replay"), "old", "new")} {
+		done, err := rt.Check(dir, e)
+		if err != nil || done != wf.EffectDone {
+			t.Fatalf("%s replay: done=%v err=%v", e.Op, done, err)
+		}
+	}
+	raw, err := os.ReadFile(filepath.Join(dir, "calls.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var creates, supersedes int
+	var reopened, wired, described, prerequisite bool
+	for _, line := range strings.Split(strings.TrimSpace(string(raw)), "\n") {
+		var args []string
+		if err := json.Unmarshal([]byte(line), &args); err != nil {
+			t.Fatal(err)
+		}
+		switch args[0] {
+		case "create":
+			creates++
+			joined := strings.Join(args, " ")
+			parent := "e1.2"
+			if args[1] == "Prepare API" {
+				parent = "e1.3"
+			}
+			if !strings.Contains(joined, "--parent "+parent) || !slices.Contains(args, "--no-inherit-labels") || !strings.Contains(joined, "sp:e1") {
+				t.Errorf("create missing flag triple: %v", args)
+			}
+		case "supersede":
+			supersedes++
+			if !slices.Equal(args, []string{"supersede", "old", "--with", "new"}) {
+				t.Errorf("supersede argv: %v", args)
+			}
+		case "update":
+			if slices.Equal(args, []string{"update", "e1", "--status", "open", "--json"}) {
+				reopened = true
+			}
+			if slices.Contains(args, "--description") && strings.Contains(strings.Join(args, " "), "Keep this body\nblocked-by new: consumes all leaves (integration sweep)") {
+				described = true
+			}
+		case "dep":
+			if slices.Equal(args, []string{"dep", "add", "new", "api"}) {
+				prerequisite = true
+			}
+			if slices.Equal(args, []string{"dep", "add", "sweep", "new"}) {
+				wired = true
+			}
+		}
+	}
+	if creates != 2 || supersedes != 1 || !reopened || !wired || !described || !prerequisite {
+		t.Errorf("create=%d supersede=%d reopen=%v wire=%v description=%v prerequisite=%v\n%s", creates, supersedes, reopened, wired, described, prerequisite, raw)
+	}
+}
+
+func TestRedesignRejectsUnresolvedSupersedes(t *testing.T) {
+	for _, raw := range []string{
+		`{"items":[{"title":"Replace"}],"supersedes":[{"old":"old","replacement":"missing"}]}`,
+		`{"items":[{"title":"Replace"}],"supersedes":[{"old":"new","replacement":"Replace"}]}`,
+	} {
+		var plan BeadPlan
+		if err := json.Unmarshal([]byte(raw), &plan); err != nil {
+			t.Fatal(err)
+		}
+		_, err := resolveBeadWiring(plan, []bd.Issue{{ID: "new", Title: "Replace", Parent: "e1"}}, []bd.Issue{{ID: "old", Parent: "e1"}, {ID: "new", Parent: "e1"}}, RedesignInput{Loop: LoopDesign, EpicID: "e1"})
+		if err == nil {
+			t.Errorf("accepted invalid mapping: %s", raw)
+		}
+	}
+}
+
+func TestRedesignReplayAdoptsParentQualifiedCycleTitle(t *testing.T) {
+	w := redesignWorld()
+	wftest.OnRead(w, func(wf.ObservationDesc) (json.RawMessage, bool) { return nil, false })
+	wftest.Set(w, bd.ListByLabel("sp:redesign-design-1"), []bd.Issue{{ID: "already-filed", Title: "Replace", Parent: "e1.2"}, {ID: "other", Title: "Replace", Parent: "other"}})
+	var plan BeadPlan
+	if err := json.Unmarshal([]byte(`{"items":[{"title":"Replace","parent":"e1.2"}],"supersedes":[{"old":"old","replacement":"Replace"}]}`), &plan); err != nil {
+		t.Fatal(err)
+	}
+	tr := runRedesign(t, w, planOut(t, plan), amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "r.md"))
+	if tr.Terminal() != "RedesignApplied" {
+		t.Fatalf("route %v", tr.Route())
+	}
+	supersedes := 0
+	for _, e := range wftest.Applied(w) {
+		if e.Op == "create" {
+			t.Errorf("replay duplicated already-filed title under selected parent: %v", e.Args)
+		}
+		if e.Op == "supersede" {
+			supersedes++
+			if e.Args["new"] != "already-filed" {
+				t.Errorf("replay superseded wrong ID: %v", e.Args)
+			}
+		}
+	}
+	if supersedes != 1 {
+		t.Errorf("supersede count %d", supersedes)
+	}
+}
+
+// Trusting an amendment ID or its root label must not authorize tracker writes.
+func TestAmendRejectsForeignTrackerIdentities(t *testing.T) {
+	for _, tc := range []struct {
+		name, parent, old string
+		tree              []bd.Issue
+		unavailable       bool
+	}{
+		{name: "foreign parent", parent: "foreign", tree: []bd.Issue{{ID: "foreign", Type: "epic", Parent: "other"}}},
+		{name: "non epic parent", parent: "leaf", tree: []bd.Issue{{ID: "leaf", Type: "task", Parent: "e1"}}},
+		{name: "missing parent", parent: "missing"},
+		{name: "foreign old", old: "foreign", tree: []bd.Issue{{ID: "foreign", Type: "task", Parent: "other"}}},
+		{name: "missing old", old: "missing"},
+		{name: "misleading root label", parent: "foreign", tree: []bd.Issue{{ID: "foreign", Type: "epic", Parent: "other", Labels: []string{"sp:e1"}}}},
+		{name: "cyclic parents", parent: "a", tree: []bd.Issue{{ID: "a", Type: "epic", Parent: "b"}, {ID: "b", Type: "epic", Parent: "a"}}},
+		{name: "unreadable tree", unavailable: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := redesignWorld()
+			wftest.Set(w, bd.Show("e1"), bd.Issue{ID: "e1", Type: "epic"})
+			wftest.Set(w, bd.ListByLabel("sp:e1"), tc.tree)
+			if tc.unavailable {
+				wftest.Unavailable(w, bd.ListByLabel("sp:e1"))
+			}
+			plan := BeadPlan{Items: []WorkItem{{Title: "t1", Parent: tc.parent}}}
+			if tc.old != "" {
+				plan.Supersedes = []beadReplacement{{Old: tc.old, Replacement: "t1"}}
+			}
+			tr := runRedesign(t, w, planOut(t, plan), amendDraft(AmendWritten, "last-good"), wftest.Resume(), wftest.Resume(), wftest.Resume())
+			for _, e := range wftest.Applied(w) {
+				if e.Adapter == "bd" {
+					t.Errorf("invalid identity escaped as %s: %v", e.Op, e.Args)
+				}
+			}
+			if !tc.unavailable && tr.Terminal() != "RedesignUnfiled" {
+				t.Errorf("terminal %q, want RedesignUnfiled; route %v", tr.Terminal(), tr.Route())
+			}
+		})
+	}
+}
+
+func TestAmendSupersededReplayPreservesTreeMembership(t *testing.T) {
+	for _, parent := range []string{"", "e1", "e1.2"} {
+		t.Run("parent="+parent, func(t *testing.T) {
+			w := redesignWorld()
+			wftest.OnRead(w, func(wf.ObservationDesc) (json.RawMessage, bool) { return nil, false })
+			wftest.Set(w, bd.Show("e1"), bd.Issue{ID: "e1", Type: "epic"})
+			wftest.Set(w, bd.ListByLabel("sp:e1"), []bd.Issue{{ID: "e1.2", Type: "epic", Parent: "e1"}, {ID: "old", Type: "task", Parent: "e1.2", Status: bd.Closed}})
+			selected := parent
+			if selected == "" {
+				selected = "e1"
+			}
+			wftest.Set(w, bd.ListByLabel("sp:redesign-design-1"), []bd.Issue{{ID: "new", Title: "Replace", Parent: selected}})
+			plan := BeadPlan{Items: []WorkItem{{Title: "Replace", Parent: parent}}, Supersedes: []beadReplacement{{Old: "old", Replacement: "Replace"}}}
+			tr := runRedesign(t, w, planOut(t, plan), amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "r.md"))
+			if tr.Terminal() != "RedesignApplied" {
+				t.Fatalf("route %v", tr.Route())
+			}
+			supersedes := 0
+			for _, e := range wftest.Applied(w) {
+				if e.Op == "create" {
+					t.Errorf("replay duplicated existing work: %v", e.Args)
+				}
+				if e.Op == "supersede" {
+					supersedes++
+					if e.Args["old"] != "old" || e.Args["new"] != "new" {
+						t.Errorf("wrong replay target: %v", e.Args)
+					}
+				}
+			}
+			if supersedes != 1 {
+				t.Errorf("supersede count %d, want 1", supersedes)
+			}
+		})
 	}
 }

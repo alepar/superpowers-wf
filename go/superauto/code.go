@@ -1,6 +1,9 @@
 package superauto
 
 import (
+	"encoding/json"
+	"fmt"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -24,9 +27,9 @@ import (
 // the Param, the Map item and the journal; nothing here runs at lint or
 // render time.
 //
-// Root acceptance is not decided here: RootAcceptance: "caller" is passed in by
-// super-auto, which owns `report-status --acceptance` and the root close
-// (lane A §3.1 invariant 16). CloseInTreeEpics runs with --exclude-root on
+// Standalone runs own their acceptance; super-auto passes RootAcceptance:
+// "caller" and owns its report-status gate and root close. CloseInTreeEpics
+// runs with --exclude-root on
 // every helper pass for the same reason. Ready-drained is reported as
 // CodeDrained only after Finish (sweep unless DeferSweep, final review); an
 // empty ready set is never by itself a completion claim.
@@ -148,29 +151,61 @@ func reduceRound(j wf.MapResult[string, TaskResult], rootEligible bool, nullRoun
 // codeRoundOut is RoundEnd's output: the round's stop reason and the task
 // tallies accumulated over the launch's rounds (the codeBuckets ledger facts).
 type codeRoundOut struct {
-	Round    codeRound `json:"round"`
-	Closed   int       `json:"closed"`
-	Blocked  int       `json:"blocked"`
-	Deferred int       `json:"deferred"`
+	Snapshot        string    `json:"snapshot"`
+	ProgressRecords string    `json:"progressRecords"`
+	SnapshotKey     string    `json:"snapshotKey"`
+	Round           codeRound `json:"round"`
+	Closed          int       `json:"closed"`
+	Blocked         int       `json:"blocked"`
+	Deferred        int       `json:"deferred"`
+	Completed       []string  `json:"completed"`
+	Escalated       []string  `json:"escalated"`
+	PendingRetry    []string  `json:"pendingRetry"`
+	Parked          []string  `json:"parked"`
 }
 
-// tallyRound adds one round's settled tasks to the running tallies: merged and
-// already-merged are closed, blocked and quarantined are blocked, anything
-// else (a null, a Refused child, a budget stop) is deferred to a later round.
+// tallyRound replaces each observed task's previous state. Counts describe
+// unique tasks, including retries that later settle, rather than attempts.
 func tallyRound(prev codeRoundOut, j wf.MapResult[string, TaskResult], r codeRound) codeRoundOut {
-	out := codeRoundOut{Round: r, Closed: prev.Closed, Blocked: prev.Blocked, Deferred: prev.Deferred}
-	for _, in := range j.Items {
-		switch {
-		case in.BudgetStopped:
-			out.Deferred++
-		case in.Result.Status == TaskMergedStatus || in.Result.Status == TaskAlreadyMergedStatus:
-			out.Closed++
-		case in.Result.Status == TaskBlockedStatus || in.Result.Status == TaskQuarantinedStatus:
-			out.Blocked++
-		default:
-			out.Deferred++
+	states := map[string]TaskStatus{}
+	for _, ids := range []struct {
+		ids    []string
+		status TaskStatus
+	}{
+		{prev.Completed, TaskMergedStatus}, {prev.Escalated, TaskBlockedStatus},
+		{prev.Parked, TaskQuarantinedStatus}, {prev.PendingRetry, ""},
+	} {
+		for _, id := range ids.ids {
+			states[id] = ids.status
 		}
 	}
+	for id, in := range j.Items {
+		status := in.Result.Status
+		if in.BudgetStopped {
+			status = ""
+		}
+		states[id] = status
+	}
+	out := codeRoundOut{Round: r, Completed: []string{}, Escalated: []string{}, PendingRetry: []string{}, Parked: []string{}}
+	for id, status := range states {
+		switch status {
+		case TaskMergedStatus, TaskAlreadyMergedStatus:
+			out.Completed = append(out.Completed, id)
+		case TaskBlockedStatus:
+			out.Escalated = append(out.Escalated, id)
+		case TaskQuarantinedStatus:
+			out.Parked = append(out.Parked, id)
+		default:
+			out.PendingRetry = append(out.PendingRetry, id)
+		}
+	}
+	slices.Sort(out.Completed)
+	slices.Sort(out.Escalated)
+	slices.Sort(out.PendingRetry)
+	slices.Sort(out.Parked)
+	out.Closed = len(out.Completed)
+	out.Blocked = len(out.Escalated) + len(out.Parked)
+	out.Deferred = len(out.PendingRetry)
 	return out
 }
 
@@ -185,8 +220,11 @@ const (
 type (
 	codeLaunchOut struct{}
 	codeSweepOut  struct { // the `sweep @ <sha>` ledger line
-		Tip  string `json:"tip"`
-		Line string `json:"line"`
+		Tip            string             `json:"tip"`
+		Line           string             `json:"line"`
+		Measurement    *SuiteMeasurement  `json:"measurement,omitempty"`
+		MeasurementRef string             `json:"measurementRef,omitempty"`
+		Revalidation   *SuiteRevalidation `json:"revalidation,omitempty"`
 	}
 	codeReviewOut struct {
 		Path    string `json:"path"`
@@ -222,32 +260,60 @@ var codeObligations = map[string]string{
 // Code is the super-code sub-definition (lane A S3, S5.5).
 func Code() wf.Child[CodeInput, CodeResult] {
 	d := wf.New("super-code")
+	suite := d.Param(SuiteParam)
+	d.Param(measurementExecutableParam)
 	rounds := wf.NewEnum(d, "round-verdict", codeRounds...)
 	roots := wf.NewEnum(d, "root-state", rootClosed, rootOpen)
 	// progressRounds rises on every progress edge; nullRounds counts the
 	// consecutive null-swallowing no-progress rounds and is zeroed with it.
 	progressRounds := d.Counter("progressRounds")
 	nullRounds := d.Counter("nullRounds", wf.ScopedTo(progressRounds))
+	standaloneMeasurementFailures := d.Counter("standaloneMeasurementFailures")
 
 	// Marker types are local so the state names (Launch, Finish, ...) do not
 	// collide with package-level identifiers of the other sub-definitions.
 	type (
-		Preflight  struct{}
-		LedgerRead struct{}
-		Launch     struct{}
-		CloseReady struct{}
-		RootState  struct{}
-		ReadyProbe struct{}
-		Round      struct{}
-		RoundEnd   struct{}
-		Finish     struct{}
-		Sweep      struct{}
-		FinalRev   struct{}
+		Preflight              struct{}
+		LedgerRead             struct{}
+		Launch                 struct{}
+		CloseReady             struct{}
+		RootState              struct{}
+		ReadyProbe             struct{}
+		Round                  struct{}
+		RoundEnd               struct{}
+		RoundSnapshotWritten   struct{}
+		Finish                 struct{}
+		Sweep                  struct{}
+		FinalRev               struct{}
+		StandaloneSuite        struct{}
+		StandaloneMeasurement  struct{}
+		StandaloneReviewSource struct{}
+		StandaloneAcceptance   struct{}
+		StandaloneRootClosed   struct{}
 	)
 
-	// Start: context preflight (warn-only, always exit 0).
+	type (
+		CodePaths       struct{}
+		DrainedSnapshot struct{}
+		BudgetSnapshot  struct{}
+		OutageSnapshot  struct{}
+		BlockedSnapshot struct{}
+		StalledSnapshot struct{}
+		ReviewSnapshot  struct{}
+	)
+	paths := wf.NewCompute[CodePaths, codePaths](d, func(c wf.Ctx) (codePaths, error) {
+		input := wf.InputOf[CodeInput](c)
+		p := input.ProgressPath
+		if p == "" {
+			p = strings.ReplaceAll(ProgressLedgerPath, "{epic}", input.EpicID)
+		}
+		return codePaths{ProgressPath: p}, nil
+	})
+	// Context preflight (warn-only, always exit 0).
 	pre := Invoke[Preflight](d, ContextPreflight, "--json")
-	ledger := Invoke[LedgerRead](d, LedgerDigest, "{ledger}")
+	ledger := Invoke[LedgerRead](d, LedgerDigest, "{codeProgressPath}")
+	pathsEdge := paths.To(pre.Cmd, "paths resolved")
+	paths.Route(func(codePaths, wf.Ctx) wf.Edge[CodePaths] { return pathsEdge }, pathsEdge)
 	launch := Invoke[Launch](d, RunMarkerRegister, "--skill", "super-code", "--worktree", "{workspace}/{worktree}", "--epic", "{epic}", "--run-tag", "{runTag}")
 	closeReady := Invoke[CloseReady](d, CloseInTreeEpics, "{epic}", "--exclude-root")
 	root := wf.NewCompute[RootState, codeRootState](d, func(c wf.Ctx) (codeRootState, error) {
@@ -278,7 +344,12 @@ func Code() wf.Child[CodeInput, CodeResult] {
 			return codeRoundOut{}, err
 		}
 		j := wf.Joined(c, taskMap)
-		return tallyRound(wf.ComputedOf(c, roundEnd), j, reduceRound(j, slices.Contains(ids, epic), c.Count(nullRounds))), nil
+		out := tallyRound(wf.ComputedOf(c, roundEnd), j, reduceRound(j, slices.Contains(ids, epic), c.Count(nullRounds)))
+		snap := snapshotCode(CodeResult{Outcome: CodeOutcome("round"), Counts: codeCounts(out, "round"), ReviewVerdict: "not-run", Sweep: codeSweepLine(wf.InputOf[CodeInput](c), codeSweepOut{})})
+		out.Snapshot = snap.Snapshot
+		out.ProgressRecords = snap.ProgressRecords
+		out.SnapshotKey = snap.SnapshotKey
+		return out, nil
 	})
 	roundEnd.Observes(bd.CloseEligible("{epic}"))
 
@@ -287,23 +358,118 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	})
 	sweep := wf.NewAgent[Sweep, codeSweepOut](d).Dispatch(wf.Model("sonnet"), wf.Effort("low"))
 	final := wf.NewAgent[FinalRev, codeReviewOut](d).Dispatch(wf.Model("opus"), wf.Effort("high"))
+	// Standalone suites use the same authoritative measurement as caller finish.
+	measured := SuiteStep[StandaloneSuite](d, SuiteFlags{})
+	// Retain the shared proof before dispatching review. Recheck through its
+	// read-only observation immediately before close; Compute does no world I/O.
+	binary := measurementExecutable
+	check := shell.Command[StandaloneMeasurement](d, shell.Run(binary, "__suite-measurement", RunDirPath).In("{workdir}")).
+		Key("code-suite-evidence", "{run}", "{epic}", "{invocationId}").Idempotent()
+	fresh := ObserveSuiteMeasurement(binary, "{workdir}", RunDirPath)
+	recordedMeasurement := shell.Observe(shell.Run("cat", RunDirPath+"/sweep-check.json").In("{workdir}"))
+	stamp := shell.Observe(shell.Run("bash", "-c", codeReviewStampScript, "review-stamp", FinalReviewPath).In("{workdir}"))
+	report := shell.Observe(shell.Run("bash", "{skillsRoot}/super-code/scripts/report-verdict", "--complete", "--source", "standalone-final-review", FinalReviewPath).In("{workdir}"))
+	source := wf.NewCompute[StandaloneReviewSource, codeReviewSource](d, func(c wf.Ctx) (codeReviewSource, error) {
+		// Retain the recorded producer facts even when a subsequent read is
+		// unavailable. Neither failed suite exits nor failed revalidation may
+		// erase a measurement that was already produced.
+		recordedResult, recordedErr := wf.Observed(c, recordedMeasurement)
+		recorded := codeMeasurementCheck(recordedResult)
+		if recordedErr != nil {
+			recorded.Error = "recorded suite evidence unavailable"
+		}
+		out := codeReviewSource{codeSweepOut: codeSweepFacts(recorded)}
+		observed, err := wf.Observed(c, fresh)
+		if err != nil {
+			return out, nil
+		}
+		evidence := codeMeasurementCheck(observed)
+		out.codeSweepOut = codeSweepFacts(evidence)
+		if out.Measurement == nil {
+			out.Measurement = recorded.Measurement
+		}
+		if out.MeasurementRef == "" {
+			out.MeasurementRef = recorded.MeasurementRef
+		}
+		if out.Revalidation == nil {
+			out.Revalidation = recorded.Revalidation
+		}
+		previous, err := wf.Observed(c, stamp)
+		if err != nil {
+			return out, nil
+		}
+		out.Previous = previous.Stdout
+		in := wf.InputOf[CodeInput](c)
+		if evidence.Revalidation != nil {
+			out.Identity = evidence.Revalidation.Current
+			out.Path = codeFinalReviewPath(out.Identity.Client.Root, in)
+		}
+		out.Valid = c.Count(standaloneMeasurementFailures) == 0 && codeGreenMeasurement(recorded) && codeGreenMeasurement(evidence) && evidence.Measurement.Command == c.Param(suite) && previous.Exit == 0 && !in.DeferSweep
+		return out, nil
+	})
+	source.Observes(recordedMeasurement, fresh, stamp)
+	acceptance := wf.NewCompute[StandaloneAcceptance, codeAcceptance](d, func(c wf.Ctx) (codeAcceptance, error) {
+		in := wf.InputOf[CodeInput](c)
+		if !standaloneCodeOwner(in.RootAcceptance) || in.DeferSweep {
+			return codeAcceptance{}, nil
+		}
+		ids, err := wf.Observed(c, bd.CloseEligible(in.EpicID))
+		if err != nil {
+			return codeAcceptance{}, err
+		}
+		if !slices.Contains(ids, in.EpicID) {
+			return codeAcceptance{}, nil
+		}
+		current, err := wf.Observed(c, fresh)
+		if err != nil {
+			return codeAcceptance{}, err
+		}
+		latest, err := wf.Observed(c, stamp)
+		if err != nil {
+			return codeAcceptance{}, err
+		}
+		actual, err := wf.Observed(c, report)
+		if err != nil {
+			return codeAcceptance{}, err
+		}
+		evidence := codeMeasurementCheck(current)
+		reviewSource := wf.ComputedOf(c, source)
+		if !acceptStandaloneCode(reviewSource, wf.OutputOf(c, final), evidence, latest, actual) {
+			return codeAcceptance{}, nil
+		}
+		binding, err := json.Marshal(codeCloseBinding{Root: in.EpicID, Invocation: in.InvocationID,
+			Worktree: reviewSource.Identity.Client.Root, RunDir: reviewSource.Identity.ArtifactDirectory,
+			Source: reviewSource, Evidence: evidence, Stamp: latest.Stdout})
+		return codeAcceptance{Accepted: err == nil, Binding: string(binding)}, err
+	})
+	acceptance.Observes(bd.CloseEligible("{epic}"), fresh, stamp, report)
 
-	// Terminals are declared after the start state so Preflight is the start.
+	// Terminals follow the path/preflight states; each success requires a durable snapshot.
 	// Every yield carries the same facts: the ledger ref and the tallies from
 	// RoundEnd, the stop reason, and (when the final review ran) its ref and
 	// verdict.
 	result := func(o CodeOutcome) func(wf.Ctx) CodeResult {
 		return func(c wf.Ctx) CodeResult {
 			tally := wf.ComputedOf(c, roundEnd)
+			// A failed close-eligible read must not discard the Map that already
+			// settled. Reconciliation is keyed, so repeating the latest join is safe.
+			tally = tallyRound(tally, wf.Joined(c, taskMap), tally.Round)
 			rev := wf.OutputOf(c, final)
 			reviewArg, verdict := rev.Path, rev.Verdict
 			if rev.Path == "" {
 				reviewArg, verdict = "none", "not-run"
 			}
+			input := wf.InputOf[CodeInput](c)
+			sweepOut := wf.OutputOf(c, sweep)
+			if standaloneCodeOwner(input.RootAcceptance) {
+				sweepOut = wf.ComputedOf(c, source).codeSweepOut
+			}
 			return CodeResult{
-				Outcome:       o,
-				Ledger:        wf.Ref[CodeLedger]{Path: wf.InputOf[CodeInput](c).LedgerPath},
-				Counts:        CodeLedger{Closed: tally.Closed, Blocked: tally.Blocked, Deferred: tally.Deferred, StopReason: string(o)},
+				Outcome:     o,
+				Ledger:      wf.Ref[CodeLedger]{Path: wf.InputOf[CodeInput](c).LedgerPath},
+				Counts:      codeCounts(tally, string(o)),
+				Sweep:       codeSweepLine(input, sweepOut),
+				Measurement: sweepOut.Measurement, MeasurementRef: sweepOut.MeasurementRef, Revalidation: sweepOut.Revalidation,
 				Review:        wf.Ref[FinalReview]{Path: rev.Path},
 				ReviewVerdict: verdict,
 				ReviewArg:     reviewArg,
@@ -312,17 +478,23 @@ func Code() wf.Child[CodeInput, CodeResult] {
 			}
 		}
 	}
-	drained := wf.NewTerminal[CodeDrained](d, wf.Success)
-	wf.Yield(drained, result(CodeDrainedOutcome))
-	budget := wf.NewTerminal[CodeBudget](d, wf.Stopped)
-	wf.Yield(budget, result(CodeBudgetOutcome))
-	outage := wf.NewTerminal[CodeOutage](d, wf.Stopped)
-	wf.Yield(outage, result(CodeOutageOutcome))
-	blocked := wf.NewTerminal[CodeBlocked](d, wf.Stopped)
-	wf.Yield(blocked, result(CodeBlockedOutcome))
-	stalled := wf.NewTerminal[CodeStalled](d, wf.Stalled)
-	wf.Yield(stalled, result(CodeStalledOutcome))
+	drainedT := wf.NewTerminal[CodeDrained](d, wf.Success)
+	wf.Yield(drainedT, result(CodeDrainedOutcome))
+	budgetT := wf.NewTerminal[CodeBudget](d, wf.Stopped)
+	wf.Yield(budgetT, result(CodeBudgetOutcome))
+	outageT := wf.NewTerminal[CodeOutage](d, wf.Stopped)
+	wf.Yield(outageT, result(CodeOutageOutcome))
+	blockedT := wf.NewTerminal[CodeBlocked](d, wf.Stopped)
+	wf.Yield(blockedT, result(CodeBlockedOutcome))
+	stalledT := wf.NewTerminal[CodeStalled](d, wf.Stalled)
+	wf.Yield(stalledT, result(CodeStalledOutcome))
 
+	drained := codeSnapshotBefore[DrainedSnapshot](d, drainedT, outageT, result(CodeDrainedOutcome))
+	budget := codeSnapshotBefore[BudgetSnapshot](d, budgetT, outageT, result(CodeBudgetOutcome))
+	outage := codeSnapshotBefore[OutageSnapshot](d, outageT, outageT, result(CodeOutageOutcome))
+	blocked := codeSnapshotBefore[BlockedSnapshot](d, blockedT, outageT, result(CodeBlockedOutcome))
+	stalled := codeSnapshotBefore[StalledSnapshot](d, stalledT, outageT, result(CodeStalledOutcome))
+	beforeReview := codeSnapshotBefore[ReviewSnapshot](d, final, outageT, result(CodeOutcome("review")))
 	// Edges. Preflight -> LedgerRead -> Launch -> CloseReady.
 	pre.Route(wf.On(PreflightOK, pre.To(ledger.Cmd, "ok")))
 	ledger.Route(
@@ -384,48 +556,195 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	// swallowed a null raises nullRounds and goes round again; reduceRound sends
 	// the round after two such retries to outage or stalled. A no-progress round
 	// with no null stalls at once.
+	roundSnapshot := wf.NewCompute[RoundSnapshotWritten, codeRound](d, func(c wf.Ctx) (codeRound, error) {
+		out := wf.ComputedOf(c, roundEnd)
+		err := verifyCodeSnapshot(c, codeSnapshot{Snapshot: out.Snapshot, ProgressRecords: out.ProgressRecords, SnapshotKey: out.SnapshotKey})
+		return out.Round, err
+	})
+	roundSnapshot.Observes(codeSnapshotRunRead(), codeSnapshotLedgerRead())
+	wf.ChecksEdge(roundSnapshot)
+	roundSnapshot.Retry(wf.Retry[RoundSnapshotWritten](wf.Const(1), roundSnapshot.To(outageT, "round snapshot verification failed")).OnClass(wf.Unavailable, roundSnapshot.To(outageT, "round snapshot readback unavailable")))
+	roundSnapshot.RouteCases(wf.Cases[RoundSnapshotWritten, codeRound](func(o codeRound) codeRound { return o }, rounds,
+		wf.On(roundProgress, roundSnapshot.To(closeReady.Cmd, "progress snapshot persisted")),
+		wf.On(roundDrained, roundSnapshot.To(plan, "drained snapshot persisted")),
+		wf.On(roundBlocked, roundSnapshot.To(blocked, "blocked snapshot persisted")),
+		wf.On(roundNullRetry, roundSnapshot.To(closeReady.Cmd, "null retry snapshot persisted")),
+		wf.On(roundNullOutage, roundSnapshot.To(outage, "outage snapshot persisted")),
+		wf.On(roundNoProgress, roundSnapshot.To(stalled, "stalled snapshot persisted")),
+		wf.On(roundBudget, roundSnapshot.To(budget, "budget snapshot persisted")),
+	))
 	roundEnd.RouteCases(wf.Cases[RoundEnd, codeRoundOut](func(o codeRoundOut) codeRound { return o.Round }, rounds,
-		wf.On(roundProgress, roundEnd.To(closeReady.Cmd, "progress").With(progressRounds.Inc())),
-		wf.On(roundDrained, roundEnd.To(plan, "ready drained")),
-		wf.On(roundBlocked, roundEnd.To(blocked, "only blocked work remains").With(taskWorktreeSweep())),
-		wf.On(roundNullRetry, roundEnd.To(closeReady.Cmd, "no progress, null swallowed: one more round").With(nullRounds.Inc())),
-		wf.On(roundNullOutage, roundEnd.To(outage, "third null round, most dispatches null")),
-		wf.On(roundNoProgress, roundEnd.To(stalled, "no progress").With(taskWorktreeSweep())),
-		wf.On(roundBudget, roundEnd.To(budget, "budget stop")),
+		wf.On(roundProgress, roundEnd.To(roundSnapshot, "progress").With(codeSnapshotEffect(), progressRounds.Inc())),
+		wf.On(roundDrained, roundEnd.To(roundSnapshot, "ready drained").With(codeSnapshotEffect())),
+		wf.On(roundBlocked, roundEnd.To(roundSnapshot, "only blocked work remains").With(codeSnapshotEffect(), taskWorktreeSweep())),
+		wf.On(roundNullRetry, roundEnd.To(roundSnapshot, "no progress, null swallowed: one more round").With(codeSnapshotEffect(), nullRounds.Inc())),
+		wf.On(roundNullOutage, roundEnd.To(roundSnapshot, "third null round, most dispatches null").With(codeSnapshotEffect())),
+		wf.On(roundNoProgress, roundEnd.To(roundSnapshot, "no progress").With(codeSnapshotEffect(), taskWorktreeSweep())),
+		wf.On(roundBudget, roundEnd.To(roundSnapshot, "budget stop").With(codeSnapshotEffect())),
 	))
 
-	// Finish: sweep unless the caller deferred it, then the final whole-epic
-	// review. Root acceptance stays with the caller (RootAcceptance: "caller").
-	// Both Finish edges carry the task-worktree sweep, so it runs whether or not
+	// Finish: standalone runs measure the suite before review and acceptance;
+	// caller-owned runs keep their existing sweep/deferred-review behavior.
+	// Finish edges carry the task-worktree sweep, so it runs whether or not
 	// the test sweep does; the blocked and stalled stops (which skip Finish)
 	// carry the same keyed effect.
-	toSweep, toReview := plan.To(sweep, "sweep").With(taskWorktreeSweep()), plan.To(final, "sweep deferred").With(taskWorktreeSweep())
-	plan.Route(func(p codePlan, _ wf.Ctx) wf.Edge[Finish] {
+	toSweep, toReview := plan.To(sweep, "sweep").With(taskWorktreeSweep()), plan.To(beforeReview, "sweep deferred").With(taskWorktreeSweep())
+	toMeasured := plan.To(measured, "standalone suite").With(taskWorktreeSweep())
+	unsupported := plan.To(blocked, "unsupported owner or deferred standalone suite")
+	plan.Route(func(p codePlan, c wf.Ctx) wf.Edge[Finish] {
+		owner := wf.InputOf[CodeInput](c).RootAcceptance
+		if standaloneCodeOwner(owner) {
+			if !p.Sweep {
+				return unsupported
+			}
+			return toMeasured
+		}
+		if owner != "caller" {
+			return unsupported
+		}
 		if p.Sweep {
 			return toSweep
 		}
 		return toReview
-	}, toSweep, toReview)
+	}, toSweep, toReview, toMeasured, unsupported)
 	sweep.Spec(wf.PromptFile(SkillPrompt("super-code/sweep-prompt.md"), wf.ChildInput(),
 		wf.Bound("SWEEP_COMMAND", "{"+SuiteParam+"}"),
 		wf.Bound("WORKTREE", "{workspace}/{worktree}"),
 		wf.Bound("INTEGRATION_BRANCH", topSkillBranchPrefix+"{slug}")),
 		wf.Retry[Sweep](wf.Const(2), sweep.To(blocked, "sweep failed")))
-	swept := sweep.To(final, "swept")
+	swept := sweep.To(beforeReview, "swept")
 	sweep.Route(func(codeSweepOut, wf.Ctx) wf.Edge[Sweep] { return swept }, swept)
-	final.Spec(wf.PromptFile(SkillPrompt("super-code/final-review-prompt.md"), wf.ChildInput(), wf.Out(sweep),
+	final.Spec(wf.PromptFile(SkillPrompt("super-code/final-review-prompt.md"), wf.ChildInput(), wf.Out(sweep), wf.Out(source),
 		wf.Bound("EPIC", "{epic}"),
 		wf.Bound("WORKTREE", "{workspace}/{worktree}"),
 		wf.Bound("INTEGRATION_BRANCH", topSkillBranchPrefix+"{slug}"),
 		wf.Bound("BASE", "{base}"),
-		wf.Bound("LEDGER", "{ledger}"),
+		wf.Bound("LEDGER", "{codeProgressPath}"),
 		wf.Bound("REPORT_VERDICT", "{"+SkillsRootParam+"}/super-code/scripts/report-verdict"),
 		wf.Bound("FINAL_REVIEW_PATH", inWorktree(FinalReviewPath))),
 		wf.Retry[FinalRev](wf.Const(2), final.To(blocked, "review failed")))
 	reviewed := final.To(drained, "reviewed")
-	final.Route(func(codeReviewOut, wf.Ctx) wf.Edge[FinalRev] { return reviewed }, reviewed)
+	toAcceptance := final.To(acceptance, "standalone acceptance")
+	final.Route(func(_ codeReviewOut, c wf.Ctx) wf.Edge[FinalRev] {
+		if wf.InputOf[CodeInput](c).RootAcceptance == "caller" {
+			return reviewed
+		}
+		return toAcceptance
+	}, reviewed, toAcceptance)
+	measured.RouteCases(wf.Cases[StandaloneSuite, wf.RunResult](func(r wf.RunResult) bool { return r.Exit == 0 }, wf.NewEnum(d, "standalone-suite-command-green", true, false),
+		wf.On(true, measured.To(check, "retain standalone suite evidence")),
+		wf.On(false, measured.To(check, "retain unsuccessful standalone suite evidence").With(standaloneMeasurementFailures.Inc())),
+	))
+	check.RouteCases(wf.Cases[StandaloneMeasurement, wf.RunResult](func(r wf.RunResult) bool { return codeGreenMeasurement(codeMeasurementCheck(r)) }, wf.NewEnum(d, "standalone-recorded-green", true, false),
+		wf.On(true, check.To(source, "retain standalone measurement facts")),
+		wf.On(false, check.To(source, "retain unsuccessful standalone measurement facts").With(standaloneMeasurementFailures.Inc())),
+	))
+
+	source.RouteCases(wf.Cases[StandaloneReviewSource, codeReviewSource](func(s codeReviewSource) bool { return s.Valid }, wf.NewEnum(d, "standalone-review-source-valid", true, false),
+		wf.On(true, source.To(beforeReview, "current measured review source")),
+		wf.On(false, source.To(blocked, "standalone suite evidence invalid")),
+	))
+	source.Retry(wf.Retry[StandaloneReviewSource](wf.Const(1), source.To(blocked, "standalone suite evidence unavailable")))
+	rootChecked := edgeCheck[StandaloneRootClosed](d, drained, blocked)
+	acceptance.RouteCases(wf.Cases[StandaloneAcceptance, codeAcceptance](func(out codeAcceptance) bool { return out.Accepted }, wf.NewEnum(d, "standalone-accepted", true, false),
+		wf.On(true, acceptance.To(rootChecked, "eligible").With(standaloneRootClose())),
+		wf.On(false, acceptance.To(blocked, "standalone acceptance incomplete")),
+	))
+	acceptance.Retry(wf.Retry[StandaloneAcceptance](wf.Const(1), acceptance.To(blocked, "standalone acceptance unavailable")))
 
 	return wf.Typed[CodeInput, CodeResult](d)
+}
+
+// codeReviewSource binds an actual final-review dispatch to measured inputs.
+type codeReviewSource struct {
+	Valid    bool          `json:"valid"`
+	Identity SuiteIdentity `json:"identity"`
+	Path     string        `json:"reviewPath"`
+	Previous string        `json:"previous"`
+	codeSweepOut
+}
+
+// Missing files are a truthful empty stamp; a prior report cannot stand in for
+// this dispatch. Metadata plus content detects an actual rewrite, even if its
+// ready verdict is unchanged.
+const codeReviewStampScript = `if [ -f "$1" ]; then
+ stat -Lc '%y/%s' -- "$1" || exit 1
+ git hash-object -- "$1" || exit 1
+fi
+exit 0`
+
+func standaloneCodeOwner(owner string) bool { return owner == "" || owner == "super-code" }
+
+func codeFinalReviewPath(worktree string, in CodeInput) string {
+	path := strings.NewReplacer("{epic}", in.EpicID, "{invocationId}", in.InvocationID).Replace(FinalReviewPath)
+	return filepath.Join(worktree, path)
+}
+
+func codeMeasurementCheck(result wf.RunResult) SuiteMeasurementCheck {
+	var evidence SuiteMeasurementCheck
+	if json.Unmarshal([]byte(result.Stdout), &evidence) != nil {
+		return SuiteMeasurementCheck{Error: "suite evidence unavailable"}
+	}
+	if result.Exit != 0 {
+		evidence.Error = "suite evidence command failed"
+	}
+	return evidence
+}
+
+func codeGreenMeasurement(e SuiteMeasurementCheck) bool {
+	return e.Error == "" && e.MeasurementRef != "" && e.Measurement != nil && e.Revalidation != nil && e.Revalidation.Valid &&
+		e.Measurement.Status == "pass" && e.Measurement.Exit == 0
+}
+
+func codeSweepFacts(e SuiteMeasurementCheck) codeSweepOut {
+	out := codeSweepOut{Measurement: e.Measurement, MeasurementRef: e.MeasurementRef, Revalidation: e.Revalidation, Line: "SWEEP UNAVAILABLE"}
+	if e.Measurement != nil {
+		out.Tip = e.Measurement.Before.Client.Revision
+		status := "MEASUREMENT INVALID"
+		if e.Error != "" || e.Measurement.Status == "unavailable" {
+			status = "SWEEP UNAVAILABLE"
+		}
+		if codeGreenMeasurement(e) {
+			status = "PASS"
+		} else if e.Error == "" && e.Revalidation != nil && e.Revalidation.Valid && e.Measurement.Status == "fail" && e.Measurement.Exit != 0 {
+			status = "FAIL"
+		}
+		out.Line = fmt.Sprintf("%s — %s — command: %s", out.Tip, status, e.Measurement.Command)
+	}
+	return out
+}
+
+func acceptStandaloneCode(source codeReviewSource, review codeReviewOut, evidence SuiteMeasurementCheck, stamp, actual wf.RunResult) bool {
+	if !source.Valid || review.Verdict != "ready" || review.Path == "" || !codeGreenMeasurement(evidence) {
+		return false
+	}
+	path := review.Path
+	if !filepath.IsAbs(path) {
+		path = filepath.Join(source.Identity.Client.Root, path)
+	}
+	if filepath.Clean(path) != source.Path || evidence.Revalidation.Current != source.Identity {
+		return false
+	}
+	if stamp.Exit != 0 || stamp.Stdout == "" || stamp.Stdout == source.Previous || actual.Exit != 0 {
+		return false
+	}
+	var report struct {
+		Kind        string `json:"kind"`
+		Verdict     string `json:"verdict"`
+		Occurrences []struct {
+			Section string `json:"section"`
+		} `json:"occurrences"`
+	}
+	if json.Unmarshal([]byte(actual.Stdout), &report) != nil || report.Kind != "final-review" || report.Verdict != "ready" {
+		return false
+	}
+	for _, finding := range report.Occurrences {
+		section := strings.ToLower(finding.Section)
+		if strings.HasPrefix(section, "must fix") || strings.HasPrefix(section, "must-fix") || strings.HasPrefix(section, "untested scope") {
+			return false
+		}
+	}
+	return true
 }
 
 // ---------------------------------------------------------------- per-task child
@@ -892,4 +1211,14 @@ func reasonOr(reason, fallback string) string {
 		return fallback
 	}
 	return reason
+}
+
+func codeSweepLine(input CodeInput, sweep codeSweepOut) string {
+	if input.DeferSweep {
+		return "SWEEP DEFERRED (caller-owned)"
+	}
+	if sweep.Line == "" {
+		return "not-run"
+	}
+	return sweep.Line
 }

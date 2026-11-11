@@ -30,16 +30,30 @@ func config() wf.MainConfig {
 		fmt.Fprintf(os.Stderr, "locating the running binary: %v\n", err)
 		os.Exit(1)
 	}
+	defs := superauto.Registrations()
+	entry := defs[0].Def.Name()
+	// Only run selects an entry. Driving verbs use the first entry's default;
+	// the other drivers name their state directory explicitly.
+	if len(os.Args) > 2 && os.Args[1] == "run" {
+		for _, r := range defs {
+			if os.Args[2] == r.Def.Name() {
+				entry = r.Def.Name()
+				break
+			}
+		}
+	}
 	return wf.MainConfig{
-		Defs:         superauto.Registrations(),
+		Defs:         defs,
 		Adapters:     registry(),
 		EffectRunner: shell.DetachedRunner(exe),
 		Extra: map[string]func(args []string, stdout, stderr io.Writer) int{
-			shell.DetachedVerb: shell.RunDetached,
-			installVerb:        install,
-			evalVerb:           evalCommand,
+			shell.DetachedVerb:   shell.RunDetached,
+			installVerb:          install,
+			evalVerb:             evalCommand,
+			suiteMeasurementVerb: suiteMeasurementCommand,
 		},
-		Binary: "super",
+		Binary:          "super",
+		DefaultStateDir: ".superpowers/state/" + entry,
 	}
 }
 
@@ -51,7 +65,7 @@ func registry() *wf.Adapters {
 		shell.Runtime(shell.Config{}),
 		git.Runtime(git.Config{}),
 		gh.Runtime(gh.Config{}),
-		bd.Runtime(bd.Config{}),
+		superauto.StandaloneCloseRuntime(bd.Runtime(bd.Config{})),
 	} {
 		if err := a.Register(rt); err != nil {
 			panic(err)

@@ -793,6 +793,73 @@ func report(problems []string) string {
 	return fmt.Sprintf("%d non-conforming item(s):\n  %s", len(problems), strings.Join(problems, "\n  "))
 }
 
+// The inline intent command requires this pure module directly. Keep the fixture
+// byte-identical so stub runs exercise producer validation rather than a fork.
+func TestCollectionRecordsFixtureMatchesProducer(t *testing.T) {
+	rel := filepath.Join("super-auto", "scripts", "collection-records.cjs")
+	real := readAll(filepath.Join(realRootOrSkip(t), rel))
+	stub := readAll(filepath.Join(stubRoot, rel))
+	if real != stub {
+		t.Fatal("collection-records fixture differs from the actual producer")
+	}
+}
+
+func TestCompleteVerdictFixtureMatchesProducer(t *testing.T) {
+	real := readAll(filepath.Join(realRootOrSkip(t), "super-code/scripts/report-verdict"))
+	fixture := readAll(filepath.Join(stubRoot, "super-code/scripts/report-verdict-runtime"))
+	if real != fixture {
+		t.Fatal("complete-review fixture helper differs from its actual producer")
+	}
+}
+
+// Complete review data is command-owned. The stub must neither omit the
+// verdict the acceptance gate consumes nor hide actual Must-fix occurrences.
+func TestCompleteVerdictStubContract(t *testing.T) {
+	for _, c := range []struct {
+		name, text, verdict string
+		code, findings      int
+	}{
+		{"ready", "## Verdict\nready\n\n## Must fix\n- none\n\n## Untested scope\n- none\n", "ready", 0, 0},
+		{"must-fix", "## Verdict\nnot ready\n\n## Must fix\n- Correct the missing result\n\n## Untested scope\n- none\n", "not ready", 0, 1},
+		{"malformed", "## Must fix\n- none\n", "", 4, 0},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			dir := t.TempDir()
+			file := filepath.Join(dir, "review.md")
+			if err := os.WriteFile(file, []byte(c.text), 0644); err != nil {
+				t.Fatal(err)
+			}
+			for _, root := range []string{stubRoot, realRootOrSkip(t)} {
+				out, stderr, code := runScript(dir, cleanEnv(dir), filepath.Join(root, "super-code/scripts/report-verdict"), []string{"--complete", "--source", "fixture-review", file}...)
+				if code != c.code {
+					t.Errorf("%s exit=%d want=%d stderr=%s", root, code, c.code, stderr)
+					continue
+				}
+				if code != 0 {
+					continue
+				}
+				var doc struct {
+					Kind        string `json:"kind"`
+					Verdict     string `json:"verdict"`
+					Source      string `json:"source"`
+					Occurrences []struct {
+						Section string `json:"section"`
+					} `json:"occurrences"`
+				}
+				if err := json.Unmarshal([]byte(out), &doc); err != nil {
+					t.Fatal(err)
+				}
+				if doc.Kind != "final-review" || doc.Verdict != c.verdict || doc.Source != "fixture-review" || len(doc.Occurrences) != c.findings {
+					t.Errorf("%s complete contract: %s", root, out)
+				}
+				if c.findings > 0 && (len(doc.Occurrences) == 0 || doc.Occurrences[0].Section != "Must fix") {
+					t.Errorf("%s lost Must-fix evidence: %s", root, out)
+				}
+			}
+		})
+	}
+}
+
 func TestSkillsRootContract(t *testing.T) {
 	t.Run("stub", func(t *testing.T) {
 		if p := checkRoot(t, stubRoot, true); len(p) > 0 {
@@ -1069,6 +1136,8 @@ type runFile struct {
 	// another template than path (a {loop} or {mode} family); path when empty.
 	evidence string
 	// artifact is the name of the wf.NewArtifact the producer declares for path.
+	// via "artifact" covers data-dependent edge writers whose payload is absent
+	// from the static view; runtime receipt/repair tests check the actual writes.
 	// The view lists artifacts by name only, so a row built from the contract's
 	// own path constant, with the artifact name, ties the two together.
 	artifact string
@@ -1161,6 +1230,8 @@ func writes(s wf.StateView, r runFile) bool {
 			}
 		}
 		return false
+	case "artifact":
+		return r.artifact != "" && slices.Contains(s.Produces, r.artifact)
 	case "agent":
 		if r.artifact != "" {
 			return slices.Contains(s.Produces, r.artifact)
@@ -1218,8 +1289,19 @@ var runFiles = []runFile{
 	{path: runDir + "coverage-findings-round-{prevRound}.md", producer: design + "CoverageUnion", via: "agent", evidence: "coverage-findings-round-{round}.md"},
 	// coverage-precheck documents an absent ledger in round 1 (its header: "an absent file is no history").
 	{path: runDir + "coverage-ledger.md", optional: true},
+	{path: runDir + "design-scope-checkpoint.json", producer: design + "ScopeAdmission", via: "effect"},
+	{path: runDir + "coverage-scope-request.json", producer: design + "CoverageScope", via: "effect"},
+	{path: runDir + "design-scope-decisions.jsonl", producer: design + "CoverageApplyDecision", via: "effect"},
 	{path: runDir + "tree-dump.json", producer: design + "Decompose", via: "effect"},
-	{path: sddDir + "progress.md", producer: code + "Launch", via: "effect"},
+	// Definition Code has no generated plan; the snapshot reads existing plan
+	// ordinals only when present (codeSnapshotScript's [ -f "$plan" ] guard).
+	// A legacy coordinator's plan is an external input, never a snapshot output.
+	{path: sddDir + "{epic}-plan.md", optional: true},
+	{path: runDir + "suite-measurement.json", producer: top + "ReportSweep", via: "argv", evidence: "/suite-measurement.json"},
+	{path: runDir + "suite-receipt.json", producer: top + "ReportSweep", via: "artifact", artifact: "suite-receipt"},
+	{path: runDir + "sweep-check.json", producer: top + "SweepMeasurement", via: "argv", evidence: "__suite-measurement"},
+	{path: runDir + "sweep-repair.json", producer: top + "SweepMeasurementRead", via: "artifact", artifact: "sweep-repair"},
+	{path: sddDir + "progress.md", producer: code + "DrainedSnapshot", via: "effect", evidence: "{codeProgressPath}"},
 	// The Finish sweep writes the kept facts that setCodeBuckets folds into codeBuckets.worktreesKept.
 	{path: sddDir + "worktrees-kept-{invocationId}.txt", producer: code + "Finish", via: "effect"},
 	{path: sddDir + "task-{id}-brief.md", producer: code + "task/TaskPrepare", via: "effect"},
@@ -1262,6 +1344,17 @@ func TestContractFailsOnUnproducedFile(t *testing.T) {
 	}
 	if got := strings.Join(fileProducerProblems(view, wrong), "\n"); !strings.Contains(got, "file "+superauto.ReportPath+": producer "+top+"StepKeys does not write it") {
 		t.Errorf("a row naming a producer that does not write its file was not reported:\n%s", got)
+	}
+
+	// Dynamic receipt effects must still declare the exact retained artifact.
+	wrongArtifact := slices.Clone(runFiles)
+	for i := range wrongArtifact {
+		if wrongArtifact[i].path == runDir+"suite-receipt.json" {
+			wrongArtifact[i].artifact = "unrelated-receipt"
+		}
+	}
+	if got := strings.Join(fileProducerProblems(view, wrongArtifact), "\n"); !strings.Contains(got, "suite-receipt.json: producer "+top+"ReportSweep does not write it") {
+		t.Errorf("undeclared receipt artifact accepted: %s", got)
 	}
 
 	extra := wf.DefView{Name: "probe", States: []wf.StateView{{Path: "probe/Reader", Kind: "command",

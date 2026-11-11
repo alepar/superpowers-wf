@@ -167,11 +167,11 @@ func assertDeathOutcome(t *testing.T, at wftest.KillPoint, votesBefore int, want
 	}
 }
 
-func TestSuperautoDeathAfterNext(t *testing.T)    { assertDeathOutcome(t, wftest.AfterNext, 0, 3) }
-func TestSuperautoDeathAfterSpawn(t *testing.T)   { assertDeathOutcome(t, wftest.AfterSpawn, 0, 3) }
-func TestSuperautoDeathAfterStarted(t *testing.T) { assertDeathOutcome(t, wftest.AfterStarted, 0, 3) }
-func TestSuperautoDeathWhileRunning(t *testing.T) { assertDeathOutcome(t, wftest.WhileRunning, 0, 3) }
-func TestSuperautoDeathAfterDone(t *testing.T)    { assertDeathOutcome(t, wftest.AfterDone, 1, 2) }
+func TestSuperautoDeathAfterNext(t *testing.T)    { assertDeathOutcome(t, wftest.AfterNext, 0, 2) }
+func TestSuperautoDeathAfterSpawn(t *testing.T)   { assertDeathOutcome(t, wftest.AfterSpawn, 0, 2) }
+func TestSuperautoDeathAfterStarted(t *testing.T) { assertDeathOutcome(t, wftest.AfterStarted, 0, 2) }
+func TestSuperautoDeathWhileRunning(t *testing.T) { assertDeathOutcome(t, wftest.WhileRunning, 0, 2) }
+func TestSuperautoDeathAfterDone(t *testing.T)    { assertDeathOutcome(t, wftest.AfterDone, 1, 1) }
 
 // The code round's bead source moves between hand-outs: t1 is handed out, then
 // t2 is closed elsewhere and t3 becomes ready. The new bead runs; the closed one
@@ -182,6 +182,7 @@ func TestSuperautoReadySetChangesBetweenNext(t *testing.T) {
 	wftest.Set(w, bd.Show("t3"), bd.Issue{ID: "t3", Title: "Task t3", Description: "Body of t3", Status: bd.Open})
 	moved := false
 	wftest.OnApply(w, func(e wf.ExternalEffect) {
+		tk.files.apply(e)
 		switch {
 		case e.Adapter == "bd" && e.Op == "close":
 			tk.closed[e.Args["id"].(string)] = true
@@ -256,13 +257,13 @@ func growFindings(t *testing.T, r *roastRun) (grown func() bool) {
 		if reads++; reads < 2 || done {
 			return
 		}
-		data, err := os.ReadFile(filepath.Join(roundFindingsDir(), "f1.json"))
+		data, err := os.ReadFile(filepath.Join(roundFindingsDir(), "f000000001.json"))
 		if err != nil {
 			t.Errorf("the writer's f1.json is missing when the source grows: %v", err)
 			return
 		}
 		data = []byte(strings.Replace(string(data), `"f1"`, `"f2"`, 1))
-		if err := os.WriteFile(filepath.Join(roundFindingsDir(), "f2.json"), data, 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(roundFindingsDir(), "f000000002.json"), data, 0o644); err != nil {
 			t.Error(err)
 		}
 		done = true
@@ -270,9 +271,8 @@ func growFindings(t *testing.T, r *roastRun) (grown func() bool) {
 	return func() bool { return done }
 }
 
-// The findings file set grows while the judges run, and each panel's quorum is
-// decided while its third seat is still pending: the new file gets a panel, and
-// the pending seats are cancelled unrun.
+// The findings file set grows while the judges run: the new file gets its
+// own initial seats, and agreement on both panels dispatches no refute.
 func TestSuperautoFindingsGrowWhileJudging(t *testing.T) {
 	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
 	grown := growFindings(t, r)
@@ -287,31 +287,16 @@ func TestSuperautoFindingsGrowWhileJudging(t *testing.T) {
 	}
 	panels := 0
 	for _, s := range tr.Route() {
-		if strings.HasSuffix(s, "/RoastPanelConfirmed") {
+		if strings.HasSuffix(s, "/RoastPanelSettled") {
 			panels++
 		}
 	}
 	if panels != 2 {
 		t.Errorf("%d confirmed panels, want 2: f1 and the file that appeared mid-round", panels)
 	}
-	// The third seat of each panel was never handed out: the decided join
-	// cancelled it, and no vote of it exists.
-	cancelled := 0
-	for _, rec := range records(tr, wf.JournalChildSettled) {
-		var d wf.ChildSettledData
-		if err := json.Unmarshal(rec.Data, &d); err != nil {
-			t.Fatal(err)
-		}
-		if d.Cancelled && strings.HasSuffix(d.ID, "/RoastPanelSeats[ground]") {
-			cancelled++
-		}
-	}
-	if cancelled != 2 {
-		t.Errorf("%d cancelled third seats, want 2 (one per panel)", cancelled)
-	}
-	for _, rec := range records(tr, wf.JournalHandedOut) {
-		if strings.Contains(rec.Instance, "[ground]") {
-			t.Errorf("the pending third seat %s was handed out", rec.Instance)
+	for _, seat := range issued(t, tr, "RoastSeatJudge") {
+		if strings.Contains(seat.Prompt, "SEAT refute") {
+			t.Error("agreeing panel dispatched refute")
 		}
 	}
 	if votes := len(outcome(tr).Accepted["RoastSeatJudge"]); votes != 4 {
@@ -322,29 +307,62 @@ func TestSuperautoFindingsGrowWhileJudging(t *testing.T) {
 	}
 }
 
-// A seat that is already running when its panel's quorum is decided is not
-// cancelled: it finishes, and its vote is recorded late without moving the
-// decision.
-func TestSuperautoQuorumLateVote(t *testing.T) {
+// Disagreement waits for one fresh refute decision rather than settling on
+// the first initial vote or treating the tiebreak as a late vote.
+func TestSuperautoSplitWaitsForRefute(t *testing.T) {
 	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
-	steps := append(roundHead(), panelSteps(true, true, false)...) // the third seat refutes, late
+	steps := append(roundHead(), panelSteps(true, false, true)...)
 	tr := pagedRound(t, r, 2, append(steps, roundTail())...)
-
-	if tr.Terminal() != "rhConverged" || !routed(tr, "super-roast/super-roast-judge-panel/RoastPanelConfirmed") {
-		t.Fatalf("terminal %q, route %v: want a converged round with a confirmed panel", tr.Terminal(), tr.Route())
+	if tr.Terminal() != "rhConverged" || !routed(tr, "super-roast/super-roast-judge-panel/RoastPanelSettled") {
+		t.Fatalf("terminal %q, route %v: want settled panel", tr.Terminal(), tr.Route())
 	}
-	votes := records(tr, wf.JournalLateVote)
-	if len(votes) != 1 {
-		t.Fatalf("%d late_vote records, want 1 for the seat that was running at the decision", len(votes))
+	seats := issued(t, tr, "RoastSeatJudge")
+	if len(seats) != 3 {
+		t.Fatalf("got %d seats, want two initial seats and one tiebreak", len(seats))
 	}
-	var v wf.LateVoteData
-	if err := json.Unmarshal(votes[0].Data, &v); err != nil {
-		t.Fatal(err)
+	mustContain(t, "tiebreak prompt", seats[2].Prompt, "SEAT refute")
+	if n := len(records(tr, wf.JournalLateVote)); n != 0 {
+		t.Errorf("%d late votes, want none", n)
 	}
-	if !strings.Contains(string(v.Output), `"REJECT"`) {
-		t.Errorf("late vote %s, want the third seat's REJECT recorded as it was cast", v.Output)
+	if votes := len(outcome(tr).Accepted["RoastSeatJudge"]); votes != 3 {
+		t.Errorf("%d votes, want all 3 before settling", votes)
 	}
 	if spent := tr.RetriesSpent(); spent != 0 {
-		t.Errorf("%d retries spent, want 0", spent)
+		t.Errorf("%d retries, want 0", spent)
+	}
+}
+
+// A crash after filing intent must replay the keyed bead and the original
+// invocation, rather than diagnose again or spend another suite/repair budget.
+func TestSuperautoSweepRepairFilingReplay(t *testing.T) {
+	r := newTopRun(t)
+	record := repairWorld(t, r, "fail", "pass")
+	// If the crash is not taken this effect would be applied. Recovery instead
+	// observes the already-filed keyed bead, proving the replay path was used.
+	wftest.EffectDone(r.world, "bd", "create", bd.IssueKey("sp:E1", "sweep-sweep-repair-1/parser: repair parser"))
+	wftest.Set(r.world, bd.ListByLabel("sp:E1"), []bd.Issue{{ID: "F1", Title: "sweep-sweep-repair-1/parser: repair parser"}})
+	tr := sweepRun(t, r, nil, wftest.SubmitAt("SweepFix", repairDiagnosis(false)), wftest.CrashAfterIntent("bd", "create"), wftest.Resume(), codeDrained())
+	if count(tr.Route(), "SweepFix") != 1 || count(tr.Route(), "SweepRepairCode") != 1 || count(tr.Route(), "ReportSweep") != 2 || !slices.Contains(tr.Route(), "ReportDraft") {
+		t.Fatalf("replayed route %v", tr.Route())
+	}
+	if len(record.Measurements) != 2 || !slices.Equal(record.Invocations, []string{"sweep-repair-1"}) {
+		t.Fatalf("replayed record %+v", record)
+	}
+	issues, _ := regressionEffects(r)
+	if len(issues) != 0 {
+		t.Fatalf("reapplied already-filed bead: %+v", issues)
+	}
+	intents := 0
+	done := 0
+	for _, event := range tr.Journal() {
+		if event.Kind == wf.JournalEffectIntent && strings.Contains(string(event.Data), `"create"`) && strings.Contains(string(event.Data), "sweep-sweep-repair-1/parser: repair parser") {
+			intents++
+		}
+		if event.Kind == wf.JournalEffectResult && strings.Contains(string(event.Data), `"done"`) {
+			done++
+		}
+	}
+	if intents != 1 || done != 1 {
+		t.Fatalf("filing replay intents=%d done-check results=%d", intents, done)
 	}
 }

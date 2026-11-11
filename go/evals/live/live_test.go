@@ -443,18 +443,18 @@ type pagedExecutor struct {
 	t           *testing.T
 	bin         string
 	stateDir    string
-	dir         string   // scratch for output files
 	session     string   // the coordinator session the units are claimed under
 	killAt      string   // when set, the first hand-out of a state containing it kills the coordinator
 	running     []string // claimed and not yet submitted
 	models      []string // dispatch.model of every agent instruction seen
 	claimed     []string // every unit claimed, in order
 	calls       int
-	beat        bool // a heartbeat active was sent
+	outputs     map[string]string // allocated output by full handed unit name
+	beat        bool              // a heartbeat active was sent
 }
 
 func newPaged(t *testing.T, p preparedRun, session string) *pagedExecutor {
-	return &pagedExecutor{t: t, bin: p.super, stateDir: p.stateDir, dir: t.TempDir(), session: session}
+	return &pagedExecutor{t: t, bin: p.super, stateDir: p.stateDir, session: session, outputs: make(map[string]string)}
 }
 
 // run starts `<bin> wf <verb> ... --state-dir <dir>` and returns its output and exit code.
@@ -512,6 +512,10 @@ func (c *pagedExecutor) HandOut(_ wf.RunID, slots int) ([]wf.Instruction, error)
 		if in.Name == "" || in.Brief == "" || in.Token != "" || in.Prompt != "" {
 			return nil, fmt.Errorf("a paged unit carries a name and a brief, no token and no prompt: %+v", in)
 		}
+		if in.Output == "" {
+			return nil, fmt.Errorf("wf next %s: missing allocated output", in.Name)
+		}
+		c.outputs[in.Name] = in.Output
 		args := []string{in.Name, "--harness", "offline", "--session", c.session, "--agent", "agent-" + in.Name}
 		if out, code := c.run("started", args...); code != 0 {
 			return nil, fmt.Errorf("wf started %s: exit %d: %s", in.Name, code, out)
@@ -521,6 +525,9 @@ func (c *pagedExecutor) HandOut(_ wf.RunID, slots int) ([]wf.Instruction, error)
 		prompt, code := c.run("prompt", in.Name)
 		if code != 0 {
 			return nil, fmt.Errorf("wf prompt %s: exit %d: %s", in.Name, code, prompt)
+		}
+		if !strings.Contains(prompt, "Write your result as JSON to this allocated output file: "+in.Output+"\n") {
+			return nil, fmt.Errorf("wf prompt %s: completion instructions do not name allocated output %q", in.Name, in.Output)
 		}
 		ins[i].Prompt, ins[i].Inputs = prompt, promptInputs(prompt)
 		ins[i].Token = in.Name
@@ -574,11 +581,14 @@ func (c *pagedExecutor) settled(name string) {
 
 func (c *pagedExecutor) Submit(_ wf.RunID, s wf.Submission) (wf.SubmitResult, error) {
 	var res wf.SubmitResult
-	file := filepath.Join(c.dir, fmt.Sprintf("out-%d.json", c.calls))
+	file := c.outputs[s.Token]
+	if file == "" {
+		return res, fmt.Errorf("wf done %s: missing handed output allocation", s.Token)
+	}
 	if err := os.WriteFile(file, s.Output, 0o644); err != nil {
 		return res, err
 	}
-	out, code := c.run("done", s.Token, "--output", file)
+	out, code := c.run("done", s.Token)
 	if code != 0 {
 		return res, fmt.Errorf("wf done %s: exit %d: %s", s.Token, code, out)
 	}
@@ -964,7 +974,7 @@ func fakeWf(t *testing.T, waitOut string) *pagedExecutor {
 	if err := os.WriteFile(bin, []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	return &pagedExecutor{t: t, bin: bin, stateDir: dir, dir: dir, session: "s"}
+	return &pagedExecutor{t: t, bin: bin, stateDir: dir, session: "s"}
 }
 
 // wait reports blocked only for a held run: a wait with no blocked line (an

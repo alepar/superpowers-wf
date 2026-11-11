@@ -1,11 +1,13 @@
 package superauto
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
 )
 
 // capWalk follows declared edges from start through states, counting entries.
@@ -20,7 +22,7 @@ import (
 // Route candidates (OnRoute, Route) are declared edges, so their effects are in
 // the view and take applies them like any other edge's; pick only chooses the
 // label the closure would return. The helpers the closures call
-// (onceLeft, sweepFixAllowed) are called from pick, so the walk exercises the
+// (onceLeft) are called from pick, so the walk exercises the
 // shipped decision. A scoped counter ("name/scope") is zeroed when its scope
 // counter rises, as the executor must; the view lists a scope Inc before the
 // scoped Incs on one edge, so applying effects in order is the documented order.
@@ -84,6 +86,14 @@ func capWalk(t *testing.T, states []wf.StateView, start string, over map[string]
 		}
 		entries[at]++
 		label := pick(at, entries[at], counters)
+		// Snapshot states are deterministic persistence barriers, not decisions.
+		if len(s.Edges) == 1 && (s.Edges[0].Label == "write snapshot" || s.Edges[0].Label == "snapshot persisted") {
+			label = s.Edges[0].Label
+		}
+		if s.ChecksEdge && len(s.Route) == 1 && s.Route[0] == "snapshot persisted" {
+			requireSnapshotStopEdges(t, s, "snapshot verification failed", "snapshot readback unavailable")
+			label = "snapshot persisted" // this walk models verified file readback
+		}
 		if isEdgeCheck(s) {
 			label = EdgeAppliedLabel // a walk follows the world where every effect applied
 		}
@@ -165,24 +175,9 @@ var fixLoop = map[string]string{
 func TestCapDispatchCounts(t *testing.T) {
 	top := topView(t).States
 
-	for _, fixEdge := range []string{"re-sweep at the new tip", "sweep-fix changed nothing: re-measure once"} {
-		t.Run("ReportSweep: one sweep-fix, two sweeps, then stalled via "+fixEdge, func(t *testing.T) {
-			pick := func(state string, _ int, c map[string]int) string {
-				switch state {
-				case "ReportSweep":
-					if sweepFixAllowed(c["sweepFixes"]) {
-						return "sweep red: one sweep-fix"
-					}
-					return "sweep red after the sweep-fix: nothing can move"
-				case "SweepFix":
-					return fixEdge
-				}
-				return ""
-			}
-			entries, end := capWalk(t, top, "ReportSweep", nil, pick, map[string]int{})
-			assertWalk(t, entries, end, "ReportStalled", map[string]int{"SweepFix": 1, "ReportSweep": 2})
-		})
-	}
+	// The persisted measurement/repair budgets are exercised by engine traces,
+	// including an unchanged failure and both outcomes of the third suite.
+	t.Run("reviewed sweep repair bounds", TestReportSweepRegressionBound)
 
 	t.Run("CapThrashTest: round 3 exits, a redesign adds a round", func(t *testing.T) {
 		local := follow(fixLoop, func(state string, _ int, _ map[string]int) (string, bool) {
@@ -345,13 +340,17 @@ func TestCapDispatchCounts(t *testing.T) {
 		// retry edge (nullRounds 0 then 1); the third is the stop, which
 		// reduceRound routes by the reduceRound table (here: outage).
 		retry := "no progress, null swallowed: one more round"
+		lastRound := ""
 		round := func(state string, entry int, c map[string]int) string {
 			switch state {
 			case "RoundEnd":
+				lastRound = "third null round, most dispatches null"
 				if c["nullRounds/progressRounds"] < nullRetryRounds {
-					return retry
+					lastRound = retry
 				}
-				return "third null round, most dispatches null"
+				return lastRound
+			case "RoundSnapshotWritten":
+				return map[string]string{retry: "null retry snapshot persisted", "progress": "progress snapshot persisted", "third null round, most dispatches null": "outage snapshot persisted"}[lastRound]
 			}
 			return map[string]string{
 				"CloseReady": "closed eligible epics", "RootState": "root open",
@@ -359,7 +358,7 @@ func TestCapDispatchCounts(t *testing.T) {
 			}[state]
 		}
 		entries, end := capWalk(t, code, "RoundEnd", nil, round, map[string]int{})
-		assertWalk(t, entries, end, "CodeOutage", map[string]int{"RoundEnd": 3, "Round": 2})
+		assertWalk(t, entries, end, "CodeOutage", map[string]int{"RoundEnd": 3, "RoundSnapshotWritten": 3, "Round": 2})
 
 		// Progress between null rounds zeroes nullRounds: retry, progress, then
 		// two more retries are available before the stop.
@@ -368,17 +367,18 @@ func TestCapDispatchCounts(t *testing.T) {
 		reset := func(state string, entry int, c map[string]int) string {
 			if state == "RoundEnd" {
 				l := seq[i]
+				lastRound = l
 				i++
 				return l
 			}
 			return round(state, entry, c)
 		}
 		entries, end = capWalk(t, code, "RoundEnd", nil, reset, map[string]int{})
-		assertWalk(t, entries, end, "CodeOutage", map[string]int{"RoundEnd": 5})
+		assertWalk(t, entries, end, "CodeOutage", map[string]int{"RoundEnd": 5, "RoundSnapshotWritten": 5})
 
 		// A no-progress round with no null stalls at once.
-		entries, end = capWalk(t, code, "RoundEnd", nil, follow(map[string]string{"RoundEnd": "no progress"}, nil), map[string]int{})
-		assertWalk(t, entries, end, "CodeStalled", map[string]int{"RoundEnd": 1, "Round": 0})
+		entries, end = capWalk(t, code, "RoundEnd", nil, follow(map[string]string{"RoundEnd": "no progress", "RoundSnapshotWritten": "stalled snapshot persisted"}, nil), map[string]int{})
+		assertWalk(t, entries, end, "CodeStalled", map[string]int{"RoundEnd": 1, "RoundSnapshotWritten": 1, "Round": 0})
 	})
 
 	t.Run("task Review: INVALID twice blocks, a RESOLVE buys a fresh pair, Triage once", func(t *testing.T) {
@@ -579,14 +579,16 @@ func TestDesignCapDispatchCounts(t *testing.T) {
 				"CoverageCanon": "canonical list written: dispatch reviewer 1", "CoverageReview": "reviewer 1 returned: dispatch reviewer 2",
 				"CoverageReview2": "reviewer 2 returned", "CoverageUnion": "two reviews unioned (a degraded round is advisory)",
 				"CoverageTally": "requirements tallied", "CoverageDiverge": "divergence computed",
+				"CoverageApply": "ordinary fixes verified: process scope requests", "CoverageScope": "scope requests disposed",
+				"DescendCursor": "no eligible epic: tree settled",
 			}
 			return func(state string, _ int, c map[string]int) string {
-				if state != "CoverageApply" {
+				if state != "CoverageSettled" {
 					return table[state]
 				}
-				// covApply's closure: round 2 only while coverageRound < 1 and the tree changed.
+				// Scope dispositions settle before the existing two-round budget.
 				if force || c["coverageRound"] < 1 {
-					return "round 1 changed the tree: round 2"
+					return "round 1 changed the tree: descend before round 2"
 				}
 				return "coverage settled"
 			}
@@ -613,4 +615,31 @@ func TestNoThroughputCaps(t *testing.T) {
 		}
 	}
 	walk(wf.Inspect(Definition()))
+}
+
+// Exercise the executor, rather than a declaration walk: validation failures
+// spend Const(2)'s two attempts and keep malformed output within the same bound.
+func TestConflictCaps(t *testing.T) {
+	for _, output := range []any{topConflictOut{Resolved: false}, "malformed"} {
+		t.Run(fmt.Sprint(output), func(t *testing.T) {
+			r := newTopRun(t)
+			r.verdictClean(topReport1)
+			movedBase(r)
+			wftest.FailApply(r.world, "git", "merge", "CONFLICT")
+			tr := r.run(t, Options{Autonomous: true}, designDone(), codeDrained(), roastRound(Converged, 0, topReport1),
+				wftest.SubmitAt("ConflictAgent", output), wftest.SubmitAt("ConflictAgent", output))
+			if tr.Terminal() != "StopStalled" || tr.RetriesSpent() != 2 || routeHas(tr, "ReportSweep") || appliedWrites(r.world, "baseAbsorbed") {
+				t.Errorf("terminal=%s spent=%d route=%v: want two failures then stall without absorption", tr.Terminal(), tr.RetriesSpent(), tr.Route())
+			}
+			attempts := 0
+			for _, rec := range tr.Journal() {
+				if rec.State == "ConflictAgent" && rec.Kind == wf.JournalInstructionIssued {
+					attempts++
+				}
+			}
+			if attempts != 2 {
+				t.Errorf("attempts=%d want 2", attempts)
+			}
+		})
+	}
 }

@@ -11,16 +11,20 @@
 #   tripwire = fire when there is a next epic and its depth is 3 or more, or count is above 10;
 #              otherwise none.
 #
-# Usage: descend-cursor ROOT_EPIC_ID
+# Usage: descend-cursor ROOT_EPIC_ID [DEPTH_THRESHOLD COUNT_THRESHOLD]
 # Output (one line): next: <id|none> · depth: <N> · count: <M> · tripwire: none|fire
 # Queries: bd show ROOT_EPIC_ID --json; bd list --label sp:ROOT_EPIC_ID --all --json --limit 0
 # Exit 0 ok, 2 bad input (missing, extra or unknown root id), 4 jq unavailable.
 set -euo pipefail
 
-usage() { echo "usage: descend-cursor ROOT_EPIC_ID" >&2; exit 2; }
+usage() { echo "usage: descend-cursor ROOT_EPIC_ID [DEPTH_THRESHOLD COUNT_THRESHOLD]" >&2; exit 2; }
 
-[ $# -eq 1 ] && [ -n "$1" ] || usage
+[ $# -eq 1 ] || [ $# -eq 3 ] || usage
+[ -n "$1" ] || usage
 root=$1
+depth_threshold=${2:-3}
+count_threshold=${3:-10}
+[[ $depth_threshold =~ ^[1-9][0-9]*$ && $count_threshold =~ ^[1-9][0-9]*$ ]] || usage
 
 command -v jq >/dev/null 2>&1 || { echo "descend-cursor: jq unavailable" >&2; exit 4; }
 
@@ -30,7 +34,7 @@ printf '%s' "$shown" | jq -e --arg root "$root" '(if type == "array" then .[0] e
 
 tree=$(bd list --label "sp:${root}" --all --json --limit 0) || { echo "descend-cursor: bd list failed for sp:${root}" >&2; exit 2; }
 
-printf '%s' "$tree" | jq -r --arg root "$root" '
+printf '%s' "$tree" | jq -r --arg root "$root" --argjson depth_threshold "$depth_threshold" --argjson count_threshold "$count_threshold" '
   def num($d): if . == null then $d else tonumber end;
   . as $all
   | ($all | map({key: .id, value: .}) | from_entries) as $by
@@ -56,5 +60,5 @@ printf '%s' "$tree" | jq -r --arg root "$root" '
     then "next: none · depth: \($maxDepth) · count: \($count) · tripwire: none"
     else ($elig[0]) as $n
       | ($n.metadata.sp_depth | num($n.p | length)) as $d
-      | "next: \($n.id) · depth: \($d) · count: \($count) · tripwire: \(if $d >= 3 or $count > 10 then "fire" else "none" end)"
+      | "next: \($n.id) · depth: \($d) · count: \($count) · tripwire: \(if $d >= $depth_threshold or $count > $count_threshold then "fire" else "none" end)"
     end'

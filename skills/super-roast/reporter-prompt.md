@@ -1,7 +1,7 @@
 # Reporter prompt (`prompts.reporter`)
 
 **Model: fable.** This is the gate, not a formatter. The engine has already done everything
-mechanical — the ≥2-of-3 tally, the escalation tests, the caps, the coverage facts, the
+mechanical — the ground/reproduce agreement and conditional refute decision, the escalation tests, the coverage facts, the
 seat-agreement arithmetic — and hands the reporter precomputed values. The reporter keeps the
 judgment: overruling a default route where seat evidence demands it, setting final severity
 against the environment profile, tracking the prior report, and writing the report. A wrong
@@ -50,18 +50,13 @@ Each packet is `{finding, votes, tier, valid, defaultRoute}`:
   member's location (`; `-separated) and its `evidence` every member's evidence; `lanes` lists
   the scout lanes that raised it. The engine appends `[fix-regression]` to the entry line of any
   finding a `regression` lane raised; leave that tag in place if you see it. Only
-  `beyond-cap` and `judge-lost` packets also carry `suggestedSeverity` — the deduper's
-  unverified guess, the only severity they have.
-- `votes`: seat verdicts, each `{verdict: "CONFIRM"|"REJECT"|"UNVERIFIED", severity,
-  evidence}`; a seat that failed appears as `null`. For `panel` and `promoted` packets the
-  order is fixed: index 0 **reproduce**, index 1 **refute**, index 2 **ground**.
-- `tier`: `"panel"` (3 seats, a Blocking/Should-fix candidate), `"spot"` (one refute-seat
-  check of a Nit/FYI candidate), `"promoted"` (a spot check that confirmed at
-  Blocking/Should-fix and got a full panel — its refute vote is the spot check's verdict),
-  `"beyond-cap"` (a severe candidate the panel cap left unjudged), `"dedupe-failed"` (dedupe
-  died; a raw scout finding passed through unjudged and unmerged), or `"judge-lost"` (its judge
-  dispatch failed). The last three have `votes: []`.
-- `valid`: count of non-null votes.
+  `suggestedSeverity` is an unverified routing suggestion, never a confirmed severity.
+- `votes`: actual valid seat verdicts, each `{seat, verdict, severity, evidence}`.
+  Initial votes are ground then reproduce. A refute vote appears only after disagreement,
+  as the final vote. Missing or invalid votes are absent, never counted as agreement.
+- `tier`: `"panel"` for judged candidates, or `"unjudged"` for Nit/FYI candidates.
+  Unjudged packets have `votes: []` and `valid: 0`; no minor spot checks run.
+- `valid`: count of actual valid votes.
 - `preExisting` (judged packets): `true` when a seat found the defect already present on the
   base branch (PR mode).
 - `defaultRoute`: the engine's mechanical placement — see Step 1.
@@ -90,19 +85,17 @@ deliberately left unfixed. They are sub-Blocking by construction.
 </punch_listed>
 
 ## Step 1 — Per-finding placement
-The engine computed each packet's `defaultRoute` from its votes, `valid`, `tier` and
-`external` flag, in this precedence: unjudged tiers (beyond-cap, dedupe-failed, judge-lost) →
-dead seat on a panel → external claim with an UNVERIFIED vote (any tier) → spot tier (a spot
-check that returned nothing is `not-verified:dead-spot`) → panel tally (2+ CONFIRM confirmed,
-2+ REJECT rejected, anything else unsettled).
+The engine's `defaultRoute` is authoritative: two valid initial decisions that agree
+settle directly; disagreement uses exactly one fresh refute vote as the tiebreak.
+Missing/invalid votes or a deciding UNVERIFIED remain unverified and escalate.
+Nit/FYI are explicitly unjudged; report each without treating it as confirmed or rejected.
+There is no severe panel cap. `coverage.unjudgedFindings` counts all unjudged Nit/FYI;
+these do not contribute to confirmed, rejected or not-verified panel counts.
 
 | `defaultRoute` | Section | Can you change it? |
 |---|---|---|
-| `not-verified` | Not verified (beyond panel cap) | No — list it by `suggestedSeverity`; never verify, move or drop it |
-| `not-verified:dedupe-failed`, `not-verified:judge-lost` | Not verified (dedupe failed or judge lost) | No — list each one with its reason; never verify, move or drop it |
-| `escalate:dead-seat`, `escalate:external-unverified`, `escalate:unsettled-panel` | Escalations | No — escalations are final |
-| `unverified-nit` | Unverified nits | No — one refute-seat pass is not panel-strength verification |
-| `not-verified:dead-spot` | Unverified nits, marked `(spot check lost)` | No |
+| `unverified` | Escalations (need human) | No — incomplete or unresolved verification stays open |
+| `unjudged` | Unverified nits (unjudged) | No — label each `(unjudged)` with its suggested severity |
 | `confirmed` | Confirmed findings | Only with cited seat evidence (below) |
 | `rejected` | Rejected (with reason) | Only with cited seat evidence (below) |
 
@@ -128,7 +121,7 @@ Exception: a finding whose `lanes` (or `category`) include `test-causality-lifec
 `preExisting` — flaky or needlessly expensive verification taxes every later change. Still
 note `pre-existing on base: <location>` in its entry.
 
-Otherwise, start from the seat severities on the confirming votes. Then condition on the
+Otherwise, start from the severest agreeing CONFIRM severity, or the confirming refute tiebreak severity when it decided the finding. Then condition on the
 environment profile: the profile moves the Should-fix ↔ Nit boundary, and down-weights
 resilience/observability/cost findings for low-blast-radius projects (few users, no real money/data at stake, easy rollback). For
 every finding whose severity you demote because of the profile, state in one line which
@@ -245,23 +238,23 @@ independence: {{INDEPENDENCE}}
 
 ## Confirmed findings            ← consumed by super-design, one task per finding
 - [SEV] <location> — <claim>
-  verdict: confirmed (reproduce ✓ / refute ✗-survived / ground ✓)
+  verdict: confirmed (<actual seat decisions; refute only when dispatched>)
   evidence: <strongest seat evidence, file:line / URL+quote>
   fix-shape hint: <one advisory line>
 
-## Not verified (beyond panel cap)   ← severe candidates the panel cap left unverified — listed, never dropped
-- [suggested SEV] <location> — <claim>
+## Not verified (beyond panel cap)   ← compatibility section; severe judging is uncapped
+- none
 
 ## Not verified (dedupe failed or judge lost)   ← findings a pipeline failure left unjudged — listed, never dropped
 - [suggested SEV | unrated] <location> — <claim> (dedupe failed | judge lost)
 
-## Beyond remainder cap (count only)   ← low-severity candidates the dedupe remainder cap dropped; the count survives, the claims do not
-- <N> candidates dropped by the remainder cap — raise config.remainderCap and re-run to see them
+## Beyond remainder cap (count only)   ← compatibility section; all Nit/FYI packets are retained
+- none
 
 ## Rejected (with reason)        ← so re-roasts don't re-litigate
 - <entry>   (or: - none)
 
-## Unverified nits (spot-checked)
+## Unverified nits (unjudged)
 - <entry>   (or: - none)
 
 ## Escalations (need human)      ← UNVERIFIED externals, incomplete panels, unsettled panels, material dissent
@@ -279,21 +272,11 @@ Notes on filling it in:
   against — an invented `0 · 0 · 0 · 0` line would make a first look like a converged
   round). The parenthesized Blocking sub-counts are what the `[converged]` qualifier is
   computed from (Step 4) and what a caller's loop reads — keep the line's shape exactly.
-- **`beyondCap` and `beyondPanelCap` are two different losses — never merge them.**
-  `beyondPanelCap` findings survived dedupe with a severe suggested severity and arrive as
-  `tier: "beyond-cap"` packets, so they are listed individually under "## Not verified (beyond
-  panel cap)". `beyondCap` findings were cut by the remainder cap on the Nit/FYI tail before
-  judging: only their count (`coverage.beyondCap`) reaches you, so "## Beyond remainder cap (count only)" carries the
-  number and nothing more. When `beyondCap` is `0`, write `- none` under that heading; when it
-  is non-zero, state the count. Either way the heading stays — a silently omitted section is
-  how a dropped finding becomes invisible.
-- Every `dedupe-failed` and `judge-lost` packet goes under "## Not verified (dedupe failed or
-  judge lost)" with its reason, labelled `[suggested SEV]` when it has a `suggestedSeverity`
-  and `[unrated]` otherwise. Write `- none` under the heading when there are none.
-- Every packet with `tier: "beyond-cap"` goes under "## Not verified (beyond panel cap)",
-  rendered as `- [suggested SEV] <location> — <claim>` using its `suggestedSeverity` — labelled
-  "suggested" because it was never verified, not as a confirmed severity. List every one; this
-  section exists so the panel cap never silently drops a severe candidate.
+- Keep both cap compatibility sections with `- none`: this client retains every finding.
+- Every unjudged packet goes under "## Unverified nits (unjudged)", labelled
+  `[suggested Nit]` or `[suggested FYI]` and `(unjudged)`. Keep its identity and evidence.
+- Every `unverified` packet goes under "## Escalations (need human)", naming the missing,
+  invalid or UNVERIFIED decision. It remains open rather than rejected.
 - Each "Confirmed findings" entry's `verdict:` line records which seats landed where —
   `reproduce ✓` if that seat's vote was CONFIRM, `refute ✗-survived` if the refute seat's
   REJECT attempt failed to kill the finding (i.e. refute seat CONFIRMed or the finding

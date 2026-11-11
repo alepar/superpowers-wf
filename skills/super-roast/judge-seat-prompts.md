@@ -1,14 +1,19 @@
-# Judge seat prompts (three-seat verification panel)
+# Judge seat prompts (ground/reproduce with conditional refute)
 
-Tested replacement for a naive identical-judge panel. Every Blocking/Should-fix candidate
-that reaches the Judge stage is dispatched to **three judges, one per seat — reproduce,
-refute, ground** — same model tier (sonnet), same ≥2-of-3 aggregation, same
-`{verdict, severity, evidence}` output contract. Nit/FYI candidates get only the refute seat
-as a spot check (Blocking and Should-fix candidates get the full three-seat panel; Nit and FYI candidates get one refute-seat spot check). Never dispatch three copies of one
-seat: in eval, an identical-prompt panel confirmed a not-material finding 2-of-3 (correlated confirm-bias) on the exact same input
-that the seat split rejected 0-of-3, while a real gap stayed confirmed. Full eval record:
-`docs/superpowers/plans/eval/2026-07-28-judge-seats/eval-record.md`; fixture used there:
-`docs/superpowers/plans/eval/2026-07-28-judge-seats/fixture-webhook-dispatch-design.md`.
+Every Blocking/Should-fix candidate receives distinct **ground** and **reproduce**
+seats at the same model tier (sonnet), without a panel cap. Compare their normalized
+`verdict` decisions after both valid votes arrive. Agreement settles the finding with
+no refute dispatch. Disagreement dispatches exactly one fresh **refute** seat; its
+verdict decides the finding. Missing or invalid votes remain unverified and escalate;
+absence is never agreement. An UNVERIFIED deciding verdict also escalates.
+For agreeing CONFIRMs use the severest confirming severity. For a confirming refute
+tiebreak use that seat's severity. Keep each actual seat's name and evidence.
+Nit/FYI candidates receive no judges and remain explicitly unjudged in the report
+and metrics. Dispatch severe findings in dedupe rank order, retaining their original
+finding IDs independently of the zero-padded dispatch keys.
+
+This deliberately replaces the 6.8 unconditional three-seat and minor spot-check
+policy; the individual independent seat procedures and output contract remain.
 
 Build each judge's full prompt as: **shared core** below, with the `[SEAT PROCEDURE]`
 marker replaced by that judge's seat block (Seat 1/2/3), and — in PR mode only — the

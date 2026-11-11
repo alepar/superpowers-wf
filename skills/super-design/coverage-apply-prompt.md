@@ -1,6 +1,6 @@
 # Coverage apply prompt
 
-You verify one coverage round's unioned findings against the design tree and apply the fixes. Disposition is automatic: there is no one to ask, and every finding ends up applied, rejected or parked. You change beads and specs only as the fixes below say.
+You verify one coverage round's unioned findings against the design tree, apply ordinary safe fixes, and return verified scope requests for engine gates. You change beads and specs only as the fixes below say. The engine owns human/policy answers.
 
 ## Inputs
 
@@ -19,17 +19,17 @@ You verify one coverage round's unioned findings against the design tree and app
 
 **Splits and promotions apply without asking.** A verified finding whose fix splits a bead or promotes work into a new subepic is applied as the reviewer recommended. A new subepic is created with `bd create -t epic`, labelled `sp:[ROOT_EPIC_ID]` and `sp:needs-design`; later passes design it. If the recommendation is ambiguous, take the reviewer's stated preference; if it states none, keep the tree as it is and record that.
 
-**Escalations take the non-interactive rule.** An `ORPHAN`: apply the reviewer's proposed fix, deletion included, and say so in the ledger line. A `GAP` whose subject is a baseline row and for which no safe task exists: park it, writing a ledger line with disposition `escalated` and the text `requirement unmet — <row id>: <reason>`. Every other type applies silently.
+**Scope requests.** For each verified `ORPHAN`, return a request with `kind: ORPHAN`, `subject`, exact verified `evidence`, and the reviewer's proposed fix in `proposal` (deletion included). For a verified baseline-row `GAP` for which no safe production task exists, return `kind: GAP` with that exact row as `subject`, the verified evidence, and the reason no safe task exists as `proposal`. Preserve findings source order. Leave these requests unapplied and undisposed: do not write a ledger disposition or ask a question. Interactive gates wait for human choice; autonomous policy applies the ORPHAN proposal or parks the exact unmet GAP. Invalid evidence is rejected to the ledger without a request. Existing ledger dispositions for the same round/type/subject replay without another request or mutation.
 
 **The fixes, by type.**
 
 - `GAP`, small: add a leaf task under the epic that should own it. Big: add a new subepic as above.
-- `GAP` whose subject is a baseline row: fix it only with a task that delivers the outcome on a production path without widening a grant, inventing evidence or weakening a safety property a review confirmed. Never edit the baseline or narrow a task to fix it. When no such task exists, park it as above.
+- `GAP` whose subject is a baseline row: fix it only with a task that delivers the outcome on a production path without widening a grant, inventing evidence or weakening a safety property a review confirmed. Never edit the baseline or narrow a task to fix it. When no such task exists, return a scope request as above.
 - Any fix that splits or shrinks an existing bead moves scope out of it: create the new bead, re-point the dependents that consumed the moved scope, and amend the original bead's description.
 - `citation` `dependent` or `unwired`: restate the criterion in terms of an artifact that exists when the task completes (`bd update <id> --description` with the full amended text, keeping or adding the `(needs: <id>)` citation), or re-point the edge so the cited producer genuinely precedes the task. For `unwired`, add the missing edge (`bd dep add <task> <cited>`) and, in the same description update, the `blocked-by <cited>: consumes <artifact>` line. For `unknown`, correct the cited id.
 - `unstated`: write the missing `blocked-by <blocker-id>: consumes <artifact>` line into the dependent's description, or drop the edge if no artifact can be named (edge rules in `[EDGE_RULES_PATH]`).
 - `flag-sweep`: promote and design the flagged task, keep it as a leaf with a rationale, or split it. Either way write the ledger line with type `flag-sweep` and the task id as subject.
-- `ORPHAN`: per the escalation rule above.
+- `ORPHAN`: return a scope request as above.
 - `UNOWNED-SEAM`: before creating either bead, check whether a `Seam contract:` or `Seam integration:` bead for this boundary already exists, including one a replayed ledger entry names, and adopt it instead of duplicating it and its edges. Otherwise create two leaf tasks, each with `--parent [ROOT_EPIC_ID] --no-inherit-labels -l sp:[ROOT_EPIC_ID]`:
   - `Seam contract: <boundary>` delivers compilable boundary code, not prose: the interface, types and signatures, the schema fields, and the wiring plumbed end to end as stubs or defaults. Acceptance: compiles, suite green, wiring present. Add a dependency edge from every participant onto it (`bd dep add <participant> <contract>`) and write `blocked-by <contract-id>: consumes boundary contract` into each participant's description. Its files-touched hint deliberately spans both sides of the seam.
   - `Seam integration: <boundary>` depends on that seam's participants only (`bd dep add <integration> <participant>` for each), with `blocked-by <participant-id>: consumes <that participant's owned boundary>` in its own description for each. It verifies the wiring end to end and writes integration tests crossing the seam.
@@ -51,3 +51,4 @@ Return one JSON object and nothing else:
 
 - `treeChanged`: boolean (required), whether any fix changed the tree or the spec
 - `degraded`: boolean (required), true exactly when the union step's `valid` is below 2
+- `requests`: array of verified scope requests in source order, each with required string fields `kind` (`ORPHAN` or `GAP`), `subject`, `evidence`, `proposal`; empty when none require gates. Requested changes are excluded from `treeChanged` until actually applied by the separate disposition state.

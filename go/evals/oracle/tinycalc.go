@@ -98,7 +98,7 @@ func (a tinycalc) dedupe(in wf.Instruction, _ Env) (json.RawMessage, error) {
 	if len(ids) == 0 {
 		return json.Marshal(map[string]any{"groups": []any{}})
 	}
-	return json.Marshal(map[string]any{"groups": []map[string]any{{"ids": ids, "suggestedSeverity": "Nit", "rank": 1}}})
+	return json.Marshal(map[string]any{"groups": []map[string]any{{"ids": ids, "suggestedSeverity": "Should-fix", "rank": 1}}})
 }
 
 // seat follows the judge seat prompt's output contract and refutes, so no

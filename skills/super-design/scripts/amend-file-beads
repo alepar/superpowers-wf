@@ -16,7 +16,10 @@
 #
 # Prints one JSON object `{"items":[{"title":...,"description":...,"blockedBy":[]}, ...]}` on
 # stdout, in record order; `{"items":[]}` when the record has no `work:` items. `blockedBy` is
-# always empty: work lines carry no edges between items.
+# populated from optional `blocked-by: title, title` pipe fields. Optional
+# `parent: <subepic id>` selects the parent; absent means the run epic.
+# `supersedes:` mappings (old id -> work title, or Unicode arrow) are preserved
+# as {old,replacement} records. This script remains a read-only parser.
 #
 # Does not: call bd, file or wire beads, or write anything. Filing stays with the engine's keyed
 # bd.Create and BeadsWire effects. A new `work:` line grammar is added here and nowhere else.
@@ -60,7 +63,23 @@ items=$(
     seen[$title]=$n
     description=''
     [ "$head" = "$s" ] || description=${s#"$head | "}
-    jq -n --arg title "$title" --arg description "$description" '{title: $title, description: $description, blockedBy: []}'
+    jq -n --arg title "$title" --arg description "$description" '
+      def trim: gsub("^[ \t]+|[ \t]+$"; "");
+      ($description | split(" | ") | map(trim)) as $fields |
+      {title: $title, description: $description,
+       parent: ([$fields[] | select(startswith("parent:")) | ltrimstr("parent:") | trim] | first // ""),
+       blockedBy: [$fields[] | select(startswith("blocked-by:")) | ltrimstr("blocked-by:") | split(",")[] | trim | select(length > 0)]}'
   done < <(field work)
 ) || exit 2
-printf '%s' "$items" | jq -s '{items: .}'
+supersedes=$(field supersedes | jq -Rsc '
+  def trim: gsub("^[ \t]+|[ \t]+$"; "");
+  split("\n") | map(select(length > 0) | trim |
+    if test("^[A-Za-z0-9._-]+ (->|→) .+$") then
+      capture("^(?<old>[A-Za-z0-9._-]+) (?:->|→) (?<replacement>.+)$") |
+      .replacement |= trim
+    else error("invalid supersedes mapping") end)') || exit 2
+printf '%s' "$items" | jq -s --argjson supersedes "$supersedes" '
+  . as $items |
+  if any($supersedes[]; .replacement as $title | all($items[]; .title != $title)) then
+    error("supersedes replacement is not a work title") else
+  {items: $items} + (if ($supersedes | length) > 0 then {supersedes: $supersedes} else {} end) end' || exit 2

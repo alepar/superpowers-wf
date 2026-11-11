@@ -48,21 +48,23 @@ printf 'branch: super-auto/%s\n' "$slug"
 printf 'base: %s\n' "$base"
 } > "$t" && chmod 644 "$t" && mv "$t" "$p" || { rm -f "$t"; exit 1; }`
 
-// runBucketsScript replaces the `codeBuckets:` block of run.md (path $1) with
-// the facts report-status reads from a finished launch: `stalled` ($2, true
-// or false), `review`, the verdict line of the final review file ($3, via the
-// report-verdict script $4), or `none` when the launch wrote no review, and
-// `worktreesKept`, the entries of the sweep's kept file ($5) joined by ", "
-// (empty when the file is absent or empty). Temp file then mv, as runFieldScript.
-const runBucketsScript = `t=$(mktemp "$1.XXXXXX") || exit 1
+// runBucketsScript is the legacy outer-collection fallback. A child-produced
+// complete block is authoritative. Legacy updates retain unknown cleanup and
+// slowness facts; an absent/empty kept file is not proof of cleanup.
+const runBucketsScript = `if awk '/^codeBuckets:/ {inside=1;next} inside && /^  completed:/ {found=1} inside && /^[^ \t]/ {inside=0} END {exit !found}' "$1"; then exit 0; fi
+t=$(mktemp "$1.XXXXXX") || exit 1
 rv=none
 if [ -f "$3" ]; then rv=$(bash "$4" "$3" 2>/dev/null | sed -n 's/^verdict: //p' | head -n 1); [ -n "$rv" ] || rv=none; fi
 wk=; [ -f "$5" ] && wk=$(awk 'NF { printf "%s%s", (n++ ? ", " : ""), $0 }' "$5")
+old=$(awk '/^codeBuckets:/ {inside=1;next} inside && /^  worktreesKept:/ {sub(/^  worktreesKept: ?/,"");print} inside && /^[^ \t]/ {inside=0}' "$1")
+case "$old" in *"$wk"*) wk=$old ;; *) [ -z "$old" ] || wk="$old, $wk" ;; esac
 awk '/^codeBuckets:/ { skip = 1; next } skip && /^[ \t]/ { next } { skip = 0; print }' "$1" > "$t" &&
-printf 'codeBuckets:\n  stalled: %s\n  review: %s\n  worktreesKept: %s\n' "$2" "$rv" "$wk" >> "$t" && chmod 644 "$t" && mv "$t" "$1" || { rm -f "$t"; exit 1; }`
+printf 'codeBuckets:\n  stalled: %s\n  review: %s\n' "$2" "$rv" >> "$t" &&
+awk '/^codeBuckets:/ {inside=1;next} inside && /^[ \t]/ {if ($0 !~ /^  (stalled|review|worktreesKept):/) print;next} {inside=0}' "$1" >> "$t" &&
+printf '  worktreesKept: %s\n' "$wk" >> "$t" && chmod 644 "$t" && mv "$t" "$1" || { rm -f "$t"; exit 1; }`
 
 // setCodeBuckets is the keyed write of the codeBuckets block after a launch of
-// super-code, keyed by the launch's invocation id. stalled is true on the
+// super-code only when no authoritative child snapshot exists, keyed by its invocation id. stalled is true on the
 // blocked and stalled exits.
 func setCodeBuckets(stalled bool) wf.Effect {
 	v := "false"
@@ -88,12 +90,17 @@ func treeDumpEffect(key wf.Key, epic string) wf.Effect {
 // (.superpowers/sdd/<epic>-plan/progress.md, $1) that dispatch-text reads its
 // epic, branch and integration worktree from: $2 epic, $3 branch, $4 the
 // integration worktree, $5 run tag, $6 invocation id.
-const progressLaunchScript = `mkdir -p "$(dirname "$1")" && printf 'Launch: mechanism ordinary-subagents · epic %s · branch %s · integrationWorktree %s · runTag %s · invocationId %s · mergeCheck none\n' "$2" "$3" "$4" "$5" "$6" >> "$1"`
+// Match sdd-workspace's self-ignore for generated task/progress files. Git
+// still reports changes to tracked product inputs under this directory.
+const progressWorkspaceScript = `mkdir -p .superpowers/sdd && printf '*\n' > .superpowers/sdd/.gitignore || exit 1
+`
+
+const progressLaunchScript = progressWorkspaceScript + `mkdir -p "$(dirname "$1")" && printf 'Launch: mechanism ordinary-subagents · epic %s · branch %s · integrationWorktree %s · runTag %s · invocationId %s · mergeCheck none\n' "$2" "$3" "$4" "$5" "$6" >> "$1"`
 
 // launchLedgerEffect appends the Launch line when a launch of super-code starts.
 func launchLedgerEffect() wf.Effect {
 	return shell.Effect(wf.KeyOf("progress-launch", "{epic}", "{invocationId}"), shell.Run("bash", "-c", progressLaunchScript, "progress-launch",
-		".superpowers/sdd/{epic}-plan/progress.md", "{epic}", topSkillBranchPrefix+"{slug}", "{workspace}/{worktree}", "{runTag}", "{invocationId}").In("{integrationWorktree}"))
+		"{codeProgressPath}", "{epic}", topSkillBranchPrefix+"{slug}", "{workspace}/{worktree}", "{runTag}", "{invocationId}").In("{integrationWorktree}"))
 }
 
 // runFieldReadScript prints the value of the first `field:` line of run.md:

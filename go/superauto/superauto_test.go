@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -113,9 +114,10 @@ var statePhase = map[string]Phase{
 	"RedesignGate": PhaseFixLoop, "ScopeAgent": PhaseFixLoop, "ScopeFilter": PhaseFixLoop,
 	"PunchProject": PhaseFixLoop, "PunchItems": PhaseFixLoop, "FileFixBeads": PhaseFixLoop, "FixWire": PhaseFixLoop, "RedesignCode": PhaseFixLoop,
 	"RegressionPass": PhaseFixLoop, "FinalSHAGate": PhaseFixLoop, "ConflictAgent": PhaseFixLoop,
-	"ReenterCode": PhaseFixLoop,
+	"ReenterCode":  PhaseFixLoop,
+	"SweepPrepare": PhaseReport, "SweepMeasurement": PhaseReport, "SweepMeasurementRead": PhaseReport, "SweepDiagnosis": PhaseReport, "SweepRepairRevalidate": PhaseReport, "SweepRepairFiled": PhaseReport, "SweepRepairBeads": PhaseReport, "SweepRepairRecorded": PhaseReport, "SweepRepairIntent": PhaseReport, "SweepRepairCode": PhaseReport, "SweepRepairCollect": PhaseReport, "SweepRepairSettled": PhaseReport,
 	"ReportSweep": PhaseReport, "SweepFix": PhaseReport, "ReportDraft": PhaseReport,
-	"Report": PhaseReport, "ReportStalled": PhaseReport,
+	"ReportMeasurementGate": PhaseReport, "Report": PhaseReport, "ReportStalled": PhaseReport,
 	"Finish": PhaseFinish,
 	"Done":   PhaseDone,
 }
@@ -449,11 +451,14 @@ var sixEightModels = map[string]string{
 	"superauto/StepBackAgent": "opus", "superauto/ScopeAgent": "opus", "superauto/ReportDraft": "opus",
 	"superauto/ConflictAgent": "sonnet", "superauto/SweepFix": "sonnet",
 	"super-design/RootBrainstorm": "opus", "super-design/KeyAbs": "opus", "super-design/Decompose": "opus",
-	"super-design/PromoReview": "opus", "super-design/Descend": "opus", "super-design/CoverageReview": "opus",
+	"super-design/PromoReview": "opus", "super-design/CoverageReview": "opus",
+	"design-local-s1/LocalBrainstorm": "opus", "design-local-s1/LocalKeyAbs": "opus",
+	"design-local-s1/LocalDecompose": "opus", "design-local-s1/LocalPromoReview": "opus", "design-local-s1/LocalRepair": "opus",
 	"super-design/CoverageCanon": "opus", "super-design/CoverageReview2": "opus", "super-design/CoverageUnion": "opus",
 	"super-design/CoverageApply": "opus", "super-design/Step1": "opus", "super-design/Fix": "opus",
-	"super-design/GraphJudge":       "opus",
-	"super-roast/RoastHandAssemble": "haiku", "super-roast/RoastAssembler": "haiku", "super-roast/RoastTriage": "sonnet",
+	"super-design/CoverageDisposition": "opus",
+	"super-design/GraphJudge":          "opus",
+	"super-roast/RoastHandAssemble":    "haiku", "super-roast/RoastAssembler": "haiku", "super-roast/RoastTriage": "sonnet",
 	"super-roast/RoastDedupe": "fable", "super-roast/RoastReporter": "fable", "super-roast/RoastFormatRepair": "haiku",
 	"super-roast-core-scout/RoastScoutRun": "opus", "super-roast-extra-scout/RoastScoutRun": "opus",
 	"super-roast-judge-seat/RoastSeatJudge": "sonnet",
@@ -630,9 +635,11 @@ func topSkillsRoot(t *testing.T) string {
 // topRun is one scripted top-level run: its params, world and the paths the
 // world answers for.
 type topRun struct {
-	params map[string]string
-	world  *wftest.World
-	skills string
+	rejectFinalProof     bool
+	rejectDiagnosisProof bool
+	params               map[string]string
+	world                *wftest.World
+	skills               string
 }
 
 const (
@@ -646,7 +653,8 @@ func newTopRun(t *testing.T) *topRun {
 	t.Helper()
 	sk := topSkillsRoot(t)
 	r := &topRun{skills: sk, params: map[string]string{
-		"slug": "demo", "goal": "demo goal", "runTag": "t1", "tools": "subagents", "skillVersion": "6.8",
+		measurementExecutableParam: "/fixture/super", // wftest owns the shell command result
+		"slug":                     "demo", "goal": "demo goal", "runTag": "t1", "tools": "subagents", "skillVersion": "6.8",
 		SkillsRootParam: sk, "repo": "/repo", "base": "main", "pluginRepo": "o/p", "pluginRef": "v6.8",
 		"upstream-repo": "o/r", SuiteParam: "go test ./...",
 	}}
@@ -669,6 +677,7 @@ func newTopRun(t *testing.T) *topRun {
 	wftest.Set(w, git.Status(topWT), git.StatusResult{Clean: true})
 	wftest.Set(w, shell.Observe(shell.Run("bash", sk+"/super-code/scripts/stop-run-processes", "--check", topWT).In(".")), shell.Result{})
 	r.world = w
+	repairWorld(t, r, "pass")
 	return r
 }
 
@@ -711,6 +720,27 @@ func reportSteps() []wftest.Step {
 	}
 }
 
+// Match the engine binding grammar (wf/engine_bind.go), rather than shell/awk
+// block braces or JSON punctuation carried as literal command text.
+var appliedPlaceholder = regexp.MustCompile(`\{[A-Za-z][A-Za-z0-9_.-]*\}`)
+
+func TestAppliedPlaceholderGrammar(t *testing.T) {
+	for _, c := range []struct {
+		text    string
+		missing bool
+	}{
+		{`awk '/^codeBuckets:/ { bucket=1; print }'`, false},
+		{`{"status":"pass"}`, false},
+		{`cat {codeProgressPath}`, true},
+		{`echo {work.title}`, true},
+		{`echo {suite-command}`, true},
+	} {
+		if got := appliedPlaceholder.MatchString(c.text); got != c.missing {
+			t.Errorf("placeholder check %q=%v want %v", c.text, got, c.missing)
+		}
+	}
+}
+
 func TestTopLevelHappyPathScripted(t *testing.T) {
 	r := newTopRun(t)
 	r.verdictClean(topReport1)
@@ -733,7 +763,7 @@ func TestTopLevelHappyPathScripted(t *testing.T) {
 	}
 	// No applied command or effect carries an unbound placeholder.
 	for _, e := range wftest.Applied(r.world) {
-		if a := argvString(e); strings.Contains(a, "{") {
+		if a := argvString(e); appliedPlaceholder.MatchString(a) {
 			t.Errorf("applied command carries an unbound placeholder: %q", a)
 		}
 	}
@@ -1014,7 +1044,8 @@ func assertRouteOrderIn(t *testing.T, route []string, prefix string, states ...s
 // Every run.md field the definition writes is one run-state.md §Field table
 // defines (I6): a field of another name is invisible to every real reader.
 func TestRunMDWritesUseFieldTableNames(t *testing.T) {
-	table := []string{"phase", "epic", "roastCodeExit", "roastCodeCapped", "baseAbsorbed"}
+	// sweepFix is an existing run-state.md Field-table row owned by report repair.
+	table := []string{"phase", "epic", "roastCodeExit", "roastCodeCapped", "baseAbsorbed", "sweepFix"}
 	found := map[string]bool{}
 	walkDefs(topView(t), func(dv wf.DefView) {
 		for _, s := range dv.States {
@@ -1077,7 +1108,7 @@ func TestResumeDiscoveryReadsLineFormat(t *testing.T) {
 	}
 	target := map[Phase]string{
 		PhaseDesign: "Design", PhaseRoastDesign: "Design", PhaseCode: "Code", PhaseRoastCode: "RoastCode",
-		PhaseFixLoop: "RoundArg", PhaseReport: "ReportSweep", PhaseFinish: "Finish", PhaseDone: "Done",
+		PhaseFixLoop: "RoundArg", PhaseReport: "SweepPrepare", PhaseFinish: "Finish", PhaseDone: "Done",
 	}
 	for _, ph := range Phases {
 		r := newTopRun(t)

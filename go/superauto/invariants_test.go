@@ -1,6 +1,7 @@
 package superauto
 
 import (
+	"encoding/json"
 	"fmt"
 	"reflect"
 	"regexp"
@@ -41,8 +42,8 @@ var invariantEnforcement = []struct {
 	{12, "no write effect inside the Code Sub window beyond bd and the keyed git.merge; Round Map instances may conflict and the task Rebase route resolves it (no declared write set); agent file writes need the sandbox", false},
 	{13, "task/Merge holds the run-key lock merge; every git.merge effect lands on an edge into the lock-holding Merge state; wf.Hold runs incoming-edge effects under the lock; lint hold-effect-outside", false},
 	{14, "ConvergedTest bad-report edge writes roastCodeExit degraded; ReadyProbe unavailable edges reach CodeOutage; ReportCollect gap edges retain (collectionGap marker plus the collectionGaps counter that CapThrashTest and ConvergedTest read to block re-entry)", false},
-	{15, "ReportSweep red case guarded by the sweepFixes counter (one sweep-fix), entered only after FinalSHAGate; quiet-host timing is prose", false},
-	{16, "finish/RootAcceptance (report-status --acceptance): only the eligible edge carries bd.close close-root; super-code CloseReady --exclude-root", true},
+	{15, "ReportSweep uses paired measurement proof and persisted reviewed-repair bounds, entered only after FinalSHAGate; no repair for invalid evidence; quiet-host timing is prose", false},
+	{16, "finish/RootAcceptance (report-status --acceptance) and super-code/StandaloneAcceptance: only eligible gates carry root bd.close; CloseReady --exclude-root", true},
 	{17, "finish/CleanupStop and CleanupRemove route survived, unknown, unverified and bad-input to RecordCleanup; removal states entered only from CleanupStop", true},
 	{18, "Report and ReportStalled run report-status; ReportDraft reaches Finish only through Report", true},
 	{19, "no Sub or Map in the tree has child superauto; no edge re-enters PreflightTracker; StaleGate follow edge keeps the recorded skillSource", true},
@@ -546,10 +547,21 @@ func TestInvariant08ValidatedRouting(t *testing.T) {
 		case "terminal", "sub", "map":
 			continue
 		}
+		// ReportSweep only transports its typed RunResult to one keyed artifact;
+		// all receipt/proof policy remains in downstream Cases.
 		// RegressionItems routes on a list its own script already validated
 		// (report-verdict --complete exits 4 on a bad grammar, which is the retry
 		// edge), and its closure reads that list and a counter, never free text.
-		if s.Cases == nil && s.Name != "RegressionItems" {
+		// This is a one-success-edge verifier, not a text-routing decision.
+		// Its only failures stop directly; no route can report success on a gap.
+		if s.Name == "ReportPairInvalidChecked" {
+			if !s.ChecksEdge || s.Retry == nil || s.Retry.MaxConst != 1 || len(s.Route) != 1 || s.Route[0] != "report invalidation persisted" || len(s.Edges) != 3 || invEdge(t, s, "report invalidation persisted").To != "ReportStalled" ||
+				invEdge(t, s, "report invalidation verification failed").To != "StopStalled" || invEdge(t, s, "report invalidation readback unavailable").To != "StopStalled" {
+				t.Errorf("invalidation verifier gained a policy route or lost its stop: %+v", s)
+			}
+			continue
+		}
+		if s.Cases == nil && s.Name != "RegressionItems" && s.Name != "ReportSweep" {
 			t.Errorf("%s (%s) has no Cases table: a Route closure would route on text the walk cannot see", s.Name, s.Kind)
 		}
 		// ConflictAgent and SweepFix route on the one boolean their output
@@ -560,7 +572,7 @@ func TestInvariant08ValidatedRouting(t *testing.T) {
 		}
 	}
 	// An agent's output reaches a branch only through the validating script.
-	for agent, next := range map[string]string{"StepBackAgent": "StepBack", "ScopeAgent": "ScopeFilter", "ReportDraft": "Report"} {
+	for agent, next := range map[string]string{"StepBackAgent": "StepBack", "ScopeAgent": "ScopeFilter", "ReportDraft": "ReportMeasurementGate"} {
 		found := false
 		for _, e := range topState(t, agent).Edges {
 			if e.Fallback == "" && e.To == next {
@@ -607,7 +619,7 @@ func TestInvariant10ReplayNotRedo(t *testing.T) {
 	r := topState(t, "ResumeDiscovery")
 	target := map[Phase]string{
 		PhaseDesign: "Design", PhaseRoastDesign: "Design", PhaseCode: "Code", PhaseRoastCode: "RoastCode",
-		PhaseFixLoop: "RoundArg", PhaseReport: "ReportSweep", PhaseFinish: "Finish", PhaseDone: "Done",
+		PhaseFixLoop: "RoundArg", PhaseReport: "SweepPrepare", PhaseFinish: "Finish", PhaseDone: "Done",
 	}
 	for _, ph := range Phases {
 		want, ok := target[ph]
@@ -668,6 +680,89 @@ func TestInvariant11IdempotentEffects(t *testing.T) {
 	}
 }
 
+// snapshotWriteAllowed admits the exact snapshot operation and its bounded
+// destinations, including the script's temporary siblings of run.md/progress.
+// A matching key alone cannot authorize another command or destination.
+func snapshotWriteAllowed(effect string) bool {
+	const prefix = "shell.run key=code-snapshot/{invocationId}/{snapshotKey} argv="
+	const suffix = ` dir="{integrationWorktree}" stdin="{snapshot}\x00{progressRecords}"`
+	if !strings.HasPrefix(effect, prefix) || !strings.HasSuffix(effect, suffix) {
+		return false
+	}
+	var argv []string
+	if json.Unmarshal([]byte(strings.TrimSuffix(strings.TrimPrefix(effect, prefix), suffix)), &argv) != nil {
+		return false
+	}
+	return slices.Equal(argv, []string{"bash", "-c", codeSnapshotScript, "code-snapshot",
+		RunMDPath, "{snapshotKey}", "{codeProgressPath}", worktreesKeptPath, PlanWorkspacePath + "/{epic}-plan.md"})
+}
+
+func TestSnapshotWriteFenceRejectsOtherDestinations(t *testing.T) {
+	v := wf.Inspect(Code().Def())
+	s := findState(t, v, "DrainedSnapshot")
+	effect := invEffects(s)[0]
+	if !snapshotWriteAllowed(effect) {
+		t.Fatalf("bounded snapshot rejected: %s", effect)
+	}
+	for _, changed := range []string{
+		strings.Replace(effect, RunMDPath, "arbitrary/run.md", 1),
+		strings.Replace(effect, "{codeProgressPath}", "arbitrary/progress.md", 1),
+		strings.Replace(effect, `dir="{integrationWorktree}"`, `dir="/another/tree"`, 1),
+		strings.Replace(effect, "code-snapshot/{invocationId}", "another-operation/{invocationId}", 1),
+		strings.Replace(effect, `"{snapshotKey}",`, `"{snapshot}",`, 1),
+		strings.Replace(effect, `stdin="{snapshot}\x00{progressRecords}"`, `stdin="{snapshot}"`, 1),
+		strings.TrimSuffix(effect, ` stdin="{snapshot}\x00{progressRecords}"`),
+	} {
+		if changed == effect || snapshotWriteAllowed(changed) {
+			t.Errorf("snapshot fence accepted changed operation/destination: %s", changed)
+		}
+	}
+}
+
+// requireCheckedSnapshot pins the write and its success consumer before a
+// terminal/review. A direct terminal edge or an unchecked write fails here.
+func requireCheckedSnapshot(t *testing.T, v wf.DefView, name, target string) {
+	t.Helper()
+	s := findState(t, v, name)
+	if len(s.Edges) != 1 || len(s.Edges[0].Effects) != 1 || !snapshotWriteAllowed(s.Edges[0].Effects[0]) {
+		t.Fatalf("%s lacks one bounded snapshot write: %+v", name, s)
+	}
+	check := findState(t, v, s.Edges[0].To)
+	if !check.ChecksEdge || len(check.Edges) != 3 || invEdge(t, check, "snapshot persisted").To != target {
+		t.Fatalf("%s snapshot success is not checked before %s: %+v", name, target, check)
+	}
+	requireSnapshotStopEdges(t, check, "snapshot verification failed", "snapshot readback unavailable")
+}
+
+func requireSnapshotStopEdges(t *testing.T, check wf.StateView, failed, unavailable string) {
+	t.Helper()
+	wantReads := []string{fmt.Sprintf(`shell.run argv=["cat", %q] dir="{integrationWorktree}"`, RunMDPath),
+		`shell.run argv=["cat", "{codeProgressPath}"] dir="{integrationWorktree}"`}
+	if !check.ChecksEdge || !slices.Equal(check.Observes, wantReads) || check.Retry == nil || check.Retry.MaxConst != 1 {
+		t.Fatalf("%s lacks bounded checked file readback: %+v", check.Name, check)
+	}
+	bad, down := invEdge(t, check, failed), invEdge(t, check, unavailable)
+	if bad.To != "CodeOutage" || bad.Fallback != "exhausted" || down.To != "CodeOutage" || down.Class != "unavailable" {
+		t.Fatalf("%s retries or accepts a failed snapshot: failed=%+v unavailable=%+v", check.Name, bad, down)
+	}
+}
+
+// requireRoundSnapshotRoute preserves the original destination behind the
+// shared consumer. Counter and cleanup effects still belong to the producing edge.
+func requireRoundSnapshotRoute(t *testing.T, v wf.DefView, label, persisted, target string) wf.EdgeView {
+	t.Helper()
+	edge := invEdge(t, findState(t, v, "RoundEnd"), label)
+	if edge.To != "RoundSnapshotWritten" {
+		t.Fatalf("RoundEnd %q bypasses snapshot check: %+v", label, edge)
+	}
+	check := findState(t, v, edge.To)
+	requireSnapshotStopEdges(t, check, "round snapshot verification failed", "round snapshot readback unavailable")
+	if next := invEdge(t, check, persisted); next.To != target {
+		t.Fatalf("checked round %q -> %s, want %s", label, next.To, target)
+	}
+	return edge
+}
+
 func TestInvariant12WriteFences(t *testing.T) {
 	v := topView(t)
 	code := topState(t, "Code")
@@ -699,10 +794,11 @@ func TestInvariant12WriteFences(t *testing.T) {
 				ok := strings.HasPrefix(ef, "bd.") || strings.HasPrefix(ef, "inc ") || strings.HasPrefix(ef, "git.merge key=") ||
 					strings.HasPrefix(ef, "git.worktree_add key=task-worktree/") || strings.HasPrefix(ef, "git.worktree_remove key=task-worktree-rm/") ||
 					strings.HasPrefix(ef, "shell.run key=task-brief/") || strings.HasPrefix(ef, "shell.run key=task-diff/") ||
+					snapshotWriteAllowed(ef) || // keyed run.md/progress replacement, not arbitrary integration writes
 					strings.HasPrefix(ef, "shell.run key=progress-launch/") || // the code ledger's Launch line, written before any task runs
 					strings.HasPrefix(ef, "shell.run key=task-worktree-sweep/") // Finish's removal of task worktrees and its kept file in the plan workspace
 				if !ok {
-					t.Errorf("%s/%s: effect %q writes inside the Code window; only bd, counters, the keyed merge, a task's own worktree, brief and diff, and the Finish task-worktree sweep are allowed", dv.Name, s.Name, ef)
+					t.Errorf("%s/%s: effect %q writes inside the Code window; only bd, counters, the keyed merge, bounded run.md/progress snapshots, a task's own worktree, brief and diff, and the Finish task-worktree sweep are allowed", dv.Name, s.Name, ef)
 				}
 			}
 		}
@@ -775,14 +871,15 @@ func TestInvariant14EvidenceMonotonicity(t *testing.T) {
 	probe := findState(t, findDef(t, v, "super-code"), "ReadyProbe")
 	for _, e := range probe.Edges {
 		if e.Fallback == "exhausted" || e.Label == "ready unavailable" {
-			if e.To != "CodeOutage" {
-				t.Errorf("super-code/ReadyProbe edge %q -> %s, want CodeOutage", e.Label, e.To)
+			if e.To != "OutageSnapshot" {
+				t.Errorf("super-code/ReadyProbe edge %q -> %s, want OutageSnapshot", e.Label, e.To)
 			}
 		}
 	}
 	if probe.Retry == nil || probe.Retry.ByClass["unavailable"] == "" {
 		t.Errorf("super-code/ReadyProbe retry %+v: the unavailable class needs its own route", probe.Retry)
 	}
+	requireCheckedSnapshot(t, findDef(t, v, "super-code"), "OutageSnapshot", "CodeOutage")
 	// Evidence gaps are retained in run.md, never dropped.
 	collect := topState(t, "ReportCollect")
 	for _, gap := range []string{"gaps", "node-unavailable"} {
@@ -801,53 +898,39 @@ func TestInvariant15SweepValidity(t *testing.T) {
 	v := topView(t)
 	sweep := topState(t, "ReportSweep")
 	if sweep.Kind != "command" || sweep.MaxVisits != "" {
-		t.Errorf("ReportSweep kind %q Budget %q, want a command with no MaxVisits (the sweepFixes guard replaces the visit cap)", sweep.Kind, sweep.MaxVisits)
+		t.Errorf("suite must be a measured command: %+v", sweep)
 	}
-	// The red case is a counter-guarded route; both of its edges are declared.
-	if sweep.Cases == nil || !slices.Contains(sweep.Cases.Cases, [2]string{"false", "(route)"}) {
-		t.Errorf("ReportSweep cases %+v: want the red case routed by the sweepFixes guard", sweep.Cases)
+	invOnlyFrom(t, "ReportSweep", v.States, "ReportSweep", "SweepPrepare")
+	if e := invEdge(t, sweep, "validate measured pair"); e.To != "SweepReceiptChecked" || checkTarget(v.States, e.To) != "SweepMeasurement" {
+		t.Errorf("suite bypassed proof: %+v", e)
 	}
-	if e := invEdge(t, sweep, "sweep red: one sweep-fix"); e.To != "SweepFix" {
-		t.Errorf("ReportSweep red edge -> %s, want SweepFix", e.To)
-	}
-	// ... and the red row's candidates are exactly the sweep-fix edge, which
-	// carries the counter bump, and the stalled edge.
-	cands := invRouteEdges(t, sweep, "false")
-	if len(cands) != 2 || cands[0].Label != "sweep red: one sweep-fix" || cands[1].Label != "sweep red after the sweep-fix: nothing can move" {
-		t.Fatalf("ReportSweep red row candidates %+v: want the sweep-fix and stalled edges", cands)
-	}
-	if !slices.Contains(cands[0].Effects, "inc sweepFixes") {
-		t.Errorf("ReportSweep sweep-fix candidate effects %v: want inc sweepFixes", cands[0].Effects)
-	}
-	invOnlyFrom(t, "ReportSweep", v.States, "ReportSweep", "CodeLanded", "GateChecked", "AbsorbChecked", "ConflictAgent", "SweepFix", "ResumeDiscovery")
-	over := invEdge(t, sweep, "sweep red after the sweep-fix: nothing can move")
-	if over.To != "ReportStalled" {
-		t.Errorf("ReportSweep over-budget edge -> %s, want ReportStalled", over.To)
+	for _, name := range []string{"SweepMeasurement", "SweepRepairRevalidate"} {
+		state := topState(t, name)
+		if state.Kind != "command" || !state.Idempotent || !slices.Contains(state.CommandKey, "{sweepAttempt}") {
+			t.Errorf("%s boundary not attempt-keyed: %+v", name, state)
+		}
 	}
 	fix := topState(t, "SweepFix")
-	if fix.Kind != "agent" || !slices.Contains(edgeLabels(fix), "re-sweep at the new tip") {
-		t.Errorf("SweepFix (%s) edges %v: the single fix must be followed by a re-sweep at the new tip", fix.Kind, edgeLabels(fix))
-	}
-	// fixed:true and fixed:false both lead to the re-sweep; only retry
-	// exhaustion stalls from SweepFix.
-	for _, label := range []string{"re-sweep at the new tip", "sweep-fix changed nothing: re-measure once"} {
-		if e := invEdge(t, fix, label); e.To != "ReportSweep" {
-			t.Errorf("SweepFix edge %q -> %s, want ReportSweep", label, e.To)
-		}
+	if e := invEdge(t, fix, "diagnosis only; revalidate before filing"); e.To != "SweepRepairRevalidate" {
+		t.Errorf("diagnosis bypassed revalidation: %+v", e)
 	}
 	for _, e := range fix.Edges {
-		if e.To == "ReportStalled" && e.Label != "sweep-fix failed twice: nothing can move" {
-			t.Errorf("SweepFix edge %q -> ReportStalled: only retry exhaustion may stall", e.Label)
+		if e.To == "ReportSweep" || e.To == "SweepPrepare" {
+			t.Errorf("diagnosis directly remeasures: %+v", e)
 		}
 	}
-	// The code child defers its sweep to this one: the phase-7 suite is not
-	// run twice in the integration worktree.
-	if !slices.Contains(edgeLabels(findState(t, findDef(t, v, "super-code"), "Finish")), "sweep deferred") {
-		t.Error("super-code/Finish has no `sweep deferred` edge: the caller's single sweep cannot replace the child's")
+	for _, exit := range []string{"reviewed sweep repair settled", "repair budget stop: collect", "repair outage: collect", "repair blocked: collect", "repair stalled: collect"} {
+		if e := invEdge(t, topState(t, "SweepRepairCode"), exit); e.To != "SweepRepairCollect" {
+			t.Errorf("repair bypassed collection: %+v", e)
+		}
 	}
+	if !slices.Contains(edgeLabels(findState(t, findDef(t, v, "super-code"), "Finish")), "sweep deferred") {
+		t.Error("Code must defer its suite to the caller")
+	}
+	t.Run("repair bounds and truthful final measurement", TestReportSweepRegressionBound)
+	t.Run("invalid evidence", TestReportSweepInvalidMeasurement)
+	t.Run("pending collection replay", TestReportSweepRepairReplay)
 }
-
-// ---------------------------------------------------------------- 16-20
 
 func TestInvariant16RootAcceptanceGate(t *testing.T) {
 	v := topView(t)
@@ -867,10 +950,18 @@ func TestInvariant16RootAcceptanceGate(t *testing.T) {
 			t.Errorf("RootAcceptance %s edge -> %s %v: only the eligible exit may close the root", c[0], e.To, e.Effects)
 		}
 	}
-	// No other state closes the root; discard and stall skip the gate entirely.
+	// Only caller finish and gated standalone acceptance may close the root.
+	standalone := findState(t, findDef(t, v, "super-code"), "StandaloneAcceptance")
+	for _, c := range standalone.Cases.Cases {
+		edge := invCaseEdge(t, standalone, c[0])
+		has := hasEffectHead(edge.Effects, "bd.close key=close-root/{epic}/{invocationId}")
+		if has != (c[0] == "true") {
+			t.Errorf("standalone acceptance %s edge: %+v", c[0], edge)
+		}
+	}
 	invAllEffects(v, func(def string, s wf.StateView, ef string) {
-		if strings.HasPrefix(ef, "bd.close key=close-root/") && !(def == "finish" && s.Name == "RootAcceptance") {
-			t.Errorf("%s/%s carries %s: the root closes only through finish/RootAcceptance", def, s.Name, ef)
+		if strings.HasPrefix(ef, "bd.close ") && (strings.HasPrefix(ef, "bd.close key=close-root/") || strings.Contains(ef, `id="{epic}"`)) && !((def == "finish" && s.Name == "RootAcceptance") || (def == "super-code" && s.Name == "StandaloneAcceptance")) {
+			t.Errorf("%s/%s carries %s: the root closes only through an acceptance gate", def, s.Name, ef)
 		}
 	})
 	disp := findState(t, fin, "Disposition")
@@ -1039,14 +1130,14 @@ func TestInvariantRuntimeElements(t *testing.T) {
 		t.Error("super-code still has the NoProgress state: the 6.8 rule has no MaxVisits-bounded retry")
 	}
 	re := findState(t, code, "RoundEnd")
-	for label, to := range map[string]string{
-		"no progress":                                 "CodeStalled",
-		"third null round, most dispatches null":      "CodeOutage",
-		"no progress, null swallowed: one more round": "CloseReady",
+	requireCheckedSnapshot(t, code, "StalledSnapshot", "CodeStalled")
+	requireCheckedSnapshot(t, code, "OutageSnapshot", "CodeOutage")
+	for _, route := range []struct{ label, persisted, target string }{
+		{"no progress", "stalled snapshot persisted", "StalledSnapshot"},
+		{"third null round, most dispatches null", "outage snapshot persisted", "OutageSnapshot"},
+		{"no progress, null swallowed: one more round", "null retry snapshot persisted", "CloseReady"},
 	} {
-		if e := invEdge(t, re, label); e.To != to {
-			t.Errorf("super-code/RoundEnd edge %q -> %s, want %s", label, e.To, to)
-		}
+		requireRoundSnapshotRoute(t, code, route.label, route.persisted, route.target)
 	}
 	if !slices.Contains(invEdge(t, re, "no progress, null swallowed: one more round").Effects, "inc nullRounds/progressRounds") {
 		t.Error("the null-retry edge does not raise nullRounds")
@@ -1189,6 +1280,7 @@ func TestRedesignNeverAbortsAfterCommit(t *testing.T) {
 // already passing their normal path's guard and collection states.
 func TestExhaustedEdgesAudited(t *testing.T) {
 	v := topView(t)
+	requireCheckedSnapshot(t, findDef(t, v, "super-code"), "OutageSnapshot", "CodeOutage")
 	for _, r := range []struct{ def, state, label, wantTo string }{
 		// Changed by the audit.
 		{"superauto", "ConflictAgent", "conflicts unresolved: nothing can move", "ReportStalled"},
@@ -1221,13 +1313,17 @@ func TestExhaustedEdgesAudited(t *testing.T) {
 		{"superauto", "ScopeAgent", "scope filter failed twice: no routes, a gap", "FinalSHAGate"},
 		{"superauto", "RedesignCode", "aborted: local fix", "ScopeAgent"},
 		{"superauto", "RedesignCode", "redesign budget spent: park, local fix", "ScopeAgent"},
-		{"superauto", "SweepFix", "sweep-fix failed twice: nothing can move", "ReportStalled"},
+		{"superauto", "SweepFix", "diagnosis unavailable", "ReportStalled"},
 		{"superauto", "ReportDraft", "drafter failed twice: nothing can move", "ReportStalled"},
 		{"superauto", "Report", "status call never repaired: nothing can move", "ReportStalled"},
 		{"superauto", "ReportCollect", "collection call never repaired", "StopHard"},
 		// super-code.
-		{"super-code", "ReadyProbe", "ready failed x3", "CodeOutage"},
-		{"super-code", "ReadyProbe", "ready unavailable after backoff: pause (outage stop)", "CodeOutage"},
+		{"super-code", "ReadyProbe", "ready failed x3", "OutageSnapshot"},
+		{"super-code", "ReadyProbe", "ready unavailable after backoff: pause (outage stop)", "OutageSnapshot"},
+		{"super-code", "RoundSnapshotWritten", "round snapshot verification failed", "CodeOutage"},
+		{"super-code", "RoundSnapshotWritten", "round snapshot readback unavailable", "CodeOutage"},
+		{"superauto", "ReportPairInvalidChecked", "report invalidation verification failed", "StopStalled"},
+		{"superauto", "ReportPairInvalidChecked", "report invalidation readback unavailable", "StopStalled"},
 		// task.
 		{"task", "Review", "INVALID twice in this pass", "Blocker"},
 		// redesign-cycle, both before the commit.
@@ -1386,4 +1482,36 @@ func TestNoPlaceholderOutsideBindingScope(t *testing.T) {
 			}
 		}
 	})
+}
+
+func TestConflictInvariant(t *testing.T) {
+	s := topState(t, "ConflictAgent")
+	if !slices.Contains(s.Checks, "merge-resolved") {
+		t.Errorf("checks=%v: unresolved output must fail validation", s.Checks)
+	}
+	if s.Retry == nil || s.Retry.Max != "2" || s.Retry.MaxConst != 2 {
+		t.Fatalf("retry=%+v: want existing Retry(Const(2)) bound", s.Retry)
+	}
+	success := invCaseEdge(t, s, "true")
+	if success.To != "SweepPrepare" || success.Label != "base absorbed" {
+		t.Errorf("accepted resolved:true edge=%+v: want base absorbed into SweepPrepare", success)
+	}
+	if len(success.Effects) != 2 ||
+		!hasEffectHead(success.Effects, "shell.run key=run-field/{slug}/baseAbsorbed/{baseTip}") ||
+		!hasEffectHead(success.Effects, "shell.run key=run-phase/{slug}/report") {
+		t.Errorf("accepted resolved:true effects=%v: want baseAbsorbed and report phase", success.Effects)
+	}
+	refused := invCaseEdge(t, s, "false")
+	if refused.To != "ReportStalled" || len(refused.Effects) != 0 {
+		t.Errorf("resolved:false edge=%+v: want effect-free stall", refused)
+	}
+	exhausted := invEdge(t, s, s.Retry.Exhausted)
+	if exhausted.Fallback != "exhausted" || exhausted.To != "ReportStalled" || len(exhausted.Effects) != 0 {
+		t.Errorf("retry exhausted edge=%+v: want effect-free stall", exhausted)
+	}
+	for _, e := range s.Edges {
+		if e.Label != success.Label && (e.To != "ReportStalled" || len(e.Effects) != 0) {
+			t.Errorf("unsuccessful edge=%+v: want effect-free stall", e)
+		}
+	}
 }

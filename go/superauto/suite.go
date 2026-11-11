@@ -23,7 +23,7 @@ const (
 // finish: no prior sweep, run the suite, red stalls.
 type SuiteFlags struct {
 	OnRed       SuiteOnRed
-	SkipIfGreen bool // skip when the suite was recorded green at a tip, only the run dir changed since, and the working tree has no tracked change outside the run dir
+	SkipIfGreen bool // skip only for revalidated green product inputs and proven run-artifact-only successors
 }
 
 // FixAllowed reports whether a red suite gets a fix when fixes were already
@@ -34,37 +34,38 @@ func (f SuiteFlags) FixAllowed(fixes int) bool { return f.OnRed == SuiteFixOnce 
 // that exits with it itself is reported as 1, so a skip is never faked.
 const suiteExitSkipped = 10
 
-// suiteScript runs the suite command ($1) and records its green tip under the
-// run dir ($2); a non-empty $3 first skips a suite recorded green at a tip
-// from which only the run dir changed. Both the skip and the record need a
-// clean tree: no tracked change outside the run dir. A dirty tree runs the
-// suite but records no tip and drops a stale one. Exit 124 (a timed-out
-// suite) is red. The script holds no brace: argv is scanned for unbound
-// placeholders, so the functions use subshell bodies.
-const suiteScript = `cmd=$1; dir=$2; skip=$3; tipfile=$dir/suite-green-tip
-outside() (
-  while IFS= read -r p; do
-    case $p in "$dir"/*|"") ;; *) exit 0 ;; esac
-  done
-  exit 1
-)
-clean() (
-  changed=$(git diff --name-only "$@" 2>/dev/null) || exit 1
-  ! outside <<EOT
-$changed
-EOT
-)
-if [ -n "$skip" ] && [ -f "$tipfile" ]; then
-  tip=$(cat "$tipfile")
-  if clean "$tip"..HEAD && clean HEAD; then echo "skipped: green at $tip"; exit 10; fi
+// suiteScript retains command exit compatibility; measurement status in the
+// artifact independently distinguishes product red from invalid/unavailable.
+const suiteScript = suiteIdentityScript + `cmd=$1; dir=$2; skip=$3
+mkdir -p "$dir" || exit 125
+before=$(capture "$dir/suite-current-identity"); beforevalid=$?
+if [ -n "$skip" ] && [ "$beforevalid" -eq 0 ] && reuse; then
+ tip=$(cat "$dir/suite-green-tip")
+ echo "skipped: green at $tip"; exit 10
 fi
+rm -f "$dir/suite-green-tip" "$dir/suite-green-identity" "$dir/suite-revalidation.json"
+cp "$dir/suite-current-identity" "$dir/suite-before-identity" || exit 125
+# Publish a fail-closed pending record before a runner can disappear.
+printf '\173"before":%s,"after":null,"command":' "$before" > "$dir/suite-measurement.json"
+q "$cmd" >> "$dir/suite-measurement.json"
+printf ',"exit":-1,"status":"unavailable"\175\n' >> "$dir/suite-measurement.json"
 (eval "$cmd"); rc=$?
-if [ $rc -eq 0 ]; then
-  if clean HEAD; then mkdir -p "$dir" && git rev-parse HEAD > "$tipfile"; else rm -f "$tipfile"; fi
-elif [ $rc -eq 10 ]; then
-  rc=1
+[ "$rc" -ne 10 ] || rc=1
+after=$(capture "$dir/suite-current-identity"); aftervalid=$?
+status=invalid
+if [ "$beforevalid" -eq 0 ] && [ "$aftervalid" -eq 0 ] && [ "$before" = "$after" ]; then
+ status=fail; [ "$rc" -ne 0 ] || status=pass
 fi
-exit $rc`
+case "$rc" in 124|125|126|127) status=unavailable ;; esac
+printf '\173"before":%s,"after":%s,"command":' "$before" "$after" > "$dir/suite-measurement.json"
+q "$cmd" >> "$dir/suite-measurement.json"
+printf ',"exit":%s,"status":"%s"\175\n' "$rc" "$status" >> "$dir/suite-measurement.json"
+if [ "$status" = pass ]; then
+ git rev-parse HEAD > "$dir/suite-green-tip"
+ cp "$dir/suite-before-identity" "$dir/suite-green-identity" || exit 125
+ printf '%s\0' "$(git hash-object -- "$dir/suite-measurement.json")" >> "$dir/suite-green-identity"
+fi
+exit "$rc"`
 
 // SuiteStep builds the test-suite step of the report sweep and the finish.
 //

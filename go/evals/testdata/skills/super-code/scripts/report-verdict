@@ -7,6 +7,7 @@
 set -euo pipefail
 . "$(dirname "$0")/../../_stub/lib.sh"
 stub_begin report-verdict
+original_args=("$@")
 mode=""; file=""
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -19,9 +20,9 @@ done
 stub_need_file "$file"
 case "$mode" in
   --keys) grep -E "^\[[A-Za-z-]+\] " "$file" || true ;;
-  --complete)
-    grep -qE '^## (Confirmed findings|Must fix)' "$file" || { echo "report-verdict: --complete: missing finding sections" >&2; exit 4; }
-    echo "{\"version\":1,\"occurrences\":[]}" ;;
+  # Acceptance consumes the actual complete parser's kind/verdict/occurrences,
+  # including malformed reports and Must-fix evidence. Keep its source intact.
+  --complete) exec bash "$(dirname "$0")/report-verdict-runtime" "${original_args[@]}" ;;
   --repair-check) ;;
   *)
     if v="$(sed -n 's/^Status: *\([A-Z_]*\).*/\1/p' "$file" | head -n 1)" && [ -n "$v" ]; then

@@ -213,7 +213,7 @@ func TestDesignSkipAndReviewGuards(t *testing.T) {
 func skillsRootFor(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
-	for _, f := range []string{"root-brainstorm", "decompose", "descend", "key-abstractions", "promotion-reviewer", "coverage-reviewer", "coverage-canon", "coverage-union", "coverage-apply", "design-fix", "step-back", "graph-pass", "amend"} {
+	for _, f := range []string{"root-brainstorm", "decompose", "descend", "key-abstractions", "promotion-reviewer", "coverage-reviewer", "coverage-canon", "coverage-union", "coverage-apply", "coverage-disposition", "design-fix", "step-back", "graph-pass", "amend"} {
 		p := filepath.Join(root, "super-design", f+"-prompt.md")
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 			t.Fatal(err)
@@ -277,6 +277,18 @@ func designScriptReads(d wf.ObservationDesc) (json.RawMessage, bool) {
 		return nil, false
 	}
 	argv, _ := json.Marshal(d.Args["argv"])
+	if strings.Contains(string(argv), "scope-tree") {
+		out, _ := json.Marshal(shell.Result{Stdout: "[]"})
+		return out, true
+	}
+	if strings.Contains(string(argv), `"cat"`) {
+		out, _ := json.Marshal(shell.Result{Stdout: "root spec baseline"})
+		return out, true
+	}
+	if strings.Contains(string(argv), "local-cursor") {
+		out, _ := json.Marshal(shell.Result{Stdout: "next: none · depth: 0 · count: 1 · tripwire: none\n"})
+		return out, true
+	}
 	for _, name := range []string{"coverage-inputs", "coverage-precheck", "graph-shape"} {
 		if strings.Contains(string(argv), name) {
 			out, _ := json.Marshal(shell.Result{Stdout: "stdout of " + name + "\n"})
@@ -294,7 +306,6 @@ func designThroughCoverage() []wftest.Step {
 		wftest.SubmitAt("KeyAbs", keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends demo.\n"}),
 		wftest.SubmitAt("Decompose", designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1"}}}),
 		wftest.SubmitAt("PromoReview", promoOut{Status: promoComplete, Split: true, Promoted: []string{"c1"}}),
-		wftest.SubmitAt("Descend", descendOut{Status: descendDone}),
 		wftest.SubmitAt("CoverageCanon", coverageCanon{Requirements: 1}),
 		wftest.SubmitAt("CoverageReview", coverageReview{Path: "r1"}),
 		wftest.SubmitAt("CoverageReview2", coverageReview{Path: "r2"}),

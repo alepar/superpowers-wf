@@ -248,7 +248,7 @@ func TestRunBucketsWorktreesKept(t *testing.T) {
 	}
 	writeBuckets(t, dir, runMD, filepath.Join(dir, "absent.md"), "true", verdict, kept)
 	got, _ = os.ReadFile(runMD)
-	if strings.Count(string(got), "codeBuckets:") != 1 || !strings.HasSuffix(string(got), "  worktreesKept: \n") {
+	if strings.Count(string(got), "codeBuckets:") != 1 || !strings.Contains(string(got), "  worktreesKept: /w/a — a is not merged into i, /w/b — uncommitted or untracked changes\n") {
 		t.Errorf("run.md with an empty kept file:\n%s", got)
 	}
 }

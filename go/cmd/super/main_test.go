@@ -23,6 +23,7 @@ import (
 	"github.com/alepar/superpowers-wf/go/evals/oracle"
 	"github.com/alepar/superpowers-wf/go/evals/tinycalc"
 	"github.com/alepar/superpowers-wf/go/evals/verify"
+	"github.com/alepar/superpowers-wf/go/superauto"
 )
 
 // The configuration smoke of the root goal, on the production binary: a
@@ -472,6 +473,14 @@ func (c *coordinator) subagent(ctx context.Context, in wf.Instruction, r role, t
 		<-ctx.Done()
 		return
 	}
+	if in.Output == "" {
+		s.fail("wf next %s: missing allocated output", in.Name)
+		return
+	}
+	if !strings.Contains(prompt, "Write your result as JSON to this allocated output file: "+in.Output+"\n") {
+		s.fail("wf prompt %s: completion instructions do not name allocated output %q", in.Name, in.Output)
+		return
+	}
 	answer, ok := c.table.Answers[in.State]
 	if !ok {
 		s.fail("the oracle has no answer for state %q", in.State)
@@ -489,8 +498,7 @@ func (c *coordinator) subagent(ctx context.Context, in wf.Instruction, r role, t
 		s.fail("oracle answer for %q (%s): %v", in.State, in.Name, err)
 		return
 	}
-	file := filepath.Join(s.marks, "out-"+strings.NewReplacer("/", "_", "#", "-").Replace(in.Name)+".json")
-	if err := os.WriteFile(file, out, 0o644); err != nil {
+	if err := os.WriteFile(in.Output, out, 0o644); err != nil {
 		s.fail("%v", err)
 		return
 	}
@@ -513,7 +521,7 @@ func (c *coordinator) subagent(ctx context.Context, in wf.Instruction, r role, t
 		return // the coordinator was killed before the subagent finished
 	}
 	os.Chtimes(transcript, time.Now(), time.Now())
-	o, code := s.wfCLI("done", in.Name, "--output", file)
+	o, code := s.wfCLI("done", in.Name)
 	if r.session == "" {
 		c.running.Add(-1)
 	}
@@ -1051,5 +1059,237 @@ func (s *smoke) dumpTail() {
 			d = d[:300] + "..."
 		}
 		s.t.Logf("journal seq %d %s inst=%q state=%q %s", r.Seq, r.Kind, r.Instance, r.State, d)
+	}
+}
+
+// Catch a missing or shared entry default, and a default overriding an explicit path.
+func TestEntryDefaultStateDirectories(t *testing.T) {
+	evalenv.Isolate(t)
+	build, ok := superauto.Build()
+	if !ok {
+		t.Fatal("no build checkout")
+	}
+	for _, tc := range []struct {
+		entry, skill string
+		params       []string
+	}{
+		{"superauto", "super-auto", []string{"goal=Test", "suite-command=true"}},
+		{"supercode", "super-code", []string{"epic=test-1", "suite-command=true"}},
+		{"superdesign", "super-design", []string{"goal=Test"}},
+		{"superroast", "super-roast", []string{"mode=design", "target=idea.md"}},
+	} {
+		t.Run(tc.entry, func(t *testing.T) {
+			for _, explicit := range []bool{false, true} {
+				name := "default"
+				if explicit {
+					name = "override"
+				}
+				t.Run(name, func(t *testing.T) {
+					dir := t.TempDir()
+					t.Chdir(dir)
+					want := ".superpowers/state/" + tc.entry
+					installed := t.TempDir()
+					if _, err := installInto(installed, fakeExe(t), build.SkillsDir); err != nil {
+						t.Fatal(err)
+					}
+					for _, root := range []string{build.SkillsDir, filepath.Join(installed, ".claude", "skills"), filepath.Join(installed, ".agents", "skills")} {
+						raw, err := os.ReadFile(filepath.Join(root, tc.skill, "SKILL.md"))
+						if err != nil {
+							t.Fatal(err)
+						}
+						if !strings.Contains(string(raw), "--state-dir "+want) {
+							t.Fatalf("driver %s lacks state directory %s", tc.skill, want)
+						}
+					}
+					args := []string{"run", tc.entry, "--workspace", dir, "--param", "skillsRoot=" + build.SkillsDir, "--param", "base=main"}
+					for _, p := range tc.params {
+						args = append(args, "--param", p)
+					}
+					if tc.entry == "superauto" && !explicit {
+						args = append(args[:1], args[2:]...)
+					}
+					if explicit {
+						want = "custom-state"
+						args = append(args, "--state-dir", want)
+					}
+					oldArgs := os.Args
+					os.Args = append([]string{"super"}, args...)
+					defer func() { os.Args = oldArgs }()
+					var out, er bytes.Buffer
+					if code := wf.CLI(config(), args, &out, &er); code != 0 {
+						t.Fatalf("run: exit %d: %s", code, er.String())
+					}
+					run := strings.TrimSpace(out.String())
+					raw, err := os.ReadFile(filepath.Join(want, "run-id"))
+					if err != nil {
+						t.Fatalf("entry state: %v (run %s)", err, run)
+					}
+					if strings.TrimSpace(string(raw)) != run {
+						t.Fatalf("run-id = %q, want %q", raw, run)
+					}
+					for _, verb := range [][]string{{"next"}, {"wf", "status", "--json"}} {
+						out.Reset()
+						er.Reset()
+						os.Args = append([]string{"super"}, verb...)
+						if explicit || tc.entry != "superauto" {
+							verb = append(verb, "--state-dir", want)
+						}
+						if code := wf.CLI(config(), verb, &out, &er); code != 0 || !strings.Contains(out.String(), run) {
+							t.Errorf("%v: exit %d: %s%s", verb, code, out.String(), er.String())
+						}
+					}
+				})
+			}
+		})
+	}
+}
+
+// Composes the shipped entry/config with the engine's prompt-first protocol.
+func TestPhaseOneLinkedDriverContract(t *testing.T) {
+	bin := setup(t)
+	build, ok := superauto.Build()
+	if !ok {
+		t.Fatal("no build checkout")
+	}
+	for _, harness := range []string{"codex", "claude"} {
+		for _, explicit := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s/override=%v", harness, explicit), func(t *testing.T) {
+				fixture := prepare(t, bin)
+				dir := fixture.dir
+				t.Chdir(dir)
+				state := ".superpowers/state/superauto"
+				if explicit {
+					state = "custom-state"
+				}
+				cli := func(args ...string) string {
+					t.Helper()
+					old := os.Args
+					os.Args = append([]string{"super"}, args...)
+					defer func() { os.Args = old }()
+					var out, er bytes.Buffer
+					if code := wf.CLI(config(), args, &out, &er); code != 0 {
+						t.Fatalf("%v: exit %d: %s%s", args, code, out.String(), er.String())
+					}
+					return out.String()
+				}
+				args := []string{"run", "superauto", "--workspace", dir, "--harness", harness, "--param", "base=main", "--param", "goal=Contract", "--param", "suite-command=true", "--param", "skillsRoot=" + build.SkillsDir}
+				if explicit {
+					args = append(args, "--state-dir", state)
+				}
+				run := wf.RunID(strings.TrimSpace(cli(args...)))
+				call := func(verb string, args ...string) string {
+					return cli(append([]string{"wf", verb, "--state-dir", state, "--run-id", string(run)}, args...)...)
+				}
+				raw, err := os.ReadFile(filepath.Join(state, "run-id"))
+				if err != nil || strings.TrimSpace(string(raw)) != string(run) {
+					t.Fatalf("state selection: %s %v", raw, err)
+				}
+				var ins []wf.Instruction
+				if err := json.Unmarshal([]byte(call("next", "1")), &ins); err != nil || len(ins) != 1 {
+					t.Fatalf("instructions %v: %v", ins, err)
+				}
+				in := ins[0]
+				if in.Output == "" || !strings.Contains(in.Output, filepath.Join(state, "runs", string(run), "out")+string(os.PathSeparator)) {
+					t.Fatalf("allocated output outside selected state: %+v", in)
+				}
+				prompt := call("prompt", in.Name)
+				if !strings.Contains(prompt, in.Output) {
+					t.Fatal("prompt lost allocated output")
+				}
+				status := func() wf.RunStatus {
+					var st wf.RunStatus
+					if err := json.Unmarshal([]byte(call("status", "--json")), &st); err != nil {
+						t.Fatal(err)
+					}
+					return st
+				}
+				st := status()
+				claimed := false
+				for _, u := range st.Units {
+					if u.Name == in.Name {
+						claimed = u.State == wf.UnitStarted.String() || u.State == wf.UnitRunning.String()
+					}
+				}
+				if !claimed {
+					t.Fatalf("prompt did not claim handed unit: %+v", st.Units)
+				}
+				transcript := filepath.Join(dir, "transcript")
+				if err := os.WriteFile(transcript, nil, 0600); err != nil {
+					t.Fatal(err)
+				}
+				for i := 0; i < 2; i++ {
+					call("started", in.Name, "--harness", harness, "--session", "s1", "--agent", "a1", "--transcript", transcript)
+				}
+				if repeated := call("prompt", in.Name); !strings.Contains(repeated, in.Output) {
+					t.Fatal("metadata attachment changed allocated path")
+				}
+				// Missing allocated data cannot settle this claimed attempt.
+				var missingOut, missingErr bytes.Buffer
+				if code := wf.CLI(config(), []string{"wf", "done", "--state-dir", state, "--run-id", string(run), in.Name}, &missingOut, &missingErr); code != 2 || !strings.Contains(missingErr.String(), "reading the output") {
+					t.Fatalf("missing output accepted: exit %d %s%s", code, missingOut.String(), missingErr.String())
+				}
+				// The root brainstorm's real typed output settles this allocated attempt.
+				if err := os.WriteFile(in.Output, []byte(`{"Spec":{"Goal":"Contract"}}`), 0600); err != nil {
+					t.Fatal(err)
+				}
+				call("done", in.Name)
+				call("next", "1") // coordinator consumes the submitted typed result
+				accepted := false
+				for _, u := range status().Units {
+					if u.Name == in.Name {
+						accepted = u.State == wf.UnitDone.String()
+					}
+				}
+				if !accepted {
+					t.Fatal("allocated-file completion was not accepted")
+				}
+				recs, err := verify.ReadJournal(state, run)
+				if err != nil {
+					t.Fatal(err)
+				}
+				var claims []wf.AttemptStartedData
+				resultAccepted := false
+				for _, r := range recs {
+					if r.Kind == wf.JournalAttemptStarted {
+						var claim wf.AttemptStartedData
+						if err := json.Unmarshal(r.Data, &claim); err != nil {
+							t.Fatal(err)
+						}
+						if claim.Name == in.Name {
+							claims = append(claims, claim)
+						}
+					}
+					if r.Kind == wf.JournalAccepted && r.State == filepath.Base(in.State) {
+						var accepted wf.AcceptedData
+						if err := json.Unmarshal(r.Data, &accepted); err != nil {
+							t.Fatal(err)
+						}
+						var result struct{ Spec superauto.Spec }
+						if err := json.Unmarshal(accepted.Output, &result); err != nil {
+							t.Fatal(err)
+						}
+						resultAccepted = result.Spec.Goal == "Contract"
+					}
+				}
+				if len(claims) != 2 || claims[0].Agent != "" || claims[1].Harness != harness || claims[1].Session != "s1" || claims[1].Agent != "a1" || claims[1].Transcript != transcript || !resultAccepted {
+					t.Fatalf("claim/result protocol lost: %+v accepted=%v", claims, resultAccepted)
+				}
+				var stored wf.RunStartedData
+				if err := json.Unmarshal(recs[0].Data, &stored); err != nil {
+					t.Fatal(err)
+				}
+				if stored.Harness != harness || stored.Slots != 20 || st.Harness != stored.Harness || st.Slots != stored.Slots {
+					t.Fatalf("capacity disagreement: journal=%+v status=%+v", stored, st)
+				}
+				line := "harness: " + harness + "; slots: 20"
+				if boot := cli("next", "--state-dir", state, "--run-id", string(run)); !strings.Contains(boot, line) {
+					t.Fatalf("bootstrap lost stored capacity: %s", boot)
+				}
+				driver, err := os.ReadFile(filepath.Join(build.SkillsDir, "super-auto/SKILL.md"))
+				if err != nil || !strings.Contains(string(driver), "--state-dir .superpowers/state/superauto") {
+					t.Fatalf("driver default mismatch: %v", err)
+				}
+			})
+		}
 	}
 }

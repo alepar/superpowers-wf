@@ -253,3 +253,67 @@ func TestAmendFileBeadsTitleParity(t *testing.T) {
 		})
 	}
 }
+
+// Losing parent or supersedes during parsing makes the engine file into the
+// wrong subtree or leave obsolete work active.
+func TestAmendFileBeadsAmendmentIdentity(t *testing.T) {
+	needJQ(t)
+	rec := filepath.Join(t.TempDir(), "amend.md")
+	body := "work:\n- Replace cache | own cache | parent: e1.2 | blocked-by: Prepare API | covers: k\n- Prepare API | own API | parent: e1.3 | covers: j\nsupersedes:\n- old-1 → Replace cache\n"
+	if err := os.WriteFile(rec, []byte(body), 0600); err != nil {
+		t.Fatal(err)
+	}
+	out, exit := runAmendFileBeads(t, "", "--amend", rec)
+	if exit != 0 {
+		t.Fatalf("exit %d: %s", exit, out)
+	}
+	var got struct {
+		Items []struct {
+			Parent    string   `json:"parent"`
+			BlockedBy []string `json:"blockedBy"`
+		}
+		Supersedes []struct {
+			Old         string `json:"old"`
+			Replacement string `json:"replacement"`
+		}
+	}
+	if err := json.Unmarshal([]byte(out), &got); err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Items) != 2 || got.Items[0].Parent != "e1.2" || !reflect.DeepEqual(got.Items[0].BlockedBy, []string{"Prepare API"}) {
+		t.Fatalf("lost item identity: %s", out)
+	}
+	if len(got.Supersedes) != 1 || got.Supersedes[0].Old != "old-1" || got.Supersedes[0].Replacement != "Replace cache" {
+		t.Fatalf("lost supersedes mapping: %s", out)
+	}
+}
+
+func TestAmendFileBeadsSupersedesKeepsReplacementTitle(t *testing.T) {
+	needJQ(t)
+	p := filepath.Join(t.TempDir(), "amend.md")
+	if err := os.WriteFile(p, []byte("work:\n- Convert A -> B | desc\nsupersedes:\n- old-1 -> Convert A -> B\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	out, exit := runAmendFileBeads(t, "", "--amend", p)
+	if exit != 0 {
+		t.Fatalf("exit %d, want valid replacement title: %s", exit, out)
+	}
+	var plan BeadPlan
+	if err := json.Unmarshal([]byte(out), &plan); err != nil {
+		t.Fatal(err)
+	}
+	if len(plan.Supersedes) != 1 || plan.Supersedes[0].Replacement != "Convert A -> B" {
+		t.Fatalf("mapping %+v", plan.Supersedes)
+	}
+}
+
+func TestAmendFileBeadsRejectsUnknownReplacement(t *testing.T) {
+	needJQ(t)
+	p := filepath.Join(t.TempDir(), "amend.md")
+	if err := os.WriteFile(p, []byte("work:\n- Replace | desc\nsupersedes:\n- old-1 -> Missing\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if out, exit := runAmendFileBeads(t, "", "--amend", p); exit != 2 {
+		t.Fatalf("exit %d, want bad input: %s", exit, out)
+	}
+}

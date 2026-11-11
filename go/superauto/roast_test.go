@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -54,7 +55,7 @@ func TestRoastLintsAndRenders(t *testing.T) {
 		t.Fatalf("lint problems: %v", ps)
 	}
 	out := d.Render()
-	for _, want := range []string{"RoastJudges", "quorum(2)", "RoastConverged"} {
+	for _, want := range []string{"RoastJudges", "RoastPanelDecision", "RoastConverged"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("render lacks %q:\n%s", want, out)
 		}
@@ -470,13 +471,13 @@ func group(sev string, rank int, ids ...int) RoastDedupeGroup {
 	return RoastDedupeGroup{IDs: ids, SuggestedSeverity: sev, Rank: rank}
 }
 
-// seatVotes scripts one panel: the three seats answer in seat order.
-func panelSteps(reproduce, refute, ground bool) []wftest.Step {
-	return panelStepsAt("Should-fix", reproduce, refute, ground)
+// panelSteps scripts ground, reproduce, and a conditional refute tiebreak.
+func panelSteps(ground, reproduce, refute bool) []wftest.Step {
+	return panelStepsAt("Should-fix", ground, reproduce, refute)
 }
 
 // panelStepsAt scripts one panel whose confirming seats rate the finding sev.
-func panelStepsAt(sev string, reproduce, refute, ground bool) []wftest.Step {
+func panelStepsAt(sev string, ground, reproduce, refute bool) []wftest.Step {
 	vote := func(confirm bool) RoastSeatVote {
 		if confirm {
 			return RoastSeatVote{Verdict: "CONFIRM", Severity: sev, Evidence: "seat evidence"}
@@ -484,9 +485,9 @@ func panelStepsAt(sev string, reproduce, refute, ground bool) []wftest.Step {
 		return RoastSeatVote{Verdict: "REJECT", Severity: "FYI", Evidence: "seat evidence"}
 	}
 	return []wftest.Step{
+		wftest.SubmitAt("RoastSeatJudge", vote(ground)),
 		wftest.SubmitAt("RoastSeatJudge", vote(reproduce)),
 		wftest.SubmitAt("RoastSeatJudge", vote(refute)),
-		wftest.SubmitAt("RoastSeatJudge", vote(ground)),
 	}
 }
 
@@ -580,7 +581,7 @@ func TestRoastWriterWritesOneFilePerFinding(t *testing.T) {
 	if !routed(tr, "super-roast/RoastWriteFindings") || !routed(tr, "super-roast/RoastConverged") {
 		t.Fatalf("route %v", tr.Route())
 	}
-	data, err := os.ReadFile(filepath.Join(roundFindingsDir(), "f1.json"))
+	data, err := os.ReadFile(filepath.Join(roundFindingsDir(), "f000000001.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -612,7 +613,7 @@ func TestRoastWriterWritesOneFilePerFinding(t *testing.T) {
 	if argv := argvString(w[0]); strings.Contains(argv, "claim a") || strings.Contains(argv, "evidence a") {
 		t.Errorf("writer argv carries the findings payload: %.200s", argv)
 	}
-	if in, _ := w[0].Args["stdin"].(string); !strings.Contains(in, "f1\t{") || !strings.Contains(in, "claim a") {
+	if in, _ := w[0].Args["stdin"].(string); !strings.Contains(in, "f000000001\t{") || !strings.Contains(in, "claim a") {
 		t.Errorf("writer stdin = %q, want the f1 line with the merged claim", in)
 	}
 }
@@ -747,69 +748,13 @@ func TestRoastWriterLargePayload(t *testing.T) {
 		t.Errorf("%d files in the findings dir, want %d", len(ents), n)
 	}
 	for i := 1; i <= n; i++ {
-		if _, err := os.Stat(filepath.Join(roundFindingsDir(), "f"+itoa(i)+".json")); err != nil {
+		if _, err := os.Stat(filepath.Join(roundFindingsDir(), fmt.Sprintf("f%09d.json", i))); err != nil {
 			t.Fatalf("f%d.json: %v", i, err)
 		}
 	}
 	if !routed(tr, "super-roast/RoastJudges") || routed(tr, "super-roast/RoastDegraded") {
 		t.Errorf("route %v: want the judges, not degraded", tr.Route())
 	}
-}
-
-func TestRoastPanelCap(t *testing.T) {
-	claim := func(i int) string { return "claim " + itoa(i) }
-	t.Run("capped", func(t *testing.T) {
-		r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
-		withPanelCap(t, 2)
-		steps := scoutedRound(3, claim)
-		steps = append(steps, panelSteps(true, false, true)...)
-		steps = append(steps, panelSteps(true, false, true)...)
-		steps = append(steps, wftest.SubmitAt("RoastReporter", RoastReporterOut{Verdict: NotConverged, Report: "# report"}))
-		tr := r.run(steps...)
-		ents, _ := os.ReadDir(roundFindingsDir())
-		if len(ents) != 2 {
-			t.Errorf("%d files in the findings dir, want 2 (the cap)", len(ents))
-		}
-		if _, err := os.Stat(filepath.Join(roundFindingsDir(), "f3.json")); err == nil {
-			t.Error("f3.json exists: the finding beyond the cap was written")
-		}
-		if n := len(issued(t, tr, "RoastSeatJudge")); n != 6 {
-			t.Errorf("%d seat instructions, want 6 (two panels)", n)
-		}
-		rep := issued(t, tr, "RoastReporter")
-		if len(rep) != 1 {
-			t.Fatalf("%d reporter instructions; route %v", len(rep), tr.Route())
-		}
-		mustContain(t, "reporter prompt", rep[0].Prompt, `"panelCapped":true`, `"tier":"beyond-cap"`,
-			`"defaultRoute":"not-verified"`, `"claim":"claim 2"`, `"suggestedSeverity":"Should-fix"`)
-		if n := strings.Count(rep[0].Prompt, `"tier":"beyond-cap"`); n != 1 {
-			t.Errorf("%d beyond-cap packets, want 1", n)
-		}
-		if routed(tr, "super-roast/RoastConverged") {
-			t.Errorf("route %v: a capped round must not converge", tr.Route())
-		}
-	})
-	t.Run("uncapped", func(t *testing.T) {
-		r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
-		steps := scoutedRound(3, claim)
-		for i := 0; i < 3; i++ {
-			steps = append(steps, panelSteps(true, false, true)...)
-		}
-		steps = append(steps, wftest.SubmitAt("RoastReporter", RoastReporterOut{Verdict: NotConverged, Report: "# report"}))
-		tr := r.run(steps...)
-		ents, _ := os.ReadDir(roundFindingsDir())
-		if len(ents) != 3 {
-			t.Errorf("%d files in the findings dir, want 3 (no cap)", len(ents))
-		}
-		rep := issued(t, tr, "RoastReporter")
-		if len(rep) != 1 {
-			t.Fatalf("%d reporter instructions; route %v", len(rep), tr.Route())
-		}
-		mustContain(t, "reporter prompt", rep[0].Prompt, `"panelCapped":false`)
-		if strings.Contains(rep[0].Prompt, "beyond-cap") {
-			t.Errorf("an uncapped round lists a beyond-cap packet:\n%s", rep[0].Prompt)
-		}
-	})
 }
 
 // A coordinator that dies after the writer's intent is durable loses no
@@ -828,7 +773,7 @@ func TestRoastCrashBetweenComputeAndWriter(t *testing.T) {
 	steps = append(steps, panelSteps(true, false, true)...)
 	steps = append(steps, wftest.SubmitAt("RoastReporter", RoastReporterOut{Verdict: Converged, Report: "# report"}))
 	tr := r.run(steps...)
-	if _, err := os.Stat(filepath.Join(roundFindingsDir(), "f1.json")); err != nil {
+	if _, err := os.Stat(filepath.Join(roundFindingsDir(), "f000000001.json")); err != nil {
 		t.Errorf("the findings file was not written after the resume: %v", err)
 	}
 	if n := len(issued(t, tr, "RoastSeatJudge")); n != 3 {
@@ -879,7 +824,7 @@ func TestRoastWriterRerunsAfterCrashBeforeApply(t *testing.T) {
 	steps = append(steps, panelSteps(true, false, true)...)
 	steps = append(steps, wftest.SubmitAt("RoastReporter", RoastReporterOut{Verdict: Converged, Report: "# report"}))
 	tr := r.run(steps...)
-	if _, err := os.Stat(filepath.Join(roundFindingsDir(), "f1.json")); err != nil {
+	if _, err := os.Stat(filepath.Join(roundFindingsDir(), "f000000001.json")); err != nil {
 		t.Errorf("the writer did not re-run: %v", err)
 	}
 	if n := len(issued(t, tr, "RoastSeatJudge")); n != 3 {
@@ -910,7 +855,7 @@ func TestRoastBlockingFindingBlocksConvergence(t *testing.T) {
 	steps := []wftest.Step{
 		wftest.SubmitAt("RoastTriage", RoastTriageResult{}),
 		wftest.SubmitAt("RoastScoutRun", RoastScoutResult{Findings: []RoastScoutFinding{sfC}}),
-		wftest.SubmitAt("RoastDedupe", groupOf(group("Nit", 1, 0))),
+		wftest.SubmitAt("RoastDedupe", groupOf(group("Should-fix", 1, 0))),
 	}
 	steps = append(steps, panelStepsAt("Blocking", true, true, true)[:2]...) // quorum after two confirms
 	steps = append(steps, wftest.SubmitAt("RoastReporter", RoastReporterOut{Verdict: NotConverged, Report: "# report"}))
@@ -952,7 +897,7 @@ func TestRoastFindingsFlowIntoDedupeAndVerdict(t *testing.T) {
 	if len(seats) != 3 {
 		t.Fatalf("%d seat instructions, want 3", len(seats))
 	}
-	for i, name := range JudgeSeats {
+	for i, name := range []string{"ground", "reproduce", "refute"} {
 		mustContain(t, "seat prompt", seats[i].Prompt, "SEAT "+name+" judges:", `"id":"f1"`, `"claim":"claim a"`,
 			`"evidence":"[a.go:1] evidence a`, "a.go:1")
 		for _, hidden := range []string{"suggestedSeverity", `"lanes"`, "Should-fix"} {
@@ -1018,8 +963,8 @@ func TestRoastDedupeFailedStillJudges(t *testing.T) {
 		t.Fatalf("route %v lacks RoastDedupeFallback", tr.Route())
 	}
 	seats := issued(t, tr, "RoastSeatJudge")
-	if len(seats) != 3 {
-		t.Fatalf("%d seat instructions after a failed dedupe, want 3: the raw finding still gets a panel", len(seats))
+	if len(seats) != 2 {
+		t.Fatalf("%d seat instructions after a failed dedupe, want 2: the raw finding still gets a panel", len(seats))
 	}
 	mustContain(t, "seat prompt", seats[0].Prompt, `"id":"f1"`, `"claim":"claim a"`)
 	rep := issued(t, tr, "RoastReporter")
@@ -1147,7 +1092,7 @@ func TestRoastSeatSeverityDecidesBlocking(t *testing.T) {
 }
 
 // A seat that cannot produce a valid vote twice is dead: it casts no vote, the
-// other two still decide, and the packet counts two valid votes.
+// finding remains unverified and the packet counts only actual valid votes.
 func TestRoastDeadSeatCastsNoVote(t *testing.T) {
 	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
 	wrong := RoastSeatVote{Verdict: "CONFIRM", Severity: "Nit"} // no evidence: the refute seat's vote is refused
@@ -1158,7 +1103,6 @@ func TestRoastDeadSeatCastsNoVote(t *testing.T) {
 		wftest.SubmitAt("RoastSeatJudge", RoastSeatVote{Verdict: "CONFIRM", Severity: "Should-fix", Evidence: "e"}),
 		wftest.SubmitAt("RoastSeatJudge", wrong),
 		wftest.SubmitAt("RoastSeatJudge", wrong),
-		wftest.SubmitAt("RoastSeatJudge", RoastSeatVote{Verdict: "CONFIRM", Severity: "Should-fix", Evidence: "e"}),
 		wftest.SubmitAt("RoastReporter", RoastReporterOut{Verdict: NotConverged, Report: "# report"}),
 	)
 	if !routed(tr, "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatDead") {
@@ -1168,7 +1112,7 @@ func TestRoastDeadSeatCastsNoVote(t *testing.T) {
 	if len(rep) != 1 {
 		t.Fatalf("%d reporter instructions", len(rep))
 	}
-	mustContain(t, "reporter prompt", rep[0].Prompt, `"defaultRoute":"confirmed"`, `"valid":2`)
+	mustContain(t, "reporter prompt", rep[0].Prompt, `"defaultRoute":"unverified"`, `"valid":1`, `"notVerifiedCount":1`)
 	if strings.Contains(rep[0].Prompt, "seat agreement: f1") {
 		t.Errorf("a two-vote panel was reported as a full panel:\n%s", rep[0].Prompt)
 	}
@@ -1189,7 +1133,7 @@ func designRound(report RoastReporterOut) []wftest.Step {
 	// Two panels run side by side; each is answered in seat order. The first
 	// confirms 2-of-3; the second is refuted by two seats, which ends it.
 	steps = append(steps, panelSteps(true, false, true)...)
-	steps = append(steps, panelSteps(false, false, false)[:2]...)
+	// Nit candidate remains in the report without a judge.
 	return append(steps, wftest.SubmitAt("RoastReporter", report))
 }
 
@@ -1206,7 +1150,7 @@ func TestRoastDesignConverged(t *testing.T) {
 		t.Error("a design round ran dispatch-text assemble")
 	}
 	rep := issued(t, tr, "RoastReporter")
-	mustContain(t, "reporter prompt", rep[0].Prompt, "mode design", "coverage: 1 confirmed, 1 rejected, 0 not verified")
+	mustContain(t, "reporter prompt", rep[0].Prompt, "mode design", "coverage: 1 confirmed, 0 rejected, 0 not verified")
 }
 
 func TestRoastDesignNotConverged(t *testing.T) {
@@ -1262,8 +1206,8 @@ func TestRoastRenderShowsDispatchAndOneOf(t *testing.T) {
 		}
 	}
 	// Both the scouts and the seats pick their prompt by item.
-	if n := strings.Count(out, "(by item)"); n != 3 {
-		t.Errorf("%d by-item prompts, want 3 (core scout, extra scout, seat)", n)
+	if n := strings.Count(out, "(by item)"); n != 4 {
+		t.Errorf("%d by-item prompts, want 4 (core scout, extra scout, initial seats, tiebreak)", n)
 	}
 }
 
@@ -1727,5 +1671,113 @@ func TestSuperAutoCodeRoastStillAssembles(t *testing.T) {
 	tr := r.run(prRound(panelSteps(true, false, true), RoastReporterOut{Verdict: Converged, Report: "# report"})...)
 	if !routed(tr, "super-roast/RoastAssembleText") || routed(tr, "super-roast/RoastStandaloneRange") {
 		t.Fatalf("run-backed route %v", tr.Route())
+	}
+}
+
+func TestRoastGroundReproduceAgreementSkipsRefute(t *testing.T) {
+	for _, confirm := range []bool{true, false} {
+		t.Run(strconv.FormatBool(confirm), func(t *testing.T) {
+			r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
+			tr := r.run(prRound(panelSteps(confirm, confirm, confirm)[:2], RoastReporterOut{Verdict: NotConverged, Report: "# report"})...)
+			seats := issued(t, tr, "RoastSeatJudge")
+			if len(seats) != 2 {
+				t.Fatalf("got %d seats, want ground/reproduce only", len(seats))
+			}
+			for _, seat := range seats {
+				if strings.Contains(seat.Prompt, "SEAT refute") {
+					t.Error("agreement dispatched refute")
+				}
+			}
+			rep := issued(t, tr, "RoastReporter")
+			if len(rep) != 1 {
+				t.Fatalf("got %d reporters; route %v", len(rep), tr.Route())
+			}
+			route := "rejected"
+			if confirm {
+				route = "confirmed"
+			}
+			mustContain(t, "reporter", rep[0].Prompt, `"defaultRoute":"`+route+`"`, `"valid":2`)
+		})
+	}
+}
+
+func TestRoastSplitUsesOneRefute(t *testing.T) {
+	for _, confirm := range []bool{true, false} {
+		t.Run(strconv.FormatBool(confirm), func(t *testing.T) {
+			r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
+			vote := func(v bool) RoastSeatVote {
+				if v {
+					return RoastSeatVote{Verdict: "CONFIRM", Severity: "Should-fix", Evidence: "e"}
+				}
+				return RoastSeatVote{Verdict: "REJECT", Severity: "FYI", Evidence: "e"}
+			}
+			steps := []wftest.Step{wftest.SubmitAt("RoastSeatJudge", vote(true)), wftest.SubmitAt("RoastSeatJudge", vote(false)), wftest.SubmitAt("RoastSeatJudge", vote(confirm))}
+			tr := r.run(prRound(steps, RoastReporterOut{Verdict: NotConverged, Report: "# report"})...)
+			seats := issued(t, tr, "RoastSeatJudge")
+			if len(seats) != 3 {
+				t.Fatalf("got %d seats, want 3", len(seats))
+			}
+			mustContain(t, "tiebreak", seats[2].Prompt, "SEAT refute", `"id":"f1"`)
+			rep := issued(t, tr, "RoastReporter")
+			if len(rep) != 1 {
+				t.Fatalf("got %d reporters", len(rep))
+			}
+			route := "rejected"
+			if confirm {
+				route = "confirmed"
+			}
+			mustContain(t, "reporter", rep[0].Prompt, `"defaultRoute":"`+route+`"`)
+		})
+	}
+}
+
+func TestRoastSevereFindingsHaveNoCap(t *testing.T) {
+	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
+	withPanelCap(t, 1)
+	steps := scoutedRound(12, func(i int) string { return "claim " + itoa(i) })
+	for i := 0; i < 12; i++ {
+		steps = append(steps, panelSteps(true, true, true)[:2]...)
+	}
+	steps = append(steps, wftest.SubmitAt("RoastReporter", RoastReporterOut{Verdict: NotConverged, Report: "# report"}))
+	tr := r.run(steps...)
+	if n := len(issued(t, tr, "RoastSeatJudge")); n != 24 {
+		t.Fatalf("got %d seats, want 24 across 12 severe findings", n)
+	}
+	rep := issued(t, tr, "RoastReporter")
+	if len(rep) != 1 {
+		t.Fatalf("got %d reporters", len(rep))
+	}
+	mustContain(t, "reporter", rep[0].Prompt, `"confirmedFindings":12`, `"panelCapped":false`)
+}
+
+func TestRoastNitFYIAreUnjudged(t *testing.T) {
+	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
+	tr := r.run(wftest.SubmitAt("RoastTriage", RoastTriageResult{}), wftest.SubmitAt("RoastScoutRun", RoastScoutResult{Findings: []RoastScoutFinding{sfA, sfB}}), wftest.SubmitAt("RoastDedupe", groupOf(group("Nit", 1, 0), group("FYI", 2, 1))), wftest.SubmitAt("RoastReporter", RoastReporterOut{Verdict: Converged, Report: "# report"}))
+	if n := len(issued(t, tr, "RoastSeatJudge")); n != 0 {
+		t.Fatalf("got %d judges for Nit/FYI", n)
+	}
+	rep := issued(t, tr, "RoastReporter")
+	if len(rep) != 1 {
+		t.Fatalf("got %d reporters", len(rep))
+	}
+	mustContain(t, "reporter", rep[0].Prompt, `"unjudgedFindings":2`, `"tier":"unjudged"`, `"defaultRoute":"unjudged"`, `"id":"f1"`, `"id":"f2"`)
+}
+
+func TestRoastDispatchPreservesRank12(t *testing.T) {
+	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
+	steps := scoutedRound(12, func(i int) string { return "rank claim " + itoa(i) })
+	for i := 0; i < 12; i++ {
+		steps = append(steps, panelSteps(true, true, true)[:2]...)
+	}
+	steps = append(steps, wftest.SubmitAt("RoastReporter", RoastReporterOut{Verdict: NotConverged, Report: "# report"}))
+	tr := r.run(steps...)
+	seats := issued(t, tr, "RoastSeatJudge")
+	if len(seats) != 24 {
+		t.Fatalf("got %d seats, want 24", len(seats))
+	}
+	for i := 0; i < 12; i++ {
+		for _, seat := range seats[2*i : 2*i+2] {
+			mustContain(t, "ranked seat", seat.Prompt, `"id":"f`+itoa(i+1)+`"`)
+		}
 	}
 }

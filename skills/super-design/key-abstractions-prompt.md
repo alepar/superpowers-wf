@@ -5,6 +5,12 @@ once per spec, root and nested, after that level's spec is committed and before 
 decomposed. **Model: opus.** Fresh context: the designer must not have written the spec.
 Read-only: it returns text and edits nothing.
 
+When invoked as an engine unit, you are this fresh designer. Perform the review
+in this unit and return its section through the engine output schema; do not
+dispatch another designer or spawn agents. For local S1, read the root, ancestor
+and sibling spec references in the local input. The engine owns application,
+digest synchronization and commit.
+
 The caller fills four placeholders: `[SPEC_FILE_PATH — read it]` (this level's spec),
 `[DISTILLATE_PATH — read it]` (`./design-distillate.md`), `[REPO_ROOT]` (the repository to read)
 and `[KEY_ABSTRACTIONS_SO_FAR]` (every `## Key abstractions` section already committed in the

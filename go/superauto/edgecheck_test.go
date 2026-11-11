@@ -86,25 +86,66 @@ func leftUnchecked(effect string) bool {
 // where a failure goes. A new external effect on an edge, or a check that moved,
 // fails TestEdgeCheckTable until this table says so.
 var wantChecked = []string{
+	"design-local-s1/LocalBrainstorm: local spec committed => check -> LocalKeyAbs | failed -> LocalDesignStopped",
+	"design-local-s1/LocalClear: clear completed local marker last => check -> LocalDesignComplete | failed -> LocalDesignStopped",
+	"design-local-s1/LocalDecompose: local tree filed => check -> LocalPromoReview | failed -> LocalDesignStopped",
+	"design-local-s1/LocalKeyAbs: local abstractions applied synced and committed => check -> LocalDecompose | failed -> LocalDesignStopped",
+	"design-local-s1/LocalPromote: local promotions applied => check -> LocalClear | failed -> LocalDesignStopped",
+	"design-local-s1/LocalRepair: local issues repaired: fresh review => check -> LocalPromoReview | failed -> LocalDesignStopped",
 	"finish/Merge: merged => check -> CleanupStop | failed -> FinishStalled",
 	"finish/OpenPR: pr-opened => check -> Disposition | failed -> FinishStalled",
 	"finish/RootAcceptance: close-root => check -> ClearMarker | failed -> FinishStalled",
 	"redesign-cycle/AmendChecked: ok => target checks",
 	"redesign-cycle/BeadsFiled: beads filed => check -> BeadsWire | failed -> RedesignUnfiled",
 	"redesign-cycle/BeadsWire: beads blocked on the items they consume => check -> AmendRoast | failed -> RedesignUnfiled",
+	"super-code/BlockedSnapshot: write snapshot => target checks",
+	"super-code/BudgetSnapshot: write snapshot => target checks",
+	"super-code/DrainedSnapshot: write snapshot => target checks",
+	"super-code/OutageSnapshot: write snapshot => target checks",
+	"super-code/ReviewSnapshot: write snapshot => target checks",
+	"super-code/RoundEnd: budget stop => target checks",
+	"super-code/RoundEnd: no progress => target checks",
+	"super-code/RoundEnd: no progress, null swallowed: one more round => target checks",
+	"super-code/RoundEnd: only blocked work remains => target checks",
+	"super-code/RoundEnd: progress => target checks",
+	"super-code/RoundEnd: ready drained => target checks",
+	"super-code/RoundEnd: third null round, most dispatches null => target checks",
+	"super-code/StalledSnapshot: write snapshot => target checks",
+	"super-code/StandaloneAcceptance: eligible => check -> DrainedSnapshot | failed -> BlockedSnapshot",
 	"super-design/ApplyPromo: promotions applied => check -> TopSplit | failed -> DesignStopped",
+	"super-design/CoverageApplyDecision: apply answer recorded => check -> CoverageDisposition | failed -> DesignStopped",
+	"super-design/CoverageParkDecision: park answer recorded => check -> CoverageDisposition | failed -> DesignStopped",
+	"super-design/CoverageRetainDecision: retain answer recorded => check -> CoverageDisposition | failed -> DesignStopped",
+	"super-design/CoverageScope: unsafe baseline GAP requires scope decision => target checks",
+	"super-design/CoverageScope: verified ORPHAN requires scope decision => target checks",
+	"super-design/CoverageStopDecision: stop answer recorded => check -> CoverageDisposition | failed -> DesignStopped",
 	"super-design/Decompose: tree filed => check -> PromoReview | failed -> DesignStopped",
 	"super-design/Fix: fixed: re-roast => check -> DesignRoast | failed -> DesignStopped",
 	"super-design/KeyAbs: abstractions applied => check -> Decompose | failed -> DesignStopped",
+	"super-design/ScopeAdmission: first scope checkpoint => check -> TripwireFirst | failed -> DesignStopped",
+	"super-design/ScopeAdmission: later scope checkpoint => check -> TripwireLater | failed -> DesignStopped",
 	"super-design/Sweep: sweep bead ensured => check -> SweepWire | failed -> DesignStopped",
 	"super-design/SweepWire: sweep blocked on every leaf => check -> RoastOffer | failed -> DesignStopped",
+	"super-design/TripwireFirst: continue: double thresholds and re-read human edits => check -> DescendCursor | failed -> DesignStopped",
+	"super-design/TripwireFirst: stop: guard every remaining promotion => check -> TripwireFrozen | failed -> DesignStopped",
+	"super-design/TripwireFrozen: freeze only empty-child promotions and stop => check -> DesignStopped | failed -> DesignStopped",
+	"super-design/TripwireLater: continue: double thresholds and re-read human edits => check -> DescendCursor | failed -> DesignStopped",
+	"super-design/TripwireLater: stop: guard every remaining promotion => check -> TripwireFrozen | failed -> DesignStopped",
 	"superauto/CreateRunMD: run.md committed (phase: design) => check -> Design | failed -> StopHard",
 	"superauto/FileFixBeads: fix beads filed => check -> FixWire | failed -> StopRestart",
-	"superauto/FinalSHAGate: base moved: absorb it => check -> ReportSweep | failed -> ReportStalled",
-	"superauto/FinalSHAGate: base unmoved => check -> ReportSweep | failed -> ReportStalled",
+	"superauto/FinalSHAGate: base moved: absorb it => check -> SweepPrepare | failed -> ReportStalled",
+	"superauto/FinalSHAGate: base unmoved => check -> SweepPrepare | failed -> ReportStalled",
 	"superauto/FixWire: fix beads wired to the sweep => check -> ReenterCode | failed -> StopRestart",
 	"superauto/RegressionItems: converged with [fix-regression], collection gap retained: re-entry blocked => check -> FinalSHAGate | failed -> StopRestart",
 	"superauto/RegressionItems: converged with [fix-regression]: file only those => check -> RegressionPass | failed -> StopRestart",
+	"superauto/ReportMeasurementGate: post-draft product pair changed => target checks",
+	"superauto/ReportSweep: validate measured pair => check -> SweepMeasurement | failed -> ReportStalled",
+	"superauto/SweepDiagnosis: cause-grouped sweep repairs filed => check -> SweepRepairBeads | failed -> ReportStalled",
+	"superauto/SweepDiagnosis: no eligible repair or regression => check -> ReportStalled | failed -> ReportStalled",
+	"superauto/SweepMeasurementRead: green measured pair revalidated => check -> ReportInputs | failed -> ReportStalled",
+	"superauto/SweepMeasurementRead: invalid, stale or exhausted measurement => check -> ReportStalled | failed -> ReportStalled",
+	"superauto/SweepMeasurementRead: valid failing pair: diagnose without edits => check -> SweepFix | failed -> ReportStalled",
+	"superauto/SweepRepairSettled: remeasure unified suite after settled repair => check -> SweepPrepare | failed -> ReportStalled",
 	"superauto/Workspace: worktree cut, base observed => check -> WriteRunMD | failed -> StopHard",
 	"task/Blocker: blocker filed => check -> Triage | failed -> TaskBlocked",
 	"task/Close: closed (already merged) => check -> TaskAlready | failed -> Blocker",
@@ -324,7 +365,8 @@ var ownChecks = map[string]string{
 
 // TestChecksEdgeOnlyOnOutcomeReaders parses the package and fails on a
 // wf.ChecksEdge(x) whose x is not built, in the same function, by a
-// wf.NewCompute whose closure calls wf.EdgeOutcome, unless x is in ownChecks.
+// wf.NewCompute whose closure calls wf.EdgeOutcome directly or through an
+// inspected package helper, unless x is in ownChecks.
 // The flag alone silences the engine's UncheckedFailure record, so a state that
 // declares it and reads nothing hides a failed effect.
 func TestChecksEdgeOnlyOnOutcomeReaders(t *testing.T) {
@@ -343,6 +385,34 @@ func TestChecksEdgeOnlyOnOutcomeReaders(t *testing.T) {
 		sel, ok := e.(*ast.SelectorExpr)
 		return ok && sel.Sel.Name == name
 	}
+	// A Compute may delegate to a package helper that actually reads the
+	// incoming outcome. Discover the read in source, rather than exempting a
+	// state name; removing the helper's read must make this audit fail again.
+	helperReadsOutcome := map[string]bool{}
+	for _, name := range files {
+		if strings.HasSuffix(name, "_test.go") {
+			continue
+		}
+		f, err := parser.ParseFile(fset, name, nil, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, decl := range f.Decls {
+			fd, ok := decl.(*ast.FuncDecl)
+			if !ok || fd.Recv != nil || fd.Body == nil {
+				continue
+			}
+			ast.Inspect(fd.Body, func(n ast.Node) bool {
+				if _, nested := n.(*ast.FuncLit); nested {
+					return false
+				}
+				if call, ok := n.(*ast.CallExpr); ok && isCall(call.Fun, "EdgeOutcome") {
+					helperReadsOutcome[fd.Name.Name] = true
+				}
+				return true
+			})
+		}
+	}
 	readsOutcome := func(e ast.Expr) bool {
 		call, ok := e.(*ast.CallExpr)
 		if !ok || !isCall(call.Fun, "NewCompute") {
@@ -352,8 +422,13 @@ func TestChecksEdgeOnlyOnOutcomeReaders(t *testing.T) {
 		for _, a := range call.Args {
 			if fn, ok := a.(*ast.FuncLit); ok {
 				ast.Inspect(fn.Body, func(n ast.Node) bool {
-					if c, ok := n.(*ast.CallExpr); ok && isCall(c.Fun, "EdgeOutcome") {
-						found = true
+					if c, ok := n.(*ast.CallExpr); ok {
+						if isCall(c.Fun, "EdgeOutcome") {
+							found = true
+						}
+						if helper, ok := c.Fun.(*ast.Ident); ok && helperReadsOutcome[helper.Name] {
+							found = true
+						}
 					}
 					return true
 				})
@@ -469,13 +544,15 @@ func appliedWrites(w *wftest.World, field string) bool {
 
 // A conflict agent that aborted the merge (resolved:false) absorbed nothing:
 // the run stalls and baseAbsorbed is never recorded.
-func TestBaseMovedConflictUnresolvedStalls(t *testing.T) {
+func TestConflictFalseExhaustsRetryBudget(t *testing.T) {
 	r := newTopRun(t)
 	r.verdictClean(topReport1)
 	movedBase(r)
 	wftest.FailApply(r.world, "git", "merge", "git merge: CONFLICT (content) in a.go")
 	tr := r.run(t, Options{Autonomous: true}, designDone(), codeDrained(), roastRound(Converged, 0, topReport1),
+		wftest.SubmitAt("ConflictAgent", topConflictOut{Resolved: false}),
 		wftest.SubmitAt("ConflictAgent", topConflictOut{Resolved: false}))
+	assertConflictAttempts(t, tr, 2, 2)
 	if tr.Terminal() != "StopStalled" {
 		t.Fatalf("terminal %q, want StopStalled (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -486,6 +563,90 @@ func TestBaseMovedConflictUnresolvedStalls(t *testing.T) {
 		t.Errorf("applied %v: baseAbsorbed recorded for an absorb that did not land", wftest.Applied(r.world))
 	}
 	noUnchecked(t, tr)
+}
+
+// Const(2) is two unsuccessful attempts, rather than two retries after the
+// initial dispatch. A refused false is retained in the journal for redispatch.
+func TestConflictFalseThenTrueRetries(t *testing.T) {
+	r := newTopRun(t)
+	r.verdictClean(topReport1)
+	movedBase(r)
+	wftest.FailApply(r.world, "git", "merge", "git merge: CONFLICT (content) in a.go")
+	steps := append([]wftest.Step{designDone(), codeDrained(), roastRound(Converged, 0, topReport1),
+		wftest.SubmitAt("ConflictAgent", topConflictOut{Resolved: false}),
+		wftest.SubmitAt("ConflictAgent", topConflictOut{Resolved: true})}, reportSteps()...)
+	tr := r.run(t, Options{Autonomous: true}, steps...)
+	assertConflictAttempts(t, tr, 2, 1)
+	if tr.Terminal() != "Done" || !routeHas(tr, "ReportSweep") {
+		t.Fatalf("terminal %q route %v: want sweep after retry succeeds", tr.Terminal(), tr.Route())
+	}
+	if !appliedWrites(r.world, "baseAbsorbed") {
+		t.Error("successful retry did not record baseAbsorbed")
+	}
+	noUnchecked(t, tr)
+}
+
+func assertConflictAttempts(t *testing.T, tr *wftest.Trace, wantAttempts, wantFalse int) {
+	t.Helper()
+	tokens := map[string]bool{}
+	falseCount := 0
+	accepted := false
+	for _, rec := range tr.Journal() {
+		if rec.Kind == wf.JournalEffectIntent && !accepted {
+			var intent wf.EffectIntentData
+			if err := json.Unmarshal(rec.Data, &intent); err != nil {
+				t.Fatal(err)
+			}
+			if strings.Contains(intent.Effect.Key, "/baseAbsorbed/") || intent.Effect.Key == "run-phase/demo/report" {
+				t.Errorf("successful effect %s before evidenced true", intent.Effect.Key)
+			}
+		}
+		if rec.State != "ConflictAgent" {
+			continue
+		}
+		switch rec.Kind {
+		case wf.JournalInstructionIssued:
+			var issued wf.InstructionIssuedData
+			if err := json.Unmarshal(rec.Data, &issued); err != nil {
+				t.Fatal(err)
+			}
+			if tokens[issued.Token] {
+				t.Errorf("reused conflict token %q", issued.Token)
+			}
+			tokens[issued.Token] = true
+		case wf.JournalSubmitted:
+			var submitted wf.SubmittedData
+			if err := json.Unmarshal(rec.Data, &submitted); err != nil {
+				t.Fatal(err)
+			}
+			var out topConflictOut
+			if err := json.Unmarshal(submitted.Output, &out); err != nil {
+				t.Fatal(err)
+			}
+			if !out.Resolved {
+				falseCount++
+			}
+		case wf.JournalAccepted:
+			var data wf.AcceptedData
+			if err := json.Unmarshal(rec.Data, &data); err != nil {
+				t.Fatal(err)
+			}
+			var out topConflictOut
+			if err := json.Unmarshal(data.Output, &out); err != nil {
+				t.Fatal(err)
+			}
+			if !out.Resolved {
+				t.Error("unresolved conflict accepted with successful effects")
+			}
+			accepted = out.Resolved
+		}
+	}
+	if len(tokens) != wantAttempts || falseCount != wantFalse || tr.RetriesSpent() != wantFalse {
+		t.Errorf("conflict attempts=%d false=%d spent=%d; want %d/%d/%d", len(tokens), falseCount, tr.RetriesSpent(), wantAttempts, wantFalse, wantFalse)
+	}
+	if wantFalse == wantAttempts && accepted {
+		t.Error("exhausted false attempts accepted")
+	}
 }
 
 // A gate close that fails on the moved path stalls, as on the unmoved one: the
@@ -617,4 +778,22 @@ func TestProgressLaunchFailureIsJournaledUnchecked(t *testing.T) {
 	if got := unchecked(t, tr); !slices.ContainsFunc(got, func(s string) bool { return strings.Contains(s, "shell.run") }) {
 		t.Errorf("unchecked failures %v: want the failed Launch line journaled", got)
 	}
+}
+
+// A durable refusal survives coordinator loss without resetting its budget or
+// dropping the prior false submission needed by the next conflict agent.
+func TestConflictFalseRetrySurvivesResume(t *testing.T) {
+	r := newTopRun(t)
+	r.verdictClean(topReport1)
+	movedBase(r)
+	wftest.FailApply(r.world, "git", "merge", "CONFLICT")
+	tr := r.run(t, Options{Autonomous: true}, designDone(), codeDrained(), roastRound(Converged, 0, topReport1),
+		wftest.SubmitAt("ConflictAgent", topConflictOut{Resolved: false}),
+		wftest.CrashAt(wf.JournalRefused), wftest.Resume(),
+		wftest.SubmitAt("ConflictAgent", topConflictOut{Resolved: false}))
+	assertConflictAttempts(t, tr, 2, 2)
+	if len(tr.Crashes()) != 1 || tr.Terminal() != "StopStalled" || routeHas(tr, "ReportSweep") || appliedWrites(r.world, "baseAbsorbed") {
+		t.Errorf("crashes=%v terminal=%s route=%v: want durable refusal then exhaustion", tr.Crashes(), tr.Terminal(), tr.Route())
+	}
+	noUnchecked(t, tr)
 }

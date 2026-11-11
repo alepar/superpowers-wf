@@ -33,6 +33,12 @@ import (
 	"github.com/alepar/superpowers-wf/go/superauto"
 )
 
+func TestMain(m *testing.M) {
+	code := m.Run()
+	testroot.CleanupSuperBinary()
+	os.Exit(code)
+}
+
 // superautoSources returns the non-test Go sources of the superauto package.
 func superautoSources(t *testing.T) map[string]string {
 	t.Helper()
@@ -93,6 +99,19 @@ func TestEveryDeclaredParamReachesAnInstructionOrClosure(t *testing.T) {
 		for _, p := range v.Params {
 			placeholder := regexp.MustCompile(`\{\{?` + regexp.QuoteMeta(p) + `\}\}?`)
 			used := placeholder.MatchString(src)
+			// Composed constants need not contain the literal placeholder in Go
+			// source; inspected command/observation descriptors carry the actual use.
+			for _, state := range v.States {
+				texts := append(append(slices.Clone(state.Argv), state.Observes...), state.Inputs...)
+				texts = append(texts, state.CommandKey...)
+				texts = append(texts, state.Prompt)
+				for _, edge := range state.Edges {
+					texts = append(texts, edge.Effects...)
+				}
+				if placeholder.MatchString(strings.Join(texts, "\n")) {
+					used = true
+				}
+			}
 			if name, ok := varOf[p]; ok && regexp.MustCompile(`\.Param\(`+name+`\)`).MatchString(src) {
 				used = true
 			}
@@ -225,7 +244,8 @@ func offlineJournal(t *testing.T) []wf.JournalRecord {
 		Nonce:     func() string { n++; return fmt.Sprintf("n%04d", n) },
 	})
 	run, err := x.Run(superauto.Definition(), map[string]string{
-		"slug": "tinycalc", "goal": tinycalc.Idea(), "runTag": "t1", "tools": "subagents",
+		"measurementExecutable": testroot.SuperBinary(t, ".."),
+		"slug":                  "tinycalc", "goal": tinycalc.Idea(), "runTag": "t1", "tools": "subagents",
 		"skillVersion": "6.8", "pluginRepo": "offline/none", "pluginRef": "main",
 		superauto.SkillsRootParam: stubRoot, "repo": ".", "base": "main",
 		"sweepCommand": "go test ./...", "test-command": "go test ./...",

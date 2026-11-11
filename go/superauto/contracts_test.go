@@ -172,6 +172,8 @@ func TestParentMissingExitIsFlagged(t *testing.T) {
 // outputs, Sub and Map inputs and results, and the types they contain. A new
 // agent output type missing here fails TestEveryWireTypeRoundTripsWithTags.
 var wireTypes = []reflect.Type{
+	reflect.TypeFor[LocalDesignInput](), reflect.TypeFor[LocalDesignResult](), reflect.TypeFor[localDesignSelection](),
+	reflect.TypeFor[tripwireCheckpoint](), reflect.TypeFor[coverageScopeRequest](), reflect.TypeFor[coverageScopeSelection](), reflect.TypeFor[coverageScopeDisposition](),
 	reflect.TypeFor[Options](), reflect.TypeFor[RunMD](), reflect.TypeFor[Spec](), reflect.TypeFor[EpicRecord](),
 	reflect.TypeFor[BaseRecord](), reflect.TypeFor[topResumeRecord](), reflect.TypeFor[WorktreeRecord](), reflect.TypeFor[FindingsLedger](),
 	reflect.TypeFor[RoastReport](), reflect.TypeFor[PunchList](), reflect.TypeFor[StepBackRecord](),
@@ -188,7 +190,7 @@ var wireTypes = []reflect.Type{
 	reflect.TypeFor[RoastAssembled](), reflect.TypeFor[RoastReadinessOut](),
 	reflect.TypeFor[RoastSeatVote](), reflect.TypeFor[RoastPanelVerdict](), reflect.TypeFor[RoastCoverage](),
 	reflect.TypeFor[RoastReporterOut](), reflect.TypeFor[RoastEnforced](), reflect.TypeFor[RoastRepair](),
-	reflect.TypeFor[AmendDraft](), reflect.TypeFor[WorkItem](), reflect.TypeFor[BeadPlan](), reflect.TypeFor[beadDep](), reflect.TypeFor[regressionItem](),
+	reflect.TypeFor[AmendDraft](), reflect.TypeFor[WorkItem](), reflect.TypeFor[BeadPlan](), reflect.TypeFor[beadFiling](), reflect.TypeFor[beadWiring](), reflect.TypeFor[beadDep](), reflect.TypeFor[regressionItem](),
 	reflect.TypeFor[ReadyFacts](), reflect.TypeFor[FeedbackFactsOut](), reflect.TypeFor[FeedbackDraft](), reflect.TypeFor[edgeChecked](),
 	reflect.TypeFor[topFixBeads](), reflect.TypeFor[topPunchItem](), reflect.TypeFor[topDrift](), reflect.TypeFor[absorbOutcome](), reflect.TypeFor[topReportInputs](),
 	reflect.TypeFor[designPlan](), reflect.TypeFor[brainstormOut](), reflect.TypeFor[keyAbsOut](),
@@ -197,7 +199,9 @@ var wireTypes = []reflect.Type{
 	reflect.TypeFor[stepBackOut](), reflect.TypeFor[applyOut](), reflect.TypeFor[roundOut](),
 	reflect.TypeFor[offerOut](), reflect.TypeFor[reportsOut](), reflect.TypeFor[sweepWireOut](),
 	reflect.TypeFor[codeLaunchOut](), reflect.TypeFor[codeSweepOut](), reflect.TypeFor[codeReviewOut](),
-	reflect.TypeFor[codeRoundOut](), reflect.TypeFor[codePlan](), reflect.TypeFor[codeImplOut](),
+	reflect.TypeFor[codeReviewSource](), reflect.TypeFor[codeAcceptance](),
+	reflect.TypeFor[sweepPreparation](), reflect.TypeFor[sweepMeasurementCheck](), reflect.TypeFor[sweepRepairRecord](),
+	reflect.TypeFor[codePaths](), reflect.TypeFor[codeSnapshot](), reflect.TypeFor[codeRoundOut](), reflect.TypeFor[codePlan](), reflect.TypeFor[codeImplOut](),
 	reflect.TypeFor[codeReviewVerdict](), reflect.TypeFor[codeFixOut](), reflect.TypeFor[codeRebaseOut](), reflect.TypeFor[codeTriageOut](),
 	reflect.TypeFor[codeBlockerOut](), reflect.TypeFor[codeBriefOut](), reflect.TypeFor[codePrepared](), reflect.TypeFor[codeRootState](), reflect.TypeFor[codeRound](),
 	reflect.TypeFor[codeCloseKind](),
@@ -244,6 +248,9 @@ func fill(v reflect.Value, n *int) {
 		v.SetBool(true)
 	case reflect.Int, reflect.Int64:
 		v.SetInt(int64(*n))
+	case reflect.Pointer:
+		v.Set(reflect.New(v.Type().Elem()))
+		fill(v.Elem(), n)
 	case reflect.Slice:
 		v.Set(reflect.MakeSlice(v.Type(), 1, 1))
 		fill(v.Index(0), n)
