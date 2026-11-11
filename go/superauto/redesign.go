@@ -159,7 +159,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	starts := wf.NewEnum(d, "start-status", StartStatuses...)
 	rejects := d.Counter("amendRejects")
 
-	started := wf.NewAgent[Started, AmendDraft](d).Dispatch(wf.Model("opus"))
+	started := wf.NewAgent[Started, AmendDraft](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	chk := Invoke[AmendChecked](d, amendCheckOverSpecs,
 		"--loop", "{loop}", "--amend", AmendPath, "--ledger", FindingsLedgerPath)
 	committed := wf.NewCompute[SpecsCommitted, bool](d, func(c wf.Ctx) (bool, error) {
@@ -260,7 +260,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	toCheck := started.To(chk.Cmd, "amend written")
 	startThrash := started.To(thrash, "lastGood breach")
 	noAmend := started.To(aborted, "aborted — no amend produced").With(restoreSpecs("no-amend"))
-	started.Spec(wf.PromptFile(SkillPrompt("super-design/amend-prompt.md"), wf.ChildInput(), amend,
+	started.Spec(tieredPromptFile(SkillPrompt("super-design/amend-prompt.md"), wf.ChildInput(), amend,
 		wf.Bound("LOOP", "{loop}"), wf.Bound("K", "{cycle}"),
 		// The spec files the amend may edit: the root spec, then any nested spec beside it.
 		wf.Bound("SPEC_PATHS", "the root spec "+inWorktree(SpecPath)+", then every nested spec matching "+inWorktree(amendSpecPathspec)),

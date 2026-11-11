@@ -637,7 +637,7 @@ func TestCodeRoundSnapshotProducingEdges(t *testing.T) {
 		if err := adapters.Register(w); err != nil {
 			t.Fatal(err)
 		}
-		engine := wf.NewEngine(journal, adapters, wf.EngineOptions{Defs: []*wf.Def{d}, RunBudget: wf.RunBudget{Turns: 1}})
+		engine := wf.NewEngine(journal, adapters, wf.EngineOptions{Defs: []*wf.Def{d}, Harness: "claude", RunBudget: wf.RunBudget{Turns: 1}})
 		run, err := engine.Run(d, harnessParams(t), nil)
 		if err != nil {
 			t.Fatal(err)

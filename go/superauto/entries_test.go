@@ -13,7 +13,6 @@ import (
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
-	"github.com/alepar/superpowers-wf/go/evals/evalenv"
 )
 
 func entryDefs() []*wf.Def { return []*wf.Def{SuperCode(), SuperDesign(), SuperRoast()} }
@@ -116,7 +115,7 @@ func TestSlug(t *testing.T) {
 
 func gitRepo(t *testing.T, branch string) string {
 	t.Helper()
-	evalenv.Isolate(t)
+	isolate(t)
 	dir := t.TempDir()
 	for _, argv := range [][]string{{"init", "-q", "-b", branch}, {"-c", "user.email=a@b", "-c", "user.name=a", "commit", "-q", "--allow-empty", "-m", "x"}} {
 		if out, err := exec.Command("git", append([]string{"-C", dir}, argv...)...).CombinedOutput(); err != nil {
@@ -143,7 +142,7 @@ func derive(t *testing.T, ws string, entry string, params ...string) (map[string
 	t.Helper()
 	state := t.TempDir()
 	cfg := wf.MainConfig{Adapters: wf.NewAdapters(), Binary: "super", Defs: []wf.Registration{registration(t, entry)}}
-	args := []string{"run", entry, "--state-dir", state, "--workspace", ws}
+	args := []string{"run", entry, "--state-dir", state, "--workspace", ws, "--harness", "claude"}
 	for _, p := range params {
 		args = append(args, "--param", p)
 	}

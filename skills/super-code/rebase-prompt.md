@@ -2,7 +2,7 @@
 
 Rebase a task branch whose merge conflicted onto the current integration branch. The merge is
 retried by the engine after you report; you do not merge, close beads or clean up.
-**Model: sonnet.**
+**Model tier: standard** (harness {{harness}}; tier map {{resolvedModels}}).
 
 ## Inputs
 

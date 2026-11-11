@@ -682,8 +682,8 @@ func TestDesignHintsAndPromptFiles(t *testing.T) {
 	for _, s := range designView(t).States {
 		switch s.Kind {
 		case "agent":
-			if s.Dispatch != "model=opus" {
-				t.Errorf("%s dispatch %q, want model=opus", s.Name, s.Dispatch)
+			if s.Dispatch != "tier=strong" {
+				t.Errorf("%s dispatch %q, want tier=strong", s.Name, s.Dispatch)
 			}
 			if f, ok := files[s.Name]; ok && s.Prompt != "{skillsRoot}/super-design/"+f {
 				t.Errorf("%s prompt %q, want the skills-root file %s", s.Name, s.Prompt, f)

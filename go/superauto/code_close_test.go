@@ -97,7 +97,7 @@ func TestStandaloneCloseIntentRecovery(t *testing.T) {
 				t.Fatal(err)
 			}
 			journal := wftest.NewCrashJournal(wf.MemJournal())
-			options := wf.EngineOptions{Defs: []*wf.Def{d}, Workspace: client.dir, RunID: "close-recovery"}
+			options := wf.EngineOptions{Defs: []*wf.Def{d}, Harness: "claude", Workspace: client.dir, RunID: "close-recovery"}
 			executor := wf.NewEngine(journal, adapters, options)
 			run, err := executor.Run(d, nil, nil)
 			if err != nil {

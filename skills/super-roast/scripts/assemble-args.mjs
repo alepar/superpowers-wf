@@ -23,11 +23,16 @@ const USAGE = `usage: assemble-args --mode pr|design --inputs <header inputs> [o
                                   and computes triage's stat
   --diff-stat <text|@file>        PR mode: triage input instead of computing it with git
   --artifact <text>               PR mode: how scouts/judges name the change (default: --inputs)
-  --independence <text>           independence label (default: derived from config.models.judge,
-                                  ending \` · rung: Workflow\` with --script, else
+  --independence <text>           independence label (default: the harness family, from --harness
+                                  (default claude), ending \` · rung: Workflow\` with --script, else
                                   \` · rung: manual fan-out\`)
   --review-readiness <json|@file> source coverage/provenance/basis evidence; omission is unknown
   --config <json|@file>           merged over the defaults (models merged per key)
+  --harness <name> --resolved-models <json|@file>
+                                  the run's harness and tier -> model map (given together):
+                                  config.models then holds each role's resolved model and the
+                                  independence family follows the harness. Without them
+                                  config.models holds tier names (light|standard|strong|top)
   --seats-safe                    add prompts.seatsSafe (static-review wording for seat retries)
   --report-dir <dir> --topic <slug> [--date YYYY-MM-DD]
                                   print the report path the orchestrator writes to
@@ -47,11 +52,18 @@ for (let i = 0; i < argv.length; i++) {
   if (!a.startsWith('--') || i + 1 >= argv.length) die(2, `bad argument '${a}'\n${USAGE}`)
   opt[a.slice(2).replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = argv[++i]
 }
-const known = ['mode','inputs','iteration','priorReport','punchListed','profile','spec','context','repo','base','head','diffStat','artifact','independence','reviewReadiness','config','seatsSafe','reportDir','topic','date','out','script']
+const known = ['mode','inputs','iteration','priorReport','punchListed','profile','spec','context','repo','base','head','diffStat','artifact','independence','reviewReadiness','config','harness','resolvedModels','seatsSafe','reportDir','topic','date','out','script']
 for (const k of Object.keys(opt)) if (!known.includes(k)) die(2, `unknown option --${k.replace(/[A-Z]/g, c => '-' + c.toLowerCase())}`)
 const textArg = v => v?.startsWith('@') ? readFileSync(v.slice(1), 'utf8') : v
 
 const mode = opt.mode
+if (!opt.harness !== !opt.resolvedModels) die(2, '--harness and --resolved-models go together')
+if (opt.script && opt.harness && opt.harness !== 'claude') die(2, `--script writes a Workflow-tool script, which is Claude-only; it cannot run under --harness ${opt.harness}. Drop --script and fan out manually`)
+let resolved = null
+if (opt.resolvedModels) {
+  try { resolved = JSON.parse(textArg(opt.resolvedModels)) } catch (e) { die(2, `--resolved-models is not JSON: ${e.message}`) }
+  if (!resolved || Array.isArray(resolved) || typeof resolved !== 'object') die(2, '--resolved-models must be a JSON object of tier -> model')
+}
 if (mode !== 'pr' && mode !== 'design') die(2, '--mode must be pr or design')
 if (!opt.inputs) die(2, '--inputs is required (spec paths, or branch@sha vs base@sha, or PR#)')
 const iteration = opt.iteration ?? '1'
@@ -172,13 +184,24 @@ const listFrom = (text, re, what) => {
 const coreLanesDefault = listFrom(triageMd, /Core lanes \(([^)]*)\) always run/, 'triage-prompt.md core-lane list')
 const coreLensesDefault = listFrom(rostersMd, /`config\.coreLenses`\*\*[^`]*`\[([^\]]*)\]`/, 'lens-rosters.md config.coreLenses')
 const widenLensesDefault = listFrom(rostersMd, /`config\.widenLenses`\*\*[^`]*`\[([^\]]*)\]`/, 'lens-rosters.md config.widenLenses')
+// Each role runs at a tier; the run's harness resolves a tier to its concrete model.
+const ROLE_TIER = { triage: 'standard', scout: 'strong', dedupe: 'top', judge: 'standard', reporter: 'top' }
+// The Workflow tool (--script) is Claude-only and passes config.models straight to its agents.
+const WORKFLOW_MODELS = { light: 'haiku', standard: 'sonnet', strong: 'opus', top: 'fable' }
+function modelsFor() {
+  const table = resolved ?? (opt.script ? WORKFLOW_MODELS : null)
+  return Object.fromEntries(Object.entries(ROLE_TIER).map(([role, tier]) => {
+    if (table && !table[tier]) die(2, `--resolved-models has no model for tier '${tier}'`)
+    return [role, table ? table[tier] : tier]
+  }))
+}
 const override = opt.config ? (() => { try { return JSON.parse(textArg(opt.config)) } catch (e) { die(2, `--config is not JSON: ${e.message}`) } })() : {}
 const config = {
   remainderCap: 50,
   iterationCap: 3,
   ...(mode === 'pr' ? { coreLanes: coreLanesDefault } : { coreLenses: coreLensesDefault, widenLenses: widenLensesDefault }),
   ...override,
-  models: { triage: 'sonnet', scout: 'opus', dedupe: 'fable', judge: 'sonnet', reporter: 'fable', ...(override.models ?? {}) },
+  models: { ...modelsFor(), ...(override.models ?? {}) },
 }
 const rosterKey = mode === 'pr' ? 'coreLanes' : 'coreLenses'
 if (late && !config[rosterKey].includes('regression')) config[rosterKey] = [...config[rosterKey], 'regression']
@@ -273,8 +296,10 @@ if (!prompts.dedupe.includes('{{FINDINGS_JSON}}')) drift('dedupe-prompt.md: {{FI
 }
 
 // ---- reporter ----
-const family = m => /opus|sonnet|haiku|fable|claude/i.test(m ?? '') ? 'Claude' : (m || 'unknown')
-const independence = opt.independence ?? `same-family (${family(config.models.judge)}) — seat-differentiated panel · rung: ${opt.script ? 'Workflow' : 'manual fan-out'}`
+const FAMILY = { claude: 'Claude', codex: 'Codex' }
+const harnessName = opt.harness ?? 'claude'
+const family = FAMILY[harnessName] ?? harnessName
+const independence = opt.independence ?? `same-family (${family}) — seat-differentiated panel · rung: ${opt.script ? 'Workflow' : 'manual fan-out'}`
 {
   const r = firstFence(read('reporter-prompt.md'))
   const re = /^independence: \{\{INDEPENDENCE\}\}$/m

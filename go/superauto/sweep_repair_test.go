@@ -16,7 +16,6 @@ import (
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
-	"github.com/alepar/superpowers-wf/go/evals/evalenv"
 )
 
 func repairDiagnosis(regression bool) topSweepFixOut {
@@ -394,7 +393,7 @@ func TestRepairGroupsRequirePositiveRegressionEvidence(t *testing.T) {
 }
 
 func TestSweepFactsPreserveBuckets(t *testing.T) {
-	evalenv.Isolate(t)
+	isolate(t)
 	dir := t.TempDir()
 	path := filepath.Join(dir, "run.md")
 	before := "phase: report\ncodeBuckets:\n  closed: T1\n  parked: T2\n  sweep: old green\n  worktreesKept: ours\ncleanup:\n  retained: peer\n"
@@ -423,7 +422,7 @@ func TestRepairGroupsRejectConflictingTestIdentity(t *testing.T) {
 }
 
 func TestSweepRepairCollectionIntent(t *testing.T) {
-	evalenv.Isolate(t)
+	isolate(t)
 	dir := t.TempDir()
 	run := filepath.Join(dir, "run.md")
 	workspace := filepath.Join(dir, "plan")
@@ -600,7 +599,7 @@ func TestReportSweepRepairCollectionFailure(t *testing.T) {
 }
 
 func TestSweepReceiptTransport(t *testing.T) {
-	evalenv.Isolate(t)
+	isolate(t)
 	path := filepath.Join(t.TempDir(), "receipt.json")
 	literal := `{"Exit":1,"Stdout":"FAIL literal {not_a_workflow_binding}","Stderr":"diagnostic"}`
 	cmd := exec.Command("bash", "-c", sweepReceiptScript, "suite-receipt", path)
@@ -747,7 +746,7 @@ var rInvalidReads = map[*wftest.World]func(wf.ObservationDesc) (json.RawMessage,
 // fail here, while dropped streams, changed identity or replay corruption must
 // fail the durable-byte comparison.
 func TestSweepReceiptVerboseEffects(t *testing.T) {
-	evalenv.Isolate(t)
+	isolate(t)
 	receipt := wf.RunResult{Exit: 1, Stdout: strings.Repeat("o", 65536), Stderr: strings.Repeat("e", 65536)}
 	record := sweepRepairRecord{Receipts: []wf.RunResult{receipt}, Measurements: []SuiteMeasurement{{Status: "fail", Command: "bash scripts/test-suite"}}, Invocations: []string{"sweep-repair-1"}}
 	two := sweepRepairRecord{Receipts: []wf.RunResult{{Stdout: receipt.Stdout}, {Stdout: receipt.Stdout}}}

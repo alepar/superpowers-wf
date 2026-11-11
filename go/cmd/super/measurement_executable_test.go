@@ -184,7 +184,7 @@ func installedMeasurementCLI(t *testing.T, bin string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	out, code := s.cli("run", "--state-dir", s.stateDir, "--workspace", s.dir, "--param", "slug=tinycalc",
+	out, code := s.cli("run", "--state-dir", s.stateDir, "--workspace", s.dir, "--harness", "claude", "--param", "slug=tinycalc",
 		"--param", "goal=measure", "--param", "suite-command=true", "--param", "skillsRoot="+skills, "--param", "skillVersion=6.8")
 	if code != 0 {
 		t.Fatalf("installed run: %d %s", code, out)
@@ -247,7 +247,7 @@ func TestStandaloneMeasurementExternalCLI(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	out, code := s.cli("run", "supercode", "--state-dir", s.stateDir, "--workspace", s.dir,
+	out, code := s.cli("run", "supercode", "--state-dir", s.stateDir, "--workspace", s.dir, "--harness", "claude",
 		"--param", "epic=tc-measure", "--param", "slug=tinycalc", "--param", "skillsRoot="+skills, "--param", "suite-command=true")
 	if code != 0 {
 		t.Fatalf("standalone run: %d %s", code, out)

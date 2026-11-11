@@ -196,7 +196,7 @@ func prepare(t *testing.T, bin string) *smoke {
 	params := live.Params(skills)
 	params["suite-command"] = "sh " + script
 	params["skillVersion"] = "6.8" // the stub skills root has no plugin.json to derive it from
-	args := []string{"run", "--state-dir", s.stateDir, "--workspace", s.dir, "--options", optsFile, "--model-map", live.ModelMap}
+	args := []string{"run", "--state-dir", s.stateDir, "--workspace", s.dir, "--options", optsFile, "--harness", "claude", "--model-map", live.ModelMap}
 	for k, v := range params {
 		args = append(args, "--param", k+"="+v)
 	}
@@ -1086,6 +1086,15 @@ func TestEntryDefaultStateDirectories(t *testing.T) {
 				}
 				t.Run(name, func(t *testing.T) {
 					dir := t.TempDir()
+					// The git-writable preflight needs a repo with a commit.
+					for _, argv := range [][]string{{"git", "init", "-q", "-b", "main"},
+						{"git", "-c", "user.email=a@b", "-c", "user.name=a", "commit", "-q", "--allow-empty", "-m", "init"}} {
+						cmd := exec.Command(argv[0], argv[1:]...)
+						cmd.Dir = dir
+						if out, err := cmd.CombinedOutput(); err != nil {
+							t.Fatalf("%v: %v\n%s", argv, err, out)
+						}
+					}
 					t.Chdir(dir)
 					want := ".superpowers/state/" + tc.entry
 					installed := t.TempDir()
@@ -1101,7 +1110,7 @@ func TestEntryDefaultStateDirectories(t *testing.T) {
 							t.Fatalf("driver %s lacks state directory %s", tc.skill, want)
 						}
 					}
-					args := []string{"run", tc.entry, "--workspace", dir, "--param", "skillsRoot=" + build.SkillsDir, "--param", "base=main"}
+					args := []string{"run", tc.entry, "--workspace", dir, "--harness", "claude", "--param", "skillsRoot=" + build.SkillsDir, "--param", "base=main"}
 					for _, p := range tc.params {
 						args = append(args, "--param", p)
 					}

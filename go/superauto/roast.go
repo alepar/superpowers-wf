@@ -802,8 +802,8 @@ func scoutChild(name string) wf.Child[RoastLane, RoastScoutResult] {
 	done := wf.NewTerminal[RoastScoutDone](d, wf.Success)
 	dead := wf.NewTerminal[RoastScoutDead](d, wf.Stopped)
 	ok := run.To(done, "findings returned")
-	run.Dispatch(wf.Model("opus"))
-	run.Spec(wf.PromptFor(laneRef, roastScoutRefs(), wf.ChildInput()),
+	run.Dispatch(wf.ModelTier(wf.TierStrong))
+	run.Spec(wf.PromptFor(laneRef, roastScoutRefs(), append([]wf.Input{wf.ChildInput()}, tierBindings()...)...),
 		wf.Retry[RoastScoutRun](wf.Const(1), run.To(dead, "scout dead: counted, lane lost")),
 		wf.Checkf("findings-schema", func(r RoastScoutResult, _ wf.Ctx) error { return checkScoutFindings(r.Findings) }))
 	run.Route(func(RoastScoutResult, wf.Ctx) wf.Edge[RoastScoutRun] { return ok }, ok)
@@ -831,8 +831,8 @@ func seatChild() wf.Child[RoastSeat, RoastSeatVote] {
 	unverified := wf.NewTerminal[RoastSeatUnverified](d, wf.Stopped)
 	dead := wf.NewTerminal[RoastSeatDead](d, wf.Stopped)
 	toConfirmed, toRefuted, toUnverified := judge.To(confirmed, "confirm"), judge.To(refuted, "refute"), judge.To(unverified, "unverified")
-	judge.Dispatch(wf.Model("sonnet"))
-	judge.Spec(wf.PromptFor(seatRef, roastSeatRefs(), wf.As("FINDING_JSON", wf.ChildInput())),
+	judge.Dispatch(wf.ModelTier(wf.TierStandard))
+	judge.Spec(wf.PromptFor(seatRef, roastSeatRefs(), append([]wf.Input{wf.As("FINDING_JSON", wf.ChildInput())}, tierBindings()...)...),
 		wf.Retry[RoastSeatJudge](wf.Const(2), judge.To(dead, "seat dead twice: judge lost")),
 		wf.Checkf("vote-schema", func(v RoastSeatVote, _ wf.Ctx) error { return checkSeatVote(v) }))
 	judge.Route(func(v RoastSeatVote, _ wf.Ctx) wf.Edge[RoastSeatJudge] {
@@ -1176,7 +1176,8 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	assemble := Invoke[RoastAssembleArgs](d, AssembleArgs,
 		"--mode", "{mode}", "--inputs", "{inputsText}", "--iteration", "{round}", "--out", roastArgsPath,
 		"--spec", "{target.path}", "--repo", ".", "--base", "{base}", "--head", "{head}",
-		"--prior-report", "{prior.path}", "--review-readiness", "{readinessJson}")
+		"--prior-report", "{prior.path}", "--review-readiness", "{readinessJson}",
+		"--harness", "{harness}", "--resolved-models", "{resolvedModels}")
 	// S1, PR: the round's own assembly of the captured base..head (6.8
 	// super-auto table row 4); the readiness is derived from its result.
 	assembleText := Invoke[RoastAssembleText](d, DispatchTextAssemble,
@@ -1424,7 +1425,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		wf.On(DispatchBadInput, assembleText.To(readiness, "assembly unavailable: bad input").With(assemblerLost.Inc())),
 		wf.On(DispatchNoCoordinator, assembleText.To(readiness, "assembly unavailable: no coordinator").With(assemblerLost.Inc())),
 		wf.On(DispatchNodeUnavailable, assembleText.To(readiness, "assembly unavailable: node").With(assemblerLost.Inc())))
-	assembler.Dispatch(wf.Model("haiku"))
+	assembler.Dispatch(wf.ModelTier(wf.TierLight))
 	assembler.Spec(wf.PromptText("Read "+strings.NewReplacer("{", "{{", "}", "}}").Replace(roastAssemblePath)+" and follow it exactly"),
 		wf.Retry[RoastAssembler](wf.Const(1), assembler.To(readiness, "assembler dead: readiness unavailable").With(assemblerLost.Inc())),
 		wf.Checkf("assembly-result", func(r RoastAssembled, _ wf.Ctx) error {
@@ -1446,8 +1447,8 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		wf.On(AssembleArgsBadInput, assemble.To(degraded, "degraded: bad input to assemble-args")),
 		wf.On(AssembleArgsPromptDrift, assemble.To(degraded, "degraded: prompt-file drift")),
 		wf.On(AssembleArgsNodeUnavailable, assemble.To(hand, "node unavailable: hand assembly")))
-	hand.Dispatch(wf.Model("haiku"))
-	hand.Spec(wf.PromptFile(SkillPrompt("super-roast/hand-assemble-prompt.md"), wf.ChildInput(), wf.Out(pre), wf.Out(readiness),
+	hand.Dispatch(wf.ModelTier(wf.TierLight))
+	hand.Spec(tieredPromptFile(SkillPrompt("super-roast/hand-assemble-prompt.md"), wf.ChildInput(), wf.Out(pre), wf.Out(readiness),
 		wf.Bound("ARGS_PATH", roastArgsPath), wf.Bound("ROAST_SKILL_DIR", "{"+SkillsRootParam+"}/super-roast")),
 		wf.Retry[RoastHandAssemble](wf.Const(1), hand.To(degraded, "degraded: hand assembly failed")))
 	handNext := hand.To(facts, "args assembled by hand")
@@ -1461,8 +1462,8 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	// other and may run in parallel; triage is declared first
 	// because only S4 needs its output. A dead triage means core scouts only and
 	// a low-coverage qualifier.
-	triage.Dispatch(wf.Model("sonnet"))
-	triage.Spec(wf.PromptFile(RoastArgsRef("/prompts/triage")),
+	triage.Dispatch(wf.ModelTier(wf.TierStandard))
+	triage.Spec(tieredPromptFile(RoastArgsRef("/prompts/triage")),
 		wf.Retry[RoastTriage](wf.Const(1), triage.To(core, "triage dead: core lanes only, low coverage").With(lowCoverage.Inc(), triageLost.Inc())),
 		wf.Checkf("triage-schema", func(r RoastTriageResult, c wf.Ctx) error {
 			round := wf.ComputedOf(c, facts)
@@ -1497,8 +1498,8 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 
 	// S5: dedupe retried once; dead twice -> every raw finding goes on as
 	// dedupe-failed (not-verified), skipping nothing silently (invariant 7).
-	dedupe.Dispatch(wf.Model("fable"))
-	dedupe.Spec(wf.PromptFile(RoastArgsRef("/prompts/dedupe"), wf.As("FINDINGS_JSON", wf.Out(raw))),
+	dedupe.Dispatch(wf.ModelTier(wf.TierTop))
+	dedupe.Spec(tieredPromptFile(RoastArgsRef("/prompts/dedupe"), wf.As("FINDINGS_JSON", wf.Out(raw))),
 		wf.Retry[RoastDedupe](wf.Const(2), dedupe.To(dedupeFallback, "dedupe-failed: raw findings, not-verified").With(lowCoverage.Inc())),
 		wf.Checkf("groups-nonempty", func(o RoastDedupeGroups, c wf.Ctx) error {
 			return checkDedupeGroups(o.Groups, len(wf.ComputedOf(c, raw)))
@@ -1534,8 +1535,8 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	inNext := reporterIn.To(reporter, "reporter inputs rendered")
 	reporterIn.Route(func(RoastReporterIn, wf.Ctx) wf.Edge[RoastReporterInputs] { return inNext }, inNext)
 	reportExists := fsx.Exists(treePath(RoastReportPath))
-	reporter.Dispatch(wf.Model("fable"))
-	reporter.Spec(wf.PromptFile(RoastArgsRef("/prompts/reporter"), report),
+	reporter.Dispatch(wf.ModelTier(wf.TierTop))
+	reporter.Spec(tieredPromptFile(RoastArgsRef("/prompts/reporter"), report),
 		wf.Retry[RoastReporter](wf.Const(2), reporter.To(fallback, "reporter dead twice: fallback report").With(reporterFallbacks.Inc())),
 		wf.Checkf("report-schema", func(o RoastReporterOut, c wf.Ctx) error {
 			switch {
@@ -1569,8 +1570,8 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		wf.On(VerdictCompleteOK, format.To(route, "format ok")),
 		wf.On(VerdictCompleteBadInput, format.To(route, "usage or I/O error: original stands, friction note").With(formatFriction.Inc())),
 		wf.On(VerdictCompleteGrammar, format.To(repair, "grammar failure: one repair")))
-	repair.Dispatch(wf.Model("haiku"))
-	repair.Spec(wf.PromptFile(SkillPrompt("super-roast/format-repair-prompt.md"), wf.Out(enforce),
+	repair.Dispatch(wf.ModelTier(wf.TierLight))
+	repair.Spec(tieredPromptFile(SkillPrompt("super-roast/format-repair-prompt.md"), wf.Out(enforce),
 		wf.Bound("FORMAT_ERROR", "{Stderr}"), wf.Bound("REPAIR_PATH", strings.TrimSuffix(RoastReportPath, ".md")+"-format-repair.md")),
 		wf.Retry[RoastFormatRepair](wf.Const(1), repair.To(route, "repair failed: original stands, friction note").With(formatFriction.Inc())))
 	repairNext := repair.To(repairCheck.Cmd, "repair written")

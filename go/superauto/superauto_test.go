@@ -494,8 +494,9 @@ func TestEveryAgentStateHasModelHint(t *testing.T) {
 			t.Errorf("agent state %s has no row in sixEightModels", q)
 			continue
 		}
-		if !strings.Contains(" "+s.Dispatch+" ", " model="+want+" ") {
-			t.Errorf("agent state %s dispatch %q, want model=%s", q, s.Dispatch, want)
+		tier := map[string]string{"haiku": "light", "sonnet": "standard", "opus": "strong", "fable": "top"}[want]
+		if tier == "" || !strings.Contains(" "+s.Dispatch+" ", " tier="+tier+" ") {
+			t.Errorf("agent state %s dispatch %q, want tier=%s (the %s row of sixEightModels)", q, s.Dispatch, tier, want)
 		}
 	}
 	for q := range sixEightModels {

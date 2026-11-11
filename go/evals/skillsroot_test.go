@@ -958,8 +958,8 @@ func TestStubSuccessOutputs(t *testing.T) {
 		Config struct{ Models map[string]string }
 	}
 	b, _ := os.ReadFile(args)
-	if code != 0 || json.Unmarshal(b, &doc) != nil || doc.Config.Models["scout"] != "opus" || doc.Config.Models["reporter"] != "fable" {
-		t.Errorf("assemble-args: exit %d, config.models %v; want the 6.8 model choice", code, doc.Config.Models)
+	if code != 0 || json.Unmarshal(b, &doc) != nil || doc.Config.Models["scout"] != "strong" || doc.Config.Models["reporter"] != "top" {
+		t.Errorf("assemble-args: exit %d, config.models %v; want the tiered model choice", code, doc.Config.Models)
 	}
 }
 

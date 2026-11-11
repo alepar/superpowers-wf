@@ -2,7 +2,7 @@
 
 You assemble super-roast's engine args by hand, because `assemble-args` reported that node is
 unavailable. You write one JSON file and return its path. You review nothing, dispatch nothing and
-run no scout: the pipeline reads your file and runs the round from it. **Model: haiku.**
+run no scout: the pipeline reads your file and runs the round from it. **Model tier: light** (harness {{harness}}; tier map {{resolvedModels}}).
 
 ## Inputs
 
@@ -30,8 +30,10 @@ files, in this order. The script `assemble-args` would have produced the same ob
 2. Config. Start from `remainderCap: 50` and `iterationCap: 3`. PR mode adds `coreLanes`: `correctness`,
    `security`, `premortem`, `simplicity-design`, `hot-path-perf`, `concurrency-async`. Design mode adds
    `coreLenses`: `premortem`, `completeness`, `yagni`, `failure-mode`, `feasibility`, and `widenLenses`:
-   `security`, `maintainer` (added only when triage names no domain). Set `models` to
-   `{triage: sonnet, scout: opus, dedupe: fable, judge: sonnet, reporter: fable}`. In a late round, add
+   `security`, `maintainer` (added only when triage names no domain). Set `models` to the
+   run's concrete model for each role's tier, read from the tier map `{{resolvedModels}}` (JSON, tier to model;
+   harness `{{harness}}`): triage `standard`, scout `strong`, dedupe `top`, judge `standard`, reporter `top`.
+   Write a model name only if it is a value in that map. In a late round, add
    `regression` to the roster (`coreLanes` in PR mode, `coreLenses` in design mode); in round 1, make sure
    it is not there.
 3. Scouts, per lane (PR mode, from `scout-prompts-pr.md`) or lens (design mode, from
@@ -73,7 +75,8 @@ files, in this order. The script `assemble-args` would have produced the same ob
    line and the same `Captured source: ...` sentence as the scouts.
 7. Reporter: `prompts.reporter` is the first fenced block of `reporter-prompt.md`. Render its line
    `independence:` followed by the INDEPENDENCE token to
-   `independence: same-family (Claude) — seat-differentiated panel · rung: manual fan-out`, and render the
+   `independence: same-family (<family>) — seat-differentiated panel · rung: manual fan-out`, where `<family>` is
+   `Claude` for harness `claude`, `Codex` for harness `codex`, and the harness name otherwise, and render the
    sentence that quotes it the same way (the sentence reading "The `independence:` line is" followed by the
    token in backticks, then "exactly as the"). Leave every other occurrence of the token as it is.
    Set `independence` in the args to the same rendered string.

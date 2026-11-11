@@ -901,7 +901,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	})
 	keys := Invoke[StepKeys](d, designKeysScript)
 	ledger := Invoke[StepLedger](d, topLedgerScript)
-	stepAgent = wf.NewAgent[StepBackAgent, topStepOut](d).Dispatch(wf.Model("opus"))
+	stepAgent = wf.NewAgent[StepBackAgent, topStepOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	stepBack := Invoke[StepBack](d, StepBackCheck,
 		"--step-back", StepBackPath, "--keys", topKeysPath, "--ledger", topLedgerPath)
 	capTest := wf.NewCompute[CapThrashTest, topCap](d, func(c wf.Ctx) (topCap, error) {
@@ -909,7 +909,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	})
 	redesignGate := wf.NewGate[RedesignGate, topRedesign](d,
 		"The step-back recommends a redesign cycle: take it, or fix locally?", redesigns, wf.PolicyAnswerable)
-	scopeAgent := wf.NewAgent[ScopeAgent, topFilterOut](d).Dispatch(wf.Model("opus"))
+	scopeAgent := wf.NewAgent[ScopeAgent, topFilterOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	scope := Invoke[ScopeFilter](d, topScopeScript)
 	punch := Invoke[PunchProject](d, topPunchScript)
 	// The epic's beads: the integration sweep the fix beads block and the gate
@@ -987,11 +987,11 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}
 		return topDrift{Drifted: mb != tip, BaseTip: tip, GateBead: beadIDByTitle(beads, topGateTitle)}, nil
 	})
-	conflict := wf.NewAgent[ConflictAgent, topConflictOut](d).Dispatch(wf.Model("sonnet"))
+	conflict := wf.NewAgent[ConflictAgent, topConflictOut](d).Dispatch(wf.ModelTier(wf.TierStandard))
 
 	// ------------------------------------------------ S6: report
 	sweep := SuiteStep[ReportSweep](d, reportSuite)
-	sweepFix := wf.NewAgent[SweepFix, topSweepFixOut](d).Dispatch(wf.Model("sonnet"))
+	sweepFix := wf.NewAgent[SweepFix, topSweepFixOut](d).Dispatch(wf.ModelTier(wf.TierStandard))
 	// A run that skips the code roast (or stalls before it) has no report and
 	// never bound {mode} or {round}; the drafter's input is computed here.
 	reportInputs := wf.NewCompute[ReportInputs, topReportInputs](d, func(c wf.Ctx) (topReportInputs, error) {
@@ -1003,7 +1003,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}
 		return topReportInputs{LastRoastReport: path}, nil
 	})
-	draft := wf.NewAgent[ReportDraft, topDraftOut](d).Dispatch(wf.Model("opus"))
+	draft := wf.NewAgent[ReportDraft, topDraftOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	report := Invoke[Report](d, ReportStatus, RunMDPath, "--tip", "{tip}")
 	stalled := Invoke[ReportStalled](d, ReportStatusStalled, RunMDPath, "--stalled", "report")
 	// The command boundary invokes the producer and retains its proof. Pure
@@ -1507,7 +1507,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// leaves one repair of a wrong call per run; the arrival past it degrades.
 	wf.MaxVisits(wf.Count(roastCodeRound).Plus(wf.Const(1)), ledger.To(stepAgent, "ledger degraded: step-back without it"))
 
-	stepAgent.Spec(wf.PromptFile(SkillPrompt("super-design/step-back-prompt.md"), ledgerArt, stepArt,
+	stepAgent.Spec(tieredPromptFile(SkillPrompt("super-design/step-back-prompt.md"), ledgerArt, stepArt,
 		wf.Bound("MODE", "code"),
 		wf.Bound("ARTIFACT", inWorktree(SpecPath)+", branch "+topSkillBranchPrefix+"{slug} against base {base} (review with git diff {base}...) and epic {epicId}"),
 		wf.Bound("LEDGER_PATH", inWorktree(topLedgerPath)), wf.Bound("KEYS_FILE", inWorktree(topKeysPath)),
@@ -1557,7 +1557,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	)
 
 	// ------------------------------------------------ edges: S5.3, S5.4
-	scopeAgent.Spec(wf.PromptFile(SkillPrompt("super-auto/scope-filter-prompt.md"),
+	scopeAgent.Spec(tieredPromptFile(SkillPrompt("super-auto/scope-filter-prompt.md"),
 		wf.As("GOAL_AND_SCOPE", specArt), wf.As("CONFIRMED_FINDINGS", keysArt), wf.As("CLUSTERS", ledgerArt), filterArt),
 		wf.Retry[ScopeAgent](wf.Const(2), scopeAgent.To(drift, "scope filter failed twice: no routes, a gap").With(degrade("scope"))))
 	scopeAgent.RouteCases(topNext[ScopeAgent, topFilterOut](scopeAgent.To(scope.Cmd, "filter JSON written")))
@@ -1848,7 +1848,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 
 	toDraft := reportInputs.To(draft, "report inputs computed")
 	reportInputs.RouteCases(topNext[ReportInputs, topReportInputs](toDraft))
-	draft.Spec(wf.PromptFile(SkillPrompt("super-auto/report-prompt.md"), codeLedgerArt, reviewArt, wf.Bound("ROAST_REPORT", "{lastRoastReport}"), wf.As("STATUS_BLOCK", finalReportArt)),
+	draft.Spec(tieredPromptFile(SkillPrompt("super-auto/report-prompt.md"), codeLedgerArt, reviewArt, wf.Bound("ROAST_REPORT", "{lastRoastReport}"), wf.As("STATUS_BLOCK", finalReportArt)),
 		wf.Retry[ReportDraft](wf.Const(2), draft.To(stalled.Cmd, "drafter failed twice: nothing can move")))
 	draft.RouteCases(topNext[ReportDraft, topDraftOut](draft.To(reportPair, "report drafted: freshly validate measured pair")))
 

@@ -1,12 +1,12 @@
 # Coverage Reviewer Subagent Prompt Template
 
-Use this template for a `super-design` coverage reviewer. **Model: opus.** The coverage loop
+Use this template for a `super-design` coverage reviewer. **Model tier: strong** (harness {{harness}}; tier map {{resolvedModels}}). The coverage loop
 runs one root pass per round with two reviewers, each dispatched with this template in a fresh
 context; neither may have authored the tree. The `## Goals` and `## Task tree` sections come
 verbatim from `scripts/coverage-inputs`.
 
 ```
-Task tool (general-purpose), model: opus:
+Task tool (general-purpose), model tier: strong:
   description: "super-design coverage review: [ROOT_GOAL_SHORT]"
   prompt: |
     You are a fresh-context coverage reviewer for a design tree you did not author. The

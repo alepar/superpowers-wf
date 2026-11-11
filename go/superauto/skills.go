@@ -12,6 +12,8 @@ import (
 	"sync"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
 
 // SkillsRootParam is the run param holding the absolute path of the skills
@@ -180,4 +182,18 @@ func checkoutVersion(skillsDir string) (string, error) {
 		return "", fmt.Errorf("%s has no version", path)
 	}
 	return pj.Version, nil
+}
+
+// tierBindings are the run-journaled {harness} and {resolvedModels} values
+// (spec 13.4) every model-naming prompt binds, so the prompt file can render
+// the harness's concrete model for a tier. They are builtins of the engine's
+// scope, not params.
+func tierBindings() []wf.Input {
+	return []wf.Input{wf.Bound("harness", "{harness}"), wf.Bound("resolvedModels", "{resolvedModels}")}
+}
+
+// tieredPromptFile is wf.PromptFile for a prompt file that names a model: it
+// binds {harness} and {resolvedModels} after the given inputs.
+func tieredPromptFile(path string, inputs ...wf.Input) wf.Prompt {
+	return wf.PromptFile(path, append(inputs, tierBindings()...)...)
 }

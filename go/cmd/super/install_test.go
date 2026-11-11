@@ -236,11 +236,13 @@ func TestEntriesThroughTheBinary(t *testing.T) {
 	for _, c := range []struct {
 		entry  string
 		params []string
+		ended  bool // the run has already ended by its first wf next
 	}{
-		{"", []string{"goal=@idea.md", "suite-command=true"}},
-		{superauto.EntrySuperDesign, []string{"goal=Design it"}},
-		{superauto.EntrySuperCode, []string{"epic=en-none", "suite-command=true"}},
-		{superauto.EntrySuperRoast, []string{"mode=design", "target=idea.md"}},
+		{"", []string{"goal=@idea.md", "suite-command=true"}, false},
+		{superauto.EntrySuperDesign, []string{"goal=Design it"}, false},
+		// super-code on an epic that does not exist ends at once.
+		{superauto.EntrySuperCode, []string{"epic=en-none", "suite-command=true"}, true},
+		{superauto.EntrySuperRoast, []string{"mode=design", "target=idea.md"}, false},
 	} {
 		def := c.entry
 		if def == "" {
@@ -251,7 +253,7 @@ func TestEntriesThroughTheBinary(t *testing.T) {
 		if c.entry != "" {
 			args = append(args, c.entry)
 		}
-		args = append(args, "--state-dir", state, "--workspace", repo, "--param", "skillsRoot="+skillsRoot, "--param", "skillVersion=6.8")
+		args = append(args, "--state-dir", state, "--workspace", repo, "--harness", "claude", "--param", "skillsRoot="+skillsRoot, "--param", "skillVersion=6.8")
 		for _, p := range c.params {
 			args = append(args, "--param", p)
 		}
@@ -269,7 +271,14 @@ func TestEntriesThroughTheBinary(t *testing.T) {
 		if code, out := cli("wf", "status", "--json", "--state-dir", state); code != 0 || !strings.Contains(out, `"Def": "`+def+`"`) && !strings.Contains(out, `"Def":"`+def+`"`) {
 			t.Errorf("%s: wf status exit %d:\n%.400s", def, code, out)
 		}
-		if code, out := cli("wf", "next", "--state-dir", state); code != 0 || !strings.HasPrefix(strings.TrimSpace(out), "[") {
+		// A run that has already ended prints its single ended instruction and
+		// exits 7; every other entry answers with exit 0.
+		code, out = cli("wf", "next", "--state-dir", state)
+		ok := code == 0
+		if c.ended {
+			ok = code == 7 && strings.Contains(out, `"kind": "ended"`)
+		}
+		if !ok || !strings.HasPrefix(strings.TrimSpace(out), "[") {
 			t.Errorf("%s: wf next exit %d:\n%.400s", def, code, out)
 		}
 	}

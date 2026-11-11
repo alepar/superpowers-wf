@@ -173,7 +173,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		return FeedbackFactsOut{RunMD: r.Stdout, Absent: "not recorded",
 			MissingSources: strings.Join(feedbackAbsentSources, ", ") + " (not recorded)"}, nil
 	}).Observes(runMDText)
-	feedback := wf.NewAgent[UpstreamFeedback, FeedbackDraft](d).Dispatch(wf.Model("sonnet"))
+	feedback := wf.NewAgent[UpstreamFeedback, FeedbackDraft](d).Dispatch(wf.ModelTier(wf.TierStandard))
 	gate := wf.NewGate[FeedbackGate, FeedbackAnswer](d,
 		"File the upstream-feedback draft, park it, or skip it?", feedbackEnum, wf.PolicyAnswerable)
 	menu := wf.NewGate[Menu, MenuAnswer](d, "Merge, open a PR, keep, or discard?", menuEnum, wf.Reserved)

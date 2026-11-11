@@ -3,7 +3,7 @@
 Use this template for the step-back pass of a roast fix loop: after a roast round's report is read
 and before any fix work for that round starts. It asks one question: would a higher-level
 correction of the design or approach dissolve findings that local fixes keep failing to close?
-**Model: opus** (fable where available). Fresh context, and never the agent that authors the fixes.
+**Model tier: strong** (top where available; harness {{harness}}, tier map {{resolvedModels}}). Fresh context, and never the agent that authors the fixes.
 
 Two loops dispatch it, with different artifacts; everything else is identical:
 
@@ -41,7 +41,7 @@ root goal/non-goals in an autonomous run, redesign budget spent, or the budget-s
 (the park text or the exit summary says which); `declined` = the human chose local.
 
 ```
-Task tool (general-purpose), model: opus:
+Task tool (general-purpose), model tier: strong:
   description: "step-back review: [ROOT_TOPIC] round [N]"
   prompt: |
     You are reviewing a [MODE] fix loop from one level up. An adversarial roast has reviewed this

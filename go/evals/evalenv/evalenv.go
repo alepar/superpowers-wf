@@ -1,10 +1,10 @@
 // Package evalenv is the one environment every eval tier and its tests run
 // under, so a run touches only the directories it prints.
 //
-// Owns: which inherited variables a run must not see (session ids, git
-// repository selectors), the assignments that pin HOME, XDG state and config
-// and git's global and system config under one root, and turning bd metrics
-// off there (bd has no environment opt-out, it writes $HOME/.config/bd), and
+// Owns: which inherited variables a run must not see (session ids, harness
+// markers, git repository selectors), the assignments that pin HOME, XDG state
+// and config and git's global and system config under one root, and turning
+// bd metrics off there (bd has no environment opt-out, it writes $HOME/.config/bd), and
 // pinning bd to the eval repo's tracker in the state-dir sidecar (StateFile).
 // Does not: create the repo, start the run or decide the root; the caller does.
 // Extend by: a new inherited variable is one name in Scrubbed, a new pinned
@@ -19,8 +19,11 @@ import (
 	"strings"
 )
 
-// Scrubbed are inherited variables a run must not see.
-var Scrubbed = []string{"CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID", "GIT_DIR", "GIT_WORK_TREE",
+// Scrubbed are inherited variables a run must not see. The harness markers
+// (CLAUDECODE, CLAUDE_CODE_ENTRYPOINT, CODEX_THREAD_ID) are among them: a run
+// that depends on a harness names it with --harness instead of inheriting
+// whichever session launched the tests.
+var Scrubbed = []string{"CLAUDE_CODE_SESSION_ID", "CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CODEX_THREAD_ID", "GIT_DIR", "GIT_WORK_TREE",
 	"GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "BEADS_DIR"}
 
 // Pinned are the assignments that keep a run under root.

@@ -3,7 +3,7 @@
 Use this template for the amend designer of a redesign cycle: dispatched once per redesign cycle, after a roast fix loop's step-back pass has chosen and validated
 `redesign`. It turns that decision into spec amendments plus a structured record. It asks one
 question of every open finding: which design decision owns it, and should that decision change?
-**Model: opus** (fable where available). Fresh context, and never an agent that wrote the specs' fixes.
+**Model tier: strong** (top where available; harness {{harness}}, tier map {{resolvedModels}}). Fresh context, and never an agent that wrote the specs' fixes.
 
 The caller validates the record with `scripts/amend-check --loop [LOOP]` and, on a reject,
 restores the spec files to HEAD and re-dispatches once with the reject lines. Only that
@@ -11,7 +11,7 @@ re-dispatch fills the rejects block; a first dispatch replaces the whole `## Pre
 block with `none — first attempt`. The caller never acts on a record amend-check has not passed.
 
 ```
-Task tool (general-purpose), model: opus:
+Task tool (general-purpose), model tier: strong:
   description: "amend designer: [LOOP] cycle [K]"
   prompt: |
     You are the amend designer for a [LOOP] fix loop. An adversarial roast has reviewed this

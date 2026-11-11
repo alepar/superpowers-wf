@@ -2,7 +2,7 @@
 
 Use this template for super-design's Key abstractions step:
 once per spec, root and nested, after that level's spec is committed and before it is
-decomposed. **Model: opus.** Fresh context: the designer must not have written the spec.
+decomposed. **Model tier: strong** (harness {{harness}}; tier map {{resolvedModels}}). Fresh context: the designer must not have written the spec.
 Read-only: it returns text and edits nothing.
 
 When invoked as an engine unit, you are this fresh designer. Perform the review
@@ -18,7 +18,7 @@ tree, in tree order, with this level's ancestors marked as the frame; at the roo
 `none — this is the root spec`).
 
 ```
-Task tool (general-purpose), model: opus:
+Task tool (general-purpose), model tier: strong:
   description: "super-design key abstractions: [spec name]"
   prompt: |
     You are a fresh-context designer. You did not write this spec. Before it is split into

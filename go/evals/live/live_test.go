@@ -381,10 +381,18 @@ func TestVerifyOnUnrunDirReportsFailuresByName(t *testing.T) {
 func TestRunSuperautoSkillsRootDefaultsToBuildCheckout(t *testing.T) {
 	bin, root := setup(t)
 	params := live.Params(root)
-	// The workspace is no git repo, so base cannot be derived from its branch.
-	params["base"] = "main"
+	// The git-writable preflight needs a repo with a commit.
+	ws := t.TempDir()
+	for _, argv := range [][]string{{"git", "init", "-q", "-b", "main"},
+		{"git", "-c", "user.email=a@b", "-c", "user.name=a", "commit", "-q", "--allow-empty", "-m", "init"}} {
+		cmd := exec.Command(argv[0], argv[1:]...)
+		cmd.Dir = ws
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%v: %v\n%s", argv, err, out)
+		}
+	}
 	args := func(withRoot bool) []string {
-		a := []string{"run", "superauto", "--state-dir", t.TempDir(), "--workspace", t.TempDir()}
+		a := []string{"run", "superauto", "--state-dir", t.TempDir(), "--workspace", ws, "--harness", "claude"}
 		for k, v := range params {
 			if k == "skillsRoot" && !withRoot {
 				continue

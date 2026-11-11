@@ -1,9 +1,9 @@
 # Dedupe prompt (`prompts.dedupe`)
 
-**Model: fable.** Merge errors in this stage silently drop findings — a finding merged
+**Model tier: top.** Merge errors in this stage silently drop findings — a finding merged
 away here never reaches a judge, and nothing downstream can recover it. Because a mistake
 is unrecoverable rather than merely miscalibrated, this stage gets frontier judgment
-instead of the sonnet tier used elsewhere in the pipeline.
+instead of the standard tier used elsewhere in the pipeline.
 
 The string below is `args.prompts.dedupe` verbatim: a plain string dispatchable through
 the Task tool with no engine-specific syntax. It contains exactly one engine-substituted

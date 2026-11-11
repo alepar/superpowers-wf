@@ -1,7 +1,7 @@
 # Final Review Prompt
 
 Whole-epic review of the integration branch, run once after the epic's tasks have landed.
-**Model: opus, high effort.** You form your own view against the spec first, so a defect no
+**Model tier: strong, high effort** (harness {{harness}}; tier map {{resolvedModels}}). You form your own view against the spec first, so a defect no
 earlier reviewer flagged is not crowded out by the ledger.
 
 ## Inputs

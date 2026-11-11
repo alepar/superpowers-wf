@@ -1,7 +1,7 @@
 # Format-repair prompt (super-roast report, list markers only)
 
 The round's report failed its grammar check. You write a repaired copy of the report that fixes the
-grammar failure and changes nothing else. **Model: haiku.**
+grammar failure and changes nothing else. **Model tier: light** (harness {{harness}}; tier map {{resolvedModels}}).
 
 ## Inputs
 

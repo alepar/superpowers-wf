@@ -93,9 +93,11 @@ func Params(skillsRoot string) map[string]string {
 }
 
 // RunArgs is the argument list of the `run` subcommand of ./super that starts
-// the eval run: superauto is the default entry, so the line names none.
+// the eval run: superauto is the default entry, so the line names none. The
+// harness is pinned to claude: ModelMap names Claude models, and evalenv scrubs
+// the markers the run would otherwise detect a harness from.
 func RunArgs(dir, stateDir, skillsRoot string) []string {
-	args := []string{"run", "--state-dir", stateDir, "--workspace", dir, "--model-map", ModelMap}
+	args := []string{"run", "--state-dir", stateDir, "--workspace", dir, "--harness", "claude", "--model-map", ModelMap}
 	params := Params(skillsRoot)
 	keys := make([]string, 0, len(params))
 	for k := range params {

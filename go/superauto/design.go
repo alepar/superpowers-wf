@@ -493,10 +493,10 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	launchRoot.Observes(bd.Show("{epic}"))
 	// The agents run on opus (the 6.8 design hints); the script states are
 	// Commands and carry no model.
-	brainstorm := wf.NewAgent[RootBrainstorm, brainstormOut](d).Dispatch(wf.Model("opus"))
+	brainstorm := wf.NewAgent[RootBrainstorm, brainstormOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	spec := wf.NewArtifact[Spec](brainstorm, "spec", SpecPath)
-	keyabs := wf.NewAgent[KeyAbs, keyAbsOut](d).Dispatch(wf.Model("opus"))
-	decompose := wf.NewAgent[Decompose, designPlan](d).Dispatch(wf.Model("opus"))
+	keyabs := wf.NewAgent[KeyAbs, keyAbsOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
+	decompose := wf.NewAgent[Decompose, designPlan](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	epic := wf.NewArtifact[EpicRecord](decompose, "epic", EpicRecordPath)
 	// epicIDOf is the root epic's id: the one Decompose reported, else the
 	// handed-in one.
@@ -506,7 +506,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		}
 		return wf.InputOf[DesignInput](c).EpicID
 	}
-	promo := wf.NewAgent[PromoReview, promoOut](d).Dispatch(wf.Model("opus"))
+	promo := wf.NewAgent[PromoReview, promoOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	apply := wf.NewCompute[ApplyPromo, applyOut](d, func(c wf.Ctx) (applyOut, error) {
 		o := wf.OutputOf(c, promo)
 		return applyOut{Split: o.Split, Promoted: o.Promoted}, nil
@@ -576,10 +576,10 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		pre, err := wf.Observed(c, covPreOut)
 		return coverageBriefOut{Baseline: in.Stdout, Precheck: pre.Stdout}, err
 	}).Observes(covInputsOut, covPreOut)
-	covCanon := wf.NewAgent[CoverageCanon, coverageCanon](d).Dispatch(wf.Model("opus"))
-	covReview := wf.NewAgent[CoverageReview, coverageReview](d).Dispatch(wf.Model("opus"))
-	covReview2 := wf.NewAgent[CoverageReview2, coverageReview](d).Dispatch(wf.Model("opus"))
-	covUnion := wf.NewAgent[CoverageUnion, coverageReviews](d).Dispatch(wf.Model("opus"))
+	covCanon := wf.NewAgent[CoverageCanon, coverageCanon](d).Dispatch(wf.ModelTier(wf.TierStrong))
+	covReview := wf.NewAgent[CoverageReview, coverageReview](d).Dispatch(wf.ModelTier(wf.TierStrong))
+	covReview2 := wf.NewAgent[CoverageReview2, coverageReview](d).Dispatch(wf.ModelTier(wf.TierStrong))
+	covUnion := wf.NewAgent[CoverageUnion, coverageReviews](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	review1Path, review2Path := fmt.Sprintf(coverageReviewPath, 1), fmt.Sprintf(coverageReviewPath, 2)
 	canonArt := wf.NewArtifact[coverageRecord](covCanon, "coverage-requirements", coverageCanonPath)
 	review1Art := wf.NewArtifact[coverageRecord](covReview, "coverage-review-1", review1Path)
@@ -588,7 +588,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	covTally := Invoke[CoverageTally](d, RequirementsTally, coverageCanonPath, review1Path, review2Path)
 	covDiverge := Invoke[CoverageDiverge](d, CoverageDivergence,
 		strings.ReplaceAll(coverageFindingsPath, "{round}", "{prevRound}"), coverageFindingsPath)
-	covApply := wf.NewAgent[CoverageApply, coverageApplied](d).Dispatch(wf.Model("opus"))
+	covApply := wf.NewAgent[CoverageApply, coverageApplied](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	scopeSpec := shell.Observe(shell.Run("cat", SpecPath).In("{workdir}"))
 	readScopeSnapshot := func(c wf.Ctx) (string, error) {
 		tree, err := wf.Observed(c, cursorTree)
@@ -632,7 +632,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	retainDecision := wf.NewCompute[CoverageRetainDecision, coverageScopeDisposition](d, decision(scopeRetain)).Observes(cursorTree, scopeSpec, scopeRawTree)
 	parkDecision := wf.NewCompute[CoverageParkDecision, coverageScopeDisposition](d, decision(scopePark)).Observes(cursorTree, scopeSpec, scopeRawTree)
 	stopDecision := wf.NewCompute[CoverageStopDecision, coverageScopeDisposition](d, decision(scopeStop)).Observes(cursorTree, scopeSpec, scopeRawTree)
-	covDisposition := wf.NewAgent[CoverageDisposition, coverageApplied](d).Dispatch(wf.Model("opus"))
+	covDisposition := wf.NewAgent[CoverageDisposition, coverageApplied](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	covSettled := wf.NewCompute[CoverageSettled, coverageApplied](d, func(c wf.Ctx) (coverageApplied, error) {
 		o := wf.OutputOf(c, covApply)
 		o.TreeChanged = o.TreeChanged || c.Count(scopeChanges) > 0
@@ -720,7 +720,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	keysCall := Invoke[StepKeys](d, designKeysScript)
 	ledgerCall := Invoke[StepLedger](d, designLedgerScript)
 	ledger := wf.NewArtifact[FindingsLedger](ledgerCall.Cmd, "ledger", designLedgerPath)
-	step1 := wf.NewAgent[Step1, stepBackOut](d).Dispatch(wf.Model("opus"))
+	step1 := wf.NewAgent[Step1, stepBackOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	stepBack := wf.NewArtifact[StepBackRecord](step1, "step-back", designStepBackPath)
 	stepCheck := Invoke[StepCheck](d, StepBackCheck,
 		"--step-back", designStepBackPath, "--keys", topKeysPath, "--ledger", designLedgerPath)
@@ -734,7 +734,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		}
 		return branchLocal, nil
 	})
-	fix := wf.NewAgent[Fix, fixOut](d).Dispatch(wf.Model("opus"))
+	fix := wf.NewAgent[Fix, fixOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
 
 	// The redesign cycle (S5.D): the same Def the code loop uses, run with
 	// LoopDesign. Cycle is the number of cycles started, counted on the edge in.
@@ -771,7 +771,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		r, err := wf.Observed(c, graphShapeOut)
 		return graphBriefOut{GraphShape: r.Stdout}, err
 	}).Observes(graphShapeOut)
-	judge := wf.NewAgent[GraphJudge, graphProposal](d).Dispatch(wf.Model("opus"))
+	judge := wf.NewAgent[GraphJudge, graphProposal](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	ready := wf.NewCompute[DesignReadyState, bool](d, func(c wf.Ctx) (bool, error) {
 		o := wf.OptionsOf(c, opts)
 		return o.PlanOneShot && !o.Autonomous, nil
@@ -832,7 +832,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// at epic creation"). Its sp:<id> label names the id it does not have yet,
 	// so Decompose labels it and reports the id (designPlan.EpicID), which every
 	// later {epicId} binds.
-	keyabs.Spec(wf.PromptFile(SkillPrompt("super-design/key-abstractions-prompt.md"), wf.ChildInput(), spec,
+	keyabs.Spec(tieredPromptFile(SkillPrompt("super-design/key-abstractions-prompt.md"), wf.ChildInput(), spec,
 		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("DISTILLATE_PATH", "{skillsRoot}/super-design/design-distillate.md"),
 		wf.Bound("REPO_ROOT", "{workspace}/{integrationWorktree}"), wf.Bound("KEY_ABSTRACTIONS_SO_FAR", "none: this is the root spec"),
 		wf.Bound("spec name", "{slug}-design")),
@@ -858,7 +858,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 
 	// DECOMPOSE: every bead carries the flag triple (invariant 2); every
 	// blocking edge carries its blocked-by reason line (invariant 3).
-	decompose.Spec(wf.PromptFile(SkillPrompt("super-design/decompose-prompt.md"), wf.ChildInput(), spec,
+	decompose.Spec(tieredPromptFile(SkillPrompt("super-design/decompose-prompt.md"), wf.ChildInput(), spec,
 		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("ROOT_EPIC_TITLE", "{slug}"),
 		wf.Bound("GRAPH_SHAPE_SCRIPT", "{skillsRoot}/super-design/scripts/graph-shape"),
 		wf.Bound("EDGE_RULES_PATH", "{skillsRoot}/super-design/edge-rules.md")),
@@ -1042,11 +1042,11 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	}
 	wf.Consumes(covReview, canonArt)
 	wf.Consumes(covReview2, canonArt)
-	covReview.Spec(wf.PromptFile(SkillPrompt("super-design/coverage-reviewer-prompt.md"), reviewerInputs(1, review1Path)...),
+	covReview.Spec(tieredPromptFile(SkillPrompt("super-design/coverage-reviewer-prompt.md"), reviewerInputs(1, review1Path)...),
 		wf.Retry[CoverageReview](wf.Const(2), covReview.To(tStopped, "coverage review failed twice")))
 	covReviewNext := covReview.To(covReview2, "reviewer 1 returned: dispatch reviewer 2")
 	covReview.Route(func(coverageReview, wf.Ctx) wf.Edge[CoverageReview] { return covReviewNext }, covReviewNext)
-	covReview2.Spec(wf.PromptFile(SkillPrompt("super-design/coverage-reviewer-prompt.md"), reviewerInputs(2, review2Path)...),
+	covReview2.Spec(tieredPromptFile(SkillPrompt("super-design/coverage-reviewer-prompt.md"), reviewerInputs(2, review2Path)...),
 		wf.Retry[CoverageReview2](wf.Const(2), covReview2.To(tStopped, "coverage review failed twice")))
 	covReview2Next := covReview2.To(covUnion, "reviewer 2 returned")
 	covReview2.Route(func(coverageReview, wf.Ctx) wf.Edge[CoverageReview2] { return covReview2Next }, covReview2Next)
@@ -1254,7 +1254,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// repair of a bad input per run (growing with rounds, as the code loop's
 	// StepLedger); the arrival past it stops.
 	wf.MaxVisits(wf.Count(roastDesignRound).Plus(wf.Const(1)), ledgerCall.To(tStopped, "ledger input never repaired"))
-	step1.Spec(wf.PromptFile(SkillPrompt("super-design/step-back-prompt.md"), wf.ChildInput(), ledger, stepBack,
+	step1.Spec(tieredPromptFile(SkillPrompt("super-design/step-back-prompt.md"), wf.ChildInput(), ledger, stepBack,
 		wf.Bound("MODE", "design"), wf.Bound("ARTIFACT", inWorktree(SpecPath)+" and the task-tree dump "+inWorktree(treeDumpPath)),
 		wf.Bound("LEDGER_PATH", inWorktree(designLedgerPath)), wf.Bound("KEYS_FILE", inWorktree(topKeysPath)),
 		wf.Bound("ROOT_SPEC_PATH", inWorktree(SpecPath)), wf.Bound("ROOT_TOPIC", "{slug}"), wf.Bound("N", "{round}"),
@@ -1358,7 +1358,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	graphBriefNext := graphBrief.To(judge, "shape read").With(treeDumpEffect(wf.KeyOf("tree-dump", "graph", "{epicId}"), "{epicId}"))
 	graphBrief.Route(func(graphBriefOut, wf.Ctx) wf.Edge[GraphBrief] { return graphBriefNext }, graphBriefNext)
 	graphBrief.Retry(wf.Retry[GraphBrief](wf.Const(1), graphBrief.To(ready, "graph-shape unreadable: pass skipped")))
-	judge.Spec(wf.PromptFile(SkillPrompt("super-design/graph-pass-prompt.md"), wf.ChildInput(), spec,
+	judge.Spec(tieredPromptFile(SkillPrompt("super-design/graph-pass-prompt.md"), wf.ChildInput(), spec,
 		wf.Bound("ROOT_TOPIC", "{slug}"), wf.Bound("GRAPH_SHAPE_OUTPUT", "{graphShape}"),
 		wf.Bound("DUMP_PATH", inWorktree(treeDumpPath)),
 		wf.Bound("EDGE_RULES_PATH", "{skillsRoot}/super-design/edge-rules.md")),

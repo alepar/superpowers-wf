@@ -12,7 +12,6 @@ import (
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
-	"github.com/alepar/superpowers-wf/go/evals/evalenv"
 )
 
 type suiteProbe struct{}
@@ -283,7 +282,7 @@ const scriptRunDir = "docs/superpowers/runs/demo"
 
 func newScriptRepo(t *testing.T) *scriptRepo {
 	t.Helper()
-	evalenv.Isolate(t)
+	isolate(t)
 	r := &scriptRepo{t: t, dir: t.TempDir(), log: filepath.Join(t.TempDir(), "ran.log")}
 	r.git("init", "-q", ".")
 	r.commit("a.go", "package a\n")

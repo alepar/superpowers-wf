@@ -1,7 +1,7 @@
 # Triage Subagent Prompt Template (Coordinator-Brain)
 
 Use this template when a blocker bead has been filed and the coordinator needs a judgment call:
-can this be resolved from what we already have, or does it need the user? **Model: opus.**
+can this be resolved from what we already have, or does it need the user? **Model tier: strong** (harness {{harness}}; tier map {{resolvedModels}}).
 
 This is the blocker path's one judgment call. Its output drives whether the run re-dispatches the
 task or escalates. See
@@ -14,7 +14,7 @@ approach (RESOLVE), or left quarantined with the reason recorded on the bead (ES
 a third outcome, and triage itself never closes, abandons, or silently reprioritizes the bead.
 
 ```
-Task tool (general-purpose), model: opus:
+Task tool (general-purpose), model tier: strong:
   description: "Triage blocker for [bd-id]"
   prompt: |
     A task in an autonomous run is blocked. Decide whether it can be resolved from the

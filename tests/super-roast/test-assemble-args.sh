@@ -38,6 +38,31 @@ assert_eq "$(q "$T/pr2.json" "JSON.stringify(d.punchListed)")" '"[Should-fix] c.
 assert_eq "$(q "$T/pr2.json" "d.prompts.reporter.includes('<punch_listed>\\n{{PUNCH_LISTED}}\\n</punch_listed>')")" "true" "reporter prompt keeps the {{PUNCH_LISTED}} slot for the engine"
 assert_eq "$(q "$T/pr1.json" "d.punchListed")" "" "no --punch-listed: empty punchListed"
 assert_eq "$(q "$T/pr1.json" "d.independence")" "same-family (Claude) — seat-differentiated panel · rung: Workflow" "independence names the Workflow rung with --script"
+
+echo "assemble-args: model tiers and harness family"
+run bash "$A" --mode pr --inputs "b@1 vs m@0" --diff-stat "M a.js" --out "$T/tier.json"
+assert_eq "$code" 0 "no resolved models exits 0"
+assert_eq "$(q "$T/tier.json" "JSON.stringify(d.config.models)")" '{"triage":"standard","scout":"strong","dedupe":"top","judge":"standard","reporter":"top"}' "config.models holds tiers without a resolved map"
+assert_eq "$(q "$T/pr1.json" "JSON.stringify(d.config.models)")" '{"triage":"sonnet","scout":"opus","dedupe":"fable","judge":"sonnet","reporter":"fable"}' "--script (Workflow tool, Claude only) keeps concrete Claude models"
+run bash "$A" --mode pr --inputs "b@1 vs m@0" --diff-stat "M a.js" --out "$T/claude.json" --harness claude \
+  --resolved-models '{"light":"haiku","standard":"sonnet","strong":"opus","top":"fable"}'
+assert_eq "$code" 0 "claude resolved models exit 0"
+assert_eq "$(q "$T/claude.json" "JSON.stringify(d.config.models)")" '{"triage":"sonnet","scout":"opus","dedupe":"fable","judge":"sonnet","reporter":"fable"}' "claude: config.models holds the resolved models"
+assert_eq "$(q "$T/claude.json" "d.independence.startsWith('same-family (Claude) ')")" "true" "claude: family label Claude"
+printf '%s' '{"light":"gpt-6-luna","standard":"gpt-6.1-sol","strong":"gpt-6-astra","top":"gpt-6-astra"}' > "$T/codex-models.json"
+run bash "$A" --mode design --inputs "docs/spec.md" --spec /abs/spec.md --out "$T/codex.json" --harness codex --resolved-models "@$T/codex-models.json"
+assert_eq "$code" 0 "codex resolved models exit 0"
+assert_eq "$(q "$T/codex.json" "JSON.stringify(d.config.models)")" '{"triage":"gpt-6.1-sol","scout":"gpt-6-astra","dedupe":"gpt-6-astra","judge":"gpt-6.1-sol","reporter":"gpt-6-astra"}' "codex: config.models holds only GPT ids"
+assert_eq "$(q "$T/codex.json" "d.independence.startsWith('same-family (Codex) ') && d.prompts.reporter.includes('independence: same-family (Codex) ')")" "true" "codex: family label Codex in args and reporter prompt"
+run bash "$A" --mode pr --inputs "x" --diff-stat "M a.js" --harness codex
+assert_eq "$code" 2 "--harness without --resolved-models exits 2"
+run bash "$A" --mode pr --inputs "x" --diff-stat "M a.js" --harness codex --resolved-models '{"light":"gpt-6-luna"}'
+assert_eq "$code" 2 "a resolved map missing a needed tier exits 2"
+run bash "$A" --mode design --inputs "docs/spec.md" --spec /abs/spec.md --out "$T/codex-script.json" --script "$T/codex-script.js" --harness codex --resolved-models "@$T/codex-models.json"
+assert_eq "$code" 2 "--script with a non-claude --harness exits 2"
+assert_eq "$(grep -c 'Claude-only' "$T/err")" "1" "--script with --harness codex names the Claude-only Workflow script"
+assert_eq "$([ -e "$T/codex-script.js" ] && echo yes || echo no)" "no" "--script with --harness codex writes no script"
+assert_eq "$(grep -c 'opus|sonnet' "$A.mjs")" "0" "no Claude-name regex in assemble-args.mjs"
 run bash "$A" --mode pr --inputs "b@1 vs m@0" \
   --artifact "b@1 vs m@0 — stated intent: docs/r/x-design.md, docs/r/x--y-design.md" \
   --diff-stat "M a.js" --out "$T/pr-intent.json"

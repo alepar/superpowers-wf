@@ -1199,7 +1199,7 @@ func TestNoStubYieldInRoast(t *testing.T) {
 
 func TestRoastRenderShowsDispatchAndOneOf(t *testing.T) {
 	out := Roast().Def().Render()
-	for _, want := range []string{"dispatch: model=sonnet", "dispatch: model=opus", "dispatch: model=fable", "dispatch: model=haiku",
+	for _, want := range []string{"dispatch: tier=standard", "dispatch: tier=strong", "dispatch: tier=top", "dispatch: tier=light",
 		"prompt: one of ", "(by item)", "#/prompts/scouts/correctness", "#/prompts/seats/refute", "#/prompts/reporter"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("render lacks %q", want)

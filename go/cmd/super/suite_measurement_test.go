@@ -332,7 +332,7 @@ func TestSuiteMeasurementJournalBoundary(t *testing.T) {
 					t.Fatal(err)
 				}
 				journal := wf.MemJournal()
-				opts := wf.EngineOptions{Defs: []*wf.Def{d}, Workspace: client, RunID: wf.RunID("measurement-" + phase)}
+				opts := wf.EngineOptions{Defs: []*wf.Def{d}, Harness: "claude", Workspace: client, RunID: wf.RunID("measurement-" + phase)}
 				engine := wf.NewEngine(journal, reg, opts)
 				id, err := engine.Run(d, nil, nil)
 				if err != nil {

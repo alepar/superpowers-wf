@@ -3,13 +3,13 @@
 Use this template for the parallelism pass: once per run, on the settled tree, after the roast loop
 and before the design-ready point. It looks at the whole bead graph for cheap ways to shorten
 the longest chain: edges that encode narrative order, epic-level gates whose dependents need only
-specific leaves, and chains serialized on one shared file. **Model: opus.** Fresh context.
+specific leaves, and chains serialized on one shared file. **Model tier: strong** (harness {{harness}}; tier map {{resolvedModels}}). Fresh context.
 
 The numbers come from `scripts/graph-shape`; the reviewer judges only the edges. The edge rules
 are in [EDGE_RULES_PATH]; read the file in full first.
 
 ```
-Task tool (general-purpose), model: opus:
+Task tool (general-purpose), model tier: strong:
   description: "parallelism pass: [ROOT_TOPIC]"
   prompt: |
     You are looking at a settled design tree just before it goes to execution. Execution runs

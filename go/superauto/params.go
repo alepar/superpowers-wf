@@ -171,9 +171,9 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 	}, deriveRoastBase)
 	opts := DefaultOptions()
 	return []wf.Registration{
-		{Def: Definition(), Params: auto, DefaultOptions: opts},
-		{Def: SuperCode(), Params: code, DefaultOptions: opts},
-		{Def: SuperDesign(), Params: design, DefaultOptions: opts},
+		{Def: Definition(), Params: auto, DefaultOptions: opts, Preflight: []wf.PreflightCheck{GitWritableCheck()}},
+		{Def: SuperCode(), Params: code, DefaultOptions: opts, Preflight: []wf.PreflightCheck{GitWritableCheck()}},
+		{Def: SuperDesign(), Params: design, DefaultOptions: opts, Preflight: []wf.PreflightCheck{GitWritableCheck()}},
 		{Def: SuperRoast(), Params: roast, DefaultOptions: opts},
 	}
 }

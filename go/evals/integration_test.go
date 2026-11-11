@@ -239,6 +239,7 @@ func offlineJournal(t *testing.T) []wf.JournalRecord {
 	n := 0
 	x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 		Defs:      []*wf.Def{superauto.Definition()},
+		Harness:   "claude",
 		Workspace: dir,
 		Clock:     func() time.Time { now = now.Add(time.Second); return now },
 		Nonce:     func() string { n++; return fmt.Sprintf("n%04d", n) },
@@ -287,7 +288,7 @@ func TestOfflineJournalHasNoUnresolvedPlaceholderAndCarriesEveryModelHint(t *tes
 	}
 
 	// Every model hint reaches an instruction: an issued instruction carries
-	// the dispatch hints its state declares (the offline run has no model map).
+	// the dispatch hints its state declares (the offline run's harness is claude).
 	declared := map[string][]string{} // state name -> distinct declared dispatch hint strings
 	var hinted []string
 	walk(wf.Inspect(superauto.Definition()), func(v wf.DefView) {
@@ -318,8 +319,15 @@ func TestOfflineJournalHasNoUnresolvedPlaceholderAndCarriesEveryModelHint(t *tes
 		if !ok {
 			continue // an agent state with no declared hints
 		}
-		if !slices.Contains(want, d.Dispatch.String()) {
-			t.Errorf("seq %d: state %q issued with hints %q, declared %q", r.Seq, r.State, d.Dispatch.String(), want)
+		// A tiered state is issued with the tier it declares and the concrete
+		// model the run's harness maps that tier to.
+		hints := d.Dispatch
+		if hints.Tier != "" && hints.Model == "" {
+			t.Errorf("seq %d: state %q issued tier %q with no concrete model", r.Seq, r.State, hints.Tier)
+		}
+		hints.Model = ""
+		if !slices.Contains(want, hints.String()) {
+			t.Errorf("seq %d: state %q issued with hints %q, declared %q", r.Seq, r.State, hints.String(), want)
 		}
 	}
 	if len(issued) == 0 || len(hinted) == 0 {

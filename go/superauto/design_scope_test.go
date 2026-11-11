@@ -10,7 +10,6 @@ import (
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
-	"github.com/alepar/superpowers-wf/go/evals/evalenv"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -380,7 +379,7 @@ func TestDescendCursorThresholds(t *testing.T) {
 // Returning any payload to argv, truncating the snapshot, changing a record
 // identity or duplicating an older decision on replay must fail this test.
 func TestDesignScopeLargePayloadPersistence(t *testing.T) {
-	evalenv.Isolate(t)
+	isolate(t)
 	payload := strings.Repeat("quoted \" evidence\n{ literal } ", 8192)
 	if err := exec.Command("/bin/true", payload).Run(); !errors.Is(err, syscall.E2BIG) {
 		t.Fatalf("fixture must exceed actual process-start argument limit: %v", err)

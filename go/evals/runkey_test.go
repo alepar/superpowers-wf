@@ -49,7 +49,7 @@ func TestSuperautoStartsUnderRunKey(t *testing.T) {
 		Adapters: wf.NewAdapters(),
 	}
 	dir := t.TempDir()
-	base := []string{"run", "superauto", "--state-dir", dir, "--workspace", dir}
+	base := []string{"run", "superauto", "--state-dir", dir, "--workspace", dir, "--harness", "claude"}
 	params := superautoParams("rk")
 
 	// The key param (slug) is missing: exit 2 naming it.
@@ -87,7 +87,7 @@ func TestSuperNextFindsRunByKey(t *testing.T) {
 	}
 
 	dir := t.TempDir()
-	run := append([]string{"run", "--state-dir", dir, "--workspace", dir}, superautoParams("one")...)
+	run := append([]string{"run", "--state-dir", dir, "--workspace", dir, "--harness", "claude"}, superautoParams("one")...)
 	code, id, stderr := runCLI(cfg, run...)
 	if code != 0 || id == "" {
 		t.Fatalf("run with the run key and no --run-id = %d %q (stderr %q), want exit 0 printing the id", code, id, stderr)
@@ -98,7 +98,7 @@ func TestSuperNextFindsRunByKey(t *testing.T) {
 	}
 
 	// A second run in the same state dir, with the run-id file gone, is ambiguous.
-	run2 := append([]string{"run", "--state-dir", dir, "--workspace", dir}, superautoParams("two")...)
+	run2 := append([]string{"run", "--state-dir", dir, "--workspace", dir, "--harness", "claude"}, superautoParams("two")...)
 	if code, _, stderr := runCLI(cfg, run2...); code != 0 {
 		t.Fatalf("second run = %d %q", code, stderr)
 	}

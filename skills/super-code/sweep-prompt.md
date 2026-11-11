@@ -1,7 +1,7 @@
 # Sweep Prompt
 
 The one full-suite measurement of an epic's integration branch, taken once when the run
-finishes. **Model: sonnet, low effort.** The final reviewer reads your one line as the branch's
+finishes. **Model tier: standard, low effort** (harness {{harness}}; tier map {{resolvedModels}}). The final reviewer reads your one line as the branch's
 only full-suite measurement, so report what the command did and nothing else.
 
 ## Inputs

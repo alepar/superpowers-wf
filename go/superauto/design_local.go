@@ -180,12 +180,12 @@ func localDesign() wf.Child[LocalDesignInput, LocalDesignResult] {
 		LocalPromoteChecked struct{}
 		LocalClearChecked   struct{}
 	)
-	brainstorm := wf.NewAgent[LocalBrainstorm, brainstormOut](d).Dispatch(wf.Model("opus"))
+	brainstorm := wf.NewAgent[LocalBrainstorm, brainstormOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	spec := wf.NewArtifact[Spec](brainstorm, "local-spec", "{localSpecPath}")
-	keyabs := wf.NewAgent[LocalKeyAbs, keyAbsOut](d).Dispatch(wf.Model("opus"))
-	decompose := wf.NewAgent[LocalDecompose, designPlan](d).Dispatch(wf.Model("opus"))
-	promo := wf.NewAgent[LocalPromoReview, promoOut](d).Dispatch(wf.Model("opus"))
-	repair := wf.NewAgent[LocalRepair, designPlan](d).Dispatch(wf.Model("opus"))
+	keyabs := wf.NewAgent[LocalKeyAbs, keyAbsOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
+	decompose := wf.NewAgent[LocalDecompose, designPlan](d).Dispatch(wf.ModelTier(wf.TierStrong))
+	promo := wf.NewAgent[LocalPromoReview, promoOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
+	repair := wf.NewAgent[LocalRepair, designPlan](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	promote := wf.NewCompute[LocalPromote, applyOut](d, func(c wf.Ctx) (applyOut, error) {
 		o := wf.OutputOf(c, promo)
 		return applyOut{Promoted: o.Promoted}, nil
@@ -204,7 +204,7 @@ func localDesign() wf.Child[LocalDesignInput, LocalDesignResult] {
 	committed := edgeCheck[LocalSpecChecked](d, keyabs, stopped)
 	brainNext := brainstorm.To(committed, "local spec committed").With(git.Commit(wf.KeyOf("local-spec", "{localEpicId}"), "{integrationWorktree}", "{localEpicId}: local design", "{localSpecPath}"))
 	brainstorm.Route(func(brainstormOut, wf.Ctx) wf.Edge[LocalBrainstorm] { return brainNext }, brainNext)
-	keyabs.Spec(wf.PromptFile(SkillPrompt("super-design/key-abstractions-prompt.md"), wf.ChildInput(), spec,
+	keyabs.Spec(tieredPromptFile(SkillPrompt("super-design/key-abstractions-prompt.md"), wf.ChildInput(), spec,
 		wf.Bound("SPEC_FILE_PATH", inWorktree("{localSpecPath}")), wf.Bound("DISTILLATE_PATH", "{skillsRoot}/super-design/design-distillate.md"), wf.Bound("REPO_ROOT", "{workdir}"), wf.Bound("KEY_ABSTRACTIONS_SO_FAR", "Read rootSpec, ancestorSpecs and siblingSpecs from the local input; ancestors are the frame."), wf.Bound("spec name", "{localEpicId}")), wf.Retry[LocalKeyAbs](wf.Const(2), keyabs.To(stopped, "local abstractions failed")), wf.Checkf("section-heading", func(o keyAbsOut, _ wf.Ctx) error {
 		if !strings.HasPrefix(strings.TrimSpace(o.Section), keyAbsHeading) {
 			return fmt.Errorf("missing key abstractions heading")
@@ -220,7 +220,7 @@ func localDesign() wf.Child[LocalDesignInput, LocalDesignResult] {
 	inputs := func() []wf.Input {
 		return []wf.Input{wf.ChildInput(), spec, wf.Bound("SPEC_FILE_PATH", inWorktree("{localSpecPath}")), wf.Bound("ROOT_EPIC_TITLE", "{localEpicId}"), wf.Bound("GRAPH_SHAPE_SCRIPT", "{skillsRoot}/super-design/scripts/graph-shape"), wf.Bound("EDGE_RULES_PATH", "{skillsRoot}/super-design/edge-rules.md")}
 	}
-	decompose.Spec(wf.PromptFile(SkillPrompt("super-design/decompose-prompt.md"), inputs()...), wf.Retry[LocalDecompose](wf.Const(2), decompose.To(stopped, "local decomposition failed")))
+	decompose.Spec(tieredPromptFile(SkillPrompt("super-design/decompose-prompt.md"), inputs()...), wf.Retry[LocalDecompose](wf.Const(2), decompose.To(stopped, "local decomposition failed")))
 	treeChecked := edgeCheck[LocalTreeChecked](d, promo, stopped)
 	localTreePath := inWorktree("{localRunDir}/{localEpicId}-tree.json")
 	dump := func(key wf.Key) wf.Effect {
@@ -235,7 +235,7 @@ func localDesign() wf.Child[LocalDesignInput, LocalDesignResult] {
 	statuses := wf.NewEnum(d, "local-promo-status", promoComplete, promoIssues)
 	promo.RouteCases(wf.Cases[LocalPromoReview, promoOut](func(o promoOut) promoStatus { return o.Status }, statuses, wf.On(promoComplete, promo.To(promote, "local verdicts complete")), wf.On(promoIssues, promo.To(repair, "ISSUES: repair before fresh review"))))
 	wf.MaxVisits(wf.Const(3), promo.To(stopped, "local ISSUES not fixed after three reviews"))
-	repair.Spec(wf.PromptFile(SkillPrompt("super-design/decompose-prompt.md"), append(inputs(), wf.Out(promo), wf.Bound("REPAIR_MODE", "Repair only the preceding promotion review ISSUES. Adopt all existing local children by title and spec; never duplicate or create a sweep."))...), wf.Retry[LocalRepair](wf.Const(2), repair.To(stopped, "local repair failed")))
+	repair.Spec(tieredPromptFile(SkillPrompt("super-design/decompose-prompt.md"), append(inputs(), wf.Out(promo), wf.Bound("REPAIR_MODE", "Repair only the preceding promotion review ISSUES. Adopt all existing local children by title and spec; never duplicate or create a sweep."))...), wf.Retry[LocalRepair](wf.Const(2), repair.To(stopped, "local repair failed")))
 	repairChecked := edgeCheck[LocalRepairChecked](d, promo, stopped)
 	repairNext := repair.To(repairChecked, "local issues repaired: fresh review")
 	repair.Route(func(_ designPlan, c wf.Ctx) wf.Edge[LocalRepair] {

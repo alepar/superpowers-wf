@@ -356,8 +356,8 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	plan := wf.NewCompute[Finish, codePlan](d, func(c wf.Ctx) (codePlan, error) {
 		return codePlan{Sweep: !wf.InputOf[CodeInput](c).DeferSweep}, nil
 	})
-	sweep := wf.NewAgent[Sweep, codeSweepOut](d).Dispatch(wf.Model("sonnet"), wf.Effort("low"))
-	final := wf.NewAgent[FinalRev, codeReviewOut](d).Dispatch(wf.Model("opus"), wf.Effort("high"))
+	sweep := wf.NewAgent[Sweep, codeSweepOut](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Effort("low"))
+	final := wf.NewAgent[FinalRev, codeReviewOut](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Effort("high"))
 	// Standalone suites use the same authoritative measurement as caller finish.
 	measured := SuiteStep[StandaloneSuite](d, SuiteFlags{})
 	// Retain the shared proof before dispatching review. Recheck through its
@@ -607,14 +607,14 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		}
 		return toReview
 	}, toSweep, toReview, toMeasured, unsupported)
-	sweep.Spec(wf.PromptFile(SkillPrompt("super-code/sweep-prompt.md"), wf.ChildInput(),
+	sweep.Spec(tieredPromptFile(SkillPrompt("super-code/sweep-prompt.md"), wf.ChildInput(),
 		wf.Bound("SWEEP_COMMAND", "{"+SuiteParam+"}"),
 		wf.Bound("WORKTREE", "{workspace}/{worktree}"),
 		wf.Bound("INTEGRATION_BRANCH", topSkillBranchPrefix+"{slug}")),
 		wf.Retry[Sweep](wf.Const(2), sweep.To(blocked, "sweep failed")))
 	swept := sweep.To(beforeReview, "swept")
 	sweep.Route(func(codeSweepOut, wf.Ctx) wf.Edge[Sweep] { return swept }, swept)
-	final.Spec(wf.PromptFile(SkillPrompt("super-code/final-review-prompt.md"), wf.ChildInput(), wf.Out(sweep), wf.Out(source),
+	final.Spec(tieredPromptFile(SkillPrompt("super-code/final-review-prompt.md"), wf.ChildInput(), wf.Out(sweep), wf.Out(source),
 		wf.Bound("EPIC", "{epic}"),
 		wf.Bound("WORKTREE", "{workspace}/{worktree}"),
 		wf.Bound("INTEGRATION_BRANCH", topSkillBranchPrefix+"{slug}"),
@@ -885,10 +885,10 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		return codePrepared{Workdir: wt, TaskWorktree: wt, TaskBase: tip, IntegrationBranch: topSkillBranchPrefix + c.Param(slug)}, err
 	})
 	prepare.Observes(git.RevParse("{worktree}", "HEAD"))
-	impl := wf.NewAgent[Implement, codeImplOut](d).Dispatch(wf.Model("sonnet"))
-	review := wf.NewAgent[Review, codeReviewVerdict](d).Dispatch(wf.Model("sonnet"))
-	fix := wf.NewAgent[Fix, codeFixOut](d).Dispatch(wf.Model("sonnet"))
-	rebase := wf.NewAgent[Rebase, codeRebaseOut](d).Dispatch(wf.Model("sonnet"))
+	impl := wf.NewAgent[Implement, codeImplOut](d).Dispatch(wf.ModelTier(wf.TierStandard))
+	review := wf.NewAgent[Review, codeReviewVerdict](d).Dispatch(wf.ModelTier(wf.TierStandard))
+	fix := wf.NewAgent[Fix, codeFixOut](d).Dispatch(wf.ModelTier(wf.TierStandard))
+	rebase := wf.NewAgent[Rebase, codeRebaseOut](d).Dispatch(wf.ModelTier(wf.TierStandard))
 	// The containment check runs in the integration worktree: {workdir} is the
 	// task worktree, where HEAD is task-{id} and the check would always pass.
 	merge := wf.NewCommand[Merge](d, "git", "merge-base", "--is-ancestor", "task-{id}", "HEAD").In("{integrationWorktree}")
@@ -928,7 +928,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		}
 		return codeBlockerOut{Reason: "task " + id + ": a dispatch failed twice, the merge did not land or the bead did not close"}, nil
 	})
-	triage := wf.NewAgent[Triage, codeTriageOut](d).Dispatch(wf.Model("opus"), wf.Effort("high"))
+	triage := wf.NewAgent[Triage, codeTriageOut](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Effort("high"))
 
 	merged := wf.NewTerminal[TaskDone](d, wf.Success)
 	wf.Yield(merged, func(c wf.Ctx) TaskResult {
@@ -989,7 +989,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 
 	// Implement: ALREADY_MERGED is close-only. The prompt carries the task item
 	// and its bead.
-	impl.Spec(wf.PromptFile(SkillPrompt("super-code/implementer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(brief)}, implementerParams()...)...),
+	impl.Spec(tieredPromptFile(SkillPrompt("super-code/implementer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(brief)}, implementerParams()...)...),
 		wf.Retry[Implement](wf.Const(2), impl.To(blocker, "implementer failed twice")))
 	impl.RouteCases(wf.Cases[Implement, codeImplOut](func(o codeImplOut) codeImplStatus { return o.Status }, impls,
 		wf.On(implDone, impl.To(diffChk, "implemented").With(
@@ -1006,7 +1006,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// keyed git.Merge effect, which runs under the merge lock because Merge
 	// Holds it (wf.Hold: effects on an edge into a held state run under its
 	// locks); NEEDS_FIX gets the one fix pass.
-	review.Spec(wf.PromptFile(SkillPrompt("super-code/task-reviewer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(impl)}, reviewerParams()...)...),
+	review.Spec(tieredPromptFile(SkillPrompt("super-code/task-reviewer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(impl)}, reviewerParams()...)...),
 		wf.Retry[Review](wf.Const(2), review.To(blocker, "review failed twice")))
 	redo := review.To(review, "INVALID: re-dispatch once")
 	invalidTwice := review.To(blocker, "INVALID twice in this pass")
@@ -1018,7 +1018,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	))
 
 	// Fix: the only fix pass; it merges after without another review.
-	fix.Spec(wf.PromptFile(SkillPrompt("super-code/implementer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(review)}, implementerParams()...)...),
+	fix.Spec(tieredPromptFile(SkillPrompt("super-code/implementer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(review)}, implementerParams()...)...),
 		wf.Retry[Fix](wf.Const(2), fix.To(blocker, "fix failed twice")))
 	fix.RouteCases(wf.Cases[Fix, codeFixOut](func(o codeFixOut) codeFixStatus { return o.Status }, fixes,
 		wf.On(fixDone, fix.To(merge, "fixed").With(
@@ -1047,7 +1047,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// Rebase: the agent rebases task-{id} onto the integration branch in the
 	// task worktree and reports the new head; the merge is then retried at that
 	// head (a new effect key) under the merge lock.
-	rebase.Spec(wf.PromptFile(SkillPrompt("super-code/rebase-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(impl)}, rebaseParams()...)...),
+	rebase.Spec(tieredPromptFile(SkillPrompt("super-code/rebase-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(impl)}, rebaseParams()...)...),
 		wf.Retry[Rebase](wf.Const(2), rebase.To(blocker, "rebase failed twice")))
 	rebase.RouteCases(wf.Cases[Rebase, codeRebaseOut](func(o codeRebaseOut) codeRebase { return o.Status }, rebasesE,
 		wf.On(rebaseDone, rebase.To(merge, "rebased").With(
@@ -1075,7 +1075,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 
 	// Triage: RESOLVE at most once per task instance (max visits 1: a second
 	// arrival in the same Map item takes the over edge); ESCALATE leaves the task blocked.
-	triage.Spec(wf.PromptFile(SkillPrompt("super-code/triage-prompt.md"), wf.ChildInput(), wf.Out(blocker),
+	triage.Spec(tieredPromptFile(SkillPrompt("super-code/triage-prompt.md"), wf.ChildInput(), wf.Out(blocker),
 		wf.Bound("bd-id", "{id}"),
 		wf.Bound("blocker bead id", `the bead titled "blocker: {id}" (label blocker; find it with bd list -l blocker)`),
 		wf.Bound("FULL TEXT of", "{reason}"),

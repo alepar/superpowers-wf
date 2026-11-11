@@ -9,8 +9,6 @@ import (
 	"reflect"
 	"strings"
 	"testing"
-
-	"github.com/alepar/superpowers-wf/go/evals/evalenv"
 )
 
 // runAmendFileBeads runs the real script from the build checkout with the
@@ -155,7 +153,7 @@ func TestAmendFileBeadsTitleParity(t *testing.T) {
 		t.Fatal("no build checkout: the parity test needs the fork's skills directory")
 	}
 	check := filepath.Join(b.SkillsDir, "super-design/scripts/amend-check")
-	evalenv.Isolate(t)
+	isolate(t)
 
 	repo := t.TempDir()
 	spec := filepath.Join(repo, "spec.md")
