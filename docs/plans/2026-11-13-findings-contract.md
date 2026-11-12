@@ -175,9 +175,49 @@ escalated before re-entry.
 - **The FinalRev full re-run for one schema field.** Covered by item 29 (fix in place); no work
   here.
 
+## VI. Root acceptance from Go facts (item 36, amendment 2026-11-13)
+
+wf-asm found the cause. Go super-auto never writes the `- root-acceptance` approvals record that
+`report-status --acceptance` needs (run-state.md:265). The gate always exits 3, so Finish leaves the
+root epic open on every outcome. Don't port the 6.8 snapshot writer. Close the root from facts the
+Go run already has.
+
+VI1. **The gate.** The root epic closes only when both of these hold:
+- **`ready` (sw-2ku II1):**
+  - the final review is ready;
+  - the suite is green at the tip;
+  - the ledger has no `open` or `escalated` Blocking or Should-fix (I3);
+  - `bd epic close-eligible` holds.
+- **`acceptance: accepted`.** This is the human's decision, read from the finish menu answer:
+  - `merge` or `pr`: accepted;
+  - `keep`: pending, so the root stays open;
+  - `discard`: the root stays open, and the report says so.
+
+VI2. **Autonomy doesn't accept.**
+- The finish menu is reserved (invariant I5), and acceptance is the human's (II1). An autonomous
+  run reaches the menu and hands back with `acceptance: pending`. The root closes when the human
+  answers the menu.
+- The delegation policy never supplies acceptance. This is the one point where I differ from
+  main's option (b): letting the policy accept would close the human's acceptance gate without the
+  human.
+
+VI3. **One gate for both entries.** supercode's `standaloneRootClose` (item 26's finish menu) uses
+the same gate and the same menu answer. The `report-status --acceptance` call on the Go path is
+removed.
+
+VI4. **Not closed means the report says why.** The report gives the failing condition (not ready:
+the open entries; acceptance pending: answer the menu, or `bd close <root>`).
+
+Tests:
+- ready, plus a `merge` answer, closes the root;
+- ready, plus `keep`, leaves it open with acceptance pending;
+- not ready, plus `merge`, leaves it open and names the open entries;
+- an autonomous run ends at the menu with the root open and `acceptance: pending`;
+- supercode follows the same paths.
+
 ## Order and size
 
-The order is I, II, III, IV, V. II depends on I's ledger. III, IV and V are independent and small.
+The order is I, II, III, IV, V, VI. II and VI depend on I's ledger. III, IV and V are independent and small.
 
 Size: about 1.5-2 sessions. I is the bulk.
 
