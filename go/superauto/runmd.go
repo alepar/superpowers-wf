@@ -23,12 +23,17 @@ END { if (!done) print f ": " v }' "$3" > "$t" && chmod 644 "$t" && mv "$t" "$3"
 // runMDCreateScript writes run.md in the shape of skills/super-auto/SKILL.md
 // §Pre-flight step 4. Its arguments, all data: path, slug, the four flag
 // values (true or false), the capability (workflow or subagents), the runTag,
-// the path of the context-preflight script, the idea and the base branch. An
+// the path of the context-preflight script, the idea, the base branch, the legacy
+// in-tree run.md path (empty to skip), and optionally the skill name for the
+// title (default super-auto) and the initial phase (default design): a
+// super-code entry passes its own. A legacy file with no run.md at the records
+// path stops the script with the sw-2ku I1 message and writes nothing. An
 // existing file is left alone: a re-run must not rewrite a live record.
 const runMDCreateScript = `p=$1; slug=$2; plan=$3; skipplan=$4; skipcode=$5; auto=$6; tools=$7; tag=$8; ctxscript=$9
 shift 9
-idea=$1; base=$2
+idea=$1; base=$2; legacy=$3; skill=${4:-super-auto}; phase=${5:-design}
 [ -e "$p" ] && exit 0
+if [ -n "$legacy" ] && [ -e "$legacy" ]; then echo "run predates the records root (sw-2ku I1): finish it on the previous binary or start a new run" >&2; exit 1; fi
 tf() { case "$1" in true) printf t ;; *) printf f ;; esac; }
 mech=ordinary-subagents
 [ "$tools" = workflow ] && mech=Workflow
@@ -37,9 +42,9 @@ idea=$(printf %s "$idea" | tr '\n' ' ')
 mkdir -p "$(dirname "$p")" || exit 1
 t=$(mktemp "$p.XXXXXX") || exit 1
 {
-printf '# super-auto run — %s\n\n' "$slug"
+printf '# %s run — %s\n\n' "$skill" "$slug"
 printf 'flags: planOneShot=%s skipPlanRoast=%s skipCodeRoast=%s autonomous=%s\n' "$(tf "$plan")" "$(tf "$skipplan")" "$(tf "$skipcode")" "$(tf "$auto")"
-printf 'phase: design\n'
+printf 'phase: %s\n' "$phase"
 printf 'codeMechanism: %s\n' "$mech"
 printf 'runTag: %s\n' "$tag"
 printf 'context: %s\n\n' "$ctx"
@@ -54,8 +59,8 @@ printf 'base: %s\n' "$base"
 const runBucketsScript = `if awk '/^codeBuckets:/ {inside=1;next} inside && /^  completed:/ {found=1} inside && /^[^ \t]/ {inside=0} END {exit !found}' "$1"; then exit 0; fi
 t=$(mktemp "$1.XXXXXX") || exit 1
 rv=none
-if [ -f "$3" ]; then rv=$(bash "$4" "$3" 2>/dev/null | sed -n 's/^verdict: //p' | head -n 1); [ -n "$rv" ] || rv=none; fi
-wk=; [ -f "$5" ] && wk=$(awk 'NF { printf "%s%s", (n++ ? ", " : ""), $0 }' "$5")
+if [ -f "$3" ]; then rv=$(awk '/^## Verdict[ \t]*$/ { getline; print; exit }' "$3" 2>/dev/null); [ -n "$rv" ] || rv=none; fi
+wk=; [ -f "$4" ] && wk=$(awk 'NF { printf "%s%s", (n++ ? ", " : ""), $0 }' "$4")
 old=$(awk '/^codeBuckets:/ {inside=1;next} inside && /^  worktreesKept:/ {sub(/^  worktreesKept: ?/,"");print} inside && /^[^ \t]/ {inside=0}' "$1")
 case "$old" in *"$wk"*) wk=$old ;; *) [ -z "$old" ] || wk="$old, $wk" ;; esac
 awk '/^codeBuckets:/ { skip = 1; next } skip && /^[ \t]/ { next } { skip = 0; print }' "$1" > "$t" &&
@@ -72,7 +77,7 @@ func setCodeBuckets(stalled bool) wf.Effect {
 		v = "true"
 	}
 	return shell.Effect(wf.KeyOf("run-buckets", "{invocationId}", v), shell.Run("bash", "-c", runBucketsScript, "run-buckets",
-		RunMDPath, v, FinalReviewPath, "{skillsRoot}/super-code/scripts/report-verdict", worktreesKeptPath).In("{workdir}"))
+		inRecords(RunMDPath), v, inRecords(FinalReviewPath), inRecords(worktreesKeptPath)).In("{workdir}"))
 }
 
 // treeDumpScript writes the task-tree dump ($2) of the tracker's sp:<epic>
@@ -83,24 +88,19 @@ bd list --label "$1" --all --json --limit 0 > "$t" && chmod 644 "$t" && mv "$t" 
 // treeDumpEffect is the keyed dump of the epic's tree, on the edges into the
 // states whose prompts name it; bd finds the shared tracker from the worktree.
 func treeDumpEffect(key wf.Key, epic string) wf.Effect {
-	return shell.Effect(key, shell.Run("bash", "-c", treeDumpScript, "tree-dump", "sp:"+epic, inWorktree(treeDumpPath)).In("{workdir}"))
+	return shell.Effect(key, shell.Run("bash", "-c", treeDumpScript, "tree-dump", "sp:"+epic, inRecords(treeDumpPath)).In("{workdir}"))
 }
 
 // progressLaunchScript appends the `Launch:` line of the code ledger
-// (.superpowers/sdd/<epic>-plan/progress.md, $1) that dispatch-text reads its
+// (<records>/sdd/<epic>-plan/progress.md, $1) that dispatch-text reads its
 // epic, branch and integration worktree from: $2 epic, $3 branch, $4 the
 // integration worktree, $5 run tag, $6 invocation id.
-// Match sdd-workspace's self-ignore for generated task/progress files. Git
-// still reports changes to tracked product inputs under this directory.
-const progressWorkspaceScript = `mkdir -p .superpowers/sdd && printf '*\n' > .superpowers/sdd/.gitignore || exit 1
-`
-
-const progressLaunchScript = progressWorkspaceScript + `mkdir -p "$(dirname "$1")" && printf 'Launch: mechanism ordinary-subagents · epic %s · branch %s · integrationWorktree %s · runTag %s · invocationId %s · mergeCheck none\n' "$2" "$3" "$4" "$5" "$6" >> "$1"`
+const progressLaunchScript = `mkdir -p "$(dirname "$1")" && printf 'Launch: mechanism ordinary-subagents · epic %s · branch %s · integrationWorktree %s · runTag %s · invocationId %s · mergeCheck none\n' "$2" "$3" "$4" "$5" "$6" >> "$1"`
 
 // launchLedgerEffect appends the Launch line when a launch of super-code starts.
 func launchLedgerEffect() wf.Effect {
 	return shell.Effect(wf.KeyOf("progress-launch", "{epic}", "{invocationId}"), shell.Run("bash", "-c", progressLaunchScript, "progress-launch",
-		"{codeProgressPath}", "{epic}", topSkillBranchPrefix+"{slug}", "{workspace}/{worktree}", "{runTag}", "{invocationId}").In("{integrationWorktree}"))
+		inRecords("{codeProgressPath}"), "{epic}", topSkillBranchPrefix+"{slug}", "{workspace}/{worktree}", "{runTag}", "{invocationId}"))
 }
 
 // runFieldReadScript prints the value of the first `field:` line of run.md:
@@ -111,14 +111,14 @@ const runFieldReadScript = `awk -F': ' -v f="$2" '$1 == f { print $2; exit }' "$
 // path from the workspace root: P3 reads it before {workdir} is bound. The
 // result is empty when the file has no such line.
 func readRunField(field string) wf.Observation[shell.Result] {
-	return shell.Observe(shell.Run("bash", "-c", runFieldReadScript, "run-field-read", topWorktreePath+"/"+RunMDPath, field))
+	return shell.Observe(shell.Run("bash", "-c", runFieldReadScript, "run-field-read", inRecords(RunMDPath), field))
 }
 
 // setRunField is the keyed write of one single-valued run.md field in the
 // integration worktree: replaced when present, appended when absent. The field
 // and value are argv, never part of the script text.
 func setRunField(key wf.Key, field, value string) wf.Effect {
-	return shell.Effect(key, shell.Run("bash", "-c", runFieldScript, "run-field", field, value, RunMDPath).In("{workdir}"))
+	return shell.Effect(key, shell.Run("bash", "-c", runFieldScript, "run-field", field, value, inRecords(RunMDPath)).In("{workdir}"))
 }
 
 // parsePhase reads the value of a `phase:` line: the token, with a trailing

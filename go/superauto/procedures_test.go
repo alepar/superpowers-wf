@@ -251,7 +251,7 @@ func promptWithoutFields(typ reflect.Type, names ...string) reflect.Type {
 func TestOwnedPromptContracts(t *testing.T) {
 	skills, _ := promptLintFiles(t)
 	// Measurement/proof is decoded from the command, never supplied by Sweep.
-	sweepAgent := promptWithoutFields(reflect.TypeOf(codeSweepOut{}), "Measurement", "MeasurementRef", "Revalidation")
+	sweepAgent := promptWithoutFields(reflect.TypeOf(codeSweepOut{}), "Measurement")
 	// WorkItem.Parent belongs to amendment filing. Decompose's typed effect
 	// selects the owning epic itself; the agent supplies only these item fields.
 	planType := reflect.TypeOf(designPlan{})
@@ -272,17 +272,19 @@ func TestOwnedPromptContracts(t *testing.T) {
 		{"super-design/root-brainstorm-prompt.md", reflect.TypeOf(brainstormOut{}), nil},
 		{"super-design/decompose-prompt.md", decomposeAgent, nil},
 		{"super-design/descend-prompt.md", reflect.TypeOf(brainstormOut{}), nil},
-		{"super-design/coverage-canon-prompt.md", reflect.TypeOf(coverageCanon{}), nil},
-		{"super-design/coverage-union-prompt.md", reflect.TypeOf(coverageReviews{}), nil},
+		{"super-design/coverage-canon-prompt.md", reflect.TypeOf(CoverageCanonResult{}), nil},
+		{"super-design/coverage-union-prompt.md", reflect.TypeOf(CoverageUnionResult{}), nil},
 		{"super-design/coverage-apply-prompt.md", reflect.TypeOf(coverageApplied{}), nil},
 		{"super-design/design-fix-prompt.md", reflect.TypeOf(fixOut{}), nil},
 		{"super-code/sweep-prompt.md", sweepAgent, nil},
-		{"super-code/final-review-prompt.md", reflect.TypeOf(codeReviewOut{}), []string{"ready", "not ready"}},
+		{"super-code/final-review-prompt.md", reflect.TypeOf(FinalReview{}), []string{"Blocking", "Should-fix"}},
 		{"super-code/rebase-prompt.md", reflect.TypeOf(codeRebaseOut{}), []string{"rebased", "blocked"}},
 		{"super-auto/conflict-agent-prompt.md", reflect.TypeOf(topConflictOut{}), nil},
 		{"super-auto/sweep-fix-prompt.md", reflect.TypeOf(topSweepFixOut{}), nil},
 		{"super-roast/hand-assemble-prompt.md", reflect.TypeOf(RoastHandArgs{}), nil},
-		{"super-roast/format-repair-prompt.md", reflect.TypeOf(RoastRepair{}), nil},
+		{"super-roast/reporter-prompt.md", reflect.TypeOf(RoastReportResult{}), []string{"Blocking", "Should-fix", "clean"}},
+		{"super-roast/triage-prompt.md", reflect.TypeOf(RoastTriageResult{}), nil},
+		{"super-roast/dedupe-prompt.md", reflect.TypeOf(RoastDedupeGroups{}), []string{"Blocking", "Should-fix", "Nit", "FYI"}},
 	}
 	for _, row := range table {
 		raw, err := os.ReadFile(filepath.Join(skills, row.file))

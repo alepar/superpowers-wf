@@ -76,8 +76,16 @@ type (
 
 	// WorktreeChecked: Workspace to WriteRunMD (git.WorktreeAdd).
 	WorktreeChecked struct{}
-	// RunMDChecked: CreateRunMD to Design (git.Commit of run.md).
-	RunMDChecked struct{}
+	// KeysFiled: StepKeys to StepLedger (the round's keys file, rendered from the roast result).
+	KeysFiled struct{}
+	// StepBackFiled: StepBackAgent to StepBack (the step-back file, rendered from the typed result).
+	StepBackFiled struct{}
+	// StepKeysFiled: the design loop's StepKeys to StepLedger (the round's keys file).
+	StepKeysFiled struct{}
+	// Step1Filed: the design loop's Step1 to StepCheck (the step-back file).
+	Step1Filed struct{}
+	// ScopeFiled: ScopeFilter to PunchProject (the round's JSON record and lines).
+	ScopeFiled struct{}
 	// FixFiled: FileFixBeads to FixWire (bd.UpdateStatus, bd.Create).
 	FixFiled struct{}
 	// FixWired: FixWire to the re-entry (bd.DepAdd).
@@ -95,8 +103,14 @@ type (
 
 	// SweepReceiptChecked: ReportSweep to SweepMeasurement (the suite receipt).
 	SweepReceiptChecked struct{}
-	// SweepReportChecked: SweepMeasurementRead to ReportInputs (record and facts).
+	// SweepReportChecked: SweepMeasurementRead to ReportStatusSnapshot (record and facts).
 	SweepReportChecked struct{}
+	// ReadinessRecorded: ReportInputs to ReportHead (the computed readiness record).
+	ReadinessRecorded struct{}
+	// ReportWritten: ReportRender to ReportMeasurementGate (report.md).
+	ReportWritten struct{}
+	// FinalReviewWritten: FinalRev to ReviewShape (the rendered review markdown).
+	FinalReviewWritten struct{}
 	// SweepFixChecked: SweepMeasurementRead to SweepFix (record and facts).
 	SweepFixChecked struct{}
 	// SweepStalledChecked: invalid measurement or ineligible diagnosis to ReportStalled.

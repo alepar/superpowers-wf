@@ -181,9 +181,9 @@ func TestRealReportStatusAcceptsCreatedRunMD(t *testing.T) {
 	}
 }
 
-func writeBuckets(t *testing.T, root, runMD, review string, stalled string, verdictScript string, kept ...string) {
+func writeBuckets(t *testing.T, root, runMD, review string, stalled string, kept ...string) {
 	t.Helper()
-	args := append([]string{"-c", runBucketsScript, "run-buckets", runMD, stalled, review, verdictScript}, kept...)
+	args := append([]string{"-c", runBucketsScript, "run-buckets", runMD, stalled, review}, kept...)
 	cmd := exec.Command("bash", args...)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("buckets script: %v\n%s", err, out)
@@ -194,28 +194,24 @@ func TestRunBucketsReplacesTheBlock(t *testing.T) {
 	needBash(t)
 	dir := t.TempDir()
 	runMD := filepath.Join(dir, "run.md")
-	verdict := filepath.Join(dir, "report-verdict")
-	if err := os.WriteFile(verdict, []byte("echo 'verdict: CLEAN'\n"), 0o755); err != nil {
-		t.Fatal(err)
-	}
 	base := "flags: a=t\nphase: code\ncodeBuckets:\n  stalled: false\n  review: old\nbranch: b\n"
 	if err := os.WriteFile(runMD, []byte(base), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	// No review file: review none; the old block is replaced, the lines after it stay.
-	writeBuckets(t, dir, runMD, filepath.Join(dir, "absent.md"), "true", verdict)
+	writeBuckets(t, dir, runMD, filepath.Join(dir, "absent.md"), "true")
 	got, _ := os.ReadFile(runMD)
 	if want := "flags: a=t\nphase: code\nbranch: b\ncodeBuckets:\n  stalled: true\n  review: none\n  worktreesKept: \n"; string(got) != want {
 		t.Errorf("run.md:\n%s\nwant:\n%s", got, want)
 	}
-	// A review file: its verdict line is recorded, and the block is still one block.
+	// A review file: the line under its Verdict heading is recorded, and the block is still one block.
 	review := filepath.Join(dir, "final-review.md")
 	if err := os.WriteFile(review, []byte("## Verdict\nready\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	writeBuckets(t, dir, runMD, review, "false", verdict)
+	writeBuckets(t, dir, runMD, review, "false")
 	got, _ = os.ReadFile(runMD)
-	if n := strings.Count(string(got), "codeBuckets:"); n != 1 || !strings.Contains(string(got), "  stalled: false\n  review: CLEAN\n  worktreesKept: \n") {
+	if n := strings.Count(string(got), "codeBuckets:"); n != 1 || !strings.Contains(string(got), "  stalled: false\n  review: ready\n  worktreesKept: \n") {
 		t.Errorf("run.md after a second write:\n%s", got)
 	}
 }
@@ -230,15 +226,11 @@ func TestRunBucketsWorktreesKept(t *testing.T) {
 	if err := os.WriteFile(runMD, []byte("phase: code\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	verdict := filepath.Join(dir, "report-verdict")
-	if err := os.WriteFile(verdict, []byte("echo 'verdict: CLEAN'\n"), 0o755); err != nil {
-		t.Fatal(err)
-	}
 	kept := filepath.Join(dir, "worktrees-kept.txt")
 	if err := os.WriteFile(kept, []byte("/w/a — a is not merged into i\n\n/w/b — uncommitted or untracked changes\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	writeBuckets(t, dir, runMD, filepath.Join(dir, "absent.md"), "true", verdict, kept)
+	writeBuckets(t, dir, runMD, filepath.Join(dir, "absent.md"), "true", kept)
 	got, _ := os.ReadFile(runMD)
 	if want := "phase: code\ncodeBuckets:\n  stalled: true\n  review: none\n  worktreesKept: /w/a — a is not merged into i, /w/b — uncommitted or untracked changes\n"; string(got) != want {
 		t.Errorf("run.md:\n%s\nwant:\n%s", got, want)
@@ -246,7 +238,7 @@ func TestRunBucketsWorktreesKept(t *testing.T) {
 	if err := os.WriteFile(kept, nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	writeBuckets(t, dir, runMD, filepath.Join(dir, "absent.md"), "true", verdict, kept)
+	writeBuckets(t, dir, runMD, filepath.Join(dir, "absent.md"), "true", kept)
 	got, _ = os.ReadFile(runMD)
 	if strings.Count(string(got), "codeBuckets:") != 1 || !strings.Contains(string(got), "  worktreesKept: /w/a — a is not merged into i, /w/b — uncommitted or untracked changes\n") {
 		t.Errorf("run.md with an empty kept file:\n%s", got)
@@ -267,7 +259,6 @@ func TestRealReportStatusStalledWhenCodeStalled(t *testing.T) {
 	if err := os.WriteFile(runMD, []byte("# super-auto run — demo\n\nflags: planOneShot=f skipPlanRoast=f skipCodeRoast=f autonomous=t\nphase: code\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	verdict := filepath.Join(root, "super-code", "scripts", "report-verdict")
 	status := func() string {
 		cmd := exec.Command("bash", filepath.Join(root, "super-auto", "scripts", "report-status"), runMD)
 		cmd.Dir = dir
@@ -277,12 +268,65 @@ func TestRealReportStatusStalledWhenCodeStalled(t *testing.T) {
 		}
 		return string(out)
 	}
-	writeBuckets(t, dir, runMD, filepath.Join(dir, "absent.md"), "true", verdict)
+	writeBuckets(t, dir, runMD, filepath.Join(dir, "absent.md"), "true")
 	if got := status(); !strings.Contains(got, "stalled at phase code") {
 		t.Errorf("a stalled launch: report-status printed %q, want stalled at phase code", got)
 	}
-	writeBuckets(t, dir, runMD, filepath.Join(dir, "absent.md"), "false", verdict)
+	writeBuckets(t, dir, runMD, filepath.Join(dir, "absent.md"), "false")
 	if got := status(); strings.Contains(got, "stalled at phase code") {
 		t.Errorf("a drained launch: report-status printed %q, want no stalled status", got)
+	}
+}
+
+func TestRunMDCreateRefusesLegacyRun(t *testing.T) {
+	needBash(t)
+	dir := t.TempDir()
+	legacy := filepath.Join(dir, "wt", "docs", "superpowers", "runs", "demo", "run.md")
+	if err := os.MkdirAll(filepath.Dir(legacy), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(legacy, []byte("phase: code\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, "records", "run.md")
+	out, err := exec.Command("bash", "-c", runMDCreateScript, "run-md", path, "demo",
+		"false", "true", "false", "true", "workflow", "tag", ctxScript(t, dir), "idea", "main", legacy).CombinedOutput()
+	if err == nil {
+		t.Fatalf("legacy run accepted:\n%s", out)
+	}
+	if want := "run predates the records root (sw-2ku I1): finish it on the previous binary or start a new run"; strings.TrimSpace(string(out)) != want {
+		t.Fatalf("message = %q, want %q", out, want)
+	}
+	if _, err := os.Stat(filepath.Dir(path)); !os.IsNotExist(err) {
+		t.Fatalf("records dir written for a legacy run: %v", err)
+	}
+	// With a live {records}/run.md the legacy file is ignored (resume).
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("live\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := exec.Command("bash", "-c", runMDCreateScript, "run-md", path, "demo",
+		"false", "true", "false", "true", "workflow", "tag", ctxScript(t, dir), "idea", "main", legacy).CombinedOutput(); err != nil {
+		t.Fatalf("resume refused: %v\n%s", err, out)
+	}
+}
+
+// A super-code entry passes its skill and first phase: the header and the
+// phase line follow them, the rest of the file is unchanged.
+func TestRunMDCreateHeaderFromEntry(t *testing.T) {
+	needBash(t)
+	dir := t.TempDir()
+	path := filepath.Join(dir, "run.md")
+	out, err := exec.Command("bash", "-c", runMDCreateScript, "run-md", path, "demo",
+		"false", "false", "false", "true", "workflow", "tag", ctxScript(t, dir), "i", "main", "", "super-code", "code").CombinedOutput()
+	if err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	b, _ := os.ReadFile(path)
+	if !strings.HasPrefix(string(b), "# super-code run — demo\n") || !strings.Contains(string(b), "\nphase: code\n") ||
+		strings.Contains(string(b), "phase: design") {
+		t.Errorf("run.md header or phase not from the entry:\n%s", b)
 	}
 }

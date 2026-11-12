@@ -44,7 +44,7 @@ rejected('in-workspace-symlink',f=>{
  fs.writeFileSync(path.join(f.workspace,'real.txt'),sentinel);fs.symlinkSync('real.txt',path.join(f.workspace,'required.txt'));return ['required.txt'];
 });
 rejected('split-manifest-intermediate',f=>{
- fs.mkdirSync(path.join(f.outside,f.prefix+'-final'));fs.writeFileSync(path.join(f.outside,f.prefix+'-final','clusters.json'),JSON.stringify({clusters:[{slices:['sentinel.txt']}]}));fs.writeFileSync(path.join(f.outside,f.prefix+'-final','sentinel.txt'),sentinel);
+ fs.mkdirSync(path.join(f.outside,f.prefix+'-final'));fs.writeFileSync(path.join(f.outside,f.prefix+'-final','clusters.json'),JSON.stringify({clusters:[{state:'skipped',skipReason:'fixture',slices:['sentinel.txt']}]}));fs.writeFileSync(path.join(f.outside,f.prefix+'-final','sentinel.txt'),sentinel);
  fs.symlinkSync(f.outside,path.join(f.workspace,'assembled'));fs.writeFileSync(path.join(f.workspace,f.prefix+'.cluster-1.md'),'## Verdict\nready\n## Must-fix\nnone\n## Deferred OK\nnone\n## Untested scope\nnone\n');
 });
 // A missing component guard would redirect writes through archive-owned directories.

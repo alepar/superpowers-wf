@@ -46,4 +46,39 @@ for(const line of text.split('\n')){
 }
  return {latest,completed,errors};
 }
-module.exports={validCollection,recordHash,sameBundle,sameResult,collectionHistory};
+
+// ClusterState: the closed enum on every cluster record of assembled/clusters.json.
+// `dispatched` clusters need a cluster report; `skipped` clusters (with a skipReason) are
+// complete without one. Skip is NEVER inferred from absence: a missing cluster report or a
+// missing state is indistinguishable from a lost cluster, so a record with no state stays a
+// blocking defect, unless no cluster of the manifest has a state (a pre-change manifest, below). The state is stamped (stampClusterState) after the dispatch decision and
+// before the bundle is archived and hashed; nothing edits an archived manifest afterwards.
+const CLUSTER_STATES=Object.freeze(['dispatched','skipped']);
+const clusterLabel=(c,n)=>typeof c?.name==='string'&&c.name!==''?c.name:'#'+(n+1);
+// Pre-change manifest (legacy rule): no cluster carries any state, so the manifest predates
+// ClusterState and every cluster needs a result. The moment one cluster carries a state, the
+// manifest is stamped and every cluster needs a valid one.
+const preChangeManifest=manifest=>!(Array.isArray(manifest?.clusters)?manifest.clusters:[]).some(c=>c?.state!==undefined);
+// Whether cluster c of `manifest` needs a result: dispatched, or any cluster of a pre-change manifest.
+const clusterNeedsResult=(manifest,c)=>c?.state==='dispatched'||preChangeManifest(manifest);
+// Gaps in a manifest's cluster states. hasResult(n) says whether cluster n (0-based) has a result.
+function clusterStateGaps(manifest,hasResult){
+ const gaps=[],legacy=preChangeManifest(manifest);
+ for(const [n,c] of (Array.isArray(manifest?.clusters)?manifest.clusters:[]).entries()){
+  const label='cluster '+clusterLabel(c,n);
+  if(legacy){if(!hasResult(n))gaps.push(label+': dispatched but has no result')}
+  else if(!CLUSTER_STATES.includes(c?.state))gaps.push(label+': no valid state (dispatched or skipped required; skip is never inferred from absence)');
+  else if(c.state==='skipped'){if(typeof c.skipReason!=='string'||c.skipReason.trim()==='')gaps.push(label+': skipped without skipReason')}
+  else if(!hasResult(n))gaps.push(label+': dispatched but has no result');
+ }
+ return gaps;
+}
+// The manifest with each cluster's state set: skipped (with its reason) for a name in `skipped`
+// (a Map of name -> reason), dispatched for the rest. Pure; the caller writes the file.
+function stampClusterState(manifest,skipped){
+ return {...manifest,clusters:manifest.clusters.map(c=>{
+  const {state:_s,skipReason:_r,...rest}=c;
+  return skipped.has(c.name)?{...rest,state:'skipped',skipReason:skipped.get(c.name)}:{...rest,state:'dispatched'};
+ })};
+}
+module.exports={validCollection,recordHash,sameBundle,sameResult,collectionHistory,CLUSTER_STATES,clusterNeedsResult,clusterStateGaps,stampClusterState};

@@ -2,7 +2,7 @@
 # Reduce a child report to the few lines a coordinator needs, so it never reads the report body.
 # Prints at most 31 lines (default mode):
 #   verdict: <verdict>
-#   kind: <task-report|roast|final-review|step-back|assembled>   (absent for an unknown format)
+#   kind: <task-report|roast|final-review|assembled>   (absent for an unknown format)
 #   - <blocking / must-fix / concern item>   (one per line, cut to 160 characters, at most 15,
 #   +N more                                   then a `+N more` line)
 #   untested: <item>                         (final-review only: the Untested scope items, same rule,
@@ -22,10 +22,13 @@
 #                     with at most one leading space starting `- `, `* `, `<n>. ` or `<n>) ` (deeper
 #                     indents are sub-bullets, skipped); a lone `none` is no items. The `Untested scope`
 #                     section gives the `untested:` lines by the same rule.
-#   4. step-back    - a `decision: patch|local|redesign` line; items are `summary:` (and for redesign
-#                     `changes:` and `scope:`).
-#   5. assembled    - a `fits: yes|no (<total> of <threshold>)` line; items are the
+#   4. assembled    - a `fits: yes|no (<total> of <threshold>)` line; items are the
 #                     `cluster-fits: <name> no (...)` lines.
+# The step-back kind is not recognised any more: the step-back agent returns a typed result
+# (StepBackResult) and the super-auto and super-design definitions render the record from it.
+# The roast and final-review recognisers remain for the readers that still take a rendered report
+# file (the super-code coordinator, findings-ledger, report-status --collect); the definitions
+# themselves read the typed results and never run this script.
 # An unrecognised file prints `verdict: unknown`, `path: <file>` and the file's first 10 lines.
 #
 # Prints at most 31 lines in this default mode. With --keys, the same recogniser order picks the kind
@@ -385,13 +388,6 @@ untested_lines() {
     END { if (n > 10) print "untested: +" (n - 10) " more" }
   '
 }
-items_step_back() {
-  awk -v redesign="$1" '
-    { sub(/\r$/, "") }
-    /^summary:/ { print }
-    redesign == "1" && (/^changes:/ || /^scope:/) { print }
-  ' "$f"
-}
 items_assembled() {
   grep -E '^cluster-fits: .* no \(' "$f" | tr -d '\r' || true
 }
@@ -489,15 +485,6 @@ fi
 
 if tr -d '\r' < "$f" | grep -qE '^(#+[[:space:]]*)?\**Verdict\**[[:space:]]*:?'; then
   out_final_review
-  exit 0
-fi
-
-line=$(tr -d '\r' < "$f" | grep -m1 -E '^decision:[[:space:]]*(patch|local|redesign)([^A-Za-z0-9_-]|$)' || true)
-if [ -n "$line" ]; then
-  keys_refuse
-  value=$(printf '%s\n' "$line" | sed -E 's/^decision:[[:space:]]*(patch|local|redesign)([^A-Za-z0-9_-]|$).*/\1/')
-  r=0; [ "$value" = redesign ] && r=1
-  items_step_back "$r" | emit "decision: $value" step-back
   exit 0
 fi
 

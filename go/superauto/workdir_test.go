@@ -25,7 +25,7 @@ var treeExemptions = map[string]string{
 // treeViolations lists the steps of states that do not resolve against the run
 // tree: a shell.run effect or observation outside {workdir} (or the
 // {integrationWorktree}, which a task child uses while its {workdir} is the task worktree), an fsx path or glob dir that
-// is not under {workdir}/, a git worktree argument that is "." or empty, and a
+// is not under {workdir}/ or {records}/, a git worktree argument that is "." or empty, and a
 // command pinned to the base checkout. A state in exempt is skipped and
 // recorded in used.
 func treeViolations(def string, states []wf.StateView, exempt map[string]string, used map[string]bool) (found []string, steps int) {
@@ -36,11 +36,13 @@ func treeViolations(def string, states []wf.StateView, exempt map[string]string,
 			steps++
 			switch {
 			case strings.HasPrefix(line, "shell.run"):
-				if !strings.Contains(line, ` dir="{workdir}"`) && !strings.Contains(line, ` dir="{integrationWorktree}"`) {
+				// A record read names {records}/... absolutely and needs no directory.
+				if !strings.Contains(line, ` dir="{workdir}"`) && !strings.Contains(line, ` dir="{integrationWorktree}"`) &&
+					!(strings.Contains(line, `"{records}/`) && strings.Contains(line, ` dir=""`)) {
 					bad = append(bad, what+" "+line)
 				}
 			case strings.HasPrefix(line, "fsx."):
-				if !strings.Contains(line, ` path="{workdir}/`) && !strings.Contains(line, ` dir="{workdir}/`) {
+				if !strings.Contains(line, ` path="{workdir}/`) && !strings.Contains(line, ` dir="{workdir}/`) && !strings.Contains(line, ` path="{records}/`) && !strings.Contains(line, ` dir="{records}/`) {
 					bad = append(bad, what+" "+line)
 				}
 			case strings.HasPrefix(line, "git."):

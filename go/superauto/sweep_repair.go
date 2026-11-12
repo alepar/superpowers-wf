@@ -15,16 +15,14 @@ import (
 // Repair records live under the declared run directory, separate from Code's
 // buckets. Engine journal replay and report-phase resume read the same record.
 type sweepRepairRecord struct {
-	Receipts        []wf.RunResult          `json:"receipts"`
-	Measurements    []SuiteMeasurement      `json:"measurements"`
-	Checks          []SuiteMeasurementCheck `json:"checks"`
-	LatestCheck     SuiteMeasurementCheck   `json:"latestCheck"`
-	Diagnoses       []topSweepFixOut        `json:"diagnoses"`
-	Invocations     []string                `json:"invocations"`
-	Pending         string                  `json:"pending,omitempty"`
-	FinalGreen      bool                    `json:"finalGreen"`
-	InitialFailures int                     `json:"initialFailures"`
-	BeadIDs         []string                `json:"beadIds"`
+	Receipts        []wf.RunResult     `json:"receipts"`
+	Measurements    []SuiteMeasurement `json:"measurements"`
+	Diagnoses       []topSweepFixOut   `json:"diagnoses"`
+	Invocations     []string           `json:"invocations"`
+	Pending         string             `json:"pending,omitempty"`
+	FinalGreen      bool               `json:"finalGreen"`
+	InitialFailures int                `json:"initialFailures"`
+	BeadIDs         []string           `json:"beadIds"`
 }
 
 type sweepTest struct {
@@ -43,12 +41,14 @@ type sweepCause struct {
 	Attribution string   `json:"attribution"` // run, pre-run, unconfirmed
 }
 
-type sweepMeasurementCheck struct {
-	Source      SuiteMeasurementCheck `json:"source"`
-	Measurement SuiteMeasurement      `json:"measurement"`
-	Receipt     wf.RunResult          `json:"receipt"`
-	Usable      bool                  `json:"usable"`
-	Record      sweepRepairRecord     `json:"record"`
+// sweepSuiteRead is the report sweep's reading of its suite receipt
+// against the identity observed now.
+type sweepSuiteRead struct {
+	Source      SuiteEvidence     `json:"source"`
+	Measurement SuiteMeasurement  `json:"measurement"`
+	Receipt     wf.RunResult      `json:"receipt"`
+	Usable      bool              `json:"usable"`
+	Record      sweepRepairRecord `json:"record"`
 }
 
 // repairGroups authorizes work only from an attributed, measured failure. The
@@ -120,7 +120,7 @@ node -e 'process.stdout.write(Buffer.from(require("node:fs").readFileSync(0, "ut
 
 func persistSweepRepair(record sweepRepairRecord) wf.Effect {
 	b, _ := json.Marshal(record)
-	return shell.Effect(wf.KeyOf("sweep-record", fmt.Sprintf("%x", sha256.Sum256(b))), shell.Run("bash", "-c", sweepRecordScript, "sweep-record", RunDirPath).WithStdin(base64.StdEncoding.EncodeToString(b)).In("{workdir}"))
+	return shell.Effect(wf.KeyOf("sweep-record", fmt.Sprintf("%x", sha256.Sum256(b))), shell.Run("bash", "-c", sweepRecordScript, "sweep-record", inRecords("")).WithStdin(base64.StdEncoding.EncodeToString(b)).In("{workdir}"))
 }
 
 // Only the sweep field changes. Latest Code buckets and cleanup facts retain
@@ -145,7 +145,7 @@ func sweepFacts(m SuiteMeasurement) wf.Effect {
 	if m.Status == "fail" {
 		fact = "FAIL unified suite @ " + m.Before.Client.Revision
 	}
-	return shell.Effect(wf.KeyOf("sweep-facts", fact), shell.Run("bash", "-c", sweepFactsScript, "sweep-facts", RunMDPath, fact).In("{workdir}"))
+	return shell.Effect(wf.KeyOf("sweep-facts", fact), shell.Run("bash", "-c", sweepFactsScript, "sweep-facts", inRecords(RunMDPath), fact).In("{workdir}"))
 }
 
 // Collection intent uses the existing collection schema and history validator.
@@ -175,17 +175,19 @@ type sweepPreparation struct {
 	Reuse   bool              `json:"reuse"`
 }
 
-func decodeSweepMeasurement(result shell.Result) (sweepMeasurementCheck, error) {
-	// This is only consumer routing, never an identity/reuse policy. The shared
-	// boundary is the sole authority for the proof's Valid bit.
-	var envelope SuiteMeasurementCheck
-	err := json.Unmarshal([]byte(result.Stdout), &envelope)
-	check := sweepMeasurementCheck{Source: envelope}
-	if envelope.Measurement != nil {
-		check.Measurement = *envelope.Measurement
+// decodeSweepReceipt reads the receipt and the current identity into the
+// sweep's check. This is only consumer routing: SuiteEvidence is the sole
+// authority for whether the measurement is usable.
+func decodeSweepReceipt(receipt, identity shell.Result) sweepSuiteRead {
+	evidence := NewSuiteEvidence(receipt, identity)
+	check := sweepSuiteRead{Source: evidence, Usable: evidence.Usable()}
+	if run, err := ParseSuiteReceiptFile(receipt.Stdout); err == nil {
+		check.Receipt = run
 	}
-	check.Usable = result.Exit == 0 && err == nil && envelope.Error == "" && envelope.Measurement != nil && envelope.Revalidation != nil && envelope.Revalidation.Valid
-	return check, err
+	if evidence.Measurement != nil {
+		check.Measurement = *evidence.Measurement
+	}
+	return check
 }
 
 // Positive pass evidence is unusable if the same measurement names that test
@@ -215,14 +217,4 @@ func diagnosedRepairRecord(record sweepRepairRecord, diagnosis topSweepFixOut) s
 
 func sweepRepairSummary(record sweepRepairRecord, m SuiteMeasurement) string {
 	return fmt.Sprintf("initial failures=%d; beads=%s; %d reviewed repair invocations collected; final suite %s @ %s", record.InitialFailures, strings.Join(record.BeadIDs, ","), len(record.Invocations), m.Status, m.Before.Client.Revision)
-}
-
-// Commands have no Ctx result accessor. Transport their existing typed receipt
-// to a keyed run artifact; identity remains wholly owned by SuiteStep/bridge.
-const sweepReceiptScript = `t=$(mktemp "$1.XXXXXX") || exit 1
-node -e 'process.stdout.write(Buffer.from(require("node:fs").readFileSync(0, "utf8"), "base64"))' > "$t" && mv "$t" "$1" || exit 1`
-
-func persistSuiteReceipt(receipt wf.RunResult) wf.Effect {
-	b, _ := json.Marshal(receipt)
-	return shell.Effect(wf.KeyOf("suite-receipt", "{run}", "{sweepAttempt}"), shell.Run("bash", "-c", sweepReceiptScript, "suite-receipt", RunDirPath+"/suite-receipt.json").WithStdin(base64.StdEncoding.EncodeToString(b)).In("{workdir}"))
 }

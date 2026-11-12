@@ -59,6 +59,11 @@ async function replay(f, head, { mode = 'split', seam = null, stub = null, assem
     if (label === 'close-epics') return { rootClosed: false, closedThisRun: [] }
     if (label?.startsWith('bd-ready')) return { ids: [], reviews: [] }
     if (label === 'worktree-sweep') return { lines: [], processLines: [] }
+    if (label === 'stamp:cluster-state') {
+      // The mechanical agent runs the one command its prompt gives; the assembler's manifest carries no state.
+      const run = spawnSync('bash', ['-c', prompt.split('\n').find(l => l.startsWith('bash '))], { encoding: 'utf8' })
+      return { stamped: run.status === 0, line: run.stdout.trim() }
+    }
     if (label === 'assemble:final' || label?.startsWith('final-review')) {
       // Execute the real mechanical source guard emitted by the real prompt builder.
       const cmd = prompt.match(/`(node [^`]* bind-review-source[^`]*)`/)?.[1]

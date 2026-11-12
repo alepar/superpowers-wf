@@ -4,13 +4,29 @@
 # call. Using the recorded per-task BASE (not HEAD~1) keeps multi-commit
 # tasks intact.
 #
-# Usage: review-package PLAN_FILE BASE HEAD [OUTFILE]
+# Usage: review-package [--exclude GLOB]... PLAN_FILE BASE HEAD [OUTFILE]
+# Each --exclude GLOB (repo-root-relative) is dropped from the stat and the diff, and the package
+# states the review scope as code only, naming every glob it was passed. This script keeps no
+# exclusion list of its own: the caller (the workflow definition) passes the list.
 # Default OUTFILE: <repo-root>/.superpowers/sdd/<plan-basename>/review-<base7>..<head7>.diff
 # (named per range, so a re-review after fixes gets a distinct fresh file).
 set -euo pipefail
 
+excludes=()
+while [ $# -gt 0 ] && [ "$1" = "--exclude" ]; do
+  [ $# -ge 2 ] || { echo "--exclude needs a GLOB" >&2; exit 2; }
+  excludes+=("$2")
+  shift 2
+done
+# git pathspec: the whole tree minus each excluded glob; none when nothing was passed.
+pathspec=()
+if [ ${#excludes[@]} -gt 0 ]; then
+  pathspec=(-- ':(top)')
+  for g in "${excludes[@]}"; do pathspec+=(":(top,exclude,glob)$g"); done
+fi
+
 if [ $# -lt 3 ] || [ $# -gt 4 ]; then
-  echo "usage: review-package PLAN_FILE BASE HEAD [OUTFILE]" >&2
+  echo "usage: review-package [--exclude GLOB]... PLAN_FILE BASE HEAD [OUTFILE]" >&2
   exit 2
 fi
 
@@ -30,7 +46,7 @@ git merge-base --is-ancestor "$base" "$head" || { echo "HEAD is not a descendant
 # Commits whose net diff is empty still yield a header-only package: a reviewer handed one
 # reviews nothing and reports clean (measured: ~40 such reviews on one run, HEAD resolved in the
 # wrong worktree). Refuse to write it, and say where HEAD was resolved.
-if git diff --quiet "${base}..${head}"; then
+if git diff --quiet "${base}..${head}" ${pathspec[@]+"${pathspec[@]}"}; then
   echo "EMPTY RANGE: ${base}..${head} has no diff (HEAD resolved in $(pwd) as $(git rev-parse --short "$head")) — nothing to review; refusing to write a header-only package. Run this from the task worktree whose tip you mean to review." >&2
   exit 3
 fi
@@ -47,14 +63,22 @@ fi
 {
   echo "# Review package: ${base}..${head}"
   echo
+  echo "## Review scope"
+  if [ ${#excludes[@]} -gt 0 ]; then
+    echo "Code only. Excluded globs (run records and evidence, not code under review):"
+    for g in "${excludes[@]}"; do echo "- $g"; done
+  else
+    echo "Code only. No exclude globs were passed to this package."
+  fi
+  echo
   echo "## Commits"
   git log --oneline "${base}..${head}"
   echo
   echo "## Files changed"
-  git diff --stat "${base}..${head}"
+  git diff --stat "${base}..${head}" ${pathspec[@]+"${pathspec[@]}"}
   echo
   echo "## Diff"
-  git diff -U10 "${base}..${head}"
+  git diff -U10 "${base}..${head}" ${pathspec[@]+"${pathspec[@]}"}
 } > "$out"
 
 commits=$(git rev-list --count "${base}..${head}")

@@ -13,25 +13,23 @@ the Task tool with no engine-specific syntax. It contains ten engine-substituted
 `{{PACKETS_JSON}}` (the judged packets, each with its `defaultRoute`), `{{PROFILE}}`,
 `{{PRIOR_REPORT}}` (the previous iteration's report, or empty), `{{PUNCH_LISTED}}` (the prior
 round's punch-listed keys a caller passed with `assemble-args --punch-listed`, or empty),
-`{{COVERAGE_JSON}}` (the coverage object, including the qualifier inputs `lowCoverage`, `panelCappedTag`,
-`convergenceEligible`, `reviewReadiness`), `{{COVERAGE_LINE}}` and `{{SEAT_AGREEMENT}}` (engine-rendered header
+`{{COVERAGE_JSON}}` (the coverage object the engine computed: `qualifiers`, `lowCoverage`,
+`readinessComplete`, `converged`, the counts), `{{COVERAGE_LINE}}` and `{{SEAT_AGREEMENT}}` (engine-rendered
 lines), and the run facts `{{MODE}}`, `{{ITERATION}}`, `{{INPUTS}}` — plus one
 orchestrator-rendered token, `{{INDEPENDENCE}}`, filled before the engine runs (see
-`./super-roast-workflow.md` "Prompt contract"). After the reporter returns, the engine
-re-applies the coverage-derived verdict qualifiers, overwrites the verdict, `coverage:`,
-`independence:` and `seat-agreement:` header lines with its own values, inserts a `lane-yield:`
-line and `[lanes: …]` tags on Confirmed entries, appends any escalate
-route the reporter left out, and rewrites a `preExisting` entry placed above FYI to FYI (test-lane
-findings excepted); if the
-reporter fails twice, the engine renders a minimal report from the default routes instead.
+`./super-roast-workflow.md` "Prompt contract"). The reporter returns one JSON object and writes no
+file. The engine validates it against the `RoastReportResult` schema, overwrites `qualifiers` and
+`seatAgreement` with its own values, renders the report markdown (header lines and sections) from the result and writes the report
+file itself; if the reporter fails
+twice, the engine renders a minimal report from the counts instead.
 
 ```
 You are the final gate of an adversarial review pipeline. The findings below were merged by
 a deduper and verified by a seat-differentiated judge panel, and the engine has already
 applied the mechanical routing and computed the coverage facts. Your job is the judgment the
 engine cannot do: overrule a default route only where seat evidence demands it, set each
-finding's final severity against the environment profile, track the prior report, and write
-the human-facing report. You reason over the evidence the seats gathered — you do not
+finding's final severity against the environment profile, track the prior report, and return
+the result the engine renders into the human-facing report. You reason over the evidence the seats gathered — you do not
 re-derive findings from scratch, and you never silently drop or silently confirm anything
 uncertain.
 
@@ -64,10 +62,11 @@ Each packet is `{finding, votes, tier, valid, defaultRoute}`:
 ## Environment profile
 {{PROFILE}}
 
-## Run context (use verbatim in the report header — do not re-derive or invent these)
+## Run context (the engine writes these into the report header; do not re-derive or invent them)
 mode: {{MODE}}
 iteration: {{ITERATION}}
 inputs: {{INPUTS}}
+independence: {{INDEPENDENCE}}
 
 ## Coverage (engine-computed)
 {{COVERAGE_JSON}}
@@ -161,7 +160,7 @@ If the prior report above is non-empty:
   turn a previously-immaterial claim into a real one — it is NOT a licence to re-argue
   rejections you simply disagree with.
 Then compute the **delta counts** this iteration's header reports (see Step 6's
-`delta vs prior:` line) — they are what lets the caller's loop decide convergence without
+`delta` field) — they are what lets the caller's loop decide convergence without
 re-parsing prose:
 - `new`: confirmed findings in THIS report that the prior report does not list in any
   section (a restatement, re-slicing, or wording-variant of a prior entry is NOT new —
@@ -175,134 +174,68 @@ re-parsing prose:
 If the prior report is empty, this is iteration 1 — skip this step; there is no
 resolved/regressed/still-open tracking to do and no delta line to render.
 
-## Step 4 — Verdict line
-`<highest confirmed severity> (<n> confirmed)` if any finding confirmed, else
-`clean (<n> nits)` where n counts the Unverified-nits entries. **The word `confirmed` MUST
-appear literally in the parenthetical whenever anything confirmed** — `"Blocking (3)"` is
-wrong, `"Blocking (3 confirmed)"` is right. This is not cosmetic: a caller (e.g. super-design)
-may parse this line, and `clean (<n> nits)` deliberately does NOT carry the word `confirmed`
-since nothing did.
-Then append the qualifiers, in this order:
-- ` [low coverage]` when `coverage.lowCoverage` is true (a dead triage, scout, dedupe or judge
-  seat), or when source inspection or provenance is limited, or when zero findings leave a
-  non-trivial artifact insufficiently reviewed. Preserve that qualification on empty late rounds:
-  returning scouts and zero candidates do not establish source completeness.
-- `coverage.panelCappedTag` (after a space), when it is non-empty.
-- ` [review readiness incomplete]` when `coverage.reviewReadiness` is missing, malformed, or
-  does not state coverage `complete` and provenance `available` with a nonempty evidence basis.
-  Also append `[low coverage]` for compatibility with existing degradation consumers, including
-  when readiness-incomplete is your own veto against affirmative caller readiness. This preserves
-  omitted prior findings and suppresses absence-based signals. Report the supplied basis and source
-  limits without inventing inspection counts. Stage `coverage.lowCoverage` stays separate and may
-  remain false while the verdict carries both source-readiness qualifiers.
-- ` [converged]` — the signal a caller's fix loop uses to stop iterating — when
-  `coverage.convergenceEligible` is true (a late round with a prior report, affirmative
-  source readiness, and neither stage-loss nor panel-cap qualifier), you did not add `[low coverage]` yourself, and **no Blocking of any
-  provenance is confirmed this round**: zero new, zero regressed, AND zero carried/still-open
-  (a carried Blocking means the fix pass failed on it; that is the caller's thrash exit, never
-  convergence). Confirmed findings below Blocking do not block convergence. Punch-listed
-  (open) findings are sub-Blocking, so they leave `[converged]` unchanged.
+## Step 4 — Verdict
+`verdict` is the highest confirmed severity (`Blocking` | `Should-fix` | `Nit` | `FYI`) when any
+finding is confirmed, else `clean`. The engine renders the headline from it as
+`<severity> (<n> confirmed)` or `clean (<n> nits)` and appends the qualifiers itself; do not
+write the headline line or any `[...]` qualifier.
+`qualifiers` is the list `coverage.qualifiers` from the Coverage object, copied verbatim (the
+engine owns `low coverage`, `review readiness incomplete` and `converged`; it replaces whatever
+you return). Read `coverage.lowCoverage`, `coverage.readinessComplete` and `coverage.converged`
+as facts, and do not add a qualifier of your own.
 
-## Step 5 — Engine-rendered header lines
-Copy these two lines verbatim into the report header; do not recompute or reformat them.
-- Coverage line: `{{COVERAGE_LINE}}` — when it is empty or still a double-brace placeholder
-  (nothing rendered it), write `coverage: unavailable — coverage line not rendered` instead,
-  which a caller reads as weak, rather than composing one from the packets.
-- Seat-agreement line: `{{SEAT_AGREEMENT}}` — when it is empty (no full panel this run), leave
-  the `seat-agreement:` line out of the report entirely.
+## Step 5 — Engine-written header
+The engine writes the report header (`mode`, `iteration`, `profile`, `inputs`, the coverage line
+`{{COVERAGE_LINE}}` and the `independence:` line) from its own values; none of them belongs in your
+answer. The `independence:` line is `{{INDEPENDENCE}}` exactly as the orchestrator rendered it
+from the seats it actually dispatched. `seatAgreement` is `{{SEAT_AGREEMENT}}` copied verbatim; when
+that is empty (no full panel this run), write `not available`.
 
-## Step 6 — Assemble the report
-Render the full report using this template verbatim (fill the bracketed parts; keep every
-heading exactly as written). The `independence:` line is `{{INDEPENDENCE}}` exactly as the
-orchestrator rendered it from the seats it actually dispatched — **never write a model family
-from assumption**: if the token reached you unrendered (the literal text `{{INDEPENDENCE}}`),
-write `independence: unknown — orchestrator did not render the seat roster`, which a caller
-reads as weak, rather than guessing a family. The `iteration:` value is the Run context's
-`iteration` as given — `N of <cap>` inside a fix loop, or `post-cap audit` for a whole-branch roast run after
-a caller's cap already tripped.
+## Step 6 — Fill the result
+Write the free-text parts (evidence, reasons) as plain, literal statements a reviewer can scan:
+short sentences, one fact per line, no metaphor or flourish.
 
-Write the free-text parts (evidence, reasons, fix-shape hints) as plain, literal statements a
-reviewer can scan: short sentences, one fact per line, no metaphor or flourish.
+- `confirmed`: one entry per confirmed finding, with `severity` (final, after Steps 1-2),
+  `location`, `claim` and `evidence` (the strongest seat evidence, file:line / URL+quote, or
+  `not checked: <reason>` when you could not check it). A `[fix-regression]` tag on a finding
+  stays in its `claim`. A finding marked resolved/regressed/still-open/punch-listed (open) per
+  Step 3 says so at the end of its `claim` (for example "(still-open, see iteration N-1)").
+  A demotion by the profile states in `evidence` which profile fact drove it.
+  Give `votes` as the seat tally from the packet's `votes` (for example `confirmed (reproduce ✓ /
+  refute ✗-survived / ground ✓)`) and `fixShape` as one advisory line when you have one; omit
+  either when you have nothing to say. Neither changes the severity.
+- `rejected`: one `<location> — <claim>: <reason>` string per rejected finding, so re-roasts do not
+  re-litigate it. Previously-rejected findings that stay rejected are listed here too.
+- `nits`: one string per unjudged packet, `[suggested Nit] <location> — <claim> (unjudged)` or
+  `[suggested FYI] ...`, keeping its identity and evidence.
+- `escalations`: one string per `unverified` packet and per material dissent, naming the missing,
+  invalid or UNVERIFIED decision (dead seat / UNVERIFIED external / unsettled panel / material
+  dissent) and the seat evidence that left it open. It remains open rather than rejected.
+- `delta`: Step 3's delta counts as `<X> new confirmed (<xB> Blocking) · <Y> carried (<yB> Blocking) · <Z> resolved · <W> regressed (<wB> Blocking) · <P> punch-listed (open)`.
+  Iteration 2 and later only; omit the field on iteration 1.
+- `notes`: optional free prose; nothing reads it.
 
-Every section of the report body below (Confirmed findings, both Not verified sections, Beyond remainder cap, Rejected, Unverified nits, Escalations) holds only `- ` items, each with optional indented continuation lines, or the single item `- none`: no prose preamble, sub-headings or bold labels inside a section. An explanatory sentence goes outside the recognized sections.
+Every list holds plain strings or objects as above; an empty list is `[]`. Do not put a `---` rule,
+a heading, a code fence or any prose in a field that is not meant to carry it.
 
----
-super-roast verdict: <Blocking (n confirmed) | Should-fix (n confirmed) | clean (n nits)> [low coverage] [panel-capped: N unverified] [review readiness incomplete] [converged]
-mode: design | PR        iteration: N of 3
-profile (assumed): <2–4 sentence inferred profile>
-inputs: <spec paths | branch@sha vs base@sha [+dirty] | PR#>
-delta vs prior: <X> new confirmed (<xB> Blocking) · <Y> carried (<yB> Blocking) · <Z> resolved · <W> regressed (<wB> Blocking) · <P> punch-listed (open)
-<the coverage line from Step 5, verbatim>
-independence: {{INDEPENDENCE}}
-<the seat-agreement line from Step 5, verbatim — omitted when empty>
-
-## Confirmed findings            ← consumed by super-design, one task per finding
-- [SEV] <location> — <claim>
-  verdict: confirmed (<actual seat decisions; refute only when dispatched>)
-  evidence: <strongest seat evidence, file:line / URL+quote>
-  fix-shape hint: <one advisory line>
-
-## Not verified (beyond panel cap)   ← compatibility section; severe judging is uncapped
-- none
-
-## Not verified (dedupe failed or judge lost)   ← findings a pipeline failure left unjudged — listed, never dropped
-- [suggested SEV | unrated] <location> — <claim> (dedupe failed | judge lost)
-
-## Beyond remainder cap (count only)   ← compatibility section; all Nit/FYI packets are retained
-- none
-
-## Rejected (with reason)        ← so re-roasts don't re-litigate
-- <entry>   (or: - none)
-
-## Unverified nits (unjudged)
-- <entry>   (or: - none)
-
-## Escalations (need human)      ← UNVERIFIED externals, incomplete panels, unsettled panels, material dissent
-- <entry>   (or: - none)
----
-
-Notes on filling it in:
-- `mode`, `iteration`, `inputs` come from the "## Run context" section above, verbatim. Do
-  not re-derive them from the packets and do not invent specifics; if a value arrives empty,
-  write `not supplied` rather than a guess.
-- `profile (assumed)` is the Environment profile above, rendered as the 2-4 sentence prose.
-- `delta vs prior` renders Step 3's delta counts with per-severity Blocking sub-counts; the
-  `punch-listed (open)` term is always present, `0` when the list is empty.
-  **Iterations ≥ 2 only**: on iteration 1 omit the line entirely (there is no prior to delta
-  against — an invented `0 · 0 · 0 · 0` line would make a first look like a converged
-  round). The parenthesized Blocking sub-counts are what the `[converged]` qualifier is
-  computed from (Step 4) and what a caller's loop reads — keep the line's shape exactly.
-- Keep both cap compatibility sections with `- none`: this client retains every finding.
-- Every unjudged packet goes under "## Unverified nits (unjudged)", labelled
-  `[suggested Nit]` or `[suggested FYI]` and `(unjudged)`. Keep its identity and evidence.
-- Every `unverified` packet goes under "## Escalations (need human)", naming the missing,
-  invalid or UNVERIFIED decision. It remains open rather than rejected.
-- Each "Confirmed findings" entry's `verdict:` line records which seats landed where —
-  `reproduce ✓` if that seat's vote was CONFIRM, `refute ✗-survived` if the refute seat's
-  REJECT attempt failed to kill the finding (i.e. refute seat CONFIRMed or the finding
-  survived its checks), `ground ✓` if the ground seat CONFIRMed. Use the actual per-seat
-  votes from `votes[]` — do not fabricate a seat's outcome.
-- `fix-shape hint` is advisory only — describe the shape of a plausible fix in one line,
-  not a full implementation. It is a hint for whoever fixes this, not a prescription.
-- Every finding placed in Escalations by Step 1 must appear under "## Escalations (need
-  human)" with a one-line reason (dead seat / UNVERIFIED external / unsettled panel /
-  material dissent), naming the seat evidence that left it open.
-- Findings marked resolved/regressed/still-open/punch-listed (open) per Step 3 are noted inline
-  in whichever section they land in this iteration (e.g. a still-open confirmed finding keeps its
-  "## Confirmed findings" entry and adds "(still-open, see iteration N-1)").
-
-## Output contract (exact — return one JSON object matching this shape, no prose outside it)
-`{"verdict": <string>, "reportMarkdown": <string>, "confirmedCount": <integer>, "escalations": [<string>, ...]}`
-
-- `verdict`: the verdict line from Step 4, exactly as it appears in the report header
-  (e.g. `"Blocking (2 confirmed)"`, `"clean (3 nits)"`, `"Should-fix (1 confirmed) [low
-  coverage]"`, `"Blocking (2 confirmed) [panel-capped: 3 unverified]"`,
-  `"Should-fix (2 confirmed) [converged]"`).
-- `reportMarkdown`: the entire rendered report from Step 6, as one markdown string.
-- `confirmedCount`: integer count of entries under "## Confirmed findings".
-- `escalations`: array of one-line strings, one per entry under "## Escalations (need
-  human)" — the same reasons that appear in the report, so callers can act on them without
-  parsing markdown.
+## Output contract (exact — return one JSON object matching this schema, no prose outside it)
+- `verdict`: string (required): `Blocking` | `Should-fix` | `Nit` | `FYI` | `clean`.
+- `qualifiers`: array of strings (required): `coverage.qualifiers`, copied verbatim; `[]` when none.
+- `confirmed`: array (required, `[]` when none) of objects, each:
+  - `severity`: `Blocking` | `Should-fix` | `Nit` | `FYI` (required)
+  - `location`: string (required)
+  - `claim`: string (required)
+  - `evidence`: string (required, or `not checked: <reason>`)
+  - `votes`: string (optional): the seat tally on one line, e.g.
+    `confirmed (reproduce ✓ / refute ✗-survived / ground ✓)`; the engine renders it as `verdict:`.
+  - `fixShape`: string (optional): one advisory line on the shape of the fix; the engine renders
+    it as `fix-shape hint:`.
+- `rejected`: array of strings (required, `[]` when none).
+- `nits`: array of strings (required, `[]` when none).
+- `escalations`: array of strings (required, `[]` when none).
+- `seatAgreement`: string (required): the seat-agreement line, or `not available`.
+- `delta`: string (optional): iteration 2 and later only.
+- `notes`: string (optional): free prose; nothing reads it.
 
 Use only the severity labels `Blocking | Should-fix | Nit | FYI`.
 ```

@@ -86,6 +86,15 @@ func deriveRunTag(rc wf.RunContext) (string, error) {
 
 func deriveBase(rc wf.RunContext) (string, error) { return currentBranch(rc.Workspace) }
 
+// measurementExecutableParam is persisted at run start, outside the definition
+// hash and slug run key: the absolute path of the running super binary, which
+// the status snapshot runs `wf status` with. Direct engine embeddings supply it
+// explicitly. Keep that executable available for the lifetime of the run,
+// including resume.
+const measurementExecutableParam = "measurementExecutable"
+
+const measurementExecutable = "{" + measurementExecutableParam + "}"
+
 func deriveMeasurementExecutable(wf.RunContext) (string, error) {
 	executable, err := os.Executable()
 	if err != nil {
@@ -160,7 +169,6 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 	code := commonParams(bc, ok, "epic", []wf.ParamSpec{
 		{Name: "epic", Required: true, Value: "<id>", Source: "the beads epic to execute"},
 		suiteParam,
-		measurementExecutableSpec(),
 		{Name: "goal", Value: "<text>", Source: `"Execute epic <epic>", run.md's idea line`,
 			Derive: func(rc wf.RunContext) (string, error) { return "Execute epic " + rc.Params["epic"], nil }},
 	}, deriveBase)

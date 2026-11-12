@@ -1,0 +1,456 @@
+package superauto
+
+import (
+	"fmt"
+	"regexp"
+	"slices"
+	"strings"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+)
+
+// Typed agent results (III1): the machine contract of every agent step whose
+// output a parser reads. Callers read fields; they never scrape agent
+// markdown. Each struct is the step's output type (the engine derives the
+// output schema the agent is shown from its json tags, wf/schema.go) and has a
+// Check, a wf.Checkf submission check, because the schema describes the shape
+// but does not validate a submission: the Check refuses a missing required
+// field, a value outside a closed enum and a verification stated without a
+// reason. A refusal is the engine's existing invalid-output failure; callers do
+// not tell kinds apart. Every struct carries an optional `notes` string for
+// free prose; no parser reads it.
+//
+// A new parsed agent step is one struct here, its Check, and the output
+// declaration on its step (wf.NewAgent[S, T] plus Spec(..., TCheck)). There is
+// no shared result interface. A check the agent cannot run is stated as
+// `not checked: <reason>` in the field that would carry its result; it is
+// accepted and never blocks.
+//
+// Inventory of the agent steps whose output is parsed today, each mapped to its
+// struct. The steps are the definitions' agent states; a step that already
+// returns typed JSON is listed so the inventory is complete.
+//
+//	step (definition)                          parsed by                                  result
+//	RoastReporter (roast.go)                   the engine, from JSON; the roast report    RoastReportResult
+//	                                           markdown is rendered from it
+//	RoastTriage (roast.go)                     the engine, from JSON                      RoastTriageResult
+//	RoastDedupe (roast.go)                     the engine, from JSON                      RoastDedupeGroups
+//	StepBackAgent (superauto.go), Step1        the definition, from JSON; the record      StepBackResult
+//	  (design.go)                              file is rendered from it (renderStepBack)
+//	ScopeAgent (superauto.go)                  the definition, from JSON (ComputeScope)   ScopeFilterResult
+//	CoverageCanon (design.go)                  requirements-tally, from the file the      CoverageCanonResult
+//	                                           definition renders from the result
+//	CoverageReview, CoverageReview2            requirements-tally, same                   CoverageReviewResult
+//	CoverageUnion (design.go)                  coverage-divergence, same                  CoverageUnionResult
+//
+// Not in the inventory, with the reason: FinalRev / final review (codeReviewOut)
+// is FinalReview, owned elsewhere. Implement, Review, Fix, Rebase, Triage
+// (code.go), RoastScout, RoastSeatJudge, RoastAssembler and RoastHandAssemble
+// already return typed JSON that the engine reads by field and that no script
+// scrapes. The design agents (RootBrainstorm, KeyAbs, Decompose, PromoReview,
+// CoverageApply, CoverageDisposition, GraphJudge, Fix),
+// ConflictAgent, SweepFix and UpstreamFeedback return typed JSON or write
+// prose no parser reads.
+//
+// Non-definition callers of each parser, and the typed result each reads after
+// the step conversions:
+//
+//	report-status extract (requires kind final-review)       FinalReview, not here (still reads the rendered review; see report-verdict)
+//	findings-ledger --keys (super-design/scripts)            RoastReportResult.Confirmed (still reads the rendered report)
+//	skills/super-code/coordinator-card.md (report-verdict)   RoastReportResult.Verdict and .Confirmed (still reads the rendered report)
+//	go/evals/oracle/tinycalc.go (offline agent answers)      one sample per struct, built from the schema
+//	go/evals/testdata/skills/** (script mirrors)             the same results the mirrored scripts read
+//	go/evals/skillsroot_test.go (stub-contract tests)        the same results the stubbed scripts read
+//
+// Completeness of this inventory is guarded by spw-4dv.24.
+
+// --------------------------------------------------------------- roast report
+
+// ReportFinding is one confirmed finding of the roast report: its severity, its
+// location (the pointer a reader follows) and claim, and the evidence for it or
+// `not checked: <reason>`. Votes is the seat tally as one line, e.g. `confirmed
+// (reproduce ✓ / refute ✗-survived / ground ✓)`; FixShape is one advisory line.
+type ReportFinding struct {
+	Severity string `json:"severity"`
+	Location string `json:"location"`
+	Claim    string `json:"claim"`
+	Evidence string `json:"evidence"`
+	Votes    string `json:"votes,omitempty"`
+	FixShape string `json:"fixShape,omitempty"`
+}
+
+// RoastReportResult is the roast reporter's return: the headline verdict, the
+// confirmed findings, the rejected and unjudged ones, the escalations that need
+// a human and the seat agreement line. The report markdown is rendered from it
+// and written by the engine, never parsed and never written by the agent.
+type RoastReportResult struct {
+	// Verdict is the headline severity of the report: a severity label, or
+	// "clean" when nothing was confirmed above Nit.
+	Verdict    string          `json:"verdict"`
+	Qualifiers []string        `json:"qualifiers"` // e.g. "low coverage", "converged"; the engine sets them
+	Confirmed  []ReportFinding `json:"confirmed"`
+	// Rejected is one `<location> — <claim>: <reason>` line per rejected
+	// finding, so a later round does not re-litigate it. Nits is one
+	// `[suggested Nit|FYI] <location> — <claim> (unjudged)` line per unjudged
+	// candidate.
+	Rejected      []string `json:"rejected"`
+	Nits          []string `json:"nits"`
+	Escalations   []string `json:"escalations"`
+	SeatAgreement string   `json:"seatAgreement"`
+	// Delta is the `delta vs prior` line's text: omitted on round 1.
+	Delta string `json:"delta,omitempty"`
+	Notes string `json:"notes,omitempty"`
+}
+
+// roastReportVerdicts is the headline verdicts of a roast report.
+var roastReportVerdicts = append(slices.Clone(roastSeverities), "clean")
+
+func checkRoastReport(r RoastReportResult) error {
+	switch {
+	case !slices.Contains(roastReportVerdicts, r.Verdict):
+		return fmt.Errorf("verdict %q is not one of %v", r.Verdict, roastReportVerdicts)
+	case r.Qualifiers == nil:
+		return fmt.Errorf("qualifiers is required (an empty list when none)")
+	case r.Confirmed == nil:
+		return fmt.Errorf("confirmed is required (an empty list when none)")
+	case r.Rejected == nil:
+		return fmt.Errorf("rejected is required (an empty list when none)")
+	case r.Nits == nil:
+		return fmt.Errorf("nits is required (an empty list when none)")
+	case r.Escalations == nil:
+		return fmt.Errorf("escalations is required (an empty list when none)")
+	case strings.TrimSpace(r.SeatAgreement) == "":
+		return fmt.Errorf("seatAgreement is required")
+	}
+	seen := map[string]int{}
+	for i, f := range r.Confirmed {
+		switch {
+		case !slices.Contains(roastSeverities, f.Severity):
+			return fmt.Errorf("confirmed %d: severity %q is not one of %v", i, f.Severity, roastSeverities)
+		case strings.TrimSpace(f.Location) == "":
+			return fmt.Errorf("confirmed %d has no location", i)
+		case strings.TrimSpace(f.Claim) == "":
+			return fmt.Errorf("confirmed %d has no claim", i)
+		}
+		if err := checkStated(fmt.Sprintf("confirmed %d evidence", i), f.Evidence); err != nil {
+			return err
+		}
+		key := roastFindingKey(f)
+		if j, dup := seen[key]; dup {
+			return fmt.Errorf("confirmed %d repeats the key %q of confirmed %d; each finding needs its own location", i, key, j)
+		}
+		seen[key] = i
+	}
+	return nil
+}
+
+// RoastReportResultCheck is RoastReportResult's submission check.
+var RoastReportResultCheck = wf.Checkf("roast-report-schema", func(r RoastReportResult, _ wf.Ctx) error { return checkRoastReport(r) })
+
+// --------------------------------------------------------- roast triage, dedupe
+
+// RoastTriageResultCheck is RoastTriageResult's submission check: both lists are
+// required (the prompt leaves the one it does not use empty) and every
+// activated lane names a lane with a scout prompt.
+var RoastTriageResultCheck = wf.Checkf("roast-triage-schema", func(r RoastTriageResult, _ wf.Ctx) error {
+	switch {
+	case r.Lanes == nil:
+		return fmt.Errorf("lanes is required (an empty list when none)")
+	case r.Domains == nil:
+		return fmt.Errorf("domains is required (an empty list when none)")
+	}
+	for _, l := range r.Lanes {
+		if !roastKnownLane(l) {
+			return fmt.Errorf("lane %q has no scout prompt", l)
+		}
+	}
+	return nil
+})
+
+// RoastDedupeGroupsCheck is RoastDedupeGroups' submission check: groups is required
+// and checkDedupeGroups holds each group to its ids and severity enum. How many
+// groups the raw pool needs is the step's own check.
+var RoastDedupeGroupsCheck = wf.Checkf("roast-dedupe-schema", func(g RoastDedupeGroups, _ wf.Ctx) error {
+	if g.Groups == nil {
+		return fmt.Errorf("groups is required (an empty list when none)")
+	}
+	return checkDedupeGroups(g.Groups, 0)
+})
+
+// ----------------------------------------------------------------- step back
+
+// StepBackCluster is findings that share one cause and one fix.
+type StepBackCluster struct {
+	ID      string   `json:"id"`
+	Members []string `json:"members"` // `rN [SEV] <location>` keys
+	Rule    string   `json:"rule"`    // the one fix that applies to every instance
+}
+
+// StepBackRedesign is the part of a redesign decision.
+type StepBackRedesign struct {
+	Changes        string   `json:"changes"` // the owning decision that changes, and where it is stated
+	To             string   `json:"to"`      // what replaces it
+	Dissolves      []string `json:"dissolves"`
+	Remains        []string `json:"remains"`
+	Scope          string   `json:"scope"` // inside | outside the root goal
+	Recommendation string   `json:"recommendation"`
+}
+
+// StepBackResult is the step-back agent's decision: local fixes or a redesign.
+type StepBackResult struct {
+	Decision string            `json:"decision"`
+	Triggers []string          `json:"triggers"` // empty for none
+	Summary  string            `json:"summary"`
+	Pattern  string            `json:"pattern"`
+	Clusters []StepBackCluster `json:"clusters"`
+	Redesign *StepBackRedesign `json:"redesign,omitempty"` // required when Decision is redesign
+	Notes    string            `json:"notes,omitempty"`
+}
+
+var (
+	stepBackDecisions = []string{"local", "redesign"}
+	stepBackTriggers  = []string{"no-progress", "recurrence", "shared-cause", "defect-type"}
+	stepBackScopes    = []string{"inside", "outside"}
+)
+
+func checkStepBack(r StepBackResult) error {
+	switch {
+	case !slices.Contains(stepBackDecisions, r.Decision):
+		return fmt.Errorf("decision %q is not one of %v", r.Decision, stepBackDecisions)
+	case r.Triggers == nil:
+		return fmt.Errorf("triggers is required (an empty list for none)")
+	case strings.TrimSpace(r.Summary) == "":
+		return fmt.Errorf("summary is required")
+	case strings.TrimSpace(r.Pattern) == "":
+		return fmt.Errorf("pattern is required (\"none\" when none)")
+	case r.Clusters == nil:
+		return fmt.Errorf("clusters is required (an empty list for none)")
+	}
+	for _, tr := range r.Triggers {
+		if !slices.Contains(stepBackTriggers, tr) {
+			return fmt.Errorf("trigger %q is not one of %v", tr, stepBackTriggers)
+		}
+	}
+	for i, c := range r.Clusters {
+		switch {
+		case strings.TrimSpace(c.ID) == "":
+			return fmt.Errorf("cluster %d has no id", i)
+		case len(c.Members) == 0:
+			return fmt.Errorf("cluster %d has no members", i)
+		case strings.TrimSpace(c.Rule) == "":
+			return fmt.Errorf("cluster %d has no rule", i)
+		case strings.ContainsAny(c.ID+c.Rule+strings.Join(c.Members, ""), "\r\n"):
+			return fmt.Errorf("cluster %d id, members and rule must be single-line", i)
+		}
+	}
+	if r.Decision != "redesign" {
+		return nil
+	}
+	d := r.Redesign
+	switch {
+	case d == nil:
+		return fmt.Errorf("a redesign decision needs the redesign object")
+	case strings.TrimSpace(d.Changes) == "" || strings.TrimSpace(d.To) == "" || strings.TrimSpace(d.Recommendation) == "":
+		return fmt.Errorf("redesign needs changes, to and recommendation")
+	case d.Dissolves == nil || d.Remains == nil:
+		return fmt.Errorf("redesign needs dissolves and remains (empty lists for none)")
+	case !slices.Contains(stepBackScopes, d.Scope):
+		return fmt.Errorf("redesign scope %q is not one of %v", d.Scope, stepBackScopes)
+	}
+	return nil
+}
+
+// StepBackResultCheck is StepBackResult's submission check.
+var StepBackResultCheck = wf.Checkf("step-back-schema", func(r StepBackResult, _ wf.Ctx) error { return checkStepBack(r) })
+
+// -------------------------------------------------------------- scope filter
+
+// ScopeFilterEntry is the scope filter's disposition of one finding key.
+type ScopeFilterEntry struct {
+	Key             string `json:"key"` // `[SEV] <location>`
+	Disposition     string `json:"disposition"`
+	Reason          string `json:"reason"`
+	ClusterOverride string `json:"clusterOverride,omitempty"` // only on a punch-list cluster member
+}
+
+// ScopeFilterResult is the scope filter's answer.
+type ScopeFilterResult struct {
+	Findings []ScopeFilterEntry `json:"findings"`
+	Notes    string             `json:"notes,omitempty"`
+}
+
+var scopeDispositions = []string{"in-scope", "punch-list"}
+
+func checkScopeFilter(r ScopeFilterResult) error {
+	if r.Findings == nil {
+		return fmt.Errorf("findings is required (an empty list for none)")
+	}
+	for i, f := range r.Findings {
+		switch {
+		case strings.TrimSpace(f.Key) == "":
+			return fmt.Errorf("finding %d has no key", i)
+		case !slices.Contains(scopeDispositions, f.Disposition):
+			return fmt.Errorf("finding %d: disposition %q is not one of %v", i, f.Disposition, scopeDispositions)
+		case strings.TrimSpace(f.Reason) == "":
+			return fmt.Errorf("finding %d has no reason", i)
+		case f.ClusterOverride != "" && f.Disposition != "punch-list":
+			return fmt.Errorf("finding %d: clusterOverride belongs on a punch-list member", i)
+		}
+	}
+	return nil
+}
+
+// ScopeFilterResultCheck is ScopeFilterResult's submission check.
+var ScopeFilterResultCheck = wf.Checkf("scope-filter-schema", func(r ScopeFilterResult, _ wf.Ctx) error { return checkScopeFilter(r) })
+
+// ------------------------------------------------------------------ coverage
+
+// CoverageRequirement is one line of the round's canonical requirement list.
+type CoverageRequirement struct {
+	ID   string `json:"id"` // R<n>
+	Text string `json:"text"`
+}
+
+// CoverageCanonResult is the canonical requirement list.
+type CoverageCanonResult struct {
+	Requirements []CoverageRequirement `json:"requirements"`
+	Notes        string                `json:"notes,omitempty"`
+}
+
+// CoverageMapping is one reviewer's mapping of a requirement to the tasks that
+// deliver it; no tasks means unmapped. A proposed requirement has the id R-new
+// and its text.
+type CoverageMapping struct {
+	ID    string   `json:"id"`
+	Text  string   `json:"text,omitempty"` // only for R-new
+	Tasks []string `json:"tasks"`
+}
+
+// CoverageFinding is one coverage finding.
+type CoverageFinding struct {
+	Type        string `json:"type"`
+	Subject     string `json:"subject"`
+	Evidence    string `json:"evidence"` // or `not checked: <reason>`
+	ProposedFix string `json:"proposedFix"`
+}
+
+// CoverageReviewResult is one coverage reviewer's return.
+type CoverageReviewResult struct {
+	Requirements []CoverageMapping `json:"requirements"`
+	Findings     []CoverageFinding `json:"findings"`
+	NeedsSpec    []string          `json:"needsSpec"` // `<subepic id> — <what could not be judged>`
+	Notes        string            `json:"notes,omitempty"`
+}
+
+// CoverageUnionResult is the union of the round's valid reviews.
+type CoverageUnionResult struct {
+	Valid    int               `json:"valid"`
+	Findings []CoverageFinding `json:"findings"`
+	Notes    string            `json:"notes,omitempty"`
+}
+
+var (
+	coverageFindingTypes = []string{"GAP", "ORPHAN", "UNOWNED-SEAM"}
+	// The union also carries the mechanical precheck findings (coverage-precheck).
+	coverageUnionTypes = append(slices.Clone(coverageFindingTypes), "flag-sweep", "unstated", "citation")
+	requirementIDRE    = regexp.MustCompile(`^R[0-9]+$`)
+)
+
+func checkCoverageFindings(fs []CoverageFinding, types []string) error {
+	for i, f := range fs {
+		switch {
+		case !slices.Contains(types, f.Type):
+			return fmt.Errorf("finding %d: type %q is not one of %v", i, f.Type, types)
+		case strings.TrimSpace(f.Subject) == "":
+			return fmt.Errorf("finding %d has no subject", i)
+		case strings.TrimSpace(f.ProposedFix) == "":
+			return fmt.Errorf("finding %d has no proposedFix", i)
+		}
+		if err := checkStated(fmt.Sprintf("finding %d evidence", i), f.Evidence); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func checkCoverageCanon(r CoverageCanonResult) error {
+	if r.Requirements == nil {
+		return fmt.Errorf("requirements is required")
+	}
+	for i, q := range r.Requirements {
+		switch {
+		case !requirementIDRE.MatchString(q.ID):
+			return fmt.Errorf("requirement %d: id %q is not R<n>", i, q.ID)
+		case strings.TrimSpace(q.Text) == "":
+			return fmt.Errorf("requirement %d has no text", i)
+		}
+	}
+	return nil
+}
+
+func checkCoverageReview(r CoverageReviewResult) error {
+	switch {
+	case r.Requirements == nil:
+		return fmt.Errorf("requirements is required (an empty list when the pass has none)")
+	case r.Findings == nil:
+		return fmt.Errorf("findings is required (an empty list for none)")
+	case r.NeedsSpec == nil:
+		return fmt.Errorf("needsSpec is required (an empty list for none)")
+	}
+	if err := checkCoverageFindings(r.Findings, coverageFindingTypes); err != nil {
+		return err
+	}
+	gaps := map[string]bool{}
+	for _, f := range r.Findings {
+		if f.Type == "GAP" {
+			gaps[f.Subject] = true
+		}
+	}
+	for i, m := range r.Requirements {
+		switch {
+		case m.ID != "R-new" && !requirementIDRE.MatchString(m.ID):
+			return fmt.Errorf("requirement %d: id %q is not R<n> or R-new", i, m.ID)
+		case m.Tasks == nil:
+			return fmt.Errorf("requirement %d: tasks is required (an empty list when unmapped)", i)
+		case m.ID == "R-new" && strings.TrimSpace(m.Text) == "":
+			return fmt.Errorf("requirement %d: R-new needs its text", i)
+		case m.ID != "R-new" && len(m.Tasks) == 0 && !gaps[m.ID]:
+			return fmt.Errorf("requirement %s is unmapped and has no GAP finding", m.ID)
+		}
+	}
+	return nil
+}
+
+func checkCoverageUnion(r CoverageUnionResult) error {
+	switch {
+	case r.Valid < 0:
+		return fmt.Errorf("valid is %d", r.Valid)
+	case r.Findings == nil:
+		return fmt.Errorf("findings is required (an empty list for none)")
+	}
+	return checkCoverageFindings(r.Findings, coverageUnionTypes)
+}
+
+// CoverageCanonResultCheck, CoverageReviewResultCheck and CoverageUnionResultCheck are the
+// coverage results' submission checks.
+var (
+	CoverageCanonResultCheck  = wf.Checkf("coverage-canon-schema", func(r CoverageCanonResult, _ wf.Ctx) error { return checkCoverageCanon(r) })
+	CoverageReviewResultCheck = wf.Checkf("coverage-review-schema", func(r CoverageReviewResult, _ wf.Ctx) error { return checkCoverageReview(r) })
+	CoverageUnionResultCheck  = wf.Checkf("coverage-union-schema", func(r CoverageUnionResult, _ wf.Ctx) error { return checkCoverageUnion(r) })
+)
+
+// checkStated holds a verification field to the plan's rule: it states its
+// result, or `not checked: <reason>` with a reason. A check the agent cannot run
+// is accepted and never blocks.
+func checkStated(field, v string) error {
+	v = strings.TrimSpace(v)
+	switch {
+	case v == "":
+		return fmt.Errorf("%s is empty (state it, or `not checked: <reason>`)", field)
+	case strings.HasPrefix(v, "not checked") && strings.TrimSpace(strings.TrimPrefix(v, "not checked:")) == "":
+		return fmt.Errorf("%s: `not checked` needs a reason (`not checked: <reason>`)", field)
+	case strings.HasPrefix(v, "not checked") && !strings.HasPrefix(v, "not checked:"):
+		return fmt.Errorf("%s: write `not checked: <reason>`", field)
+	}
+	return nil
+}

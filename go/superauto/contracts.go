@@ -10,7 +10,9 @@ package superauto
 
 import (
 	"fmt"
+	"path"
 	"slices"
+	"strings"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
@@ -55,34 +57,40 @@ var Phases = []Phase{PhaseDesign, PhaseRoastDesign, PhaseCode, PhaseRoastCode, P
 // {round}, {loop}, {cycle}; run.md-resident records use a "#fragment" of
 // RunMDPath. File names follow lane A §3 and dossiers D1/D2.
 
-// PlanWorkspacePath is super-code's plan workspace, relative to the integration
-// worktree: the directory its scripts and `report-status --collect --workspace`
+// PlanWorkspacePath is super-code's plan workspace, relative to the records
+// root: the directory its scripts and `report-status --collect --workspace`
 // know, and where the final review's bundle `final-review-<invocationId>.md` lives.
-const PlanWorkspacePath = ".superpowers/sdd/{epic}-plan"
+const PlanWorkspacePath = "sdd/{epic}-plan"
 
-// Run-state path templates.
+// Run-record path templates, all relative to the run's records root; consumers
+// compose them with inRecords. SpecPath is the one exception: a spec is a
+// committed product file, relative to the integration worktree (inWorktree).
 const (
-	RunDirPath         = "docs/superpowers/runs/{slug}"
-	RunMDPath          = RunDirPath + "/run.md"
-	SpecPath           = RunDirPath + "/{slug}-design.md"
-	RoastReportPath    = RunDirPath + "/{slug}-roast-{mode}-{round}.md"
-	FindingsLedgerPath = RunDirPath + "/findings-ledger-{loop}.md"
-	PunchListPath      = RunDirPath + "/{slug}-roast-{mode}-{round}-punch-list.txt"
-	StepBackPath       = RunDirPath + "/{slug}-roast-{mode}-{round}-step-back.md"
-	ScopeFilterPath    = RunDirPath + "/scopeFilter-round-{round}.json"
-	ScopeOutPath       = RunDirPath + "/scopeFilter-round-{round}.txt"
-	AmendPath          = RunDirPath + "/amend-{loop}-{cycle}.md"
-	FinalReviewPath    = PlanWorkspacePath + "/final-review-{invocationId}.md"
-	ReportPath         = RunDirPath + "/report.md"
-	EpicRecordPath     = RunMDPath + "#epic"
-	BaseRecordPath     = RunMDPath + "#base"
-	WorktreeRecordPath = RunMDPath + "#integrationWorktree"
-	CodeLedgerPath     = RunMDPath + "#codeBuckets"
-	CleanupFactsPath   = RunMDPath + "#cleanup"
+	RunMDPath       = "run.md"
+	SpecDirPath     = "docs/superpowers/specs/{slug}"
+	SpecPath        = SpecDirPath + "/{slug}-design.md"
+	RoastReportPath = "{slug}-roast-{mode}-{round}.md"
+	// RoastReportJSONPath is the typed RoastReportResult beside the rendered
+	// report: the fix loop reads it, never the markdown.
+	RoastReportJSONPath = "{slug}-roast-{mode}-{round}.report.json"
+	FindingsLedgerPath  = "findings-ledger-{loop}.md"
+	PunchListPath       = "{slug}-roast-{mode}-{round}-punch-list.txt"
+	StepBackPath        = "{slug}-roast-{mode}-{round}-step-back.md"
+	ScopeFilterPath     = "scopeFilter-round-{round}.json"
+	ScopeOutPath        = "scopeFilter-round-{round}.txt"
+	AmendPath           = "amend-{loop}-{cycle}.md"
+	FinalReviewPath     = PlanWorkspacePath + "/final-review-{invocationId}.md"
+	ReportPath          = "report.md"
+	EpicRecordPath      = RunMDPath + "#epic"
+	BaseRecordPath      = RunMDPath + "#base"
+	WorktreeRecordPath  = RunMDPath + "#integrationWorktree"
+	CodeLedgerPath      = RunMDPath + "#codeBuckets"
+	CleanupFactsPath    = RunMDPath + "#cleanup"
 )
 
-// treePath is a path read in the run's tree: {workdir} is the integration
-// worktree while it exists, and the base checkout once cleanup removed it.
+// treePath is a product path read in the run's tree: {workdir} is the integration
+// worktree while it exists, and the base checkout once cleanup removed it. Run
+// records are never read here; they live under {records} (inRecords).
 func treePath(p string) string { return "{workdir}/" + p }
 
 // RunMD is run.md, the single committed state file (D1 §2).
@@ -166,7 +174,7 @@ type StepBackRecord struct {
 	Decision string `json:"decision"` // "local" or "redesign"
 }
 
-// ScopeFilter is the scope-filter JSON validated by scope-dispositions.
+// ScopeFilter is the scope-filter record (the filter result as filed, ScopeFilterPath).
 type ScopeFilter struct {
 	Path string `json:"path"`
 }
@@ -188,12 +196,6 @@ type CodeLedger struct {
 	Blocked      int      `json:"blocked"`
 	Deferred     int      `json:"deferred"`
 	StopReason   string   `json:"stopReason"`
-}
-
-// FinalReview is super-code's final whole-epic review.
-type FinalReview struct {
-	Path    string `json:"path"`
-	Verdict string `json:"verdict"`
 }
 
 // FinalReport is report.md (S6 output, S7 input).
@@ -238,6 +240,11 @@ const (
 	Capped       RoastVerdict = "capped"
 	Degraded     RoastVerdict = "degraded"
 )
+
+// RoastDegradedQualifier is the engine's qualifier on a roast result the
+// reporter's fallback produced: it confirms nothing because the reporter
+// failed, so no consumer may read its empty findings as clean.
+const RoastDegradedQualifier = string(Degraded)
 
 // RoastVerdicts lists every RoastVerdict.
 var RoastVerdicts = []RoastVerdict{Converged, NotConverged, Capped, Degraded}
@@ -441,14 +448,18 @@ type CodeResult struct {
 	Review  wf.Ref[FinalReview] `json:"review"`
 	// Counts are the codeBuckets facts of the launch: tasks closed, blocked and
 	// deferred as unique latest task identities, and the stop reason.
-	Counts         CodeLedger         `json:"counts"`
-	Sweep          string             `json:"sweep"`
-	Measurement    *SuiteMeasurement  `json:"measurement,omitempty"`
-	MeasurementRef string             `json:"measurementRef,omitempty"`
-	Revalidation   *SuiteRevalidation `json:"revalidation,omitempty"`
-	// ReviewVerdict is the final whole-epic review's verdict, "not-run" when it
-	// did not run.
+	Counts      CodeLedger        `json:"counts"`
+	Sweep       string            `json:"sweep"`
+	Measurement *SuiteMeasurement `json:"measurement,omitempty"`
+	// ReviewVerdict is the archived review markdown's verdict line ("not-run"
+	// when no review ran). It covers the findings gate only; the run's ready
+	// comes from Readiness over ReviewResult.
 	ReviewVerdict string `json:"reviewVerdict,omitempty"`
+	// ReviewResult is the final review as typed data, findings on excluded
+	// paths dropped; nil when no review ran. Standalone runs carry it after
+	// Readiness, caller runs before (the caller owns the suite and collection
+	// facts).
+	ReviewResult *FinalReview `json:"reviewResult,omitempty"`
 	// ReviewArg is the --review value of the real collect script: the review's
 	// path, or the literal "none" when no review ran (6.8: never manufacture a
 	// clean review). The script rejects an empty value.
@@ -502,8 +513,12 @@ type FinishInput struct {
 	// Phase is the run.md phase the caller reached; gate I2 requires report.
 	Phase Phase `json:"phase"`
 	// Tip is the run branch's HEAD, the commit the report describes.
-	Tip     string  `json:"tip"`
-	Options Options `json:"options"`
+	Tip string `json:"tip"`
+	// Review is the final review after Readiness (computed, never the
+	// agent's verdict). Human acceptance stays in the finish menu whatever
+	// it says.
+	Review  FinalReview `json:"review"`
+	Options Options     `json:"options"`
 }
 
 // FinishResult is the result of the phase-7 finish sub-definition.
@@ -591,4 +606,67 @@ func Surface() RunSurface {
 		BranchPrefix: topSkillBranchPrefix,
 		KeptField:    "outcome",
 	}
+}
+
+// ReviewExcludes is the one review-scope exclusion set: the globs of paths
+// that are run artifacts rather than code under review.
+//
+// Owns: the three excluded globs and every rendering of them: reviewPathspec()
+// (git `:(exclude,glob)` pathspecs for Go diff sites), reviewExcludeArgs() (the
+// argv a definition passes to the review-scope scripts, one entry per glob) and
+// ReviewExcluded (glob match used to drop typed findings on excluded paths).
+// Hides: which paths are run artifacts.
+// Does not: let any script or call site keep its own copy; shell diff sites
+// receive the list as argv from the definition, Go diff sites append
+// reviewPathspec().
+// Extend by: a new exclusion is one entry in this list.
+var ReviewExcludes = []string{"docs/superpowers/runs/**", ".superpowers/**", "evidence/**"}
+
+// reviewPathspec renders ReviewExcludes as git exclude pathspecs, to append to
+// a `git diff -- <paths>` argument list.
+func reviewPathspec() []string {
+	out := make([]string, len(ReviewExcludes))
+	for i, g := range ReviewExcludes {
+		out[i] = ":(exclude,glob)" + g
+	}
+	return out
+}
+
+// reviewExcludeArgs renders ReviewExcludes as script argv, one entry per glob.
+func reviewExcludeArgs() []string { return slices.Clone(ReviewExcludes) }
+
+// reviewExcludeFlags renders reviewExcludeArgs() as the repeatable `--exclude GLOB`
+// options review-package, task-surface and assemble-args take.
+func reviewExcludeFlags() []string {
+	var out []string
+	for _, g := range reviewExcludeArgs() {
+		out = append(out, "--exclude", g)
+	}
+	return out
+}
+
+// reviewExcludeShell is reviewExcludeFlags() as one shell-quoted string, for
+// prompt parameters a dispatched agent pastes into a script command line.
+func reviewExcludeShell() string {
+	parts := reviewExcludeFlags()
+	for i, p := range parts {
+		parts[i] = "'" + strings.ReplaceAll(p, "'", `'\''`) + "'"
+	}
+	return strings.Join(parts, " ")
+}
+
+// ReviewExcluded reports whether a repo-relative path falls under
+// ReviewExcludes. A trailing "/**" matches the directory's whole subtree.
+func ReviewExcluded(p string) bool {
+	p = path.Clean(strings.TrimPrefix(p, "./"))
+	for _, g := range ReviewExcludes {
+		if dir, ok := strings.CutSuffix(g, "/**"); ok {
+			if p == dir || strings.HasPrefix(p, dir+"/") {
+				return true
+			}
+		} else if m, _ := path.Match(g, p); m {
+			return true
+		}
+	}
+	return false
 }

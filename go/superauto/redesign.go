@@ -161,7 +161,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 
 	started := wf.NewAgent[Started, AmendDraft](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	chk := Invoke[AmendChecked](d, amendCheckOverSpecs,
-		"--loop", "{loop}", "--amend", AmendPath, "--ledger", FindingsLedgerPath)
+		"--loop", "{loop}", "--amend", inRecords(AmendPath), "--ledger", inRecords(FindingsLedgerPath))
 	committed := wf.NewCompute[SpecsCommitted, bool](d, func(c wf.Ctx) (bool, error) {
 		if r := wf.EdgeOutcome(c); r.Failed() {
 			return false, errors.New("the specs commit on the edge into this state failed")
@@ -174,7 +174,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		return head != last, err
 	})
 	wf.ChecksEdge(committed)
-	amendFileBeads := shell.Observe(shell.Run(append(slices.Clone(AmendFileBeads.Argv), "--amend", AmendPath)...).In("{workdir}"))
+	amendFileBeads := shell.Observe(shell.Run(append(slices.Clone(AmendFileBeads.Argv), "--amend", inRecords(AmendPath))...).In("{workdir}"))
 	filed := wf.NewCompute[BeadsFiled, beadFiling](d, func(c wf.Ctx) (beadFiling, error) {
 		res, err := wf.Observed(c, amendFileBeads)
 		if err != nil {
@@ -247,7 +247,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	// at specs-committed (which resume replays), never as an abort.
 	unfiled := wf.NewTerminal[RedesignUnfiled](d, wf.Stalled)
 
-	amend := wf.NewArtifact[AmendRecord](started, "amend", AmendPath)
+	amend := wf.NewArtifact[AmendRecord](started, "amend", inRecords(AmendPath))
 	for _, t := range []wf.State{applied, aborted, thrash, unfiled} {
 		wf.Consumes(t, amend)
 	}
@@ -264,13 +264,13 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		wf.Bound("LOOP", "{loop}"), wf.Bound("K", "{cycle}"),
 		// The spec files the amend may edit: the root spec, then any nested spec beside it.
 		wf.Bound("SPEC_PATHS", "the root spec "+inWorktree(SpecPath)+", then every nested spec matching "+inWorktree(amendSpecPathspec)),
-		wf.Bound("ROOT_SPEC_PATH", inWorktree(SpecPath)), wf.Bound("AMEND_RECORD_PATH", inWorktree(AmendPath)),
-		wf.Bound("LEDGER_PATH", inWorktree(FindingsLedgerPath)),
-		wf.Bound("STEP_BACK_PATH", "the step-back record of round {round} in "+inWorktree(RunDirPath)+
+		wf.Bound("ROOT_SPEC_PATH", inWorktree(SpecPath)), wf.Bound("AMEND_RECORD_PATH", inRecords(AmendPath)),
+		wf.Bound("LEDGER_PATH", inRecords(FindingsLedgerPath)),
+		wf.Bound("STEP_BACK_PATH", "the step-back record of round {round} in "+inRecords("")+
 			" ({slug}-roast-<mode>-{round}-step-back.md; mode design for the design loop, pr for the code loop)"),
-		wf.Bound("TASK_TREE_DUMP_PATH", inWorktree(treeDumpPath)),
-		wf.Bound("REPORT_PATHS", "the roast reports in "+inWorktree(RunDirPath)+", oldest first ({slug}-roast-<mode>-<round>.md)"),
-		wf.Bound("REJECTS", "the reject: lines of the failed amend-check run in "+inWorktree(amendRejectsPath)+
+		wf.Bound("TASK_TREE_DUMP_PATH", inRecords(treeDumpPath)),
+		wf.Bound("REPORT_PATHS", "the roast reports in "+inRecords("")+", oldest first ({slug}-roast-<mode>-<round>.md)"),
+		wf.Bound("REJECTS", "the reject: lines of the failed amend-check run in "+inRecords(amendRejectsPath)+
 			" (none when that file is absent or empty: the first attempt)")),
 		wf.Retry(wf.Const(1), noAmend),
 		wf.Checkf("lastGood recorded", func(o AmendDraft, _ wf.Ctx) error {
@@ -390,11 +390,11 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 // only definition; SPEC_PATHS, amend-check --specs, the specs commit and the
 // restore all derive from it.
 const (
-	amendSpecGlob     = "{slug}*-design.md" // relative to RunDirPath
-	amendSpecPathspec = RunDirPath + "/" + amendSpecGlob
+	amendSpecGlob     = "*-design.md" // relative to SpecDirPath
+	amendSpecPathspec = SpecDirPath + "/" + amendSpecGlob
 	// amendRejectsPath holds the reject: lines of the latest amend-check run,
 	// truncated on every run, so the re-dispatch's REJECTS reads the failed run.
-	amendRejectsPath = RunDirPath + "/amend-{loop}-{cycle}-rejects.txt"
+	amendRejectsPath = "amend-{loop}-{cycle}-rejects.txt"
 )
 
 // amendCheckSpecsScript runs amend-check over the spec set. $1 amend-check,
@@ -418,7 +418,7 @@ exit $rc`
 var amendCheckOverSpecs = func() Script[AmendExit] {
 	s := AmendCheck
 	s.Argv = []string{"bash", "-c", amendCheckSpecsScript, "amend-check-specs",
-		AmendCheck.Argv[1], RunDirPath + "/" + amendSpecGlob, SpecPath, amendRejectsPath}
+		AmendCheck.Argv[1], amendSpecPathspec, SpecPath, inRecords(amendRejectsPath)}
 	return s
 }()
 

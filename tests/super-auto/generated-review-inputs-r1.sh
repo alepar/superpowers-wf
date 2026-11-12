@@ -66,7 +66,7 @@ for(let n=1;n<=6;n++){
  }
  assert.deepEqual(input.slices?.map(s=>s.path)||input.changed,input.changed,'changed membership and slice coverage agree');
  write(path.join(out,'digest.md'),'fixture digest\n');
- if(input.slices)write(path.join(out,'clusters.json'),JSON.stringify({changed:input.changed,clusters:[{name:'fixture',files:input.changed,slices:input.slices.map(s=>s.slice)}]})+'\n');
+ if(input.slices)write(path.join(out,'clusters.json'),JSON.stringify({changed:input.changed,clusters:[{name:'fixture',state:'skipped',skipReason:'fixture',files:input.changed,slices:input.slices.map(s=>s.slice)}]})+'\n');
  const review=path.join(workspace,'final-review-'+id+'.md');
  write(review,'# Final review\n## Verdict\nnot ready\n\n## Must-fix\n- [Must-fix] product.txt:1 — retained historical finding '+id+'\n\n## Should-fix\nnone\n\n## Untested scope\nnone\n');
  write(review+'.diff',input.changed.map(f=>exec('git',['--literal-pathspecs','diff',base+'..'+head,'--',f])).join(''));

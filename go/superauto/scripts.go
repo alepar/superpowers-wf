@@ -279,34 +279,10 @@ var GraphShape = Script[DesignJQExit]{
 
 // ---------------------------------------------------------------- super-auto
 
-// ScopeExit is scope-dispositions' round-mode exit set.
-type ScopeExit int
-
-// ScopeExit values.
-const (
-	ScopeOK            ScopeExit = 0
-	ScopeBadInput      ScopeExit = 2
-	ScopeJQUnavailable ScopeExit = 4
-)
-
-func (e ScopeExit) String() string {
-	return exitName(int(e), map[int]string{0: "ok", 2: "bad-input", 4: "jq-unavailable"})
-}
-
-// ScopeDispositions computes one round's scope dispositions. Header line 18:
-// "Exit 0 ok, 2 bad input, 4 jq unavailable". Lane A §3 row: S5.3.
-var ScopeDispositions = Script[ScopeExit]{
-	Name: "scope-dispositions", Source: auto + "scope-dispositions", Exit: "ScopeExit",
-	Argv:  argv("super-auto", "scope-dispositions"),
-	Usage: "--round N --findings KEYS_FILE --filter FILTER_JSON [--step-back FILE]",
-	Codes: []ScopeExit{ScopeOK, ScopeBadInput, ScopeJQUnavailable},
-}
-
 // ScopeProjectExit is the exit set of scope-dispositions' --project and
-// --keys modes. The header documents only the round mode (ScopeExit); this set
-// is read from the Node projection: line 24 (Node unavailable, 4), line 34/46
-// (bad input, 2) and line 191 (evidence gaps, 3). The brief assigned these
-// modes ScopeExit; that would leave exit 3 unroutable.
+// --keys modes, the only modes the script has now (the per-round dispositions
+// are computed in Go, scope.go). Read from the Node projection: Node
+// unavailable (4), bad input (2) and evidence gaps (3).
 type ScopeProjectExit int
 
 // ScopeProjectExit values.
@@ -393,7 +369,7 @@ func (e CollectExit) String() string {
 var ReportStatusCollect = Script[CollectExit]{
 	Name: "report-status", Mode: "--collect", Source: auto + "report-status", Exit: "CollectExit",
 	Argv:  argv("super-auto", "report-status", "--collect"),
-	Usage: "RUN_MD [--invocation ID --workspace DIR --review FILE|none --verdict TEXT [--required FILE]... [--recover-null]]",
+	Usage: "RUN_MD [--invocation ID --workspace DIR --review FILE|none --verdict TEXT [--required FILE]... [--recover-null] [--receipt FILE]]",
 	Codes: []CollectExit{CollectPreserved, CollectBadInput, CollectGaps, CollectNodeUnavailable},
 }
 
@@ -853,7 +829,7 @@ func (e AssembleArgsExit) String() string {
 var AssembleArgs = Script[AssembleArgsExit]{
 	Name: "assemble-args", Source: roast + "assemble-args", Exit: "AssembleArgsExit",
 	Argv:  argv("super-roast", "assemble-args"),
-	Usage: "--mode pr|design --inputs INPUTS [--iteration N] [--prior-report PATH] ...",
+	Usage: "--mode pr|design --inputs INPUTS [--iteration N] [--prior-report PATH] [--exclude GLOB]... ...",
 	Codes: []AssembleArgsExit{AssembleArgsOK, AssembleArgsBadInput, AssembleArgsPromptDrift, AssembleArgsNodeUnavailable},
 }
 
@@ -881,7 +857,7 @@ func allScripts() []scriptInfo {
 		info(StepBackCheck), info(AmendCheck), info(AmendFileBeads), info(FindingsLedgerScript),
 		info(RequirementsTally), info(CoverageDivergence), info(CoveragePrecheck),
 		info(CoverageInputs), info(GraphShape),
-		info(ScopeDispositions), info(ScopeDispositionsProject), info(ScopeDispositionsKeys),
+		info(ScopeDispositionsProject), info(ScopeDispositionsKeys),
 		info(ReportStatus), info(ReportStatusStalled), info(ReportStatusCollect), info(ReportStatusAcceptance),
 		info(ReportVerdict), info(ReportVerdictKeys), info(ReportVerdictComplete), info(ReportVerdictRepairCheck),
 		info(DispatchTextAssemble), info(ContextPreflight),

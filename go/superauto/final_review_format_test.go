@@ -4,55 +4,49 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
-	"slices"
 	"strings"
 	"testing"
 )
 
-// endHeadingRE matches a bullet that names one end heading in the prompt's
-// "Review file format" section: - `## Heading`.
-var endHeadingRE = regexp.MustCompile("(?m)^- `(## [^`]+)`$")
-
-// TestFinalReviewFixtureMatchesPromptFormat: the fixture is written in the
-// format final-review-prompt.md instructs, so (1) its last four headings are the
-// four end headings the prompt names, in order, and (2) report-verdict's
-// format-check accepts it, which is the self-check the prompt tells the agent
-// to run.
-func TestFinalReviewFixtureMatchesPromptFormat(t *testing.T) {
-	prompt, err := os.ReadFile(filepath.Join("..", "..", "skills", "super-code", "final-review-prompt.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var want []string
-	for _, m := range endHeadingRE.FindAllStringSubmatch(string(prompt), -1) {
-		want = append(want, m[1])
-	}
-	if len(want) != 4 {
-		t.Fatalf("final-review-prompt.md names %d end headings %q, want 4", len(want), want)
-	}
-
-	fixture := filepath.Join("testdata", "final-review-format.md")
-	text, err := os.ReadFile(fixture)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var headings []string
-	for _, l := range strings.Split(string(text), "\n") {
-		if strings.HasPrefix(l, "## ") {
-			headings = append(headings, l)
-		}
-	}
-	if len(headings) < 4 || !slices.Equal(headings[len(headings)-4:], want) {
-		t.Errorf("fixture ends with headings %q, want the prompt's four %q", headings, want)
-	}
-
+// TestRenderedFinalReviewIsCollectable: the archived review markdown is
+// rendered by Go from the typed FinalReview, and the collection script's
+// reader (report-verdict --complete, which report-status --collect runs on
+// the archive) accepts it, for a clean review and for one with findings.
+func TestRenderedFinalReviewIsCollectable(t *testing.T) {
 	if _, err := exec.LookPath("node"); err != nil {
 		t.Skip("node is not installed; report-verdict --complete needs it")
 	}
-	script := filepath.Join("..", "..", "skills", "super-code", "scripts", "report-verdict")
-	out, err := exec.Command("bash", script, "--complete", "--source", "format-check", fixture).CombinedOutput()
+	script, err := filepath.Abs(filepath.Join("..", "..", "skills", "super-code", "scripts", "report-verdict"))
 	if err != nil {
-		t.Fatalf("report-verdict --complete --source format-check rejected the fixture: %v\n%s", err, out)
+		t.Fatal(err)
+	}
+	blocking := FinalReview{
+		Checks:   []ReviewCheck{{Name: "suite", Result: "pass"}, {Name: "live smoke", Result: "not checked: no network"}},
+		Findings: []ReviewFinding{{Severity: SeverityBlocking, Path: "a.go", Title: "broken seam", Detail: "x"}, {Severity: SeverityNit, Path: "b.go", Title: "naming", Detail: "y"}},
+	}
+	for name, want := range map[string]struct {
+		review  FinalReview
+		verdict string
+	}{
+		"clean":    {cleanReview(), "ready"},
+		"findings": {blocking, "not ready"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			text := renderFinalReview(archiveReview(want.review))
+			path := filepath.Join(t.TempDir(), "final-review-x.md")
+			if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			out, err := exec.Command("bash", script, "--complete", "--source", "format-check", path).CombinedOutput()
+			if err != nil {
+				t.Fatalf("report-verdict --complete rejected the rendered review: %v\n%s\n%s", err, out, text)
+			}
+			if !strings.Contains(string(out), `"verdict":"`+want.verdict) {
+				t.Errorf("collected verdict %s, want %q", out, want.verdict)
+			}
+			if got := verdictText(archiveReview(want.review)); !strings.HasPrefix(got, want.verdict) {
+				t.Errorf("verdictText %q, want prefix %q", got, want.verdict)
+			}
+		})
 	}
 }

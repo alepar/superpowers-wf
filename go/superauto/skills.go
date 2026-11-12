@@ -27,16 +27,22 @@ const SkillsRootParam = "skillsRoot"
 // PromptRef text "{skillsRoot}/<rel>", which PromptFile and PromptFor bind at issue time.
 func SkillPrompt(rel string) string { return "{" + SkillsRootParam + "}/" + rel }
 
-// inWorktree is the absolute path of a run-tree file inside the run's
-// integration worktree, as the prompts' path parameters want it.
+// inWorktree is the absolute path of a product or spec file inside the run's
+// integration worktree, as the prompts' path parameters want it. Run records
+// are never in the worktree; they use inRecords.
 func inWorktree(p string) string { return "{workspace}/{integrationWorktree}/" + p }
+
+// inRecords is the absolute path of a run record under the run's records root
+// ({records}, bound by the engine). Records-relative constants only: never a
+// spec or a product path, which live in the worktree and use inWorktree.
+func inRecords(p string) string { return "{records}/" + p }
 
 // treeDumpPath is the task-tree dump the design and fix prompts read: the output of
 // `bd list --label sp:<epic> --all --json --limit 0`, written by treeDumpEffect.
-const treeDumpPath = RunDirPath + "/tree-dump.json"
+const treeDumpPath = "tree-dump.json"
 
 // RoastArgsRef is the reference of one prompt inside a round's assembled args JSON.
-func RoastArgsRef(pointer string) string { return roastArgsPath + "#" + pointer }
+func RoastArgsRef(pointer string) string { return inRecords(roastArgsPath) + "#" + pointer }
 
 // Lane and seat names of the 6.8 super-roast prompt files. They are the keys
 // under prompts.scouts and prompts.seats of the assembled args JSON;

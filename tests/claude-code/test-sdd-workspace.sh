@@ -165,6 +165,40 @@ PLAN
         echo "    got: $rp_explicit"
     fi
 
+    # --- review-package --exclude scopes the package to code and states the scope ---
+    ( cd "$repo" && mkdir -p docs/superpowers/runs/r evidence/e src \
+        && printf 'rec\n' > docs/superpowers/runs/r/run.md && printf 'ev\n' > evidence/e/log.txt \
+        && printf 'code\n' > src/code.go && git add -A \
+        && git "${git_id[@]}" commit -qm scoped )
+    local sc_out sc_path
+    sc_out="$(cd "$repo" && "$SDD_SCRIPTS/review-package" --exclude 'docs/superpowers/runs/**' --exclude 'evidence/**' plan-a.md HEAD~1 HEAD "$TEST_ROOT/scoped.diff")"
+    sc_path="$TEST_ROOT/scoped.diff"
+    if grep -q 'src/code.go' "$sc_path" && ! grep -q 'run.md' "$sc_path" && ! grep -q 'log.txt' "$sc_path"; then
+        pass "review-package --exclude drops the run record and evidence, keeps code"
+    else
+        fail "review-package --exclude drops the run record and evidence, keeps code"
+    fi
+    if grep -q '^Code only\. Excluded globs' "$sc_path" && grep -qx -- '- docs/superpowers/runs/\*\*' "$sc_path" && grep -qx -- '- evidence/\*\*' "$sc_path"; then
+        pass "review-package states the code-only scope and names each excluded glob"
+    else
+        fail "review-package states the code-only scope and names each excluded glob"
+    fi
+    (cd "$repo" && "$SDD_SCRIPTS/review-package" plan-a.md HEAD~1 HEAD "$TEST_ROOT/unscoped.diff" >/dev/null)
+    if grep -q 'run.md' "$TEST_ROOT/unscoped.diff" && grep -q 'No exclude globs were passed' "$TEST_ROOT/unscoped.diff"; then
+        pass "review-package excludes nothing it was not passed"
+    else
+        fail "review-package excludes nothing it was not passed"
+    fi
+    ( cd "$repo" && printf 'only rec\n' > docs/superpowers/runs/r/run2.md && git add -A && git "${git_id[@]}" commit -qm recordonly )
+    rc=0
+    (cd "$repo" && "$SDD_SCRIPTS/review-package" --exclude 'docs/superpowers/runs/**' plan-a.md HEAD~1 HEAD "$TEST_ROOT/empty.diff" >/dev/null 2>&1) || rc=$?
+    if [[ "$rc" -eq 3 ]]; then
+        pass "a range holding only excluded paths is an empty package (exit 3)"
+    else
+        fail "a range holding only excluded paths is an empty package (exit 3)"
+        echo "    exit: $rc"
+    fi
+
     # --- Worktree isolation: a linked worktree resolves its own workspace ---
     local wt="$TEST_ROOT/wt"
     ( cd "$repo" && git worktree add -q "$wt" -b wt-feature )

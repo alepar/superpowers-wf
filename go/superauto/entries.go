@@ -47,7 +47,8 @@ type entryPrelude struct {
 	connect  func(next wf.State)
 }
 
-func newEntryPrelude(d *wf.Def, slug wf.Param, base wf.Param) entryPrelude {
+// skill and phase head run.md: the entry's skill name and its first phase.
+func newEntryPrelude(d *wf.Def, slug wf.Param, base wf.Param, skill string, phase Phase) entryPrelude {
 	type (
 		PreflightTracker struct{}
 		Flags            struct{}
@@ -76,17 +77,18 @@ func newEntryPrelude(d *wf.Def, slug wf.Param, base wf.Param) entryPrelude {
 		return BaseRecord{Branch: c.Param(base), Commit: mb, Worktree: tree(c), Workdir: tree(c)}, err
 	})
 	wf.DoneWhen(workspace, git.WorktreeList("{repo}"), "the integration worktree is already listed on its super-auto/ branch")
-	writeRunMD := shell.Command[WriteRunMD](d, shell.Run("bash", "-c", runMDCreateScript, "run-md", RunMDPath, "{slug}",
+	writeRunMD := shell.Command[WriteRunMD](d, shell.Run("bash", "-c", runMDCreateScript, "run-md", inRecords(RunMDPath), "{slug}",
 		"{planOneShot}", "{skipPlanRoast}", "{skipCodeRoast}", "{autonomous}", "{tools}", "{runTag}",
-		"{skillsRoot}/super-code/scripts/context-preflight", "{goal}", "{base}"))
+		"{skillsRoot}/super-code/scripts/context-preflight", "{goal}", "{base}", "{repo}/"+topWorktreePath+"/docs/superpowers/runs/{slug}/run.md",
+		skill, string(phase)))
 	createRunMD := Invoke[CreateRunMD](d, RunMarkerRegister,
-		"--skill", "super-auto", "--worktree", "{workspace}/{integrationWorktree}", "--run-md", "{workspace}/{integrationWorktree}/"+RunMDPath, "--run-tag", "{runTag}")
+		"--skill", "super-auto", "--worktree", "{workspace}/{integrationWorktree}", "--run-md", inRecords(RunMDPath), "--run-tag", "{runTag}")
 	stopHard := wf.NewTerminal[StopHard](d, wf.Stopped)
 
 	p := entryPrelude{start: tracker, opts: opts, stopHard: stopHard}
-	p.baseArt = wf.NewArtifact[BaseRecord](workspace, "base", BaseRecordPath)
-	p.wtArt = wf.NewArtifact[WorktreeRecord](workspace, "integration-worktree", WorktreeRecordPath)
-	p.runMD = wf.NewArtifact[RunMD](createRunMD.Cmd, "run.md", RunMDPath)
+	p.baseArt = wf.NewArtifact[BaseRecord](workspace, "base", inRecords(BaseRecordPath))
+	p.wtArt = wf.NewArtifact[WorktreeRecord](workspace, "integration-worktree", inRecords(WorktreeRecordPath))
+	p.runMD = wf.NewArtifact[RunMD](createRunMD.Cmd, "run.md", inRecords(RunMDPath))
 	p.worktree = func(c wf.Ctx) string { return wf.ComputedOf(c, workspace).Worktree }
 	wf.Consumes(createRunMD.Cmd, p.baseArt, p.wtArt)
 
@@ -109,9 +111,7 @@ func newEntryPrelude(d *wf.Def, slug wf.Param, base wf.Param) entryPrelude {
 		wf.On(false, writeRunMD.To(stopHard, "run.md not written: stop (hard)")),
 	))
 	p.connect = func(next wf.State) {
-		runMDChk := edgeCheck[RunMDChecked](d, next, stopHard)
-		createRunMD.Route(wf.On(MarkerOK, createRunMD.To(runMDChk, "run.md committed").With(
-			git.Commit(wf.KeyOf("run-md", "{slug}"), "{integrationWorktree}", "{slug}: run.md", RunMDPath))))
+		createRunMD.Route(wf.On(MarkerOK, createRunMD.To(next, "run.md registered")))
 	}
 	return p
 }
@@ -139,7 +139,7 @@ func buildSuperDesign(designChild wf.Child[DesignInput, DesignResult]) *wf.Def {
 	d := wf.New(EntrySuperDesign).Version(1)
 	ps := declareEntryParams(d)
 	goal := d.Param("goal")
-	p := newEntryPrelude(d, ps.slug, ps.base)
+	p := newEntryPrelude(d, ps.slug, ps.base, "super-auto", PhaseDesign)
 	type (
 		Design         struct{}
 		Ready          struct{}
@@ -172,13 +172,12 @@ func SuperCode() *wf.Def { return buildSuperCode(Code()) }
 
 func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult]) *wf.Def {
 	d := wf.New(EntrySuperCode).Version(1)
-	d.Param(measurementExecutableParam)
 	ps := declareEntryParams(d)
 	epic := d.Param("epic")
 	// run.md's idea line; derived from the epic id by default.
 	d.Param("goal")
 	d.Param(SuiteParam).Alias("sweepCommand", "test-command")
-	p := newEntryPrelude(d, ps.slug, ps.base)
+	p := newEntryPrelude(d, ps.slug, ps.base, "super-code", PhaseCode)
 	type (
 		Code    struct{}
 		Drained struct{}
@@ -252,9 +251,9 @@ func buildSuperRoast(roastChild wf.Child[RoastInput, RoastResult]) *wf.Def {
 	workspace := wf.NewCompute[Workspace, BaseRecord](d, func(c wf.Ctx) (BaseRecord, error) {
 		return BaseRecord{Branch: c.Param(ps.base), Worktree: ".", Workdir: "."}, nil
 	})
-	// The roast writes its args, report and findings under the run dir, which
-	// superauto's run.md creates; standalone, this step does.
-	runDir := shell.Command[RunDir](d, shell.Run("mkdir", "-p", RunDirPath)).In("{workdir}")
+	// The roast writes its args, report and findings under {records}; the
+	// engine creates it on first use, and this step makes the dependency explicit.
+	runDir := shell.Command[RunDir](d, shell.Run("mkdir", "-p", inRecords(""))).In("{workdir}")
 	made := wf.NewEnum(d, "run-dir-made", true, false)
 	roast := wf.NewSub[Roast](d, roastChild, func(c wf.Ctx) RoastInput {
 		in := RoastInput{Mode: RoastMode(c.Param(mode)), Head: "HEAD", Iteration: 1, Cap: RoastDefaultCap,

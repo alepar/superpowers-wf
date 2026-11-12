@@ -22,10 +22,12 @@ const USAGE = `usage: assemble-args --mode pr|design --inputs <header inputs> [o
                                   PR mode: captures verified commits for diff/source commands
                                   and computes triage's stat
   --diff-stat <text|@file>        PR mode: triage input instead of computing it with git
+  --exclude <glob>                PR mode, repeatable: a repo-root-relative glob dropped from the
+                                  diff command and the computed stat (the caller passes the
+                                  list; this script keeps none)
   --artifact <text>               PR mode: how scouts/judges name the change (default: --inputs)
   --independence <text>           independence label (default: the harness family, from --harness
-                                  (default claude), ending \` · rung: Workflow\` with --script, else
-                                  \` · rung: manual fan-out\`)
+                                  (default claude), ending \` · rung: manual fan-out\`)
   --review-readiness <json|@file> source coverage/provenance/basis evidence; omission is unknown
   --config <json|@file>           merged over the defaults (models merged per key)
   --harness <name> --resolved-models <json|@file>
@@ -36,29 +38,29 @@ const USAGE = `usage: assemble-args --mode pr|design --inputs <header inputs> [o
   --seats-safe                    add prompts.seatsSafe (static-review wording for seat retries)
   --report-dir <dir> --topic <slug> [--date YYYY-MM-DD]
                                   print the report path the orchestrator writes to
-  --out <file>                    write args JSON here (default: stdout)
-  --script <file>                 write the engine with these args embedded (Workflow scriptPath)`
+  --out <file>                    write args JSON here (default: stdout)`
 
 const die = (code, msg) => { process.stderr.write(`assemble-args: ${msg}\n`); process.exit(code) }
 const drift = msg => die(3, `prompt-file drift: ${msg}`)
 
 // ---- argv ----
 const opt = {}
+const excludes = []
 const argv = process.argv.slice(2)
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i]
   if (a === '--help' || a === '-h') { console.log(USAGE); process.exit(0) }
   if (a === '--seats-safe') { opt.seatsSafe = true; continue }
   if (!a.startsWith('--') || i + 1 >= argv.length) die(2, `bad argument '${a}'\n${USAGE}`)
+  if (a === '--exclude') { excludes.push(argv[++i]); continue }
   opt[a.slice(2).replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = argv[++i]
 }
-const known = ['mode','inputs','iteration','priorReport','punchListed','profile','spec','context','repo','base','head','diffStat','artifact','independence','reviewReadiness','config','harness','resolvedModels','seatsSafe','reportDir','topic','date','out','script']
+const known = ['mode','inputs','iteration','priorReport','punchListed','profile','spec','context','repo','base','head','diffStat','artifact','independence','reviewReadiness','config','harness','resolvedModels','seatsSafe','reportDir','topic','date','out']
 for (const k of Object.keys(opt)) if (!known.includes(k)) die(2, `unknown option --${k.replace(/[A-Z]/g, c => '-' + c.toLowerCase())}`)
 const textArg = v => v?.startsWith('@') ? readFileSync(v.slice(1), 'utf8') : v
 
 const mode = opt.mode
 if (!opt.harness !== !opt.resolvedModels) die(2, '--harness and --resolved-models go together')
-if (opt.script && opt.harness && opt.harness !== 'claude') die(2, `--script writes a Workflow-tool script, which is Claude-only; it cannot run under --harness ${opt.harness}. Drop --script and fan out manually`)
 let resolved = null
 if (opt.resolvedModels) {
   try { resolved = JSON.parse(textArg(opt.resolvedModels)) } catch (e) { die(2, `--resolved-models is not JSON: ${e.message}`) }
@@ -156,7 +158,8 @@ if (mode === 'pr' && (opt.repo || opt.base || opt.head)) {
     source = { repo: resolve(opt.repo), base: commit(opt.base), head: commit(opt.head) }
   } catch (e) { die(2, `cannot resolve PR source commits: ${e.message.split('\n')[0]}`) }
 }
-const diffCmd = source ? `git -C ${shell(source.repo)} diff ${source.base}...${source.head}` : null
+const pathspec = excludes.length ? [':(top)', ...excludes.map(g => `:(top,exclude,glob)${g}`)] : []
+const diffCmd = source ? `git -C ${shell(source.repo)} diff ${source.base}...${source.head}${pathspec.length ? ' -- ' + pathspec.map(shell).join(' ') : ''}` : null
 const sourceInput = source
   ? `Captured source: base ${source.base}, head ${source.head}. Read source with \`git -C ${shell(source.repo)} show ${source.head}:<path>\`; all diffs use \`${diffCmd}\`.`
   : 'The caller supplied patch data without a repository source pair. Review that data; obtain captured base/head commit identities before opening repository source or running a reproduction.'
@@ -167,8 +170,8 @@ function triageInput() {
   if (!diffCmd) die(2, 'PR mode needs --diff-stat, or --repo/--base/--head to compute it')
   try {
     const range = `${source.base}...${source.head}`
-    const names = execFileSync('git', ['-C', opt.repo, 'diff', '--name-status', range], { encoding: 'utf8' }).trim()
-    const stat = execFileSync('git', ['-C', opt.repo, 'diff', '--shortstat', range], { encoding: 'utf8' }).trim()
+    const names = execFileSync('git', ['-C', opt.repo, 'diff', '--name-status', range, ...(pathspec.length ? ['--', ...pathspec] : [])], { encoding: 'utf8' }).trim()
+    const stat = execFileSync('git', ['-C', opt.repo, 'diff', '--shortstat', range, ...(pathspec.length ? ['--', ...pathspec] : [])], { encoding: 'utf8' }).trim()
     return `Diff ${range}:\n${names}\n${stat}`
   } catch (e) { die(2, `git diff failed: ${e.message.split('\n')[0]}`) }
 }
@@ -186,10 +189,8 @@ const coreLensesDefault = listFrom(rostersMd, /`config\.coreLenses`\*\*[^`]*`\[(
 const widenLensesDefault = listFrom(rostersMd, /`config\.widenLenses`\*\*[^`]*`\[([^\]]*)\]`/, 'lens-rosters.md config.widenLenses')
 // Each role runs at a tier; the run's harness resolves a tier to its concrete model.
 const ROLE_TIER = { triage: 'standard', scout: 'strong', dedupe: 'top', judge: 'standard', reporter: 'top' }
-// The Workflow tool (--script) is Claude-only and passes config.models straight to its agents.
-const WORKFLOW_MODELS = { light: 'haiku', standard: 'sonnet', strong: 'opus', top: 'fable' }
 function modelsFor() {
-  const table = resolved ?? (opt.script ? WORKFLOW_MODELS : null)
+  const table = resolved
   return Object.fromEntries(Object.entries(ROLE_TIER).map(([role, tier]) => {
     if (table && !table[tier]) die(2, `--resolved-models has no model for tier '${tier}'`)
     return [role, table ? table[tier] : tier]
@@ -299,7 +300,7 @@ if (!prompts.dedupe.includes('{{FINDINGS_JSON}}')) drift('dedupe-prompt.md: {{FI
 const FAMILY = { claude: 'Claude', codex: 'Codex' }
 const harnessName = opt.harness ?? 'claude'
 const family = FAMILY[harnessName] ?? harnessName
-const independence = opt.independence ?? `same-family (${family}) — seat-differentiated panel · rung: ${opt.script ? 'Workflow' : 'manual fan-out'}`
+const independence = opt.independence ?? `same-family (${family}) — seat-differentiated panel · rung: manual fan-out`
 {
   const r = firstFence(read('reporter-prompt.md'))
   const re = /^independence: \{\{INDEPENDENCE\}\}$/m
@@ -337,21 +338,9 @@ const report = opt.reportDir ? (() => {
   return join(opt.reportDir, `${date}-${opt.topic}-roast-${mode}-${n}.md`)
 })() : null
 
-if (opt.script) {
-  const doc = read('super-roast-workflow.md')
-  const a = doc.indexOf('```javascript\n'), b = doc.indexOf('\n```\n', a)
-  if (a < 0 || b < 0) drift('super-roast-workflow.md: engine block not found')
-  const engine = doc.slice(a + '```javascript\n'.length, b)
-  const hook = "const A = typeof args === 'string' ? JSON.parse(args) : args"
-  if (engine.split(hook).length !== 2) drift('super-roast-workflow.md: args line not found exactly once')
-  writeFileSync(opt.script, engine.replace(hook, () => `const A = ${JSON.stringify(args)}`) + '\n')
-}
 if (opt.out) writeFileSync(opt.out, json + '\n')
-if (!opt.out && !opt.script) process.stdout.write(json + '\n')
-else {
-  if (opt.out) console.log(`args: ${opt.out}`)
-  if (opt.script) console.log(`script: ${opt.script}`)
-}
+if (!opt.out) process.stdout.write(json + '\n')
+else console.log(`args: ${opt.out}`)
 if (report) console.log(`report: ${report}`)
 const roster = config[rosterKey]
 const conditional = Object.keys(prompts.scouts).filter(n => !roster.includes(n) && !(config.widenLenses ?? []).includes(n))

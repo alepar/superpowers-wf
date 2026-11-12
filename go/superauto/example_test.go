@@ -226,19 +226,18 @@ func TestScenarioUnlandedRoundEndsBlocked(t *testing.T) {
 // status is stalled, and the finish stops at FinishReady without a menu.
 func TestScenarioStalledCodeEndsStopStalled(t *testing.T) {
 	r := newTopRun(t)
-	wftest.Set(r.world, shell.Observe(shell.Run("bash", r.skills+"/super-auto/scripts/report-status", demoPath(RunMDPath), "--tip", "tip1").In(topWT)),
+	wftest.Set(r.world, shell.Observe(shell.Run("bash", r.skills+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "tip1").In(topWT)),
 		shell.Result{Stdout: "status: stalled at phase code\n"})
 	steps := []wftest.Step{
 		designDone(),
 		wftest.SubmitAt("fakeCodeRun", CodeResult{Outcome: CodeStalledOutcome, ReviewArg: "none", ReviewVerdict: "not-run", EpicID: "demo-1", InvocationID: "inv-1"}),
-		wftest.SubmitAt("ReportDraft", topDraftOut{Path: demoPath(ReportPath), Tip: "tip1"}),
 	}
 	tr := r.run(t, Options{}, steps...)
 
 	if tr.Terminal() != "StopStalled" {
 		t.Fatalf("terminal %q, want StopStalled; route %v", tr.Terminal(), tr.Route())
 	}
-	assertRouteOrder(t, tr.Route(), "ReportCollect", "CodeLanded", "ReportSweep", "ReportDraft", "Report", "finish/FinishReady")
+	assertRouteOrder(t, tr.Route(), "ReportCollect", "CodeLanded", "ReportSweep", "ReportRender", "Report", "finish/FinishReady")
 	if n := visits(tr, "Menu"); n != 0 {
 		t.Errorf("a stalled run reached the finish menu %d times", n)
 	}

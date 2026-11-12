@@ -12,7 +12,7 @@
 # register: a refresh that omits --run-md/--ledger/--epic/--run-tag keeps those fields from this
 # session's marker for the same skill and worktree.
 # Store: ${XDG_STATE_HOME:-$HOME/.local/state}/superpowers/active-runs/<session_id>, one `field: value`
-# line per field. Fallback (store unwritable): <worktree>/.superpowers/run-marker-<session>, with a self-ignoring
+# line per field. Fallback (store unwritable; reported as an `info:` line, never a warning): <worktree>/.superpowers/run-marker-<session>, with a self-ignoring
 # <worktree>/.superpowers/.gitignore (`run-marker-*` and `.gitignore`).
 # --cwd fallback: used by the Claude Code entry only, which refuses it (--subagent) when the hook input
 # carries `agent_id`. The Codex entry passes --cwd with --own-only (no child identifier is recorded for
@@ -176,7 +176,7 @@ cmd_register() {
     for pat in 'run-marker-*' '.gitignore'; do
       grep -qxF -- "$pat" "$gi" 2>/dev/null || printf '%s\n' "$pat" >> "$gi" 2>/dev/null || true
     done
-    echo "run-marker: wrote fallback $fb — $reason"
+    echo "run-marker: info: wrote fallback $fb — $reason"
     return 0
   fi
   echo "run-marker: register failed — $(oneline "$err")"

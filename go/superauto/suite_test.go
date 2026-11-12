@@ -1,6 +1,7 @@
 package superauto
 
 import (
+	"context"
 	"encoding/json"
 	"os"
 	"os/exec"
@@ -10,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
 )
@@ -29,6 +31,7 @@ func helperArgv(t *testing.T, f SuiteFlags) []string {
 // `bash -c` command is touched.
 func suiteExit(w *wftest.World, code int) {
 	wftest.Exit(w, code, "bash", "-c", suiteScript, "suite")
+	suiteReceiptIs(w, code)
 }
 
 func TestBothSitesUseSuiteStep(t *testing.T) {
@@ -64,7 +67,9 @@ func TestSuiteIsOnlyDetachedEffect(t *testing.T) {
 	}
 	walk(wf.Inspect(Definition()), "")
 	slices.Sort(got)
-	if want := []string{"ReportSweep", "finish/VerifyTests", "super-code/StandaloneSuite"}; !slices.Equal(got, want) {
+	// ReportStatusSnapshot is the other detached command: wf status takes the
+	// run's lock, which an inline command would wait on.
+	if want := []string{"ReportStatusSnapshot", "ReportSweep", "finish/VerifyTests", "super-code/StandaloneSuite"}; !slices.Equal(got, want) {
 		t.Errorf("detached states %v, want exactly %v", got, want)
 	}
 }
@@ -238,7 +243,7 @@ func TestSweepFixNotFixedReSweepsOnce(t *testing.T) {
 	r := newTopRun(t)
 	repairWorld(t, r, "fail", "pass")
 	tr := sweepRun(t, r, nil, wftest.SubmitAt("SweepFix", topSweepFixOut{Fixed: false}))
-	if tr.Terminal() != "StopStalled" || count(tr.Route(), "ReportSweep") != 1 || slices.Contains(tr.Route(), "ReportDraft") {
+	if tr.Terminal() != "StopStalled" || count(tr.Route(), "ReportSweep") != 1 || slices.Contains(tr.Route(), "ReportRender") {
 		t.Fatalf("no repair must stop: %v", tr.Route())
 	}
 }
@@ -270,12 +275,15 @@ func TestTimedOutSuiteTakesOnRed(t *testing.T) {
 
 // ---------------------------------------------------------------- the script
 
-// scriptRepo is a git repo with one commit and a run dir, and the suite
-// helper's argv bound to it.
+// scriptRepo is a git repo with one commit, and the suite helper's argv bound
+// to it. The run records root is a directory outside the repo, where the suite
+// receipt lives.
 type scriptRepo struct {
-	t   *testing.T
-	dir string
-	log string // outside the repo, so the run log is never a code change
+	t       *testing.T
+	dir     string
+	log     string       // outside the repo, so the run log is never a code change
+	records string       // outside the repo: the {records} root
+	last    wf.RunResult // the latest suite run's result, as the receipt effect wrote it
 }
 
 const scriptRunDir = "docs/superpowers/runs/demo"
@@ -283,7 +291,7 @@ const scriptRunDir = "docs/superpowers/runs/demo"
 func newScriptRepo(t *testing.T) *scriptRepo {
 	t.Helper()
 	isolate(t)
-	r := &scriptRepo{t: t, dir: t.TempDir(), log: filepath.Join(t.TempDir(), "ran.log")}
+	r := &scriptRepo{t: t, dir: t.TempDir(), log: filepath.Join(t.TempDir(), "ran.log"), records: t.TempDir()}
 	r.git("init", "-q", ".")
 	r.commit("a.go", "package a\n")
 	return r
@@ -314,25 +322,73 @@ func (r *scriptRepo) commit(path, text string) {
 	r.git("commit", "-q", "-m", "c "+path)
 }
 
+// receiptPath is where the engine's receipt effect puts the suite result.
+func (r *scriptRepo) receiptPath() string { return filepath.Join(r.records, "suite-receipt.json") }
+
 // suite runs the helper's argv in the repo with the suite command cmd, which
-// also appends a line to the run log so a test sees whether it really ran.
+// also appends a line to the run log so a test sees whether it really ran. Like
+// the site's Route, it then writes the result as the suite receipt.
 func (r *scriptRepo) suite(f SuiteFlags, cmd string) (int, string) {
 	r.t.Helper()
 	argv := slices.Clone(helperArgv(r.t, f))
 	for i, a := range argv {
 		a = strings.ReplaceAll(a, "{suite-command}", "echo run >> "+r.log+"; "+cmd)
+		a = strings.ReplaceAll(a, "{records}", r.records)
 		argv[i] = strings.ReplaceAll(a, "{slug}", "demo")
 	}
 	c := exec.Command(argv[0], argv[1:]...)
 	c.Dir = r.dir
 	c.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_SYSTEM=/dev/null")
 	out, err := c.Output()
+	code := 0
 	if ee, ok := err.(*exec.ExitError); ok {
-		return ee.ExitCode(), string(out)
+		code = ee.ExitCode()
 	} else if err != nil {
 		r.t.Fatal(err)
 	}
-	return 0, string(out)
+	r.last = wf.RunResult{Exit: code, Stdout: string(out)}
+	r.writeReceipt(r.last)
+	return code, string(out)
+}
+
+func (r *scriptRepo) writeReceipt(run wf.RunResult) {
+	r.t.Helper()
+	b, err := json.Marshal(run)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	if err := os.WriteFile(r.receiptPath(), b, 0o644); err != nil {
+		r.t.Fatal(err)
+	}
+}
+
+// measurement is what the latest suite run printed.
+func (r *scriptRepo) measurement() SuiteMeasurement {
+	r.t.Helper()
+	m, err := ParseSuiteReceipt(r.last)
+	if err != nil {
+		r.t.Fatalf("latest suite run printed no measurement: %v\n%s", err, r.last.Stdout)
+	}
+	return m
+}
+
+// evidence is the latest receipt read against the identity observed now, as the
+// standalone steps read it.
+func (r *scriptRepo) evidence() SuiteEvidence {
+	r.t.Helper()
+	identity, err := CaptureSuiteIdentity(context.Background(), r.dir, r.records)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	receipt, err := os.ReadFile(r.receiptPath())
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	b, err := json.Marshal(identity)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	return NewSuiteEvidence(shell.Result{Stdout: string(receipt)}, shell.Result{Stdout: string(b)})
 }
 
 func (r *scriptRepo) runs() int {
@@ -340,44 +396,53 @@ func (r *scriptRepo) runs() int {
 	return strings.Count(string(b), "run\n")
 }
 
-func (r *scriptRepo) tip() string {
-	b, _ := os.ReadFile(filepath.Join(r.dir, scriptRunDir, "suite-green-tip"))
-	return strings.TrimSpace(string(b))
-}
-
 var (
 	sweepFlags  = SuiteFlags{OnRed: SuiteFixOnce}
 	finishFlags = SuiteFlags{OnRed: SuiteStall, SkipIfGreen: true}
 )
 
-// The sweep records its green tip; the finish at that tip skips, and after a
-// code change it runs and records the new tip. A change under the run dir (the
-// report, run.md) is not a code change.
+// The sweep prints its measurement and the receipt carries it; the finish at an
+// unchanged identity skips, and after any new commit it runs and measures the
+// new tip. A skip prints the reused measurement again, so its own receipt still
+// carries the green measurement and a later finish skips as well.
 func TestSuiteScriptSkipsAtTheGreenTipOnly(t *testing.T) {
 	r := newScriptRepo(t)
 	if code, _ := r.suite(finishFlags, "true"); code != 0 || r.runs() != 1 {
-		t.Fatalf("first finish: exit %d, runs %d, want a real run (no recorded tip)", code, r.runs())
+		t.Fatalf("first finish: exit %d, runs %d, want a real run (no receipt)", code, r.runs())
 	}
-	if r.tip() != r.git("rev-parse", "HEAD") {
-		t.Fatalf("green tip %q, want HEAD", r.tip())
+	green := r.measurement()
+	if green.Tip != r.git("rev-parse", "HEAD") || green.Status != "pass" {
+		t.Fatalf("measurement %+v, want a pass at HEAD", green)
 	}
-	if code, out := r.suite(finishFlags, "true"); code != suiteExitSkipped || r.runs() != 1 || !strings.Contains(out, "skipped: green at "+r.tip()) {
-		t.Errorf("unchanged tip: exit %d, runs %d, out %q, want skipped (exit 10) with no run", code, r.runs(), out)
-	}
-	r.commit(scriptRunDir+"/report.md", "report\n")
-	if code, _ := r.suite(finishFlags, "true"); code != suiteExitSkipped || r.runs() != 1 {
-		t.Errorf("run-dir-only change: exit %d, runs %d, want skipped", code, r.runs())
+	for i := 0; i < 2; i++ {
+		if code, out := r.suite(finishFlags, "true"); code != suiteExitSkipped || r.runs() != 1 || !strings.Contains(out, "skipped: green at "+green.Tip) {
+			t.Fatalf("unchanged tip, finish %d: exit %d, runs %d, out %q, want skipped (exit 10) with no run", i+2, code, r.runs(), out)
+		}
+		if got := r.measurement(); got != green {
+			t.Fatalf("skip %d printed %+v, want the reused %+v", i+1, got, green)
+		}
 	}
 	r.commit("b.go", "package b\n")
 	if code, _ := r.suite(finishFlags, "true"); code != 0 || r.runs() != 2 {
 		t.Errorf("code change: exit %d, runs %d, want a real run", code, r.runs())
 	}
-	if r.tip() != r.git("rev-parse", "HEAD") {
-		t.Errorf("green tip %q after the re-run, want the new HEAD", r.tip())
+	if got := r.measurement(); got.Tip != r.git("rev-parse", "HEAD") || got.Tip == green.Tip {
+		t.Errorf("tip %q after the re-run, want the new HEAD", got.Tip)
 	}
 }
 
-// The sweep never skips: it is the run that records the tip.
+// Any new commit re-runs: the run records live outside the tree, so a commit
+// under the run directory is a change to the tree like any other.
+func TestSuiteScriptEveryCommitRuns(t *testing.T) {
+	r := newScriptRepo(t)
+	r.suite(finishFlags, "true")
+	r.commit(scriptRunDir+"/report.md", "report\n")
+	if code, _ := r.suite(finishFlags, "true"); code != 0 || r.runs() != 2 {
+		t.Errorf("run-dir commit: exit %d, runs %d, want a real run", code, r.runs())
+	}
+}
+
+// The sweep never skips: it is the run that measures.
 func TestSuiteScriptSweepNeverSkips(t *testing.T) {
 	r := newScriptRepo(t)
 	for i := 1; i <= 2; i++ {
@@ -387,19 +452,21 @@ func TestSuiteScriptSweepNeverSkips(t *testing.T) {
 	}
 }
 
-// A red suite records no tip, passes its exit code on, and a suite that exits
-// 10 itself is red, never mistaken for a skip.
-func TestSuiteScriptRedRecordsNothing(t *testing.T) {
+// A red suite passes its exit code on and is never green; a suite that exits
+// 10 itself is red, never mistaken for a skip. No red receipt lets a later
+// finish skip.
+func TestSuiteScriptRedNeverSkips(t *testing.T) {
 	r := newScriptRepo(t)
 	for _, tc := range []struct {
-		cmd  string
-		want int
-	}{{"exit 1", 1}, {"exit 124", 124}, {"exit 10", 1}} {
+		cmd    string
+		want   int
+		status string
+	}{{"exit 1", 1, "fail"}, {"exit 124", 124, "unavailable"}, {"exit 10", 1, "fail"}} {
 		if code, _ := r.suite(finishFlags, tc.cmd); code != tc.want {
 			t.Errorf("%q: exit %d, want %d", tc.cmd, code, tc.want)
 		}
-		if r.tip() != "" {
-			t.Errorf("%q recorded green tip %q", tc.cmd, r.tip())
+		if m := r.measurement(); m.Status != tc.status || m.Exit != tc.want {
+			t.Errorf("%q measured %+v, want status %s exit %d", tc.cmd, m, tc.status, tc.want)
 		}
 	}
 	if r.runs() != 3 {
@@ -419,57 +486,120 @@ func (r *scriptRepo) write(path, text string) {
 	}
 }
 
-// A green suite over a tree with a tracked change outside the run dir (staged
-// or not) exits 0 but records no tip: the tip would vouch for HEAD, not for
-// the tree that was tested.
-func TestSuiteScriptDirtyTreeRecordsNoTip(t *testing.T) {
+// A green suite over a tree with a change outside the commits (staged or not)
+// exits 0 but measures invalid: the tip would vouch for HEAD, not for the tree
+// that was tested. Invalid never skips.
+func TestSuiteScriptDirtyTreeIsInvalid(t *testing.T) {
 	r := newScriptRepo(t)
 	r.write("a.go", "package a // edited\n")
 	if code, _ := r.suite(finishFlags, "true"); code != 0 || r.runs() != 1 {
 		t.Fatalf("unstaged change: exit %d, runs %d, want a green run", code, r.runs())
 	}
-	if r.tip() != "" {
-		t.Errorf("unstaged change recorded green tip %q", r.tip())
+	if m := r.measurement(); m.Status != "invalid" {
+		t.Errorf("unstaged change measured %+v, want invalid", m)
 	}
 	r.git("add", "a.go")
 	if code, _ := r.suite(finishFlags, "true"); code != 0 || r.runs() != 2 {
-		t.Fatalf("staged change: exit %d, runs %d, want a green run", code, r.runs())
+		t.Fatalf("staged change: exit %d, runs %d, want a green run, not a skip", code, r.runs())
 	}
-	if r.tip() != "" {
-		t.Errorf("staged change recorded green tip %q", r.tip())
+	if m := r.measurement(); m.Status != "invalid" {
+		t.Errorf("staged change measured %+v, want invalid", m)
 	}
 }
 
-// A recorded tip does not skip a tree that has since gained an uncommitted
-// change, and that run drops the stale tip.
+// A passing receipt does not skip a tree that has since gained an uncommitted
+// change.
 func TestSuiteScriptDirtyTreeNeverSkips(t *testing.T) {
 	r := newScriptRepo(t)
-	if code, _ := r.suite(finishFlags, "true"); code != 0 || r.runs() != 1 || r.tip() == "" {
-		t.Fatalf("clean finish: exit %d, runs %d, tip %q, want a run that records a tip", code, r.runs(), r.tip())
+	if code, _ := r.suite(finishFlags, "true"); code != 0 || r.runs() != 1 || r.measurement().Status != "pass" {
+		t.Fatalf("clean finish: exit %d, runs %d, want a run that passes", code, r.runs())
 	}
 	r.write("a.go", "package a // edited\n")
 	if code, out := r.suite(finishFlags, "true"); code != 0 || r.runs() != 2 {
 		t.Fatalf("dirty finish: exit %d, runs %d, out %q, want a real run, not a skip", code, r.runs(), out)
 	}
-	if r.tip() != "" {
-		t.Errorf("stale green tip %q survived a run over a dirty tree", r.tip())
+	if m := r.measurement(); m.Status == "pass" {
+		t.Errorf("a run over a dirty tree measured %+v", m)
 	}
 }
 
-// Generated tracked and untracked run artifacts leave product inputs clean.
-func TestSuiteScriptRunDirChangesStayClean(t *testing.T) {
+// The suite writes no file: the receipt, which the site writes from the result,
+// is the only carrier, and the tree stays clean.
+func TestSuiteScriptWritesNoFile(t *testing.T) {
 	r := newScriptRepo(t)
-	r.commit(scriptRunDir+"/run.md", "run\n")
-	r.write(scriptRunDir+"/run.md", "run, edited\n")
-	r.write(scriptRunDir+"/scratch.txt", "untracked\n")
-	if code, _ := r.suite(finishFlags, "true"); code != 0 || r.runs() != 1 {
-		t.Fatalf("first finish: exit %d, runs %d, want a real run", code, r.runs())
+	if code, _ := r.suite(sweepFlags, "true"); code != 0 {
+		t.Fatalf("exit %d", code)
 	}
-	if r.tip() != r.git("rev-parse", "HEAD") {
-		t.Fatalf("green tip %q, want HEAD: run artifacts are not product dirt", r.tip())
+	if err := os.Remove(r.receiptPath()); err != nil {
+		t.Fatal(err)
 	}
-	if code, _ := r.suite(finishFlags, "true"); code != suiteExitSkipped || r.runs() != 1 {
-		t.Errorf("second finish: exit %d, runs %d, want skipped", code, r.runs())
+	if left, _ := os.ReadDir(r.records); len(left) != 0 {
+		t.Errorf("the suite wrote into the records root: %v", left)
+	}
+	if status := r.git("status", "--porcelain", "--untracked-files=all"); status != "" {
+		t.Errorf("the suite left files in the tree: %s", status)
+	}
+}
+
+// The measurement carries the command's wall time and the tip it tested.
+func TestSuiteMeasurementCarriesDurationAndTip(t *testing.T) {
+	r := newScriptRepo(t)
+	if code, _ := r.suite(sweepFlags, "sleep 0.3"); code != 0 {
+		t.Fatalf("exit %d", code)
+	}
+	m := r.measurement()
+	if m.Tip != r.git("rev-parse", "HEAD") || m.Before.Client.Revision != m.Tip {
+		t.Errorf("tip %q, want HEAD %q", m.Tip, r.git("rev-parse", "HEAD"))
+	}
+	if m.DurationMs < 250 || m.DurationMs > 30_000 {
+		t.Errorf("durationMs %d, want about 300 for a 0.3s command", m.DurationMs)
+	}
+	last := strings.Split(strings.TrimRight(r.last.Stdout, "\n"), "\n")
+	if !strings.HasPrefix(last[len(last)-1], suiteMeasurementPrefix) {
+		t.Errorf("the measurement is not the last stdout line: %q", last[len(last)-1])
+	}
+}
+
+// The skip is driven by the receipt alone: a hand-made receipt that says pass at
+// the fresh identity skips, with no measurement file anywhere; a receipt that
+// says fail, or names another identity, runs. Resume reads the same file.
+func TestSuiteScriptSkipIsDrivenByTheReceipt(t *testing.T) {
+	r := newScriptRepo(t)
+	identity, err := CaptureSuiteIdentity(context.Background(), r.dir, r.records)
+	if err != nil {
+		t.Fatal(err)
+	}
+	receipt := func(m SuiteMeasurement) {
+		line, _ := json.Marshal(m)
+		r.writeReceipt(wf.RunResult{Stdout: "suite output\n" + suiteMeasurementPrefix + string(line) + "\n"})
+	}
+	green := SuiteMeasurement{Before: identity, After: identity, Command: "true", Status: "pass", Tip: identity.Client.Revision, DurationMs: 7}
+	receipt(green)
+	if code, out := r.suite(finishFlags, "true"); code != suiteExitSkipped || r.runs() != 0 || !strings.Contains(out, "skipped: green at "+identity.Client.Revision) {
+		t.Fatalf("fake green receipt: exit %d, runs %d, out %q, want a skip", code, r.runs(), out)
+	}
+	if got := r.measurement(); got != green {
+		t.Errorf("the skip printed %+v, want the receipt's %+v", got, green)
+	}
+	moved := green
+	moved.After.Client.Revision = strings.Repeat("0", 40)
+	red := green
+	red.Status, red.Exit = "fail", 1
+	for name, m := range map[string]SuiteMeasurement{"another identity": moved, "a fail": red} {
+		receipt(m)
+		before := r.runs()
+		if code, _ := r.suite(finishFlags, "true"); code == suiteExitSkipped || r.runs() != before+1 {
+			t.Errorf("fake receipt with %s skipped: exit %d", name, code)
+		}
+	}
+	for name, content := range map[string]string{"garbage": "not json", "no measurement line": `{"Exit":0,"Stdout":"ok\n"}`, "bad measurement line": `{"Exit":0,"Stdout":"suite-measurement: {oops"}`} {
+		if err := os.WriteFile(r.receiptPath(), []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		before := r.runs()
+		if code, _ := r.suite(finishFlags, "true"); code == suiteExitSkipped || r.runs() != before+1 {
+			t.Errorf("%s receipt skipped: exit %d", name, code)
+		}
 	}
 }
 
@@ -479,7 +609,7 @@ func TestSuiteParamOldNamesStillBind(t *testing.T) {
 	r := newTopRun(t)
 	delete(r.params, SuiteParam)
 	r.params["sweepCommand"], r.params["test-command"] = "make check", "make check"
-	tr := sweepRun(t, r, nil, wftest.SubmitAt("ReportDraft", topDraftOut{Path: demoPath(ReportPath), Tip: "tip1"}),
+	tr := sweepRun(t, r, nil,
 		wftest.SubmitAt("UpstreamFeedback", FeedbackDraft{Title: "t", Body: "b"}), wftest.AnswerAt("finish/Menu", "keep"))
 	if tr.Terminal() != "Done" {
 		t.Fatalf("terminal %q, want Done; route %v", tr.Terminal(), tr.Route())

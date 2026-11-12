@@ -44,7 +44,6 @@ func TinyCalc(exp verify.Expectation) Table {
 		"super-code/Sweep":             a.sweep, // supercode only: superauto defers the sweep
 		"StepBackAgent":                a.stepBack,
 		"ScopeAgent":                   a.scope,
-		"ReportDraft":                  a.reportDraft,
 		"finish/UpstreamFeedback":      a.fixed(map[string]any{"draft-title": "tinycalc eval: no feedback", "draft-body": "The offline eval found nothing to report."}),
 	}
 	a.roast(ans, "super-design/super-roast", true)
@@ -56,8 +55,8 @@ func TinyCalc(exp verify.Expectation) Table {
 // roast adds the answers of one super-roast run mounted at prefix. Triage
 // answers as triage-prompt.md prescribes: a design roast names the domain the
 // live run found, a PR roast activates nothing. Every scout returns one finding,
-// the deduper groups the pool into one, the panel's seats REJECT it, and the reporter writes
-// a findings-free report.
+// the deduper groups the pool into one, the panel's seats REJECT it, and the reporter returns
+// a findings-free result.
 func (a tinycalc) roast(ans map[string]Answer, prefix string, design bool) {
 	domains := []string{}
 	if design {
@@ -120,7 +119,7 @@ func (a tinycalc) seat(in wf.Instruction, _ Env) (json.RawMessage, error) {
 type tinycalc struct{ exp verify.Expectation }
 
 var (
-	assemblePathRE = regexp.MustCompile(`docs/superpowers/runs/[\w./-]+-assemble\.md`)
+	assemblePathRE = regexp.MustCompile(`[\w./-]*/records/[\w./-]*-assemble\.md`)
 	assembleDirRE  = regexp.MustCompile(`(?m)^dir: (\S+)$`)
 	outDirRE       = regexp.MustCompile(`\[OUT_DIR\] = ([^;]+);`)
 	worktreeRE     = regexp.MustCompile(`\[WORKTREE\] = ([^;]+);`)
@@ -140,7 +139,7 @@ func (a tinycalc) assembler(in wf.Instruction, env Env) (json.RawMessage, error)
 	if path == "" {
 		return nil, fmt.Errorf("no assembly text path in the assembler instruction")
 	}
-	text, err := os.ReadFile(filepath.Join(a.wt(env), path))
+	text, err := os.ReadFile(under(a.wt(env), path))
 	if err != nil {
 		return nil, err
 	}
@@ -261,15 +260,6 @@ func zero(s map[string]any) any {
 	return nil
 }
 
-// The coverage round's files, at the paths the instructions name: the
-// canonical list, one review per reviewer and the findings union, in the
-// formats requirements-tally and coverage-divergence read.
-var (
-	coverageCanonRE    = regexp.MustCompile(`docs/superpowers/runs/[\w./-]+/coverage-round-\d+-requirements\.md`)
-	coverageReviewRE   = regexp.MustCompile(`docs/superpowers/runs/[\w./-]+/coverage-round-\d+-review-\d\.md`)
-	coverageFindingsRE = regexp.MustCompile(`docs/superpowers/runs/[\w./-]+/coverage-findings-round-\d+\.md`)
-)
-
 // requirementRows are the baseline requirements of the tinycalc spec, each with
 // the leaf bead that implements it.
 var requirementRows = []struct{ text, leaf string }{
@@ -277,15 +267,6 @@ var requirementRows = []struct{ text, leaf string }{
 	{"Sub(a, b int) int returns the difference and has a test", "Sub with tests"},
 	{"Mul(a, b int) int returns the product, built on Add, and has a test", "Mul with tests"},
 }
-
-// canonicalRequirements is the canonical list file: one `R<n> <outcome>` per line.
-var canonicalRequirements = func() string {
-	var b strings.Builder
-	for i, r := range requirementRows {
-		fmt.Fprintf(&b, "R%d %s\n", i+1, r.text)
-	}
-	return b.String()
-}()
 
 // leafIDs maps each leaf title to the id of the bead the decomposition filed.
 func (a tinycalc) leafIDs(env Env) (map[string]string, error) {
@@ -309,47 +290,31 @@ func (a tinycalc) leafIDs(env Env) (map[string]string, error) {
 	return ids, nil
 }
 
-func (a tinycalc) coverageCanon(in wf.Instruction, env Env) (json.RawMessage, error) {
-	path := coverageCanonRE.FindString(in.Prompt)
-	if path == "" {
-		return nil, fmt.Errorf("no canonical requirements path in the instruction")
+// The coverage steps return typed JSON; the definition renders the round's
+// files from it.
+func (a tinycalc) coverageCanon(in wf.Instruction, _ Env) (json.RawMessage, error) {
+	reqs := make([]map[string]any, 0, len(requirementRows))
+	for i, r := range requirementRows {
+		reqs = append(reqs, map[string]any{"id": fmt.Sprintf("R%d", i+1), "text": r.text})
 	}
-	if err := writeFile(a.wt(env), path, canonicalRequirements); err != nil {
-		return nil, err
-	}
-	return reply(in, map[string]any{"requirements": len(requirementRows)})
+	return reply(in, map[string]any{"requirements": reqs})
 }
 
 func (a tinycalc) coverageReview(in wf.Instruction, env Env) (json.RawMessage, error) {
-	path := coverageReviewRE.FindString(in.Prompt)
-	if path == "" {
-		return nil, fmt.Errorf("no review path in the coverage reviewer instruction")
-	}
 	// Each requirement maps to the leaf that implements it, as a reviewer who read the tree would write.
 	ids, err := a.leafIDs(env)
 	if err != nil {
 		return nil, err
 	}
-	var block strings.Builder
-	block.WriteString("requirements:\n")
+	maps := make([]map[string]any, 0, len(requirementRows))
 	for i, row := range requirementRows {
-		fmt.Fprintf(&block, "R%d \u2192 %s\n", i+1, ids[row.leaf])
+		maps = append(maps, map[string]any{"id": fmt.Sprintf("R%d", i+1), "tasks": []string{ids[row.leaf]}})
 	}
-	if err := writeFile(a.wt(env), path, block.String()+"\nNo findings.\n"); err != nil {
-		return nil, err
-	}
-	return reply(in, map[string]any{"path": path})
+	return reply(in, map[string]any{"requirements": maps, "findings": []any{}, "needsSpec": []string{}})
 }
 
-func (a tinycalc) coverageUnion(in wf.Instruction, env Env) (json.RawMessage, error) {
-	path := coverageFindingsRE.FindString(in.Prompt)
-	if path == "" {
-		return nil, fmt.Errorf("no findings path in the coverage union instruction")
-	}
-	if err := writeFile(a.wt(env), path, "# no findings\n"); err != nil {
-		return nil, err
-	}
-	return reply(in, map[string]any{"valid": 2, "findings": 0})
+func (a tinycalc) coverageUnion(in wf.Instruction, _ Env) (json.RawMessage, error) {
+	return reply(in, map[string]any{"valid": 2, "findings": []any{}})
 }
 
 // reply is the instruction's minimal shape with over laid on top.
@@ -394,8 +359,16 @@ func commit(dir, msg string, paths ...string) (string, error) {
 	return run(dir, "git", "rev-parse", "HEAD")
 }
 
+// under is rel under dir; a record path is absolute ({records}) and used as is.
+func under(dir, rel string) string {
+	if filepath.IsAbs(rel) {
+		return rel
+	}
+	return filepath.Join(dir, rel)
+}
+
 func writeFile(dir, rel, text string) error {
-	p := filepath.Join(dir, rel)
+	p := under(dir, rel)
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 		return err
 	}
@@ -420,111 +393,37 @@ func (a tinycalc) fixed(over map[string]any) Answer {
 	return func(in wf.Instruction, _ Env) (json.RawMessage, error) { return reply(in, over) }
 }
 
-var reportPathRE = regexp.MustCompile(`docs/superpowers/runs/[\w./-]+-roast-[a-z]+-\d+\.md`)
-
-// reporter writes the round's report where its instruction names it, in the
-// format reporter-prompt.md prescribes and report-verdict --complete reads. The
-// scouts found nothing, so every finding section is `- none`. As the real
-// reporter does, it appends [converged] only when the coverage JSON in its
-// prompt says the round is eligible; the engine decides the verdict.
-func (a tinycalc) reporter(in wf.Instruction, env Env) (json.RawMessage, error) {
-	path := reportPathRE.FindString(in.Prompt)
-	if path == "" {
-		return nil, fmt.Errorf("no report path in the reporter instruction")
-	}
-	verdict := "clean (0 nits)"
-	if coverageConvergedRE.MatchString(in.Prompt) {
-		verdict += " [converged]"
-	}
-	text := "super-roast verdict: " + verdict + "\n" +
-		"mode: tinycalc\n" +
-		"profile (assumed): a tiny Go package with three arithmetic functions and their tests.\n" +
-		"coverage: no findings\n" +
-		"independence: unknown \u2014 orchestrator did not render the seat roster\n\n"
-	for _, h := range []string{"Confirmed findings", "Not verified (beyond panel cap)", "Not verified (dedupe failed or judge lost)",
-		"Beyond remainder cap (count only)", "Rejected (with reason)", "Unverified nits (spot-checked)", "Escalations (need human)"} {
-		text += "## " + h + "\n- none\n\n"
-	}
-	// The report lives in the agent's workdir: the integration worktree under
-	// superauto, the workspace itself under superroast.
-	dir := in.Workspace
-	if dir == "" {
-		dir = a.wt(env)
-	}
-	if err := writeFile(dir, path, text); err != nil {
-		return nil, err
-	}
-	return reply(in, map[string]any{"verdict": "not-converged", "report": text})
+// reporter answers as reporter-prompt.md's output contract prescribes: one
+// typed result, nothing confirmed. The engine renders and writes the report and
+// sets the qualifiers, so the answer carries none and writes no file.
+func (a tinycalc) reporter(in wf.Instruction, _ Env) (json.RawMessage, error) {
+	return json.Marshal(map[string]any{"verdict": "clean", "qualifiers": []string{}, "confirmed": []any{}, "rejected": []string{},
+		"nits": []string{}, "escalations": []string{}, "seatAgreement": "not available"})
 }
 
-var finalReviewRE = regexp.MustCompile(`(/\S*/final-review-[A-Za-z0-9_-]+\.md)`)
-
-// finalReview writes the whole-epic review where its instruction names it
-// (`<plan workspace>/final-review-<invocationId>.md`), in the format
-// report-verdict --complete reads, and returns its absolute path: the file
-// report-status --collect archives. The tree is clean, so no Must fix item.
+// finalReview returns the whole-epic review as the FinalReview JSON its
+// instruction asks for: every check passed, no findings (the tree is clean).
+// It writes no file and returns no verdict: the engine computes ready.
 func (a tinycalc) finalReview(in wf.Instruction, env Env) (json.RawMessage, error) {
-	path := finalReviewRE.FindString(in.Prompt)
-	if path == "" {
-		return nil, fmt.Errorf("no final-review path in the final reviewer instruction")
-	}
-	text := "## Verdict\nready\n\n## Must fix\n- none\n\n## Untested scope\n- none\n"
-	if err := writeFile("/", path, text); err != nil {
-		return nil, err
-	}
-	return reply(in, map[string]any{"path": path, "verdict": "ready"})
+	return reply(in, map[string]any{
+		"checks":   []map[string]string{{"name": "suite", "result": "pass"}, {"name": "spec traced", "result": "pass"}},
+		"findings": []any{},
+		"notes":    "scripted tinycalc review: clean tree",
+	})
 }
 
-var coverageConvergedRE = regexp.MustCompile(`"converged":\s*true`)
-
-var stepBackPathRE = regexp.MustCompile(`docs/superpowers/runs/[\w./-]+-step-back\.md`)
-
-// stepBack writes the step-back record where its instruction names it and
-// decides a local fix: the findings were not breaches of the design.
-func (a tinycalc) stepBack(in wf.Instruction, env Env) (json.RawMessage, error) {
-	path := stepBackPathRE.FindString(in.Prompt)
-	if path == "" {
-		return nil, fmt.Errorf("no step-back path in the instruction")
-	}
-	if err := writeFile(a.wt(env), path, "decision: local\ntriggers: none\nsummary: the findings are independent of any design decision\n"); err != nil {
-		return nil, err
-	}
-	return reply(in, map[string]any{"decision": "local", "thrash": false})
+// stepBack decides a local fix as one typed result: the findings were not
+// breaches of the design. The run renders the record file from it.
+func (a tinycalc) stepBack(in wf.Instruction, _ Env) (json.RawMessage, error) {
+	return reply(in, map[string]any{"decision": "local", "triggers": []string{}, "pattern": "none", "clusters": []any{},
+		"summary": "the findings are independent of any design decision"})
 }
 
-var scopePathRE = regexp.MustCompile(`docs/superpowers/runs/[\w./-]+scopeFilter-round-\d+\.json`)
-
-// scope writes a scope filter that routes nothing (the roast found nothing). The
-// punch list is written by the run's own PunchProject state, not here.
-func (a tinycalc) scope(in wf.Instruction, env Env) (json.RawMessage, error) {
-	path := scopePathRE.FindString(in.Prompt)
-	if path == "" {
-		return nil, fmt.Errorf("no scope filter path in the instruction")
-	}
-	if err := writeFile(a.wt(env), path, `{"findings":[]}`+"\n"); err != nil {
-		return nil, err
-	}
-	return reply(in, map[string]any{"path": path})
-}
-
-var reportMDRE = regexp.MustCompile(`docs/superpowers/runs/[\w./-]+/report\.md`)
-
-// reportDraft writes report.md in the run directory, where the run's commands
-// and observations read it, and reports the run branch tip it describes.
-func (a tinycalc) reportDraft(in wf.Instruction, env Env) (json.RawMessage, error) {
-	path := reportMDRE.FindString(in.Prompt)
-	if path == "" {
-		return nil, fmt.Errorf("no report path in the instruction")
-	}
-	text := "# tinycalc report\n\nAdd, Sub and Mul are implemented and merged; the integration sweep is closed.\n"
-	if err := writeFile(a.wt(env), path, text); err != nil {
-		return nil, err
-	}
-	tip, err := run(a.wt(env), "git", "rev-parse", "HEAD")
-	if err != nil {
-		return nil, err
-	}
-	return reply(in, map[string]any{"path": path, "tip": tip})
+// scope returns a scope filter that routes nothing (the roast found nothing) as
+// one typed result. The run computes the dispositions and writes its files; the
+// punch list is written by the run's own PunchProject state.
+func (a tinycalc) scope(in wf.Instruction, _ Env) (json.RawMessage, error) {
+	return reply(in, map[string]any{"findings": []any{}})
 }
 
 // ---------------------------------------------------------------- design

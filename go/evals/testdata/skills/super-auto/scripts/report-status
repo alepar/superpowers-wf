@@ -9,7 +9,12 @@ stub_begin report-status
 case "${1:-}" in --collect|--collect=*|--acceptance) run="${2:-}" ;; *) run="${1:-}" ;; esac
 [ -f "$run" ] || { echo "run.md not found: $run" >&2; exit 2; }
 case "${1:-}" in
-  --collect|--collect=*) echo "collected: preserved" ;;
+  --collect|--collect=*)
+    # Like the real script: --receipt FILE gets the outcome (the stub's collection is complete).
+    receipt=""; prev=""
+    for a in "$@"; do [ "$prev" = --receipt ] && receipt="$a"; prev="$a"; done
+    if [ -n "$receipt" ]; then mkdir -p "$(dirname "$receipt")"; printf '{"complete":true,"missing":[]}\n' > "$receipt"; fi
+    echo "collected: preserved" ;;
   --acceptance) echo "{\"eligible\":true}" ;;
   *)
     phase=""

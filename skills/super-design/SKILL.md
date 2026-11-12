@@ -51,6 +51,6 @@ has one.
 ## Where state lives
 - Journal and run state: `.superpowers/state/superdesign/runs/<run id>/`.
 - The design: `.worktrees/super-auto/<slug>` on branch `super-auto/<slug>`.
-- Spec, roast reports and run.md: `docs/superpowers/runs/<slug>/` in that
-  worktree. The epic id is in run.md and in `wf status`; hand it to super-code
+- Spec: `docs/superpowers/specs/<slug>/` in that worktree. Roast reports and
+  run.md: the run's `records/` directory beside its journal. The epic id is in run.md and in `wf status`; hand it to super-code
   with the same slug.

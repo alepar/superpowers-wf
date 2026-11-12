@@ -157,7 +157,6 @@ var successCases = map[string]successCase{
 	"amend-file-beads":    {args: []string{"--amend", "amend.md"}, files: map[string]string{"amend.md": ""}},
 	"requirements-tally":  {args: []string{"canon.md", "review.md"}, files: map[string]string{"canon.md": "R1 an outcome\n", "review.md": "requirements:\nR1 \u2192 a1\n"}},
 	"coverage-divergence": {args: []string{"prev.md", "this.md"}, files: map[string]string{"prev.md": "# no findings\n", "this.md": "# no findings\n"}},
-	"scope-dispositions":  {args: []string{"--round", "1", "--findings", "keys.txt", "--filter", "filter.json"}, files: map[string]string{"keys.txt": "", "filter.json": "{\"findings\":[]}\n"}},
 	"report-verdict":      {args: []string{"report.md"}, files: map[string]string{"report.md": roastReportFixture}},
 }
 
@@ -1143,7 +1142,7 @@ type runFile struct {
 	artifact string
 }
 
-var pathRE = regexp.MustCompile(`(?:docs/superpowers/runs/\{slug\}|\.superpowers/sdd/\{epic\}-plan)/[A-Za-z0-9_./{}%#:-]*[A-Za-z0-9_}]`)
+var pathRE = regexp.MustCompile(`(?:\{records\}|docs/superpowers/specs/\{slug\})/[A-Za-z0-9_./{}%#:*-]*[A-Za-z0-9_}*]`)
 
 // neededPaths lists every run-tree path a state's observations, argv and edge
 // effects name, with the state that names it.
@@ -1242,8 +1241,8 @@ func writes(s wf.StateView, r runFile) bool {
 }
 
 const (
-	runDir = "docs/superpowers/runs/{slug}/"
-	sddDir = ".superpowers/sdd/{epic}-plan/"
+	runDir = "{records}/"
+	sddDir = "{records}/sdd/{epic}-plan/"
 	top    = "superauto/"
 	design = top + "super-design/"
 	roast  = design + "super-roast/"
@@ -1257,36 +1256,44 @@ var runFiles = []runFile{
 	{path: runDir + "run.md", producer: top + "WriteRunMD", via: "argv"},
 	{path: superauto.SpecPath, producer: design + "RootBrainstorm", via: "agent", artifact: "spec"},
 	{path: runDir + "{slug}-roast-{mode}-{round}-args.json", producer: roast + "RoastAssembleArgs", via: "argv"},
-	{path: runDir + "{slug}-roast-{mode}-{round}-format-repair.md", producer: roast + "RoastFormatRepair", via: "agent"},
 	{path: runDir + "{slug}-roast-{mode}-{round}-assemble.md", producer: roast + "RoastAssembleText", via: "argv"},
 	{path: runDir + "{slug}-roast-{mode}-{round}/findings", producer: roast + "RoastWriteFindings", via: "argv"},
 	{path: runDir + "{slug}-roast-{mode}-{round}/findings/{name}", producer: roast + "RoastWriteFindings", via: "argv", evidence: "{slug}-roast-{mode}-{round}/findings"},
 	{path: sddDir + "assembled/roast-code-{runTag}-r{round}/review-inputs.json", producer: roast + "RoastAssembler", via: "agent", evidence: "-assemble.md"},
-	{path: superauto.RoastReportPath, producer: roast + "RoastReporter", via: "agent", artifact: "roast-report"},
-	{path: runDir + "keys-{round}.txt", producer: top + "StepKeys", via: "argv"},
+	{path: runDir + superauto.RoastReportPath, producer: roast + "RoastWriteReport", via: "argv", artifact: "roast-report"},
+	{path: runDir + superauto.RoastReportJSONPath, producer: roast + "RoastWriteReport", via: "argv"},
+	{path: runDir + "{slug}-roast-design-{round}.report.json", producer: roast + "RoastWriteReport", via: "argv", evidence: "report.json"},
+	{path: runDir + "keys-{round}.txt", producer: top + "StepKeys", via: "effect"},
 	{path: runDir + "findings-ledger-code.md", producer: top + "StepLedger", via: "argv"},
 	{path: runDir + "findings-ledger-design.md", producer: design + "StepLedger", via: "argv"},
 	{path: runDir + "findings-ledger-{loop}.md", producer: design + "StepLedger", via: "argv", evidence: "findings-ledger-design.md"},
 	{path: runDir + "findings-ledger-design.md.overrides", producer: design + "StepLedger", via: "argv", evidence: "findings-ledger-design.md"},
 	{path: runDir + "findings-overrides.md", producer: top + "StepLedger", via: "argv"},
-	{path: runDir + "{slug}-roast-design-{round}-step-back.md", producer: design + "Step1", via: "agent", artifact: "step-back"},
-	{path: superauto.StepBackPath, producer: top + "StepBackAgent", via: "agent", artifact: "step-back"},
-	{path: superauto.ScopeFilterPath, producer: top + "ScopeAgent", via: "agent", artifact: "scope-filter"},
-	{path: runDir + "scopeFilter-round-{round}.txt", producer: top + "ScopeFilter", via: "argv"},
+	{path: runDir + "{slug}-roast-design-{round}-step-back.md", producer: design + "Step1", via: "effect"},
+	{path: runDir + superauto.StepBackPath, producer: top + "StepBackAgent", via: "effect"},
+	{path: runDir + superauto.ScopeFilterPath, producer: top + "ScopeFilter", via: "effect"},
+	{path: runDir + "scopeFilter-round-{round}.txt", producer: top + "ScopeFilter", via: "effect"},
 	{path: runDir + "{slug}-roast-{mode}-{round}-punch-list.txt", producer: top + "PunchProject", via: "argv"},
 	{path: runDir + "amend-{loop}-{cycle}.md", producer: design + "redesign-cycle/Started", via: "agent"},
 	// The amend-check wrapper writes the reject: lines the re-dispatch reads, and expands the spec glob (the path
 	// prefix before its `*`) into the root and nested specs it checks.
 	{path: runDir + "amend-{loop}-{cycle}-rejects.txt", producer: design + "redesign-cycle/AmendChecked", via: "argv"},
-	{path: runDir + "{slug}", producer: design + "redesign-cycle/AmendChecked", via: "argv", evidence: "{slug}*-design.md"},
-	{path: superauto.ReportPath, producer: top + "ReportDraft", via: "agent", artifact: "report"},
-	{path: superauto.FinalReviewPath, producer: top + "Code", via: "agent", artifact: "final-review"},
-	{path: runDir + "coverage-round-{round}-requirements.md", producer: design + "CoverageCanon", via: "agent"},
-	{path: runDir + "coverage-round-1-requirements.md", producer: design + "CoverageCanon", via: "agent", evidence: "coverage-round-{round}-requirements.md"},
-	{path: runDir + "coverage-round-{round}-review-1.md", producer: design + "CoverageReview", via: "agent"},
-	{path: runDir + "coverage-round-{round}-review-2.md", producer: design + "CoverageReview2", via: "agent"},
-	{path: runDir + "coverage-findings-round-{round}.md", producer: design + "CoverageUnion", via: "agent"},
-	{path: runDir + "coverage-findings-round-{prevRound}.md", producer: design + "CoverageUnion", via: "agent", evidence: "coverage-findings-round-{round}.md"},
+	{path: "docs/superpowers/specs/{slug}/*-design.md", producer: design + "redesign-cycle/AmendChecked", via: "argv", evidence: "*-design.md"},
+	{path: runDir + superauto.ReportPath, producer: top + "ReportRender", via: "effect", artifact: "report"},
+	{path: runDir + superauto.FinalReviewPath, producer: code + "FinalRev", via: "effect", artifact: "final-review"},
+	// The readiness receipts: the collection script writes its own outcome, the
+	// ReportInputs edge writes the computed review. final-review-deferrals.json has no
+	// writer yet: Readiness reads it and accepts it absent.
+	{path: runDir + "final-review-deferrals.json", optional: true},
+	{path: runDir + "collection.json", producer: top + "ReportCollect", via: "argv", evidence: "--receipt"},
+	{path: runDir + "final-readiness.json", producer: top + "ReportInputs", via: "effect"},
+	{path: runDir + "status.json", producer: top + "ReportStatusSnapshot", via: "argv", evidence: "status.json"},
+	{path: runDir + "coverage-round-{round}-requirements.md", producer: design + "CoverageUnion", via: "effect"},
+	{path: runDir + "coverage-round-1-requirements.md", producer: design + "CoverageUnion", via: "effect", evidence: "coverage-round-{round}-requirements.md"},
+	{path: runDir + "coverage-round-{round}-review-1.md", producer: design + "CoverageUnion", via: "effect"},
+	{path: runDir + "coverage-round-{round}-review-2.md", producer: design + "CoverageUnion", via: "effect"},
+	{path: runDir + "coverage-findings-round-{round}.md", producer: design + "CoverageUnion", via: "effect"},
+	{path: runDir + "coverage-findings-round-{prevRound}.md", producer: design + "CoverageUnion", via: "effect", evidence: "coverage-findings-round-{round}.md"},
 	// coverage-precheck documents an absent ledger in round 1 (its header: "an absent file is no history").
 	{path: runDir + "coverage-ledger.md", optional: true},
 	{path: runDir + "design-scope-checkpoint.json", producer: design + "ScopeAdmission", via: "effect"},
@@ -1297,11 +1304,15 @@ var runFiles = []runFile{
 	// ordinals only when present (codeSnapshotScript's [ -f "$plan" ] guard).
 	// A legacy coordinator's plan is an external input, never a snapshot output.
 	{path: sddDir + "{epic}-plan.md", optional: true},
-	{path: runDir + "suite-measurement.json", producer: top + "ReportSweep", via: "argv", evidence: "/suite-measurement.json"},
 	{path: runDir + "suite-receipt.json", producer: top + "ReportSweep", via: "artifact", artifact: "suite-receipt"},
-	{path: runDir + "sweep-check.json", producer: top + "SweepMeasurement", via: "argv", evidence: "__suite-measurement"},
 	{path: runDir + "sweep-repair.json", producer: top + "SweepMeasurementRead", via: "artifact", artifact: "sweep-repair"},
 	{path: sddDir + "progress.md", producer: code + "DrainedSnapshot", via: "effect", evidence: "{codeProgressPath}"},
+	// The code ledger as the definitions name it: the records-relative {codeProgressPath} param under {records}.
+	{path: runDir + "{codeProgressPath}", producer: code + "DrainedSnapshot", via: "effect", evidence: "{codeProgressPath}"},
+	// The plan workspace directory itself (report-status --collect --workspace): the snapshot writers create it.
+	{path: strings.TrimSuffix(sddDir, "/"), optional: true},
+	// The local design's tree dump, written by the local decompose edge.
+	{path: runDir + "{localEpicId}-tree.json", producer: design + "design-local-s1/LocalDecompose", via: "effect"},
 	// The Finish sweep writes the kept facts that setCodeBuckets folds into codeBuckets.worktreesKept.
 	{path: sddDir + "worktrees-kept-{invocationId}.txt", producer: code + "Finish", via: "effect"},
 	{path: sddDir + "task-{id}-brief.md", producer: code + "task/TaskPrepare", via: "effect"},
@@ -1338,11 +1349,11 @@ func TestContractFailsOnUnproducedFile(t *testing.T) {
 
 	wrong := slices.Clone(runFiles)
 	for i := range wrong {
-		if wrong[i].path == superauto.ReportPath {
+		if wrong[i].path == runDir+superauto.ReportPath {
 			wrong[i].producer = top + "StepKeys"
 		}
 	}
-	if got := strings.Join(fileProducerProblems(view, wrong), "\n"); !strings.Contains(got, "file "+superauto.ReportPath+": producer "+top+"StepKeys does not write it") {
+	if got := strings.Join(fileProducerProblems(view, wrong), "\n"); !strings.Contains(got, "file "+runDir+superauto.ReportPath+": producer "+top+"StepKeys does not write it") {
 		t.Errorf("a row naming a producer that does not write its file was not reported:\n%s", got)
 	}
 
@@ -1358,7 +1369,7 @@ func TestContractFailsOnUnproducedFile(t *testing.T) {
 	}
 
 	extra := wf.DefView{Name: "probe", States: []wf.StateView{{Path: "probe/Reader", Kind: "command",
-		Observes: []string{"fsx.exists path=\"{workdir}/docs/superpowers/runs/{slug}/never-written.md\""}}}}
+		Observes: []string{"fsx.exists path=\"{records}/never-written.md\""}}}}
 	if got := fileProducerProblems(extra, runFiles); len(got) == 0 || !strings.Contains(got[0], "never-written.md (state probe/Reader): no producer") {
 		t.Errorf("a synthetic read of an unproduced file was not reported: %q", got)
 	}
@@ -1402,7 +1413,6 @@ var parityCases = []parityCase{
 	{"amend-file-beads: missing file", "super-design/amend-file-beads", []string{"--amend", "{dir}/nope.md"}, nil, 2, "", false},
 	{"amend-check: missing file", "super-design/amend-check", []string{"--loop", "design", "--amend", "{dir}/nope.md", "--ledger", "{dir}/nope2.md", "--specs", "{dir}/spec.md"}, nil, 2, "", false},
 	{"findings-ledger: missing report", "super-design/findings-ledger", []string{"--loop", "design", "--out", "{dir}/l.md", "--report", "1={dir}/nope.md"}, nil, 2, "", false},
-	{"scope-dispositions: missing file", "super-auto/scope-dispositions", []string{"--round", "1", "--findings", "{dir}/nope.txt", "--filter", "{dir}/nope.json"}, nil, 2, "", true},
 	{"scope-dispositions --project: missing file", "super-auto/scope-dispositions", []string{"--project", "{dir}/nope.md"}, nil, 2, "", true},
 	{"report-status: missing run.md", "super-auto/report-status", []string{"{dir}/nope.md"}, nil, 2, "", true},
 	{"report-status --collect: missing run.md", "super-auto/report-status", []string{"--collect", "{dir}/nope.md"}, nil, 2, "", true},

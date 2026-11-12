@@ -24,6 +24,10 @@
 # .gitignore at .superpowers/sdd/ keeps every plan's workspace out of
 # `git status` and out of accidental commits without modifying any tracked file.
 #
+# SDD_BASE overrides the base directory (default <repo-root>/.superpowers/sdd);
+# a super-* run sets it to <records>/sdd so its workspace lives under the run's
+# records root, outside every worktree.
+#
 # Single source of truth for the workspace location, so task-brief and
 # review-package cannot drift to different directories.
 #
@@ -43,7 +47,7 @@ slug=$(basename "$plan" .md)
   || { echo "cannot derive a workspace name from: $plan" >&2; exit 2; }
 
 root=$(git rev-parse --show-toplevel)
-base="$root/.superpowers/sdd"
+base="${SDD_BASE:-$root/.superpowers/sdd}"
 
 # Normalize the plan path (physical directory, so relative/absolute/../
 # spellings of one plan compare equal) and express it as the marker value:

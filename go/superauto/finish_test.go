@@ -152,7 +152,10 @@ type finishBound struct {
 
 // finishHarness runs Finish() as a Sub of a one-state parent, the way the top
 // level does, mapping each finish outcome to a terminal of the harness.
-func finishHarness(outermost bool) *wf.Def {
+func finishHarness(outermost bool) *wf.Def { return finishHarnessWith(outermost, FinalReview{}) }
+
+// finishHarnessWith runs Finish with the computed review its caller hands over.
+func finishHarnessWith(outermost bool, review FinalReview) *wf.Def {
 	h := wf.New("finish-harness")
 	h.Param(SkillsRootParam)
 	// The top level binds {workdir} at P5; the harness stands in for it.
@@ -160,7 +163,7 @@ func finishHarness(outermost bool) *wf.Def {
 	sub := wf.NewSub[finishRun](h, Finish(), func(wf.Ctx) FinishInput {
 		return FinishInput{
 			Branch: "super-auto/demo", BaseBranch: "main", EpicID: "E1", WorktreePath: "/wt",
-			Phase: PhaseReport, Tip: "abc123", Outermost: outermost,
+			Phase: PhaseReport, Tip: "abc123", Outermost: outermost, Review: review,
 		}
 	})
 	sub.Exits(
@@ -177,7 +180,7 @@ func finishHarness(outermost bool) *wf.Def {
 
 func finishParams(t *testing.T) map[string]string {
 	return map[string]string{
-		SkillsRootParam: t.TempDir(), SuiteParam: "go test ./...", "repo": "/main",
+		"records": "/records", SkillsRootParam: t.TempDir(), SuiteParam: "go test ./...", "repo": "/main",
 		"runTag": "t1", "upstream-repo": "o/r", "slug": "demo",
 	}
 }
@@ -186,13 +189,34 @@ func finishParams(t *testing.T) map[string]string {
 // a clean worktree with every process stopped.
 func finishWorld(sk string) *wftest.World {
 	w := wftest.NewWorld()
-	wftest.Set(w, fsx.Exists("/wt/"+demoPath(ReportPath)), true)
+	wftest.Set(w, fsx.Exists(rec(ReportPath)), true)
 	wftest.Set(w, fsx.Exists("/wt"), true)
-	wftest.Set(w, shell.Observe(shell.Run("bash", sk+"/super-auto/scripts/report-status", demoPath(RunMDPath), "--tip", "abc123").In("/wt")), shell.Result{Stdout: "status: clean\n"})
-	wftest.Set(w, shell.Observe(shell.Run("cat", demoPath(RunMDPath)).In("/wt")), shell.Result{Stdout: "phase: finish\n"})
+	wftest.Set(w, shell.Observe(shell.Run("bash", sk+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "abc123").In("/wt")), shell.Result{Stdout: "status: clean\n"})
+	wftest.Set(w, shell.Observe(shell.Run("cat", rec(RunMDPath))), shell.Result{Stdout: "phase: finish\n"})
 	wftest.Set(w, git.Status("/wt"), git.StatusResult{Clean: true})
 	wftest.Set(w, shell.Observe(shell.Run("bash", sk+"/super-code/scripts/stop-run-processes", "--check", "/wt").In(".")), shell.Result{})
+	suiteReceiptIs(w, 0)
 	return w
+}
+
+// suiteReceiptIs is the suite receipt in the finish world's records root: the
+// suite step's own result as the receipt effect put it there. A zero or skipped
+// exit carries the green measurement over the identity the world reports now.
+func suiteReceiptIs(w *wftest.World, exit int) {
+	id := testIdentity("abc")
+	suiteReceiptWith(w, wf.RunResult{Exit: exit, Stdout: greenMeasurement(id)}, id)
+}
+
+func greenMeasurement(id SuiteIdentity) string {
+	b, _ := json.Marshal(SuiteMeasurement{Before: id, After: id, Command: "go test ./...", Exit: 0, Status: "pass", Tip: id.Client.Revision})
+	return suiteMeasurementPrefix + string(b) + "\n"
+}
+
+func suiteReceiptWith(w *wftest.World, run wf.RunResult, current SuiteIdentity) {
+	b, _ := json.Marshal(run)
+	wftest.Set(w, shell.Observe(shell.Run("cat", "/records/suite-receipt.json").In("/wt")), shell.Result{Stdout: string(b)})
+	ib, _ := json.Marshal(current)
+	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", suiteIdentityScript+`dir=$1; capture; exit 0`, "suite-identity", "/records").In("/wt")), shell.Result{Stdout: string(ib)})
 }
 
 func runFinish(t *testing.T, w *wftest.World, params map[string]string, outermost bool, steps ...wftest.Step) *wftest.Trace {
@@ -358,7 +382,7 @@ func TestFinishNotReadyOnStalledStatus(t *testing.T) {
 	params := finishParams(t)
 	w := finishWorld(params[SkillsRootParam])
 	sk := params[SkillsRootParam]
-	wftest.Set(w, shell.Observe(shell.Run("bash", sk+"/super-auto/scripts/report-status", demoPath(RunMDPath), "--tip", "abc123").In("/wt")), shell.Result{Stdout: "status: stalled at phase report\n"})
+	wftest.Set(w, shell.Observe(shell.Run("bash", sk+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "abc123").In("/wt")), shell.Result{Stdout: "status: stalled at phase report\n"})
 	tr := runFinish(t, w, params, false, wftest.Resume())
 	if tr.Terminal() != "finishHStalled" {
 		t.Fatalf("terminal %q, want finishHStalled; route %v", tr.Terminal(), tr.Route())
@@ -372,6 +396,20 @@ func TestFinishNotReadyOnStalledStatus(t *testing.T) {
 
 // demoPath binds the {slug} of a run-state path template to the harness slug.
 func demoPath(p string) string { return strings.ReplaceAll(p, "{slug}", "demo") }
+
+// rec is the absolute path of a run record in tests, where the harnesses bind
+// {records} to /records through the "records" param.
+func rec(p string) string { return "/records/" + demoPath(p) }
+
+// inDir binds the test's {records} (/records) to dir/records in an argv about
+// to run for real.
+func inDir(dir string, argv []string) []string {
+	out := make([]string, len(argv))
+	for i, a := range argv {
+		out[i] = strings.ReplaceAll(a, "/records/", dir+"/records/")
+	}
+	return out
+}
 
 // TestScenarioFailedPushSkipsPRAndStalls drives 6.8 Option 2's failure on the
 // engine: the push exits non-zero, so the gh pr create after it on the edge is
@@ -549,5 +587,36 @@ func TestFinishMergeTargetsTheBase(t *testing.T) {
 	}
 	if into, _ := merges[0].Args["into"].(string); into != "main" {
 		t.Errorf("finish merge into %q, want the base main", into)
+	}
+}
+
+// A suite that exited 0 on an invalid measurement (dirty tree, moved tree or no
+// measurement line) is not green: finish stalls rather than moving on.
+func TestFinishStallsOnExitZeroInvalidReceipt(t *testing.T) {
+	id := testIdentity("abc")
+	dirty := id
+	dirty.Client.Clean = false
+	invalid := SuiteMeasurement{Before: dirty, After: dirty, Command: "go test ./...", Exit: 0, Status: "invalid", Tip: "abc"}
+	ib, _ := json.Marshal(invalid)
+	cases := map[string]struct {
+		run     wf.RunResult
+		current SuiteIdentity
+	}{
+		"invalid status":   {wf.RunResult{Exit: 0, Stdout: suiteMeasurementPrefix + string(ib) + "\n"}, dirty},
+		"no measurement":   {wf.RunResult{Exit: 0, Stdout: "ok\n"}, id},
+		"tree moved":       {wf.RunResult{Exit: 0, Stdout: greenMeasurement(id)}, testIdentity("def")},
+		"skipped, invalid": {wf.RunResult{Exit: suiteExitSkipped, Stdout: suiteMeasurementPrefix + string(ib) + "\n"}, dirty},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			params := finishParams(t)
+			w := finishWorld(params[SkillsRootParam])
+			suiteReceiptWith(w, tc.run, tc.current)
+			tr := runFinish(t, w, params, false, wftest.Resume())
+			if tr.Terminal() != "finishHStalled" || slices.Contains(tr.Route(), "finish/Menu") {
+				t.Fatalf("terminal %q, want finishHStalled before the menu; route %v", tr.Terminal(), tr.Route())
+			}
+			assertRouteOrder(t, tr.Route(), "finish/VerifyRecorded", "finish/StallStatus")
+		})
 	}
 }

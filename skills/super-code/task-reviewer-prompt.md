@@ -47,7 +47,11 @@ when `[COMPLETION_KIND]` is `implementation`.
 `git rev-parse --verify <sha>^{commit}`; a missing or unresolved identity is INVALID.
 The captured commits define the review even if the caller's branch advances. Then run:
 
-`bash [SDD_SCRIPTS]/review-package [PLAN_FILE] [BASE] [HEAD] [DIFF_FILE]`
+`bash [SDD_SCRIPTS]/review-package [REVIEW_EXCLUDES] [PLAN_FILE] [BASE] [HEAD] [DIFF_FILE]`
+
+`[REVIEW_EXCLUDES]` is the `--exclude GLOB` options the caller passes, pasted verbatim (empty when
+none were passed). The package states the review scope as code only and names each excluded glob;
+review code only, never the excluded paths.
 
 If that exits 3 (an empty range, or a [HEAD] that doesn't descend from [BASE]), or the package's
 "## Files changed" section lists no files, stop there: return status INVALID with `finding` set to

@@ -50,4 +50,5 @@ has one.
 ## Where state lives
 - Journal and run state: `.superpowers/state/superauto/runs/<run id>/`.
 - The work: `.worktrees/super-auto/<slug>` on branch `super-auto/<slug>`.
-- run.md and the reports: `docs/superpowers/runs/<slug>/` in that worktree.
+- run.md and the reports: the run's `records/` directory beside its journal, outside the worktree.
+- The spec: `docs/superpowers/specs/<slug>/` in that worktree.

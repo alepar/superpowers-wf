@@ -53,9 +53,10 @@ activate:
 Populate `lanes` with the conditional lane names to activate (list only the ones you're
 activating — omit the rest); leave `domains` empty (`[]`).
 
-## Output contract (exact — return one JSON object matching this shape, no prose outside it)
-`{"lanes": [<string>, ...], "domains": [<string>, ...]}`
+## Output contract (exact — return one JSON object matching this schema, no prose outside it)
+- `lanes`: array of strings (required): the PR-mode conditional lanes you activate.
+- `domains`: array of strings (required): the design-mode domain labels.
+- `notes`: string (optional): free prose; nothing reads it.
 
-Both fields are required. Fill the field for your mode; return `[]` for the field the other
-mode would use.
+Fill the field for your mode; return `[]` for the field the other mode would use.
 ```

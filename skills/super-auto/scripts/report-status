@@ -5,7 +5,7 @@
 #   report-status RUN_MD [--tip SHA] [--stalled PHASE]
 #
 # RUN_MD: the run's run.md (fields per run-state.md). --tip SHA: the run branch's HEAD, the commit
-# the report describes; every report-prompt.md call passes it, and without it a sweep's stamp is
+# the report describes; the report-time call passes it, and without it a sweep's stamp is
 # still required but not compared. A stamp other than SHA is still at the tip when `git diff` finds
 # no change between the two commits outside RUN_MD's directory, the run directory that phase 6
 # commits run.md, friction.md and report.md into after the sweep; a git failure counts as a change.
@@ -423,23 +423,31 @@ fi
 # intent records (settled:false) remain visible until that confirmation; file presence alone
 # cannot establish settlement. Ordinary status mode below remains read-only.
 if [ "${1:-}" = --collect ]; then
+  # --receipt FILE: the outcome is written there as {complete, missing}. A pessimistic receipt is
+  # written first, so a collection that stops early or cannot run never leaves an older "complete".
+  receipt=; prev=
+  for a in "$@"; do [ "$prev" = --receipt ] && receipt=$a; prev=$a; done
+  if [ -n "$receipt" ]; then
+    mkdir -p "$(dirname -- "$receipt")" && printf '{"complete":false,"missing":["collection did not finish"]}\n' > "$receipt" || exit 2
+  fi
   command -v node >/dev/null 2>&1 || { echo 'NODE_UNAVAILABLE: retain source bundles; collection is unverified' >&2; exit 4; }
   script_dir=$(CDPATH= cd -- "$(dirof "$0")" && pwd)
   node - "$script_dir" "$@" <<'COLLECT'
 const fs=require('node:fs'), path=require('node:path'), crypto=require('node:crypto'), cp=require('node:child_process');
 const [scriptDir,,run,...args]=process.argv.slice(2);
-const usage=()=>{console.error('usage: report-status --collect RUN_MD [--invocation ID --workspace DIR --review FILE|none --verdict TEXT [--required RELATIVE_FILE]... [--recover-null]]');process.exit(2)};
+const usage=()=>{console.error('usage: report-status --collect RUN_MD [--invocation ID --workspace DIR --review FILE|none --verdict TEXT [--required RELATIVE_FILE]... [--recover-null] [--receipt FILE]]');process.exit(2)};
 if(!run)usage();
-const o={},required=[];let recoverNull=false;
+const o={},required=[];let recoverNull=false,receiptPath=null;
 for(let i=0;i<args.length;i++){
  if(args[i]==='--recover-null'){if(recoverNull)usage();recoverNull=true;continue}
  const key=args[i],value=args[++i];if(!value)usage();
+ if(key==='--receipt'&&receiptPath===null){receiptPath=value;continue}
  if(key==='--required')required.push(value);else if(['--invocation','--workspace','--review','--verdict'].includes(key)&&!o[key])o[key]=value;else usage();
 }
 let text;try{text=fs.readFileSync(run,'utf8')}catch(e){console.error(e.message);process.exit(2)}
 const dir=path.dirname(path.resolve(run));
 function append(type,data){const line='- '+type+' · '+JSON.stringify(data);const prior=text.split('\n');if(type==='review-collection'){const previous=prior.filter(l=>{try{return l.startsWith('- review-collection · ')&&JSON.parse(l.slice('- review-collection · '.length)).invocationId===data.invocationId}catch{return false}}).at(-1);if(previous===line)return}else if(prior.includes(line))return;const lines=text.trimEnd().split('\n');let start=lines.indexOf('approvals:');if(start<0){lines.push('approvals:');start=lines.length-1}let end=start+1;while(end<lines.length&&!/^[A-Za-z][A-Za-z0-9-]*:/.test(lines[end]))end++;lines.splice(end,0,line);text=lines.join('\n')+'\n';const pending=run+'.collection-tmp-'+process.pid;fs.writeFileSync(pending,text);fs.renameSync(pending,run);}
-const {validCollection,recordHash,sameBundle,sameResult,collectionHistory}=require(path.join(scriptDir,'collection-records.cjs'));
+const {validCollection,recordHash,sameBundle,sameResult,collectionHistory,clusterNeedsResult,clusterStateGaps}=require(path.join(scriptDir,'collection-records.cjs'));
 const {TYPE,validateFailedAssembly}=require(path.resolve(scriptDir,'../../super-code/scripts/assembly-archive.cjs'));
 const {latest,completed,errors}=collectionHistory(text),malformed=errors>0;
 // Reject every source symlink component before reading a recovered report or bundle.
@@ -481,7 +489,7 @@ if(args.length){
 }
 const hash=f=>crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
 const hasBundle=(r,id)=>{const p='final-review-'+id;try{return fs.readdirSync(r.workspace).some(n=>n===p+'.md'||n===p+'.md.diff'||n.startsWith(p+'.cluster-'))||fs.existsSync(path.join(r.workspace,'assembled',p+'-final'))}catch{return false}};
-let gaps=malformed?1:0;if(malformed)console.error('COLLECTION_GAP: malformed collection record; retain sources');
+let gaps=malformed?1:0;const missing=[];if(malformed){missing.push('malformed collection record');console.error('COLLECTION_GAP: malformed collection record; retain sources')}
 for(const previous of latest.values()){
  const r={...previous},id=r.invocationId,prefix='final-review-'+id,archive=path.join(dir,'reviews',id), problems=[];
  const basis=completed.get(id),priorComplete=basis&&sameResult(basis,r)?basis:null;
@@ -516,7 +524,11 @@ for(const previous of latest.values()){
   const assembled=path.join('assembled',prefix+'-final');
   try{source(assembled);walk(assembled)}catch{}
   const clusters=[...files].filter(f=>f.startsWith(prefix+'.cluster-'));
-  if(clusters.length){try{const m=JSON.parse(fs.readFileSync(source(path.join(assembled,'clusters.json')),'utf8'));if(!Array.isArray(m.clusters)||!m.clusters.length)throw Error();for(const [n,c]of m.clusters.entries()){files.add(prefix+'.cluster-'+(n+1)+'.md');if(!Array.isArray(c.slices))throw Error();for(const slice of c.slices)files.add(path.join(assembled,slice))}}catch{gap('split bundle manifest unavailable or incomplete')}}
+  const manifestRel=path.join(assembled,'clusters.json');
+  if(clusters.length||files.has(manifestRel)){try{const m=JSON.parse(fs.readFileSync(source(manifestRel),'utf8'));if(!Array.isArray(m.clusters)||(clusters.length&&!m.clusters.length))throw Error();
+   // A dispatched cluster needs its report; a skipped one is complete without; no state is a defect.
+   for(const [n,c]of m.clusters.entries()){if(clusterNeedsResult(m,c))files.add(prefix+'.cluster-'+(n+1)+'.md');if(!Array.isArray(c.slices))throw Error();for(const slice of c.slices)files.add(path.join(assembled,slice))}
+   for(const g of clusterStateGaps(m,n=>clusters.includes(prefix+'.cluster-'+(n+1)+'.md')))gap(g)}catch{gap('split bundle manifest unavailable or incomplete')}}
   // A completed archive remains usable after the source worktree is intentionally removed.
   if(Array.isArray(previous.files))for(const f of previous.files)files.add(f.path);
   // Failed retries retain every saved hash commitment. Only validated additions
@@ -558,8 +570,9 @@ for(const previous of latest.values()){
  }
  r.complete=problems.length===0;r.gaps=problems;
  append('review-collection',r);
- if(problems.length){gaps+=problems.length;for(const p of problems)console.error('COLLECTION_GAP: '+id+': '+p+'; keep source workspace and archive; owner: orchestrator')}
+ if(problems.length){gaps+=problems.length;for(const p of problems)missing.push(p.replace(/^cluster /,''));for(const p of problems)console.error('COLLECTION_GAP: '+id+': '+p+'; keep source workspace and archive; owner: orchestrator')}
 }
+if(receiptPath){const tmp=receiptPath+'.tmp-'+process.pid;fs.writeFileSync(tmp,JSON.stringify({complete:gaps===0,missing})+'\n');fs.renameSync(tmp,receiptPath)}
 console.log(gaps?'collection: gaps — retain sources; block later invocation and cleanup':'collection: complete');process.exit(gaps?3:0);
 COLLECT
   exit $?

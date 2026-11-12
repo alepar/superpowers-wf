@@ -12,7 +12,7 @@ import (
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
 
-const ProgressLedgerPath = ".superpowers/sdd/{epic}-plan/progress.md"
+const ProgressLedgerPath = PlanWorkspacePath + "/progress.md"
 
 type codePaths struct {
 	ProgressPath string `json:"codeProgressPath"`
@@ -44,12 +44,12 @@ func snapshotCode(r CodeResult) codeSnapshot {
 	fmt.Fprintf(&b, "  stalled: %t\n  review: %s\n", r.Outcome == CodeBlockedOutcome || r.Outcome == CodeStalledOutcome, r.ReviewVerdict)
 	// Keep the legacy summary/stamp scalar readable by report-status.
 	sweep := strings.ReplaceAll(r.Sweep, "\n", " ")
-	if r.Measurement != nil || r.MeasurementRef != "" || r.Revalidation != nil {
+	if r.Measurement != nil {
 		// Keep the complete producer facts in the existing sweep scalar, shared
 		// verbatim with the progress ledger. Encode the JSON so legacy status
 		// readers do not mistake words in identity paths or commands for
 		// FAIL/INVALID/UNAVAILABLE markers or test failure counts.
-		evidence, _ := json.Marshal(SuiteMeasurementCheck{Measurement: r.Measurement, MeasurementRef: r.MeasurementRef, Revalidation: r.Revalidation})
+		evidence, _ := json.Marshal(r.Measurement)
 		sweep += " — evidence-hex: " + hex.EncodeToString(evidence)
 	}
 	fmt.Fprintf(&b, "  sweep: %s\n", sweep)
@@ -60,7 +60,7 @@ func snapshotCode(r CodeResult) codeSnapshot {
 // codeSnapshotScript replaces Code-owned bucket values atomically. All values
 // arrive as data. It keeps unknown bucket fields verbatim, including unresolved
 // cleanup facts; missing or empty fresh kept files cannot prove cleanup.
-const codeSnapshotScript = progressWorkspaceScript + `p=$1; key=$2; ledger=$3; kept=$4; plan=${5:-}
+const codeSnapshotScript = `p=$1; key=$2; ledger=$3; kept=$4; plan=${5:-}
 mkdir -p "$(dirname "$p")" "$(dirname "$ledger")" || exit 1
 [ -f "$p" ] || : > "$p"
 [ -f "$ledger" ] || : > "$ledger"
@@ -119,7 +119,7 @@ END {
 }' "$data/ordinals" "$data/records" "$data/block" "$ledger" > "$t" && chmod 644 "$t" && mv "$t" "$ledger"`
 
 func codeSnapshotEffect() wf.Effect {
-	return shell.Effect(wf.KeyOf("code-snapshot", "{invocationId}", "{snapshotKey}"), shell.Run("bash", "-c", codeSnapshotScript, "code-snapshot", RunMDPath, "{snapshotKey}", "{codeProgressPath}", worktreesKeptPath, PlanWorkspacePath+"/{epic}-plan.md").WithStdin("{snapshot}\x00{progressRecords}").In("{integrationWorktree}"))
+	return shell.Effect(wf.KeyOf("code-snapshot", "{invocationId}", "{snapshotKey}"), shell.Run("bash", "-c", codeSnapshotScript, "code-snapshot", inRecords(RunMDPath), "{snapshotKey}", inRecords("{codeProgressPath}"), inRecords(worktreesKeptPath), inRecords(PlanWorkspacePath+"/{epic}-plan.md")).WithStdin("{snapshot}\x00{progressRecords}"))
 }
 
 type codeSnapshotWritten[S any] struct{}
@@ -144,10 +144,10 @@ func codeCounts(t codeRoundOut, reason string) CodeLedger {
 }
 
 func codeSnapshotRunRead() wf.Observation[shell.Result] {
-	return shell.Observe(shell.Run("cat", RunMDPath).In("{integrationWorktree}"))
+	return shell.Observe(shell.Run("cat", inRecords(RunMDPath)))
 }
 func codeSnapshotLedgerRead() wf.Observation[shell.Result] {
-	return shell.Observe(shell.Run("cat", "{codeProgressPath}").In("{integrationWorktree}"))
+	return shell.Observe(shell.Run("cat", inRecords("{codeProgressPath}")))
 }
 
 // Reads are journaled observations. A successful process alone does not prove

@@ -19,6 +19,7 @@ import (
 //
 //	FinishReady     I2: report.md exists, phase is report, status is not stalled
 //	VerifyTests     the suite; a failing suite records "--stalled finish"
+//	VerifyRecorded  the suite receipt written; its exit read back and routed
 //	FeedbackScope   upstream-feedback runs in the outermost run only
 //	FeedbackFacts   run.md's text and the documented absent value of every source the run does not keep
 //	UpstreamFeedback, FeedbackGate   draft, then file/park/skip (parked when autonomous)
@@ -38,6 +39,7 @@ import (
 type (
 	FinishReady      struct{} // compute: gate I2
 	VerifyTests      struct{} // command: the project's test suite
+	VerifyRecorded   struct{} // compute: the suite receipt written, its exit read back
 	StallStatus      struct{} // command: report-status --stalled finish
 	FeedbackScope    struct{} // compute: is this the outermost run
 	FeedbackFacts    struct{} // compute: the analyst prompt's run.md text and absent-source values
@@ -73,12 +75,24 @@ type FeedbackFactsOut struct {
 // of, all filled with the prompt's own absent value "not recorded".
 var feedbackAbsentSources = []string{"friction log", "ledger", "detector lines", "roast lines", "graph summary", "run metrics"}
 
+// VerifyOutcome is the suite's exit as its receipt recorded it. Exit is -1 when
+// the receipt did not apply or could not be read back, which stalls like a red
+// suite.
+type VerifyOutcome struct {
+	Exit int `json:"exit"`
+}
+
 // ReadyFacts are the three file predicates of gate I2 (lane A §3.1 item 3).
 type ReadyFacts struct {
 	ReportExists bool   `json:"reportExists"`
 	Phase        Phase  `json:"phase"`
 	Status       string `json:"status"`
 	Ready        bool   `json:"ready"`
+	// ReviewReady and ReviewAcceptance are the computed review's ready and
+	// acceptance state. They do not gate: the menu offers human acceptance
+	// whatever they say.
+	ReviewReady      bool   `json:"reviewReady"`
+	ReviewAcceptance string `json:"reviewAcceptance"`
 }
 
 // FeedbackDraft is the upstream-feedback draft the agent produces.
@@ -134,7 +148,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	opts := wf.Options[Options](d)
 
 	// gate I2's status line is report-status's own computed line, never a file read.
-	readyStatus := shell.Observe(shell.Run("bash", "{skillsRoot}/super-auto/scripts/report-status", RunMDPath, "--tip", "{tip}").In("{workdir}"))
+	readyStatus := shell.Observe(shell.Run("bash", "{skillsRoot}/super-auto/scripts/report-status", inRecords(RunMDPath), "--tip", "{tip}").In("{workdir}"))
 	readyEnum := wf.NewEnum(d, "finish-ready", true, false)
 	scopeEnum := wf.NewEnum(d, "outermost", true, false)
 	menuEnum := wf.NewEnum(d, "menu-answer", MenuAnswers...)
@@ -144,7 +158,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 
 	// ------------------------------------------------ states, in flow order
 	ready := wf.NewCompute[FinishReady, ReadyFacts](d, func(c wf.Ctx) (ReadyFacts, error) {
-		exists, err := wf.Observed(c, fsx.Exists(treePath(ReportPath)))
+		exists, err := wf.Observed(c, fsx.Exists(inRecords(ReportPath)))
 		if err != nil {
 			return ReadyFacts{}, err
 		}
@@ -156,15 +170,17 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		// definition, so the report phase arrives as input, not as a file read.
 		phase := wf.InputOf[FinishInput](c).Phase
 		status := strings.TrimSpace(strings.TrimPrefix(firstLine(st.Stdout), "status:"))
+		review := wf.InputOf[FinishInput](c).Review
 		return ReadyFacts{ReportExists: exists, Phase: phase, Status: status,
+			ReviewReady: review.Ready, ReviewAcceptance: review.Acceptance.State,
 			Ready: exists && phase == PhaseReport && st.Exit == 0 && !strings.HasPrefix(status, "stalled")}, nil
 	})
 	verify := SuiteStep[VerifyTests](d, SuiteFlags{OnRed: SuiteStall, SkipIfGreen: true})
-	stall := Invoke[StallStatus](d, ReportStatusStalled, RunMDPath, "--stalled", "finish")
+	stall := Invoke[StallStatus](d, ReportStatusStalled, inRecords(RunMDPath), "--stalled", "finish")
 	scope := wf.NewCompute[FeedbackScope, bool](d, func(c wf.Ctx) (bool, error) {
 		return wf.InputOf[FinishInput](c).Outermost, nil
 	})
-	runMDText := shell.Observe(shell.Run("cat", RunMDPath).In("{workdir}"))
+	runMDText := shell.Observe(shell.Run("cat", inRecords(RunMDPath)))
 	feedbackFacts := wf.NewCompute[FeedbackFacts, FeedbackFactsOut](d, func(c wf.Ctx) (FeedbackFactsOut, error) {
 		r, err := wf.Observed(c, runMDText)
 		if err != nil {
@@ -210,7 +226,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		out.ProcessesStopped = left.Exit == 0
 		return out, nil
 	})
-	cleanupFacts := wf.NewArtifact[CleanupFacts](facts, "cleanup-facts", CleanupFactsPath)
+	cleanupFacts := wf.NewArtifact[CleanupFacts](facts, "cleanup-facts", inRecords(CleanupFactsPath))
 	wf.Export(d, cleanupFacts)
 
 	// chosen is the outcome of whichever disposition state ran; the others
@@ -226,7 +242,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		return FinishStalledOutcome
 	}
 	disp := wf.NewCompute[Disposition, FinishOutcome](d, func(c wf.Ctx) (FinishOutcome, error) { return chosen(c), nil })
-	root := Invoke[RootAcceptance](d, ReportStatusAcceptance, RunMDPath)
+	root := Invoke[RootAcceptance](d, ReportStatusAcceptance, inRecords(RunMDPath))
 	clear := Invoke[ClearMarker](d, RunMarkerClear)
 	conclude := wf.NewCompute[Conclude, FinishOutcome](d, func(c wf.Ctx) (FinishOutcome, error) { return chosen(c), nil })
 
@@ -254,7 +270,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 
 	// FinishReady and RecordCleanup read the run directory, git and a check
 	// script: an unreadable world stops the run as stalled.
-	ready.Observes(fsx.Exists(treePath(ReportPath)), readyStatus)
+	ready.Observes(fsx.Exists(inRecords(ReportPath)), readyStatus)
 	ready.Retry(wf.Retry[FinishReady](wf.Const(1), ready.To(tStalled, "FinishReady failed x1")).
 		OnClass(wf.Unavailable, ready.To(tStalled, "run files unreadable: stalled")))
 	facts.Observes(fsx.Exists("{worktree}"), git.Status("{worktree}"), stopCheck)
@@ -267,10 +283,45 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		wf.On(false, ready.To(tStalled, "not-ready")),
 	))
 
-	verify.RouteCases(wf.CasesOpen[VerifyTests, wf.RunResult](func(r wf.RunResult) int { return r.Exit },
-		wf.On(0, verify.To(scope, "suite-green")),
-		wf.On(suiteExitSkipped, verify.To(scope, "suite-skipped")),
-	).Otherwise(verify.To(stall.Cmd, "suite-failed")))
+	// The site's Route hands the suite's own RunResult to the receipt effect.
+	// The state after it checks that effect, reads the exit back from the
+	// receipt it wrote, and routes on it as before: green and skipped go on,
+	// anything else (or a receipt that did not apply) stalls. Go-on is never
+	// the exit alone: SuiteEvidence.Green must hold too, so an invalid
+	// measurement that exited 0 stalls.
+	suiteReceipt, suiteIdentity := ObserveSuiteReceipt(), ObserveSuiteIdentity()
+	suiteDone := wf.NewCompute[VerifyRecorded, VerifyOutcome](d, func(c wf.Ctx) (VerifyOutcome, error) {
+		if o := wf.EdgeOutcome(c); o.Failed() {
+			return VerifyOutcome{Exit: -1}, nil
+		}
+		receipt, err := wf.Observed(c, suiteReceipt)
+		if err != nil {
+			return VerifyOutcome{}, err
+		}
+		identity, err := wf.Observed(c, suiteIdentity)
+		if err != nil {
+			return VerifyOutcome{}, err
+		}
+		run, perr := ParseSuiteReceiptFile(receipt.Stdout)
+		if receipt.Exit != 0 || perr != nil {
+			return VerifyOutcome{Exit: -1}, nil
+		}
+		if (run.Exit == 0 || run.Exit == suiteExitSkipped) && !NewSuiteEvidence(receipt, identity).Green() {
+			return VerifyOutcome{Exit: -1}, nil
+		}
+		return VerifyOutcome{Exit: run.Exit}, nil
+	})
+	wf.ChecksEdge(suiteDone)
+	suiteDone.Observes(suiteReceipt, suiteIdentity)
+	suiteDone.Retry(wf.Retry[VerifyRecorded](wf.Const(1), suiteDone.To(stall.Cmd, "suite-receipt-unreadable")))
+	suiteRecorded := verify.To(suiteDone, "suite-recorded")
+	verify.Route(func(r wf.RunResult, _ wf.Ctx) wf.Edge[VerifyTests] {
+		return suiteRecorded.With(persistSuiteReceipt(r))
+	}, suiteRecorded.With(persistSuiteReceipt(wf.RunResult{})))
+	suiteDone.RouteCases(wf.CasesOpen[VerifyRecorded, VerifyOutcome](func(o VerifyOutcome) int { return o.Exit },
+		wf.On(0, suiteDone.To(scope, "suite-green")),
+		wf.On(suiteExitSkipped, suiteDone.To(scope, "suite-skipped")),
+	).Otherwise(suiteDone.To(stall.Cmd, "suite-failed")))
 
 	stalled := stall.To(tStalled, "stalled-recorded")
 	stall.Route(wf.On(StatusOK, stalled), wf.On(StatusBadInput, stalled))

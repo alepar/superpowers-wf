@@ -33,7 +33,7 @@ Versions are `<upstream version>-alepar<major>.<minor>`, e.g. `6.4.2-alepar6.8`.
 
 1. **Verify on a clean `main`.** Run `bash scripts/test-suite`; it owns the suite list.
 
-   If a Workflow engine changed (`skills/super-code/coordinator.js`, `skills/super-roast/super-roast-workflow.md`), also run its documented `dryRun` scenarios and compare against the expected agent counts recorded in its doc (`coordinator-workflow.md` or `super-roast-workflow.md`).
+   If a Workflow engine changed (`skills/super-code/coordinator.js`), also run its documented `dryRun` scenarios and compare against the expected agent counts recorded in its doc (`coordinator-workflow.md`).
 2. **Bump every manifest:** `./scripts/bump-version.sh <version>`. It updates all files listed in `.version-bump.json` and audits the repo for stragglers; `--check` reports drift. Never hand-edit a single manifest.
 3. **Commit, tag, push:**
    ```bash

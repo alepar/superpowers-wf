@@ -6,8 +6,8 @@
 # table's names and line formats match the pre-epic baseline (fixtures from 2bf1d53 with
 # explicit added-fields/formats for finding continuity; appended redesign fields and formats
 # pin the ledger, budget, replay states and decision vocabulary); example status lines match
-# report-status; (findings) projection, collection recovery and null reviewPath rules remain
-# present in report-prompt.md/resume.md; (step1) run-state.md spells the effective cap one way;
+# report-status; (findings) the collection recovery rule remains
+# present in resume.md; (step1) run-state.md spells the effective cap one way;
 # (abort) resume.md's replay bullets. The SKILL.md procedure checks moved to the Go driver
 # (see the spw-ebz.11.2 change-log section); check_counts still reads SKILL.md. Then it
 # mutates a copy of the skill and checks each mutation is caught. Pure bash and awk.
@@ -21,7 +21,7 @@ T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
 FAILURES=0
 TAB=$(printf '\t')
-RUNTIME="SKILL.md run-state.md resume.md report-prompt.md scope-filter-prompt.md"
+RUNTIME="SKILL.md run-state.md resume.md scope-filter-prompt.md"
 
 pass() { echo "  [PASS] $1"; }
 fail() { echo "  [FAIL] $1"; FAILURES=$((FAILURES + 1)); }
@@ -186,7 +186,7 @@ check_status_examples() { # SKILL_DIR
     if out=$(bash "$rs" "$f" 2>/dev/null); then printf '%s\n' "$out" | head -1 | shape >> "$T/shapes"; fi
   done
   bash "$rs" --stalled code "$RSF/clean.md" | head -1 | shape >> "$T/shapes"
-  for b in report-prompt.md run-state.md; do
+  for b in run-state.md; do
     [ -f "$1/$b" ] || continue
     awk '{ s = $0; while (match(s, /status: (clean|completed|stalled)[^`]*/)) { print FNR "\t" substr(s, RSTART, RLENGTH); s = substr(s, RSTART + RLENGTH) } }' "$1/$b" > "$T/sx"
     while IFS="$TAB" read -r l st; do
@@ -197,35 +197,7 @@ check_status_examples() { # SKILL_DIR
 }
 
 check_keys_rule() { # SKILL_DIR
-  local b
-  grep -qF 'scope-dispositions --project' "$1/report-prompt.md" || echo "report-prompt.md: Remaining does not consume projection"
   grep -qF 'report-status --collect' "$1/resume.md" || echo "resume.md: pending collection recovery is absent"
-  for b in report-prompt.md; do
-    { grep -qF 'null `reviewPath`' "$1/$b" && grep -qF '[Must-fix] untested: whole-epic review' "$1/$b"; } || echo "$b: no null reviewPath rule"
-  done
-}
-
-check_disputed() { # SKILL_DIR
-  local para
-  para=$(awk '/^## / { s = ($0 == "## Disputed Blocking findings"); next } s' "$1/report-prompt.md")
-  [ -n "$para" ] || { echo "(disputed) report-prompt.md: no §Disputed Blocking findings paragraph"; return; }
-  printf '%s' "$para" | grep -qF 'roastCodeCapped:' || echo "(disputed) report-prompt.md: disputed route does not name roastCodeCapped:"
-  printf '%s' "$para" | grep -qF 'roastDesignCapped:' || echo "(disputed) report-prompt.md: disputed route does not name roastDesignCapped:"
-  printf '%s' "$para" | grep -qF 'counts every Blocking row of either findings ledger whose status is `disputed`' || echo "(disputed) report-prompt.md: disputed route does not count disputed ledger rows"
-}
-
-check_report_rows() { # SKILL_DIR
-  local rp="$1/report-prompt.md" row t
-  row=$(grep '^| Remaining |' "$rp" || true)
-  [ -n "$row" ] || { echo "(report rows) report-prompt.md: no Remaining row"; return; }
-  for t in '`disputed`' 'redesign budget spent' 'redesign gate not computable' 'redesign declined by human' 'redesign aborted' 'redesign incomplete' 'amend roast finding not fixed'; do
-    printf '%s' "$row" | grep -qF -- "$t" || echo "(report rows) report-prompt.md: Remaining row lacks $t"
-  done
-  row=$(grep '^| Gotchas & surprises |' "$rp" || true)
-  [ -n "$row" ] || { echo "(report rows) report-prompt.md: no Gotchas & surprises row"; return; }
-  for t in 'redesign-<code|design>-<K>' '`state`' '`designRoast`'; do
-    printf '%s' "$row" | grep -qF -- "$t" || echo "(report rows) report-prompt.md: Gotchas & surprises row lacks $t"
-  done
 }
 
 # (step1) run-state.md spells the effective cap one way.
@@ -282,8 +254,6 @@ lint() { # SKILLS_ROOT REPO_ROOT -> one "file[:line]: message" per problem
   check_status_examples "$1/super-auto"
   check_keys_rule "$1/super-auto"
   check_continuity "$1/super-auto"
-  check_disputed "$1/super-auto"
-  check_report_rows "$1/super-auto"
   check_abort "$1"
 }
 
@@ -325,8 +295,6 @@ copy; printf '\nCollect all seven flags at once.\n' >> "$SA/run-state.md"
 expect_caught "a numeric list count fails" "numeric count points at a list"
 copy; sed 's/^| `roastCodeRound` |/| `roastCodeRounds` |/' "$REPO_ROOT/skills/super-auto/run-state.md" > "$SA/run-state.md"
 expect_caught "a renamed field-table field fails the baseline" "lost baseline field: roastCodeRound"
-copy; grep -vF 'whole-epic review' "$REPO_ROOT/skills/super-auto/report-prompt.md" > "$SA/report-prompt.md"
-expect_caught "report-prompt without the null reviewPath rule fails" "report-prompt.md: no null reviewPath rule"
 
 copy
 # Put an unapproved row inside the table, where field_names reads it.
@@ -342,14 +310,6 @@ copy; sed 's/^| `redesign-<loop>-<K>` |\(.*\)beads-filed\\|/| `redesign-<loop>-<
 expect_caught "a redesign record row missing the beads-filed state fails the baseline" "lacks baseline line format: redesign-<code|design>-<K>"
 copy; sed 's/`local \\| redesign`/`patch \\| redesign`/g' "$REPO_ROOT/skills/super-auto/run-state.md" > "$SA/run-state.md"
 expect_caught "a step-back decision vocabulary without local fails the baseline" 'lacks baseline line format: its decision `local | redesign`'
-copy; sed '/^## Disputed Blocking findings/,/^## Smells/s/ or `roastDesignCapped:`//' "$REPO_ROOT/skills/super-auto/report-prompt.md" > "$SA/report-prompt.md"
-expect_caught "a disputed route that drops roastDesignCapped fails" "disputed route does not name roastDesignCapped:"
-copy; sed '/^## Disputed Blocking findings/,/^## Smells/s/of either findings ledger/of the code ledger/' "$REPO_ROOT/skills/super-auto/report-prompt.md" > "$SA/report-prompt.md"
-expect_caught "a disputed route that stops counting disputed ledger rows fails" "disputed route does not count disputed ledger rows"
-copy; sed 's/`redesign incomplete`/`redesign unfinished`/' "$REPO_ROOT/skills/super-auto/report-prompt.md" > "$SA/report-prompt.md"
-expect_caught "a Remaining row that drops redesign incomplete fails" "Remaining row lacks redesign incomplete"
-copy; sed '/^| Gotchas/s/ and its `designRoast`//' "$REPO_ROOT/skills/super-auto/report-prompt.md" > "$SA/report-prompt.md"
-expect_caught "a Gotchas row that drops designRoast fails" 'Gotchas & surprises row lacks `designRoast`'
 
 copy; sed '/^- `amend-checked`/s/dissolved@r<N>/dropped/g' "$REPO_ROOT/skills/super-auto/resume.md" > "$SA/resume.md"
 expect_caught "a resume amend-checked bullet without the removal fails" "resume.md amend-checked bullet: lacks 'dissolved@r<N>'"

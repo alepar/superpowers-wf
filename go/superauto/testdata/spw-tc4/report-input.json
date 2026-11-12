@@ -1,0 +1,333 @@
+{
+ "statusLine": "status: done-with-open-issues on super-auto/spw-tc4 @ 65cede52 — suite green, final review not ready: one Blocking finding open, two roast escalations parked for a human decision before landing, and the review collection is missing one cluster",
+ "records": "/rec",
+ "review": {
+  "ready": false,
+  "readyReasons": [
+   "Blocking finding unresolved: exporter has no production caller (go/export/export.go)",
+   "collection missing cluster export",
+   "scope gate scope-dispositions unmet: round 2: in-scope findings unresolved: go/export/export.go::exporter has no production caller"
+  ],
+  "acceptance": {
+   "state": "pending",
+   "reason": "the finish menu follows the review"
+  },
+  "checks": [
+   {
+    "name": "suite",
+    "result": "pass"
+   },
+   {
+    "name": "build",
+    "result": "pass"
+   },
+   {
+    "name": "callers",
+    "result": "fail"
+   },
+   {
+    "name": "live smoke",
+    "result": "not checked: no network in the sandbox"
+   }
+  ],
+  "findings": [
+   {
+    "severity": "Blocking",
+    "path": "go/export/export.go",
+    "title": "exporter has no production caller",
+    "detail": "Requirement row R2 is reachable only from tests."
+   },
+   {
+    "severity": "Should-fix",
+    "path": "go/cache/cache.go",
+    "title": "invalidation skips the write path",
+    "detail": "Profile writes do not invalidate the cached entry."
+   },
+   {
+    "severity": "Nit",
+    "path": "docs/superpowers/runs/spw-tc4/run.md",
+    "title": "stale phase marker in run record",
+    "detail": "run.md still says phase code."
+   },
+   {
+    "severity": "Nit",
+    "path": "evidence/spw-tc4/suite.log",
+    "title": "log has a warning",
+    "detail": "A deprecation warning is printed."
+   },
+   {
+    "severity": "Nit",
+    "path": "go/pkg0/f.go",
+    "title": "nit 0",
+    "detail": "detail 0"
+   },
+   {
+    "severity": "Nit",
+    "path": "go/pkg1/f.go",
+    "title": "nit 1",
+    "detail": "detail 1"
+   },
+   {
+    "severity": "Nit",
+    "path": "go/pkg2/f.go",
+    "title": "nit 2",
+    "detail": "detail 2"
+   },
+   {
+    "severity": "Nit",
+    "path": "go/pkg3/f.go",
+    "title": "nit 3",
+    "detail": "detail 3"
+   },
+   {
+    "severity": "Nit",
+    "path": "go/pkg4/f.go",
+    "title": "nit 4",
+    "detail": "detail 4"
+   },
+   {
+    "severity": "Nit",
+    "path": "go/pkg5/f.go",
+    "title": "nit 5",
+    "detail": "detail 5"
+   },
+   {
+    "severity": "Nit",
+    "path": "go/pkg6/f.go",
+    "title": "nit 6",
+    "detail": "detail 6"
+   },
+   {
+    "severity": "Nit",
+    "path": "go/pkg7/f.go",
+    "title": "nit 7",
+    "detail": "detail 7"
+   },
+   {
+    "severity": "Nit",
+    "path": "go/pkg8/f.go",
+    "title": "nit 8",
+    "detail": "detail 8"
+   },
+   {
+    "severity": "Nit",
+    "path": "go/pkg9/f.go",
+    "title": "nit 9",
+    "detail": "detail 9"
+   },
+   {
+    "severity": "Nit",
+    "path": "go/pkg10/f.go",
+    "title": "nit 10",
+    "detail": "detail 10"
+   }
+  ],
+  "notes": ""
+ },
+ "gates": [
+  {
+   "name": "suite",
+   "result": "pass @ 65cede52"
+  },
+  {
+   "name": "build",
+   "result": "pass"
+  },
+  {
+   "name": "design roast",
+   "result": "converged round 2"
+  },
+  {
+   "name": "code roast",
+   "result": "Should-fix confirmed, capped at round 3"
+  }
+ ],
+ "changes": {
+  "commits": [
+   {
+    "sha": "65cede52",
+    "subject": "superpowers-wf: git-writable preflight and per-harness model tiers"
+   },
+   {
+    "sha": "65cefd41",
+    "subject": "plans: sw-2ku framework fix round (items 1-11)"
+   },
+   {
+    "sha": "65cf1c30",
+    "subject": "plans: writable .git preflight and per-harness model tiers"
+   },
+   {
+    "sha": "65cf3b1f",
+    "subject": "superpowers-wf: R6 rulings and e2e phase-1 fixes"
+   },
+   {
+    "sha": "65cf5a0e",
+    "subject": "Remove checked-in run records and evidence; ignore them"
+   },
+   {
+    "sha": "65cf78fd",
+    "subject": "superauto: typed agent results for every parsed agent output"
+   },
+   {
+    "sha": "65cf97ec",
+    "subject": "superauto: review-scope exclusion set"
+   },
+   {
+    "sha": "65cfb6db",
+    "subject": "superauto: readiness gate over final review"
+   },
+   {
+    "sha": "65cfd5ca",
+    "subject": "superauto: records path constants"
+   },
+   {
+    "sha": "65cff4b9",
+    "subject": "superauto: roast reporter typed result"
+   },
+   {
+    "sha": "65d013a8",
+    "subject": "superauto: suite step reads effect result"
+   },
+   {
+    "sha": "65d03297",
+    "subject": "superauto: fresh-context instruction field"
+   },
+   {
+    "sha": "65d05186",
+    "subject": "superauto: hermetic replay discovery-denied case"
+   },
+   {
+    "sha": "65d07075",
+    "subject": "superauto: run marker fallback logs at info"
+   },
+   {
+    "sha": "65d08f64",
+    "subject": "superauto: run.md header from entry"
+   },
+   {
+    "sha": "65d0ae53",
+    "subject": "superauto: step-back typed result"
+   }
+  ],
+  "files": [
+   "go/superauto/report.go",
+   "go/superauto/results.go",
+   "go/cache/cache.go",
+   "f0",
+   "f1",
+   "f2",
+   "f3",
+   "f4",
+   "f5",
+   "f6",
+   "f7",
+   "f8",
+   "f9",
+   "f10",
+   "f11",
+   "f12",
+   "f13",
+   "f14",
+   "f15",
+   "f16",
+   "f17",
+   "f18",
+   "f19",
+   "f20",
+   "f21",
+   "f22",
+   "f23",
+   "f24",
+   "f25",
+   "f26",
+   "f27",
+   "f28",
+   "f29",
+   "f30",
+   "f31",
+   "f32",
+   "f33",
+   "f34",
+   "f35",
+   "f36",
+   "f37",
+   "f38",
+   "f39"
+  ],
+  "areas": [
+   "go/superauto",
+   "go/cache",
+   "skills/super-auto"
+  ],
+  "closedBeads": [
+   {
+    "id": "spw-4dv.4",
+    "title": "task 4"
+   },
+   {
+    "id": "spw-4dv.5",
+    "title": "task 5"
+   },
+   {
+    "id": "spw-4dv.8",
+    "title": "task 8"
+   },
+   {
+    "id": "spw-4dv.9",
+    "title": "task 9"
+   }
+  ],
+  "records": [
+   {
+    "label": "findings ledger",
+    "path": "{records}/findings-ledger.md"
+   },
+   {
+    "label": "profile",
+    "path": "{records}/profile.md"
+   },
+   {
+    "label": "metrics",
+    "path": "{records}/metrics.md"
+   }
+  ]
+ },
+ "roasts": [
+  {
+   "verdict": "Should-fix",
+   "qualifiers": [
+    "converged"
+   ],
+   "confirmed": [
+    {
+     "severity": "Should-fix",
+     "location": "go/cache/cache.go:41",
+     "claim": "read-through cache serves stale data after a profile write",
+     "evidence": "reproduced with TestCacheStale"
+    },
+    {
+     "severity": "Nit",
+     "location": "evidence/spw-tc4/notes.txt:3",
+     "claim": "typo in evidence note",
+     "evidence": "read"
+    },
+    {
+     "severity": "Nit",
+     "location": "docs/superpowers/runs/spw-tc4/report.md:9",
+     "claim": "wording in a run record",
+     "evidence": "read"
+    }
+   ],
+   "escalations": [
+    "decide whether to keep the TTL at 60s"
+   ],
+   "seatAgreement": "3 of 3 seats agree",
+   "notes": ""
+  }
+ ],
+ "escalations": [
+  "Keep the cache TTL at 60s or make it configurable?",
+  "Defer the exporter caller to a follow-up epic?"
+ ],
+ "untested": []
+}

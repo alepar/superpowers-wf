@@ -111,7 +111,7 @@ Decided with the human on 2026-10-16:
   - one record per cycle: `redesign-<code|design>-<K>: round <N> · triggers <list> · amended <spec sections> · lastGood <sha>`.
 - **Changed lines:** `stepBackCode-round-<N>` and `stepBackDesign-round-<N>` record `local | redesign` and the triggers.
 - **Resume** replays recorded step-back decisions and redesign records, and continues an interrupted amend cycle from its record.
-- **`report-prompt.md`** reports each redesign cycle and its triggers under Gotchas & surprises, and disputed findings under Remaining.
+- **`report-prompt.md`** (since retired; `go/superauto/report.go` renders the report) reported each redesign cycle and its triggers under Gotchas & surprises, and disputed findings under Remaining.
 
 ## Unchanged
 

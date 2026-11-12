@@ -1,7 +1,6 @@
 package superauto
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -48,7 +47,7 @@ func (r *closeRecorder) Check(string, wf.ExternalEffect) (wf.EffectStatus, error
 }
 
 func TestStandaloneCloseIntentRecovery(t *testing.T) {
-	for _, mutation := range []string{"frontier-ineligible", "frontier-unavailable", "frontier-malformed", "unchanged", "unlinked", "artifact-successor", "client-commit", "engine-commit", "client-dirty", "engine-dirty", "retarget", "measurement-substitution", "new-green-measurement", "review-substitution", "missing-measurement", "historical-done", "caller"} {
+	for _, mutation := range []string{"frontier-ineligible", "frontier-unavailable", "frontier-malformed", "unchanged", "unlinked", "run-dir-commit", "client-commit", "engine-commit", "client-dirty", "engine-dirty", "retarget", "new-green-measurement", "review-substitution", "historical-done", "caller"} {
 		t.Run(mutation, func(t *testing.T) {
 			var client, engine *scriptRepo
 			if mutation == "unlinked" {
@@ -59,21 +58,21 @@ func TestStandaloneCloseIntentRecovery(t *testing.T) {
 			if rc, out := client.suite(SuiteFlags{}, "true"); rc != 0 {
 				t.Fatalf("suite %d: %s", rc, out)
 			}
-			if mutation == "artifact-successor" {
-				client.commit(scriptRunDir+"/review-context.md", "generated artifact\n")
+			accepted := client.evidence()
+			if !accepted.Green() {
+				t.Fatalf("evidence %+v", accepted)
 			}
-			accepted, err := EvaluateSuiteMeasurement(context.Background(), client.dir, scriptRunDir)
-			if err != nil || !codeGreenMeasurement(accepted) {
-				t.Fatalf("evidence %+v: %v", accepted, err)
+			// The review lives with the run records, outside the tree being measured.
+			reviewPath := filepath.Join(client.records, "review.md")
+			if err := os.WriteFile(reviewPath, []byte("## Verdict\nready\n"), 0o644); err != nil {
+				t.Fatal(err)
 			}
-			reviewPath := filepath.Join(client.dir, scriptRunDir, "review.md")
-			client.write(scriptRunDir+"/review.md", "## Verdict\nready\n")
 			stamp := exec.Command("bash", "-c", codeReviewStampScript, "stamp", reviewPath)
 			rawStamp, err := stamp.Output()
 			if err != nil {
 				t.Fatal(err)
 			}
-			binding, err := json.Marshal(codeCloseBinding{Root: "E1", Invocation: "i1", Worktree: client.dir, RunDir: scriptRunDir, Source: codeReviewSource{Valid: true, Identity: accepted.Revalidation.Current, Path: reviewPath, codeSweepOut: codeSweepFacts(accepted)}, Evidence: accepted, Stamp: string(rawStamp)})
+			binding, err := json.Marshal(codeCloseBinding{Root: "E1", Invocation: "i1", Worktree: client.dir, RunDir: client.records, Source: codeReviewSource{Valid: true, Identity: accepted.Current, Path: reviewPath, codeSweepOut: codeSweepFacts(accepted)}, Evidence: accepted, Stamp: string(rawStamp)})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -123,6 +122,9 @@ func TestStandaloneCloseIntentRecovery(t *testing.T) {
 				client.commit("other.go", "package changed\n")
 			case "client-commit":
 				client.commit("other.go", "package changed\n")
+			case "run-dir-commit":
+				// No successor rule: records live outside the tree, so any commit is a new tree.
+				client.commit(scriptRunDir+"/review-context.md", "generated artifact\n")
 			case "engine-commit":
 				engine.commit("other.go", "package changed\n")
 			case "client-dirty":
@@ -143,22 +145,11 @@ func TestStandaloneCloseIntentRecovery(t *testing.T) {
 				if rc, out := client.suite(SuiteFlags{}, "true"); rc != 0 {
 					t.Fatalf("new suite %d: %s", rc, out)
 				}
-				newGreen, err := EvaluateSuiteMeasurement(context.Background(), client.dir, scriptRunDir)
-				if err != nil || !codeGreenMeasurement(newGreen) {
-					t.Fatalf("substitute not green: %+v: %v", newGreen, err)
+				if newGreen := client.evidence(); !newGreen.Green() {
+					t.Fatalf("substitute not green: %+v", newGreen)
 				}
-			case "measurement-substitution":
-				m := *accepted.Measurement
-				m.Command = "substituted green command"
-				data, err := json.Marshal(m)
-				if err != nil {
-					t.Fatal(err)
-				}
-				client.write(scriptRunDir+"/suite-measurement.json", string(data))
 			case "review-substitution":
-				client.write(scriptRunDir+"/review.md", "## Verdict\nready\nreplacement\n")
-			case "missing-measurement":
-				if err := os.Remove(accepted.MeasurementRef); err != nil {
+				if err := os.WriteFile(reviewPath, []byte("## Verdict\nready\nreplacement\n"), 0o644); err != nil {
 					t.Fatal(err)
 				}
 			case "historical-done":
@@ -175,7 +166,7 @@ func TestStandaloneCloseIntentRecovery(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			want := mutation == "unchanged" || mutation == "unlinked" || mutation == "artifact-successor" || mutation == "historical-done" || mutation == "caller"
+			want := mutation == "unchanged" || mutation == "unlinked" || mutation == "historical-done" || mutation == "caller"
 			if !want && recorder.applies != 0 {
 				t.Errorf("rejected close was delegated %d times", recorder.applies)
 			}
@@ -209,7 +200,7 @@ func TestStandaloneCloseBindingIsJournaledByCode(t *testing.T) {
 		if err := json.Unmarshal([]byte(raw), &binding); err != nil {
 			t.Fatal(err)
 		}
-		if binding.Root != "E1" || binding.Invocation == "" || binding.Stamp == "" || !binding.Source.Valid || !codeGreenMeasurement(binding.Evidence) || binding.Source.Identity != binding.Evidence.Revalidation.Current {
+		if binding.Root != "E1" || binding.Invocation == "" || binding.Stamp == "" || !binding.Source.Valid || !binding.Evidence.Green() || binding.Source.Identity != binding.Evidence.Current {
 			t.Fatalf("incomplete accepted binding: %+v", binding)
 		}
 		if binding.Source.Measurement == nil || *binding.Source.Measurement != *binding.Evidence.Measurement {

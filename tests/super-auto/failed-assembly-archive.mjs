@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import cp from 'node:child_process';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -272,7 +273,7 @@ check('successful assembly retains digest and split completeness requirements',(
  write(run,'phase: code\napprovals:\n'+record(intent('success')));launch('success');const h=commit();
  const selected=select(base,h,path.join(ws,'assembled/final-review-success-final'));assert.equal(selected.status,0,selected.data.gaps.join('\n'));
  write(path.join(selected.out,'digest.md'),'actual successful fixture assembly\n');
- write(path.join(selected.out,'clusters.json'),JSON.stringify({clusters:[{name:'fixture',slices:selected.data.slices.map(s=>s.slice)}]}));
+ write(path.join(selected.out,'clusters.json'),JSON.stringify({clusters:[{name:'fixture',state:'skipped',skipReason:'fixture',slices:selected.data.slices.map(s=>s.slice)}]}));
  write(intent('success').reviewPath,draft);write(path.join(ws,'final-review-success.cluster-1.md'),draft);
  const result=cp.spawnSync('bash',[rs,'--collect',run,'--invocation','success','--workspace',ws,'--review',intent('success').reviewPath,'--verdict','ready'],{cwd:repo,encoding:'utf8'});assert.equal(result.status,0,result.stdout+result.stderr);
  fs.appendFileSync(run,record(intent('next')));launch('next');const complete=fs.readFileSync(run,'utf8'),completeHead=commit();
@@ -286,6 +287,23 @@ check('successful assembly retains digest and split completeness requirements',(
   write(file,saved);write(run,complete);
  }
  const cluster=path.join(successArchive,'final-review-success.cluster-1.md'),clusterBytes=fs.readFileSync(cluster);fs.unlinkSync(cluster);unavailable(select(base,commit()));write(cluster,clusterBytes);
+ // ClusterState (dispatch-text's split-bundle check): a skipped cluster needs no report, a dispatched one does, no state is a gap.
+ {
+  const manifestPath=path.join(successArchive,prefix+'clusters.json'),manifestBytes=fs.readFileSync(manifestPath),m=JSON.parse(manifestBytes);
+  // Commitments follow the edited archive: a rewritten file gets its new digest, a deleted file loses its entry.
+  const dropCommitments=rels=>write(run,complete.split('\n').map(line=>{if(!line.startsWith('- review-collection · '))return line;const r=JSON.parse(line.split(' · ')[1]);if(r.invocationId==='success'&&r.files)r.files=r.files.filter(f=>!rels.includes(f.path)||fs.existsSync(path.join(successArchive,f.path))).map(f=>rels.includes(f.path)?{...f,sha256:crypto.createHash('sha256').update(fs.readFileSync(path.join(successArchive,f.path))).digest('hex')}:f);return record(r).trimEnd()}).join('\n'));
+  const manifestRel=prefix+'clusters.json',reportRel='final-review-success.cluster-1.md';
+  const withState=state=>write(manifestPath,JSON.stringify({clusters:[{...m.clusters[0],...state}]}));
+  try{
+   withState({state:undefined,skipReason:undefined});dropCommitments([manifestRel]);
+   let g=select(base,commit());unavailable(g);assert(g.data.gaps.some(x=>x.includes('cluster fixture: no valid state')),g.data.gaps.join('\n'));
+   write(cluster,clusterBytes);fs.unlinkSync(cluster);
+   withState({state:'skipped',skipReason:'over the review window'});dropCommitments([manifestRel,reportRel]);
+   g=select(base,commit());assert(!g.data.gaps.some(x=>x.includes('cluster fixture')||x.includes('split bundle')),'skipped cluster needs no report: '+g.data.gaps.join('\n'));
+   withState({state:'dispatched'});dropCommitments([manifestRel,reportRel]);
+   g=select(base,commit());unavailable(g);assert(g.data.gaps.some(x=>x.includes('cluster fixture: dispatched but has no result')),g.data.gaps.join('\n'));
+  }finally{write(manifestPath,manifestBytes);write(cluster,clusterBytes);write(run,complete)}
+ }
  const digest=path.join(successArchive,prefix+'digest.md'),saved=fs.readFileSync(digest);write(digest,'corrupt digest');const s=select(base,commit());unavailable(s);assert(s.data.gaps.some(g=>g.includes('saved hash mismatch')));write(digest,saved);
 });
 console.log(JSON.stringify({passed,failed,tmp,base,sourceHead,freshHead}));process.exitCode=failed?1:0;

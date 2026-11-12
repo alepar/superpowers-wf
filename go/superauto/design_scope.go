@@ -37,8 +37,8 @@ func tripwireThresholds(continues int) (int, int) {
 
 const tripwireQuestion = `The design scope checkpoint fired. Read the presented checkpoint and tree: unmarked epics are designed; sp:needs-design marks unexplored/wants-promotion. Continue doubles the next thresholds; stop freezes remaining empty-child promotions. To prune, make the human-selected graph edits before answering continue: inspect bd children <id> --json, and only if empty run bd update <id> -t task --remove-label sp:needs-design --add-label sp:demoted-by-session, recording the reason in its full description. Use bd delete <id> only for a branch the human selected for deletion, after inspecting its children/dependents. No agent may choose a prune on the human's behalf. The cursor and tree are read again after continue.`
 
-const tripwireCheckpointPath = RunDirPath + "/design-scope-checkpoint.json"
-const designScopeHistoryPath = RunDirPath + "/design-scope-decisions.jsonl"
+const tripwireCheckpointPath = "design-scope-checkpoint.json"
+const designScopeHistoryPath = "design-scope-decisions.jsonl"
 
 // A replaceable presented checkpoint plus append-only keyed history. The engine
 // journals the same snapshot and keyed effects, so replay cannot grant a new fire.
@@ -67,7 +67,7 @@ func scopeRecordEffect(key, identity string, value any) wf.Effect {
 		ID     string `json:"id"`
 		Record any    `json:"record"`
 	}{identity, value})
-	return shell.Effect(wf.KeyOf("design-scope", key), shell.Run("bash", "-c", scopeRecordScript, "scope-record", designScopeHistoryPath, identity).WithStdin(base64.StdEncoding.EncodeToString(b)).In("{workdir}"))
+	return shell.Effect(wf.KeyOf("design-scope", key), shell.Run("bash", "-c", scopeRecordScript, "scope-record", inRecords(designScopeHistoryPath), identity).WithStdin(base64.StdEncoding.EncodeToString(b)).In("{workdir}"))
 }
 
 // Guard every demotion against the current tracker, including restart after a

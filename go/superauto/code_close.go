@@ -16,18 +16,20 @@ import (
 // codeCloseBinding is carried in the close intent itself, so recovery cannot
 // replace the measurement or review that authorized this invocation's close.
 type codeCloseBinding struct {
-	Root       string                `json:"root"`
-	Invocation string                `json:"invocation"`
-	Worktree   string                `json:"worktree"`
-	RunDir     string                `json:"runDir"`
-	Source     codeReviewSource      `json:"source"`
-	Evidence   SuiteMeasurementCheck `json:"evidence"`
-	Stamp      string                `json:"stamp"`
+	Root       string           `json:"root"`
+	Invocation string           `json:"invocation"`
+	Worktree   string           `json:"worktree"`
+	RunDir     string           `json:"runDir"`
+	Source     codeReviewSource `json:"source"`
+	Evidence   SuiteEvidence    `json:"evidence"`
+	Stamp      string           `json:"stamp"`
 }
 
 type codeAcceptance struct {
 	Accepted bool   `json:"accepted"`
 	Binding  string `json:"standaloneCloseBinding"`
+	// Review is the final review after Readiness; nil before it ran.
+	Review *FinalReview `json:"review,omitempty"`
 }
 
 func standaloneRootClose() wf.ExternalEffect {
@@ -68,19 +70,19 @@ func (r standaloneCloseRuntime) Apply(workspace string, e wf.ExternalEffect) (js
 	}
 	expected := bd.Close(wf.KeyOf("close-root", binding.Root, binding.Invocation), binding.Root, "")
 	if binding.Root == "" || binding.Invocation == "" || e.Args["id"] != binding.Root || e.KeyID() != expected.KeyID() ||
-		binding.Worktree == "" || binding.RunDir == "" || !binding.Source.Valid || binding.Source.Path == "" || binding.Stamp == "" || !codeGreenMeasurement(binding.Evidence) ||
-		binding.Source.MeasurementRef != binding.Evidence.MeasurementRef || !reflect.DeepEqual(binding.Source.Measurement, binding.Evidence.Measurement) {
+		binding.Worktree == "" || binding.RunDir == "" || !binding.Source.Valid || binding.Source.Path == "" || binding.Stamp == "" || !binding.Evidence.Green() ||
+		!reflect.DeepEqual(binding.Source.Measurement, binding.Evidence.Measurement) {
 		return nil, fmt.Errorf("standalone close binding missing or invalid")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	current, err := EvaluateSuiteMeasurement(ctx, binding.Worktree, binding.RunDir)
+	// The receipt's after identity (carried in the binding) must still be the
+	// identity of the tree the review was dispatched against, observed now.
+	current, err := CaptureSuiteIdentity(ctx, binding.Worktree, binding.RunDir)
 	if err != nil {
 		return nil, fmt.Errorf("standalone close evidence unavailable: %w", err)
 	}
-	if !codeGreenMeasurement(current) || current.MeasurementRef != binding.Evidence.MeasurementRef ||
-		!reflect.DeepEqual(current.Measurement, binding.Evidence.Measurement) || !reflect.DeepEqual(current.Revalidation, binding.Evidence.Revalidation) ||
-		current.Revalidation.Current != binding.Source.Identity {
+	if current != binding.Evidence.Measurement.After || current != binding.Source.Identity {
 		return nil, fmt.Errorf("standalone close evidence changed or stale")
 	}
 	stamp := exec.CommandContext(ctx, "bash", "-c", codeReviewStampScript, "review-stamp", binding.Source.Path)

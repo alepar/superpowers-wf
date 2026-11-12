@@ -115,8 +115,8 @@ var statePhase = map[string]Phase{
 	"PunchProject": PhaseFixLoop, "PunchItems": PhaseFixLoop, "FileFixBeads": PhaseFixLoop, "FixWire": PhaseFixLoop, "RedesignCode": PhaseFixLoop,
 	"RegressionPass": PhaseFixLoop, "FinalSHAGate": PhaseFixLoop, "ConflictAgent": PhaseFixLoop,
 	"ReenterCode":  PhaseFixLoop,
-	"SweepPrepare": PhaseReport, "SweepMeasurement": PhaseReport, "SweepMeasurementRead": PhaseReport, "SweepDiagnosis": PhaseReport, "SweepRepairRevalidate": PhaseReport, "SweepRepairFiled": PhaseReport, "SweepRepairBeads": PhaseReport, "SweepRepairRecorded": PhaseReport, "SweepRepairIntent": PhaseReport, "SweepRepairCode": PhaseReport, "SweepRepairCollect": PhaseReport, "SweepRepairSettled": PhaseReport,
-	"ReportSweep": PhaseReport, "SweepFix": PhaseReport, "ReportDraft": PhaseReport,
+	"SweepPrepare": PhaseReport, "SweepMeasurementRead": PhaseReport, "SweepDiagnosis": PhaseReport, "SweepRepairFiled": PhaseReport, "SweepRepairBeads": PhaseReport, "SweepRepairRecorded": PhaseReport, "SweepRepairIntent": PhaseReport, "SweepRepairCode": PhaseReport, "SweepRepairCollect": PhaseReport, "SweepRepairSettled": PhaseReport,
+	"ReportSweep": PhaseReport, "SweepFix": PhaseReport, "ReportRender": PhaseReport,
 	"ReportMeasurementGate": PhaseReport, "Report": PhaseReport, "ReportStalled": PhaseReport,
 	"Finish": PhaseFinish,
 	"Done":   PhaseDone,
@@ -380,8 +380,8 @@ func TestPreflightUsesAdapters(t *testing.T) {
 	if create.Cases == nil || !strings.Contains(strings.Join(create.Argv, " "), "run-marker register") {
 		t.Errorf("CreateRunMD cases %v argv %v: want the run-marker register contract with Cases", create.Cases, create.Argv)
 	}
-	if !hasEffect(create, "git.commit key=") {
-		t.Error("CreateRunMD has no keyed git.commit effect")
+	if hasEffect(create, "git.commit") {
+		t.Error("CreateRunMD commits run.md: run records live under {records}, never in git")
 	}
 	for _, name := range []string{"ReportCollect", "Report", "ReportStalled"} {
 		s := topState(t, name)
@@ -448,7 +448,7 @@ func TestFixLoopCountersAndMarkers(t *testing.T) {
 // agents of super-design and super-auto run on opus, the mechanical fixers on
 // sonnet.
 var sixEightModels = map[string]string{
-	"superauto/StepBackAgent": "opus", "superauto/ScopeAgent": "opus", "superauto/ReportDraft": "opus",
+	"superauto/StepBackAgent": "opus", "superauto/ScopeAgent": "opus",
 	"superauto/ConflictAgent": "sonnet", "superauto/SweepFix": "sonnet",
 	"super-design/RootBrainstorm": "opus", "super-design/KeyAbs": "opus", "super-design/Decompose": "opus",
 	"super-design/PromoReview": "opus", "super-design/CoverageReview": "opus",
@@ -459,7 +459,7 @@ var sixEightModels = map[string]string{
 	"super-design/CoverageDisposition": "opus",
 	"super-design/GraphJudge":          "opus",
 	"super-roast/RoastHandAssemble":    "haiku", "super-roast/RoastAssembler": "haiku", "super-roast/RoastTriage": "sonnet",
-	"super-roast/RoastDedupe": "fable", "super-roast/RoastReporter": "fable", "super-roast/RoastFormatRepair": "haiku",
+	"super-roast/RoastDedupe": "fable", "super-roast/RoastReporter": "fable",
 	"super-roast-core-scout/RoastScoutRun": "opus", "super-roast-extra-scout/RoastScoutRun": "opus",
 	"super-roast-judge-seat/RoastSeatJudge": "sonnet",
 	"redesign-cycle/Started":                "opus",
@@ -620,7 +620,7 @@ func topSkillsRoot(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
 	for _, f := range []string{"super-design/step-back-prompt.md", "super-auto/scope-filter-prompt.md",
-		"super-auto/report-prompt.md", "super-auto/conflict-agent-prompt.md", "super-auto/sweep-fix-prompt.md",
+		"super-auto/conflict-agent-prompt.md", "super-auto/sweep-fix-prompt.md",
 		"upstream-feedback/analyst-prompt.md"} {
 		p := filepath.Join(root, f)
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
@@ -641,13 +641,14 @@ type topRun struct {
 	params               map[string]string
 	world                *wftest.World
 	skills               string
+	filter               ScopeFilterResult // what the ScopeAgent step submits
 }
 
 const (
 	topWT      = ".worktrees/super-auto/demo"
-	topReport1 = "docs/superpowers/runs/demo/demo-roast-pr-1.md"
-	topReport2 = "docs/superpowers/runs/demo/demo-roast-pr-2.md"
-	topRun1    = "docs/superpowers/runs/demo/run.md"
+	topReport1 = "/records/demo-roast-pr-1.md"
+	topReport2 = "/records/demo-roast-pr-2.md"
+	topRun1    = "/records/run.md"
 )
 
 func newTopRun(t *testing.T) *topRun {
@@ -656,7 +657,7 @@ func newTopRun(t *testing.T) *topRun {
 	r := &topRun{skills: sk, params: map[string]string{
 		measurementExecutableParam: "/fixture/super", // wftest owns the shell command result
 		"slug":                     "demo", "goal": "demo goal", "runTag": "t1", "tools": "subagents", "skillVersion": "6.8",
-		SkillsRootParam: sk, "repo": "/repo", "base": "main", "pluginRepo": "o/p", "pluginRef": "v6.8",
+		"records": "/records", SkillsRootParam: sk, "repo": "/repo", "base": "main", "pluginRepo": "o/p", "pluginRef": "v6.8",
 		"upstream-repo": "o/r", SuiteParam: "go test ./...",
 	}}
 	w := wftest.NewWorld()
@@ -671,12 +672,22 @@ func newTopRun(t *testing.T) *topRun {
 	wftest.Set(w, bd.ListByLabel("sp:E1"), []bd.Issue{
 		{ID: "S1", Title: "Integration sweep: demo"}, {ID: "G1", Title: "Gate: fix loop exited"}})
 	// The finish: the report exists and is clean; the worktree is clean.
-	wftest.Set(w, fsx.Exists(topWT+"/"+demoPath(ReportPath)), true)
+	wftest.Set(w, fsx.Exists(rec(ReportPath)), true)
 	wftest.Set(w, fsx.Exists(topWT), true)
-	wftest.Set(w, shell.Observe(shell.Run("bash", sk+"/super-auto/scripts/report-status", demoPath(RunMDPath), "--tip", "tip1").In(topWT)), shell.Result{Stdout: "status: clean\n"})
-	wftest.Set(w, shell.Observe(shell.Run("cat", demoPath(RunMDPath)).In(topWT)), shell.Result{Stdout: "phase: finish\n"})
+	wftest.Set(w, shell.Observe(shell.Run("bash", sk+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "tip1").In(topWT)), shell.Result{Stdout: "status: clean\n"})
+	wftest.Set(w, shell.Observe(shell.Run("cat", rec(RunMDPath))), shell.Result{Stdout: "phase: finish\n"})
+	// The report's observations: the records root, the commits and changed
+	// paths of main..tip1, and the epic's beads (bd.ListByLabel above).
+	setReportFacts(w, "tip1", "", "")
 	wftest.Set(w, git.Status(topWT), git.StatusResult{Clean: true})
 	wftest.Set(w, shell.Observe(shell.Run("bash", sk+"/super-code/scripts/stop-run-processes", "--check", topWT).In(".")), shell.Result{})
+	// The readiness receipts: a complete collection, no deferrals, no scope rounds.
+	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", receiptReadScript, "collection", rec(CollectionPath)).In(topWT)), shell.Result{Stdout: `{"complete":true,"missing":[]}`})
+	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", receiptReadScript, "deferrals", rec(DeferralsPath)).In(topWT)), shell.Result{})
+	wftest.Set(w, roastResultObservation(""), shell.Result{})
+	wftest.Set(w, roastResultObservation(roastReportJSONPathOf(topReport1)), shell.Result{})
+	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", scopeRoundsScript, "scope-rounds", rec("")).In(topWT)), shell.Result{Stdout: "[]"})
+	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", latestRoastScript, "latest-roast", rec("")).In(topWT)), shell.Result{})
 	r.world = w
 	repairWorld(t, r, "pass")
 	return r
@@ -687,21 +698,69 @@ func (r *topRun) run(t *testing.T, o Options, steps ...wftest.Step) *wftest.Trac
 	return wftest.New(fakedDefinition(), wftest.WithOptions(o), wftest.WithParams(r.params), wftest.WithWorld(r.world), wftest.WithTB(t)).Run(steps...)
 }
 
-// scopeRound1 scripts what round 1's two files read through `cat` in the
-// integration worktree: the round-mode scope output and the punch-list file,
-// and the epic's beads once the fix bead exists.
-func (r *topRun) scopeRound1(scope, punch string, extra ...bd.Issue) {
-	cat := func(path string) wf.Observation[shell.Result] {
-		return shell.Observe(shell.Run("cat", strings.NewReplacer("{slug}", "demo", "{mode}", "pr", "{round}", "1").Replace(path)).In(topWT))
+// roastFinding is a confirmed finding of a scripted roast report.
+func roastFinding(severity, location string) ReportFinding {
+	return ReportFinding{Severity: severity, Location: location, Claim: "claim at " + location, Evidence: "evidence"}
+}
+
+// setRoast scripts the typed result the fix loop reads beside a report.
+func (r *topRun) setRoast(report string, res RoastReportResult) {
+	b, err := json.Marshal(res)
+	if err != nil {
+		panic(err)
 	}
-	wftest.Set(r.world, cat(ScopeOutPath), shell.Result{Stdout: scope})
+	wftest.Set(r.world, shell.Observe(shell.Run("cat", roastReportJSONPathOf(report))), shell.Result{Stdout: string(b)})
+	// ReportRender reads the same typed result to fill the report's roasts.
+	wftest.Set(r.world, roastResultObservation(roastReportJSONPathOf(report)), shell.Result{Stdout: string(b)})
+}
+
+// roastResultObservation is ReportRender's read of the roast's typed result at
+// path ("" when no roast ran).
+func roastResultObservation(path string) wf.Observation[shell.Result] {
+	return shell.Observe(shell.Run("bash", "-c", receiptReadScript, "roast-result", path).In(topWT))
+}
+
+func roastResult(verdict string, qualifiers []string, confirmed ...ReportFinding) RoastReportResult {
+	if qualifiers == nil {
+		qualifiers = []string{}
+	}
+	if confirmed == nil {
+		confirmed = []ReportFinding{}
+	}
+	return RoastReportResult{Verdict: verdict, Qualifiers: qualifiers, Confirmed: confirmed, Rejected: []string{}, Nits: []string{},
+		Escalations: []string{}, SeatAgreement: "seat agreement: unanimous"}
+}
+
+// fixRound scripts round 1's inputs: the round-1 report's confirmed findings,
+// the scope filter's answer, the punch-list file read through `cat` in the
+// integration worktree, and the epic's beads once the fix bead exists.
+func (r *topRun) fixRound(findings []ReportFinding, filter ScopeFilterResult, punch string, extra ...bd.Issue) {
+	r.setRoast(topReport1, roastResult("Blocking", nil, findings...))
+	r.filter = filter
+	cat := func(path string) wf.Observation[shell.Result] {
+		return shell.Observe(shell.Run("cat", rec(strings.NewReplacer("{mode}", "pr", "{round}", "1").Replace(path))))
+	}
 	wftest.Set(r.world, cat(PunchListPath), shell.Result{Stdout: punch})
 	wftest.Set(r.world, bd.ListByLabel("sp:E1"), append([]bd.Issue{
 		{ID: "S1", Title: "Integration sweep: demo"}, {ID: "G1", Title: "Gate: fix loop exited"}}, extra...))
 }
 
+// stepBackLocal is a step-back result that decides local fixes.
+func stepBackLocal() StepBackResult {
+	return StepBackResult{Decision: "local", Triggers: []string{}, Summary: "independent findings", Pattern: "none", Clusters: []StepBackCluster{}}
+}
+
+// scopeStep submits the scope filter's typed answer.
+func (r *topRun) scopeStep() wftest.Step {
+	f := r.filter
+	if f.Findings == nil {
+		f.Findings = []ScopeFilterEntry{}
+	}
+	return wftest.SubmitAt("ScopeAgent", f)
+}
+
 func (r *topRun) verdictClean(report string) {
-	wftest.Stdout(r.world, "verdict: clean [converged]\n", "bash", r.skills+"/super-code/scripts/report-verdict", report)
+	r.setRoast(report, roastResult("clean", []string{"converged"}))
 }
 
 func designDone() wftest.Step {
@@ -715,7 +774,6 @@ func codeDrained() wftest.Step {
 // reportSteps scripts the report and the finish of a run that keeps its branch.
 func reportSteps() []wftest.Step {
 	return []wftest.Step{
-		wftest.SubmitAt("ReportDraft", topDraftOut{Path: demoPath(ReportPath), Tip: "tip1"}),
 		wftest.SubmitAt("UpstreamFeedback", FeedbackDraft{Title: "t", Body: "b"}),
 		wftest.AnswerAt("finish/Menu", "keep"),
 	}
@@ -756,7 +814,7 @@ func TestTopLevelHappyPathScripted(t *testing.T) {
 	}
 	assertRouteOrderIn(t, tr.Route(), "", "PreflightTracker", "PreflightCapability", "SkillVersion", "ResumeDiscovery",
 		"Flags", "Workspace", "CreateRunMD", "Design", "Code", "ReportCollect", "CodeLanded", "RoastCode", "RoundArg",
-		"ConvergedTest", "FinalSHAGate", "ReportSweep", "ReportDraft", "Report", "Finish", "Done")
+		"ConvergedTest", "FinalSHAGate", "ReportSweep", "ReportRender", "Report", "Finish", "Done")
 	for _, s := range tr.Route() {
 		if s == "superauto/StepBackAgent" || s == "superauto/ReenterCode" {
 			t.Errorf("a converged first round entered %s", s)
@@ -770,7 +828,7 @@ func TestTopLevelHappyPathScripted(t *testing.T) {
 	}
 	// The workspace was cut from the base and the gate bead closed at the loop exit.
 	ops := appliedOps(r.world)
-	for _, want := range []string{"git.worktree_add", "git.commit", "bd.close"} {
+	for _, want := range []string{"git.worktree_add", "bd.close"} {
 		if !slices.Contains(ops, want) {
 			t.Errorf("applied %v lack %s", ops, want)
 		}
@@ -849,13 +907,13 @@ func TestGateCloseNeedsTheGateBeadOnMovedBase(t *testing.T) {
 func TestCodeRoastNotConvergedTakesFixRound(t *testing.T) {
 	r := newTopRun(t)
 	r.verdictClean(topReport2)
-	r.scopeRound1("scopeFilter-round-1: [Blocking] a.go:1 in-scope — Blocking, always in-scope\n"+
-		"scope-filter: 1 in-scope · 0 punch-listed\n", "", bd.Issue{ID: "F1", Title: "fix-code-1: [Blocking] a.go:1"})
+	r.fixRound([]ReportFinding{roastFinding("Blocking", "a.go:1")}, ScopeFilterResult{}, "",
+		bd.Issue{ID: "F1", Title: "fix-code-1: [Blocking] a.go:1"})
 	steps := append([]wftest.Step{
 		designDone(), codeDrained(),
 		roastRound(NotConverged, 1, topReport1),
-		wftest.SubmitAt("StepBackAgent", topStepOut{Decision: "local"}),
-		wftest.SubmitAt("ScopeAgent", topFilterOut{Path: "scope.json"}),
+		wftest.SubmitAt("StepBackAgent", stepBackLocal()),
+		r.scopeStep(),
 		wftest.SubmitAt("fakeCodeRun", drainedCodeResult()),
 		roastRound(Converged, 0, topReport2),
 	}, reportSteps()...)
@@ -924,25 +982,27 @@ func TestCodeRoastNotConvergedTakesFixRound(t *testing.T) {
 	}
 }
 
-// regressionRun scripts a first code roast that converges with a
-// [fix-regression] verdict, then the given steps. complete is the result of
-// report-verdict --complete for the round's report.
-func regressionRun(t *testing.T, r *topRun, complete shell.Result, steps ...wftest.Step) *wftest.Trace {
+// regressionRun scripts a first code roast that converges, whose typed result
+// is res, then the given steps.
+func regressionRun(t *testing.T, r *topRun, res shell.Result, steps ...wftest.Step) *wftest.Trace {
 	t.Helper()
-	wftest.Stdout(r.world, "verdict: clean [converged] [fix-regression]\n", "bash", r.skills+"/super-code/scripts/report-verdict", topReport1)
-	wftest.Set(r.world, shell.Observe(shell.Run("bash", r.skills+"/super-code/scripts/report-verdict", "--complete",
-		"--source", "roast-code/round-1", topReport1).In(topWT)), complete)
+	wftest.Set(r.world, shell.Observe(shell.Run("cat", roastReportJSONPathOf(topReport1))), res)
+	wftest.Set(r.world, roastResultObservation(roastReportJSONPathOf(topReport1)), res)
 	return r.run(t, Options{Autonomous: true},
 		append([]wftest.Step{designDone(), codeDrained(), roastRound(Converged, 0, topReport1)}, steps...)...)
 }
 
-// completeTwoFindings is report-verdict --complete's shape for a roast report
-// with two confirmed findings, one tagged [fix-regression], and a tagged
-// finding under Rejected, which is not confirmed.
-const completeTwoFindings = `{"version":1,"source":"roast-code/round-1","artifact":"r.md","kind":"roast","verdict":"converged",` +
-	`"occurrences":[{"section":"Confirmed findings","position":1,"key":"[Blocking] a.go:1","text":"[Blocking] a.go:1 - [fix-regression] nil deref\n  continuation"},` +
-	`{"section":"Confirmed findings","position":2,"key":"[Nit] b.go:2","text":"[Nit] b.go:2 - style"},` +
-	`{"section":"Rejected","position":1,"key":"[Blocking] c.go:3","text":"[Blocking] c.go:3 - [fix-regression] rejected"}]}`
+// twoFindings is the typed result of a converged roast report with two
+// confirmed findings, one tagged [fix-regression], and a tagged finding under
+// Rejected, which is not confirmed.
+func twoFindings() shell.Result {
+	res := roastResult("Blocking", []string{"converged"},
+		ReportFinding{Severity: "Blocking", Location: "a.go:1", Claim: "[fix-regression] nil deref", Evidence: "go test fails"},
+		ReportFinding{Severity: "Nit", Location: "b.go:2", Claim: "style", Evidence: "read it"})
+	res.Rejected = []string{"c.go:3 — [fix-regression] rejected: not reproducible"}
+	b, _ := json.Marshal(res)
+	return shell.Result{Stdout: string(b)}
+}
 
 // regressionEffects returns the bd.create issues applied and whether the
 // roastCodeExit marker was written before the first of them.
@@ -970,7 +1030,7 @@ func regressionEffects(r *topRun) (issues []bd.Issue, markerFirst bool) {
 // unbound {finding.*} placeholder.
 func TestRegressionVerdictFilesConcreteBeads(t *testing.T) {
 	r := newTopRun(t)
-	tr := regressionRun(t, r, shell.Result{Stdout: completeTwoFindings},
+	tr := regressionRun(t, r, twoFindings(),
 		append([]wftest.Step{wftest.SubmitAt("fakeCodeRun", drainedCodeResult())}, reportSteps()...)...)
 	if tr.Terminal() != "Done" {
 		t.Fatalf("terminal %q, want Done; route %v", tr.Terminal(), tr.Route())
@@ -982,7 +1042,7 @@ func TestRegressionVerdictFilesConcreteBeads(t *testing.T) {
 	}
 	is := issues[0]
 	if is.Title != "fix-regression-1: [Blocking] a.go:1" || is.Parent != "E1" || !is.NoInheritLabels || is.RootLabel != "sp:E1" ||
-		!strings.Contains(is.Description, "nil deref\n  continuation") {
+		!strings.Contains(is.Description, "[fix-regression] nil deref\nevidence: go test fails") {
 		t.Errorf("regression bead %+v: want fix-regression-1 under E1 with the I3 triple and the finding text", is)
 	}
 	if !markerFirst {
@@ -995,7 +1055,7 @@ func TestRegressionVerdictFilesConcreteBeads(t *testing.T) {
 func TestRegressionBlockedByGapStillFiles(t *testing.T) {
 	r := newTopRun(t)
 	wftest.Exit(r.world, int(CollectGaps), "bash", r.skills+"/super-auto/scripts/report-status", "--collect")
-	tr := regressionRun(t, r, shell.Result{Stdout: completeTwoFindings}, reportSteps()...)
+	tr := regressionRun(t, r, twoFindings(), reportSteps()...)
 	if tr.Terminal() != "Done" {
 		t.Fatalf("terminal %q, want Done; route %v", tr.Terminal(), tr.Route())
 	}
@@ -1010,24 +1070,25 @@ func TestRegressionBlockedByGapStillFiles(t *testing.T) {
 	}
 }
 
-// An unreadable report cannot be filed: the run degrades to the final-SHA gate
-// with the exit recorded, and no bead is filed from nothing.
+// An unreadable report result is a bad report, never a clean one: the run
+// degrades to the final-SHA gate with the exit recorded, and no bead is filed
+// from nothing.
 func TestRegressionUnreadableReportDegrades(t *testing.T) {
 	r := newTopRun(t)
-	tr := regressionRun(t, r, shell.Result{Exit: 4, Stderr: "grammar"}, append([]wftest.Step{wftest.Resume()}, reportSteps()...)...)
+	tr := regressionRun(t, r, shell.Result{Stdout: `{"verdict":"Blocking"`}, reportSteps()...)
 	if tr.Terminal() != "Done" {
 		t.Fatalf("terminal %q, want Done; route %v", tr.Terminal(), tr.Route())
 	}
-	assertRouteOrderIn(t, tr.Route(), "", "ConvergedTest", "RegressionItems", "FinalSHAGate")
+	assertRouteOrderIn(t, tr.Route(), "", "ConvergedTest", "FinalSHAGate")
 	if issues, _ := regressionEffects(r); len(issues) != 0 {
 		t.Errorf("filed %+v from an unreadable report", issues)
 	}
 	var degraded bool
 	for _, e := range wftest.Applied(r.world) {
-		degraded = degraded || strings.Contains(argvString(e), "degraded-regression")
+		degraded = degraded || strings.Contains(argvString(e), "roastCodeExit") && strings.Contains(argvString(e), "degraded")
 	}
 	if !degraded {
-		t.Errorf("roastCodeExit degraded-regression not written; route %v", tr.Route())
+		t.Errorf("roastCodeExit degraded not written; route %v", tr.Route())
 	}
 }
 
@@ -1087,7 +1148,7 @@ func runToFirstInstruction(t *testing.T, r *topRun) []string {
 // demoLineRead is the observation readRunField declares, with the demo slug
 // bound.
 func demoLineRead(field string) wf.Observation[shell.Result] {
-	return shell.Observe(shell.Run("bash", "-c", runFieldReadScript, "run-field-read", topWT+"/"+demoPath(RunMDPath), field))
+	return shell.Observe(shell.Run("bash", "-c", runFieldReadScript, "run-field-read", rec(RunMDPath), field))
 }
 
 // ResumeDiscovery reads the phase from the line format of run.md in the
@@ -1190,8 +1251,8 @@ func fixRoundEffects(t *testing.T, r *topRun) []wf.ExternalEffect {
 	steps := append([]wftest.Step{
 		designDone(), codeDrained(),
 		roastRound(NotConverged, 1, topReport1),
-		wftest.SubmitAt("StepBackAgent", topStepOut{Decision: "local"}),
-		wftest.SubmitAt("ScopeAgent", topFilterOut{Path: "scope.json"}),
+		wftest.SubmitAt("StepBackAgent", stepBackLocal()),
+		r.scopeStep(),
 		wftest.SubmitAt("fakeCodeRun", drainedCodeResult()),
 		roastRound(Converged, 0, topReport2),
 	}, reportSteps()...)
@@ -1208,24 +1269,6 @@ func fixRoundEffects(t *testing.T, r *topRun) []wf.ExternalEffect {
 	return out
 }
 
-func TestParseScopeLines(t *testing.T) {
-	out := "scopeFilter-round-2: [Blocking] a.go:1 in-scope — Blocking, always in-scope\n" +
-		"scopeFilter-round-2: [Nit] docs/proposals/go-api/superauto/finish.go:146 punch-list — cosmetic\n" +
-		"scopeFilter-round-2: [Should-fix] b.go:7 in-scope — cluster c1\r\n" +
-		"cluster dropped: c2 — rule text\n" +
-		"scope-filter: 2 in-scope · 1 punch-listed\n"
-	want := []topPunchItem{
-		{Key: "[Blocking] a.go:1", Title: "[Blocking] a.go:1", Description: "Blocking, always in-scope", Location: "a.go:1"},
-		{Key: "[Should-fix] b.go:7", Title: "[Should-fix] b.go:7", Description: "cluster c1", Location: "b.go:7"},
-	}
-	if got := parseScopeLines(out); !slices.Equal(got, want) {
-		t.Errorf("parseScopeLines = %+v, want %+v", got, want)
-	}
-	if got := parseScopeLines("scope-filter: 0 in-scope · 0 punch-listed\n{}\n"); len(got) != 0 {
-		t.Errorf("an aggregate-only output parsed to %+v, want no items", got)
-	}
-}
-
 func TestParsePunchList(t *testing.T) {
 	got := parsePunchList("[Nit] docs/proposals/go-api/superauto/finish.go:146\n\n[Should-fix] b.go:7\nnot a key\n{}\n")
 	want := []string{"[Nit] docs/proposals/go-api/superauto/finish.go:146", "[Should-fix] b.go:7"}
@@ -1238,9 +1281,7 @@ func TestParsePunchList(t *testing.T) {
 // the fix by id, matched on the exact title (a.go:1 is a prefix of a.go:10).
 func TestFixLoopFilesBeadsAndDepsWithIds(t *testing.T) {
 	r := newTopRun(t)
-	r.scopeRound1("scopeFilter-round-1: [Blocking] a.go:1 in-scope — Blocking, always in-scope\n"+
-		"scopeFilter-round-1: [Should-fix] a.go:10 in-scope — unrouted\n"+
-		"scope-filter: 2 in-scope · 0 punch-listed\n", "",
+	r.fixRound([]ReportFinding{roastFinding("Blocking", "a.go:1"), roastFinding("Should-fix", "a.go:10")}, ScopeFilterResult{}, "",
 		bd.Issue{ID: "F2", Title: "fix-code-1: [Should-fix] a.go:10"}, bd.Issue{ID: "F1", Title: "fix-code-1: [Blocking] a.go:1"})
 	var creates []string
 	deps := map[string]string{}
@@ -1270,8 +1311,7 @@ func TestFixLoopFilesBeadsAndDepsWithIds(t *testing.T) {
 // A key the punch list also holds was routed deferred: it is not filed.
 func TestInScopeKeyAlreadyDeferredIsNotFiled(t *testing.T) {
 	r := newTopRun(t)
-	r.scopeRound1("scopeFilter-round-1: [Blocking] a.go:1 in-scope — Blocking, always in-scope\n"+
-		"scopeFilter-round-1: [Should-fix] b.go:2 in-scope — unrouted\n", "[Should-fix] b.go:2\n",
+	r.fixRound([]ReportFinding{roastFinding("Blocking", "a.go:1"), roastFinding("Should-fix", "b.go:2")}, ScopeFilterResult{}, "[Should-fix] b.go:2\n",
 		bd.Issue{ID: "F1", Title: "fix-code-1: [Blocking] a.go:1"})
 	for _, e := range fixRoundEffects(t, r) {
 		if e.Op == "create" {
@@ -1289,7 +1329,7 @@ func TestInScopeKeyAlreadyDeferredIsNotFiled(t *testing.T) {
 // With no sweep bead the fix beads are still filed, and no dependency is added.
 func TestNoSweepBeadFilesNoDeps(t *testing.T) {
 	r := newTopRun(t)
-	r.scopeRound1("scopeFilter-round-1: [Blocking] a.go:1 in-scope — Blocking, always in-scope\n", "",
+	r.fixRound([]ReportFinding{roastFinding("Blocking", "a.go:1")}, ScopeFilterResult{}, "",
 		bd.Issue{ID: "F1", Title: "fix-code-1: [Blocking] a.go:1"})
 	wftest.Set(r.world, bd.ListByLabel("sp:E1"), []bd.Issue{{ID: "F1", Title: "fix-code-1: [Blocking] a.go:1"}})
 	var created int
@@ -1306,8 +1346,8 @@ func TestNoSweepBeadFilesNoDeps(t *testing.T) {
 	}
 }
 
-// The punch-list file and the round-mode output are written by the states'
-// own scripts: the file holds the stdout, and the script's exit survives.
+// The punch-list file is written by its state's own script: the file holds the
+// stdout, and the script's exit survives.
 func TestPunchListWrittenByAState(t *testing.T) {
 	if _, err := exec.LookPath("bash"); err != nil {
 		t.Skip("bash is not installed")
@@ -1341,7 +1381,7 @@ func TestPunchListWrittenByAState(t *testing.T) {
 	}
 	punchFile := filepath.Join(dir, "punch.txt")
 	for _, exit := range []string{"0", "3"} {
-		argv := sub(topPunchScript.Argv, "{skillsRoot}/super-auto/scripts/scope-dispositions", stub, RunMDPath, "run.md", PunchListPath, punchFile)
+		argv := sub(topPunchScript.Argv, "{skillsRoot}/super-auto/scripts/scope-dispositions", stub, inRecords(RunMDPath), "run.md", inRecords(PunchListPath), punchFile)
 		code, _ := run(argv, exit)
 		if want, _ := strconv.Atoi(exit); code != want {
 			t.Errorf("punch script exit %d, want the script's %d", code, want)
@@ -1351,22 +1391,11 @@ func TestPunchListWrittenByAState(t *testing.T) {
 			t.Errorf("punch file %q (%v), want the projection's stdout", got, err)
 		}
 	}
-	scopeFile := filepath.Join(dir, "scope.txt")
-	argv := sub(topScopeScript.Argv, "{skillsRoot}/super-auto/scripts/scope-dispositions", stub, "{round}", "2", ScopeOutPath, scopeFile,
-		topKeysPath, "keys.txt", ScopeFilterPath, "filter.json", StepBackPath, "stepback.md")
-	code, out := run(argv, "2")
-	got, _ := os.ReadFile(scopeFile)
-	if code != 2 {
-		t.Errorf("scope script exit %d, want the script's 2", code)
-	}
-	if string(got) != out || !strings.Contains(string(got), "--round 2 --findings keys.txt --filter filter.json --step-back stepback.md") {
-		t.Errorf("scope file %q, stdout %q: want the file to hold the echoed stdout of the round-mode call", got, out)
-	}
 }
 
-// A run that skips the code roast never bound {mode} or {round}; the drafter's
-// roast-report input is computed by ReportInputs instead of refused.
-func TestSkipCodeRoastReachesReportDraft(t *testing.T) {
+// A run that skips the code roast never bound {mode} or {round}; the report's
+// roast pointer is computed by ReportInputs instead of refused.
+func TestSkipCodeRoastReachesReport(t *testing.T) {
 	r := newTopRun(t)
 	steps := append([]wftest.Step{designDone(), codeDrained()}, reportSteps()...)
 	tr := r.run(t, Options{Autonomous: true, SkipCodeRoast: true}, steps...)
@@ -1374,28 +1403,97 @@ func TestSkipCodeRoastReachesReportDraft(t *testing.T) {
 	if tr.Terminal() != "Done" {
 		t.Fatalf("terminal %q, want Done; route %v", tr.Terminal(), tr.Route())
 	}
-	assertRouteOrderIn(t, tr.Route(), "", "Code", "ReportCollect", "CodeLanded", "ReportSweep", "ReportInputs", "ReportDraft", "Report", "Finish", "Done")
+	assertRouteOrderIn(t, tr.Route(), "", "Code", "ReportCollect", "CodeLanded", "ReportSweep", "ReportInputs", "ReportHead", "ReportRender", "Report", "Finish", "Done")
 	for _, rec := range records(tr, wf.JournalInstructionIssued) {
 		if strings.Contains(rec.State, "super-roast") {
 			t.Errorf("a skipped code roast issued %s", rec.State)
 		}
 	}
-	var prompt string
-	for _, rec := range records(tr, wf.JournalInstructionIssued) {
-		if strings.HasSuffix(rec.State, "ReportDraft") {
-			prompt = issuedAt(t, rec).Prompt
-		}
-	}
-	if !strings.Contains(prompt, "ROAST_REPORT") || !strings.Contains(prompt, "none: no code roast ran") {
-		t.Errorf("ReportDraft prompt lacks ROAST_REPORT = none: no code roast ran:\n%s", prompt)
+	if report := appliedReport(t, r.world); strings.Contains(report, "latest code roast report") {
+		t.Errorf("a run with no code roast points at a roast report:\n%s", report)
 	}
 }
 
 // drainedCodeResult is a drained launch that ran its final review: the result
 // carries the epic and invocation id the review's path (FinalReviewPath) binds.
 func drainedCodeResult() CodeResult {
-	return CodeResult{Outcome: CodeDrainedOutcome, ReviewVerdict: "ready", EpicID: "demo-1", InvocationID: "inv-1",
-		ReviewArg: "/ws/demo-wt/" + strings.NewReplacer("{epic}", "demo-1", "{invocationId}", "inv-1").Replace(PlanWorkspacePath+"/final-review-{invocationId}.md")}
+	review := cleanReview()
+	return CodeResult{Outcome: CodeDrainedOutcome, ReviewVerdict: "ready", ReviewResult: &review, EpicID: "demo-1", InvocationID: "code",
+		ReviewArg: "/records/" + strings.NewReplacer("{epic}", "demo-1", "{invocationId}", "code").Replace(PlanWorkspacePath+"/final-review-{invocationId}.md")}
+}
+
+func realReportStatus(t *testing.T) string {
+	t.Helper()
+	p, err := filepath.Abs("../../skills/super-auto/scripts/report-status")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+// The collect argv the definition emits, run by the real report-status script,
+// settles the invocation complete: ReviewArg is the stamp observation's
+// absolute path (not a records-relative one), so the script's reviewPath check
+// matches the persisted invocation.
+func TestCollectArgvCompletesAgainstRealScript(t *testing.T) {
+	isolate(t)
+	const fakeRecords = "/records" // the run's {records} in the scripted world
+	r := newTopRun(t)
+	tr := regressionRun(t, r, twoFindings(),
+		append([]wftest.Step{wftest.SubmitAt("fakeCodeRun", drainedCodeResult())}, reportSteps()...)...)
+	if tr.Terminal() != "Done" {
+		t.Fatalf("terminal %q, want Done; route %v", tr.Terminal(), tr.Route())
+	}
+	var collect []string
+	for _, e := range wftest.Applied(r.world) {
+		raw, _ := json.Marshal(e.Args["argv"])
+		var argv []string
+		_ = json.Unmarshal(raw, &argv)
+		if slices.Contains(argv, "--collect") && slices.Contains(argv, "--invocation") && slices.Contains(argv, "--review") {
+			collect = argv
+		}
+	}
+	if collect == nil {
+		t.Fatal("no code collect was emitted")
+	}
+	flag := func(name string) string { return collect[slices.Index(collect, name)+1] }
+	// The review argument must be what the real stamp script prints for this
+	// invocation's final-review path: absolute, never records-relative.
+	stampPath := strings.NewReplacer("{records}", fakeRecords, "{epic}", "demo-1", "{invocationId}", flag("--invocation")).Replace(inRecords(FinalReviewPath))
+	stamp, err := exec.Command("bash", "-c", codeReviewStampScript, "review-stamp", stampPath).Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := flag("--review"); got != stampedReviewPath(string(stamp)) || !filepath.IsAbs(got) {
+		t.Fatalf("collect --review %q, want the stamp's absolute path %q", got, stampedReviewPath(string(stamp)))
+	}
+	// Run the argv against a real records directory and the repo's real script
+	// in place of the scripted ones.
+	records := t.TempDir()
+	collect[1] = realReportStatus(t)
+	for i, a := range collect {
+		collect[i] = strings.ReplaceAll(a, fakeRecords, records)
+	}
+	if err := os.MkdirAll(flag("--workspace"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(records, "run.md"), []byte("phase: report\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	review := "## Verdict\nready\n## Must fix before landing\n- none\n## Untested scope\n- none\n## Deferred OK\n- none\n"
+	if err := os.WriteFile(flag("--review"), []byte(review), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := exec.Command(collect[0], collect[1:]...).CombinedOutput(); err != nil {
+		t.Fatalf("real collect on %v: %v: %s", collect, err, out)
+	}
+	run, err := os.ReadFile(filepath.Join(records, "run.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(run), `"complete":true`) || strings.Contains(string(run), "does not match") {
+		t.Fatalf("collection not complete:\n%s", run)
+	}
 }
 
 // runMDWrites lists, in order, the argv of every run.md field write the run
@@ -1436,7 +1534,7 @@ func TestResumeAtCodeOnRealRunMD(t *testing.T) {
 
 	resumeOn := func(skip string) *wftest.Trace {
 		dir := t.TempDir()
-		path := filepath.Join(dir, demoPath(RunMDPath))
+		path := filepath.Join(dir, rec(RunMDPath))
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -1445,6 +1543,7 @@ func TestResumeAtCodeOnRealRunMD(t *testing.T) {
 			if a[4] == skip {
 				continue
 			}
+			a = inDir(dir, a)
 			cmd := exec.Command(a[0], a[1:]...)
 			cmd.Dir = dir
 			if out, err := cmd.CombinedOutput(); err != nil {

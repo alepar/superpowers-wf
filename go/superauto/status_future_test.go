@@ -22,7 +22,7 @@ func TestSuperautoStatusListsFutureSteps(t *testing.T) {
 	})
 	h := newHarness(t, d, w)
 	run := h.run(d, map[string]string{
-		"slug": "s1", "goal": "g", "runTag": "t1", "tools": "workflow", "skillVersion": "v", "skillsRoot": "/skills",
+		"slug": "s1", "goal": "g", "runTag": "t1", "tools": "workflow", "skillVersion": "v", "records": "/records", "skillsRoot": "/skills",
 		"repo": ".", "base": "main", "pluginRepo": "p", "pluginRef": "r", "upstream-repo": "u", "test-command": "go test ./..."})
 	if ins := h.next(run); len(ins) == 0 {
 		t.Fatal("no instruction: the run did not reach its first agent")

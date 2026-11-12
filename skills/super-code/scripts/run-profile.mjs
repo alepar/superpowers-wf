@@ -308,7 +308,7 @@ function stageOf(kind, suffix) {
     case 'plan': case 'plan-rest': case 'split': case 'close-split': return 'planning'
     case 'bd-ready': case 'bd-ready-topup': case 'bd-ready-recheck': case 'blocker-check': case 'close-epics': case 'resume-check': return 'ready'
     case 'edge-audit': case 'edge-cuts': case 'edge-add': return 'audit'
-    case 'sweep': case 'final-review': case 'reconcile-buckets': case 'worktree-sweep': case 'assemble': return 'finish'
+    case 'sweep': case 'stamp': case 'final-review': case 'reconcile-buckets': case 'worktree-sweep': case 'assemble': return 'finish'
     default: return 'other'
   }
 }
@@ -688,7 +688,7 @@ function readSession(file) {
   for (const w of ls(join(sub, 'workflows'))) if (isDir(join(sub, 'workflows', w))) add(join(sub, 'workflows', w))
   return { source: 'session', dir: file, runId: basename(base), agents: new Map(), context: { harness: 'claude', whole: true, coordinators: [file], agents } }
 }
-const LEDGER_RE = /(\/[^\s"'`]*\/\.superpowers\/sdd\/([^/\s"'`]+)-plan\/progress\.md)/g
+const LEDGER_RE = /(\/[^\s"'`]*\/sdd\/([^/\s"'`]+)-plan\/progress\.md)/g
 function discoverOrdinary(projects, epic) {
   const marker = `sdd/${epic}-plan/`
   const subagents = []

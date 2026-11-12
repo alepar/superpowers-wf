@@ -4,7 +4,7 @@ You verify one coverage round's unioned findings against the design tree, apply 
 
 ## Inputs
 
-- The run input (goal and options), the spec, and the union step's result: `valid` (how many of the two reviews were valid) and `findings`.
+- The run input (goal and options), the spec, and the union step's result: `valid` (how many of the two reviews were valid) and its `findings` array (the same findings as the file below).
 - `[ROUND]`: the coverage round, 1 or 2.
 - `[FINDINGS_FILE]`: this round's findings, one per line as `<TYPE> · <subject> · <one line>`. Types are `GAP`, `ORPHAN`, `UNOWNED-SEAM`, and from the precheck `flag-sweep`, `unstated` and `citation`. The single line `# no findings` means there are none.
 - `[COVERAGE_LEDGER]`: the coverage ledger, one disposed finding per line as `<ledger-id> · r<N> · <TYPE> · <subject> · <disposition> — <one line>`.

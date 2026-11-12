@@ -1,7 +1,6 @@
 package superauto
 
 import (
-	"context"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -14,7 +13,6 @@ import (
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
 )
@@ -82,7 +80,7 @@ func TestCallerCodeNeverClosesRoot(t *testing.T) {
 				if !deferred {
 					steps = append(steps, wftest.SubmitAt("Sweep", codeSweepOut{Tip: "head", Line: "measured sweep"}))
 				}
-				steps = append(steps, wftest.SubmitAt("FinalRev", codeReviewOut{Path: "review.md", Verdict: verdict}))
+				steps = append(steps, wftest.SubmitAt("FinalRev", cleanReview()))
 				tr := wftest.New(codeHarness(deferred), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 				if tr.Terminal() != "harnessDrained" {
 					t.Fatalf("caller result lost: %v", tr.Route())
@@ -99,7 +97,7 @@ func TestCallerCodeNeverClosesRoot(t *testing.T) {
 
 func TestCallerCodeFactoriesRetainAcceptance(t *testing.T) {
 	r := newTopRun(t)
-	tr := regressionRun(t, r, shell.Result{Stdout: completeTwoFindings}, append([]wftest.Step{wftest.SubmitAt("fakeCodeRun", drainedCodeResult())}, reportSteps()...)...)
+	tr := regressionRun(t, r, twoFindings(), append([]wftest.Step{wftest.SubmitAt("fakeCodeRun", drainedCodeResult())}, reportSteps()...)...)
 	seen := map[string]bool{}
 	for _, rec := range tr.Journal() {
 		if rec.Kind != wf.JournalChildSpawned {
@@ -175,8 +173,8 @@ func standaloneEntryParams(t *testing.T) map[string]string {
 func TestCallerCodeRepairFactoryRetainsAcceptance(t *testing.T) {
 	r := newTopRun(t)
 	r.verdictClean(topReport2)
-	r.scopeRound1("scopeFilter-round-1: [Blocking] a.go:1 in-scope — Blocking, always in-scope\nscope-filter: 1 in-scope · 0 punch-listed\n", "", bd.Issue{ID: "F1", Title: "fix-code-1: [Blocking] a.go:1"})
-	steps := append([]wftest.Step{designDone(), codeDrained(), roastRound(NotConverged, 1, topReport1), wftest.SubmitAt("StepBackAgent", topStepOut{Decision: "local"}), wftest.SubmitAt("ScopeAgent", topFilterOut{Path: "scope.json"}), wftest.SubmitAt("fakeCodeRun", drainedCodeResult()), roastRound(Converged, 0, topReport2)}, reportSteps()...)
+	r.fixRound([]ReportFinding{roastFinding("Blocking", "a.go:1")}, ScopeFilterResult{}, "", bd.Issue{ID: "F1", Title: "fix-code-1: [Blocking] a.go:1"})
+	steps := append([]wftest.Step{designDone(), codeDrained(), roastRound(NotConverged, 1, topReport1), wftest.SubmitAt("StepBackAgent", stepBackLocal()), r.scopeStep(), wftest.SubmitAt("fakeCodeRun", drainedCodeResult()), roastRound(Converged, 0, topReport2)}, reportSteps()...)
 	tr := r.run(t, Options{Autonomous: true}, steps...)
 	found := false
 	for _, rec := range tr.Journal() {
@@ -210,21 +208,15 @@ type standaloneSnapshotScenario struct {
 	pause    bool
 	damage   string
 	files    codeSnapshotFiles
-	producer SuiteMeasurementCheck
+	producer *SuiteMeasurement // what the suite printed into its receipt; nil when it printed none
 }
 
 func standaloneScenario(t *testing.T, defect string, entry bool, snapshots ...*standaloneSnapshotScenario) (*wftest.Trace, *wftest.World) {
 	t.Helper()
 	id := SuiteIdentity{Available: true, Client: SuiteRepository{Root: "/client", Revision: "client1", Clean: true}, Engine: SuiteRepository{Root: "/engine", Revision: "engine1", Clean: true}, EngineTarget: "/engine/api", ArtifactDirectory: "/client/docs/superpowers/runs/s1"}
-	m := SuiteMeasurement{Before: id, After: id, Command: "go test ./...", Status: "pass", Exit: 0}
-	proof := SuiteRevalidation{Valid: true, MeasuredClient: "client1", Current: id, ChangedPaths: []string{}}
-	check := SuiteMeasurementCheck{Measurement: &m, MeasurementRef: "/client/docs/superpowers/runs/s1/suite-measurement.json", Revalidation: &proof}
-	initial := check
+	m := SuiteMeasurement{Before: id, After: id, Command: "go test ./...", Status: "pass", Exit: 0, Tip: "client1", DurationMs: 4200}
 	if defect == "suite-command" {
 		m.Command = "echo unrelated"
-	}
-	if defect == "suite-missing" {
-		initial.Measurement = nil
 	}
 	if defect == "suite-unavailable" {
 		m.Status = "unavailable"
@@ -236,17 +228,25 @@ func standaloneScenario(t *testing.T, defect string, entry bool, snapshots ...*s
 		m.Status = "fail"
 		m.Exit = 1
 	}
-	payload, _ := json.Marshal(initial)
+	// The receipt is the suite step's own result: its stdout ends in the
+	// measurement line the script printed. No measurement file exists anywhere.
+	receipt := wf.RunResult{Exit: m.Exit, Stdout: "ok  all packages\n" + measurementLine(t, m)}
+	producer := &m
+	if defect == "suite-missing" {
+		receipt = wf.RunResult{Stdout: "ok  all packages, but the script printed no measurement\n"}
+		producer = nil
+	}
+	receiptRaw, _ := json.Marshal(receipt)
 	w := wftest.NewWorld()
 	files := make(codeSnapshotFiles)
 	var snapshot *standaloneSnapshotScenario
 	if len(snapshots) > 0 {
 		snapshot = snapshots[0]
 		snapshot.files = files
-		snapshot.producer = initial
+		snapshot.producer = producer
 		if snapshot.damage == "effect" {
-			facts := CodeResult{Outcome: CodeOutcome("review"), ReviewVerdict: "not-run", Sweep: codeSweepFacts(initial).Line, Measurement: initial.Measurement, MeasurementRef: initial.MeasurementRef, Revalidation: initial.Revalidation}
-			wftest.Exit(w, 1, "bash", "-c", codeSnapshotScript, "code-snapshot", "docs/superpowers/runs/s1/run.md", snapshotCode(facts).SnapshotKey)
+			facts := CodeResult{Outcome: CodeOutcome("review"), ReviewVerdict: "not-run", Sweep: codeSweepFacts(SuiteEvidence{Measurement: producer, Current: id}).Line, Measurement: producer}
+			wftest.Exit(w, 1, "bash", "-c", codeSnapshotScript, "code-snapshot", "/records/run.md", snapshotCode(facts).SnapshotKey)
 		}
 	}
 	wftest.OnApply(w, func(e wf.ExternalEffect) {
@@ -270,7 +270,6 @@ func standaloneScenario(t *testing.T, defect string, entry bool, snapshots ...*s
 			files[path] = []byte("Sweep: stale [code-sweep]\n")
 		}
 	})
-	wftest.Stdout(w, string(payload))
 	if defect == "close-failed" {
 		wftest.FailApply(w, "bd", "close", "close unavailable")
 	}
@@ -302,24 +301,28 @@ func standaloneScenario(t *testing.T, defect string, entry bool, snapshots ...*s
 			argv := string(raw)
 			result := wf.RunResult{}
 			switch {
-			case strings.Contains(argv, "sweep-check.json"):
-				result.Stdout = string(payload)
-			case strings.Contains(argv, "__suite-measurement"):
+			case strings.Contains(argv, "suite-receipt.json"):
+				result.Stdout = string(receiptRaw)
+			case strings.Contains(argv, "suite-identity"):
+				// The first observation (the review source) sees the measured tree; later
+				// ones (acceptance) see whatever the defect did to it.
 				checks++
-				fresh := initial
-				changed := proof
+				current := id
 				if checks > 1 {
-					fresh = check
+					switch defect {
+					case "suite-stale", "review-stale":
+						current.Client.Revision = "client2"
+					case "engine-changed", "resume-engine-changed":
+						current.Engine.Revision = "engine2"
+					case "client-dirty":
+						current.Client.Clean = false
+					case "engine-dirty":
+						current.Engine.Clean = false
+					case "retarget":
+						current.EngineTarget = "/other/api"
+					}
 				}
-				switch defect {
-				case "suite-stale", "engine-changed", "resume-engine-changed", "client-dirty", "engine-dirty", "retarget":
-					changed.Valid = checks == 1
-				}
-				if defect == "review-stale" && checks > 1 {
-					changed.Current.Client.Revision = "client2"
-				}
-				fresh.Revalidation = &changed
-				encoded, _ := json.Marshal(fresh)
+				encoded, _ := json.Marshal(current)
 				result.Stdout = string(encoded)
 				if defect == "bridge-malformed" && checks > 1 {
 					result.Stdout = "not json"
@@ -329,28 +332,17 @@ func standaloneScenario(t *testing.T, defect string, entry bool, snapshots ...*s
 				}
 			case strings.Contains(argv, "review-stamp"):
 				stamps++
-				result.Stdout = "old"
+				stampArgv := []string{}
+				rawArgv, _ := json.Marshal(d.Args["argv"])
+				_ = json.Unmarshal(rawArgv, &stampArgv)
+				stampPath, _ := reviewStampPath(stampArgv)
+				result.Stdout = stampPath + "\nold"
 				if stamps > 1 && defect != "review-not-written" {
-					result.Stdout = "new"
+					result.Stdout = stampPath + "\nnew"
 				}
 				if defect == "review-missing" && stamps > 1 {
 					result.Stdout = ""
 				}
-			case strings.Contains(argv, "--complete"):
-				result.Stdout = `{"kind":"final-review","verdict":"ready","occurrences":[]}`
-				if defect == "review-malformed" {
-					result.Stdout = "broken"
-					result.Exit = 4
-				}
-				if defect == "review-not-ready" {
-					result.Stdout = `{"kind":"final-review","verdict":"not ready (missing)","occurrences":[]}`
-				}
-				if defect == "review-must-fix" || defect == "review-must-fix-hyphen" {
-					result.Stdout = `{"kind":"final-review","verdict":"ready","occurrences":[{"section":"Must fix before landing"}]}`
-				}
-			}
-			if defect == "review-must-fix-hyphen" {
-				result.Stdout = strings.ReplaceAll(result.Stdout, "Must fix", "Must-fix")
 			}
 			value = result
 		default:
@@ -371,9 +363,12 @@ func standaloneScenario(t *testing.T, defect string, entry bool, snapshots ...*s
 		def = codeHarnessOwner(false, "unsupported")
 		invocation = ""
 	}
-	review := codeReviewOut{Path: "/client/.superpowers/sdd/E1-plan/final-review-" + invocation + ".md", Verdict: "ready"}
-	if defect == "review-path" {
-		review.Path = "other-review.md"
+	_ = invocation
+	review := cleanReview()
+	if defect == "review-not-ready" || defect == "review-must-fix" {
+		// An unresolved Blocking finding: Readiness says not ready, whatever the agent notes say.
+		review.Notes = "ready"
+		review.Findings = []ReviewFinding{{Severity: SeverityBlocking, Path: "a.go", Title: "broken", Detail: "d"}}
 	}
 	noReview := strings.HasPrefix(defect, "suite-") && defect != "suite-stale"
 	noReview = noReview || defect == "unsupported-owner"
@@ -409,8 +404,7 @@ func TestStandaloneCodeAcceptedRootCloseRuntime(t *testing.T) {
 				t.Fatalf("root closes=%d, want exactly one", count)
 			}
 			id := SuiteIdentity{Available: true, Client: SuiteRepository{Root: "/client", Revision: "client1", Clean: true}, Engine: SuiteRepository{Root: "/engine", Revision: "engine1", Clean: true}, EngineTarget: "/engine/api", ArtifactDirectory: "/client/docs/superpowers/runs/s1"}
-			measurement := &SuiteMeasurement{Before: id, After: id, Command: "go test ./...", Status: "pass", Exit: 0}
-			proof := &SuiteRevalidation{Valid: true, MeasuredClient: "client1", Current: id, ChangedPaths: []string{}}
+			measurement := &SuiteMeasurement{Before: id, After: id, Command: "go test ./...", Status: "pass", Exit: 0, Tip: "client1", DurationMs: 4200}
 			const sweepLine = "client1 — PASS — command: go test ./..."
 			settled := false
 			for _, rec := range records(tr, wf.JournalChildSettled) {
@@ -423,7 +417,7 @@ func TestStandaloneCodeAcceptedRootCloseRuntime(t *testing.T) {
 					t.Fatal(err)
 				}
 				settled = true
-				if result.Sweep != sweepLine || result.MeasurementRef != "/client/docs/superpowers/runs/s1/suite-measurement.json" || !reflect.DeepEqual(result.Measurement, measurement) || !reflect.DeepEqual(result.Revalidation, proof) {
+				if result.Sweep != sweepLine || !reflect.DeepEqual(result.Measurement, measurement) {
 					t.Errorf("standalone result lost measured evidence: %+v", result)
 				}
 			}
@@ -451,7 +445,7 @@ func TestStandaloneCodeAcceptedRootCloseRuntime(t *testing.T) {
 }
 
 func TestStandaloneCodeRejectsIncompleteEvidence(t *testing.T) {
-	for _, defect := range []string{"review-missing", "review-not-written", "review-malformed", "review-not-ready", "review-path", "review-stale", "review-must-fix", "review-must-fix-hyphen", "suite-command", "suite-missing", "suite-unavailable", "suite-invalid", "suite-failed", "suite-exit", "suite-stale", "engine-changed", "resume-engine-changed", "client-dirty", "engine-dirty", "retarget", "bridge-malformed", "bridge-error", "frontier", "close-failed", "suite-deferred", "unsupported-owner"} {
+	for _, defect := range []string{"review-missing", "review-not-written", "review-not-ready", "review-stale", "review-must-fix", "suite-command", "suite-missing", "suite-unavailable", "suite-invalid", "suite-failed", "suite-exit", "suite-stale", "engine-changed", "resume-engine-changed", "client-dirty", "engine-dirty", "retarget", "bridge-malformed", "bridge-error", "frontier", "close-failed", "suite-deferred", "unsupported-owner"} {
 		t.Run(defect, func(t *testing.T) {
 			tr, w := standaloneScenario(t, defect, defect != "suite-deferred" && defect != "unsupported-owner")
 			if tr.Terminal() != "Blocked" && tr.Terminal() != "harnessBlocked" {
@@ -470,7 +464,7 @@ func TestStandaloneCodeRejectsIncompleteEvidence(t *testing.T) {
 }
 
 func TestStandaloneCodeAcceptanceUsesRealPairEvidence(t *testing.T) {
-	for _, mutation := range []string{"unchanged", "unlinked", "artifact-successor", "engine-commit", "client-commit", "engine-dirty", "client-dirty", "retarget", "not-ready", "malformed"} {
+	for _, mutation := range []string{"unchanged", "unlinked", "run-dir-commit", "engine-commit", "client-commit", "engine-dirty", "client-dirty", "retarget", "not-ready"} {
 		t.Run(mutation, func(t *testing.T) {
 			var client, engine *scriptRepo
 			if mutation == "unlinked" {
@@ -491,24 +485,28 @@ func TestStandaloneCodeAcceptanceUsesRealPairEvidence(t *testing.T) {
 			if rc, out := client.suite(SuiteFlags{}, "true"); rc != 0 {
 				t.Fatalf("suite %d: %s", rc, out)
 			}
-			if mutation == "artifact-successor" {
-				client.commit(scriptRunDir+"/review-context.md", "generated artifact\n")
-			}
-			check, err := EvaluateSuiteMeasurement(context.Background(), client.dir, scriptRunDir)
-			if err != nil || !codeGreenMeasurement(check) {
-				t.Fatalf("initial evidence %+v: %v", check, err)
+			check := client.evidence()
+			if !check.Green() {
+				t.Fatalf("initial evidence %+v", check)
 			}
 			path := filepath.Join(client.dir, ".superpowers/sdd/E1-plan/final-review-code.md")
-			source := codeReviewSource{Valid: true, Identity: check.Revalidation.Current, Path: path}
+			prevStamp := exec.Command("bash", "-c", codeReviewStampScript, "stamp", path)
+			prevStamp.Dir = client.dir
+			prevOut, err := prevStamp.Output()
+			if err != nil {
+				t.Fatal(err)
+			}
+			previous := string(prevOut)
+			source := codeReviewSource{Valid: true, Identity: check.Current, Path: path, Previous: previous}
 			verdict := "ready"
 			if mutation == "not-ready" {
 				verdict = "not ready (missing requirement)"
 			}
 			client.write(strings.TrimPrefix(path, client.dir+"/"), "## Verdict\n"+verdict+"\n## Must fix before landing\n- none\n## Untested scope\n- none\n## Deferred OK\n- none\n")
-			if mutation == "malformed" {
-				client.write(strings.TrimPrefix(path, client.dir+"/"), "## Verdict\nready\n## Must fix before landing\nUnmarked finding\n")
-			}
 			switch mutation {
+			case "run-dir-commit":
+				// No successor rule: records live outside the tree, so this is a new tree.
+				client.commit(scriptRunDir+"/review-context.md", "generated artifact\n")
 			case "engine-commit":
 				engine.commit("other.go", "package other\n")
 			case "client-commit":
@@ -527,33 +525,22 @@ func TestStandaloneCodeAcceptanceUsesRealPairEvidence(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			latest, err := EvaluateSuiteMeasurement(context.Background(), client.dir, scriptRunDir)
-			if err != nil {
-				t.Fatal(err)
-			}
+			latest := client.evidence()
 			stampCommand := exec.Command("bash", "-c", codeReviewStampScript, "stamp", path)
 			stampCommand.Dir = client.dir
 			stamp, err := stampCommand.Output()
 			if err != nil {
 				t.Fatal(err)
 			}
-			script, err := filepath.Abs("../../skills/super-code/scripts/report-verdict")
-			if err != nil {
-				t.Fatal(err)
+			review := cleanReview()
+			if mutation == "not-ready" {
+				review.Findings = []ReviewFinding{{Severity: SeverityBlocking, Path: "a.go", Title: "missing requirement", Detail: "d"}}
 			}
-			actualCommand := exec.Command("bash", script, "--complete", "--source", "test", path)
-			actual, actualErr := actualCommand.Output()
-			result := wf.RunResult{Stdout: string(actual)}
-			if actualErr != nil {
-				result.Exit = 4
-			}
-			got := acceptStandaloneCode(source, codeReviewOut{Path: path, Verdict: "ready"}, latest, wf.RunResult{Stdout: string(stamp)}, result)
-			want := mutation == "unchanged" || mutation == "unlinked" || mutation == "artifact-successor"
+			computed := ComputeReadiness(ReadinessSources{Review: review, Suite: SuiteGreenFrom(latest), NoCollection: true})
+			got := acceptStandaloneCode(source, computed, latest, wf.RunResult{Stdout: string(stamp)})
+			want := mutation == "unchanged" || mutation == "unlinked"
 			if got != want {
 				t.Fatalf("accepted=%v want %v; evidence %+v", got, want, latest)
-			}
-			if mutation == "artifact-successor" && (!latest.Revalidation.ArtifactOnly || latest.Measurement.Before.Client.Revision == latest.Revalidation.Current.Client.Revision) {
-				t.Fatalf("artifact successor lost measured identity: %+v", latest)
 			}
 		})
 	}
@@ -577,7 +564,7 @@ func TestStandaloneMeasurementFactsPersistBeforeRouting(t *testing.T) {
 					continue
 				}
 				found = true
-				if !reflect.DeepEqual(result.Measurement, snapshot.producer.Measurement) || result.MeasurementRef != snapshot.producer.MeasurementRef || !reflect.DeepEqual(result.Revalidation, snapshot.producer.Revalidation) {
+				if !reflect.DeepEqual(result.Measurement, snapshot.producer) {
 					t.Errorf("lost producer facts: result=%+v producer=%+v", result, snapshot.producer)
 				}
 				if result.ReviewVerdict != "not-run" || result.Sweep == "not-run" {
@@ -605,7 +592,11 @@ func assertStandaloneSnapshotEvidence(t *testing.T, snapshot *standaloneSnapshot
 		if !strings.HasSuffix(path, "/run.md") && !strings.HasSuffix(path, "/progress.md") {
 			continue
 		}
-		if !strings.Contains(string(data), "evidence-hex: "+hex.EncodeToString(encoded)) {
+		if snapshot.producer == nil {
+			if strings.Contains(string(data), "evidence-hex") {
+				t.Errorf("%s invented producer facts: %s", path, data)
+			}
+		} else if !strings.Contains(string(data), "evidence-hex: "+hex.EncodeToString(encoded)) {
 			t.Errorf("%s lost structured producer facts: %s", path, data)
 		}
 		if strings.HasSuffix(path, "/run.md") {
@@ -632,7 +623,7 @@ func TestStandaloneFinalReviewSeesMeasuredSnapshot(t *testing.T) {
 			for _, record := range records(tr, wf.JournalInstructionIssued) {
 				if record.State == "FinalRev" {
 					issued = true
-					if !strings.Contains(issuedAt(t, record).Prompt, ".superpowers/sdd/E1-plan/progress.md") {
+					if !strings.Contains(issuedAt(t, record).Prompt, "/records/sdd/E1-plan/progress.md") {
 						t.Error("review lacks real progress path")
 					}
 				}

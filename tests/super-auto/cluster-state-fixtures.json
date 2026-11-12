@@ -1,0 +1,23 @@
+{
+  "note": "One table of cluster-state manifests. Every checker (collection-records.cjs clusterStateGaps, report-status --collect, dispatch-text.mjs review-inputs) must give each case the same gaps. clusters: [name, state or null, skipReason or null]; reports: cluster ordinals (1-based) that have a result; gaps: the exact cluster-state gaps, empty when the collection is complete.",
+  "cases": [
+    {"name": "pre-change: no cluster carries state, a result for every cluster",
+     "clusters": [["alpha", null, null], ["beta", null, null]], "reports": [1, 2], "gaps": []},
+    {"name": "pre-change: a cluster without a result blocks (old rule)",
+     "clusters": [["alpha", null, null], ["beta", null, null]], "reports": [1],
+     "gaps": ["cluster beta: dispatched but has no result"]},
+    {"name": "all-dispatched with results",
+     "clusters": [["alpha", "dispatched", null], ["beta", "dispatched", null]], "reports": [1, 2], "gaps": []},
+    {"name": "skipped: a skipped cluster is complete without a result",
+     "clusters": [["alpha", "dispatched", null], ["beta", "skipped", "over the review window"]], "reports": [1], "gaps": []},
+    {"name": "skipped: a skipped cluster without a reason blocks",
+     "clusters": [["alpha", "skipped", null]], "reports": [],
+     "gaps": ["cluster alpha: skipped without skipReason"]},
+    {"name": "mixed state: some cluster carries state, so a cluster without one blocks",
+     "clusters": [["alpha", "dispatched", null], ["beta", null, null]], "reports": [1, 2],
+     "gaps": ["cluster beta: no valid state (dispatched or skipped required; skip is never inferred from absence)"]},
+    {"name": "dispatched with a missing result",
+     "clusters": [["alpha", "dispatched", null], ["beta", "dispatched", null]], "reports": [1],
+     "gaps": ["cluster beta: dispatched but has no result"]}
+  ]
+}

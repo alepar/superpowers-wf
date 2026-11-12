@@ -62,7 +62,7 @@ const decisions={'task-retained':'retain','resource-retained':'retain','process-
 const finish=fs.readFileSync(path.join(root,'skills/finishing-a-development-branch/SKILL.md'),'utf8');
 assert(finish.indexOf('### Removal preconditions')<finish.indexOf('git worktree remove "$WORKTREE_PATH"'),'finisher must gate its actual removal');
 assert(finish.includes('retained descendants')&&finish.includes('unknown'),'finisher must independently preserve retained and unverified resources');
-for(const file of ['run-state.md','report-prompt.md']) {
+for(const file of ['run-state.md']) {
  const text=fs.readFileSync(path.join(root,'skills/super-auto',file),'utf8');
  assert(text.toLowerCase().includes('phase-7 cleanup'),'durable cleanup/report contract absent: '+file);
  assert(text.includes('exit 3 or 4'),'retained cleanup exit provenance absent: '+file);

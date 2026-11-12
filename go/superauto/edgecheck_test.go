@@ -95,12 +95,14 @@ var wantChecked = []string{
 	"finish/Merge: merged => check -> CleanupStop | failed -> FinishStalled",
 	"finish/OpenPR: pr-opened => check -> Disposition | failed -> FinishStalled",
 	"finish/RootAcceptance: close-root => check -> ClearMarker | failed -> FinishStalled",
+	"finish/VerifyTests: suite-recorded => target checks",
 	"redesign-cycle/AmendChecked: ok => target checks",
 	"redesign-cycle/BeadsFiled: beads filed => check -> BeadsWire | failed -> RedesignUnfiled",
 	"redesign-cycle/BeadsWire: beads blocked on the items they consume => check -> AmendRoast | failed -> RedesignUnfiled",
 	"super-code/BlockedSnapshot: write snapshot => target checks",
 	"super-code/BudgetSnapshot: write snapshot => target checks",
 	"super-code/DrainedSnapshot: write snapshot => target checks",
+	"super-code/FinalRev: review returned => check -> ReviewShape | failed -> BlockedSnapshot",
 	"super-code/OutageSnapshot: write snapshot => target checks",
 	"super-code/ReviewSnapshot: write snapshot => target checks",
 	"super-code/RoundEnd: budget stop => target checks",
@@ -112,6 +114,8 @@ var wantChecked = []string{
 	"super-code/RoundEnd: third null round, most dispatches null => target checks",
 	"super-code/StalledSnapshot: write snapshot => target checks",
 	"super-code/StandaloneAcceptance: eligible => check -> DrainedSnapshot | failed -> BlockedSnapshot",
+	"super-code/StandaloneSuite: retain standalone suite receipt => check -> StandaloneReviewSource | failed -> BlockedSnapshot",
+	"super-code/StandaloneSuite: retain unsuccessful standalone suite receipt => check -> StandaloneReviewSource | failed -> BlockedSnapshot",
 	"super-design/ApplyPromo: promotions applied => check -> TopSplit | failed -> DesignStopped",
 	"super-design/CoverageApplyDecision: apply answer recorded => check -> CoverageDisposition | failed -> DesignStopped",
 	"super-design/CoverageParkDecision: park answer recorded => check -> CoverageDisposition | failed -> DesignStopped",
@@ -119,11 +123,14 @@ var wantChecked = []string{
 	"super-design/CoverageScope: unsafe baseline GAP requires scope decision => target checks",
 	"super-design/CoverageScope: verified ORPHAN requires scope decision => target checks",
 	"super-design/CoverageStopDecision: stop answer recorded => check -> CoverageDisposition | failed -> DesignStopped",
+	"super-design/CoverageUnion: two reviews unioned (a degraded round is advisory) => check -> CoverageTally | failed -> DesignStopped",
 	"super-design/Decompose: tree filed => check -> PromoReview | failed -> DesignStopped",
 	"super-design/Fix: fixed: re-roast => check -> DesignRoast | failed -> DesignStopped",
 	"super-design/KeyAbs: abstractions applied => check -> Decompose | failed -> DesignStopped",
 	"super-design/ScopeAdmission: first scope checkpoint => check -> TripwireFirst | failed -> DesignStopped",
 	"super-design/ScopeAdmission: later scope checkpoint => check -> TripwireLater | failed -> DesignStopped",
+	"super-design/Step1: step-back written => check -> StepCheck | failed -> StepBranch",
+	"super-design/StepKeys: report keys written => check -> StepLedger | failed -> DesignStopped",
 	"super-design/Sweep: sweep bead ensured => check -> SweepWire | failed -> DesignStopped",
 	"super-design/SweepWire: sweep blocked on every leaf => check -> RoastOffer | failed -> DesignStopped",
 	"super-design/TripwireFirst: continue: double thresholds and re-read human edits => check -> DescendCursor | failed -> DesignStopped",
@@ -131,18 +138,22 @@ var wantChecked = []string{
 	"super-design/TripwireFrozen: freeze only empty-child promotions and stop => check -> DesignStopped | failed -> DesignStopped",
 	"super-design/TripwireLater: continue: double thresholds and re-read human edits => check -> DescendCursor | failed -> DesignStopped",
 	"super-design/TripwireLater: stop: guard every remaining promotion => check -> TripwireFrozen | failed -> DesignStopped",
-	"superauto/CreateRunMD: run.md committed (phase: design) => check -> Design | failed -> StopHard",
 	"superauto/FileFixBeads: fix beads filed => check -> FixWire | failed -> StopRestart",
 	"superauto/FinalSHAGate: base moved: absorb it => check -> SweepPrepare | failed -> ReportStalled",
 	"superauto/FinalSHAGate: base unmoved => check -> SweepPrepare | failed -> ReportStalled",
 	"superauto/FixWire: fix beads wired to the sweep => check -> ReenterCode | failed -> StopRestart",
 	"superauto/RegressionItems: converged with [fix-regression], collection gap retained: re-entry blocked => check -> FinalSHAGate | failed -> StopRestart",
 	"superauto/RegressionItems: converged with [fix-regression]: file only those => check -> RegressionPass | failed -> StopRestart",
+	"superauto/ReportInputs: report inputs computed => check -> ReportHead | failed -> ReportStalled",
 	"superauto/ReportMeasurementGate: post-draft product pair changed => target checks",
-	"superauto/ReportSweep: validate measured pair => check -> SweepMeasurement | failed -> ReportStalled",
+	"superauto/ReportRender: report rendered: write report.md => check -> ReportMeasurementGate | failed -> ReportStalled",
+	"superauto/ReportSweep: validate measured pair => check -> SweepMeasurementRead | failed -> ReportStalled",
+	"superauto/ScopeFilter: dispositions computed => check -> PunchProject | failed -> FinalSHAGate",
+	"superauto/StepBackAgent: step-back written => check -> StepBack | failed -> CapThrashTest",
+	"superauto/StepKeys: keys file written => check -> StepLedger | failed -> StopRestart",
 	"superauto/SweepDiagnosis: cause-grouped sweep repairs filed => check -> SweepRepairBeads | failed -> ReportStalled",
 	"superauto/SweepDiagnosis: no eligible repair or regression => check -> ReportStalled | failed -> ReportStalled",
-	"superauto/SweepMeasurementRead: green measured pair revalidated => check -> ReportInputs | failed -> ReportStalled",
+	"superauto/SweepMeasurementRead: green measured pair revalidated => check -> ReportStatusSnapshot | failed -> ReportStalled",
 	"superauto/SweepMeasurementRead: invalid, stale or exhausted measurement => check -> ReportStalled | failed -> ReportStalled",
 	"superauto/SweepMeasurementRead: valid failing pair: diagnose without edits => check -> SweepFix | failed -> ReportStalled",
 	"superauto/SweepRepairSettled: remeasure unified suite after settled repair => check -> SweepPrepare | failed -> ReportStalled",
@@ -319,13 +330,13 @@ func TestFailedFinishMergeStalls(t *testing.T) {
 func TestFailedFixFilingRestarts(t *testing.T) {
 	r := newTopRun(t)
 	r.verdictClean(topReport2)
-	r.scopeRound1("scopeFilter-round-1: [Blocking] a.go:1 in-scope — Blocking, always in-scope\n", "")
+	r.fixRound([]ReportFinding{roastFinding("Blocking", "a.go:1")}, ScopeFilterResult{}, "")
 	wftest.FailApply(r.world, "bd", "create", "bd create: database is locked")
 	tr := r.run(t, Options{Autonomous: true},
 		designDone(), codeDrained(),
 		roastRound(NotConverged, 1, topReport1),
-		wftest.SubmitAt("StepBackAgent", topStepOut{Decision: "local"}),
-		wftest.SubmitAt("ScopeAgent", topFilterOut{Path: "scope.json"}))
+		wftest.SubmitAt("StepBackAgent", stepBackLocal()),
+		r.scopeStep())
 	if tr.Terminal() != "StopRestart" {
 		t.Fatalf("terminal %q, want StopRestart (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -340,14 +351,14 @@ func TestFailedFixFilingRestarts(t *testing.T) {
 func TestFailedFixWiringRestarts(t *testing.T) {
 	r := newTopRun(t)
 	r.verdictClean(topReport2)
-	r.scopeRound1("scopeFilter-round-1: [Blocking] a.go:1 in-scope — Blocking, always in-scope\n", "",
+	r.fixRound([]ReportFinding{roastFinding("Blocking", "a.go:1")}, ScopeFilterResult{}, "",
 		bd.Issue{ID: "F1", Title: "fix-code-1: [Blocking] a.go:1"})
 	wftest.FailApply(r.world, "bd", "dep_add", "bd dep: database is locked")
 	tr := r.run(t, Options{Autonomous: true},
 		designDone(), codeDrained(),
 		roastRound(NotConverged, 1, topReport1),
-		wftest.SubmitAt("StepBackAgent", topStepOut{Decision: "local"}),
-		wftest.SubmitAt("ScopeAgent", topFilterOut{Path: "scope.json"}))
+		wftest.SubmitAt("StepBackAgent", stepBackLocal()),
+		r.scopeStep())
 	if tr.Terminal() != "StopRestart" {
 		t.Fatalf("terminal %q, want StopRestart (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -719,10 +730,10 @@ func unchecked(t *testing.T, tr *wftest.Trace) []string {
 // the eval verifier fails a run on. Each test fails one and pins both halves.
 func TestTreeDumpFailureIsJournaledUnchecked(t *testing.T) {
 	steps := append(designThroughCoverage(),
-		roastRound(NotConverged, 1, "docs/superpowers/runs/demo/demo-roast-design-1.md"),
-		wftest.SubmitAt("Step1", stepBackOut{Decision: "local"}),
+		roastRound(NotConverged, 1, "/records/demo-roast-design-1.md"),
+		wftest.SubmitAt("Step1", stepBackLocal()),
 		wftest.SubmitAt("Fix", fixOut{Fixed: true}),
-		roastRound(Converged, 0, "docs/superpowers/runs/demo/demo-roast-design-2.md"),
+		roastRound(Converged, 0, "/records/demo-roast-design-2.md"),
 		wftest.SubmitAt("GraphJudge", graphProposal{Applied: 1, Proposed: 1}),
 	)
 	w := designWorld(bd.Issue{ID: "l1"})

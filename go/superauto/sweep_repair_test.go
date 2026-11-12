@@ -47,7 +47,7 @@ func repairWorldWithWriteFailure(t *testing.T, r *topRun, failure sweepWriteFail
 	if failure.producer != "" {
 		script := sweepRecordScript
 		if failure.producer == "suite-receipt" {
-			script = sweepReceiptScript
+			script = suiteReceiptScript
 		}
 		wftest.ExitOnce(r.world, 1, "bash", "-c", script, failure.producer)
 		for i := 1; i < failure.at; i++ {
@@ -56,7 +56,7 @@ func repairWorldWithWriteFailure(t *testing.T, r *topRun, failure sweepWriteFail
 	}
 	record := new(sweepRepairRecord)
 	invalidDir := t.TempDir()
-	invalidPath := filepath.Join(invalidDir, demoPath(RunMDPath))
+	invalidPath := filepath.Join(invalidDir, rec(RunMDPath))
 	if err := os.MkdirAll(filepath.Dir(invalidPath), 0755); err != nil {
 		t.Fatal(err)
 	}
@@ -76,9 +76,9 @@ func repairWorldWithWriteFailure(t *testing.T, r *topRun, failure sweepWriteFail
 		wftest.ExitOnce(r.world, exit, "bash", "-c", suiteScript, "suite")
 	}
 	visits := 0
+	snapshotted := false // the report inputs are computed: the draft, then the final pair check, follow
 	receipt := failure.receipt
 	producerVisits := 0
-	wftest.Set(r.world, shell.Observe(shell.Run("cat", demoPath(RunDirPath)+"/suite-receipt.json").In(topWT)), shell.Result{Stdout: `{"Exit":0}`})
 	created := []bd.Issue{}
 	wftest.OnApply(r.world, func(e wf.ExternalEffect) {
 		if hook := rInvalidFiles[r.world]; hook != nil {
@@ -97,6 +97,7 @@ func repairWorldWithWriteFailure(t *testing.T, r *topRun, failure sweepWriteFail
 		b, _ := json.Marshal(e.Args["argv"])
 		_ = json.Unmarshal(b, &argv)
 		if len(argv) > 5 && (argv[3] == "sweep-facts" && argv[5] == "INVALID measurement" || argv[3] == "run-field" && argv[4] == "sweepFix" && argv[5] == "INVALID post-draft product pair; report blocked") {
+			argv = inDir(invalidDir, argv)
 			cmd := exec.Command(argv[0], argv[1:]...)
 			cmd.Dir = invalidDir
 			if b, err := cmd.CombinedOutput(); err != nil {
@@ -105,6 +106,9 @@ func repairWorldWithWriteFailure(t *testing.T, r *topRun, failure sweepWriteFail
 		}
 		if len(argv) > 3 && argv[3] == "suite" {
 			visits++
+		}
+		if len(argv) > 3 && argv[3] == "status-snapshot" {
+			snapshotted = true
 		}
 		if len(argv) > 3 && argv[3] == failure.producer {
 			producerVisits++
@@ -116,6 +120,15 @@ func repairWorldWithWriteFailure(t *testing.T, r *topRun, failure sweepWriteFail
 			payload, _ := base64.StdEncoding.DecodeString(e.Args["stdin"].(string))
 			receipt = new(wf.RunResult)
 			_ = json.Unmarshal(payload, receipt)
+			// The world plays the suite script, the measurer: it prints the
+			// measurement of this visit as the last line of its stdout.
+			if hook := rReceipts[r.world]; hook != nil {
+				*receipt = hook(*receipt)
+			} else if visits > 0 {
+				m := worldMeasurement(statuses, visits, worldCommand(r))
+				line, _ := json.Marshal(m)
+				receipt.Stdout += "\n" + suiteMeasurementPrefix + string(line) + "\n"
+			}
 		}
 		if len(argv) > 4 && argv[3] == "sweep-record" {
 			*record = sweepRepairRecord{}
@@ -163,43 +176,54 @@ func repairWorldWithWriteFailure(t *testing.T, r *topRun, failure sweepWriteFail
 			result, _ := json.Marshal(shell.Result{Stdout: string(raw)})
 			return result, true
 		}
-		if !strings.Contains(string(b), "sweep-check.json") && !strings.Contains(string(b), "__suite-measurement") {
+		if !strings.Contains(string(b), "suite-identity") {
 			return nil, false
 		}
-		i := visits - 1
-		if i < 0 {
-			i = 0
+		// The identity observed now is the one the last run measured, unless the
+		// test moves it: after the first record, before a diagnosis is filed
+		// (rejectDiagnosisProof), or after the report inputs, before the final
+		// pair check (rejectFinalProof).
+		identity := worldIdentity(min(max(visits, 1), len(statuses)))
+		if r.rejectDiagnosisProof && len(record.Measurements) > 0 && record.Pending == "" || r.rejectFinalProof && snapshotted {
+			identity.Client.Revision = "moved"
 		}
-		if i >= len(statuses) {
-			i = len(statuses) - 1
-		}
-		identity := SuiteIdentity{Available: true, Client: SuiteRepository{Root: "/client", Revision: fmt.Sprintf("commit%d", i+1), Clean: true}, ArtifactDirectory: "/client/docs/superpowers/runs/demo"}
-		status := statuses[i]
-		exit := 1
-		if status == "pass" {
-			exit = 0
-		}
-		command := r.params[SuiteParam]
-		if command == "" {
-			command = r.params["sweepCommand"]
-		}
-		if command == "" {
-			command = r.params["test-command"]
-		}
-		measurement := SuiteMeasurement{Status: status, Exit: exit, Command: command, Before: identity, After: identity}
-		check := SuiteMeasurementCheck{Measurement: &measurement, MeasurementRef: "/client/docs/superpowers/runs/demo/suite-measurement.json", Revalidation: &SuiteRevalidation{Current: identity, Valid: status == "pass" || status == "fail"}}
-
-		if r.rejectDiagnosisProof && len(record.Measurements) > 0 && record.Pending == "" {
-			check.Revalidation.Valid = false
-		}
-		if r.rejectFinalProof && strings.Contains(string(b), "--observe") {
-			check.Revalidation.Valid = false
-		}
-		raw, _ := json.Marshal(check)
+		raw, _ := json.Marshal(identity)
 		result, _ := json.Marshal(shell.Result{Stdout: string(raw)})
 		return result, true
 	})
 	return record
+}
+
+func worldCommand(r *topRun) string {
+	for _, name := range []string{SuiteParam, "sweepCommand", "test-command"} {
+		if r.params[name] != "" {
+			return r.params[name]
+		}
+	}
+	return ""
+}
+
+// worldIdentity is the identity the world reports for the n-th suite visit.
+func worldIdentity(n int) SuiteIdentity {
+	return SuiteIdentity{Available: true, Client: SuiteRepository{Root: "/client", Revision: fmt.Sprintf("commit%d", n), Clean: true}, ArtifactDirectory: "/client/docs/superpowers/runs/demo"}
+}
+
+// worldMeasurement is what the suite script prints at its n-th visit with the
+// scripted status: pass and fail measure one identity; invalid moved it;
+// unavailable could not run.
+func worldMeasurement(statuses []string, n int, command string) SuiteMeasurement {
+	i := min(max(n-1, 0), len(statuses)-1)
+	identity := worldIdentity(i + 1)
+	m := SuiteMeasurement{Status: statuses[i], Exit: 1, Command: command, Before: identity, After: identity, DurationMs: 1234, Tip: identity.Client.Revision}
+	switch statuses[i] {
+	case "pass":
+		m.Exit = 0
+	case "invalid":
+		m.After.Client.Revision = "moved"
+	case "unavailable":
+		m.Exit = 124
+	}
+	return m
 }
 
 // Removing Code reentry, the I3 filing triple, or collection must break this.
@@ -218,11 +242,19 @@ func TestReportSweepReviewedRepair(t *testing.T) {
 	if len(issuedDiagnosis) != 1 || !strings.Contains(issuedDiagnosis[0].Prompt, "FAIL TestParser; PASS TestOther; literal {not_a_workflow_binding}") {
 		t.Fatal("diagnosis did not receive the recorded suite output")
 	}
-	if count(route, "ReportSweep") != 2 || count(route, "SweepRepairCode") != 1 || count(route, "SweepRepairCollect") != 1 || !slices.Contains(route, "ReportDraft") {
+	if count(route, "ReportSweep") != 2 || count(route, "SweepRepairCode") != 1 || count(route, "SweepRepairCollect") != 1 || !slices.Contains(route, "ReportRender") {
 		t.Fatalf("route %v", route)
 	}
-	if len(record.Checks) != 2 || record.Checks[0].MeasurementRef != "/client/docs/superpowers/runs/demo/suite-measurement.json" || record.Checks[0].Measurement.Before.Client.Revision != "commit1" || record.Checks[1].Measurement.Before.Client.Revision != "commit2" || !record.LatestCheck.Revalidation.Valid {
-		t.Fatalf("lost authoritative proof history: %+v", record)
+	// Each measurement is the one the suite printed into its own receipt: tip
+	// and duration travel with it.
+	if len(record.Receipts) != 2 || record.Measurements[0].Before.Client.Revision != "commit1" || record.Measurements[1].Before.Client.Revision != "commit2" ||
+		record.Measurements[0].Tip != "commit1" || record.Measurements[1].Tip != "commit2" || record.Measurements[1].DurationMs != 1234 {
+		t.Fatalf("lost measurement history from the receipts: %+v", record)
+	}
+	for i, receipt := range record.Receipts {
+		if got, err := ParseSuiteReceipt(receipt); err != nil || got != record.Measurements[i] {
+			t.Fatalf("receipt %d parses to %+v (%v), want the recorded measurement %+v", i, got, err, record.Measurements[i])
+		}
 	}
 	if len(record.Measurements) != 2 || len(record.Invocations) != 1 || record.Pending != "" || record.Measurements[1].Before.Client.Revision != "commit2" {
 		t.Fatalf("record %+v", record)
@@ -287,7 +319,7 @@ func TestReportSweepRegressionBound(t *testing.T) {
 			if last == "fail" && tr.Terminal() != "StopStalled" {
 				t.Fatalf("third red did not stall: %v", tr.Route())
 			}
-			if last == "pass" && !slices.Contains(tr.Route(), "ReportDraft") {
+			if last == "pass" && !slices.Contains(tr.Route(), "ReportRender") {
 				t.Fatalf("third green did not report: %v", tr.Route())
 			}
 			if len(record.Measurements) != 3 || !slices.Equal(record.Invocations, []string{"sweep-repair-1", "sweep-repair-2"}) {
@@ -315,7 +347,7 @@ func TestReportSweepInvalidMeasurement(t *testing.T) {
 			r := newTopRun(t)
 			repairWorld(t, r, status)
 			tr := sweepRun(t, r, nil)
-			if tr.Terminal() != "StopStalled" || slices.Contains(tr.Route(), "SweepFix") || slices.Contains(tr.Route(), "ReportDraft") {
+			if tr.Terminal() != "StopStalled" || slices.Contains(tr.Route(), "SweepFix") || slices.Contains(tr.Route(), "ReportRender") {
 				t.Fatalf("invalid measurement repaired or reported: %v", tr.Route())
 			}
 		})
@@ -354,7 +386,7 @@ func TestReportSweepInvalidMeasurementPersistenceFailure(t *testing.T) {
 			if !consumed {
 				t.Error("invalid-measurement persistence failure was not consumed")
 			}
-			if tr.Terminal() != "StopStalled" || !routeHas(tr, "ReportStalled") || routeHas(tr, "SweepFix") || routeHas(tr, "ReportDraft") || routeHas(tr, "SweepRepairCode") {
+			if tr.Terminal() != "StopStalled" || !routeHas(tr, "ReportStalled") || routeHas(tr, "SweepFix") || routeHas(tr, "ReportRender") || routeHas(tr, "SweepRepairCode") {
 				t.Errorf("failed invalid-measurement persistence did not stop reporting stalled: %v", tr.Route())
 			}
 		})
@@ -476,7 +508,7 @@ func TestReportSweepRejectsGreenAfterUnavailableReceipt(t *testing.T) {
 	repairWorld(t, r, "pass")
 	suiteExit(r.world, 124)
 	tr := sweepRun(t, r, nil)
-	if tr.Terminal() != "StopStalled" || slices.Contains(tr.Route(), "ReportDraft") || slices.Contains(tr.Route(), "SweepFix") {
+	if tr.Terminal() != "StopStalled" || slices.Contains(tr.Route(), "ReportRender") || slices.Contains(tr.Route(), "SweepFix") {
 		t.Fatalf("timeout inherited prior green: %v", tr.Route())
 	}
 }
@@ -485,25 +517,22 @@ func TestReportSweepRejectsStaleProof(t *testing.T) {
 	for _, status := range []string{"pass", "fail"} {
 		t.Run(status, func(t *testing.T) {
 			r := newTopRun(t)
-			if status == "fail" {
-				suiteExit(r.world, 1)
-			}
-			wftest.OnRead(r.world, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+			repairWorld(t, r, status)
+			// The receipt measured commit1; the checkout now reads as another tree.
+			rInvalidReads[r.world] = func(d wf.ObservationDesc) (json.RawMessage, bool) {
 				data, _ := json.Marshal(d.Args)
-				if strings.Contains(string(data), "read-sweep-repair") {
-					b, _ := json.Marshal(shell.Result{Stdout: "{}"})
-					return b, true
-				}
-				if !strings.Contains(string(data), "sweep-check.json") {
+				if !strings.Contains(string(data), "suite-identity") {
 					return nil, false
 				}
-				envelope := map[string]any{"measurement": map[string]any{"status": status, "exit": 0, "command": "go test ./..."}, "measurementRef": "/client/run/suite-measurement.json", "revalidation": map[string]any{"valid": false, "reason": "engine-only advance or dirty/retargeted input"}}
-				raw, _ := json.Marshal(envelope)
+				identity := worldIdentity(1)
+				identity.Client.Revision = "elsewhere"
+				raw, _ := json.Marshal(identity)
 				b, _ := json.Marshal(shell.Result{Stdout: string(raw)})
 				return b, true
-			})
+			}
+			t.Cleanup(func() { delete(rInvalidReads, r.world) })
 			tr := sweepRun(t, r, nil)
-			if tr.Terminal() != "StopStalled" || slices.Contains(tr.Route(), "SweepFix") || slices.Contains(tr.Route(), "ReportDraft") {
+			if tr.Terminal() != "StopStalled" || slices.Contains(tr.Route(), "SweepFix") || slices.Contains(tr.Route(), "ReportRender") {
 				t.Fatalf("stale proof allowed work: %v", tr.Route())
 			}
 			invalid := false
@@ -523,7 +552,7 @@ func TestReportSweepResumeRevalidatesFinalGreen(t *testing.T) {
 	first := newTopRun(t)
 	saved := repairWorld(t, first, "pass")
 	initial := sweepRun(t, first, nil)
-	if !slices.Contains(initial.Route(), "ReportDraft") {
+	if !slices.Contains(initial.Route(), "ReportRender") {
 		t.Fatalf("initial route %v", initial.Route())
 	}
 	resumed := newTopRun(t)
@@ -535,8 +564,8 @@ func TestReportSweepResumeRevalidatesFinalGreen(t *testing.T) {
 	resumed.params["epic"] = "E1"
 	resumed.params["invocationId"] = "code-1"
 	tr := resumed.run(t, Options{Autonomous: true, SkipCodeRoast: true}, wftest.Resume())
-	if count(tr.Route(), "ReportSweep") != 0 || !slices.Contains(tr.Route(), "SweepMeasurement") || !slices.Contains(tr.Route(), "ReportDraft") || len(record.Measurements) != 1 {
-		t.Fatalf("final green not freshly revalidated on resume: %v record %+v", tr.Route(), record)
+	if count(tr.Route(), "ReportSweep") != 0 || !slices.Contains(tr.Route(), "SweepMeasurementRead") || !slices.Contains(tr.Route(), "ReportRender") || len(record.Measurements) != 1 {
+		t.Fatalf("final green not re-read from the receipt on resume: %v record %+v", tr.Route(), record)
 	}
 }
 
@@ -554,7 +583,7 @@ func TestReportSweepResumeRejectsUnacceptedGreen(t *testing.T) {
 	resumed.params["epic"] = "E1"
 	resumed.params["invocationId"] = "code-1"
 	tr := resumed.run(t, Options{Autonomous: true, SkipCodeRoast: true}, wftest.Resume())
-	if tr.Terminal() != "StopStalled" || count(tr.Route(), "ReportSweep") != 1 || slices.Contains(tr.Route(), "ReportDraft") {
+	if tr.Terminal() != "StopStalled" || count(tr.Route(), "ReportSweep") != 1 || slices.Contains(tr.Route(), "ReportRender") {
 		t.Fatalf("unaccepted green inherited on resume: %v", tr.Route())
 	}
 }
@@ -563,7 +592,7 @@ func TestReportSweepRevalidatesBeforeReport(t *testing.T) {
 	r := newTopRun(t)
 	repairWorld(t, r, "pass")
 	r.rejectFinalProof = true
-	tr := sweepRun(t, r, nil, wftest.SubmitAt("ReportDraft", topDraftOut{Path: demoPath(ReportPath), Tip: "tip1"}))
+	tr := sweepRun(t, r, nil)
 	if tr.Terminal() != "StopStalled" || slices.Contains(tr.Route(), "Report") || slices.Contains(tr.Route(), "Finish") {
 		t.Fatalf("stale post-draft pair became successful report: %v", tr.Route())
 	}
@@ -574,7 +603,7 @@ func TestReportSweepRevalidatesBeforeRepair(t *testing.T) {
 	repairWorld(t, r, "fail")
 	r.rejectDiagnosisProof = true
 	tr := sweepRun(t, r, nil, wftest.SubmitAt("SweepFix", repairDiagnosis(false)))
-	if tr.Terminal() != "StopStalled" || count(tr.Route(), "SweepRepairRevalidate") != 1 || slices.Contains(tr.Route(), "SweepRepairCode") {
+	if tr.Terminal() != "StopStalled" || count(tr.Route(), "SweepDiagnosis") != 1 || slices.Contains(tr.Route(), "SweepRepairCode") {
 		t.Fatalf("stale diagnosis launched Code: %v", tr.Route())
 	}
 	if issues, _ := regressionEffects(r); len(issues) != 0 {
@@ -602,7 +631,7 @@ func TestSweepReceiptTransport(t *testing.T) {
 	isolate(t)
 	path := filepath.Join(t.TempDir(), "receipt.json")
 	literal := `{"Exit":1,"Stdout":"FAIL literal {not_a_workflow_binding}","Stderr":"diagnostic"}`
-	cmd := exec.Command("bash", "-c", sweepReceiptScript, "suite-receipt", path)
+	cmd := exec.Command("bash", "-c", suiteReceiptScript, "suite-receipt", path)
 	cmd.Stdin = strings.NewReader(base64.StdEncoding.EncodeToString([]byte(literal)))
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("receipt transport: %v: %s", err, out)
@@ -625,7 +654,7 @@ func TestReportPairInvalidFactsChecked(t *testing.T) {
 			record := repairWorld(t, r, "pass")
 			r.rejectFinalProof = true
 			dir := t.TempDir()
-			path := filepath.Join(dir, demoPath(RunMDPath))
+			path := filepath.Join(dir, rec(RunMDPath))
 			if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
 				t.Fatal(err)
 			}
@@ -644,6 +673,7 @@ func TestReportPairInvalidFactsChecked(t *testing.T) {
 				if !(argv[3] == "sweep-facts" && argv[len(argv)-1] == "INVALID measurement") && !(argv[3] == "run-field" && len(argv) > 5 && argv[4] == "sweepFix" && argv[5] == "INVALID post-draft product pair; report blocked") {
 					return
 				}
+				argv = inDir(dir, argv)
 				cmd := exec.Command(argv[0], argv[1:]...)
 				cmd.Dir = dir
 				if b, err := cmd.CombinedOutput(); err != nil {
@@ -693,12 +723,12 @@ func TestReportPairInvalidFactsChecked(t *testing.T) {
 			}
 			t.Cleanup(func() { delete(rInvalidFiles, r.world); delete(rInvalidReads, r.world) })
 			if damage == "sweep-effect" {
-				wftest.Exit(r.world, 1, "bash", "-c", sweepFactsScript, "sweep-facts", demoPath(RunMDPath), "INVALID measurement")
+				wftest.Exit(r.world, 1, "bash", "-c", sweepFactsScript, "sweep-facts", rec(RunMDPath), "INVALID measurement")
 			}
 			if damage == "fix-effect" {
 				wftest.Exit(r.world, 1, "bash", "-c", runFieldScript, "run-field", "sweepFix", "INVALID post-draft product pair; report blocked")
 			}
-			tr := sweepRun(t, r, nil, wftest.SubmitAt("ReportDraft", topDraftOut{Path: demoPath(ReportPath), Tip: "tip1"}))
+			tr := sweepRun(t, r, nil)
 			route := tr.Route()
 			if !slices.Contains(route, "ReportMeasurementGate") {
 				t.Fatalf("post-draft producer missing: %v", route)
@@ -739,6 +769,8 @@ func TestReportPairInvalidFactsChecked(t *testing.T) {
 	}
 }
 
+// rReceipts lets a test replace the scripted suite result with the real one.
+var rReceipts = map[*wftest.World]func(wf.RunResult) wf.RunResult{}
 var rInvalidFiles = map[*wftest.World]func(wf.ExternalEffect){}
 var rInvalidReads = map[*wftest.World]func(wf.ObservationDesc) (json.RawMessage, bool){}
 
@@ -768,7 +800,7 @@ func TestSweepReceiptVerboseEffects(t *testing.T) {
 			effect := tc.effect.(wf.ExternalEffect)
 			argv := append([]string(nil), effect.Args["argv"].([]string)...)
 			for i := range argv {
-				argv[i] = strings.ReplaceAll(argv[i], RunDirPath, runDir)
+				argv[i] = strings.ReplaceAll(argv[i], "{records}/", runDir+"/")
 			}
 			effect.Args["argv"], effect.Args["dir"] = argv, dir
 			runtime := shell.Runtime(shell.Config{})
@@ -837,12 +869,12 @@ func TestReportSweepPersistenceFailure(t *testing.T) {
 					record := repairWorldWithWriteFailure(t, r, failure, status)
 					before, _ := json.Marshal(record)
 					tr := sweepRun(t, r, nil)
-					for _, unsafe := range []string{"SweepFix", "ReportDraft", "SweepRepairCode"} {
+					for _, unsafe := range []string{"SweepFix", "ReportRender", "SweepRepairCode"} {
 						if routeHas(tr, unsafe) {
 							t.Errorf("failed %s reached %s: %v", producer, unsafe, tr.Route())
 						}
 					}
-					if producer == "suite-receipt" && routeHas(tr, "SweepMeasurement") {
+					if producer == "suite-receipt" && routeHas(tr, "SweepMeasurementRead") {
 						t.Errorf("failed receipt reached validation: %v", tr.Route())
 					}
 					if tr.Terminal() != "StopStalled" || !routeHas(tr, "ReportStalled") {
@@ -926,7 +958,7 @@ func TestReportSweepSettlementPersistenceFailure(t *testing.T) {
 			if before == nil || string(before) != string(after) {
 				t.Errorf("failed replacement changed durable repair state: %s -> %s", before, after)
 			}
-			if tr.Terminal() != "StopStalled" || routeHas(tr, "ReportDraft") || count(tr.Route(), "SweepPrepare") != 1 || count(tr.Route(), "ReportSweep") != 1 {
+			if tr.Terminal() != "StopStalled" || routeHas(tr, "ReportRender") || count(tr.Route(), "SweepPrepare") != 1 || count(tr.Route(), "ReportSweep") != 1 {
 				t.Errorf("failed persistence continued instead of stalled: %v", tr.Route())
 			}
 			if scenario.at == 4 && (record.Pending != "sweep-repair-1" || len(record.Invocations) != 0) {
@@ -955,7 +987,7 @@ func TestSweepFactsFailureStopsContinuation(t *testing.T) {
 			tr := sweepRun(t, r, nil)
 			assertSweepWriteFailed(t, tr, "SweepMeasurementRead")
 			noUnchecked(t, tr)
-			if tr.Terminal() != "StopStalled" || routeHas(tr, "SweepFix") || routeHas(tr, "ReportDraft") || routeHas(tr, "SweepRepairCode") {
+			if tr.Terminal() != "StopStalled" || routeHas(tr, "SweepFix") || routeHas(tr, "ReportRender") || routeHas(tr, "SweepRepairCode") {
 				t.Errorf("failed run facts enabled continuation: %v", tr.Route())
 			}
 			if len(record.Measurements) != 1 || record.Measurements[0].Status != status {
@@ -969,37 +1001,30 @@ func TestSweepFactsFailureStopsContinuation(t *testing.T) {
 }
 
 // Keep unrelated tracker/agent boundaries in topRun, but execute the suite and
-// measurement command/observation boundaries against actual linked Git inputs.
+// identity boundaries against actual linked Git inputs: the receipt carries the
+// real suite output, and every identity observation is a real capture.
 func TestPhaseOneFinalPairAcceptance(t *testing.T) {
-	root, err := filepath.Abs("../..")
-	if err != nil {
-		t.Fatal(err)
-	}
-	scratch := filepath.Join(root, ".superpowers/bin")
-	if err = os.MkdirAll(scratch, 0755); err != nil {
-		t.Fatal(err)
-	}
-	binDir, err := os.MkdirTemp(scratch, "phase one-")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { os.RemoveAll(binDir) })
-	binary := filepath.Join(binDir, "super")
-	build := exec.Command("go", "build", "-o", binary, "./cmd/super")
-	build.Dir = filepath.Join(root, "go")
-	if out, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("measurement binary: %v %s", err, out)
-	}
 	for _, checkpoint := range []string{"resume", "post-draft"} {
-		for _, mutation := range []string{"unchanged", "engine-commit", "retarget", "client-dirty", "engine-dirty", "artifact-successor", "product-remeasure"} {
+		for _, mutation := range []string{"unchanged", "engine-commit", "retarget", "client-dirty", "engine-dirty", "client-commit", "product-remeasure"} {
 			t.Run(checkpoint+"/"+mutation, func(t *testing.T) {
 				client, engine := linkedSuiteRepo(t)
-				client.write(scriptRunDir+"/run.md", "phase: report\ncodeBuckets:\n  sweep: old green\n")
+				// The run records root is outside the checkout; the harness binds
+				// {records} to /records, which the real commands see as this directory.
+				recordsDir := t.TempDir()
+				runFile := filepath.Join(recordsDir, RunMDPath)
+				if err := os.MkdirAll(filepath.Dir(runFile), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(runFile, []byte("phase: report\ncodeBuckets:\n  sweep: old green\n"), 0o644); err != nil {
+					t.Fatal(err)
+				}
 				command := "printf 'run\\n' >> '" + client.log + "'; true"
-				var checks []SuiteMeasurementCheck
 				var worlds []*wftest.World
-				suiteRuns := 0
+				var lastSuite wf.RunResult
+				var lastIdentity string
+				suiteRuns, snapshotted, mutated := 0, false, false
 				mutate := func() {
+					mutated = true
 					switch mutation {
 					case "engine-commit":
 						engine.commit("other.go", "package other\n")
@@ -1007,8 +1032,8 @@ func TestPhaseOneFinalPairAcceptance(t *testing.T) {
 						client.write("a.go", "package dirty\n")
 					case "engine-dirty":
 						engine.write("a.go", "package dirty\n")
-					case "artifact-successor":
-						client.commit(scriptRunDir+"/review-context.md", "generated\n")
+					case "client-commit":
+						client.commit("docs/generated/review-context.md", "generated\n")
 					case "product-remeasure":
 						client.commit("other.go", "package other\n")
 					case "retarget":
@@ -1024,13 +1049,18 @@ func TestPhaseOneFinalPairAcceptance(t *testing.T) {
 				}
 				attach := func(r *topRun) {
 					worlds = append(worlds, r.world)
-					r.params[measurementExecutableParam] = binary
 					r.params[SuiteParam] = command
 					repairWorld(t, r, "pass")
 					// Only structural argv and working directories change at this external
-					// boundary; scripts and actual configured executable are production ones.
+					// boundary; scripts are the production ones.
 					execute := func(argv []string) shell.Result {
 						t.Helper()
+						argv = slices.Clone(argv)
+						for i := range argv {
+							if argv[i] == "/records" || strings.HasPrefix(argv[i], "/records/") {
+								argv[i] = recordsDir + strings.TrimPrefix(argv[i], "/records")
+							}
+						}
 						cmd := exec.Command(argv[0], argv[1:]...)
 						cmd.Dir = client.dir
 						var stdout, stderr strings.Builder
@@ -1056,17 +1086,26 @@ func TestPhaseOneFinalPairAcceptance(t *testing.T) {
 						b, _ := json.Marshal(e.Args["argv"])
 						_ = json.Unmarshal(b, &argv)
 						if len(argv) > 3 && argv[3] == "suite" {
-							result := execute(argv)
-							if result.Exit != suiteExitSkipped {
+							lastSuite = execute(argv)
+							if lastSuite.Exit != suiteExitSkipped {
 								suiteRuns++
 							}
 						}
-						if len(argv) > 1 && argv[1] == "__suite-measurement" {
-							execute(argv)
+						if len(argv) > 3 && argv[3] == "status-snapshot" {
+							snapshotted = true
 						}
 						if len(argv) > 5 && (argv[3] == "sweep-facts" && argv[5] == "INVALID measurement" || argv[3] == "run-field" && argv[4] == "sweepFix" && strings.HasPrefix(argv[5], "INVALID post-draft")) {
 							execute(argv)
 						}
+					}
+					// The receipt effect is the world's: the real file is what a later
+					// suite step's skip reads.
+					rReceipts[r.world] = func(wf.RunResult) wf.RunResult {
+						b, _ := json.Marshal(lastSuite)
+						if err := os.WriteFile(filepath.Join(recordsDir, "suite-receipt.json"), b, 0o644); err != nil {
+							t.Fatal(err)
+						}
+						return lastSuite
 					}
 					rInvalidReads[r.world] = func(d wf.ObservationDesc) (json.RawMessage, bool) {
 						var argv []string
@@ -1077,49 +1116,37 @@ func TestPhaseOneFinalPairAcceptance(t *testing.T) {
 						}
 						var result shell.Result
 						switch {
-						case len(argv) > 1 && argv[1] == "__suite-measurement":
-							if checkpoint == "post-draft" && len(argv) > 2 && argv[2] == "--observe" && len(checks) == 1 {
+						case len(argv) > 3 && argv[3] == "suite-identity":
+							if checkpoint == "post-draft" && snapshotted && !mutated {
 								mutate()
 							}
 							result = execute(argv)
-						case len(argv) == 2 && argv[0] == "cat" && strings.HasSuffix(argv[1], "sweep-check.json"):
-							result = execute(argv)
+							lastIdentity = result.Stdout
 						case len(argv) > 3 && argv[3] == "report-invalid-facts":
 							result = execute(argv)
 						default:
 							return nil, false
 						}
-						if strings.Contains(strings.Join(argv, " "), "__suite-measurement") || strings.HasSuffix(argv[len(argv)-1], "sweep-check.json") {
-							var check SuiteMeasurementCheck
-							if err := json.Unmarshal([]byte(result.Stdout), &check); err != nil || check.Error != "" || check.Measurement == nil || check.Revalidation == nil || check.MeasurementRef != filepath.Join(client.dir, scriptRunDir, "suite-measurement.json") {
-								t.Fatalf("real measurement envelope: %+v %v", check, err)
-							}
-							if check.Measurement.Status != "pass" || check.Measurement.Exit != 0 {
-								t.Fatalf("lost actual green measurement: %+v", check)
-							}
-							checks = append(checks, check)
-						}
 						raw, _ := json.Marshal(result)
 						return raw, true
 					}
-					// Configure command results before World executes callbacks (its mutex
-					// is held in OnApply). Initial measurement runs; Finish reuses.
-					wftest.ExitOnce(r.world, suiteExitSkipped, "bash", "-c", suiteScript, "suite")
-					wftest.ExitOnce(r.world, 0, "bash", "-c", suiteScript, "suite")
-					t.Cleanup(func() { delete(rInvalidFiles, r.world); delete(rInvalidReads, r.world) })
+					t.Cleanup(func() { delete(rInvalidFiles, r.world); delete(rInvalidReads, r.world); delete(rReceipts, r.world) })
 				}
 				first := newTopRun(t)
 				attach(first)
 				var saved *wftest.Trace
 				if checkpoint == "post-draft" {
-					saved = sweepRun(t, first, nil, wftest.SubmitAt("ReportDraft", topDraftOut{Path: demoPath(ReportPath), Tip: "tip1"}))
+					saved = sweepRun(t, first, nil)
 				} else {
 					saved = sweepRun(t, first, nil)
 				}
-				if !slices.Contains(saved.Route(), "ReportDraft") || len(checks) < 1 || !checks[0].Revalidation.Valid {
-					t.Fatalf("initial measured green missing: %v %+v", saved.Route(), checks)
+				original, err := ParseSuiteReceipt(lastSuite)
+				if err != nil || original.Status != "pass" || original.Exit != 0 || original.Tip != client.git("rev-parse", "HEAD") && mutation != "client-commit" && mutation != "product-remeasure" && checkpoint != "post-draft" {
+					t.Fatalf("the suite did not print its green measurement: %+v %v\n%s", original, err, lastSuite.Stdout)
 				}
-				original := *checks[0].Measurement
+				if !slices.Contains(saved.Route(), "ReportRender") && checkpoint == "resume" {
+					t.Fatalf("initial measured green missing: %v", saved.Route())
+				}
 				// Retain the actual production repair record and receipt across top-level
 				// resume, as the existing report fixture does.
 				var record sweepRepairRecord
@@ -1143,49 +1170,39 @@ func TestPhaseOneFinalPairAcceptance(t *testing.T) {
 					// repairWorld callback consults these hooks before scripted fallbacks).
 					copyRecord := repairWorldWithWriteFailure(t, resumed, sweepWriteFailure{receipt: &record.Receipts[0]}, "pass")
 					*copyRecord = record
-					wftest.ExitOnce(resumed.world, suiteExitSkipped, "bash", "-c", suiteScript, "suite")
 					wftest.Set(resumed.world, git.WorktreeList("/repo"), []git.Worktree{{Path: "/repo/" + topWT, Branch: "super-auto/demo"}})
 					wftest.Set(resumed.world, demoLineRead("phase"), shell.Result{Stdout: "report\n"})
 					wftest.Set(resumed.world, demoLineRead("epic"), shell.Result{Stdout: "E1\n"})
 					resumed.params["epic"] = "E1"
 					resumed.params["invocationId"] = "code-1"
-					steps := []wftest.Step{wftest.Resume()}
-					if mutation == "unchanged" || mutation == "artifact-successor" {
-						steps = append(steps, wftest.SubmitAt("ReportDraft", topDraftOut{Path: demoPath(ReportPath), Tip: "tip1"}))
-					}
-					tr = resumed.run(t, Options{Autonomous: true, SkipCodeRoast: true}, steps...)
+					tr = resumed.run(t, Options{Autonomous: true, SkipCodeRoast: true}, wftest.Resume())
 				} else {
 					tr = saved
 				}
-				latest := checks[len(checks)-1]
 				target, err := filepath.EvalSymlinks(filepath.Join(client.dir, "go/.engine"))
 				if err != nil {
 					t.Fatal(err)
 				}
 				actualEngine := &scriptRepo{t: t, dir: target}
-				current := latest.Revalidation.Current
-				if current.Client.Root != client.dir || current.Client.Revision != client.git("rev-parse", "HEAD") || current.EngineTarget != target || current.Engine.Root != target || current.Engine.Revision != actualEngine.git("rev-parse", "HEAD") || current.Client.Clean != (mutation != "client-dirty") || current.Engine.Clean != (mutation != "engine-dirty") {
-					t.Fatalf("fresh journaled proof lost actual mutated pair: %+v", current)
+				var current SuiteIdentity
+				if err := json.Unmarshal([]byte(lastIdentity), &current); err != nil {
+					t.Fatalf("identity observation: %v: %s", err, lastIdentity)
 				}
-				valid := mutation == "unchanged" || mutation == "artifact-successor"
-				if latest.Revalidation.Valid != valid {
-					t.Fatalf("%s proof %+v", mutation, latest)
+				if current.Client.Root != client.dir || current.Client.Revision != client.git("rev-parse", "HEAD") || current.EngineTarget != target || current.Engine.Root != target || current.Engine.Revision != actualEngine.git("rev-parse", "HEAD") || current.Client.Clean != (mutation != "client-dirty") || current.Engine.Clean != (mutation != "engine-dirty") {
+					t.Fatalf("fresh observation lost actual mutated pair: %+v", current)
+				}
+				receiptJSON, _ := json.Marshal(wf.RunResult(lastSuite))
+				if checkpoint == "resume" {
+					receiptJSON, _ = json.Marshal(record.Receipts[0])
+				}
+				latest := NewSuiteEvidence(shell.Result{Stdout: string(receiptJSON)}, shell.Result{Stdout: lastIdentity})
+				valid := mutation == "unchanged"
+				if latest.Green() != valid {
+					t.Fatalf("%s evidence green=%v, want %v: %+v", mutation, latest.Green(), valid, latest)
 				}
 				if valid {
 					if !slices.Contains(tr.Route(), "Report") || suiteRuns != 1 {
 						t.Fatalf("valid reuse reran suite or lost report: %d %v", suiteRuns, tr.Route())
-					}
-					if mutation == "artifact-successor" {
-						p := latest.Revalidation
-						client.git("merge-base", "--is-ancestor", original.Before.Client.Revision, "HEAD")
-						for _, path := range p.ChangedPaths {
-							if !strings.HasPrefix(path, scriptRunDir+"/") {
-								t.Fatalf("product path laundered into artifact proof: %s", path)
-							}
-						}
-						if !p.ArtifactOnly || p.MeasuredClient != original.Before.Client.Revision || !slices.Contains(p.ChangedPaths, scriptRunDir+"/review-context.md") || strings.Join(p.ChangedPaths, "\n") != client.git("diff", "--no-renames", "--name-only", original.Before.Client.Revision, "HEAD", "--") || latest.Measurement.Before.Client.Revision != original.Before.Client.Revision || p.Current.Engine != original.Before.Engine || p.Current.EngineTarget != original.Before.EngineTarget || !p.Current.Client.Clean || !p.Current.Engine.Clean {
-							t.Fatalf("artifact successor lost exact measured pair/proof: %+v", latest)
-						}
 					}
 				} else {
 					if tr.Terminal() != "StopStalled" || slices.Contains(tr.Route(), "Report") || slices.Contains(tr.Route(), "Finish") {
@@ -1205,19 +1222,19 @@ func TestPhaseOneFinalPairAcceptance(t *testing.T) {
 					if !slices.Contains(tr.Route(), checked) {
 						t.Fatalf("invalidation not checked: %v", tr.Route())
 					}
-					raw, err := os.ReadFile(filepath.Join(client.dir, scriptRunDir, "run.md"))
+					raw, err := os.ReadFile(runFile)
 					if err != nil || !strings.Contains(string(raw), "INVALID measurement") {
 						t.Fatalf("invalid facts not durable: %s %v", raw, err)
 					}
 					if mutation == "product-remeasure" {
-						// Start an actual fresh report measurement after rejection. The old
-						// green cache must not skip the changed product input.
+						// Start an actual fresh report measurement after rejection: the new
+						// product input is measured again, not inherited.
 						recovered := newTopRun(t)
 						attach(recovered)
-						recovery := sweepRun(t, recovered, nil, wftest.SubmitAt("ReportDraft", topDraftOut{Path: demoPath(ReportPath), Tip: "tip1"}))
-						fresh := checks[len(checks)-1]
-						if !codeGreenMeasurement(fresh) || fresh.Measurement.Before.Client.Revision == original.Before.Client.Revision || suiteRuns != 2 || !slices.Contains(recovery.Route(), "Report") {
-							t.Fatalf("fresh measurement did not recover report: %+v %v runs=%d", fresh, recovery.Route(), suiteRuns)
+						recovery := sweepRun(t, recovered, nil)
+						fresh, err := ParseSuiteReceipt(lastSuite)
+						if err != nil || fresh.Status != "pass" || fresh.Tip == original.Tip || suiteRuns != 2 || !slices.Contains(recovery.Route(), "Report") {
+							t.Fatalf("fresh measurement did not recover report: %+v %v runs=%d %v", fresh, err, suiteRuns, recovery.Route())
 						}
 					}
 				}

@@ -17,6 +17,8 @@ import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import assemblyArchive from './assembly-archive.cjs'
 const { validateFailedAssembly, boundedReport } = assemblyArchive
+import collectionRecords from '../../super-auto/scripts/collection-records.cjs'
+const { clusterStateGaps } = collectionRecords
 
 const OUT_OF_RANGE_SAMPLE = 20
 const here = dirname(fileURLToPath(import.meta.url))
@@ -279,10 +281,13 @@ function reviewInputs(repo, base, head, out, current = null) {
           try {
             const m = JSON.parse(blob(posix.join(archive, assembled + 'clusters.json')).toString())
             if (!files.has(assembled + 'clusters.json') || !Array.isArray(m.clusters) || (clusters.length && !m.clusters.length)) throw Error('missing manifest')
-            for (const [n, c] of m.clusters.entries()) {
-              if ((clusters.length && !files.has(prefix + '.cluster-' + (n + 1) + '.md')) || !Array.isArray(c.slices)) throw Error('missing cluster report or slices')
+            for (const c of m.clusters) {
+              if (!Array.isArray(c.slices)) throw Error('missing cluster slices')
               for (const slice of c.slices) if (!safe(slice) || !files.has(assembled + slice)) throw Error('missing claimed cluster slice')
             }
+            // Only a dispatched cluster needs a report; a skipped one is complete without; no state is a gap.
+            const stateGaps = clusterStateGaps(m, n => files.has(prefix + '.cluster-' + (n + 1) + '.md'))
+            if (stateGaps.length) throw Error(stateGaps.join('; '))
           } catch (e) { collectionGap(run, context + ': incomplete split bundle: ' + e.message) }
         }
         for (const [relative, sha256] of files) {
@@ -665,8 +670,8 @@ switch (kind) {
     if (!['single', 'cluster', 'seam', 'stub'].includes(o.mode)) fail('--mode is single, cluster, seam or stub')
     const source = { base: o.base || (reviewOutput ? boundSource?.base : L.reviewBase), head: o.head || (reviewOutput ? boundSource?.head : L.reviewHead) }
     if (o.mode !== 'stub' && source.base && source.head) { commitId(source.base); commitId(source.head) }
-    const reviewPath = `${worktree}/.superpowers/sdd/${epic}-plan/final-review-${invocationId}.md`
-    const clusterPath = n => `${worktree}/.superpowers/sdd/${epic}-plan/final-review-${invocationId}.cluster-${n}.md`
+    const reviewPath = `${ws}/final-review-${invocationId}.md`
+    const clusterPath = n => `${ws}/final-review-${invocationId}.cluster-${n}.md`
     const posInt = k => { if (!/^[1-9]\d*$/.test(String(o[k]))) fail(`--${k} is a positive integer`); return Number(o[k]) }
     // --reviewed N1,N2|none: the cluster ordinals whose review returned a verdict, in the order given.
     const reviewedPaths = () => {
@@ -681,7 +686,7 @@ switch (kind) {
       const sweep = o.sweep === 'deferred' ? B.SWEEP_DEFERRED : o.sweep ? readArg('sweep')
         : lastSweep(ledgerText) ?? (L.sweep === 'deferred' ? B.SWEEP_DEFERRED : null)
       const metrics = o.metrics ? readLines('metrics') : lastMetrics(ledgerText)
-      text = B.finalReviewPrompt(epic, branch, worktree, '.superpowers/sdd/' + epic + '-plan/progress.md', planPath, sweep, metrics, { dir: o.dir || null, capped: !!o.capped, provenanceGap: null, selectionPath: o.dir ? o.dir + '/review-inputs.json' : null, reviewPath, base: source.base, head: source.head })
+      text = B.finalReviewPrompt(epic, branch, worktree, resolve(o.ledger), planPath, sweep, metrics, { dir: o.dir || null, capped: !!o.capped, provenanceGap: null, selectionPath: o.dir ? o.dir + '/review-inputs.json' : null, reviewPath, base: source.base, head: source.head })
       label = `final-review-${invocationId}-single`
     } else if (o.mode === 'cluster') {
       need('dir', 'cluster', 'name')

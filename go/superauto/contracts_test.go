@@ -2,6 +2,9 @@ package superauto
 
 import (
 	"encoding/json"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"strconv"
@@ -178,7 +181,7 @@ var wireTypes = []reflect.Type{
 	reflect.TypeFor[BaseRecord](), reflect.TypeFor[topResumeRecord](), reflect.TypeFor[WorktreeRecord](), reflect.TypeFor[FindingsLedger](),
 	reflect.TypeFor[RoastReport](), reflect.TypeFor[PunchList](), reflect.TypeFor[StepBackRecord](),
 	reflect.TypeFor[ScopeFilter](), reflect.TypeFor[AmendRecord](), reflect.TypeFor[CodeLedger](),
-	reflect.TypeFor[FinalReview](), reflect.TypeFor[FinalReport](), reflect.TypeFor[CleanupFacts](),
+	reflect.TypeFor[FinalReview](), reflect.TypeFor[FinalReviewSubmission](), reflect.TypeFor[ReadinessFacts](), reflect.TypeFor[ScopeRound](), reflect.TypeFor[FinalReport](), reflect.TypeFor[CleanupFacts](),
 	reflect.TypeFor[RoastInput](), reflect.TypeFor[RoastResult](), reflect.TypeFor[RedesignInput](),
 	reflect.TypeFor[RedesignResult](), reflect.TypeFor[DesignInput](), reflect.TypeFor[DesignResult](),
 	reflect.TypeFor[CodeInput](), reflect.TypeFor[CodeResult](), reflect.TypeFor[FinishInput](),
@@ -189,24 +192,25 @@ var wireTypes = []reflect.Type{
 	reflect.TypeFor[RoastDedupeGroups](), reflect.TypeFor[RoastDedupeGroup](), reflect.TypeFor[RoastBlindFinding](),
 	reflect.TypeFor[RoastAssembled](), reflect.TypeFor[RoastReadinessOut](),
 	reflect.TypeFor[RoastSeatVote](), reflect.TypeFor[RoastPanelVerdict](), reflect.TypeFor[RoastCoverage](),
-	reflect.TypeFor[RoastReporterOut](), reflect.TypeFor[RoastEnforced](), reflect.TypeFor[RoastRepair](),
+	reflect.TypeFor[RoastEnforced](), reflect.TypeFor[RoastReportResult](), reflect.TypeFor[ReportFinding](),
 	reflect.TypeFor[AmendDraft](), reflect.TypeFor[WorkItem](), reflect.TypeFor[BeadPlan](), reflect.TypeFor[beadFiling](), reflect.TypeFor[beadWiring](), reflect.TypeFor[beadDep](), reflect.TypeFor[regressionItem](),
-	reflect.TypeFor[ReadyFacts](), reflect.TypeFor[FeedbackFactsOut](), reflect.TypeFor[FeedbackDraft](), reflect.TypeFor[edgeChecked](),
+	reflect.TypeFor[ReadyFacts](), reflect.TypeFor[VerifyOutcome](), reflect.TypeFor[FeedbackFactsOut](), reflect.TypeFor[FeedbackDraft](), reflect.TypeFor[edgeChecked](),
 	reflect.TypeFor[topFixBeads](), reflect.TypeFor[topPunchItem](), reflect.TypeFor[topDrift](), reflect.TypeFor[absorbOutcome](), reflect.TypeFor[topReportInputs](),
 	reflect.TypeFor[designPlan](), reflect.TypeFor[brainstormOut](), reflect.TypeFor[keyAbsOut](),
-	reflect.TypeFor[promoOut](), reflect.TypeFor[descendOut](), reflect.TypeFor[coverageCanon](), reflect.TypeFor[coverageReview](), reflect.TypeFor[coverageReviews](),
+	reflect.TypeFor[promoOut](), reflect.TypeFor[descendOut](), reflect.TypeFor[CoverageCanonResult](), reflect.TypeFor[CoverageRequirement](), reflect.TypeFor[CoverageReviewResult](), reflect.TypeFor[CoverageMapping](), reflect.TypeFor[CoverageUnionResult](), reflect.TypeFor[CoverageFinding](),
 	reflect.TypeFor[coverageApplied](), reflect.TypeFor[coverageBriefOut](), reflect.TypeFor[graphBriefOut](), reflect.TypeFor[graphProposal](), reflect.TypeFor[fixOut](),
+	reflect.TypeFor[StepBackResult](), reflect.TypeFor[StepBackCluster](), reflect.TypeFor[StepBackRedesign](), reflect.TypeFor[ScopeFilterResult](), reflect.TypeFor[ScopeFilterEntry](),
 	reflect.TypeFor[stepBackOut](), reflect.TypeFor[applyOut](), reflect.TypeFor[roundOut](),
 	reflect.TypeFor[offerOut](), reflect.TypeFor[reportsOut](), reflect.TypeFor[sweepWireOut](),
 	reflect.TypeFor[codeLaunchOut](), reflect.TypeFor[codeSweepOut](), reflect.TypeFor[codeReviewOut](),
 	reflect.TypeFor[codeReviewSource](), reflect.TypeFor[codeAcceptance](),
-	reflect.TypeFor[sweepPreparation](), reflect.TypeFor[sweepMeasurementCheck](), reflect.TypeFor[sweepRepairRecord](),
+	reflect.TypeFor[sweepPreparation](), reflect.TypeFor[sweepSuiteRead](), reflect.TypeFor[sweepRepairRecord](),
 	reflect.TypeFor[codePaths](), reflect.TypeFor[codeSnapshot](), reflect.TypeFor[codeRoundOut](), reflect.TypeFor[codePlan](), reflect.TypeFor[codeImplOut](),
 	reflect.TypeFor[codeReviewVerdict](), reflect.TypeFor[codeFixOut](), reflect.TypeFor[codeRebaseOut](), reflect.TypeFor[codeTriageOut](),
 	reflect.TypeFor[codeBlockerOut](), reflect.TypeFor[codeBriefOut](), reflect.TypeFor[codePrepared](), reflect.TypeFor[codeRootState](), reflect.TypeFor[codeRound](),
 	reflect.TypeFor[codeCloseKind](),
-	reflect.TypeFor[topKeysFile](), reflect.TypeFor[topStepOut](), reflect.TypeFor[topFilterOut](),
-	reflect.TypeFor[topConflictOut](), reflect.TypeFor[topSweepFixOut](), reflect.TypeFor[topDraftOut](),
+	reflect.TypeFor[topKeysFile](), reflect.TypeFor[topKeysOut](), reflect.TypeFor[topScopeOut](), reflect.TypeFor[topStepOut](),
+	reflect.TypeFor[topConflictOut](), reflect.TypeFor[topSweepFixOut](), reflect.TypeFor[topReportHead](), reflect.TypeFor[topReportOut](),
 	reflect.TypeFor[topCapability](), reflect.TypeFor[topSkill](), reflect.TypeFor[topResume](),
 	reflect.TypeFor[topVerdict](), reflect.TypeFor[topCap](), reflect.TypeFor[topRedesign](),
 	reflect.TypeFor[promoStatus](), reflect.TypeFor[descendStatus](), reflect.TypeFor[splitAnswer](),
@@ -396,5 +400,122 @@ func TestRunSurfaceDeclared(t *testing.T) {
 	}
 	if !slices.Contains(v.Params, s.BranchParam) || s.BranchPrefix != "super-auto/" {
 		t.Errorf("branch = %q + param %q; params %v", s.BranchPrefix, s.BranchParam, v.Params)
+	}
+}
+
+func TestReviewExcludesRenderings(t *testing.T) {
+	want := []string{"docs/superpowers/runs/**", ".superpowers/**", "evidence/**"}
+	if !slices.Equal(ReviewExcludes, want) {
+		t.Fatalf("ReviewExcludes = %v, want %v", ReviewExcludes, want)
+	}
+	var wantSpec []string
+	for _, g := range want {
+		wantSpec = append(wantSpec, ":(exclude,glob)"+g)
+	}
+	if got := reviewPathspec(); !slices.Equal(got, wantSpec) {
+		t.Errorf("reviewPathspec() = %v, want %v", got, wantSpec)
+	}
+	if got := reviewExcludeArgs(); !slices.Equal(got, want) {
+		t.Errorf("reviewExcludeArgs() = %v, want %v", got, want)
+	}
+	args := reviewExcludeArgs()
+	args[0] = "mutated"
+	if ReviewExcludes[0] == "mutated" {
+		t.Error("reviewExcludeArgs() aliases ReviewExcludes")
+	}
+}
+
+func TestReviewExcludeFlagsAndShell(t *testing.T) {
+	want := []string{"--exclude", "docs/superpowers/runs/**", "--exclude", ".superpowers/**", "--exclude", "evidence/**"}
+	if got := reviewExcludeFlags(); !slices.Equal(got, want) {
+		t.Errorf("reviewExcludeFlags() = %v, want %v", got, want)
+	}
+	wantShell := `'--exclude' 'docs/superpowers/runs/**' '--exclude' '.superpowers/**' '--exclude' 'evidence/**'`
+	if got := reviewExcludeShell(); got != wantShell {
+		t.Errorf("reviewExcludeShell() = %q, want %q", got, wantShell)
+	}
+}
+
+func TestReviewExcluded(t *testing.T) {
+	for p, want := range map[string]bool{
+		"docs/superpowers/runs/x/run.md": true,
+		".superpowers/state/a.json":      true,
+		"evidence/spw-1/log.txt":         true,
+		"./evidence/a":                   true,
+		"go/superauto/contracts.go":      false,
+		"docs/superpowers/plans/p.md":    false,
+		"evidence-tools/main.go":         false,
+		"src/evidence/a.go":              false,
+	} {
+		if got := ReviewExcluded(p); got != want {
+			t.Errorf("ReviewExcluded(%q) = %v, want %v", p, got, want)
+		}
+	}
+}
+
+func TestReviewPathspecDropsRunArtifactsInGitDiff(t *testing.T) {
+	dir := t.TempDir()
+	git := func(args ...string) string {
+		t.Helper()
+		cmd := exec.Command("git", args...)
+		cmd.Dir = dir
+		cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_SYSTEM=/dev/null",
+			"GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@t", "GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@t")
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+		return string(out)
+	}
+	files := []string{"docs/superpowers/runs/s/run.md", "evidence/e/log.txt", ".superpowers/state/x.json", "go/code.go"}
+	git("init", "-q")
+	git("commit", "-q", "--allow-empty", "-m", "base")
+	for _, f := range files {
+		full := filepath.Join(dir, f)
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte("x\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	git("add", "-f", ".")
+	git("commit", "-q", "-m", "add")
+	got := strings.Fields(git(append([]string{"diff", "--name-only", "HEAD~1", "HEAD", "--", "."}, reviewPathspec()...)...))
+	if !slices.Equal(got, []string{"go/code.go"}) {
+		t.Errorf("diff with reviewPathspec() = %v, want only go/code.go", got)
+	}
+}
+
+// TestCoordinatorReviewExcludesInSync fails when the generated copy of
+// ReviewExcludes in skills/super-code/coordinator.js (the Workflow VM has no
+// file access) drifts from the Go list. It evaluates the marked block with
+// node and compares the shell rendering the JS dispatch binds to
+// [REVIEW_EXCLUDES] with reviewExcludeShell().
+func TestCoordinatorReviewExcludesInSync(t *testing.T) {
+	src, err := os.ReadFile("../../skills/super-code/coordinator.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(src)
+	_, rest, ok := strings.Cut(text, "// review-excludes: begin\n")
+	if !ok {
+		t.Fatal("coordinator.js lacks the '// review-excludes: begin' marker")
+	}
+	block, tail, ok := strings.Cut(rest, "// review-excludes: end\n")
+	if !ok {
+		t.Fatal("coordinator.js lacks the '// review-excludes: end' marker")
+	}
+	// The line after the end marker renders the list; evaluate both.
+	render, _, _ := strings.Cut(tail, "\n")
+	if !strings.HasPrefix(render, "const reviewExcludeShell = ") {
+		t.Fatalf("line after the end marker = %q, want the reviewExcludeShell rendering", render)
+	}
+	out, err := exec.Command("node", "-e", block+render+"\nprocess.stdout.write(reviewExcludeShell)").CombinedOutput()
+	if err != nil {
+		t.Fatalf("node: %v\n%s", err, out)
+	}
+	if got, want := string(out), reviewExcludeShell(); got != want {
+		t.Errorf("coordinator.js binds [REVIEW_EXCLUDES] = %s, Go ReviewExcludes renders %s; mirror the Go list between the markers", got, want)
 	}
 }

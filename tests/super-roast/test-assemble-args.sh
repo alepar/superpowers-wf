@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for skills/super-roast/scripts/assemble-args: assembled args shape by mode and round, input
-# validation, the no-node path, and a mock engine run of the --script output (engine-mock.mjs).
+# validation and the no-node path.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -20,7 +20,7 @@ printf 'super-roast verdict: Should-fix (1 confirmed)\nPRIOR-REPORT-MARKER\n## C
 printf '[Should-fix] c.js:1\n\n[Nit] d.js:2; e.js:3\n' > "$T/punch.txt"
 
 echo "assemble-args: shape"
-run bash "$A" --mode pr --inputs "b@1 vs m@0" --diff-stat "M a.js" --out "$T/pr1.json" --script "$T/pr1.js" \
+run bash "$A" --mode pr --inputs "b@1 vs m@0" --diff-stat "M a.js" --out "$T/pr1.json" \
   --report-dir docs/superpowers/reviews --topic demo --date 2026-10-01
 assert_eq "$code" 0 "pr round 1 exits 0"
 assert_eq "$(printf '%s\n' "$out" | grep '^report:')" "report: docs/superpowers/reviews/2026-10-01-demo-roast-pr-1.md" "report path carries mode and round"
@@ -29,7 +29,7 @@ assert_eq "$(q "$T/pr1.json" "Object.keys(d.prompts.scouts).length")" "16" "pr r
 assert_eq "$(q "$T/pr1.json" "d.priorReport === '' && d.iteration === 1")" "true" "round 1: empty prior report, numeric iteration"
 assert_eq "$(q "$T/pr1.json" "d.prompts.seatsSafe === undefined")" "true" "seatsSafe only on request"
 
-run bash "$A" --mode pr --inputs "b@2 vs m@0" --iteration 2 --prior-report "$T/prior.md" --punch-listed "$T/punch.txt" --diff-stat "M a.js" --seats-safe --out "$T/pr2.json" --script "$T/pr2.js"
+run bash "$A" --mode pr --inputs "b@2 vs m@0" --iteration 2 --prior-report "$T/prior.md" --punch-listed "$T/punch.txt" --diff-stat "M a.js" --seats-safe --out "$T/pr2.json"
 assert_eq "$code" 0 "pr round 2 exits 0"
 assert_eq "$(q "$T/pr2.json" "d.config.coreLanes.includes('regression') && !!d.prompts.scouts.regression")" "true" "round 2 adds the regression lane"
 assert_eq "$(q "$T/pr2.json" "Object.values(d.prompts.scouts).every(p => p.includes('## Materiality bar') && !p.includes('## High recall'))")" "true" "round 2: every scout carries one policy, the materiality bar"
@@ -37,13 +37,12 @@ assert_eq "$(q "$T/pr2.json" "Object.keys(d.prompts.seatsSafe).join(',')")" "rep
 assert_eq "$(q "$T/pr2.json" "JSON.stringify(d.punchListed)")" '"[Should-fix] c.js:1\n[Nit] d.js:2; e.js:3"' "--punch-listed keys reach args.punchListed, blank lines dropped"
 assert_eq "$(q "$T/pr2.json" "d.prompts.reporter.includes('<punch_listed>\\n{{PUNCH_LISTED}}\\n</punch_listed>')")" "true" "reporter prompt keeps the {{PUNCH_LISTED}} slot for the engine"
 assert_eq "$(q "$T/pr1.json" "d.punchListed")" "" "no --punch-listed: empty punchListed"
-assert_eq "$(q "$T/pr1.json" "d.independence")" "same-family (Claude) — seat-differentiated panel · rung: Workflow" "independence names the Workflow rung with --script"
+assert_eq "$(q "$T/pr1.json" "d.independence")" "same-family (Claude) — seat-differentiated panel · rung: manual fan-out" "independence names the manual fan-out rung"
 
 echo "assemble-args: model tiers and harness family"
 run bash "$A" --mode pr --inputs "b@1 vs m@0" --diff-stat "M a.js" --out "$T/tier.json"
 assert_eq "$code" 0 "no resolved models exits 0"
 assert_eq "$(q "$T/tier.json" "JSON.stringify(d.config.models)")" '{"triage":"standard","scout":"strong","dedupe":"top","judge":"standard","reporter":"top"}' "config.models holds tiers without a resolved map"
-assert_eq "$(q "$T/pr1.json" "JSON.stringify(d.config.models)")" '{"triage":"sonnet","scout":"opus","dedupe":"fable","judge":"sonnet","reporter":"fable"}' "--script (Workflow tool, Claude only) keeps concrete Claude models"
 run bash "$A" --mode pr --inputs "b@1 vs m@0" --diff-stat "M a.js" --out "$T/claude.json" --harness claude \
   --resolved-models '{"light":"haiku","standard":"sonnet","strong":"opus","top":"fable"}'
 assert_eq "$code" 0 "claude resolved models exit 0"
@@ -58,10 +57,8 @@ run bash "$A" --mode pr --inputs "x" --diff-stat "M a.js" --harness codex
 assert_eq "$code" 2 "--harness without --resolved-models exits 2"
 run bash "$A" --mode pr --inputs "x" --diff-stat "M a.js" --harness codex --resolved-models '{"light":"gpt-6-luna"}'
 assert_eq "$code" 2 "a resolved map missing a needed tier exits 2"
-run bash "$A" --mode design --inputs "docs/spec.md" --spec /abs/spec.md --out "$T/codex-script.json" --script "$T/codex-script.js" --harness codex --resolved-models "@$T/codex-models.json"
-assert_eq "$code" 2 "--script with a non-claude --harness exits 2"
-assert_eq "$(grep -c 'Claude-only' "$T/err")" "1" "--script with --harness codex names the Claude-only Workflow script"
-assert_eq "$([ -e "$T/codex-script.js" ] && echo yes || echo no)" "no" "--script with --harness codex writes no script"
+run bash "$A" --mode pr --inputs x --diff-stat "M a.js" --script "$T/gone.js"
+assert_eq "$code" 2 "--script is retired: an unknown option exits 2"
 assert_eq "$(grep -c 'opus|sonnet' "$A.mjs")" "0" "no Claude-name regex in assemble-args.mjs"
 run bash "$A" --mode pr --inputs "b@1 vs m@0" \
   --artifact "b@1 vs m@0 — stated intent: docs/r/x-design.md, docs/r/x--y-design.md" \
@@ -69,7 +66,7 @@ run bash "$A" --mode pr --inputs "b@1 vs m@0" \
 assert_eq "$code" 0 "pr with a stated intent exits 0"
 assert_eq "$(q "$T/pr-intent.json" "[...Object.values(d.prompts.scouts), ...Object.values(d.prompts.seats)].every(p => p.includes('b@1 vs m@0 — stated intent: docs/r/x-design.md, docs/r/x--y-design.md'))")" "true" "stated intent appended to --artifact reaches every scout and judge-seat prompt"
 
-run bash "$A" --mode design --inputs "docs/spec.md" --spec /abs/spec.md --context "Epic bd-1" --out "$T/d1.json" --script "$T/d1.js"
+run bash "$A" --mode design --inputs "docs/spec.md" --spec /abs/spec.md --context "Epic bd-1" --out "$T/d1.json"
 assert_eq "$code" 0 "design round 1 exits 0"
 assert_eq "$(q "$T/d1.json" "d.config.coreLenses.join(',') + ' | ' + d.config.widenLenses.join(',')")" "premortem,completeness,yagni,failure-mode,feasibility | security,maintainer" "design lens rosters"
 assert_eq "$(q "$T/d1.json" "d.prompts.scoutDomainTemplate.includes('{{DOMAIN}}') && d.prompts.scoutDomainTemplate.includes('Epic bd-1')")" "true" "domain template keeps {{DOMAIN}} and carries caller context"
@@ -84,20 +81,19 @@ rm -f "$T/noskill/super-roast/lens-rosters.md"
 run bash "$T/noskill/super-roast/scripts/assemble-args" --mode design --inputs "docs/spec.md" --spec /abs/spec.md --out "$T/d1-nolr.json"
 assert_eq "$code" 3 "missing lens-rosters.md exits 3 (prompt-file drift)"
 run bash "$A" --mode design --inputs "docs/spec.md" --spec /abs/spec.md --out "$T/d1-manual.json"
-assert_eq "$(q "$T/d1-manual.json" "d.independence.endsWith(' · rung: manual fan-out') && d.prompts.reporter.includes('independence: same-family (Claude) — seat-differentiated panel · rung: manual fan-out')")" "true" "without --script, independence names the manual fan-out rung"
+assert_eq "$(q "$T/d1-manual.json" "d.independence.endsWith(' · rung: manual fan-out') && d.prompts.reporter.includes('independence: same-family (Claude) — seat-differentiated panel · rung: manual fan-out')")" "true" "the reporter prompt carries the manual fan-out rung"
 
 echo "assemble-args: literal replacement metacharacters"
 # Exercise the real generator: string replacements must not interpret caller/report text.
 set +e
-node --input-type=module - "$A" "$T" "$SCRIPT_DIR/engine-mock.mjs" <<'NODE'
+node --input-type=module - "$A" "$T" <<'NODE'
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
-const [assembler, dir, mock] = process.argv.slice(2)
+const [assembler, dir] = process.argv.slice(2)
 const literal = "$& $` $' $$"
 const prior = `PRIOR-REPORT-MARKER\nPrior report: ${literal}\n`
 writeFileSync(`${dir}/literal-prior.md`, prior)
-const AsyncFunction = (async () => {}).constructor
 let failures = 0
 const check = (name, fn) => {
   try { fn(); console.log(`  [PASS] ${name}`) }
@@ -112,7 +108,7 @@ for (const scenario of ['prior', 'inputs', 'independence']) {
   const result = spawnSync('bash', [assembler, '--mode', 'pr', '--inputs', artifact,
     '--artifact', artifact, '--diff-stat', diffStat, '--iteration', '2',
     '--prior-report', `${dir}/literal-prior.md`, '--punch-listed', `${dir}/punch.txt`,
-    '--out', `${stem}.json`, '--script', `${stem}.js`,
+    '--out', `${stem}.json`,
     ...(customIndependence ? ['--independence', independence] : [])], { encoding: 'utf8' })
   check(`${scenario}: generator accepts literal input`, () => assert.equal(result.status, 0, result.stderr))
   if (result.status !== 0) continue
@@ -125,19 +121,6 @@ for (const scenario of ['prior', 'inputs', 'independence']) {
   if (customIndependence) check('caller independence stays literal in both reporter insertions', () => {
     assert.ok(args.prompts.reporter.includes(`independence: ${independence}`))
     assert.ok(args.prompts.reporter.includes(`The \`independence:\` line is \`${independence}\` exactly as the`))
-  })
-  const source = readFileSync(`${stem}.js`, 'utf8')
-  check('generated script parses with replacement metacharacters', () => {
-    new AsyncFunction('args', 'agent', 'parallel', 'log', 'phase', source.replace('export const meta', 'const meta'))
-  })
-  check('generated script embeds args verbatim', () => {
-    const embedded = source.match(/^const A = (.*)$/m)
-    assert.ok(embedded, 'embedded args declaration missing')
-    assert.deepEqual(JSON.parse(embedded[1]), args)
-  })
-  if (!customIndependence) check('generated literal-input script executes against existing mocks', () => {
-    const execution = spawnSync(process.execPath, [mock, `${stem}.js`, 'pr-r2'], { encoding: 'utf8' })
-    assert.equal(execution.status, 0, execution.stdout + execution.stderr)
   })
 }
 process.exit(failures ? 1 : 0)
@@ -273,6 +256,25 @@ for p in coverage provenance basis '--review-readiness'; do
   has "$row" "assemble-args --review-readiness usage line" "$p"
 done
 
+echo "assemble-args: --exclude scopes the diff command and the computed stat"
+XR="$T/xrepo"; mkdir -p "$XR"
+git -C "$XR" init -q . && git -C "$XR" config user.name t && git -C "$XR" config user.email t@t
+printf 'a\n' > "$XR/code.go"; git -C "$XR" add . && git -C "$XR" commit -qm base
+xbase=$(git -C "$XR" rev-parse HEAD)
+mkdir -p "$XR/docs/superpowers/runs/r" "$XR/evidence/e" "$XR/.superpowers/s"
+printf 'run\n' > "$XR/docs/superpowers/runs/r/run.md"; printf 'ev\n' > "$XR/evidence/e/log.txt"; printf 's\n' > "$XR/.superpowers/s/j.json"
+printf 'b\n' >> "$XR/code.go"
+git -C "$XR" add -A && git -C "$XR" commit -qm head
+run bash "$A" --mode pr --inputs x --repo "$XR" --base "$xbase" --head HEAD --out "$T/x-none.json"
+assert_eq "$(q "$T/x-none.json" "d.prompts.triage.includes('run.md') && d.prompts.triage.includes('log.txt')")" "true" "no --exclude: the stat lists run records and evidence"
+run bash "$A" --mode pr --inputs x --repo "$XR" --base "$xbase" --head HEAD --out "$T/x-ex.json" \
+  --exclude 'docs/superpowers/runs/**' --exclude '.superpowers/**' --exclude 'evidence/**'
+assert_eq "$code" 0 "--exclude repeated exits 0"
+assert_eq "$(q "$T/x-ex.json" "d.prompts.triage.includes('code.go') && !d.prompts.triage.includes('run.md') && !d.prompts.triage.includes('log.txt') && !d.prompts.triage.includes('j.json')")" "true" "excluded run record, evidence and .superpowers file drop out of the triage stat; code stays"
+assert_eq "$(q "$T/x-ex.json" "Object.values(d.prompts.scouts).every(p => p.includes(\"':(top,exclude,glob)evidence/**'\") && p.includes(\"':(top,exclude,glob).superpowers/**'\"))")" "true" "the diff command every scout runs carries the pathspec for each passed glob"
+run bash "$A" --mode pr --inputs x --repo "$XR" --base "$xbase" --head HEAD --out "$T/x-one.json" --exclude 'evidence/**'
+assert_eq "$(q "$T/x-one.json" "d.prompts.triage.includes('run.md') && !d.prompts.triage.includes('log.txt')")" "true" "excludes exactly what it is passed"
+
 echo "assemble-args: no node"
 nonode=$(mktemp -d)
 for b in bash dirname; do ln -s "$(command -v "$b")" "$nonode/$b"; done
@@ -280,12 +282,6 @@ run env PATH="$nonode" bash "$A" --mode pr --inputs x
 rm -rf "$nonode"
 assert_eq "$code" 4 "missing node exits 4"
 assert_eq "$(printf '%s' "$out" | cut -c1-17)" "NODE_UNAVAILABLE:" "missing node prints the manual-assembly line"
-
-echo "engine run of the assembled script (mock agents)"
-for s in pr-r1:pr1 pr-r1-yield:pr1 pr-r1-preexisting:pr1 pr-r1-preexisting-fallback:pr1 pr-r2:pr2 pr-r2-empty:pr2 design-r1:d1; do
-  set +e; node "$SCRIPT_DIR/engine-mock.mjs" "$T/${s#*:}.js" "${s%%:*}"; rc=$?; set -e
-  [ "$rc" -eq 0 ] || FAILURES=$((FAILURES + 1))
-done
 
 echo
 if [ "$FAILURES" -eq 0 ]; then echo "All super-roast assemble-args tests passed"; else echo "$FAILURES failure(s)"; exit 1; fi

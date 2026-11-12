@@ -16,8 +16,9 @@ Both modes also fill `[LEDGER_PATH]` (the absolute path of the loop's findings l
 this round's Step 1: code `<run-dir>/findings-ledger.md`, design `<artifact-dir>/findings-ledger-design.md`)
 and `[KEYS_FILE]` (the absolute path of the round's step-back keys file).
 
-The caller saves the output verbatim beside the round's roast report, named after it with
-`-step-back` appended (`…-roast-design-2.md` → `…-roast-design-2-step-back.md`), and records one
+The caller renders the step-back record from the returned JSON and saves it beside the round's roast
+report, named after it with `-step-back` appended (`…-roast-design-2.md` →
+`…-roast-design-2-step-back.md`), and records one
 line per round in its run-state file, keyed by loop (`stepBackDesign` in `design` mode, `stepBackCode`
 in `code` mode, since the two loops number their rounds independently). It writes the line when it
 has chosen the round's branch (its Step 1 branch item), in the same write as that branch's own
@@ -32,7 +33,7 @@ stepBack<Design|Code>-round-<N>: redesign — <applied | parked | declined>: <de
 `<N>` is the roast round number. The caller also writes the `local — gate not computable: <reason>`,
 `redesign — forced: step-back record rejected: <reject lines>` and `local — redesign declined by human`
 forms itself (the `local` forms where it decides them; the forced form from its branch item); a
-`patch` in an older record is read as `local`. The output's `clusters:` lines are
+`patch` in an older record is read as `local`. The result's `clusters` are
 machine-read by the caller: `super-auto`'s scope filter decides each cluster as a unit, and each
 cluster is fixed as one task carrying its `rule:`. `applied` = the redesign cycle was started,
 written with its record (an aborted cycle's line stays `applied`; its record says `aborted — …`);
@@ -102,24 +103,27 @@ Task tool (general-purpose), model tier: strong:
     are one rule applied inconsistently get swept together, so the rule's other instances do not
     come back as new findings next round. Say so plainly; recommending no redesign is a normal result.
 
-    ## Output (exactly these fields)
+    ## Output contract (exact — return one JSON object matching this shape, no prose outside it)
 
-    decision: local | redesign
-    triggers: <comma list from no-progress, recurrence, shared-cause, defect-type> | none
-    summary: <one line — becomes the caller's `stepBack<Design|Code>-round-<N>` record>
-    pattern: <the recurrence or cluster you found, citing finding keys; "none" if none>
-    clusters: <"none", or one line per cluster of findings that share one cause and one fix:
-      `- <cluster-id>: <member keys, comma-separated, each `rN [SEV] <location>` verbatim> | rule: <the one fix that applies to every instance, including instances the roast did not cite>`>
+    - `decision`: `"local"` | `"redesign"` (required)
+    - `triggers`: array of strings from `no-progress`, `recurrence`, `shared-cause`, `defect-type`; `[]` for none (required)
+    - `summary`: one line — becomes the caller's `stepBack<Design|Code>-round-<N>` record (required)
+    - `pattern`: the recurrence or cluster you found, citing finding keys; `"none"` if none (required)
+    - `clusters`: array, `[]` for none (required). One entry per cluster of findings that share one cause and one fix:
+      - `id`: the cluster id
+      - `members`: array of member keys, each `rN [SEV] <location>` verbatim
+      - `rule`: the one fix that applies to every instance, including instances the roast did not cite
+    - `redesign`: object, present only when `decision` is `"redesign"`:
+      - `changes`: the owning decision or approach that changes, and where it is stated (spec section, file, bead)
+      - `to`: what replaces it, concretely enough to write into the spec
+      - `dissolves`: array of keys in canonical form `[SEV] <location>`, the findings this makes moot (`[]` for none)
+      - `remains`: array of keys in canonical form `[SEV] <location>`, the findings that still need local fixes (`[]` for none)
+      - `scope`: `"inside"` | `"outside"` — `"inside"` means the root goal and non-goals stand unchanged
+      - `recommendation`: one or two sentences: why this redesign over continued local fixes
+    - `notes`: optional free prose; no parser reads it
 
-    For `redesign` only:
-    changes: <the owning decision or approach that changes, and where it is stated (spec section, file, bead)>
-    to: <what replaces it, concretely enough to write into the spec>
-    dissolves: <keys in canonical form `[SEV] <location>`, separated by `, ` (a key may itself contain `; ` or `, `); the findings this makes moot>
-    remains: <keys in canonical form `[SEV] <location>`, separated by `, `; the findings that still need local fixes>
-    Your dissolves: and remains: may name only keys listed in [KEYS_FILE].
-    scope: inside | outside — <the goal / non-goal clause it touches, quoted; "inside" means
-      the root goal and non-goals stand unchanged>
-    recommendation: <one or two sentences: why this redesign over continued local fixes>
+    Your `dissolves` and `remains` may name only keys listed in [KEYS_FILE]. The caller renders the
+    step-back record from this object; you write no file.
 
     FINAL ANSWER: your structured result is the whole answer. Return every field your schema or output template defines, in full, and add no prose summary beside it.
 ```

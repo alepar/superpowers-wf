@@ -53,4 +53,4 @@ has one.
 ## Where state lives
 - Journal and run state: `.superpowers/state/superroast/runs/<run id>/`.
 - The roast runs in the workspace itself; the report is
-  `docs/superpowers/runs/<slug>/<slug>-roast-<mode>-1.md`.
+  `<slug>-roast-<mode>-1.md` in the run's records directory.

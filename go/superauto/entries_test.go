@@ -305,7 +305,7 @@ func roastInputSpawned(t *testing.T, params map[string]string) RoastInput {
 // round never visits RoastAssembleText (TestRoastStandalonePRSkipsAssembleText).
 // Design mode and superauto's code roast leave the source empty (run-backed).
 func TestSuperRoastPRSkipsAssembleText(t *testing.T) {
-	base := map[string]string{"slug": "s", "base": "main", "workdir": ".", "integrationWorktree": "."}
+	base := map[string]string{"slug": "s", "base": "main", "workdir": ".", "integrationWorktree": ".", "records": "/records"}
 	with := func(kv ...string) map[string]string {
 		p := map[string]string{}
 		for k, v := range base {
@@ -326,5 +326,24 @@ func TestSuperRoastPRSkipsAssembleText(t *testing.T) {
 	design := roastInputSpawned(t, with("mode", "design", "target", "docs/spec.md"))
 	if design.Readiness != "" || roastRouteOf(design.Mode, design.Readiness) != RouteDesign {
 		t.Errorf("superroast design input readiness %q, route %q", design.Readiness, roastRouteOf(design.Mode, design.Readiness))
+	}
+}
+
+// The entries head run.md with their own skill and first phase.
+func TestEntriesRunMDHeaderArgs(t *testing.T) {
+	for _, c := range []struct {
+		def          *wf.Def
+		skill, phase string
+	}{{SuperCode(), "super-code", "code"}, {SuperDesign(), "super-auto", "design"}} {
+		var write wf.StateView
+		for _, s := range wf.Inspect(c.def).States {
+			if s.Name == "WriteRunMD" {
+				write = s
+			}
+		}
+		n := len(write.Argv)
+		if n < 2 || write.Argv[n-2] != c.skill || write.Argv[n-1] != c.phase {
+			t.Errorf("%s: WriteRunMD argv ends %v, want %q %q", c.def.Name(), write.Argv, c.skill, c.phase)
+		}
 	}
 }

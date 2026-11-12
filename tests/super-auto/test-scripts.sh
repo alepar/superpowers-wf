@@ -10,6 +10,7 @@ trap 'rm -rf "$T"' EXIT
 FAILURES=0
 
 node "$SCRIPT_DIR/multi-source-correspondence.mjs"
+node "$SCRIPT_DIR/cluster-state-fixtures.mjs"
 bash "$SCRIPT_DIR/review-inputs-range-scope.sh"
 
 pass() { echo "  [PASS] $1"; }
@@ -46,44 +47,10 @@ clusters:
   - b: r2 [Should-fix] y.rs:4, r2 [Nit] fmt.rs:3 | rule: no member in scope, so nothing is pulled in
 B
 
-echo "scope-dispositions"
+echo "scope-dispositions: the per-round mode is gone (ComputeScope in go/superauto/scope.go computes it)"
 run bash "$S" --round 2 --findings "$T/keys" --filter "$T/filter.json" --step-back "$T/sb.md"
-assert_eq "$code" 0 "exits 0"
-expected='scopeFilter-round-2: [Blocking] a.rs:1 in-scope — Blocking, always in-scope
-scopeFilter-round-2: [Should-fix] store/mod.rs:838 in-scope — cluster a
-scopeFilter-round-2: [Should-fix] seats.rs:702 punch-list — cluster override: seats are bounded at 16
-scopeFilter-round-2: [Should-fix] hook.rs:716 in-scope — goal path
-scopeFilter-round-2: [Nit] fmt.rs:3 punch-list — style
-scopeFilter-round-2: [Should-fix] x.rs:9 in-scope — unrouted by filter — defaulted in-scope
-scopeFilter-round-2: [Should-fix] y.rs:4 punch-list — hardening
-cluster dropped: b — no member in scope, so nothing is pulled in
-scope-filter: 4 in-scope · 3 punch-listed'
-assert_eq "$out" "$expected" "Blocking/unrouted defaults, cluster pull-in, override, all-punch cluster untouched and reported dropped"
-
-run bash "$S" --round 2 --findings "$T/keys" --filter "$T/filter.json"
-assert_eq "$(printf '%s\n' "$out" | grep 'store/mod.rs:838')" "scopeFilter-round-2: [Should-fix] store/mod.rs:838 punch-list — not goal-named" "no step-back file: no cluster pull-in"
-
-run bash "$S" --round 3 --findings "$T/keys" --filter "$T/filter.json" --step-back "$T/sb.md"
-assert_eq "$(printf '%s\n' "$out" | tail -1)" "scope-filter: 3 in-scope · 4 punch-listed" "cluster members of another round are ignored"
-assert_eq "$(printf '%s\n' "$out" | grep -c '^cluster dropped:' || true)" "0" "a cluster with no member in this round is not reported dropped"
-printf '[Should-fix] store/mod.rs:838\n[Should-fix] hook.rs:716\n' > "$T/keys-dropped"
-printf '{"findings":[{"key":"[Should-fix] store/mod.rs:838","disposition":"punch-list","reason":"x"},{"key":"[Should-fix] hook.rs:716","disposition":"punch-list","reason":"y"}]}\n' > "$T/filter-dropped.json"
-run bash "$S" --round 2 --findings "$T/keys-dropped" --filter "$T/filter-dropped.json" --step-back "$T/sb.md"
-assert_eq "$(printf '%s\n' "$out" | tail -2)" "cluster dropped: a — page every list query with a bounded cursor
-scope-filter: 0 in-scope · 2 punch-listed" "every present member punch-listed: cluster dropped line, with its rule, before the summary"
-
-run bash "$S" --round x --findings "$T/keys" --filter "$T/filter.json"
-assert_eq "$code" 2 "non-numeric round exits 2"
-run bash "$S" --round 2 --findings "$T/missing" --filter "$T/filter.json"
-assert_eq "$code" 2 "missing findings file exits 2"
-
-nojq=$(mktemp -d)
-ln -s "$(command -v bash)" "$nojq/bash"
-run env PATH="$nojq" bash "$S" --round 2 --findings "$T/keys" --filter "$T/filter.json" --step-back "$T/sb.md"
-rm -rf "$nojq"
-assert_eq "$code" 4 "missing jq exits 4"
-assert_eq "$(printf '%s' "$out" | cut -c1-15)" "JQ_UNAVAILABLE:" "missing jq prints the manual-computation line"
-assert_eq "$(printf '%s' "$out" | grep -c 'cluster dropped: <id> — ' || true)" "1" "the manual-computation line includes the cluster dropped rule"
+assert_eq "$code" 2 "round mode exits 2"
+assert_has "$(cat "$T/err")" "usage: scope-dispositions --project RUN_MD" "round mode prints the --project usage"
 
 echo
 echo "report-status"
@@ -294,7 +261,7 @@ ATTR
 run bash "$RS" "$T/attribution-run.md" --tip 3f9c2e1
 assert_eq "$code" 0 "caller run.md accepts durable regression and gap pointers in existing parked records"
 case "$out" in *"run-regression F owner bd-A"*"attribution gap G"*) pass "clean latest buckets preserve run owner and attribution gap qualifiers" ;; *) fail "clean latest buckets preserve run owner and attribution gap qualifiers" ;; esac
-for contract in "$REPO_ROOT/skills/super-auto/run-state.md" "$REPO_ROOT/skills/super-auto/report-prompt.md"; do
+for contract in "$REPO_ROOT/skills/super-auto/run-state.md"; do
   if grep -qF 'run-regression' "$contract" && grep -qF 'attribution gap' "$contract"; then pass "$(basename "$contract") carries regression and missing-baseline obligations"; else fail "$(basename "$contract") carries regression and missing-baseline obligations"; fi
 done
 
@@ -385,9 +352,9 @@ assert_has "$(cat "$T/err")" "[Must-fix] m.ts:5 — M" "--roast-keys names each 
 printf '%s\n' "$out" > "$T/punch-roast.txt"
 printf '## Verdict\nShould-fix (1 confirmed)\n' > "$T/prior-roast.md"
 A="$REPO_ROOT/skills/super-roast/scripts/assemble-args.mjs"
-run node "$A" --mode pr --inputs "b@2 vs m@0" --iteration 2 --prior-report "$T/prior-roast.md" --punch-listed "$T/punch-roast.txt" --diff-stat "M a.js" --seats-safe --out "$T/pr2.json" --script "$T/pr2.js"
+run node "$A" --mode pr --inputs "b@2 vs m@0" --iteration 2 --prior-report "$T/prior-roast.md" --punch-listed "$T/punch-roast.txt" --diff-stat "M a.js" --seats-safe --out "$T/pr2.json"
 assert_eq "$code" 0 "assemble-args accepts the --roast-keys punch list"
-run node "$A" --mode pr --inputs "b@2 vs m@0" --iteration 2 --prior-report "$T/prior-roast.md" --punch-listed "$T/punch-all.txt" --diff-stat "M a.js" --seats-safe --out "$T/pr2b.json" --script "$T/pr2b.js"
+run node "$A" --mode pr --inputs "b@2 vs m@0" --iteration 2 --prior-report "$T/prior-roast.md" --punch-listed "$T/punch-all.txt" --diff-stat "M a.js" --seats-safe --out "$T/pr2b.json"
 assert_eq "$code" 2 "assemble-args rejects the unfiltered --keys list (the reason --roast-keys exists)"
 run bash "$S" --project "$T/linked.md"
 assert_eq "$code" 0 "explicit reference link accepted"
@@ -571,7 +538,7 @@ REVIEW
 cp "$CW/final-review-inv-one.md" "$CW/final-review-inv-one.cluster-1.md"
 # finalReviewPrompt passes `${reviewPath}.diff` to review-package.
 printf 'diff original\n' > "$CW/final-review-inv-one.md.diff"
-printf '{"clusters":[{"name":"auth","slices":["slices/auth.diff"]}]}\n' > "$CW/assembled/final-review-inv-one-final/clusters.json"
+printf '{"clusters":[{"name":"auth","state":"dispatched","slices":["slices/auth.diff"]}]}\n' > "$CW/assembled/final-review-inv-one-final/clusters.json"
 printf 'slice original\n' > "$CW/assembled/final-review-inv-one-final/slices/auth.diff"
 # The copy exists, but no completion or source record survived the interruption.
 cp "$CW/final-review-inv-one.md" "$T/collect/run/reviews/inv-one/final-review-inv-one.md"
@@ -701,5 +668,54 @@ REPAIRED
 else
   fail "collection-dependent archive/projection/status assertions unmeasured"
 fi
+
+echo "ClusterState: dispatched|skipped on manifest clusters"
+# cluster_collect NAME MANIFEST_JSON [REPORT_N...]: collect a split bundle whose cluster reports are exactly REPORT_N.
+cluster_collect() {
+  local n="$1" manifest="$2" w="$T/cs-$1/work" r="$T/cs-$1/run.md" d; shift 2
+  d="$w/assembled/final-review-inv-$n-final"
+  mkdir -p "$d/slices" "$T/cs-$n/reviews"; cp "$RF/clean.md" "$r"
+  printf 'slice a\n' > "$d/slices/a.diff"; printf 'slice b\n' > "$d/slices/b.diff"; printf '%s\n' "$manifest" > "$d/clusters.json"
+  printf '## Verdict\nready\n## Must-fix\nnone\n## Deferred OK\nnone\n## Untested scope\nnone\n' > "$w/final-review-inv-$n.md"
+  [ -z "${STAMP:-}" ] || bash "$REPO_ROOT/skills/super-code/scripts/stamp-cluster-state" "$d" $STAMP >/dev/null
+  local k; for k in "$@"; do cp "$w/final-review-inv-$n.md" "$w/final-review-inv-$n.cluster-$k.md"; done
+  run bash "$RS" --collect "$r" --invocation "inv-$n" --workspace "$w" --review "$w/final-review-inv-$n.md" --verdict ready --receipt "$T/cs-$n/collection.json"
+}
+cluster_collect cs1 '{"clusters":[{"name":"alpha","state":"dispatched","slices":["slices/a.diff"]},{"name":"beta","state":"skipped","skipReason":"over the review window","slices":["slices/b.diff"]}]}' 1
+assert_eq "$code" 0 "every dispatched cluster has a result and the rest are skipped: complete"
+assert_eq "$(cat "$T/cs-cs1/collection.json")" '{"complete":true,"missing":[]}' "complete collection receipt"
+cluster_collect cs2 '{"clusters":[{"name":"alpha","state":"dispatched","slices":["slices/a.diff"]},{"name":"beta","state":"dispatched","slices":["slices/b.diff"]}]}' 1
+assert_eq "$code" 3 "a dispatched cluster with no result blocks collection"
+[[ "$out$(cat "$T/err")" == *'cluster beta: dispatched but has no result'* ]] && pass "missing result names the cluster" || fail "missing result names the cluster"
+cluster_collect cs3 '{"clusters":[{"name":"alpha","state":"dispatched","slices":["slices/a.diff"]},{"name":"beta","slices":["slices/b.diff"]}]}' 1
+assert_eq "$code" 3 "a cluster with no state blocks collection even though a report exists for its sibling"
+[[ "$out$(cat "$T/err")" == *'cluster beta: no valid state'* ]] && pass "no-state message names the cluster" || fail "no-state message names the cluster"
+assert_eq "$(cat "$T/cs-cs3/collection.json")" '{"complete":false,"missing":["beta: no valid state (dispatched or skipped required; skip is never inferred from absence)"]}' "collection receipt names the cluster with no state (Readiness reads it)"
+cluster_collect cs4 '{"clusters":[{"name":"alpha","slices":["slices/a.diff"]}]}'
+assert_eq "$code" 3 "a pre-change manifest cluster with no report at all (lost, not skipped) blocks collection"
+[[ "$out$(cat "$T/err")" == *'cluster alpha: dispatched but has no result'* ]] && pass "absence is never read as skip" || fail "absence is never read as skip"
+cluster_collect cs5 '{"clusters":[{"name":"alpha","state":"skipped","slices":["slices/a.diff"]}]}'
+assert_eq "$code" 3 "a skipped cluster with no skipReason blocks collection"
+cluster_collect cs6 '{"clusters":[{"name":"alpha","state":"skipped","skipReason":"inputs fit","slices":["slices/a.diff"]},{"name":"beta","state":"skipped","skipReason":"inputs fit","slices":["slices/b.diff"]}]}'
+assert_eq "$code" 0 "all clusters skipped (no cluster reports): complete"
+# stampClusterState: the assembler's manifest has no state; the stamp runs before the bundle is archived and hashed.
+ST="$REPO_ROOT/skills/super-code/scripts/stamp-cluster-state"
+# STAMP runs the stamp on the bundle before it is archived (word-split: no spaces in its arguments).
+STAMP='--skip-all over-the-review-window --dispatch alpha' cluster_collect cs7 '{"changed":["a","b"],"clusters":[{"name":"alpha","files":["a"],"slices":["slices/a.diff"]},{"name":"beta","files":["b"],"slices":["slices/b.diff"]}]}' 1
+assert_eq "$code" 0 "a manifest stamped before archiving collects complete"
+D7="$T/cs-cs7/work/assembled/final-review-inv-cs7-final"
+run node -e 'const m=JSON.parse(require("fs").readFileSync(process.argv[1]));const [a,b]=m.clusters;process.exit(a.state==="dispatched"&&a.skipReason===undefined&&b.state==="skipped"&&b.skipReason==="over-the-review-window"&&m.changed.length===2&&a.files[0]==="a"?0:1)' "$D7/clusters.json"
+assert_eq "$code" 0 "dispatched for the named cluster, skipped with its reason for the rest, other fields kept"
+A7="$T/cs-cs7/reviews/inv-cs7/assembled/final-review-inv-cs7-final/clusters.json"
+[ -f "$A7" ] || A7=$(find "$T/cs-cs7" -path '*reviews*' -name clusters.json | head -1)
+grep -q '"state": "skipped"' "$A7" && pass "the archived manifest carries the state" || fail "the archived manifest carries the state"
+saved=$(node -e 'const t=require("fs").readFileSync(process.argv[1],"utf8").split("\n").filter(l=>l.startsWith("- review-collection · ")).map(l=>JSON.parse(l.slice(22))).at(-1);console.log(t.files.find(f=>f.path.endsWith("clusters.json")).sha256)' "$T/cs-cs7/run.md")
+assert_eq "$(sha256sum "$A7" | cut -d' ' -f1)" "$saved" "the saved hash of the archived manifest matches its bytes (state written before archiving)"
+run bash "$RS" --collect "$T/cs-cs7/run.md"
+assert_eq "$code" 0 "re-collecting after the stamp shows no hash mismatch"
+run bash "$ST" "$D7" --dispatch nosuch --skip-all x
+assert_eq "$code" 2 "a --dispatch naming no cluster is bad input"
+run bash "$ST" "$T/cs-nodir"
+assert_eq "$code" 0 "no manifest: nothing to stamp"
 
 if [ "$FAILURES" -eq 0 ]; then echo "All super-auto script tests passed"; else echo "$FAILURES failure(s)"; exit 1; fi

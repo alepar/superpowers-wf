@@ -34,8 +34,9 @@ func servedSources(t *testing.T) map[string]string {
 	return out
 }
 
-// TestFortyModelSitesMapToTiers: the 40 former wf.Model sites map haiku->light,
-// sonnet->standard, opus->strong, fable->top (3, 10, 25, 2), and none is left.
+// TestFortyModelSitesMapToTiers: the former wf.Model sites map haiku->light,
+// sonnet->standard, opus->strong, fable->top (2, 10, 24, 2; the roast format-repair
+// site is gone), and none is left.
 func TestFortyModelSitesMapToTiers(t *testing.T) {
 	counts := map[string]int{}
 	tierRE := regexp.MustCompile(`wf\.ModelTier\(wf\.(Tier[A-Za-z]+)\)`)
@@ -47,7 +48,7 @@ func TestFortyModelSitesMapToTiers(t *testing.T) {
 			counts[m[1]]++
 		}
 	}
-	want := map[string]int{"TierLight": 3, "TierStandard": 10, "TierStrong": 25, "TierTop": 2}
+	want := map[string]int{"TierLight": 2, "TierStandard": 10, "TierStrong": 24, "TierTop": 2}
 	total := 0
 	for k, n := range counts {
 		total += n
@@ -55,8 +56,8 @@ func TestFortyModelSitesMapToTiers(t *testing.T) {
 			t.Errorf("%s sites = %d, want %d", k, n, want[k])
 		}
 	}
-	if total != 40 {
-		t.Errorf("tiered sites = %d, want 40", total)
+	if total != 38 {
+		t.Errorf("tiered sites = %d, want 38", total)
 	}
 	for k := range want {
 		if counts[k] == 0 {

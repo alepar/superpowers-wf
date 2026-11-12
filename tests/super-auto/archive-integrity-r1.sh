@@ -15,7 +15,7 @@ const files=new Map([
  [prefix+'.md.diff','direct package original\n'],
  [prefix+'.md',review],
  [prefix+'.cluster-1.md',review],
- ['assembled/'+prefix+'-final/clusters.json','{"clusters":[{"name":"core","slices":["slices/core.diff"]}]}\n'],
+ ['assembled/'+prefix+'-final/clusters.json','{"clusters":[{"name":"core","state":"skipped","skipReason":"fixture","slices":["slices/core.diff"]}]}\n'],
  ['assembled/'+prefix+'-final/slices/core.diff','assembled input original\n'],
  ['required-input.diff','declared input original\n']
 ]);

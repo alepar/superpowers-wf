@@ -47,10 +47,9 @@ func config() wf.MainConfig {
 		Adapters:     registry(),
 		EffectRunner: shell.DetachedRunner(exe),
 		Extra: map[string]func(args []string, stdout, stderr io.Writer) int{
-			shell.DetachedVerb:   shell.RunDetached,
-			installVerb:          install,
-			evalVerb:             evalCommand,
-			suiteMeasurementVerb: suiteMeasurementCommand,
+			shell.DetachedVerb: shell.RunDetached,
+			installVerb:        install,
+			evalVerb:           evalCommand,
 		},
 		Binary:          "super",
 		DefaultStateDir: ".superpowers/state/" + entry,

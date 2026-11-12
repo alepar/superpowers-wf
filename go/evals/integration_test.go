@@ -34,6 +34,10 @@ import (
 )
 
 func TestMain(m *testing.M) {
+	// A run names its harness explicitly; the session that launched the tests must not pick one.
+	for _, k := range []string{"CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CODEX_THREAD_ID"} {
+		os.Unsetenv(k)
+	}
 	code := m.Run()
 	testroot.CleanupSuperBinary()
 	os.Exit(code)
@@ -241,8 +245,10 @@ func offlineJournal(t *testing.T) []wf.JournalRecord {
 		Defs:      []*wf.Def{superauto.Definition()},
 		Harness:   "claude",
 		Workspace: dir,
-		Clock:     func() time.Time { now = now.Add(time.Second); return now },
-		Nonce:     func() string { n++; return fmt.Sprintf("n%04d", n) },
+		// {records} binds under the run's directory, as the CLI sets it.
+		RunDir: func(run wf.RunID) string { return filepath.Join(stateDir, "runs", string(run)) },
+		Clock:  func() time.Time { now = now.Add(time.Second); return now },
+		Nonce:  func() string { n++; return fmt.Sprintf("n%04d", n) },
 	})
 	run, err := x.Run(superauto.Definition(), map[string]string{
 		"measurementExecutable": testroot.SuperBinary(t, ".."),

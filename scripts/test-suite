@@ -30,7 +30,7 @@
 #     here. Unlisted until the gate can run them (follow-up: NEEDS rows for the tools).
 #
 # Not a command, so not listed: the release step "if a Workflow engine changed
-# (skills/super-code/coordinator.js, skills/super-roast/super-roast-workflow.md),
+# (skills/super-code/coordinator.js),
 # also run its documented dryRun scenarios and compare agent counts" stays a
 # conditional manual step in COORDINATOR.md.
 set -uo pipefail
@@ -74,7 +74,6 @@ SUITES=(
   'outer-cleanup-r1.sh|bash tests/super-auto/outer-cleanup-r1.sh'
   'resume-sync-contract.mjs|node tests/super-auto/resume-sync-contract.mjs'
   'current-review-selection.mjs|node tests/super-auto/current-review-selection.mjs'
-  'test-convergence-readiness.mjs|node tests/super-roast/test-convergence-readiness.mjs'
   'kimi/run-tests.sh|bash tests/kimi/run-tests.sh'
   'test-devin-plugin.sh|bash tests/devin/test-devin-plugin.sh'
   'test-lint-shell.sh|bash tests/shell-lint/test-lint-shell.sh'

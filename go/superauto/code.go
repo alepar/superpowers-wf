@@ -3,7 +3,6 @@ package superauto
 import (
 	"encoding/json"
 	"fmt"
-	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -220,15 +219,19 @@ const (
 type (
 	codeLaunchOut struct{}
 	codeSweepOut  struct { // the `sweep @ <sha>` ledger line
-		Tip            string             `json:"tip"`
-		Line           string             `json:"line"`
-		Measurement    *SuiteMeasurement  `json:"measurement,omitempty"`
-		MeasurementRef string             `json:"measurementRef,omitempty"`
-		Revalidation   *SuiteRevalidation `json:"revalidation,omitempty"`
+		Tip         string            `json:"tip"`
+		Line        string            `json:"line"`
+		Measurement *SuiteMeasurement `json:"measurement,omitempty"`
 	}
+	// codeReviewOut is ReviewShape's output, all derived by Go from the
+	// agent's FinalReview: the archived markdown's path, its verdict line
+	// (the findings gate alone) and the review without excluded findings.
+	// Review.Ready is never the agent's: standalone runs fill it by Readiness
+	// in StandaloneAcceptance, caller runs by the caller's Readiness.
 	codeReviewOut struct {
-		Path    string `json:"path"`
-		Verdict string `json:"verdict"`
+		Path    string      `json:"path"`
+		Verdict string      `json:"verdict"`
+		Review  FinalReview `json:"review"`
 	}
 	codePlan struct {
 		Sweep bool `json:"sweep"`
@@ -261,7 +264,6 @@ var codeObligations = map[string]string{
 func Code() wf.Child[CodeInput, CodeResult] {
 	d := wf.New("super-code")
 	suite := d.Param(SuiteParam)
-	d.Param(measurementExecutableParam)
 	rounds := wf.NewEnum(d, "round-verdict", codeRounds...)
 	roots := wf.NewEnum(d, "root-state", rootClosed, rootOpen)
 	// progressRounds rises on every progress edge; nullRounds counts the
@@ -273,23 +275,25 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	// Marker types are local so the state names (Launch, Finish, ...) do not
 	// collide with package-level identifiers of the other sub-definitions.
 	type (
-		Preflight              struct{}
-		LedgerRead             struct{}
-		Launch                 struct{}
-		CloseReady             struct{}
-		RootState              struct{}
-		ReadyProbe             struct{}
-		Round                  struct{}
-		RoundEnd               struct{}
-		RoundSnapshotWritten   struct{}
-		Finish                 struct{}
-		Sweep                  struct{}
-		FinalRev               struct{}
-		StandaloneSuite        struct{}
-		StandaloneMeasurement  struct{}
-		StandaloneReviewSource struct{}
-		StandaloneAcceptance   struct{}
-		StandaloneRootClosed   struct{}
+		Preflight                struct{}
+		LedgerRead               struct{}
+		Launch                   struct{}
+		CloseReady               struct{}
+		RootState                struct{}
+		ReadyProbe               struct{}
+		Round                    struct{}
+		RoundEnd                 struct{}
+		RoundSnapshotWritten     struct{}
+		Finish                   struct{}
+		Sweep                    struct{}
+		FinalRev                 struct{}
+		ReviewShape              struct{}
+		FinalReviewWritten       struct{}
+		StandaloneSuite          struct{}
+		StandaloneReceiptChecked struct{}
+		StandaloneReviewSource   struct{}
+		StandaloneAcceptance     struct{}
+		StandaloneRootClosed     struct{}
 	)
 
 	type (
@@ -311,7 +315,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	})
 	// Context preflight (warn-only, always exit 0).
 	pre := Invoke[Preflight](d, ContextPreflight, "--json")
-	ledger := Invoke[LedgerRead](d, LedgerDigest, "{codeProgressPath}")
+	ledger := Invoke[LedgerRead](d, LedgerDigest, inRecords("{codeProgressPath}"))
 	pathsEdge := paths.To(pre.Cmd, "paths resolved")
 	paths.Route(func(codePaths, wf.Ctx) wf.Edge[CodePaths] { return pathsEdge }, pathsEdge)
 	launch := Invoke[Launch](d, RunMarkerRegister, "--skill", "super-code", "--worktree", "{workspace}/{worktree}", "--epic", "{epic}", "--run-tag", "{runTag}")
@@ -357,92 +361,105 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		return codePlan{Sweep: !wf.InputOf[CodeInput](c).DeferSweep}, nil
 	})
 	sweep := wf.NewAgent[Sweep, codeSweepOut](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Effort("low"))
-	final := wf.NewAgent[FinalRev, codeReviewOut](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Effort("high"))
-	// Standalone suites use the same authoritative measurement as caller finish.
-	measured := SuiteStep[StandaloneSuite](d, SuiteFlags{})
-	// Retain the shared proof before dispatching review. Recheck through its
-	// read-only observation immediately before close; Compute does no world I/O.
-	binary := measurementExecutable
-	check := shell.Command[StandaloneMeasurement](d, shell.Run(binary, "__suite-measurement", RunDirPath).In("{workdir}")).
-		Key("code-suite-evidence", "{run}", "{epic}", "{invocationId}").Idempotent()
-	fresh := ObserveSuiteMeasurement(binary, "{workdir}", RunDirPath)
-	recordedMeasurement := shell.Observe(shell.Run("cat", RunDirPath+"/sweep-check.json").In("{workdir}"))
-	stamp := shell.Observe(shell.Run("bash", "-c", codeReviewStampScript, "review-stamp", FinalReviewPath).In("{workdir}"))
-	report := shell.Observe(shell.Run("bash", "{skillsRoot}/super-code/scripts/report-verdict", "--complete", "--source", "standalone-final-review", FinalReviewPath).In("{workdir}"))
-	source := wf.NewCompute[StandaloneReviewSource, codeReviewSource](d, func(c wf.Ctx) (codeReviewSource, error) {
-		// Retain the recorded producer facts even when a subsequent read is
-		// unavailable. Neither failed suite exits nor failed revalidation may
-		// erase a measurement that was already produced.
-		recordedResult, recordedErr := wf.Observed(c, recordedMeasurement)
-		recorded := codeMeasurementCheck(recordedResult)
-		if recordedErr != nil {
-			recorded.Error = "recorded suite evidence unavailable"
-		}
-		out := codeReviewSource{codeSweepOut: codeSweepFacts(recorded)}
-		observed, err := wf.Observed(c, fresh)
+	final := wf.NewAgent[FinalRev, FinalReviewSubmission](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Effort("high"))
+	// The stamp observation prints the absolute final-review path on its first
+	// line (inRecords resolves {records} at run time) and, once the file exists,
+	// its identity.
+	stamp := shell.Observe(shell.Run("bash", "-c", codeReviewStampScript, "review-stamp", inRecords(FinalReviewPath)))
+	// The agent returns data; Go derives the archive path and verdict and drops
+	// findings on excluded paths.
+	shape := wf.NewCompute[ReviewShape, codeReviewOut](d, func(c wf.Ctx) (codeReviewOut, error) {
+		review := DropExcludedFindings(wf.OutputOf(c, final).Review())
+		// The path is the stamp observation's first line: the absolute
+		// final-review path the collect script compares against.
+		stamped, err := wf.Observed(c, stamp)
 		if err != nil {
-			return out, nil
+			return codeReviewOut{}, err
 		}
-		evidence := codeMeasurementCheck(observed)
-		out.codeSweepOut = codeSweepFacts(evidence)
-		if out.Measurement == nil {
-			out.Measurement = recorded.Measurement
+		return codeReviewOut{
+			Path:    stampedReviewPath(stamped.Stdout),
+			Verdict: verdictText(archiveReview(review)),
+			Review:  review,
+		}, nil
+	})
+	shape.Observes(stamp)
+	// Standalone suites use the same SuiteStep as caller finish: the measurement
+	// is the last line of its own effect result, carried to this run's later
+	// steps by the suite receipt. The identity observed now says whether the
+	// receipt still describes the tree, before review and again before close.
+	measured := SuiteStep[StandaloneSuite](d, SuiteFlags{})
+	receiptFile, identityNow := ObserveSuiteReceipt(), ObserveSuiteIdentity()
+	deferralsFile := shell.Observe(shell.Run("bash", "-c", receiptReadScript, "deferrals", inRecords(DeferralsPath)).In("{workdir}"))
+	source := wf.NewCompute[StandaloneReviewSource, codeReviewSource](d, func(c wf.Ctx) (codeReviewSource, error) {
+		// An unreadable receipt or identity is a source that is not valid, never
+		// an error that could hide a measurement already produced.
+		receipt, receiptErr := wf.Observed(c, receiptFile)
+		identity, identityErr := wf.Observed(c, identityNow)
+		if receiptErr != nil || identityErr != nil {
+			return codeReviewSource{codeSweepOut: codeSweepFacts(SuiteEvidence{Error: "suite evidence unavailable"})}, nil
 		}
-		if out.MeasurementRef == "" {
-			out.MeasurementRef = recorded.MeasurementRef
-		}
-		if out.Revalidation == nil {
-			out.Revalidation = recorded.Revalidation
-		}
+		evidence := NewSuiteEvidence(receipt, identity)
+		out := codeReviewSource{codeSweepOut: codeSweepFacts(evidence)}
 		previous, err := wf.Observed(c, stamp)
 		if err != nil {
 			return out, nil
 		}
 		out.Previous = previous.Stdout
 		in := wf.InputOf[CodeInput](c)
-		if evidence.Revalidation != nil {
-			out.Identity = evidence.Revalidation.Current
-			out.Path = codeFinalReviewPath(out.Identity.Client.Root, in)
+		if evidence.Current.Client.Root != "" {
+			out.Identity = evidence.Current
+			out.Path = stampedReviewPath(previous.Stdout)
 		}
-		out.Valid = c.Count(standaloneMeasurementFailures) == 0 && codeGreenMeasurement(recorded) && codeGreenMeasurement(evidence) && evidence.Measurement.Command == c.Param(suite) && previous.Exit == 0 && !in.DeferSweep
+		out.Valid = c.Count(standaloneMeasurementFailures) == 0 && evidence.Green() && evidence.Measurement.Command == c.Param(suite) && previous.Exit == 0 && !in.DeferSweep
 		return out, nil
 	})
-	source.Observes(recordedMeasurement, fresh, stamp)
+	source.Observes(receiptFile, identityNow, stamp)
 	acceptance := wf.NewCompute[StandaloneAcceptance, codeAcceptance](d, func(c wf.Ctx) (codeAcceptance, error) {
 		in := wf.InputOf[CodeInput](c)
 		if !standaloneCodeOwner(in.RootAcceptance) || in.DeferSweep {
 			return codeAcceptance{}, nil
 		}
+		receipt, err := wf.Observed(c, receiptFile)
+		if err != nil {
+			return codeAcceptance{}, err
+		}
+		current, err := wf.Observed(c, identityNow)
+		if err != nil {
+			return codeAcceptance{}, err
+		}
+		deferrals, err := wf.Observed(c, deferralsFile)
+		if err != nil {
+			return codeAcceptance{}, err
+		}
+		evidence := NewSuiteEvidence(receipt, current)
+		// Readiness is Go's: the agent's review is data, never a verdict. No
+		// finish menu follows a standalone review, and no collection step
+		// exists, so the collection is complete by construction.
+		computed := ComputeReadiness(ReadinessSources{Review: wf.ComputedOf(c, shape).Review, Suite: SuiteGreenFrom(evidence),
+			NoCollection: true, Deferrals: deferrals.Stdout})
+		out := codeAcceptance{Review: &computed}
 		ids, err := wf.Observed(c, bd.CloseEligible(in.EpicID))
 		if err != nil {
 			return codeAcceptance{}, err
 		}
 		if !slices.Contains(ids, in.EpicID) {
-			return codeAcceptance{}, nil
-		}
-		current, err := wf.Observed(c, fresh)
-		if err != nil {
-			return codeAcceptance{}, err
+			return out, nil
 		}
 		latest, err := wf.Observed(c, stamp)
 		if err != nil {
 			return codeAcceptance{}, err
 		}
-		actual, err := wf.Observed(c, report)
-		if err != nil {
-			return codeAcceptance{}, err
-		}
-		evidence := codeMeasurementCheck(current)
 		reviewSource := wf.ComputedOf(c, source)
-		if !acceptStandaloneCode(reviewSource, wf.OutputOf(c, final), evidence, latest, actual) {
-			return codeAcceptance{}, nil
+		if !acceptStandaloneCode(reviewSource, computed, evidence, latest) {
+			return out, nil
 		}
 		binding, err := json.Marshal(codeCloseBinding{Root: in.EpicID, Invocation: in.InvocationID,
 			Worktree: reviewSource.Identity.Client.Root, RunDir: reviewSource.Identity.ArtifactDirectory,
 			Source: reviewSource, Evidence: evidence, Stamp: latest.Stdout})
-		return codeAcceptance{Accepted: err == nil, Binding: string(binding)}, err
+		out.Accepted, out.Binding = err == nil, string(binding)
+		return out, err
 	})
-	acceptance.Observes(bd.CloseEligible("{epic}"), fresh, stamp, report)
+	acceptance.Observes(bd.CloseEligible("{epic}"), receiptFile, identityNow, stamp, deferralsFile)
 
 	// Terminals follow the path/preflight states; each success requires a durable snapshot.
 	// Every yield carries the same facts: the ledger ref and the tallies from
@@ -454,10 +471,16 @@ func Code() wf.Child[CodeInput, CodeResult] {
 			// A failed close-eligible read must not discard the Map that already
 			// settled. Reconciliation is keyed, so repeating the latest join is safe.
 			tally = tallyRound(tally, wf.Joined(c, taskMap), tally.Round)
-			rev := wf.OutputOf(c, final)
+			rev := wf.ComputedOf(c, shape)
 			reviewArg, verdict := rev.Path, rev.Verdict
+			var reviewResult *FinalReview
 			if rev.Path == "" {
 				reviewArg, verdict = "none", "not-run"
+			} else {
+				reviewResult = &rev.Review
+				if acc := wf.ComputedOf(c, acceptance); acc.Review != nil {
+					reviewResult = acc.Review
+				}
 			}
 			input := wf.InputOf[CodeInput](c)
 			sweepOut := wf.OutputOf(c, sweep)
@@ -465,12 +488,13 @@ func Code() wf.Child[CodeInput, CodeResult] {
 				sweepOut = wf.ComputedOf(c, source).codeSweepOut
 			}
 			return CodeResult{
-				Outcome:     o,
-				Ledger:      wf.Ref[CodeLedger]{Path: wf.InputOf[CodeInput](c).LedgerPath},
-				Counts:      codeCounts(tally, string(o)),
-				Sweep:       codeSweepLine(input, sweepOut),
-				Measurement: sweepOut.Measurement, MeasurementRef: sweepOut.MeasurementRef, Revalidation: sweepOut.Revalidation,
+				Outcome:       o,
+				Ledger:        wf.Ref[CodeLedger]{Path: wf.InputOf[CodeInput](c).LedgerPath},
+				Counts:        codeCounts(tally, string(o)),
+				Sweep:         codeSweepLine(input, sweepOut),
+				Measurement:   sweepOut.Measurement,
 				Review:        wf.Ref[FinalReview]{Path: rev.Path},
+				ReviewResult:  reviewResult,
 				ReviewVerdict: verdict,
 				ReviewArg:     reviewArg,
 				InvocationID:  wf.InputOf[CodeInput](c).InvocationID,
@@ -619,26 +643,36 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		wf.Bound("WORKTREE", "{workspace}/{worktree}"),
 		wf.Bound("INTEGRATION_BRANCH", topSkillBranchPrefix+"{slug}"),
 		wf.Bound("BASE", "{base}"),
-		wf.Bound("LEDGER", "{codeProgressPath}"),
-		wf.Bound("REPORT_VERDICT", "{"+SkillsRootParam+"}/super-code/scripts/report-verdict"),
-		wf.Bound("FINAL_REVIEW_PATH", inWorktree(FinalReviewPath))),
-		wf.Retry[FinalRev](wf.Const(2), final.To(blocked, "review failed")))
-	reviewed := final.To(drained, "reviewed")
-	toAcceptance := final.To(acceptance, "standalone acceptance")
-	final.Route(func(_ codeReviewOut, c wf.Ctx) wf.Edge[FinalRev] {
+		wf.Bound("LEDGER", inRecords("{codeProgressPath}"))),
+		wf.Retry[FinalRev](wf.Const(2), final.To(blocked, "review failed")),
+		FinalReviewCheck())
+	// The typed review is rendered to FinalReviewPath by a Go effect: the
+	// collection script archives that file, no agent writes it.
+	reviewWritten := edgeCheck[FinalReviewWritten](d, shape, blocked)
+	written := final.To(reviewWritten, "review returned")
+	final.Route(func(r FinalReviewSubmission, _ wf.Ctx) wf.Edge[FinalRev] {
+		return written.With(writeFinalReviewMD(r.Review()))
+	}, written.With(writeFinalReviewMD(FinalReview{Checks: []ReviewCheck{}, Findings: []ReviewFinding{}})))
+	reviewed := shape.To(drained, "reviewed")
+	toAcceptance := shape.To(acceptance, "standalone acceptance")
+	shape.Route(func(_ codeReviewOut, c wf.Ctx) wf.Edge[ReviewShape] {
 		if wf.InputOf[CodeInput](c).RootAcceptance == "caller" {
 			return reviewed
 		}
 		return toAcceptance
 	}, reviewed, toAcceptance)
-	measured.RouteCases(wf.Cases[StandaloneSuite, wf.RunResult](func(r wf.RunResult) bool { return r.Exit == 0 }, wf.NewEnum(d, "standalone-suite-command-green", true, false),
-		wf.On(true, measured.To(check, "retain standalone suite evidence")),
-		wf.On(false, measured.To(check, "retain unsuccessful standalone suite evidence").With(standaloneMeasurementFailures.Inc())),
-	))
-	check.RouteCases(wf.Cases[StandaloneMeasurement, wf.RunResult](func(r wf.RunResult) bool { return codeGreenMeasurement(codeMeasurementCheck(r)) }, wf.NewEnum(d, "standalone-recorded-green", true, false),
-		wf.On(true, check.To(source, "retain standalone measurement facts")),
-		wf.On(false, check.To(source, "retain unsuccessful standalone measurement facts").With(standaloneMeasurementFailures.Inc())),
-	))
+	shape.Retry(wf.Retry[ReviewShape](wf.Const(1), shape.To(blocked, "final review path unavailable")))
+	// The site's Route hands the suite's own RunResult to the receipt effect; a
+	// nonzero exit also counts against the standalone measurement budget.
+	receiptChecked := edgeCheck[StandaloneReceiptChecked](d, source, blocked)
+	suiteGreen := measured.To(receiptChecked, "retain standalone suite receipt")
+	suiteRed := measured.To(receiptChecked, "retain unsuccessful standalone suite receipt")
+	measured.Route(func(r wf.RunResult, _ wf.Ctx) wf.Edge[StandaloneSuite] {
+		if r.Exit == 0 {
+			return suiteGreen.With(persistSuiteReceipt(r))
+		}
+		return suiteRed.With(persistSuiteReceipt(r), standaloneMeasurementFailures.Inc())
+	}, suiteGreen.With(persistSuiteReceipt(wf.RunResult{})), suiteRed.With(persistSuiteReceipt(wf.RunResult{}), standaloneMeasurementFailures.Inc()))
 
 	source.RouteCases(wf.Cases[StandaloneReviewSource, codeReviewSource](func(s codeReviewSource) bool { return s.Valid }, wf.NewEnum(d, "standalone-review-source-valid", true, false),
 		wf.On(true, source.To(beforeReview, "current measured review source")),
@@ -667,7 +701,8 @@ type codeReviewSource struct {
 // Missing files are a truthful empty stamp; a prior report cannot stand in for
 // this dispatch. Metadata plus content detects an actual rewrite, even if its
 // ready verdict is unchanged.
-const codeReviewStampScript = `if [ -f "$1" ]; then
+const codeReviewStampScript = `printf '%s\n' "$1"
+if [ -f "$1" ]; then
  stat -Lc '%y/%s' -- "$1" || exit 1
  git hash-object -- "$1" || exit 1
 fi
@@ -675,76 +710,45 @@ exit 0`
 
 func standaloneCodeOwner(owner string) bool { return owner == "" || owner == "super-code" }
 
-func codeFinalReviewPath(worktree string, in CodeInput) string {
-	path := strings.NewReplacer("{epic}", in.EpicID, "{invocationId}", in.InvocationID).Replace(FinalReviewPath)
-	return filepath.Join(worktree, path)
+// stampedReviewPath is the absolute final-review path: the first line the
+// stamp observation prints.
+func stampedReviewPath(stamp string) string {
+	line, _, _ := strings.Cut(stamp, "\n")
+	return line
 }
 
-func codeMeasurementCheck(result wf.RunResult) SuiteMeasurementCheck {
-	var evidence SuiteMeasurementCheck
-	if json.Unmarshal([]byte(result.Stdout), &evidence) != nil {
-		return SuiteMeasurementCheck{Error: "suite evidence unavailable"}
-	}
-	if result.Exit != 0 {
-		evidence.Error = "suite evidence command failed"
-	}
-	return evidence
-}
-
-func codeGreenMeasurement(e SuiteMeasurementCheck) bool {
-	return e.Error == "" && e.MeasurementRef != "" && e.Measurement != nil && e.Revalidation != nil && e.Revalidation.Valid &&
-		e.Measurement.Status == "pass" && e.Measurement.Exit == 0
-}
-
-func codeSweepFacts(e SuiteMeasurementCheck) codeSweepOut {
-	out := codeSweepOut{Measurement: e.Measurement, MeasurementRef: e.MeasurementRef, Revalidation: e.Revalidation, Line: "SWEEP UNAVAILABLE"}
-	if e.Measurement != nil {
-		out.Tip = e.Measurement.Before.Client.Revision
-		status := "MEASUREMENT INVALID"
-		if e.Error != "" || e.Measurement.Status == "unavailable" {
-			status = "SWEEP UNAVAILABLE"
+func codeSweepFacts(e SuiteEvidence) codeSweepOut {
+	out := codeSweepOut{Measurement: e.Measurement, Line: "SWEEP UNAVAILABLE"}
+	if m := e.Measurement; m != nil {
+		out.Tip = m.Tip
+		if out.Tip == "" {
+			out.Tip = m.Before.Client.Revision
 		}
-		if codeGreenMeasurement(e) {
+		status := "MEASUREMENT INVALID"
+		switch {
+		case e.Error != "" || m.Status == "unavailable":
+			status = "SWEEP UNAVAILABLE"
+		case e.Green():
 			status = "PASS"
-		} else if e.Error == "" && e.Revalidation != nil && e.Revalidation.Valid && e.Measurement.Status == "fail" && e.Measurement.Exit != 0 {
+		case e.Failed():
 			status = "FAIL"
 		}
-		out.Line = fmt.Sprintf("%s — %s — command: %s", out.Tip, status, e.Measurement.Command)
+		out.Line = fmt.Sprintf("%s — %s — command: %s", out.Tip, status, m.Command)
 	}
 	return out
 }
 
-func acceptStandaloneCode(source codeReviewSource, review codeReviewOut, evidence SuiteMeasurementCheck, stamp, actual wf.RunResult) bool {
-	if !source.Valid || review.Verdict != "ready" || review.Path == "" || !codeGreenMeasurement(evidence) {
+// acceptStandaloneCode: the review is accepted when Readiness (Go's, over the
+// measured suite) says ready, the review file is this dispatch's, and the
+// measurement is green at the reviewed identity. The agent's own verdict is not
+// read.
+func acceptStandaloneCode(source codeReviewSource, review FinalReview, evidence SuiteEvidence, stamp wf.RunResult) bool {
+	if !source.Valid || !review.Ready || source.Path == "" || !evidence.Green() || evidence.Current != source.Identity {
 		return false
 	}
-	path := review.Path
-	if !filepath.IsAbs(path) {
-		path = filepath.Join(source.Identity.Client.Root, path)
-	}
-	if filepath.Clean(path) != source.Path || evidence.Revalidation.Current != source.Identity {
-		return false
-	}
-	if stamp.Exit != 0 || stamp.Stdout == "" || stamp.Stdout == source.Previous || actual.Exit != 0 {
-		return false
-	}
-	var report struct {
-		Kind        string `json:"kind"`
-		Verdict     string `json:"verdict"`
-		Occurrences []struct {
-			Section string `json:"section"`
-		} `json:"occurrences"`
-	}
-	if json.Unmarshal([]byte(actual.Stdout), &report) != nil || report.Kind != "final-review" || report.Verdict != "ready" {
-		return false
-	}
-	for _, finding := range report.Occurrences {
-		section := strings.ToLower(finding.Section)
-		if strings.HasPrefix(section, "must fix") || strings.HasPrefix(section, "must-fix") || strings.HasPrefix(section, "untested scope") {
-			return false
-		}
-	}
-	return true
+	// The stamp names the same path the source was bound to and differs from
+	// the pre-dispatch stamp: the file now exists, or changed.
+	return stamp.Exit == 0 && stampedReviewPath(stamp.Stdout) == source.Path && stamp.Stdout != source.Previous
 }
 
 // ---------------------------------------------------------------- per-task child
@@ -984,7 +988,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	toImpl := prepare.To(prepareChk, "task worktree prepared").With(
 		git.WorktreeAddOrRecut(wf.KeyOf("task-worktree", "{id}"), "{taskWorktree}", "task-{id}", "{taskBase}"),
 		shell.Effect(wf.KeyOf("task-brief", "{id}"), shell.Run("bash", "-c", `mkdir -p "$(dirname "$1")" && printf '# %s: %s\n\n%s\n' "$2" "$3" "$4" > "$1"`,
-			"_", taskFile("brief.md"), "{id}", "{title}", "{description}").In("{integrationWorktree}")))
+			"_", inRecords(taskFile("brief.md")), "{id}", "{title}", "{description}")))
 	prepare.Route(func(codePrepared, wf.Ctx) wf.Edge[TaskPrepare] { return toImpl }, toImpl)
 
 	// Implement: ALREADY_MERGED is close-only. The prompt carries the task item
@@ -993,8 +997,8 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		wf.Retry[Implement](wf.Const(2), impl.To(blocker, "implementer failed twice")))
 	impl.RouteCases(wf.Cases[Implement, codeImplOut](func(o codeImplOut) codeImplStatus { return o.Status }, impls,
 		wf.On(implDone, impl.To(diffChk, "implemented").With(
-			shell.Effect(wf.KeyOf("task-diff", "{id}", "{head}"), shell.Run("bash", "-c", `mkdir -p "$(dirname "$3")" && git diff "$1..$2" > "$3"`,
-				"_", "{taskBase}", "{head}", taskFile("diff.patch")).In("{integrationWorktree}")))),
+			shell.Effect(wf.KeyOf("task-diff", "{id}", "{head}"), shell.Run(append([]string{"bash", "-c", `mkdir -p "$(dirname "$3")" && git diff "$1..$2" -- . "${@:4}" > "$3"`,
+				"_", "{taskBase}", "{head}", inRecords(taskFile("diff.patch"))}, reviewPathspec()...)...).In("{integrationWorktree}")))),
 		wf.On(implAlreadyMerged, impl.To(closeBead, "already merged: close only")),
 		wf.On(implBlocked, impl.To(blocker, "implementer blocked")),
 	))
@@ -1150,15 +1154,15 @@ exit $fail`
 func taskWorktreeSweep() wf.Effect {
 	return shell.Effect(wf.KeyOf("task-worktree-sweep", "{epic}", "{invocationId}"), shell.Run("bash", "-c", taskSweepScript, "task-sweep",
 		"{workspace}", "{slug}", topSkillBranchPrefix+"{slug}", "{"+SkillsRootParam+"}/super-code/scripts/remove-task-worktree",
-		worktreesKeptPath).In("{integrationWorktree}"))
+		inRecords(worktreesKeptPath)).In("{integrationWorktree}"))
 }
 
 // taskFile is a per-task file of the run's plan workspace, relative to the
 // integration worktree.
-func taskFile(name string) string { return ".superpowers/sdd/{epic}-plan/task-{id}-" + name }
+func taskFile(name string) string { return PlanWorkspacePath + "/task-{id}-" + name }
 
 // taskAbs is taskFile as the absolute path an agent is given.
-func taskAbs(name string) string { return "{workspace}/{integrationWorktree}/" + taskFile(name) }
+func taskAbs(name string) string { return inRecords(taskFile(name)) }
 
 // implementerParams are the bracket parameters of super-code's
 // implementer-prompt.md, bound from the prepared task worktree and the plan
@@ -1202,6 +1206,7 @@ func reviewerParams() []wf.Input {
 		wf.Bound("PLAN_FILE", taskAbs("brief.md")),
 		wf.Bound("SDD_SCRIPTS", "{"+SkillsRootParam+"}/subagent-driven-development/scripts"),
 		wf.Bound("TEST_PATHSPECS", "{testPathspecs}"),
+		wf.Bound("REVIEW_EXCLUDES", reviewExcludeShell()),
 	}
 }
 

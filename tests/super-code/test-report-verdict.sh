@@ -144,35 +144,13 @@ for mode in single cluster seam; do
   done
 done
 
-echo "report-verdict: step-back"
-run bash "$R" "$FX/step-back.md"
-assert_eq "$code" 0 "exits 0"
-assert_eq "$out" "verdict: decision: patch
-kind: step-back
-- summary: the failing check is a one-off typo in the fixture, not a design gap
-path: $FX/step-back.md" "patch: summary only"
-run bash "$R" "$FX/step-back-local.md"
-assert_eq "$code" 0 "local exits 0"
-assert_eq "$out" "verdict: decision: local
-kind: step-back
-- summary: the failing check is a one-off typo in the fixture, not a design gap
-path: $FX/step-back-local.md" "local: summary only"
-run bash "$R" "$FX/step-back-redesign.md"
-assert_eq "$code" 0 "redesign exits 0"
-assert_eq "$out" "verdict: decision: redesign
-kind: step-back
-- summary: three reviewers independently found the marker lifecycle underspecified
-- changes: replace the pid marker with a session-scoped marker owned by run-marker
-- scope: spec §A2, §A3 and the hook entry scripts
-path: $FX/step-back-redesign.md" "redesign: summary, changes, scope"
-run bash "$R" "$FX/step-back-near-miss.md"
-assert_eq "$code" 0 "near-miss exits 0"
-assert_lacks "$out" "verdict: decision: local" "a near-miss token (localized) is not read as local"
-assert_lacks "$out" "kind: step-back" "a near-miss token is not a step-back"
-assert_eq "$out" "verdict: unknown
-path: $FX/step-back-near-miss.md
-decision: localized
-summary: s" "a near-miss token falls through to the unknown recogniser"
+echo "report-verdict: step-back records are not a kind (the step-back agent returns a typed result)"
+for k in step-back step-back-local step-back-redesign step-back-near-miss; do
+  run bash "$R" "$FX/$k.md"
+  assert_eq "$code" 0 "$k exits 0"
+  assert_has "$out" "verdict: unknown" "$k is not recognised"
+  assert_lacks "$out" "kind: step-back" "$k is not a step-back kind"
+done
 
 echo "report-verdict: assembled digest"
 run bash "$R" "$FX/assembled-digest.md"
@@ -620,8 +598,7 @@ flat() { tr '\n' ' ' < "$1" | tr -s ' '; }
 RP=$(flat "$REPO_ROOT/skills/super-roast/reporter-prompt.md")
 FR=$(flat "$REPO_ROOT/skills/super-roast/format-repair-prompt.md")
 has() { if printf '%s\n' "$1" | grep -qF -- "$2"; then pass "$3"; else fail "$3"; echo "    missing: $2"; fi; }
-has "$RP" 'only `- ` items' "reporter-prompt: body rule, list items only"
-has "$RP" 'no prose preamble, sub-headings or bold labels' "reporter-prompt: body rule, no preamble"
+has "$RP" 'return one JSON object matching this schema' "reporter-prompt: one typed JSON object, no markdown report"
 has "$FR" '-format-repair' "format-repair-prompt: repair file name"
 
 echo "report-verdict: --repair-check rule (iv) guards every marker addition"

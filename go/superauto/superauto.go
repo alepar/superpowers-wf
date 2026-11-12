@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/gh"
@@ -37,17 +38,17 @@ import (
 //	S1/S2/S2a Design         Sub over super-design (owns the design roast and its skip)
 //	S3   Code                Sub over super-code; ReportCollect and CodeLanded follow it; a retained collection gap (collectionGaps) blocks re-entry
 //	S4   RoastCode           Sub over super-roast, ModePR; round counter on the edge in
-//	S5.0 ConvergedTest       report-verdict; converged, [fix-regression], or not
+//	S5.0 ConvergedTest       reads the roast report's typed result; converged, [fix-regression], or not
 //	S5.1 StepBack            StepKeys, StepLedger, StepBackAgent, then step-back-check (StepBack)
 //	S5.2 CapThrashTest       MaxVisits(2+redesignCycles.code); round cap at roastCodeRound >= 3+redesignCycles.code; thrash; collection gap; local vs redesign; every path to a re-entry crosses it
-//	S5.3 ScopeFilter         ScopeAgent writes the filter, scope-dispositions validates, PunchProject projects
+//	S5.3 ScopeFilter         ScopeAgent returns the filter, ScopeFilter computes the dispositions in Go, PunchProject projects
 //	S5.4 FileFixBeads        bd.UpdateStatus + bd.Create (I3 triple); FixWire then adds bd.DepAdd (blocked-by reasons) by bead id
 //	S5.5 ReenterCode         Sub over super-code again, fresh InvocationID; every exit collects "as S3" (ReportCollect)
 //	S5.D RedesignCode        Sub over the redesign cycle, LoopCode; budget two; past the specs commit nothing aborts (RedesignUnfiled exits forward)
 //	S5.R RegressionPass      one re-entry for [fix-regression] findings, no re-roast; blocked by a retained collection gap
 //	S5.G FinalSHAGate        base drift: git.Merge keyed, bounded ConflictAgent
-//	S6   Report              ReportSweep, SweepFix, ReportDraft, then report-status (Report); ReportStalled
-//	S6a  ReportInputs        the latest code-roast report the drafter reads, or none when no roast ran (skip flag or never reached)
+//	S6   Report              ReportSweep, SweepFix, ReportHead and ReportRender (report.md), then report-status (Report); ReportStalled
+//	S6a  ReportStatusSnapshot, ReportInputs        the latest code-roast report the report points at, or none when no roast ran (skip flag or never reached)
 //	S7   Finish              Sub over the phase-7 finish (its merge gate stays reserved)
 //	S8   Done                terminal
 //
@@ -107,7 +108,7 @@ const (
 	roastCodeRoundName        = "roastCodeRound"
 	redesignCyclesCodeName    = "redesignCycles.code"
 	topWorktreePath           = ".worktrees/super-auto/{slug}"
-	topKeysPath               = RunDirPath + "/keys-{round}.txt"
+	topKeysPath               = "keys-{round}.txt"
 	topSkillBranchPrefix      = "super-auto/"
 	topRoastCodeExitConverged = "converged"
 	// topFixDepReason is the `blocked-by <id>: consumes ...` line every fix-bead
@@ -118,28 +119,6 @@ const (
 	topGateTitle   = "Gate: fix loop exited"
 	topSweepPrefix = "Integration sweep:"
 )
-
-// scopeLineRE is one in-scope decision of scope-dispositions' round mode:
-// `scopeFilter-round-N: [SEV] <location> in-scope — <reason>`. The key holds
-// spaces, so it is the shortest text before the disposition word.
-var scopeLineRE = regexp.MustCompile(`^scopeFilter-round-\d+: (\[[^\]]+\] .+?) in-scope — (.*)$`)
-
-// parseScopeLines reads the in-scope decisions out of the round-mode output
-// (written per round to ScopeOutPath). Punch-list, cluster-dropped and
-// aggregate lines are not findings to file and are skipped.
-func parseScopeLines(out string) []topPunchItem {
-	var items []topPunchItem
-	for _, line := range strings.Split(out, "\n") {
-		m := scopeLineRE.FindStringSubmatch(strings.TrimRight(line, "\r"))
-		if m == nil {
-			continue
-		}
-		key := m[1]
-		_, loc, _ := strings.Cut(key, "] ")
-		items = append(items, topPunchItem{Key: key, Title: key, Description: m[2], Location: loc})
-	}
-	return items
-}
 
 // punchKeyRE is one line of the punch-list file, `[SEV] <location>`.
 var punchKeyRE = regexp.MustCompile(`^\[[^\]]+\] \S.*$`)
@@ -206,18 +185,30 @@ type (
 	// topScopeFilter aliases ScopeFilter, which Definition's state marker of
 	// the same name shadows inside the function body.
 	topScopeFilter = ScopeFilter
-	// topKeysFile is the finding-keys file report-verdict --keys prints.
+	// topKeysFile is the finding-keys file the round's confirmed findings
+	// are written to.
 	topKeysFile struct {
 		Path string `json:"path"`
+	}
+	// topKeysOut is StepKeys' output: the keys file text, read from the roast
+	// report's typed result. Readable is false when that result is missing or
+	// fails its check.
+	topKeysOut struct {
+		Text     string `json:"text"`
+		Readable bool   `json:"readable"`
+	}
+	// topScopeOut is ScopeFilter's output: the round's dispositions and the
+	// two files rendered from them.
+	topScopeOut struct {
+		Out    ScopeOut `json:"out"`
+		Lines  string   `json:"lines"`  // the scopeFilter-round-N: lines (ScopeOutPath)
+		Record string   `json:"record"` // the round's JSON record (ScopeFilterPath)
 	}
 	// topStepOut is the step-back agent's decision.
 	topStepOut struct {
 		Decision string `json:"decision"` // "local" or "redesign"
 		Thrash   bool   `json:"thrash"`   // last-good breach or recurrence with no progress
 		Trigger  bool   `json:"trigger"`  // a forced-redesign trigger
-	}
-	topFilterOut struct {
-		Path string `json:"path"`
 	}
 	topConflictOut struct {
 		Resolved bool `json:"resolved"`
@@ -228,10 +219,17 @@ type (
 		Tests        []sweepTest  `json:"tests"`
 		InvocationID string       `json:"invocationId,omitempty"`
 	}
-	topDraftOut struct {
-		Path string `json:"path"`
-		// Tip is the run branch HEAD the report describes; it binds {tip}.
+	// topReportHead is ReportHead's output: the run branch HEAD the report
+	// describes. Tip binds {tip} for ChangeFacts, report-status --tip and
+	// FinishInput.Tip.
+	topReportHead struct {
 		Tip string `json:"tip"`
+	}
+	// topReportOut is ReportRender's output: report.md and the handback, both
+	// rendered from typed results.
+	topReportOut struct {
+		Report   string `json:"report-text"`
+		Handback string `json:"handback"`
 	}
 	// topPunchItem is one in-scope finding of the projected punch list.
 	topPunchItem struct {
@@ -249,9 +247,27 @@ type (
 		Deferred int `json:"deferred"`
 	}
 	// topReportInputs is ReportInputs' output: the code-roast report the
-	// drafter reads, or the literal "none: no code roast ran".
+	// report points at (the newest round that wrote one), or a "none: ..."
+	// literal when no round wrote one.
 	topReportInputs struct {
 		LastRoastReport string `json:"lastRoastReport"`
+		// LastRoundUnwritten says a code roast ran but its last round wrote no
+		// report (it degraded before the write).
+		LastRoundUnwritten bool `json:"lastRoundUnwritten"`
+		// RoastResultPath is the typed result beside LastRoastReport
+		// (roastReportJSONPathOf), empty when no roast ran; ReportRender
+		// reads it to fill ReportInput.Roasts.
+		RoastResultPath string `json:"roastResultPath"`
+		// ContextGaps lists the review-class units whose wf status --json
+		// context mode is not fresh, or says why that could not be checked.
+		ContextGaps string `json:"contextGaps"`
+		// ContextSnapshot says {records}/status.json was read, so it holds
+		// the review-contexts gate row.
+		ContextSnapshot bool `json:"contextSnapshot"`
+		// Readiness is the final review after Readiness: the run's ready,
+		// readyReasons and acceptance, computed from facts and never read
+		// from the agent.
+		Readiness FinalReview `json:"readiness"`
 	}
 	// topDrift is FinalSHAGate's output: whether the base moved, its tip and
 	// the gate bead the exit closes.
@@ -330,6 +346,22 @@ func topNext[S, X any](e wf.Edge[S]) wf.CaseTable[S, X] {
 	return wf.CasesOpen[S, X](func(X) bool { return true }).Otherwise(e)
 }
 
+// reportGates are the Gates rows ReportRender shows, each with the records
+// file its writer wrote: the suite row (when the suite was measured) is held
+// by the suite receipt, the review-contexts row by the status snapshot when
+// it was read.
+func reportGates(records, suiteStatus string, inputs topReportInputs) []ReportGate {
+	var gates []ReportGate
+	if suiteStatus != "" {
+		gates = append(gates, ReportGate{Name: "suite", Result: suiteStatus, File: resolveRecords(records, SuiteReceiptPath)})
+	}
+	contexts := ReportGate{Name: "review contexts", Result: inputs.ContextGaps}
+	if inputs.ContextSnapshot {
+		contexts.File = records + "/" + statusFileName
+	}
+	return append(gates, contexts)
+}
+
 // topLedgerPath is the code loop's findings ledger, {loop} fixed to code.
 var topLedgerPath = strings.ReplaceAll(FindingsLedgerPath, "{loop}", "code")
 
@@ -338,21 +370,14 @@ var topLedgerPath = strings.ReplaceAll(FindingsLedgerPath, "{loop}", "code")
 // argv alone cannot say, so it runs through bash -c like the design loop's.
 var topLedgerScript = withArgv(FindingsLedgerScript,
 	"bash", "-c", `: >> "$4"; bash "$1" --loop code --out "$2" $3 --overrides "$4"`, "ledger",
-	"{skillsRoot}/super-design/scripts/findings-ledger", topLedgerPath, "{reports}", RunDirPath+"/findings-overrides.md")
+	"{skillsRoot}/super-design/scripts/findings-ledger", inRecords(topLedgerPath), "{reports}", inRecords("findings-overrides.md"))
 
 // topPunchScript writes the punch-list file: the stdout of the projection with
 // --roast-keys, which 6.8 names `…-roast-pr-N-punch-list.txt`. The last command's
 // exit is the script's, so the projection's Exit table still holds.
 var topPunchScript = withArgv(ScopeDispositionsProject,
 	"bash", "-c", `bash "$1" --project "$2" --roast-keys > "$3"`, "punch",
-	"{skillsRoot}/super-auto/scripts/scope-dispositions", RunMDPath, PunchListPath)
-
-// topScopeScript runs the round-mode call, keeps its stdout at ScopeOutPath
-// (the `scopeFilter-round-N:` lines the fix beads are filed from) and echoes it;
-// the exit is the script's.
-var topScopeScript = withArgv(ScopeDispositions,
-	"bash", "-c", `bash "$1" --round "$2" --findings "$3" --filter "$4" --step-back "$5" > "$6"; rc=$?; cat "$6"; exit $rc`, "scope",
-	"{skillsRoot}/super-auto/scripts/scope-dispositions", "{round}", topKeysPath, ScopeFilterPath, StepBackPath, ScopeOutPath)
+	"{skillsRoot}/super-auto/scripts/scope-dispositions", inRecords(RunMDPath), inRecords(PunchListPath))
 
 // inlinePromptStates are the agent states, keyed by qualified state, that carry
 // an inline PromptText because the 6.8 skills have no prompt file for them; the
@@ -360,6 +385,17 @@ var topScopeScript = withArgv(ScopeDispositions,
 var inlinePromptStates = map[string]string{
 	// roast.go
 	"super-roast/RoastAssembler": "a pointer to the generated assembly brief whose procedure is super-code/assembler-prompt.md",
+}
+
+// stepOutOf is the part of the step-back result the cap and thrash test acts
+// on. A mechanical trigger forces a redesign; the breach test (thrash) is
+// recurrence with no progress, both computed by findings-ledger.
+func stepOutOf(r StepBackResult) topStepOut {
+	return topStepOut{
+		Decision: r.Decision,
+		Thrash:   slices.Contains(r.Triggers, "no-progress") && slices.Contains(r.Triggers, "recurrence"),
+		Trigger:  len(r.Triggers) > 0,
+	}
 }
 
 // capOf is CapThrashTest's branch: thrash first, then a retained collection
@@ -440,53 +476,11 @@ type regressionItem struct {
 // regressionTag marks a confirmed finding as a regression of the run.
 const regressionTag = "[fix-regression]"
 
-// regressionItemsOf decodes report-verdict --complete's occurrences and keeps
-// the confirmed findings that carry [fix-regression]. A non-zero exit or a
-// result that is not that JSON is an unreadable report.
-func regressionItemsOf(r wf.RunResult) ([]regressionItem, error) {
-	if r.Exit != 0 {
-		return nil, fmt.Errorf("report-verdict --complete exited %d: %s", r.Exit, strings.TrimSpace(r.Stderr))
-	}
-	var doc struct {
-		Occurrences []struct {
-			Section string `json:"section"`
-			Key     string `json:"key"`
-			Text    string `json:"text"`
-		} `json:"occurrences"`
-	}
-	if err := json.Unmarshal([]byte(r.Stdout), &doc); err != nil {
-		return nil, fmt.Errorf("report-verdict --complete output: %w", err)
-	}
-	var out []regressionItem
-	for _, o := range doc.Occurrences {
-		if strings.HasPrefix(strings.ToLower(o.Section), "confirmed findings") && strings.Contains(o.Text, regressionTag) {
-			out = append(out, regressionItem{Key: o.Key, Text: o.Text})
-		}
-	}
-	return out, nil
-}
-
 // regressionBead is the fix-regression bead of one tagged finding, built from
 // concrete values (the declared candidate carries the template).
 func regressionBead(epic string, round int, it regressionItem) wf.Effect {
 	title := fmt.Sprintf("fix-regression-%d: %s", round, it.Key)
 	return bd.Create(bd.IssueKey("sp:"+epic, title), designIssueIn(epic, title, it.Text, "sp:"+epic))
-}
-
-// topVerdictOf reduces report-verdict's result to the verdict the fix loop
-// routes on. The script prints `verdict: <verdict>`; `[converged]` and
-// `[fix-regression]` are qualifiers on that line. A non-zero exit is a bad
-// report, never a clean one (invariant 14).
-func topVerdictOf(r wf.RunResult) topVerdict {
-	switch {
-	case r.Exit != 0:
-		return verdictBad
-	case strings.Contains(r.Stdout, "[converged]") && strings.Contains(r.Stdout, "[fix-regression]"):
-		return verdictRegression
-	case strings.Contains(r.Stdout, "[converged]"):
-		return verdictConverged
-	}
-	return verdictOpen
 }
 
 // Definition is the top-level super-auto workflow.
@@ -547,6 +541,9 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// StepBack). It stays run-wide: it feeds the
 	// one-bad-invocation-repair-per-run MaxVisits caps.
 	stepBackRecords := d.Counter("stepBackRecords")
+	// ledgerRebuilt rises each time findings-ledger rebuilds the code loop's
+	// ledger (LedgerOK); the report points at the ledger only once it has.
+	ledgerRebuilt := d.Counter("ledgerRebuilt")
 	// Per-round step-back counters, zeroed when roastCodeRound rises on the
 	// round-entry edge: the one re-dispatch, the records written and the records
 	// step-back-check accepted this round.
@@ -612,11 +609,9 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		ConflictAgent         struct{}
 		ReportSweep           struct{}
 		SweepFix              struct{}
-		SweepMeasurement      struct{}
 		SweepPrepare          struct{}
 		SweepMeasurementRead  struct{}
 		SweepDiagnosis        struct{}
-		SweepRepairRevalidate struct{}
 		SweepRepairFiled      struct{}
 		SweepRepairBeads      struct{}
 		SweepRepairRecorded   struct{}
@@ -625,8 +620,10 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		SweepRepairCode       struct{}
 		SweepRepairCollect    struct{}
 		SweepRepairSettled    struct{}
+		ReportStatusSnapshot  struct{}
 		ReportInputs          struct{}
-		ReportDraft           struct{}
+		ReportHead            struct{}
+		ReportRender          struct{}
 		Report                struct{}
 		ReportStalled         struct{}
 		Finish                struct{}
@@ -659,7 +656,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		regression                                              *wf.Sub[RegressionPass, CodeInput, CodeResult]
 		roastCode                                               *wf.Sub[RoastCode, RoastInput, RoastResult]
 		redesignCode                                            *wf.Sub[RedesignCode, RedesignInput, RedesignResult]
-		stepAgent                                               *wf.Agent[StepBackAgent, topStepOut]
+		stepAgent                                               *wf.Agent[StepBackAgent, StepBackResult]
 		latestCode                                              func(c wf.Ctx) CodeOutcome
 		_/* keeps the var block aligned when an artifact is added */ struct{}
 	)
@@ -735,7 +732,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			return many, err
 		}
 		if ph.Exit != 0 {
-			return many, fmt.Errorf("reading the phase of %s exited %d: %s", RunMDPath, ph.Exit, strings.TrimSpace(ph.Stderr))
+			return many, fmt.Errorf("reading the phase of %s exited %d: %s", inRecords(RunMDPath), ph.Exit, strings.TrimSpace(ph.Stderr))
 		}
 		token, ok := parsePhase(ph.Stdout)
 		if !ok {
@@ -747,7 +744,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			return many, err
 		}
 		if ep.Exit != 0 {
-			return many, fmt.Errorf("reading the epic of %s exited %d: %s", RunMDPath, ep.Exit, strings.TrimSpace(ep.Stderr))
+			return many, fmt.Errorf("reading the epic of %s exited %d: %s", inRecords(RunMDPath), ep.Exit, strings.TrimSpace(ep.Stderr))
 		}
 		epic := strings.TrimSpace(ep.Stdout)
 		if epic == "" && phaseNeedsEpic(token) {
@@ -793,12 +790,12 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// alone), register the run marker, then commit run.md (phase: design).
 	// Every value is argv; the flags come from the Flags computed output, the
 	// rest from run params.
-	writeRunMD := shell.Command[WriteRunMD](d, shell.Run("bash", "-c", runMDCreateScript, "run-md", RunMDPath, "{slug}",
+	writeRunMD := shell.Command[WriteRunMD](d, shell.Run("bash", "-c", runMDCreateScript, "run-md", inRecords(RunMDPath), "{slug}",
 		"{planOneShot}", "{skipPlanRoast}", "{skipCodeRoast}", "{autonomous}", "{tools}", "{runTag}",
-		"{skillsRoot}/super-code/scripts/context-preflight", "{goal}", "{base}"))
+		"{skillsRoot}/super-code/scripts/context-preflight", "{goal}", "{base}", "{repo}/"+topWorktreePath+"/docs/superpowers/runs/{slug}/run.md"))
 	wrote := wf.NewEnum(d, "run-md-written", true, false)
 	createRunMD := Invoke[CreateRunMD](d, RunMarkerRegister,
-		"--skill", "super-auto", "--worktree", "{workspace}/{integrationWorktree}", "--run-md", "{workspace}/{integrationWorktree}/"+RunMDPath, "--run-tag", "{runTag}")
+		"--skill", "super-auto", "--worktree", "{workspace}/{integrationWorktree}", "--run-md", inRecords(RunMDPath), "--run-tag", "{runTag}")
 
 	// ------------------------------------------------ S1-S3: design, code
 	design = wf.NewSub[Design](d, designChild, func(c wf.Ctx) DesignInput {
@@ -823,8 +820,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}
 	}
 	code = wf.NewSub[Code](d, codeChild, codeInput(func(wf.Ctx) string { return "code" }))
-	collect := Invoke[ReportCollect](d, ReportStatusCollect,
-		RunMDPath, "--invocation", "{invocationId}", "--workspace", "{workspace}/{integrationWorktree}/"+PlanWorkspacePath, "--review", "{reviewArg}", "--verdict", "{reviewVerdict}")
+	collect := InvokeCollect[ReportCollect](d,
+		inRecords(RunMDPath), "--invocation", "{invocationId}", "--workspace", inRecords(PlanWorkspacePath), "--review", "{reviewArg}", "--verdict", "{reviewVerdict}")
 	// latestCode is the outcome of whichever super-code invocation ran last.
 	latestCode = func(c wf.Ctx) CodeOutcome {
 		for _, o := range []CodeOutcome{
@@ -870,7 +867,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	roundArg = wf.NewCompute[RoundArg, reportsOut](d, func(c wf.Ctx) (reportsOut, error) {
 		round := c.Count(roastCodeRound)
 		path := wf.ChildResult(c, roastCode).Report.Path
-		out := reportsOut{Round: round, Mode: string(ModePR), ReportPath: path}
+		out := reportsOut{Round: round, Mode: string(ModePR), ReportPath: path, ReportJSONPath: roastReportJSONPathOf(path)}
 		prefix := fmt.Sprintf("%d=", round)
 		for _, p := range wf.ComputedOf(c, roundArg).Pairs {
 			if !strings.HasPrefix(p, prefix) {
@@ -887,44 +884,79 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		out.Reports = strings.Join(flags, " ")
 		return out, nil
 	})
-	converged := Invoke[ConvergedTest](d, ReportVerdict, "{reportPath}")
-	regressionScan := shell.Observe(shell.Run(append(append([]string{}, ReportVerdictComplete.Argv...),
-		"--source", "roast-code/round-{round}", "{reportPath}")...).In("{workdir}"))
+	// The round's roast report is read from its typed result, never from the
+	// rendered markdown.
+	roastJSON := shell.Observe(shell.Run("cat", inRecords(RoastReportJSONPath)))
+	readRoast := func(c wf.Ctx) (RoastReportResult, error) {
+		r, err := wf.Observed(c, roastJSON)
+		if err != nil {
+			return RoastReportResult{}, err
+		}
+		if r.Exit != 0 {
+			return RoastReportResult{}, fmt.Errorf("roast report result unreadable (exit %d): %s", r.Exit, strings.TrimSpace(r.Stderr))
+		}
+		return parseRoastReportJSON(r.Stdout)
+	}
+	// An unreadable report is a bad report, never a clean one (invariant 14),
+	// and so is a degraded one: its empty findings are the reporter's failure.
+	converged := wf.NewCompute[ConvergedTest, topVerdict](d, func(c wf.Ctx) (topVerdict, error) {
+		rep, err := readRoast(c)
+		if err != nil || roastDegraded(rep) {
+			return verdictBad, nil
+		}
+		return roastVerdictOf(rep), nil
+	}).Observes(roastJSON)
 	// RegressionItems reads the tagged findings of the round's report; the
 	// regression beads cannot be built before the report is read.
 	regItems := wf.NewCompute[RegressionItems, []regressionItem](d, func(c wf.Ctx) ([]regressionItem, error) {
-		r, err := wf.Observed(c, regressionScan)
+		rep, err := readRoast(c)
 		if err != nil {
 			return nil, err
 		}
-		return regressionItemsOf(r)
-	})
-	keys := Invoke[StepKeys](d, designKeysScript)
+		return regressionItemsFrom(rep), nil
+	}).Observes(roastJSON)
+	keys := wf.NewCompute[StepKeys, topKeysOut](d, func(c wf.Ctx) (topKeysOut, error) {
+		rep, err := readRoast(c)
+		if err != nil {
+			return topKeysOut{}, nil
+		}
+		return topKeysOut{Text: roastKeysText(rep), Readable: true}, nil
+	}).Observes(roastJSON)
 	ledger := Invoke[StepLedger](d, topLedgerScript)
-	stepAgent = wf.NewAgent[StepBackAgent, topStepOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
+	stepAgent = wf.NewAgent[StepBackAgent, StepBackResult](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	stepBack := Invoke[StepBack](d, StepBackCheck,
-		"--step-back", StepBackPath, "--keys", topKeysPath, "--ledger", topLedgerPath)
+		"--step-back", inRecords(StepBackPath), "--keys", inRecords(topKeysPath), "--ledger", inRecords(topLedgerPath))
 	capTest := wf.NewCompute[CapThrashTest, topCap](d, func(c wf.Ctx) (topCap, error) {
-		return capOf(freshStepOut(wf.OutputOf(c, stepAgent), c.Count(stepBackWritten), c.Count(stepBackValid)), c.Count(collectionGaps), c.Count(redesignCyclesCode)), nil
+		return capOf(freshStepOut(stepOutOf(wf.OutputOf(c, stepAgent)), c.Count(stepBackWritten), c.Count(stepBackValid)), c.Count(collectionGaps), c.Count(redesignCyclesCode)), nil
 	})
 	redesignGate := wf.NewGate[RedesignGate, topRedesign](d,
 		"The step-back recommends a redesign cycle: take it, or fix locally?", redesigns, wf.PolicyAnswerable)
-	scopeAgent := wf.NewAgent[ScopeAgent, topFilterOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
-	scope := Invoke[ScopeFilter](d, topScopeScript)
+	scopeAgent := wf.NewAgent[ScopeAgent, ScopeFilterResult](d).Dispatch(wf.ModelTier(wf.TierStrong))
+	// ScopeFilter applies the rules to the filter's typed result and the
+	// step-back's typed clusters; no script and no markdown is read. The
+	// step-back clusters count only when this round's record was accepted.
+	scope := wf.NewCompute[ScopeFilter, topScopeOut](d, func(c wf.Ctx) (topScopeOut, error) {
+		rep, err := readRoast(c)
+		if err != nil {
+			return topScopeOut{}, err
+		}
+		round := c.Count(roastCodeRound)
+		var clusters []ScopeCluster
+		if c.Count(stepBackValid) > 0 {
+			clusters = ScopeClustersOf(wf.OutputOf(c, stepAgent), round)
+		}
+		out := ComputeScope(round, roastKeys(rep), wf.OutputOf(c, scopeAgent), clusters)
+		return topScopeOut{Out: out, Lines: out.Lines(), Record: out.ScopeRecord()}, nil
+	}).Observes(roastJSON)
 	punch := Invoke[PunchProject](d, topPunchScript)
 	// The epic's beads: the integration sweep the fix beads block and the gate
 	// bead the loop exit closes are found here by title.
 	gateBeads := bd.ListByLabel("sp:{epicId}")
-	scopeOut := shell.Observe(shell.Run("cat", ScopeOutPath).In("{workdir}"))
-	punchFile := shell.Observe(shell.Run("cat", PunchListPath).In("{workdir}"))
+	punchFile := shell.Observe(shell.Run("cat", inRecords(PunchListPath)))
 	// PunchItems reads the round's in-scope decisions and the punch-list file;
 	// FileFixBeads routes on them (a route closure sees earlier states' outputs,
 	// not its own). An in-scope key that is also deferred was routed deferred.
 	punchRead := wf.NewCompute[PunchItems, topFixBeads](d, func(c wf.Ctx) (topFixBeads, error) {
-		scoped, err := wf.Observed(c, scopeOut)
-		if err != nil {
-			return topFixBeads{}, err
-		}
 		punched, err := wf.Observed(c, punchFile)
 		if err != nil {
 			return topFixBeads{}, err
@@ -935,10 +967,12 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}
 		deferred := parsePunchList(punched.Stdout)
 		var items []topPunchItem
-		for _, it := range parseScopeLines(scoped.Stdout) {
-			if !slices.Contains(deferred, it.Key) {
-				items = append(items, it)
+		for _, r := range wf.ComputedOf(c, scope).Out.Rows {
+			if r.Disposition != "in-scope" || slices.Contains(deferred, r.Key) {
+				continue
 			}
+			_, loc, _ := strings.Cut(r.Key, "] ")
+			items = append(items, topPunchItem{Key: r.Key, Title: r.Key, Description: r.Reason, Location: loc})
 		}
 		return topFixBeads{Items: items, SweepID: beadIDByTitle(beads, topSweepPrefix), Deferred: len(deferred)}, nil
 	})
@@ -993,23 +1027,86 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	sweep := SuiteStep[ReportSweep](d, reportSuite)
 	sweepFix := wf.NewAgent[SweepFix, topSweepFixOut](d).Dispatch(wf.ModelTier(wf.TierStandard))
 	// A run that skips the code roast (or stalls before it) has no report and
-	// never bound {mode} or {round}; the drafter's input is computed here.
-	reportInputs := wf.NewCompute[ReportInputs, topReportInputs](d, func(c wf.Ctx) (topReportInputs, error) {
+	// never bound {mode} or {round}; the report's roast pointer is computed here.
+	// The Command writes wf status --json to {records}/status.json before the
+	// Compute below reads it; the client never reads the journal itself. It is
+	// Detached because the status verb takes the run's lock, which an inline
+	// command would wait on. Its failure does not stall the report: the gap
+	// line then says the context modes are unverified.
+	statusSnapshot := shell.Command[ReportStatusSnapshot](d, shell.Run("bash", "-c", statusSnapshotScript, "status-snapshot", measurementExecutable, "{run}", "{records}")).
+		Key("status-snapshot", "{run}").Idempotent().Detached(5 * time.Minute)
+	statusFile := shell.Observe(shell.Run("cat", "{records}/"+statusFileName).In("{workdir}"))
+	var sweepRead *wf.Compute[SweepMeasurementRead, sweepSuiteRead]
+	// reviewOf is the newest code invocation's typed final review (set once
+	// the repair invocation is defined).
+	var reviewOf func(c wf.Ctx) *FinalReview
+	collectionFile := shell.Observe(shell.Run("bash", "-c", receiptReadScript, "collection", inRecords(CollectionPath)).In("{workdir}"))
+	deferralsFile := shell.Observe(shell.Run("bash", "-c", receiptReadScript, "deferrals", inRecords(DeferralsPath)).In("{workdir}"))
+	scopeRoundsFile := shell.Observe(shell.Run("bash", "-c", scopeRoundsScript, "scope-rounds", inRecords("")).In("{workdir}"))
+	latestRoastFile := shell.Observe(shell.Run("bash", "-c", latestRoastScript, "latest-roast", inRecords("")).In("{workdir}"))
+	reportInputsValue := func(c wf.Ctx) (topReportInputs, error) {
+		// An unreadable snapshot degrades to an explicit "unavailable" gap line.
+		status, serr := wf.Observed(c, statusFile)
+		if serr == nil && status.Exit != 0 {
+			serr = fmt.Errorf("status.json exit %d", status.Exit)
+		}
+		out := topReportInputs{LastRoastReport: "none: no code roast ran", ContextGaps: contextGapsText(status.Stdout, serr),
+			ContextSnapshot: serr == nil && strings.TrimSpace(status.Stdout) != ""}
 		// The round counter rises on the edge into RoastCode even when the skip
 		// guard routes around it, so the roast's own result says whether one ran.
-		path := wf.ChildResult(c, roastCode).Report.Path
-		if path == "" {
-			return topReportInputs{LastRoastReport: "none: no code roast ran"}, nil
+		// A round that degraded before its write names no report; the pointer
+		// then falls back to the newest round that wrote one (RoundArg's pairs
+		// are ROUND=PATH for every written round, newest last).
+		roast := wf.ChildResult(c, roastCode)
+		if roast.Verdict != "" && roast.Report.Path == "" {
+			out.LastRoundUnwritten = true
+			out.LastRoastReport = "none: no code roast round wrote a report"
 		}
-		return topReportInputs{LastRoastReport: path}, nil
-	})
-	draft := wf.NewAgent[ReportDraft, topDraftOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
-	report := Invoke[Report](d, ReportStatus, RunMDPath, "--tip", "{tip}")
-	stalled := Invoke[ReportStalled](d, ReportStatusStalled, RunMDPath, "--stalled", "report")
+		if pairs := wf.ComputedOf(c, roundArg).Pairs; len(pairs) > 0 {
+			_, path, _ := strings.Cut(pairs[len(pairs)-1], "=")
+			out.LastRoastReport = path
+			out.RoastResultPath = roastReportJSONPathOf(path)
+		}
+		collection, err := wf.Observed(c, collectionFile)
+		if err != nil {
+			return out, err
+		}
+		deferrals, err := wf.Observed(c, deferralsFile)
+		if err != nil {
+			return out, err
+		}
+		rounds, err := wf.Observed(c, scopeRoundsFile)
+		if err != nil {
+			return out, err
+		}
+		latestRoast, err := wf.Observed(c, latestRoastFile)
+		if err != nil {
+			return out, err
+		}
+		review := reviewOf(c)
+		if review == nil {
+			review = &FinalReview{}
+		}
+		suite := wf.ComputedOf(c, sweepRead)
+		green := SuiteGreenFrom(suite.Source)
+		green.Pass = green.Pass && suite.Usable
+		out.Readiness = ComputeReadiness(ReadinessSources{Review: *review, Suite: green,
+			Collection: collection.Stdout, Deferrals: deferrals.Stdout, ScopeRounds: rounds.Stdout, LatestRoast: latestRoast.Stdout,
+			RoastDegraded: roast.Verdict == Degraded, FinishFollows: true})
+		if reviewOf(c) == nil {
+			out.Readiness.Ready = false
+			out.Readiness.ReadyReasons = append([]string{"no final review ran"}, out.Readiness.ReadyReasons...)
+		}
+		return out, nil
+	}
+	reportInputs := wf.NewCompute[ReportInputs, topReportInputs](d, reportInputsValue)
+	reportInputs.Observes(statusFile, collectionFile, deferralsFile, scopeRoundsFile, latestRoastFile)
+	report := Invoke[Report](d, ReportStatus, inRecords(RunMDPath), "--tip", "{tip}")
+	stalled := Invoke[ReportStalled](d, ReportStatusStalled, inRecords(RunMDPath), "--stalled", "report")
+	reportInputs.Retry(wf.Retry[ReportInputs](wf.Const(1), reportInputs.To(stalled.Cmd, "report inputs unreadable")).OnClass(wf.Unavailable, reportInputs.To(stalled.Cmd, "report inputs unavailable")))
 	// The command boundary invokes the producer and retains its proof. Pure
 	// computes below read only declared observations and journaled results.
-	executable := measurementExecutable
-	recordFile := shell.Observe(shell.Run("bash", "-c", readSweepRepairScript, "read-sweep-repair", RunDirPath+"/sweep-repair.json").In("{workdir}"))
+	recordFile := shell.Observe(shell.Run("bash", "-c", readSweepRepairScript, "read-sweep-repair", inRecords("sweep-repair.json")).In("{workdir}"))
 	prepareValue := func(c wf.Ctx) (sweepPreparation, error) {
 		result, err := wf.Observed(c, recordFile)
 		if err != nil {
@@ -1024,55 +1121,47 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	sweepPrepare := wf.NewCompute[SweepPrepare, sweepPreparation](d, prepareValue)
 	sweepPrepare.Observes(recordFile)
 	sweepPrepare.Retry(wf.Retry[SweepPrepare](wf.Const(1), sweepPrepare.To(stalled.Cmd, "repair state unreadable")).OnClass(wf.Unavailable, sweepPrepare.To(stalled.Cmd, "repair state unavailable")))
-	sweepMeasure := shell.Command[SweepMeasurement](d, shell.Run(executable, "__suite-measurement", RunDirPath)).Key("report-measurement", "{run}", "{sweepAttempt}").Idempotent()
-	measurementFile := shell.Observe(shell.Run("cat", RunDirPath+"/sweep-check.json").In("{workdir}"))
-	receiptFile := shell.Observe(shell.Run("cat", RunDirPath+"/suite-receipt.json").In("{workdir}"))
-	measurementValue := func(c wf.Ctx) (sweepMeasurementCheck, error) {
-		result, err := wf.Observed(c, measurementFile)
-		if err != nil {
-			return sweepMeasurementCheck{}, err
-		}
-		check, err := decodeSweepMeasurement(result)
-		if err != nil {
-			return check, err
-		}
+	// The suite receipt is the one carrier of a measurement; the identity
+	// observed now says whether it still describes the tree.
+	receiptFile, identityNow := ObserveSuiteReceipt(), ObserveSuiteIdentity()
+	measurementValue := func(c wf.Ctx) (sweepSuiteRead, error) {
 		receipt, err := wf.Observed(c, receiptFile)
 		if err != nil {
-			return check, err
+			return sweepSuiteRead{}, err
 		}
-		if err = json.Unmarshal([]byte(receipt.Stdout), &check.Receipt); err != nil {
-			return check, err
+		identity, err := wf.Observed(c, identityNow)
+		if err != nil {
+			return sweepSuiteRead{}, err
 		}
+		check := decodeSweepReceipt(receipt, identity)
 		prep := wf.ComputedOf(c, sweepPrepare)
 		if !prep.Reuse {
 			check.Usable = check.Usable && check.Receipt.Exit == check.Measurement.Exit && check.Receipt.Exit != 124 && check.Receipt.Exit != 125 && check.Receipt.Exit != 126 && check.Receipt.Exit != 127
 		}
 		check.Record = prep.Record
-		check.Record.LatestCheck = check.Source
 		if prep.Reuse {
 			if len(check.Record.Measurements) == 0 || check.Measurement != check.Record.Measurements[len(check.Record.Measurements)-1] {
 				check.Usable = false
 			}
 		} else {
 			check.Record.Measurements = append(check.Record.Measurements, check.Measurement)
-			check.Record.Checks = append(check.Record.Checks, check.Source)
 			check.Record.Receipts = append(check.Record.Receipts, check.Receipt)
 		}
 		return check, nil
 	}
-	sweepRead := wf.NewCompute[SweepMeasurementRead, sweepMeasurementCheck](d, measurementValue)
-	sweepRead.Observes(measurementFile, receiptFile)
+	sweepRead = wf.NewCompute[SweepMeasurementRead, sweepSuiteRead](d, measurementValue)
+	sweepRead.Observes(receiptFile, identityNow)
 	sweepRead.Retry(wf.Retry[SweepMeasurementRead](wf.Const(1), sweepRead.To(stalled.Cmd, "measurement unreadable")).OnClass(wf.Unavailable, sweepRead.To(stalled.Cmd, "measurement unavailable")))
-	repairRevalidate := shell.Command[SweepRepairRevalidate](d, shell.Run(executable, "__suite-measurement", RunDirPath)).Key("repair-measurement", "{run}", "{sweepAttempt}").Idempotent()
 	diagnosisValue := func(c wf.Ctx) (topSweepFixOut, error) {
-		result, err := wf.Observed(c, measurementFile)
+		receipt, err := wf.Observed(c, receiptFile)
 		if err != nil {
 			return topSweepFixOut{}, err
 		}
-		check, err := decodeSweepMeasurement(result)
+		identity, err := wf.Observed(c, identityNow)
 		if err != nil {
 			return topSweepFixOut{}, err
 		}
+		check := decodeSweepReceipt(receipt, identity)
 		prior := wf.ComputedOf(c, sweepRead)
 		if !check.Usable || check.Measurement != prior.Measurement {
 			return topSweepFixOut{}, nil
@@ -1082,7 +1171,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		return out, nil
 	}
 	diagnosis := wf.NewCompute[SweepDiagnosis, topSweepFixOut](d, diagnosisValue)
-	diagnosis.Observes(measurementFile)
+	diagnosis.Observes(receiptFile, identityNow)
 	diagnosis.Retry(wf.Retry[SweepDiagnosis](wf.Const(1), diagnosis.To(stalled.Cmd, "repair evidence unreadable")).OnClass(wf.Unavailable, diagnosis.To(stalled.Cmd, "repair evidence unavailable")))
 	repairBeadsValue := func(c wf.Ctx) (sweepRepairRecord, error) {
 		prior := wf.ComputedOf(c, sweepRead).Record
@@ -1107,8 +1196,11 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	repairBeads.Observes(gateBeads)
 	repairBeads.Retry(wf.Retry[SweepRepairBeads](wf.Const(1), repairBeads.To(stalled.Cmd, "filed repair bead IDs unavailable")).OnClass(wf.Unavailable, repairBeads.To(stalled.Cmd, "repair tracker unavailable")))
 	repairCode := wf.NewSub[SweepRepairCode](d, codeChild, codeInput(func(c wf.Ctx) string { return repairInvocation(wf.ComputedOf(c, sweepRead).Record) }))
-	repairCollect := Invoke[SweepRepairCollect](d, ReportStatusCollect, RunMDPath, "--invocation", "{invocationId}", "--workspace", "{workspace}/{integrationWorktree}/"+PlanWorkspacePath, "--review", "{reviewArg}", "--verdict", "{reviewVerdict}")
-	repairIntent := shell.Command[SweepRepairIntent](d, shell.Run("node", "-e", sweepCollectionIntentScript, RunMDPath, "{invocationId}", "{workspace}/{integrationWorktree}/"+PlanWorkspacePath, "{skillsRoot}/super-auto/scripts/collection-records.cjs")).Key("sweep-intent", "{run}", "{invocationId}").Idempotent()
+	reviewOf = func(c wf.Ctx) *FinalReview {
+		return latestReview(wf.ChildResult(c, repairCode), wf.ChildResult(c, regression), wf.ChildResult(c, reenter), wf.ChildResult(c, code))
+	}
+	repairCollect := InvokeCollect[SweepRepairCollect](d, inRecords(RunMDPath), "--invocation", "{invocationId}", "--workspace", inRecords(PlanWorkspacePath), "--review", "{reviewArg}", "--verdict", "{reviewVerdict}")
+	repairIntent := shell.Command[SweepRepairIntent](d, shell.Run("node", "-e", sweepCollectionIntentScript, inRecords(RunMDPath), "{invocationId}", inRecords(PlanWorkspacePath), "{skillsRoot}/super-auto/scripts/collection-records.cjs")).Key("sweep-intent", "{run}", "{invocationId}").Idempotent()
 	settledValue := func(c wf.Ctx) (sweepRepairRecord, error) {
 		record := wf.ComputedOf(c, repairBeads)
 		record.Invocations = append(record.Invocations, record.Pending)
@@ -1116,25 +1208,123 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		return record, nil
 	}
 	repairSettled := wf.NewCompute[SweepRepairSettled, sweepRepairRecord](d, settledValue)
-	// Drafting may add run artifacts, but may not silently change either tested
+	// ReportHead binds {tip}: the run branch HEAD, observed at report time.
+	headObs := git.Head("{integrationWorktree}")
+	head := wf.NewCompute[ReportHead, topReportHead](d, func(c wf.Ctx) (topReportHead, error) {
+		tip, err := wf.Observed(c, headObs)
+		if err != nil {
+			return topReportHead{}, err
+		}
+		return topReportHead{Tip: strings.TrimSpace(tip)}, nil
+	})
+	head.Observes(headObs)
+	// ReportRender observes what changed ({base}..{tip}, run records and
+	// evidence excluded), the closed beads of the epic and the computed
+	// report-status line, then renders report.md and the handback. The edge out
+	// of it writes report.md.
+	recordsObs := shell.Observe(shell.Run("printf", "%s", "{records}").In("{workdir}"))
+	statusLineObs := shell.Observe(shell.Run("bash", "{skillsRoot}/super-auto/scripts/report-status", inRecords(RunMDPath), "--tip", "{tip}").In("{workdir}"))
+	commitsObs := shell.Observe(shell.Run("git", "log", "--format=%H %s", reportRange).In("{integrationWorktree}"))
+	roastResultObs := shell.Observe(shell.Run("bash", "-c", receiptReadScript, "roast-result", "{roastResultPath}").In("{workdir}"))
+	diffObs := shell.Observe(shell.Run(append([]string{"git", "diff", "--stat=4096,4000", reportRange, "--", "."}, reviewPathspec()...)...).In("{integrationWorktree}"))
+	renderValue := func(c wf.Ctx) (topReportOut, error) {
+		observe := func(o wf.Observation[shell.Result]) (string, error) {
+			r, err := wf.Observed(c, o)
+			if err == nil && r.Exit != 0 {
+				err = fmt.Errorf("report observation exit %d: %s", r.Exit, strings.TrimSpace(r.Stderr))
+			}
+			return r.Stdout, err
+		}
+		records, err := observe(recordsObs)
+		if err != nil {
+			return topReportOut{}, err
+		}
+		status, err := observe(statusLineObs)
+		if err != nil {
+			return topReportOut{}, err
+		}
+		commits, err := observe(commitsObs)
+		if err != nil {
+			return topReportOut{}, err
+		}
+		diff, err := observe(diffObs)
+		if err != nil {
+			return topReportOut{}, err
+		}
+		beads, err := wf.Observed(c, gateBeads)
+		if err != nil {
+			return topReportOut{}, err
+		}
+		roastResult, err := wf.Observed(c, roastResultObs)
+		if err != nil {
+			return topReportOut{}, err
+		}
+		records = strings.TrimSpace(records)
+		inputs := wf.ComputedOf(c, reportInputs)
+		roastPath := inputs.LastRoastReport
+		if strings.HasPrefix(roastPath, "none:") {
+			roastPath = ""
+		}
+		changes := ChangeFacts{Commits: parseChangeCommits(commits), ClosedBeads: closedBeads(beads), Records: reportPointers(records, c.Count(ledgerRebuilt) > 0)}
+		changes.Files, changes.Areas = parseDiffStat(diff)
+		gates := reportGates(records, wf.ComputedOf(c, sweepRead).Measurement.Status, inputs)
+		in := ReportInput{StatusLine: strings.TrimSpace(firstLine(status)), Records: records, Review: inputs.Readiness,
+			Gates: gates, Changes: changes, RoastReportPath: roastPath}
+		if wf.ComputedOf(c, sweepRead).Measurement.Status != "" {
+			in.SuiteReceiptPath = resolveRecords(records, SuiteReceiptPath)
+		}
+		results := []CodeResult{wf.ChildResult(c, repairCode), wf.ChildResult(c, regression), wf.ChildResult(c, reenter), wf.ChildResult(c, code)}
+		if reviewOf(c) == nil {
+			in.Untested = append(in.Untested, "no final review ran; the branch's scope is unreviewed")
+		} else {
+			in.FinalReviewPath = latestReviewPath(results...)
+		}
+		if inputs.LastRoundUnwritten {
+			line := "the last code roast round wrote no report; its findings are not listed"
+			if roastPath != "" {
+				line += " (the roast report pointer is the newest round that wrote one)"
+			}
+			in.Untested = append(in.Untested, line)
+		}
+		if roastPath != "" {
+			if parsed, perr := parseRoastReportJSON(roastResult.Stdout); perr == nil {
+				in.Roasts = []RoastReportResult{parsed}
+			} else {
+				in.Untested = append(in.Untested, "the code roast's typed result is unreadable; its findings are not listed")
+			}
+		}
+		var escalations []string
+		for _, r := range []CodeResult{wf.ChildResult(c, code), wf.ChildResult(c, reenter), wf.ChildResult(c, regression), wf.ChildResult(c, repairCode)} {
+			for _, e := range r.Counts.Escalated {
+				if !slices.Contains(escalations, e) {
+					escalations = append(escalations, e)
+				}
+			}
+		}
+		in.Escalations = escalations
+		return topReportOut{Report: composeReport(in), Handback: composeHandback(in)}, nil
+	}
+	render := wf.NewCompute[ReportRender, topReportOut](d, renderValue)
+	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, gateBeads, roastResultObs)
+	// Rendering may add run artifacts, but may not silently change either tested
 	// product input before the successful report. The fresh shared observation
 	// journals its proof without mutating the captured measurement.
-	reportPairObservation := ObserveSuiteMeasurement(executable, "{workdir}", RunDirPath)
 	reportPair := wf.NewCompute[ReportMeasurementGate, bool](d, func(c wf.Ctx) (bool, error) {
-		result, err := wf.Observed(c, reportPairObservation)
+		receipt, err := wf.Observed(c, receiptFile)
 		if err != nil {
 			return false, err
 		}
-		check, err := decodeSweepMeasurement(result)
+		identity, err := wf.Observed(c, identityNow)
 		if err != nil {
 			return false, err
 		}
+		check := decodeSweepReceipt(receipt, identity)
 		return check.Usable && check.Measurement.Status == "pass" && check.Measurement.Exit == 0 && check.Measurement == wf.ComputedOf(c, sweepRead).Measurement, nil
 	})
-	reportPair.Observes(reportPairObservation)
+	reportPair.Observes(receiptFile, identityNow)
 	reportPair.Retry(wf.Retry[ReportMeasurementGate](wf.Const(1), reportPair.To(stalled.Cmd, "report pair unreadable")).OnClass(wf.Unavailable, reportPair.To(stalled.Cmd, "report pair unavailable")))
 	type ReportPairInvalidChecked struct{}
-	invalidFacts := shell.Observe(shell.Run("bash", "-c", `cat "$1"`, "report-invalid-facts", RunMDPath).In("{workdir}"))
+	invalidFacts := shell.Observe(shell.Run("bash", "-c", `cat "$1"`, "report-invalid-facts", inRecords(RunMDPath)).In("{workdir}"))
 	invalidChecked := wf.NewCompute[ReportPairInvalidChecked, edgeChecked](d, func(c wf.Ctx) (edgeChecked, error) {
 		if outcome := wf.EdgeOutcome(c); outcome.Failed() {
 			return edgeChecked{}, fmt.Errorf("persist report invalidation: %s", edgeError(outcome))
@@ -1197,7 +1387,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			Worktree:     wf.RefOf(c, wtArt),
 			Outermost:    true,
 			Phase:        PhaseReport,
-			Tip:          wf.OutputOf(c, draft).Tip,
+			Tip:          wf.ComputedOf(c, head).Tip,
+			Review:       wf.ComputedOf(c, reportInputs).Readiness,
 			Options:      wf.OptionsOf(c, opts),
 		}
 	})
@@ -1213,34 +1404,34 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 
 	// ------------------------------------------------ artifacts
 	// run.md is rewritten at each phase boundary, by the last state of the phase.
-	runMD := func(s wf.State) wf.Artifact[RunMD] { return wf.NewArtifact[RunMD](s, "run.md", RunMDPath) }
-	baseArt = wf.NewArtifact[BaseRecord](workspace, "base", BaseRecordPath)
-	wtArt = wf.NewArtifact[WorktreeRecord](workspace, "integration-worktree", WorktreeRecordPath)
+	runMD := func(s wf.State) wf.Artifact[RunMD] { return wf.NewArtifact[RunMD](s, "run.md", inRecords(RunMDPath)) }
+	baseArt = wf.NewArtifact[BaseRecord](workspace, "base", inRecords(BaseRecordPath))
+	wtArt = wf.NewArtifact[WorktreeRecord](workspace, "integration-worktree", inRecords(WorktreeRecordPath))
 	rmCreate = runMD(createRunMD.Cmd)
 	specArt = wf.NewArtifact[Spec](design, "spec", SpecPath)
-	epicArt = wf.NewArtifact[EpicRecord](design, "epic", EpicRecordPath)
+	epicArt = wf.NewArtifact[EpicRecord](design, "epic", inRecords(EpicRecordPath))
 	rmDesign = runMD(design)
-	codeLedgerArt := wf.NewArtifact[CodeLedger](code, "codeBuckets", CodeLedgerPath)
-	reviewArt := wf.NewArtifact[FinalReview](code, "final-review", FinalReviewPath)
+	codeLedgerArt := wf.NewArtifact[CodeLedger](code, "codeBuckets", inRecords(CodeLedgerPath))
+	reviewArt := wf.NewArtifact[FinalReview](code, "final-review", inRecords(FinalReviewPath))
 	rmLanded = runMD(codeLanded)
-	reportArt = wf.NewArtifact[RoastReport](roastCode, "roast-report", RoastReportPath)
-	roastFindingsArt := wf.NewArtifact[FindingsLedger](roastCode, "roast-findings", topLedgerPath+"#roast")
+	reportArt = wf.NewArtifact[RoastReport](roastCode, "roast-report", inRecords(RoastReportPath))
+	roastFindingsArt := wf.NewArtifact[FindingsLedger](roastCode, "roast-findings", inRecords(topLedgerPath)+"#roast")
 	rmRoast = runMD(roastCode)
-	rmFix = runMD(converged.Cmd)
-	keysArt := wf.NewArtifact[topKeysFile](keys.Cmd, "finding-keys", topKeysPath)
-	ledgerArt = wf.NewArtifact[FindingsLedger](ledger.Cmd, "findings-ledger", topLedgerPath)
-	stepArt := wf.NewArtifact[StepBackRecord](stepAgent, "step-back", StepBackPath)
-	filterArt := wf.NewArtifact[topScopeFilter](scopeAgent, "scope-filter", ScopeFilterPath)
-	punchArt = wf.NewArtifact[PunchList](punch.Cmd, "punch-list", PunchListPath)
-	amendArt := wf.NewArtifact[AmendRecord](redesignCode, "amend", AmendPath)
-	reenterLedgerArt := wf.NewArtifact[CodeLedger](reenter, "codeBuckets", CodeLedgerPath)
+	rmFix = runMD(converged)
+	keysArt := wf.NewArtifact[topKeysFile](keys, "finding-keys", inRecords(topKeysPath))
+	ledgerArt = wf.NewArtifact[FindingsLedger](ledger.Cmd, "findings-ledger", inRecords(topLedgerPath))
+	stepArt := wf.NewArtifact[StepBackRecord](stepAgent, "step-back", inRecords(StepBackPath))
+	filterArt := wf.NewArtifact[topScopeFilter](scopeAgent, "scope-filter", inRecords(ScopeFilterPath))
+	punchArt = wf.NewArtifact[PunchList](punch.Cmd, "punch-list", inRecords(PunchListPath))
+	amendArt := wf.NewArtifact[AmendRecord](redesignCode, "amend", inRecords(AmendPath))
+	reenterLedgerArt := wf.NewArtifact[CodeLedger](reenter, "codeBuckets", inRecords(CodeLedgerPath))
 	rmReenter = runMD(reenter)
-	regressionLedgerArt := wf.NewArtifact[CodeLedger](regression, "codeBuckets", CodeLedgerPath)
+	regressionLedgerArt := wf.NewArtifact[CodeLedger](regression, "codeBuckets", inRecords(CodeLedgerPath))
 	rmGate = runMD(drift)
 	rmConflict = runMD(conflict)
-	finalReportArt = wf.NewArtifact[FinalReport](draft, "report", ReportPath)
+	finalReportArt = wf.NewArtifact[FinalReport](render, "report", inRecords(ReportPath))
 	rmReport = runMD(report.Cmd)
-	cleanupArt := wf.NewArtifact[CleanupFacts](finish, "cleanup-facts", CleanupFactsPath)
+	cleanupArt := wf.NewArtifact[CleanupFacts](finish, "cleanup-facts", inRecords(CleanupFactsPath))
 	rmFinish = runMD(finish)
 
 	// What each state reads. P0-P5 read nothing (see the header comment).
@@ -1251,8 +1442,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	wf.Consumes(codeLanded, codeLedgerArt)
 	wf.Consumes(roastCode, rmLanded, specArt, punchArt)
 	wf.Consumes(roundArg, reportArt, rmRoast)
-	wf.Consumes(converged.Cmd, reportArt, rmRoast)
-	wf.Consumes(keys.Cmd, reportArt)
+	wf.Consumes(converged, reportArt, rmRoast)
+	wf.Consumes(keys, reportArt)
 	wf.Consumes(ledger.Cmd, reportArt, keysArt, roastFindingsArt)
 	wf.Consumes(stepAgent, ledgerArt)
 	wf.Consumes(stepBack.Cmd, ledgerArt, stepArt, keysArt)
@@ -1260,7 +1451,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	wf.Consumes(redesignGate, stepArt)
 	wf.Consumes(redesignCode, ledgerArt, specArt, rmFix)
 	wf.Consumes(scopeAgent, ledgerArt, keysArt)
-	wf.Consumes(scope.Cmd, keysArt, filterArt)
+	wf.Consumes(scope, keysArt, filterArt, stepArt)
 	wf.Consumes(punch.Cmd, filterArt, rmFix)
 	wf.Consumes(punchRead, punchArt, epicArt)
 	wf.Consumes(fixBeads, punchArt, epicArt)
@@ -1270,26 +1461,23 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	wf.Consumes(drift, baseArt, wtArt, rmFix)
 	wf.Consumes(conflict, baseArt, wtArt)
 	wf.Consumes(sweep, codeLedgerArt, reenterLedgerArt, regressionLedgerArt)
-	suiteMeasurementArt := wf.NewArtifact[SuiteMeasurement](sweep, "suite-measurement", RunDirPath+"/suite-measurement.json")
-	sweepRepairArt := wf.NewArtifact[sweepRepairRecord](sweepRead, "sweep-repair", RunDirPath+"/sweep-repair.json")
-	wf.Consumes(sweepFix, codeLedgerArt, suiteMeasurementArt, sweepRepairArt)
+	receiptArt := wf.NewArtifact[wf.RunResult](sweep, "suite-receipt", inRecords("suite-receipt.json"))
+	sweepRepairArt := wf.NewArtifact[sweepRepairRecord](sweepRead, "sweep-repair", inRecords("sweep-repair.json"))
+	wf.Consumes(sweepFix, codeLedgerArt, receiptArt, sweepRepairArt)
 	wf.Consumes(sweepPrepare, codeLedgerArt, sweepRepairArt)
-	proofArt := wf.NewArtifact[SuiteRevalidation](sweepMeasure, "suite-revalidation", RunDirPath+"/suite-revalidation.json")
-	repairProofArt := wf.NewArtifact[SuiteRevalidation](repairRevalidate, "suite-revalidation", RunDirPath+"/suite-revalidation.json")
-	receiptArt := wf.NewArtifact[wf.RunResult](sweep, "suite-receipt", RunDirPath+"/suite-receipt.json")
-	wf.Consumes(sweepRead, proofArt, suiteMeasurementArt, receiptArt)
-	wf.Consumes(diagnosis, suiteMeasurementArt, repairProofArt, sweepRepairArt)
+	wf.Consumes(sweepRead, receiptArt)
+	wf.Consumes(diagnosis, receiptArt, sweepRepairArt)
 	wf.Consumes(repairIntent, sweepRepairArt)
 	runMD(repairIntent)
-	wf.NewArtifact[sweepRepairRecord](repairSettled, "sweep-repair", RunDirPath+"/sweep-repair.json")
+	wf.NewArtifact[sweepRepairRecord](repairSettled, "sweep-repair", inRecords("sweep-repair.json"))
 	wf.Consumes(repairSettled, sweepRepairArt)
 
 	wf.Consumes(repairCode, epicArt, wtArt)
-	repairLedgerArt := wf.NewArtifact[CodeLedger](repairCode, "codeBuckets", CodeLedgerPath)
-	repairReviewArt := wf.NewArtifact[FinalReview](repairCode, "final-review", FinalReviewPath)
+	repairLedgerArt := wf.NewArtifact[CodeLedger](repairCode, "codeBuckets", inRecords(CodeLedgerPath))
+	repairReviewArt := wf.NewArtifact[FinalReview](repairCode, "final-review", inRecords(FinalReviewPath))
 	wf.Consumes(repairCollect.Cmd, repairLedgerArt, repairReviewArt)
-	wf.Consumes(draft, codeLedgerArt, reviewArt, repairLedgerArt, repairReviewArt, suiteMeasurementArt, sweepRepairArt)
-	wf.Consumes(reportPair, finalReportArt, suiteMeasurementArt, sweepRepairArt)
+	wf.Consumes(render, codeLedgerArt, reviewArt, repairLedgerArt, repairReviewArt, receiptArt, sweepRepairArt)
+	wf.Consumes(reportPair, finalReportArt, receiptArt, sweepRepairArt)
 	wf.Consumes(report.Cmd, finalReportArt, rmGate, rmConflict)
 	wf.Consumes(stalled.Cmd, rmGate, rmConflict)
 	wf.Consumes(finish, finalReportArt, baseArt, wtArt, rmReport)
@@ -1312,7 +1500,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	workspace.Observes(baseProbe)
 	workspace.Retry(wf.Retry[Workspace](wf.Const(1), workspace.To(stopHard, "Workspace failed x1")).
 		OnClass(wf.Unavailable, workspace.To(stopHard, "base read unavailable: stop (hard)")))
-	punchRead.Observes(scopeOut, punchFile, gateBeads)
+	punchRead.Observes(punchFile, gateBeads)
 	punchRead.Retry(wf.Retry[PunchItems](wf.Const(1), punchRead.To(stopRestart, "PunchItems failed x1")).
 		OnClass(wf.Unavailable, punchRead.To(stopRestart, "punch list unreadable: restart")))
 	fixWire.Observes(gateBeads)
@@ -1377,7 +1565,6 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// the run branch has no worktree, run.md was never committed. Each goes
 	// through an edge check (edgecheck.go) that stops the run (hard).
 	worktreeChk := edgeCheck[WorktreeChecked](d, writeRunMD, stopHard)
-	runMDChk := edgeCheck[RunMDChecked](d, design, stopHard)
 	workspace.RouteCases(topNext[Workspace, BaseRecord](workspace.To(worktreeChk, "worktree cut, base observed").With(
 		git.WorktreeAdd(wf.KeyOf("worktree", "{slug}"), topWorktreePath, topSkillBranchPrefix+"{slug}", "{base}"))))
 
@@ -1386,8 +1573,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		wf.On(false, writeRunMD.To(stopHard, "run.md not written: stop (hard)")),
 	))
 
-	createRunMD.Route(wf.On(MarkerOK, createRunMD.To(runMDChk, "run.md committed (phase: design)").With(
-		git.Commit(wf.KeyOf("run-md", "{slug}"), "{integrationWorktree}", "{slug}: run.md", RunMDPath))))
+	createRunMD.Route(wf.On(MarkerOK, createRunMD.To(design, "run.md registered (phase: design)")))
 
 	// ------------------------------------------------ edges: S1/S2/S2a, S3
 	design.Exits(
@@ -1438,13 +1624,13 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	roastCode.To(drift, "skipCodeRoast: route around the code roast").
 		When(wf.Field(opts, func(o *Options) *bool { return &o.SkipCodeRoast }).Is(true))
 	roastCode.Exits(
-		wf.OnExit[RoastConverged](roastCode.To(roundArg, "converged: confirm with report-verdict").With(setPhase(string(PhaseFixLoop)))),
-		wf.OnExit[RoastNotConverged](roastCode.To(roundArg, "findings: report-verdict").With(setPhase(string(PhaseFixLoop)))),
-		wf.OnExit[RoastCapped](roastCode.To(roundArg, "roast cap: report-verdict").With(setPhase(string(PhaseFixLoop)))),
-		wf.OnExit[RoastDegraded](roastCode.To(roundArg, "degraded round: report-verdict").With(setPhase(string(PhaseFixLoop)))),
+		wf.OnExit[RoastConverged](roastCode.To(roundArg, "converged: confirm from the report result").With(setPhase(string(PhaseFixLoop)))),
+		wf.OnExit[RoastNotConverged](roastCode.To(roundArg, "findings: read the report result").With(setPhase(string(PhaseFixLoop)))),
+		wf.OnExit[RoastCapped](roastCode.To(roundArg, "roast cap: read the report result").With(setPhase(string(PhaseFixLoop)))),
+		wf.OnExit[RoastDegraded](roastCode.To(roundArg, "degraded round: read the report result").With(setPhase(string(PhaseFixLoop)))),
 	)
 
-	roundArg.RouteCases(topNext[RoundArg, reportsOut](roundArg.To(converged.Cmd, "round named, report path and flags bound")))
+	roundArg.RouteCases(topNext[RoundArg, reportsOut](roundArg.To(converged, "round named, report path and flags bound")))
 
 	// The loop-exit marker is written first, on the edge that exits (invariant 7).
 	// The regression pass is a re-entry (S5.R): a retained collection gap sends
@@ -1459,7 +1645,6 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// closure returns the same edges with one concrete bead per tagged finding.
 	regressionBead0 := bd.Create(bd.IssueKey("sp:{epicId}", "fix-regression-{round}: {finding.title}"),
 		designIssueIn("{epicId}", "fix-regression-{round}: {finding.title}", "{finding.description}", "sp:{epicId}"))
-	regItems.Observes(regressionScan)
 	regItems.Retry(wf.Retry[RegressionItems](wf.Const(1), regItems.To(drift, "unreadable report: the findings cannot be filed, degrade").
 		With(topSetField("roastCodeExit", "degraded-regression"))))
 	regItems.Route(func(items []regressionItem, c wf.Ctx) wf.Edge[RegressionItems] {
@@ -1473,12 +1658,12 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}
 		return toRegression.With(effs...)
 	}, toRegression.With(regressionBead0), regressionBlocked.With(regressionBead0))
-	converged.Cmd.RouteCases(wf.Cases[ConvergedTest, wf.RunResult](topVerdictOf, verdicts,
+	converged.RouteCases(wf.Cases[ConvergedTest, topVerdict](func(v topVerdict) topVerdict { return v }, verdicts,
 		wf.On(verdictConverged, converged.To(drift, "converged, no regressions: roastCodeExit written").
 			With(topSetField("roastCodeExit", topRoastCodeExitConverged))),
 		wf.On(verdictRegression, converged.To(regItems, "converged with [fix-regression]: read the tagged findings").
 			With(topSetField("roastCodeExit", topRoastCodeExitConverged))),
-		wf.On(verdictOpen, converged.To(keys.Cmd, "not converged: step back")),
+		wf.On(verdictOpen, converged.To(keys, "not converged: step back")),
 		wf.On(verdictBad, converged.To(drift, "unreadable report: unknown inspection is never clean").
 			With(topSetField("roastCodeExit", "degraded"))),
 	))
@@ -1489,33 +1674,48 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// the whole run (never reset), so the allowance grows with roastCodeRound
 	// (cap = round + k) and an earlier round's repair uses up a later one's.
 	degrade := func(from string) wf.Effect { return topSetField("roastCodeExit", "degraded-"+from) }
-	keys.Route(
-		wf.On(VerdictKeysOK, keys.To(ledger.Cmd, "keys file written")),
-		wf.On(VerdictKeysBadInput, keys.To(keys.Cmd, "bad invocation: fix the call and re-run")),
-		wf.On(VerdictKeysNoKeys, keys.To(drift, "report kind has no keys: degrade").With(degrade("keys"))),
-	)
-	// Once per run, growing with rounds: one arrival per round, so cap = roastCodeRound + 1
-	// leaves one repair of a wrong call per run; the arrival past it degrades.
-	wf.MaxVisits(wf.Count(roastCodeRound).Plus(wf.Const(1)), keys.To(drift, "keys call never repaired: degrade").With(degrade("keys")))
+	// The keys file is rendered from the report's typed result; a result that
+	// cannot be read degrades the round.
+	keysChk := edgeCheck[KeysFiled](d, ledger.Cmd, stopRestart)
+	keysWritten := keys.To(keysChk, "keys file written")
+	keysUnreadable := keys.To(drift, "report result unreadable: degrade").With(degrade("keys"))
+	converged.Retry(wf.Retry[ConvergedTest](wf.Const(1), converged.To(drift, "report result unavailable: degrade").With(topSetField("roastCodeExit", "degraded"))))
+	keys.Retry(wf.Retry[StepKeys](wf.Const(1), keysUnreadable))
+	keysFile := func(text string) wf.Effect {
+		return coverageFileEffect(wf.KeyOf("keys-file", "{slug}", "{round}"), inRecords(topKeysPath), text)
+	}
+	keys.Route(func(o topKeysOut, c wf.Ctx) wf.Edge[StepKeys] {
+		if !o.Readable {
+			return keysUnreadable
+		}
+		return keysWritten.With(keysFile(o.Text))
+	}, keysWritten.With(keysFile("")), keysUnreadable)
 
 	// findings-ledger exit 2: drop the named input and retry once, else degrade.
 	ledger.Route(
-		wf.On(LedgerOK, ledger.To(stepAgent, "ledger rebuilt")),
+		wf.On(LedgerOK, ledger.To(stepAgent, "ledger rebuilt").With(ledgerRebuilt.Inc())),
 		wf.On(LedgerBadInput, ledger.To(ledger.Cmd, "bad input: drop the named report and retry")),
 	)
 	// Once per run, growing with rounds: one arrival per round, so cap = roastCodeRound + 1
 	// leaves one repair of a wrong call per run; the arrival past it degrades.
 	wf.MaxVisits(wf.Count(roastCodeRound).Plus(wf.Const(1)), ledger.To(stepAgent, "ledger degraded: step-back without it"))
 
-	stepAgent.Spec(tieredPromptFile(SkillPrompt("super-design/step-back-prompt.md"), ledgerArt, stepArt,
+	stepAgent.Spec(tieredPromptFile(SkillPrompt("super-design/step-back-prompt.md"), ledgerArt,
 		wf.Bound("MODE", "code"),
 		wf.Bound("ARTIFACT", inWorktree(SpecPath)+", branch "+topSkillBranchPrefix+"{slug} against base {base} (review with git diff {base}...) and epic {epicId}"),
-		wf.Bound("LEDGER_PATH", inWorktree(topLedgerPath)), wf.Bound("KEYS_FILE", inWorktree(topKeysPath)),
+		wf.Bound("LEDGER_PATH", inRecords(topLedgerPath)), wf.Bound("KEYS_FILE", inRecords(topKeysPath)),
 		wf.Bound("ROOT_SPEC_PATH", inWorktree(SpecPath)), wf.Bound("ROOT_TOPIC", "{slug}"), wf.Bound("N", "{round}"),
-		wf.Bound("ABS_PATH", inWorktree("{reportPath}")),
-		wf.Bound("Each earlier round's step-back file", "none — first round; from round 2, the earlier rounds' *-step-back.md files in "+inWorktree(RunDirPath))),
-		wf.Retry[StepBackAgent](wf.Const(2), stepAgent.To(capTest, "step-back failed twice: cap and thrash test (no record: local)")))
-	stepAgent.RouteCases(topNext[StepBackAgent, topStepOut](stepAgent.To(stepBack.Cmd, "step-back written").With(stepBackRecords.Inc(), stepBackWritten.Inc())))
+		wf.Bound("ABS_PATH", "{reportPath}"), // already absolute: a {records} path
+		wf.Bound("Each earlier round's step-back file", "none — first round; from round 2, the earlier rounds' *-step-back.md files in "+inRecords(""))),
+		wf.Retry[StepBackAgent](wf.Const(2), stepAgent.To(capTest, "step-back failed twice: cap and thrash test (no record: local)")), StepBackResultCheck)
+	// The record file is rendered from the typed result; step-back-check holds
+	// it to the round's keys and ledger.
+	stepChk := edgeCheck[StepBackFiled](d, stepBack.Cmd, capTest)
+	stepWritten := stepAgent.To(stepChk, "step-back written").With(stepBackRecords.Inc(), stepBackWritten.Inc())
+	stepFile := func(r StepBackResult) wf.Effect {
+		return coverageFileEffect(wf.KeyOf("step-back-file", "{slug}", "{round}"), inRecords(StepBackPath), renderStepBack(r))
+	}
+	stepAgent.Route(func(r StepBackResult, _ wf.Ctx) wf.Edge[StepBackAgent] { return stepWritten.With(stepFile(r)) }, stepWritten.With(stepFile(StepBackResult{})))
 
 	// step-back-check 0 -> the cap and thrash test; 3 -> one re-dispatch per round
 	// (oncePerScope over stepBackRedispatches/roastCodeRound); 2 -> fix the call. Rejected twice: the cap test
@@ -1558,19 +1758,24 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 
 	// ------------------------------------------------ edges: S5.3, S5.4
 	scopeAgent.Spec(tieredPromptFile(SkillPrompt("super-auto/scope-filter-prompt.md"),
-		wf.As("GOAL_AND_SCOPE", specArt), wf.As("CONFIRMED_FINDINGS", keysArt), wf.As("CLUSTERS", ledgerArt), filterArt),
-		wf.Retry[ScopeAgent](wf.Const(2), scopeAgent.To(drift, "scope filter failed twice: no routes, a gap").With(degrade("scope"))))
-	scopeAgent.RouteCases(topNext[ScopeAgent, topFilterOut](scopeAgent.To(scope.Cmd, "filter JSON written")))
+		wf.As("GOAL_AND_SCOPE", specArt), wf.As("CONFIRMED_FINDINGS", keysArt), wf.As("CLUSTERS", ledgerArt)),
+		wf.Retry[ScopeAgent](wf.Const(2), scopeAgent.To(drift, "scope filter failed twice: no routes, a gap").With(degrade("scope"))), ScopeFilterResultCheck)
+	scopeAgent.RouteCases(topNext[ScopeAgent, ScopeFilterResult](scopeAgent.To(scope, "filter returned")))
 
-	// Exit 4 (jq unavailable) leaves no routes: a gap, and the loop exits.
-	scope.Route(
-		wf.On(ScopeOK, scope.To(punch.Cmd, "dispositions validated")),
-		wf.On(ScopeBadInput, scope.To(scope.Cmd, "bad invocation: fix the call and re-run")),
-		wf.On(ScopeJQUnavailable, scope.To(drift, "jq unavailable: no routes, a gap").With(degrade("scope-jq"))),
-	)
-	// Once per run, growing with rounds: one arrival per round, so cap = roastCodeRound + 1
-	// leaves one repair of a wrong call per run; the arrival past it degrades.
-	wf.MaxVisits(wf.Count(roastCodeRound).Plus(wf.Const(1)), scope.To(drift, "scope call never repaired: no routes, a gap").With(degrade("scope")))
+	// The dispositions are computed from the typed results; the round's lines
+	// and its JSON record (read by Readiness's scope gate) are rendered from them.
+	// A report result that cannot be read leaves no routes: a gap, and the loop exits.
+	scope.Retry(wf.Retry[ScopeFilter](wf.Const(1), scope.To(drift, "scope result unreadable: no routes, a gap").With(degrade("scope"))))
+	scopeChk := edgeCheck[ScopeFiled](d, punch.Cmd, drift)
+	scopeDone := scope.To(scopeChk, "dispositions computed")
+	scopeFiles := func(o topScopeOut) []wf.Effect {
+		return []wf.Effect{
+			coverageFileEffect(wf.KeyOf("scope-record", "{slug}", "{round}"), inRecords(ScopeFilterPath), o.Record),
+			coverageFileEffect(wf.KeyOf("scope-lines", "{slug}", "{round}"), inRecords(ScopeOutPath), o.Lines),
+		}
+	}
+	scope.Route(func(o topScopeOut, _ wf.Ctx) wf.Edge[ScopeFilter] { return scopeDone.With(scopeFiles(o)...) },
+		scopeDone.With(scopeFiles(topScopeOut{})...))
 
 	punch.Route(
 		wf.On(ScopeProjected, punch.To(punchRead, "punch list projected")),
@@ -1734,7 +1939,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// unavailable receipts still visit the producer boundary and fail closed.
 	prepareRun := sweepPrepare.To(sweep, "suite measurement budget available")
 	prepareStop := sweepPrepare.To(stalled.Cmd, "pending collection or suite budget exhausted")
-	prepareReuse := sweepPrepare.To(sweepMeasure, "freshly revalidate prior final green measurement")
+	prepareReuse := sweepPrepare.To(sweepRead, "re-read prior final green receipt against the current identity")
 	sweepPrepare.RouteCases(wf.CasesOpen[SweepPrepare, sweepPreparation](func(sweepPreparation) bool { return true }, wf.OnRoute(true, func(c wf.Ctx) wf.Edge[SweepPrepare] {
 		prep, _ := prepareValue(c)
 		if prep.Record.Pending != "" || len(prep.Record.Invocations) > 2 {
@@ -1753,20 +1958,19 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// Cases compute checks this receipt against authoritative producer evidence.
 	// Declared effect shapes expose the dynamic producers to graph audits;
 	// runtime payloads still come from the actual receipt and measured record.
-	receiptChecked := edgeCheck[SweepReceiptChecked](d, sweepMeasure, stalled.Cmd)
+	receiptChecked := edgeCheck[SweepReceiptChecked](d, sweepRead, stalled.Cmd)
 	suiteReceiptEdge := sweep.To(receiptChecked, "validate measured pair")
 	sweep.Route(func(receipt wf.RunResult, c wf.Ctx) wf.Edge[ReportSweep] {
 		return suiteReceiptEdge.With(persistSuiteReceipt(receipt))
 	}, suiteReceiptEdge.With(persistSuiteReceipt(wf.RunResult{})))
 
-	sweepMeasure.RouteCases(wf.CasesOpen[SweepMeasurement, wf.RunResult](func(r wf.RunResult) bool { return r.Exit == 0 }, wf.On(true, sweepMeasure.To(sweepRead, "measurement proof retained"))).Otherwise(sweepMeasure.To(stalled.Cmd, "measurement cannot be validated")))
-	reportChecked := edgeCheck[SweepReportChecked](d, reportInputs, stalled.Cmd)
+	reportChecked := edgeCheck[SweepReportChecked](d, statusSnapshot, stalled.Cmd)
 	fixChecked := edgeCheck[SweepFixChecked](d, sweepFix, stalled.Cmd)
 	stalledChecked := edgeCheck[SweepStalledChecked](d, stalled.Cmd, stalled.Cmd)
 	sweepGreen := sweepRead.To(reportChecked, "green measured pair revalidated")
 	sweepRed := sweepRead.To(fixChecked, "valid failing pair: diagnose without edits")
 	sweepInvalid := sweepRead.To(stalledChecked, "invalid, stale or exhausted measurement")
-	sweepRead.RouteCases(wf.CasesOpen[SweepMeasurementRead, sweepMeasurementCheck](func(sweepMeasurementCheck) bool { return true }, wf.OnRoute(true, func(c wf.Ctx) wf.Edge[SweepMeasurementRead] {
+	sweepRead.RouteCases(wf.CasesOpen[SweepMeasurementRead, sweepSuiteRead](func(sweepSuiteRead) bool { return true }, wf.OnRoute(true, func(c wf.Ctx) wf.Edge[SweepMeasurementRead] {
 		check, _ := measurementValue(c)
 		check.Record.FinalGreen = false
 		facts := []wf.Effect{persistSweepRepair(check.Record), sweepFacts(check.Measurement), topSetField("sweepFix", sweepRepairSummary(check.Record, check.Measurement))}
@@ -1795,9 +1999,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	}, sweepGreen.With(persistSweepRepair(sweepRepairRecord{}), sweepFacts(SuiteMeasurement{}), topSetField("sweepFix", "")),
 		sweepRed.With(persistSweepRepair(sweepRepairRecord{}), sweepFacts(SuiteMeasurement{}), topSetField("sweepFix", "")),
 		sweepInvalid.With(persistSweepRepair(sweepRepairRecord{}), sweepFacts(SuiteMeasurement{}), topSetField("sweepFix", "")))).Otherwise(sweepInvalid))
-	sweepFix.Spec(wf.PromptFile(SkillPrompt("super-auto/sweep-fix-prompt.md"), codeLedgerArt, wf.Out(sweepRead), wf.Bound("SUITE_COMMAND", "{suite-command}"), wf.Bound("WORKTREE", "{workspace}/{integrationWorktree}"), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("MEASUREMENT", inWorktree(RunDirPath+"/suite-measurement.json"))), wf.Retry[SweepFix](wf.Const(2), sweepFix.To(stalled.Cmd, "diagnosis unavailable")))
-	sweepFix.RouteCases(topNext[SweepFix, topSweepFixOut](sweepFix.To(repairRevalidate, "diagnosis only; revalidate before filing")))
-	repairRevalidate.RouteCases(wf.CasesOpen[SweepRepairRevalidate, wf.RunResult](func(r wf.RunResult) bool { return r.Exit == 0 }, wf.On(true, repairRevalidate.To(diagnosis, "diagnosis pair revalidated"))).Otherwise(repairRevalidate.To(stalled.Cmd, "diagnosis changed measured inputs")))
+	sweepFix.Spec(wf.PromptFile(SkillPrompt("super-auto/sweep-fix-prompt.md"), codeLedgerArt, wf.Out(sweepRead), wf.Bound("SUITE_COMMAND", "{suite-command}"), wf.Bound("WORKTREE", "{workspace}/{integrationWorktree}"), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("MEASUREMENT", inRecords("suite-receipt.json"))), wf.Retry[SweepFix](wf.Const(2), sweepFix.To(stalled.Cmd, "diagnosis unavailable")))
+	sweepFix.RouteCases(topNext[SweepFix, topSweepFixOut](sweepFix.To(diagnosis, "diagnosis only; re-read the receipt before filing")))
 	filedCheck := edgeCheck[SweepRepairFiled](d, repairBeads, stalled.Cmd)
 	wf.Consumes(filedCheck, sweepRepairArt)
 	fileRepair := diagnosis.To(filedCheck, "cause-grouped sweep repairs filed")
@@ -1846,11 +2049,26 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		return repairResweep.With(persistSweepRepair(record), topSetField("sweepFix", record.Invocations[len(record.Invocations)-1]+" · collected; remeasurement required"))
 	}, repairResweep.With(persistSweepRepair(sweepRepairRecord{}), topSetField("sweepFix", "")))).Otherwise(repairResweep))
 
-	toDraft := reportInputs.To(draft, "report inputs computed")
-	reportInputs.RouteCases(topNext[ReportInputs, topReportInputs](toDraft))
-	draft.Spec(tieredPromptFile(SkillPrompt("super-auto/report-prompt.md"), codeLedgerArt, reviewArt, wf.Bound("ROAST_REPORT", "{lastRoastReport}"), wf.As("STATUS_BLOCK", finalReportArt)),
-		wf.Retry[ReportDraft](wf.Const(2), draft.To(stalled.Cmd, "drafter failed twice: nothing can move")))
-	draft.RouteCases(topNext[ReportDraft, topDraftOut](draft.To(reportPair, "report drafted: freshly validate measured pair")))
+	statusSnapshot.RouteCases(wf.CasesOpen[ReportStatusSnapshot, wf.RunResult](func(r wf.RunResult) bool { return r.Exit == 0 }, wf.On(true, statusSnapshot.To(reportInputs, "status snapshot written"))).Otherwise(statusSnapshot.To(reportInputs, "status snapshot unavailable: context modes unverified")))
+	readinessChecked := edgeCheck[ReadinessRecorded](d, head, stalled.Cmd)
+	toDraft := reportInputs.To(readinessChecked, "report inputs computed")
+	reportInputs.RouteCases(wf.CasesOpen[ReportInputs, topReportInputs](func(topReportInputs) bool { return true },
+		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[ReportInputs] {
+			out, _ := reportInputsValue(c)
+			return toDraft.With(writeReadiness(out.Readiness))
+		}, toDraft.With(writeReadiness(FinalReview{})))).Otherwise(toDraft))
+	reportInputs.Retry(wf.Retry[ReportInputs](wf.Const(1), reportInputs.To(stalled.Cmd, "readiness facts unreadable")).OnClass(wf.Unavailable, reportInputs.To(stalled.Cmd, "readiness facts unavailable")))
+	head.Retry(wf.Retry[ReportHead](wf.Const(1), head.To(stalled.Cmd, "run branch head unreadable")).OnClass(wf.Unavailable, head.To(stalled.Cmd, "run branch head unavailable")))
+	headRead := head.To(render, "tip observed: render the report")
+	head.RouteCases(wf.CasesOpen[ReportHead, topReportHead](func(topReportHead) bool { return true }, wf.On(true, headRead)).Otherwise(headRead))
+	render.Retry(wf.Retry[ReportRender](wf.Const(1), render.To(stalled.Cmd, "report inputs unreadable")).OnClass(wf.Unavailable, render.To(stalled.Cmd, "report inputs unavailable")))
+	reportWritten := edgeCheck[ReportWritten](d, reportPair, stalled.Cmd)
+	rendered := render.To(reportWritten, "report rendered: write report.md")
+	render.RouteCases(wf.CasesOpen[ReportRender, topReportOut](func(topReportOut) bool { return true },
+		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[ReportRender] {
+			out, _ := renderValue(c)
+			return rendered.With(writeReport(out.Report))
+		}, rendered.With(writeReport("")))).Otherwise(rendered))
 
 	// The status line is computed, never composed (invariant 18). The edge into
 	// Finish writes no phase: the Finish child's first state is gate I2, which

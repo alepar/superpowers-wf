@@ -1,0 +1,619 @@
+package superauto
+
+import (
+	"cmp"
+	"fmt"
+	"slices"
+	"sort"
+	"strings"
+)
+
+// ReportRenderer: pure renderers from typed results to report text.
+//
+// Owns: the seven fixed sections of report.md (status line, Verdict, What
+// changed, Gates, Open issues, Needs your decision, Details) in that order,
+// the status line truncated to statusLineMax characters, the per-section caps
+// (Open issues caps findings; Untested lines are never cut), the best-effort
+// reportBodyMax limit on sections 1-6 (lines the overflow rule never cuts are
+// exempt, so a body may exceed it), the vocabulary deny-list
+// over sections 1-6 (reportDenyList, checked by tests), the handback subset
+// (sections 1, 2, 5, 6), and the roast and final-review markdown renderers,
+// both of which open with the review-scope line and drop findings on
+// ReviewExcludes paths.
+// Hides: layout and caps; callers hand it typed results, never text.
+// Does not: write files (a write effect puts the text in {records}/report.md),
+// read anything (ChangeFacts is filled by an observation step), compute the
+// report-status line (it arrives as ReportInput.StatusLine) or decide
+// readiness (Readiness fills FinalReview.Ready; the renderer only shows it).
+// Rendering is total over valid typed results: no error crosses its boundary.
+// Extend by: a section is a function returning its lines plus an entry in
+// reportSections; a new cap is a constant below.
+
+const (
+	statusLineMax  = 200 // characters, section 1
+	verdictMax     = 3   // lines, section 2
+	changedMax     = 15  // lines, section 3
+	openIssuesMax  = 10  // findings, section 5; Untested lines are not counted
+	decisionsMax   = 10  // escalations, section 6
+	reportBodyMax  = 80  // lines, sections 1-6 together; best-effort, never-cut lines exempt
+	recordsDefault = "{records}"
+)
+
+// reportDenyList is the engine-internal vocabulary kept out of sections 1-6
+// (lowercase; match case-insensitively). If a term needs explaining it belongs
+// in Details.
+var reportDenyList = []string{"projection", "occurrence group", "attribution identit", "invocation id", "invocationid"}
+
+// ChangeFacts is what changed on the run branch. An observation step fills it
+// (spw-4dv.20); the renderer reads nothing itself.
+type ChangeFacts struct {
+	Commits     []ChangeCommit `json:"commits"`
+	Files       []string       `json:"files"`
+	Areas       []string       `json:"areas"`
+	ClosedBeads []ClosedBead   `json:"closedBeads"`
+	Records     []RecordRef    `json:"records"` // Details pointers into {records}
+}
+
+// ChangeCommit is one commit of the run branch.
+type ChangeCommit struct {
+	SHA     string `json:"sha"`
+	Subject string `json:"subject"`
+}
+
+// ClosedBead is one bead closed under the run's epic.
+type ClosedBead struct {
+	ID    string `json:"id"`
+	Title string `json:"title"`
+}
+
+// RecordRef points at one artifact under {records}.
+type RecordRef struct {
+	Label string `json:"label"`
+	Path  string `json:"path"`
+}
+
+// ReportGate is one row of the Gates table (suite, build, roasts, ...).
+type ReportGate struct {
+	Name   string `json:"name"`
+	Result string `json:"result"`
+	// File is the records file that holds the row's result; empty when no
+	// written file does, and then the overflow rule never cuts the row.
+	File string `json:"file,omitempty"`
+}
+
+// ReportInput is everything renderReport shows. StatusLine is the computed
+// report-status line, passed in. Review is the FinalReview after Readiness.
+// Records is the records directory token or path used in pointers; empty means
+// "{records}".
+type ReportInput struct {
+	StatusLine  string              `json:"statusLine"`
+	Records     string              `json:"records"`
+	Review      FinalReview         `json:"review"`
+	Gates       []ReportGate        `json:"gates"`
+	Changes     ChangeFacts         `json:"changes"`
+	Roasts      []RoastReportResult `json:"roasts"`
+	Escalations []string            `json:"escalations"` // parked escalations
+	// Untested lists scope the run could not measure (for example "no final
+	// review ran"); each renders as an Untested line of section 5.
+	Untested []string `json:"untested"`
+	// The three paths below are absolute (or {records}-rooted) paths of files
+	// this run wrote, resolved as their writers resolve them. Empty means the
+	// run wrote no such file, and nothing points at it.
+	FinalReviewPath  string `json:"finalReviewPath"`
+	RoastReportPath  string `json:"roastReportPath"`
+	SuiteReceiptPath string `json:"suiteReceiptPath"`
+}
+
+// reportSection is one rendered section: heading ("" for the status line) and
+// body lines. A section whose body is a list sets items between head and tail;
+// the overflow rule may cut items from the end (lowest priority last) down to
+// minKeep, and a cut section ends its items with one pointer line naming full,
+// the records file holding the whole list. full == "" means no records file
+// holds it, so the section is never cut. A section whose items are held by
+// different files sets itemFiles (one per item) instead of full: an item with
+// no file is never cut, and the pointer names the files of the cut items.
+type reportSection struct {
+	heading string
+	lines   []string
+
+	head, items, tail []string
+	full              string
+	itemFiles         []string
+	pointerWhat       string // what full holds; "" is the full list
+	minKeep           int
+	kept              int // items shown; -1 shows all
+}
+
+// listSection builds a cuttable section.
+func listSection(heading string, head, items, tail []string, full string, minKeep int) reportSection {
+	return reportSection{heading: heading, head: head, items: items, tail: tail, full: full, minKeep: minKeep, kept: -1}
+}
+
+func (s reportSection) body() []string {
+	if s.items == nil && s.head == nil && s.tail == nil {
+		return s.lines
+	}
+	out := slices.Clone(s.head)
+	if s.kept < 0 || s.kept >= len(s.items) {
+		out = append(out, s.items...)
+	} else {
+		out = append(out, s.items[:s.kept]...)
+		what, where := cmp.Or(s.pointerWhat, "full list"), s.full
+		if s.itemFiles != nil {
+			var files []string
+			for _, f := range s.itemFiles[s.kept:] {
+				if !slices.Contains(files, f) {
+					files = append(files, f)
+				}
+			}
+			what, where = "rows", strings.Join(files, " and ")
+		}
+		out = append(out, fmt.Sprintf("- %d more not shown; %s in %s", len(s.items)-s.kept, what, where))
+	}
+	return append(out, s.tail...)
+}
+
+func (s reportSection) text() string {
+	var b strings.Builder
+	if s.heading != "" {
+		b.WriteString("## " + s.heading + "\n\n")
+	}
+	for _, l := range s.body() {
+		b.WriteString(l + "\n")
+	}
+	return b.String()
+}
+
+// renderReport renders report.md: sections 1-7 in order.
+func renderReport(in ReportInput) string {
+	return joinSections(reportSections(in))
+}
+
+// renderHandback renders the handback to the coordinator: sections 1, 2, 5, 6.
+func renderHandback(in ReportInput) string {
+	s := reportSections(in)
+	return joinSections([]reportSection{s[0], s[1], s[4], s[5]})
+}
+
+func joinSections(ss []reportSection) string {
+	parts := make([]string, len(ss))
+	for i, s := range ss {
+		parts[i] = s.text()
+	}
+	return strings.Join(parts, "\n")
+}
+
+func reportSections(in ReportInput) []reportSection {
+	rec := in.Records
+	if rec == "" {
+		rec = recordsDefault
+	}
+	issues := openIssues(in)
+	secs := []reportSection{
+		{lines: []string{truncateRunes(strings.Join(strings.Fields(in.StatusLine), " "), statusLineMax)}},
+		{heading: "Verdict", lines: verdictLines(in.Review)},
+		{heading: "What changed", lines: changedLines(in.Changes)},
+		gateSection(in),
+		issueSection(issues, in),
+		decisionSection(in.Escalations, rec),
+		{heading: "Details", lines: detailLines(in, rec)},
+	}
+	return fitBody(secs)
+}
+
+// fitBody enforces reportBodyMax over sections 1-6. The status line, the
+// verdict and every Blocking and Should-fix open issue are never cut. While
+// the body is over, items are cut from the tail of the lowest-priority list
+// first: gate rows, then lesser open issues, then escalations (the first one
+// stays); a cut list ends with a pointer line naming the records files that
+// hold what was cut. An item no written file holds is left in place.
+func fitBody(secs []reportSection) []reportSection {
+	const gates, issues, decisions = 3, 4, 5
+	for _, i := range []int{gates, issues, decisions} {
+		for bodyLineCount(secs) > reportBodyMax {
+			s := &secs[i]
+			shown := len(s.items)
+			if s.kept >= 0 {
+				shown = s.kept
+			}
+			if !s.cuttable(shown) {
+				break
+			}
+			s.kept = shown - 1
+		}
+	}
+	return secs
+}
+
+// cuttable reports whether the last of the shown items may be cut: the
+// section keeps more than minKeep and a written file holds that item.
+func (s *reportSection) cuttable(shown int) bool {
+	if shown <= s.minKeep {
+		return false
+	}
+	if s.itemFiles != nil {
+		return s.itemFiles[shown-1] != ""
+	}
+	return s.full != ""
+}
+
+// bodyLineCount is the line count of sections 1-6 as rendered.
+func bodyLineCount(secs []reportSection) int {
+	return len(strings.Split(strings.TrimRight(joinSections(secs[:6]), "\n"), "\n"))
+}
+
+func truncateRunes(s string, n int) string {
+	r := []rune(s)
+	if len(r) <= n {
+		return s
+	}
+	return string(r[:n-1]) + "…"
+}
+
+func oneLine(s string) string { return strings.Join(strings.Fields(s), " ") }
+
+func verdictLines(r FinalReview) []string {
+	if r.Ready {
+		return []string{"Ready to land. Acceptance: " + r.Acceptance.State + "."}
+	}
+	out := []string{"Not ready."}
+	reasons := r.ReadyReasons
+	room := verdictMax - 1
+	if len(reasons) > room {
+		for _, x := range reasons[:room-1] {
+			out = append(out, "- "+oneLine(x))
+		}
+		return append(out, fmt.Sprintf("- and %d more reasons (see Details)", len(reasons)-(room-1)))
+	}
+	for _, x := range reasons {
+		out = append(out, "- "+oneLine(x))
+	}
+	return out
+}
+
+func changedLines(c ChangeFacts) []string {
+	var out []string
+	files := fmt.Sprintf("Files: %d changed", len(c.Files))
+	if len(c.Areas) > 0 {
+		files += "; areas: " + strings.Join(c.Areas, ", ")
+	}
+	beads := "Beads closed: none"
+	if len(c.ClosedBeads) > 0 {
+		ids := make([]string, len(c.ClosedBeads))
+		for i, b := range c.ClosedBeads {
+			ids[i] = b.ID
+		}
+		beads = fmt.Sprintf("Beads closed (%d): %s", len(ids), strings.Join(ids, ", "))
+	}
+	room := changedMax - 2
+	for i, cm := range c.Commits {
+		if len(c.Commits) > room && i == room-1 {
+			out = append(out, fmt.Sprintf("- and %d more commits", len(c.Commits)-i))
+			break
+		}
+		out = append(out, fmt.Sprintf("- %s %s", shortSHA(cm.SHA), oneLine(cm.Subject)))
+	}
+	if len(c.Commits) == 0 {
+		out = append(out, "- no commits")
+	}
+	return append(out, truncateRunes(files, 200), truncateRunes(beads, 200))
+}
+
+func shortSHA(s string) string {
+	if len(s) > 8 {
+		return s[:8]
+	}
+	return s
+}
+
+func gateSection(in ReportInput) reportSection {
+	// Each row is held by the file its writer wrote (the suite receipt, the
+	// status snapshot); a cut names those files.
+	rows, files := []string{}, []string{}
+	for _, g := range in.Gates {
+		rows = append(rows, fmt.Sprintf("| %s | %s |", oneLine(g.Name), oneLine(g.Result)))
+		files = append(files, g.File)
+	}
+	res := "not ready"
+	if in.Review.Ready {
+		res = "ready"
+	}
+	pass := 0
+	for _, c := range in.Review.Checks {
+		if c.Result == "pass" {
+			pass++
+		}
+	}
+	final := fmt.Sprintf("| final review | %s (%d of %d checks pass) |", res, pass, len(in.Review.Checks))
+	s := listSection("Gates", []string{"| Gate | Result |", "|---|---|"}, rows, []string{final}, "", 0)
+	s.itemFiles = files
+	return s
+}
+
+// openIssue is one line of section 5.
+type openIssue struct{ severity, summary, pointer string }
+
+// openIssues gathers final-review findings and roast-confirmed findings, minus
+// those on ReviewExcludes paths, Blocking first, then the untested items. A
+// finding points at the file its source wrote; with none written it has no
+// pointer.
+func openIssues(in ReportInput) []openIssue {
+	var all []openIssue
+	for _, f := range keptFindings(in.Review.Findings) {
+		all = append(all, openIssue{f.Severity, f.Title + " (" + f.Path + ")", in.FinalReviewPath})
+	}
+	for _, r := range in.Roasts {
+		for _, f := range keptReportFindings(r.Confirmed) {
+			all = append(all, openIssue{f.Severity, f.Claim + " (" + f.Location + ")", in.RoastReportPath})
+		}
+	}
+	sort.SliceStable(all, func(i, j int) bool { return severityRank(all[i].severity) < severityRank(all[j].severity) })
+	for _, u := range in.Untested {
+		all = append(all, openIssue{"Untested", u, ""})
+	}
+	return all
+}
+
+func severityRank(s string) int {
+	for i, v := range reviewSeverities {
+		if v == s {
+			return i
+		}
+	}
+	return len(reviewSeverities)
+}
+
+// mustKeepSeverity is the lowest severity the overflow rule never cuts.
+const mustKeepSeverity = "Should-fix"
+
+func issueSection(issues []openIssue, in ReportInput) reportSection {
+	if len(issues) == 0 {
+		return reportSection{heading: "Open issues", lines: []string{"none"}}
+	}
+	// Untested lines come from the run itself, so neither file holds them: they
+	// are the never-cut tail, and the overflow cuts findings only.
+	var items, untested []string
+	protected := 0
+	for _, is := range issues {
+		line := fmt.Sprintf("- %s: %s", is.severity, oneLine(is.summary))
+		if is.pointer != "" {
+			line += " [" + is.pointer + "]"
+		}
+		if is.severity == "Untested" {
+			untested = append(untested, line)
+			continue
+		}
+		items = append(items, line)
+		if severityRank(is.severity) <= severityRank(mustKeepSeverity) {
+			protected++
+		}
+	}
+	var files []string
+	for _, p := range []string{in.FinalReviewPath, in.RoastReportPath} {
+		if p != "" {
+			files = append(files, p)
+		}
+	}
+	s := listSection("Open issues", nil, items, untested, strings.Join(files, " and "), protected)
+	s.pointerWhat = "findings"
+	if len(items) > openIssuesMax && s.full != "" {
+		s.kept = max(openIssuesMax, protected)
+	}
+	return s
+}
+
+func decisionSection(esc []string, rec string) reportSection {
+	if len(esc) == 0 {
+		return reportSection{heading: "Needs your decision", lines: []string{"none"}}
+	}
+	var items []string
+	for _, e := range esc {
+		items = append(items, "- "+oneLine(e))
+	}
+	// Parked escalations live in run.md, written by every run.
+	s := listSection("Needs your decision", nil, items, nil, rec+"/"+RunMDPath, 1)
+	if len(items) > decisionsMax {
+		s.kept = decisionsMax
+	}
+	return s
+}
+
+// detailLines is section 7: pointers only. The deny-listed vocabulary may
+// appear here.
+func detailLines(in ReportInput, rec string) []string {
+	out := []string{"- run state: " + rec + "/" + RunMDPath}
+	for _, r := range []RecordRef{{"final review", in.FinalReviewPath}, {"roast report", in.RoastReportPath}, {"suite receipt", in.SuiteReceiptPath}} {
+		if r.Path != "" {
+			out = append(out, fmt.Sprintf("- %s: %s", r.Label, r.Path))
+		}
+	}
+	for _, r := range in.Changes.Records {
+		out = append(out, fmt.Sprintf("- %s: %s", oneLine(r.Label), r.Path))
+	}
+	return out
+}
+
+// scopeLine opens every rendered review markdown.
+func scopeLine() string {
+	return "Scope: code only; excluding " + strings.Join(ReviewExcludes, ", ") + "."
+}
+
+func keptFindings(fs []ReviewFinding) []ReviewFinding {
+	var out []ReviewFinding
+	for _, f := range fs {
+		if !ReviewExcluded(f.Path) {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
+func keptReportFindings(fs []ReportFinding) []ReportFinding {
+	var out []ReportFinding
+	for _, f := range fs {
+		if !ReviewExcluded(locationPath(f.Location)) {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
+// locationPath is the path part of a "path:line" location.
+func locationPath(loc string) string {
+	loc = strings.TrimSpace(loc)
+	if i := strings.Index(loc, ":"); i > 0 {
+		return loc[:i]
+	}
+	return loc
+}
+
+// RoastReportHeader is the part of the roast report's header the engine knows:
+// the reporter never writes these lines.
+type RoastReportHeader struct {
+	Mode, Iteration, Inputs, Profile string
+	Coverage                         string // the engine-rendered coverage line
+}
+
+// roastCompatSections are the roast report's "Not verified" sections: the
+// panel is uncapped and a lost judge or dedupe leaves its findings under
+// Escalations, so both always read `- none`.
+var roastCompatSections = [2]string{"Not verified (beyond panel cap)", "Not verified (dedupe failed or judge lost)"}
+
+// renderRoastReport renders the roast report markdown from the reporter's
+// typed result and the engine's header facts. Findings on ReviewExcludes paths
+// are dropped, and the verdict line counts what is kept.
+func renderRoastReport(r RoastReportResult, h RoastReportHeader) string {
+	fs := keptReportFindings(r.Confirmed)
+	var b strings.Builder
+	b.WriteString(scopeLine() + "\n\n")
+	b.WriteString("super-roast verdict: " + roastHeadline(r, fs))
+	for _, q := range r.Qualifiers {
+		b.WriteString(" [" + oneLine(q) + "]")
+	}
+	b.WriteString("\n")
+	fmt.Fprintf(&b, "mode: %s        iteration: %s\n", orNotSupplied(h.Mode), orNotSupplied(h.Iteration))
+	b.WriteString("profile (assumed): " + orNotSupplied(oneLine(h.Profile)) + "\n")
+	b.WriteString("inputs: " + orNotSupplied(oneLine(h.Inputs)) + "\n")
+	if r.Delta != "" {
+		b.WriteString("delta vs prior: " + oneLine(r.Delta) + "\n")
+	}
+	if h.Coverage != "" {
+		b.WriteString(oneLine(h.Coverage) + "\n")
+	}
+	if sa := oneLine(r.SeatAgreement); sa != "" {
+		if !strings.HasPrefix(sa, "seat agreement:") {
+			sa = "seat agreement: " + sa
+		}
+		b.WriteString(sa + "\n")
+	}
+	b.WriteString("\n## Confirmed findings\n")
+	if len(fs) == 0 {
+		b.WriteString("- none\n")
+	}
+	for _, f := range fs {
+		fmt.Fprintf(&b, "- [%s] %s \u2014 %s\n", f.Severity, oneLine(f.Location), oneLine(f.Claim))
+		if v := oneLine(f.Votes); v != "" {
+			b.WriteString("  verdict: " + v + "\n")
+		}
+		b.WriteString("  evidence: " + oneLine(f.Evidence) + "\n")
+		if h := oneLine(f.FixShape); h != "" {
+			b.WriteString("  fix-shape hint: " + h + "\n")
+		}
+	}
+	for _, name := range roastCompatSections {
+		b.WriteString("\n## " + name + "\n- none\n")
+	}
+	b.WriteString("\n## Beyond remainder cap (count only)\n- none\n")
+	roastList(&b, "Rejected (with reason)", r.Rejected)
+	roastList(&b, "Unverified nits (unjudged)", r.Nits)
+	roastList(&b, "Escalations (need human)", r.Escalations)
+	return b.String()
+}
+
+func roastList(b *strings.Builder, name string, items []string) {
+	b.WriteString("\n## " + name + "\n")
+	if len(items) == 0 {
+		b.WriteString("- none\n")
+	}
+	for _, it := range items {
+		b.WriteString("- " + oneLine(it) + "\n")
+	}
+}
+
+func orNotSupplied(s string) string {
+	if s == "" {
+		return "not supplied"
+	}
+	return s
+}
+
+// roastHeadline is the verdict line without qualifiers: `<severity> (<n>
+// confirmed)` for the kept findings, else `clean (<n> nits)`. The word
+// `confirmed` appears only when something was confirmed.
+func roastHeadline(r RoastReportResult, kept []ReportFinding) string {
+	if len(kept) == 0 {
+		return fmt.Sprintf("clean (%d nits)", len(r.Nits))
+	}
+	sev := r.Verdict
+	if !slices.Contains(roastSeverities, sev) {
+		sev = kept[0].Severity
+		for _, f := range kept {
+			if slices.Index(roastSeverities, f.Severity) < slices.Index(roastSeverities, sev) {
+				sev = f.Severity
+			}
+		}
+	}
+	return fmt.Sprintf("%s (%d confirmed)", sev, len(kept))
+}
+
+// verdictText is the review markdown's Verdict line: "ready", or "not ready"
+// with the reasons.
+func verdictText(r FinalReview) string {
+	if r.Ready {
+		return "ready"
+	}
+	return "not ready (" + oneLine(strings.Join(r.ReadyReasons, "; ")) + ")"
+}
+
+// renderFinalReview renders the final whole-epic review markdown from its typed
+// result. It ends with the four headings the final-review prompt names, in
+// order. Findings on ReviewExcludes paths are dropped.
+func renderFinalReview(r FinalReview) string {
+	var b strings.Builder
+	b.WriteString(scopeLine() + "\n\n")
+	b.WriteString("Whole-epic review of the integration branch.\n\n")
+	b.WriteString("## Checks\n\n")
+	if len(r.Checks) == 0 {
+		b.WriteString("none\n")
+	}
+	for _, c := range r.Checks {
+		fmt.Fprintf(&b, "- %s: %s\n", oneLine(c.Name), oneLine(c.Result))
+	}
+	b.WriteString("\n## Verdict\n" + verdictText(r) + "\n")
+	var must, minor []string
+	for _, f := range keptFindings(r.Findings) {
+		line := fmt.Sprintf("- %s: %s (%s)\n  %s", f.Severity, oneLine(f.Title), oneLine(f.Path), oneLine(f.Detail))
+		if f.Severity == SeverityBlocking || f.Severity == SeverityShouldFix {
+			must = append(must, line)
+		} else {
+			minor = append(minor, line)
+		}
+	}
+	var untested []string
+	for _, c := range r.Checks {
+		if reason, ok := strings.CutPrefix(c.Result, notCheckedPrefix); ok {
+			untested = append(untested, "- "+oneLine(c.Name)+": "+oneLine(reason))
+		}
+	}
+	section := func(heading string, lines []string) {
+		b.WriteString("\n## " + heading + "\n")
+		if len(lines) == 0 {
+			lines = []string{"- none"}
+		}
+		b.WriteString(strings.Join(lines, "\n") + "\n")
+	}
+	section("Must fix before landing", must)
+	section("Untested scope", untested)
+	section("Deferred OK", minor)
+	return b.String()
+}

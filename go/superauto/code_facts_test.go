@@ -84,7 +84,10 @@ func TestCodeSnapshotLargeEvidence(t *testing.T) {
 	for i := range paths {
 		paths[i] = fmt.Sprintf("artifacts/%04d/%s", i, strings.Repeat("x", 80))
 	}
-	result := CodeResult{Outcome: CodeBlockedOutcome, ReviewVerdict: "not-run", Sweep: "MEASUREMENT INVALID", MeasurementRef: "artifacts/measurement.json", Revalidation: &SuiteRevalidation{ChangedPaths: paths}}
+	// A suite command with a very long argument list: the complete measurement
+	// travels on stdin, never through argv.
+	command := "go test " + strings.Join(paths, " ")
+	result := CodeResult{Outcome: CodeBlockedOutcome, ReviewVerdict: "not-run", Sweep: "MEASUREMENT INVALID", Measurement: &SuiteMeasurement{Command: command, Status: "invalid", Exit: 1, Tip: "t1", DurationMs: 88}}
 	applyCodeSnapshot(t, dir, ledger, result)
 	for _, path := range []string{filepath.Join(dir, "run.md"), ledger} {
 		data, err := os.ReadFile(path)
@@ -101,11 +104,11 @@ func TestCodeSnapshotLargeEvidence(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		var check SuiteMeasurementCheck
-		if err := json.Unmarshal(raw, &check); err != nil {
+		var measured SuiteMeasurement
+		if err := json.Unmarshal(raw, &measured); err != nil {
 			t.Fatal(err)
 		}
-		if check.MeasurementRef != "artifacts/measurement.json" || check.Revalidation == nil || !slices.Equal(check.Revalidation.ChangedPaths, paths) {
+		if measured.Command != command || measured.Tip != "t1" || measured.DurationMs != 88 {
 			t.Fatalf("%s truncated or changed producer facts", path)
 		}
 		if !strings.Contains(line, "MEASUREMENT INVALID") {
@@ -158,8 +161,8 @@ func TestCodeBucketsPreserveCleanupAndIdentity(t *testing.T) {
 	os.WriteFile(p, []byte("phase: code\ncodeBuckets:\n  review: ready\n"+retained+"branch: retained\n"), 0600)
 	m := &SuiteMeasurement{Before: SuiteIdentity{Client: SuiteRepository{Root: "/client root", Revision: "measured-client", Clean: true}, Engine: SuiteRepository{Root: "/engine root", Revision: "measured-engine", Clean: true}, EngineTarget: "/engine root/module", Available: true}, Status: "pass", Exit: 0}
 	m.After = m.Before
-	proof := &SuiteRevalidation{Valid: true, MeasuredClient: "measured-client", ArtifactOnly: true, ChangedPaths: []string{"docs/run/artifact"}, Current: m.After}
-	r := CodeResult{Outcome: CodeDrainedOutcome, Counts: CodeLedger{Completed: []string{"actual-id"}}, ReviewVerdict: "not-run", Sweep: "1 passed, 0 failed, 0 errors @ measured-client", Measurement: m, MeasurementRef: "/client root/run/suite-measurement.json", Revalidation: proof}
+	m.Tip, m.DurationMs = "measured-client", 31
+	r := CodeResult{Outcome: CodeDrainedOutcome, Counts: CodeLedger{Completed: []string{"actual-id"}}, ReviewVerdict: "not-run", Sweep: "1 passed, 0 failed, 0 errors @ measured-client", Measurement: m}
 	applyCodeSnapshot(t, dir, ledger, r)
 	b, _ := os.ReadFile(p)
 	for _, v := range []string{retained, "phase: code", "branch: retained", "  review: not-run"} {
@@ -189,18 +192,16 @@ func TestCodeBucketsPreserveCleanupAndIdentity(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		var persisted SuiteMeasurementCheck
+		var persisted SuiteMeasurement
 		if err := json.Unmarshal(raw, &persisted); err != nil {
 			t.Fatal(err)
 		}
-		if !reflect.DeepEqual(persisted.Measurement, m) || !reflect.DeepEqual(persisted.Revalidation, proof) || persisted.MeasurementRef != r.MeasurementRef {
-			t.Fatalf("%s identity/proof changed: %+v", path, persisted)
+		if !reflect.DeepEqual(&persisted, m) {
+			t.Fatalf("%s identity changed: %+v", path, persisted)
 		}
 	}
 	r.Sweep = "SWEEP DEFERRED (caller-owned)"
 	r.Measurement = nil
-	r.MeasurementRef = ""
-	r.Revalidation = nil
 	applyCodeSnapshot(t, dir, ledger, r)
 	b, _ = os.ReadFile(p)
 	if !strings.Contains(string(b), retained) || !strings.Contains(string(b), "sweep: SWEEP DEFERRED (caller-owned)") {
@@ -298,7 +299,7 @@ func TestCodeFinalReviewUsesRealLedger(t *testing.T) {
 	w := wftest.NewWorld()
 	tracker := newTracker(w, trackedBead{ID: "t1"})
 	roundSnapshotFiles(t, w, tracker, "", dir)
-	tr := wftest.New(codeHarness(true), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(append(taskScript("h1"), wftest.SubmitAt("FinalRev", codeReviewOut{Path: "review.md", Verdict: "ready"}))...)
+	tr := wftest.New(codeHarness(true), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(append(taskScript("h1"), wftest.SubmitAt("FinalRev", cleanReview()))...)
 	writes := 0
 	for _, effect := range wftest.Applied(w) {
 		if strings.Contains(argvString(effect), "code-snapshot") {
@@ -308,7 +309,7 @@ func TestCodeFinalReviewUsesRealLedger(t *testing.T) {
 	if tr.Terminal() != "harnessDrained" || writes < 3 {
 		t.Fatalf("terminal=%s writes=%d route=%v", tr.Terminal(), writes, tr.Route())
 	}
-	ledger := ".superpowers/sdd/E1-plan/progress.md"
+	ledger := "/records/sdd/E1-plan/progress.md"
 	b, err := os.ReadFile(filepath.Join(dir, ledger))
 	if err != nil || !strings.Contains(string(b), "Task 1 (t1): complete") {
 		t.Fatalf("real ledger: %v %s", err, b)
@@ -412,7 +413,7 @@ func TestCodeProgressWorkspaceDoesNotDirtyProduct(t *testing.T) {
 	os.WriteFile(filepath.Join(dir, "product"), []byte("product\n"), 0600)
 	run("git", "add", "product")
 	run("git", "-c", "user.name=fixture", "-c", "user.email=fixture@example.test", "-c", "commit.gpgsign=false", "commit", "-qm", "fixture")
-	ledger := ".superpowers/sdd/E1-plan/progress.md"
+	ledger := filepath.Join(t.TempDir(), "records/sdd/E1-plan/progress.md") // outside the product tree
 	run("bash", "-c", progressLaunchScript, "launch", ledger, "E1", "integration", "/worktree", "tag", "inv")
 	if status := run("git", "status", "--porcelain"); status != "" {
 		t.Fatalf("progress workspace dirtied product: %s", status)
@@ -433,33 +434,24 @@ func TestCodeSweepReportStatusCompatibility(t *testing.T) {
 			}
 			identity := SuiteIdentity{Client: SuiteRepository{Root: "/client/" + marker + "-fixture", Revision: "3f9c2e1", Clean: true}, Engine: SuiteRepository{Root: "/engine/" + marker + "-fixture", Revision: "abc1234", Clean: true}, EngineTarget: "/engine/" + marker + "-fixture/module", Available: true, ArtifactDirectory: dir}
 			m := &SuiteMeasurement{Before: identity, After: identity, Status: "pass", Exit: 0, Command: "suite"}
-			proof := &SuiteRevalidation{Valid: true, MeasuredClient: "3f9c2e1", Current: identity, ArtifactOnly: true, ChangedPaths: []string{"docs/run/" + marker + "-artifact"}}
-			// These are the existing SuiteStep artifacts; a bucket update must
-			// preserve their complete payloads and the authoritative reference.
-			measurementRef := filepath.Join(dir, marker+"-suite-measurement.json")
-			proofPath := filepath.Join(dir, "suite-revalidation.json")
-			for path, value := range map[string]any{measurementRef: m, proofPath: proof} {
-				data, err := json.Marshal(value)
-				if err != nil {
-					t.Fatal(err)
-				}
-				if err := os.WriteFile(path, data, 0600); err != nil {
-					t.Fatal(err)
-				}
-			}
-			r := CodeResult{Outcome: CodeDrainedOutcome, ReviewVerdict: "ready", Sweep: "3f9c2e1 — 1 passed, 0 failed, 0 errors, 0 skipped; failing: none; command: suite @ 3f9c2e1", Measurement: m, MeasurementRef: measurementRef, Revalidation: proof}
+			r := CodeResult{Outcome: CodeDrainedOutcome, ReviewVerdict: "ready", Sweep: "3f9c2e1 — 1 passed, 0 failed, 0 errors, 0 skipped; failing: none; command: suite @ 3f9c2e1", Measurement: m}
 			applyCodeSnapshot(t, dir, filepath.Join(dir, "progress.md"), r)
 			cmd := exec.Command("bash", filepath.Join(realRoot(t), "super-auto", "scripts", "report-status"), run, "--tip", "3f9c2e1")
 			out, err := cmd.CombinedOutput()
 			if err != nil || string(out) != "status: clean\n" {
 				t.Errorf("identity-only marker degraded production report-status: %v\n%s", err, out)
 			}
-			for path, value := range map[string]any{measurementRef: m, proofPath: proof} {
-				want, _ := json.Marshal(value)
-				got, err := os.ReadFile(path)
-				if err != nil || string(got) != string(want) {
-					t.Errorf("identity artifact changed: %s: %v %s", path, err, got)
-				}
+			// The identity is carried in the sweep scalar itself, whole.
+			data, err := os.ReadFile(run)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, encoded, ok := strings.Cut(string(data), "evidence-hex: ")
+			encoded = strings.Fields(encoded + " ")[0]
+			raw, derr := hex.DecodeString(encoded)
+			var kept SuiteMeasurement
+			if !ok || derr != nil || json.Unmarshal(raw, &kept) != nil || !reflect.DeepEqual(&kept, m) {
+				t.Errorf("identity not retained whole in the sweep scalar: %v %s", derr, data)
 			}
 		})
 	}
@@ -484,6 +476,9 @@ func roundSnapshotFiles(t *testing.T, w *wftest.World, tracker *tracker, damage 
 		if len(argv) < 4 || argv[3] != "code-snapshot" {
 			return
 		}
+		for i := range argv {
+			argv[i] = strings.Replace(argv[i], "/records/", dir+"/records/", 1) // {records} is bound to /records
+		}
 		cmd := exec.Command(argv[0], argv[1:]...)
 		stdin, _ := e.Args["stdin"].(string)
 		cmd.Stdin = strings.NewReader(stdin)
@@ -491,9 +486,9 @@ func roundSnapshotFiles(t *testing.T, w *wftest.World, tracker *tracker, damage 
 		if b, err := cmd.CombinedOutput(); err != nil {
 			t.Fatalf("snapshot writer: %v %s", err, b)
 		}
-		path := filepath.Join(dir, "docs/superpowers/runs/s1/run.md")
+		path := filepath.Join(dir, "records/run.md")
 		if strings.HasPrefix(damage, "ledger-") {
-			path = filepath.Join(dir, ".superpowers/sdd/E1-plan/progress.md")
+			path = filepath.Join(dir, "records/sdd/E1-plan/progress.md")
 		}
 		switch strings.TrimPrefix(damage, "ledger-") {
 		case "missing":
@@ -539,11 +534,14 @@ func roundSnapshotFiles(t *testing.T, w *wftest.World, tracker *tracker, damage 
 		var argv []string
 		raw, _ := json.Marshal(d.Args["argv"])
 		_ = json.Unmarshal(raw, &argv)
-		if len(argv) != 2 || argv[0] != "cat" || (!strings.HasSuffix(argv[1], "/run.md") && argv[1] != ".superpowers/sdd/E1-plan/progress.md") {
+		if raw, ok := stampRead(d); ok {
+			return raw, true
+		}
+		if len(argv) != 2 || argv[0] != "cat" || (argv[1] != "/records/run.md" && argv[1] != "/records/sdd/E1-plan/progress.md") {
 			return nil, false
 		}
 		result := shell.Result{}
-		if damage == "unreadable" || damage == "ledger-unreadable" && !strings.HasSuffix(argv[1], "/run.md") {
+		if damage == "unreadable" || damage == "ledger-unreadable" && argv[1] != "/records/run.md" {
 			result.Exit = 1
 		} else {
 			data, err := os.ReadFile(filepath.Join(dir, argv[1]))
@@ -584,10 +582,10 @@ func TestCodeRoundSnapshotProducingEdges(t *testing.T) {
 			switch scenario {
 			case "progress":
 				tracker = newTracker(w, trackedBead{ID: "t1"})
-				steps = append(taskScript("h1"), wftest.SubmitAt("FinalRev", codeReviewOut{Path: "review.md", Verdict: "ready"}))
+				steps = append(taskScript("h1"), wftest.SubmitAt("FinalRev", cleanReview()))
 			case "drained":
 				tracker = newTracker(w)
-				steps = []wftest.Step{wftest.SubmitAt("FinalRev", codeReviewOut{Path: "review.md", Verdict: "ready"})}
+				steps = []wftest.Step{wftest.SubmitAt("FinalRev", cleanReview())}
 			case "blocked":
 				tracker = newTracker(w, trackedBead{ID: "t1", BlockedBy: "missing"})
 			case "no-progress":
@@ -612,7 +610,7 @@ func TestCodeRoundSnapshotProducingEdges(t *testing.T) {
 			if tr.Terminal() != want {
 				t.Fatalf("terminal=%s route=%v", tr.Terminal(), tr.Route())
 			}
-			ledger, err := os.ReadFile(filepath.Join(dir, ".superpowers/sdd/E1-plan/progress.md"))
+			ledger, err := os.ReadFile(filepath.Join(dir, "records/sdd/E1-plan/progress.md"))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -675,7 +673,7 @@ func TestCodeRoundSnapshotProducingEdges(t *testing.T) {
 		if !checked {
 			t.Fatal("budget snapshot bypassed producer check")
 		}
-		ledger, err := os.ReadFile(filepath.Join(dir, ".superpowers/sdd/E1-plan/progress.md"))
+		ledger, err := os.ReadFile(filepath.Join(dir, "records/sdd/E1-plan/progress.md"))
 		if err != nil || !strings.Contains(string(ledger), "pending retry [code-state]") {
 			t.Fatalf("budget lost unsettled task facts: %s %v", ledger, err)
 		}

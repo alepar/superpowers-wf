@@ -1,0 +1,218 @@
+package superauto
+
+import (
+	"encoding/json"
+	"fmt"
+	"strings"
+)
+
+// The phase-5 scope dispositions of one fix-loop round, computed from the scope
+// filter's typed result (ScopeFilterResult) and the step-back's typed clusters.
+// No script and no markdown is read: the round's lines and its JSON record are
+// rendered from the computed rows.
+
+// ScopeRow is one confirmed finding's disposition after the rules.
+type ScopeRow struct {
+	Key         string `json:"key"` // `[SEV] <location>`
+	Disposition string `json:"disposition"`
+	Reason      string `json:"reason"`
+}
+
+// ScopeCluster is a step-back cluster restricted to this round's members, keys
+// without the `rN ` prefix.
+type ScopeCluster struct {
+	ID      string
+	Rule    string
+	Members []string
+}
+
+// ScopeOut is the round's dispositions.
+type ScopeOut struct {
+	Round   int        `json:"round"`
+	Rows    []ScopeRow `json:"rows"`
+	Dropped []string   `json:"dropped"` // `cluster dropped: <id> — <rule>` lines
+}
+
+// InScope and PunchListed count the rows by disposition.
+func (o ScopeOut) InScope() int     { return o.count("in-scope") }
+func (o ScopeOut) PunchListed() int { return o.count("punch-list") }
+
+func (o ScopeOut) count(d string) int {
+	n := 0
+	for _, r := range o.Rows {
+		if r.Disposition == d {
+			n++
+		}
+	}
+	return n
+}
+
+// ScopeClustersOf reads the clusters of a step-back result, keeping this
+// round's members (`r<round> [SEV] <location>`) and dropping that prefix.
+func ScopeClustersOf(sb StepBackResult, round int) []ScopeCluster {
+	prefix := fmt.Sprintf("r%d ", round)
+	var out []ScopeCluster
+	for _, c := range sb.Clusters {
+		var members []string
+		for _, m := range c.Members {
+			if k, ok := strings.CutPrefix(strings.TrimSpace(m), prefix); ok {
+				members = append(members, k)
+			}
+		}
+		if len(members) > 0 {
+			out = append(out, ScopeCluster{ID: c.ID, Rule: c.Rule, Members: members})
+		}
+	}
+	return out
+}
+
+// ComputeScope applies the rules, in order: a `[Blocking]` key is in-scope; a
+// key with no exact filter entry is in-scope (unrouted); otherwise the filter's
+// disposition. Then each cluster with an in-scope member pulls every other
+// punch-listed member in, except a member whose entry carries clusterOverride.
+// Rows follow keys order. A cluster with a member among the keys and no
+// in-scope member is reported dropped.
+func ComputeScope(round int, keys []string, filter ScopeFilterResult, clusters []ScopeCluster) ScopeOut {
+	by := map[string]ScopeFilterEntry{}
+	for _, e := range filter.Findings {
+		by[e.Key] = e
+	}
+	type row struct {
+		d, reason, override string
+	}
+	var ks []string
+	for _, k := range keys {
+		if k = strings.TrimSpace(k); k != "" {
+			ks = append(ks, k)
+		}
+	}
+	base := map[string]row{}
+	for _, k := range ks {
+		switch e, ok := by[k]; {
+		case strings.HasPrefix(k, "[Blocking]"):
+			base[k] = row{d: "in-scope", reason: "Blocking, always in-scope"}
+		case !ok:
+			base[k] = row{d: "in-scope", reason: "unrouted by filter — defaulted in-scope"}
+		default:
+			base[k] = row{d: e.Disposition, reason: e.Reason, override: e.ClusterOverride}
+		}
+	}
+	cur := map[string]row{}
+	for k, r := range base {
+		cur[k] = r
+	}
+	for _, c := range clusters {
+		pulled := false
+		for _, m := range c.Members {
+			if r, ok := base[m]; ok && r.d == "in-scope" {
+				pulled = true
+			}
+		}
+		if !pulled {
+			continue
+		}
+		for _, m := range c.Members {
+			if r, ok := base[m]; !ok || r.d != "punch-list" {
+				continue
+			}
+			r := cur[m]
+			if r.override != "" {
+				r.reason = "cluster override: " + r.override
+			} else {
+				r.d, r.reason = "in-scope", "cluster "+oneLine(c.ID)
+			}
+			cur[m] = r
+		}
+	}
+	out := ScopeOut{Round: round, Rows: []ScopeRow{}, Dropped: []string{}}
+	for _, k := range ks {
+		r := cur[k]
+		out.Rows = append(out.Rows, ScopeRow{Key: k, Disposition: r.d, Reason: r.reason})
+	}
+	for _, c := range clusters {
+		seen, in := false, false
+		for _, m := range c.Members {
+			if r, ok := cur[m]; ok {
+				seen = true
+				in = in || r.d == "in-scope"
+			}
+		}
+		if seen && !in {
+			out.Dropped = append(out.Dropped, fmt.Sprintf("cluster dropped: %s — %s", oneLine(c.ID), oneLine(c.Rule)))
+		}
+	}
+	return out
+}
+
+// Lines renders the round as the `scopeFilter-round-N:` lines, the cluster
+// lines and the aggregate line.
+func (o ScopeOut) Lines() string {
+	var b strings.Builder
+	for _, r := range o.Rows {
+		fmt.Fprintf(&b, "scopeFilter-round-%d: %s %s — %s\n", o.Round, r.Key, r.Disposition, oneLine(r.Reason))
+	}
+	for _, d := range o.Dropped {
+		b.WriteString(d + "\n")
+	}
+	fmt.Fprintf(&b, "scope-filter: %d in-scope · %d punch-listed\n", o.InScope(), o.PunchListed())
+	return b.String()
+}
+
+// scopeRecordEntry is one finding of the round's JSON record. Key is the
+// roast key (`[SEV] <location>`), the key Readiness's scope gate judges against
+// the latest roast round.
+type scopeRecordEntry struct {
+	Key         string `json:"key"`
+	Disposition string `json:"disposition"`
+	Reason      string `json:"reason"`
+}
+
+// ScopeRecord renders the round's JSON record (ScopeFilterPath), keyed by roast
+// key.
+func (o ScopeOut) ScopeRecord() string {
+	entries := make([]scopeRecordEntry, 0, len(o.Rows))
+	for _, r := range o.Rows {
+		entries = append(entries, scopeRecordEntry{Key: r.Key, Disposition: r.Disposition, Reason: r.Reason})
+	}
+	b, _ := json.Marshal(struct {
+		Round    int                `json:"round"`
+		Findings []scopeRecordEntry `json:"findings"`
+	}{o.Round, entries})
+	return string(b) + "\n"
+}
+
+// renderStepBack renders the step-back record from its typed result, in the
+// fields step-back-check reads against the round's keys and the ledger, and
+// the later rounds' step-back agents and the redesign amend read. No agent
+// writes the file.
+func renderStepBack(r StepBackResult) string {
+	var b strings.Builder
+	triggers := "none"
+	if len(r.Triggers) > 0 {
+		triggers = strings.Join(r.Triggers, ", ")
+	}
+	fmt.Fprintf(&b, "decision: %s\ntriggers: %s\nsummary: %s\npattern: %s\n", r.Decision, triggers, oneLine(r.Summary), oneLine(r.Pattern))
+	if len(r.Clusters) == 0 {
+		b.WriteString("clusters: none\n")
+	} else {
+		b.WriteString("clusters:\n")
+		for _, c := range r.Clusters {
+			members := make([]string, len(c.Members))
+			for i, m := range c.Members {
+				members[i] = oneLine(m)
+			}
+			fmt.Fprintf(&b, "- %s: %s | rule: %s\n", oneLine(c.ID), strings.Join(members, ", "), oneLine(c.Rule))
+		}
+	}
+	if d := r.Redesign; r.Decision == "redesign" && d != nil {
+		list := func(ks []string) string {
+			if len(ks) == 0 {
+				return "none"
+			}
+			return strings.Join(ks, ", ")
+		}
+		fmt.Fprintf(&b, "changes: %s\nto: %s\ndissolves: %s\nremains: %s\nscope: %s\nrecommendation: %s\n",
+			oneLine(d.Changes), oneLine(d.To), list(d.Dissolves), list(d.Remains), d.Scope, oneLine(d.Recommendation))
+	}
+	return b.String()
+}

@@ -196,7 +196,7 @@ func redesignWorld() *wftest.World {
 
 func amendDraft(status StartStatus, lastGood string) wftest.Step {
 	return wftest.SubmitAt("Started", AmendDraft{Status: status, LastGood: lastGood,
-		Amend: AmendRecord{Path: "docs/superpowers/runs/demo/amend-design-1.md", Loop: LoopDesign, Cycle: 1}})
+		Amend: AmendRecord{Path: "/records/amend-design-1.md", Loop: LoopDesign, Cycle: 1}})
 }
 
 // planOut is amend-file-beads's successful output for plan.
@@ -213,8 +213,8 @@ func planOut(t *testing.T, plan BeadPlan) shell.Result {
 func runRedesign(t *testing.T, w *wftest.World, filed shell.Result, steps ...wftest.Step) *wftest.Trace {
 	t.Helper()
 	root := skillsRootFor(t)
-	wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "docs/superpowers/runs/demo/amend-design-1.md").In("/wt")), filed)
-	params := map[string]string{"slug": "demo", "skillsRoot": root}
+	wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.md").In("/wt")), filed)
+	params := map[string]string{"slug": "demo", "records": "/records", "skillsRoot": root}
 	return wftest.New(redesignHarness(), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 }
 
@@ -418,8 +418,8 @@ func dispatchedPrompts(tr *wftest.Trace) []string {
 }
 
 const (
-	demoPathspec = "docs/superpowers/runs/demo/demo*-design.md"
-	demoRejects  = "docs/superpowers/runs/demo/amend-design-1-rejects.txt"
+	demoPathspec = "docs/superpowers/specs/demo/*-design.md"
+	demoRejects  = "/records/amend-design-1-rejects.txt"
 )
 
 // amend-check is not given the root spec alone: the call carries the run dir's
@@ -432,7 +432,7 @@ func TestRedesignAmendCheckCoversNestedSpecs(t *testing.T) {
 		t.Fatalf("first shell effect %v, want the amend-check spec wrapper", argvs)
 	}
 	got := argvs[0][4:]
-	for _, want := range []string{demoPathspec, "docs/superpowers/runs/demo/demo-design.md", demoRejects} {
+	for _, want := range []string{demoPathspec, "docs/superpowers/specs/demo/demo-design.md", demoRejects} {
 		if !slices.Contains(got, want) {
 			t.Errorf("amend-check call %v lacks %q", got, want)
 		}
@@ -556,14 +556,14 @@ func writeFile(t *testing.T, path, body string) {
 // latest run are kept and an ok run empties them; no root is bad input.
 func TestAmendCheckSpecsScript(t *testing.T) {
 	dir := t.TempDir()
-	run := "docs/superpowers/runs/demo/"
-	for _, f := range []string{"demo-design.md", "demo--a-design.md", "demo--b-design.md", "demo-roast-design-1.md", "demo-roast-pr-1-step-back.md", "findings-ledger-design.md"} {
+	run := "docs/superpowers/specs/demo/"
+	for _, f := range []string{"demo-design.md", "demo--a-design.md", "demo--b-design.md", "demo-roast-design-1.md", "demo-roast-pr-1-step-back.md"} {
 		writeFile(t, filepath.Join(dir, run, f), "x\n")
 	}
 	check := filepath.Join(dir, "fake-check")
 	writeFile(t, check, "#!/usr/bin/env bash\nprintf '%s\\n' \"$@\" > args.txt\ncat verdict.txt\nexit \"$(cat code.txt)\"\n")
 	call := func() (string, int) {
-		return shellIn(t, dir, "bash", "-c", amendCheckSpecsScript, "w", check, run+"demo*-design.md", run+"demo-design.md", run+"rejects.txt", "--loop", "design")
+		return shellIn(t, dir, "bash", "-c", amendCheckSpecsScript, "w", check, run+"*-design.md", run+"demo-design.md", run+"rejects.txt", "--loop", "design")
 	}
 
 	writeFile(t, filepath.Join(dir, "verdict.txt"), "reject: owners: a\nreject: work: b\n")
@@ -603,7 +603,7 @@ func TestAmendCheckSpecsScript(t *testing.T) {
 // set (the rejects file, a roast report) are left alone.
 func TestRestoreSpecsRestoresTheWholeSet(t *testing.T) {
 	dir := t.TempDir()
-	run := filepath.Join(dir, "docs/superpowers/runs/demo")
+	run := filepath.Join(dir, "docs/superpowers/specs/demo")
 	writeFile(t, filepath.Join(run, "demo-design.md"), "root\n")
 	writeFile(t, filepath.Join(run, "demo--a-design.md"), "nested\n")
 	writeFile(t, filepath.Join(run, "demo-roast-design-1.md"), "report\n")
@@ -645,8 +645,8 @@ func TestRedesignAmendEffects(t *testing.T) {
 			wftest.Set(w, bd.ListByLabel("sp:e1"), []bd.Issue{{ID: "sweep", Title: "Integration sweep: goal", Parent: "e1"}, {ID: "e1.2", Type: "epic", Parent: "e1"}, {ID: "old", Parent: "e1.2"}})
 			root := skillsRootFor(t)
 			raw := `{"items":[{"title":"Replace","description":"owns cache","parent":"e1.2"}],"supersedes":[{"old":"old","replacement":"Replace"}]}`
-			wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "docs/superpowers/runs/demo/amend-"+string(loop)+"-1.md").In("/wt")), shell.Result{Stdout: raw})
-			tr := wftest.New(redesignHarness(loop), wftest.WithParams(map[string]string{"slug": "demo", "skillsRoot": root}), wftest.WithWorld(w), wftest.WithTB(t)).Run(amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "r.md"))
+			wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-"+string(loop)+"-1.md").In("/wt")), shell.Result{Stdout: raw})
+			tr := wftest.New(redesignHarness(loop), wftest.WithParams(map[string]string{"slug": "demo", "records": "/records", "skillsRoot": root}), wftest.WithWorld(w), wftest.WithTB(t)).Run(amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "r.md"))
 			if tr.Terminal() != "RedesignApplied" {
 				t.Fatalf("terminal %s: %v", tr.Terminal(), tr.Route())
 			}
@@ -1007,5 +1007,31 @@ func TestAmendSupersededReplayPreservesTreeMembership(t *testing.T) {
 				t.Errorf("supersede count %d, want 1", supersedes)
 			}
 		})
+	}
+}
+
+// The amend cycle's spec set is the whole specs directory of the run: the root
+// spec, the local specs descent writes beside it and the nested specs the
+// amend creates match amendSpecPathspec; a run record never does.
+func TestAmendSpecPathspecMatchesTheSpecDir(t *testing.T) {
+	slug := func(p string) string { return strings.ReplaceAll(p, "{slug}", "demo") }
+	pathspec := slug(amendSpecPathspec)
+	root := slug(SpecPath)
+	local := filepath.Join(filepath.Dir(root), "tc-9-design.md") // descent: specFor(id) beside the root spec
+	for name, p := range map[string]string{"root": root, "local": local, "amended nested": filepath.Join(filepath.Dir(root), "demo--new-design.md")} {
+		if ok, err := filepath.Match(pathspec, p); err != nil || !ok {
+			t.Errorf("%s spec %q is outside the amend pathspec %q (%v)", name, p, pathspec, err)
+		}
+		if !strings.HasPrefix(p, "docs/superpowers/specs/demo/") {
+			t.Errorf("%s spec %q is not under docs/superpowers/specs/demo/", name, p)
+		}
+	}
+	for _, record := range []string{RunMDPath, RoastReportPath, ReportPath, AmendPath} {
+		if ok, _ := filepath.Match(pathspec, slug(record)); ok {
+			t.Errorf("run record %q matches the amend pathspec %q", record, pathspec)
+		}
+	}
+	if got := inRecords(RunMDPath); got != "{records}/run.md" {
+		t.Errorf("inRecords(RunMDPath) = %q, want {records}/run.md", got)
 	}
 }

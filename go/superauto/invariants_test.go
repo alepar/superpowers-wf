@@ -45,7 +45,7 @@ var invariantEnforcement = []struct {
 	{15, "ReportSweep uses paired measurement proof and persisted reviewed-repair bounds, entered only after FinalSHAGate; no repair for invalid evidence; quiet-host timing is prose", false},
 	{16, "finish/RootAcceptance (report-status --acceptance) and super-code/StandaloneAcceptance: only eligible gates carry root bd.close; CloseReady --exclude-root", true},
 	{17, "finish/CleanupStop and CleanupRemove route survived, unknown, unverified and bad-input to RecordCleanup; removal states entered only from CleanupStop", true},
-	{18, "Report and ReportStalled run report-status; ReportDraft reaches Finish only through Report", true},
+	{18, "Report and ReportStalled run report-status; ReportRender reaches Finish only through Report", true},
 	{19, "no Sub or Map in the tree has child superauto; no edge re-enters PreflightTracker; StaleGate follow edge keeps the recorded skillSource", true},
 	{20, "ReportCollect Cases include the gaps exit, which continues to CodeLanded and retains the gap (collectionGaps, read by the CapThrashTest and ConvergedTest guards); ReportCollect consumes the producer's codeBuckets", true},
 	{21, "task/Review INVALID route case re-dispatches once per implementation pass (invalidRetries/resolves), then routes to Blocker (runtime: INVALID -> retry once -> BLOCKED)", false},
@@ -297,7 +297,7 @@ func TestInvariant03FinishGateI2(t *testing.T) {
 	for i, rt := 0, reflect.TypeFor[ReadyFacts](); i < rt.NumField(); i++ {
 		fields = append(fields, rt.Field(i).Name)
 	}
-	if want := []string{"ReportExists", "Phase", "Status", "Ready"}; !slices.Equal(fields, want) {
+	if want := []string{"ReportExists", "Phase", "Status", "Ready", "ReviewReady", "ReviewAcceptance"}; !slices.Equal(fields, want) {
 		t.Errorf("ReadyFacts fields %v, want %v: the three file predicates and their conjunction", fields, want)
 	}
 	if e := invCaseEdge(t, ready, "true"); e.To != "VerifyTests" {
@@ -529,14 +529,18 @@ func TestInvariant07LoopExitMarker(t *testing.T) {
 func TestInvariant08ValidatedRouting(t *testing.T) {
 	v := topView(t)
 	validators := map[string]string{
-		"ConvergedTest": "report-verdict", "StepBack": "step-back-check",
-		"ScopeFilter": "scope-dispositions", "Report": "report-status",
+		"StepBack": "step-back-check", "Report": "report-status",
 	}
 	for name, script := range validators {
 		s := topState(t, name)
 		if s.Kind != "command" || s.Cases == nil || !strings.Contains(strings.Join(s.Argv, " "), script) {
 			t.Errorf("%s: kind %q cases %v argv %v, want a %s command routed by Cases", name, s.Kind, s.Cases, s.Argv, script)
 		}
+	}
+	// ConvergedTest reads the roast report's typed result and routes on the four
+	// verdicts of a closed enum; no script and no markdown is read.
+	if s := topState(t, "ConvergedTest"); s.Kind != "compute" || s.Cases == nil || len(s.Cases.Cases) != 4 {
+		t.Errorf("ConvergedTest: kind %q cases %v, want a compute routed by the four converged-verdict cases", s.Kind, s.Cases)
 	}
 	amend := findState(t, findDef(t, v, "redesign-cycle"), "AmendChecked")
 	if amend.Kind != "command" || amend.Cases == nil || !strings.Contains(strings.Join(amend.Argv, " "), "amend-check") {
@@ -561,7 +565,12 @@ func TestInvariant08ValidatedRouting(t *testing.T) {
 			}
 			continue
 		}
-		if s.Cases == nil && s.Name != "RegressionItems" && s.Name != "ReportSweep" {
+		// StepKeys, StepBackAgent and ScopeFilter transport a typed result to one
+		// keyed file (the round's keys, the step-back record, the dispositions)
+		// and branch on nothing but whether the typed result was readable; the
+		// files they write are checked by the edge check that follows each.
+		if s.Cases == nil && s.Name != "RegressionItems" && s.Name != "ReportSweep" &&
+			s.Name != "StepKeys" && s.Name != "StepBackAgent" && s.Name != "ScopeFilter" {
 			t.Errorf("%s (%s) has no Cases table: a Route closure would route on text the walk cannot see", s.Name, s.Kind)
 		}
 		// ConflictAgent and SweepFix route on the one boolean their output
@@ -572,7 +581,9 @@ func TestInvariant08ValidatedRouting(t *testing.T) {
 		}
 	}
 	// An agent's output reaches a branch only through the validating script.
-	for agent, next := range map[string]string{"StepBackAgent": "StepBack", "ScopeAgent": "ScopeFilter", "ReportDraft": "ReportMeasurementGate"} {
+	// (StepBackAgent hands its record to the check that its rendered file was
+	// written, and that check hands it to StepBack.)
+	for agent, next := range map[string]string{"StepBackAgent": "StepBackFiled", "ScopeAgent": "ScopeFilter"} {
 		found := false
 		for _, e := range topState(t, agent).Edges {
 			if e.Fallback == "" && e.To == next {
@@ -587,31 +598,20 @@ func TestInvariant08ValidatedRouting(t *testing.T) {
 
 func TestInvariant09BlockingInScope(t *testing.T) {
 	v := topView(t)
-	scope := topState(t, "ScopeFilter")
-	if scope.Cases == nil || scope.Cases.Enum != ScopeDispositions.Exit {
-		t.Fatalf("ScopeFilter Cases %v, want the %s exit table of the scope-dispositions contract", scope.Cases, ScopeDispositions.Exit)
+	// Dispositions, hence the Blocking-always-in-scope rule, are computed from
+	// the filter agent's typed result by ComputeScope (TestComputeScope pins the
+	// rule): the agent's answer reaches the fix beads only through ScopeFilter.
+	if s := topState(t, "ScopeFilter"); s.Kind != "compute" {
+		t.Errorf("ScopeFilter is a %s, want the compute that applies the scope rules", s.Kind)
 	}
-	var got, want []string
-	for _, c := range scope.Cases.Cases {
-		got = append(got, c[0])
-	}
-	for _, code := range ScopeDispositions.Codes {
-		want = append(want, code.String())
-	}
-	slices.Sort(got)
-	slices.Sort(want)
-	if !slices.Equal(got, want) {
-		t.Errorf("ScopeFilter cases %v, want exactly the scope-dispositions exits %v", got, want)
-	}
-	// Dispositions, hence the Blocking-always-in-scope rule, are computed by the
-	// script: the filter agent's JSON reaches the fix beads only through it.
 	// PunchItems only reads the projected list for FileFixBeads, which a route
 	// closure can only see as an earlier state's output.
 	invOnlyFrom(t, "FileFixBeads", v.States, "FileFixBeads", "PunchItems")
 	invOnlyFrom(t, "PunchItems", v.States, "PunchItems", "PunchProject")
-	invOnlyFrom(t, "PunchProject", v.States, "PunchProject", "ScopeFilter")
+	invOnlyFrom(t, "PunchProject", v.States, "PunchProject", "ScopeFiled")
+	invOnlyFrom(t, "ScopeFiled", v.States, "ScopeFiled", "ScopeFilter")
 	if invReachesAvoiding(v.States, "ScopeAgent", "FileFixBeads", "ScopeFilter") {
-		t.Error("ScopeAgent reaches FileFixBeads without passing ScopeFilter (scope-dispositions)")
+		t.Error("ScopeAgent reaches FileFixBeads without passing ScopeFilter")
 	}
 }
 
@@ -685,7 +685,7 @@ func TestInvariant11IdempotentEffects(t *testing.T) {
 // A matching key alone cannot authorize another command or destination.
 func snapshotWriteAllowed(effect string) bool {
 	const prefix = "shell.run key=code-snapshot/{invocationId}/{snapshotKey} argv="
-	const suffix = ` dir="{integrationWorktree}" stdin="{snapshot}\x00{progressRecords}"`
+	const suffix = ` dir="" stdin="{snapshot}\x00{progressRecords}"`
 	if !strings.HasPrefix(effect, prefix) || !strings.HasSuffix(effect, suffix) {
 		return false
 	}
@@ -694,7 +694,7 @@ func snapshotWriteAllowed(effect string) bool {
 		return false
 	}
 	return slices.Equal(argv, []string{"bash", "-c", codeSnapshotScript, "code-snapshot",
-		RunMDPath, "{snapshotKey}", "{codeProgressPath}", worktreesKeptPath, PlanWorkspacePath + "/{epic}-plan.md"})
+		inRecords(RunMDPath), "{snapshotKey}", inRecords("{codeProgressPath}"), inRecords(worktreesKeptPath), inRecords(PlanWorkspacePath + "/{epic}-plan.md")})
 }
 
 func TestSnapshotWriteFenceRejectsOtherDestinations(t *testing.T) {
@@ -705,9 +705,9 @@ func TestSnapshotWriteFenceRejectsOtherDestinations(t *testing.T) {
 		t.Fatalf("bounded snapshot rejected: %s", effect)
 	}
 	for _, changed := range []string{
-		strings.Replace(effect, RunMDPath, "arbitrary/run.md", 1),
+		strings.Replace(effect, inRecords(RunMDPath), "arbitrary/run.md", 1),
 		strings.Replace(effect, "{codeProgressPath}", "arbitrary/progress.md", 1),
-		strings.Replace(effect, `dir="{integrationWorktree}"`, `dir="/another/tree"`, 1),
+		strings.Replace(effect, `dir=""`, `dir="/another/tree"`, 1),
 		strings.Replace(effect, "code-snapshot/{invocationId}", "another-operation/{invocationId}", 1),
 		strings.Replace(effect, `"{snapshotKey}",`, `"{snapshot}",`, 1),
 		strings.Replace(effect, `stdin="{snapshot}\x00{progressRecords}"`, `stdin="{snapshot}"`, 1),
@@ -736,8 +736,8 @@ func requireCheckedSnapshot(t *testing.T, v wf.DefView, name, target string) {
 
 func requireSnapshotStopEdges(t *testing.T, check wf.StateView, failed, unavailable string) {
 	t.Helper()
-	wantReads := []string{fmt.Sprintf(`shell.run argv=["cat", %q] dir="{integrationWorktree}"`, RunMDPath),
-		`shell.run argv=["cat", "{codeProgressPath}"] dir="{integrationWorktree}"`}
+	wantReads := []string{fmt.Sprintf(`shell.run argv=["cat", %q] dir=""`, inRecords(RunMDPath)),
+		fmt.Sprintf(`shell.run argv=["cat", %q] dir=""`, inRecords("{codeProgressPath}"))}
 	if !check.ChecksEdge || !slices.Equal(check.Observes, wantReads) || check.Retry == nil || check.Retry.MaxConst != 1 {
 		t.Fatalf("%s lacks bounded checked file readback: %+v", check.Name, check)
 	}
@@ -794,6 +794,8 @@ func TestInvariant12WriteFences(t *testing.T) {
 				ok := strings.HasPrefix(ef, "bd.") || strings.HasPrefix(ef, "inc ") || strings.HasPrefix(ef, "git.merge key=") ||
 					strings.HasPrefix(ef, "git.worktree_add key=task-worktree/") || strings.HasPrefix(ef, "git.worktree_remove key=task-worktree-rm/") ||
 					strings.HasPrefix(ef, "shell.run key=task-brief/") || strings.HasPrefix(ef, "shell.run key=task-diff/") ||
+					strings.HasPrefix(ef, "shell.run key=final-review/") || // the typed final review rendered to the plan workspace archive
+					strings.HasPrefix(ef, "shell.run key=suite-receipt/") || // the standalone suite's result, written to the run records root
 					snapshotWriteAllowed(ef) || // keyed run.md/progress replacement, not arbitrary integration writes
 					strings.HasPrefix(ef, "shell.run key=progress-launch/") || // the code ledger's Launch line, written before any task runs
 					strings.HasPrefix(ef, "shell.run key=task-worktree-sweep/") // Finish's removal of task worktrees and its kept file in the plan workspace
@@ -901,18 +903,20 @@ func TestInvariant15SweepValidity(t *testing.T) {
 		t.Errorf("suite must be a measured command: %+v", sweep)
 	}
 	invOnlyFrom(t, "ReportSweep", v.States, "ReportSweep", "SweepPrepare")
-	if e := invEdge(t, sweep, "validate measured pair"); e.To != "SweepReceiptChecked" || checkTarget(v.States, e.To) != "SweepMeasurement" {
-		t.Errorf("suite bypassed proof: %+v", e)
+	// The suite's result is written to the receipt on the edge out of the suite,
+	// checked, and only then read: the measurement is never read from a file the
+	// suite wrote.
+	if e := invEdge(t, sweep, "validate measured pair"); e.To != "SweepReceiptChecked" || checkTarget(v.States, e.To) != "SweepMeasurementRead" || !slices.ContainsFunc(e.Effects, func(ef string) bool { return strings.HasPrefix(ef, "shell.run key=suite-receipt/") }) {
+		t.Errorf("suite bypassed its receipt: %+v", e)
 	}
-	for _, name := range []string{"SweepMeasurement", "SweepRepairRevalidate"} {
-		state := topState(t, name)
-		if state.Kind != "command" || !state.Idempotent || !slices.Contains(state.CommandKey, "{sweepAttempt}") {
-			t.Errorf("%s boundary not attempt-keyed: %+v", name, state)
+	for _, gone := range []string{"SweepMeasurement", "SweepRepairRevalidate"} {
+		if slices.ContainsFunc(v.States, func(s wf.StateView) bool { return s.Name == gone }) {
+			t.Errorf("%s still exists: the measurer is the suite script, not a second producer", gone)
 		}
 	}
 	fix := topState(t, "SweepFix")
-	if e := invEdge(t, fix, "diagnosis only; revalidate before filing"); e.To != "SweepRepairRevalidate" {
-		t.Errorf("diagnosis bypassed revalidation: %+v", e)
+	if e := invEdge(t, fix, "diagnosis only; re-read the receipt before filing"); e.To != "SweepDiagnosis" {
+		t.Errorf("diagnosis bypassed the receipt re-read: %+v", e)
 	}
 	for _, e := range fix.Edges {
 		if e.To == "ReportSweep" || e.To == "SweepPrepare" {
@@ -1020,10 +1024,10 @@ func TestInvariant18StatusComputed(t *testing.T) {
 			t.Errorf("%s: kind %q argv %v, want the report-status script routed by Cases", name, s.Kind, s.Argv)
 		}
 	}
-	// The drafter's text can reach Finish only through the computation.
+	// The rendered report can reach Finish only through the computation.
 	invOnlyFrom(t, "Finish", v.States, "Finish", "Report", "ResumeDiscovery")
-	if invReachesAvoiding(v.States, "ReportDraft", "Finish", "Report") {
-		t.Error("ReportDraft reaches Finish without passing Report (report-status)")
+	if invReachesAvoiding(v.States, "ReportRender", "Finish", "Report") {
+		t.Error("ReportRender reaches Finish without passing Report (report-status)")
 	}
 	for _, s := range v.States {
 		if s.Kind != "agent" {
@@ -1308,13 +1312,12 @@ func TestExhaustedEdgesAudited(t *testing.T) {
 		{"superauto", "StepBack", "rejected twice: forced redesign only on a trigger, else local", "CapThrashTest"},
 		{"superauto", "StepBack", "step-back call never repaired: cap and thrash test", "CapThrashTest"},
 		{"superauto", "CapThrashTest", "round cap reached: roastCodeRound >= 3 + redesignCycles.code", "FinalSHAGate"},
-		{"superauto", "StepKeys", "keys call never repaired: degrade", "FinalSHAGate"},
-		{"superauto", "ScopeFilter", "scope call never repaired: no routes, a gap", "FinalSHAGate"},
 		{"superauto", "ScopeAgent", "scope filter failed twice: no routes, a gap", "FinalSHAGate"},
 		{"superauto", "RedesignCode", "aborted: local fix", "ScopeAgent"},
 		{"superauto", "RedesignCode", "redesign budget spent: park, local fix", "ScopeAgent"},
 		{"superauto", "SweepFix", "diagnosis unavailable", "ReportStalled"},
-		{"superauto", "ReportDraft", "drafter failed twice: nothing can move", "ReportStalled"},
+		{"superauto", "ReportHead", "run branch head unreadable", "ReportStalled"},
+		{"superauto", "ReportRender", "report inputs unreadable", "ReportStalled"},
 		{"superauto", "Report", "status call never repaired: nothing can move", "ReportStalled"},
 		{"superauto", "ReportCollect", "collection call never repaired", "StopHard"},
 		// super-code.

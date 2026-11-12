@@ -41,14 +41,6 @@ A runtime file points at a rule's canonical home instead of restating it, copyin
 - resume.md was split out of SKILL.md (F6, F12, F46). Run discovery stays prose because it runs once per invocation and is judgment (which candidates match), not a mechanical step worth a script.
 
 
-## report-prompt.md
-
-- Removed the status-form list and every status rule paragraph; `scripts/report-status` implements them now (F0). With them went their rationales: `[degraded: ...]` attaches to the `completed with ...` form too, because a `clean`-only suffix forced the qualifier to be dropped exactly where the reader was already being warned (F22); `<N>` and `<M>` count code outcomes, with `codeBuckets.escalated` in `<M>` and a non-empty `codeBuckets.parked` adding `code findings parked`, because roast-only counters let a run that skipped both roasts, quarantined a task and merged over a finding open as `clean [degraded: plan roast skipped, code roast skipped]` (F20); the paragraph on `clean [degraded: ...]` no longer meaning "nothing was left for a human", since autonomous mode can answer a sibling's gate on the human's behalf (F23); and the skipped-roast rationale: nothing was reviewed, so zero Blocking means "never checked".
-- Removed the warning to future editors that letting `super-code` run its own Finish before `report` would cut off two sources, because the ledger and implementer reports live git-ignored inside the integration worktree (F24).
-- Removed the "easy to lose in a rewrite" lead-in to the Smells section (F25).
-- Replaced the "durable artifacts only" sourcing prohibition with report-prompt.md §Allowed sources, which lists every permitted source including the diff Entrypoints needs (F57, decision 2). The old text's reason survives: recollection and `super-code`'s non-durable return value are excluded because the drafter may not be the session that ran phase `code`.
-
-
 ## scope-filter-prompt.md
 
 
@@ -61,7 +53,7 @@ Source: `~/Documents/prompt-roast-handoff/super-auto-roast.md` and `super-auto-r
 
 | Item | Resolved in |
 |---|---|
-| F0 status line derived by the model | report-prompt.md §The status block; `scripts/report-status` |
+| F0 status line derived by the model | `scripts/report-status` |
 | F3 stop list missing capped-blocking | SKILL.md §Ending turns in an autonomous run (stop 4) |
 | F44 worked example contradicts item 6 | run-state.md §File format — worked example |
 | F45 roast cap stated differently | run-state.md item 5 (Roast iteration counts); SKILL.md §Roast caps points there |
@@ -73,10 +65,10 @@ Source: `~/Documents/prompt-roast-handoff/super-auto-roast.md` and `super-auto-r
 | S6 history in runtime files | this file's per-file headings |
 | S7 emphasis inflation | every runtime file; SKILL.md §Red Flags is an index |
 | S8 fix beads with no fence or done | SKILL.md §Fix-bead template |
-| S9 human-facing output with no shape | report-prompt.md §Output shape |
+| S9 human-facing output with no shape | `go/superauto/report.go` (section caps) |
 | S10 agent output not framed as data | SKILL.md §Data framing; `super-design/scripts/step-back-check` |
 | D1 pre-flight plugin update | SKILL.md §Pre-flight |
-| D2 scope fences list allowed sources | report-prompt.md §Allowed sources; SKILL.md §Fix-bead template |
+| D2 scope fences list allowed sources | SKILL.md §Fix-bead template |
 | D3 one data-framing rule | SKILL.md §Data framing; scope-filter-prompt.md §Prompt |
 | D4 Blocking safeguard line kept | scope-filter-prompt.md §Prompt |
 | D5 flag triple moved before pruning | SKILL.md §Invariants; SKILL.md §Red Flags |
@@ -91,8 +83,8 @@ Recipe inventory:
 - Slug derivation: SKILL.md §Run directory; judgment. It runs once per run and picks content words.
 - `+dirty:<hash>` recipe: resume.md §Switching definitions mid-run; judgment. It is rare.
 - Step-back keys file: SKILL.md §Step 1 — step back; mechanical, runs once per round, left as prose because its input is the reports' `## Confirmed findings` lists the orchestrator already holds.
-- Status line: report-prompt.md §The status block; scripted (`scripts/report-status`).
-- Scope routing: SKILL.md §Step 2 — scope filter; scripted (`scripts/scope-dispositions`).
+- Status line: scripted (`scripts/report-status`).
+- Scope routing: SKILL.md §Step 2 — scope filter; computed in Go (`ComputeScope`, go/superauto/scope.go).
 - Step-back validation: SKILL.md §Step 1 — step back; scripted (`super-design/scripts/step-back-check`).
 
 Stragglers fixed: none. Every canonical-home grep showed one statement at its home and pointers elsewhere.

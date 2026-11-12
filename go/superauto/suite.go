@@ -23,7 +23,7 @@ const (
 // finish: no prior sweep, run the suite, red stalls.
 type SuiteFlags struct {
 	OnRed       SuiteOnRed
-	SkipIfGreen bool // skip only for revalidated green product inputs and proven run-artifact-only successors
+	SkipIfGreen bool // skip only when the receipt's measurement passed and the identity is unchanged
 }
 
 // FixAllowed reports whether a red suite gets a fix when fixes were already
@@ -34,52 +34,76 @@ func (f SuiteFlags) FixAllowed(fixes int) bool { return f.OnRed == SuiteFixOnce 
 // that exits with it itself is reported as 1, so a skip is never faked.
 const suiteExitSkipped = 10
 
-// suiteScript retains command exit compatibility; measurement status in the
-// artifact independently distinguishes product red from invalid/unavailable.
+// suiteScript is the measurer. It captures the client and engine identity
+// before and after the command, and prints the measurement as its last stdout
+// line; the site routes that RunResult into the suite receipt. Exit stays the
+// command's exit (compatibility); the measurement status independently
+// distinguishes product red from invalid (identity moved or a tree dirty) and
+// unavailable (124-127).
+//
+// With the skip argument it skips (exit 10) only when the receipt's measurement
+// is a pass and the freshly captured identity equals that measurement's after
+// identity; the skip prints the reused measurement line again, so the skip's own
+// receipt still carries the green measurement. No file other than the receipt is
+// read or written.
 const suiteScript = suiteIdentityScript + `cmd=$1; dir=$2; skip=$3
-mkdir -p "$dir" || exit 125
-before=$(capture "$dir/suite-current-identity"); beforevalid=$?
-if [ -n "$skip" ] && [ "$beforevalid" -eq 0 ] && reuse; then
- tip=$(cat "$dir/suite-green-tip")
- echo "skipped: green at $tip"; exit 10
+receipt="$dir/suite-receipt.json"
+now() (
+ t=$EPOCHREALTIME
+ if [ -n "$t" ]; then t=$(printf '%s' "$t" | tr -d '.,'); echo $((t / 1000)); else echo $(($(date +%s) * 1000)); fi
+)
+before=$(capture); beforevalid=$?
+if [ -n "$skip" ] && [ "$beforevalid" -eq 0 ] && [ -f "$receipt" ]; then
+ if reused=$(node -e '
+const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));
+const l=String(r.Stdout).split("\n").filter(x=>x.startsWith("suite-measurement: ")).pop();
+const m=l?JSON.parse(l.slice(19)):null;
+const ok=m!==null&&m.status==="pass"&&m.exit===0&&JSON.stringify(m.after)===JSON.stringify(JSON.parse(process.argv[2]));
+if(!ok)process.exit(1);
+console.log("skipped: green at "+m.tip);
+console.log(l);
+' "$receipt" "$before" 2>/dev/null); then
+  printf '%s\n' "$reused"; exit 10
+ fi
 fi
-rm -f "$dir/suite-green-tip" "$dir/suite-green-identity" "$dir/suite-revalidation.json"
-cp "$dir/suite-current-identity" "$dir/suite-before-identity" || exit 125
-# Publish a fail-closed pending record before a runner can disappear.
-printf '\173"before":%s,"after":null,"command":' "$before" > "$dir/suite-measurement.json"
-q "$cmd" >> "$dir/suite-measurement.json"
-printf ',"exit":-1,"status":"unavailable"\175\n' >> "$dir/suite-measurement.json"
+tip=$(git rev-parse HEAD 2>/dev/null)
+start=$(now)
 (eval "$cmd"); rc=$?
 [ "$rc" -ne 10 ] || rc=1
-after=$(capture "$dir/suite-current-identity"); aftervalid=$?
+end=$(now)
+after=$(capture); aftervalid=$?
 status=invalid
 if [ "$beforevalid" -eq 0 ] && [ "$aftervalid" -eq 0 ] && [ "$before" = "$after" ]; then
  status=fail; [ "$rc" -ne 0 ] || status=pass
 fi
 case "$rc" in 124|125|126|127) status=unavailable ;; esac
-printf '\173"before":%s,"after":%s,"command":' "$before" "$after" > "$dir/suite-measurement.json"
-q "$cmd" >> "$dir/suite-measurement.json"
-printf ',"exit":%s,"status":"%s"\175\n' "$rc" "$status" >> "$dir/suite-measurement.json"
-if [ "$status" = pass ]; then
- git rev-parse HEAD > "$dir/suite-green-tip"
- cp "$dir/suite-before-identity" "$dir/suite-green-identity" || exit 125
- printf '%s\0' "$(git hash-object -- "$dir/suite-measurement.json")" >> "$dir/suite-green-identity"
-fi
+printf '\nsuite-measurement: \173"before":%s,"after":%s,"command":' "$before" "$after"
+q "$cmd"
+printf ',"exit":%s,"status":"%s","durationMs":%s,"tip":' "$rc" "$status" "$((end - start))"
+q "$tip"
+printf '\175\n'
 exit "$rc"`
 
-// SuiteStep builds the test-suite step of the report sweep and the finish.
+// SuiteStep builds the test-suite step of the report sweep, the finish and the
+// standalone super-code.
 //
-// Owns: the single test-command param and its aliases, the keyed,
-// Idempotent, Detached(60m) shell Command, the two flags, and the recorded
-// green tip (the command writes <run dir>/suite-green-tip on exit 0).
-// Does not: route; each site routes its RunResult (green, red, skipped).
-// Extend by: a new suite behaviour is a flag here; superauto.go and finish.go
-// never build their own suite command.
+// Keyed on ("suite", "{run}") and measured by its own script: the effect
+// result carries the suite-measurement line (before and after identity, exit,
+// status, duration and the tip it tested), and each site routes that RunResult
+// through persistSuiteReceipt into {records}/suite-receipt.json, the carrier
+// for later steps and for the next skip decision. The skip compares the fresh
+// identity with the receipt's after identity, never a file the suite wrote.
+// Owns: the single test-command param and its aliases, the keyed, Idempotent,
+// Detached(60m) shell Command and the two flags.
+// Does not: route, or write the receipt; each site routes its RunResult (green,
+// red, skipped) and attaches the receipt effect.
+// Extend by: a new suite behaviour is a flag here; superauto.go, finish.go and
+// code.go never build their own suite command.
 func SuiteStep[S any](d *wf.Def, f SuiteFlags) *wf.Command[S] {
 	skip := ""
 	if f.SkipIfGreen {
 		skip = "skip"
 	}
-	return shell.Command[S](d, shell.Run("bash", "-c", suiteScript, "suite", "{suite-command}", RunDirPath, skip)).
+	return shell.Command[S](d, shell.Run("bash", "-c", suiteScript, "suite", "{suite-command}", "{records}", skip)).
 		Key("suite", "{run}").Idempotent().Detached(60 * time.Minute)
 }

@@ -1,0 +1,112 @@
+package superauto
+
+import (
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
+	"slices"
+	"sort"
+	"strings"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+)
+
+// Report-time observations and their pure parsers: the ReportRender compute
+// fills ChangeFacts from git and bd output with these, hands the typed result
+// to renderReport and composes the handback. Nothing here reads a file or runs
+// a command itself.
+
+// reportRange is the revision range of the report's change facts: commits of
+// the run branch beyond its base branch, up to the observed tip.
+const reportRange = "{base}..{tip}"
+
+// parseChangeCommits reads `git log --format=%H %s` output.
+func parseChangeCommits(out string) []ChangeCommit {
+	var cs []ChangeCommit
+	for _, line := range strings.Split(out, "\n") {
+		sha, subject, _ := strings.Cut(strings.TrimSpace(line), " ")
+		if sha != "" {
+			cs = append(cs, ChangeCommit{SHA: sha, Subject: subject})
+		}
+	}
+	return cs
+}
+
+// parseDiffStat reads `git diff --stat` output into the changed paths and the
+// areas (top-level directories, "(root)" for files at the top) they fall in.
+func parseDiffStat(out string) (files, areas []string) {
+	seen := map[string]bool{}
+	for _, line := range strings.Split(out, "\n") {
+		path, _, ok := strings.Cut(line, " | ")
+		path = strings.TrimSpace(path)
+		if !ok || path == "" {
+			continue
+		}
+		files = append(files, path)
+		area := "(root)"
+		if dir, _, nested := strings.Cut(path, "/"); nested {
+			area = dir + "/"
+		}
+		if !seen[area] {
+			seen[area] = true
+			areas = append(areas, area)
+		}
+	}
+	sort.Strings(areas)
+	return files, areas
+}
+
+// closedBeads keeps the closed beads of the epic's tree, minus the review
+// bookkeeping beads (title "review: ..." or label sp:review).
+func closedBeads(all []bd.Issue) []ClosedBead {
+	var out []ClosedBead
+	for _, b := range all {
+		if b.Status != bd.Closed || strings.HasPrefix(b.Title, "review:") || slices.Contains(b.Labels, "sp:review") {
+			continue
+		}
+		out = append(out, ClosedBead{ID: b.ID, Title: b.Title})
+	}
+	return out
+}
+
+// reportPointers are the {records} files section 7 points at beyond the
+// run state, final review, roast report and suite receipt (which ReportInput
+// carries as paths): the findings ledger, present only when the run wrote it.
+func reportPointers(records string, ledgerWritten bool) []RecordRef {
+	if !ledgerWritten {
+		return nil
+	}
+	return []RecordRef{{Label: "findings ledger", Path: records + "/" + topLedgerPath}}
+}
+
+// resolveRecords binds the records token of a {records}-rooted path template.
+func resolveRecords(records, path string) string {
+	return strings.Replace(path, "{records}", records, 1)
+}
+
+// composeHandback is the message to the coordinator: sections 1, 2, 5 and 6
+// of the report, then the records root and the report file.
+func composeHandback(in ReportInput) string {
+	return renderHandback(in) + "\n" + reportLocations(in.Records)
+}
+
+// composeReport is report.md: the seven sections, then the same two lines.
+func composeReport(in ReportInput) string {
+	return renderReport(in) + "\n" + reportLocations(in.Records)
+}
+
+func reportLocations(records string) string {
+	return "records: " + records + "\nreport: " + records + "/" + ReportPath + "\n"
+}
+
+// writeReport writes report.md at ReportPath. The text is the renderer's
+// output; no agent writes it. The key carries the text's hash, so a changed
+// report is a new effect.
+func writeReport(text string) wf.Effect {
+	sum := sha256.Sum256([]byte(text))
+	return shell.Effect(wf.KeyOf("report", "{run}", hex.EncodeToString(sum[:8])),
+		shell.Run("bash", "-c", receiptWriteScript, "report", inRecords(ReportPath)).
+			WithStdin(base64.StdEncoding.EncodeToString([]byte(text))).In("{workdir}"))
+}

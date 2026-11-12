@@ -47,14 +47,14 @@ func TestRoastArgsRefResolvesLanePointer(t *testing.T) {
 		t.Fatal(err)
 	}
 	ws := t.TempDir()
-	p := filepath.Join(ws, "docs/superpowers/runs/s/s-roast-pr-1-args.json")
+	p := filepath.Join(ws, "records", "s-roast-pr-1-args.json")
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(p, []byte(`{"prompts":{"scouts":{"security":"sec prompt"},"seats":{"ground":"g"}}}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	params := map[string]string{"slug": "s", "mode": "pr", "round": "1"}
+	params := map[string]string{"slug": "s", "mode": "pr", "round": "1", "records": filepath.Join(ws, "records")}
 	if got, err := pr.Resolve(params, ws); err != nil || got != "sec prompt" {
 		t.Errorf("scout pointer: %q, %v", got, err)
 	}

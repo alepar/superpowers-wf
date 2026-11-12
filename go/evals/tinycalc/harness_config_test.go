@@ -132,6 +132,7 @@ func TestHarnessConfigurationPerEntry(t *testing.T) {
 			runs := entryRuns(t, harness, nil)
 			for _, entry := range []string{superauto.EntrySuperAuto, superauto.EntrySuperDesign, superauto.EntrySuperCode, superauto.EntrySuperRoast} {
 				issued := checkIssuedModels(t, entry, runs[entry], models)
+				checkReviewUnitsFresh(t, entry, runs[entry])
 				if harness != "codex" {
 					continue
 				}
@@ -191,4 +192,39 @@ func TestGenericHarnessWithFullModelMap(t *testing.T) {
 func snippet(s, at string) string {
 	i := strings.Index(strings.ToLower(s), strings.ToLower(at))
 	return s[max(0, i-60):min(len(s), i+60)]
+}
+
+// checkReviewUnitsFresh requires the scripted run to flag no review-class unit
+// in review provenance: the oracle claims every unit with context fresh, as the
+// issued started template tells a coordinator to. Entries that run a review
+// (super-code and the roast) must also have settled at least one, or the check
+// would pass on a status that lists nothing.
+func checkReviewUnitsFresh(t *testing.T, entry string, r evalRun) {
+	t.Helper()
+	raw, err := json.Marshal(r.status)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gaps, err := superauto.ReviewContextGaps(raw)
+	if err != nil {
+		t.Fatalf("%s: %v", entry, err)
+	}
+	if len(gaps) != 0 {
+		t.Errorf("%s: review-class units not confirmed fresh: %q", entry, gaps)
+	}
+	if entry == superauto.EntrySuperDesign {
+		return
+	}
+	reviews := 0
+	for _, u := range r.status.Units {
+		if strings.HasSuffix(u.Class, "/Review") || strings.HasSuffix(u.Class, "/FinalRev") || strings.HasSuffix(u.Class, "/RoastSeatJudge") || strings.HasSuffix(u.Class, "/RoastScoutRun") {
+			reviews++
+			if u.Context != "fresh" {
+				t.Errorf("%s: %s context %q", entry, u.Name, u.Context)
+			}
+		}
+	}
+	if reviews == 0 {
+		t.Errorf("%s: no review-class unit in the final status; the freshness check measured nothing", entry)
+	}
 }

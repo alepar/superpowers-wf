@@ -1,5 +1,14 @@
 # Superpowers Release Notes
 
+## Unreleased
+
+### Workflow (super-*)
+
+- **Fresh context by default.** Every issued agent instruction carries `context: fresh`, and the coordinator bootstrap's `started` template passes `--context fresh`. Per harness, fresh means: Claude Code, dispatch with any non-fork subagent type (a fork inherits the parent conversation); Codex, spawn with no parent history, which on MultiAgentV2 is `fork_turns: "none"` (the default is `"all"`) and on the legacy multi-agent tool is `fork_context` omitted or false. Verified against the Codex source, `codex-rs/core/src/tools/handlers/multi_agents_spec.rs` at tag `rust-v0.167.1` (Codex CLI 0.167.1): https://github.com/openai/codex/blob/rust-v0.167.1/codex-rs/core/src/tools/handlers/multi_agents_spec.rs. The spawn schema is version-dependent.
+- **Review provenance.** Before the report is drafted a Command writes `wf status --json` to `{records}/status.json`; the report's Gates section and the hand-back list every review-class unit whose context mode there is not `fresh` (unrecorded or inherited). An unreadable snapshot is reported as unavailable, never as clean.
+- **Report rendered from the run's real records.** Section 5 and Details point only at files the run wrote (the final review at its stamped absolute path, the code roast's report, `suite-receipt.json`), resolved from the same path constants their writers use; the roast's confirmed findings come from its typed result. A run with no final review lists an Untested item. Sections 1-6 stay within 80 lines: past that, gate rows, lesser open issues and escalations are cut from the end, each cut list ends with a pointer line naming the records file holding the full list, and the status line, Blocking and Should-fix issues and the first escalation are never cut. The status line is cut by characters, not bytes.
+- **Run records live outside the worktree.** Deviation from 6.8: run dir is not committed; durability comes from the journal and `{records}` living outside the worktree. A run whose run.md exists only in the old in-tree `docs/superpowers/runs/{slug}/` location stops at start/resume with `run predates the records root (sw-2ku I1): finish it on the previous binary or start a new run`; it is not migrated.
+
 ## v6.3.0 (2026-08-12)
 
 ### Harness Support

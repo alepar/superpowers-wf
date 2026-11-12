@@ -35,7 +35,7 @@ Task tool (general-purpose), model tier: strong:
     bead's `owns:` / `consumes:` / `boundary contract:` lines and `- [ ]` acceptance lines beneath it]
 
     ## Requirements (canonical)
-    [REQUIREMENTS_CANONICAL — the orchestrator's R1…Rn list, one observable outcome each]
+    [The canonical step's result, in the Inputs block above: the orchestrator's R1…Rn list as `requirements`, one observable outcome each. Map every R-id in it.]
 
     ## Precomputed graph checks
     [PRECHECK — the `coverage-precheck` output for this round.] The caller has already filed
@@ -88,28 +88,24 @@ Task tool (general-purpose), model tier: strong:
 
     ## Output (structured; no prose essay)
 
-    First the requirement block, one line per canonical id:
+    Return one JSON object and nothing else; the workflow validates it against its schema and
+    renders the review file from it. No markdown, no prose outside the object.
 
-        requirements:
-        R1 → bd-101, bd-104
-        R2 → (unmapped)
-        R-new: <text> → bd-107
-
-    Every requirement mapped `(unmapped)` also appears as a GAP finding below.
-
-    Then one entry per finding:
-    - **type:** `GAP` | `ORPHAN` | `UNOWNED-SEAM`
-    - **subject:** the R-id, baseline row id or goal outcome (GAP), the task id (ORPHAN), the boundary (seam)
-    - **evidence:** the unmapped outcome, or for a baseline row the human's words, the
-      constraint the revision or tasks add and why the tasks cannot deliver the outcome; the orphaned task's line; the two task ids, the
-      exchanged thing and the quoted text implying it
-    - **proposed fix:** a new leaf under a named epic, or a new subepic needing design; for
-      ORPHAN, delete the task or name the goal outcome it serves; for UNOWNED-SEAM, the
-      boundary to contract
-
-    Last, at most two lines, only when a subepic cannot be judged from its Goal and task lines:
-
-        NEEDS-SPEC: <subepic id> — <what you could not judge without it>
+    - `requirements`: array, one entry per canonical id, as `{"id": "R1", "tasks": ["bd-101", "bd-104"]}`.
+      An unmapped requirement has `"tasks": []` and also appears as a GAP finding. Each
+      outcome of yours the list lacks is `{"id": "R-new", "text": "<text>", "tasks": ["bd-107"]}`.
+    - `findings`: array, one entry per finding, each `{"type", "subject", "evidence", "proposedFix"}`:
+      - **type:** `GAP` | `ORPHAN` | `UNOWNED-SEAM`
+      - **subject:** the R-id, baseline row id or goal outcome (GAP), the task id (ORPHAN), the boundary (seam)
+      - **evidence:** the unmapped outcome, or for a baseline row the human's words, the
+        constraint the revision or tasks add and why the tasks cannot deliver the outcome; the orphaned task's line; the two task ids, the
+        exchanged thing and the quoted text implying it; or `not checked: <reason>`
+      - **proposedFix:** a new leaf under a named epic, or a new subepic needing design; for
+        ORPHAN, delete the task or name the goal outcome it serves; for UNOWNED-SEAM, the
+        boundary to contract
+    - `needsSpec`: array of strings, `<subepic id> — <what you could not judge without it>`, only
+      for a subepic that cannot be judged from its Goal and task lines; `[]` otherwise
+    - `notes`: string (optional), free prose; nothing reads it
 
     State each finding at full strength. Filtering happens downstream, so do not pre-filter by
     importance or certainty.

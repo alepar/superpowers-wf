@@ -22,7 +22,7 @@ import (
 
 // roundParams are the run parameters of the roast harness.
 func roundParams() map[string]string {
-	return map[string]string{"slug": roastTestSlug, "runTag": "tag1", SkillsRootParam: "/skills", "workdir": ".", "integrationWorktree": ".", "base": "main"}
+	return map[string]string{"slug": roastTestSlug, "runTag": "tag1", "records": "records", SkillsRootParam: "/skills", "workdir": ".", "integrationWorktree": ".", "base": "main"}
 }
 
 // pagedRound plays one PR roast round (the round of TestRoastPRConverged) under
@@ -38,12 +38,12 @@ func pagedRound(t *testing.T, r *roastRun, n int, script ...wftest.Step) *wftest
 // roundHead is the round's script up to the findings being deduped: triage, two
 // scouts, the dedupe. The writer and the judge Map follow inline.
 func roundHead() []wftest.Step {
-	return prRound(nil, RoastReporterOut{})[:4]
+	return prRound(nil, okReport)[:4]
 }
 
 // roundTail is the reporter's answer after the panels.
 func roundTail() wftest.Step {
-	return wftest.SubmitAt("RoastReporter", RoastReporterOut{Verdict: Converged, Report: "# report"})
+	return wftest.SubmitAt("RoastReporter", okReport)
 }
 
 // roundOutcome is what a configuration must not change: the terminal, the route
@@ -342,7 +342,7 @@ func TestSuperautoSweepRepairFilingReplay(t *testing.T) {
 	wftest.EffectDone(r.world, "bd", "create", bd.IssueKey("sp:E1", "sweep-sweep-repair-1/parser: repair parser"))
 	wftest.Set(r.world, bd.ListByLabel("sp:E1"), []bd.Issue{{ID: "F1", Title: "sweep-sweep-repair-1/parser: repair parser"}})
 	tr := sweepRun(t, r, nil, wftest.SubmitAt("SweepFix", repairDiagnosis(false)), wftest.CrashAfterIntent("bd", "create"), wftest.Resume(), codeDrained())
-	if count(tr.Route(), "SweepFix") != 1 || count(tr.Route(), "SweepRepairCode") != 1 || count(tr.Route(), "ReportSweep") != 2 || !slices.Contains(tr.Route(), "ReportDraft") {
+	if count(tr.Route(), "SweepFix") != 1 || count(tr.Route(), "SweepRepairCode") != 1 || count(tr.Route(), "ReportSweep") != 2 || !slices.Contains(tr.Route(), "ReportRender") {
 		t.Fatalf("replayed route %v", tr.Route())
 	}
 	if len(record.Measurements) != 2 || !slices.Equal(record.Invocations, []string{"sweep-repair-1"}) {

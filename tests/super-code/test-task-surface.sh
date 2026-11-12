@@ -39,6 +39,24 @@ assert_has "$err" "not at $base: c.txt" "the missing file is named on stderr"
 run bash "$S" --base "$base" b.txt
 assert_eq "$out" "25" "a single file"
 
+echo "task-surface: --exclude"
+mkdir -p docs/superpowers/runs/x evidence/y src
+head -c 800 /dev/zero | tr '\0' r > docs/superpowers/runs/x/run.md
+head -c 800 /dev/zero | tr '\0' e > evidence/y/log.txt
+head -c 80 /dev/zero | tr '\0' s > src/code.go
+git add . && git commit -qm scoped
+scoped=$(git rev-parse HEAD)
+run bash "$S" --base "$scoped" docs/superpowers/runs/x/run.md evidence/y/log.txt src/code.go
+assert_eq "$out" "420" "with no --exclude nothing is dropped ((800+800+80)/4)"
+run bash "$S" --base "$scoped" --exclude 'docs/superpowers/runs/**' --exclude 'evidence/**' docs/superpowers/runs/x/run.md evidence/y/log.txt src/code.go
+assert_eq "$out" "20" "run record and evidence drop out; only the code path counts (80/4)"
+assert_has "$err" "excluded: docs/superpowers/runs/x/run.md" "an excluded run record is named on stderr"
+assert_has "$err" "excluded: evidence/y/log.txt" "an excluded evidence file is named on stderr"
+run bash "$S" --base "$scoped" --exclude 'evidence/**' docs/superpowers/runs/x/run.md src/code.go
+assert_eq "$out" "220" "excludes exactly what it is passed: the run record still counts ((800+80)/4)"
+run bash "$S" --base "$scoped" --exclude
+assert_eq "$code" 2 "--exclude without a glob exits 2"
+
 echo "task-surface: bad input"
 run bash "$S" --base deadbeefdeadbeef a.txt
 assert_eq "$code" 2 "unknown sha exits 2"

@@ -281,6 +281,11 @@ func designScriptReads(d wf.ObservationDesc) (json.RawMessage, bool) {
 		out, _ := json.Marshal(shell.Result{Stdout: "[]"})
 		return out, true
 	}
+	if strings.Contains(string(argv), ".report.json") {
+		b, _ := json.Marshal(roastResult("Blocking", nil, roastFinding("Blocking", "spec.md:1")))
+		out, _ := json.Marshal(shell.Result{Stdout: string(b)})
+		return out, true
+	}
 	if strings.Contains(string(argv), `"cat"`) {
 		out, _ := json.Marshal(shell.Result{Stdout: "root spec baseline"})
 		return out, true
@@ -298,18 +303,25 @@ func designScriptReads(d wf.ObservationDesc) (json.RawMessage, bool) {
 	return nil, false
 }
 
+// The coverage steps' typed results: one requirement mapped by both reviewers, no findings.
+var (
+	coverageCanonSample  = CoverageCanonResult{Requirements: []CoverageRequirement{{ID: "R1", Text: "the outcome"}}}
+	coverageReviewSample = CoverageReviewResult{Requirements: []CoverageMapping{{ID: "R1", Tasks: []string{"t1"}}}, Findings: []CoverageFinding{}, NeedsSpec: []string{}}
+	coverageUnionSample  = CoverageUnionResult{Valid: 2, Findings: []CoverageFinding{}}
+)
+
 // designThroughCoverage scripts a root run from the brainstorm to the end of a
 // one-round coverage loop that changed nothing.
 func designThroughCoverage() []wftest.Step {
 	return []wftest.Step{
-		wftest.SubmitAt("RootBrainstorm", brainstormOut{Spec: Spec{Path: "docs/superpowers/runs/demo/demo-design.md", Goal: "demo goal"}}),
+		wftest.SubmitAt("RootBrainstorm", brainstormOut{Spec: Spec{Path: "docs/superpowers/specs/demo/demo-design.md", Goal: "demo goal"}}),
 		wftest.SubmitAt("KeyAbs", keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends demo.\n"}),
 		wftest.SubmitAt("Decompose", designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1"}}}),
 		wftest.SubmitAt("PromoReview", promoOut{Status: promoComplete, Split: true, Promoted: []string{"c1"}}),
-		wftest.SubmitAt("CoverageCanon", coverageCanon{Requirements: 1}),
-		wftest.SubmitAt("CoverageReview", coverageReview{Path: "r1"}),
-		wftest.SubmitAt("CoverageReview2", coverageReview{Path: "r2"}),
-		wftest.SubmitAt("CoverageUnion", coverageReviews{Valid: 2}),
+		wftest.SubmitAt("CoverageCanon", coverageCanonSample),
+		wftest.SubmitAt("CoverageReview", coverageReviewSample),
+		wftest.SubmitAt("CoverageReview2", coverageReviewSample),
+		wftest.SubmitAt("CoverageUnion", coverageUnionSample),
 		wftest.SubmitAt("CoverageApply", coverageApplied{}),
 	}
 }
@@ -342,7 +354,7 @@ func runDesign(t *testing.T, o Options, w *wftest.World, steps ...wftest.Step) *
 
 func runDesignFrom(t *testing.T, handedIn string, o Options, w *wftest.World, steps ...wftest.Step) *wftest.Trace {
 	t.Helper()
-	params := map[string]string{"slug": "demo", "skillsRoot": skillsRootFor(t), "workdir": "/wt"}
+	params := map[string]string{"slug": "demo", "records": "/records", "skillsRoot": skillsRootFor(t), "workdir": "/wt"}
 	return wftest.New(designHarness(handedIn), wftest.WithOptions(o), wftest.WithParams(params),
 		wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 }
@@ -375,10 +387,10 @@ func autoAnswered(t *testing.T, tr *wftest.Trace) []string {
 
 func TestDesignHandsOffReady(t *testing.T) {
 	steps := append(designThroughCoverage(),
-		roastRound(NotConverged, 1, "docs/superpowers/runs/demo/demo-roast-design-1.md"),
-		wftest.SubmitAt("Step1", stepBackOut{Decision: "local"}),
+		roastRound(NotConverged, 1, "/records/demo-roast-design-1.md"),
+		wftest.SubmitAt("Step1", stepBackLocal()),
 		wftest.SubmitAt("Fix", fixOut{Fixed: true}),
-		roastRound(Converged, 0, "docs/superpowers/runs/demo/demo-roast-design-2.md"),
+		roastRound(Converged, 0, "/records/demo-roast-design-2.md"),
 		wftest.SubmitAt("GraphJudge", graphProposal{Applied: 1, Proposed: 1}),
 	)
 	w := designWorld(bd.Issue{ID: "l1"})
@@ -409,7 +421,7 @@ func TestDesignHandsOffReady(t *testing.T) {
 			ledgerArgv = argv
 		}
 	}
-	if !strings.Contains(ledgerArgv, "--report 1=docs/superpowers/runs/demo/demo-roast-design-1.md") {
+	if !strings.Contains(ledgerArgv, "--report 1=/records/demo-roast-design-1.md") {
 		t.Errorf("ledger argv %q lacks round 1's report", ledgerArgv)
 	}
 	if res := designResultOf(t, tr); res.Outcome != DesignReadyOutcome || res.EpicID != "e1" {
@@ -521,10 +533,10 @@ func TestDesignCoverageRoundTwo(t *testing.T) {
 	steps := designThroughCoverage()
 	steps = append(steps[:len(steps)-1],
 		wftest.SubmitAt("CoverageApply", coverageApplied{TreeChanged: true}),
-		wftest.SubmitAt("CoverageCanon", coverageCanon{Requirements: 1}),
-		wftest.SubmitAt("CoverageReview", coverageReview{Path: "r1"}),
-		wftest.SubmitAt("CoverageReview2", coverageReview{Path: "r2"}),
-		wftest.SubmitAt("CoverageUnion", coverageReviews{Valid: 2}),
+		wftest.SubmitAt("CoverageCanon", coverageCanonSample),
+		wftest.SubmitAt("CoverageReview", coverageReviewSample),
+		wftest.SubmitAt("CoverageReview2", coverageReviewSample),
+		wftest.SubmitAt("CoverageUnion", coverageUnionSample),
 		wftest.SubmitAt("CoverageApply", coverageApplied{}),
 		wftest.SubmitAt("GraphJudge", graphProposal{}))
 	w := designWorld()
@@ -539,8 +551,8 @@ func TestDesignCoverageRoundTwo(t *testing.T) {
 		}
 	}
 	want := []string{
-		"coverage-divergence docs/superpowers/runs/demo/coverage-findings-round-1.md docs/superpowers/runs/demo/coverage-findings-round-1.md",
-		"coverage-divergence docs/superpowers/runs/demo/coverage-findings-round-1.md docs/superpowers/runs/demo/coverage-findings-round-2.md",
+		"coverage-divergence /records/coverage-findings-round-1.md /records/coverage-findings-round-1.md",
+		"coverage-divergence /records/coverage-findings-round-1.md /records/coverage-findings-round-2.md",
 	}
 	if !slices.Equal(diverge, want) {
 		t.Errorf("divergence runs %q, want %q", diverge, want)
@@ -618,9 +630,9 @@ func TestNoStubYieldInDesign(t *testing.T) {
 	}
 }
 
-// Every file the coverage tally and divergence scripts read is written by a
-// state of the round, whose instruction names its path, and the single review
-// the tally expects twice is two reviewer states.
+// Every file the coverage tally and divergence scripts read is rendered from the
+// steps' typed results by the edge out of the union, checked before the tally
+// runs, and the single review the tally expects twice is two reviewer states.
 func TestCoverageInputsProduced(t *testing.T) {
 	steps := append(designThroughCoverage(), wftest.SubmitAt("GraphJudge", graphProposal{}))
 	w := designWorld()
@@ -628,35 +640,52 @@ func TestCoverageInputsProduced(t *testing.T) {
 	if got := tr.Terminal(); got != "DesignReady" {
 		t.Fatalf("terminal %q, want DesignReady; route %v", got, tr.Route())
 	}
-	run := "docs/superpowers/runs/demo/"
+	run := "/records/"
 	canon, r1, r2, findings := run+"coverage-round-1-requirements.md", run+"coverage-round-1-review-1.md",
 		run+"coverage-round-1-review-2.md", run+"coverage-findings-round-1.md"
 	issued := firstIssued(t, tr)
-	for state, path := range map[string]string{"CoverageCanon": canon, "CoverageReview": r1, "CoverageReview2": r2, "CoverageUnion": findings} {
+	for _, state := range []string{"CoverageCanon", "CoverageReview", "CoverageReview2", "CoverageUnion"} {
 		in, ok := issued[state]
 		if !ok {
 			t.Errorf("%s was never issued; route %v", state, tr.Route())
 			continue
 		}
-		if !strings.Contains(in.Prompt, path) {
-			t.Errorf("%s instruction does not name %s", state, path)
+		for _, path := range []string{canon, r1, r2, findings} {
+			if strings.Contains(in.Prompt, path) && state != "CoverageCanon" {
+				t.Errorf("%s instruction names %s, a file the workflow renders", state, path)
+			}
 		}
 	}
-	assertOrder(t, tr.Route(), "CoveragePre", "CoverageCanon", "CoverageReview", "CoverageReview2", "CoverageUnion", "CoverageTally", "CoverageDiverge", "CoverageApply")
+	assertOrder(t, tr.Route(), "CoveragePre", "CoverageCanon", "CoverageReview", "CoverageReview2", "CoverageUnion", "CoverageRendered", "CoverageTally", "CoverageDiverge", "CoverageApply")
 	var tally, diverge string
+	var rendered []string
 	for _, e := range wftest.Applied(w) {
-		switch a := argvString(e); {
+		a := argvString(e)
+		switch {
 		case strings.Contains(a, "requirements-tally"):
 			tally = a
 		case strings.Contains(a, "coverage-divergence"):
 			diverge = a
+		case strings.Contains(a, "coverage-file"):
+			rendered = append(rendered, a)
+		}
+	}
+	for _, path := range []string{canon, r1, r2, findings} {
+		n := 0
+		for _, a := range rendered {
+			if strings.HasSuffix(a, "coverage-file "+path) {
+				n++
+			}
+		}
+		if n != 1 {
+			t.Errorf("%s rendered %d times, want once; effects %q", path, n, rendered)
 		}
 	}
 	if !strings.HasSuffix(tally, "requirements-tally "+canon+" "+r1+" "+r2) {
-		t.Errorf("tally argv %q does not read the written files", tally)
+		t.Errorf("tally argv %q does not read the rendered files", tally)
 	}
 	if !strings.HasSuffix(diverge, "coverage-divergence "+findings+" "+findings) {
-		t.Errorf("divergence argv %q does not read the written findings file", diverge)
+		t.Errorf("divergence argv %q does not read the rendered findings file", diverge)
 	}
 	produced := map[string]string{}
 	for _, s := range designView(t).States {
@@ -805,7 +834,7 @@ func TestKeyAbsEdgeAppliesTheSection(t *testing.T) {
 
 func TestKeyAbsAnswerWithoutHeadingRefused(t *testing.T) {
 	tr := runDesign(t, Options{}, designWorld(),
-		wftest.SubmitAt("RootBrainstorm", brainstormOut{Spec: Spec{Path: "docs/superpowers/runs/demo/demo-design.md", Goal: "demo goal"}}),
+		wftest.SubmitAt("RootBrainstorm", brainstormOut{Spec: Spec{Path: "docs/superpowers/specs/demo/demo-design.md", Goal: "demo goal"}}),
 		wftest.SubmitAt("KeyAbs", keyAbsOut{Section: "abstractions: none"}))
 	wftest.AssertClass(t, tr, "KeyAbs", wf.Refused)
 }
@@ -847,5 +876,25 @@ func TestKeyAbsApplyScript(t *testing.T) {
 	got, err = apply(orig, "no heading here\n")
 	if err == nil || got != orig {
 		t.Errorf("(e) err %v spec %q, want refusal and the spec untouched", err, got)
+	}
+}
+
+// A degraded design roast's result confirms nothing because the reporter
+// failed: its keys are unreadable, and the round never reaches Step 1 with
+// empty keys.
+func TestDesignDegradedRoastKeysAreUnreadable(t *testing.T) {
+	steps := append(designThroughCoverage(), roastRound(Degraded, 0, "/records/demo-roast-design-1.md"))
+	w := designWorld(bd.Issue{ID: "l1"})
+	b, _ := json.Marshal(roastResult("Should-fix", []string{RoastDegradedQualifier}))
+	degraded, _ := json.Marshal(shell.Result{Stdout: string(b)})
+	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		if argv, _ := json.Marshal(d.Args["argv"]); d.Adapter == "shell" && strings.Contains(string(argv), ".report.json") {
+			return degraded, true
+		}
+		return designScriptReads(d)
+	})
+	tr := runDesign(t, Options{Autonomous: true}, w, steps...)
+	if visitsOf(tr, "StepKeys") == 0 || visitsOf(tr, "Step1") != 0 || tr.Terminal() != "DesignStopped" {
+		t.Errorf("a degraded design roast was read as empty keys: terminal %q route %v", tr.Terminal(), tr.Route())
 	}
 }

@@ -42,8 +42,8 @@ import (
 //	S6  Caps + judges       RoastJudgeItems, RoastWriteFindings, RoastJudges (panel child: judgePanelChild)
 //	S7  Route + coverage    RoastRouteCoverage
 //	S8  Reporter            RoastReporterInputs, RoastReporter (exhausted -> RoastFallbackReport)
-//	S9  Enforce             RoastEnforce
-//	S10 Write + format check RoastFormatCheck, RoastFormatRepair, RoastRepairCheck
+//	S9  Enforce             RoastEnforce (renders the report markdown from the typed result)
+//	S10 Write               RoastWriteReport (the engine writes the report file)
 //	S11 Handoff             merged: the handoff is the terminal reached through
 //	                        RoastVerdictRoute; it returns the report and
 //	                        findings refs as RoastResult and does nothing else
@@ -66,7 +66,7 @@ import (
 // roastFindingsDir is the round's findings directory, beside the round's args
 // and report: RoastWriteFindings writes one f<id>.json per judged finding
 // there and RoastJudges reads them back.
-const roastFindingsDir = RunDirPath + "/{slug}-roast-{mode}-{round}/findings"
+const roastFindingsDir = "{slug}-roast-{mode}-{round}/findings"
 
 // roastWriteFindingsScript writes one findings/<id>.json per line of stdin
 // ("<id>\t<json>"), each through a temp file and a rename, then removes every
@@ -88,16 +88,27 @@ for f in "$d"/f*.json; do
   case "$keep" in *" ${f##*/} "*) ;; *) rm -f "$f" || exit 1 ;; esac
 done`
 
-const roastArgsPath = RunDirPath + "/{slug}-roast-{mode}-{round}-args.json"
+// roastWriteReportScript writes the rendered report (stdin) to $1 through a
+// temp file and a rename, so a reader never sees half a report. The same input
+// writes the same file, so it is idempotent.
+//
+// The input is the typed result as one JSON line, then the markdown. $2 is the
+// path of the typed result beside the report: the fix loop reads the verdict,
+// the keys and the tagged findings from that file, never from the markdown.
+const roastWriteReportScript = `p=$1; mkdir -p "$(dirname "$p")" || exit 1
+IFS= read -r js && printf '%s\n' "$js" > "$2.tmp" && mv "$2.tmp" "$2" || exit 1
+cat > "$p.tmp" && mv "$p.tmp" "$p"`
+
+const roastArgsPath = "{slug}-roast-{mode}-{round}-args.json"
 
 // Path of the file dispatch-text writes for one PR round: the text the
 // mechanical assembler agent is told to read and follow.
 // roastAssembleDir is dispatch-text's OUT_DIR for the round's assembly: the
 // assembler relays it as an absolute path, but the selection it wrote is read
 // from this fixed place in the run tree.
-const roastAssembleDir = ".superpowers/sdd/{epic}-plan/assembled/roast-code-{runTag}-r{round}"
+const roastAssembleDir = PlanWorkspacePath + "/assembled/roast-code-{runTag}-r{round}"
 
-const roastAssemblePath = RunDirPath + "/{slug}-roast-{mode}-{round}-assemble.md"
+const roastAssemblePath = "{slug}-roast-{mode}-{round}-assemble.md"
 
 // roastBoundedCause is the assembler cause that names a provenance-only
 // failure of review input selection, which permits a bounded direct review.
@@ -198,6 +209,7 @@ type RoastRawFinding struct {
 // finding from its members, so no claim, location or evidence is lost.
 type RoastDedupeGroups struct {
 	Groups []RoastDedupeGroup `json:"groups"`
+	Notes  string             `json:"notes,omitempty"`
 }
 
 // RoastDedupeGroup is one group: its raw ids, the severity the deduper
@@ -261,6 +273,7 @@ type RoastScoutResult struct {
 type RoastTriageResult struct {
 	Lanes   []string `json:"lanes"`
 	Domains []string `json:"domains"`
+	Notes   string   `json:"notes,omitempty"`
 }
 
 // activated is the extra lanes the triage answer asks for: each named lane,
@@ -544,24 +557,13 @@ func readinessOf(e roastEvidence) RoastReadiness {
 }
 
 // standaloneReadiness is a PR round no run produced: the range is reviewable in
-// full unless it touches the run's own records, which a review of the change
-// cannot vouch for. 6.8 left readiness to the caller; the binary is the caller.
+// full once its touched paths are scoped by reviewPathspec (run records and
+// evidence never reach this set). 6.8 left readiness to the caller; the binary
+// is the caller.
 func standaloneReadiness(e roastEvidence) RoastReadiness {
 	rng := fmt.Sprintf("standalone pr %s..%s", e.Base, e.Head)
-	unavailable := func(why string) RoastReadiness {
-		return RoastReadiness{Coverage: "unknown", Provenance: "unavailable", Basis: rng + ": " + why}
-	}
 	if e.TouchedErr != "" {
-		return unavailable("git diff failed: " + e.TouchedErr)
-	}
-	var records []string
-	for _, p := range e.Touched {
-		if strings.HasPrefix(p, "docs/superpowers/runs/") || strings.HasPrefix(p, ".superpowers/") {
-			records = append(records, p)
-		}
-	}
-	if len(records) > 0 {
-		return unavailable("run records in range: " + strings.Join(records, ", "))
+		return RoastReadiness{Coverage: "unknown", Provenance: "unavailable", Basis: rng + ": git diff failed: " + e.TouchedErr}
 	}
 	return RoastReadiness{Coverage: "complete", Provenance: "available", Basis: rng + ": no run records in range"}
 }
@@ -601,25 +603,15 @@ type RoastReporterIn struct {
 	Independence  string `json:"INDEPENDENCE"`
 }
 
-// RoastReporterOut is the reporter's schema-validated return.
-type RoastReporterOut struct {
-	Verdict RoastVerdict `json:"verdict"`
-	Report  string       `json:"report"`
-}
-
-// RoastEnforced is the round's report identity after the engine computed the
-// verdict (S9). The reporter agent wrote the report file at Path itself;
-// Report is the immutable source id the format check files its occurrences
-// under, and it is the same path.
+// RoastEnforced is the round's report after the engine computed the verdict
+// (S9): the verdict, the report's path and the markdown rendered from the
+// reporter's typed result with the engine's own qualifiers and header lines.
+// RoastWriteReport writes it at Path; no agent writes the report file.
 type RoastEnforced struct {
-	Verdict RoastVerdict `json:"verdict"`
-	Path    string       `json:"path"`
-	Report  string       `json:"reportSource"`
-}
-
-// RoastRepair is the format-repair agent's repaired report.
-type RoastRepair struct {
-	Path string `json:"repairPath"`
+	Verdict        RoastVerdict `json:"verdict"`
+	Path           string       `json:"path"`
+	ReportMarkdown string       `json:"reportMarkdown"`
+	ReportPayload  string       `json:"reportPayload"` // the typed result as one JSON line, then the markdown
 }
 
 // roastConverged is the converged qualifier rule (D3 invariant 10): never on
@@ -649,32 +641,31 @@ func roastVerdict(round, limit int, degraded bool, cov RoastCoverage) RoastVerdi
 
 // States of the super-roast definition.
 type (
-	RoastPreFlight      struct{} // S0
-	RoastAssembleText   struct{} // S1, PR: dispatch-text assemble
-	RoastAssembler      struct{} // S1, PR: the mechanical agent that follows it
-	RoastReadinessFacts struct{} // S1, the round's review readiness
-	RoastAssembleArgs   struct{} // S1
-	RoastHandAssemble   struct{} // S1, assemble-args exit 4
-	RoastRunFacts       struct{} // S1, prompt placeholders from the args
-	RoastTriage         struct{} // S3
-	RoastCoreScouts     struct{} // S3
-	RoastExtraLanes     struct{} // S4, the activated lanes (none after a dead triage)
-	RoastExtraScouts    struct{} // S4
-	RoastRawFindings    struct{} // S4, pools both fan-outs for dedupe
-	RoastDedupe         struct{} // S5
-	RoastDedupeFallback struct{} // S5, dedupe dead twice
-	RoastJudgeItems     struct{} // S6, the findings the panels judge
-	RoastWriteFindings  struct{} // S6, writes one findings file per judged finding
-	RoastJudges         struct{} // S6
-	RoastRouteCoverage  struct{} // S7
-	RoastReporterInputs struct{} // S8, reporter placeholders
-	RoastReporter       struct{} // S8
-	RoastFallbackReport struct{} // S8, reporter dead twice
-	RoastEnforce        struct{} // S9
-	RoastFormatCheck    struct{} // S10
-	RoastFormatRepair   struct{} // S10, exit 4
-	RoastRepairCheck    struct{} // S10, repair accepted or not
-	RoastVerdictRoute   struct{} // S11, merged
+	RoastPreFlight           struct{} // S0
+	RoastAssembleText        struct{} // S1, PR: dispatch-text assemble
+	RoastAssembler           struct{} // S1, PR: the mechanical agent that follows it
+	RoastReadinessFacts      struct{} // S1, the round's review readiness
+	RoastStandaloneReadiness struct{} // S1, standalone PR: readiness from the range
+	RoastAssembleArgs        struct{} // S1
+	RoastHandAssemble        struct{} // S1, assemble-args exit 4
+	RoastRunFacts            struct{} // S1, prompt placeholders from the args
+	RoastTriage              struct{} // S3
+	RoastCoreScouts          struct{} // S3
+	RoastExtraLanes          struct{} // S4, the activated lanes (none after a dead triage)
+	RoastExtraScouts         struct{} // S4
+	RoastRawFindings         struct{} // S4, pools both fan-outs for dedupe
+	RoastDedupe              struct{} // S5
+	RoastDedupeFallback      struct{} // S5, dedupe dead twice
+	RoastJudgeItems          struct{} // S6, the findings the panels judge
+	RoastWriteFindings       struct{} // S6, writes one findings file per judged finding
+	RoastJudges              struct{} // S6
+	RoastRouteCoverage       struct{} // S7
+	RoastReporterInputs      struct{} // S8, reporter placeholders
+	RoastReporter            struct{} // S8
+	RoastFallbackReport      struct{} // S8, reporter dead twice
+	RoastEnforce             struct{} // S9
+	RoastWriteReport         struct{} // S10
+	RoastVerdictRoute        struct{} // S11, merged
 )
 
 // States of the scout, panel and seat child definitions.
@@ -860,7 +851,7 @@ func seatChild() wf.Child[RoastSeat, RoastSeatVote] {
 // fresh refute seat only when both initial decisions are valid and disagree.
 func judgePanelChild() wf.Child[fsx.File, RoastPanelVerdict] {
 	d := wf.New("super-roast-judge-panel")
-	findingFile := fsx.ReadJSON[RoastFinding](treePath(roastFindingsDir+"/{name}"), "")
+	findingFile := fsx.ReadJSON[RoastFinding](inRecords(roastFindingsDir)+"/{name}", "")
 	roster := wf.NewCompute[RoastPanelRoster, []RoastSeat](d, func(c wf.Ctx) ([]RoastSeat, error) {
 		f, err := wf.Observed(c, findingFile)
 		if err != nil {
@@ -1127,8 +1118,8 @@ func roastSeatAgreement(items []RoastFinding, j wf.MapResult[string, RoastPanelV
 
 // Roast is the super-roast sub-definition (lane A S2, S4): scouts, critics and
 // a judge fan-out with conditional refute tiebreaks, dedupe and reporter retried once, a
-// fallback report, the converged qualifier and a format check with at most
-// one repair. Its terminals carry the verdict; the report and findings
+// fallback report, the converged qualifier and the report the engine renders from
+// the reporter's typed result and writes. Its terminals carry the verdict; the report and findings
 // artifacts leave through RoastResult.
 //
 // Every prompt is read from the round's assembled args JSON through a prompt
@@ -1141,7 +1132,6 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	routes := wf.NewEnum(d, "roast-route", RouteDesign, RoutePRRun, RoutePRStandalone)
 	lowCoverage := d.Counter("lowCoverage")             // any stage loss => [low coverage]
 	reporterFallbacks := d.Counter("reporterFallbacks") // reporter dead twice => degraded
-	formatFriction := d.Counter("formatFriction")       // original report stands: friction note
 	triageLost := d.Counter("triageLost")               // triage dead: its output is never read
 	assembled := d.Counter("assembled")                 // the PR assembler agent answered
 	assemblerLost := d.Counter("assemblerLost")         // the PR assembly failed: readiness unavailable
@@ -1173,23 +1163,23 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	// One argv serves both modes and every round: assemble-args ignores the
 	// PR source flags in design mode and --spec in PR mode, and an empty
 	// --prior-report is the same as none (round 1).
-	assemble := Invoke[RoastAssembleArgs](d, AssembleArgs,
-		"--mode", "{mode}", "--inputs", "{inputsText}", "--iteration", "{round}", "--out", roastArgsPath,
+	assemble := Invoke[RoastAssembleArgs](d, AssembleArgs, append([]string{
+		"--mode", "{mode}", "--inputs", "{inputsText}", "--iteration", "{round}", "--out", inRecords(roastArgsPath),
 		"--spec", "{target.path}", "--repo", ".", "--base", "{base}", "--head", "{head}",
 		"--prior-report", "{prior.path}", "--review-readiness", "{readinessJson}",
-		"--harness", "{harness}", "--resolved-models", "{resolvedModels}")
+		"--harness", "{harness}", "--resolved-models", "{resolvedModels}"}, reviewExcludeFlags()...)...)
 	// S1, PR: the round's own assembly of the captured base..head (6.8
 	// super-auto table row 4); the readiness is derived from its result.
 	assembleText := Invoke[RoastAssembleText](d, DispatchTextAssemble,
-		"--ledger", ".superpowers/sdd/{epic}-plan/progress.md", "--run-tag", "{runTag}", "--out", roastAssemblePath,
+		"--ledger", inRecords(ProgressLedgerPath), "--run-tag", "{runTag}", "--out", inRecords(roastAssemblePath),
 		"assemble", "--consumer", "roast-code", "--instance", "r{round}", "--base", "{capturedBase}", "--head", "{capturedHead}",
 		"--spec", "{target.path}")
 	assembler := wf.NewAgent[RoastAssembler, RoastAssembled](d)
-	selection := fsx.ReadJSON[RoastSelection](treePath(roastAssembleDir+"/review-inputs.json"), "")
+	selection := fsx.ReadJSON[RoastSelection](inRecords(roastAssembleDir)+"/review-inputs.json", "")
 	treeHead, treeStatus := git.Head("{integrationWorktree}"), git.Status("{integrationWorktree}")
 	// Standalone PR: the files the captured range touches. A failed read is
 	// data for readinessOf, never an error of the compute.
-	rangeDiff := shell.Observe(shell.Run("git", "diff", "--name-only", "{capturedBase}...{capturedHead}").In("{integrationWorktree}"))
+	rangeDiff := shell.Observe(shell.Run(append([]string{"git", "diff", "--name-only", "{capturedBase}...{capturedHead}", "--", "."}, reviewPathspec()...)...).In("{integrationWorktree}"))
 	standaloneRange := wf.NewCompute[RoastStandaloneRange, roastTouched](d, func(c wf.Ctx) (roastTouched, error) {
 		r, err := wf.Observed(c, rangeDiff)
 		if err != nil {
@@ -1201,16 +1191,23 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		return roastTouched{Read: true, Paths: strings.Fields(r.Stdout)}, nil
 	})
 	standaloneRange.Observes(rangeDiff)
+	// The standalone route's readiness is its own state so that it observes
+	// nothing: RoastReadinessFacts reads the assembler's selection file under
+	// the plan workspace, which a standalone round (empty {epic}) does not have.
+	standaloneReady := wf.NewCompute[RoastStandaloneReadiness, RoastReadinessOut](d, func(c wf.Ctx) (RoastReadinessOut, error) {
+		plan := wf.ComputedOf(c, pre)
+		t := wf.ComputedOf(c, standaloneRange)
+		ev := roastEvidence{Mode: plan.Mode, Base: plan.Base, Head: plan.Head, Standalone: true, Touched: t.Paths, TouchedErr: t.Err}
+		if !t.Read { // the declared route was taken: the read was unavailable
+			ev.TouchedErr = "range read unavailable"
+		}
+		b, err := json.Marshal(readinessOf(ev))
+		return RoastReadinessOut{ReadinessJSON: string(b)}, err
+	})
 	readiness := wf.NewCompute[RoastReadinessFacts, RoastReadinessOut](d, func(c wf.Ctx) (RoastReadinessOut, error) {
 		plan := wf.ComputedOf(c, pre)
 		ev := roastEvidence{Mode: plan.Mode, Base: plan.Base, Head: plan.Head, Target: wf.InputOf[RoastInput](c).Target.Path}
-		if plan.Route == RoutePRStandalone {
-			t := wf.ComputedOf(c, standaloneRange)
-			ev.Standalone, ev.Touched, ev.TouchedErr = true, t.Paths, t.Err
-			if !t.Read { // the declared route was taken: the read was unavailable
-				ev.TouchedErr = "range read unavailable"
-			}
-		} else if plan.Mode == ModeDesign {
+		if plan.Mode == ModeDesign {
 			sha, headErr := wf.Observed(c, treeHead)
 			st, statusErr := wf.Observed(c, treeStatus)
 			ev.TreeSHA, ev.DirtyPaths, ev.GitErr = sha, st.Paths, errors.Join(headErr, statusErr)
@@ -1223,9 +1220,9 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	})
 	readiness.Observes(selection, treeHead, treeStatus)
 	hand := wf.NewAgent[RoastHandAssemble, RoastHandArgs](d)
-	profile, priorReport, punchListed := fsx.ReadJSON[string](treePath(roastArgsPath), "/profile"),
-		fsx.ReadJSON[string](treePath(roastArgsPath), "/priorReport"), fsx.ReadJSON[string](treePath(roastArgsPath), "/punchListed")
-	promptSet := fsx.ReadJSON[roastPromptSet](treePath(roastArgsPath), "/prompts")
+	profile, priorReport, punchListed := fsx.ReadJSON[string](inRecords(roastArgsPath), "/profile"),
+		fsx.ReadJSON[string](inRecords(roastArgsPath), "/priorReport"), fsx.ReadJSON[string](inRecords(roastArgsPath), "/punchListed")
+	promptSet := fsx.ReadJSON[roastPromptSet](inRecords(roastArgsPath), "/prompts")
 	facts := wf.NewCompute[RoastRunFacts, RoastFacts](d, func(c wf.Ctx) (RoastFacts, error) {
 		f := RoastFacts{Iteration: strconv.Itoa(wf.InputOf[RoastInput](c).Iteration), Inputs: wf.ComputedOf(c, pre).InputsText}
 		var err error
@@ -1252,7 +1249,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	facts.Observes(profile, priorReport, punchListed, promptSet)
 	triage := wf.NewAgent[RoastTriage, RoastTriageResult](d)
 	core := wf.NewMap[RoastCoreScouts, RoastLane, string, RoastScoutResult](d,
-		wf.FromObservation(fsx.ReadJSON[[]RoastLane](treePath(roastArgsPath), "/config/{rosterKey}")),
+		wf.FromObservation(fsx.ReadJSON[[]RoastLane](inRecords(roastArgsPath), "/config/{rosterKey}")),
 		func(l RoastLane) string { return l.Name }, scoutChild("super-roast-core-scout"))
 	extraLanes := wf.NewCompute[RoastExtraLanes, []RoastLane](d, func(c wf.Ctx) ([]RoastLane, error) {
 		if c.Count(triageLost) > 0 {
@@ -1298,12 +1295,12 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		return out, err
 	})
 	writer := shell.Command[RoastWriteFindings](d,
-		shell.Run("bash", "-c", roastWriteFindingsScript, "roast-write-findings", roastFindingsDir).WithStdin("{findingFiles}")).
+		shell.Run("bash", "-c", roastWriteFindingsScript, "roast-write-findings", inRecords(roastFindingsDir)).WithStdin("{findingFiles}")).
 		Key("roast-write-findings", "{slug}", "{mode}", "{round}").Idempotent()
 	judges := wf.NewMap[RoastJudges, fsx.File, string, RoastPanelVerdict](d,
-		wf.FromObservation(fsx.Glob(treePath(roastFindingsDir), "f*.json")),
+		wf.FromObservation(fsx.Glob(inRecords(roastFindingsDir), "f*.json")),
 		func(f fsx.File) string { return strings.TrimSuffix(f.Name, ".json") }, judgePanelChild())
-	readinessArg := fsx.ReadJSON[RoastReadiness](treePath(roastArgsPath), "/reviewReadiness")
+	readinessArg := fsx.ReadJSON[RoastReadiness](inRecords(roastArgsPath), "/reviewReadiness")
 	coverage := wf.NewCompute[RoastRouteCoverage, RoastCoverage](d, func(c wf.Ctx) (RoastCoverage, error) {
 		cov := RoastCoverage{LowCoverage: c.Count(lowCoverage) > 0}
 		// Absent evidence is unknown, never ready: only affirmative readiness
@@ -1371,23 +1368,67 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		return RoastReporterIn{PacketsJSON: string(pj), CoverageJSON: string(covJSON), CoverageLine: line,
 			SeatAgreement: roastSeatAgreement(items, j), Independence: "{{INDEPENDENCE}}"}, nil
 	})
-	reporter := wf.NewAgent[RoastReporter, RoastReporterOut](d)
-	fallback := wf.NewCompute[RoastFallbackReport, RoastReporterOut](d, func(c wf.Ctx) (RoastReporterOut, error) {
-		return RoastReporterOut{Verdict: Degraded, Report: fmt.Sprintf("fallback report: %d confirmed",
-			wf.ComputedOf(c, coverage).ConfirmedFindings)}, nil
+	reporter := wf.NewAgent[RoastReporter, RoastReportResult](d)
+	fallback := wf.NewCompute[RoastFallbackReport, RoastReportResult](d, func(c wf.Ctx) (RoastReportResult, error) {
+		cov := wf.ComputedOf(c, coverage)
+		verdict := "clean"
+		switch {
+		case cov.Blocking > 0:
+			verdict = "Blocking"
+		case cov.ConfirmedFindings > 0:
+			verdict = "Should-fix"
+		}
+		return RoastReportResult{Verdict: verdict, Qualifiers: []string{}, Confirmed: []ReportFinding{}, Rejected: []string{}, Nits: []string{},
+			Escalations:   []string{fmt.Sprintf("the reporter failed twice: %d confirmed findings are in the round's findings file, not in this report", cov.ConfirmedFindings)},
+			SeatAgreement: "unavailable"}, nil
 	})
 	var report wf.Artifact[RoastReport]
 	enforce := wf.NewCompute[RoastEnforce, RoastEnforced](d, func(c wf.Ctx) (RoastEnforced, error) {
 		degraded := c.Count(reporterFallbacks) > 0
 		in := wf.InputOf[RoastInput](c)
-		limit := wf.ComputedOf(c, pre).Cap
+		plan := wf.ComputedOf(c, pre)
+		cov := wf.ComputedOf(c, coverage)
 		path := wf.RefOf(c, report).Path
-		return RoastEnforced{Verdict: roastVerdict(in.Iteration, limit, degraded, wf.ComputedOf(c, coverage)),
-			Path: path, Report: path}, nil
+		// The reporter's judgment is its verdict, findings and lists; the
+		// qualifiers and header lines are the engine's own facts.
+		rep := wf.OutputOf(c, reporter)
+		if degraded {
+			rep = wf.ComputedOf(c, fallback)
+		}
+		rep.Qualifiers = cov.Qualifiers
+		if degraded {
+			// The coverage qualifiers predate the fallback: a degraded round
+			// never converges, and its result is marked so no consumer reads
+			// its empty findings as clean.
+			rep.Qualifiers = append(slices.DeleteFunc(slices.Clone(cov.Qualifiers), func(q string) bool { return q == "converged" }), RoastDegradedQualifier)
+		}
+		hdr := wf.ComputedOf(c, reporterIn)
+		if hdr.SeatAgreement != "" {
+			rep.SeatAgreement = hdr.SeatAgreement
+		}
+		rf := wf.ComputedOf(c, facts)
+		md := renderRoastReport(rep, RoastReportHeader{Mode: string(plan.Mode), Iteration: rf.Iteration, Inputs: rf.Inputs, Profile: rf.Profile, Coverage: hdr.CoverageLine})
+		// The typed result the loop reads carries what the markdown shows: the
+		// kept findings only.
+		rep.Confirmed = keptReportFindings(rep.Confirmed)
+		// The result's lists are required, so an empty one is [] and never null.
+		for _, l := range []*[]string{&rep.Qualifiers, &rep.Rejected, &rep.Nits, &rep.Escalations} {
+			if *l == nil {
+				*l = []string{}
+			}
+		}
+		if rep.Confirmed == nil {
+			rep.Confirmed = []ReportFinding{}
+		}
+		js, err := json.Marshal(rep)
+		if err != nil {
+			return RoastEnforced{}, err
+		}
+		return RoastEnforced{Verdict: roastVerdict(in.Iteration, plan.Cap, degraded, cov), Path: path, ReportMarkdown: md, ReportPayload: string(js) + "\n" + md}, nil
 	})
-	format := Invoke[RoastFormatCheck](d, ReportVerdictComplete, "--source", "{reportSource}", RoastReportPath)
-	repair := wf.NewAgent[RoastFormatRepair, RoastRepair](d)
-	repairCheck := Invoke[RoastRepairCheck](d, ReportVerdictRepairCheck, RoastReportPath, "{repairPath}")
+	writeReport := shell.Command[RoastWriteReport](d,
+		shell.Run("bash", "-c", roastWriteReportScript, "roast-write-report", inRecords(RoastReportPath), inRecords(RoastReportJSONPath)).WithStdin("{reportPayload}")).
+		Key("roast-write-report", "{slug}", "{mode}", "{round}").Idempotent()
 	route := wf.NewCompute[RoastVerdictRoute, RoastVerdict](d, func(c wf.Ctx) (RoastVerdict, error) {
 		return wf.ComputedOf(c, enforce).Verdict, nil
 	})
@@ -1396,15 +1437,13 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	capped := wf.NewTerminal[RoastCapped](d, wf.Stopped)
 	degraded := wf.NewTerminal[RoastDegraded](d, wf.Stopped)
 
-	// Artifacts: the round's report (written by the reporter agent at the
-	// path its inputs name, before the format check reads it) and the findings
-	// with panel votes.
-	report = wf.NewArtifact[RoastReport](reporter, "roast-report", RoastReportPath)
-	findings := wf.NewArtifact[FindingsLedger](coverage, "roast-findings", RunDirPath+"/{slug}-roast-{mode}-{round}-findings.json")
+	// Artifacts: the round's report (rendered from the reporter's typed result
+	// and written by the engine) and the findings with panel votes.
+	report = wf.NewArtifact[RoastReport](writeReport, "roast-report", inRecords(RoastReportPath))
+	findings := wf.NewArtifact[FindingsLedger](coverage, "roast-findings", inRecords("{slug}-roast-{mode}-{round}-findings.json"))
 	wf.Export(d, report)
 	wf.Export(d, findings)
 	wf.Consumes(enforce, findings)
-	wf.Consumes(format.Cmd, report)
 
 	// S0: mode branch. Both modes continue to assemble-args; the mode reaches
 	// the engine as --mode and decides its lanes and prompts.
@@ -1414,9 +1453,9 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		wf.On(RouteDesign, pre.To(readiness, "design: spec review lanes")),
 		wf.On(RoutePRRun, pre.To(assembleText.Cmd, "pr: diff review lanes, base..head")),
 		wf.On(RoutePRStandalone, pre.To(standaloneRange, "pr, no run: readiness from the range's git diff"))))
-	standaloneRange.Retry(wf.Retry[RoastStandaloneRange](wf.Const(1), standaloneRange.To(readiness, "range read failed x1: readiness unavailable")).
-		OnClass(wf.Unavailable, standaloneRange.To(readiness, "range read unavailable: readiness unavailable")))
-	standaloneRange.RouteCases(topNext[RoastStandaloneRange, roastTouched](standaloneRange.To(readiness, "range read")))
+	standaloneRange.Retry(wf.Retry[RoastStandaloneRange](wf.Const(1), standaloneRange.To(standaloneReady, "range read failed x1: readiness unavailable")).
+		OnClass(wf.Unavailable, standaloneRange.To(standaloneReady, "range read unavailable: readiness unavailable")))
+	standaloneRange.RouteCases(topNext[RoastStandaloneRange, roastTouched](standaloneRange.To(standaloneReady, "range read")))
 
 	// S1, readiness: PR assembles the captured range first; every failure
 	// there leaves the round's readiness unavailable and the round goes on.
@@ -1426,7 +1465,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		wf.On(DispatchNoCoordinator, assembleText.To(readiness, "assembly unavailable: no coordinator").With(assemblerLost.Inc())),
 		wf.On(DispatchNodeUnavailable, assembleText.To(readiness, "assembly unavailable: node").With(assemblerLost.Inc())))
 	assembler.Dispatch(wf.ModelTier(wf.TierLight))
-	assembler.Spec(wf.PromptText("Read "+strings.NewReplacer("{", "{{", "}", "}}").Replace(roastAssemblePath)+" and follow it exactly"),
+	assembler.Spec(wf.PromptText("Read "+strings.NewReplacer("{", "{{", "}", "}}").Replace(inRecords(roastAssemblePath))+" and follow it exactly"),
 		wf.Retry[RoastAssembler](wf.Const(1), assembler.To(readiness, "assembler dead: readiness unavailable").With(assemblerLost.Inc())),
 		wf.Checkf("assembly-result", func(r RoastAssembled, _ wf.Ctx) error {
 			if r.Dir == "" {
@@ -1437,6 +1476,9 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	assembledNext := assembler.To(readiness, "assembly relayed").With(assembled.Inc())
 	assembler.Route(func(RoastAssembled, wf.Ctx) wf.Edge[RoastAssembler] { return assembledNext }, assembledNext)
 	readiness.Retry(wf.Retry[RoastReadinessFacts](wf.Const(1), readiness.To(degraded, "RoastReadinessFacts failed x1")))
+	standaloneReady.Retry(wf.Retry[RoastStandaloneReadiness](wf.Const(1), standaloneReady.To(degraded, "RoastStandaloneReadiness failed x1")))
+	standaloneNext := standaloneReady.To(assemble.Cmd, "review readiness derived")
+	standaloneReady.Route(func(RoastReadinessOut, wf.Ctx) wf.Edge[RoastStandaloneReadiness] { return standaloneNext }, standaloneNext)
 	readinessNext := readiness.To(assemble.Cmd, "review readiness derived")
 	readiness.Route(func(RoastReadinessOut, wf.Ctx) wf.Edge[RoastReadinessFacts] { return readinessNext }, readinessNext)
 
@@ -1449,7 +1491,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		wf.On(AssembleArgsNodeUnavailable, assemble.To(hand, "node unavailable: hand assembly")))
 	hand.Dispatch(wf.ModelTier(wf.TierLight))
 	hand.Spec(tieredPromptFile(SkillPrompt("super-roast/hand-assemble-prompt.md"), wf.ChildInput(), wf.Out(pre), wf.Out(readiness),
-		wf.Bound("ARGS_PATH", roastArgsPath), wf.Bound("ROAST_SKILL_DIR", "{"+SkillsRootParam+"}/super-roast")),
+		wf.Bound("ARGS_PATH", inRecords(roastArgsPath)), wf.Bound("ROAST_SKILL_DIR", "{"+SkillsRootParam+"}/super-roast")),
 		wf.Retry[RoastHandAssemble](wf.Const(1), hand.To(degraded, "degraded: hand assembly failed")))
 	handNext := hand.To(facts, "args assembled by hand")
 	hand.Route(func(RoastHandArgs, wf.Ctx) wf.Edge[RoastHandAssemble] { return handNext }, handNext)
@@ -1465,7 +1507,8 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	triage.Dispatch(wf.ModelTier(wf.TierStandard))
 	triage.Spec(tieredPromptFile(RoastArgsRef("/prompts/triage")),
 		wf.Retry[RoastTriage](wf.Const(1), triage.To(core, "triage dead: core lanes only, low coverage").With(lowCoverage.Inc(), triageLost.Inc())),
-		wf.Checkf("triage-schema", func(r RoastTriageResult, c wf.Ctx) error {
+		RoastTriageResultCheck,
+		wf.Checkf("triage-lanes", func(r RoastTriageResult, c wf.Ctx) error {
 			round := wf.ComputedOf(c, facts)
 			for _, l := range r.activated() {
 				switch {
@@ -1501,6 +1544,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	dedupe.Dispatch(wf.ModelTier(wf.TierTop))
 	dedupe.Spec(tieredPromptFile(RoastArgsRef("/prompts/dedupe"), wf.As("FINDINGS_JSON", wf.Out(raw))),
 		wf.Retry[RoastDedupe](wf.Const(2), dedupe.To(dedupeFallback, "dedupe-failed: raw findings, not-verified").With(lowCoverage.Inc())),
+		RoastDedupeGroupsCheck,
 		wf.Checkf("groups-nonempty", func(o RoastDedupeGroups, c wf.Ctx) error {
 			return checkDedupeGroups(o.Groups, len(wf.ComputedOf(c, raw)))
 		}))
@@ -1530,56 +1574,28 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	coverage.Route(func(RoastCoverage, wf.Ctx) wf.Edge[RoastRouteCoverage] { return coverageNext }, coverageNext)
 
 	// S8: the reporter's placeholders, then the reporter retried once; dead
-	// twice -> the engine's fallback report. The reporter writes the report
-	// file itself, and its check holds it to that.
+	// twice -> the engine's fallback report. The reporter returns one typed
+	// JSON object; it writes no file.
 	inNext := reporterIn.To(reporter, "reporter inputs rendered")
 	reporterIn.Route(func(RoastReporterIn, wf.Ctx) wf.Edge[RoastReporterInputs] { return inNext }, inNext)
-	reportExists := fsx.Exists(treePath(RoastReportPath))
 	reporter.Dispatch(wf.ModelTier(wf.TierTop))
-	reporter.Spec(tieredPromptFile(RoastArgsRef("/prompts/reporter"), report),
+	reporter.Spec(tieredPromptFile(RoastArgsRef("/prompts/reporter")),
 		wf.Retry[RoastReporter](wf.Const(2), reporter.To(fallback, "reporter dead twice: fallback report").With(reporterFallbacks.Inc())),
-		wf.Checkf("report-schema", func(o RoastReporterOut, c wf.Ctx) error {
-			switch {
-			case strings.TrimSpace(o.Report) == "":
-				return fmt.Errorf("report is empty")
-			case !slices.Contains(RoastVerdicts, o.Verdict):
-				return fmt.Errorf("verdict %q is not one of %v", o.Verdict, RoastVerdicts)
-			}
-			ok, err := wf.Observed(c, reportExists)
-			switch {
-			case err != nil:
-				return err
-			case !ok:
-				return fmt.Errorf("the report file was not written at its path")
-			}
-			return nil
-		}).Observes(reportExists))
-	reporterNext := reporter.To(enforce, "report written")
-	reporter.Route(func(RoastReporterOut, wf.Ctx) wf.Edge[RoastReporter] { return reporterNext }, reporterNext)
+		RoastReportResultCheck)
+	reporterNext := reporter.To(enforce, "report returned")
+	reporter.Route(func(RoastReportResult, wf.Ctx) wf.Edge[RoastReporter] { return reporterNext }, reporterNext)
 	fallbackNext := fallback.To(enforce, "fallback report")
-	fallback.Route(func(RoastReporterOut, wf.Ctx) wf.Edge[RoastFallbackReport] { return fallbackNext }, fallbackNext)
+	fallback.Route(func(RoastReportResult, wf.Ctx) wf.Edge[RoastFallbackReport] { return fallbackNext }, fallbackNext)
 
-	// S9
-	enforceNext := enforce.To(format.Cmd, "headers enforced")
+	// S9: render the report from the typed result.
+	enforceNext := enforce.To(writeReport, "report rendered")
 	enforce.Route(func(RoastEnforced, wf.Ctx) wf.Edge[RoastEnforce] { return enforceNext }, enforceNext)
 
-	// S10: report-verdict --complete; exit 4 -> one repair, accepted only by
-	// --repair-check; a second failure (or exit 2) leaves the original in place
-	// with a friction note.
-	format.Route(
-		wf.On(VerdictCompleteOK, format.To(route, "format ok")),
-		wf.On(VerdictCompleteBadInput, format.To(route, "usage or I/O error: original stands, friction note").With(formatFriction.Inc())),
-		wf.On(VerdictCompleteGrammar, format.To(repair, "grammar failure: one repair")))
-	repair.Dispatch(wf.ModelTier(wf.TierLight))
-	repair.Spec(tieredPromptFile(SkillPrompt("super-roast/format-repair-prompt.md"), wf.Out(enforce),
-		wf.Bound("FORMAT_ERROR", "{Stderr}"), wf.Bound("REPAIR_PATH", strings.TrimSuffix(RoastReportPath, ".md")+"-format-repair.md")),
-		wf.Retry[RoastFormatRepair](wf.Const(1), repair.To(route, "repair failed: original stands, friction note").With(formatFriction.Inc())))
-	repairNext := repair.To(repairCheck.Cmd, "repair written")
-	repair.Route(func(RoastRepair, wf.Ctx) wf.Edge[RoastFormatRepair] { return repairNext }, repairNext)
-	repairCheck.Route(
-		wf.On(VerdictCompleteOK, repairCheck.To(route, "repair accepted")),
-		wf.On(VerdictCompleteBadInput, repairCheck.To(route, "repair check error: original stands, friction note").With(formatFriction.Inc())),
-		wf.On(VerdictCompleteGrammar, repairCheck.To(route, "repair rejected: original stands, friction note").With(formatFriction.Inc())))
+	// S10: the engine writes the rendered report; a write that fails leaves no
+	// report to hand off.
+	writeReport.RouteCases(wf.CasesOpen[RoastWriteReport, wf.RunResult](func(r wf.RunResult) int { return r.Exit },
+		wf.On(0, writeReport.To(route, "report written")),
+	).Otherwise(writeReport.To(degraded, "report not written: degraded")))
 
 	// S11: the verdict picks the terminal.
 	route.RouteCases(wf.Cases[RoastVerdictRoute, RoastVerdict](func(v RoastVerdict) RoastVerdict { return v }, verdicts,
@@ -1590,15 +1606,21 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 
 	yield := func(v RoastVerdict) func(wf.Ctx) RoastResult {
 		return func(c wf.Ctx) RoastResult {
-			return RoastResult{Verdict: v, Blocking: wf.ComputedOf(c, coverage).Blocking,
-				Report: wf.RefOf(c, report), Findings: wf.RefOf(c, findings)}
+			res := RoastResult{Verdict: v, Blocking: wf.ComputedOf(c, coverage).Blocking, Findings: wf.RefOf(c, findings)}
+			// RefOf binds the declared path whether or not the writer ran; only
+			// a successful write reaches the verdict route, so a round that
+			// degraded before it names no report.
+			if wf.ComputedOf(c, route) != "" {
+				res.Report = wf.RefOf(c, report)
+			}
+			return res
 		}
 	}
 	wf.Yield(converged, yield(Converged))
 	wf.Yield(notConverged, yield(NotConverged))
 	wf.Yield(capped, yield(Capped))
-	// Reached before any report exists when assemble-args fails: the refs are
-	// then empty.
+	// Reached from any failing step, before or after the report write: the
+	// report ref is empty unless the write succeeded.
 	wf.Yield(degraded, yield(Degraded))
 	return wf.Typed[RoastInput, RoastResult](d)
 }

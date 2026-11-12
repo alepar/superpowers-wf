@@ -1584,7 +1584,10 @@ entry, 258K); the threshold is 40% of it. The mode follows the assembler's reply
 The `Final review:` line is appended in the same dispatch as the four `Metrics:` lines. Clusters come
 from the assembler's `clusters.json` (import and call edges, else directory), never from a declared
 key. A cluster still `cluster-fits: no` after the assembler's one re-cluster is not dispatched and is
-listed `unreviewed`. Cluster reviewers write `<workspace>/final-review-<invocationId>.cluster-<n>.md`; the
+listed `unreviewed`. Before any review dispatch, a mechanical `stamp:cluster-state` dispatch runs
+`scripts/stamp-cluster-state` (stampClusterState) on `clusters.json`: `state: dispatched` for each fitting cluster of a
+split review, `state: skipped` with a `skipReason` for every other cluster (all of them in `single` and `capped`). It runs
+before the bundle is archived and hashed; the collectors treat a cluster with no `state` as a blocking defect. Cluster reviewers write `<workspace>/final-review-<invocationId>.cluster-<n>.md`; the
 seam reviewer, given only those files and the cross-cluster hunks and interfaces, writes the handoff
 file. **`<workspace>/final-review-<invocationId>.md` exists whenever `reviewPath` is non-null**: the single or seam
 reviewer writes it, and on a null seam review a mechanical `final-review:stub` dispatch writes a stub

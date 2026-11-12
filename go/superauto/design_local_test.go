@@ -88,7 +88,7 @@ func localDesignHarness() *wf.Def {
 	d := wf.New("local-test")
 	type LocalRun struct{}
 	sub := wf.NewSub[LocalRun](d, localDesign(), func(wf.Ctx) LocalDesignInput {
-		return LocalDesignInput{TreeRootID: "root", LocalEpicID: "child", LocalSpecPath: "docs/child-design.md", RunDir: "records", LocalDepth: 2, IntegrationWorktree: "/wt", Options: Options{Autonomous: true}}
+		return LocalDesignInput{TreeRootID: "root", LocalEpicID: "child", LocalSpecPath: "docs/child-design.md", LocalDepth: 2, IntegrationWorktree: "/wt", Options: Options{Autonomous: true}}
 	})
 	done := wf.NewTerminal[LocalDesignComplete](d, wf.Success)
 	stopped := wf.NewTerminal[LocalDesignStopped](d, wf.Stopped)
@@ -107,7 +107,7 @@ func localDesignSteps() []wftest.Step {
 
 func runLocalDesign(t *testing.T, w *wftest.World, steps ...wftest.Step) *wftest.Trace {
 	t.Helper()
-	return wftest.New(localDesignHarness(), wftest.WithWorld(w), wftest.WithTB(t), wftest.WithParams(map[string]string{"skillsRoot": skillsRootFor(t), "workdir": "/wt"})).Run(steps...)
+	return wftest.New(localDesignHarness(), wftest.WithWorld(w), wftest.WithTB(t), wftest.WithParams(map[string]string{"records": "/records", "skillsRoot": skillsRootFor(t), "workdir": "/wt"})).Run(steps...)
 }
 
 func localMarkerClears(w *wftest.World) int {

@@ -43,6 +43,10 @@ var (
 )
 
 func TestMain(m *testing.M) {
+	// A run names its harness explicitly; the session that launched the tests must not pick one.
+	for _, k := range []string{"CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CODEX_THREAD_ID"} {
+		os.Unsetenv(k)
+	}
 	code := m.Run()
 	if scratch != "" {
 		os.RemoveAll(scratch)

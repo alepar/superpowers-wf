@@ -55,10 +55,11 @@ Nit/FYI groups ordered by importance, correctness and risk. The pipeline spot-ch
 top of the Nit/FYI ranking and reports the rest as a count, so this order decides which
 low-severity findings get verified.
 
-## Output contract (exact — return one JSON object matching this shape, no prose outside it)
-- **groups:** one entry per distinct finding. Each group:
+## Output contract (exact — return one JSON object matching this schema, no prose outside it)
+- `groups`: array (required), one entry per distinct finding. Each group:
   - `ids`: array of the raw finding ids in this group (required, at least one)
   - `suggestedSeverity`: `"Blocking"` | `"Should-fix"` | `"Nit"` | `"FYI"` (required)
   - `rank`: integer, 1 = most important (required)
   - `mergedClaim`: string (optional — only when members word the shared claim differently)
+- `notes`: string (optional): free prose; nothing reads it.
 ```

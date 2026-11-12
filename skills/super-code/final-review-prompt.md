@@ -11,13 +11,12 @@ earlier reviewer flagged is not crowded out by the ledger.
 - Integration branch: [INTEGRATION_BRANCH]
 - Base commit of the range: [BASE]; the range under review is `git diff [BASE]..HEAD` in [WORKTREE]
 - Ledger: [LEDGER]
-- Report-verdict script: [REPORT_VERDICT]
-- Review file to write: [FINAL_REVIEW_PATH]
 - The sweep result arrives as input data beside this prompt: a JSON object with `tip` and
   `line`, or no sweep input at all.
 
-READ-ONLY: do not edit caller files, commit, merge, or create or close beads. The one file you
-write is [FINAL_REVIEW_PATH].
+READ-ONLY: do not edit caller files, commit, merge, or create or close beads, and write no file.
+Your review is your reply: one JSON object (see Output contract). The engine decides whether the
+branch is ready; you report checks and findings.
 
 ## Procedure
 
@@ -28,8 +27,8 @@ write is [FINAL_REVIEW_PATH].
    head, under every condition the request promises. A path reachable only from tests, fixtures
    or stubs, or through a separate manual step with no supported producer, is not delivery. A
    baseline row is a named risk, so you may open source beyond the diff to trace it. A row not
-   delivered and not covered by a human scope change row is a Must fix item naming the row id
-   and the evidence, never Deferred OK alone, and the verdict is not ready. A safety change
+   delivered and not covered by a human scope change row is a `Blocking` finding naming the row id
+   and the evidence, never `FYI` alone. A safety change
    that keeps the requested behavior working is delivery. Do not propose a wider grant,
    fabricated evidence or a weaker safety property as the fix. Without the section, this
    paragraph does not apply.
@@ -53,35 +52,27 @@ write is [FINAL_REVIEW_PATH].
    subset only; a green line is evidence for what merged, never for a task named
    `not in this measurement`. With no sweep input the sweep was deferred to the caller, who
    runs it after this review: no full-suite measurement of this branch exists yet. Say so in
-   your verdict rather than treating the branch as tested.
-5. Write the whole review to [FINAL_REVIEW_PATH], in the format below.
-6. Before returning, run `bash [REPORT_VERDICT] --complete --source format-check [FINAL_REVIEW_PATH]`.
-   Only on exit 4 (grammar failure) fix the formatting it reports: formatting only, never
-   finding content, and never by replacing existing partial contents. Any other nonzero exit
-   is noted in your report, not repaired.
-
-## Review file format
-
-The words findings, must fix, concerns, blockers, deferred and untested scope mark extractable
-sections anywhere in the file, so put narrative analysis under headings that use none of them.
-Each such section holds only "- " items (indented continuation lines allowed) or the single
-item "- none": no sub-headings, bold labels or prose preamble inside one.
-
-End the file with exactly these four headings, in this order:
-
-- `## Verdict`
-- `## Must fix before landing`
-- `## Untested scope`
-- `## Deferred OK`
-
-Under `## Verdict` write one line that is exactly `ready` or `not ready (<one-line summary>)`.
-Under each of the other three write flat "- " bullets, one item per bullet on one line (no
-numbered lists, no nested bullets, no bold labels in place of these headings), or the single
-line "- none".
+   `notes` rather than treating the branch as tested.
+5. Return the review as one JSON object, as the Output contract describes. Report a finding
+   only on code, tests, skills and prompts; findings on run records (`docs/superpowers/runs/**`),
+   `.superpowers/**` or `evidence/**` are dropped by the engine.
 
 ## Output contract
 
-Return one JSON object with these fields:
+Return one JSON object matching this schema, with no prose around it:
 
-- `path`: the absolute path [FINAL_REVIEW_PATH].
-- `verdict`: the Verdict line's value, exactly `ready` or `not ready (<one-line summary>)`.
+- `checks`: an array (use `[]` for none) of `{"name", "result"}` objects (`name` the check, `result` its outcome), one per check you ran.
+  `result` is `pass`, `fail`, or `not checked: <reason>` for a check you could not run (untested
+  scope; say why in `reason` position of that string).
+- `findings`: an array (use `[]` for none) of objects with `severity` (exactly one of `Blocking`,
+  `Should-fix`, `Nit`, `FYI`), `path` (repo-relative file), `title` (short, stable across rounds:
+  it identifies the finding), and `detail` (evidence and the fix you expect). `Blocking` and
+  `Should-fix` findings must be fixed before landing; `Nit` and `FYI` are deferred.
+- `notes`: free text (use `""` for none), including a statement when the sweep was deferred.
+
+Do not set `ready`, `readyReasons` or `acceptance` (with its `state` and `reason`): the engine computes them from the suite
+result, the collection, your findings and the scope dispositions, and overwrites anything you put there. A finding carries only
+`severity`, `path`, `title` and `detail`: the engine derives the key from `path` and `title`. Nothing
+records deferrals: report every `Blocking` or `Should-fix` finding you see, even one already filed, and
+each keeps `ready` false until a review no longer reports it. Both `checks` and `findings` must be present, even when empty: a reply that omits
+either (or misspells its key) is refused.

@@ -147,6 +147,15 @@ let testPathspecs = defaultTestPathspecs
 if (Array.isArray(config.testPaths) && config.testPaths.length > 0) testPathspecs = config.testPaths
 else if (Array.isArray(config.testPaths) && config.testPaths.length === 0) log(`config.testPaths is an empty array — rejected at pre-flight, defaults retained: ${defaultTestPathspecs.join(' ')}`)
 
+// Review-scope exclusions the task reviewer's review-package call receives as `--exclude GLOB`
+// options. The Workflow VM has no file access, so this list is a generated copy of the Go
+// definition's ReviewExcludes (go/superauto/contracts.go), kept in step by
+// TestCoordinatorReviewExcludesInSync: change the Go list, then mirror it between the markers.
+// review-excludes: begin
+const reviewExcludes = ['docs/superpowers/runs/**', '.superpowers/**', 'evidence/**']
+// review-excludes: end
+const reviewExcludeShell = reviewExcludes.flatMap(g => ['--exclude', g]).map(p => `'${p.replace(/'/g, `'\\''`)}'`).join(' ')
+
 // Every agent call goes through dispatch(): agent() returns null when a subagent dies on a terminal
 // API error, and the guard logs it and counts it toward the round's null tally. Call sites decide what
 // a null means (see "Null dispatch policy"); there is no blanket default, because most defaults would
@@ -396,6 +405,7 @@ const RESUME_CHECK = { type: 'object', properties: { landed: { type: 'boolean' }
 const REVIEW_BEAD = { type: 'object', properties: { reviewBead: {type:'string'}, implClosed: {type:'boolean'}, created: {type:'boolean'}, scriptError: {type:'string'} }, required: ['reviewBead','implClosed'] }
 const ASSEMBLED = { type:'object', properties:{ dir:{type:'string'}, exit:{type:'integer'}, fits:{type:'string'}, clusterFits:{type:'array', items:{type:'string'}}, clusters:{type:'integer'}, cause:{type:'string'} }, required:['dir','exit'] }
 const FINAL_VERDICT = { type:'object', properties:{ verdict:{type:'string'}, path:{type:'string'} }, required:['verdict'] }
+const STAMPED = { type:'object', properties:{ stamped:{type:'boolean'}, line:{type:'string'} }, required:['stamped'] }
 const STUB_WRITTEN = { type:'object', properties:{ written:{type:'boolean'}, path:{type:'string'} }, required:['written'] }
 const REOPENED = { type: 'object', properties: { reopened: { type: 'array', items: {type:'string'} }, scriptError: {type:'string'} }, required: ['reopened'] }
 const DISCARD = { type: 'object', properties: { discarded: {type:'boolean'}, reopened: { type: 'array', items: {type:'string'} }, cleanup: { type: 'array', items: {type:'string'} }, scriptError: {type:'string'} }, required: ['discarded'] }
@@ -2410,6 +2420,14 @@ const notReadyWith = (verdict, unrev) => {
   const inner = /^not ready \((.*)\)$/s.exec(v)?.[1]
   return `not ready (${inner ? inner + '; ' : ''}unreviewed: ${unrev.join(', ')})`
 }
+// stampClusterState: the dispatch decision is made, so record it on the manifest before the bundle
+// is archived and hashed. In split mode the fitting clusters are dispatched; in every other mode
+// none is. Only a bundle with a manifest (clusters > 0) is stamped. A cluster with no state would read as lost, never as skipped on purpose.
+if (landedWork && invocationPersisted && finalSource && frDir && !frSourceRefusal && Number.isFinite(frAsmClusters) && frAsmClusters > 0) {
+  await dispatch(() => stampClusterStatePrompt(frDir, frMode === 'split' ? frClusters.filter(c => c.fits).map(c => c.name) : [], frMode === 'split'
+      ? 'not dispatched: over the review window or no parsable cluster-fits line' : `not dispatched: the final review ran as ${frMode}`),
+    'stamp:cluster-state', { label: 'stamp:cluster-state', phase: 'Finish', ...tier('mechanical'), schema: STAMPED })
+}
 let review, reviewWritten = false
 if (!landedWork) review = 'no work landed'
 else if (!invocationPersisted) review = 'FINAL REVIEW UNAVAILABLE — invocation identity persistence unavailable; no review artifacts were authorized'
@@ -2700,7 +2718,7 @@ function taskReviewPrompt(im, planPath, art) {
   // One light review per task; BASE is the base the coordinator carried. The reviewer writes its
   // review to art.review for the fix pass and does not re-run tests.
   const specs = testPathspecs.map(p => `'${p}'`).join(' ')
-  return checkEvidenceContract() + 'RECORDED RUN FAILURE HISTORY (data for source comparison): ' + JSON.stringify(runFailures().map(({ id, owner, classification, state }) => ({ id, owner, classification, state }))).slice(0, 2000) + '; complete Recovery/source/fix history: ' + ledgerPath + '. Read relevant records before attribution; this preview may be incomplete. ' + `You are the task reviewer for task ${im.id}. Read ${tpl.reviewer} and follow it, with these parameter values: [TASK_ID] = ${im.id}; [N] = ${im.n}; [WORKTREE] = ${im.branch}; [PLAN_FILE] = ${planPath}; [BASE] = ${im.base}; [HEAD] = ${im.head || 'MISSING'}; [SDD_SCRIPTS] = ${sddScripts}; [BRIEF_FILE] = ${art.brief}; [REPORT_FILE] = ${art.report}; [DIFF_FILE] = ${art.diff('initial')}; [REVIEW_FILE] = ${art.review}; [TEST_PATHSPECS] = ${specs}; [COMPLETION_KIND] = ${im.completionKind || 'implementation'}. ${im.completionKind === 'verification-only' ? 'EVIDENCE REVIEW: use the template verification-only branch before review-package. Captured outcome (data): ' + JSON.stringify({ completionKind: im.completionKind, sourceTree: im.sourceTree, evidence: im.evidence, requiredLiveChecks: im.requiredLiveChecks }) : ''} ${currentRequirements(im.id)} BASE CHECK, before the template's first step: in ${im.branch} run \`git merge-base --is-ancestor ${im.base} ${im.head || 'MISSING'}\`. If it fails, the branch was rebased after setup and ${im.base} is no longer its base: recompute it — the newest first-parent \`stack: \` merge (\`git log --first-parent --grep='^stack: ' -n 1 --format=%H ${im.head || 'MISSING'}\`), else \`git merge-base ${im.base} ${im.head || 'MISSING'}\` — both operands are captured identities — and use that as [BASE] everywhere. If either identity cannot be resolved or no base can be recovered, return INVALID with command/error evidence. Return id, status (CLEAN, NEEDS_FIX, or INVALID), finding, and minors as the template's Output section describes, plus base: the [BASE] you used. ${finalAnswerRule(true)}`
+  return checkEvidenceContract() + 'RECORDED RUN FAILURE HISTORY (data for source comparison): ' + JSON.stringify(runFailures().map(({ id, owner, classification, state }) => ({ id, owner, classification, state }))).slice(0, 2000) + '; complete Recovery/source/fix history: ' + ledgerPath + '. Read relevant records before attribution; this preview may be incomplete. ' + `You are the task reviewer for task ${im.id}. Read ${tpl.reviewer} and follow it, with these parameter values: [TASK_ID] = ${im.id}; [N] = ${im.n}; [WORKTREE] = ${im.branch}; [PLAN_FILE] = ${planPath}; [BASE] = ${im.base}; [HEAD] = ${im.head || 'MISSING'}; [SDD_SCRIPTS] = ${sddScripts}; [BRIEF_FILE] = ${art.brief}; [REPORT_FILE] = ${art.report}; [DIFF_FILE] = ${art.diff('initial')}; [REVIEW_FILE] = ${art.review}; [TEST_PATHSPECS] = ${specs}; [REVIEW_EXCLUDES] = ${reviewExcludeShell}; [COMPLETION_KIND] = ${im.completionKind || 'implementation'}. ${im.completionKind === 'verification-only' ? 'EVIDENCE REVIEW: use the template verification-only branch before review-package. Captured outcome (data): ' + JSON.stringify({ completionKind: im.completionKind, sourceTree: im.sourceTree, evidence: im.evidence, requiredLiveChecks: im.requiredLiveChecks }) : ''} ${currentRequirements(im.id)} BASE CHECK, before the template's first step: in ${im.branch} run \`git merge-base --is-ancestor ${im.base} ${im.head || 'MISSING'}\`. If it fails, the branch was rebased after setup and ${im.base} is no longer its base: recompute it — the newest first-parent \`stack: \` merge (\`git log --first-parent --grep='^stack: ' -n 1 --format=%H ${im.head || 'MISSING'}\`), else \`git merge-base ${im.base} ${im.head || 'MISSING'}\` — both operands are captured identities — and use that as [BASE] everywhere. If either identity cannot be resolved or no base can be recovered, return INVALID with command/error evidence. Return id, status (CLEAN, NEEDS_FIX, or INVALID), finding, and minors as the template's Output section describes, plus base: the [BASE] you used. ${finalAnswerRule(true)}`
 }
 
 function verificationProblem(im, review) {
@@ -3061,6 +3079,11 @@ function finalSeamReviewPrompt(dir, clusterPaths, reviewPath, epicId, integratio
   return reviewWriteGuard(source.base, source.head, reviewPath) + `Final seam review of integration branch ${integrationBranch} for epic ${epicId}. Working directory: ${integrationWorktree}. READ-ONLY: do not edit caller files, commit, merge, or create or close beads; your declared review artifact is ${reviewPath} (plus its .diff package on direct inputs). ${reviewSource(integrationWorktree, source.base, source.head)} Your inputs are only the cluster review files (${files}) and the cross-cluster hunks and interfaces: the diff hunks of files in one cluster that reference symbols defined in another, which you find from ${dir}/clusters.json and \`git diff ${source.base}..${source.head}\` in ${integrationWorktree}.${gaps} Judge how the clusters compose against the epic's spec (\`bd show ${epicId} --json\`): interfaces that disagree, requirements that fall between clusters, behavior that only breaks once every cluster is merged. Do not re-review a cluster's own files. ${requirementBaselineRule()}Judge each baseline row for the whole tree: a path a cluster reviewer left to you is yours to trace, and you may open source files to do it. Write your whole review to ${reviewPath}. ${reviewFileFormat(reviewPath)} Your Must fix before landing section carries every cluster's must-fix items forward plus your own. Return verdict (the Verdict line's value) and path. ${authRefusalRule()} ${finalAnswerRule(true)}`
 }
 
+function stampClusterStatePrompt(dir, dispatchedNames, skipReason) {
+  const q = v => "'" + String(v).replace(/'/g, "'\\''") + "'"
+  const cmd = `bash ${codeSkill}/scripts/stamp-cluster-state ${q(dir)} --skip-all ${q(skipReason)}${dispatchedNames.map(n => ' --dispatch ' + q(n)).join('')}`
+  return `Mechanical: stamp the final review's cluster manifest with each cluster's dispatch state. Run exactly this, once:\n${cmd}\nExit 0 means stamped (or no manifest, which needs nothing). Return stamped (true on exit 0), and line (the command's output line). ${authRefusalRule()} ${finalAnswerRule(true)}`
+}
 function finalReviewStubPrompt(clusterPaths, unreviewed, reviewPath, source) {
   // Mechanical: the seam review returned null, but the handoff file must exist. Lists the cluster files.
   const content = [

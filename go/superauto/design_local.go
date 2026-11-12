@@ -25,7 +25,6 @@ type LocalDesignInput struct {
 	AncestorSpecs       []string      `json:"ancestorSpecs"`
 	SiblingSpecs        []string      `json:"siblingSpecs"`
 	Run                 wf.Ref[RunMD] `json:"run"`
-	RunDir              string        `json:"localRunDir"`
 	Options             Options       `json:"options"`
 	IntegrationWorktree string        `json:"integrationWorktree"`
 }
@@ -93,7 +92,7 @@ func readLocalSelection(stdout string, in DesignInput, root string, rootSpec wf.
 		return filepath.Join(filepath.Dir(rootSpec.Path), id+"-design.md")
 	}
 	local := LocalDesignInput{TreeRootID: root, LocalEpicID: next, LocalSpecPath: specFor(next), LocalDepth: o.Depth,
-		Goal: selected[0].Description, RootSpec: rootSpec, Run: in.Run, RunDir: filepath.Dir(in.Run.Path), Options: in.Options, IntegrationWorktree: in.IntegrationWorktree}
+		Goal: selected[0].Description, RootSpec: rootSpec, Run: in.Run, Options: in.Options, IntegrationWorktree: in.IntegrationWorktree}
 	byID := map[string]bd.Issue{}
 	for _, x := range tree {
 		byID[x.ID] = x
@@ -222,7 +221,7 @@ func localDesign() wf.Child[LocalDesignInput, LocalDesignResult] {
 	}
 	decompose.Spec(tieredPromptFile(SkillPrompt("super-design/decompose-prompt.md"), inputs()...), wf.Retry[LocalDecompose](wf.Const(2), decompose.To(stopped, "local decomposition failed")))
 	treeChecked := edgeCheck[LocalTreeChecked](d, promo, stopped)
-	localTreePath := inWorktree("{localRunDir}/{localEpicId}-tree.json")
+	localTreePath := inRecords("{localEpicId}-tree.json")
 	dump := func(key wf.Key) wf.Effect {
 		return shell.Effect(key, shell.Run("bash", "-c", treeDumpScript, "local-tree-dump", "sp:{treeRootId}", localTreePath).In("{workdir}"))
 	}

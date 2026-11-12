@@ -59,6 +59,9 @@ to follow. Use whatever fields are present (typically `claim`, `location`, `cate
 
 [SEAT PROCEDURE]
 
+A check every finding needs never lives in a conditional seat. The ground and reproduce
+seats run on every finding; the refute seat runs only on disagreement.
+
 ## Grounding rule (MANDATORY, all seats)
 - If the claim (or a premise your CONFIRM relies on) depends on a fact about the outside
   world — a library/API capability, a scaling limit, a default behavior, a
@@ -160,7 +163,7 @@ alone; never switch or restore the caller checkout.
 You have repo read access — ground internal claims by reading the actual files, not
 just the diff hunk.
 
-Additional REFUTE checks (e) and (f):
+Additional GROUND checks (e) and (f), run on every finding because the ground seat always runs:
 (e) **Pre-existing** — does the defect exist on the base branch rather than being
     introduced or materially worsened by this change? Check the base version of the
     file. If the defect is real but already present on the base branch, CONFIRM at the

@@ -64,6 +64,12 @@ assert_has "$out" "[REPORT_FILE] = $T/ws/task-2-report.md" "evidence review read
 assert_has "$out" "EVIDENCE REVIEW" "evidence review branches before nonempty-diff packaging"
 run bash "$D" --ledger "$L" --stdout review --id ep.2 --n 2 --base "$PIN_BASE" --head "$PIN_HEAD"
 assert_has "$out" "[COMPLETION_KIND] = implementation" "legacy review keeps implementation intent"
+assert_has "$out" "[REVIEW_EXCLUDES] = '--exclude' 'docs/superpowers/runs/**' '--exclude' '.superpowers/**' '--exclude' 'evidence/**'; " "review binds REVIEW_EXCLUDES to the --exclude argv"
+# No bracket parameter is left unfilled: every "[NAME] = " the template needs has a value.
+for p in $(grep -oE '\[[A-Z_]+\]' "$REPO_ROOT/skills/super-code/task-reviewer-prompt.md" | sort -u | tr -d '[]'); do
+  case "$p" in TASK_ID|N) continue ;; esac
+  assert_has "$out" "[$p] = " "review dispatch fills [$p]"
+done
 
 node - "$T/verification.json" "$T/accepted.json" <<'NODE'
 const fs = require('fs')
@@ -240,20 +246,14 @@ ends_with_rule triage triage --id ep.2 --blocker ep.7
 CJS="$REPO_ROOT/skills/super-code/coordinator.js"
 STEP="$REPO_ROOT/skills/super-design/step-back-prompt.md"
 SCOPE="$REPO_ROOT/skills/super-auto/scope-filter-prompt.md"
-REPORT="$REPO_ROOT/skills/super-auto/report-prompt.md"
 has_f() { if grep -qF -- "$2" "$3"; then pass "$1"; else fail "$1"; echo "    missing in $3"; fi; }
 lacks_f() { if grep -qF -- "$2" "$3"; then fail "$1"; echo "    unexpected in $3"; else pass "$1"; fi; }
 has_f "coordinator.js carries the schema-form rule" "$SCHEMA_RULE" "$CJS"
 has_f "coordinator.js carries the verdict-form rule" "$VERDICT_RULE" "$CJS"
 has_f "step-back-prompt.md copies the schema form" "$SCHEMA_RULE" "$STEP"
 has_f "scope-filter-prompt.md copies the schema form" "$SCHEMA_RULE" "$SCOPE"
-has_f "report-prompt.md copies the verdict form" "$VERDICT_RULE" "$REPORT"
-lacks_f "report-prompt.md has no schema form" "$SCHEMA_RULE" "$REPORT"
 lacks_f "step-back-prompt.md has no verdict form" "$VERDICT_RULE" "$STEP"
 lacks_f "scope-filter-prompt.md has no verdict form" "$VERDICT_RULE" "$SCOPE"
-has_f "report-prompt.md describes the draft handoff" "report.draft.md" "$REPORT"
-has_f "report-prompt.md names the status placeholder" "{{STATUS_BLOCK}}" "$REPORT"
-assert_has "$(cat "$REPORT")" "report.draft.md" "report-prompt.md names report.draft.md"
 
 echo "dispatch-text: assemble"
 printf '%s\n' '# SDD ledger — plan: ep-plan.md' \
@@ -328,7 +328,7 @@ FD="$AW/final-review-rt-1-final"
 fr --mode single
 assert_eq "$code" 0 "final-review --mode single exits 0"
 assert_has "$out" "review-package" "single without --dir reviews direct inputs through the review package"
-assert_has "$out" "$W/.superpowers/sdd/ep-plan/final-review-rt-1.md" "single writes the invocation handoff file"
+assert_has "$out" "$T/ws/final-review-rt-1.md" "single writes the invocation handoff file"
 assert_lacks "$out" "no usable clusters" "an uncapped single review is not told its inputs overflow"
 if last_is_schema; then pass "single ends with the final-answer line"; else fail "single ends with the final-answer line"; fi
 fr --mode single --dir "$FD"
@@ -347,13 +347,13 @@ assert_has "$out" "final-review-rt-1.cluster-1.md" "seam is given reviewed clust
 assert_has "$out" "final-review-rt-1.cluster-3.md" "seam is given reviewed cluster file 3"
 assert_lacks "$out" "final-review-rt-1.cluster-2.md" "seam is not given the unreviewed cluster's file"
 assert_has "$out" "cluster 2 (hooks): over the window" "seam names the unreviewed entry verbatim"
-assert_has "$out" "$W/.superpowers/sdd/ep-plan/final-review-rt-1.md" "seam writes the handoff file"
+assert_has "$out" "$T/ws/final-review-rt-1.md" "seam writes the handoff file"
 if last_is_schema; then pass "seam ends with the final-answer line"; else fail "seam ends with the final-answer line"; fi
 fr --mode seam --dir "$FD" --reviewed none
 assert_has "$out" "none — no cluster review completed" "--reviewed none: the empty list"
 fr --mode stub --reviewed 1 --unreviewed <(printf 'seam\n')
 assert_eq "$code" 0 "stub exits 0"
-assert_has "$out" "$W/.superpowers/sdd/ep-plan/final-review-rt-1.md" "stub writes the handoff file"
+assert_has "$out" "$T/ws/final-review-rt-1.md" "stub writes the handoff file"
 assert_has "$out" "unreviewed: seam" "stub names the unreviewed entries"
 assert_has "$out" "final-review-rt-1.cluster-1.md" "stub lists the reviewed cluster file"
 if last_is_schema; then pass "stub ends with the final-answer line"; else fail "stub ends with the final-answer line"; fi

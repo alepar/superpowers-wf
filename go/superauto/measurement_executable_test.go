@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -19,11 +20,10 @@ func TestMeasurementExecutableBinding(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, entry := range []string{EntrySuperAuto, EntrySuperCode} {
+	// Only superauto runs the binary (the status snapshot); super-code measures
+	// with the suite script alone and takes no executable.
+	for _, entry := range []string{EntrySuperAuto} {
 		key := "goal=measure"
-		if entry == EntrySuperCode {
-			key = "epic=measure"
-		}
 		params, code, stderr := derive(t, ws, entry, key, "suite-command=true")
 		if code != 0 {
 			t.Fatalf("%s: %d %s", entry, code, stderr)
@@ -34,16 +34,17 @@ func TestMeasurementExecutableBinding(t *testing.T) {
 	}
 }
 
-// Every report producer, including diagnosis revalidation after a red suite,
-// must bind the same explicit embedding param in the integration worktree.
+// The one producer that runs the super binary, the status snapshot, binds the
+// explicit embedding param in the integration worktree. (The suite measurement
+// is printed by the suite script itself: no verb of the binary produces it.)
 func TestMeasurementExecutableRepairBinding(t *testing.T) {
 	r := newTopRun(t)
 	r.params["measurementExecutable"] = "/external driver/super"
 	repairWorld(t, r, "fail", "pass")
 	tr := sweepRun(t, r, nil, wftest.SubmitAt("SweepFix", repairDiagnosis(false)), codeDrained())
-	seen := map[string]bool{}
+	seen := false
 	for _, record := range tr.Journal() {
-		if record.Kind != wf.JournalEffectIntent || (record.State != "SweepMeasurement" && record.State != "SweepRepairRevalidate") {
+		if record.Kind != wf.JournalEffectIntent || record.State != "ReportStatusSnapshot" {
 			continue
 		}
 		var intent wf.EffectIntentData
@@ -51,20 +52,20 @@ func TestMeasurementExecutableRepairBinding(t *testing.T) {
 			t.Fatal(err)
 		}
 		argv, ok := intent.Effect.Args["argv"].([]any)
-		if !ok || len(argv) != 3 || argv[0] != "/external driver/super" || argv[1] != "__suite-measurement" || argv[2] != "docs/superpowers/runs/demo" || intent.Effect.Args["dir"] != topWT {
-			t.Fatalf("repair binding: %s", record.Data)
+		if !ok || !slices.Contains(argv, any("/external driver/super")) || intent.Effect.Args["dir"] != topWT {
+			t.Fatalf("snapshot binding: %s", record.Data)
 		}
-		seen[record.State] = true
+		seen = true
 	}
-	if !seen["SweepMeasurement"] || !seen["SweepRepairRevalidate"] {
-		t.Fatalf("missing repair producers: %v route=%v", seen, tr.Route())
+	if !seen {
+		t.Fatalf("status snapshot never ran: %v", tr.Route())
 	}
 }
 
 // The executable is runtime data: changing its location must not alter the
 // definition or turn one slug into two runs. Resume must retain the first path.
 func TestMeasurementExecutableDefinitionIdentity(t *testing.T) {
-	for _, makeDef := range []func() *wf.Def{Definition, SuperCode} {
+	for _, makeDef := range []func() *wf.Def{Definition} {
 		first, second := makeDef(), makeDef()
 		if first.Hash() != second.Hash() {
 			t.Fatal("unstable definition hash")

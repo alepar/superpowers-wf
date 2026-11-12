@@ -135,11 +135,9 @@ func assertWalk(t *testing.T, entries map[string]int, end, wantEnd string, want 
 var topCapOver = map[string]string{
 	"Code":           "relaunch bound spent: collect with the stalled status",
 	"ReportCollect":  "collection call never repaired",
-	"StepKeys":       "keys call never repaired: degrade",
 	"StepLedger":     "ledger degraded: step-back without it",
 	"StepBack":       "step-back call never repaired: cap and thrash test",
 	"CapThrashTest":  "round cap reached: roastCodeRound >= 3 + redesignCycles.code",
-	"ScopeFilter":    "scope call never repaired: no routes, a gap",
 	"ReenterCode":    "relaunch bound spent: collect with the stalled status",
 	"RedesignCode":   "redesign budget spent: park, local fix",
 	"RegressionPass": "relaunch bound spent",
@@ -149,7 +147,7 @@ var topCapOver = map[string]string{
 // fixLoop is the normal path of one fix-loop round, from CodeLanded back to it.
 var fixLoop = map[string]string{
 	"CodeLanded":    "code landed: roast round",
-	"RoastCode":     "findings: report-verdict",
+	"RoastCode":     "findings: read the report result",
 	"RoundArg":      "round named, report path and flags bound",
 	"ConvergedTest": "not converged: step back",
 	"StepKeys":      "keys file written",
@@ -159,8 +157,8 @@ var fixLoop = map[string]string{
 	"CapThrashTest": "local fix",
 	"RedesignGate":  "redesign cycle",
 	"RedesignCode":  "amend applied: re-enter code",
-	"ScopeAgent":    "filter JSON written",
-	"ScopeFilter":   "dispositions validated",
+	"ScopeAgent":    "filter returned",
+	"ScopeFilter":   "dispositions computed",
 	"PunchProject":  "punch list projected",
 	"PunchItems":    "punch list and beads read",
 	"FileFixBeads":  "fix beads filed",
@@ -305,9 +303,7 @@ func TestCapDispatchCounts(t *testing.T) {
 			round                          int
 		}{
 			{"ReportCollect", "bad invocation: fix the call and re-run", "review collection preserved", "CodeLanded", "StopHard", 0},
-			{"StepKeys", "bad invocation: fix the call and re-run", "keys file written", "StepLedger", "FinalSHAGate", 1},
 			{"StepLedger", "bad input: drop the named report and retry", "ledger rebuilt", "StepBackAgent", "StepBackAgent", 1},
-			{"ScopeFilter", "bad invocation: fix the call and re-run", "dispositions validated", "PunchProject", "FinalSHAGate", 1},
 			{"Report", "bad invocation: fix the call and re-run", "status line spliced; gate I2 holds", "Finish", "ReportStalled", 0},
 		} {
 			counters := func() map[string]int { return map[string]int{roastCodeRoundName: c.round} }

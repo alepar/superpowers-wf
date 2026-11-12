@@ -147,11 +147,6 @@ note_triggers "$T/O.md"
 assert_has "$(grep '^ignored-overrides:' "$T/O.md")" "ignored-overrides: 1" "the dropped round's key is ignored and counted"
 assert_eq "$(status "$T/O.md" "$B")" "dissolved@r2" "the rN-prefixed line matches B canonically"
 
-echo "report-verdict"
-run bash "$RV" "$F/main/step-back-local.md"
-assert_has "$out" "kind: step-back" "report-verdict recognises a step-back record"
-assert_has "$out" "decision: local" "report-verdict reads decision: local"
-
 echo "trigger-token cross-check"
 mech=$(printf '%s\n' no-progress recurrence | sort -u)
 sem=$(printf '%s\n' shared-cause defect-type | sort -u)
@@ -161,9 +156,9 @@ emitted=$(sort -u < "$NAMES")
 extra=$(comm -23 <(printf '%s\n' "$emitted") <(printf '%s\n' "$mech") | grep -v '^$' || true)
 assert_eq "$extra" "" "findings-ledger emits only mechanical trigger names"
 assert_eq "$emitted" "$mech" "findings-ledger emitted both mechanical names in this test"
-# (b) step-back-prompt.md's output-field line: `triggers: <comma list from a, b, c, d> | none`
-line=$(grep -m1 '^ *triggers:' "$REPO_ROOT/skills/super-design/step-back-prompt.md")
-prompt_names=$(printf '%s\n' "$line" | sed 's/^.*from //; s/>.*//' | tr ',' '\n' | sed 's/^ *//; s/ *$//' | grep -v '^$' | sort -u)
+# (b) step-back-prompt.md's output-contract line: - `triggers`: array of strings from a, b, c, d; ...
+line=$(grep -m1 '^ *- `triggers`:' "$REPO_ROOT/skills/super-design/step-back-prompt.md")
+prompt_names=$(printf '%s\n' "$line" | sed 's/^.*strings from //; s/;.*//' | grep -oE '`[a-z-]+`' | tr -d '`' | sort -u)
 assert_eq "$prompt_names" "$both" "step-back-prompt.md lists the four canonical names"
 # (c) step-back-check: mechanical names in its header comment, semantic list in its SEMANTIC variable
 hdr=$(sed -n '1,40p' "$S/step-back-check")

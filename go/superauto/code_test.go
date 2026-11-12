@@ -312,7 +312,7 @@ func skillsRootDir(t *testing.T) string {
 
 func harnessParams(t *testing.T) map[string]string {
 	// Shell effects are scripted by wftest; bind the executable dependency explicitly.
-	return map[string]string{measurementExecutableParam: "/fixture/super", "epic": "E1", "worktree": "/wt", "runTag": "tag1", "ledger": "run.md#codeBuckets", SkillsRootParam: skillsRootDir(t),
+	return map[string]string{measurementExecutableParam: "/fixture/super", "epic": "E1", "worktree": "/wt", "runTag": "tag1", "ledger": "run.md#codeBuckets", "records": "/records", SkillsRootParam: skillsRootDir(t),
 		"slug": "s1", "integrationWorktree": ".worktrees/super-auto/s1", SuiteParam: "go test ./...", "base": "main"}
 }
 
@@ -374,6 +374,28 @@ func (files codeSnapshotFiles) apply(e wf.ExternalEffect) {
 	}
 }
 
+// reviewStampPath returns the path argument of a review-stamp observation.
+func reviewStampPath(argv []string) (string, bool) {
+	if len(argv) == 5 && argv[3] == "review-stamp" {
+		return argv[4], true
+	}
+	return "", false
+}
+
+// stampRead answers a review-stamp observation as the real script does for a
+// file that does not exist yet: the resolved path on the first line.
+func stampRead(d wf.ObservationDesc) (json.RawMessage, bool) {
+	var argv []string
+	raw, _ := json.Marshal(d.Args["argv"])
+	_ = json.Unmarshal(raw, &argv)
+	path, ok := reviewStampPath(argv)
+	if !ok {
+		return nil, false
+	}
+	raw, _ = json.Marshal(wf.RunResult{Stdout: path + "\n"})
+	return raw, true
+}
+
 func (files codeSnapshotFiles) read(d wf.ObservationDesc) (json.RawMessage, bool) {
 	if d.Adapter != "shell" || d.Op != "run" {
 		return nil, false
@@ -418,6 +440,9 @@ func newTracker(w *wftest.World, beads ...trackedBead) *tracker {
 		if raw, ok := tr.files.read(d); ok {
 			return raw, true
 		}
+		if raw, ok := stampRead(d); ok {
+			return raw, true
+		}
 		switch {
 		case d.Adapter == "bd" && d.Op == "ready":
 			ready := []TaskItem{}
@@ -459,7 +484,7 @@ func taskScript(head string) []wftest.Step {
 func finishScript() []wftest.Step {
 	return []wftest.Step{
 		wftest.SubmitAt("Sweep", codeSweepOut{Tip: "h1", Line: "sweep @ h1"}),
-		wftest.SubmitAt("FinalRev", codeReviewOut{Path: "final-review.md", Verdict: "ready"}),
+		wftest.SubmitAt("FinalRev", cleanReview()),
 	}
 }
 
@@ -551,8 +576,13 @@ func TestCodeDrainedScripted(t *testing.T) {
 	}
 	want := CodeResult{
 		Outcome: CodeDrainedOutcome, Ledger: wf.Ref[CodeLedger]{Path: "run.md#codeBuckets"},
-		Counts: CodeLedger{Closed: 1, StopReason: "drained", Completed: []string{"t1"}, Escalated: []string{}, PendingRetry: []string{}, Parked: []string{}}, Review: wf.Ref[FinalReview]{Path: "final-review.md"}, ReviewVerdict: "ready", ReviewArg: "final-review.md", EpicID: "E1", Sweep: "sweep @ h1",
+		Counts: CodeLedger{Closed: 1, StopReason: "drained", Completed: []string{"t1"}, Escalated: []string{}, PendingRetry: []string{}, Parked: []string{}}, Review: wf.Ref[FinalReview]{Path: "/records/sdd/E1-plan/final-review-.md"}, ReviewVerdict: "ready", ReviewArg: "/records/sdd/E1-plan/final-review-.md", EpicID: "E1", Sweep: "sweep @ h1",
 	}
+	// The typed review travels with the result; Readiness has not run for a caller.
+	if res.ReviewResult == nil || res.ReviewResult.Ready || len(res.ReviewResult.Findings) != 0 {
+		t.Errorf("review result %+v, want the agent's clean review without a computed ready", res.ReviewResult)
+	}
+	res.ReviewResult = nil
 	if !reflect.DeepEqual(res, want) {
 		t.Errorf("code result %+v, want %+v", res, want)
 	}
@@ -929,7 +959,7 @@ func TestTaskPromptsGetEveryBracketParameter(t *testing.T) {
 	if rev["BASE"] != "tip0" || rev["HEAD"] != "h1" || rev["COMPLETION_KIND"] != "implementation" || rev["TEST_PATHSPECS"] != "calc_test.go" {
 		t.Errorf("Review inputs %v lack the observed base, the implementer's head, completion kind and pathspecs", rev)
 	}
-	if !strings.HasSuffix(rev["DIFF_FILE"], "/.worktrees/super-auto/s1/.superpowers/sdd/E1-plan/task-t1-diff.patch") || rev["PLAN_FILE"] != rev["BRIEF_FILE"] {
+	if rev["DIFF_FILE"] != "/records/sdd/E1-plan/task-t1-diff.patch" || rev["PLAN_FILE"] != rev["BRIEF_FILE"] {
 		t.Errorf("Review DIFF_FILE %q PLAN_FILE %q BRIEF_FILE %q", rev["DIFF_FILE"], rev["PLAN_FILE"], rev["BRIEF_FILE"])
 	}
 }
@@ -1299,7 +1329,7 @@ func TestFinishSweepsTaskWorktrees(t *testing.T) {
 	if len(got) != 1 {
 		t.Fatalf("task-worktree sweep applied %d times (%q), want once", len(got), got)
 	}
-	for _, want := range []string{"<task-sweep-script> task-sweep", " s1 super-auto/s1 ", "/super-code/scripts/remove-task-worktree", ".superpowers/sdd/E1-plan/worktrees-kept-"} {
+	for _, want := range []string{"<task-sweep-script> task-sweep", " s1 super-auto/s1 ", "/super-code/scripts/remove-task-worktree", "/records/sdd/E1-plan/worktrees-kept-"} {
 		if !strings.Contains(got[0], want) {
 			t.Errorf("sweep argv %q lacks %q", got[0], want)
 		}
@@ -1314,7 +1344,7 @@ func TestFinishSweepsTaskWorktrees(t *testing.T) {
 func TestFinishSweepDeferredStillSweeps(t *testing.T) {
 	w := wftest.NewWorld()
 	newTracker(w, trackedBead{ID: "t1"})
-	steps := append(taskScript("h1"), wftest.SubmitAt("FinalRev", codeReviewOut{Path: "final-review.md", Verdict: "ready"}))
+	steps := append(taskScript("h1"), wftest.SubmitAt("FinalRev", cleanReview()))
 	tr := wftest.New(codeHarness(true), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
@@ -1391,8 +1421,8 @@ esac
 		t.Fatal(err)
 	}
 	sweep = func(slug string) (string, string, error) {
-		keptFile := filepath.Join(integ, ".superpowers/sdd/E1-plan/worktrees-kept-i1.txt")
-		cmd := exec.Command("bash", "-c", taskSweepScript, "task-sweep", ws, slug, "super-auto/"+slug, stub, ".superpowers/sdd/E1-plan/worktrees-kept-i1.txt")
+		keptFile := filepath.Join(integ, "records/sdd/E1-plan/worktrees-kept-i1.txt")
+		cmd := exec.Command("bash", "-c", taskSweepScript, "task-sweep", ws, slug, "super-auto/"+slug, stub, "records/sdd/E1-plan/worktrees-kept-i1.txt")
 		cmd.Dir = integ
 		out, err := cmd.CombinedOutput()
 		kept, _ := os.ReadFile(keptFile)

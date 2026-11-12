@@ -139,6 +139,7 @@ async function run({ args, canned = {}, nullLabels = new Set(), nullAll = false,
         if (label === 'read-ledger:finish' || label === 'read-ledger:finish:retry') return { text: '# ledger-digest: 0 of 1 lines', reviewBase: SHA('a'), reviewHead: SHA('b') }
         if (label === 'ledger-append:metrics' || label.startsWith('ledger-append:recovery:')) return { appended: true }
         if (label === 'reconcile-buckets') return { closed: [] }
+        if (label === 'stamp:cluster-state') return { stamped: true, line: 'stamp: 1 clusters (0 skipped)' }   // the manifest's dispatch-state stamp
         if (label === 'assemble:final') return { dir: FR_DIR, exit: 0, fits: 'fits: yes (12000 of 80000)', clusterFits: [], clusters: 0 }   // the final review's assembler pre-step: fits
         if (label === 'sweep') return 'abc1234 — 1 passed, 0 failed, 0 errors, 0 skipped; failing: none; command: <project test command>'
         if (label === 'ledger-append:sweep') return { appended: true }
@@ -893,8 +894,8 @@ async function main() {
   {
     const scan = scanTemplateSpans(scriptBody)
     check(scan.clean, 'scanner ends in code state (no unterminated literal, string, or ${})')
-    check(scan.spans.length === 464,
-      `top-level template-literal count matches recorded baseline (got ${scan.spans.length}, baseline 464 (−1 for deterministic stub content joined without a template literal; −8 when validated transport and identity metrics replace template-based causes with structured facts; −1 for seeding the full compact recurrence record instead of rebuilding its tag; +2 for captured review source and Finish capture instruction; +4 for the oversized race guard and exit-4 hold (the already-dispatched skip log, the exit-4 log, its ledger line and key); +23 for oversized handling (noteSurface's line and key, handleOversized's skip and split logs, the split dispatch key/label, the three outcome logs and ledger lines/keys/elision, the close-split key/label, splitOversizedPrompt and closeSplitPrompt); +16 for the final-review size switch (reviewPath and cluster path, the assemble dispatch key/label, its fits and cluster parse, the Final review: ledger lines, the UNAVAILABLE string, notReadyWith's two literals, the cluster and seam keys/labels, the stub key/label and its log, finalReviewPrompt's capped note, finalClusterReviewPrompt, finalSeamReviewPrompt, finalReviewStubPrompt); +3 for the assembler builder (workspaceAbs, the default-base text, assemblePrompt's prompt); +2 for the deferred-to-this-task minors note and its per-minor literal; +5 for the outage and quarantine fixes: the dispatch-unavailable stop log, the quarantine release log, its ledger line and key, the fix pass's evidence-only note; +9 for the outage-resume fixes: the Resume read's git landings step and its seeding log, the merge's already-landed log, the seeded-edge keys and the edge re-write key, the reconcile's blocker note, the reconciled completion line and its key; +1 closure verification contract, +1 current requirements contract; recovery marker uses concatenation) — 215 after the D4 loop rewrite, +10 for the merge-evidence contract (clean-check and merge steps, mergeEvidence's diagnoses and logs, the Merge-cleanup line) and writeFence(), +17 for the failing-mergeCheck seam route (the check-fix and fix-review dispatch keys/labels, their logs and blocker findings, the re-merge, fixPrompt's check branch, checkFixReviewPrompt), +2 for mergeCheck's two check-step branches, +2 for deferSweep's log line and final-review wording, −1 when the tree walk/ready/close-epics builders became script echoes (5 literals out, 4 in), +1 for dispatch()'s SCRIPT FAILURE log, −7 for batched ledger writes (per-line ledger keys and labels out, the per-task flush key, the merge agent's LEDGER step and its line templates, the runtime-slot logs, the per-site null-merge logs and the background edge audit in), +46 for early unblock and graph readiness (the split/reopen/discard dispatch keys, labels, prompts and logs, the cancel and graph-dispatch logs, the stacked/re-entry brief and implementer wording, the stacked rebase and review-bead close, the held-back and re-entry logs, the reconcile split note, the detector and Metrics fields, the resume note), +33 for proactive slowness handling (noteSlowness and its items, the hot-file raise, the graph-bound arming and its audit reason, the detector's lane fields, the act-capable edge audit: change formatting, the edge-cuts dispatch key/label/prompt, the Edge cut: lines and their elided variants, effDeps' cut key), +8 for the round-1 planning split (planPrompt's walk and three scopes, the plan-rest key/label, its logs), +1 when the brief folded into the implementer (workspaceSetup's re-entry branch and the setup/no-base findings in, the brief dispatch key/label out), +1 for the planner-null degrade log, +5 for task-worktree cleanup (the task-worktree root, the merge's cleanup command and step, the worktree-sweep log and prompt), +4 for process cleanup (the run temp root, processHygiene's command and rule, the process-sweep log), +1 for the ledger-read retry label, +1 for the detached-HEAD merge diagnosis, +3 for the short task temp root (its root, taskTmp, processHygiene's roots), +1 for the auth-refused Merge: line, +1 for the review-base substitution log, +6 for the integration-blocked hold (the held/skip/stop logs, the hold reasons, its Merge: line and slowness item), +14 for added edges (addEdge's logs, ledger line, key and label, the waiting log, the waitFor ledger lines, edgeAddPrompt), +3 for edge-audit memory (the carried-verdict list), +30 for the open-issues sweep (already-merged re-check, ledger-check causes and the in-memory Metrics fallback, digest header check, class and cause tags, the graph-bound re-check, peak-based streak, aborted merge check, sweep-line validation and baseline, run-to-completion rule, HOME/XDG, human actions, deferred minors, composed review, base check, planner cwd), +1 for the final-review Metrics block, +1 for the merge-lane priority log, +9 for the reused-branch drift reconciliation (stackMerges, the drift-check lines, fail, its text and the branch-only/worktree-only text); update it only alongside an edit that deliberately adds or removes a template literal) — a changed count without a deliberate literal add/remove is the backtick-in-prose trap`)
+    check(scan.spans.length === 469,
+      `top-level template-literal count matches recorded baseline (got ${scan.spans.length}, baseline 469 (+3 for the stampClusterState dispatch and prompt; −1 for deterministic stub content joined without a template literal; −8 when validated transport and identity metrics replace template-based causes with structured facts; −1 for seeding the full compact recurrence record instead of rebuilding its tag; +2 for captured review source and Finish capture instruction; +4 for the oversized race guard and exit-4 hold (the already-dispatched skip log, the exit-4 log, its ledger line and key); +23 for oversized handling (noteSurface's line and key, handleOversized's skip and split logs, the split dispatch key/label, the three outcome logs and ledger lines/keys/elision, the close-split key/label, splitOversizedPrompt and closeSplitPrompt); +16 for the final-review size switch (reviewPath and cluster path, the assemble dispatch key/label, its fits and cluster parse, the Final review: ledger lines, the UNAVAILABLE string, notReadyWith's two literals, the cluster and seam keys/labels, the stub key/label and its log, finalReviewPrompt's capped note, finalClusterReviewPrompt, finalSeamReviewPrompt, finalReviewStubPrompt); +3 for the assembler builder (workspaceAbs, the default-base text, assemblePrompt's prompt); +2 for the deferred-to-this-task minors note and its per-minor literal; +5 for the outage and quarantine fixes: the dispatch-unavailable stop log, the quarantine release log, its ledger line and key, the fix pass's evidence-only note; +9 for the outage-resume fixes: the Resume read's git landings step and its seeding log, the merge's already-landed log, the seeded-edge keys and the edge re-write key, the reconcile's blocker note, the reconciled completion line and its key; +1 closure verification contract, +1 current requirements contract; recovery marker uses concatenation) — 215 after the D4 loop rewrite, +10 for the merge-evidence contract (clean-check and merge steps, mergeEvidence's diagnoses and logs, the Merge-cleanup line) and writeFence(), +17 for the failing-mergeCheck seam route (the check-fix and fix-review dispatch keys/labels, their logs and blocker findings, the re-merge, fixPrompt's check branch, checkFixReviewPrompt), +2 for mergeCheck's two check-step branches, +2 for deferSweep's log line and final-review wording, −1 when the tree walk/ready/close-epics builders became script echoes (5 literals out, 4 in), +1 for dispatch()'s SCRIPT FAILURE log, −7 for batched ledger writes (per-line ledger keys and labels out, the per-task flush key, the merge agent's LEDGER step and its line templates, the runtime-slot logs, the per-site null-merge logs and the background edge audit in), +46 for early unblock and graph readiness (the split/reopen/discard dispatch keys, labels, prompts and logs, the cancel and graph-dispatch logs, the stacked/re-entry brief and implementer wording, the stacked rebase and review-bead close, the held-back and re-entry logs, the reconcile split note, the detector and Metrics fields, the resume note), +33 for proactive slowness handling (noteSlowness and its items, the hot-file raise, the graph-bound arming and its audit reason, the detector's lane fields, the act-capable edge audit: change formatting, the edge-cuts dispatch key/label/prompt, the Edge cut: lines and their elided variants, effDeps' cut key), +8 for the round-1 planning split (planPrompt's walk and three scopes, the plan-rest key/label, its logs), +1 when the brief folded into the implementer (workspaceSetup's re-entry branch and the setup/no-base findings in, the brief dispatch key/label out), +1 for the planner-null degrade log, +5 for task-worktree cleanup (the task-worktree root, the merge's cleanup command and step, the worktree-sweep log and prompt), +4 for process cleanup (the run temp root, processHygiene's command and rule, the process-sweep log), +1 for the ledger-read retry label, +1 for the detached-HEAD merge diagnosis, +3 for the short task temp root (its root, taskTmp, processHygiene's roots), +1 for the auth-refused Merge: line, +1 for the review-base substitution log, +6 for the integration-blocked hold (the held/skip/stop logs, the hold reasons, its Merge: line and slowness item), +14 for added edges (addEdge's logs, ledger line, key and label, the waiting log, the waitFor ledger lines, edgeAddPrompt), +3 for edge-audit memory (the carried-verdict list), +30 for the open-issues sweep (already-merged re-check, ledger-check causes and the in-memory Metrics fallback, digest header check, class and cause tags, the graph-bound re-check, peak-based streak, aborted merge check, sweep-line validation and baseline, run-to-completion rule, HOME/XDG, human actions, deferred minors, composed review, base check, planner cwd), +1 for the final-review Metrics block, +1 for the merge-lane priority log, +9 for the reused-branch drift reconciliation (stackMerges, the drift-check lines, fail, its text and the branch-only/worktree-only text), +2 for the reviewExcludeShell quoting (spw-4dv.31, its outer literal and the nested one in the quote escape); update it only alongside an edit that deliberately adds or removes a template literal) — a changed count without a deliberate literal add/remove is the backtick-in-prose trap`)
     // self-test: inject a raw backtick mid-way through the first literal's content and assert
     // the detector actually fires — a detector that cannot catch the known failure is decoration
     const [s, e] = scan.spans[0]
@@ -1599,7 +1600,7 @@ async function main() {
 
   // ===== Final-review size switch (spec §B3): assemble → single | split =====
   {
-    const FR = /^(assemble:final|ledger-append:metrics|final-review.*)$/
+    const FR = /^(assemble:final|ledger-append:metrics|stamp:cluster-state|final-review.*)$/
     const frLabels = out => out.trace.map(t => t.label).filter(l => FR.test(l))
     const frLedger = out => extractLedgerLines(promptOf(out.trace, 'ledger-append:metrics')).find(l => l.startsWith('Final review:')) ?? null
     const asmOf = (o = {}) => ({ dir: FR_DIR, exit: 0, fits: 'fits: yes (12000 of 80000)', clusterFits: [], clusters: 0, ...o })
@@ -1639,8 +1640,8 @@ async function main() {
         'final-review:seam': { verdict: 'ready', path: REVIEW_PATH },
       }) })
       assertNoThrow(out)
-      check(same(frLabels(out), ['assemble:final', 'ledger-append:metrics', 'final-review:cluster:1', 'final-review:cluster:2', 'final-review:seam']), 'clusters then seam; no single review', JSON.stringify(frLabels(out)))
-      check(out.trace.length === 24, `24 agent dispatches (got ${out.trace.length})`)
+      check(same(frLabels(out), ['assemble:final', 'ledger-append:metrics', 'stamp:cluster-state', 'final-review:cluster:1', 'final-review:cluster:2', 'final-review:seam']), 'clusters then seam; no single review', JSON.stringify(frLabels(out)))
+      check(out.trace.length === 25, `25 agent dispatches (got ${out.trace.length})`)
       check(frLedger(out) === 'Final review: split (inputs 300K > 40% of 200K) · clusters 2', 'split ledger line', frLedger(out))
       check(promptOf(out.trace, 'final-review:cluster:2')?.includes(`final-review-${EPIC}.cluster-2.md`) && promptOf(out.trace, 'final-review:cluster:2')?.includes('beta'), 'cluster 2 writes its own file and names beta')
       const seam = promptOf(out.trace, 'final-review:seam') ?? ''
@@ -1656,7 +1657,7 @@ async function main() {
         'final-review:seam': { verdict: 'ready', path: REVIEW_PATH },
       }) })
       assertNoThrow(out)
-      check(same(frLabels(out), ['assemble:final', 'ledger-append:metrics', 'final-review:cluster:1', 'final-review:cluster:2', 'final-review:seam']), 'both parsable clusters are reviewed, then the seam', JSON.stringify(frLabels(out)))
+      check(same(frLabels(out), ['assemble:final', 'ledger-append:metrics', 'stamp:cluster-state', 'final-review:cluster:1', 'final-review:cluster:2', 'final-review:seam']), 'both parsable clusters are reviewed, then the seam', JSON.stringify(frLabels(out)))
       check(promptOf(out.trace, 'final-review:cluster:1')?.includes('run marker'), 'the spaced cluster name survives into its prompt')
       const msg = '1 cluster(s) in clusters.json with no parsable cluster-fits line'
       check(out.result?.review === `not ready (unreviewed: ${msg})`, 'the dropped cluster makes the verdict not ready', out.result?.review)
@@ -1721,8 +1722,8 @@ async function main() {
         'final-review:seam': { verdict: 'ready', path: REVIEW_PATH },
       }) })
       assertNoThrow(out)
-      check(same(frLabels(out), ['assemble:final', 'ledger-append:metrics', 'final-review:cluster:1', 'final-review:cluster:2', 'final-review:seam']), 'seam runs after a null cluster', JSON.stringify(frLabels(out)))
-      check(out.trace.length === 24, `24 agent dispatches (got ${out.trace.length})`)
+      check(same(frLabels(out), ['assemble:final', 'ledger-append:metrics', 'stamp:cluster-state', 'final-review:cluster:1', 'final-review:cluster:2', 'final-review:seam']), 'seam runs after a null cluster', JSON.stringify(frLabels(out)))
+      check(out.trace.length === 25, `25 agent dispatches (got ${out.trace.length})`)
       check(out.result?.review === 'not ready (unreviewed: cluster 2 (beta): review unavailable)', 'never ready', out.result?.review)
       const seam = promptOf(out.trace, 'final-review:seam') ?? ''
       check(seam.includes(`cluster-1.md`) && !seam.includes(`cluster-2.md`) && seam.includes('cluster 2 (beta)'), 'the seam gets only the reviewed file and is told of the gap')
@@ -1736,8 +1737,8 @@ async function main() {
         'final-review:seam': null, 'final-review:stub': { written: true, path: REVIEW_PATH },
       }) })
       assertNoThrow(out)
-      check(same(frLabels(out), ['assemble:final', 'ledger-append:metrics', 'final-review:cluster:1', 'final-review:cluster:2', 'final-review:seam', 'final-review:stub']), 'stub after the null seam', JSON.stringify(frLabels(out)))
-      check(out.trace.length === 25, `25 agent dispatches (got ${out.trace.length})`)
+      check(same(frLabels(out), ['assemble:final', 'ledger-append:metrics', 'stamp:cluster-state', 'final-review:cluster:1', 'final-review:cluster:2', 'final-review:seam', 'final-review:stub']), 'stub after the null seam', JSON.stringify(frLabels(out)))
+      check(out.trace.length === 26, `26 agent dispatches (got ${out.trace.length})`)
       const stub = promptOf(out.trace, 'final-review:stub') ?? ''
       check(stub.includes(REVIEW_PATH) && stub.includes('cluster-1.md') && stub.includes('cluster-2.md') && stub.includes('unreviewed: seam'), 'the stub names the handoff file, the cluster files and the unreviewed seam')
       check(out.result?.review === 'not ready (unreviewed: seam)' && out.result?.reviewPath === REVIEW_PATH, 'review is not ready; reviewPath still returned', JSON.stringify([out.result?.review, out.result?.reviewPath]))
@@ -1751,8 +1752,8 @@ async function main() {
         'final-review:seam': null, 'final-review:stub': null,
       }) })
       assertNoThrow(out)
-      check(same(frLabels(out), ['assemble:final', 'ledger-append:metrics', 'final-review:cluster:1', 'final-review:cluster:2', 'final-review:seam', 'final-review:stub']), 'stub dispatched after the null seam', JSON.stringify(frLabels(out)))
-      check(out.trace.length === 25, `25 agent dispatches (got ${out.trace.length})`)
+      check(same(frLabels(out), ['assemble:final', 'ledger-append:metrics', 'stamp:cluster-state', 'final-review:cluster:1', 'final-review:cluster:2', 'final-review:seam', 'final-review:stub']), 'stub dispatched after the null seam', JSON.stringify(frLabels(out)))
+      check(out.trace.length === 26, `26 agent dispatches (got ${out.trace.length})`)
       check(out.result?.review === 'not ready (unreviewed: seam)' && out.result?.reviewPath === null, 'review is not ready; no file was written, so reviewPath is null', JSON.stringify([out.result?.review, out.result?.reviewPath]))
     }
 
@@ -1774,8 +1775,8 @@ async function main() {
         'final-review:cluster:1': { verdict: 'ready', path: 'c1' }, 'final-review:seam': { verdict: 'ready', path: REVIEW_PATH },
       }) })
       assertNoThrow(out)
-      check(same(frLabels(out), ['assemble:final', 'ledger-append:metrics', 'final-review:cluster:1', 'final-review:seam']), 'only cluster 1 is dispatched', JSON.stringify(frLabels(out)))
-      check(out.trace.length === 23, `23 agent dispatches (got ${out.trace.length})`)
+      check(same(frLabels(out), ['assemble:final', 'ledger-append:metrics', 'stamp:cluster-state', 'final-review:cluster:1', 'final-review:seam']), 'only cluster 1 is dispatched', JSON.stringify(frLabels(out)))
+      check(out.trace.length === 24, `24 agent dispatches (got ${out.trace.length})`)
       check(out.result?.review === 'not ready (unreviewed: cluster 2 (b): over the window)', 'cluster 2 listed unreviewed', out.result?.review)
     }
 
@@ -4891,8 +4892,8 @@ esac
         const d = execFileSync('bash', ['-c', 'cd "$1" && pwd -P', '_', mkdtempSync(path.join(os.tmpdir(), 'cleanup-outcomes-'))], { encoding: 'utf8' }).trim()
         const bin = path.join(d, 'bin'); mkdirSync(bin)
         const setup = path.join(d, 'bash-env')
-        // Force the lsof branch on Linux too; every signal is intercepted before reaching kill.
-        writeFileSync(setup, `function [ { if [[ "$*" == '-d /proc/self' ]]; then return 1; fi; builtin [ "$@"; }\nkill() { "$FIXTURE_BIN/kill" "$@"; }\n`)
+        // Force the lsof branch on Linux too (the builtin sees the closing ']' as an argument); every signal is intercepted before reaching kill.
+        writeFileSync(setup, `function [ { if [[ "$*" == '-d /proc/self ]' ]]; then return 1; fi; builtin [ "$@"; }\nkill() { "$FIXTURE_BIN/kill" "$@"; }\n`)
         writeFileSync(path.join(bin, 'ps'), `#!/bin/bash
 case "$*" in
   '-A -o pid=,ppid=') if [ "$FIXTURE_CASE" = ancestry-discovery-denied ]; then exit 1; fi; printf '%s 1\\n990002 1\\n' "$PPID"; if [ "$FIXTURE_CASE" != ancestry-denied ]; then echo '990001 1'; fi ;;
@@ -4946,7 +4947,9 @@ esac
                 'worktree-sweep': { lines: facts, processLines: facts.filter(line => line.startsWith('unknown: ')) },
               }) })
               assertNoThrow(finished)
-              check(finished.result?.completed.includes('bd-101') && finished.result?.processSweep.unknown.includes(facts.find(line => line.startsWith('unknown: ')).slice('unknown: '.length)), 'actual denied helper fact reaches its Finish outcome without undoing code delivery', JSON.stringify(finished.result))
+              const unknownFact = facts.find(line => line.startsWith('unknown: '))
+              check(unknownFact !== undefined, `discovery-denied: no "unknown:" fact in ${JSON.stringify(facts)}`)
+              check(unknownFact !== undefined && finished.result?.completed.includes('bd-101') && finished.result?.processSweep.unknown.includes(unknownFact.slice('unknown: '.length)), 'actual denied helper fact reaches its Finish outcome without undoing code delivery', JSON.stringify(finished.result))
               check([wt, tmp].every(resource => finished.result?.worktreesKept.some(line => line.startsWith(resource + ' —'))), 'both actual retained resource paths reach Remaining sources', JSON.stringify(finished.result?.worktreesKept))
               check(finished.result?.recovery.obligations.some(r => r.kind === 'deferred' && r.data.owner === 'caller') && finished.result?.sweep === 'SWEEP DEFERRED (caller-owned)', 'denied cleanup preserves the independent caller measurement obligation')
             }

@@ -1,6 +1,7 @@
 package tinycalc_test
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -32,6 +33,10 @@ import (
 // report green with the whole tier skipped) unless SUPER_SMOKE_ALLOW_MISSING_TOOLS=1
 // opts out, as cmd/super/main_test.go does.
 func TestMain(m *testing.M) {
+	// A run names its harness explicitly; the session that launched the tests must not pick one.
+	for _, k := range []string{"CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CODEX_THREAD_ID"} {
+		os.Unsetenv(k)
+	}
 	code := m.Run()
 	testroot.CleanupSuperBinary()
 	os.Exit(code)
@@ -147,8 +152,10 @@ func driveDefOn(t *testing.T, table oracle.Table, dir, stateDir string, d *wf.De
 		Harness:   harness,
 		ModelMap:  modelMap,
 		Workspace: dir,
-		Clock:     func() time.Time { now = now.Add(time.Second); return now },
-		Nonce:     func() string { n++; return fmt.Sprintf("n%04d", n) },
+		// {records} binds under the run's directory, as the CLI sets it.
+		RunDir: func(run wf.RunID) string { return filepath.Join(stateDir, "runs", string(run)) },
+		Clock:  func() time.Time { now = now.Add(time.Second); return now },
+		Nonce:  func() string { n++; return fmt.Sprintf("n%04d", n) },
 	})
 	run, err := x.Run(d, params, superauto.Options{Autonomous: true})
 	if err != nil {
@@ -163,11 +170,27 @@ func driveDefOn(t *testing.T, table oracle.Table, dir, stateDir string, d *wf.De
 		},
 		Advance: func() { now = now.Add(time.Hour) },
 	}
-	st, err := table.Drive(x, run, env)
+	st, err := table.Drive(freshClaims{x}, run, env)
 	if err != nil {
 		logTail(t, stateDir, run)
 	}
 	return evalRun{dir: dir, stateDir: stateDir, run: run, status: st, err: err}
+}
+
+// freshClaims is the executor the oracle drives: after each Next it reports the
+// context mode the issued started template names (always fresh) for every
+// agent unit, as a coordinator filling that template does. Next has already
+// claimed the unit as the wave; started only adds the mode.
+type freshClaims struct{ wf.Executor }
+
+func (f freshClaims) Next(run wf.RunID, child string) ([]wf.Instruction, error) {
+	ins, err := f.Executor.Next(run, child)
+	for _, in := range ins {
+		if err == nil && in.Kind == wf.InstructionAgent {
+			err = f.Executor.Started(run, in.Name, wf.Claim{Harness: "wave", Session: "wave", Agent: "wave", Context: wf.ContextFresh})
+		}
+	}
+	return ins, err
 }
 
 // logTail logs the last records of a run that failed to finish, to find where it stopped.
@@ -328,7 +351,8 @@ func TestOfflineSuperAuto(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var auto, designRoast, codeRoast int
+	var auto, designRoast, codeRoast, readinessRecords int
+	var computed superauto.FinalReview
 	var answers []string
 	for _, rec := range recs {
 		switch rec.Kind {
@@ -347,6 +371,17 @@ func TestOfflineSuperAuto(t *testing.T) {
 			if d.Effect.Adapter == "gh" {
 				t.Errorf("gh effect %s was issued at seq %d; finish must keep the branch", d.Effect.Op, rec.Seq)
 			}
+			if d.Effect.Adapter == "shell" && strings.Contains(fmt.Sprint(d.Effect.Args["argv"]), "final-readiness") {
+				stdin, _ := d.Effect.Args["stdin"].(string)
+				raw, err := base64.StdEncoding.DecodeString(stdin)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := json.Unmarshal(raw, &computed); err != nil {
+					t.Fatal(err)
+				}
+				readinessRecords++
+			}
 		case wf.JournalChildSettled:
 			var d wf.ChildSettledData
 			if err := json.Unmarshal(rec.Data, &d); err != nil {
@@ -359,6 +394,12 @@ func TestOfflineSuperAuto(t *testing.T) {
 				codeRoast++
 			}
 		}
+	}
+	// Every gate is green in the scripted run: Go computes ready, and the finish menu
+	// (human acceptance) is still to come.
+	if readinessRecords != 1 || !computed.Ready || computed.Acceptance.State != superauto.AcceptancePending {
+		t.Errorf("computed readiness (%d records): ready=%v acceptance=%q reasons=%q, want one record, ready with acceptance pending",
+			readinessRecords, computed.Ready, computed.Acceptance.State, computed.ReadyReasons)
 	}
 	if !slices.Contains(answers, "park") {
 		t.Errorf("auto-answered gates %v: the upstream-feedback gate must be parked, never filed", answers)
@@ -564,7 +605,7 @@ func TestOfflineSpecCarriesKeyAbstractions(t *testing.T) {
 		t.Fatalf("driving the run: %v", r.err)
 	}
 	wt := filepath.Join(r.dir, ".worktrees/super-auto/tinycalc")
-	cmd := exec.Command("git", "show", "super-auto/tinycalc:docs/superpowers/runs/tinycalc/tinycalc-design.md")
+	cmd := exec.Command("git", "show", "super-auto/tinycalc:docs/superpowers/specs/tinycalc/tinycalc-design.md")
 	cmd.Dir = wt
 	b, err := cmd.Output()
 	if err != nil {
@@ -577,19 +618,20 @@ func TestOfflineSpecCarriesKeyAbstractions(t *testing.T) {
 	}
 }
 
-// TestOfflineRunMDExistsAndCommitted: the run produces run.md itself, in the
-// 6.8 line format, commits it on the run branch, and no run.md write fails
-// (the phase and field writes, the create and the commit).
-func TestOfflineRunMDExistsAndCommitted(t *testing.T) {
+// TestOfflineRunMDLivesInRecords: the run produces run.md itself, in the 6.8
+// line format, under {records} beside the journal, never in the integration
+// branch, and no run.md write fails (the phase and field writes and the
+// create).
+func TestOfflineRunMDLivesInRecords(t *testing.T) {
 	r := runEval(t, oracle.TinyCalc(tinycalc.Expectation))
 	if r.err != nil {
 		t.Fatalf("driving the run: %v", r.err)
 	}
 	const worktree = ".worktrees/super-auto/tinycalc"
 	wt := filepath.Join(r.dir, worktree)
-	b, err := os.ReadFile(filepath.Join(wt, "docs/superpowers/runs/tinycalc/run.md"))
+	b, err := os.ReadFile(filepath.Join(r.stateDir, "runs", string(r.run), "records", "run.md"))
 	if err != nil {
-		t.Fatalf("the run left no run.md: %v", err)
+		t.Fatalf("the run left no run.md under {records}: %v", err)
 	}
 	for _, line := range []string{"# super-auto run — tinycalc", "codeMechanism: ordinary-subagents", "runTag: t1",
 		"branch: super-auto/tinycalc", "base: main"} {
@@ -606,8 +648,20 @@ func TestOfflineRunMDExistsAndCommitted(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(subjects), "tinycalc: run.md") {
-		t.Errorf("no run.md commit on the run branch:\n%s", subjects)
+	if strings.Contains(string(subjects), "tinycalc: run.md") {
+		t.Errorf("a run.md commit is on the run branch:\n%s", subjects)
+	}
+	// The run leaves no run record in the integration branch's tree.
+	tree := exec.Command("git", "ls-tree", "-r", "--name-only", "super-auto/tinycalc")
+	tree.Dir = wt
+	files, err := tree.Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range strings.Split(string(files), "\n") {
+		if strings.HasPrefix(f, "docs/superpowers/runs/") || strings.HasPrefix(f, ".superpowers/") {
+			t.Errorf("the integration branch holds a run record: %s", f)
+		}
 	}
 
 	recs, err := verify.ReadJournal(r.stateDir, r.run)
