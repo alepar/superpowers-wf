@@ -40,6 +40,29 @@ A2. **Wire the risk profile; don't drop it.**
   - the header renders `profile (assumed): <profile> (inferred)` or `(supplied)`.
 - `run --help` and the skill docs name the param.
 
+A3. **run.md says which run it is (third round; this item now owns it).**
+- `runMDCreateScript` already takes the skill title and the initial phase. The supercode and
+  superdesign entries never pass them, so their run.md is titled super-auto with phase design.
+- Every entry passes its own title and initial phase.
+- The epic id goes into run.md as an `epic:` field once it is known: decompose for design, input for
+  code. It also goes into the terminal result JSON of every entry that has an epic.
+- If SKILL.md promises the epic in `wf status`, correct it to say run.md and the result. The engine
+  status has no client fields, and adding one isn't worth it for this.
+- This replaces the matching small items in the sw-2ku plan and in `2026-11-12-e2e-r3-blockers.md`.
+- Test: for each entry, the run.md header names that entry, its phase is that entry's first phase,
+  and `epic:` is present once known. Assert it with a test, because two rounds of prose fixes
+  missed it.
+
+A4. **No prompt commits a record.**
+- `coverage-apply-prompt.md` tells the agent to commit the coverage ledger. Since sw-2ku that ledger
+  lives under gitignored `{records}`.
+- Fix the class, not the one prompt:
+  - audit every prompt reachable from go/superauto for an instruction to commit a path bound under
+    `{records}`, and remove it;
+  - specs and other design artifacts stay committed;
+  - add a test that fails when a reachable prompt binds a `{records}` path and also tells the agent
+    to commit it.
+
 Tests:
 - a design roast's header has the design scope line;
 - a roast with no profile param renders the inferred profile;
@@ -81,6 +104,20 @@ B5. **Command edges.**
 - `wf wait --help` (and `--help` on every verb) prints help without needing a run.
 - `next` on an ended run prints only the `ended` record (12.3) and its cause, not the full loop text.
 
+B6. **Allocated paths are literal.**
+- Output paths the engine allocates are percent-encoded today (`#` becomes `%23`, `.` becomes
+  `%2E`). Children write the decoded name, so `wf done` exits 2. In r4 one child fixed this itself
+  and one stalled.
+- Fix it at the source: the engine renders every allocated path from a filesystem-safe slug of the
+  unit name, so there is nothing for a shell or an agent to decode.
+  - The slug uses only `[A-Za-z0-9._-]`; every other character becomes `-`.
+  - A short hash of the full name follows, for uniqueness.
+- `done` keeps accepting exactly one spelling. Accepting the decoded form as well would give one
+  output two names.
+- Existing journals keep their recorded paths on resume.
+- Test: a unit name with `#`, `.` and `/` gets a path that a shell round-trip leaves unchanged, and
+  `done` at that path is accepted.
+
 ## Done means
 
 - `go test ./...` is green in the repo or repos each part touches.
@@ -88,4 +125,4 @@ B5. **Command edges.**
   repeated events, no hand-built identity recipe, and with usage recorded.
 - A design roast's header shows the design scope and a profile with its source.
 
-Size: Part A is small. Part B is about half a session.
+Size: Part A is small to medium (A3 and A4 are audits with tests). Part B is about half a session.
