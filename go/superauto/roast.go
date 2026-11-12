@@ -359,6 +359,13 @@ type roastTouched struct {
 // paths for a standalone PR round.
 type RoastStandaloneRange struct{}
 
+// assemblyFailed reports whether the assembler relayed a failed assembly: a
+// nonzero exit or a cause, except the bounded-provenance cause, which is a
+// usable bounded result. readinessOf derives the same split.
+func assemblyFailed(r RoastAssembled) bool {
+	return !strings.HasPrefix(r.Cause, roastBoundedCause) && (r.Exit != 0 || r.Cause != "")
+}
+
 // RoastAssembled is the mechanical assembler agent's relay of dispatch-text's
 // assembly: the directory it wrote, the size script's exit code and fits line,
 // and a cause when a step could not finish.
@@ -475,6 +482,9 @@ type RoastCoverage struct {
 	RejectedFindings   int      `json:"rejectedFindings"`
 	OverflowedFindings int      `json:"overflowedFindings"`
 	UnjudgedFindings   int      `json:"unjudgedFindings"`
+	// ReadinessGap says why readiness is incomplete (empty when complete); the
+	// report header carries it, so a degraded round never reads as silent.
+	ReadinessGap string `json:"readinessGap,omitempty"`
 }
 
 // RoastReadiness is the caller's source-readiness evidence, as
@@ -500,9 +510,11 @@ type roastEvidence struct {
 	// the review-inputs.json it wrote (SelectionErr when unreadable).
 	Base, Head   string
 	AssemblerRan bool
-	Assembled    RoastAssembled
-	Selection    RoastSelection
-	SelectionErr error
+	// AssemblerDead: the assembler was dispatched but relayed nothing.
+	AssemblerDead bool
+	Assembled     RoastAssembled
+	Selection     RoastSelection
+	SelectionErr  error
 	// Design: the spec path, the settled tree's SHA and the dirty paths of
 	// the worktree (GitErr when either git read was unavailable).
 	Target     string
@@ -530,6 +542,8 @@ func readinessOf(e roastEvidence) RoastReadiness {
 		return RoastReadiness{Coverage: "unknown", Provenance: "unavailable", Basis: "assembler: unavailable — " + cause}
 	}
 	switch {
+	case e.AssemblerDead:
+		return unavailable("the assembler relayed no assembly (refused, dead or abandoned)")
 	case !e.AssemblerRan:
 		return unavailable("the assembly did not run")
 	case strings.HasPrefix(e.Assembled.Cause, roastBoundedCause):
@@ -1133,7 +1147,9 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	lowCoverage := d.Counter("lowCoverage")             // any stage loss => [low coverage]
 	reporterFallbacks := d.Counter("reporterFallbacks") // reporter dead twice => degraded
 	triageLost := d.Counter("triageLost")               // triage dead: its output is never read
-	assembled := d.Counter("assembled")                 // the PR assembler agent answered
+	assembled := d.Counter("assembled")                 // the PR assembler relayed a usable assembly
+	assemblyFailedRelay := d.Counter("assemblyFailed")  // the PR assembler relayed a failed assembly
+	assemblerDead := d.Counter("assemblerDead")         // the PR assembler relayed nothing: refused, dead or abandoned
 	assemblerLost := d.Counter("assemblerLost")         // the PR assembly failed: readiness unavailable
 
 	// States are declared in graph order (the first is the start state), then
@@ -1211,9 +1227,17 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			sha, headErr := wf.Observed(c, treeHead)
 			st, statusErr := wf.Observed(c, treeStatus)
 			ev.TreeSHA, ev.DirtyPaths, ev.GitErr = sha, st.Paths, errors.Join(headErr, statusErr)
-		} else if ev.AssemblerRan = c.Count(assembled) > 0; ev.AssemblerRan {
-			ev.Assembled = wf.OutputOf(c, assembler)
-			ev.Selection, ev.SelectionErr = wf.Observed(c, selection)
+		} else {
+			// A failed relay keeps its exit and cause for the basis; only a
+			// usable assembly has a selection to read.
+			ev.AssemblerDead = c.Count(assemblerDead) > 0
+			ev.AssemblerRan = c.Count(assembled) > 0 || c.Count(assemblyFailedRelay) > 0
+			if ev.AssemblerRan {
+				ev.Assembled = wf.OutputOf(c, assembler)
+			}
+			if c.Count(assembled) > 0 {
+				ev.Selection, ev.SelectionErr = wf.Observed(c, selection)
+			}
 		}
 		b, err := json.Marshal(readinessOf(ev))
 		return RoastReadinessOut{ReadinessJSON: string(b)}, err
@@ -1309,7 +1333,11 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		case errors.Is(err, wf.ErrUnavailable):
 			return RoastCoverage{}, err
 		case err == nil:
-			cov.ReadinessComplete = r.ready()
+			if cov.ReadinessComplete = r.ready(); !cov.ReadinessComplete {
+				cov.ReadinessGap = fmt.Sprintf("coverage %s, provenance %s; basis: %s", orNotSupplied(r.Coverage), orNotSupplied(r.Provenance), orNotSupplied(r.Basis))
+			}
+		default:
+			cov.ReadinessGap = "no review readiness in the round's args: " + err.Error()
 		}
 		tallyJudges(&cov, wf.Joined(c, judges))
 		cov.UnjudgedFindings = len(wf.ComputedOf(c, judgeItems).Unjudged)
@@ -1407,7 +1435,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			rep.SeatAgreement = hdr.SeatAgreement
 		}
 		rf := wf.ComputedOf(c, facts)
-		md := renderRoastReport(rep, RoastReportHeader{Mode: string(plan.Mode), Iteration: rf.Iteration, Inputs: rf.Inputs, Profile: rf.Profile, Coverage: hdr.CoverageLine})
+		md := renderRoastReport(rep, RoastReportHeader{Mode: string(plan.Mode), Iteration: rf.Iteration, Inputs: rf.Inputs, Profile: rf.Profile, Coverage: hdr.CoverageLine, Readiness: cov.ReadinessGap})
 		// The typed result the loop reads carries what the markdown shows: the
 		// kept findings only.
 		rep.Confirmed = keptReportFindings(rep.Confirmed)
@@ -1466,7 +1494,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		wf.On(DispatchNodeUnavailable, assembleText.To(readiness, "assembly unavailable: node").With(assemblerLost.Inc())))
 	assembler.Dispatch(wf.ModelTier(wf.TierLight))
 	assembler.Spec(wf.PromptText("Read "+strings.NewReplacer("{", "{{", "}", "}}").Replace(inRecords(roastAssemblePath))+" and follow it exactly"),
-		wf.Retry[RoastAssembler](wf.Const(1), assembler.To(readiness, "assembler dead: readiness unavailable").With(assemblerLost.Inc())),
+		wf.Retry[RoastAssembler](wf.Const(1), assembler.To(readiness, "assembler dead: readiness unavailable").With(assemblerDead.Inc(), assemblerLost.Inc())),
 		wf.Checkf("assembly-result", func(r RoastAssembled, _ wf.Ctx) error {
 			if r.Dir == "" {
 				return fmt.Errorf("the assembly result names no dir")
@@ -1474,7 +1502,13 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			return nil
 		}))
 	assembledNext := assembler.To(readiness, "assembly relayed").With(assembled.Inc())
-	assembler.Route(func(RoastAssembled, wf.Ctx) wf.Edge[RoastAssembler] { return assembledNext }, assembledNext)
+	failedNext := assembler.To(readiness, "assembly failed: readiness unavailable").With(assemblyFailedRelay.Inc(), assemblerLost.Inc())
+	assembler.Route(func(r RoastAssembled, _ wf.Ctx) wf.Edge[RoastAssembler] {
+		if assemblyFailed(r) {
+			return failedNext
+		}
+		return assembledNext
+	}, assembledNext, failedNext)
 	readiness.Retry(wf.Retry[RoastReadinessFacts](wf.Const(1), readiness.To(degraded, "RoastReadinessFacts failed x1")))
 	standaloneReady.Retry(wf.Retry[RoastStandaloneReadiness](wf.Const(1), standaloneReady.To(degraded, "RoastStandaloneReadiness failed x1")))
 	standaloneNext := standaloneReady.To(assemble.Cmd, "review readiness derived")

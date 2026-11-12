@@ -1411,6 +1411,60 @@ func TestAssembleArgsGetsFreshReadiness(t *testing.T) {
 	}
 }
 
+// The assembly brief super-auto's PR round issues binds every workspace path to
+// the {records} plan workspace its --ledger names, never to the integration
+// worktree's own plan workspace: the real dispatch-text renders the engine's argv.
+func TestRoastAssembleBriefBindsRecordsWorkspace(t *testing.T) {
+	if _, err := exec.LookPath("node"); err != nil {
+		t.Skip("node unavailable: dispatch-text renders through coordinator.js")
+	}
+	skills, err := filepath.Abs(filepath.Join("..", "..", "skills"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	wt := t.TempDir() // the integration worktree: nothing of the assembly lives here
+	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
+	r.run(wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{}, Domains: []string{}}))
+	argv := shellArgv(r.world, "dispatch-text")
+	if argv == nil {
+		t.Fatal("no dispatch-text call was issued")
+	}
+	ws, _ := filepath.Abs(filepath.Join("records", "sdd", "-plan"))
+	base, head := strings.Repeat("a", 40), strings.Repeat("b", 40)
+	launch := "Launch: mechanism workflow \u00b7 epic ep \u00b7 branch feat/x \u00b7 integrationWorktree " + wt +
+		" \u00b7 runTag tag1 \u00b7 invocationId inv1 \u00b7 mergeCheck none\n"
+	if err := os.WriteFile(filepath.Join(ws, "progress.md"), []byte(launch), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	run := slices.Clone(argv)
+	run[1] = filepath.Join(skills, "super-code", "scripts", "dispatch-text")
+	for i, a := range run { // dispatch-text wants real commit ids
+		switch a {
+		case "basesha":
+			run[i] = base
+		case "headsha":
+			run[i] = head
+		}
+	}
+	if out, err := exec.Command(run[0], run[1:]...).CombinedOutput(); err != nil {
+		t.Fatalf("dispatch-text %v: %v\n%s", run, err, out)
+	}
+	brief, err := os.ReadFile(filepath.Join("records", roastTestSlug+"-roast-pr-2-assemble.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	outDir := ws + "/assembled/roast-code-tag1-r2"
+	if outDir != r.assembled.Dir {
+		t.Fatalf("the brief's OUT_DIR %s is not the dir the round's readiness reads %s", outDir, r.assembled.Dir)
+	}
+	mustContain(t, "assemble brief", string(brief),
+		"[OUT_DIR] = "+outDir+";", "[LEDGER] = "+ws+"/progress.md;", "[WORKSPACE] = "+ws+";",
+		"review-inputs --ledger '"+ws+"/progress.md'", "--out-dir '"+outDir+"'", "[WORKTREE] = "+wt+";")
+	if strings.Contains(string(brief), wt+"/.superpowers") {
+		t.Errorf("the assemble brief names the worktree's own plan workspace:\n%s", brief)
+	}
+}
+
 // A failed dispatch-text, or an assembler agent that dies, leaves the round
 // running with unavailable readiness.
 func TestAssemblyFailureLeavesReadinessUnavailable(t *testing.T) {
@@ -1430,9 +1484,54 @@ func TestAssemblyFailureLeavesReadinessUnavailable(t *testing.T) {
 	if !routed(tr, "super-roast/RoastReadinessFacts") {
 		t.Fatalf("a dead assembler did not reach RoastReadinessFacts: %v", tr.Route())
 	}
-	if got := readinessArg(t, dead); got != want {
-		t.Errorf("dead assembler readiness %+v, want %+v", got, want)
+	// A refused, dead or abandoned (wf failed) assembler is lost, never
+	// assembled, and its basis says so rather than that nothing ran.
+	if incs := assemblerIncs(tr); !slices.Contains(incs, "assemblerLost") || slices.Contains(incs, "assembled") {
+		t.Errorf("a dead assembler incremented %v, want assemblerLost and never assembled", incs)
 	}
+	wantDead := RoastReadiness{Coverage: "unknown", Provenance: "unavailable",
+		Basis: "assembler: unavailable \u2014 the assembler relayed no assembly (refused, dead or abandoned)"}
+	if got := readinessArg(t, dead); got != wantDead {
+		t.Errorf("dead assembler readiness %+v, want %+v", got, wantDead)
+	}
+}
+
+// assemblerIncs is every counter the round's RoastAssembler transitions
+// incremented.
+func assemblerIncs(tr *wftest.Trace) []string {
+	var incs []string
+	for _, rec := range tr.Journal() {
+		if rec.Kind == wf.JournalTransition && rec.State == "RoastAssembler" {
+			var td wf.TransitionData
+			_ = json.Unmarshal(rec.Data, &td)
+			incs = append(incs, td.Incs...)
+		}
+	}
+	return incs
+}
+
+// An assembler that answers with a failed assembly (dispatch-text's
+// review-inputs exited 2) is a lost assembly, never an assembled one: the
+// round's readiness keeps the relayed cause, and the report names it.
+func TestFailedAssemblyRelayRoutesToAssemblerLost(t *testing.T) {
+	cause := "review input selection: review-inputs exited 2: ENOENT progress.md"
+	want := readinessOf(roastEvidence{Mode: ModePR, AssemblerRan: true, Assembled: RoastAssembled{Exit: 2, Cause: cause}})
+	unready := map[string]any{"coverage": want.Coverage, "provenance": want.Provenance, "basis": want.Basis}
+	r := newRoastRun(t, prInput(2), []string{"correctness"}, unready, true)
+	r.assembled = RoastAssembled{Dir: r.assembled.Dir, Exit: 2, Fits: "unavailable", Cause: cause}
+	tr := r.run(prRound(panelSteps(true, false, true), okReport)...)
+	if incs := assemblerIncs(tr); !slices.Contains(incs, "assemblerLost") || slices.Contains(incs, "assembled") {
+		t.Errorf("a failed assembly relay incremented %v, want assemblerLost and never assembled", incs)
+	}
+	if got := readinessArg(t, r); got != want {
+		t.Errorf("readiness %+v, want %+v", got, want)
+	}
+	data, err := os.ReadFile(filepath.Join("records", roastTestSlug+"-roast-pr-2.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustContain(t, "rendered report", string(data), "[review readiness incomplete]",
+		"review readiness incomplete: coverage unknown, provenance unavailable; basis: "+want.Basis)
 }
 
 func TestDesignRoundReadinessFromCleanSpec(t *testing.T) {

@@ -472,6 +472,7 @@ func locationPath(loc string) string {
 type RoastReportHeader struct {
 	Mode, Iteration, Inputs, Profile string
 	Coverage                         string // the engine-rendered coverage line
+	Readiness                        string // why review readiness is incomplete; empty when complete
 }
 
 // roastCompatSections are the roast report's "Not verified" sections: the
@@ -499,6 +500,9 @@ func renderRoastReport(r RoastReportResult, h RoastReportHeader) string {
 	}
 	if h.Coverage != "" {
 		b.WriteString(oneLine(h.Coverage) + "\n")
+	}
+	if h.Readiness != "" {
+		b.WriteString("review readiness incomplete: " + oneLine(h.Readiness) + "\n")
 	}
 	if sa := oneLine(r.SeatAgreement); sa != "" {
 		if !strings.HasPrefix(sa, "seat agreement:") {

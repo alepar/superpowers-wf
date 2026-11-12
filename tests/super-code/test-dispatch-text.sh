@@ -259,7 +259,9 @@ echo "dispatch-text: assemble"
 printf '%s\n' '# SDD ledger — plan: ep-plan.md' \
   "Launch: mechanism ordinary-subagents · epic ep · branch feat/x · integrationWorktree $W · runTag rt-1 · invocationId rt-1 · reviewBase $PIN_BASE · reviewHead $PIN_HEAD · mergeCheck none" > "$T/ws/rt.md"
 printf '%s\n' 'Launch: args {"epicId":"ep","integrationBranch":"feat/y","integrationWorktree":"/r/wy","skillsRoot":"/s","runTag":"rt-2","invocationId":"rt-2","reviewBase":"1111111111111111111111111111111111111111","reviewHead":"2222222222222222222222222222222222222222","config":{"mergeCheck":"none"}}' > "$T/ws/rtargs.md"
-AW="$W/.superpowers/sdd/ep-plan/assembled"
+# The ledger dispatch-text is given is the plan workspace: super-auto keeps it under its records
+# dir, outside the integration worktree, so every assembly path follows the ledger, never $W.
+AW="$T/ws/assembled"
 asm() {  # $1 = consumer, $2 = instance
   run bash "$D" --ledger "$T/ws/rt.md" --stdout assemble --consumer "$1" --instance "$2"
 }
@@ -274,13 +276,20 @@ for sec in "diffstat" "report summaries" "interfaces and seams" "deferred minors
 done
 assert_has "$out" "[ASSEMBLED_SIZE] = bash " "assembled-size is named by absolute script path"
 assert_has "$out" "scripts/assembled-size" "and it is the script, not a re-implementation"
-assert_has "$out" "[LEDGER] = $W/.superpowers/sdd/ep-plan/progress.md" "the ledger path"
+assert_has "$out" "[LEDGER] = $T/ws/rt.md" "the ledger path is the --ledger file"
+assert_has "$out" "[WORKSPACE] = $T/ws;" "the workspace is the --ledger directory"
+assert_has "$out" "review-inputs --ledger '$T/ws/rt.md'" "review-inputs reads the --ledger file"
+assert_has "$out" "--out-dir '$AW/final-review-rt-1-final'" "review-inputs writes under the --ledger directory"
+assert_has "$out" "[WORKTREE] = $W;" "the worktree stays the Launch integration worktree"
+assert_lacks "$out" "$W/.superpowers" "no assembly path falls back to the worktree workspace"
 assert_has "$out" "[THRESHOLD] = 80000" "default threshold"
 assert_has "$out" "[SPEC_PATHS] = none" "no spec paths by default"
 last=$(printf '%s\n' "$out" | awk 'NF{l=$0} END{print l}')
 case "$last" in *"$SCHEMA_RULE") pass "assemble final-review ends with the final-answer rule" ;; *) fail "assemble final-review ends with the final-answer rule" ;; esac
 asm roast-code r3
 assert_has "$out" "[OUT_DIR] = $AW/roast-code-rt-1-r3" "roast-code OUT_DIR carries the instance"
+assert_has "$out" "--out-dir '$AW/roast-code-rt-1-r3'" "roast-code review-inputs writes under the --ledger directory"
+assert_lacks "$out" "$W/.superpowers" "roast-code: no assembly path falls back to the worktree workspace"
 assert_has "$out" "slice index" "roast-code section: slice index"
 assert_has "$out" "stated-intent spec paths" "roast-code section: stated-intent spec paths"
 assert_has "$out" "diffstat" "roast-code section: diffstat"
@@ -308,7 +317,7 @@ case "$last" in *"$SCHEMA_RULE") pass "assemble assess ends with the final-answe
 run bash "$D" --ledger "$T/ws/rt.md" --stdout --run-tag x assemble --consumer assess --instance audit
 assert_has "$out" "[OUT_DIR] = $AW/assess-x-audit" "--run-tag overrides the Launch: line"
 run bash "$D" --ledger "$T/ws/rtargs.md" --stdout assemble --consumer assess --instance audit
-assert_has "$out" "[OUT_DIR] = /r/wy/.superpowers/sdd/ep-plan/assembled/assess-rt-2-audit" "the Launch: args form carries runTag"
+assert_has "$out" "[OUT_DIR] = $T/ws/assembled/assess-rt-2-audit" "the Launch: args form carries runTag"
 run bash "$D" --ledger "$L" --stdout assemble --consumer final-review --instance final
 assert_has "$out" "assembled/final-review-ep-final" "final-review assembly uses the persisted identity without runTag"
 ASMT="$REPO_ROOT/skills/super-code/assembler-prompt.md"
@@ -328,6 +337,7 @@ FD="$AW/final-review-rt-1-final"
 fr --mode single
 assert_eq "$code" 0 "final-review --mode single exits 0"
 assert_has "$out" "review-package" "single without --dir reviews direct inputs through the review package"
+assert_has "$out" "read the ledger at $T/ws/rt.md:" "single reads the --ledger file, not a worktree-prefixed path"
 assert_has "$out" "$T/ws/final-review-rt-1.md" "single writes the invocation handoff file"
 assert_lacks "$out" "no usable clusters" "an uncapped single review is not told its inputs overflow"
 if last_is_schema; then pass "single ends with the final-answer line"; else fail "single ends with the final-answer line"; fi
