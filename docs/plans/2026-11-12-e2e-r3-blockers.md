@@ -28,7 +28,7 @@ patch the one state where it showed up.
 | Part | Rule                                                              | Items  |
 |------|-------------------------------------------------------------------|--------|
 | A    | A review loop always has a writer between two reviews             | 18     |
-| B    | A unit's name lives until the unit ends; spawning is slow         | 19, 20, 22 |
+| B    | A unit's name lives until the unit ends; the harness owns the cap | 19, 20, 22, cap ruling |
 | C    | The merged commit is the commit a gate accepted                   | 21     |
 | D    | A blocked attempt halts for a human; it is never retried          | 17     |
 | E    | The run's git authority is stated where the agents read it        | 16     |
@@ -91,9 +91,9 @@ to get its id. Two things break:
   names. The children spawned for the old names died at `wf prompt` with exit 4, "retired". wf-impl
   saw the same on Claude with a 40-seat batch.
 
-Concurrency is not the problem. codex-2 sets `[agents] max_threads = 20`
-(`~/.aisw/profiles/codex/codex-2/config.toml:228`), which matches `harnessSlots`. The problem is the
-lifecycle around a slow spawn.
+Concurrency is not the problem: codex-2 sets `[agents] max_threads = 20`
+(`~/.aisw/profiles/codex/codex-2/config.toml:228`). The problem is the lifecycle around a slow
+spawn, and an engine-side slot count the agent was told to fill (B4 removes it).
 
 B1. **A name retires only when its unit ends.**
 - A unit ends when its done is accepted, its failure is final, or a cancel withdraws it.
@@ -118,20 +118,46 @@ B3. **Late attach is idempotent.**
   already attached), and names the conflict.
 - In the bootstrap, a `started` refusal is logged and the loop goes on. It never stops the run.
 
-B4. **Batch size is spawn rate, not concurrency.**
-- The bootstrap rule: `wf next <n>`, where n is the number of units you will spawn before your next
-  engine call. Slots bound how many units run at once, not how many you take at a time.
-- In the per-harness notes, Codex spawns serially and needs a session lookup per child, so take
-  small batches (start with 4). Claude spawns in parallel, so up to 10 per batch.
-- After B1 an oversized batch costs only re-offers, not lost work. The rule is for efficiency.
+B4. **The framework has no cap (user ruling, 2026-11-12, relayed by main).**
+
+The user's words: "workflow framework should not have a cap ideally. just the harness, which knows
+its cap and manages how many agents to start. if wf framework needs to know, it should be a per
+fanout setting, identified each time the subagent fanout step is triggered/restarted, by having
+workflow framework ask the agent whats its cap".
+
+- **Remove slots as a framework concept, in both repos:**
+  - `harnessSlots`, `resolveCapacity`'s slot half, and `run --slots`;
+  - `RunStartedData.Slots`, `EngineOptions.Slots`, and the status and stats "bound by slots" reason;
+  - the bootstrap's "remaining budget: stored slots - running" line and its formula;
+  - wait's `Suggest` ("slots freed").
+- Status and wait report counts the agent can act on: `ready`, `handed`, `running`. A resume of a
+  journal that recorded slots ignores the field; there is no migration.
+- **The engine hands out what's ready.** `wf next [n]`: with no n, it hands out every ready unit;
+  with n, at most n. The coordinating agent picks n from its own harness cap and its own running
+  count, which only it knows (its native limits, other work in the same session).
+- **The engine needs no number of its own.** After B1 (hand-out expiry re-offers, never loses) and
+  B2 (the lease starts at claim), neither hand-out nor lease depends on batch size, so nothing in
+  this plan asks the agent for a cap.
+- If a later feature genuinely needs one, the rule is this ruling: the fan-out instruction asks the
+  coordinating agent for its cap each time that fan-out starts or restarts, and the answer is
+  journaled for that fan-out. It is never a static table and never a run-level setting. Don't
+  build that mechanism speculatively now.
+- **The bootstrap rule moves from a number to guidance.** Take only what you will start before
+  your next engine call, within your harness's own limit. The per-harness notes say why that's
+  small on Codex: spawns are serial and each needs a session lookup. They don't prescribe a number.
+  After B1 an oversized batch costs only re-offers, not lost work.
+- **Keep definition-level `Parallel` limits** (a Map's own bound, such as a cost or lock limit).
+  Those are workflow semantics, not harness capacity. Audit each one; any that exists only to model
+  harness capacity is removed.
+- **The model-tier table is unchanged.** The ruling covers caps only. Whether tiers should also come
+  from the agent is a separate question for the user.
 
 B5. **A parent's blocked state is derived (item 22).**
 - When a child terminates, recompute the parent's state and reason from its current children.
 - A parent never stays `blocked` with the reason of a child that has already ended. wf-impl needed a
   top-level `wf retry` to clear one.
 
-B6. **Fix the slots citation.** The `harnessSlots` comment cites a run-record path that was purged.
-Cite the codex-2 config line above and the Codex config reference instead.
+B6. (Removed: `harnessSlots` goes away under B4.)
 
 Tests:
 - an expired hand-out, then the late child's `wf prompt` claims the same name;
@@ -140,6 +166,9 @@ Tests:
 - `started` after done is accepted and journaled as late;
 - `started` with conflicting metadata exits 4 and names the conflict;
 - a 20-unit batch with a slow scripted spawner loses no unit;
+- `wf next` with no n hands out every ready unit; no journal, status or bootstrap output contains a
+  slot count; a resumed journal that recorded slots still loads;
+- wftest's scripted coordinator picks its own n and passes it (it no longer reads engine slots);
 - a parent's blocked reason clears when its child ends.
 
 ## C. The merged commit is the reviewed commit (item 21)
@@ -305,6 +334,7 @@ Test: a scripted codex run's instructions carry the tier's effort.
 - A scripted root design whose first review says ISSUES finishes.
 - A scripted 20-unit Codex-shaped batch with slow spawns loses no unit, and late `started` calls
   succeed.
+- No slot count remains in the engine, the client or the bootstrap.
 - A task merge lands exactly the accepted head; a mutation after done is journaled and not merged.
 - `wf failed --class blocked` holds the unit with no retry, and CLI and status agree.
 - `./super install` writes the git-authority section, and the preflight enforces it.
