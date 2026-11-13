@@ -1,0 +1,218 @@
+package superauto
+
+import (
+	"os"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
+)
+
+var readyReview = FinalReview{Ready: true, Checks: []ReviewCheck{}, Findings: []ReviewFinding{}}
+
+func readyFacts(o FinishOutcome) RootFacts {
+	return RootFacts{Epic: "E1", Review: readyReview, SuiteGreen: true, CloseEligible: true, Outcome: o}
+}
+
+func notReadyFacts() RootFacts {
+	f := readyFacts(FinishMergedOutcome)
+	f.Review = FinalReview{ReadyReasons: []string{"Should-fix finding unresolved: stdin from /dev/null"}}
+	f.OpenFindings = []string{"F3 Should-fix open"}
+	f.CloseEligible = false
+	return f
+}
+
+func TestRootGateOf(t *testing.T) {
+	notReady := notReadyFacts()
+	for _, tc := range []struct {
+		name       string
+		f          RootFacts
+		close      bool
+		acceptance string
+		why        []string
+	}{
+		{"ready, merge", readyFacts(FinishMergedOutcome), true, RootAccepted, nil},
+		{"ready, pr", readyFacts(FinishPROutcome), true, RootAccepted, nil},
+		{"ready, keep", readyFacts(FinishKeptOutcome), false, RootPending,
+			[]string{"acceptance pending: answer the finish menu (merge or pr accepts), or bd close E1"}},
+		{"ready, discard", readyFacts(FinishDiscardedOutcome), false, RootDiscarded,
+			[]string{"discarded: the root stays open"}},
+		{"not ready, discard", func() RootFacts { f := notReadyFacts(); f.Outcome = FinishDiscardedOutcome; return f }(), false, RootDiscarded,
+			[]string{"discarded: the root stays open"}},
+		{"not ready, merge", notReady, false, RootAccepted, []string{
+			"final review not ready: Should-fix finding unresolved: stdin from /dev/null",
+			"open findings: F3 Should-fix open",
+			"epic not close-eligible: open children"}},
+		{"red suite, merge", func() RootFacts { f := readyFacts(FinishMergedOutcome); f.SuiteGreen = false; return f }(), false, RootAccepted,
+			[]string{"suite not green at the tip"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			g := RootGateOf(tc.f)
+			if g.Close != tc.close || g.Acceptance != tc.acceptance || !slices.Equal(g.Why, append([]string{}, tc.why...)) {
+				t.Errorf("RootGateOf = %+v, want close %v acceptance %s why %q", g, tc.close, tc.acceptance, tc.why)
+			}
+			if g.Close != (g.Ready && g.Acceptance == RootAccepted) {
+				t.Errorf("close %v is not ready %v and accepted (%s)", g.Close, g.Ready, g.Acceptance)
+			}
+		})
+	}
+}
+
+// rootLines are the values of every run.md `root:` write the finish applied,
+// in order.
+func rootLines(w *wftest.World) []string {
+	var out []string
+	for _, e := range wftest.Applied(w) {
+		if e.Adapter != "shell" {
+			continue
+		}
+		argv, _ := e.Args["argv"].([]any)
+		for i := 0; i+2 < len(argv); i++ {
+			if argv[i] == "run-field" && argv[i+1] == "root" {
+				out = append(out, argv[i+2].(string))
+			}
+		}
+	}
+	return out
+}
+
+func rootCloseApplied(w *wftest.World) bool {
+	return slices.ContainsFunc(wftest.Applied(w), func(e wf.ExternalEffect) bool { return e.Adapter == "bd" && e.Op == "close" })
+}
+
+func runRootFinish(t *testing.T, review FinalReview, opts any, steps ...wftest.Step) (*wftest.Trace, *wftest.World) {
+	t.Helper()
+	return runRootFinishAt(t, false, review, opts, steps...)
+}
+
+func runRootFinishAt(t *testing.T, outermost bool, review FinalReview, opts any, steps ...wftest.Step) (*wftest.Trace, *wftest.World) {
+	t.Helper()
+	params := finishParams(t)
+	// The feedback analyst's prompt, for an outermost finish.
+	p := filepath.Join(params[SkillsRootParam], "upstream-feedback", "analyst-prompt.md")
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p, []byte("Analyse the run.\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	params["skillVersion"] = "test"
+	w := finishWorld(params[SkillsRootParam])
+	sim := []wftest.Option{wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)}
+	if opts != nil {
+		sim = append(sim, wftest.WithOptions(opts))
+	}
+	return wftest.New(finishHarnessWith(outermost, review), sim...).Run(steps...), w
+}
+
+// Ready and a merge answer: the root closes, and run.md says so.
+func TestRootClosesWhenReadyAndAccepted(t *testing.T) {
+	tr, w := runRootFinish(t, readyReview, nil, wftest.AnswerAt("finish/Menu", "merge"))
+	if tr.Terminal() != "finishHMerged" {
+		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
+	}
+	if !rootCloseApplied(w) {
+		t.Errorf("ready + merge did not close the root; applied %v", appliedOps(w))
+	}
+	if got := rootLines(w); len(got) == 0 || got[len(got)-1] != "closed: ready, acceptance accepted" {
+		t.Errorf("run.md root lines %q, want the last to say closed", got)
+	}
+}
+
+// Ready and keep: the root stays open with acceptance pending.
+func TestRootStaysOpenOnKeep(t *testing.T) {
+	tr, w := runRootFinish(t, readyReview, nil, wftest.AnswerAt("finish/Menu", "keep"))
+	if tr.Terminal() != "finishHKept" {
+		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
+	}
+	if rootCloseApplied(w) {
+		t.Errorf("keep closed the root")
+	}
+	if got := rootLines(w); len(got) == 0 || got[len(got)-1] != "open: acceptance pending: answer the finish menu (merge or pr accepts), or bd close E1" {
+		t.Errorf("run.md root lines %q", got)
+	}
+}
+
+// Not ready and merge: the root stays open and the line names what is open.
+func TestRootStaysOpenWhenNotReady(t *testing.T) {
+	review := FinalReview{ReadyReasons: []string{"Should-fix finding unresolved: stdin from /dev/null"}}
+	tr, w := runRootFinish(t, review, nil, wftest.AnswerAt("finish/Menu", "merge"))
+	if tr.Terminal() != "finishHMerged" {
+		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
+	}
+	if rootCloseApplied(w) {
+		t.Errorf("a not-ready merge closed the root")
+	}
+	got := rootLines(w)
+	if len(got) == 0 || !strings.Contains(got[len(got)-1], "final review not ready: Should-fix finding unresolved: stdin from /dev/null") {
+		t.Errorf("run.md root lines %q, want the last to name the open review reason", got)
+	}
+}
+
+// An autonomous run reaches the reserved menu and stops there: policy parks
+// the feedback draft but never answers the menu, the root stays open, and
+// run.md says acceptance is pending.
+func TestAutonomousRunLeavesAcceptancePending(t *testing.T) {
+	tr, w := runRootFinishAt(t, true, readyReview, Options{Autonomous: true},
+		wftest.SubmitAt("UpstreamFeedback", FeedbackDraft{Title: "t", Body: "b"}))
+	if tr.Terminal() != "" {
+		t.Fatalf("an autonomous finish ended at %q without the human's menu answer; route %v", tr.Terminal(), tr.Route())
+	}
+	if r := tr.Route(); r[len(r)-1] != "finish/Menu" {
+		t.Errorf("route %v, want it to stop at the open finish/Menu", r)
+	}
+	if rootCloseApplied(w) {
+		t.Errorf("an autonomous run closed the root")
+	}
+	if got := rootLines(w); !slices.Equal(got, []string{"open: acceptance pending: answer the finish menu (merge or pr accepts), or bd close E1"}) {
+		t.Errorf("run.md root lines %q, want the pending line only", got)
+	}
+}
+
+// An autonomous run that is not ready says so before the menu, not only that
+// acceptance is pending: a merge answer would not close the root.
+func TestAutonomousNotReadyNamesTheOpenEntries(t *testing.T) {
+	review := FinalReview{ReadyReasons: []string{"Should-fix finding unresolved:\n  stdin from /dev/null"}}
+	_, w := runRootFinishAt(t, true, review, Options{Autonomous: true},
+		wftest.SubmitAt("UpstreamFeedback", FeedbackDraft{Title: "t", Body: "b"}))
+	want := "open: final review not ready: Should-fix finding unresolved: stdin from /dev/null; " +
+		"acceptance pending: answer the finish menu (merge or pr accepts), or bd close E1"
+	if got := rootLines(w); !slices.Equal(got, []string{want}) {
+		t.Errorf("run.md root lines %q, want %q", got, want)
+	}
+	if rootCloseApplied(w) {
+		t.Errorf("an autonomous run closed the root")
+	}
+}
+
+// A discard reports itself without reading bd.
+func TestDiscardRootLineNeedsNoBd(t *testing.T) {
+	params := finishParams(t)
+	w := finishWorld(params[SkillsRootParam])
+	wftest.Unavailable(w, bd.CloseEligible("E1"))
+	tr := runFinish(t, w, params, false, wftest.AnswerAt("finish/Menu", "discard"), wftest.AnswerAt("finish/ConfirmDiscard", "discard"))
+	if tr.Terminal() != "finishHDiscarded" {
+		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
+	}
+	if got := rootLines(w); len(got) == 0 || got[len(got)-1] != "open: discarded: the root stays open" {
+		t.Errorf("run.md root lines %q, want the last to say discarded", got)
+	}
+}
+
+// The Go path never asks report-status for acceptance.
+func TestFinishHasNoReportStatusAcceptance(t *testing.T) {
+	_, w := runRootFinish(t, readyReview, nil, wftest.AnswerAt("finish/Menu", "merge"))
+	for _, e := range wftest.Applied(w) {
+		if strings.Contains(argvString(e), "--acceptance") {
+			t.Errorf("finish ran %s", argvString(e))
+		}
+	}
+	if acc := finishState(t, "RootAcceptance"); acc.Kind == "command" {
+		t.Errorf("RootAcceptance is a command %v, want the Go gate", acc.Argv)
+	}
+}

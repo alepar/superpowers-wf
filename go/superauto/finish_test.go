@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/fsx"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
@@ -152,12 +153,15 @@ type finishBound struct {
 
 // finishHarness runs Finish() as a Sub of a one-state parent, the way the top
 // level does, mapping each finish outcome to a terminal of the harness.
-func finishHarness(outermost bool) *wf.Def { return finishHarnessWith(outermost, FinalReview{}) }
+// finishHarness hands Finish a ready review, so the root gate rests on the
+// menu answer alone.
+func finishHarness(outermost bool) *wf.Def { return finishHarnessWith(outermost, readyReview) }
 
 // finishHarnessWith runs Finish with the computed review its caller hands over.
 func finishHarnessWith(outermost bool, review FinalReview) *wf.Def {
 	h := wf.New("finish-harness")
 	h.Param(SkillsRootParam)
+	wf.Options[Options](h) // the finish child reads the run's options (autonomy)
 	// The top level binds {workdir} at P5; the harness stands in for it.
 	bind := wf.NewCompute[finishBind, finishBound](h, func(wf.Ctx) (finishBound, error) { return finishBound{Workdir: "/wt"}, nil })
 	sub := wf.NewSub[finishRun](h, Finish(), func(wf.Ctx) FinishInput {
@@ -195,6 +199,7 @@ func finishWorld(sk string) *wftest.World {
 	wftest.Set(w, shell.Observe(shell.Run("cat", rec(RunMDPath))), shell.Result{Stdout: "phase: finish\n"})
 	wftest.Set(w, git.Status("/wt"), git.StatusResult{Clean: true})
 	wftest.Set(w, shell.Observe(shell.Run("bash", sk+"/super-code/scripts/stop-run-processes", "--check", "/wt").In(".")), shell.Result{})
+	wftest.Set(w, bd.CloseEligible("E1"), []string{"E1"})
 	suiteReceiptIs(w, 0)
 	return w
 }
@@ -232,8 +237,8 @@ func appliedOps(w *wftest.World) []string {
 	return out
 }
 
-// A kept finish closes the root (acceptance exit 0), clears the marker and
-// removes nothing: neither the merge nor the cleanup runs.
+// A kept finish leaves the root open (acceptance pending), clears the marker
+// and removes nothing: neither the merge nor the cleanup runs.
 func TestFinishKept(t *testing.T) {
 	params := finishParams(t)
 	w := finishWorld(params[SkillsRootParam])
@@ -259,7 +264,7 @@ func TestFinishKept(t *testing.T) {
 			}
 		}
 	}
-	if !closed || !cleared {
+	if closed || !cleared {
 		t.Errorf("root closed %v, marker cleared %v; applied %v", closed, cleared, appliedOps(w))
 	}
 	assertRouteOrder(t, tr.Route(), "finish/FinishReady", "finish/VerifyTests", "finish/Menu", "finish/Keep", "finish/RootAcceptance", "finish/ClearMarker")
@@ -298,7 +303,7 @@ func shellDirs(w *wftest.World) map[string]string {
 		}
 		a := argvString(e)
 		dir, _ := e.Args["dir"].(string)
-		for _, name := range []string{"stop-run-processes", "remove-task-worktree", "report-status --acceptance", "run-marker clear", "go test"} {
+		for _, name := range []string{"stop-run-processes", "remove-task-worktree", "run-field root", "run-marker clear", "go test"} {
 			if strings.Contains(a, name) {
 				out[name] = dir
 			}
@@ -316,7 +321,7 @@ func TestFinishStepsFollowTheWorktree(t *testing.T) {
 		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
 	}
 	got := shellDirs(w)
-	for _, name := range []string{"go test", "report-status --acceptance", "run-marker clear"} {
+	for _, name := range []string{"go test", "run-field root", "run-marker clear"} {
 		if got[name] != "/wt" {
 			t.Errorf("%s ran in %q, want the kept worktree /wt (all: %v)", name, got[name], got)
 		}
@@ -336,7 +341,7 @@ func TestFinishAfterRemovalRunsInTheBase(t *testing.T) {
 	got := shellDirs(w)
 	for name, want := range map[string]string{
 		"go test": "/wt", "stop-run-processes": ".", "remove-task-worktree": ".",
-		"report-status --acceptance": ".", "run-marker clear": ".",
+		"run-field root": ".", "run-marker clear": ".",
 	} {
 		if got[name] != want {
 			t.Errorf("%s ran in %q, want %q (all: %v)", name, got[name], want, got)

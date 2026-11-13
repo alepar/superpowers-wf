@@ -662,6 +662,7 @@ func newTopRun(t *testing.T) *topRun {
 	}}
 	w := wftest.NewWorld()
 	wftest.Set(w, bd.Ready(""), []bd.Issue{})
+	wftest.Set(w, bd.CloseEligible("E1"), []string{"E1"})
 	wftest.Set(w, gh.PluginJSON("o/p", "v6.8"), gh.Plugin{Name: "superpowers", Version: "6.8"})
 	wftest.Set(w, git.WorktreeList("/repo"), []git.Worktree{})
 	wftest.Set(w, git.MergeBase("/repo", "main", "HEAD"), "base1")
@@ -839,8 +840,9 @@ func TestTopLevelHappyPathScripted(t *testing.T) {
 			closed[fmt.Sprint(e.Args["id"])] = true
 		}
 	}
-	if !closed["G1"] || !closed["E1"] {
-		t.Errorf("closed beads %v, want the gate G1 and the root E1", closed)
+	// The finish menu answered keep: acceptance is pending, so the root stays open.
+	if !closed["G1"] || closed["E1"] {
+		t.Errorf("closed beads %v, want the gate G1 and the root E1 left open", closed)
 	}
 }
 
@@ -1107,7 +1109,8 @@ func assertRouteOrderIn(t *testing.T, route []string, prefix string, states ...s
 // defines (I6): a field of another name is invisible to every real reader.
 func TestRunMDWritesUseFieldTableNames(t *testing.T) {
 	// sweepFix is an existing run-state.md Field-table row owned by report repair.
-	table := []string{"phase", "epic", "roastCodeExit", "roastCodeCapped", "baseAbsorbed", "sweepFix"}
+	// root is the finish root gate's decision (findings-contract plan VI).
+	table := []string{"phase", "epic", "roastCodeExit", "roastCodeCapped", "baseAbsorbed", "sweepFix", "root"}
 	found := map[string]bool{}
 	walkDefs(topView(t), func(dv wf.DefView) {
 		for _, s := range dv.States {

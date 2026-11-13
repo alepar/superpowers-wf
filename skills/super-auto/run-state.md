@@ -57,6 +57,7 @@ The schema home for `run.md`: every field's name and line format. The numbered i
 | `sweepFix` | `sweepFix: <N> failing → <fix bead ids> · re-run <result> @ <sha>`, then ` · regression <K> failing → <fix bead id> · re-run <result> @ <sha>` when the regression-only bead ran; `<result>` in the `codeBuckets.sweep` form | 6 | super-auto |
 | `productDone` | `productDone: <sha> — <each quoted element of the user's request: its landed change and passing check>` | 6 | super-auto (SKILL.md §Who required each check) |
 | `agentChecks` | `agentChecks:` then one `- <check> · <proposed by> · <result \| unmet>` line per `agent`-sourced check | 6 | super-auto (SKILL.md §Who required each check) |
+| `root` | `root: closed: ready, acceptance accepted`, or `root: open: <each failing condition, semicolon-separated>` | 7 | super-auto binary (finish: pending once the suite is green, then the root gate's decision) |
 | `approvals` | `approvals:` then one `- <record>` line per decision below | 7 | super-design; super-auto (`design-review`) |
 | `approvals · top-split` | `- top-split · human \| auto · <child id> LEAF \| PROMOTE, …` | 7 | super-design |
 | `approvals · design-review` | `- design-review · pending \| approved` | 7 | super-auto |
@@ -261,6 +262,12 @@ Every super-auto launch and re-entry supplies `rootAcceptance: "caller"` indepen
 `deferSweep`. All helper closures use `close-in-tree-epics EPIC --exclude-root`. Completed leaves,
 Git landing, an empty ready set, and a ready review each establish their own facts; the root stays
 open while caller acceptance is pending. Standalone super-code keeps its default root ownership.
+
+The super-auto binary does not write or read `root-acceptance` snapshots. Its finish closes the root
+only when the run is ready (final review ready, suite green at the tip, `bd epic close-eligible`) and
+the human's finish menu answer accepts it (`merge` or `pr`; `keep` leaves acceptance pending, and
+`discard` leaves the root open). Autonomy never answers the menu. The `root:` field records the
+decision and every failing condition.
 
 The existing `approvals:` block carries `root-acceptance` JSON snapshots, version 1, owner
 `super-auto`. Each has `sourceTree` (the full Git tree of the reviewed/measured code), `requirements`,

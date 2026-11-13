@@ -373,34 +373,6 @@ var ReportStatusCollect = Script[CollectExit]{
 	Codes: []CollectExit{CollectPreserved, CollectBadInput, CollectGaps, CollectNodeUnavailable},
 }
 
-// AcceptanceExit is report-status --acceptance's exit set. The header does not
-// list it; it is read from the code: line 72 (Node unavailable, 4), line 77
-// (usage, 2) and line 408 (eligible 0, otherwise 3). A failed stdout write
-// sets 1 (line 411), an environment fault outside the contract.
-type AcceptanceExit int
-
-// AcceptanceExit values.
-const (
-	AcceptanceEligible        AcceptanceExit = 0
-	AcceptanceBadInput        AcceptanceExit = 2
-	AcceptanceNotEligible     AcceptanceExit = 3
-	AcceptanceNodeUnavailable AcceptanceExit = 4
-)
-
-func (e AcceptanceExit) String() string {
-	return exitName(int(e), map[int]string{0: "eligible", 2: "bad-input", 3: "not-eligible", 4: "node-unavailable"})
-}
-
-// ReportStatusAcceptance is the read-only root-close gate; stdout is JSON with
-// an eligible flag. The brief assumed CollectExit; the codes differ (3 means
-// not eligible, not evidence gaps), so it has its own type. Lane A §3 row: S7.
-var ReportStatusAcceptance = Script[AcceptanceExit]{
-	Name: "report-status", Mode: "--acceptance", Source: auto + "report-status", Exit: "AcceptanceExit",
-	Argv:  argv("super-auto", "report-status", "--acceptance"),
-	Usage: "RUN_MD [--tree FULL_GIT_TREE]",
-	Codes: []AcceptanceExit{AcceptanceEligible, AcceptanceBadInput, AcceptanceNotEligible, AcceptanceNodeUnavailable},
-}
-
 // ---------------------------------------------------------------- super-code
 
 // VerdictExit is report-verdict's default-mode exit set.
@@ -858,7 +830,7 @@ func allScripts() []scriptInfo {
 		info(RequirementsTally), info(CoverageDivergence), info(CoveragePrecheck),
 		info(CoverageInputs), info(GraphShape),
 		info(ScopeDispositionsProject), info(ScopeDispositionsKeys),
-		info(ReportStatus), info(ReportStatusStalled), info(ReportStatusCollect), info(ReportStatusAcceptance),
+		info(ReportStatus), info(ReportStatusStalled), info(ReportStatusCollect),
 		info(ReportVerdict), info(ReportVerdictKeys), info(ReportVerdictComplete), info(ReportVerdictRepairCheck),
 		info(DispatchTextAssemble), info(ContextPreflight),
 		info(RunMarkerRegister), info(RunMarkerClear), info(RunMarkerPrune), info(RunMarkerGet),

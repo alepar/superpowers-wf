@@ -52,7 +52,9 @@ all implementation leaves are closed. An empty implementation frontier returns t
 caller phases normally; it cannot accept the root. A historical closed root does not establish
 caller acceptance: still reconcile required reviews, measurements, findings and human decisions.
 Before any root close, re-run `report-status --acceptance RUN_MD --tree FULL_GIT_TREE` against the
-confirmed final code identity. Exit 3 keeps the root open; 2/4 establishes no acceptance. Never
+confirmed final code identity. Exit 3 keeps the root open; 2/4 establishes no acceptance. (The
+super-auto binary does not use this gate: its finish closes the root from its own facts and the
+finish menu answer, per run-state.md §Caller-owned root acceptance.) Never
 infer a human choice from `phase: done`: a kept branch or cancelled run can be done with acceptance
 pending. Resume the actual recorded finish outcome and do not repeat its human menu.
 

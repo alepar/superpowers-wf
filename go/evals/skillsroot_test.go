@@ -168,7 +168,7 @@ func materialize(t testing.TB, dir string, c superauto.ScriptContract) []string 
 	if !ok {
 		sc = successCases[c.Name]
 		switch label(c) {
-		case "scope-dispositions --project", "scope-dispositions --keys", "report-status --collect", "report-status --acceptance", "report-status --stalled":
+		case "scope-dispositions --project", "scope-dispositions --keys", "report-status --collect", "report-status --stalled":
 			sc = successCases["report-status"]
 			if c.Name == "scope-dispositions" {
 				sc = successCase{args: []string{"run.md"}, files: map[string]string{"run.md": ""}}

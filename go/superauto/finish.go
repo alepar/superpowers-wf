@@ -1,6 +1,7 @@
 package superauto
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/fsx"
@@ -20,14 +21,15 @@ import (
 //	FinishReady     I2: report.md exists, phase is report, status is not stalled
 //	VerifyTests     the suite; a failing suite records "--stalled finish"
 //	VerifyRecorded  the suite receipt written; its exit read back and routed
+//	RootPendingLine run.md's root line before the menu: acceptance pending, plus any readiness failure
 //	FeedbackScope   upstream-feedback runs in the outermost run only
 //	FeedbackFacts   run.md's text and the documented absent value of every source the run does not keep
 //	UpstreamFeedback, FeedbackGate   draft, then file/park/skip (parked when autonomous)
 //	Menu            reserved: merge, pr, keep or discard; the base merge is human-owned
 //	Merge, OpenPR, Keep, ConfirmDiscard, Discard   the chosen disposition
 //	CleanupStop, CleanupRemove, DiscardRemove, RecordCleanup   fail-closed cleanup
-//	Disposition     root acceptance applies to everything but a discard
-//	RootAcceptance  report-status --acceptance gates the root close
+//	Disposition     every chosen outcome goes to the root gate
+//	RootAcceptance  RootGateOf: ready and the menu's acceptance close the root
 //	ClearMarker     run-marker clear, always exit 0
 //	Conclude        the chosen outcome selects the terminal
 //
@@ -56,7 +58,8 @@ type (
 	DiscardRemove    struct{} // command: remove-task-worktree --discard
 	RecordCleanup    struct{} // compute: the CleanupFacts artifact
 	Disposition      struct{} // compute: route by chosen outcome to acceptance or marker
-	RootAcceptance   struct{} // command: report-status --acceptance
+	RootPendingLine  struct{} // compute: the root line before the menu (RootGateOf, no answer yet)
+	RootAcceptance   struct{} // compute: the root gate (RootGateOf)
 	ClearMarker      struct{} // command: run-marker clear
 	Conclude         struct{} // compute: route the chosen outcome to its terminal
 )
@@ -242,7 +245,30 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		return FinishStalledOutcome
 	}
 	disp := wf.NewCompute[Disposition, FinishOutcome](d, func(c wf.Ctx) (FinishOutcome, error) { return chosen(c), nil })
-	root := Invoke[RootAcceptance](d, ReportStatusAcceptance, inRecords(RunMDPath))
+	var suiteDone *wf.Compute[VerifyRecorded, VerifyOutcome] // declared with the suite below
+	// Before the menu, close-eligible is not read (it is checked at the close),
+	// so a bd outage cannot hold the run short of the human's menu.
+	pending := wf.NewCompute[RootPendingLine, rootPendingOut](d, func(c wf.Ctx) (rootPendingOut, error) {
+		in := wf.InputOf[FinishInput](c)
+		g := RootGateOf(RootFacts{Epic: in.EpicID, Review: in.Review, SuiteGreen: true,
+			OpenFindings: openLedgerFindings(), CloseEligible: true})
+		return rootPendingOut{Line: g.Line}, nil
+	})
+	root := wf.NewCompute[RootAcceptance, RootGate](d, func(c wf.Ctx) (RootGate, error) {
+		in := wf.InputOf[FinishInput](c)
+		if chosen(c) == FinishDiscardedOutcome { // nothing to read: a discard never closes
+			return RootGateOf(RootFacts{Epic: in.EpicID, Outcome: FinishDiscardedOutcome}), nil
+		}
+		ids, err := wf.Observed(c, bd.CloseEligible("{epic}"))
+		if err != nil {
+			return RootGate{}, err
+		}
+		// The menu is reached only past a green (or skipped-green) suite.
+		suite := wf.ComputedOf(c, suiteDone).Exit
+		return RootGateOf(RootFacts{Epic: in.EpicID, Review: in.Review,
+			SuiteGreen: suite == 0 || suite == suiteExitSkipped, OpenFindings: openLedgerFindings(),
+			CloseEligible: slices.Contains(ids, in.EpicID), Outcome: chosen(c)}), nil
+	}).Observes(bd.CloseEligible("{epic}"))
 	clear := Invoke[ClearMarker](d, RunMarkerClear)
 	conclude := wf.NewCompute[Conclude, FinishOutcome](d, func(c wf.Ctx) (FinishOutcome, error) { return chosen(c), nil })
 
@@ -290,7 +316,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	// the exit alone: SuiteEvidence.Green must hold too, so an invalid
 	// measurement that exited 0 stalls.
 	suiteReceipt, suiteIdentity := ObserveSuiteReceipt(), ObserveSuiteIdentity()
-	suiteDone := wf.NewCompute[VerifyRecorded, VerifyOutcome](d, func(c wf.Ctx) (VerifyOutcome, error) {
+	suiteDone = wf.NewCompute[VerifyRecorded, VerifyOutcome](d, func(c wf.Ctx) (VerifyOutcome, error) {
 		if o := wf.EdgeOutcome(c); o.Failed() {
 			return VerifyOutcome{Exit: -1}, nil
 		}
@@ -319,9 +345,12 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		return suiteRecorded.With(persistSuiteReceipt(r))
 	}, suiteRecorded.With(persistSuiteReceipt(wf.RunResult{})))
 	suiteDone.RouteCases(wf.CasesOpen[VerifyRecorded, VerifyOutcome](func(o VerifyOutcome) int { return o.Exit },
-		wf.On(0, suiteDone.To(scope, "suite-green")),
-		wf.On(suiteExitSkipped, suiteDone.To(scope, "suite-skipped")),
+		wf.On(0, suiteDone.To(pending, "suite-green")),
+		wf.On(suiteExitSkipped, suiteDone.To(pending, "suite-skipped")),
 	).Otherwise(suiteDone.To(stall.Cmd, "suite-failed")))
+
+	pendingNext := pending.To(scope, "root pending").With(rootLine("{rootPendingLine}"))
+	pending.Route(func(rootPendingOut, wf.Ctx) wf.Edge[RootPendingLine] { return pendingNext }, pendingNext)
 
 	stalled := stall.To(tStalled, "stalled-recorded")
 	stall.Route(wf.On(StatusOK, stalled), wf.On(StatusBadInput, stalled))
@@ -433,26 +462,31 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	facts.Route(func(CleanupFacts, wf.Ctx) wf.Edge[RecordCleanup] { return recorded }, recorded)
 
 	// ------------------------------------------------ root acceptance, marker, terminal
-	// A discard abandons the work, so it never closes the root.
+	// Every chosen outcome goes through the gate: a discard never closes the
+	// root (RootGateOf), and the root line says so.
 	disp.RouteCases(wf.Cases[Disposition, FinishOutcome](func(o FinishOutcome) FinishOutcome { return o }, outcomeEnum,
-		wf.On(FinishMergedOutcome, disp.To(root.Cmd, "acceptance")),
-		wf.On(FinishPROutcome, disp.To(root.Cmd, "acceptance")),
-		wf.On(FinishKeptOutcome, disp.To(root.Cmd, "acceptance")),
-		wf.On(FinishDiscardedOutcome, disp.To(clear.Cmd, "discarded: no root close")),
+		wf.On(FinishMergedOutcome, disp.To(root, "acceptance")),
+		wf.On(FinishPROutcome, disp.To(root, "acceptance")),
+		wf.On(FinishKeptOutcome, disp.To(root, "acceptance")),
+		wf.On(FinishDiscardedOutcome, disp.To(root, "discarded: root stays open")),
 		wf.On(FinishStalledOutcome, disp.To(clear.Cmd, "stalled: no root close")),
 	))
 
-	// Exit 0 means eligible:true (report-status line 408); anything else keeps
-	// the root open, including bad input and an unavailable Node (fail closed).
+	// The root closes only when ready and accepted (RootGateOf); otherwise it
+	// stays open and run.md's root line names every failing condition. An
+	// unreadable close-eligible keeps it open (fail closed).
 	rootChk := edgeCheck[RootClosed](d, clear.Cmd, tStalled)
-	keepOpen := root.To(clear.Cmd, "keep-root-open")
-	root.Route(
-		wf.On(AcceptanceEligible, root.To(rootChk, "close-root").With(
-			bd.Close(wf.KeyOf("close-root", "{epic}"), "{epic}", "root acceptance eligible"))),
-		wf.On(AcceptanceNotEligible, keepOpen),
-		wf.On(AcceptanceBadInput, keepOpen),
-		wf.On(AcceptanceNodeUnavailable, keepOpen),
-	)
+	closeRoot := root.To(rootChk, "close-root").With(
+		bd.Close(wf.KeyOf("close-root", "{epic}"), "{epic}", "ready and accepted"), rootLine("{rootLine}"))
+	keepOpen := root.To(clear.Cmd, "keep-root-open").With(rootLine("{rootLine}"))
+	root.Route(func(g RootGate, _ wf.Ctx) wf.Edge[RootAcceptance] {
+		if g.Close {
+			return closeRoot
+		}
+		return keepOpen
+	}, closeRoot, keepOpen)
+	root.Retry(wf.Retry[RootAcceptance](wf.Const(1), root.To(clear.Cmd, "root facts unavailable: keep-root-open").
+		With(rootLine("open: close-eligible unreadable"))))
 	cleared := clear.To(conclude, "marker-cleared")
 	clear.Route(wf.On(MarkerOK, cleared))
 
@@ -493,4 +527,17 @@ func routeRemove[S any](c Call[S, RemoveExit], record wf.State) {
 func firstLine(s string) string {
 	line, _, _ := strings.Cut(s, "\n")
 	return line
+}
+
+// rootLine writes run.md's `root:` line: whether the root epic closed and,
+// when not, why.
+func rootLine(value string) wf.Effect {
+	return setRunField(wf.KeyOf("run-field", "{slug}", "root", value), "root", value)
+}
+
+// rootPendingOut is the root line once the suite is green: the menu, which
+// autonomy never answers, is next, so acceptance is pending until the human
+// answers it, and any readiness failure is named with it.
+type rootPendingOut struct {
+	Line string `json:"rootPendingLine"`
 }

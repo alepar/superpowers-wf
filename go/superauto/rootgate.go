@@ -1,0 +1,111 @@
+package superauto
+
+import "strings"
+
+// Root acceptance from Go facts (findings-contract plan VI, item 36). The root
+// epic closes only when the run is ready and the human accepted it at the
+// finish menu. No run.md approvals record is read: every input is a fact the
+// Go run already holds.
+
+// Root acceptance states: the human's decision, read from the finish menu.
+const (
+	RootAccepted  = "accepted"  // merge or pr
+	RootPending   = "pending"   // keep, or the menu is not answered yet
+	RootDiscarded = "discarded" // discard: the root stays open
+)
+
+// RootFacts are what the root-close gate reads.
+type RootFacts struct {
+	Epic string
+	// Review is the final review after Readiness: Ready, and ReadyReasons when not.
+	Review FinalReview
+	// SuiteGreen is the suite green at the tip.
+	SuiteGreen bool
+	// OpenFindings are the ledger's open or escalated Blocking and Should-fix
+	// entries (plan I3); see openLedgerFindings.
+	OpenFindings []string
+	// CloseEligible is `bd epic close-eligible` listing Epic.
+	CloseEligible bool
+	// Outcome is the finish menu's answer as its disposition; "" before it.
+	Outcome FinishOutcome
+}
+
+// RootGate is the root-close decision. Close holds only when Ready and
+// Acceptance is accepted; Why lists every failing condition otherwise.
+type RootGate struct {
+	Ready      bool     `json:"ready"`
+	Acceptance string   `json:"acceptance"`
+	Close      bool     `json:"close"`
+	Why        []string `json:"why"`
+	// Line is the run.md `root:` value that reports the decision.
+	Line string `json:"rootLine"`
+}
+
+// RootGateOf is the one root-close gate. super-auto's Finish uses it, and
+// standalone supercode's close (standaloneRootClose) adopts it with its own
+// finish menu answer. Autonomy never supplies acceptance: only a human menu
+// answer of merge or pr is accepted.
+func RootGateOf(f RootFacts) RootGate {
+	if acc := rootAcceptanceOf(f.Outcome); acc == RootDiscarded {
+		// The work is abandoned: readiness is moot, and the line says so alone.
+		why := []string{"discarded: the root stays open"}
+		return RootGate{Acceptance: acc, Why: why, Line: "open: " + why[0]}
+	}
+	why := []string{}
+	if !f.Review.Ready {
+		r := "final review not ready"
+		if len(f.Review.ReadyReasons) > 0 {
+			r += ": " + oneLineJoin(f.Review.ReadyReasons)
+		}
+		why = append(why, r)
+	}
+	if !f.SuiteGreen {
+		why = append(why, "suite not green at the tip")
+	}
+	if len(f.OpenFindings) > 0 {
+		why = append(why, "open findings: "+oneLineJoin(f.OpenFindings))
+	}
+	if !f.CloseEligible {
+		why = append(why, "epic not close-eligible: open children")
+	}
+	g := RootGate{Ready: len(why) == 0, Acceptance: rootAcceptanceOf(f.Outcome)}
+	if g.Acceptance == RootPending {
+		why = append(why, rootPendingWhy(f.Epic))
+	}
+	g.Close = g.Ready && g.Acceptance == RootAccepted
+	g.Why = why
+	g.Line = "open: " + strings.Join(why, "; ")
+	if g.Close {
+		g.Line = "closed: ready, acceptance accepted"
+	}
+	return g
+}
+
+func rootAcceptanceOf(o FinishOutcome) string {
+	switch o {
+	case FinishMergedOutcome, FinishPROutcome:
+		return RootAccepted
+	case FinishDiscardedOutcome:
+		return RootDiscarded
+	}
+	return RootPending
+}
+
+// oneLineJoin joins items with "; ", each collapsed to one line, so the run.md
+// root line stays a single line.
+func oneLineJoin(items []string) string {
+	out := make([]string, len(items))
+	for i, s := range items {
+		out[i] = strings.Join(strings.Fields(s), " ")
+	}
+	return strings.Join(out, "; ")
+}
+
+func rootPendingWhy(epic string) string {
+	return "acceptance pending: answer the finish menu (merge or pr accepts), or bd close " + epic
+}
+
+// openLedgerFindings is the hook for the findings ledger's open or escalated
+// Blocking and Should-fix entries (plan I3). The ledger is not built yet, so
+// it reports none; the gate then rests on the final review and the suite.
+func openLedgerFindings() []string { return nil }

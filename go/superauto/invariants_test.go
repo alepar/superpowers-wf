@@ -43,7 +43,7 @@ var invariantEnforcement = []struct {
 	{13, "task/Merge holds the run-key lock merge; every git.merge effect lands on an edge into the lock-holding Merge state; wf.Hold runs incoming-edge effects under the lock; lint hold-effect-outside", false},
 	{14, "ConvergedTest bad-report edge writes roastCodeExit degraded; ReadyProbe unavailable edges reach CodeOutage; ReportCollect gap edges retain (collectionGap marker plus the collectionGaps counter that CapThrashTest and ConvergedTest read to block re-entry)", false},
 	{15, "ReportSweep uses paired measurement proof and persisted reviewed-repair bounds, entered only after FinalSHAGate; no repair for invalid evidence; quiet-host timing is prose", false},
-	{16, "finish/RootAcceptance (report-status --acceptance) and super-code/StandaloneAcceptance: only eligible gates carry root bd.close; CloseReady --exclude-root", true},
+	{16, "finish/RootAcceptance (RootGateOf: ready and menu-accepted) and super-code/StandaloneAcceptance: only the closing gate edges carry root bd.close; CloseReady --exclude-root", true},
 	{17, "finish/CleanupStop and CleanupRemove route survived, unknown, unverified and bad-input to RecordCleanup; removal states entered only from CleanupStop", true},
 	{18, "Report and ReportStalled run report-status; ReportRender reaches Finish only through Report", true},
 	{19, "no Sub or Map in the tree has child superauto; no edge re-enters PreflightTracker; StaleGate follow edge keeps the recorded skillSource", true},
@@ -940,19 +940,22 @@ func TestInvariant16RootAcceptanceGate(t *testing.T) {
 	v := topView(t)
 	fin := findDef(t, v, "finish")
 	acc := findState(t, fin, "RootAcceptance")
-	if acc.Kind != "command" || !strings.Contains(strings.Join(acc.Argv, " "), strings.Join(ReportStatusAcceptance.Argv, " ")) {
-		t.Errorf("finish/RootAcceptance kind %q argv %v, want the report-status --acceptance contract", acc.Kind, acc.Argv)
+	if acc.Kind != "compute" {
+		t.Errorf("finish/RootAcceptance kind %q, want the Go gate (RootGateOf), never report-status --acceptance", acc.Kind)
 	}
 	closeRoot := "bd.close key=close-root/{epic}"
-	for _, c := range acc.Cases.Cases {
-		e := invCaseEdge(t, acc, c[0])
+	var closing int
+	for _, e := range acc.Edges {
 		has := hasEffectHead(e.Effects, closeRoot)
-		if c[0] == "eligible" && !has {
-			t.Errorf("RootAcceptance eligible edge effects %v, want %s", e.Effects, closeRoot)
+		if has {
+			closing++
 		}
-		if c[0] != "eligible" && (has || e.To != "ClearMarker") {
-			t.Errorf("RootAcceptance %s edge -> %s %v: only the eligible exit may close the root", c[0], e.To, e.Effects)
+		if has != (e.Label == "close-root") || (!has && e.To != "ClearMarker") {
+			t.Errorf("RootAcceptance -%s-> %s %v: only the close-root edge may close the root", e.Label, e.To, e.Effects)
 		}
+	}
+	if closing != 1 {
+		t.Errorf("RootAcceptance has %d closing edges, want 1", closing)
 	}
 	// Only caller finish and gated standalone acceptance may close the root.
 	standalone := findState(t, findDef(t, v, "super-code"), "StandaloneAcceptance")
@@ -969,10 +972,12 @@ func TestInvariant16RootAcceptanceGate(t *testing.T) {
 		}
 	})
 	disp := findState(t, fin, "Disposition")
-	for _, v := range []string{"discarded", "stalled"} {
-		if e := invCaseEdge(t, disp, v); e.To != "ClearMarker" {
-			t.Errorf("finish/Disposition %s -> %s, want ClearMarker (no root close)", v, e.To)
-		}
+	// A discard goes through the gate, which never closes on it; a stall skips it.
+	if e := invCaseEdge(t, disp, "discarded"); e.To != "RootAcceptance" {
+		t.Errorf("finish/Disposition discarded -> %s, want RootAcceptance", e.To)
+	}
+	if e := invCaseEdge(t, disp, "stalled"); e.To != "ClearMarker" {
+		t.Errorf("finish/Disposition stalled -> %s, want ClearMarker (no root close)", e.To)
 	}
 	// Helper closures never take the root.
 	ready := findState(t, findDef(t, v, "super-code"), "CloseReady")
