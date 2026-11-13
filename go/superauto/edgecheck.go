@@ -73,6 +73,11 @@ type (
 	AlreadyChecked struct{}
 	// BlockerFiled: Blocker to Triage (bd.Create of the blocker bead).
 	BlockerFiled struct{}
+	// BlockerEdged: BlockerEdge to TaskBlocked (bd.DepAdd, and a reopen of a
+	// bead cleared earlier: the held task blocked by its blocker bead).
+	BlockerEdged struct{}
+	// BlockerEdgedQuarantine: BlockerEdge to TaskQuarantined, the same effects.
+	BlockerEdgedQuarantine struct{}
 
 	// WorktreeChecked: Workspace to WriteRunMD (git.WorktreeAdd).
 	WorktreeChecked struct{}

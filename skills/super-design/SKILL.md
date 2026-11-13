@@ -49,8 +49,9 @@ Where the printed bootstrap asks for a session, agent or transcript on Claude Co
 
 ## Resume
 After an interruption, a new session or a crash, run the same `next` command
-again and follow the bootstrap. Never start a run in a state dir that already
-has one.
+again and follow the bootstrap. Never start a different run in a state dir
+that already has one; an ended run's `resume` line (in its ended instruction)
+starts its successor, which carries the ended run's records over.
 
 ## Status
 `.superpowers/bin/super wf status --state-dir .superpowers/state/superdesign`

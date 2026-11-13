@@ -859,7 +859,82 @@ type (
 	codeBlockerOut struct {
 		Reason string `json:"reason"`
 	}
+	// codeBlockerEdgeOut is the filed blocker bead's id, which the edge that
+	// blocks the task on it names.
+	codeBlockerEdgeOut struct {
+		BlockerID string `json:"blockerId"`
+		// Reopen: the bead was closed (a human cleared an earlier block of
+		// this task in this run); it is reopened before the edge is added.
+		Reopen bool `json:"reopen"`
+		// Quarantine: the task ends quarantined (RESOLVE already used), not
+		// blocked.
+		Quarantine bool `json:"quarantine"`
+	}
 )
+
+// taskLeftoversScript sets aside what an earlier run left of a task (plan
+// C3): $1 the task worktree (absolute, or relative to the workspace $5), $2
+// its branch, $3 the task base, $4 the prev ref stem. The task's own leftover
+// worktree, partial work included, is removed; a branch checked out anywhere
+// else is refused (exit 1), never removed. A branch holding commits that are
+// not in the base is kept under the first free prev ref ($4, $4-2, ...): the
+// implementer may reuse that work, but does not trust it. Any other branch is
+// deleted, and the worktree cut that follows starts from the current tip.
+const taskLeftoversScript = `wt=$1 br=$2 base=$3 prev=$4 ws=$5
+case $wt in /*) ;; *) wt=$ws/$wt ;; esac
+git worktree prune
+# A worktree registered at the task path, on any branch or detached, is the
+# task's own leftover. [ -ef ] compares existing paths (portable; a worktree
+# directory that is gone was pruned above).
+git worktree list --porcelain | awk '/^worktree /{print substr($0,10)}' | while IFS= read -r at; do
+  if [ "$at" -ef "$wt" ]; then git worktree remove --force "$at" || exit 1; fi
+done || exit 1
+git rev-parse --verify --quiet "refs/heads/$br" >/dev/null || exit 0
+at=$(git worktree list --porcelain | awk -v b="branch refs/heads/$br" '/^worktree /{p=substr($0,10)} $0==b{print p}')
+if [ -n "$at" ]; then
+  echo "task-leftovers: $br is checked out at $at, not the task worktree $wt" >&2
+  exit 1
+fi
+if [ -n "$(git rev-list "$base..$br")" ]; then
+  ref=$prev n=1
+  while git rev-parse --verify --quiet "refs/heads/$ref" >/dev/null; do n=$((n + 1)); ref=$prev-$n; done
+  git branch -m "$br" "$ref" || exit 1
+else
+  git branch -D "$br" || exit 1
+fi`
+
+// taskLeftovers runs taskLeftoversScript for the task in the integration
+// worktree (where git sees every worktree; never the task worktree, which a
+// fresh task does not have yet), with {taskWorktree} resolved against the
+// workspace.
+func taskLeftovers() wf.Effect {
+	return shell.Effect(wf.KeyOf("task-leftovers", "{id}", "{run}"),
+		shell.Run("bash", "-c", taskLeftoversScript, "task-leftovers", "{taskWorktree}", "task-{id}", "{taskBase}", "task-{id}-prev-{run}", "{workspace}").In("{integrationWorktree}"))
+}
+
+// blockerKey is the idempotency key of a task's blocker bead in this run; the
+// bd runtime stamps the bead with the label blockerKeyLabel derives from it. A
+// successor run ({run} differs) files a fresh bead with the current cause.
+var blockerKey = bd.IssueKey("blocker", "{id}/{run}")
+
+// blockerKeyLabel is the key label of the task's blocker bead (the bd
+// runtime's key:<key id> stamp), by which BlockerEdge finds the bead it filed.
+// It matches the runtime's keyLabel because task and run ids hold no comma and
+// the label stays far under the runtime's 200-character hashing threshold.
+func blockerKeyLabel() string {
+	return "key:" + strings.ReplaceAll(bd.Create(blockerKey, bd.Issue{}).KeyID(), ",", "%2C")
+}
+
+// blockerDescription is the blocker bead's body, written for the human who
+// clears it (section B2 of the escalation-and-recovery plan): the cause
+// verbatim, what to do, and how the run resumes once it is closed.
+const blockerDescription = "Blocked task: {id}\n" +
+	"Cause: {reason}\n\n" +
+	"What to do: clear the cause above (grant the access, approve the action or decide the scope it names), " +
+	"or amend the task bead {id} with what its implementer needs. Then close this bead: it blocks {id}, " +
+	"so closing it makes {id} ready again.\n\n" +
+	"Resume: once this bead is closed, run the run's own `super run` command again. A run that has ended " +
+	"continues as a successor from its code phase and picks {id} up; a run still waiting resumes in place."
 
 // taskChild is the per-task loop the Round Map instantiates for each ready
 // bead: implementer, task review, one fix pass, a single-flight merge (a
@@ -879,6 +954,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// resolves rises on the Triage RESOLVE edge, the entry edge of each later
 	// implementation pass; rebases is zeroed with it.
 	resolves := d.Counter("resolves")
+	quarantines := d.Counter("quarantines") // the RESOLVE-used edge into BlockerEdge
 	// rebases rises on the Merge -> Rebase edge: one rebase per implementation
 	// pass, zeroed with resolves.
 	rebases := d.Counter("rebases", wf.ScopedTo(resolves))
@@ -900,6 +976,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		Merge           struct{}
 		Close           struct{}
 		Blocker         struct{}
+		BlockerEdge     struct{}
 		Triage          struct{}
 		TaskDone        struct{}
 		TaskAlready     struct{}
@@ -989,7 +1066,21 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	diffChk := edgeCheck[DiffChecked](d, review, blocker)
 	closeChk := edgeCheck[CloseChecked](d, merged, blocker)
 	alreadyChk := edgeCheck[AlreadyChecked](d, already, blocker)
+	blockerBead := bd.ListByLabel(blockerKeyLabel())
+	blockerEdge := wf.NewCompute[BlockerEdge, codeBlockerEdgeOut](d, func(c wf.Ctx) (codeBlockerEdgeOut, error) {
+		beads, err := wf.Observed(c, blockerBead)
+		if err != nil {
+			return codeBlockerEdgeOut{}, err
+		}
+		if len(beads) == 0 {
+			return codeBlockerEdgeOut{}, fmt.Errorf("no blocker bead labelled %s", blockerKeyLabel())
+		}
+		return codeBlockerEdgeOut{BlockerID: beads[0].ID, Reopen: beads[0].Status == bd.Closed,
+			Quarantine: c.Count(quarantines) > 0}, nil
+	}).Observes(blockerBead)
 	blockerChk := edgeCheck[BlockerFiled](d, triage, blockedT)
+	edgedChk := edgeCheck[BlockerEdged](d, blockedT, blockedT)
+	quarantineChk := edgeCheck[BlockerEdgedQuarantine](d, quarantined, quarantined)
 	edgeErr = func(c wf.Ctx) string {
 		for _, e := range []edgeChecked{wf.ComputedOf(c, diffChk), wf.ComputedOf(c, closeChk), wf.ComputedOf(c, alreadyChk)} {
 			if e.Failed {
@@ -1014,6 +1105,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		OnClassBackoff(wf.Unavailable, prepare.To(blockedT, "git rev-parse unavailable after backoff"),
 			30*time.Second, time.Minute, 2*time.Minute))
 	toImpl := prepare.To(prepareChk, "task worktree prepared").With(
+		taskLeftovers(),
 		git.WorktreeAddOrRecut(wf.KeyOf("task-worktree", "{id}"), "{taskWorktree}", "task-{id}", "{taskBase}"),
 		shell.Effect(wf.KeyOf("task-brief", "{id}"), shell.Run("bash", "-c", `mkdir -p "$(dirname "$1")" && printf '# %s: %s\n\n%s\n' "$2" "$3" "$4" > "$1"`,
 			"_", inRecords(taskFile("brief.md")), "{id}", "{title}", "{description}")))
@@ -1132,15 +1224,41 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		wf.On(closeAlready, closeBead.To(alreadyChk, "closed (already merged)").With(bd.Close(wf.KeyOf("close", "{id}"), "{id}", "already merged"), removeTaskWorktree)),
 	))
 
-	// Blocker: file the blocker bead (label `blocker` only, no parent), then
-	// Triage.
-	toTriage := blocker.To(blockerChk, "blocker filed").With(bd.Create(bd.IssueKey("blocker", "{id}"), bd.Issue{
+	// Blocker: file the blocker bead (label `blocker` only, no parent: off the
+	// epic's tree, so the run never executes it), then Triage. Only when the
+	// task ends held (ESCALATE, triage failed, quarantine) does BlockerEdge
+	// block the task on the bead: a RESOLVEd task carries no edge, so its Close
+	// is never refused as blocked.
+	toFiled := blocker.To(blockerChk, "blocker filed").With(bd.Create(blockerKey, bd.Issue{
 		Title:       "blocker: {id}",
 		Type:        "task",
 		Labels:      []string{"blocker"},
-		Description: "{reason}",
+		Description: blockerDescription,
 	}))
-	blocker.Route(func(codeBlockerOut, wf.Ctx) wf.Edge[Blocker] { return toTriage }, toTriage)
+	blocker.Route(func(codeBlockerOut, wf.Ctx) wf.Edge[Blocker] { return toFiled }, toFiled)
+	// The edge task blocked-by blocker makes bd ready tell the truth: the held
+	// task and its dependents stay blocked while the bead is open, and closing
+	// it (the human's "cause cleared") makes the task ready again. A bead closed
+	// by an earlier clear in this run is reopened first. A bead that cannot be
+	// found is retried once; the task is then held without its edge.
+	edge := bd.DepAdd(wf.KeyOf("blocker-edge", "{id}", "{blockerId}"), "{id}", "{blockerId}", "")
+	reopen := bd.UpdateStatus(wf.KeyOf("blocker-reopen", "{blockerId}"), "{blockerId}", bd.Open)
+	toHeld := blockerEdge.To(edgedChk, "blocker edged: held").With(edge)
+	toHeldReopen := blockerEdge.To(edgedChk, "blocker reopened and edged: held").With(reopen, edge)
+	toQuar := blockerEdge.To(quarantineChk, "blocker edged: quarantined").With(edge)
+	toQuarReopen := blockerEdge.To(quarantineChk, "blocker reopened and edged: quarantined").With(reopen, edge)
+	blockerEdge.Route(func(o codeBlockerEdgeOut, _ wf.Ctx) wf.Edge[BlockerEdge] {
+		switch {
+		case o.Quarantine && o.Reopen:
+			return toQuarReopen
+		case o.Quarantine:
+			return toQuar
+		case o.Reopen:
+			return toHeldReopen
+		}
+		return toHeld
+	}, toHeld, toHeldReopen, toQuar, toQuarReopen)
+	blockerEdge.Retry(wf.Retry[BlockerEdge](wf.Const(1), blockerEdge.To(blockedT, "blocker bead not found: held without its edge")))
 
 	// Triage: RESOLVE at most once per task instance (max visits 1: a second
 	// arrival in the same Map item takes the over edge); ESCALATE leaves the task blocked.
@@ -1150,12 +1268,12 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		wf.Bound("FULL TEXT of", "{reason}"),
 		wf.Bound("The blocked task's", taskAbs("brief.md")),
 		wf.Bound("The passage of the spec", "run bd show {epic} for the epic's description, then read the design doc it references")),
-		wf.Retry[Triage](wf.Const(2), triage.To(blockedT, "triage failed")))
+		wf.Retry[Triage](wf.Const(2), triage.To(blockerEdge, "triage failed")))
 	triage.RouteCases(wf.Cases[Triage, codeTriageOut](func(o codeTriageOut) codeTriage { return o.Verdict }, triages,
 		wf.On(triageResolve, triage.To(impl, "RESOLVE: re-implement").With(resolves.Inc())),
-		wf.On(triageEscalate, triage.To(blockedT, "ESCALATE")),
+		wf.On(triageEscalate, triage.To(blockerEdge, "ESCALATE")),
 	))
-	wf.MaxVisits(wf.Const(1), triage.To(quarantined, "RESOLVE already used: quarantine"))
+	wf.MaxVisits(wf.Const(1), triage.To(blockerEdge, "RESOLVE already used: quarantine").With(quarantines.Inc()))
 
 	return wf.Typed[TaskItem, TaskResult](d)
 }

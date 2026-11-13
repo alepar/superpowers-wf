@@ -794,6 +794,7 @@ func TestInvariant12WriteFences(t *testing.T) {
 				ok := strings.HasPrefix(ef, "bd.") || strings.HasPrefix(ef, "inc ") || strings.HasPrefix(ef, "git.merge key=") ||
 					strings.HasPrefix(ef, "git.worktree_add key=task-worktree/") || strings.HasPrefix(ef, "git.worktree_remove key=task-worktree-rm/") ||
 					strings.HasPrefix(ef, "shell.run key=task-brief/") || strings.HasPrefix(ef, "shell.run key=task-diff/") ||
+					strings.HasPrefix(ef, "shell.run key=task-leftovers/") || // a task's own leftover worktree and branch, set aside before its cut
 					strings.HasPrefix(ef, "shell.run key=final-review/") || // the typed final review rendered to the plan workspace archive
 					strings.HasPrefix(ef, "shell.run key=suite-receipt/") || // the standalone suite's result, written to the run records root
 					snapshotWriteAllowed(ef) || // keyed run.md/progress replacement, not arbitrary integration writes

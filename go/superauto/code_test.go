@@ -561,12 +561,28 @@ var (
 // blocked implementer has no typed status; it calls `wf failed --class blocked`.
 var implRefused = wftest.SubmitAt("Implement", codeImplOut{Status: implDone})
 
+// fakeBlockerRead answers the lookup of a filed blocker bead by its key label
+// (key:bd/blocker/<task>): the bead blocker-<task>.
+func fakeBlockerRead(d wf.ObservationDesc) (json.RawMessage, bool) {
+	label, _ := d.Args["label"].(string)
+	rest, ok := strings.CutPrefix(label, "key:bd/blocker/")
+	if d.Adapter != "bd" || d.Op != "list" || !ok {
+		return nil, false
+	}
+	task, _, _ := strings.Cut(rest, "/") // key:bd/blocker/<task>/<run>
+	raw, _ := json.Marshal([]bd.Issue{{ID: "blocker-" + task, Title: "blocker: " + task, Labels: []string{"blocker", label}}})
+	return raw, true
+}
+
 // fakeHeadRead answers the git reads of the head check over a fake world in
 // which every reported head is a commit named by itself that descends from the
 // task base and from onto, and onto is on the integration branch: a head equal
 // to the base it is judged against, or headForeign, are the only refusals it
 // produces.
 func fakeHeadRead(d wf.ObservationDesc) (json.RawMessage, bool) {
+	if raw, ok := fakeBlockerRead(d); ok {
+		return raw, true
+	}
 	if d.Adapter != "git" {
 		return nil, false
 	}
@@ -2300,5 +2316,103 @@ func TestImplementerPromptForbidsBeadStatusWrites(t *testing.T) {
 		if !strings.Contains(text, want) {
 			t.Errorf("implementer-prompt.md lacks %q", want)
 		}
+	}
+}
+
+// Section B (item 78): the filed blocker bead blocks its task by an edge, so
+// bd ready tells the truth (the task and its dependents are not ready), and it
+// is written for the human who clears it: the cause verbatim, what to do and
+// how to resume.
+func TestBlockerBeadEdgesItsTask(t *testing.T) {
+	w := codeNullWorld()
+	invalid := wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictInvalid, Head: headH1, Reason: "needs the missing schema"})
+	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(
+		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}),
+		invalid, invalid,
+		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}),
+	)
+	if tr.Terminal() != "harnessBlocked" {
+		t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
+	}
+	var desc string
+	var edged bool
+	for _, e := range wftest.Applied(w) {
+		switch {
+		case e.Adapter == "bd" && e.Op == "create":
+			raw, _ := json.Marshal(e.Args["issue"])
+			var is bd.Issue
+			_ = json.Unmarshal(raw, &is)
+			desc = is.Description
+			if is.Parent != "" {
+				t.Errorf("the blocker bead has a parent %s: it would join the epic's work", is.Parent)
+			}
+		case e.Adapter == "bd" && e.Op == "dep_add":
+			edged = e.Args["dependent"] == "t1" && e.Args["blocker"] == "blocker-t1"
+			if !edged {
+				t.Errorf("dep_add %v, want t1 blocked by blocker-t1", e.Args)
+			}
+		}
+	}
+	if !edged {
+		t.Errorf("no edge from the task to its blocker bead; applied %v", appliedOps(w))
+	}
+	for _, want := range []string{"task t1: stage Review failed", "What to do:", "close this bead", "makes t1 ready again", "Resume:"} {
+		if !strings.Contains(desc, want) {
+			t.Errorf("blocker description lacks %q:\n%s", want, desc)
+		}
+	}
+}
+
+// A RESOLVEd task carries no blocker edge: after a clean re-review it merges
+// and its Close is not refused as blocked (real bd refuses to close a bead
+// with an open blocker), so it ends done, not quarantined.
+func TestResolvedTaskCarriesNoBlockerEdge(t *testing.T) {
+	w := wftest.NewWorld()
+	tr0 := newTracker(w, trackedBead{ID: "t1"})
+	invalid := wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictInvalid, Head: headH1, Reason: "needs the schema"})
+	steps := []wftest.Step{
+		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}), invalid, invalid,
+		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageResolve}),
+	}
+	steps = append(append(steps, taskScript(headH2)...), finishScript()...)
+	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	for _, e := range wftest.Applied(w) {
+		if e.Adapter == "bd" && e.Op == "dep_add" {
+			t.Errorf("a RESOLVEd task was edged to its blocker: %v", e.Args)
+		}
+	}
+	if tr.Terminal() != "harnessDrained" || !tr0.closed["t1"] {
+		t.Fatalf("terminal %q, t1 closed %v; want the resolved task merged and closed (route %v)", tr.Terminal(), tr0.closed["t1"], tr.Route())
+	}
+}
+
+// A task held again after a human cleared its blocker in this run reopens
+// the same bead before edging, so the hold is real again.
+func TestReblockedTaskReopensItsBlocker(t *testing.T) {
+	w := codeNullWorld()
+	files := make(codeSnapshotFiles)
+	wftest.OnApply(w, files.apply)
+	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		if label, _ := d.Args["label"].(string); d.Adapter == "bd" && d.Op == "list" && strings.HasPrefix(label, "key:bd/blocker/t1/") {
+			raw, _ := json.Marshal([]bd.Issue{{ID: "blocker-t1", Status: bd.Closed}})
+			return raw, true
+		}
+		if raw, ok := files.read(d); ok {
+			return raw, true
+		}
+		return fakeHeadRead(d)
+	})
+	invalid := wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictInvalid, Head: headH1, Reason: "needs the schema"})
+	wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(
+		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}), invalid, invalid,
+		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
+	var ops []string
+	for _, e := range wftest.Applied(w) {
+		if e.Adapter == "bd" && (e.Op == "update_status" || e.Op == "dep_add") {
+			ops = append(ops, e.Op+":"+fmt.Sprint(e.Args["id"], e.Args["status"], e.Args["blocker"]))
+		}
+	}
+	if len(ops) != 2 || !strings.HasPrefix(ops[0], "update_status:blocker-t1open") || !strings.HasSuffix(ops[1], "blocker-t1") {
+		t.Errorf("applied %v, want the blocker reopened, then the edge", ops)
 	}
 }
