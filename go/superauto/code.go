@@ -574,8 +574,8 @@ func Code() wf.Child[CodeInput, CodeResult] {
 
 	// One round: a ready-set Map over bd ready. The source is re-read at every
 	// hand-out and after every task settles, so tasks unblocked by a merge join
-	// the same round and a bead closed elsewhere is withdrawn while not yet
-	// started. Throughput is the coordinator's own limit, not a cap here.
+	// the same round and a bead closed elsewhere is withdrawn before its task
+	// runs its first unit (the engine keeps a task that has run one). Throughput is the coordinator's own limit, not a cap here.
 	// Concurrent instances may conflict at merge, which the task's Rebase route
 	// handles; they are leased so a dead instance frees its task.
 	// Settled-with-failures still ends the round: failures are task results

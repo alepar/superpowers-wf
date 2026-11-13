@@ -474,12 +474,17 @@ func (files codeSnapshotFiles) read(d wf.ObservationDesc) (json.RawMessage, bool
 }
 
 // tracker is a stateful fake of bd for the code sub-definition: ready lists the
-// open beads whose blockers are closed, close-eligible lists the epic once
-// nothing is open, and applying bd.close closes a bead.
+// open beads whose blockers are closed and nobody claimed, close-eligible
+// lists the epic once nothing is open, and applying bd.close closes a bead.
 type tracker struct {
 	beads  []trackedBead
 	closed map[string]bool
 	files  codeSnapshotFiles
+	// claimed beads are in_progress (an agent ran bd update --claim): out of
+	// ready. claimOnRead claims every listed bead once the run's source has
+	// been read, as an implementer that claims its bead.
+	claimed     map[string]bool
+	claimOnRead bool
 }
 
 type trackedBead struct {
@@ -488,7 +493,7 @@ type trackedBead struct {
 }
 
 func newTracker(w *wftest.World, beads ...trackedBead) *tracker {
-	tr := &tracker{beads: beads, closed: map[string]bool{}, files: make(codeSnapshotFiles)}
+	tr := &tracker{beads: beads, closed: map[string]bool{}, claimed: map[string]bool{}, files: make(codeSnapshotFiles)}
 	wftest.Set(w, bd.Show("E1"), bd.Issue{ID: "E1", Status: bd.Open})
 	wftest.Set(w, git.RevParse("/wt", "HEAD"), "tip0")
 	for _, b := range beads {
@@ -508,8 +513,13 @@ func newTracker(w *wftest.World, beads ...trackedBead) *tracker {
 		case d.Adapter == "bd" && d.Op == "ready":
 			ready := []TaskItem{}
 			for _, b := range tr.beads {
-				if !tr.closed[b.ID] && (b.BlockedBy == "" || tr.closed[b.BlockedBy]) {
+				if !tr.closed[b.ID] && !tr.claimed[b.ID] && (b.BlockedBy == "" || tr.closed[b.BlockedBy]) {
 					ready = append(ready, TaskItem{ID: b.ID})
+				}
+			}
+			if tr.claimOnRead {
+				for _, it := range ready {
+					tr.claimed[it.ID] = true
 				}
 			}
 			raw, _ := json.Marshal(ready)
@@ -604,6 +614,27 @@ func issuedAt(t *testing.T, r wf.JournalRecord) wf.InstructionIssuedData {
 		t.Fatal(err)
 	}
 	return d
+}
+
+// The e2e shape of item 64: an implementer claims its bead (bd update
+// --claim), so the bead leaves bd ready while the task's review waits for
+// hand-out. The engine never withdraws a task that has run a unit, so the
+// requery after a sibling settles keeps it: its review is not withdrawn ("item
+// left the source"), and both tasks review, merge and close.
+func TestRoundKeepsAClaimedTask(t *testing.T) {
+	w := wftest.NewWorld()
+	// Two tasks: t1's settling requeries the source while t2, claimed, is
+	// still in its round.
+	tr0 := newTracker(w, trackedBead{ID: "t1"}, trackedBead{ID: "t2"})
+	tr0.claimOnRead = true
+	steps := append(append(taskScript(headH1), taskScript(headH2)...), finishScript()...)
+	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	if n := len(records(tr, wf.JournalWithdrawn)); n != 0 {
+		t.Errorf("%d units withdrawn from the round", n)
+	}
+	if tr.Terminal() != "harnessDrained" || !tr0.closed["t1"] || !tr0.closed["t2"] {
+		t.Fatalf("terminal %q, closed %v; want both claimed tasks merged and closed (route %v)", tr.Terminal(), tr0.closed, tr.Route())
+	}
 }
 
 func TestCodeDrainedScripted(t *testing.T) {
@@ -2252,5 +2283,22 @@ func TestRebaseStartsFromAcceptedHead(t *testing.T) {
 	}
 	if m := g.mutations(); len(m) != 1 || m[0].RefTarget != rogue || m[0].Commit != head {
 		t.Errorf("post_done_mutation %+v, want one, from the conflicting merge of %s", m, head)
+	}
+}
+
+// The implement and fix states share implementer-prompt.md: it forbids
+// claiming, re-statusing or closing run-owned beads, whatever the project's
+// own beads guidance says (item 64).
+func TestImplementerPromptForbidsBeadStatusWrites(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "skills", "super-code", "implementer-prompt.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := strings.Join(strings.Fields(string(raw)), " ")
+	for _, want := range []string{"Never claim (`bd update --claim`), change the status of, or close the task bead or any other bead of the run's epic",
+		"even where the project's AGENTS.md, CLAUDE.md or beads guidance tells agents to claim work"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("implementer-prompt.md lacks %q", want)
+		}
 	}
 }
