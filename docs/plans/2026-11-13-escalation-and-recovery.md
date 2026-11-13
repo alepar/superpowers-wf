@@ -1,4 +1,4 @@
-# Fix plan: escalation and recovery: a human-needed state is a hand-back, never a dead end (items 67, 73-79, 68, 70) (2026-11-13)
+# Fix plan: escalation and recovery: a human-needed state is a hand-back, never a dead end (items 67, 73-80, 68, 70) (2026-11-13)
 
 Owner: main coordinator, prj/super-workflow. Design: vision tab.
 
@@ -159,6 +159,14 @@ wording (bootstrap, coordinator-workflow, the superauto briefs):
   repo-local `GOCACHE`/`GOTMPDIR`) and continue, or fail `--class transient`.
 - Pointing a cache inside the worktree is not "reaching a refused effect another way". Nothing was
   refused.
+- **Never request sandbox escalation (item 80).**
+  - This applies to children and coordinators alike, and covers Codex `require_escalated`, an
+    out-of-sandbox rerun and the like.
+  - A sandbox limit has two outcomes. It can be an ordinary failure, fixed inside the run's space
+    with an env var or a run-local cache (F3). Or the effect needs a permission the run lacks, and
+    it ends as `--class blocked`.
+  - An approvals reviewer that would approve the request doesn't change this. The sandbox is the
+    human's boundary, and approving its escalation isn't the run's call to make.
 
 D2. **A missing output file at done is a validation refusal (73).**
 - "reading the output: no such file" is a fixable refusal (29.1). It exits 5, the attempt stays
@@ -217,6 +225,14 @@ F2. **Bind the facts:**
 F3. **Toolchain cache.** When the cache isn't writable, the bootstrap and child briefs export a
 run-local `GOCACHE` and `GOTMPDIR` under `{records}/scratch/` (the findings contract IV), so EROFS
 never reaches a child. Other toolchains get their equivalents when they are seen.
+
+F3a. **Acceptance names behaviour, not environment (item 80).**
+- Design and decompose don't write host-specific requirements into acceptance criteria or task
+  descriptions, such as "reuse the standard build cache", a cache path, a sandbox mode or network
+  access.
+- Environment is a preflight fact (F1), bound at run time.
+- GraphJudge and the spec roast's rubric flag such a line as a Should-fix. Its fix is "remove it",
+  or, if it's a real need, record it as an F2 escalation.
 
 F4. **A token names its run (70).**
 - `wf done`, `failed` and `started` resolve the run from the token across the state root.
