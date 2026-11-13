@@ -535,14 +535,22 @@ func (c *pagedExecutor) HandOut(_ wf.RunID, n int) ([]wf.Instruction, error) {
 		}
 		c.claimed = append(c.claimed, in.Name)
 		c.running = append(c.running, in.Name)
-		prompt, code := c.run("prompt", in.Name)
+		// --json: the full rendered prompt and every input value. The text
+		// a child is shown may be an instruction to read part files, and its
+		// Inputs block leaves out the inputs a token consumed.
+		raw, code := c.run("prompt", in.Name, "--json")
 		if code != 0 {
-			return nil, fmt.Errorf("wf prompt %s: exit %d: %s", in.Name, code, prompt)
+			return nil, fmt.Errorf("wf prompt %s: exit %d: %s", in.Name, code, raw)
 		}
+		var fetch wf.PromptFetch
+		if err := json.Unmarshal([]byte(raw), &fetch); err != nil {
+			return nil, fmt.Errorf("wf prompt %s --json: %w", in.Name, err)
+		}
+		prompt := fetch.Prompt
 		if !strings.Contains(prompt, "Write your result as JSON to this allocated output file: "+in.Output+"\n") {
 			return nil, fmt.Errorf("wf prompt %s: completion instructions do not name allocated output %q", in.Name, in.Output)
 		}
-		ins[i].Prompt, ins[i].Inputs = prompt, promptInputs(prompt)
+		ins[i].Prompt, ins[i].Inputs = prompt, fetch.Inputs
 		ins[i].Token = in.Name
 		c.models = append(c.models, in.Dispatch.Model)
 		if !c.beat {
@@ -671,25 +679,6 @@ func (c *pagedExecutor) Status(wf.RunID) (wf.RunStatus, error) {
 
 var _ wf.Executor = (*pagedExecutor)(nil)
 
-// promptInputs reads the name to value map of the "## Inputs" block of a
-// fetched prompt ("### NAME", a blank line, the value), which a paged
-// instruction does not carry.
-func promptInputs(prompt string) map[string]string {
-	_, block, ok := strings.Cut(prompt, "\n## Inputs\n")
-	if !ok {
-		return nil
-	}
-	if i := strings.Index(block, "\n## "); i >= 0 {
-		block = block[:i]
-	}
-	in := map[string]string{}
-	for _, sec := range strings.Split("\n"+block, "\n### ")[1:] {
-		name, value, _ := strings.Cut(sec, "\n")
-		in[name] = strings.TrimSpace(value)
-	}
-	return in
-}
-
 // offlineEnv is the oracle's environment on prepared run p.
 func offlineEnv(p preparedRun) oracle.Env {
 	return oracle.Env{
@@ -700,18 +689,6 @@ func offlineEnv(p preparedRun) oracle.Env {
 			return cmd.Output()
 		},
 		Advance: func() { time.Sleep(time.Second) },
-	}
-}
-
-func TestPromptInputs(t *testing.T) {
-	prompt := "intro\n\n## Inputs\n\n### A\n\nx y\n\n### B_JSON\n\n{\"k\": [1, 2]}\n\n## Submission\n\nrun done\n"
-	got := promptInputs(prompt)
-	want := map[string]string{"A": "x y", "B_JSON": `{"k": [1, 2]}`}
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("promptInputs = %v, want %v", got, want)
-	}
-	if promptInputs("no inputs here") != nil {
-		t.Error("a prompt without an Inputs block has inputs")
 	}
 }
 

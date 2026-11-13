@@ -2343,3 +2343,25 @@ func TestRoastHeaderDesignScope(t *testing.T) {
 	}
 	mustContain(t, "design header", md, "mode: design", "profile (assumed): design spike (inferred)")
 }
+
+// The deduper's prompt carries the pooled findings once: the template's
+// {{FINDINGS_JSON}} token holds them, and the Inputs block does not repeat
+// them (item 59(b)). The instruction's inputs keep them for the record.
+func TestRoastDedupeCarriesTheFindingsOnce(t *testing.T) {
+	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
+	tr := r.run(prRound(panelSteps(true, false, true), okReport)...)
+	got := issued(t, tr, "RoastDedupe")
+	if len(got) != 1 {
+		t.Fatalf("RoastDedupe issued %d times", len(got))
+	}
+	p := got[0].Prompt
+	if n := strings.Count(p, sfA.Claim); n != 1 {
+		t.Errorf("the dedupe prompt carries finding %q %d times, want once:\n%s", sfA.Claim, n, p)
+	}
+	if strings.Contains(p, "### FINDINGS_JSON") {
+		t.Errorf("the Inputs block repeats the findings:\n%s", p)
+	}
+	if !strings.Contains(got[0].Inputs["FINDINGS_JSON"], sfA.Claim) {
+		t.Errorf("the instruction's inputs lost the findings: %v", got[0].Inputs)
+	}
+}

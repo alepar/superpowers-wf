@@ -314,16 +314,20 @@ func TestOfflineJournalHasNoUnresolvedPlaceholderAndCarriesEveryModelHint(t *tes
 	// The tier -> effort map the run resolved at creation: a tiered state that
 	// declares no wf.Effort of its own is issued at its tier's effort.
 	var efforts map[string]string
+	harness := ""
 	for _, r := range recs {
 		if r.Kind == wf.JournalRunStarted {
 			var d wf.RunStartedData
 			if err := json.Unmarshal(r.Data, &d); err != nil {
 				t.Fatal(err)
 			}
-			efforts = d.Efforts
+			efforts, harness = d.Efforts, d.Harness
 			break
 		}
 	}
+	// The agent type a state that declares none is issued with: the harness's
+	// own (the Agent tool's subagent_type on Claude Code; none on Codex).
+	defaultAgentType := map[string]string{"claude": "general-purpose"}[harness]
 	if len(efforts) == 0 {
 		t.Fatal("run_started journals no tier efforts")
 	}
@@ -360,6 +364,13 @@ func TestOfflineJournalHasNoUnresolvedPlaceholderAndCarriesEveryModelHint(t *tes
 				t.Errorf("seq %d: state %q issued effort %q, want tier %q's effort %q", r.Seq, r.State, hints.Effort, hints.Tier, tierEffort)
 			}
 			hints.Effort = ""
+		}
+		ownType := slices.ContainsFunc(want, func(h string) bool { return strings.Contains(h, "agent-type=") })
+		if !ownType {
+			if hints.AgentType != defaultAgentType {
+				t.Errorf("seq %d: state %q issued agent type %q, want the %s default %q", r.Seq, r.State, hints.AgentType, harness, defaultAgentType)
+			}
+			hints.AgentType = ""
 		}
 		if !slices.Contains(want, hints.String()) {
 			t.Errorf("seq %d: state %q issued with hints %q, declared %q", r.Seq, r.State, hints.String(), want)
