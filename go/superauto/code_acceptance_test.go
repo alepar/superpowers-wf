@@ -91,7 +91,7 @@ func TestCallerCodeNeverClosesRoot(t *testing.T) {
 					steps = append(steps, wftest.SubmitAt("Sweep", codeSweepOut{Tip: "head", Line: "measured sweep"}))
 				}
 				steps = append(steps, wftest.SubmitAt("FinalRev", cleanReview()))
-				tr := wftest.New(codeHarness(deferred), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+				tr := wftest.New(codeHarness(deferred), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 				if tr.Terminal() != "harnessDrained" {
 					t.Fatalf("caller result lost: %v", tr.Route())
 				}

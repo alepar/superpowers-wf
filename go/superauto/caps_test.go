@@ -594,9 +594,10 @@ func TestConflictCaps(t *testing.T) {
 			r.verdictClean(topReport1)
 			movedBase(r)
 			wftest.FailApply(r.world, "git", "merge", "CONFLICT")
-			tr := r.run(t, Options{Autonomous: true}, designDone(), codeDrained(), roastRound(Converged, 0, topReport1),
-				wftest.SubmitAt("ConflictAgent", output), wftest.SubmitAt("ConflictAgent", output))
-			if tr.Terminal() != "StopStalled" || tr.RetriesSpent() != 2 || routeHas(tr, "ReportSweep") || appliedWrites(r.world, "baseAbsorbed") {
+			// Two attempts and the autonomous delegated one, each refused refusedSubmissions times.
+			tr := r.run(t, Options{Autonomous: true}, script(designDone(), codeDrained(), roastRound(Converged, 0, topReport1),
+				exhaust(2, wftest.SubmitAt("ConflictAgent", output)))...)
+			if tr.Terminal() != "StopStalled" || tr.RetriesSpent() != 3 || routeHas(tr, "ReportSweep") || appliedWrites(r.world, "baseAbsorbed") {
 				t.Errorf("terminal=%s spent=%d route=%v: want two failures then stall without absorption", tr.Terminal(), tr.RetriesSpent(), tr.Route())
 			}
 			attempts := 0
@@ -605,8 +606,8 @@ func TestConflictCaps(t *testing.T) {
 					attempts++
 				}
 			}
-			if attempts != 2 {
-				t.Errorf("attempts=%d want 2", attempts)
+			if attempts != 3 {
+				t.Errorf("attempts=%d want 3", attempts)
 			}
 		})
 	}

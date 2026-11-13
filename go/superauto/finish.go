@@ -421,7 +421,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 			wf.Bound("ROAST_LINES", "{absent}"), wf.Bound("GRAPH_SUMMARY", "{absent}"), wf.Bound("RUN_METRICS", "{absent}"),
 			wf.Bound("MISSING_SOURCES", "{missingSources}")),
 		// feedback never blocks the finish: exhausted attempts skip it.
-		wf.Retry[UpstreamFeedback](wf.Const(2), feedback.To(menu, "feedback-skipped")),
+		wf.Retry[UpstreamFeedback](wf.Const(2), feedback.To(menu, "feedback-skipped")).NoHalt(),
 	)
 	drafted := feedback.To(gate, "drafted")
 	feedback.Route(func(FeedbackDraft, wf.Ctx) wf.Edge[UpstreamFeedback] { return drafted }, drafted)

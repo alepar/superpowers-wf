@@ -1731,7 +1731,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		wf.Bound("ROOT_SPEC_PATH", inWorktree(SpecPath)), wf.Bound("ROOT_TOPIC", "{slug}"), wf.Bound("N", "{round}"),
 		wf.Bound("ABS_PATH", "{reportPath}"), // already absolute: a {records} path
 		wf.Bound("Each earlier round's step-back file", "none — first round; from round 2, the earlier rounds' *-step-back.md files in "+inRecords(""))),
-		wf.Retry[StepBackAgent](wf.Const(2), stepAgent.To(capTest, "step-back failed twice: cap and thrash test (no record: local)")), StepBackResultCheck)
+		wf.Retry[StepBackAgent](wf.Const(2), stepAgent.To(capTest, "step-back failed twice: cap and thrash test (no record: local)")).NoHalt(), StepBackResultCheck)
 	// The record file is rendered from the typed result; step-back-check holds
 	// it to the round's keys and ledger.
 	stepChk := edgeCheck[StepBackFiled](d, stepBack.Cmd, capTest)
@@ -1783,7 +1783,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// ------------------------------------------------ edges: S5.3, S5.4
 	scopeAgent.Spec(tieredPromptFile(SkillPrompt("super-auto/scope-filter-prompt.md"),
 		wf.As("GOAL_AND_SCOPE", specArt), wf.As("CONFIRMED_FINDINGS", keysArt), wf.As("CLUSTERS", ledgerArt)),
-		wf.Retry[ScopeAgent](wf.Const(2), scopeAgent.To(drift, "scope filter failed twice: no routes, a gap").With(degrade("scope"))), ScopeFilterResultCheck)
+		wf.Retry[ScopeAgent](wf.Const(2), scopeAgent.To(drift, "scope filter failed twice: no routes, a gap").With(degrade("scope"))).NoHalt(), ScopeFilterResultCheck)
 	scopeAgent.RouteCases(topNext[ScopeAgent, ScopeFilterResult](scopeAgent.To(scope, "filter returned")))
 
 	// The dispositions are computed from the typed results; the round's lines

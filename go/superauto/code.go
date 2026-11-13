@@ -1127,7 +1127,9 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	))
 
 	// Review: an INVALID verdict is refused at submission (the review-valid
-	// check), so it takes the state's own Retry like any failed attempt: one
+	// check). The refusal leaves the attempt open, so the reviewer may resubmit
+	// in place (task-reviewer-prompt.md: unchanged, or wf failed, never flipped
+	// to CLEAN); once the attempt is spent the state's own Retry applies: one
 	// re-dispatch, and a second INVALID or failed attempt exhausts to Blocker.
 	// Each visit of Review (one per implementation pass) gets a fresh budget,
 	// and a RESOLVE starts a new pass. Triage's MaxVisits(Const(1)) bounds the

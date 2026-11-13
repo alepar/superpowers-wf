@@ -964,13 +964,12 @@ func TestDesignPromoIssuesRepairThenPromotion(t *testing.T) {
 // the engine refuses it and the review retries; it never reaches ApplyPromo.
 func TestDesignPromoOffSpecStatusRefusedNotApplied(t *testing.T) {
 	for _, bad := range []promoStatus{"ISSUES", ""} {
-		steps := []wftest.Step{
+		steps := script(
 			wftest.SubmitAt("RootBrainstorm", brainstormOut{Spec: Spec{Path: "docs/superpowers/specs/demo/demo-design.md", Goal: "demo goal"}}),
 			wftest.SubmitAt("KeyAbs", keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends demo.\n"}),
 			wftest.SubmitAt("Decompose", designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1"}}}),
-			wftest.SubmitAt("PromoReview", promoOut{Status: bad, Issues: []string{"x"}}),
-			wftest.SubmitAt("PromoReview", promoOut{Status: bad, Issues: []string{"x"}}),
-		}
+			exhaust(2, wftest.SubmitAt("PromoReview", promoOut{Status: bad, Issues: []string{"x"}})),
+		)
 		tr := runDesign(t, Options{Autonomous: true}, designWorld(), steps...)
 		if n := visitsOf(tr, "ApplyPromo"); n != 0 {
 			t.Errorf("status %q: ApplyPromo entered %d times, want 0; route %v", bad, n, tr.Route())

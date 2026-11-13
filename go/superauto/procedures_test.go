@@ -349,6 +349,8 @@ func TestGitWritingPromptsBlockedAndDoneLast(t *testing.T) {
 		"Never bypass or retry a refusal yourself",
 		"do not run it again",
 		"do not resubmit",
+		"a `wf done` that exits 5 and says your attempt is still open",
+		"run the same `wf done` again",
 		"is your last action",
 	}
 	impl := read("super-code/implementer-prompt.md")

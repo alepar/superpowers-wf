@@ -316,6 +316,14 @@ func TestDesignCoverageRequestsRejectInvalidAndDeduplicate(t *testing.T) {
 	if _, err := selectCoverageScope([]coverageScopeRequest{r}, 1, 0); err == nil {
 		t.Fatal("unverified request accepted")
 	}
+	slot := coverageScopeRequest{Kind: "GAP", Subject: "R2 / B1", Evidence: "row text", Proposal: "no safe task"}
+	if _, err := selectCoverageScope([]coverageScopeRequest{slot}, 1, 0); err == nil {
+		t.Fatal("composite GAP slot accepted as scope subject")
+	}
+	slot.Subject = "B1"
+	if sel, err := selectCoverageScope([]coverageScopeRequest{slot}, 1, 0); err != nil || sel.Identity != "r1/GAP/B1" {
+		t.Fatalf("bare Bn GAP: %+v %v", sel, err)
+	}
 	if d, c := tripwireThresholds(1); d != 6 || c != 20 {
 		t.Fatalf("thresholds %d %d", d, c)
 	}

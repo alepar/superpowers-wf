@@ -5,7 +5,42 @@ import (
 	"time"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
 )
+
+// refusedSubmissions is how many refused submissions spend one agent attempt: a
+// validation refusal leaves the attempt open for wf.ResubmitsPerAttempt fixes, and
+// the next one fails it. A scripted fixture that spends an attempt on a refused
+// output submits it this many times.
+const refusedSubmissions = wf.ResubmitsPerAttempt + 1
+
+// exhaust scripts what spends a budget-attempt agent state under the autonomous
+// run mode: every output is refused, each attempt takes refusedSubmissions
+// submissions, and the exhaustion takes one delegated attempt more before the
+// state's exhausted edge (a NoHalt state takes no extra attempt).
+func exhaust(budget int, s wftest.Step) []wftest.Step {
+	var out []wftest.Step
+	for range (budget + 1) * refusedSubmissions {
+		out = append(out, s)
+	}
+	return out
+}
+
+// script flattens steps and step slices into one script.
+func script(parts ...any) []wftest.Step {
+	var out []wftest.Step
+	for _, p := range parts {
+		switch v := p.(type) {
+		case wftest.Step:
+			out = append(out, v)
+		case []wftest.Step:
+			out = append(out, v...)
+		default:
+			panic("script: want a wftest.Step or []wftest.Step")
+		}
+	}
+	return out
+}
 
 // harness is the status tests' engine harness (ported from the engine's
 // wf/engine_helpers_test.go): NewEngine over MemJournal, a registry holding one

@@ -3,6 +3,8 @@ package superauto
 import (
 	"encoding/json"
 	"os"
+	"reflect"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -18,7 +20,8 @@ type (
 
 // resultAccepts submits sample (as the agent would write it) once at a one-step
 // definition carrying check, and reports whether the engine accepted it. A
-// refused submission spends the retry budget (none) and ends in resultDead.
+// refused submission is resubmitted until it spends the attempt and the retry
+// budget (none), then ends in resultDead; the state opts out of the exhaustion halt.
 func resultAccepts[T any](t *testing.T, check wf.Check[T], sample any) bool {
 	t.Helper()
 	d := wf.New("result-check")
@@ -26,9 +29,16 @@ func resultAccepts[T any](t *testing.T, check wf.Check[T], sample any) bool {
 	ok := wf.NewTerminal[resultAccepted](d, wf.Success)
 	dead := wf.NewTerminal[resultDead](d, wf.Stopped)
 	toOK := a.To(ok, "accepted")
-	a.Spec(wf.PromptText("answer"), wf.Retry[resultAsk](wf.Const(0), a.To(dead, "refused")), check)
+	a.Spec(wf.PromptText("answer"), wf.Retry[resultAsk](wf.Const(0), a.To(dead, "refused")).NoHalt(), check)
 	a.Route(func(T, wf.Ctx) wf.Edge[resultAsk] { return toOK }, toOK)
 	tr := wftest.New(d).Run(wftest.SubmitAt("resultAsk", sample))
+	if tr.Terminal() == "" { // refused with the attempt open: resubmit until it is spent
+		var steps []wftest.Step
+		for range refusedSubmissions {
+			steps = append(steps, wftest.SubmitAt("resultAsk", sample))
+		}
+		tr = wftest.New(d).Run(steps...)
+	}
 	switch tr.Terminal() {
 	case "resultAccepted":
 		return true
@@ -74,13 +84,13 @@ func TestTypedAgentResults(t *testing.T) {
 			`{}`,
 			`{"requirements":[{"id":"X1","text":"t"}]}`},
 		{"CoverageReviewResult", func(t *testing.T, s any) bool { return resultAccepts(t, CoverageReviewResultCheck, s) },
-			`{"requirements":[{"id":"R1","tasks":[]},{"id":"R-new","text":"t","tasks":["bd-1"]}],"findings":[{"type":"GAP","subject":"R1","evidence":"not checked: spec absent","proposedFix":"f"}],"needsSpec":[],"notes":"n"}`,
+			`{"requirements":[{"id":"R1","tasks":[]},{"id":"R-new","text":"t","tasks":["bd-1"]}],"findings":[{"type":"GAP","requirement":"R1","evidence":"not checked: spec absent","proposedFix":"f"}],"needsSpec":[],"notes":"n"}`,
 			`{"requirements":[],"findings":[]}`,
-			`{"requirements":[],"findings":[{"type":"NOTE","subject":"R1","evidence":"e","proposedFix":"f"}],"needsSpec":[]}`},
+			`{"requirements":[],"findings":[{"type":"NOTE","requirement":"R1","evidence":"e","proposedFix":"f"}],"needsSpec":[]}`},
 		{"CoverageUnionResult", func(t *testing.T, s any) bool { return resultAccepts(t, CoverageUnionResultCheck, s) },
-			`{"valid":2,"findings":[{"type":"ORPHAN","subject":"bd-2","evidence":"e","proposedFix":"f"},{"type":"flag-sweep","subject":"bd-3","evidence":"precheck: flag-sweep bd-3 x","proposedFix":"f"}],"notes":"n"}`,
+			`{"valid":2,"findings":[{"type":"ORPHAN","label":"bd-2","evidence":"e","proposedFix":"f"},{"type":"flag-sweep","label":"bd-3","evidence":"precheck: flag-sweep bd-3 x","proposedFix":"f"}],"notes":"n"}`,
 			`{"valid":2}`,
-			`{"valid":2,"findings":[{"type":"gap","subject":"bd-2","evidence":"e","proposedFix":"f"}]}`},
+			`{"valid":2,"findings":[{"type":"gap","label":"bd-2","evidence":"e","proposedFix":"f"}]}`},
 	}
 	md := "# Report\n\n## Confirmed findings\n- [Blocking] a.go:1 — c\n"
 	for _, c := range cases {
@@ -140,5 +150,100 @@ func TestRoastReportRejectsDuplicateKeys(t *testing.T) {
 	other := ReportFinding{Severity: "Should-fix", Location: "a.go:1", Claim: "three", Evidence: "e"}
 	if err := checkRoastReport(roastResult("Blocking", nil, a, other)); err != nil {
 		t.Errorf("same location, different severity is a different key: %v", err)
+	}
+}
+
+func gapReview(findings ...CoverageFinding) CoverageReviewResult {
+	return CoverageReviewResult{
+		Requirements: []CoverageMapping{{ID: "R2", Tasks: []string{}}},
+		Findings:     findings, NeedsSpec: []string{},
+	}
+}
+
+func TestCoverageFindingTypedIDs(t *testing.T) {
+	gap := func(f CoverageFinding) CoverageFinding {
+		f.Type, f.Evidence, f.ProposedFix = "GAP", "e", "f"
+		return f
+	}
+	if err := checkCoverageReview(gapReview(gap(CoverageFinding{Requirement: "R2", Label: "any words"}))); err != nil {
+		t.Errorf("requirement R2 with a label refused: %v", err)
+	}
+	err := checkCoverageReview(gapReview(gap(CoverageFinding{Label: "R2 is not delivered"})))
+	if err == nil || !strings.Contains(err.Error(), `"requirement": "R2"`) {
+		t.Errorf("prose-only label with R2 unmapped: %v", err)
+	}
+	// A baseline row alone does not cover an unmapped requirement.
+	if err := checkCoverageReview(gapReview(gap(CoverageFinding{BaselineRow: "B1"}))); err == nil {
+		t.Errorf("baselineRow-only GAP accepted for unmapped R2")
+	}
+	for name, f := range map[string]CoverageFinding{
+		"malformed requirement": {Requirement: "R-2"},
+		"lowercase requirement": {Requirement: "r2"},
+		"malformed baselineRow": {Requirement: "R2", BaselineRow: "row1"},
+	} {
+		if err := checkCoverageFindings([]CoverageFinding{gap(f)}, coverageFindingTypes); err == nil {
+			t.Errorf("%s accepted", name)
+		}
+	}
+	err = checkCoverageFindings([]CoverageFinding{gap(CoverageFinding{})}, coverageFindingTypes)
+	if err == nil || !strings.Contains(err.Error(), "requirement") || !strings.Contains(err.Error(), "baselineRow") ||
+		!strings.Contains(err.Error(), "label") || !strings.Contains(err.Error(), "no longer a field") {
+		t.Errorf("empty finding reason: %v", err)
+	}
+}
+
+func TestCoverageFindingSubjectSlot(t *testing.T) {
+	for _, c := range []struct {
+		f    CoverageFinding
+		want string
+	}{
+		{CoverageFinding{Requirement: "R2", BaselineRow: "B1", Label: "cross-platform terminal"}, "R2 / B1 / cross-platform terminal"},
+		{CoverageFinding{BaselineRow: "B3", Label: "login on a fresh install"}, "B3 / login on a fresh install"},
+		{CoverageFinding{Label: "spw-x.2 has no edge to spw-x.1"}, "spw-x.2 has no edge to spw-x.1"},
+		{CoverageFinding{BaselineRow: "B3"}, "B3"},
+	} {
+		if got := c.f.subject(); got != c.want {
+			t.Errorf("subject() = %q, want %q", got, c.want)
+		}
+	}
+	// Two requirement GAPs on one row (R2 / B1, R5 / B1) and two GAPs on one
+	// requirement (B1, B3) are distinct identities.
+	seen := map[string]bool{}
+	for _, f := range []CoverageFinding{
+		{Requirement: "R2", BaselineRow: "B1"}, {Requirement: "R5", BaselineRow: "B1"},
+		{Requirement: "R2", BaselineRow: "B3"}, {BaselineRow: "B1"},
+	} {
+		f.Type, f.Evidence, f.ProposedFix = "GAP", "e", "f"
+		line := renderCoverageFindingLines([]CoverageFinding{f})
+		if seen[line] {
+			t.Errorf("identity collapsed: %q", line)
+		}
+		seen[line] = true
+	}
+	if len(seen) != 4 {
+		t.Errorf("distinct identities = %d, want 4", len(seen))
+	}
+	if got := renderCoverageFindingLines([]CoverageFinding{{Type: "GAP", Requirement: "R2", BaselineRow: "B1", Label: "x", Evidence: "ev", ProposedFix: "fx"}}); got != "GAP · R2 / B1 / x · ev | fix: fx\n" {
+		t.Errorf("rendered line %q", got)
+	}
+}
+
+// Each pattern tag equals its validator's regex, so the schema shown to the
+// agent and the check cannot drift.
+func TestCoveragePatternTagsMatchValidators(t *testing.T) {
+	for _, c := range []struct {
+		typ   reflect.Type
+		field string
+		re    *regexp.Regexp
+	}{
+		{reflect.TypeOf(CoverageFinding{}), "Requirement", requirementIDRE},
+		{reflect.TypeOf(CoverageFinding{}), "BaselineRow", baselineRowIDRE},
+		{reflect.TypeOf(CoverageMapping{}), "ID", mappingIDRE},
+		{reflect.TypeOf(CoverageRequirement{}), "ID", requirementIDRE},
+	} {
+		f, _ := c.typ.FieldByName(c.field)
+		if got := f.Tag.Get("pattern"); got != c.re.String() {
+			t.Errorf("%s.%s pattern %q, validator %q", c.typ.Name(), c.field, got, c.re.String())
+		}
 	}
 }

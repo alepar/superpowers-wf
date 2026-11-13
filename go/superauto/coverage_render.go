@@ -31,7 +31,7 @@ func renderCoverageFindingLines(fs []CoverageFinding) string {
 	}
 	var b strings.Builder
 	for _, f := range fs {
-		fmt.Fprintf(&b, "%s · %s · %s | fix: %s\n", f.Type, oneLine(f.Subject), oneLine(f.Evidence), oneLine(f.ProposedFix))
+		fmt.Fprintf(&b, "%s · %s · %s | fix: %s\n", f.Type, oneLine(f.subject()), oneLine(f.Evidence), oneLine(f.ProposedFix))
 	}
 	return b.String()
 }

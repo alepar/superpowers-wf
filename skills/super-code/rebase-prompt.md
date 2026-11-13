@@ -43,6 +43,10 @@ Never bypass or retry a refusal yourself. A refused permission, a refused comman
 `wf done` stands as refused: do not reach the same effect by another route, do not run it again,
 and do not resubmit.
 
+One carve-out: a `wf done` that exits 5 and says your attempt is still open is not a refused
+command. Fix your output and run the same `wf done` again. A `wf done` that exits 5 without the
+still-open line stands as final: report and stop.
+
 `wf done` (or the `wf failed --class blocked` that replaces it) is your last action: after it, run
 nothing that changes [WORKTREE] or [BRANCH].
 

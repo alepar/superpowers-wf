@@ -635,7 +635,14 @@ func itoa(n int) string { b, _ := json.Marshal(n); return string(b) }
 
 func (r *roastRun) run(steps ...wftest.Step) *wftest.Trace {
 	if r.in.Mode == ModePR && !r.noAssembler {
-		steps = append([]wftest.Step{wftest.SubmitAt("RoastAssembler", r.assembled)}, steps...)
+		// A refused assembly (no dir) spends its attempt only after the open resubmissions.
+		n := 1
+		if r.assembled.Dir == "" {
+			n = refusedSubmissions
+		}
+		for range n {
+			steps = append([]wftest.Step{wftest.SubmitAt("RoastAssembler", r.assembled)}, steps...)
+		}
 	}
 	return wftest.New(roastHarness(r.in), wftest.WithParams(map[string]string{"slug": roastTestSlug, "runTag": "tag1", "records": "records", SkillsRootParam: r.skills, "workdir": ".", "integrationWorktree": ".", "base": "main"}),
 		wftest.WithWorld(r.world), wftest.WithTB(r.t)).Run(steps...)
@@ -1175,6 +1182,8 @@ func TestRoastTriageDeadContinuesWithCoreLanes(t *testing.T) {
 	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
 	tr := r.run(
 		wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{"no-such-lane"}, Domains: []string{}}),
+		wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{"no-such-lane"}, Domains: []string{}}),
+		wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{"no-such-lane"}, Domains: []string{}}),
 		wftest.SubmitAt("RoastScoutRun", RoastScoutResult{}),
 		wftest.SubmitAt("RoastDedupe", RoastDedupeGroups{Groups: []RoastDedupeGroup{}}),
 		wftest.SubmitAt("RoastReporter", okReport),
@@ -1201,9 +1210,11 @@ func TestRoastDedupeFailedStillJudges(t *testing.T) {
 	steps := []wftest.Step{
 		wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{}, Domains: []string{}}),
 		wftest.SubmitAt("RoastScoutRun", RoastScoutResult{Findings: []RoastScoutFinding{sfA}}),
-		// Dedupe returns no groups for a raw finding, twice: the check refuses both.
-		wftest.SubmitAt("RoastDedupe", RoastDedupeGroups{Groups: []RoastDedupeGroup{}}),
-		wftest.SubmitAt("RoastDedupe", RoastDedupeGroups{Groups: []RoastDedupeGroup{}}),
+		// Dedupe returns no groups for a raw finding on both attempts: the check refuses
+		// each submission, and an attempt is spent after its open resubmissions.
+	}
+	for range 2 * refusedSubmissions {
+		steps = append(steps, wftest.SubmitAt("RoastDedupe", RoastDedupeGroups{Groups: []RoastDedupeGroup{}}))
 	}
 	steps = append(steps, panelSteps(true, true, false)[:2]...) // quorum after two confirms
 	steps = append(steps, wftest.SubmitAt("RoastReporter", okReport))
@@ -1246,7 +1257,10 @@ func TestRoastReporterFallbackResultIsDegraded(t *testing.T) {
 	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, true)
 	bad := okReport
 	bad.SeatAgreement = ""
-	steps := append(prRound(panelSteps(true, false, true), bad), wftest.SubmitAt("RoastReporter", bad))
+	steps := prRound(panelSteps(true, false, true), bad)
+	for range 2*refusedSubmissions - 1 { // the round's own reporter step is the first
+		steps = append(steps, wftest.SubmitAt("RoastReporter", bad))
+	}
 	tr := r.run(steps...)
 	if !routed(tr, "super-roast/RoastFallbackReport") || !routed(tr, "super-roast/RoastDegraded") {
 		t.Fatalf("route %v lacks the reporter fallback", tr.Route())
@@ -1432,8 +1446,8 @@ func TestRoastDeadSeatCastsNoVote(t *testing.T) {
 		wftest.SubmitAt("RoastScoutRun", RoastScoutResult{Findings: []RoastScoutFinding{sfA}}),
 		wftest.SubmitAt("RoastDedupe", groupOf(group("Should-fix", 1, 0))),
 		wftest.SubmitAt("RoastSeatJudge", RoastSeatVote{Verdict: "CONFIRM", Severity: "Should-fix", Evidence: "e"}),
-		wftest.SubmitAt("RoastSeatJudge", wrong),
-		wftest.SubmitAt("RoastSeatJudge", wrong),
+		wftest.SubmitAt("RoastSeatJudge", wrong), wftest.SubmitAt("RoastSeatJudge", wrong), wftest.SubmitAt("RoastSeatJudge", wrong),
+		wftest.SubmitAt("RoastSeatJudge", wrong), wftest.SubmitAt("RoastSeatJudge", wrong), wftest.SubmitAt("RoastSeatJudge", wrong),
 		wftest.SubmitAt("RoastReporter", okReport),
 	)
 	if !routed(tr, "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatDead") {

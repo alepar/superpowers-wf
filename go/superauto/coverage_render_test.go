@@ -23,7 +23,7 @@ func TestRenderedCoverageFilesFeedTheScripts(t *testing.T) {
 		{ID: "R1", Text: "first\noutcome"}, {ID: "R2", Text: "second"}}}))
 	review := CoverageReviewResult{
 		Requirements: []CoverageMapping{{ID: "R1", Tasks: []string{"a1", "a2"}}, {ID: "R2", Tasks: []string{}}, {ID: "R-new", Text: "extra", Tasks: []string{"a3"}}},
-		Findings:     []CoverageFinding{{Type: "GAP", Subject: "R2", Evidence: "nothing delivers it", ProposedFix: "add a leaf"}},
+		Findings:     []CoverageFinding{{Type: "GAP", Requirement: "R2", Evidence: "nothing delivers it", ProposedFix: "add a leaf"}},
 		NeedsSpec:    []string{"e1 — unclear"},
 	}
 	r1, r2 := write("r1.md", renderCoverageReview(review)), write("r2.md", renderCoverageReview(CoverageReviewResult{
@@ -43,6 +43,28 @@ func TestRenderedCoverageFilesFeedTheScripts(t *testing.T) {
 	}
 	out, err = exec.Command("bash", "../../skills/super-design/scripts/coverage-divergence", f1, f2).CombinedOutput()
 	if err != nil || !strings.Contains(string(out), "findings: 1 → 0") {
+		t.Errorf("divergence: %v\n%s", err, out)
+	}
+}
+
+// Two requirement GAPs on one baseline row stay distinct through
+// coverage-divergence: its key is type plus the rendered slot.
+func TestDivergenceKeepsRequirementGapsOnOneRowDistinct(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name string, fs ...CoverageFinding) string {
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, []byte(renderCoverageFindingLines(fs)), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	g := func(r, b string) CoverageFinding {
+		return CoverageFinding{Type: "GAP", Requirement: r, BaselineRow: b, Evidence: "e", ProposedFix: "f"}
+	}
+	both := write("both.md", g("R2", "B1"), g("R5", "B1"))
+	one := write("one.md", g("R2", "B1"))
+	out, err := exec.Command("bash", "../../skills/super-design/scripts/coverage-divergence", one, both).CombinedOutput()
+	if err != nil || !strings.Contains(string(out), "findings: 1 → 2") || !strings.Contains(string(out), "novel: 1/2") {
 		t.Errorf("divergence: %v\n%s", err, out)
 	}
 }

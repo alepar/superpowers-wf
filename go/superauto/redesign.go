@@ -272,7 +272,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		wf.Bound("REPORT_PATHS", "the roast reports in "+inRecords("")+", oldest first ({slug}-roast-<mode>-<round>.md)"),
 		wf.Bound("REJECTS", "the reject: lines of the failed amend-check run in "+inRecords(amendRejectsPath)+
 			" (none when that file is absent or empty: the first attempt)")),
-		wf.Retry(wf.Const(1), noAmend),
+		wf.Retry(wf.Const(1), noAmend).NoHalt(),
 		wf.Checkf("lastGood recorded", func(o AmendDraft, _ wf.Ctx) error {
 			if o.LastGood == "" {
 				return errors.New("lastGood is empty: record HEAD before the amendment")

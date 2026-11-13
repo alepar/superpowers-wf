@@ -1448,7 +1448,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.Bound("ROOT_TOPIC", "{slug}"), wf.Bound("GRAPH_SHAPE_OUTPUT", "{graphShape}"),
 		wf.Bound("DUMP_PATH", inRecords(treeDumpPath)),
 		wf.Bound("EDGE_RULES_PATH", "{skillsRoot}/super-design/edge-rules.md")),
-		wf.Retry[GraphJudge](wf.Const(2), judge.To(ready, "graph judge failed: pass skipped")))
+		wf.Retry[GraphJudge](wf.Const(2), judge.To(ready, "graph judge failed: pass skipped")).NoHalt())
 	judgeNext := judge.To(ready, "graph pass recorded")
 	judge.Route(func(graphProposal, wf.Ctx) wf.Edge[GraphJudge] { return judgeNext }, judgeNext)
 

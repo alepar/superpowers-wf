@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"strings"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
@@ -82,7 +83,9 @@ while IFS= read -r id; do
 done < <(printf '%s' "$tree" | jq -r '.[] | select(.issue_type == "epic" and .status != "closed" and ((.labels // []) | index("sp:needs-design")) != null) | .id')`
 
 type coverageScopeRequest struct {
-	Kind     string `json:"kind"`
+	Kind string `json:"kind"`
+	// Subject is one bare id: for a baseline-row GAP (any GAP whose finding has
+	// baselineRow set) the row id Bn, never the composite finding slot.
 	Subject  string `json:"subject"`
 	Evidence string `json:"evidence"`
 	Proposal string `json:"proposal"`
@@ -126,7 +129,7 @@ func selectCoverageScope(requests []coverageScopeRequest, round, index int) (cov
 	seen := map[string]bool{}
 	unique := []coverageScopeRequest{}
 	for _, r := range requests {
-		if (r.Kind != "ORPHAN" && r.Kind != "GAP") || r.Subject == "" || r.Evidence == "" || r.Proposal == "" {
+		if (r.Kind != "ORPHAN" && r.Kind != "GAP") || r.Subject == "" || (r.Kind == "GAP" && strings.Contains(r.Subject, " / ")) || r.Evidence == "" || r.Proposal == "" {
 			return coverageScopeSelection{}, fmt.Errorf("invalid verified coverage scope request: %+v", r)
 		}
 		id := r.Kind + "/" + r.Subject

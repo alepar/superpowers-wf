@@ -255,7 +255,7 @@ func TestFailedCloseGoesToBlocker(t *testing.T) {
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.FailApply(w, "bd", "close", "bd close: database is locked")
 	steps := append(taskScript(headH1), wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
-	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessBlocked" {
 		t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -275,8 +275,8 @@ func TestFailedBlockerFilingStopsTheTask(t *testing.T) {
 	w := wftest.NewWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.FailApply(w, "bd", "create", "bd create: no database")
-	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).
-		Run(implRefused, implRefused)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).
+		Run(exhaust(2, implRefused)...)
 	if tr.Terminal() != "harnessBlocked" {
 		t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -565,10 +565,10 @@ func TestConflictFalseExhaustsRetryBudget(t *testing.T) {
 	r.verdictClean(topReport1)
 	movedBase(r)
 	wftest.FailApply(r.world, "git", "merge", "git merge: CONFLICT (content) in a.go")
-	tr := r.run(t, Options{Autonomous: true}, designDone(), codeDrained(), roastRound(Converged, 0, topReport1),
-		wftest.SubmitAt("ConflictAgent", topConflictOut{Resolved: false}),
-		wftest.SubmitAt("ConflictAgent", topConflictOut{Resolved: false}))
-	assertConflictAttempts(t, tr, 2, 2)
+	tr := r.run(t, Options{Autonomous: true}, script(designDone(), codeDrained(), roastRound(Converged, 0, topReport1),
+		exhaust(2, wftest.SubmitAt("ConflictAgent", topConflictOut{Resolved: false})))...)
+	// Two attempts and the autonomous delegated one, each refused refusedSubmissions times.
+	assertConflictAttempts(t, tr, 3, 3*refusedSubmissions, 3)
 	if tr.Terminal() != "StopStalled" {
 		t.Fatalf("terminal %q, want StopStalled (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -588,11 +588,11 @@ func TestConflictFalseThenTrueRetries(t *testing.T) {
 	r.verdictClean(topReport1)
 	movedBase(r)
 	wftest.FailApply(r.world, "git", "merge", "git merge: CONFLICT (content) in a.go")
-	steps := append([]wftest.Step{designDone(), codeDrained(), roastRound(Converged, 0, topReport1),
-		wftest.SubmitAt("ConflictAgent", topConflictOut{Resolved: false}),
-		wftest.SubmitAt("ConflictAgent", topConflictOut{Resolved: true})}, reportSteps()...)
+	steps := script(designDone(), codeDrained(), roastRound(Converged, 0, topReport1),
+		exhaust(0, wftest.SubmitAt("ConflictAgent", topConflictOut{Resolved: false}))[:refusedSubmissions],
+		wftest.SubmitAt("ConflictAgent", topConflictOut{Resolved: true}), reportSteps())
 	tr := r.run(t, Options{Autonomous: true}, steps...)
-	assertConflictAttempts(t, tr, 2, 1)
+	assertConflictAttempts(t, tr, 2, refusedSubmissions, 1)
 	if tr.Terminal() != "Done" || !routeHas(tr, "ReportSweep") {
 		t.Fatalf("terminal %q route %v: want sweep after retry succeeds", tr.Terminal(), tr.Route())
 	}
@@ -602,7 +602,7 @@ func TestConflictFalseThenTrueRetries(t *testing.T) {
 	noUnchecked(t, tr)
 }
 
-func assertConflictAttempts(t *testing.T, tr *wftest.Trace, wantAttempts, wantFalse int) {
+func assertConflictAttempts(t *testing.T, tr *wftest.Trace, wantAttempts, wantFalse, wantSpent int) {
 	t.Helper()
 	tokens := map[string]bool{}
 	falseCount := 0
@@ -657,10 +657,10 @@ func assertConflictAttempts(t *testing.T, tr *wftest.Trace, wantAttempts, wantFa
 			accepted = out.Resolved
 		}
 	}
-	if len(tokens) != wantAttempts || falseCount != wantFalse || tr.RetriesSpent() != wantFalse {
-		t.Errorf("conflict attempts=%d false=%d spent=%d; want %d/%d/%d", len(tokens), falseCount, tr.RetriesSpent(), wantAttempts, wantFalse, wantFalse)
+	if len(tokens) != wantAttempts || falseCount != wantFalse || tr.RetriesSpent() != wantSpent {
+		t.Errorf("conflict attempts=%d false=%d spent=%d; want %d/%d/%d", len(tokens), falseCount, tr.RetriesSpent(), wantAttempts, wantFalse, wantSpent)
 	}
-	if wantFalse == wantAttempts && accepted {
+	if wantSpent == wantAttempts && accepted {
 		t.Error("exhausted false attempts accepted")
 	}
 }
@@ -689,7 +689,7 @@ func TestEdgeCheckErrorReachesTheBlocker(t *testing.T) {
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.FailApply(w, "bd", "close", "bd close: database is locked")
 	steps := append(taskScript(headH1), wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
-	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessBlocked" {
 		t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -773,7 +773,7 @@ func TestTaskSweepFailureIsJournaledUnchecked(t *testing.T) {
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.Exit(w, 2, "bash", "-c", taskSweepScript)
 	steps := append(taskScript(headH1), finishScript()...)
-	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -787,7 +787,7 @@ func TestProgressLaunchFailureIsJournaledUnchecked(t *testing.T) {
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.Exit(w, 1, "bash", "-c", progressLaunchScript)
 	steps := append(taskScript(headH1), finishScript()...)
-	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -803,11 +803,12 @@ func TestConflictFalseRetrySurvivesResume(t *testing.T) {
 	r.verdictClean(topReport1)
 	movedBase(r)
 	wftest.FailApply(r.world, "git", "merge", "CONFLICT")
-	tr := r.run(t, Options{Autonomous: true}, designDone(), codeDrained(), roastRound(Converged, 0, topReport1),
-		wftest.SubmitAt("ConflictAgent", topConflictOut{Resolved: false}),
+	refused := wftest.SubmitAt("ConflictAgent", topConflictOut{Resolved: false})
+	tr := r.run(t, Options{Autonomous: true}, script(designDone(), codeDrained(), roastRound(Converged, 0, topReport1),
+		exhaust(0, refused)[:refusedSubmissions], // the first attempt's last refusal spends it
 		wftest.CrashAt(wf.JournalRefused), wftest.Resume(),
-		wftest.SubmitAt("ConflictAgent", topConflictOut{Resolved: false}))
-	assertConflictAttempts(t, tr, 2, 2)
+		exhaust(1, refused))...) // the second attempt and the autonomous delegated one
+	assertConflictAttempts(t, tr, 3, 3*refusedSubmissions, 3)
 	if len(tr.Crashes()) != 1 || tr.Terminal() != "StopStalled" || routeHas(tr, "ReportSweep") || appliedWrites(r.world, "baseAbsorbed") {
 		t.Errorf("crashes=%v terminal=%s route=%v: want durable refusal then exhaustion", tr.Crashes(), tr.Terminal(), tr.Route())
 	}

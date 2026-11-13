@@ -235,7 +235,7 @@ func TestCodeFailedSnapshotCannotClaimDrained(t *testing.T) {
 	newTracker(w)
 	wftest.Set(w, bd.Show("E1"), bd.Issue{ID: "E1", Status: bd.Closed})
 	wftest.Exit(w, 1, "bash", "-c", codeSnapshotScript)
-	tr := wftest.New(codeHarness(true), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(wftest.Resume())
+	tr := wftest.New(codeHarness(true), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(wftest.Resume())
 	if tr.Terminal() == "harnessDrained" {
 		t.Fatalf("failed snapshot claimed drained: %v", tr.Route())
 	}
@@ -278,7 +278,7 @@ func TestCodeSnapshotsAllTerminalPaths(t *testing.T) {
 			wftest.Set(w, bd.Show("E1"), bd.Issue{ID: "E1", Status: bd.Closed})
 			params := harnessParams(t)
 			wftest.Exit(w, code, "bash", filepath.Join(params[SkillsRootParam], "super-code", "scripts", "close-in-tree-epics"))
-			tr := wftest.New(codeHarness(true), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(wftest.Resume())
+			tr := wftest.New(codeHarness(true), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(wftest.Resume())
 			want := map[int]string{0: "harnessDrained", 2: "harnessBlocked", 4: "harnessOutage"}[code]
 			if tr.Terminal() != want {
 				t.Fatalf("terminal %q route %v", tr.Terminal(), tr.Route())
@@ -302,7 +302,7 @@ func TestCodeFinalReviewUsesRealLedger(t *testing.T) {
 	w := wftest.NewWorld()
 	tracker := newTracker(w, trackedBead{ID: "t1"})
 	roundSnapshotFiles(t, w, tracker, "", dir)
-	tr := wftest.New(codeHarness(true), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(append(taskScript(headH1), wftest.SubmitAt("FinalRev", cleanReview()))...)
+	tr := wftest.New(codeHarness(true), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(append(taskScript(headH1), wftest.SubmitAt("FinalRev", cleanReview()))...)
 	writes := 0
 	for _, effect := range wftest.Applied(w) {
 		if strings.Contains(argvString(effect), "code-snapshot") {
@@ -370,7 +370,7 @@ func TestCodeOutageRetainsJustSettledTaskIDs(t *testing.T) {
 		return now
 	}
 	steps := append(taskScript(headH1), wftest.Resume(), wftest.Resume(), wftest.Resume(), wftest.Resume())
-	tr := wftest.New(codeHarness(true), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithClock(clock), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(true), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithClock(clock), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessOutage" {
 		t.Fatalf("terminal %q route %v", tr.Terminal(), tr.Route())
 	}
@@ -595,7 +595,7 @@ func TestCodeRoundSnapshotProducingEdges(t *testing.T) {
 			case "no-progress":
 				tracker = newTracker(w, trackedBead{ID: "t1"}, trackedBead{ID: "t2"})
 				for range 6 {
-					steps = append(steps, implRefused, implRefused, wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
+					steps = append(steps, script(exhaust(2, implRefused), wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))...)
 				}
 			case "null-outage":
 				tracker = newTracker(w)
@@ -609,7 +609,7 @@ func TestCodeRoundSnapshotProducingEdges(t *testing.T) {
 			if len(steps) == 0 {
 				steps = []wftest.Step{wftest.Resume()}
 			}
-			tr := wftest.New(codeHarness(true), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+			tr := wftest.New(codeHarness(true), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 			want := map[string]string{"progress": "harnessDrained", "drained": "harnessDrained", "blocked": "harnessBlocked", "null-outage": "harnessOutage", "no-progress": "harnessStalled"}[scenario]
 			if tr.Terminal() != want {
 				t.Fatalf("terminal=%s route=%v", tr.Terminal(), tr.Route())
@@ -703,7 +703,7 @@ func TestCodeRoundSnapshotRejectsUnpersistedFacts(t *testing.T) {
 				if damage == "effect-failed" {
 					wftest.Exit(w, 1, "bash", "-c", codeSnapshotScript)
 				}
-				tr := wftest.New(codeHarness(true), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+				tr := wftest.New(codeHarness(true), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 				route := snapshotRoute(tr)
 				if len(records(tr, wf.JournalRefused)) == 0 {
 					t.Errorf("missing verification failure journal: %v", route)

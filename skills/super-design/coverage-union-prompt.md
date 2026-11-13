@@ -7,16 +7,16 @@ You merge the findings of one coverage round: the two reviewers' reviews and the
 - The run input (goal and options) and the spec.
 - `[ROUND]`: the coverage round, 1 or 2.
 - The canonical step's result: this round's canonical requirement list, `requirements`, each with an id and a text.
-- The two reviewer steps' results (CoverageReview and CoverageReview2). Each holds `requirements` (per canonical id, the task ids that deliver it; `R-new` entries propose a requirement), `findings` (each with a type `GAP`, `ORPHAN` or `UNOWNED-SEAM`, a subject, evidence and a proposed fix) and `needsSpec`.
+- The two reviewer steps' results (CoverageReview and CoverageReview2). Each holds `requirements` (per canonical id, the task ids that deliver it; `R-new` entries propose a requirement), `findings` (each with a type `GAP`, `ORPHAN` or `UNOWNED-SEAM`, a `requirement`, a `baselineRow` and a `label` (each optional, at least one set), evidence and a proposed fix) and `needsSpec`.
 - `[PRECHECK]`: the precheck output for this round. Each line is `flag-sweep: <id> <flag>`, `unstated: <dependent> <- <blocker>`, `citation: <id> needs <cited-id> blocker|dependent|unwired|unknown`, or a `summary:` line.
 
 ## Procedure
 
 1. **Validity.** A review is valid when it maps the canonical list: its `requirements` holds an entry for each canonical id in the canonical step's result. A review whose `requirements` is empty or leaves canonical ids out did not do the mapping and is invalid. `valid` is the number of valid reviews, 0 to 2.
-2. **Union, not majority.** Take every finding from both reviews, valid or not: a missed finding costs more than a false one, and the next step removes false ones. A finding raised by one reviewer is kept. Two findings with the same type and subject are one finding; keep the clearer wording.
-3. **Precheck findings.** Every `[PRECHECK]` line other than a `citation:` line ending in `blocker` and the `summary:` line is a finding, already verified. Its type is the line's kind: `flag-sweep`, `unstated`, or `citation`. Its subject is the task id, or `<dependent><-<blocker>` for an edge. Its evidence is the precheck line.
-4. **Subject.** The subject is the finding's identity. It is the task id; `<dependent><-<blocker>` for an edge; the boundary name for a seam; the R-id for a `GAP` that has one, else the goal element in a few words. A later step compares rounds by type and subject, so choose the same subject for the same thing. Choosing it is the judgment here.
-5. **Return the findings**, deduped, as the `findings` array. Each is `{"type", "subject", "evidence", "proposedFix"}`: `type` is `GAP`, `ORPHAN`, `UNOWNED-SEAM`, `flag-sweep`, `unstated` or `citation`; `evidence` is the evidence in brief, with a `ledger: <entry id>` tag when a reviewer carried one, or `not checked: <reason>`; `proposedFix` is the fix in brief. Findings are not ranked. The workflow renders them to the round's findings file; you write no file.
+2. **Union, not majority.** Take every finding from both reviews, valid or not: a missed finding costs more than a false one, and the next step removes false ones. A finding raised by one reviewer is kept. Two findings with the same type and the same slot (the set parts of `requirement`, `baselineRow` and `label`, in that order, joined with ` / `) are one finding; keep the clearer wording.
+3. **Precheck findings.** Every `[PRECHECK]` line other than a `citation:` line ending in `blocker` and the `summary:` line is a finding, already verified. Its type is the line's kind: `flag-sweep`, `unstated`, or `citation`. Its `label` is the task id, or `<dependent><-<blocker>` for an edge, with `requirement` and `baselineRow` empty. Its evidence is the precheck line.
+4. **Subject.** The finding's identity is its type plus its slot. `requirement` and `baselineRow` carry over unchanged; `label` is normalized so the same thing gets the same label. For a finding with neither id, `label` alone is the identity: the task id; `<dependent><-<blocker>` for an edge; the boundary name for a seam; the goal element in a few words. A later step compares rounds by type and slot, so choose the same label for the same thing. Choosing it is the judgment here.
+5. **Return the findings**, deduped, as the `findings` array. Each is `{"type", "requirement", "baselineRow", "label", "evidence", "proposedFix"}`: `type` is `GAP`, `ORPHAN`, `UNOWNED-SEAM`, `flag-sweep`, `unstated` or `citation`; `evidence` is the evidence in brief, with a `ledger: <entry id>` tag when a reviewer carried one, or `not checked: <reason>`; `proposedFix` is the fix in brief. Findings are not ranked. The workflow renders them to the round's findings file; you write no file.
 6. Ignore `needsSpec` entries: no review is re-dispatched here.
 
 A round with fewer than two valid reviews is degraded; the next step reads that from your `valid`.
@@ -26,5 +26,5 @@ A round with fewer than two valid reviews is degraded; the next step reads that 
 Return one JSON object and nothing else:
 
 - `valid`: integer (required), how many of the two reviews are valid, 0 to 2
-- `findings`: array (required), the deduped findings, each with `type`, `subject`, `evidence` and `proposedFix` as in step 5; `[]` for none
+- `findings`: array (required), the deduped findings, each with `type`, `requirement`, `baselineRow`, `label`, `evidence` and `proposedFix` as in step 5; `[]` for none
 - `notes`: string (optional), free prose; nothing reads it

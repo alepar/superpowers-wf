@@ -175,6 +175,10 @@ Never bypass or retry a refusal yourself. A refused permission, a refused comman
 and do not resubmit. Fail the unit with `wf failed --class blocked --reason "BLOCKED_AUTH: <the refused
 permission or command, verbatim>"` and stop.
 
+One carve-out: a `wf done` that exits 5 and says your attempt is still open is not a refused
+command. Fix your output and run the same `wf done` again. A `wf done` that exits 5 without the
+still-open line stands as final: report and stop.
+
 ## Report
 
 Write your full report to [REPORT_FILE]. It is an absolute path in the integration worktree's

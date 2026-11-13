@@ -815,7 +815,7 @@ func scoutChild(name string) wf.Child[RoastLane, RoastScoutResult] {
 	ok := run.To(done, "findings returned")
 	run.Dispatch(wf.ModelTier(wf.TierStrong))
 	run.Spec(wf.PromptFor(laneRef, roastScoutRefs(), append([]wf.Input{wf.ChildInput()}, tierBindings()...)...),
-		wf.Retry[RoastScoutRun](wf.Const(1), run.To(dead, "scout dead: counted, lane lost")),
+		wf.Retry[RoastScoutRun](wf.Const(1), run.To(dead, "scout dead: counted, lane lost")).NoHalt(),
 		wf.Checkf("findings-schema", func(r RoastScoutResult, _ wf.Ctx) error { return checkScoutFindings(r.Findings) }))
 	run.Route(func(RoastScoutResult, wf.Ctx) wf.Edge[RoastScoutRun] { return ok }, ok)
 	wf.Yield(done, func(c wf.Ctx) RoastScoutResult {
@@ -844,7 +844,7 @@ func seatChild() wf.Child[RoastSeat, RoastSeatVote] {
 	toConfirmed, toRefuted, toUnverified := judge.To(confirmed, "confirm"), judge.To(refuted, "refute"), judge.To(unverified, "unverified")
 	judge.Dispatch(wf.ModelTier(wf.TierStandard))
 	judge.Spec(wf.PromptFor(seatRef, roastSeatRefs(), append([]wf.Input{wf.As("FINDING_JSON", wf.ChildInput())}, tierBindings()...)...),
-		wf.Retry[RoastSeatJudge](wf.Const(2), judge.To(dead, "seat dead twice: judge lost")),
+		wf.Retry[RoastSeatJudge](wf.Const(2), judge.To(dead, "seat dead twice: judge lost")).NoHalt(),
 		wf.Checkf("vote-schema", func(v RoastSeatVote, _ wf.Ctx) error { return checkSeatVote(v) }))
 	judge.Route(func(v RoastSeatVote, _ wf.Ctx) wf.Edge[RoastSeatJudge] {
 		switch v.Verdict {
@@ -1519,7 +1519,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		wf.On(DispatchNodeUnavailable, assembleText.To(readiness, "assembly unavailable: node").With(assemblerLost.Inc())))
 	assembler.Dispatch(wf.ModelTier(wf.TierLight))
 	assembler.Spec(wf.PromptText("Read "+strings.NewReplacer("{", "{{", "}", "}}").Replace(inRecords(roastAssemblePath))+" and follow it exactly"),
-		wf.Retry[RoastAssembler](wf.Const(1), assembler.To(readiness, "assembler dead: readiness unavailable").With(assemblerDead.Inc(), assemblerLost.Inc())),
+		wf.Retry[RoastAssembler](wf.Const(1), assembler.To(readiness, "assembler dead: readiness unavailable").With(assemblerDead.Inc(), assemblerLost.Inc())).NoHalt(),
 		wf.Checkf("assembly-result", func(r RoastAssembled, _ wf.Ctx) error {
 			if r.Dir == "" {
 				return fmt.Errorf("the assembly result names no dir")
@@ -1551,7 +1551,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	hand.Dispatch(wf.ModelTier(wf.TierLight))
 	hand.Spec(tieredPromptFile(SkillPrompt("super-roast/hand-assemble-prompt.md"), wf.ChildInput(), wf.Out(pre), wf.Out(readiness),
 		wf.Bound("ARGS_PATH", inRecords(roastArgsPath)), wf.Bound("ROAST_SKILL_DIR", "{"+SkillsRootParam+"}/super-roast")),
-		wf.Retry[RoastHandAssemble](wf.Const(1), hand.To(degraded, "degraded: hand assembly failed")))
+		wf.Retry[RoastHandAssemble](wf.Const(1), hand.To(degraded, "degraded: hand assembly failed")).NoHalt())
 	handNext := hand.To(facts, "args assembled by hand")
 	hand.Route(func(RoastHandArgs, wf.Ctx) wf.Edge[RoastHandAssemble] { return handNext }, handNext)
 	facts.Retry(wf.Retry[RoastRunFacts](wf.Const(1), facts.To(degraded, "RoastRunFacts failed x1")).
@@ -1565,7 +1565,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	// a low-coverage qualifier.
 	triage.Dispatch(wf.ModelTier(wf.TierStandard))
 	triage.Spec(tieredPromptFile(RoastArgsRef("/prompts/triage")),
-		wf.Retry[RoastTriage](wf.Const(1), triage.To(core, "triage dead: core lanes only, low coverage").With(lowCoverage.Inc(), triageLost.Inc())),
+		wf.Retry[RoastTriage](wf.Const(1), triage.To(core, "triage dead: core lanes only, low coverage").With(lowCoverage.Inc(), triageLost.Inc())).NoHalt(),
 		RoastTriageResultCheck,
 		wf.Checkf("triage-lanes", func(r RoastTriageResult, c wf.Ctx) error {
 			round := wf.ComputedOf(c, facts)
@@ -1602,7 +1602,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	// dedupe-failed (not-verified), skipping nothing silently (invariant 7).
 	dedupe.Dispatch(wf.ModelTier(wf.TierTop))
 	dedupe.Spec(tieredPromptFile(RoastArgsRef("/prompts/dedupe"), wf.As("FINDINGS_JSON", wf.Out(raw))),
-		wf.Retry[RoastDedupe](wf.Const(2), dedupe.To(dedupeFallback, "dedupe-failed: raw findings, not-verified").With(lowCoverage.Inc())),
+		wf.Retry[RoastDedupe](wf.Const(2), dedupe.To(dedupeFallback, "dedupe-failed: raw findings, not-verified").With(lowCoverage.Inc())).NoHalt(),
 		RoastDedupeGroupsCheck,
 		wf.Checkf("groups-nonempty", func(o RoastDedupeGroups, c wf.Ctx) error {
 			return checkDedupeGroups(o.Groups, len(wf.ComputedOf(c, raw)))
@@ -1639,7 +1639,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	reporterIn.Route(func(RoastReporterIn, wf.Ctx) wf.Edge[RoastReporterInputs] { return inNext }, inNext)
 	reporter.Dispatch(wf.ModelTier(wf.TierTop))
 	reporter.Spec(tieredPromptFile(RoastArgsRef("/prompts/reporter")),
-		wf.Retry[RoastReporter](wf.Const(2), reporter.To(fallback, "reporter dead twice: fallback report").With(reporterFallbacks.Inc())),
+		wf.Retry[RoastReporter](wf.Const(2), reporter.To(fallback, "reporter dead twice: fallback report").With(reporterFallbacks.Inc())).NoHalt(),
 		RoastReportResultCheck)
 	reporterNext := reporter.To(enforce, "report returned")
 	reporter.Route(func(RoastReportResult, wf.Ctx) wf.Edge[RoastReporter] { return reporterNext }, reporterNext)

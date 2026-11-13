@@ -211,7 +211,7 @@ func TestSuperautoReadySetChangesBetweenNext(t *testing.T) {
 		}
 	})
 	steps := append(append(taskScript(headH1), taskScript(headH3)...), finishScript()...)
-	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t), wftest.Cap(1)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t), wftest.Cap(1)).Run(steps...)
 
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())

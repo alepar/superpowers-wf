@@ -656,10 +656,13 @@ func (c *pagedExecutor) SettleRun(wf.RunID, int64, wf.RunResult) error {
 	return fmt.Errorf("settle with an exit code is not driven by the live eval")
 }
 
-func (c *pagedExecutor) Retry(_ wf.RunID, child string) error {
+func (c *pagedExecutor) Retry(_ wf.RunID, child string, stop bool) error {
 	var args []string
 	if child != "" {
 		args = append(args, "--child", child)
+	}
+	if stop {
+		args = append(args, "--stop")
 	}
 	if out, code := c.run("retry", args...); code != 0 {
 		return fmt.Errorf("wf retry: exit %d: %s", code, out)

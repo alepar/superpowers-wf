@@ -63,6 +63,24 @@ import (
 //	go/evals/skillsroot_test.go (stub-contract tests)        the same results the stubbed scripts read
 //
 // Completeness of this inventory is guarded by spw-4dv.24.
+//
+// Validator audit (every wf.Checkf in this package that matches an id, by the
+// typed field it reads; each field's `pattern` tag equals its regex, asserted
+// by a test):
+//
+//	coverage-canon-schema   CoverageRequirement.ID    requirementIDRE  ^R[0-9]+$
+//	coverage-review-schema  CoverageMapping.ID        mappingIDRE      ^(R[0-9]+|R-new)$
+//	coverage-review-schema  CoverageFinding.Requirement  requirementIDRE  ^R[0-9]+$ (GAP set keys on it)
+//	coverage-review-schema  CoverageFinding.BaselineRow  baselineRowIDRE  ^B[0-9]+$
+//	coverage-union-schema   CoverageFinding.Requirement and .BaselineRow, as above
+//
+// Matching a typed field without an id class of the plan, so no pattern:
+// review-head-is-implemented and taskHeadCheck compare a typed head (a commit
+// id) exactly; triage-lanes matches typed lane names (names, not ids). No
+// validator matches a bead, finding or cluster id; checkDedupeGroups,
+// checkStepBack, checkScopeFilter and CheckFinalReview check presence and
+// enums only. Join-key computes (ComputeScope over `[SEV] <location>`,
+// selectCoverageScope) are not validators and are out of scope.
 
 // --------------------------------------------------------------- roast report
 
@@ -312,7 +330,7 @@ var ScopeFilterResultCheck = wf.Checkf("scope-filter-schema", func(r ScopeFilter
 
 // CoverageRequirement is one line of the round's canonical requirement list.
 type CoverageRequirement struct {
-	ID   string `json:"id"` // R<n>
+	ID   string `json:"id" pattern:"^R[0-9]+$"`
 	Text string `json:"text"`
 }
 
@@ -326,17 +344,39 @@ type CoverageCanonResult struct {
 // deliver it; no tasks means unmapped. A proposed requirement has the id R-new
 // and its text.
 type CoverageMapping struct {
-	ID    string   `json:"id"`
+	ID    string   `json:"id" pattern:"^(R[0-9]+|R-new)$"`
 	Text  string   `json:"text,omitempty"` // only for R-new
 	Tasks []string `json:"tasks"`
 }
 
-// CoverageFinding is one coverage finding.
+// CoverageFinding is one coverage finding. Requirement and BaselineRow are the
+// typed ids a finding about a requirement or a baseline row carries (both
+// optional); Label is free words. At least one of the three is set.
 type CoverageFinding struct {
 	Type        string `json:"type"`
-	Subject     string `json:"subject"`
+	Requirement string `json:"requirement,omitempty" pattern:"^R[0-9]+$"`
+	BaselineRow string `json:"baselineRow,omitempty" pattern:"^B[0-9]+$"`
+	Label       string `json:"label,omitempty"`
 	Evidence    string `json:"evidence"` // or `not checked: <reason>`
 	ProposedFix string `json:"proposedFix"`
+}
+
+// subject owns the finding's identity slot: the set parts of Requirement,
+// BaselineRow and Label, in that order, joined with " / " (for example
+// `R2 / B1 / cross-platform terminal`). It is the one derivation of the
+// `<TYPE> · <subject> · ...` slot of the rendered line, so anything that needs
+// a finding's identity (the findings file, coverage-divergence's key) calls it.
+// A GAP with both Requirement and BaselineRow is a requirement GAP: its slot
+// keeps both, so R2 / B1 and R5 / B1 stay distinct. checkCoverageReview's GAP
+// set must not use it; that keys on Requirement only.
+func (f CoverageFinding) subject() string {
+	var parts []string
+	for _, p := range []string{f.Requirement, f.BaselineRow, f.Label} {
+		if p = strings.TrimSpace(p); p != "" {
+			parts = append(parts, p)
+		}
+	}
+	return strings.Join(parts, " / ")
 }
 
 // CoverageReviewResult is one coverage reviewer's return.
@@ -359,6 +399,8 @@ var (
 	// The union also carries the mechanical precheck findings (coverage-precheck).
 	coverageUnionTypes = append(slices.Clone(coverageFindingTypes), "flag-sweep", "unstated", "citation")
 	requirementIDRE    = regexp.MustCompile(`^R[0-9]+$`)
+	baselineRowIDRE    = regexp.MustCompile(`^B[0-9]+$`)
+	mappingIDRE        = regexp.MustCompile(`^(R[0-9]+|R-new)$`)
 )
 
 func checkCoverageFindings(fs []CoverageFinding, types []string) error {
@@ -366,8 +408,12 @@ func checkCoverageFindings(fs []CoverageFinding, types []string) error {
 		switch {
 		case !slices.Contains(types, f.Type):
 			return fmt.Errorf("finding %d: type %q is not one of %v", i, f.Type, types)
-		case strings.TrimSpace(f.Subject) == "":
-			return fmt.Errorf("finding %d has no subject", i)
+		case f.Requirement != "" && !requirementIDRE.MatchString(f.Requirement):
+			return fmt.Errorf("finding %d: requirement %q is not R<n>", i, f.Requirement)
+		case f.BaselineRow != "" && !baselineRowIDRE.MatchString(f.BaselineRow):
+			return fmt.Errorf("finding %d: baselineRow %q is not B<n>", i, f.BaselineRow)
+		case f.subject() == "":
+			return fmt.Errorf("finding %d has none of requirement, baselineRow and label (subject is no longer a field)", i)
 		case strings.TrimSpace(f.ProposedFix) == "":
 			return fmt.Errorf("finding %d has no proposedFix", i)
 		}
@@ -407,20 +453,20 @@ func checkCoverageReview(r CoverageReviewResult) error {
 	}
 	gaps := map[string]bool{}
 	for _, f := range r.Findings {
-		if f.Type == "GAP" {
-			gaps[f.Subject] = true
+		if f.Type == "GAP" && f.Requirement != "" {
+			gaps[f.Requirement] = true
 		}
 	}
 	for i, m := range r.Requirements {
 		switch {
-		case m.ID != "R-new" && !requirementIDRE.MatchString(m.ID):
+		case !mappingIDRE.MatchString(m.ID):
 			return fmt.Errorf("requirement %d: id %q is not R<n> or R-new", i, m.ID)
 		case m.Tasks == nil:
 			return fmt.Errorf("requirement %d: tasks is required (an empty list when unmapped)", i)
 		case m.ID == "R-new" && strings.TrimSpace(m.Text) == "":
 			return fmt.Errorf("requirement %d: R-new needs its text", i)
 		case m.ID != "R-new" && len(m.Tasks) == 0 && !gaps[m.ID]:
-			return fmt.Errorf("requirement %s is unmapped and has no GAP finding", m.ID)
+			return fmt.Errorf("requirement %s is unmapped and has no GAP finding with \"requirement\": \"%s\"", m.ID, m.ID)
 		}
 	}
 	return nil

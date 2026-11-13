@@ -205,3 +205,10 @@ Then return:
   inspection; `[missing-evidence]` (aliases `[evidence-missing]`, `[test-evidence-missing]`) for
   absent evidence; existing `[suite-not-run]` for a deferred suite. Keep the finding text and source
   references intact; grouping is separate from finding identity, severity, disposition and scope.
+
+## Submission refusals
+
+One carve-out to a refused `wf done`: an exit 5 whose output says your attempt is still open is not
+a refused command. Fix your output and run the same `wf done` again. An exit 5 without that line
+stands as final: report and stop. A refused INVALID or verdict is resubmitted unchanged or ends with
+`wf failed`; it is never flipped to CLEAN to get it accepted.

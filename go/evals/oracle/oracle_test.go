@@ -61,7 +61,7 @@ func (f *scriptExec) Settle(wf.RunID, int64, bool) error { return errors.New("un
 
 func (f *scriptExec) SettleRun(wf.RunID, int64, wf.RunResult) error { return errors.New("unused") }
 
-func (f *scriptExec) Retry(wf.RunID, string) error { return errors.New("unused") }
+func (f *scriptExec) Retry(wf.RunID, string, bool) error { return errors.New("unused") }
 
 func (f *scriptExec) Status(wf.RunID) (wf.RunStatus, error) {
 	if f.at >= len(f.steps) {

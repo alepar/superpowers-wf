@@ -329,6 +329,7 @@ func codeHarnessOwner(deferSweep bool, owner string) *wf.Def {
 	h.Param(SkillsRootParam)
 	h.Param("slug")
 	h.Param("integrationWorktree")
+	wf.Options[Options](h) // the run mode c.autonomous() reads; the tests run autonomous, the entries' mode
 	sub := wf.NewSub[harnessRun](h, Code(), func(c wf.Ctx) CodeInput {
 		return CodeInput{EpicID: c.Param(epic), WorktreePath: c.Param(worktree), RunTag: c.Param(tag), LedgerPath: c.Param(ledger), DeferSweep: deferSweep, RootAcceptance: owner}
 	})
@@ -657,7 +658,7 @@ func TestCodeDrainedScripted(t *testing.T) {
 	w := wftest.NewWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	steps := append(taskScript(headH1), finishScript()...)
-	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
@@ -739,7 +740,7 @@ func TestCodeNeverIssuesBlockedTaskEarly(t *testing.T) {
 	w := wftest.NewWorld()
 	newTracker(w, trackedBead{ID: "A"}, trackedBead{ID: "B", BlockedBy: "A"})
 	steps := append(append(taskScript(headH1), taskScript(headH2)...), finishScript()...)
-	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
@@ -811,8 +812,8 @@ func codeNullWorld() *wftest.World {
 func TestStatuslessImplementerSpendsRetryNotNull(t *testing.T) {
 	w := codeNullWorld()
 	bad := wftest.SubmitAt("Implement", codeImplOut{})
-	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(
-		bad, bad, wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(
+		script(exhaust(2, bad), wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))...)
 
 	if tr.Terminal() != "harnessBlocked" {
 		t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
@@ -823,8 +824,8 @@ func TestStatuslessImplementerSpendsRetryNotNull(t *testing.T) {
 			refused++
 		}
 	}
-	if refused != 2 {
-		t.Errorf("%d Implement refusals journaled, want 2 (the retry budget)", refused)
+	if refused != 3 {
+		t.Errorf("%d Implement refusals journaled, want 3 (the retry budget and the autonomous delegated retry)", refused)
 	}
 }
 
@@ -878,11 +879,11 @@ func TestScenarioNullRetryThenNoProgressStalls(t *testing.T) {
 	})
 	var steps []wftest.Step
 	for range 3 * 2 {
-		steps = append(steps,
-			implRefused, implRefused,
-			wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
+		steps = append(steps, script(
+			exhaust(2, implRefused),
+			wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))...)
 	}
-	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 
 	if tr.Terminal() != "harnessStalled" {
 		t.Fatalf("terminal %q, want harnessStalled (route %v)", tr.Terminal(), tr.Route())
@@ -964,11 +965,11 @@ func TestNoStubYieldInCode(t *testing.T) {
 func TestCodeBlockerCarriesReason(t *testing.T) {
 	w := codeNullWorld()
 	invalid := wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictInvalid, Head: headH1, Reason: "needs the missing schema"})
-	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(script(
 		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}),
-		invalid, invalid,
+		exhaust(2, invalid),
 		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}),
-	)
+	)...)
 	if tr.Terminal() != "harnessBlocked" {
 		t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -1022,8 +1023,8 @@ func blockerReasons(w *wftest.World) []string {
 func TestBlockerNamesImplementStage(t *testing.T) {
 	w := codeNullWorld()
 	bad := wftest.SubmitAt("Implement", codeImplOut{Status: implDone})
-	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(
-		bad, bad, wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(
+		script(exhaust(2, bad), wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))...)
 	if tr.Terminal() != "harnessBlocked" {
 		t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -1049,10 +1050,10 @@ func TestBlockerNamesImplementStage(t *testing.T) {
 func TestBlockerNamesFixStage(t *testing.T) {
 	w := codeNullWorld()
 	bad := wftest.SubmitAt("Fix", codeFixOut{Status: fixDone})
-	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(script(
 		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}),
 		wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictNeedsFix, Head: headH1}),
-		bad, bad, wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
+		exhaust(2, bad), wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))...)
 	if tr.Terminal() != "harnessBlocked" {
 		t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -1076,11 +1077,11 @@ func TestBlockerStageScopedToImplementationPass(t *testing.T) {
 	w := codeNullWorld()
 	invalid := wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictInvalid, Head: headH1, Reason: "needs the missing schema"})
 	bad := wftest.SubmitAt("Implement", codeImplOut{Status: implDone})
-	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(script(
 		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}),
-		invalid, invalid,
+		exhaust(2, invalid),
 		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageResolve}),
-		bad, bad)
+		exhaust(2, bad))...)
 	if tr.Terminal() != "harnessBlocked" {
 		t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -1159,7 +1160,7 @@ func runOneTask(t *testing.T, root string, lead ...wftest.Step) (*wftest.Trace, 
 		wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictNeedsFix, Head: headH1}),
 		wftest.SubmitAt("Fix", codeFixOut{Status: fixDone, Head: headH2}))
 	steps = append(steps, finishScript()...)
-	tr := wftest.New(codeHarness(false), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -1258,7 +1259,7 @@ func TestPrepareIdempotentOnRetry(t *testing.T) {
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.EffectDone(w, "git", "worktree_add", wf.KeyOf("task-worktree", "t1"))
 	steps := append(append([]wftest.Step{wftest.CrashAfterIntent("git", "worktree_add"), wftest.Resume()}, taskScript(headH1)...), finishScript()...)
-	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -1328,7 +1329,7 @@ func TestMergeConflictTakesRebaseThenLands(t *testing.T) {
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.ExitOnce(w, 1, "git", "merge-base", "--is-ancestor")
 	steps := append(append(taskScript(headH1), wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseDone, Head: headH2, Onto: ontoO1})), finishScript()...)
-	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -1367,7 +1368,7 @@ func TestSecondConflictGoesToBlocker(t *testing.T) {
 	wftest.Exit(w, 1, "git", "merge-base", "--is-ancestor")
 	steps := append(append(taskScript(headH1), wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseDone, Head: headH2, Onto: ontoO1})),
 		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
-	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessBlocked" {
 		t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -1402,9 +1403,9 @@ func TestRebaseFailedTwiceGoesToBlocker(t *testing.T) {
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.Exit(w, 1, "git", "merge-base", "--is-ancestor")
 	bad := wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseDone})
-	steps := append(taskScript(headH1), bad, bad,
+	steps := script(taskScript(headH1), exhaust(2, bad),
 		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
-	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessBlocked" {
 		t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -1597,7 +1598,7 @@ func TestFinishSweepsTaskWorktrees(t *testing.T) {
 	w := wftest.NewWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	steps := append(taskScript(headH1), finishScript()...)
-	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -1621,7 +1622,7 @@ func TestFinishSweepDeferredStillSweeps(t *testing.T) {
 	w := wftest.NewWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	steps := append(taskScript(headH1), wftest.SubmitAt("FinalRev", cleanReview()))
-	tr := wftest.New(codeHarness(true), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(true), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -1777,11 +1778,15 @@ func mergeCommits(w *wftest.World) []string {
 	return out
 }
 
-// refusals lists the refusal reasons journaled at the states ending in state.
+// refusals lists the refusal reasons journaled at the states ending in state:
+// the open-attempt refusals (submission_refused) and the spent ones (refused).
 func refusals(t *testing.T, tr *wftest.Trace, state string) []string {
 	t.Helper()
 	var out []string
-	for _, r := range records(tr, wf.JournalRefused) {
+	for _, r := range tr.Journal() {
+		if r.Kind != wf.JournalRefused && r.Kind != wf.JournalSubmissionRefused {
+			continue
+		}
 		if r.State == state || strings.HasSuffix(r.State, "/"+state) {
 			out = append(out, string(r.Data))
 		}
@@ -1798,7 +1803,7 @@ func TestDoneAtTaskBaseIsRefused(t *testing.T) {
 	base := strings.Repeat("c", 40)
 	wftest.Set(w, git.RevParse("/wt", "HEAD"), base)
 	steps := append([]wftest.Step{wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: base})}, taskScript(headH1)...)
-	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(append(steps, finishScript()...)...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(append(steps, finishScript()...)...)
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -1822,7 +1827,7 @@ func TestVerificationOnlyAtTaskBaseIsAccepted(t *testing.T) {
 		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: base, CompletionKind: "verification-only"}),
 		wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictClean, Head: base}),
 	}, finishScript()...)
-	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -1848,7 +1853,7 @@ func TestFixAtTaskBase(t *testing.T) {
 			wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictNeedsFix, Head: impl.Head}),
 			wftest.SubmitAt("Fix", codeFixOut{Status: fixDone, Head: base, CompletionKind: fixKind}),
 		}, rest...)
-		tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(append(steps, finishScript()...)...)
+		tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(append(steps, finishScript()...)...)
 		if tr.Terminal() != "harnessDrained" {
 			t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
 		}
@@ -1888,7 +1893,7 @@ func TestFixWithoutHeadIsRefused(t *testing.T) {
 		wftest.SubmitAt("Fix", codeFixOut{Status: fixDone}),
 		wftest.SubmitAt("Fix", codeFixOut{Status: fixDone, Head: headH2}),
 	}
-	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(append(steps, finishScript()...)...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(append(steps, finishScript()...)...)
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -1909,7 +1914,7 @@ func TestReviewCleanMergesAcceptedHead(t *testing.T) {
 		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}),
 		wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictClean, Head: headH1}),
 	}
-	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(append(steps, finishScript()...)...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(append(steps, finishScript()...)...)
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -1932,7 +1937,7 @@ func TestReviewPostDoneHeadIsRefused(t *testing.T) {
 		wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictClean, Head: headHR}),
 		wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictClean, Head: headH1}),
 	}
-	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(append(steps, finishScript()...)...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(append(steps, finishScript()...)...)
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -1965,7 +1970,7 @@ func TestReviewHeadIsRefused(t *testing.T) {
 				wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictClean, Head: tc.head}),
 				wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictClean, Head: headH1}),
 			}
-			tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(append(steps, finishScript()...)...)
+			tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(append(steps, finishScript()...)...)
 			if tr.Terminal() != "harnessDrained" {
 				t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
 			}
@@ -2326,11 +2331,11 @@ func TestImplementerPromptForbidsBeadStatusWrites(t *testing.T) {
 func TestBlockerBeadEdgesItsTask(t *testing.T) {
 	w := codeNullWorld()
 	invalid := wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictInvalid, Head: headH1, Reason: "needs the missing schema"})
-	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(script(
 		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}),
-		invalid, invalid,
+		exhaust(2, invalid),
 		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}),
-	)
+	)...)
 	if tr.Terminal() != "harnessBlocked" {
 		t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -2370,12 +2375,11 @@ func TestResolvedTaskCarriesNoBlockerEdge(t *testing.T) {
 	w := wftest.NewWorld()
 	tr0 := newTracker(w, trackedBead{ID: "t1"})
 	invalid := wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictInvalid, Head: headH1, Reason: "needs the schema"})
-	steps := []wftest.Step{
-		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}), invalid, invalid,
+	steps := script(
+		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}), exhaust(2, invalid),
 		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageResolve}),
-	}
-	steps = append(append(steps, taskScript(headH2)...), finishScript()...)
-	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+		taskScript(headH2), finishScript())
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	for _, e := range wftest.Applied(w) {
 		if e.Adapter == "bd" && e.Op == "dep_add" {
 			t.Errorf("a RESOLVEd task was edged to its blocker: %v", e.Args)
@@ -2403,9 +2407,9 @@ func TestReblockedTaskReopensItsBlocker(t *testing.T) {
 		return fakeHeadRead(d)
 	})
 	invalid := wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictInvalid, Head: headH1, Reason: "needs the schema"})
-	wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(
-		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}), invalid, invalid,
-		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
+	wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(script(
+		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}), exhaust(2, invalid),
+		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))...)
 	var ops []string
 	for _, e := range wftest.Applied(w) {
 		if e.Adapter == "bd" && (e.Op == "update_status" || e.Op == "dep_add") {
@@ -2415,4 +2419,88 @@ func TestReblockedTaskReopensItsBlocker(t *testing.T) {
 	if len(ops) != 2 || !strings.HasPrefix(ops[0], "update_status:blocker-t1open") || !strings.HasSuffix(ops[1], "blocker-t1") {
 		t.Errorf("applied %v, want the blocker reopened, then the edge", ops)
 	}
+}
+
+// exhaustImplement spends both of task t1's Implement attempts on refused
+// outputs (no head), the way a non-autonomous run reaches the exhaustion halt,
+// and returns the instance that halted.
+func (ce *codeEngine) exhaustImplement(t *testing.T) string {
+	t.Helper()
+	bad, err := json.Marshal(codeImplOut{Status: implDone})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var child string
+	for attempt := 1; attempt <= 2; attempt++ {
+		ins := ce.handOut(t, 1)
+		if len(ins) != 1 || !strings.HasSuffix(ins[0].Name, "#"+fmt.Sprint(attempt)) {
+			t.Fatalf("HandOut for Implement attempt %d = %+v", attempt, ins)
+		}
+		child = ins[0].Child
+		open, err := ce.e.Next(ce.run, child) // the token is issued on the child's Next
+		if err != nil || len(open) != 1 {
+			t.Fatalf("Next(%s) = %+v, %v; want the Implement instruction", child, open, err)
+		}
+		for range refusedSubmissions {
+			if _, err := ce.e.Submit(ce.run, wf.Submission{Token: open[0].Token, Child: child, Output: bad}); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	return child
+}
+
+// haltRecord returns the exhaustion halt journaled at the Implement state: the
+// refused record whose RefusedData has Halt set.
+func (ce *codeEngine) haltRecord(t *testing.T) (wf.RefusedData, bool) {
+	t.Helper()
+	for _, r := range ce.kind(t, wf.JournalRefused) {
+		var rd wf.RefusedData
+		if err := json.Unmarshal(r.Data, &rd); err != nil {
+			t.Fatal(err)
+		}
+		if rd.Halt && strings.HasSuffix(r.State, "Implement") {
+			return rd, true
+		}
+	}
+	return wf.RefusedData{}, false
+}
+
+// A non-autonomous super-code run that spends Implement's budget halts for an
+// answer instead of taking the exhausted edge. Retry grants Implement another
+// attempt; stop takes the exhausted edge to the blocker.
+func TestInteractiveImplementExhaustionHaltAnswers(t *testing.T) {
+	t.Run("retry", func(t *testing.T) {
+		ce := newCodeEngine(t, codeNullWorld())
+		child := ce.exhaustImplement(t)
+		rd, ok := ce.haltRecord(t)
+		if !ok || rd.Exhausted != wf.ExhaustedBudget || rd.Plan != nil {
+			t.Fatalf("halt record = %+v (found %v), want an exhaustion halt with no plan", rd, ok)
+		}
+		if err := ce.e.Retry(ce.run, child, false); err != nil {
+			t.Fatal(err)
+		}
+		again := ce.handOut(t, 1)
+		if len(again) != 1 || again[0].Child != child || !strings.HasSuffix(again[0].Name, "#3") {
+			t.Fatalf("HandOut after retry = %+v, want Implement attempt 3 of %s", again, child)
+		}
+		if got := ce.kind(t, wf.JournalRetried); len(got) != 1 {
+			t.Errorf("%d retried records, want the one human retry", len(got))
+		}
+	})
+	t.Run("stop", func(t *testing.T) {
+		w := codeNullWorld()
+		ce := newCodeEngine(t, w)
+		child := ce.exhaustImplement(t)
+		if _, ok := ce.haltRecord(t); !ok {
+			t.Fatal("no exhaustion halt journaled at Implement")
+		}
+		if err := ce.e.Retry(ce.run, child, true); err != nil {
+			t.Fatal(err)
+		}
+		got := blockerReasons(w)
+		if len(got) != 1 || !strings.Contains(got[0], "task t1: stage Implement failed") {
+			t.Errorf("blocker bead args %v, want one naming stage Implement (the exhausted edge)", got)
+		}
+	})
 }

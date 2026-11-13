@@ -9,7 +9,8 @@ verbatim from `scripts/coverage-inputs`.
 Task tool (general-purpose), model tier: strong:
   description: "super-design coverage review: [ROOT_GOAL_SHORT]"
   prompt: |
-    You are a fresh-context coverage reviewer for a design tree you did not author. The
+    You are a fresh-context coverage reviewer for a design tree you did not author. Each
+    dispatch is one reviewer of the round's two, run one after the other. The
     question is high-level: did the tree miss anything the goal needs, and does anything in it
     serve no goal? A missed gap costs more than a false positive. The caller unions your
     findings with a second reviewer's and checks each one's evidence against these same inputs
@@ -83,7 +84,7 @@ Task tool (general-purpose), model tier: strong:
        with no supported producer, a test-only constructor or fixture, or a future intention is
        not one. A safety repair that leaves the requested behavior working is preservation, and a
        difference covered by a human scope change row is legitimate. Report a shortfall as a
-       `GAP` with the baseline row id as subject. Mapped counts, unchanged Goal text and an
+       `GAP` with the baseline row id in `baselineRow`. Mapped counts, unchanged Goal text and an
        author's `preserved` claim are not evidence that the behavior works.
 
     ## Output (structured; no prose essay)
@@ -94,9 +95,11 @@ Task tool (general-purpose), model tier: strong:
     - `requirements`: array, one entry per canonical id, as `{"id": "R1", "tasks": ["bd-101", "bd-104"]}`.
       An unmapped requirement has `"tasks": []` and also appears as a GAP finding. Each
       outcome of yours the list lacks is `{"id": "R-new", "text": "<text>", "tasks": ["bd-107"]}`.
-    - `findings`: array, one entry per finding, each `{"type", "subject", "evidence", "proposedFix"}`:
+    - `findings`: array, one entry per finding, each `{"type", "requirement", "baselineRow", "label", "evidence", "proposedFix"}`; put the R-id in `requirement` and a baseline row id in `baselineRow`, and write any words in `label`, for example `{"type": "GAP", "requirement": "R2", "baselineRow": "B1", "label": "cross-platform terminal", ...}`:
       - **type:** `GAP` | `ORPHAN` | `UNOWNED-SEAM`
-      - **subject:** the R-id, baseline row id or goal outcome (GAP), the task id (ORPHAN), the boundary (seam)
+      - **requirement:** the R-id (`R<n>`) the finding is about; omit it when there is none
+      - **baselineRow:** the baseline row id (`B<n>`) the finding is about; omit it when there is none
+      - **label:** free words: the goal outcome (GAP with no id), the task id (ORPHAN), the boundary (seam); at least one of `requirement`, `baselineRow` and `label` is set
       - **evidence:** the unmapped outcome, or for a baseline row the human's words, the
         constraint the revision or tasks add and why the tasks cannot deliver the outcome; the orphaned task's line; the two task ids, the
         exchanged thing and the quoted text implying it; or `not checked: <reason>`
