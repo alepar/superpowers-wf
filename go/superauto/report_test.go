@@ -392,7 +392,7 @@ func TestReportOverflowKeepsUntestedLines(t *testing.T) {
 			in.Review.Findings = append(in.Review.Findings, ReviewFinding{Severity: "Nit", Path: fmt.Sprintf("go/n%d.go", i), Title: fmt.Sprintf("nit %d", i)})
 		}
 		in.Untested = untested
-		if s := issueSection(openIssues(in), in); s.kept >= 0 {
+		if s := issueSection(assembleOpenIssues(in, openConfirmedFindings(in.Roasts, in.Disposition)), in); s.kept >= 0 {
 			t.Fatalf("the section cap cut Open issues (kept %d); this case is for fitBody", s.kept)
 		}
 		out := renderReport(in)
@@ -423,5 +423,16 @@ func TestReportGatePointerNamesTheCutRowsFiles(t *testing.T) {
 	in.Gates = append(in.Gates, ReportGate{Name: "review contexts", Result: "unavailable"})
 	if g := section(renderReport(in), "Gates"); strings.Contains(g, "more not shown") || !strings.Contains(g, "| review contexts | unavailable |") {
 		t.Errorf("a gate row no file holds was cut:\n%s", g)
+	}
+}
+
+func TestAssembleOpenIssuesListsRoastFindings(t *testing.T) {
+	roast := []ReportFinding{{Severity: "Should-fix", Claim: "claim", Location: "go/a.go:1"}}
+	got := assembleOpenIssues(ReportInput{RoastReportPath: "/r/roast.md"}, roast)
+	if len(got) != 1 || got[0].summary != "claim (go/a.go:1)" {
+		t.Fatalf("roast finding must list: %+v", got)
+	}
+	if got := assembleOpenIssues(ReportInput{}, nil); len(got) != 0 {
+		t.Fatalf("empty inputs must list nothing: %+v", got)
 	}
 }

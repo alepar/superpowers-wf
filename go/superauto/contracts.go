@@ -287,6 +287,11 @@ type RoastInput struct {
 	Run       wf.Ref[RunMD]       `json:"run"`
 	Options   Options             `json:"options"`
 	Cap       int                 `json:"cap"` // the caller's iteration cap (D3 invariant 16)
+	// Disposition is the caller's fix-loop record: the earlier rounds'
+	// confirmed findings (the previous RoastResult.Disposition) and the keys
+	// its fixer's typed result names as applied or a deferral record covers.
+	// Empty means a first round: every confirmed finding is open.
+	Disposition FindingDisposition `json:"disposition"`
 }
 
 // RoastResult is the result of the super-roast sub-definition.
@@ -295,6 +300,10 @@ type RoastResult struct {
 	Blocking int                    `json:"blocking"`
 	Report   wf.Ref[RoastReport]    `json:"report"`
 	Findings wf.Ref[FindingsLedger] `json:"findings"`
+	// Disposition is the input's record with this round's confirmed findings
+	// added; the caller merges its fixer's settlement into it for the next
+	// round's RoastInput.Disposition.
+	Disposition FindingDisposition `json:"disposition"`
 }
 
 // Terminal markers of the super-roast sub-definition, one per RoastVerdict.

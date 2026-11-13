@@ -58,7 +58,8 @@ func externals(e wf.EdgeView) []string {
 }
 
 // leftUnchecked says an external effect may ride an edge nothing checks: the
-// run.md phase and field writes (a failed one falsifies no target, and a real
+// run.md phase and field writes and the superdesign terminal status JSON (a
+// failed one falsifies no target: the terminal is reached either way, and a real
 // one then fails verify as an unchecked edge failure), the upstream-feedback
 // filing, which never blocks a run, and three derived files whose absence the
 // next reader reports itself: the task-tree dump (a prompt names it), the
@@ -72,7 +73,7 @@ func externals(e wf.EdgeView) []string {
 // Mode agent) and the abort edges (into terminals); neither target can check an
 // edge, and a failed restore there is journaled unchecked the same way.
 func leftUnchecked(effect string) bool {
-	for _, p := range []string{"shell.run key=run-phase/", "shell.run key=run-field/", "gh.issue_create key=upstream-feedback/",
+	for _, p := range []string{"shell.run key=run-phase/", "shell.run key=run-field/", "shell.run key=design-status/", "gh.issue_create key=upstream-feedback/",
 		"shell.run key=tree-dump/", "shell.run key=run-buckets/", "shell.run key=progress-launch/", "shell.run key=task-worktree-sweep/",
 		"shell.run key=redesign/{loop}/{cycle}/restore/"} {
 		if strings.HasPrefix(effect, p) {
@@ -127,6 +128,7 @@ var wantChecked = []string{
 	"super-design/Decompose: tree filed => check -> PromoReview | failed -> DesignStopped",
 	"super-design/Fix: fixed: re-roast => check -> DesignRoast | failed -> DesignStopped",
 	"super-design/KeyAbs: abstractions applied => check -> Decompose | failed -> DesignStopped",
+	"super-design/PromoRepair: promotion issues repaired: fresh review => check -> PromoReview | failed -> DesignStopped",
 	"super-design/ScopeAdmission: first scope checkpoint => check -> TripwireFirst | failed -> DesignStopped",
 	"super-design/ScopeAdmission: later scope checkpoint => check -> TripwireLater | failed -> DesignStopped",
 	"super-design/Step1: step-back written => check -> StepCheck | failed -> StepBranch",
@@ -249,7 +251,7 @@ func TestFailedCloseGoesToBlocker(t *testing.T) {
 	w := wftest.NewWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.FailApply(w, "bd", "close", "bd close: database is locked")
-	steps := append(taskScript("h1"), wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
+	steps := append(taskScript(headH1), wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
 	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessBlocked" {
 		t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
@@ -271,7 +273,7 @@ func TestFailedBlockerFilingStopsTheTask(t *testing.T) {
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.FailApply(w, "bd", "create", "bd create: no database")
 	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).
-		Run(wftest.SubmitAt("Implement", codeImplOut{Status: implBlocked, Reason: "cannot build"}))
+		Run(implRefused, implRefused)
 	if tr.Terminal() != "harnessBlocked" {
 		t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -683,7 +685,7 @@ func TestEdgeCheckErrorReachesTheBlocker(t *testing.T) {
 	w := wftest.NewWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.FailApply(w, "bd", "close", "bd close: database is locked")
-	steps := append(taskScript("h1"), wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
+	steps := append(taskScript(headH1), wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
 	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessBlocked" {
 		t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
@@ -767,7 +769,7 @@ func TestTaskSweepFailureIsJournaledUnchecked(t *testing.T) {
 	w := wftest.NewWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.Exit(w, 2, "bash", "-c", taskSweepScript)
-	steps := append(taskScript("h1"), finishScript()...)
+	steps := append(taskScript(headH1), finishScript()...)
 	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
@@ -781,7 +783,7 @@ func TestProgressLaunchFailureIsJournaledUnchecked(t *testing.T) {
 	w := wftest.NewWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.Exit(w, 1, "bash", "-c", progressLaunchScript)
-	steps := append(taskScript("h1"), finishScript()...)
+	steps := append(taskScript(headH1), finishScript()...)
 	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())

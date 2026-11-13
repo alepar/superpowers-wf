@@ -299,7 +299,7 @@ func TestCodeFinalReviewUsesRealLedger(t *testing.T) {
 	w := wftest.NewWorld()
 	tracker := newTracker(w, trackedBead{ID: "t1"})
 	roundSnapshotFiles(t, w, tracker, "", dir)
-	tr := wftest.New(codeHarness(true), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(append(taskScript("h1"), wftest.SubmitAt("FinalRev", cleanReview()))...)
+	tr := wftest.New(codeHarness(true), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(append(taskScript(headH1), wftest.SubmitAt("FinalRev", cleanReview()))...)
 	writes := 0
 	for _, effect := range wftest.Applied(w) {
 		if strings.Contains(argvString(effect), "code-snapshot") {
@@ -366,7 +366,7 @@ func TestCodeOutageRetainsJustSettledTaskIDs(t *testing.T) {
 		}
 		return now
 	}
-	steps := append(taskScript("h1"), wftest.Resume(), wftest.Resume(), wftest.Resume(), wftest.Resume())
+	steps := append(taskScript(headH1), wftest.Resume(), wftest.Resume(), wftest.Resume(), wftest.Resume())
 	tr := wftest.New(codeHarness(true), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithClock(clock), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessOutage" {
 		t.Fatalf("terminal %q route %v", tr.Terminal(), tr.Route())
@@ -506,6 +506,9 @@ func roundSnapshotFiles(t *testing.T, w *wftest.World, tracker *tracker, damage 
 		}
 	})
 	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		if raw, ok := fakeHeadRead(d); ok {
+			return raw, true
+		}
 		if d.Adapter == "bd" && d.Op == "ready" {
 			readyReads++
 			if damage == "mixed-null" && readyReads%3 == 0 {
@@ -582,7 +585,7 @@ func TestCodeRoundSnapshotProducingEdges(t *testing.T) {
 			switch scenario {
 			case "progress":
 				tracker = newTracker(w, trackedBead{ID: "t1"})
-				steps = append(taskScript("h1"), wftest.SubmitAt("FinalRev", cleanReview()))
+				steps = append(taskScript(headH1), wftest.SubmitAt("FinalRev", cleanReview()))
 			case "drained":
 				tracker = newTracker(w)
 				steps = []wftest.Step{wftest.SubmitAt("FinalRev", cleanReview())}
@@ -591,7 +594,7 @@ func TestCodeRoundSnapshotProducingEdges(t *testing.T) {
 			case "no-progress":
 				tracker = newTracker(w, trackedBead{ID: "t1"}, trackedBead{ID: "t2"})
 				for range 6 {
-					steps = append(steps, wftest.SubmitAt("Implement", codeImplOut{Status: implBlocked, Reason: "cannot build"}), wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
+					steps = append(steps, implRefused, implRefused, wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
 				}
 			case "null-outage":
 				tracker = newTracker(w)
@@ -644,7 +647,7 @@ func TestCodeRoundSnapshotProducingEdges(t *testing.T) {
 		if err != nil || len(instructions) != 1 {
 			t.Fatalf("budget instructions: %v %v", instructions, err)
 		}
-		data, _ := json.Marshal(codeImplOut{Status: implDone, Head: "h1"})
+		data, _ := json.Marshal(codeImplOut{Status: implDone, Head: headH1})
 		if _, err := engine.Submit(run, wf.Submission{Token: instructions[0].Token, Output: data}); err != nil {
 			t.Fatal(err)
 		}
@@ -690,7 +693,7 @@ func TestCodeRoundSnapshotRejectsUnpersistedFacts(t *testing.T) {
 				steps := []wftest.Step{wftest.Resume()}
 				if scenario == "progress" {
 					tracker = newTracker(w, trackedBead{ID: "t1"})
-					steps = taskScript("h1")
+					steps = taskScript(headH1)
 				}
 				if scenario == "blocked" {
 					tracker = newTracker(w, trackedBead{ID: "t1", BlockedBy: "missing"})

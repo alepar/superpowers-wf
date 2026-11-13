@@ -17,6 +17,7 @@ import (
 	"strings"
 
 	"github.com/alepar/superpowers-wf/go/evals/verify"
+	"github.com/alepar/superpowers-wf/go/superauto"
 )
 
 // The fixture files end in .txt where a real file would be a nested Go module
@@ -35,8 +36,16 @@ func Idea() string {
 }
 
 // WriteFixture writes the fixture repository template into dir, each file
-// without its .txt suffix.
+// without its .txt suffix, plus AGENTS.md and CLAUDE.md carrying the managed git-authority
+// section, so a repo committed from it passes the git-authority preflight.
 func WriteFixture(dir string) error {
+	// bd init adds its own CLAUDE.md block, which makes CLAUDE.md a carrying file
+	// too, so both carry the section from the start.
+	for name, head := range map[string]string{"AGENTS.md": "", "CLAUDE.md": "# tinycalc\n\n## Beads Issue Tracker\n\nUse bd for tracking.\n"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(superauto.ApplyGitAuthority(head)), 0o644); err != nil {
+			return err
+		}
+	}
 	return fs.WalkDir(files, "fixture", func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return err

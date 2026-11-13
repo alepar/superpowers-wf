@@ -12,7 +12,7 @@ import (
 	"github.com/alepar/superpowers-wf/go/superauto"
 )
 
-// installVerb is `./super install --into <repo> [--skills-root <dir>]`.
+// installVerb is `.superpowers/bin/super install --into <repo> [--skills-root <dir>]`.
 const installVerb = "install"
 
 // skillDirs are where the harnesses discover project skills: Claude Code reads
@@ -74,6 +74,7 @@ func install(args []string, stdout, stderr io.Writer) int {
 		}
 		return 6
 	}
+	fmt.Fprintln(stdout, "install does not commit: commit the git-authority section (AGENTS.md, and CLAUDE.md if listed above) before `.superpowers/bin/super run`; the preflight reads the committed base ref.")
 	return 0
 }
 
@@ -119,7 +120,46 @@ func installInto(repo, exe, root string) ([]string, error) {
 	if err := ensureIgnored(filepath.Join(repo, ".gitignore"), ignored); err != nil {
 		return written, err
 	}
-	return append(written, ".gitignore"), nil
+	written = append(written, ".gitignore")
+	return writeGitAuthority(repo, written)
+}
+
+// writeGitAuthority puts the managed git-authority section into each instruction file
+// superauto.GitAuthorityFiles names, replacing a section already there, and appends the files
+// it changed to written. It rewrites nothing that is already current.
+func writeGitAuthority(repo string, written []string) ([]string, error) {
+	claude, err := readOptional(filepath.Join(repo, "CLAUDE.md"))
+	if err != nil {
+		return written, err
+	}
+	for _, name := range superauto.GitAuthorityFiles(claude) {
+		path := filepath.Join(repo, name)
+		old, err := readOptional(path)
+		if err != nil {
+			return written, err
+		}
+		if err := superauto.CheckGitAuthorityMarkers(old); err != nil {
+			return written, fmt.Errorf("%s: malformed git-authority markers: %w; fix or remove them and re-run install", name, err)
+		}
+		updated := superauto.ApplyGitAuthority(old)
+		if updated == old {
+			continue
+		}
+		if err := writeFile(path, []byte(updated), 0o644); err != nil {
+			return written, err
+		}
+		written = append(written, name)
+	}
+	return written, nil
+}
+
+// readOptional reads path, giving "" when it does not exist.
+func readOptional(path string) (string, error) {
+	raw, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return "", nil
+	}
+	return string(raw), err
 }
 
 // writeFile writes data to path through a temp file and a rename, creating

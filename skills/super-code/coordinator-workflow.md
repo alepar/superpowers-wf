@@ -52,12 +52,15 @@ args = {
 }
 ```
 
-`runtimeSlots` is **optional**: the Workflow runtime's agent slots per workflow, `min(16, cores-2)`,
+`runtimeSlots` is **optional**: the Workflow tool runtime's own agent slots per workflow (a harness cap, unrelated to the `wf` engine), `min(16, cores-2)`,
 which pre-flight resolves (the script cannot read the core count). The scheduler cap becomes
 `min(concurrency, runtimeSlots - 2)`: the runtime queues every agent call over its slots in one
 queue, so admitting more chains than that parks the merge, top-up and ledger dispatches behind
 implementers. The two free slots are for the merge lane and the top-up/ledger work. Without it the
 cap is `concurrency` as given, and a log line says it was not checked.
+
+When you hand out work from an engine (`wf next`), take only what you will start before your next
+engine call, within your harness's own limit.
 
 `efforts` is **optional**: per-role reasoning-effort overrides (`low`, `medium`, `high`, `xhigh`,
 `max`) passed beside each dispatch's model. Defaults: `mechanical` low; `planner`, `triage` and

@@ -558,6 +558,8 @@ Each entry is the comment that used to sit above the named line of `coordinator.
 
 ### `const runtimeSlots = Number(config.runtimeSlots) > 0 ? Math.floor(Number(config.runtimeSlots)) : null`
 
+(`runtimeSlots` and every "slot" below are this harness's own caps; none is read from a `wf` engine.)
+
 > config.concurrency bounds concurrent per-task chains, enforced by `makeScheduler` (helpers
 > below) as a sliding window — a slot frees, the next id dispatches — never as batches.
 > The Workflow runtime runs at most min(16, cores-2) agents per workflow and queues the rest in

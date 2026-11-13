@@ -278,7 +278,7 @@ func TestOwnedPromptContracts(t *testing.T) {
 		{"super-design/design-fix-prompt.md", reflect.TypeOf(fixOut{}), nil},
 		{"super-code/sweep-prompt.md", sweepAgent, nil},
 		{"super-code/final-review-prompt.md", reflect.TypeOf(FinalReview{}), []string{"Blocking", "Should-fix"}},
-		{"super-code/rebase-prompt.md", reflect.TypeOf(codeRebaseOut{}), []string{"rebased", "blocked"}},
+		{"super-code/rebase-prompt.md", reflect.TypeOf(codeRebaseOut{}), []string{"rebased"}},
 		{"super-auto/conflict-agent-prompt.md", reflect.TypeOf(topConflictOut{}), nil},
 		{"super-auto/sweep-fix-prompt.md", reflect.TypeOf(topSweepFixOut{}), nil},
 		{"super-roast/hand-assemble-prompt.md", reflect.TypeOf(RoastHandArgs{}), nil},
@@ -314,6 +314,89 @@ func TestOwnedPromptContracts(t *testing.T) {
 				t.Errorf("%s: output contract does not name the enum value %q", row.file, enum)
 			}
 		}
+	}
+}
+
+// TestGitWritingPromptsBlockedAndDoneLast pins the blocked and last-action
+// text of the git-writing task prompts: the implementer prompt (also the Fix
+// prompt) and the rebase prompt. Neither output contract offers a blocked
+// status; every BLOCKED_* outcome is `wf failed --class blocked`; a refusal is
+// never bypassed or retried; `wf done` is the agent's last action; and the
+// rebase starts by resetting the branch to the accepted head.
+func TestGitWritingPromptsBlockedAndDoneLast(t *testing.T) {
+	skills, _ := promptLintFiles(t)
+	read := func(f string) string {
+		raw, err := os.ReadFile(filepath.Join(skills, f))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(raw)
+	}
+	section := func(body, head string) string {
+		_, rest, ok := strings.Cut(body, "\n"+head+"\n")
+		if !ok {
+			t.Fatalf("no %q section", head)
+		}
+		if i := strings.Index(rest, "\n## "); i >= 0 {
+			rest = rest[:i]
+		}
+		return rest
+	}
+	shared := []string{
+		"Every `BLOCKED_*` outcome",
+		"`wf failed --class blocked --reason",
+		"BLOCKED_AUTH",
+		"Never bypass or retry a refusal yourself",
+		"do not run it again",
+		"do not resubmit",
+		"is your last action",
+	}
+	impl := read("super-code/implementer-prompt.md")
+	rebase := read("super-code/rebase-prompt.md")
+	for name, body := range map[string]string{"implementer": impl, "rebase": rebase} {
+		for _, want := range shared {
+			if !strings.Contains(body, want) {
+				t.Errorf("%s prompt missing %q", name, want)
+			}
+		}
+	}
+
+	// Implement and Fix: neither return line offers a blocked status.
+	implReturn := section(impl, "## Report")
+	implReturn = implReturn[strings.Index(implReturn, "Then return:"):]
+	fixReturn := section(impl, "## Fix pass")
+	fixReturn = fixReturn[strings.Index(fixReturn, "Return:"):]
+	for name, ret := range map[string]string{"implement": implReturn, "fix": fixReturn} {
+		if !strings.Contains(ret, "is not returned: it goes") || !strings.Contains(ret, "`wf failed --class blocked`") {
+			t.Errorf("%s return does not route a blocked outcome to wf failed --class blocked:\n%s", name, ret)
+		}
+		if strings.Contains(ret, "blockerBead") || strings.Contains(ret, "IMPLEMENTED or BLOCKED") || strings.Contains(ret, "FIXED (or BLOCKED") {
+			t.Errorf("%s return still offers a blocked status:\n%s", name, ret)
+		}
+	}
+	if last := section(impl, "## Last action"); !strings.Contains(last, "In both jobs, `wf done`") || !strings.Contains(last, "no commit, amend, rebase, reset or edit") {
+		t.Errorf("implementer Last action section does not make wf done the last action in both jobs:\n%s", last)
+	}
+
+	// Rebase: the first step resets BRANCH to HEAD; HEAD is an input; the
+	// output contract offers only rebased; conflict and empty rebases fail
+	// blocked.
+	if !strings.Contains(section(rebase, "## Inputs"), "[HEAD]") {
+		t.Error("rebase prompt Inputs do not name [HEAD]")
+	}
+	proc := section(rebase, "## Procedure")
+	first, _, _ := strings.Cut(strings.TrimSpace(proc), "\n2. ")
+	if !strings.HasPrefix(first, "1. First, reset `[BRANCH]` to [HEAD]") || !strings.Contains(first, "`git reset --hard [HEAD]`") {
+		t.Errorf("rebase step 1 is not the reset to [HEAD]:\n%s", first)
+	}
+	for _, want := range []string{"`git rebase --abort`, leave the\n   branch at [HEAD], and run `wf failed --class blocked --reason \"BLOCKED_CONFLICT:", "If it equals `onto`, the rebase\n   left no task commit: that is not `rebased`. Run `wf failed --class blocked --reason\n   \"BLOCKED_EMPTY:"} {
+		if !strings.Contains(proc, want) {
+			t.Errorf("rebase procedure missing %q", want)
+		}
+	}
+	contract := section(rebase, "## Output contract")
+	if !strings.Contains(contract, "`status`: exactly `rebased`.") || strings.Contains(contract, "`blocked`") || strings.Contains(contract, "`reason`") {
+		t.Errorf("rebase output contract still offers a blocked status:\n%s", contract)
 	}
 }
 

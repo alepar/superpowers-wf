@@ -243,13 +243,13 @@ type (
 // is prose on both paths and nothing in a definition can carry it. The keys are
 // the row names verbatim; TestCodeObligationsCovered pins them.
 var codeObligations = map[string]string{
-	"Mechanism selection":                                                              "comment: prose on both paths; every agent instruction is a subagent spawn, and the coordinator's slot count (wf next <n>) is the concurrency window",
+	"Mechanism selection":                                                              "comment: prose on both paths; every agent instruction is a subagent spawn, and the coordinator's own limit, passed as n to wf next, is the concurrency window",
 	"Pre-flight, permission probe, script copy":                                        "Preflight (ContextPreflight) + Launch (RunMarkerRegister); script copy is comment: the run binds {skillsRoot} in Script.Argv, no definition step copies files",
 	"Round loop, stopReason, no-progress bound":                                        "RoundEnd + progressRounds / nullRounds counters (nullRounds scoped to progressRounds): a no-progress round with a swallowed null retries up to twice (consecutive), the third stops as outage or stalled; a no-progress round without a null stalls at once (6.8 bounded null-retry)",
-	"Concurrency window, hot-file cap":                                                 "Round Map: Requery over bd ready with no Parallel cap; the window is the coordinator's slot count (wf next <n>). Beads declare no write set, so overlapping files are not predicted: a conflicting merge takes the task's one Rebase pass (Merge -> Rebase), a second conflict goes to Blocker",
+	"Concurrency window, hot-file cap":                                                 "Round Map: Requery over bd ready with no Parallel cap; the window is the coordinator's own limit (the n it passes to wf next). Beads declare no write set, so overlapping files are not predicted: a conflicting merge takes the task's one Rebase pass (Merge -> Rebase), a second conflict goes to Blocker",
 	"Single-flight merge, merge priority":                                              "task Merge: wf.Hold(merge, mergeLock) with mergeLock = d.Lock(\"merge\", wf.LockRunKey); the keyed git.Merge rides on the edges into Merge (Review CLEAN, Fix, Rebase rebased) and runs under that lock per wf.Hold's rule (lint hold-effect-outside), then Merge's containment check runs under the same lock; merge priority is comment: ready order from ReadyProbe, nothing reorders it here",
 	"Result schemas, typed null semantics":                                             "typed Agent outputs + Enum-checked Cases tables; null reply is wf.Unavailable via Retry.OnClassBackoff (ReadyProbe)",
-	"INVALID→retry once→BLOCKED; RESOLVE once":                                         "task Review (INVALID case, Retry(Const(2)), oncePerScope over invalidRetries/resolves) → Blocker; Triage MaxVisits(Const(1)) bounds RESOLVE",
+	"INVALID→retry once→BLOCKED; RESOLVE once":                                         "task Review (review-valid check refuses INVALID, Retry(Const(2)) exhausted) → Blocker; Triage MaxVisits(Const(1)) bounds RESOLVE",
 	"Merge evidence fail-closed":                                                       "task Merge: exit 0 AND `merge-base --is-ancestor` evidence, else not merged: the first miss takes Rebase (once per pass) and the merge is retried at the new head, the second goes to Blocker; a failed git.merge aborts in the runtime, so the MERGE_HEAD claim is comment: a finished or aborted merge leaves no MERGE_HEAD and containment is the checkable evidence",
 	"Ledger line formats, Recovery records":                                            "LedgerRead (LedgerDigest) and the sweepOut Line; line formats themselves are comment: written by agents under the CodeLedger artifact, not by the definition",
 	"Edge adds, oversized split routing":                                               "comment: agent-executed bd dep writes and SplitOversized/ReviewBead are prompt-side in the Implement agent; the ReviewBead and SplitOversized contracts exist in scripts.go for the caller",
@@ -565,7 +565,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	// One round: a ready-set Map over bd ready. The source is re-read at every
 	// hand-out and after every task settles, so tasks unblocked by a merge join
 	// the same round and a bead closed elsewhere is withdrawn while not yet
-	// started. Throughput is the coordinator's slot count, not a cap here.
+	// started. Throughput is the coordinator's own limit, not a cap here.
 	// Concurrent instances may conflict at merge, which the task's Rebase route
 	// handles; they are leased so a dead instance frees its task.
 	// Settled-with-failures still ends the round: failures are task results
@@ -765,17 +765,18 @@ type (
 const (
 	implDone          codeImplStatus = "implemented"
 	implAlreadyMerged codeImplStatus = "already-merged"
-	implBlocked       codeImplStatus = "blocked"
+
+	// completionVerificationOnly is the implementer's completionKind for a task
+	// whose acceptance is met by unchanged source: head equals the task base.
+	completionVerificationOnly = "verification-only"
 
 	verdictClean    codeVerdict = "CLEAN"
 	verdictNeedsFix codeVerdict = "NEEDS_FIX"
 	verdictInvalid  codeVerdict = "INVALID"
 
-	fixDone    codeFixStatus = "fixed"
-	fixBlocked codeFixStatus = "blocked"
+	fixDone codeFixStatus = "fixed"
 
-	rebaseDone    codeRebase = "rebased"
-	rebaseBlocked codeRebase = "blocked"
+	rebaseDone codeRebase = "rebased"
 
 	triageResolve  codeTriage = "RESOLVE"
 	triageEscalate codeTriage = "ESCALATE"
@@ -788,7 +789,6 @@ type (
 	codeImplOut struct {
 		Status codeImplStatus `json:"status"`
 		Head   string         `json:"head"`
-		Reason string         `json:"reason,omitempty"` // why a blocked implementation is blocked
 		// CompletionKind and TestPathspecs fill the reviewer prompt's
 		// [COMPLETION_KIND] and [TEST_PATHSPECS].
 		CompletionKind string `json:"completionKind"`
@@ -799,16 +799,22 @@ type (
 		Head    string      `json:"head"`
 		Reason  string      `json:"reason,omitempty"` // the INVALID finding
 	}
+	// codeFixOut is the Fix agent's answer: Head is the task branch's head
+	// after the fix commit, the commit the Fix -> Merge edge merges.
 	codeFixOut struct {
 		Status codeFixStatus `json:"status"`
-		Reason string        `json:"reason,omitempty"` // why a blocked fix is blocked
+		Head   string        `json:"head"`
+		// CompletionKind is "verification-only" for a Fix on a verification-only
+		// task that committed nothing (head stays the task base).
+		CompletionKind string `json:"completionKind,omitempty"`
 	}
 	// codeRebaseOut is the Rebase agent's answer: the task branch's new head
-	// after rebasing onto the integration branch.
+	// after rebasing onto the integration branch, and Onto, the integration
+	// commit it rebased onto.
 	codeRebaseOut struct {
 		Status codeRebase `json:"status"`
 		Head   string     `json:"head"`
-		Reason string     `json:"reason,omitempty"` // why a blocked rebase is blocked
+		Onto   string     `json:"onto"`
 	}
 	codeTriageOut struct {
 		Verdict codeTriage `json:"verdict"`
@@ -837,25 +843,31 @@ type (
 // taskChild is the per-task loop the Round Map instantiates for each ready
 // bead: implementer, task review, one fix pass, a single-flight merge (a
 // conflicting merge aborts and takes one Rebase pass, then merges again),
-// close; INVALID review and blocked implementations go to a blocker bead and one
-// triage pass.
+// close; INVALID review, failed dispatches and a merge that does not land go to a
+// blocker bead and one triage pass. A blocked agent calls `wf failed --class
+// blocked` instead of submitting a typed status.
 func taskChild() wf.Child[TaskItem, TaskResult] {
 	d := wf.New("task")
-	impls := wf.NewEnum(d, "impl-status", implDone, implAlreadyMerged, implBlocked)
+	impls := wf.NewEnum(d, "impl-status", implDone, implAlreadyMerged)
 	verdicts := wf.NewEnum(d, "review-verdict", verdictClean, verdictNeedsFix, verdictInvalid)
-	fixes := wf.NewEnum(d, "fix-status", fixDone, fixBlocked)
-	rebasesE := wf.NewEnum(d, "rebase-status", rebaseDone, rebaseBlocked)
+	fixes := wf.NewEnum(d, "fix-status", fixDone)
+	rebasesE := wf.NewEnum(d, "rebase-status", rebaseDone)
 	triages := wf.NewEnum(d, "triage-verdict", triageResolve, triageEscalate)
 	closes := wf.NewEnum(d, "close-kind", closeMerged, closeAlready)
 	mergeLock := d.Lock("merge", wf.LockRunKey)
 	// resolves rises on the Triage RESOLVE edge, the entry edge of each later
-	// implementation pass; invalidRetries is zeroed with it, so every pass gets
-	// its own one INVALID re-dispatch.
+	// implementation pass; rebases is zeroed with it.
 	resolves := d.Counter("resolves")
-	invalidRetries := d.Counter("invalidRetries", wf.ScopedTo(resolves))
 	// rebases rises on the Merge -> Rebase edge: one rebase per implementation
 	// pass, zeroed with resolves.
 	rebases := d.Counter("rebases", wf.ScopedTo(resolves))
+	// failedAt[stage] rises on each edge into Blocker from that stage, so the
+	// Blocker names the stage that failed in this implementation pass.
+	failedStages := []string{"Implement", "Review", "Fix", "Rebase", "Merge"}
+	failedAt := map[string]wf.Counter{}
+	for _, st := range failedStages {
+		failedAt[st] = d.Counter("failed-"+st, wf.ScopedTo(resolves))
+	}
 
 	type (
 		TaskBrief       struct{}
@@ -889,13 +901,15 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		return codePrepared{Workdir: wt, TaskWorktree: wt, TaskBase: tip, IntegrationBranch: topSkillBranchPrefix + c.Param(slug)}, err
 	})
 	prepare.Observes(git.RevParse("{worktree}", "HEAD"))
-	impl := wf.NewAgent[Implement, codeImplOut](d).Dispatch(wf.ModelTier(wf.TierStandard))
+	impl := wf.NewAgent[Implement, codeImplOut](d).Dispatch(wf.ModelTier(wf.TierStandard)).GitAuthority(GitAuthorityFor())
 	review := wf.NewAgent[Review, codeReviewVerdict](d).Dispatch(wf.ModelTier(wf.TierStandard))
-	fix := wf.NewAgent[Fix, codeFixOut](d).Dispatch(wf.ModelTier(wf.TierStandard))
-	rebase := wf.NewAgent[Rebase, codeRebaseOut](d).Dispatch(wf.ModelTier(wf.TierStandard))
+	fix := wf.NewAgent[Fix, codeFixOut](d).Dispatch(wf.ModelTier(wf.TierStandard)).GitAuthority(GitAuthorityFor())
+	rebase := wf.NewAgent[Rebase, codeRebaseOut](d).Dispatch(wf.ModelTier(wf.TierStandard)).GitAuthority(GitAuthorityFor())
 	// The containment check runs in the integration worktree: {workdir} is the
 	// task worktree, where HEAD is task-{id} and the check would always pass.
-	merge := wf.NewCommand[Merge](d, "git", "merge-base", "--is-ancestor", "task-{id}", "HEAD").In("{integrationWorktree}")
+	// It tests {head}, the accepted head the edge's git.Merge merged, never
+	// task-{id}, which an agent may have moved after done.
+	merge := wf.NewCommand[Merge](d, "git", "merge-base", "--is-ancestor", "{head}", "HEAD").In("{integrationWorktree}")
 	wf.Hold(merge, mergeLock)
 	// The containment check below owns the outcome of the git.Merge on the edges
 	// into Merge: only its exit 0 counts as merged.
@@ -910,27 +924,20 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// the bead close, the worktree removal); set once those checks exist below.
 	var edgeErr func(wf.Ctx) string
 	blocker := wf.NewCompute[Blocker, codeBlockerOut](d, func(c wf.Ctx) (codeBlockerOut, error) {
-		// The stage that failed last in a pass is the latest in flow order: a
-		// blocked rebase, a blocked fix, else an INVALID review, else a blocked implementation.
-		// A stage that failed without saying why (two failed attempts) gets a
-		// generic reason naming it.
+		// An edge effect that failed names its error; a stage that failed
+		// otherwise (two failed or refused attempts, an INVALID review twice, a
+		// merge that did not land) names the stage. A blocked agent never
+		// reaches here: it calls `wf failed --class blocked`.
 		id := wf.InputOf[TaskItem](c).ID
-		if r := wf.OutputOf(c, rebase); r.Status == rebaseBlocked {
-			return codeBlockerOut{Reason: reasonOr(r.Reason, "task "+id+": rebase blocked")}, nil
-		}
-		if f := wf.OutputOf(c, fix); f.Status == fixBlocked {
-			return codeBlockerOut{Reason: reasonOr(f.Reason, "task "+id+": fix blocked")}, nil
-		}
-		if r := wf.OutputOf(c, review); r.Verdict == verdictInvalid {
-			return codeBlockerOut{Reason: reasonOr(r.Reason, "task "+id+": review INVALID twice")}, nil
-		}
-		if i := wf.OutputOf(c, impl); i.Status == implBlocked {
-			return codeBlockerOut{Reason: reasonOr(i.Reason, "task "+id+": implementation blocked")}, nil
-		}
 		if e := edgeErr(c); e != "" {
 			return codeBlockerOut{Reason: "task " + id + ": an edge effect failed: " + e}, nil
 		}
-		return codeBlockerOut{Reason: "task " + id + ": a dispatch failed twice, the merge did not land or the bead did not close"}, nil
+		for _, st := range failedStages {
+			if c.Count(failedAt[st]) > 0 {
+				return codeBlockerOut{Reason: "task " + id + ": stage " + st + " failed (attempts spent or refused, or the merge did not land)"}, nil
+			}
+		}
+		return codeBlockerOut{Reason: "task " + id + ": a stage failed before the blocker (no stage recorded)"}, nil
 	})
 	triage := wf.NewAgent[Triage, codeTriageOut](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Effort("high"))
 
@@ -994,40 +1001,75 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// Implement: ALREADY_MERGED is close-only. The prompt carries the task item
 	// and its bead.
 	impl.Spec(tieredPromptFile(SkillPrompt("super-code/implementer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(brief)}, implementerParams()...)...),
-		wf.Retry[Implement](wf.Const(2), impl.To(blocker, "implementer failed twice")))
+		wf.Retry[Implement](wf.Const(2), impl.To(blocker, "implementer failed twice").With(failedAt["Implement"].Inc())),
+		taskHeadCheck(func(o codeImplOut) git.HeadFacts {
+			// A verification-only completion commits nothing: its head is the task base.
+			return git.HeadFacts{Head: o.Head, AlreadyMerged: o.Status == implAlreadyMerged || o.CompletionKind == completionVerificationOnly}
+		}))
 	impl.RouteCases(wf.Cases[Implement, codeImplOut](func(o codeImplOut) codeImplStatus { return o.Status }, impls,
 		wf.On(implDone, impl.To(diffChk, "implemented").With(
 			shell.Effect(wf.KeyOf("task-diff", "{id}", "{head}"), shell.Run(append([]string{"bash", "-c", `mkdir -p "$(dirname "$3")" && git diff "$1..$2" -- . "${@:4}" > "$3"`,
 				"_", "{taskBase}", "{head}", inRecords(taskFile("diff.patch"))}, reviewPathspec()...)...).In("{integrationWorktree}")))),
 		wf.On(implAlreadyMerged, impl.To(closeBead, "already merged: close only")),
-		wf.On(implBlocked, impl.To(blocker, "implementer blocked")),
 	))
 
-	// Review: one INVALID re-dispatch per implementation pass (oncePerScope over
-	// invalidRetries/resolves); a second INVALID in the pass, or two failed
-	// attempts, goes to Blocker, and a RESOLVE starts a new pass with a fresh
-	// allowance. Triage's MaxVisits(Const(1)) bounds the passes to two; CLEAN takes the edge into Merge carrying the
+	// Review: an INVALID verdict is refused at submission (the review-valid
+	// check), so it takes the state's own Retry like any failed attempt: one
+	// re-dispatch, and a second INVALID or failed attempt exhausts to Blocker.
+	// Each visit of Review (one per implementation pass) gets a fresh budget,
+	// and a RESOLVE starts a new pass. Triage's MaxVisits(Const(1)) bounds the
+	// passes to two; CLEAN takes the edge into Merge carrying the
 	// keyed git.Merge effect, which runs under the merge lock because Merge
 	// Holds it (wf.Hold: effects on an edge into a held state run under its
 	// locks); NEEDS_FIX gets the one fix pass.
 	review.Spec(tieredPromptFile(SkillPrompt("super-code/task-reviewer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(impl)}, reviewerParams()...)...),
-		wf.Retry[Review](wf.Const(2), review.To(blocker, "review failed twice")))
-	redo := review.To(review, "INVALID: re-dispatch once")
-	invalidTwice := review.To(blocker, "INVALID twice in this pass")
+		wf.Retry[Review](wf.Const(2), review.To(blocker, "review failed twice or INVALID twice").With(failedAt["Review"].Inc())),
+		wf.Checkf("review-valid", func(o codeReviewVerdict, _ wf.Ctx) error {
+			if o.Verdict == verdictInvalid {
+				return fmt.Errorf("verdict INVALID: %s", reasonOr(o.Reason, "the review could not be completed"))
+			}
+			return nil
+		}),
+		// A verification-only implementation reviews a head equal to the task
+		// base, so equality is allowed here; review-head-is-implemented below
+		// pins the head to the already-validated implementation head.
+		taskHeadCheck(func(o codeReviewVerdict) git.HeadFacts { return git.HeadFacts{Head: o.Head, AlreadyMerged: true} }),
+		// Review is entered only from Implement: the head it reviewed must be
+		// the implementation head the task accepted, not a later commit.
+		wf.Checkf("review-head-is-implemented", func(o codeReviewVerdict, c wf.Ctx) error {
+			if want := wf.OutputOf(c, impl).Head; o.Head != want {
+				return fmt.Errorf("review head %q is not the accepted implementation head %q", o.Head, want)
+			}
+			return nil
+		}))
 	review.RouteCases(wf.Cases[Review, codeReviewVerdict](func(o codeReviewVerdict) codeVerdict { return o.Verdict }, verdicts,
 		wf.On(verdictClean, review.To(merge, "clean").With(
-			git.Merge(wf.KeyOf("merge", "{id}", "{head}"), "{worktree}", "task-{id}", true))),
+			git.Merge(wf.KeyOf("merge", "{id}", "{head}"), "{worktree}", "{head}", "task-{id}", true))),
 		wf.On(verdictNeedsFix, review.To(fix, "needs fix")),
-		oncePerScope(verdictInvalid, invalidRetries, redo, invalidTwice),
+		// Unreachable: review-valid refuses INVALID before routing. The table
+		// must still cover the enum value.
+		wf.On(verdictInvalid, review.To(blocker, "INVALID (refused before routing)").With(failedAt["Review"].Inc())),
 	))
 
-	// Fix: the only fix pass; it merges after without another review.
+	// Fix: the only fix pass; it merges after without another review. Its
+	// reported head is the {head} the merge lands.
 	fix.Spec(tieredPromptFile(SkillPrompt("super-code/implementer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(review)}, implementerParams()...)...),
-		wf.Retry[Fix](wf.Const(2), fix.To(blocker, "fix failed twice")))
+		wf.Retry[Fix](wf.Const(2), fix.To(blocker, "fix failed twice").With(failedAt["Fix"].Inc())),
+		// A verification-only task's Fix commits nothing either, so its head may
+		// equal the task base; only a Fix that reports completionKind
+		// verification-only, on a task whose Implement did, gets that exemption.
+		taskHeadCheck(func(o codeFixOut) git.HeadFacts {
+			return git.HeadFacts{Head: o.Head, AlreadyMerged: o.CompletionKind == completionVerificationOnly}
+		}),
+		wf.Checkf("fix-completion-kind-matches-impl", func(o codeFixOut, c wf.Ctx) error {
+			if o.CompletionKind == completionVerificationOnly && wf.OutputOf(c, impl).CompletionKind != completionVerificationOnly {
+				return fmt.Errorf("fix reports completionKind %q but the implementation did not", o.CompletionKind)
+			}
+			return nil
+		}))
 	fix.RouteCases(wf.Cases[Fix, codeFixOut](func(o codeFixOut) codeFixStatus { return o.Status }, fixes,
 		wf.On(fixDone, fix.To(merge, "fixed").With(
-			git.Merge(wf.KeyOf("merge", "{id}", "{head}"), "{worktree}", "task-{id}", true))),
-		wf.On(fixBlocked, fix.To(blocker, "fix blocked")),
+			git.Merge(wf.KeyOf("merge", "{id}", "{head}"), "{worktree}", "{head}", "task-{id}", true))),
 	))
 
 	// Merge: fail closed. The git.Merge effect on the edges in ran under the
@@ -1037,7 +1079,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// one Rebase pass of the implementation pass, else Blocker.
 	landed := merge.To(closeBead, "merged and contained")
 	toRebase := merge.To(rebase, "not merged: rebase onto the integration branch").With(rebases.Inc())
-	notMerged := merge.To(blocker, "not merged after a rebase")
+	notMerged := merge.To(blocker, "not merged after a rebase").With(failedAt["Merge"].Inc())
 	merge.Route(func(r wf.RunResult, c wf.Ctx) wf.Edge[Merge] {
 		switch {
 		case r.Exit == 0:
@@ -1048,15 +1090,17 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		return notMerged
 	}, landed, toRebase, notMerged)
 
-	// Rebase: the agent rebases task-{id} onto the integration branch in the
-	// task worktree and reports the new head; the merge is then retried at that
-	// head (a new effect key) under the merge lock.
+	// Rebase: the agent resets task-{id} to the accepted {head} (post-done
+	// commits were journaled post_done_mutation by the conflicting merge and are
+	// discarded), rebases it onto the integration branch in the task worktree
+	// and reports the new head and the integration commit it rebased onto; the
+	// merge is then retried at that head (a new effect key) under the merge lock.
 	rebase.Spec(tieredPromptFile(SkillPrompt("super-code/rebase-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(impl)}, rebaseParams()...)...),
-		wf.Retry[Rebase](wf.Const(2), rebase.To(blocker, "rebase failed twice")))
+		wf.Retry[Rebase](wf.Const(2), rebase.To(blocker, "rebase failed twice").With(failedAt["Rebase"].Inc())),
+		taskHeadCheck(func(o codeRebaseOut) git.HeadFacts { return git.HeadFacts{Head: o.Head, Onto: o.Onto} }))
 	rebase.RouteCases(wf.Cases[Rebase, codeRebaseOut](func(o codeRebaseOut) codeRebase { return o.Status }, rebasesE,
 		wf.On(rebaseDone, rebase.To(merge, "rebased").With(
-			git.Merge(wf.KeyOf("merge", "{id}", "{head}"), "{worktree}", "task-{id}", true))),
-		wf.On(rebaseBlocked, rebase.To(blocker, "rebase blocked")),
+			git.Merge(wf.KeyOf("merge", "{id}", "{head}"), "{worktree}", "{head}", "task-{id}", true))),
 	))
 
 	// Close: keyed bd.Close on both ways in, then the task worktree goes (never
@@ -1181,13 +1225,22 @@ func implementerParams() []wf.Input {
 	}
 }
 
-// rebaseParams are the bracket parameters of the Rebase prompt.
+// rebaseParams are the bracket parameters of the Rebase prompt. HEAD is the
+// accepted {head} the rebase starts from (BRANCH is reset to it first).
 func rebaseParams() []wf.Input {
 	return []wf.Input{
 		wf.Bound("WORKTREE", "{workspace}/{taskWorktree}"),
 		wf.Bound("BRANCH", "task-{id}"),
+		wf.Bound("HEAD", "{head}"),
 		wf.Bound("INTEGRATION_BRANCH", "{integrationBranch}"),
 	}
+}
+
+// taskHeadCheck is git.HeadCheck as the Implement, Review, Fix and Rebase states
+// compose it: the reported head is read in the task worktree and judged against
+// the task base, or against the reported onto and the integration branch.
+func taskHeadCheck[O any](facts func(O) git.HeadFacts) wf.Check[O] {
+	return git.HeadCheck("{workspace}/{taskWorktree}", "{taskBase}", "{integrationBranch}", facts)
 }
 
 // reviewerParams are the bracket parameters of super-code's

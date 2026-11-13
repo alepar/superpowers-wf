@@ -137,6 +137,26 @@ func TestRoastDesignRoundRaisedByParents(t *testing.T) {
 	}
 }
 
+// The design roast's disposition reset keys on redesignsApplied, which rises
+// only on the Amend applied exit: roastDesignRound also rises on fix and
+// extension edges and would reset the carried findings without a redesign.
+func TestRedesignsAppliedRaisedOnlyByAmendApplied(t *testing.T) {
+	const inc = "inc redesignsApplied"
+	design := findDef(t, topView(t), "super-design")
+	for _, s := range design.States {
+		for _, e := range s.Edges {
+			has := false
+			for _, ef := range e.Effects {
+				has = has || ef == inc
+			}
+			want := s.Name == "Amend" && e.Label == s.Exits["RedesignApplied"]
+			if has != want {
+				t.Errorf("super-design/%s edge %q carries %s = %v, want %v", s.Name, e.Label, inc, has, want)
+			}
+		}
+	}
+}
+
 // redesignBind and redesignRun are the states of the redesign test harness.
 type (
 	redesignBind struct{}
@@ -1033,5 +1053,70 @@ func TestAmendSpecPathspecMatchesTheSpecDir(t *testing.T) {
 	}
 	if got := inRecords(RunMDPath); got != "{records}/run.md" {
 		t.Errorf("inRecords(RunMDPath) = %q, want {records}/run.md", got)
+	}
+}
+
+// designRoastInputs lists the RoastInput of every design-roast launch, in order.
+func designRoastInputs(t *testing.T, tr *wftest.Trace) []RoastInput {
+	t.Helper()
+	var ins []RoastInput
+	for _, j := range tr.Journal() {
+		if j.Kind != wf.JournalChildSpawned || j.State != "DesignRoast" {
+			continue
+		}
+		var spawn struct {
+			Input RoastInput `json:"input"`
+		}
+		if err := json.Unmarshal(j.Data, &spawn); err != nil {
+			t.Fatalf("DesignRoast spawn record %s: %v", j.Data, err)
+		}
+		ins = append(ins, spawn.Input)
+	}
+	return ins
+}
+
+// The design roast after a step-back starts from the previous roast's carried
+// findings unless a redesign applied in between: an applied redesign rewrote
+// the specs they were confirmed against, an aborted one changed nothing. The
+// reset keys on redesignsApplied, not roastDesignRound, which also rises on the
+// fix edge and the amend roast: the aborted case fails on a roastDesignRound
+// binding, the applied one on a constant.
+func TestDesignRoastResetsCarriedFindingsOnlyAfterAppliedRedesign(t *testing.T) {
+	finding := roastFinding("Blocking", "spec.md:1")
+	redesignStep := wftest.SubmitAt("Step1", StepBackResult{
+		Decision: "redesign", Triggers: []string{"recurrence"}, Summary: "s", Pattern: "p", Clusters: []StepBackCluster{},
+		Redesign: &StepBackRedesign{Changes: "c", To: "t", Dissolves: []string{"d"}, Remains: []string{"r"}, Scope: "inside", Recommendation: "x"}})
+	firstRound := wftest.SubmitAt("fakeRoastRound", RoastResult{Verdict: NotConverged, Blocking: 1, Report: wf.Ref[RoastReport]{Path: "/records/demo-roast-design-1.md"},
+		Disposition: FindingDisposition{Confirmed: []ReportFinding{finding}}})
+	for _, c := range []struct {
+		name  string
+		steps []wftest.Step
+		kept  int
+	}{
+		{"applied", []wftest.Step{amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "/records/demo-roast-design-2.md")}, 0},
+		{"aborted", []wftest.Step{amendDraft(AmendWritten, ""), wftest.SubmitAt("Fix", fixOut{Fixed: true})}, 1},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			root := skillsRootFor(t)
+			w := designWorld(bd.Issue{ID: "l1"})
+			wftest.Set(w, bd.Show("e1"), bd.Issue{ID: "e1", Type: "epic"})
+			wftest.Set(w, git.Head("/wt"), "head-after")
+			wftest.Set(w, git.RevParse("/wt", "last-good"), "head-before")
+			wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.md").In("/wt")), planOut(t, BeadPlan{}))
+			wftest.Set(w, bd.ListByLabel("sp:redesign-design-1"), []bd.Issue{})
+			steps := append(designThroughCoverage(), firstRound, redesignStep)
+			steps = append(steps, c.steps...)
+			steps = append(steps, roastRound(Converged, 0, "/records/demo-roast-design-3.md"), wftest.SubmitAt("GraphJudge", graphProposal{Applied: 1, Proposed: 1}))
+			params := map[string]string{"slug": "demo", "records": "/records", "skillsRoot": root, "workdir": "/wt"}
+			tr := wftest.New(designHarness(""), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(params),
+				wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+			ins := designRoastInputs(t, tr)
+			if len(ins) < 2 {
+				t.Fatalf("%d design roasts launched, want at least 2; route %v", len(ins), tr.Route())
+			}
+			if got := len(ins[len(ins)-1].Disposition.Confirmed); got != c.kept {
+				t.Errorf("roast after the step-back carries %d confirmed findings, want %d: %+v", got, c.kept, ins[len(ins)-1].Disposition)
+			}
+		})
 	}
 }

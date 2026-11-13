@@ -451,7 +451,7 @@ var sixEightModels = map[string]string{
 	"superauto/StepBackAgent": "opus", "superauto/ScopeAgent": "opus",
 	"superauto/ConflictAgent": "sonnet", "superauto/SweepFix": "sonnet",
 	"super-design/RootBrainstorm": "opus", "super-design/KeyAbs": "opus", "super-design/Decompose": "opus",
-	"super-design/PromoReview": "opus", "super-design/CoverageReview": "opus",
+	"super-design/PromoReview": "opus", "super-design/PromoRepair": "opus", "super-design/CoverageReview": "opus",
 	"design-local-s1/LocalBrainstorm": "opus", "design-local-s1/LocalKeyAbs": "opus",
 	"design-local-s1/LocalDecompose": "opus", "design-local-s1/LocalPromoReview": "opus", "design-local-s1/LocalRepair": "opus",
 	"super-design/CoverageCanon": "opus", "super-design/CoverageReview2": "opus", "super-design/CoverageUnion": "opus",
@@ -1586,5 +1586,64 @@ func TestResumeAtCodeOnRealRunMD(t *testing.T) {
 	}
 	if strings.Contains(spawned(tr), `"epic":""`) || slices.Contains(tr.Route(), "Code") {
 		t.Errorf("resume with no epic launched code: %v", tr.Route())
+	}
+}
+
+// roastInputsSpawned lists the RoastInput of every code-roast launch, in order.
+func roastInputsSpawned(t *testing.T, tr *wftest.Trace) []RoastInput {
+	t.Helper()
+	var ins []RoastInput
+	for _, j := range tr.Journal() {
+		if j.Kind != wf.JournalChildSpawned || j.State != "RoastCode" {
+			continue
+		}
+		var spawn struct {
+			Input RoastInput `json:"input"`
+		}
+		if err := json.Unmarshal(j.Data, &spawn); err != nil {
+			t.Fatalf("RoastCode spawn record %s: %v", j.Data, err)
+		}
+		ins = append(ins, spawn.Input)
+	}
+	return ins
+}
+
+// The second code roast starts from the first roast's carried findings unless a
+// redesign applied in between: an applied redesign rewrote the specs they were
+// confirmed against (roastDesignRound rises), an aborted one changed nothing.
+// A guard on the wrong counter (a constant, redesignCyclesCode) fails one case.
+func TestRedesignResetsCarriedRoastFindings(t *testing.T) {
+	finding := roastFinding("Blocking", "a.go:1")
+	redesignStep := wftest.SubmitAt("StepBackAgent", StepBackResult{
+		Decision: "redesign", Triggers: []string{"recurrence"}, Summary: "s", Pattern: "p", Clusters: []StepBackCluster{},
+		Redesign: &StepBackRedesign{Changes: "c", To: "t", Dissolves: []string{"d"}, Remains: []string{"r"}, Scope: "inside", Recommendation: "x"}})
+	firstRound := wftest.SubmitAt("fakeRoastRound", RoastResult{Verdict: NotConverged, Blocking: 1, Report: wf.Ref[RoastReport]{Path: topReport1},
+		Disposition: FindingDisposition{Confirmed: []ReportFinding{finding}}})
+	for _, c := range []struct {
+		name     string
+		redesign wftest.Step
+		kept     int
+	}{
+		{"applied", wftest.SubmitAt("fakeRedesignRun", RedesignResult{Outcome: Applied}), 0},
+		{"aborted", wftest.SubmitAt("fakeRedesignRun", RedesignResult{Outcome: Aborted}), 1},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			r := newTopRun(t)
+			r.verdictClean(topReport2)
+			r.fixRound([]ReportFinding{finding}, ScopeFilterResult{}, "", bd.Issue{ID: "F1", Title: "fix-code-1: [Blocking] a.go:1"})
+			steps := []wftest.Step{designDone(), codeDrained(), firstRound, redesignStep, c.redesign}
+			if c.name == "aborted" {
+				steps = append(steps, r.scopeStep())
+			}
+			steps = append(steps, wftest.SubmitAt("fakeCodeRun", drainedCodeResult()), roastRound(Converged, 0, topReport2))
+			tr := r.run(t, Options{Autonomous: true}, steps...)
+			ins := roastInputsSpawned(t, tr)
+			if len(ins) != 2 {
+				t.Fatalf("%d code roasts launched, want 2; route %v", len(ins), tr.Route())
+			}
+			if got := len(ins[1].Disposition.Confirmed); got != c.kept {
+				t.Errorf("second roast carries %d confirmed findings, want %d: %+v", got, c.kept, ins[1].Disposition)
+			}
+		})
 	}
 }

@@ -37,6 +37,11 @@ func pagedRound(t *testing.T, r *roastRun, n int, script ...wftest.Step) *wftest
 
 // roundHead is the round's script up to the findings being deduped: triage, two
 // scouts, the dedupe. The writer and the judge Map follow inline.
+// pagedInput is round 2 with the fixture's finding applied by the previous fix
+// pass: these tests compare scheduling outcomes, not convergence, and need a
+// converged baseline.
+func pagedInput() RoastInput { return settledByFix(prInput(2), prRoundKey) }
+
 func roundHead() []wftest.Step {
 	return prRound(nil, okReport)[:4]
 }
@@ -86,7 +91,7 @@ func outcome(tr *wftest.Trace) roundOutcome {
 // waveOutcome is the round's outcome under wave play (no paged coordinator).
 func waveOutcome(t *testing.T, script []wftest.Step) roundOutcome {
 	t.Helper()
-	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
+	r := newRoastRun(t, pagedInput(), []string{"correctness"}, readyOK, false)
 	tr := r.run(script...)
 	o := outcome(tr)
 	if o.Terminal != "rhConverged" || len(o.Accepted["RoastSeatJudge"]) != 3 {
@@ -96,7 +101,7 @@ func waveOutcome(t *testing.T, script []wftest.Step) roundOutcome {
 }
 
 func fullScript() []wftest.Step {
-	return append(append(roundHead(), panelSteps(true, false, true)...), roundTail())
+	return append(append(roundHead(), panelSteps(true, false, false)...), roundTail())
 }
 
 func assertSameOutcome(t *testing.T, what string, got, want roundOutcome) {
@@ -122,7 +127,7 @@ func assertSameOutcome(t *testing.T, what string, got, want roundOutcome) {
 func assertCapOutcome(t *testing.T, n int) {
 	t.Helper()
 	want := waveOutcome(t, fullScript())
-	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
+	r := newRoastRun(t, pagedInput(), []string{"correctness"}, readyOK, false)
 	tr := pagedRound(t, r, n, fullScript()...)
 	assertSameOutcome(t, fmt.Sprintf("cap %d", n), outcome(tr), want)
 	if lost := tr.Lost(); len(lost) != 0 {
@@ -141,16 +146,19 @@ func TestSuperautoCap16(t *testing.T) { assertCapOutcome(t, 16) }
 // a new one and finishes the round: the same outcome as wave play, the lost
 // attempts recovered, no retry spent. votesBefore is how many seat votes land
 // before the new coordinator (AfterDone dies inside the first of them).
-func assertDeathOutcome(t *testing.T, at wftest.KillPoint, votesBefore int, wantLost int) {
+// A seat only handed out when the coordinator died is re-offered under the same
+// name, not lost; a claimed seat is lost (with wantCause, when given) and
+// reissued.
+func assertDeathOutcome(t *testing.T, at wftest.KillPoint, votesBefore int, wantLost int, wantCause string) {
 	t.Helper()
 	want := waveOutcome(t, fullScript())
-	panel := panelSteps(true, false, true)
+	panel := panelSteps(true, false, false)
 	steps := append(roundHead(), wftest.KillCoordinator(at))
 	steps = append(steps, panel[:votesBefore]...)
 	steps = append(steps, wftest.NewCoordinator())
 	steps = append(steps, panel[votesBefore:]...)
 	steps = append(steps, roundTail())
-	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
+	r := newRoastRun(t, pagedInput(), []string{"correctness"}, readyOK, false)
 	tr := pagedRound(t, r, 4, steps...)
 	assertSameOutcome(t, at.String(), outcome(tr), want)
 	if spent := tr.RetriesSpent(); spent != 0 {
@@ -158,6 +166,12 @@ func assertDeathOutcome(t *testing.T, at wftest.KillPoint, votesBefore int, want
 	}
 	if lost := tr.Lost(); len(lost) != wantLost {
 		t.Errorf("%s: lost %v, want %d lost attempts", at, lost, wantLost)
+	} else if wantCause != "" {
+		for _, l := range lost {
+			if !strings.HasSuffix(l, ": "+wantCause) {
+				t.Errorf("%s: lost %s, want cause %q", at, l, wantCause)
+			}
+		}
 	}
 	if got := tr.Sessions(); !slices.Equal(got, []string{"wftest-1", "wftest-2"}) {
 		t.Errorf("%s: sessions %v, want wftest-1 and wftest-2", at, got)
@@ -167,11 +181,15 @@ func assertDeathOutcome(t *testing.T, at wftest.KillPoint, votesBefore int, want
 	}
 }
 
-func TestSuperautoDeathAfterNext(t *testing.T)    { assertDeathOutcome(t, wftest.AfterNext, 0, 2) }
-func TestSuperautoDeathAfterSpawn(t *testing.T)   { assertDeathOutcome(t, wftest.AfterSpawn, 0, 2) }
-func TestSuperautoDeathAfterStarted(t *testing.T) { assertDeathOutcome(t, wftest.AfterStarted, 0, 2) }
-func TestSuperautoDeathWhileRunning(t *testing.T) { assertDeathOutcome(t, wftest.WhileRunning, 0, 2) }
-func TestSuperautoDeathAfterDone(t *testing.T)    { assertDeathOutcome(t, wftest.AfterDone, 1, 1) }
+func TestSuperautoDeathAfterNext(t *testing.T)  { assertDeathOutcome(t, wftest.AfterNext, 0, 0, "") }
+func TestSuperautoDeathAfterSpawn(t *testing.T) { assertDeathOutcome(t, wftest.AfterSpawn, 0, 0, "") }
+func TestSuperautoDeathAfterStarted(t *testing.T) {
+	assertDeathOutcome(t, wftest.AfterStarted, 0, 1, wf.LostCauseSpawn)
+}
+func TestSuperautoDeathWhileRunning(t *testing.T) {
+	assertDeathOutcome(t, wftest.WhileRunning, 0, 1, wf.LostCauseOrphan)
+}
+func TestSuperautoDeathAfterDone(t *testing.T) { assertDeathOutcome(t, wftest.AfterDone, 1, 1, "") }
 
 // The code round's bead source moves between hand-outs: t1 is handed out, then
 // t2 is closed elsewhere and t3 becomes ready. The new bead runs; the closed one
@@ -192,7 +210,7 @@ func TestSuperautoReadySetChangesBetweenNext(t *testing.T) {
 			tk.beads = append(tk.beads, trackedBead{ID: "t3"})
 		}
 	})
-	steps := append(append(taskScript("h1"), taskScript("h3")...), finishScript()...)
+	steps := append(append(taskScript(headH1), taskScript(headH3)...), finishScript()...)
 	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t), wftest.Cap(1)).Run(steps...)
 
 	if tr.Terminal() != "harnessDrained" {
@@ -274,9 +292,9 @@ func growFindings(t *testing.T, r *roastRun) (grown func() bool) {
 // The findings file set grows while the judges run: the new file gets its
 // own initial seats, and agreement on both panels dispatches no refute.
 func TestSuperautoFindingsGrowWhileJudging(t *testing.T) {
-	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
+	r := newRoastRun(t, pagedInput(), []string{"correctness"}, readyOK, false)
 	grown := growFindings(t, r)
-	steps := append(roundHead(), confirmVotes(4)...)
+	steps := append(roundHead(), append(panelSteps(false, false, false)[:2], panelSteps(false, false, false)[:2]...)...)
 	tr := pagedRound(t, r, 1, append(steps, roundTail())...)
 
 	if !grown() {
@@ -310,8 +328,8 @@ func TestSuperautoFindingsGrowWhileJudging(t *testing.T) {
 // Disagreement waits for one fresh refute decision rather than settling on
 // the first initial vote or treating the tiebreak as a late vote.
 func TestSuperautoSplitWaitsForRefute(t *testing.T) {
-	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
-	steps := append(roundHead(), panelSteps(true, false, true)...)
+	r := newRoastRun(t, pagedInput(), []string{"correctness"}, readyOK, false)
+	steps := append(roundHead(), panelSteps(true, false, false)...)
 	tr := pagedRound(t, r, 2, append(steps, roundTail())...)
 	if tr.Terminal() != "rhConverged" || !routed(tr, "super-roast/super-roast-judge-panel/RoastPanelSettled") {
 		t.Fatalf("terminal %q, route %v: want settled panel", tr.Terminal(), tr.Route())

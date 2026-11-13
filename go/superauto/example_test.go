@@ -32,7 +32,7 @@ func visits(tr *wftest.Trace, state string) int {
 func TestScenarioSingleFlightMerge(t *testing.T) {
 	w := wftest.NewWorld()
 	newTracker(w, trackedBead{ID: "t1"}, trackedBead{ID: "t2"})
-	steps := append(append(taskScript("h1"), taskScript("h2")...), finishScript()...)
+	steps := append(append(taskScript(headH1), taskScript(headH2)...), finishScript()...)
 	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 
 	var open int64
@@ -125,19 +125,25 @@ func TestScenarioCrashSafeIdempotentEffect(t *testing.T) {
 }
 
 // INVALID -> retry once -> BLOCKED (section 4): the reviewer's INVALID verdict
-// is re-dispatched once, the second one files the blocker, and one triage pass
-// escalates it. Nothing merges.
+// is refused and re-dispatched once by Review's own Retry, the second one
+// exhausts to the blocker, and one triage pass escalates it. Nothing merges.
 func TestScenarioInvalidRetryOnceBlocked(t *testing.T) {
 	w := wftest.NewWorld()
 	newTracker(w, trackedBead{ID: "t1"})
-	invalid := wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictInvalid, Head: "h1"})
+	invalid := wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictInvalid, Head: headH1})
 	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(
-		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: "h1"}),
+		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}),
 		invalid, invalid,
 		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
 
-	if n := visits(tr, "Review"); n != 2 {
-		t.Errorf("%d Review visits, want 2 (INVALID is re-dispatched once)", n)
+	attempts := 0
+	for _, rec := range records(tr, wf.JournalInstructionIssued) {
+		if rec.State == "Review" {
+			attempts++
+		}
+	}
+	if attempts != 2 {
+		t.Errorf("%d Review dispatches, want 2 (INVALID is re-dispatched once)", attempts)
 	}
 	if n := visits(tr, "Blocker"); n != 1 {
 		t.Errorf("%d Blocker visits, want 1", n)
@@ -188,10 +194,9 @@ func TestScenarioUnlandedRoundEndsBlocked(t *testing.T) {
 	wftest.Set(w, bd.Show("t2"), bd.Issue{ID: "t2", Status: bd.Open})
 	wftest.Set(w, codeReady, []TaskItem{{ID: "t1"}, {ID: "t2"}})
 	wftest.Set(w, bd.CloseEligible("E1"), []string{})
-	blocked := wftest.SubmitAt("Implement", codeImplOut{Status: implBlocked, Reason: "x"})
 	escalate := wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate})
 	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).
-		Run(blocked, blocked, escalate, escalate)
+		Run(implRefused, implRefused, implRefused, implRefused, escalate, escalate)
 
 	var verdicts []string
 	for _, rec := range records(tr, wf.JournalAccepted) {

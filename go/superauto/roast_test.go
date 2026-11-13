@@ -158,6 +158,216 @@ func TestRoastConvergedRule(t *testing.T) {
 	}
 }
 
+// openRound builds the panel's output for n Should-fix findings it confirmed,
+// the shape of the evidence path: a round 2 with Blocking 0 and confirmed
+// Should-fix findings that nothing applied.
+func openRound(n int) ([]RoastFinding, wf.MapResult[string, RoastPanelVerdict]) {
+	items := make([]RoastFinding, n)
+	j := wf.MapResult[string, RoastPanelVerdict]{Items: map[string]wf.Instance[RoastPanelVerdict]{}}
+	for i := range items {
+		items[i] = RoastFinding{ID: findingKey(i), Location: "spec §" + strconv.Itoa(i), Claim: "gap"}
+		j.Items[findingKey(i)] = wf.Instance[RoastPanelVerdict]{Class: wf.Accepted,
+			Result: RoastPanelVerdict{Finding: findingKey(i), Confirmed: true, Severity: "Should-fix"}}
+	}
+	return items, j
+}
+
+// The evidence path (wf-impl design roast round 2): no Blocking, readiness
+// complete, nine Should-fix findings confirmed and none applied. The old rule
+// read only cov.Blocking and stamped it converged, so design routed past the
+// fix step; the open-confirmed set now holds it open.
+func TestRoastRoundTwoWithOpenConfirmedDoesNotConverge(t *testing.T) {
+	items, j := openRound(9)
+	cov := RoastCoverage{ReadinessComplete: true}
+	tallyJudges(&cov, j)
+	cov.OpenConfirmed = len(openConfirmed(judgedConfirmed(items, j), FindingDisposition{}))
+	if cov.Blocking != 0 || cov.OpenConfirmed != 9 {
+		t.Fatalf("blocking %d, open %d; want 0, 9", cov.Blocking, cov.OpenConfirmed)
+	}
+	if roastConverged(2, false, cov) {
+		t.Error("round 2 with nine open confirmed findings converged")
+	}
+	if v := roastVerdict(2, 3, false, cov); v != NotConverged {
+		t.Errorf("verdict %v, want not-converged", v)
+	}
+	// One confirmed finding unapplied is enough.
+	items, j = openRound(1)
+	cov = RoastCoverage{ReadinessComplete: true, OpenConfirmed: len(openConfirmed(judgedConfirmed(items, j), FindingDisposition{}))}
+	if roastConverged(2, false, cov) {
+		t.Error("round 2 with one open confirmed finding converged")
+	}
+}
+
+// The evidence path end to end, design and code mode: round 2, readiness
+// complete, no Blocking, the panel confirms a Should-fix and nothing applied or
+// deferred it. The round is not converged and routes to the fix step. A fixer's
+// typed result naming it applied does not close it while the panel confirms it
+// again; a panel that refutes it this round does converge.
+func TestRoastRoundTwoOpenConfirmedScripted(t *testing.T) {
+	for _, mode := range []struct {
+		name   string
+		roster string
+		in     func() RoastInput
+		key    string
+		run    func(*roastRun, bool) *wftest.Trace
+	}{
+		{"code", "correctness", func() RoastInput { return prInput(2) }, prRoundKey, func(r *roastRun, confirmed bool) *wftest.Trace {
+			return r.run(prRound(panelSteps(true, false, confirmed), okReport)...)
+		}},
+		{"design", "premortem", func() RoastInput { return designInput(2) }, designRoundKey, func(r *roastRun, confirmed bool) *wftest.Trace {
+			return r.run(designRoundWith(panelSteps(true, false, confirmed), okReport)...)
+		}},
+	} {
+		tr := mode.run(newRoastRun(t, mode.in(), []string{mode.roster}, readyOK, false), true)
+		if !routed(tr, "super-roast/RoastNotConverged") || routed(tr, "super-roast/RoastConverged") {
+			t.Errorf("%s: an unapplied confirmed finding must not converge: route %v", mode.name, tr.Route())
+		}
+		// Settled explicitly, but the panel confirms it again this round: still open.
+		tr = mode.run(newRoastRun(t, settledByFix(mode.in(), mode.key), []string{mode.roster}, readyOK, false), true)
+		if !routed(tr, "super-roast/RoastNotConverged") || routed(tr, "super-roast/RoastConverged") {
+			t.Errorf("%s: a re-confirmed applied finding must stay open: route %v", mode.name, tr.Route())
+		}
+		// Settled and not confirmed again: it leaves the open set.
+		tr = mode.run(newRoastRun(t, settledByFix(mode.in(), mode.key), []string{mode.roster}, readyOK, false), false)
+		if !routed(tr, "super-roast/RoastConverged") {
+			t.Errorf("%s: the applied finding must leave the open set: route %v", mode.name, tr.Route())
+		}
+	}
+}
+
+// roastResultOf is the super-roast child's typed result in a roast-harness trace.
+func roastResultOf(t *testing.T, tr *wftest.Trace) RoastResult {
+	t.Helper()
+	for _, r := range tr.Journal() {
+		if r.Kind != wf.JournalChildSettled {
+			continue
+		}
+		var d wf.ChildSettledData
+		if err := json.Unmarshal(r.Data, &d); err != nil {
+			t.Fatal(err)
+		}
+		if d.State != "rhSub" {
+			continue
+		}
+		var res RoastResult
+		if err := json.Unmarshal(d.Result, &res); err != nil {
+			t.Fatal(err)
+		}
+		return res
+	}
+	t.Fatal("the roast child never ended")
+	return RoastResult{}
+}
+
+// Two real rounds, design and code mode, through the fix loop's path: round 1
+// confirms a Should-fix; its result's record plus the fixer's typed result
+// (design fixOut, the code loop's drained fix beads) is round 2's
+// Disposition, as design.go and superauto.go build it; round 2 confirms
+// nothing. Applied: round 2 converges and Open issues is empty. Not applied:
+// round 2 does not converge (nothing new is not convergence) and the round-1
+// finding is in Open issues.
+func TestRoastFixedFindingAcrossRounds(t *testing.T) {
+	type mode struct {
+		name, roster string
+		in           func(round int) RoastInput
+		round1       func(RoastReportResult) []wftest.Step
+		quiet        []wftest.Step // round 2: the panel rejects the one judged finding
+		finding      ReportFinding
+		fixer        func(applied bool, key string) FindingDisposition
+	}
+	reject := panelSteps(false, false, false)[:2]
+	modes := []mode{
+		{"code", "correctness", prInput, func(rep RoastReportResult) []wftest.Step { return prRound(panelSteps(true, false, true), rep) },
+			prRound(reject, okReport), ReportFinding{Severity: "Should-fix", Location: "a.go:1; b.go:2", Claim: "claim a", Evidence: "evidence a"},
+			func(applied bool, key string) FindingDisposition {
+				outcome := CodeStalledOutcome
+				if applied {
+					outcome = CodeDrainedOutcome
+				}
+				return codeFixSettlement(topFixBeads{Items: []topPunchItem{{Key: key}}}, outcome)
+			}},
+		{"design", "premortem", designInput, designRound,
+			designRoundWith(reject, okReport), ReportFinding{Severity: "Should-fix", Location: "a.go:1", Claim: "claim a", Evidence: "evidence a"},
+			func(applied bool, key string) FindingDisposition {
+				if !applied {
+					return fixOut{Fixed: true}.settlement()
+				}
+				return fixOut{Fixed: true, Applied: []string{key}}.settlement()
+			}},
+	}
+	for _, m := range modes {
+		rep1 := okReport
+		rep1.Verdict = "Should-fix"
+		rep1.Confirmed = []ReportFinding{m.finding}
+		tr := newRoastRun(t, m.in(1), []string{m.roster}, readyOK, false).run(m.round1(rep1)...)
+		res1 := roastResultOf(t, tr)
+		key := roastFindingKey(m.finding)
+		if len(res1.Disposition.Confirmed) != 1 || roastFindingKey(res1.Disposition.Confirmed[0]) != key {
+			t.Fatalf("%s: round 1 record %+v, want the reporter's finding %q", m.name, res1.Disposition, key)
+		}
+		for _, applied := range []bool{true, false} {
+			in := m.in(2)
+			in.Disposition = res1.Disposition.merge(m.fixer(applied, key))
+			tr := newRoastRun(t, in, []string{m.roster}, readyOK, false).run(m.quiet...)
+			res2 := roastResultOf(t, tr)
+			open := openConfirmedFindings([]RoastReportResult{okReport}, res2.Disposition)
+			report := composeReport(ReportInput{Roasts: []RoastReportResult{okReport}, Disposition: res2.Disposition})
+			if applied {
+				if !routed(tr, "super-roast/RoastConverged") {
+					t.Errorf("%s: the applied finding kept round 2 open: route %v", m.name, tr.Route())
+				}
+				if len(open) != 0 || strings.Contains(report, "claim a") {
+					t.Errorf("%s: Open issues lists the applied finding: %+v\n%s", m.name, open, report)
+				}
+				continue
+			}
+			if !routed(tr, "super-roast/RoastNotConverged") || routed(tr, "super-roast/RoastConverged") {
+				t.Errorf("%s: an unapplied round-1 finding let round 2 converge: route %v", m.name, tr.Route())
+			}
+			if len(open) != 1 || !strings.Contains(report, "claim a ("+m.finding.Location+")") {
+				t.Errorf("%s: Open issues lacks the unapplied finding: %+v\n%s", m.name, open, report)
+			}
+		}
+	}
+}
+
+func TestOpenConfirmedLeavesWhenAppliedOrDeferred(t *testing.T) {
+	fs := []ReportFinding{
+		{Severity: "Should-fix", Location: "a.go:1", Claim: "applied"},
+		{Severity: "Should-fix", Location: "b.go:2", Claim: "deferred"},
+		{Severity: "Blocking", Location: "c.go:3", Claim: "open"},
+		{Severity: "Nit", Location: "d.go:4", Claim: "nit"},
+		{Severity: "Should-fix", Location: ReviewExcludes[1] + "/x.md:1", Claim: "excluded"},
+	}
+	d := FindingDisposition{Confirmed: fs, Applied: []string{"[Should-fix] a.go:1"}, Deferred: []string{"[Should-fix] b.go:2"}}
+	got := openConfirmed(nil, d)
+	if len(got) != 2 || got[0].Claim != "open" || got[1].Claim != "nit" {
+		t.Fatalf("open = %+v, want the unsettled Blocking and Nit findings", got)
+	}
+	if n := len(openConfirmed(fs, FindingDisposition{})); n != 4 {
+		t.Errorf("no disposition: %d open, want 4 (only the excluded path dropped)", n)
+	}
+	// An applied key the current round's panel confirmed again is open; a deferred one stays deferred.
+	dSettled := FindingDisposition{Applied: d.Applied, Deferred: d.Deferred}
+	if n := len(openConfirmed(fs, dSettled)); n != 3 {
+		t.Errorf("re-confirmed settled keys: %d open, want 3 (the deferred one left)", n)
+	}
+	// Both readers share the one function: an earlier round's confirmation is carried (settled
+	// leaves), the last round's is current (settled stays).
+	if r := openConfirmedFindings([]RoastReportResult{{Confirmed: fs}, {}}, dSettled); !slices.Equal(r, got) {
+		t.Errorf("report input = %+v, want the same set %+v", r, got)
+	}
+	if r := openConfirmedFindings([]RoastReportResult{{}, {Confirmed: fs[:2]}}, dSettled); len(r) != 1 || r[0].Claim != "applied" {
+		t.Errorf("report input with the settled keys re-confirmed in the last round = %+v, want only the applied one open", r)
+	}
+	// Settled findings let a clean round 2 converge.
+	settled := FindingDisposition{Confirmed: fs[:2], Applied: d.Applied, Deferred: d.Deferred}
+	cov := RoastCoverage{ReadinessComplete: true, OpenConfirmed: len(openConfirmed(nil, settled))}
+	if !roastConverged(2, false, cov) {
+		t.Error("all confirmed findings settled, round 2 did not converge")
+	}
+}
+
 func TestSeatVotesLost(t *testing.T) {
 	mk := func(ins ...wf.Instance[RoastSeatVote]) wf.MapResult[string, RoastSeatVote] {
 		m := map[string]wf.Instance[RoastSeatVote]{}
@@ -499,6 +709,32 @@ func prInput(round int) RoastInput {
 		Prior: wf.Ref[RoastReport]{Path: "docs/prior.md"}}
 }
 
+// The keys the scripted rounds' panels confirm (roastFindingKey): prRound
+// dedupes sfA and sfB into one finding; designRound and single-scout rounds
+// confirm sfA alone.
+const (
+	prRoundKey     = "[Should-fix] a.go:1; b.go:2"
+	sfAKey         = "[Should-fix] a.go:1"
+	designRoundKey = sfAKey
+)
+
+// settledByFix is in with keys a previous round's fix pass applied, through
+// that loop's typed fixer result: design's fixOut, or the code loop's filed
+// fix beads once the code launch drained. A round-2 fixture that re-confirms
+// such a finding can converge; each caller names its own keys.
+func settledByFix(in RoastInput, keys ...string) RoastInput {
+	if in.Mode == ModeDesign {
+		in.Disposition = in.Disposition.merge(fixOut{Fixed: true, Applied: keys}.settlement())
+		return in
+	}
+	var fb topFixBeads
+	for _, k := range keys {
+		fb.Items = append(fb.Items, topPunchItem{Key: k})
+	}
+	in.Disposition = in.Disposition.merge(codeFixSettlement(fb, CodeDrainedOutcome))
+	return in
+}
+
 var readyOK = map[string]any{"coverage": "complete", "provenance": "available", "basis": "captured diff"}
 
 // prRound scripts a PR round with one core lane (correctness), one triage
@@ -519,8 +755,9 @@ func prRound(panel []wftest.Step, report RoastReportResult) []wftest.Step {
 }
 
 func TestRoastPRConverged(t *testing.T) {
-	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
-	tr := r.run(prRound(panelSteps(true, false, true), okReport)...)
+	// Round 2's panel refutes the finding the previous fix pass applied.
+	r := newRoastRun(t, settledByFix(prInput(2), prRoundKey), []string{"correctness"}, readyOK, false)
+	tr := r.run(prRound(panelSteps(true, false, false), okReport)...)
 	if !routed(tr, "super-roast/RoastConverged") || routed(tr, "super-roast/RoastNotConverged") {
 		t.Fatalf("route %v does not end in RoastConverged", tr.Route())
 	}
@@ -583,8 +820,9 @@ func writerEffects(w *wftest.World) []wf.ExternalEffect {
 }
 
 func TestRoastWriterWritesOneFilePerFinding(t *testing.T) {
-	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
-	tr := r.run(prRound(panelSteps(true, false, true), okReport)...)
+	// Re-confirms the finding the previous fix pass applied; this test is not about the open set.
+	r := newRoastRun(t, settledByFix(prInput(2), prRoundKey), []string{"correctness"}, readyOK, false)
+	tr := r.run(prRound(panelSteps(true, false, false), okReport)...)
 	if !routed(tr, "super-roast/RoastWriteFindings") || !routed(tr, "super-roast/RoastConverged") {
 		t.Fatalf("route %v", tr.Route())
 	}
@@ -672,7 +910,8 @@ func TestRoastWriterRemovesStaleFindings(t *testing.T) {
 // A findings file left by an earlier run of the same round is removed by the
 // writer before RoastJudges globs, so no panel is handed out for it.
 func TestRoastJudgesIgnoreStaleFindings(t *testing.T) {
-	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
+	// Re-confirms the finding the previous fix pass applied; this test is not about the open set.
+	r := newRoastRun(t, settledByFix(prInput(2), prRoundKey), []string{"correctness"}, readyOK, false)
 	if err := os.MkdirAll(roundFindingsDir(), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -680,7 +919,7 @@ func TestRoastJudgesIgnoreStaleFindings(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(roundFindingsDir(), "f7.json"), stale, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	tr := r.run(prRound(panelSteps(true, false, true), okReport)...)
+	tr := r.run(prRound(panelSteps(true, false, false), okReport)...)
 	if !routed(tr, "super-roast/RoastConverged") {
 		t.Fatalf("route %v", tr.Route())
 	}
@@ -768,7 +1007,8 @@ func TestRoastWriterLargePayload(t *testing.T) {
 // judges: the stdin payload is in the journal, so the resumed run writes every
 // file and the panels run.
 func TestRoastCrashBetweenComputeAndWriter(t *testing.T) {
-	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
+	// Re-confirms the finding the previous fix pass applied; this test is not about the open set.
+	r := newRoastRun(t, settledByFix(prInput(2), prRoundKey), []string{"correctness"}, readyOK, false)
 	steps := []wftest.Step{
 		wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{"security"}, Domains: []string{}}),
 		wftest.SubmitAt("RoastScoutRun", RoastScoutResult{Findings: []RoastScoutFinding{sfA}}),
@@ -777,7 +1017,7 @@ func TestRoastCrashBetweenComputeAndWriter(t *testing.T) {
 		wftest.CrashAt(wf.JournalEffectIntent),
 		wftest.Resume(),
 	}
-	steps = append(steps, panelSteps(true, false, true)...)
+	steps = append(steps, panelSteps(true, false, false)...)
 	steps = append(steps, wftest.SubmitAt("RoastReporter", okReport))
 	tr := r.run(steps...)
 	if _, err := os.Stat(filepath.Join(roundFindingsDir(), "f000000001.json")); err != nil {
@@ -794,7 +1034,8 @@ func TestRoastCrashBetweenComputeAndWriter(t *testing.T) {
 // A coordinator that dies after the writer applied loses no judge: the new one
 // lists the files and the panels run.
 func TestRoastJudgesSurviveCrashAfterWriter(t *testing.T) {
-	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
+	// Re-confirms the finding the previous fix pass applied; this test is not about the open set.
+	r := newRoastRun(t, settledByFix(prInput(2), prRoundKey), []string{"correctness"}, readyOK, false)
 	steps := []wftest.Step{
 		wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{"security"}, Domains: []string{}}),
 		wftest.SubmitAt("RoastScoutRun", RoastScoutResult{Findings: []RoastScoutFinding{sfA}}),
@@ -802,7 +1043,7 @@ func TestRoastJudgesSurviveCrashAfterWriter(t *testing.T) {
 		wftest.SubmitAt("RoastDedupe", groupOf(group("Should-fix", 1, 0, 1))),
 		wftest.Resume(),
 	}
-	steps = append(steps, panelSteps(true, false, true)...)
+	steps = append(steps, panelSteps(true, false, false)...)
 	steps = append(steps, wftest.SubmitAt("RoastReporter", okReport))
 	tr := r.run(steps...)
 	if n := len(issued(t, tr, "RoastSeatJudge")); n != 3 {
@@ -819,7 +1060,8 @@ func TestRoastJudgesSurviveCrashAfterWriter(t *testing.T) {
 // A crash between the writer's intent and its result leaves the outcome
 // unknown; the idempotent writer runs again and the panels still run.
 func TestRoastWriterRerunsAfterCrashBeforeApply(t *testing.T) {
-	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
+	// Re-confirms the finding the previous fix pass applied; this test is not about the open set.
+	r := newRoastRun(t, settledByFix(prInput(2), prRoundKey), []string{"correctness"}, readyOK, false)
 	steps := []wftest.Step{
 		wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{"security"}, Domains: []string{}}),
 		wftest.SubmitAt("RoastScoutRun", RoastScoutResult{Findings: []RoastScoutFinding{sfA}}),
@@ -828,7 +1070,7 @@ func TestRoastWriterRerunsAfterCrashBeforeApply(t *testing.T) {
 		wftest.CrashAfterIntent("shell", "run"),
 		wftest.Resume(),
 	}
-	steps = append(steps, panelSteps(true, false, true)...)
+	steps = append(steps, panelSteps(true, false, false)...)
 	steps = append(steps, wftest.SubmitAt("RoastReporter", okReport))
 	tr := r.run(steps...)
 	if _, err := os.Stat(filepath.Join(roundFindingsDir(), "f000000001.json")); err != nil {
@@ -1171,8 +1413,11 @@ func TestRoastSeatSeverityDecidesBlocking(t *testing.T) {
 	}
 	steps = append(steps, panelStepsAt("Nit", true, true, true)[:2]...)
 	steps = append(steps, wftest.SubmitAt("RoastReporter", okReport))
-	if tr := r.run(steps...); !routed(tr, "super-roast/RoastConverged") {
-		t.Errorf("seats rated Nit, so the suggested Blocking must not block: route %v", tr.Route())
+	// The confirmed Nit is an open finding, so the round does not converge; the suggested Blocking
+	// does not count as one.
+	tr := r.run(steps...)
+	if res := roastResultOf(t, tr); res.Blocking != 0 {
+		t.Errorf("seats rated Nit, so the suggested Blocking must not block: blocking %d, route %v", res.Blocking, tr.Route())
 	}
 }
 
@@ -1209,6 +1454,11 @@ func designInput(round int) RoastInput {
 }
 
 func designRound(report RoastReportResult) []wftest.Step {
+	return designRoundWith(panelSteps(true, false, true), report)
+}
+
+// designRoundWith is designRound with the first finding's panel given.
+func designRoundWith(panel []wftest.Step, report RoastReportResult) []wftest.Step {
 	steps := []wftest.Step{
 		wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{"security"}, Domains: []string{}}),
 		wftest.SubmitAt("RoastScoutRun", RoastScoutResult{Findings: []RoastScoutFinding{sfA}}),
@@ -1217,14 +1467,15 @@ func designRound(report RoastReportResult) []wftest.Step {
 	}
 	// Two panels run side by side; each is answered in seat order. The first
 	// confirms 2-of-3; the second is refuted by two seats, which ends it.
-	steps = append(steps, panelSteps(true, false, true)...)
+	steps = append(steps, panel...)
 	// Nit candidate remains in the report without a judge.
 	return append(steps, wftest.SubmitAt("RoastReporter", report))
 }
 
 func TestRoastDesignConverged(t *testing.T) {
-	r := newRoastRun(t, designInput(2), []string{"premortem"}, readyOK, false)
-	tr := r.run(designRound(okReport)...)
+	// Round 2's panel refutes sfA, which the previous fix pass applied.
+	r := newRoastRun(t, settledByFix(designInput(2), designRoundKey), []string{"premortem"}, readyOK, false)
+	tr := r.run(designRoundWith(panelSteps(true, false, false), okReport)...)
 	if !routed(tr, "super-roast/RoastConverged") {
 		t.Fatalf("design round 2 route %v does not end in RoastConverged", tr.Route())
 	}
@@ -1235,7 +1486,7 @@ func TestRoastDesignConverged(t *testing.T) {
 		t.Error("a design round ran dispatch-text assemble")
 	}
 	rep := issued(t, tr, "RoastReporter")
-	mustContain(t, "reporter prompt", rep[0].Prompt, "mode design", "coverage: 1 confirmed, 0 rejected, 0 not verified")
+	mustContain(t, "reporter prompt", rep[0].Prompt, "mode design", "coverage: 0 confirmed, 1 rejected, 0 not verified")
 }
 
 func TestRoastDesignNotConverged(t *testing.T) {
@@ -1558,13 +1809,14 @@ func TestDesignRoundReadinessFromCleanSpec(t *testing.T) {
 }
 
 func TestRoastConvergesOnRound2(t *testing.T) {
-	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
+	// Round 2's panel refutes sfA, which the previous fix pass applied.
+	r := newRoastRun(t, settledByFix(prInput(2), sfAKey), []string{"correctness"}, readyOK, false)
 	steps := []wftest.Step{
 		wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{}, Domains: []string{}}),
 		wftest.SubmitAt("RoastScoutRun", RoastScoutResult{Findings: []RoastScoutFinding{sfA}}),
 		wftest.SubmitAt("RoastDedupe", groupOf(group("Should-fix", 1, 0))),
 	}
-	steps = append(steps, panelSteps(true, true, true)[:2]...)
+	steps = append(steps, panelSteps(false, false, false)[:2]...)
 	steps = append(steps, wftest.SubmitAt("RoastReporter", okReport))
 	if tr := r.run(steps...); !routed(tr, "super-roast/RoastConverged") {
 		t.Errorf("complete readiness, round 2, no Blocking must converge: route %v", tr.Route())
@@ -1807,7 +2059,8 @@ func TestStandaloneReadiness(t *testing.T) {
 }
 
 func standaloneInput() RoastInput {
-	in := prInput(2)
+	// Re-confirms the finding the previous fix pass applied, so a clean round converges.
+	in := settledByFix(prInput(2), prRoundKey)
 	in.Readiness = ReadinessStandalone
 	return in
 }
@@ -1817,7 +2070,7 @@ func standaloneInput() RoastInput {
 func TestRoastStandalonePRSkipsAssembleText(t *testing.T) {
 	r := newRoastRun(t, standaloneInput(), []string{"correctness"}, readyOK, false)
 	r.noAssembler = true
-	tr := r.run(prRound(panelSteps(true, false, true), okReport)...)
+	tr := r.run(prRound(panelSteps(true, false, false), okReport)...)
 	if routed(tr, "super-roast/RoastAssembleText") || routed(tr, "super-roast/RoastAssembler") {
 		t.Fatalf("standalone route %v visited the assembly", tr.Route())
 	}
@@ -1994,5 +2247,26 @@ func TestRoastDegradedResultNamesOnlyAWrittenReport(t *testing.T) {
 	tr = ok.run(prRound(panelSteps(true, false, true), okReport)...)
 	if want := "records/" + roastTestSlug + "-roast-pr-2.md"; settledRoastReport(t, tr).Path != want {
 		t.Errorf("written round names report %q, want %q", settledRoastReport(t, tr).Path, want)
+	}
+}
+
+// A redesign cycle settles the carried findings once; the next round keeps its
+// own findings, and the stamp stops a second reset.
+func TestDispositionResetForRedesign(t *testing.T) {
+	f := ReportFinding{Severity: "HIGH", Location: "a.go:1", Claim: "c", Evidence: "e"}
+	carried := FindingDisposition{Confirmed: []ReportFinding{f}, Applied: []string{"x"}}
+	if got := carried.resetForRedesign(0); len(got.Confirmed) != 1 {
+		t.Fatalf("no redesign must keep the record, got %+v", got)
+	}
+	reset := carried.resetForRedesign(1)
+	if len(reset.Confirmed) != 0 || len(reset.Applied) != 0 || len(openConfirmed(nil, reset)) != 0 {
+		t.Fatalf("redesign must settle the carried findings, got %+v", reset)
+	}
+	next := reset.merge(FindingDisposition{Confirmed: []ReportFinding{f}})
+	if again := next.resetForRedesign(1); len(again.Confirmed) != 1 {
+		t.Fatalf("a later round's findings must survive the same cycle, got %+v", again)
+	}
+	if again := next.resetForRedesign(2); len(again.Confirmed) != 0 {
+		t.Fatalf("a second redesign must reset again, got %+v", again)
 	}
 }

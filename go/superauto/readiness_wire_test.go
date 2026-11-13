@@ -342,7 +342,7 @@ func TestFinalRevRejectsInvalidReview(t *testing.T) {
 	}
 	w := wftest.NewWorld()
 	newTracker(w, trackedBead{ID: "t1"})
-	steps := append(taskScript("h1"), wftest.SubmitAt("Sweep", codeSweepOut{Tip: "h1", Line: "sweep @ h1"}), wftest.SubmitAt("FinalRev", bad))
+	steps := append(taskScript(headH1), wftest.SubmitAt("Sweep", codeSweepOut{Tip: "h1", Line: "sweep @ h1"}), wftest.SubmitAt("FinalRev", bad))
 	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() == "harnessDrained" || routeHas(tr, "super-code/ReviewShape") {
 		t.Errorf("invalid review accepted: %v", tr.Route())

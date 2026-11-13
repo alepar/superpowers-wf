@@ -658,9 +658,13 @@ func (a tinycalc) rebase(in wf.Instruction, env Env) (json.RawMessage, error) {
 	if tw == "" || integ == "" {
 		return nil, fmt.Errorf("the rebase prompt lacks WORKTREE or INTEGRATION_BRANCH: %v", in.Inputs)
 	}
-	if _, err := run(tw, "git", "rebase", integ); err != nil {
+	onto, err := run(tw, "git", "rev-parse", integ)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := run(tw, "git", "rebase", onto); err != nil {
 		for i, f := range taskFiles {
-			base, _ := run(tw, "git", "show", integ+":"+f.name) // absent on the integration branch: start from the header
+			base, _ := run(tw, "git", "show", onto+":"+f.name) // absent on the integration branch: start from the header
 			if err := writeFile(tw, f.name, withFunc(base, f.header, code[i])); err != nil {
 				return nil, err
 			}
@@ -676,7 +680,7 @@ func (a tinycalc) rebase(in wf.Instruction, env Env) (json.RawMessage, error) {
 	if err != nil {
 		return nil, err
 	}
-	return reply(in, map[string]any{"status": "rebased", "head": head})
+	return reply(in, map[string]any{"status": "rebased", "head": head, "onto": onto})
 }
 
 // review reports the task branch clean at its tip.

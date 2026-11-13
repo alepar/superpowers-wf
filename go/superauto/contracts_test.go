@@ -520,3 +520,24 @@ func TestCoordinatorReviewExcludesInSync(t *testing.T) {
 		t.Errorf("coordinator.js binds [REVIEW_EXCLUDES] = %s, Go ReviewExcludes renders %s; mirror the Go list between the markers", got, want)
 	}
 }
+
+// The spec is a committed product file at docs/superpowers/specs/{slug}/
+// {slug}-design.md in the integration worktree, never under the run's records
+// root (the e2e r3 design run reported it under docs/superpowers/runs/<slug>/).
+func TestSpecPathIsOutsideTheRunRecords(t *testing.T) {
+	if SpecPath != "docs/superpowers/specs/{slug}/{slug}-design.md" {
+		t.Fatalf("SpecPath = %q", SpecPath)
+	}
+	const ws, wt, records = "/ws", ".worktrees/super-auto/demo", "/state/superauto/runs/demo-1/records"
+	resolve := strings.NewReplacer("{workspace}", ws, "{integrationWorktree}", wt, "{records}", records, "{slug}", "demo")
+	spec := resolve.Replace(inWorktree(SpecPath))
+	if want := "/ws/.worktrees/super-auto/demo/docs/superpowers/specs/demo/demo-design.md"; spec != want {
+		t.Errorf("the spec resolves to %q, want %q", spec, want)
+	}
+	if rel, err := filepath.Rel(records, spec); err != nil || !strings.HasPrefix(rel, "..") {
+		t.Errorf("the spec %q resolves inside the run records %q (rel %q, %v)", spec, records, rel, err)
+	}
+	if strings.Contains(inWorktree(SpecPath), "{records}") || strings.Contains(SpecPath, "/runs/") {
+		t.Errorf("SpecPath %q reaches into run records", SpecPath)
+	}
+}

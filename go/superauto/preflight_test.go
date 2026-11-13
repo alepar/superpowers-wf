@@ -24,10 +24,7 @@ func gitIn(t *testing.T, dir string, args ...string) string {
 
 func probeRepo(t *testing.T) string {
 	t.Helper()
-	dir := t.TempDir()
-	gitIn(t, dir, "init", "-q")
-	gitIn(t, dir, "commit", "-q", "--allow-empty", "-m", "init")
-	return dir
+	return preflightReadyRepo(t, "main")
 }
 
 func runGitWritable(dir, harness string) *wf.Refusal {
@@ -194,5 +191,145 @@ func TestGitWritableConcurrentProbes(t *testing.T) {
 	}
 	if entries, err := os.ReadDir(filepath.Join(dir, ".git", "worktrees")); err == nil && len(entries) != 0 {
 		t.Errorf("probe files left behind: %v", entries)
+	}
+}
+
+func runGitAuthority(dir, base string) *wf.Refusal {
+	return GitAuthorityCheck().Run(wf.PreflightContext{Workspace: dir, Harness: "claude", Params: map[string]string{"base": base}})
+}
+
+func commitAll(t *testing.T, dir, msg string) {
+	t.Helper()
+	gitIn(t, dir, "add", "-A")
+	gitIn(t, dir, "commit", "-q", "-m", msg)
+}
+
+func wantRefusal(t *testing.T, r *wf.Refusal, remedy string) {
+	t.Helper()
+	if r == nil {
+		t.Fatalf("accepted; want a refusal with remedy %q", remedy)
+	}
+	if !strings.Contains(r.Remedy, remedy) {
+		t.Errorf("remedy %q does not contain %q", r.Remedy, remedy)
+	}
+}
+
+func TestGitAuthorityPassesWithSection(t *testing.T) {
+	dir := probeRepo(t)
+	if r := runGitAuthority(dir, "main"); r != nil {
+		t.Fatalf("refused a repo with the committed section: %+v", r)
+	}
+}
+
+func TestGitAuthorityRefusesWithoutSectionAndLeavesFilesAlone(t *testing.T) {
+	dir := t.TempDir()
+	gitIn(t, dir, "init", "-q", "-b", "main")
+	agents := "# agents\n"
+	claude := "# claude\n## Beads Issue Tracker\nbd prime\n"
+	os.WriteFile(filepath.Join(dir, "AGENTS.md"), []byte(agents), 0o644)
+	os.WriteFile(filepath.Join(dir, "CLAUDE.md"), []byte(claude), 0o644)
+	commitAll(t, dir, "x")
+	r := runGitAuthority(dir, "main")
+	wantRefusal(t, r, ".superpowers/bin/super install --into "+dir)
+	for f, want := range map[string]string{"AGENTS.md": agents, "CLAUDE.md": claude} {
+		if got, _ := os.ReadFile(filepath.Join(dir, f)); string(got) != want {
+			t.Errorf("%s changed by the refused check: %q", f, got)
+		}
+	}
+	// Carrying CLAUDE.md is checked too: AGENTS.md current alone is not enough.
+	os.WriteFile(filepath.Join(dir, "AGENTS.md"), []byte(ApplyGitAuthority(agents)), 0o644)
+	commitAll(t, dir, "agents")
+	wantRefusal(t, runGitAuthority(dir, "main"), ".superpowers/bin/super install --into "+dir)
+	os.WriteFile(filepath.Join(dir, "CLAUDE.md"), []byte(ApplyGitAuthority(claude)), 0o644)
+	commitAll(t, dir, "claude")
+	before := map[string][]byte{}
+	for _, f := range []string{"AGENTS.md", "CLAUDE.md"} {
+		before[f], _ = os.ReadFile(filepath.Join(dir, f))
+	}
+	if r := runGitAuthority(dir, "main"); r != nil {
+		t.Fatalf("refused with both files current: %+v", r)
+	}
+	for f, b := range before {
+		if got, _ := os.ReadFile(filepath.Join(dir, f)); string(got) != string(b) {
+			t.Errorf("%s changed by the passing check", f)
+		}
+	}
+}
+
+func TestGitAuthorityRefusesStaleSection(t *testing.T) {
+	dir := probeRepo(t)
+	stale := GitAuthorityBeginMarker + "\nold wording\n" + GitAuthorityEndMarker + "\n"
+	os.WriteFile(filepath.Join(dir, "AGENTS.md"), []byte(stale), 0o644)
+	commitAll(t, dir, "stale")
+	r := runGitAuthority(dir, "main")
+	wantRefusal(t, r, ".superpowers/bin/super install --into "+dir)
+	if !strings.Contains(r.Cause, "stale") {
+		t.Errorf("cause %q does not say stale", r.Cause)
+	}
+}
+
+func TestGitAuthorityRegisteredRefusesStaleWithFixLine(t *testing.T) {
+	dir := probeRepo(t)
+	os.WriteFile(filepath.Join(dir, "AGENTS.md"), []byte(GitAuthorityBeginMarker+"\nold\n"+GitAuthorityEndMarker+"\n"), 0o644)
+	commitAll(t, dir, "stale")
+	for _, reg := range Registrations() {
+		for _, c := range reg.Preflight {
+			if c.Name != "git-authority" {
+				continue
+			}
+			r := c.Run(wf.PreflightContext{Workspace: dir, Params: map[string]string{"base": "main"}})
+			if r == nil {
+				t.Fatalf("%s: registered check passed a stale section", reg.Def.Name())
+			}
+			if got := "fix: " + r.Remedy; got != "fix: .superpowers/bin/super install --into "+dir {
+				t.Errorf("%s: printed fix line %q", reg.Def.Name(), got)
+			}
+		}
+	}
+}
+
+func TestGitAuthorityUncommittedSectionRefusesWithCommitHint(t *testing.T) {
+	dir := t.TempDir()
+	gitIn(t, dir, "init", "-q", "-b", "main")
+	os.WriteFile(filepath.Join(dir, "README"), []byte("x"), 0o644)
+	commitAll(t, dir, "x")
+	os.WriteFile(filepath.Join(dir, "AGENTS.md"), []byte(ApplyGitAuthority("")), 0o644) // install output, uncommitted
+	wantRefusal(t, runGitAuthority(dir, "main"), "commit the .superpowers/bin/super install output")
+	commitAll(t, dir, "commit install output")
+	if r := runGitAuthority(dir, "main"); r != nil {
+		t.Fatalf("refused the committed section: %+v", r)
+	}
+}
+
+func TestGitAuthorityReadsExplicitBaseNotCheckedOutBranch(t *testing.T) {
+	dir := probeRepo(t) // main carries the section
+	gitIn(t, dir, "checkout", "-q", "-b", "bare")
+	gitIn(t, dir, "rm", "-q", "AGENTS.md")
+	gitIn(t, dir, "commit", "-q", "-m", "drop")
+	if r := runGitAuthority(dir, "main"); r != nil {
+		t.Errorf("explicit base main (has section) refused while bare is checked out: %+v", r)
+	}
+	wantRefusal(t, runGitAuthority(dir, "bare"), ".superpowers/bin/super install --into "+dir)
+}
+
+func TestGitAuthorityUnbornBaseRefusesWithCommitHint(t *testing.T) {
+	dir := t.TempDir()
+	gitIn(t, dir, "init", "-q", "-b", "main")
+	os.WriteFile(filepath.Join(dir, "AGENTS.md"), []byte(ApplyGitAuthority("")), 0o644)
+	wantRefusal(t, runGitAuthority(dir, "main"), "commit the .superpowers/bin/super install output")
+}
+
+func TestGitAuthorityRegistrations(t *testing.T) {
+	want := map[string]bool{"superauto": true, "supercode": true, "superdesign": true, "superroast": false}
+	for _, reg := range Registrations() {
+		has := false
+		for _, c := range reg.Preflight {
+			if c.Name == "git-authority" {
+				has = true
+			}
+		}
+		if w, ok := want[reg.Def.Name()]; !ok || has != w {
+			t.Errorf("%s: git-authority registered = %v, want %v", reg.Def.Name(), has, w)
+		}
 	}
 }

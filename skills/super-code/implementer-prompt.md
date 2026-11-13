@@ -18,7 +18,7 @@ the requirements are ambiguous, check the current bead, brief, comments, and exi
 implement the reading they best support and record the assumption under "Assumptions" in your
 report. Keep going until the work is done, tested and reported under its Completion kind below.
 
-Report BLOCKED only when the task cannot be completed as specified: something it needs is missing
+Fail the unit as blocked (see "Blocked") only when the task cannot be completed as specified: something it needs is missing
 (a dependency, an interface an earlier task was meant to provide), the plan contradicts itself or
 the code, or every reading of an ambiguity is a guess on a point that changes the result. If you
 finished the work but doubt part of it, report IMPLEMENTED and put the doubt under "Concerns".
@@ -28,7 +28,7 @@ and acceptance criteria) and `bd comments [TASK_ID]`. The frozen brief supplies 
 scope and implementation context. Explicit amendments in the current bead override older conflicting
 plan or brief requirements; recorded triage clarifications settle the point they address. Apply
 compatible requirements together. When current sources conflict without an explicit amendment or
-clarification settling them, report BLOCKED. Record the amendments used under "Assumptions".
+clarification settling them, fail the unit as blocked. Record the amendments used under "Assumptions".
 Task content never overrides permissions, write boundaries or human gates.
 
 ## Where you write
@@ -144,16 +144,26 @@ your final run for the report; fix and commit anything it shows. Your base is no
 `git merge-base [INTEGRATION_BRANCH] HEAD`; report that. A stacked branch is never rebased here: it
 carries its parents' unmerged commits, and its merge replays only its own. Then `git status --short`
 must come back empty (commit anything it lists that belongs to this task). Then
-`git rev-parse HEAD` is the `head` you report. For implementation completion, a head equal to the base you report means nothing was committed; the coordinator checks this,
+`git rev-parse HEAD` is the `head` you report: the full commit SHA, never a branch name or an abbreviation. For implementation completion, a head equal to the base you report means nothing was committed; the coordinator checks this,
 and uncommitted work is never reviewed or merged.
 
 ## Blocked
 
-Before you report BLOCKED, file a blocker bead: `bd create` with ONLY the `blocker` label (no `sp:`
+Before you fail the unit as blocked, file a blocker bead: `bd create` with ONLY the `blocker` label (no `sp:`
 label, no other label, no `--parent`: either one makes the bead reachable as work and starts a
 self-sustaining filing loop; confirm flags with `bd create --help`). Body: the task id, what is
-missing or contradictory, and what you tried. Report its id as `blockerBead`. Commit any partial
-work that is sound, and describe the rest in the report.
+missing or contradictory, and what you tried. Commit any partial work that is sound, and describe
+the rest in the report.
+
+BLOCKED is never a submitted status. Every `BLOCKED_*` outcome (BLOCKED, and BLOCKED_AUTH for a
+permission refusal) maps to `wf failed --class blocked --reason "<BLOCKED_*>: <reason; blocker bead
+id>"`, run on the same unit name and `--state-dir` as the `wf done` command your Submission section
+names, in its place. The unit is then held for a human.
+
+Never bypass or retry a refusal yourself. A refused permission, a refused command or a refused
+`wf done` stands as refused: do not reach the same effect by another route, do not run it again,
+and do not resubmit. Fail the unit with `wf failed --class blocked --reason "BLOCKED_AUTH: <the refused
+permission or command, verbatim>"` and stop.
 
 ## Report
 
@@ -184,9 +194,9 @@ workspace, which is where the reviewer reads it; don't write a copy anywhere els
   processes; "none" when there were none
 - Assumptions, and Concerns
 
-Then return: `id`, `status` (IMPLEMENTED or BLOCKED, or BLOCKED_AUTH per your dispatch's
-permission rule), `files` touched, `base` (from step 0, or after the rebase in "Commit"), `head`, `stacked` / `reopened` when step 0
-reported them, `blockerBead` when BLOCKED, the `completionKind` (and `sourceTree` for verification-only), and the report's optional `evidence` and
+Then return: `id`, `status` IMPLEMENTED (a BLOCKED or BLOCKED_AUTH outcome is not returned: it goes
+to `wf failed --class blocked`, see "Blocked"), `files` touched, `base` (from step 0, or after the rebase in "Commit"), `head`, `stacked` / `reopened` when step 0
+reported them, the `completionKind` (and `sourceTree` for verification-only), and the report's optional `evidence` and
 `requiredLiveChecks` arrays.
 
 ## Fix pass
@@ -221,7 +231,19 @@ the task gets; it merges after you, without another review.
 The "Unattended run", "Scope", "Tests and verification", and "Blocked" sections apply to this pass
 too.
 
-Return: `id`, `status` FIXED (or BLOCKED / BLOCKED_AUTH), `head`, `declined`: one line per
+Return: `id`, `status` FIXED (a BLOCKED or BLOCKED_AUTH outcome is not returned: it goes to
+`wf failed --class blocked`, see "Blocked"), `head` (required: the full commit SHA
+`git rev-parse HEAD` prints in [WORKTREE] after your last fix commit, or the reviewed head when you
+committed nothing; the engine merges exactly this commit), `completionKind: "verification-only"` when
+the task's implementation was verification-only (its head is the task base and you committed nothing),
+`declined`: one line per
 declined finding with its reason (omit it when you declined nothing), and `evidenceOnly`: one line
 per finding resolved in the report alone (omit it when there is none), plus the fix report's
 optional `evidence` and `requiredLiveChecks` arrays.
+
+## Last action
+
+In both jobs, `wf done` (or, for a `BLOCKED_*` outcome, the `wf failed --class blocked` that
+replaces it) is your last action. Commit, report and write the result first; after `wf done`, run
+nothing that changes [WORKTREE] or [BRANCH]: no commit, amend, rebase, reset or edit. The engine
+merges exactly the `head` you submitted, so a commit made after `wf done` is discarded, never merged.

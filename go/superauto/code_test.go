@@ -12,12 +12,14 @@ import (
 	"reflect"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
 
@@ -126,6 +128,58 @@ func TestCodeEffectsKeyed(t *testing.T) {
 	walk(wf.Inspect(taskChild().Def()))
 	if n < 5 {
 		t.Errorf("found %d bd/git effects, want at least 5 (merge x2, close x2, create)", n)
+	}
+}
+
+// TestTaskMergeIsTheReviewedHead: every task merge merges the accepted
+// {head} as a commit and names task-{id} only as the ref to compare.
+func TestTaskMergeIsTheReviewedHead(t *testing.T) {
+	n := 0
+	for _, s := range wf.Inspect(taskChild().Def()).States {
+		for _, e := range s.Edges {
+			for _, ef := range e.Effects {
+				if !strings.HasPrefix(ef, "git.merge ") {
+					continue
+				}
+				n++
+				if !strings.Contains(ef, ` commit="{head}"`) || !strings.Contains(ef, ` task_ref="task-{id}"`) {
+					t.Errorf("%s: %s, want commit={head} task_ref=task-{id}", s.Path, ef)
+				}
+			}
+		}
+	}
+	if n != 3 {
+		t.Errorf("found %d task merges, want 3 (Review, Fix, Rebase)", n)
+	}
+}
+
+// TestTaskHeadIsChecked: Implement, Review, Fix and Rebase compose the head check; the
+// Merge containment check tests the accepted {head}, never task-{id}, under the
+// merge lock; the Rebase prompt is given {head} to start from; no typed blocked
+// status is left on any task agent.
+func TestTaskHeadIsChecked(t *testing.T) {
+	v := wf.Inspect(taskChild().Def())
+	for _, name := range []string{"Implement", "Review", "Fix", "Rebase"} {
+		if s := findState(t, v, name); !slices.Contains(s.Checks, "head") {
+			t.Errorf("%s checks %v, want the head check", name, s.Checks)
+		}
+	}
+	merge := findState(t, v, "Merge")
+	if want := []string{"git", "merge-base", "--is-ancestor", "{head}", "HEAD"}; !slices.Equal(merge.Argv, want) {
+		t.Errorf("Merge argv %v, want %v", merge.Argv, want)
+	}
+	if len(merge.Locks) == 0 {
+		t.Error("Merge holds no lock: the merge and its containment check must run under the merge lock")
+	}
+	if in := rebaseParams(); !slices.ContainsFunc(in, func(i wf.Input) bool { return reflect.DeepEqual(i, wf.Bound("HEAD", "{head}")) }) {
+		t.Errorf("rebaseParams %v do not bind HEAD to {head}", in)
+	}
+	for _, s := range v.States {
+		for _, e := range s.Edges {
+			if strings.Contains(e.Label, "blocked") && (s.Name == "Implement" || s.Name == "Fix" || s.Name == "Rebase") {
+				t.Errorf("%s still routes %q: a blocked agent calls wf failed --class blocked", s.Name, e.Label)
+			}
+		}
 	}
 }
 
@@ -443,6 +497,9 @@ func newTracker(w *wftest.World, beads ...trackedBead) *tracker {
 		if raw, ok := stampRead(d); ok {
 			return raw, true
 		}
+		if raw, ok := fakeHeadRead(d); ok {
+			return raw, true
+		}
 		switch {
 		case d.Adapter == "bd" && d.Op == "ready":
 			ready := []TaskItem{}
@@ -470,6 +527,43 @@ func newTracker(w *wftest.World, beads ...trackedBead) *tracker {
 		}
 	})
 	return tr
+}
+
+// Task heads of the fake-world scripts: full commit SHAs, the only form the
+// head check and git.Merge accept.
+var (
+	headH1 = strings.Repeat("1", 40)
+	headH2 = strings.Repeat("2", 40)
+	headH3 = strings.Repeat("3", 40)
+	headHR = strings.Repeat("a", 40)
+	ontoO1 = strings.Repeat("b", 40)
+	// headForeign is a commit that resolves but descends from nothing the task
+	// owns: fakeHeadRead answers false to every ancestry read about it.
+	headForeign = strings.Repeat("e", 40)
+)
+
+// implRefused is an Implement answer the head check refuses (it names no
+// head): two of them spend Implement's retry budget and file the blocker. A
+// blocked implementer has no typed status; it calls `wf failed --class blocked`.
+var implRefused = wftest.SubmitAt("Implement", codeImplOut{Status: implDone})
+
+// fakeHeadRead answers the git reads of the head check over a fake world in
+// which every reported head is a commit named by itself that descends from the
+// task base and from onto, and onto is on the integration branch: a head equal
+// to the base it is judged against, or headForeign, are the only refusals it
+// produces.
+func fakeHeadRead(d wf.ObservationDesc) (json.RawMessage, bool) {
+	if d.Adapter != "git" {
+		return nil, false
+	}
+	switch d.Op {
+	case "resolve_commit":
+		raw, _ := json.Marshal(d.Args["ref"])
+		return raw, true
+	case "is_ancestor":
+		return json.RawMessage(strconv.FormatBool(d.Args["b"] != headForeign)), true
+	}
+	return nil, false
 }
 
 // taskScript is the scripted answers of one task that implements, passes review
@@ -511,7 +605,7 @@ func issuedAt(t *testing.T, r wf.JournalRecord) wf.InstructionIssuedData {
 func TestCodeDrainedScripted(t *testing.T) {
 	w := wftest.NewWorld()
 	newTracker(w, trackedBead{ID: "t1"})
-	steps := append(taskScript("h1"), finishScript()...)
+	steps := append(taskScript(headH1), finishScript()...)
 	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 
 	if tr.Terminal() != "harnessDrained" {
@@ -554,8 +648,10 @@ func TestCodeDrainedScripted(t *testing.T) {
 	if !strings.Contains(impl.Prompt, "Body of t1") {
 		t.Errorf("Implement prompt lacks the bead body:\n%s", impl.Prompt)
 	}
-	if impl.Dispatch.Model != "sonnet" || impl.Dispatch.Effort != "" {
-		t.Errorf("Implement dispatch %+v, want model sonnet and no effort hint", impl.Dispatch)
+	// Implement sets no wf.Effort of its own: the effort is the standard
+	// tier's (sonnet/medium on claude), not a per-state hint.
+	if impl.Dispatch.Model != "sonnet" || impl.Dispatch.Effort != "medium" {
+		t.Errorf("Implement dispatch %+v, want the standard tier's model sonnet at effort medium", impl.Dispatch)
 	}
 	if !strings.Contains(byState["Review"].Prompt, "task-reviewer-prompt.md") {
 		t.Errorf("Review prompt is not task-reviewer-prompt.md:\n%s", byState["Review"].Prompt)
@@ -591,7 +687,7 @@ func TestCodeDrainedScripted(t *testing.T) {
 func TestCodeNeverIssuesBlockedTaskEarly(t *testing.T) {
 	w := wftest.NewWorld()
 	newTracker(w, trackedBead{ID: "A"}, trackedBead{ID: "B", BlockedBy: "A"})
-	steps := append(append(taskScript("hA"), taskScript("hB")...), finishScript()...)
+	steps := append(append(taskScript(headH1), taskScript(headH2)...), finishScript()...)
 	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 
 	if tr.Terminal() != "harnessDrained" {
@@ -641,7 +737,12 @@ func codeNullWorld() *wftest.World {
 	w := wftest.NewWorld()
 	files := make(codeSnapshotFiles)
 	wftest.OnApply(w, files.apply)
-	wftest.OnRead(w, files.read)
+	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		if raw, ok := files.read(d); ok {
+			return raw, true
+		}
+		return fakeHeadRead(d)
+	})
 	wftest.Set(w, bd.Show("E1"), bd.Issue{ID: "E1", Status: bd.Open})
 	wftest.Set(w, git.RevParse("/wt", "HEAD"), "tip0")
 	wftest.Set(w, bd.Show("t1"), bd.Issue{ID: "t1", Status: bd.Open})
@@ -727,7 +828,7 @@ func TestScenarioNullRetryThenNoProgressStalls(t *testing.T) {
 	var steps []wftest.Step
 	for range 3 * 2 {
 		steps = append(steps,
-			wftest.SubmitAt("Implement", codeImplOut{Status: implBlocked, Reason: "cannot build"}),
+			implRefused, implRefused,
 			wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
 	}
 	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
@@ -805,13 +906,16 @@ func TestNoStubYieldInCode(t *testing.T) {
 	}
 }
 
-// TestCodeBlockerCarriesReason scripts a blocked implementation: the blocker
-// bead's description is the implementer's reason, triage sees it, and an
-// escalated task ends the launch as blocked with the tallies in the result.
+// TestCodeBlockerCarriesReason scripts a review INVALID twice (refused twice,
+// its retries spent): the blocker bead's description is the Blocker's reason,
+// triage sees it, and an escalated task ends the launch as blocked with the
+// tallies in the result.
 func TestCodeBlockerCarriesReason(t *testing.T) {
 	w := codeNullWorld()
+	invalid := wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictInvalid, Head: headH1, Reason: "needs the missing schema"})
 	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(
-		wftest.SubmitAt("Implement", codeImplOut{Status: implBlocked, Reason: "needs the missing schema"}),
+		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}),
+		invalid, invalid,
 		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}),
 	)
 	if tr.Terminal() != "harnessBlocked" {
@@ -821,7 +925,7 @@ func TestCodeBlockerCarriesReason(t *testing.T) {
 	for _, e := range wftest.Applied(w) {
 		if e.Adapter == "bd" && e.Op == "create" {
 			created = true
-			if got := fmt.Sprint(e.Args); !strings.Contains(got, "needs the missing schema") {
+			if got := fmt.Sprint(e.Args); !strings.Contains(got, "task t1: stage Review failed") {
 				t.Errorf("bd.create args %s lack the reason", got)
 			}
 		}
@@ -832,7 +936,7 @@ func TestCodeBlockerCarriesReason(t *testing.T) {
 	for _, r := range records(tr, wf.JournalInstructionIssued) {
 		if r.State == "Triage" {
 			d := issuedAt(t, r)
-			if !strings.Contains(d.Prompt, "needs the missing schema") || d.Dispatch.Model != "opus" || d.Dispatch.Effort != "high" {
+			if !strings.Contains(d.Prompt, "task t1: stage Review failed") || d.Dispatch.Model != "opus" || d.Dispatch.Effort != "high" {
 				t.Errorf("Triage instruction %+v lacks the reason or opus/high", d)
 			}
 		}
@@ -848,6 +952,101 @@ func TestCodeBlockerCarriesReason(t *testing.T) {
 				t.Errorf("counts %+v, want one blocked task and stop reason blocked", res.Counts)
 			}
 		}
+	}
+}
+
+// blockerReasons returns the description of every bd.create applied in w.
+func blockerReasons(w *wftest.World) []string {
+	var out []string
+	for _, e := range wftest.Applied(w) {
+		if e.Adapter == "bd" && e.Op == "create" {
+			out = append(out, fmt.Sprint(e.Args))
+		}
+	}
+	return out
+}
+
+// TestBlockerNamesImplementStage: an implementer refused twice (no head) files
+// a blocker bead and a Triage prompt that name stage Implement, not another.
+func TestBlockerNamesImplementStage(t *testing.T) {
+	w := codeNullWorld()
+	bad := wftest.SubmitAt("Implement", codeImplOut{Status: implDone})
+	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(
+		bad, bad, wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
+	if tr.Terminal() != "harnessBlocked" {
+		t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
+	}
+	got := blockerReasons(w)
+	if len(got) != 1 || !strings.Contains(got[0], "task t1: stage Implement failed") {
+		t.Errorf("blocker bead args %v, want one naming stage Implement", got)
+	}
+	triaged := false
+	for _, r := range records(tr, wf.JournalInstructionIssued) {
+		if r.State == "Triage" {
+			triaged = true
+			if p := issuedAt(t, r).Prompt; !strings.Contains(p, "task t1: stage Implement failed") {
+				t.Errorf("Triage prompt lacks the Implement reason: %q", p)
+			}
+		}
+	}
+	if !triaged {
+		t.Error("Triage was never dispatched")
+	}
+}
+
+// TestBlockerNamesFixStage: a fix pass refused twice names stage Fix.
+func TestBlockerNamesFixStage(t *testing.T) {
+	w := codeNullWorld()
+	bad := wftest.SubmitAt("Fix", codeFixOut{Status: fixDone})
+	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(
+		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}),
+		wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictNeedsFix, Head: headH1}),
+		bad, bad, wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
+	if tr.Terminal() != "harnessBlocked" {
+		t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
+	}
+	got := blockerReasons(w)
+	if len(got) != 1 || !strings.Contains(got[0], "task t1: stage Fix failed") {
+		t.Errorf("blocker bead args %v, want one naming stage Fix", got)
+	}
+	for _, r := range records(tr, wf.JournalInstructionIssued) {
+		if r.State == "Triage" {
+			if p := issuedAt(t, r).Prompt; !strings.Contains(p, "task t1: stage Fix failed") {
+				t.Errorf("Triage prompt lacks the Fix reason: %q", p)
+			}
+		}
+	}
+}
+
+// TestBlockerStageScopedToImplementationPass: Review fails twice, Triage
+// RESOLVEs, then Implement fails twice: the second blocker names Implement
+// alone, because the failed-stage counters are zeroed with the RESOLVE.
+func TestBlockerStageScopedToImplementationPass(t *testing.T) {
+	w := codeNullWorld()
+	invalid := wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictInvalid, Head: headH1, Reason: "needs the missing schema"})
+	bad := wftest.SubmitAt("Implement", codeImplOut{Status: implDone})
+	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(
+		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}),
+		invalid, invalid,
+		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageResolve}),
+		bad, bad)
+	if tr.Terminal() != "harnessBlocked" {
+		t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
+	}
+	var reasons []string
+	for _, r := range records(tr, wf.JournalAccepted) {
+		if r.State == "Blocker" {
+			reasons = append(reasons, string(r.Data))
+		}
+	}
+	if len(reasons) != 2 {
+		t.Fatalf("Blocker produced %d reasons %v, want 2", len(reasons), reasons)
+	}
+	if !strings.Contains(reasons[0], "stage Review failed") {
+		t.Errorf("first blocker reason %s, want stage Review", reasons[0])
+	}
+	if !strings.Contains(reasons[1], "stage Implement failed") || strings.Contains(reasons[1], "stage Review") {
+		t.Errorf("second blocker reason %s, want stage Implement only", reasons[1])
 	}
 }
 
@@ -905,9 +1104,9 @@ func runOneTask(t *testing.T, root string, lead ...wftest.Step) (*wftest.Trace, 
 	params := harnessParams(t)
 	params[SkillsRootParam] = root
 	steps := append(lead,
-		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: "h1", CompletionKind: "implementation", TestPathspecs: "calc_test.go"}),
-		wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictNeedsFix, Head: "h1"}),
-		wftest.SubmitAt("Fix", codeFixOut{Status: fixDone}))
+		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1, CompletionKind: "implementation", TestPathspecs: "calc_test.go"}),
+		wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictNeedsFix, Head: headH1}),
+		wftest.SubmitAt("Fix", codeFixOut{Status: fixDone, Head: headH2}))
 	steps = append(steps, finishScript()...)
 	tr := wftest.New(codeHarness(false), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessDrained" {
@@ -956,7 +1155,7 @@ func TestTaskPromptsGetEveryBracketParameter(t *testing.T) {
 		}
 	}
 	rev := by["Review"].Inputs
-	if rev["BASE"] != "tip0" || rev["HEAD"] != "h1" || rev["COMPLETION_KIND"] != "implementation" || rev["TEST_PATHSPECS"] != "calc_test.go" {
+	if rev["BASE"] != "tip0" || rev["HEAD"] != headH1 || rev["COMPLETION_KIND"] != "implementation" || rev["TEST_PATHSPECS"] != "calc_test.go" {
 		t.Errorf("Review inputs %v lack the observed base, the implementer's head, completion kind and pathspecs", rev)
 	}
 	if rev["DIFF_FILE"] != "/records/sdd/E1-plan/task-t1-diff.patch" || rev["PLAN_FILE"] != rev["BRIEF_FILE"] {
@@ -1007,7 +1206,7 @@ func TestPrepareIdempotentOnRetry(t *testing.T) {
 	w := wftest.NewWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.EffectDone(w, "git", "worktree_add", wf.KeyOf("task-worktree", "t1"))
-	steps := append(append([]wftest.Step{wftest.CrashAfterIntent("git", "worktree_add"), wftest.Resume()}, taskScript("h1")...), finishScript()...)
+	steps := append(append([]wftest.Step{wftest.CrashAfterIntent("git", "worktree_add"), wftest.Resume()}, taskScript(headH1)...), finishScript()...)
 	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
@@ -1077,7 +1276,7 @@ func TestMergeConflictTakesRebaseThenLands(t *testing.T) {
 	w := wftest.NewWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.ExitOnce(w, 1, "git", "merge-base", "--is-ancestor")
-	steps := append(append(taskScript("h1"), wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseDone, Head: "h2"})), finishScript()...)
+	steps := append(append(taskScript(headH1), wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseDone, Head: headH2, Onto: ontoO1})), finishScript()...)
 	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
@@ -1085,8 +1284,11 @@ func TestMergeConflictTakesRebaseThenLands(t *testing.T) {
 	if n := rebaseVisits(tr); n != 1 {
 		t.Errorf("Rebase visited %d times, want 1 (route %v)", n, tr.Route())
 	}
+	if got := firstIssued(t, tr)["Rebase"].Inputs["HEAD"]; got != headH1 {
+		t.Errorf("Rebase HEAD input %q, want the reviewed head h1 it starts from", got)
+	}
 	keys := mergeKeys(w)
-	if len(keys) != 2 || !strings.HasSuffix(keys[0], "h1") || !strings.HasSuffix(keys[1], "h2") {
+	if len(keys) != 2 || !strings.HasSuffix(keys[0], headH1) || !strings.HasSuffix(keys[1], headH2) {
 		t.Errorf("git.merge keys %v, want one at h1 then one at the rebased head h2", keys)
 	}
 	rebase := firstIssued(t, tr)["Rebase"]
@@ -1112,7 +1314,7 @@ func TestSecondConflictGoesToBlocker(t *testing.T) {
 	w := wftest.NewWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.Exit(w, 1, "git", "merge-base", "--is-ancestor")
-	steps := append(append(taskScript("h1"), wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseDone, Head: "h2"})),
+	steps := append(append(taskScript(headH1), wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseDone, Head: headH2, Onto: ontoO1})),
 		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
 	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessBlocked" {
@@ -1128,8 +1330,8 @@ func TestSecondConflictGoesToBlocker(t *testing.T) {
 	for _, e := range wftest.Applied(w) {
 		if e.Adapter == "bd" && e.Op == "create" {
 			created = true
-			if got := fmt.Sprint(e.Args); !strings.Contains(got, "merge did not land") {
-				t.Errorf("blocker bead args %s lack the merge-did-not-land reason", got)
+			if got := fmt.Sprint(e.Args); !strings.Contains(got, "task t1: stage Merge failed") {
+				t.Errorf("blocker bead args %s lack the failed-stage reason", got)
 			}
 		}
 		if e.Adapter == "bd" && e.Op == "close" {
@@ -1141,14 +1343,15 @@ func TestSecondConflictGoesToBlocker(t *testing.T) {
 	}
 }
 
-// TestRebaseBlockedFilesItsReason: a rebase the agent cannot resolve goes to the
-// blocker with the agent's reason and is not merged.
-func TestRebaseBlockedFilesItsReason(t *testing.T) {
+// TestRebaseFailedTwiceGoesToBlocker: a rebase that is refused twice (here: it
+// names no head) spends its retries, goes to the blocker and is not merged. A
+// rebase the agent cannot resolve calls `wf failed --class blocked` instead.
+func TestRebaseFailedTwiceGoesToBlocker(t *testing.T) {
 	w := wftest.NewWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.Exit(w, 1, "git", "merge-base", "--is-ancestor")
-	steps := append(taskScript("h1"),
-		wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseBlocked, Reason: "calc.go conflicts in intent"}),
+	bad := wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseDone})
+	steps := append(taskScript(headH1), bad, bad,
 		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
 	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessBlocked" {
@@ -1159,10 +1362,15 @@ func TestRebaseBlockedFilesItsReason(t *testing.T) {
 	}
 	found := false
 	for _, e := range wftest.Applied(w) {
-		found = found || (e.Adapter == "bd" && e.Op == "create" && strings.Contains(fmt.Sprint(e.Args), "calc.go conflicts in intent"))
+		if e.Adapter == "bd" && e.Op == "create" {
+			found = true
+			if got := fmt.Sprint(e.Args); !strings.Contains(got, "task t1: stage Rebase failed") {
+				t.Errorf("blocker bead args %s lack the failed-stage reason", got)
+			}
+		}
 	}
 	if !found {
-		t.Error("the blocker bead lacks the rebase agent's reason")
+		t.Error("no blocker bead was filed after the rebase failed twice")
 	}
 }
 
@@ -1207,9 +1415,9 @@ func newCodeEngine(t *testing.T, w *wftest.World) *codeEngine {
 	return ce
 }
 
-func (ce *codeEngine) handOut(t *testing.T, slots int) []wf.Instruction {
+func (ce *codeEngine) handOut(t *testing.T, n int) []wf.Instruction {
 	t.Helper()
-	ins, err := ce.e.HandOut(ce.run, slots)
+	ins, err := ce.e.HandOut(ce.run, n)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1268,9 +1476,10 @@ func TestCodeRoundPicksUpAndWithdraws(t *testing.T) {
 	}
 }
 
-// A hand-out nobody started expires and the unit is reissued; the reissue is
-// prepared on the predecessor's worktree, and the one idempotent worktree
-// setup is not repeated.
+// A hand-out nobody started expires and is re-offered under the same name on
+// the same worktree. A claimed unit whose child never fetched its prompt is
+// lost at the spawn window and reissued; the reissue is prepared on the
+// predecessor's worktree, and the one idempotent worktree setup is not repeated.
 func TestCodeReissuedUnitReusesWorktree(t *testing.T) {
 	w := wftest.NewWorld()
 	newTracker(w, trackedBead{ID: "t1"})
@@ -1281,14 +1490,30 @@ func TestCodeReissuedUnitReusesWorktree(t *testing.T) {
 		t.Fatalf("first HandOut = %+v, want t1's Implement#1", first)
 	}
 	ce.now = ce.now.Add(3 * time.Minute) // past the 2m hand-out window
+	reoffered := ce.handOut(t, 1)
+	if len(reoffered) != 1 || reoffered[0].Name != first[0].Name {
+		t.Fatalf("second HandOut = %+v, want %s re-offered under the same name", reoffered, first[0].Name)
+	}
+	if lost := ce.kind(t, wf.JournalAttemptLost); len(lost) != 0 {
+		t.Errorf("%d attempt_lost records, want none for an expired hand-out (it is re-offered)", len(lost))
+	}
+	if first[0].Workspace == "" || first[0].Workspace != reoffered[0].Workspace {
+		t.Errorf("workspaces %q then %q, want the same task worktree on re-offer", first[0].Workspace, reoffered[0].Workspace)
+	}
+
+	// Claimed by started, never fetched: lost at the 3m spawn window.
+	if err := ce.e.Started(ce.run, reoffered[0].Name, wf.Claim{Harness: "claude", Session: "s1"}); err != nil {
+		t.Fatal(err)
+	}
+	ce.now = ce.now.Add(4 * time.Minute)
 	second := ce.handOut(t, 1)
 	if len(second) != 1 || !strings.HasSuffix(second[0].Name, "#2") || strings.TrimSuffix(second[0].Name, "#2") != strings.TrimSuffix(first[0].Name, "#1") {
-		t.Fatalf("second HandOut = %+v, want the reissued #2 of %s", second, first[0].Name)
+		t.Fatalf("third HandOut = %+v, want the reissued #2 of %s", second, first[0].Name)
 	}
 	if lost := ce.kind(t, wf.JournalAttemptLost); len(lost) != 1 {
-		t.Errorf("%d attempt_lost records, want 1 for the expired hand-out", len(lost))
+		t.Errorf("%d attempt_lost records, want 1 for the unit lost at the spawn window", len(lost))
 	}
-	if first[0].Workspace == "" || first[0].Workspace != second[0].Workspace {
+	if first[0].Workspace != second[0].Workspace {
 		t.Errorf("workspaces %q then %q, want the same task worktree", first[0].Workspace, second[0].Workspace)
 	}
 	var adds []wf.ExternalEffect
@@ -1320,7 +1545,7 @@ func sweepArgv(w *wftest.World) []string {
 func TestFinishSweepsTaskWorktrees(t *testing.T) {
 	w := wftest.NewWorld()
 	newTracker(w, trackedBead{ID: "t1"})
-	steps := append(taskScript("h1"), finishScript()...)
+	steps := append(taskScript(headH1), finishScript()...)
 	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
@@ -1344,7 +1569,7 @@ func TestFinishSweepsTaskWorktrees(t *testing.T) {
 func TestFinishSweepDeferredStillSweeps(t *testing.T) {
 	w := wftest.NewWorld()
 	newTracker(w, trackedBead{ID: "t1"})
-	steps := append(taskScript("h1"), wftest.SubmitAt("FinalRev", cleanReview()))
+	steps := append(taskScript(headH1), wftest.SubmitAt("FinalRev", cleanReview()))
 	tr := wftest.New(codeHarness(true), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
@@ -1487,5 +1712,541 @@ func TestTaskSweepScriptRecordsUnverifiedAndFailsOnBadInput(t *testing.T) {
 		if kept != tc.kept {
 			t.Errorf("%q: kept file %q, want %q", tc.body, kept, tc.kept)
 		}
+	}
+}
+
+// mergeCommits lists the commit argument of each git.merge the world applied.
+func mergeCommits(w *wftest.World) []string {
+	var out []string
+	for _, e := range wftest.Applied(w) {
+		if e.Adapter == "git" && e.Op == "merge" {
+			out = append(out, fmt.Sprint(e.Args["commit"]))
+		}
+	}
+	return out
+}
+
+// refusals lists the refusal reasons journaled at the states ending in state.
+func refusals(t *testing.T, tr *wftest.Trace, state string) []string {
+	t.Helper()
+	var out []string
+	for _, r := range records(tr, wf.JournalRefused) {
+		if r.State == state || strings.HasSuffix(r.State, "/"+state) {
+			out = append(out, string(r.Data))
+		}
+	}
+	return out
+}
+
+// TestDoneAtTaskBaseIsRefused: an implementer that reports done with its head
+// at the task base (it committed nothing) is refused by the head check, and
+// the task goes on: the next answer, with a real head, is accepted and merged.
+func TestDoneAtTaskBaseIsRefused(t *testing.T) {
+	w := wftest.NewWorld()
+	newTracker(w, trackedBead{ID: "t1"})
+	base := strings.Repeat("c", 40)
+	wftest.Set(w, git.RevParse("/wt", "HEAD"), base)
+	steps := append([]wftest.Step{wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: base})}, taskScript(headH1)...)
+	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(append(steps, finishScript()...)...)
+	if tr.Terminal() != "harnessDrained" {
+		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
+	}
+	if got := refusals(t, tr, "Implement"); len(got) != 1 || !strings.Contains(got[0], "equals the task base") {
+		t.Errorf("Implement refusals %v, want one naming the head equal to the task base", got)
+	}
+	if got := mergeCommits(w); !slices.Equal(got, []string{headH1}) {
+		t.Errorf("merged commits %v, want only the accepted head h1", got)
+	}
+}
+
+// TestVerificationOnlyAtTaskBaseIsAccepted: a verification-only implementation
+// reports head == task base and is accepted, and its review at that same head
+// is too; the same head from a plain implementation stays refused (above).
+func TestVerificationOnlyAtTaskBaseIsAccepted(t *testing.T) {
+	w := wftest.NewWorld()
+	newTracker(w, trackedBead{ID: "t1"})
+	base := strings.Repeat("c", 40)
+	wftest.Set(w, git.RevParse("/wt", "HEAD"), base)
+	steps := append([]wftest.Step{
+		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: base, CompletionKind: "verification-only"}),
+		wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictClean, Head: base}),
+	}, finishScript()...)
+	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	if tr.Terminal() != "harnessDrained" {
+		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
+	}
+	if got := refusals(t, tr, "Implement"); len(got) != 0 {
+		t.Errorf("Implement refusals %v, want none", got)
+	}
+	if got := refusals(t, tr, "Review"); len(got) != 0 {
+		t.Errorf("Review refusals %v, want none", got)
+	}
+}
+
+// TestFixAtTaskBase: a Fix that commits nothing reports head == task base. A
+// verification-only task accepts it; an implementation task's Fix at base is
+// refused as before.
+func TestFixAtTaskBase(t *testing.T) {
+	base := strings.Repeat("c", 40)
+	run := func(impl codeImplOut, fixKind string, rest ...wftest.Step) (*wftest.Trace, *wftest.World) {
+		w := wftest.NewWorld()
+		newTracker(w, trackedBead{ID: "t1"})
+		wftest.Set(w, git.RevParse("/wt", "HEAD"), base)
+		steps := append([]wftest.Step{
+			wftest.SubmitAt("Implement", impl),
+			wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictNeedsFix, Head: impl.Head}),
+			wftest.SubmitAt("Fix", codeFixOut{Status: fixDone, Head: base, CompletionKind: fixKind}),
+		}, rest...)
+		tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(append(steps, finishScript()...)...)
+		if tr.Terminal() != "harnessDrained" {
+			t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
+		}
+		return tr, w
+	}
+	t.Run("verification-only accepted", func(t *testing.T) {
+		tr, _ := run(codeImplOut{Status: implDone, Head: base, CompletionKind: "verification-only"}, "verification-only")
+		if got := refusals(t, tr, "Fix"); len(got) != 0 {
+			t.Errorf("Fix refusals %v, want none", got)
+		}
+	})
+	t.Run("implementation task claiming verification-only refused", func(t *testing.T) {
+		tr, _ := run(codeImplOut{Status: implDone, Head: headH1}, "verification-only", wftest.SubmitAt("Fix", codeFixOut{Status: fixDone, Head: headH2}))
+		if got := refusals(t, tr, "Fix"); len(got) != 1 || !strings.Contains(got[0], "the implementation did not") {
+			t.Errorf("Fix refusals %v, want one naming the mismatched completion kind", got)
+		}
+	})
+	t.Run("implementation refused", func(t *testing.T) {
+		tr, w := run(codeImplOut{Status: implDone, Head: headH1}, "", wftest.SubmitAt("Fix", codeFixOut{Status: fixDone, Head: headH2}))
+		if got := refusals(t, tr, "Fix"); len(got) != 1 || !strings.Contains(got[0], "equals the task base") {
+			t.Errorf("Fix refusals %v, want one naming the head equal to the task base", got)
+		}
+		if got := mergeCommits(w); !slices.Equal(got, []string{headH2}) {
+			t.Errorf("merged commits %v, want the fix's head h2", got)
+		}
+	})
+}
+
+// TestFixWithoutHeadIsRefused: a fix that reports done without a head is
+// refused; the accepted fix's head, not the reviewed one, is what merges.
+func TestFixWithoutHeadIsRefused(t *testing.T) {
+	w := wftest.NewWorld()
+	newTracker(w, trackedBead{ID: "t1"})
+	steps := []wftest.Step{
+		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}),
+		wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictNeedsFix, Head: headH1}),
+		wftest.SubmitAt("Fix", codeFixOut{Status: fixDone}),
+		wftest.SubmitAt("Fix", codeFixOut{Status: fixDone, Head: headH2}),
+	}
+	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(append(steps, finishScript()...)...)
+	if tr.Terminal() != "harnessDrained" {
+		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
+	}
+	if got := refusals(t, tr, "Fix"); len(got) != 1 || !strings.Contains(got[0], `head \"\"`) {
+		t.Errorf("Fix refusals %v, want one naming the empty head", got)
+	}
+	if got := mergeCommits(w); !slices.Equal(got, []string{headH2}) {
+		t.Errorf("merged commits %v, want the fix's head h2", got)
+	}
+}
+
+// TestReviewCleanMergesAcceptedHead: a CLEAN verdict whose head is a commit
+// the head check accepts merges that head.
+func TestReviewCleanMergesAcceptedHead(t *testing.T) {
+	w := wftest.NewWorld()
+	newTracker(w, trackedBead{ID: "t1"})
+	steps := []wftest.Step{
+		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}),
+		wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictClean, Head: headH1}),
+	}
+	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(append(steps, finishScript()...)...)
+	if tr.Terminal() != "harnessDrained" {
+		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
+	}
+	if got := refusals(t, tr, "Review"); len(got) != 0 {
+		t.Errorf("Review refusals %v, want none", got)
+	}
+	if got := mergeCommits(w); !slices.Equal(got, []string{headH1}) {
+		t.Errorf("merged commits %v, want the accepted head h1", got)
+	}
+}
+
+// TestReviewPostDoneHeadIsRefused: a CLEAN verdict whose head is a valid task
+// commit but not the accepted implementation head (a post-done commit) is
+// refused; the retry naming the accepted head merges.
+func TestReviewPostDoneHeadIsRefused(t *testing.T) {
+	w := wftest.NewWorld()
+	newTracker(w, trackedBead{ID: "t1"})
+	steps := []wftest.Step{
+		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}),
+		wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictClean, Head: headHR}),
+		wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictClean, Head: headH1}),
+	}
+	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(append(steps, finishScript()...)...)
+	if tr.Terminal() != "harnessDrained" {
+		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
+	}
+	if got := refusals(t, tr, "Review"); len(got) != 1 || !strings.Contains(got[0], "not the accepted implementation head") {
+		t.Errorf("Review refusals %v, want one naming the non-accepted head", got)
+	}
+	if got := mergeCommits(w); !slices.Equal(got, []string{headH1}) {
+		t.Errorf("merged commits %v, want only the accepted head h1", got)
+	}
+}
+
+// TestReviewHeadIsRefused: a CLEAN verdict naming the task base, or a commit
+// that does not descend from it (a foreign commit), is refused by the head
+// check before the merge; the next review, with an accepted head, merges.
+func TestReviewHeadIsRefused(t *testing.T) {
+	base := strings.Repeat("c", 40)
+	for _, tc := range []struct{ name, head, want string }{
+		// Equality with the base is no longer the head check's refusal for a
+		// review (a verification-only implementation reviews head == base);
+		// the implemented-head check refuses it when the implementation differs.
+		{"task base", base, "not the accepted implementation head"},
+		{"foreign commit", headForeign, "does not descend"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := wftest.NewWorld()
+			newTracker(w, trackedBead{ID: "t1"})
+			wftest.Set(w, git.RevParse("/wt", "HEAD"), base)
+			steps := []wftest.Step{
+				wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}),
+				wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictClean, Head: tc.head}),
+				wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictClean, Head: headH1}),
+			}
+			tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(append(steps, finishScript()...)...)
+			if tr.Terminal() != "harnessDrained" {
+				t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
+			}
+			if got := refusals(t, tr, "Review"); len(got) != 1 || !strings.Contains(got[0], tc.want) {
+				t.Errorf("Review refusals %v, want one containing %q", got, tc.want)
+			}
+			if got := mergeCommits(w); !slices.Equal(got, []string{headH1}) {
+				t.Errorf("merged commits %v, want only the accepted head h1", got)
+			}
+		})
+	}
+}
+
+// TestFixPromptReportsHead pins the fix prompt's head reporting: the Fix pass
+// section names `head` as required and what it is, and the Fix instruction's
+// typed-result schema requires it. The task review returns the head it
+// reviewed, the commit a CLEAN verdict merges.
+func TestFixPromptReportsHead(t *testing.T) {
+	skills, _ := promptLintFiles(t)
+	review, err := os.ReadFile(filepath.Join(skills, "super-code/task-reviewer-prompt.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(review), "- `head`: the commit you reviewed, as the full commit SHA `git rev-parse [HEAD]` prints.") {
+		t.Error("the task reviewer prompt does not return the reviewed head")
+	}
+	raw, err := os.ReadFile(filepath.Join(skills, "super-code/implementer-prompt.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, fix, ok := strings.Cut(string(raw), "\n## Fix pass\n")
+	if !ok {
+		t.Fatal("implementer-prompt.md has no Fix pass section")
+	}
+	if i := strings.Index(fix, "\n## "); i >= 0 {
+		fix = fix[:i]
+	}
+	_, ret, ok := strings.Cut(fix, "\nReturn: ")
+	if !ok || !strings.Contains(ret, "`head` (required: the full commit SHA\n`git rev-parse HEAD`") || !strings.Contains(ret, "merges exactly this commit") {
+		t.Errorf("the Fix pass Return line does not instruct reporting the required head: %q", ret)
+	}
+	tr, _ := runOneTask(t, taskPromptsRoot(t))
+	prompt := firstIssued(t, tr)["Fix"].Prompt
+	req := regexp.MustCompile(`"required":\s*\[([^\]]*)\]`).FindAllStringSubmatch(prompt, -1)
+	if len(req) == 0 || !strings.Contains(req[len(req)-1][1], `"head"`) {
+		t.Errorf("the Fix schema does not require head: %v", req)
+	}
+}
+
+// realGitWorld serves the git adapter and the Merge containment command through
+// the real git and shell runtimes over a fixture repository; every other read
+// and effect goes to the fake world.
+type realGitWorld struct {
+	w          *wftest.World
+	git, shell wf.AdapterRuntime
+}
+
+func (realGitWorld) Ops() []string { return []string{"*"} }
+
+func (m realGitWorld) of(adapter string, args map[string]any) wf.AdapterRuntime {
+	if adapter == "git" {
+		return m.git
+	}
+	if argv, _ := args["argv"].([]any); adapter == "shell" && len(argv) >= 3 && argv[0] == "git" && argv[1] == "merge-base" && argv[2] == "--is-ancestor" {
+		return m.shell
+	}
+	return m.w
+}
+
+func (m realGitWorld) Read(ws string, d wf.ObservationDesc) (json.RawMessage, error) {
+	return m.of(d.Adapter, d.Args).Read(ws, d)
+}
+
+func (m realGitWorld) Apply(ws string, e wf.ExternalEffect) (json.RawMessage, error) {
+	return m.of(e.Adapter, e.Args).Apply(ws, e)
+}
+
+func (m realGitWorld) Check(ws string, e wf.ExternalEffect) (wf.EffectStatus, error) {
+	return m.of(e.Adapter, e.Args).Check(ws, e)
+}
+
+// gitTaskRun drives one task of the code harness over a real repository: the
+// integration checkout is the workspace on branch super-auto/s1, and the test
+// plays each agent through answer.
+type gitTaskRun struct {
+	t    *testing.T
+	repo string
+	j    wf.Journal
+	e    wf.Executor
+	run  wf.RunID
+}
+
+func newGitTaskRun(t *testing.T) *gitTaskRun {
+	t.Helper()
+	repo := preflightReadyRepo(t, "super-auto/s1")
+	for k, v := range map[string]string{"GIT_AUTHOR_NAME": "a", "GIT_AUTHOR_EMAIL": "a@b", "GIT_COMMITTER_NAME": "a", "GIT_COMMITTER_EMAIL": "a@b"} {
+		t.Setenv(k, v)
+	}
+	g := &gitTaskRun{t: t, repo: repo, j: wf.MemJournal()}
+	if err := os.WriteFile(filepath.Join(repo, ".git/info/exclude"), []byte(".worktrees/\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	g.commit(repo, "calc.txt", "one\ntwo\nthree\n")
+	w := wftest.NewWorld()
+	newTracker(w, trackedBead{ID: "t1"})
+	reg := wf.NewAdapters()
+	if err := reg.Register(realGitWorld{w: w, git: git.Runtime(git.Config{}), shell: shell.Runtime(shell.Config{})}); err != nil {
+		t.Fatal(err)
+	}
+	h := codeHarness(false)
+	g.e = wf.NewEngine(g.j, reg, wf.EngineOptions{Defs: []*wf.Def{h}, Workspace: repo})
+	params := harnessParams(t)
+	params["worktree"], params["integrationWorktree"] = repo, repo
+	run, err := g.e.Run(h, params, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g.run = run
+	return g
+}
+
+// git runs git in dir and returns its trimmed stdout.
+func (g *gitTaskRun) git(dir string, args ...string) string {
+	g.t.Helper()
+	out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput()
+	if err != nil {
+		g.t.Fatalf("git %v: %v\n%s", args, err, out)
+	}
+	return strings.TrimSpace(string(out))
+}
+
+// commit writes file in dir, commits it and returns the new HEAD.
+func (g *gitTaskRun) commit(dir, file, body string) string {
+	g.t.Helper()
+	if err := os.WriteFile(filepath.Join(dir, file), []byte(body), 0o644); err != nil {
+		g.t.Fatal(err)
+	}
+	g.git(dir, "add", file)
+	g.git(dir, "commit", "-q", "-m", file)
+	return g.git(dir, "rev-parse", "HEAD")
+}
+
+// taskWorktree is the task worktree the engine cut for t1.
+func (g *gitTaskRun) taskWorktree() string {
+	return filepath.Join(g.repo, ".worktrees/super-auto/s1--task-t1")
+}
+
+// answer submits out to the open agent instruction at state, after running
+// act (the agent's work) with the instruction; it fails when state is not open.
+func (g *gitTaskRun) answer(state string, act func(wf.Instruction) any) wf.SubmitResult {
+	g.t.Helper()
+	ins, err := g.e.Next(g.run, "")
+	if err != nil {
+		g.t.Fatal(err)
+	}
+	for _, in := range ins {
+		if in.Kind == wf.InstructionAgent && pathMatches(in.State, state) {
+			raw, err := json.Marshal(act(in))
+			if err != nil {
+				g.t.Fatal(err)
+			}
+			res, err := g.e.Submit(g.run, wf.Submission{Token: in.Token, Child: in.Child, Output: raw})
+			if err != nil {
+				g.t.Fatal(err)
+			}
+			return res
+		}
+	}
+	g.t.Fatalf("no open %s instruction; open: %+v", state, ins)
+	return wf.SubmitResult{}
+}
+
+// openStates drives the run and lists the states of its open agent instructions.
+func (g *gitTaskRun) openStates() []string {
+	g.t.Helper()
+	ins, err := g.e.Next(g.run, "")
+	if err != nil {
+		g.t.Fatal(err)
+	}
+	var out []string
+	for _, in := range ins {
+		out = append(out, in.State)
+	}
+	return out
+}
+
+// mutations is the post_done_mutation records of the run.
+func (g *gitTaskRun) mutations() []wf.PostDoneMutationData {
+	g.t.Helper()
+	unlock, err := g.j.Lock(g.run)
+	if err != nil {
+		g.t.Fatal(err)
+	}
+	defer unlock()
+	recs, err := g.j.Records(g.run)
+	if err != nil {
+		g.t.Fatal(err)
+	}
+	var out []wf.PostDoneMutationData
+	for _, r := range recs {
+		if r.Kind == wf.JournalPostDoneMutation {
+			var d wf.PostDoneMutationData
+			if err := json.Unmarshal(r.Data, &d); err != nil {
+				g.t.Fatal(err)
+			}
+			out = append(out, d)
+		}
+	}
+	return out
+}
+
+// pathMatches reports whether the qualified state ends in the path elements of
+// path.
+func pathMatches(state, path string) bool { return state == path || strings.HasSuffix(state, "/"+path) }
+
+// implementAndReview plays the implementer (one commit changing calc.txt's
+// first line) and returns its head; the review is left open.
+func (g *gitTaskRun) implement() string {
+	g.t.Helper()
+	var head string
+	res := g.answer("Implement", func(wf.Instruction) any {
+		head = g.commit(g.taskWorktree(), "calc.txt", "ONE\ntwo\nthree\n")
+		return codeImplOut{Status: implDone, Head: head, CompletionKind: "implementation", TestPathspecs: "calc.txt"}
+	})
+	if res.Class != wf.Accepted {
+		g.t.Fatalf("Implement %+v, want accepted", res)
+	}
+	return head
+}
+
+// TestPostDoneCommitIsNotMerged: the implementer commits again on task-t1 after
+// review CLEAN. The merge lands the reviewed head, so the integration tree is
+// exactly the reviewed tree, and post_done_mutation names the moved ref.
+func TestPostDoneCommitIsNotMerged(t *testing.T) {
+	g := newGitTaskRun(t)
+	head := g.implement()
+	var rogue string
+	g.answer("Review", func(wf.Instruction) any {
+		rogue = g.commit(g.taskWorktree(), "rogue.txt", "after done\n")
+		return codeReviewVerdict{Verdict: verdictClean, Head: head}
+	})
+	if open := g.openStates(); slices.ContainsFunc(open, func(s string) bool { return pathMatches(s, "Rebase") }) {
+		t.Fatalf("open %v: the clean merge did not land", open)
+	}
+	if got, want := g.git(g.repo, "rev-parse", "HEAD^{tree}"), g.git(g.repo, "rev-parse", head+"^{tree}"); got != want {
+		t.Errorf("integration tree %s, want the reviewed head's tree %s", got, want)
+	}
+	if out, err := exec.Command("git", "-C", g.repo, "merge-base", "--is-ancestor", rogue, "HEAD").CombinedOutput(); err == nil {
+		t.Errorf("the post-done commit %s reached the integration branch (%s)", rogue, out)
+	}
+	m := g.mutations()
+	if len(m) != 1 || m[0].TaskRef != "task-t1" || m[0].RefTarget != rogue || m[0].Commit != head {
+		t.Errorf("post_done_mutation %+v, want one: task-t1 at %s, merged %s", m, rogue, head)
+	}
+}
+
+// TestUnmovedTaskRefJournalsNoPostDoneMutation: nothing commits on task-t1
+// after done, so the merge lands the reviewed head and journals no
+// post_done_mutation.
+func TestUnmovedTaskRefJournalsNoPostDoneMutation(t *testing.T) {
+	g := newGitTaskRun(t)
+	head := g.implement()
+	g.answer("Review", func(wf.Instruction) any {
+		return codeReviewVerdict{Verdict: verdictClean, Head: head}
+	})
+	if open := g.openStates(); slices.ContainsFunc(open, func(s string) bool { return pathMatches(s, "Rebase") }) {
+		t.Fatalf("open %v: the clean merge did not land", open)
+	}
+	if got, want := g.git(g.repo, "rev-parse", "HEAD^{tree}"), g.git(g.repo, "rev-parse", head+"^{tree}"); got != want {
+		t.Errorf("integration tree %s, want the reviewed head's tree %s", got, want)
+	}
+	if m := g.mutations(); len(m) != 0 {
+		t.Errorf("post_done_mutation %+v, want none for an unmoved task ref", m)
+	}
+}
+
+// TestRebaseStartsFromAcceptedHead: after done the agent commits on task-t1, a
+// sibling's conflicting change lands, and the merge conflicts. Rebase is given
+// the reviewed head, resets to it, rebases onto the integration tip and, while
+// it works, the integration branch moves again. The rebased head still merges
+// (under the merge lock Merge holds): the integration branch then has the
+// reviewed change, both sibling commits and not the post-done commit.
+func TestRebaseStartsFromAcceptedHead(t *testing.T) {
+	g := newGitTaskRun(t)
+	head := g.implement()
+	var rogue string
+	g.answer("Review", func(wf.Instruction) any {
+		rogue = g.commit(g.taskWorktree(), "rogue.txt", "after done\n")
+		g.commit(g.repo, "calc.txt", "uno\ntwo\nthree\n") // a sibling merge that conflicts
+		return codeReviewVerdict{Verdict: verdictClean, Head: head}
+	})
+	var rebased string
+	res := g.answer("Rebase", func(in wf.Instruction) any {
+		wt := g.taskWorktree()
+		if in.Inputs["HEAD"] != head {
+			t.Errorf("Rebase HEAD input %q, want the reviewed head %s", in.Inputs["HEAD"], head)
+		}
+		g.git(wt, "reset", "-q", "--hard", in.Inputs["HEAD"])
+		onto := g.git(wt, "rev-parse", "super-auto/s1")
+		if out, err := exec.Command("git", "-C", wt, "rebase", onto).CombinedOutput(); err == nil {
+			t.Fatalf("rebase onto the conflicting sibling did not conflict: %s", out)
+		}
+		if err := os.WriteFile(filepath.Join(wt, "calc.txt"), []byte("ONE uno\ntwo\nthree\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		g.git(wt, "add", "calc.txt")
+		g.git(wt, "-c", "core.editor=true", "rebase", "--continue")
+		rebased = g.git(wt, "rev-parse", "HEAD")
+		g.commit(g.repo, "other.txt", "moved on\n") // the integration branch moves during the rebase
+		return codeRebaseOut{Status: rebaseDone, Head: rebased, Onto: onto}
+	})
+	if res.Class != wf.Accepted {
+		t.Fatalf("Rebase %+v, want accepted", res)
+	}
+	if open := g.openStates(); slices.ContainsFunc(open, func(s string) bool { return pathMatches(s, "Triage") || pathMatches(s, "Rebase") }) {
+		t.Fatalf("open %v: the rebased head did not land", open)
+	}
+	if _, err := exec.Command("git", "-C", g.repo, "merge-base", "--is-ancestor", rebased, "HEAD").CombinedOutput(); err != nil {
+		t.Errorf("the rebased head %s is not on the integration branch", rebased)
+	}
+	if out, err := exec.Command("git", "-C", g.repo, "merge-base", "--is-ancestor", rogue, "HEAD").CombinedOutput(); err == nil {
+		t.Errorf("the post-done commit %s reached the integration branch (%s)", rogue, out)
+	}
+	if _, err := os.Stat(filepath.Join(g.repo, "rogue.txt")); err == nil {
+		t.Error("the integration tree holds the post-done commit's file")
+	}
+	for file, want := range map[string]string{"calc.txt": "ONE uno\ntwo\nthree\n", "other.txt": "moved on\n"} {
+		if got, err := os.ReadFile(filepath.Join(g.repo, file)); err != nil || string(got) != want {
+			t.Errorf("integration %s = %q (%v), want %q", file, got, err, want)
+		}
+	}
+	if m := g.mutations(); len(m) != 1 || m[0].RefTarget != rogue || m[0].Commit != head {
+		t.Errorf("post_done_mutation %+v, want one, from the conflicting merge of %s", m, head)
 	}
 }

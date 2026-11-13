@@ -48,7 +48,7 @@ var invariantEnforcement = []struct {
 	{18, "Report and ReportStalled run report-status; ReportRender reaches Finish only through Report", true},
 	{19, "no Sub or Map in the tree has child superauto; no edge re-enters PreflightTracker; StaleGate follow edge keeps the recorded skillSource", true},
 	{20, "ReportCollect Cases include the gaps exit, which continues to CodeLanded and retains the gap (collectionGaps, read by the CapThrashTest and ConvergedTest guards); ReportCollect consumes the producer's codeBuckets", true},
-	{21, "task/Review INVALID route case re-dispatches once per implementation pass (invalidRetries/resolves), then routes to Blocker (runtime: INVALID -> retry once -> BLOCKED)", false},
+	{21, "task/Review review-valid check refuses INVALID, so Review's own Retry(Const(2)) re-dispatches it once per visit (one per implementation pass), then exhausts to Blocker (runtime: INVALID -> retry once -> BLOCKED)", false},
 	{22, "super-code/RoundEnd: a no-progress round with no swallowed null routes to CodeStalled at once; one with a null retries up to twice (nullRounds scoped to progressRounds), the third stops as CodeOutage or CodeStalled (6.8 bounded null-retry); top-level Code stalled exit collects with the stalled status (runtime: stall)", false},
 }
 
@@ -1125,14 +1125,13 @@ func TestInvariantRuntimeElements(t *testing.T) {
 	task := findDef(t, v, "task")
 	review := findState(t, task, "Review")
 	if review.MaxVisits != "" {
-		t.Errorf("task/Review Budget %q, want none (the per-pass invalidRetries guard is the bound)", review.MaxVisits)
+		t.Errorf("task/Review Budget %q, want none (the Retry attempt budget is the bound)", review.MaxVisits)
 	}
-	var to []string
-	for _, e := range invRouteEdges(t, review, "INVALID") {
-		to = append(to, e.To)
+	if review.Retry == nil || review.Retry.MaxConst != 2 || review.Retry.Exhausted != "review failed twice or INVALID twice" {
+		t.Errorf("task/Review retry %+v, want Const(2) exhausting to Blocker", review.Retry)
 	}
-	if !slices.Equal(to, []string{"Review", "Blocker"}) {
-		t.Errorf("task/Review INVALID route candidates go to %v, want [Review Blocker]", to)
+	if !slices.Contains(review.Checks, "review-valid") {
+		t.Errorf("task/Review checks %v lack review-valid, which refuses INVALID so Retry re-dispatches it", review.Checks)
 	}
 	code := findDef(t, v, "super-code")
 	if slices.ContainsFunc(code.States, func(st wf.StateView) bool { return st.Name == "NoProgress" }) {
@@ -1333,7 +1332,7 @@ func TestExhaustedEdgesAudited(t *testing.T) {
 		{"superauto", "ReportPairInvalidChecked", "report invalidation verification failed", "StopStalled"},
 		{"superauto", "ReportPairInvalidChecked", "report invalidation readback unavailable", "StopStalled"},
 		// task.
-		{"task", "Review", "INVALID twice in this pass", "Blocker"},
+		{"task", "Review", "review failed twice or INVALID twice", "Blocker"},
 		// redesign-cycle, both before the commit.
 		{"redesign-cycle", "Started", "aborted — no amend produced", "RedesignAborted"},
 		{"redesign-cycle", "AmendChecked", "aborted — amend-check bad invocation not fixed", "RedesignAborted"},
@@ -1394,7 +1393,6 @@ func TestPerRoundCapsAreScoped(t *testing.T) {
 	}{
 		{"superauto", "StepBack", "rejected", "rejected: one re-dispatch", "rejected twice: forced redesign only on a trigger, else local", "stepBackRedispatches/roastCodeRound", "roastCodeRound", "RoastCode"},
 		{"super-design", "StepCheck", "rejected", "rejected: one re-dispatch", "rejected twice: branch decides (local without a record)", "stepBackRedispatches/roastDesignRound", "roastDesignRound", "DesignRoast"},
-		{"task", "Review", "INVALID", "INVALID: re-dispatch once", "INVALID twice in this pass", "invalidRetries/resolves", "resolves", "Implement"},
 	} {
 		d := findDef(t, v, r.def)
 		if !slices.Contains(d.Counters, r.counter) {
@@ -1521,5 +1519,30 @@ func TestConflictInvariant(t *testing.T) {
 		if e.Label != success.Label && (e.To != "ReportStalled" || len(e.Effects) != 0) {
 			t.Errorf("unsuccessful edge=%+v: want effect-free stall", e)
 		}
+	}
+}
+
+// TestNoAgentSelfEdge walks every entry definition (superauto, supercode,
+// superdesign, superroast) and fails on an agent state with an edge back to
+// itself. A retry is wf.Retry; a repair is its own state. Command and sub
+// self-routes (bad-invocation re-runs, relaunch stops) are not agent
+// self-edges and are out of scope.
+func TestNoAgentSelfEdge(t *testing.T) {
+	for _, e := range []struct {
+		name string
+		def  *wf.Def
+	}{{"superauto", Definition()}, {"supercode", SuperCode()}, {"superdesign", SuperDesign()}, {"superroast", SuperRoast()}} {
+		walkDefs(wf.Inspect(e.def), func(v wf.DefView) {
+			for _, s := range v.States {
+				if s.Kind != "agent" {
+					continue
+				}
+				for _, ed := range s.Edges {
+					if ed.To == s.Name {
+						t.Errorf("%s: agent %s/%s has an edge %q to itself; use wf.Retry or a repair state", e.name, v.Name, s.Name, ed.Label)
+					}
+				}
+			}
+		})
 	}
 }

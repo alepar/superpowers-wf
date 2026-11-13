@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/alepar/superpowers-wf/go/superauto"
 )
 
 // gitRepo makes a repo with one commit in a temp dir; bd adds a tracker.
@@ -27,7 +29,35 @@ func gitRepo(t *testing.T, bd bool) string {
 			t.Fatalf("%v: %v\n%s", argv, err, out)
 		}
 	}
+	writeGitAuthoritySection(t, dir)
 	return dir
+}
+
+// writeGitAuthoritySection is the binary-level mirror of superauto's fixture
+// hook of the same name (go/superauto/fixtures_test.go, preflightReadyRepo): the
+// one place this package's repo fixtures get the managed git-authority section,
+// committed because the preflight reads the committed base. It applies the
+// section to whatever AGENTS.md (and CLAUDE.md, when it carries its own bd block)
+// the fixture already has, so a bd init's files are kept.
+func writeGitAuthoritySection(t *testing.T, dir string) {
+	t.Helper()
+	read := func(f string) string {
+		b, _ := os.ReadFile(filepath.Join(dir, f))
+		return string(b)
+	}
+	files := superauto.GitAuthorityFiles(read("CLAUDE.md"))
+	for _, f := range files {
+		if err := os.WriteFile(filepath.Join(dir, f), []byte(superauto.ApplyGitAuthority(read(f))), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, argv := range [][]string{append([]string{"git", "add"}, files...), {"git", "-c", "user.email=a@b", "-c", "user.name=a", "commit", "-q", "-m", "git authority"}} {
+		cmd := exec.Command(argv[0], argv[1:]...)
+		cmd.Dir = dir
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%v: %v\n%s", argv, err, out)
+		}
+	}
 }
 
 // superBin runs the built binary in dir and returns stdout, stderr and the exit code.

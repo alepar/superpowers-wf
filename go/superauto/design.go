@@ -230,9 +230,15 @@ type (
 		Applied  int `json:"applied"`
 		Proposed int `json:"proposed"`
 	}
-	// fixOut is the local fix pass.
+	// fixOut is the local fix pass. Applied and Deferred are confirmed-finding
+	// keys exactly as the reports show them (roastFindingKey): Applied the ones
+	// fixed inline or covered by a fix task filed, Deferred the ones dissolved
+	// into the overrides file (the deferral record). The next round's
+	// RoastInput.Disposition carries them (FindingDisposition).
 	fixOut struct {
-		Fixed bool `json:"fixed"`
+		Fixed    bool     `json:"fixed"`
+		Applied  []string `json:"applied,omitempty"`
+		Deferred []string `json:"deferred,omitempty"`
 	}
 	// stepBackOut is Step 1's decision after the breach test.
 	stepBackOut struct {
@@ -240,6 +246,11 @@ type (
 		Thrash   bool   `json:"thrash"`   // breach test: lastGood breach or recurrence with no progress
 	}
 )
+
+// settlement is what the fix pass's typed result settled.
+func (f fixOut) settlement() FindingDisposition {
+	return FindingDisposition{Applied: f.Applied, Deferred: f.Deferred}
+}
 
 // stepBackOutOf is the part of the step-back result Step 1's branch acts on.
 // Thrash is recurrence with no progress, both computed by findings-ledger.
@@ -388,6 +399,11 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	sweeps := wf.NewEnum(d, "sweep-needed", true, false)
 
 	roastDesignRound := d.Counter("roastDesignRound")
+	// redesignsApplied rises only on the amend edge of an applied redesign; the
+	// roast input's disposition reset keys on it (roastDesignRound also rises on
+	// fix and extension edges).
+	redesignsApplied := d.Counter("redesignsApplied")
+	promoRepairRound := d.Counter("promoRepairRound")
 	redesignCyclesDesign := d.Counter(redesignCyclesDesignName)
 	extensionRound := d.Counter("extensionRound")
 	coverageRound := d.Counter("coverageRound")
@@ -412,6 +428,8 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		KeyAbs                     struct{}
 		Decompose                  struct{}
 		PromoReview                struct{}
+		PromoRepair                struct{}
+		PromoRepairChecked         struct{}
 		ApplyPromo                 struct{}
 		TopSplit                   struct{}
 		Descend                    struct{}
@@ -671,6 +689,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// S2. The design roast: a Sub over super-roast. The cap is the budget on
 	// DesignRoast's visits.
 	var designRoast *wf.Sub[DesignRoast, RoastInput, RoastResult]
+	var fix *wf.Agent[Fix, fixOut] // the local fix pass, defined below; its settled keys feed the next round
 	designRoast = wf.NewSub[DesignRoast](d, roastChild, func(c wf.Ctx) RoastInput {
 		in := wf.InputOf[DesignInput](c)
 		return RoastInput{
@@ -683,6 +702,9 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 			Prior:     wf.ChildResult(c, designRoast).Report,
 			Run:       in.Run,
 			Options:   in.Options,
+			// The earlier rounds' record plus the latest fix pass's settled
+			// keys; re-merging an older pass's keys is a no-op.
+			Disposition: wf.ChildResult(c, designRoast).Disposition.resetForRedesign(c.Count(redesignsApplied)).merge(wf.OutputOf(c, fix).settlement()),
 		}
 	})
 
@@ -740,7 +762,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		}
 		return branchLocal, nil
 	})
-	fix := wf.NewAgent[Fix, fixOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
+	fix = wf.NewAgent[Fix, fixOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
 
 	// The redesign cycle (S5.D): the same Def the code loop uses, run with
 	// LoopDesign. Cycle is the number of cycles started, counted on the edge in.
@@ -793,8 +815,9 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	}
 	result := func(o DesignOutcome) func(wf.Ctx) DesignResult {
 		return func(c wf.Ctx) DesignResult {
-			return DesignResult{Outcome: o, EpicID: epicIDOf(c),
+			r := DesignResult{Outcome: o, EpicID: epicIDOf(c),
 				Spec: wf.RefOf(c, spec), Epic: wf.RefOf(c, epic), Ledger: wf.RefOf(c, ledger)}
+			return r
 		}
 	}
 	wf.Yield(tReady, result(DesignReadyOutcome))
@@ -864,10 +887,11 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 
 	// DECOMPOSE: every bead carries the flag triple (invariant 2); every
 	// blocking edge carries its blocked-by reason line (invariant 3).
-	decompose.Spec(tieredPromptFile(SkillPrompt("super-design/decompose-prompt.md"), wf.ChildInput(), spec,
+	decomposeInputs := []wf.Input{wf.ChildInput(), spec,
 		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("ROOT_EPIC_TITLE", "{slug}"),
 		wf.Bound("GRAPH_SHAPE_SCRIPT", "{skillsRoot}/super-design/scripts/graph-shape"),
-		wf.Bound("EDGE_RULES_PATH", "{skillsRoot}/super-design/edge-rules.md")),
+		wf.Bound("EDGE_RULES_PATH", "{skillsRoot}/super-design/edge-rules.md")}
+	decompose.Spec(tieredPromptFile(SkillPrompt("super-design/decompose-prompt.md"), decomposeInputs...),
 		wf.Retry[Decompose](wf.Const(2), decompose.To(tStopped, "decomposition failed twice")))
 	// The agent files the tree through bd (the prompt says how), so the edge that
 	// runs carries no per-item effects. The declared candidate keeps the typed
@@ -890,12 +914,46 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.Bound("chain of ## Goal sections", "the root spec's ## Goal: this level is the root"),
 		wf.Bound("specs of already-designed siblings", "none — this is the first child")),
 		wf.Retry[PromoReview](wf.Const(2), promo.To(tStopped, "promotion review failed twice")))
+	promoRepair := repairState[PromoRepair, PromoRepairChecked](d, promo, tStopped, promoRepairRound, decomposeInputs,
+		"Repair only the preceding promotion review ISSUES. Adopt all existing children of the root by title and spec; never duplicate a child or create a second sweep.",
+		"promotion repair failed twice", "promotion issues repaired: fresh review",
+		func(c wf.Ctx) wf.Effect {
+			return treeDumpEffect(wf.KeyOf("tree-dump", "promo-repair", "{epicId}", fmt.Sprint(c.Count(promoRepairRound))), "{epicId}")
+		}, treeDumpEffect(wf.KeyOf("tree-dump", "promo-repair", "{epicId}", "{round}"), "{epicId}"))
+	// The third review's ISSUES stops here, on an explicit edge, so the stop can
+	// write PromoStopPath (the cause and the open findings) that the entry folds
+	// into design-status.json. An over-cap edge cannot carry that effect: it is
+	// not built from the review's output. The MaxVisits edges below stay as the
+	// engine backstops.
+	toApply := promo.To(apply, "verdicts settled")
+	toRepair := promo.To(promoRepair, "ISSUES: repair before fresh review")
+	toStop := promo.To(tStopped, promoIssuesStopCause)
+	// The status is a typed enum: the case table below has no Otherwise, so an
+	// off-spec value (ISSUES, empty, unknown) is refused by the engine and the
+	// review retries; it never routes to ApplyPromo. The cases only validate the
+	// status; the Route closure, which also sees the output's findings, picks the
+	// edge (OutputOf is not this round's output inside a case route).
 	promo.RouteCases(wf.Cases[PromoReview, promoOut](func(o promoOut) promoStatus { return o.Status }, promos,
-		wf.On(promoComplete, promo.To(apply, "verdicts settled")),
-		wf.On(promoIssues, promo.To(promo, "ISSUES: fix and re-review")),
+		wf.On(promoComplete, toApply),
+		wf.On(promoIssues, toRepair),
 	))
-	// Arrivals 1..3 are the reviews; ISSUES after the third takes the over edge.
-	wf.MaxVisits(wf.Const(3), promo.To(tStopped, "ISSUES not fixed after three reviews"))
+	promo.Route(func(o promoOut, c wf.Ctx) wf.Edge[PromoReview] {
+		switch {
+		case o.Status != promoIssues:
+			return toApply
+		case c.Count(promoRepairRound) >= 2:
+			return toStop.With(promoStopEffect(o.Issues))
+		default:
+			return toRepair
+		}
+	}, toApply, toRepair, toStop)
+	// Two repairs follow reviews 1 and 2; a third ISSUES takes toStop, and the
+	// over edge below backs it up: the bd tree is never repaired without a
+	// review after it. The cause and the open findings reach the run output
+	// through PromoStopPath and design-status.json.
+	wf.MaxVisits(wf.Const(2), promoRepair.To(tStopped, promoIssuesStopCause))
+	// Backstop: the review is entered at most three times.
+	wf.MaxVisits(wf.Const(3), promo.To(tStopped, promoIssuesStopCause))
 
 	// APPLY_PROMO: each promotion is `bd update <id> -t epic` plus the depth,
 	// order and needs-design markers. bd has no typed update beyond status, so
@@ -1343,7 +1401,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.OnExit[RedesignApplied](amend.To(designRoast, "amend applied: re-roast").With(
 			// One Inc counts the amend design roast the cycle ran, the other
 			// the re-roast this edge enters.
-			roastDesignRound.Inc(), roastDesignRound.Inc())),
+			roastDesignRound.Inc(), roastDesignRound.Inc(), redesignsApplied.Inc())),
 		wf.OnExit[RedesignAborted](amend.To(fix, "amend aborted: local fix")),
 		wf.OnExit[RedesignThrash](amend.To(exit, "thrash")),
 		wf.OnExit[RedesignUnfiled](amend.To(tStopped, "specs committed, beads not filed: stop (resume replays specs-committed)")),
@@ -1408,3 +1466,9 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 
 	return wf.Typed[DesignInput, DesignResult](d)
 }
+
+// promoIssuesStopCause is the label of the edge a third unresolved promotion
+// ISSUES takes into DesignStopped. The engine's run cause is the label of the
+// last edge into the stop, so the run ends "stopped, cause: blocked: <cause>"
+// (the 12.3 shape).
+const promoIssuesStopCause = "blocked: promotion review ISSUES not fixed after three reviews"

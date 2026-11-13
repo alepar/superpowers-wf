@@ -46,7 +46,7 @@ const USAGE = `usage: run-profile (--workflow <dir>... | --codex <thread>... | -
   --beads <file>      a saved \`bd list --all --json --limit 0\` dump: creation evidence, and for
                       ordinary-subagent runs the observed residual dependency graph
                       (default for ordinary runs: run bd in the coordinator's directory)
-  --cap <N>           the coordinator's slot cap (default: min(concurrency, runtimeSlots - 2) from
+  --cap <N>           the coordinator's own slot cap (default: min(concurrency, runtimeSlots - 2) from
                       the Launch: line; for an ordinary-subagent run, its Launch: concurrency,
                       else 1; else unlimited)
   --out <prefix>      also write <prefix>.md (tables, critical path, timeline) and <prefix>.json

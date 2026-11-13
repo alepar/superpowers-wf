@@ -186,7 +186,10 @@ func TestDesignLocalIssuesUseBoundedFreshReviews(t *testing.T) {
 	w := wftest.NewWorld()
 	steps := localDesignSteps()[:3]
 	for i := 0; i < 3; i++ {
-		steps = append(steps, wftest.SubmitAt("LocalPromoReview", promoOut{Status: promoIssues}), wftest.SubmitAt("LocalRepair", designPlan{EpicID: "child"}))
+		steps = append(steps, wftest.SubmitAt("LocalPromoReview", promoOut{Status: promoIssues}))
+		if i < 2 {
+			steps = append(steps, wftest.SubmitAt("LocalRepair", designPlan{EpicID: "child"}))
+		}
 	}
 	tr := runLocalDesign(t, w, steps...)
 	if tr.Terminal() != "LocalDesignStopped" {

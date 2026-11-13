@@ -1089,16 +1089,7 @@ func TestEntryDefaultStateDirectories(t *testing.T) {
 					name = "override"
 				}
 				t.Run(name, func(t *testing.T) {
-					dir := t.TempDir()
-					// The git-writable preflight needs a repo with a commit.
-					for _, argv := range [][]string{{"git", "init", "-q", "-b", "main"},
-						{"git", "-c", "user.email=a@b", "-c", "user.name=a", "commit", "-q", "--allow-empty", "-m", "init"}} {
-						cmd := exec.Command(argv[0], argv[1:]...)
-						cmd.Dir = dir
-						if out, err := cmd.CombinedOutput(); err != nil {
-							t.Fatalf("%v: %v\n%s", argv, err, out)
-						}
-					}
+					dir := gitRepo(t, false) // a preflight-ready repo
 					t.Chdir(dir)
 					want := ".superpowers/state/" + tc.entry
 					installed := t.TempDir()
@@ -1260,9 +1251,22 @@ func TestPhaseOneLinkedDriverContract(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
+				// The prompt fetch claims the unit (one attempt_started with no
+				// agent); the first wf started after it attaches its metadata as a
+				// late metadata_attached, and the repeat journals nothing.
 				var claims []wf.AttemptStartedData
+				var attached []wf.MetadataAttachedData
 				resultAccepted := false
 				for _, r := range recs {
+					if r.Kind == wf.JournalMetadataAttached {
+						var att wf.MetadataAttachedData
+						if err := json.Unmarshal(r.Data, &att); err != nil {
+							t.Fatal(err)
+						}
+						if att.Name == in.Name {
+							attached = append(attached, att)
+						}
+					}
 					if r.Kind == wf.JournalAttemptStarted {
 						var claim wf.AttemptStartedData
 						if err := json.Unmarshal(r.Data, &claim); err != nil {
@@ -1284,19 +1288,19 @@ func TestPhaseOneLinkedDriverContract(t *testing.T) {
 						resultAccepted = result.Spec.Goal == "Contract"
 					}
 				}
-				if len(claims) != 2 || claims[0].Agent != "" || claims[1].Harness != harness || claims[1].Session != "s1" || claims[1].Agent != "a1" || claims[1].Transcript != transcript || !resultAccepted {
-					t.Fatalf("claim/result protocol lost: %+v accepted=%v", claims, resultAccepted)
+				if len(claims) != 1 || claims[0].Agent != "" || len(attached) != 1 || !attached[0].Late || attached[0].Harness != harness || attached[0].Session != "s1" || attached[0].Agent != "a1" || attached[0].Transcript != transcript || !resultAccepted {
+					t.Fatalf("claim/result protocol lost: claims %+v attached %+v accepted=%v", claims, attached, resultAccepted)
 				}
 				var stored wf.RunStartedData
 				if err := json.Unmarshal(recs[0].Data, &stored); err != nil {
 					t.Fatal(err)
 				}
-				if stored.Harness != harness || stored.Slots != 20 || st.Harness != stored.Harness || st.Slots != stored.Slots {
-					t.Fatalf("capacity disagreement: journal=%+v status=%+v", stored, st)
+				if stored.Harness != harness || st.Harness != stored.Harness {
+					t.Fatalf("harness disagreement: journal=%+v status=%+v", stored, st)
 				}
-				line := "harness: " + harness + "; slots: 20"
+				line := "harness: " + harness
 				if boot := cli("next", "--state-dir", state, "--run-id", string(run)); !strings.Contains(boot, line) {
-					t.Fatalf("bootstrap lost stored capacity: %s", boot)
+					t.Fatalf("bootstrap lost stored harness: %s", boot)
 				}
 				driver, err := os.ReadFile(filepath.Join(build.SkillsDir, "super-auto/SKILL.md"))
 				if err != nil || !strings.Contains(string(driver), "--state-dir .superpowers/state/superauto") {

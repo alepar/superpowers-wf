@@ -1,6 +1,8 @@
 package superauto
 
 import (
+	"encoding/base64"
+	"encoding/json"
 	"strings"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
@@ -157,13 +159,61 @@ func buildSuperDesign(designChild wf.Child[DesignInput, DesignResult]) *wf.Def {
 	stopped := wf.NewTerminal[Stopped](d, wf.Stopped)
 	p.connect(design)
 	wf.Consumes(design, p.runMD)
+	// Every exit records the epic the design filed, stopped ones included: a
+	// design that stopped after Decompose still left an epic to hand to
+	// super-code. The engine's own status carries no client value, so the
+	// terminal JSON the client owns is DesignStatusPath.
 	design.Exits(
-		wf.OnExit[DesignReady](design.To(ready, "design ready: the epic is filed")),
-		wf.OnExit[DesignReview](design.To(review, "plan one-shot: design-review pending")),
-		wf.OnExit[DesignCappedBlocking](design.To(capped, "design roast capped with Blocking findings")),
-		wf.OnExit[DesignStopped](design.To(stopped, "super-design stopped")),
+		wf.OnExit[DesignReady](design.To(ready, "design ready: the epic is filed").With(designEpicRecord("ready")...)),
+		wf.OnExit[DesignReview](design.To(review, "plan one-shot: design-review pending").With(designEpicRecord("review")...)),
+		wf.OnExit[DesignCappedBlocking](design.To(capped, "design roast capped with Blocking findings").With(designEpicRecord("capped-blocking")...)),
+		wf.OnExit[DesignStopped](design.To(stopped, "super-design stopped").With(designEpicRecord("stopped")...)),
 	)
 	return d
+}
+
+// DesignStatusPath is the superdesign entry's terminal status record, relative
+// to the run's records root: {"epic": <id>, "outcome": <exit>}.
+const DesignStatusPath = "design-status.json"
+
+// PromoStopPath is the record a third unresolved promotion ISSUES leaves, relative to
+// the run's records root: {"cause": <stop cause>, "issues": [<open findings>]}. The
+// superdesign entry folds it into DesignStatusPath on a stopped outcome.
+const PromoStopPath = "promo-stop.json"
+
+// promoStopScript writes PromoStopPath ($1 path, $2 cause; stdin the open findings as a
+// base64 JSON array of strings) through a temp file and a rename. The findings are agent
+// free text, so they ride stdin: argv is bound and a {token} in a finding would be.
+
+const promoStopScript = `mkdir -p "$(dirname "$1")" && t=$(mktemp "$1.XXXXXX") || exit 1
+base64 -d | jq --arg cause "$2" '{cause: $cause, issues: .}' > "$t" && chmod 644 "$t" && mv "$t" "$1" || { rm -f "$t"; exit 1; }`
+
+// promoStopEffect records the cause and the open findings of the promotion review that
+// hit the cap.
+func promoStopEffect(issues []string) wf.Effect {
+	if issues == nil {
+		issues = []string{}
+	}
+	b, _ := json.Marshal(issues)
+	return shell.Effect(wf.KeyOf("promo-stop", "{slug}"),
+		shell.Run("bash", "-c", promoStopScript, "promo-stop", inRecords(PromoStopPath), promoIssuesStopCause).
+			WithStdin(base64.StdEncoding.EncodeToString(b)))
+}
+
+// designStatusScript writes the terminal status JSON ($1 path, $2 epic id, $3
+// outcome, $4 the promotion stop record, merged in on a stopped outcome when present) through a temp file and a rename.
+const designStatusScript = `mkdir -p "$(dirname "$1")" && t=$(mktemp "$1.XXXXXX") || exit 1
+extra='{}'; if [ "$3" = stopped ] && [ -f "$4" ]; then extra=$(cat "$4") || exit 1; fi
+jq -n --arg epic "$2" --arg outcome "$3" --argjson extra "$extra" '{epic: $epic, outcome: $outcome} + $extra' > "$t" && chmod 644 "$t" && mv "$t" "$1" || { rm -f "$t"; exit 1; }`
+
+// designEpicRecord is the superdesign exit effects: the epic into run.md and
+// the terminal status JSON.
+func designEpicRecord(outcome string) []wf.Effect {
+	return []wf.Effect{
+		topSetField("epic", "{epicId}"),
+		shell.Effect(wf.KeyOf("design-status", "{slug}"), shell.Run("bash", "-c", designStatusScript, "design-status",
+			inRecords(DesignStatusPath), "{epicId}", outcome, inRecords(PromoStopPath))),
+	}
 }
 
 // SuperCode is the supercode entry: super-code over an existing epic in the

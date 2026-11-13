@@ -87,10 +87,10 @@ Task tool (general-purpose):
     (one line per child task)
 
     ### Decomposition verdict
-    COMPLETE|ISSUES
-    - (if ISSUES) <what's missing/wrong/duplicated> — <evidence>
+    complete|issues
+    - (if issues) <what's missing/wrong/duplicated> — <evidence>
 ```
 
 **Reviewer returns:** per-task `LEAF`/`PROMOTE`/`SPLIT` verdicts with rationale (`SPLIT` names
 the unblocking artifact and the deferrable remainder), plus a decomposition verdict
-(`COMPLETE`/`ISSUES` with evidence) for the child set as a whole.
+(`complete`/`issues` with evidence) for the child set as a whole.

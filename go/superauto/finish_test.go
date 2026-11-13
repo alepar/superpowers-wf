@@ -287,7 +287,7 @@ func TestFinishMerged(t *testing.T) {
 		t.Errorf("applied %v: want git.merge before bd.close", ops)
 	}
 	for _, e := range wftest.Applied(w) {
-		if e.Adapter == "git" && e.Op == "merge" && (e.Args["branch"] != "super-auto/demo" || e.Args["worktree"] != "/main" && e.Args["dir"] != "/main") {
+		if e.Adapter == "git" && e.Op == "merge" && (e.Args["commit"] != "super-auto/demo" || e.Args["worktree"] != "/main" && e.Args["dir"] != "/main") {
 			t.Errorf("git.merge args %v, want branch super-auto/demo into /main", e.Args)
 		}
 	}

@@ -24,6 +24,7 @@ import (
 	"github.com/alepar/superpowers-wf/go/evals/tinycalc"
 	"github.com/alepar/superpowers-wf/go/evals/verify"
 	"github.com/alepar/superpowers-wf/go/internal/testroot"
+	"github.com/alepar/superpowers-wf/go/superauto"
 )
 
 // The live tier's harness, exercised without a model: prepare, verify and the
@@ -381,10 +382,13 @@ func TestVerifyOnUnrunDirReportsFailuresByName(t *testing.T) {
 func TestRunSuperautoSkillsRootDefaultsToBuildCheckout(t *testing.T) {
 	bin, root := setup(t)
 	params := live.Params(root)
-	// The git-writable preflight needs a repo with a commit.
+	// The preflights need a repo with a commit carrying the git-authority section.
 	ws := t.TempDir()
-	for _, argv := range [][]string{{"git", "init", "-q", "-b", "main"},
-		{"git", "-c", "user.email=a@b", "-c", "user.name=a", "commit", "-q", "--allow-empty", "-m", "init"}} {
+	if err := os.WriteFile(filepath.Join(ws, "AGENTS.md"), []byte(superauto.ApplyGitAuthority("")), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, argv := range [][]string{{"git", "init", "-q", "-b", "main"}, {"git", "add", "AGENTS.md"},
+		{"git", "-c", "user.email=a@b", "-c", "user.name=a", "commit", "-q", "-m", "init"}} {
 		cmd := exec.Command(argv[0], argv[1:]...)
 		cmd.Dir = ws
 		if out, err := cmd.CombinedOutput(); err != nil {
@@ -433,8 +437,9 @@ func TestReadmeDocumentsTiers(t *testing.T) {
 	}
 }
 
-// pagedSlots is the harness cap on concurrent subagents of the offline coordinator.
-const pagedSlots = 4
+// pagedCap is this harness's own cap on concurrent subagents of the offline coordinator; it is
+// the n the executor passes to `wf next`.
+const pagedCap = 4
 
 // errKilled is what a pagedExecutor returns when its coordinator is killed.
 var errKilled = errors.New("the coordinator session was killed")
@@ -490,26 +495,26 @@ func (c *pagedExecutor) Run(*wf.Def, map[string]string, any) (wf.RunID, error) {
 	return "", fmt.Errorf("the run is started by prepare")
 }
 
-// HandOut asks for up to slots units, claims every agent unit and fetches its
+// HandOut asks for up to n units, claims every agent unit and fetches its
 // prompt, the way a coordinator spawns subagents.
-func (c *pagedExecutor) HandOut(_ wf.RunID, slots int) ([]wf.Instruction, error) {
-	out, code := c.run("next", fmt.Sprint(slots))
+func (c *pagedExecutor) HandOut(_ wf.RunID, n int) ([]wf.Instruction, error) {
+	out, code := c.run("next", fmt.Sprint(n))
 	if code != 0 {
-		return nil, fmt.Errorf("wf next %d: exit %d: %s", slots, code, out)
+		return nil, fmt.Errorf("wf next %d: exit %d: %s", n, code, out)
 	}
 	var ins []wf.Instruction
 	if err := json.Unmarshal([]byte(out), &ins); err != nil {
 		return nil, fmt.Errorf("parsing wf next output: %w\n%s", err, out)
 	}
-	if len(ins) > slots && slots >= 0 {
+	if len(ins) > n && n >= 0 {
 		var agents int
 		for _, in := range ins {
 			if in.Kind == wf.InstructionAgent {
 				agents++
 			}
 		}
-		if agents > slots {
-			return nil, fmt.Errorf("wf next %d handed out %d agent units", slots, agents)
+		if agents > n {
+			return nil, fmt.Errorf("wf next %d handed out %d agent units", n, agents)
 		}
 	}
 	kill := false
@@ -554,11 +559,11 @@ func (c *pagedExecutor) HandOut(_ wf.RunID, slots int) ([]wf.Instruction, error)
 	return ins, nil
 }
 
-// Next is the oracle's way to ask for work: it asks for the free slots and, when
+// Next is the oracle's way to ask for work: it asks for as many units as its own cap leaves free and, when
 // nothing is due (a detached effect is running), blocks in `wf wait`.
 func (c *pagedExecutor) Next(run wf.RunID, _ string) ([]wf.Instruction, error) {
 	for range 12 {
-		ins, err := c.HandOut(run, pagedSlots-len(c.running))
+		ins, err := c.HandOut(run, pagedCap-len(c.running))
 		if err != nil || len(ins) > 0 {
 			return ins, err
 		}

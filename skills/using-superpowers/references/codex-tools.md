@@ -30,7 +30,7 @@ disagree.
   design: it resumes the implementer with `followup_task` for fix
   rounds 1–3 and dispatches a fresh one from round 4.
 - **Lifecycle:** V2 has no `close_agent`. Finished children are
-  evicted automatically when slots are needed; leaving them unclosed
+  evicted automatically when Codex needs room for new agents; leaving them unclosed
   costs nothing. Only V1 sessions have `close_agent` — there, close
   reviewers when their review returns, and close each implementer
   after its task's review passes.

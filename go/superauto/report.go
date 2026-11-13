@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"fmt"
 	"slices"
-	"sort"
 	"strings"
 )
 
@@ -93,6 +92,9 @@ type ReportInput struct {
 	Changes     ChangeFacts         `json:"changes"`
 	Roasts      []RoastReportResult `json:"roasts"`
 	Escalations []string            `json:"escalations"` // parked escalations
+	// Disposition is the code roast's fix-loop record: earlier rounds'
+	// confirmed findings and the applied or deferred keys (FindingDisposition).
+	Disposition FindingDisposition `json:"disposition"`
 	// Untested lists scope the run could not measure (for example "no final
 	// review ran"); each renders as an Untested line of section 5.
 	Untested []string `json:"untested"`
@@ -188,7 +190,7 @@ func reportSections(in ReportInput) []reportSection {
 	if rec == "" {
 		rec = recordsDefault
 	}
-	issues := openIssues(in)
+	issues := assembleOpenIssues(in, openConfirmedFindings(in.Roasts, in.Disposition))
 	secs := []reportSection{
 		{lines: []string{truncateRunes(strings.Join(strings.Fields(in.StatusLine), " "), statusLineMax)}},
 		{heading: "Verdict", lines: verdictLines(in.Review)},
@@ -332,27 +334,6 @@ func gateSection(in ReportInput) reportSection {
 
 // openIssue is one line of section 5.
 type openIssue struct{ severity, summary, pointer string }
-
-// openIssues gathers final-review findings and roast-confirmed findings, minus
-// those on ReviewExcludes paths, Blocking first, then the untested items. A
-// finding points at the file its source wrote; with none written it has no
-// pointer.
-func openIssues(in ReportInput) []openIssue {
-	var all []openIssue
-	for _, f := range keptFindings(in.Review.Findings) {
-		all = append(all, openIssue{f.Severity, f.Title + " (" + f.Path + ")", in.FinalReviewPath})
-	}
-	for _, r := range in.Roasts {
-		for _, f := range keptReportFindings(r.Confirmed) {
-			all = append(all, openIssue{f.Severity, f.Claim + " (" + f.Location + ")", in.RoastReportPath})
-		}
-	}
-	sort.SliceStable(all, func(i, j int) bool { return severityRank(all[i].severity) < severityRank(all[j].severity) })
-	for _, u := range in.Untested {
-		all = append(all, openIssue{"Untested", u, ""})
-	}
-	return all
-}
 
 func severityRank(s string) int {
 	for i, v := range reviewSeverities {

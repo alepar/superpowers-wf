@@ -311,6 +311,22 @@ func TestOfflineJournalHasNoUnresolvedPlaceholderAndCarriesEveryModelHint(t *tes
 			}
 		}
 	})
+	// The tier -> effort map the run resolved at creation: a tiered state that
+	// declares no wf.Effort of its own is issued at its tier's effort.
+	var efforts map[string]string
+	for _, r := range recs {
+		if r.Kind == wf.JournalRunStarted {
+			var d wf.RunStartedData
+			if err := json.Unmarshal(r.Data, &d); err != nil {
+				t.Fatal(err)
+			}
+			efforts = d.Efforts
+			break
+		}
+	}
+	if len(efforts) == 0 {
+		t.Fatal("run_started journals no tier efforts")
+	}
 	issued := map[string]bool{}
 	for _, r := range recs {
 		if r.Kind != wf.JournalInstructionIssued {
@@ -332,6 +348,19 @@ func TestOfflineJournalHasNoUnresolvedPlaceholderAndCarriesEveryModelHint(t *tes
 			t.Errorf("seq %d: state %q issued tier %q with no concrete model", r.Seq, r.State, hints.Tier)
 		}
 		hints.Model = ""
+		// A state's own wf.Effort wins and is part of its declared hints;
+		// without one, the effort is the tier's as the run resolved it.
+		ownEffort := slices.ContainsFunc(want, func(h string) bool { return strings.Contains(h, "effort=") })
+		if hints.Tier != "" && !ownEffort {
+			tierEffort := efforts[string(hints.Tier)]
+			if tierEffort == wf.EffortHarnessDefault {
+				tierEffort = ""
+			}
+			if hints.Effort != tierEffort {
+				t.Errorf("seq %d: state %q issued effort %q, want tier %q's effort %q", r.Seq, r.State, hints.Effort, hints.Tier, tierEffort)
+			}
+			hints.Effort = ""
+		}
 		if !slices.Contains(want, hints.String()) {
 			t.Errorf("seq %d: state %q issued with hints %q, declared %q", r.Seq, r.State, hints.String(), want)
 		}

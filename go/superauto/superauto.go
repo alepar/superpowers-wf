@@ -135,6 +135,21 @@ func parsePunchList(out string) []string {
 	return keys
 }
 
+// codeFixSettlement is what a code fix pass settled, from its typed results:
+// the punch list's keys are deferred (the punch list is the deferral record),
+// and the keys of the fix beads it filed are applied once the code launch that
+// ran them drained (every bead closed). Each fix bead covers one key exactly as
+// the roast report shows it ("Covers: <key>").
+func codeFixSettlement(fb topFixBeads, latest CodeOutcome) FindingDisposition {
+	d := FindingDisposition{Deferred: fb.DeferredKeys}
+	if latest == CodeDrainedOutcome {
+		for _, it := range fb.Items {
+			d.Applied = append(d.Applied, it.Key)
+		}
+	}
+	return d
+}
+
 // fixTitle is the title a round's fix bead is filed under.
 func fixTitle(round int, it topPunchItem) string {
 	return fmt.Sprintf("fix-code-%d: %s", round, it.Title)
@@ -243,8 +258,10 @@ type (
 	topFixBeads struct {
 		Items   []topPunchItem `json:"items"`
 		SweepID string         `json:"sweepId"`
-		// Deferred is the number of deferred keys the punch-list file holds.
-		Deferred int `json:"deferred"`
+		// Deferred is the number of deferred keys the punch-list file holds;
+		// DeferredKeys are those keys (the deferral record).
+		Deferred     int      `json:"deferred"`
+		DeferredKeys []string `json:"deferredKeys,omitempty"`
 	}
 	// topReportInputs is ReportInputs' output: the code-roast report the
 	// report points at (the newest round that wrote one), or a "none: ..."
@@ -657,6 +674,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		roastCode                                               *wf.Sub[RoastCode, RoastInput, RoastResult]
 		redesignCode                                            *wf.Sub[RedesignCode, RedesignInput, RedesignResult]
 		stepAgent                                               *wf.Agent[StepBackAgent, StepBackResult]
+		punchRead                                               *wf.Compute[PunchItems, topFixBeads]
 		latestCode                                              func(c wf.Ctx) CodeOutcome
 		_/* keeps the var block aligned when an artifact is added */ struct{}
 	)
@@ -855,6 +873,13 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			PunchList: wf.RefOf(c, punchArt),
 			Run:       wf.RefOf(c, rmLanded),
 			Options:   wf.OptionsOf(c, opts),
+			// A roast round is entered only after the latest code launch
+			// drained, so the latest fix pass's beads were all closed.
+			// An applied redesign since the last roast settles the carried findings:
+			// roastDesignRound rises only on RedesignApplied, so an aborted redesign
+			// (redesignCycles.code rises on entry) keeps them.
+			Disposition: wf.ChildResult(c, roastCode).Disposition.resetForRedesign(c.Count(roastDesignRound)).merge(
+				codeFixSettlement(wf.ComputedOf(c, punchRead), latestCode(c))),
 		}
 	})
 
@@ -956,7 +981,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// PunchItems reads the round's in-scope decisions and the punch-list file;
 	// FileFixBeads routes on them (a route closure sees earlier states' outputs,
 	// not its own). An in-scope key that is also deferred was routed deferred.
-	punchRead := wf.NewCompute[PunchItems, topFixBeads](d, func(c wf.Ctx) (topFixBeads, error) {
+	punchRead = wf.NewCompute[PunchItems, topFixBeads](d, func(c wf.Ctx) (topFixBeads, error) {
 		punched, err := wf.Observed(c, punchFile)
 		if err != nil {
 			return topFixBeads{}, err
@@ -974,7 +999,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			_, loc, _ := strings.Cut(r.Key, "] ")
 			items = append(items, topPunchItem{Key: r.Key, Title: r.Key, Description: r.Reason, Location: loc})
 		}
-		return topFixBeads{Items: items, SweepID: beadIDByTitle(beads, topSweepPrefix), Deferred: len(deferred)}, nil
+		return topFixBeads{Items: items, SweepID: beadIDByTitle(beads, topSweepPrefix), Deferred: len(deferred), DeferredKeys: deferred}, nil
 	})
 	// FixWire adds the dependency edges once the fix beads exist: bd.DepAdd takes
 	// bead ids, and a bead has its id only after bd.Create.
@@ -1021,11 +1046,11 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}
 		return topDrift{Drifted: mb != tip, BaseTip: tip, GateBead: beadIDByTitle(beads, topGateTitle)}, nil
 	})
-	conflict := wf.NewAgent[ConflictAgent, topConflictOut](d).Dispatch(wf.ModelTier(wf.TierStandard))
+	conflict := wf.NewAgent[ConflictAgent, topConflictOut](d).Dispatch(wf.ModelTier(wf.TierStandard)).GitAuthority(GitAuthorityFor())
 
 	// ------------------------------------------------ S6: report
 	sweep := SuiteStep[ReportSweep](d, reportSuite)
-	sweepFix := wf.NewAgent[SweepFix, topSweepFixOut](d).Dispatch(wf.ModelTier(wf.TierStandard))
+	sweepFix := wf.NewAgent[SweepFix, topSweepFixOut](d).Dispatch(wf.ModelTier(wf.TierStandard)).GitAuthority(GitAuthorityFor())
 	// A run that skips the code roast (or stalls before it) has no report and
 	// never bound {mode} or {round}; the report's roast pointer is computed here.
 	// The Command writes wf status --json to {records}/status.json before the
@@ -1289,6 +1314,11 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		if roastPath != "" {
 			if parsed, perr := parseRoastReportJSON(roastResult.Stdout); perr == nil {
 				in.Roasts = []RoastReportResult{parsed}
+				// Every round's confirmed findings and what the fix passes
+				// settled; no fix pass follows the last roast unreviewed, so
+				// only the punch list's deferrals are added.
+				in.Disposition = wf.ChildResult(c, roastCode).Disposition.merge(
+					FindingDisposition{Deferred: wf.ComputedOf(c, punchRead).DeferredKeys})
 			} else {
 				in.Untested = append(in.Untested, "the code roast's typed result is unreadable; its findings are not listed")
 			}
@@ -1305,7 +1335,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		return topReportOut{Report: composeReport(in), Handback: composeHandback(in)}, nil
 	}
 	render := wf.NewCompute[ReportRender, topReportOut](d, renderValue)
-	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, gateBeads, roastResultObs)
+	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, gateBeads, roastResultObs, statusFile)
 	// Rendering may add run artifacts, but may not silently change either tested
 	// product input before the successful report. The fresh shared observation
 	// journals its proof without mutating the captured measurement.
@@ -1893,7 +1923,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	toSweep := drift.To(gateChk, "base unmoved")
 	toConflict := drift.To(absorbChk, "base moved: absorb it")
 	reportPhase := setPhase(string(PhaseReport))
-	absorb := git.Merge(wf.KeyOf("base-absorb", "{slug}", "{baseTip}"), "{integrationWorktree}", "{base}", true)
+	absorb := git.Merge(wf.KeyOf("base-absorb", "{slug}", "{baseTip}"), "{integrationWorktree}", "{base}", "", true)
 	gateClose := func(c wf.Ctx) []wf.Effect {
 		beads, err := wf.Observed(c, gateBeads)
 		if err != nil || beadIDByTitle(beads, topGateTitle) == "" {

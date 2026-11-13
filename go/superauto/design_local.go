@@ -184,7 +184,6 @@ func localDesign() wf.Child[LocalDesignInput, LocalDesignResult] {
 	keyabs := wf.NewAgent[LocalKeyAbs, keyAbsOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	decompose := wf.NewAgent[LocalDecompose, designPlan](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	promo := wf.NewAgent[LocalPromoReview, promoOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
-	repair := wf.NewAgent[LocalRepair, designPlan](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	promote := wf.NewCompute[LocalPromote, applyOut](d, func(c wf.Ctx) (applyOut, error) {
 		o := wf.OutputOf(c, promo)
 		return applyOut{Promoted: o.Promoted}, nil
@@ -232,14 +231,17 @@ func localDesign() wf.Child[LocalDesignInput, LocalDesignResult] {
 	promo.Spec(wf.PromptFile(SkillPrompt("super-design/promotion-reviewer-prompt.md"), wf.ChildInput(), spec,
 		wf.Bound("SPEC_FILE_PATH", inWorktree("{localSpecPath}")), wf.Bound("spec name", "{localEpicId}"), wf.Bound("for each child task", "Read "+localTreePath+"; judge only direct children of {localEpicId}, with their dependency ids"), wf.Bound("chain of ## Goal sections", "Read ancestorSpecs and rootSpec in the local input"), wf.Bound("specs of already-designed siblings", "Read siblingSpecs in the local input")), wf.Retry[LocalPromoReview](wf.Const(2), promo.To(stopped, "local promotion review failed")))
 	statuses := wf.NewEnum(d, "local-promo-status", promoComplete, promoIssues)
+	repair := repairState[LocalRepair, LocalRepairChecked](d, promo, stopped, repairRound, inputs(),
+		"Repair only the preceding promotion review ISSUES. Adopt all existing local children by title and spec; never duplicate or create a sweep.",
+		"local repair failed", "local issues repaired: fresh review",
+		func(c wf.Ctx) wf.Effect {
+			return dump(wf.KeyOf("local-tree-repair", wf.InputOf[LocalDesignInput](c).LocalEpicID, fmt.Sprint(c.Count(repairRound))))
+		}, dump(wf.KeyOf("local-tree-repair", "{localEpicId}", "{round}")))
 	promo.RouteCases(wf.Cases[LocalPromoReview, promoOut](func(o promoOut) promoStatus { return o.Status }, statuses, wf.On(promoComplete, promo.To(promote, "local verdicts complete")), wf.On(promoIssues, promo.To(repair, "ISSUES: repair before fresh review"))))
+	// Two repairs follow reviews 1 and 2; the third review's ISSUES takes the over
+	// edge straight to the stop, as at the root: no repair goes unreviewed.
+	wf.MaxVisits(wf.Const(2), repair.To(stopped, "local ISSUES not fixed after three reviews"))
 	wf.MaxVisits(wf.Const(3), promo.To(stopped, "local ISSUES not fixed after three reviews"))
-	repair.Spec(tieredPromptFile(SkillPrompt("super-design/decompose-prompt.md"), append(inputs(), wf.Out(promo), wf.Bound("REPAIR_MODE", "Repair only the preceding promotion review ISSUES. Adopt all existing local children by title and spec; never duplicate or create a sweep."))...), wf.Retry[LocalRepair](wf.Const(2), repair.To(stopped, "local repair failed")))
-	repairChecked := edgeCheck[LocalRepairChecked](d, promo, stopped)
-	repairNext := repair.To(repairChecked, "local issues repaired: fresh review")
-	repair.Route(func(_ designPlan, c wf.Ctx) wf.Edge[LocalRepair] {
-		return repairNext.With(repairRound.Inc(), dump(wf.KeyOf("local-tree-repair", wf.InputOf[LocalDesignInput](c).LocalEpicID, fmt.Sprint(c.Count(repairRound)))))
-	}, repairNext.With(repairRound.Inc(), dump(wf.KeyOf("local-tree-repair", "{localEpicId}", "{round}"))))
 	promoteChecked := edgeCheck[LocalPromoteChecked](d, clear, stopped)
 	promoteBase := promote.To(promoteChecked, "local promotions applied")
 	promotion := func(id string, depth, order int) wf.Effect {

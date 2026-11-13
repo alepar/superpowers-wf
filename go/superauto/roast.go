@@ -482,6 +482,7 @@ type RoastCoverage struct {
 	RejectedFindings   int      `json:"rejectedFindings"`
 	OverflowedFindings int      `json:"overflowedFindings"`
 	UnjudgedFindings   int      `json:"unjudgedFindings"`
+	OpenConfirmed      int      `json:"openConfirmed"` // confirmed findings neither applied nor deferred (openConfirmed)
 	// ReadinessGap says why readiness is incomplete (empty when complete); the
 	// report header carries it, so a degraded round never reads as silent.
 	ReadinessGap string `json:"readinessGap,omitempty"`
@@ -626,14 +627,19 @@ type RoastEnforced struct {
 	Path           string       `json:"path"`
 	ReportMarkdown string       `json:"reportMarkdown"`
 	ReportPayload  string       `json:"reportPayload"` // the typed result as one JSON line, then the markdown
+	// Confirmed is the round's kept confirmed findings as the report carries
+	// them; a degraded round (no reporter) carries the panel's confirmations.
+	Confirmed []ReportFinding `json:"confirmed,omitempty"`
 }
 
 // roastConverged is the converged qualifier rule (D3 invariant 10): never on
 // round 1, and never on a degraded, panel-capped, readiness-incomplete or
-// Blocking round, nor when a stage was lost (low coverage).
+// Blocking round, nor while a confirmed finding is open (cov.OpenConfirmed:
+// "nothing new this round" is not convergence), nor when a stage was lost
+// (low coverage).
 func roastConverged(round int, degraded bool, cov RoastCoverage) bool {
 	return round >= 2 && !degraded && !cov.PanelCapped && cov.ReadinessComplete &&
-		cov.Blocking == 0 && !cov.LowCoverage
+		cov.Blocking == 0 && cov.OpenConfirmed == 0 && !cov.LowCoverage
 }
 
 // roastVerdict is the round's verdict: degraded when a pipeline stage's
@@ -1341,6 +1347,8 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		}
 		tallyJudges(&cov, wf.Joined(c, judges))
 		cov.UnjudgedFindings = len(wf.ComputedOf(c, judgeItems).Unjudged)
+		cov.OpenConfirmed = len(openConfirmed(judgedConfirmed(wf.ComputedOf(c, judgeItems).Findings, wf.Joined(c, judges)),
+			wf.InputOf[RoastInput](c).Disposition))
 		cov.LowCoverage = cov.LowCoverage || cov.NotVerifiedCount > 0 // a lost judge or seat is a lost stage
 		round := wf.InputOf[RoastInput](c).Iteration
 		cov.Converged = roastConverged(round, c.Count(reporterFallbacks) > 0, cov)
@@ -1452,7 +1460,12 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		if err != nil {
 			return RoastEnforced{}, err
 		}
-		return RoastEnforced{Verdict: roastVerdict(in.Iteration, plan.Cap, degraded, cov), Path: path, ReportMarkdown: md, ReportPayload: string(js) + "\n" + md}, nil
+		confirmed := rep.Confirmed
+		if degraded {
+			confirmed = keptReportFindings(judgedConfirmed(wf.ComputedOf(c, judgeItems).Findings, wf.Joined(c, judges)))
+		}
+		return RoastEnforced{Verdict: roastVerdict(in.Iteration, plan.Cap, degraded, cov), Path: path, ReportMarkdown: md,
+			ReportPayload: string(js) + "\n" + md, Confirmed: confirmed}, nil
 	})
 	writeReport := shell.Command[RoastWriteReport](d,
 		shell.Run("bash", "-c", roastWriteReportScript, "roast-write-report", inRecords(RoastReportPath), inRecords(RoastReportJSONPath)).WithStdin("{reportPayload}")).
@@ -1640,7 +1653,8 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 
 	yield := func(v RoastVerdict) func(wf.Ctx) RoastResult {
 		return func(c wf.Ctx) RoastResult {
-			res := RoastResult{Verdict: v, Blocking: wf.ComputedOf(c, coverage).Blocking, Findings: wf.RefOf(c, findings)}
+			disp := wf.InputOf[RoastInput](c).Disposition.merge(FindingDisposition{Confirmed: wf.ComputedOf(c, enforce).Confirmed})
+			res := RoastResult{Verdict: v, Blocking: wf.ComputedOf(c, coverage).Blocking, Findings: wf.RefOf(c, findings), Disposition: disp}
 			// RefOf binds the declared path whether or not the writer ran; only
 			// a successful write reaches the verdict route, so a round that
 			// degraded before it names no report.

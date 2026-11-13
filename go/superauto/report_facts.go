@@ -110,3 +110,23 @@ func writeReport(text string) wf.Effect {
 		shell.Run("bash", "-c", receiptWriteScript, "report", inRecords(ReportPath)).
 			WithStdin(base64.StdEncoding.EncodeToString([]byte(text))).In("{workdir}"))
 }
+
+// assembleOpenIssues is the one assembly of section 5. Its inputs are separate:
+// the roast's open-confirmed findings (openConfirmedFindings), which default
+// to empty. Final-review findings and the untested items come from in. Findings on ReviewExcludes
+// paths are dropped, Blocking first, then the untested items. A finding points
+// at the file its source wrote; with none written it has no pointer.
+func assembleOpenIssues(in ReportInput, openConfirmed []ReportFinding) []openIssue {
+	var all []openIssue
+	for _, f := range keptFindings(in.Review.Findings) {
+		all = append(all, openIssue{f.Severity, f.Title + " (" + f.Path + ")", in.FinalReviewPath})
+	}
+	for _, f := range openConfirmed {
+		all = append(all, openIssue{f.Severity, f.Claim + " (" + f.Location + ")", in.RoastReportPath})
+	}
+	sort.SliceStable(all, func(i, j int) bool { return severityRank(all[i].severity) < severityRank(all[j].severity) })
+	for _, u := range in.Untested {
+		all = append(all, openIssue{"Untested", u, ""})
+	}
+	return all
+}

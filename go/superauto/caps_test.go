@@ -377,45 +377,16 @@ func TestCapDispatchCounts(t *testing.T) {
 		assertWalk(t, entries, end, "CodeStalled", map[string]int{"RoundEnd": 1, "RoundSnapshotWritten": 1, "Round": 0})
 	})
 
-	t.Run("task Review: INVALID twice blocks, a RESOLVE buys a fresh pair, Triage once", func(t *testing.T) {
+	t.Run("task Review: exhausted attempts block, a RESOLVE buys a fresh pass, Triage once", func(t *testing.T) {
 		task := findDef(t, topView(t), "task").States
-		invalid := follow(map[string]string{
+		exhausted := follow(map[string]string{
 			"Blocker": "blocker filed", "Triage": "RESOLVE: re-implement", "Implement": "implemented",
-		}, func(state string, _ int, c map[string]int) (string, bool) {
-			if state != "Review" {
-				return "", false
-			}
-			if onceLeft(c["invalidRetries/resolves"]) {
-				return "INVALID: re-dispatch once", true
-			}
-			return "INVALID twice in this pass", true
-		})
+			"Review": "review failed twice or INVALID twice",
+		}, nil)
 		over := map[string]string{"Triage": "RESOLVE already used: quarantine"}
-		entries, end := capWalk(t, task, "Review", over, invalid, map[string]int{})
+		entries, end := capWalk(t, task, "Review", over, exhausted, map[string]int{})
 		assertWalk(t, entries, end, "TaskQuarantined", map[string]int{
-			"Review": 4, "Blocker": 2, "Triage": 1, "over:Triage": 1, "Implement": 1})
-	})
-
-	t.Run("task Review: second pass gets exactly one INVALID re-dispatch", func(t *testing.T) {
-		task := findDef(t, topView(t), "task").States
-		pick := follow(map[string]string{
-			"Fix": "fix blocked", "Blocker": "blocker filed",
-			"Triage": "RESOLVE: re-implement", "Implement": "implemented",
-		}, func(state string, entry int, c map[string]int) (string, bool) {
-			if state != "Review" {
-				return "", false
-			}
-			if c["resolves"] == 0 && entry == 1 {
-				return "needs fix", true
-			}
-			if onceLeft(c["invalidRetries/resolves"]) {
-				return "INVALID: re-dispatch once", true
-			}
-			return "INVALID twice in this pass", true
-		})
-		over := map[string]string{"Triage": "RESOLVE already used: quarantine"}
-		entries, end := capWalk(t, task, "Review", over, pick, map[string]int{})
-		assertWalk(t, entries, end, "TaskQuarantined", map[string]int{"Review": 3, "Blocker": 2, "Triage": 1, "Implement": 1})
+			"Review": 2, "Blocker": 2, "Triage": 1, "over:Triage": 1, "Implement": 1})
 	})
 
 	t.Run("redesign AmendChecked: one repair of a wrong call", func(t *testing.T) {
@@ -453,7 +424,8 @@ func TestCapDispatchCounts(t *testing.T) {
 func TestDesignCapDispatchCounts(t *testing.T) {
 	design := findDef(t, topView(t), "super-design").States
 	over := map[string]string{
-		"PromoReview": "ISSUES not fixed after three reviews",
+		"PromoReview": promoIssuesStopCause,
+		"PromoRepair": promoIssuesStopCause,
 		"StepLedger":  "ledger input never repaired",
 		"StepCheck":   "step-back call never repaired: branch decides (local without a record)",
 		"DesignRoast": "cap reached",
@@ -462,9 +434,9 @@ func TestDesignCapDispatchCounts(t *testing.T) {
 	}
 
 	t.Run("PromoReview: three reviews, then stop", func(t *testing.T) {
-		issues := follow(map[string]string{"PromoReview": "ISSUES: fix and re-review"}, nil)
+		issues := follow(map[string]string{"PromoReview": "ISSUES: repair before fresh review", "PromoRepair": "promotion issues repaired: fresh review"}, nil)
 		entries, end := capWalk(t, design, "PromoReview", over, issues, map[string]int{})
-		assertWalk(t, entries, end, "DesignStopped", map[string]int{"PromoReview": 3, "over:PromoReview": 1})
+		assertWalk(t, entries, end, "DesignStopped", map[string]int{"PromoReview": 3, "PromoRepair": 2, "over:PromoRepair": 1})
 	})
 
 	roastLoop := map[string]string{
@@ -597,7 +569,7 @@ func TestDesignCapDispatchCounts(t *testing.T) {
 }
 
 // No state of the super-auto definition, at any depth, caps its own
-// throughput: the window is the coordinator's slot count (wf next <n>).
+// throughput: the window is the coordinator's own limit (the n it passes to wf next).
 func TestNoThroughputCaps(t *testing.T) {
 	var walk func(v wf.DefView)
 	walk = func(v wf.DefView) {

@@ -2,6 +2,7 @@ package superauto
 
 import (
 	"encoding/json"
+	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -897,4 +898,207 @@ func TestDesignDegradedRoastKeysAreUnreadable(t *testing.T) {
 	if visitsOf(tr, "StepKeys") == 0 || visitsOf(tr, "Step1") != 0 || tr.Terminal() != "DesignStopped" {
 		t.Errorf("a degraded design roast was read as empty keys: terminal %q route %v", tr.Terminal(), tr.Route())
 	}
+}
+
+// promoIssuesSteps scripts a root run to its first promotion review, which
+// says ISSUES with the given findings.
+func promoIssuesSteps() []wftest.Step {
+	return []wftest.Step{
+		wftest.SubmitAt("RootBrainstorm", brainstormOut{Spec: Spec{Path: "docs/superpowers/specs/demo/demo-design.md", Goal: "demo goal"}}),
+		wftest.SubmitAt("KeyAbs", keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends demo.\n"}),
+		wftest.SubmitAt("Decompose", designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1"}}}),
+		wftest.SubmitAt("PromoReview", promoOut{Status: promoIssues, Issues: []string{"t1 lacks a spec"}}),
+	}
+}
+
+func TestDesignPromoIssuesRepairThenPromotion(t *testing.T) {
+	steps := append(promoIssuesSteps(),
+		wftest.SubmitAt("PromoRepair", designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1"}}}),
+		wftest.SubmitAt("PromoReview", promoOut{Status: promoComplete, Split: true, Promoted: []string{"c1"}}),
+	)
+	steps = append(steps, designThroughCoverage()[4:]...)
+	steps = append(steps, wftest.SubmitAt("GraphJudge", graphProposal{}))
+	w := designWorld(bd.Issue{ID: "l1"})
+	tr := runDesign(t, Options{Autonomous: true, SkipPlanRoast: true}, w, steps...)
+
+	if got := tr.Terminal(); got != "DesignReady" {
+		t.Fatalf("terminal %q, want DesignReady; route %v", got, tr.Route())
+	}
+	if n := visitsOf(tr, "PromoRepair"); n != 1 {
+		t.Errorf("PromoRepair entered %d times, want 1", n)
+	}
+	assertOrder(t, tr.Route(), "PromoReview", "PromoRepair", "PromoReview", "ApplyPromo")
+	// The repair edge dumps the tree before the fresh review: the dump the second
+	// review reads is written after the repair, not the one from the decompose.
+	var dumps []string
+	for _, e := range wftest.Applied(w) {
+		if strings.Contains(argvString(e), "<tree-dump-script>") {
+			dumps = append(dumps, fmt.Sprint(e.Key))
+		}
+	}
+	repairAt, initialAt := -1, -1
+	for i, k := range dumps {
+		if strings.Contains(k, "tree-dump/promo-repair/") && repairAt < 0 {
+			repairAt = i
+		}
+		if strings.HasPrefix(k, "tree-dump/promo/") && initialAt < 0 {
+			initialAt = i
+		}
+	}
+	if initialAt < 0 || repairAt <= initialAt {
+		t.Errorf("tree dumps %v: want the repair's dump after the decompose's", dumps)
+	}
+	for _, e := range designState(t, "PromoRepair").Edges {
+		if e.To == "PromoRepair" {
+			t.Errorf("PromoRepair has a self-edge: %+v", e)
+		}
+	}
+	for _, e := range designState(t, "PromoReview").Edges {
+		if e.To == "PromoReview" {
+			t.Errorf("PromoReview has a self-edge: %+v", e)
+		}
+	}
+}
+
+// An off-spec promotion status (upper-case ISSUES, empty) matches no enum case:
+// the engine refuses it and the review retries; it never reaches ApplyPromo.
+func TestDesignPromoOffSpecStatusRefusedNotApplied(t *testing.T) {
+	for _, bad := range []promoStatus{"ISSUES", ""} {
+		steps := []wftest.Step{
+			wftest.SubmitAt("RootBrainstorm", brainstormOut{Spec: Spec{Path: "docs/superpowers/specs/demo/demo-design.md", Goal: "demo goal"}}),
+			wftest.SubmitAt("KeyAbs", keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends demo.\n"}),
+			wftest.SubmitAt("Decompose", designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1"}}}),
+			wftest.SubmitAt("PromoReview", promoOut{Status: bad, Issues: []string{"x"}}),
+			wftest.SubmitAt("PromoReview", promoOut{Status: bad, Issues: []string{"x"}}),
+		}
+		tr := runDesign(t, Options{Autonomous: true}, designWorld(), steps...)
+		if n := visitsOf(tr, "ApplyPromo"); n != 0 {
+			t.Errorf("status %q: ApplyPromo entered %d times, want 0; route %v", bad, n, tr.Route())
+		}
+		if n := visitsOf(tr, "PromoRepair"); n != 0 {
+			t.Errorf("status %q: PromoRepair entered %d times, want 0", bad, n)
+		}
+		if n := tr.RetriesSpent(); n < 1 {
+			t.Errorf("status %q: %d refusals spent, want the off-spec status refused", bad, n)
+		}
+		if got := tr.Terminal(); got != "DesignStopped" {
+			t.Errorf("status %q: terminal %q, want DesignStopped after the retries run out", bad, got)
+		}
+	}
+}
+
+func TestDesignPromoIssuesThreeTimesStopsWithTheCause(t *testing.T) {
+	steps := promoIssuesSteps()
+	steps = append(steps, wftest.SubmitAt("PromoRepair", designPlan{EpicID: "e1"}),
+		wftest.SubmitAt("PromoReview", promoOut{Status: promoIssues, Issues: []string{"t1 lacks a spec"}}),
+		wftest.SubmitAt("PromoRepair", designPlan{EpicID: "e1"}),
+		wftest.SubmitAt("PromoReview", promoOut{Status: promoIssues, Issues: []string{"t1 lacks a spec"}}))
+	tr := runDesign(t, Options{Autonomous: true}, designWorld(), steps...)
+	if got := tr.Terminal(); got != "DesignStopped" {
+		t.Fatalf("terminal %q, want DesignStopped; route %v", got, tr.Route())
+	}
+	if n := visitsOf(tr, "PromoReview"); n != 3 {
+		t.Errorf("PromoReview entered %d times, want 3", n)
+	}
+	if n := visitsOf(tr, "PromoRepair"); n != 2 {
+		t.Errorf("PromoRepair entered %d times, want 2 (no repair after the third review)", n)
+	}
+	// The over-cap edge into the stop carries the blocked cause.
+	found := false
+	for _, e := range designState(t, "PromoRepair").Edges {
+		if e.To == "DesignStopped" && e.Label == promoIssuesStopCause {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("PromoRepair has no over-cap edge labelled %q", promoIssuesStopCause)
+	}
+}
+
+func TestPromotionAndLocalReviewsKeepMaxVisitsThree(t *testing.T) {
+	if got := designState(t, "PromoReview").MaxVisits; got != "3" {
+		t.Errorf("PromoReview max visits %q, want 3", got)
+	}
+	var local wf.StateView
+	for _, s := range wf.Inspect(localDesign().Def()).States {
+		if s.Name == "LocalPromoReview" {
+			local = s
+		}
+	}
+	if local.MaxVisits != "3" {
+		t.Errorf("LocalPromoReview max visits %q, want 3", local.MaxVisits)
+	}
+}
+
+// The third unresolved promotion ISSUES leaves its cause and open findings in the
+// run's records, and a stopped design-status.json carries them.
+func TestDesignPromoIssuesStopRecordsCauseAndFindings(t *testing.T) {
+	needBash(t)
+	if _, err := exec.LookPath("jq"); err != nil {
+		t.Skip("jq not installed")
+	}
+	findings := []string{"t1 lacks a spec", "-t2 has no AC", "t3 names {nosuch}", "t4 names {slug}"}
+	steps := promoIssuesSteps()
+	steps = append(steps, wftest.SubmitAt("PromoRepair", designPlan{EpicID: "e1"}),
+		wftest.SubmitAt("PromoReview", promoOut{Status: promoIssues, Issues: []string{"t1 lacks a spec"}}),
+		wftest.SubmitAt("PromoRepair", designPlan{EpicID: "e1"}),
+		wftest.SubmitAt("PromoReview", promoOut{Status: promoIssues, Issues: findings}))
+	w := designWorld()
+	var bound []wf.ExternalEffect
+	wftest.OnApply(w, func(e wf.ExternalEffect) {
+		if strings.HasPrefix(fmt.Sprint(e.Key), "promo-stop/") {
+			bound = append(bound, e)
+		}
+	})
+	tr := runDesign(t, Options{Autonomous: true}, w, steps...)
+	records := t.TempDir()
+	if len(bound) != 1 {
+		t.Fatalf("%d promo-stop effects, want 1 on the third review's stop; route %v", len(bound), tr.Route())
+	}
+	// The effect as the engine bound it: findings must not have been touched by binding.
+	argv := argvStrings(bound[0].Args["argv"])
+	if len(argv) == 0 {
+		t.Fatalf("effect args %v carry no argv", bound[0].Args)
+	}
+	for i, s := range argv {
+		if strings.HasPrefix(s, "/records/") {
+			argv[i] = filepath.Join(records, strings.TrimPrefix(s, "/records/"))
+		}
+	}
+	cmd := exec.Command(argv[0], argv[1:]...)
+	stdin, _ := bound[0].Args["stdin"].(string)
+	cmd.Stdin = strings.NewReader(stdin)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("%v: %v\n%s", argv, err, out)
+	}
+	status := filepath.Join(records, DesignStatusPath)
+	if out, err := exec.Command("bash", "-c", designStatusScript, "design-status", status, "e1", "stopped", filepath.Join(records, PromoStopPath)).CombinedOutput(); err != nil {
+		t.Fatalf("status script: %v\n%s", err, out)
+	}
+	b, err := os.ReadFile(status)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var st struct {
+		Epic, Outcome, Cause string
+		Issues               []string
+	}
+	if err := json.Unmarshal(b, &st); err != nil || st.Epic != "e1" || st.Outcome != "stopped" || st.Cause != promoIssuesStopCause ||
+		!slices.Equal(st.Issues, findings) {
+		t.Errorf("%s = %s (%v), want stopped with cause %q and both open findings", DesignStatusPath, b, err, promoIssuesStopCause)
+	}
+}
+
+func argvStrings(v any) []string {
+	switch x := v.(type) {
+	case []string:
+		return slices.Clone(x)
+	case []any:
+		out := make([]string, len(x))
+		for i, e := range x {
+			out[i] = fmt.Sprint(e)
+		}
+		return out
+	}
+	return nil
 }

@@ -3,7 +3,9 @@ package superauto
 import (
 	"bytes"
 	"encoding/json"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -11,6 +13,7 @@ import (
 	"time"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
 )
@@ -115,14 +118,7 @@ func TestSlug(t *testing.T) {
 
 func gitRepo(t *testing.T, branch string) string {
 	t.Helper()
-	isolate(t)
-	dir := t.TempDir()
-	for _, argv := range [][]string{{"init", "-q", "-b", branch}, {"-c", "user.email=a@b", "-c", "user.name=a", "commit", "-q", "--allow-empty", "-m", "x"}} {
-		if out, err := exec.Command("git", append([]string{"-C", dir}, argv...)...).CombinedOutput(); err != nil {
-			t.Fatalf("git %v: %v\n%s", argv, err, out)
-		}
-	}
-	return dir
+	return preflightReadyRepo(t, branch)
 }
 
 func registration(t *testing.T, name string) wf.Registration {
@@ -184,6 +180,7 @@ func buildVersion(t *testing.T) string {
 
 func TestEntryParamDerivation(t *testing.T) {
 	ws := gitRepo(t, "trunk")
+	gitIn(t, ws, "branch", "main") // the override cases name base=main; the git-authority preflight reads that ref
 	stamp := regexp.MustCompile(`^[a-z0-9-]+-\d{8}T\d{6}$`)
 	for _, c := range []struct {
 		name, entry string
@@ -345,5 +342,183 @@ func TestEntriesRunMDHeaderArgs(t *testing.T) {
 		if n < 2 || write.Argv[n-2] != c.skill || write.Argv[n-1] != c.phase {
 			t.Errorf("%s: WriteRunMD argv ends %v, want %q %q", c.def.Name(), write.Argv, c.skill, c.phase)
 		}
+	}
+}
+
+// designExitEffects drives the superdesign entry over a design child that
+// reports the given result, and returns the shell effects the exit edge ran,
+// each as its argv.
+func designExitEffects(t *testing.T, res DesignResult) (route []string, argvs [][]string) {
+	t.Helper()
+	w := wftest.NewWorld()
+	wftest.Exit(w, 0, "bash", "-c", runMDCreateScript)
+	wftest.Set(w, bd.Ready(""), []bd.Issue{})
+	wftest.Set(w, git.MergeBase(".", "main", "HEAD"), "base")
+	params := harnessParams(t)
+	params["repo"] = "."
+	params["goal"] = "design it"
+	params["tools"] = "native"
+	params["planOneShot"] = "false"
+	params["skipPlanRoast"] = "false"
+	params["skipCodeRoast"] = "false"
+	params["autonomous"] = "true"
+	tr := wftest.New(buildSuperDesign(fakeDesign()), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).
+		Run(wftest.Resume(), wftest.SubmitAt("fakeDesignRun", res))
+	seen := false
+	for _, j := range tr.Journal() {
+		if j.Kind != wf.JournalEffectIntent {
+			continue
+		}
+		var d wf.EffectIntentData
+		if err := json.Unmarshal(j.Data, &d); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.HasPrefix(d.Effect.Key, "run-field/"+params["slug"]+"/epic/") && !strings.HasPrefix(d.Effect.Key, "design-status/") {
+			continue
+		}
+		seen = true
+		raw, _ := json.Marshal(d.Effect.Args)
+		var a struct{ Argv []string }
+		if err := json.Unmarshal(raw, &a); err != nil || len(a.Argv) == 0 {
+			t.Fatalf("effect %s args %s carry no argv", d.Effect.Key, raw)
+		}
+		argvs = append(argvs, a.Argv)
+	}
+	if !seen {
+		t.Fatalf("no epic effect journaled; route %v", tr.Route())
+	}
+	return tr.Route(), argvs
+}
+
+// A design run records the epic it filed in run.md and in the terminal status
+// JSON, on every exit: the e2e r3 design run stopped with an epic and left
+// neither record.
+func TestDesignRunRecordsEpicIDOnEveryExit(t *testing.T) {
+	needBash(t)
+	if _, err := exec.LookPath("jq"); err != nil {
+		t.Skip("jq not installed")
+	}
+	for _, c := range []struct {
+		outcome DesignOutcome
+		want    string
+	}{
+		{DesignReadyOutcome, "ready"}, {DesignReviewOutcome, "review"},
+		{DesignCappedBlockingOutcome, "capped-blocking"}, {DesignStoppedOutcome, "stopped"},
+	} {
+		t.Run(c.want, func(t *testing.T) {
+			_, argvs := designExitEffects(t, DesignResult{Outcome: c.outcome, EpicID: "hb3-cc3"})
+			if len(argvs) != 2 {
+				t.Fatalf("%d epic effects, want run.md field and status JSON: %v", len(argvs), argvs)
+			}
+			records := t.TempDir()
+			runMD := filepath.Join(records, "run.md")
+			if err := os.WriteFile(runMD, []byte("phase: design\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			// Run the journaled commands for real, with their path arguments
+			// pointed at the temp records root.
+			for _, argv := range argvs {
+				argv = slices.Clone(argv)
+				for i, a := range argv {
+					if strings.HasPrefix(a, "/records/") {
+						argv[i] = filepath.Join(records, strings.TrimPrefix(a, "/records/"))
+					}
+				}
+				if out, err := exec.Command(argv[0], argv[1:]...).CombinedOutput(); err != nil {
+					t.Fatalf("%v: %v\n%s", argv, err, out)
+				}
+			}
+			md, _ := os.ReadFile(runMD)
+			if !strings.Contains(string(md), "epic: hb3-cc3\n") || !strings.Contains(string(md), "phase: design\n") {
+				t.Errorf("run.md = %q, want epic: hb3-cc3 beside the phase", md)
+			}
+			var st struct{ Epic, Outcome string }
+			b, err := os.ReadFile(filepath.Join(records, DesignStatusPath))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := json.Unmarshal(b, &st); err != nil || st.Epic != "hb3-cc3" || st.Outcome != c.want {
+				t.Errorf("%s = %s (%v), want epic hb3-cc3 outcome %s", DesignStatusPath, b, err, c.want)
+			}
+		})
+	}
+}
+
+// A superdesign run whose promotion review hits its third ISSUES stops with the
+// cause and the open findings in design-status.json. The entry's own exit
+// effects are executed from the journal, in order: the promo-stop effect writes
+// the record the design-status effect folds in.
+func TestSuperDesignPromoIssuesStopFoldsIntoStatus(t *testing.T) {
+	needBash(t)
+	if _, err := exec.LookPath("jq"); err != nil {
+		t.Skip("jq not installed")
+	}
+	w := designWorld()
+	wftest.Exit(w, 0, "bash", "-c", runMDCreateScript)
+	wftest.Set(w, bd.Ready(""), []bd.Issue{})
+	wftest.Set(w, git.MergeBase(".", "main", "HEAD"), "base")
+	params := harnessParams(t)
+	params["repo"] = "."
+	params["goal"] = "design it"
+	params["planOneShot"] = "false"
+	params["tools"] = "native"
+	params["skillsRoot"] = skillsRootFor(t)
+	params["skipPlanRoast"] = "false"
+	params["skipCodeRoast"] = "false"
+	params["autonomous"] = "true"
+	steps := append([]wftest.Step{wftest.Resume()}, promoIssuesSteps()...)
+	steps = append(steps, wftest.SubmitAt("PromoRepair", designPlan{EpicID: "e1"}),
+		wftest.SubmitAt("PromoReview", promoOut{Status: promoIssues, Issues: []string{"t1 lacks a spec"}}),
+		wftest.SubmitAt("PromoRepair", designPlan{EpicID: "e1"}),
+		wftest.SubmitAt("PromoReview", promoOut{Status: promoIssues, Issues: []string{"t1 lacks a spec", "t2 has no AC"}}))
+	tr := wftest.New(buildSuperDesign(Design()), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+
+	records := t.TempDir()
+	var ran []string
+	for _, j := range tr.Journal() {
+		if j.Kind != wf.JournalEffectIntent {
+			continue
+		}
+		var d wf.EffectIntentData
+		if err := json.Unmarshal(j.Data, &d); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.HasPrefix(d.Effect.Key, "promo-stop/") && !strings.HasPrefix(d.Effect.Key, "design-status/") {
+			continue
+		}
+		raw, _ := json.Marshal(d.Effect.Args)
+		var a struct {
+			Argv  []string
+			Stdin string
+		}
+		if err := json.Unmarshal(raw, &a); err != nil || len(a.Argv) == 0 {
+			t.Fatalf("effect %s args %s carry no argv", d.Effect.Key, raw)
+		}
+		for i, s := range a.Argv {
+			if strings.HasPrefix(s, "/records/") {
+				a.Argv[i] = filepath.Join(records, strings.TrimPrefix(s, "/records/"))
+			}
+		}
+		cmd := exec.Command(a.Argv[0], a.Argv[1:]...)
+		cmd.Stdin = strings.NewReader(a.Stdin)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%v: %v\n%s", a.Argv, err, out)
+		}
+		ran = append(ran, strings.SplitN(d.Effect.Key, "/", 2)[0])
+	}
+	if !slices.Equal(ran, []string{"promo-stop", "design-status"}) {
+		t.Fatalf("exit effects ran %v, want promo-stop then design-status; terminal %q route %v", ran, tr.Terminal(), tr.Route())
+	}
+	b, err := os.ReadFile(filepath.Join(records, DesignStatusPath))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var st struct {
+		Epic, Outcome, Cause string
+		Issues               []string
+	}
+	if err := json.Unmarshal(b, &st); err != nil || st.Epic != "e1" || st.Outcome != "stopped" || st.Cause != promoIssuesStopCause ||
+		!slices.Equal(st.Issues, []string{"t1 lacks a spec", "t2 has no AC"}) {
+		t.Errorf("%s = %s (%v), want stopped with cause %q and both open findings", DesignStatusPath, b, err, promoIssuesStopCause)
 	}
 }

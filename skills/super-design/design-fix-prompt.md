@@ -27,3 +27,5 @@ Submit `fixed` true when every confirmed finding is now either fixed, covered by
 Return one JSON object and nothing else:
 
 - `fixed`: boolean (required), true when every confirmed finding of the round was fixed, filed as a task, or dissolved
+- `applied`: list of finding keys, each exactly as the report shows it (`[SEV] <location>`), of every confirmed finding, from any round, that you fixed inline or covered with a task you filed. The next roast round counts a confirmed finding as open until a fix pass names it here or in `deferred`, so a finding you settled but leave out keeps the roast from converging.
+- `deferred`: list of finding keys, same form, of every confirmed finding you dissolved into `[OVERRIDES_PATH]` (the record that covers it)

@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -33,15 +32,7 @@ func runEntry(t *testing.T, entry string, flags ...string) (code int, stderr, st
 	if !ok {
 		t.Fatal("no build checkout")
 	}
-	dir := t.TempDir()
-	for _, argv := range [][]string{{"git", "init", "-q", "-b", "main"},
-		{"git", "-c", "user.email=a@b", "-c", "user.name=a", "commit", "-q", "--allow-empty", "-m", "init"}} {
-		cmd := exec.Command(argv[0], argv[1:]...)
-		cmd.Dir = dir
-		if out, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("%v: %v\n%s", argv, err, out)
-		}
-	}
+	dir := gitRepo(t, false)
 	t.Chdir(dir)
 	stateDir = filepath.Join(dir, "state")
 	args := []string{"run", entry, "--workspace", dir, "--state-dir", stateDir,

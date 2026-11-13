@@ -191,6 +191,8 @@ Then return:
 
 - `status`: CLEAN when there is no ❌ item and no Critical or Important issue; NEEDS_FIX otherwise;
   INVALID per the package and Test changes rules above.
+- `head`: the commit you reviewed, as the full commit SHA `git rev-parse [HEAD]` prints. A CLEAN
+  verdict merges exactly this commit.
 - `finding`: when NEEDS_FIX, every ❌ item and every Critical or Important issue, one per line, each
   with file:line. The fix pass works from this text and [REVIEW_FILE].
 - `minors`: every Minor issue and every ⚠️ item, one line each, each starting with a `[class]` tag —

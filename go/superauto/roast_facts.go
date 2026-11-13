@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
 
 // The fix loop reads a roast round from the typed RoastReportResult the roast
@@ -88,4 +90,123 @@ func regressionItemsFrom(r RoastReportResult) []regressionItem {
 		out = append(out, regressionItem{Key: roastFindingKey(f), Text: roastFindingKey(f) + " — " + oneLine(f.Claim) + "\nevidence: " + oneLine(f.Evidence)})
 	}
 	return out
+}
+
+// FindingDisposition is a fix loop's settlement record, carried from round to
+// round: RoastInput.Disposition in, RoastResult.Disposition out (the input plus
+// the round's confirmed findings). Confirmed is every earlier round's confirmed
+// findings; Applied the keys the fixer's typed result names as applied, and
+// Deferred the keys a deferral record covers. Accumulated across rounds, so a
+// finding confirmed in round N stays open in round N+1 until settled, whether or
+// not round N+1 finds it again.
+//
+// The key is roastFindingKey of the reporter's finding, `[SEV] <location>`: the
+// key the round's report shows the fixer and the ledger carries.
+// checkRoastReport makes it unique within a report, and the carried findings are
+// the reporter's own, never rewritten by a later round, so a fixer that echoes
+// the key from the report settles exactly that finding. A later round that finds
+// the same problem again under a rewritten location is a new open finding: the
+// strict direction.
+type FindingDisposition struct {
+	Confirmed []ReportFinding `json:"confirmed,omitempty"`
+	Applied   []string        `json:"applied,omitempty"`
+	Deferred  []string        `json:"deferred,omitempty"`
+	// Redesigns is the applied-redesign count (roastDesignRound) when the record was last stamped:
+	// the roast input resets the record once a later redesign has applied, because
+	// the redesign addressed the carried findings (see resetForRedesign).
+	Redesigns int `json:"redesigns,omitempty"`
+}
+
+// resetForRedesign is the record a roast round starts from when cycles redesigns
+// have applied: a redesign that applied rewrote the specs the carried
+// findings were confirmed against, so they are settled and the re-roast judges
+// the code afresh. The record is stamped with cycles so the next round does not
+// reset again.
+func (d FindingDisposition) resetForRedesign(cycles int) FindingDisposition {
+	if d.Redesigns < cycles {
+		return FindingDisposition{Redesigns: cycles}
+	}
+	return d
+}
+
+func (d FindingDisposition) settles(key string) bool {
+	return slices.Contains(d.Applied, key) || slices.Contains(d.Deferred, key)
+}
+
+// merge is the union of two records: findings by key (first kept), keys by value.
+func (d FindingDisposition) merge(o FindingDisposition) FindingDisposition {
+	out := FindingDisposition{Confirmed: uniqueFindings(append(slices.Clone(d.Confirmed), o.Confirmed...)), Redesigns: max(d.Redesigns, o.Redesigns)}
+	for _, k := range append(slices.Clone(d.Applied), o.Applied...) {
+		if !slices.Contains(out.Applied, k) {
+			out.Applied = append(out.Applied, k)
+		}
+	}
+	for _, k := range append(slices.Clone(d.Deferred), o.Deferred...) {
+		if !slices.Contains(out.Deferred, k) {
+			out.Deferred = append(out.Deferred, k)
+		}
+	}
+	return out
+}
+
+func uniqueFindings(fs []ReportFinding) []ReportFinding {
+	var out []ReportFinding
+	seen := map[string]bool{}
+	for _, f := range fs {
+		if k := roastFindingKey(f); !seen[k] {
+			seen[k] = true
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
+// openConfirmed is the one open-confirmed set: the current round's confirmed
+// findings plus the record's earlier ones (by key, once each), at any severity,
+// that are not on a ReviewExcludes path. An earlier finding the record settles
+// leaves the set. A current one leaves only by a deferral: the panel confirmed
+// it again this round, so an applied fix that named its key did not hold, but a
+// deferral records a decision not to fix it, which re-confirming does not undo.
+// The roast's
+// converged rule (roastConverged, design and code mode alike) and the report's
+// Open issues both read it.
+func openConfirmed(current []ReportFinding, d FindingDisposition) []ReportFinding {
+	cur := map[string]bool{}
+	for _, f := range current {
+		cur[roastFindingKey(f)] = true
+	}
+	var out []ReportFinding
+	for _, f := range keptReportFindings(uniqueFindings(append(slices.Clone(current), d.Confirmed...))) {
+		if k := roastFindingKey(f); !slices.Contains(d.Deferred, k) && (cur[k] || !d.settles(k)) {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
+// judgedConfirmed is the round's findings the panel confirmed, in the report's
+// finding shape, so convergence reads them before the reporter has run.
+func judgedConfirmed(items []RoastFinding, j wf.MapResult[string, RoastPanelVerdict]) []ReportFinding {
+	var out []ReportFinding
+	for i, f := range items {
+		in := j.Items[findingKey(i)]
+		if in.BudgetStopped || in.Class == wf.Unavailable || !in.Result.Confirmed {
+			continue
+		}
+		out = append(out, ReportFinding{Severity: in.Result.Severity, Location: f.Location, Claim: f.Claim, Evidence: f.Evidence})
+	}
+	return out
+}
+
+// openConfirmedFindings is the open-confirmed input of the report's Open issues
+// (assembleOpenIssues): openConfirmed with the last round's confirmed findings as
+// the current ones, and the earlier rounds' and the record's as the carried ones.
+func openConfirmedFindings(rs []RoastReportResult, d FindingDisposition) []ReportFinding {
+	if len(rs) == 0 {
+		return openConfirmed(nil, d)
+	}
+	for _, r := range rs[:len(rs)-1] {
+		d.Confirmed = append(slices.Clone(d.Confirmed), r.Confirmed...)
+	}
+	return openConfirmed(rs[len(rs)-1].Confirmed, d)
 }
