@@ -1287,7 +1287,6 @@ var runFiles = []runFile{
 	{path: runDir + "final-review-deferrals.json", optional: true},
 	{path: runDir + "collection.json", producer: top + "ReportCollect", via: "argv", evidence: "--receipt"},
 	{path: runDir + "final-readiness.json", producer: top + "ReportInputs", via: "effect"},
-	{path: runDir + superauto.GraphDecisionsPath, producer: design + "GraphJudge", via: "effect"},
 	{path: runDir + "status.json", producer: top + "ReportStatusSnapshot", via: "argv", evidence: "status.json"},
 	{path: runDir + "coverage-round-{round}-requirements.md", producer: design + "CoverageUnion", via: "effect"},
 	{path: runDir + "coverage-round-1-requirements.md", producer: design + "CoverageUnion", via: "effect", evidence: "coverage-round-{round}-requirements.md"},

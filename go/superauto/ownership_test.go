@@ -29,14 +29,17 @@ func TestOwnershipClosureFixture(t *testing.T) {
 	}) {
 		t.Fatalf("closure findings:\n got %+v\nwant %+v", got, want)
 	}
-	report := closureReport(broken)
+	err := closureRefusal(broken)
+	if err == nil {
+		t.Fatal("broken plan: want a refusal")
+	}
 	for _, line := range []string{
 		"closure: unowned util.Retry · consumed by HTTP API; Postgres store",
 		"closure: missing-edge HTTP API <- Seam contract: Store · consumes store.Store",
 		"closure: seam-tests store/stub_test.go · replacer Postgres store · owned by Store tests",
 	} {
-		if !strings.Contains(report, line) {
-			t.Errorf("report lacks %q:\n%s", line, report)
+		if !strings.Contains(err.Error(), line) {
+			t.Errorf("refusal lacks %q:\n%v", line, err)
 		}
 	}
 
@@ -52,8 +55,8 @@ func TestOwnershipClosureFixture(t *testing.T) {
 	if got := ownershipClosure(repaired); len(got) != 0 {
 		t.Fatalf("repaired graph: want closed, got %+v", got)
 	}
-	if got := closureReport(repaired); got != "closure: closed" {
-		t.Fatalf("repaired report = %q", got)
+	if err := closureRefusal(repaired); err != nil {
+		t.Fatalf("repaired plan refused: %v", err)
 	}
 }
 
@@ -70,17 +73,6 @@ func TestOwnershipClosureOwnedTwice(t *testing.T) {
 	}
 	if line := got[0].Line(); line != "closure: owned-twice cfg.Field · owners A; B" {
 		t.Fatalf("line = %q", line)
-	}
-}
-
-// A plan with no typed allocation (an older agent, or a tree with no
-// boundaries) says so instead of reporting a vacuous pass.
-func TestClosureReportUntyped(t *testing.T) {
-	if got := closureReport([]WorkItem{{Title: "A"}, {Title: "B", BlockedBy: []string{"A"}}}); got != "closure: no typed allocation" {
-		t.Fatalf("got %q", got)
-	}
-	if got := closureReport(nil); got != "closure: no typed allocation" {
-		t.Fatalf("got %q", got)
 	}
 }
 

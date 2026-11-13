@@ -240,38 +240,11 @@ func promoStopEffect(issues []string) wf.Effect {
 			WithStdin(base64.StdEncoding.EncodeToString(b)))
 }
 
-// GraphDecisionsPath is the graph pass's escalated decisions, relative to the
-// run's records root: a JSON array of the judge's `escalated:` lines (the
-// ownership-closure findings it could not apply safely). The superdesign entry
-// folds a non-empty one into DesignStatusPath as "decisions".
-const GraphDecisionsPath = "graph-decisions.json"
-
-// graphDecisionsScript writes GraphDecisionsPath ($1 path; stdin the lines as
-// a base64 JSON array) through a temp file and a rename. The lines are agent
-// free text, so they ride stdin.
-const graphDecisionsScript = `set -o pipefail; mkdir -p "$(dirname "$1")" && t=$(mktemp "$1.XXXXXX") || exit 1
-base64 -d | jq . > "$t" && chmod 644 "$t" && mv "$t" "$1" || { rm -f "$t"; exit 1; }`
-
-// graphDecisionsEffect records the graph pass's escalated decisions, an empty
-// array when there are none, so a later pass never leaves an earlier one's.
-func graphDecisionsEffect(lines []string) wf.Effect {
-	if lines == nil {
-		lines = []string{}
-	}
-	b, _ := json.Marshal(lines)
-	return shell.Effect(wf.KeyOf("graph-decisions", "{epicId}"),
-		shell.Run("bash", "-c", graphDecisionsScript, "graph-decisions", inRecords(GraphDecisionsPath)).
-			WithStdin(base64.StdEncoding.EncodeToString(b)))
-}
-
 // designStatusScript writes the terminal status JSON ($1 path, $2 epic id, $3
-// outcome, $4 the promotion stop record, merged in on a stopped outcome when
-// present, $5 the graph decisions, merged in as "decisions" when non-empty)
-// through a temp file and a rename.
+// outcome, $4 the promotion stop record, merged in on a stopped outcome when present) through a temp file and a rename.
 const designStatusScript = `mkdir -p "$(dirname "$1")" && t=$(mktemp "$1.XXXXXX") || exit 1
 extra='{}'; if [ "$3" = stopped ] && [ -f "$4" ]; then extra=$(cat "$4") || exit 1; fi
-dec='[]'; if [ -f "$5" ]; then dec=$(cat "$5") || exit 1; fi
-jq -n --arg epic "$2" --arg outcome "$3" --argjson extra "$extra" --argjson dec "$dec" '{epic: $epic, outcome: $outcome} + $extra + (if ($dec | length) > 0 then {decisions: $dec} else {} end)' > "$t" && chmod 644 "$t" && mv "$t" "$1" || { rm -f "$t"; exit 1; }`
+jq -n --arg epic "$2" --arg outcome "$3" --argjson extra "$extra" '{epic: $epic, outcome: $outcome} + $extra' > "$t" && chmod 644 "$t" && mv "$t" "$1" || { rm -f "$t"; exit 1; }`
 
 // designEpicRecord is the superdesign exit effects: the epic into run.md and
 // the terminal status JSON.
@@ -279,7 +252,7 @@ func designEpicRecord(outcome string) []wf.Effect {
 	return []wf.Effect{
 		topSetField("epic", "{epicId}"),
 		shell.Effect(wf.KeyOf("design-status", "{slug}"), shell.Run("bash", "-c", designStatusScript, "design-status",
-			inRecords(DesignStatusPath), "{epicId}", outcome, inRecords(PromoStopPath), inRecords(GraphDecisionsPath))),
+			inRecords(DesignStatusPath), "{epicId}", outcome, inRecords(PromoStopPath))),
 	}
 }
 

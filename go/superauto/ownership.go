@@ -2,6 +2,7 @@ package superauto
 
 import (
 	"cmp"
+	"fmt"
 	"slices"
 	"strings"
 )
@@ -12,9 +13,9 @@ import (
 // that replaces the stub (E3). The check reads the typed lists only, never the
 // description prose (E4).
 //
-// It is advisory for now: the graph pass applies the missing consumer edges it
-// can verify and records the rest as escalated decisions. It becomes a refusal
-// once a refused route can carry its reasons to the retry (29.1).
+// Decompose and the promotion repair are refused while the allocation is
+// open (closureRefusal): the refusal keeps the attempt open and carries every
+// closure line to the resubmission (29.1), so an accepted plan is closed.
 
 // StubReplacement is a task's claim that it replaces a stub, and the tests
 // asserting that stub (for example ErrNotImplemented) that it therefore owns.
@@ -42,7 +43,7 @@ type closureFinding struct {
 	Items   []string
 }
 
-// Line renders the finding as the `closure:` line the graph judge reads.
+// Line renders the finding as the `closure:` line the refusal shows.
 func (f closureFinding) Line() string {
 	switch f.Kind {
 	case closureUnowned:
@@ -165,27 +166,6 @@ func sorted(s []string) []string {
 	return s
 }
 
-// closureReport is the CLOSURE_REPORT the graph judge reads: one `closure:`
-// line per finding, `closure: closed` when there is none, and `closure: no
-// typed allocation` when no item declares owns, consumes or replaces.
-func closureReport(items []WorkItem) string {
-	typed := slices.ContainsFunc(items, func(it WorkItem) bool {
-		return len(it.Owns)+len(it.Consumes)+len(it.Replaces) > 0
-	})
-	if !typed {
-		return "closure: no typed allocation"
-	}
-	fs := ownershipClosure(items)
-	if len(fs) == 0 {
-		return "closure: closed"
-	}
-	lines := make([]string, len(fs))
-	for i, f := range fs {
-		lines[i] = f.Line()
-	}
-	return strings.Join(lines, "\n")
-}
-
 // mergeTypedPlans overlays later typed plans (a repair's items) on the first
 // (the decomposition's) by title: a later item replaces the earlier one of the
 // same title, and new titles append in order.
@@ -203,4 +183,20 @@ func mergeTypedPlans(plans ...[]WorkItem) []WorkItem {
 		}
 	}
 	return out
+}
+
+// closureRefusal is the submission check's verdict on items: nil when the
+// allocation is closed or untyped, else an error carrying every `closure:`
+// line, which the refusal shows the agent.
+func closureRefusal(items []WorkItem) error {
+	fs := ownershipClosure(items)
+	if len(fs) == 0 {
+		return nil
+	}
+	lines := make([]string, len(fs))
+	for i, f := range fs {
+		lines[i] = f.Line()
+	}
+	return fmt.Errorf("ownership closure is open: fix the tree (bd) and the typed owns / consumes / replaces / blockedBy lists to match, then resubmit; a boundary that exists outside the tree is not consumed (drop it), and a closed or renamed bead is returned under its old title with empty lists:\n%s",
+		strings.Join(lines, "\n"))
 }

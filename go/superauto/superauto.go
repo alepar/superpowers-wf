@@ -1298,7 +1298,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 				in.Untested = append(in.Untested, "the code roast's typed result is unreadable; its findings are not listed")
 			}
 		}
-		escalations := slices.Clone(wf.ChildResult(c, design).Decisions)
+		var escalations []string
 		for _, r := range []CodeResult{wf.ChildResult(c, code), wf.ChildResult(c, reenter), wf.ChildResult(c, regression), wf.ChildResult(c, repairCode)} {
 			for _, e := range r.Counts.Escalated {
 				if !slices.Contains(escalations, e) {
