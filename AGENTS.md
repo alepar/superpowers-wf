@@ -141,3 +141,28 @@ bd prime                # Refresh Beads context
 
 **Architecture in one line:** issues live in a local Dolt DB; sync uses `refs/dolt/data` on your git remote; `.beads/issues.jsonl` is a passive export. See https://github.com/gastownhall/beads/blob/main/docs/core-concepts/sync-concepts.md for details and anti-patterns.
 <!-- END BEADS CODEX SETUP -->
+
+<!-- superpowers:git-authority -->
+## Git authority for super runs
+
+This section is the explicit request that the conservative Beads default asks for before an agent
+commits. It applies only to runs launched by `.superpowers/bin/super run <entry>`; launching one authorizes git
+writes on the run's own refs and nothing else.
+
+Allowed, on the run's own refs only:
+
+- the task branches (`task-*`) in the task worktrees;
+- the run's integration branch and its worktree;
+- operations: commit, rebase onto the integration branch, reset a run-owned `task-<id>` branch to its
+  accepted head, and merge (with its commit and abort) into the run's integration branch.
+  Merging the base branch into the integration branch is the run's own base absorption.
+
+Never allowed, even inside a run:
+
+- the base branch;
+- push;
+- force-updates of any ref the run did not create;
+- settings (agent, tool, approval or git configuration).
+
+Outside a run launched by `.superpowers/bin/super run`, the conservative default applies unchanged.
+<!-- /superpowers:git-authority -->

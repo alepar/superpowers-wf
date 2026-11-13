@@ -36,3 +36,5 @@ go/.engine
 # Run records and evidence never live in the repo (AGENTS.md §Review scope)
 docs/superpowers/runs/
 evidence/
+.superpowers/bin/
+.superpowers/state/
