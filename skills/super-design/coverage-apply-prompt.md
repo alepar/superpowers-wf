@@ -39,7 +39,7 @@ You verify one coverage round's unioned findings against the design tree, apply 
 
 **Every blocking edge you add** gets a `blocked-by <id>: consumes <artifact>` line in the dependent's description, and every new task carries the flag triple `--parent`, `--no-inherit-labels`, `-l sp:[ROOT_EPIC_ID]`. When an `Integration sweep:` bead already exists for this root, also `bd dep add <sweep> <new-task>` for each task you created and write `blocked-by <new-task-id>: consumes all leaves (integration sweep)` into the sweep's description. A spec you amend is committed; end the commit message with a `requirements:` block, one line per affected baseline row, or `requirements: none affected`.
 
-**Ledger.** Append every disposed finding (applied, rejected, parked, and each `flag-sweep`) to `[COVERAGE_LEDGER]` as `<ledger-id> · r[ROUND] · <TYPE> · <subject> · <disposition> — <one line>`, where the disposition is `applied`, `rejected` or `escalated`, and commit it. Use fresh ledger ids that continue the file's numbering.
+**Ledger.** Append every disposed finding (applied, rejected, parked, and each `flag-sweep`) to `[COVERAGE_LEDGER]` as `<ledger-id> · r[ROUND] · <TYPE> · <subject> · <disposition> — <one line>`, where the disposition is `applied`, `rejected` or `escalated`. The ledger is a run record outside the repository: append to it, never commit it. Use fresh ledger ids that continue the file's numbering.
 
 **Recall floor.** If the union step's `valid` is below 2, the round is degraded: the review could not be trusted fully. Still apply what verifies, set `degraded` to true, and say in your ledger lines that the round was degraded.
 
