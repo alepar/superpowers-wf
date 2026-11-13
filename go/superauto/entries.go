@@ -3,7 +3,9 @@ package superauto
 import (
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"strings"
+	"time"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
@@ -23,6 +25,14 @@ import (
 // alone does), resume at a phase or finish a branch.
 // Extend by: a new entry is a constructor here and a row in Registrations.
 
+// epicTreeBeadsScript prints, as a JSON array, every bead in the epic's tree
+// ($2, by parent-child links via the epic-tree script $1), open and closed, except
+// the root epic $2 itself (epic-tree's first line): the report lists the work under it.
+// jq missing is an error: epic-tree itself prints the JQ_UNAVAILABLE line and exits 4.
+const epicTreeBeadsScript = `set -euo pipefail
+ids=$(bash "$1" "$2")
+bd list --all --json --limit 0 | jq -c --arg ids "$ids" --arg epic "$2" '($ids | split("\n")) as $t | [.[] | select(.id != $epic and (.id as $i | $t | index($i))) | {id, title, status, labels}]'`
+
 // Entry definition names: what `./super run <entry>` takes.
 const (
 	EntrySuperAuto   = "superauto"
@@ -35,6 +45,25 @@ const (
 // super-design and super-auto give their first round.
 const RoastDefaultCap = 3
 
+// EntryInput and EntryResult type the three entries that have an epic: the
+// terminal result JSON of a run (run_ended) carries the epic id, empty when the
+// run stopped before one was filed. The epic is also an epic: line of run.md.
+type (
+	EntryInput  struct{}
+	EntryResult struct {
+		EpicID string `json:"epicId,omitempty"`
+		// RootAcceptance is supercode's finish decision on the root epic:
+		// closed, or why it stayed open (FinishResult.RootAcceptance).
+		RootAcceptance string `json:"rootAcceptance,omitempty"`
+	}
+)
+
+// yieldEpic makes t yield the run's epic; the definition is typed by
+// wf.Typed[EntryInput, EntryResult].
+func yieldEpic[S any](t *wf.Terminal[S], epic func(c wf.Ctx) string) {
+	wf.Yield(t, func(c wf.Ctx) EntryResult { return EntryResult{EpicID: epic(c)} })
+}
+
 // entryPrelude is the shared start of supercode and superdesign: the tracker
 // check, the flags, the integration worktree (cut, or reused when already
 // listed) and run.md. next is where the committed run.md leads.
@@ -46,11 +75,14 @@ type entryPrelude struct {
 	runMD    wf.Artifact[RunMD]
 	worktree func(c wf.Ctx) string
 	stopHard wf.State
-	connect  func(next wf.State)
+	// yieldStop makes the prelude's hard stop yield the run's epic.
+	yieldStop func(epic func(c wf.Ctx) string)
+	connect   func(next wf.State)
 }
 
-// skill and phase head run.md: the entry's skill name and its first phase.
-func newEntryPrelude(d *wf.Def, slug wf.Param, base wf.Param, skill string, phase Phase) entryPrelude {
+// skill and phase head run.md: the entry's skill name and its first phase; a
+// non-empty epic is written as run.md's epic: line at creation.
+func newEntryPrelude(d *wf.Def, slug wf.Param, base wf.Param, skill string, phase Phase, epic string) entryPrelude {
 	type (
 		PreflightTracker struct{}
 		Flags            struct{}
@@ -82,12 +114,13 @@ func newEntryPrelude(d *wf.Def, slug wf.Param, base wf.Param, skill string, phas
 	writeRunMD := shell.Command[WriteRunMD](d, shell.Run("bash", "-c", runMDCreateScript, "run-md", inRecords(RunMDPath), "{slug}",
 		"{planOneShot}", "{skipPlanRoast}", "{skipCodeRoast}", "{autonomous}", "{tools}", "{runTag}",
 		"{skillsRoot}/super-code/scripts/context-preflight", "{goal}", "{base}", "{repo}/"+topWorktreePath+"/docs/superpowers/runs/{slug}/run.md",
-		skill, string(phase)))
+		skill, string(phase), epic))
 	createRunMD := Invoke[CreateRunMD](d, RunMarkerRegister,
 		"--skill", "super-auto", "--worktree", "{workspace}/{integrationWorktree}", "--run-md", inRecords(RunMDPath), "--run-tag", "{runTag}")
 	stopHard := wf.NewTerminal[StopHard](d, wf.Stopped)
 
-	p := entryPrelude{start: tracker, opts: opts, stopHard: stopHard}
+	p := entryPrelude{start: tracker, opts: opts, stopHard: stopHard,
+		yieldStop: func(epic func(c wf.Ctx) string) { yieldEpic(stopHard, epic) }}
 	p.baseArt = wf.NewArtifact[BaseRecord](workspace, "base", inRecords(BaseRecordPath))
 	p.wtArt = wf.NewArtifact[WorktreeRecord](workspace, "integration-worktree", inRecords(WorktreeRecordPath))
 	p.runMD = wf.NewArtifact[RunMD](createRunMD.Cmd, "run.md", inRecords(RunMDPath))
@@ -141,7 +174,8 @@ func buildSuperDesign(designChild wf.Child[DesignInput, DesignResult]) *wf.Def {
 	d := wf.New(EntrySuperDesign).Version(1)
 	ps := declareEntryParams(d)
 	goal := d.Param("goal")
-	p := newEntryPrelude(d, ps.slug, ps.base, "super-auto", PhaseDesign)
+	p := newEntryPrelude(d, ps.slug, ps.base, "super-design", PhaseDesign, "")
+	wf.Typed[EntryInput, EntryResult](d)
 	type (
 		Design         struct{}
 		Ready          struct{}
@@ -157,6 +191,12 @@ func buildSuperDesign(designChild wf.Child[DesignInput, DesignResult]) *wf.Def {
 	review := wf.NewTerminal[Review](d, wf.Stopped)
 	capped := wf.NewTerminal[CappedBlocking](d, wf.Stopped)
 	stopped := wf.NewTerminal[Stopped](d, wf.Stopped)
+	epicOf := func(c wf.Ctx) string { return wf.ChildResult(c, design).EpicID }
+	p.yieldStop(epicOf)
+	yieldEpic(ready, epicOf)
+	yieldEpic(review, epicOf)
+	yieldEpic(capped, epicOf)
+	yieldEpic(stopped, epicOf)
 	p.connect(design)
 	wf.Consumes(design, p.runMD)
 	// Every exit records the epic the design filed, stopped ones included: a
@@ -217,48 +257,379 @@ func designEpicRecord(outcome string) []wf.Effect {
 }
 
 // SuperCode is the supercode entry: super-code over an existing epic in the
-// integration worktree, running its own sweep (no caller defers it).
-func SuperCode() *wf.Def { return buildSuperCode(Code()) }
+// integration worktree, running its own sweep (no caller defers it). A drained
+// run goes through a report step to the phase-7 finish, whose menu is reserved;
+// a drained run that is not ready with fileable Blocking or Should-fix findings
+// first passes the fix-or-menu gate (spec D4, D5), at most FixRoundCap times.
+func SuperCode() *wf.Def { return buildSuperCode(Code(), Finish()) }
 
-func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult]) *wf.Def {
+// The gate check's routes and the gate's answers.
+const (
+	gateReady   = "ready"
+	gateNothing = "nothing-to-file"
+	gateCapped  = "capped"
+	gateAsk     = "ask"
+	gateFix     = "fix"
+	gateMenu    = "menu"
+)
+
+// finalReviewItems is supercode's FixItemSource: the open Blocking and Should-fix
+// findings of the final review that ran last, as punch items. Nothing else is
+// filed; the other findings' keys are deferred, and their record is that
+// review's markdown (report.md lists them in Open issues).
+func finalReviewItems(r CodeResult) (items []topPunchItem, deferred []string) {
+	if r.ReviewResult == nil {
+		return nil, nil
+	}
+	for _, f := range keptFindings(r.ReviewResult.Findings) {
+		if f.Severity != SeverityBlocking && f.Severity != SeverityShouldFix {
+			deferred = append(deferred, FindingKey(f.Path, f.Title))
+			continue
+		}
+		items = append(items, topPunchItem{Key: FindingKey(f.Path, f.Title), Title: fmt.Sprintf("%s (%s)", f.Title, f.Path),
+			Description: f.Detail, Location: f.Path})
+	}
+	return items, deferred
+}
+
+// reportEntryOut is ReportEntry's output: the measurement of the Code call that
+// ran last, which the edge out writes as the codeBuckets sweep line.
+type reportEntryOut struct {
+	Measurement SuiteMeasurement `json:"measurement"`
+}
+
+func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Child[FinishInput, FinishResult]) *wf.Def {
 	d := wf.New(EntrySuperCode).Version(1)
 	ps := declareEntryParams(d)
 	epic := d.Param("epic")
 	// run.md's idea line; derived from the epic id by default.
 	d.Param("goal")
 	d.Param(SuiteParam).Alias("sweepCommand", "test-command")
-	p := newEntryPrelude(d, ps.slug, ps.base, "super-code", PhaseCode)
+	// Finish's upstream-feedback hook reads the first two; the report step's
+	// status snapshot runs the measurement executable.
+	d.Param("skillVersion")
+	d.Param("upstream-repo")
+	d.Param(measurementExecutableParam)
+	p := newEntryPrelude(d, ps.slug, ps.base, "super-code", PhaseCode, "{epic}")
+	wf.Typed[EntryInput, EntryResult](d)
 	type (
-		Code    struct{}
-		Drained struct{}
-		Budget  struct{}
-		Outage  struct{}
-		Blocked struct{}
-		Stalled struct{}
+		Code                 struct{}
+		Drained              struct{}
+		Budget               struct{}
+		Outage               struct{}
+		Blocked              struct{}
+		Stalled              struct{}
+		FixGateCheck         struct{}
+		FixGate              struct{}
+		ReportEntry          struct{}
+		ReportEntryChecked   struct{}
+		ReportStatusSnapshot struct{}
+		ReportInputs         struct{}
+		ReportHead           struct{}
+		ReportRender         struct{}
+		ReportStalled        struct{}
+		Report               struct{}
+		Finish               struct{}
 	)
-	code := wf.NewSub[Code](d, codeChild, func(c wf.Ctx) CodeInput {
-		return CodeInput{
-			EpicID:         c.Param(epic),
-			WorktreePath:   p.worktree(c),
-			Worktree:       wf.RefOf(c, p.wtArt),
-			RunTag:         c.Param(ps.runTag),
-			LedgerPath:     strings.ReplaceAll(CodeLedgerPath, "{slug}", c.Param(ps.slug)),
-			ProgressPath:   strings.ReplaceAll(ProgressLedgerPath, "{epic}", c.Param(epic)),
-			InvocationID:   "code",
-			DeferSweep:     false,
-			RootAcceptance: "super-code",
-			Options:        wf.OptionsOf(c, p.opts),
+	codeInput := func(invocation func(c wf.Ctx) string) func(c wf.Ctx) CodeInput {
+		return func(c wf.Ctx) CodeInput {
+			return CodeInput{
+				EpicID:         c.Param(epic),
+				WorktreePath:   p.worktree(c),
+				Worktree:       wf.RefOf(c, p.wtArt),
+				RunTag:         c.Param(ps.runTag),
+				LedgerPath:     strings.ReplaceAll(CodeLedgerPath, "{slug}", c.Param(ps.slug)),
+				ProgressPath:   strings.ReplaceAll(ProgressLedgerPath, "{epic}", c.Param(epic)),
+				InvocationID:   invocation(c),
+				DeferSweep:     false,
+				RootAcceptance: "super-code",
+				Options:        wf.OptionsOf(c, p.opts),
+			}
 		}
-	})
+	}
+	code := wf.NewSub[Code](d, codeChild, codeInput(func(wf.Ctx) string { return "code" }))
+	// reenter is the fix round's Code call (FixLoop declares it below).
+	var reenter *wf.Sub[ReenterCode, CodeInput, CodeResult]
+	// lastCode is the CodeResult of the Code call that ran last (a fix round's
+	// ReenterCode once one has run): the one result the gate check and the report
+	// step read.
+	lastCode := func(c wf.Ctx) CodeResult {
+		if r := wf.ChildResult(c, reenter); r.Outcome != "" {
+			return r
+		}
+		return wf.ChildResult(c, code)
+	}
 	drained := wf.NewTerminal[Drained](d, wf.Success)
 	budget := wf.NewTerminal[Budget](d, wf.Stopped)
 	outage := wf.NewTerminal[Outage](d, wf.Stopped)
 	blocked := wf.NewTerminal[Blocked](d, wf.Stopped)
 	stalled := wf.NewTerminal[Stalled](d, wf.Stalled)
+	epicOf := func(c wf.Ctx) string { return c.Param(epic) }
+	p.yieldStop(epicOf)
+	yieldEpic(budget, epicOf)
+	yieldEpic(outage, epicOf)
+	yieldEpic(blocked, epicOf)
 	p.connect(code)
 	wf.Consumes(code, p.runMD, p.wtArt)
+
+	// ------------------------------------------------ the fix-or-menu gate
+	// After each drained Code or ReenterCode, the gate check applies spec D4's
+	// routing table. FixRoundCap bounds the fix rounds; fixRound moves only on the
+	// gate's fix edge.
+	fixRound := d.Counter("fixRound")
+	gateRoutes := wf.NewEnum(d, "fix-gate-route", gateReady, gateNothing, gateCapped, gateAsk)
+	gateAnswers := wf.NewEnum(d, "fix-gate-answer", gateFix, gateMenu)
+	gateCheck := wf.NewCompute[FixGateCheck, string](d, func(c wf.Ctx) (string, error) {
+		res := lastCode(c)
+		switch items, _ := finalReviewItems(res); {
+		case res.ReviewResult == nil:
+			return gateNothing, nil
+		case res.ReviewResult.Ready:
+			return gateReady, nil
+		case len(items) == 0:
+			return gateNothing, nil
+		case c.Count(fixRound) >= FixRoundCap:
+			return gateCapped, nil
+		}
+		return gateAsk, nil
+	})
+	finalReviewArt := wf.NewArtifact[FinalReview](code, "final-review", inRecords(FinalReviewPath))
+	fixGate := wf.NewGate[FixGate, string](d,
+		"The final review left open Blocking or Should-fix findings; they are listed in the presented final review. Run a fix round, or go to the finish menu?",
+		gateAnswers, wf.PolicyAnswerable).Presents(finalReviewArt)
+	epicBeads := bd.ListByLabel("sp:{epic}")
+
+	// ------------------------------------------------ the report step
+	// No suite runs here: Code swept (DeferSweep false), and a red or invalid
+	// suite ended at CodeBlocked inside it. Readiness is the CodeResult's.
+	reportStalled := Invoke[ReportStalled](d, ReportStatusStalled, inRecords(RunMDPath), "--stalled", "report")
+	entryValue := func(c wf.Ctx) (reportEntryOut, error) {
+		if m := lastCode(c).Measurement; m != nil {
+			return reportEntryOut{Measurement: *m}, nil
+		}
+		return reportEntryOut{Measurement: SuiteMeasurement{Status: "unavailable"}}, nil
+	}
+	reportEntry := wf.NewCompute[ReportEntry, reportEntryOut](d, entryValue)
+	fixLoop := FixLoop(d, FixLoopInputs{
+		Round:     fixRound,
+		Epic:      epicOf,
+		Code:      codeChild,
+		CodeInput: codeInput,
+		Restart:   blocked,
+		NoWork:    reportEntry,
+		Items: func(c wf.Ctx) ([]topPunchItem, []string, error) {
+			items, deferred := finalReviewItems(lastCode(c))
+			return items, deferred, nil
+		},
+		Observes:    []wf.Reader{epicBeads},
+		EpicBeads:   epicBeads,
+		TitleFormat: "fix-final-{runTag}-%d: %s",
+		TitleTag:    func(c wf.Ctx) string { return c.Param(ps.runTag) },
+	})
+	reenter = fixLoop.ReenterCode
+	statusSnapshot := shell.Command[ReportStatusSnapshot](d, shell.Run("bash", "-c", statusSnapshotScript, "status-snapshot", measurementExecutable, "{run}", "{records}")).
+		Key("status-snapshot", "{run}").Idempotent().Detached(5 * time.Minute)
+	statusFile := shell.Observe(shell.Run("cat", "{records}/"+statusFileName).In("{workdir}"))
+	inputsValue := func(c wf.Ctx) (topReportInputs, error) {
+		status, serr := wf.Observed(c, statusFile)
+		if serr == nil && status.Exit != 0 {
+			serr = fmt.Errorf("status.json exit %d", status.Exit)
+		}
+		out := topReportInputs{LastRoastReport: "none: no code roast ran", ContextGaps: contextGapsText(status.Stdout, serr),
+			ContextSnapshot: serr == nil && strings.TrimSpace(status.Stdout) != ""}
+		if review := lastCode(c).ReviewResult; review != nil {
+			out.Readiness = *review
+		} else {
+			out.Readiness = FinalReview{ReadyReasons: []string{"no final review ran"}}
+		}
+		return out, nil
+	}
+	reportInputs := wf.NewCompute[ReportInputs, topReportInputs](d, inputsValue)
+	reportInputs.Observes(statusFile)
+	headObs := git.Head("{integrationWorktree}")
+	head := wf.NewCompute[ReportHead, topReportHead](d, func(c wf.Ctx) (topReportHead, error) {
+		tip, err := wf.Observed(c, headObs)
+		if err != nil {
+			return topReportHead{}, err
+		}
+		return topReportHead{Tip: strings.TrimSpace(tip)}, nil
+	})
+	head.Observes(headObs)
+	recordsObs := shell.Observe(shell.Run("printf", "%s", "{records}").In("{workdir}"))
+	// The epic's tree by parent-child links (scripts/epic-tree), not by the sp:
+	// label: a hand-made epic or a sub-epic carries no sp:<epic> label, so the
+	// label list would leave its closed work out of the Changes section.
+	treeBeadsObs := shell.Observe(shell.Run("bash", "-c", epicTreeBeadsScript, "epic-tree-beads", EpicTree.Argv[1], "{epic}").In("{workdir}"))
+	statusLineObs := shell.Observe(shell.Run("bash", "{skillsRoot}/super-auto/scripts/report-status", inRecords(RunMDPath), "--tip", "{tip}").In("{workdir}"))
+	commitsObs := shell.Observe(shell.Run("git", "log", "--format=%H %s", reportRange).In("{integrationWorktree}"))
+	diffObs := shell.Observe(shell.Run(append([]string{"git", "diff", "--stat=4096,4000", reportRange, "--", "."}, reviewPathspec()...)...).In("{integrationWorktree}"))
+	renderValue := func(c wf.Ctx) (topReportOut, error) {
+		observe := func(o wf.Observation[shell.Result]) (string, error) {
+			r, err := wf.Observed(c, o)
+			if err == nil && r.Exit != 0 {
+				err = fmt.Errorf("report observation exit %d: %s", r.Exit, strings.TrimSpace(r.Stderr))
+			}
+			return r.Stdout, err
+		}
+		records, err := observe(recordsObs)
+		if err != nil {
+			return topReportOut{}, err
+		}
+		status, err := observe(statusLineObs)
+		if err != nil {
+			return topReportOut{}, err
+		}
+		commits, err := observe(commitsObs)
+		if err != nil {
+			return topReportOut{}, err
+		}
+		diff, err := observe(diffObs)
+		if err != nil {
+			return topReportOut{}, err
+		}
+		treeJSON, err := observe(treeBeadsObs)
+		if err != nil {
+			return topReportOut{}, err
+		}
+		var beads []bd.Issue
+		if err := json.Unmarshal([]byte(treeJSON), &beads); err != nil {
+			return topReportOut{}, fmt.Errorf("epic tree beads: %w", err)
+		}
+		records = strings.TrimSpace(records)
+		inputs := wf.ComputedOf(c, reportInputs)
+		result := lastCode(c)
+		changes := ChangeFacts{Commits: parseChangeCommits(commits), ClosedBeads: closedBeads(beads)}
+		changes.Files, changes.Areas = parseDiffStat(diff)
+		suiteStatus := ""
+		if result.Measurement != nil {
+			suiteStatus = result.Measurement.Status
+		}
+		in := ReportInput{StatusLine: strings.TrimSpace(firstLine(status)), Records: records, Review: inputs.Readiness,
+			Gates: reportGates(records, suiteStatus, inputs), Changes: changes, FinalReviewPath: latestReviewPath(result),
+			Escalations: notReadyDecisions(inputs.Readiness)}
+		if suiteStatus != "" {
+			in.SuiteReceiptPath = resolveRecords(records, SuiteReceiptPath)
+		}
+		if result.Measurement != nil {
+			in.SweepEvidencePath = sweepEvidencePath(records, strings.ReplaceAll(ProgressLedgerPath, "{epic}", c.Param(epic)))
+		}
+		if result.ReviewResult == nil {
+			in.Untested = append(in.Untested, "no final review ran; the branch's scope is unreviewed")
+		}
+		in.Escalations = append(in.Escalations, result.Counts.Escalated...)
+		return topReportOut{Report: composeReport(in), Handback: composeHandback(in)}, nil
+	}
+	render := wf.NewCompute[ReportRender, topReportOut](d, renderValue)
+	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, treeBeadsObs)
+	report := Invoke[Report](d, ReportStatus, inRecords(RunMDPath), "--tip", "{tip}")
+
+	entryChecked := edgeCheck[ReportEntryChecked](d, statusSnapshot, reportStalled.Cmd)
+	readinessChecked := edgeCheck[ReadinessRecorded](d, head, reportStalled.Cmd)
+	reportWritten := edgeCheck[ReportWritten](d, report.Cmd, reportStalled.Cmd)
+
+	reportArt := wf.NewArtifact[FinalReport](render, "report", inRecords(ReportPath))
+	finish := wf.NewSub[Finish](d, finishChild, func(c wf.Ctx) FinishInput {
+		return FinishInput{
+			Report:       wf.RefOf(c, reportArt),
+			Branch:       topSkillBranchPrefix + c.Param(ps.slug),
+			BaseBranch:   c.Param(ps.base),
+			Base:         wf.RefOf(c, p.baseArt),
+			EpicID:       c.Param(epic),
+			WorktreePath: p.worktree(c),
+			Worktree:     wf.RefOf(c, p.wtArt),
+			Outermost:    true,
+			Phase:        PhaseReport,
+			Tip:          wf.ComputedOf(c, head).Tip,
+			Review:       wf.ComputedOf(c, reportInputs).Readiness,
+			// The menu can sit parked while the branch moves: the root closes
+			// only on the reported tip.
+			RequireLandedTip: true,
+			Options:          wf.OptionsOf(c, p.opts),
+		}
+	})
+	// The hand-back after the menu names the root decision; a stalled finish
+	// reports the root open.
+	finishYield := func(c wf.Ctx) EntryResult {
+		return EntryResult{EpicID: epicOf(c), RootAcceptance: wf.ChildResult(c, finish).RootAcceptance}
+	}
+	wf.Yield(drained, finishYield)
+	wf.Yield(stalled, finishYield)
+	rmReport := wf.NewArtifact[RunMD](report.Cmd, "run.md", inRecords(RunMDPath))
+	wf.Consumes(report.Cmd, reportArt)
+	wf.Consumes(finish, reportArt, p.baseArt, p.wtArt, rmReport)
+
+	// Every route into the report step targets ReportEntry. Its edge writes the
+	// codeBuckets sweep line and the report phase; the review line is Code's own.
+	toSnapshot := reportEntry.To(entryChecked, "route into the report step")
+	reportEntry.RouteCases(wf.CasesOpen[ReportEntry, reportEntryOut](func(reportEntryOut) bool { return true },
+		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[ReportEntry] {
+			out, _ := entryValue(c)
+			return toSnapshot.With(sweepFacts(out.Measurement), setPhase(string(PhaseReport)))
+		}, toSnapshot.With(sweepFacts(SuiteMeasurement{Status: "unavailable"}), setPhase(string(PhaseReport))))).Otherwise(toSnapshot))
+	statusSnapshot.RouteCases(wf.CasesOpen[ReportStatusSnapshot, wf.RunResult](func(r wf.RunResult) bool { return r.Exit == 0 }, wf.On(true, statusSnapshot.To(reportInputs, "status snapshot written"))).Otherwise(statusSnapshot.To(reportInputs, "status snapshot unavailable: context modes unverified")))
+	toDraft := reportInputs.To(readinessChecked, "report inputs computed")
+	reportInputs.RouteCases(wf.CasesOpen[ReportInputs, topReportInputs](func(topReportInputs) bool { return true },
+		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[ReportInputs] {
+			out, _ := inputsValue(c)
+			return toDraft.With(writeReadiness(out.Readiness))
+		}, toDraft.With(writeReadiness(FinalReview{})))).Otherwise(toDraft))
+	reportInputs.Retry(wf.Retry[ReportInputs](wf.Const(1), reportInputs.To(reportStalled.Cmd, "readiness facts unreadable")).OnClass(wf.Unavailable, reportInputs.To(reportStalled.Cmd, "readiness facts unavailable")))
+	head.Retry(wf.Retry[ReportHead](wf.Const(1), head.To(reportStalled.Cmd, "run branch head unreadable")).OnClass(wf.Unavailable, head.To(reportStalled.Cmd, "run branch head unavailable")))
+	headRead := head.To(render, "tip observed: render the report")
+	head.RouteCases(wf.CasesOpen[ReportHead, topReportHead](func(topReportHead) bool { return true }, wf.On(true, headRead)).Otherwise(headRead))
+	render.Retry(wf.Retry[ReportRender](wf.Const(1), render.To(reportStalled.Cmd, "report inputs unreadable")).OnClass(wf.Unavailable, render.To(reportStalled.Cmd, "report inputs unavailable")))
+	rendered := render.To(reportWritten, "report rendered: write report.md")
+	render.RouteCases(wf.CasesOpen[ReportRender, topReportOut](func(topReportOut) bool { return true },
+		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[ReportRender] {
+			out, _ := renderValue(c)
+			return rendered.With(writeReport(out.Report))
+		}, rendered.With(writeReport("")))).Otherwise(rendered))
+	// Finish writes no phase: its first state, gate I2, reads phase == report.
+	report.Route(
+		wf.On(StatusOK, report.To(finish, "status line spliced; gate I2 holds")),
+		wf.On(StatusBadInput, report.To(report.Cmd, "bad invocation: fix the call and re-run")),
+	)
+	wf.MaxVisits(wf.Const(2), report.To(reportStalled.Cmd, "status call never repaired: nothing can move"))
+	reportStalled.Route(
+		wf.On(StatusOK, reportStalled.To(stalled, "stalled status written")),
+		wf.On(StatusBadInput, reportStalled.To(stalled, "stalled status call failed: stop stalled")),
+	)
+	finish.Exits(
+		wf.OnExit[FinishMerged](finish.To(drained, "merged").With(setPhase(string(PhaseDone)))),
+		wf.OnExit[FinishPR](finish.To(drained, "pull request opened").With(setPhase(string(PhaseDone)))),
+		wf.OnExit[FinishKept](finish.To(drained, "kept").With(setPhase(string(PhaseDone)))),
+		wf.OnExit[FinishDiscarded](finish.To(drained, "discarded").With(setPhase(string(PhaseDone)))),
+		wf.OnExit[FinishStalled](finish.To(stalled, "suite failed at finish: --stalled finish")),
+	)
+
+	// ------------------------------------------------ edges: the gate and the fix round
+	// None of the gate check's or the gate's edges targets Blocked: a verdict is
+	// never a stop (spec D4).
+	gateCheck.RouteCases(wf.Cases[FixGateCheck, string](func(r string) string { return r }, gateRoutes,
+		wf.On(gateReady, gateCheck.To(reportEntry, "final review ready: report the run, then the finish menu")),
+		wf.On(gateNothing, gateCheck.To(reportEntry, "not ready, nothing to file: report the run, then the finish menu")),
+		wf.On(gateCapped, gateCheck.To(reportEntry, "fix-round cap reached: report the run, then the finish menu")),
+		wf.On(gateAsk, gateCheck.To(fixGate, "not ready with fileable findings: fix round or menu")),
+	))
+	fixGate.Answers(
+		wf.On(gateFix, fixGate.To(fixLoop.PunchItems, "fix round").With(fixRound.Inc())),
+		wf.On(gateMenu, fixGate.To(reportEntry, "menu: report the run, then the finish menu")),
+	)
+	d.SetPolicy(wf.Policy(
+		wf.PolicyAnswer(fixGate, gateFix, wf.Field(p.opts, func(o *Options) *bool { return &o.Autonomous }).Is(true)).
+			Park("final review not ready: fix round taken without asking"),
+	))
+	// A drained fix round goes back to the gate check; its other exits end where
+	// the first Code call's do, with no new relaunch rule.
+	reenter.Exits(
+		wf.OnExit[CodeDrained](reenter.To(gateCheck, "drained: check the re-review")),
+		wf.OnExit[CodeBudget](reenter.To(budget, "budget stop: run next again to relaunch")),
+		wf.OnExit[CodeOutage](reenter.To(outage, "outage stop: run next again to relaunch")),
+		wf.OnExit[CodeBlocked](reenter.To(blocked, "blocked: blocker beads filed")),
+		wf.OnExit[CodeStalled](reenter.To(stalled, "stalled: no progress")),
+	)
 	code.Exits(
-		wf.OnExit[CodeDrained](code.To(drained, "drained: the epic's work is closed")),
+		wf.OnExit[CodeDrained](code.To(gateCheck, "drained: check the final review")),
 		wf.OnExit[CodeBudget](code.To(budget, "budget stop: run next again to relaunch")),
 		wf.OnExit[CodeOutage](code.To(outage, "outage stop: run next again to relaunch")),
 		wf.OnExit[CodeBlocked](code.To(blocked, "blocked: blocker beads filed")),
@@ -277,6 +648,7 @@ func buildSuperRoast(roastChild wf.Child[RoastInput, RoastResult]) *wf.Def {
 	ps := declareEntryParams(d)
 	mode := d.Param("mode")
 	target := d.Param("target")
+	profile := d.Param("profile")
 	type (
 		PreflightTracker struct{}
 		Workspace        struct{}
@@ -307,7 +679,7 @@ func buildSuperRoast(roastChild wf.Child[RoastInput, RoastResult]) *wf.Def {
 	made := wf.NewEnum(d, "run-dir-made", true, false)
 	roast := wf.NewSub[Roast](d, roastChild, func(c wf.Ctx) RoastInput {
 		in := RoastInput{Mode: RoastMode(c.Param(mode)), Head: "HEAD", Iteration: 1, Cap: RoastDefaultCap,
-			Options: wf.OptionsOf(c, opts)}
+			Options: wf.OptionsOf(c, opts), Profile: c.Param(profile)}
 		t := c.Param(target)
 		switch in.Mode {
 		case ModeDesign:

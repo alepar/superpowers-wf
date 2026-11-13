@@ -1,7 +1,6 @@
 package superauto
 
 import (
-	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -153,6 +152,7 @@ type codeRoundOut struct {
 	Snapshot        string    `json:"snapshot"`
 	ProgressRecords string    `json:"progressRecords"`
 	SnapshotKey     string    `json:"snapshotKey"`
+	Evidence        string    `json:"evidence"`
 	Round           codeRound `json:"round"`
 	Closed          int       `json:"closed"`
 	Blocked         int       `json:"blocked"`
@@ -293,7 +293,6 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		StandaloneReceiptChecked struct{}
 		StandaloneReviewSource   struct{}
 		StandaloneAcceptance     struct{}
-		StandaloneRootClosed     struct{}
 	)
 
 	type (
@@ -353,6 +352,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		out.Snapshot = snap.Snapshot
 		out.ProgressRecords = snap.ProgressRecords
 		out.SnapshotKey = snap.SnapshotKey
+		out.Evidence = snap.Evidence
 		return out, nil
 	})
 	roundEnd.Observes(bd.CloseEligible("{epic}"))
@@ -432,32 +432,36 @@ func Code() wf.Child[CodeInput, CodeResult] {
 			return codeAcceptance{}, err
 		}
 		evidence := NewSuiteEvidence(receipt, current)
-		// Readiness is Go's: the agent's review is data, never a verdict. No
-		// finish menu follows a standalone review, and no collection step
+		// Readiness is Go's: the agent's review is data, never a verdict. The
+		// finish menu follows every standalone review, and no collection step
 		// exists, so the collection is complete by construction.
 		computed := ComputeReadiness(ReadinessSources{Review: wf.ComputedOf(c, shape).Review, Suite: SuiteGreenFrom(evidence),
-			NoCollection: true, Deferrals: deferrals.Stdout})
+			NoCollection: true, FinishFollows: true, Deferrals: deferrals.Stdout})
 		out := codeAcceptance{Review: &computed}
-		ids, err := wf.Observed(c, bd.CloseEligible(in.EpicID))
-		if err != nil {
-			return codeAcceptance{}, err
-		}
-		if !slices.Contains(ids, in.EpicID) {
-			return out, nil
-		}
 		latest, err := wf.Observed(c, stamp)
 		if err != nil {
 			return codeAcceptance{}, err
 		}
 		reviewSource := wf.ComputedOf(c, source)
-		if !acceptStandaloneCode(reviewSource, computed, evidence, latest) {
+		// Provenance first, then the verdict, then close-eligibility (spec D4).
+		if !standaloneProvenance(reviewSource, evidence, latest) {
+			out.Case = acceptEvidence
 			return out, nil
 		}
-		binding, err := json.Marshal(codeCloseBinding{Root: in.EpicID, Invocation: in.InvocationID,
-			Worktree: reviewSource.Identity.Client.Root, RunDir: reviewSource.Identity.ArtifactDirectory,
-			Source: reviewSource, Evidence: evidence, Stamp: latest.Stdout})
-		out.Accepted, out.Binding = err == nil, string(binding)
-		return out, err
+		if !computed.Ready {
+			out.Case = acceptNotReady
+			return out, nil
+		}
+		ids, err := wf.Observed(c, bd.CloseEligible(in.EpicID))
+		if err != nil {
+			return codeAcceptance{}, err
+		}
+		if !slices.Contains(ids, in.EpicID) || !acceptStandaloneCode(reviewSource, computed, evidence, latest) {
+			out.Case = acceptNotClosable
+			return out, nil
+		}
+		out.Case = acceptAccepted
+		return out, nil
 	})
 	acceptance.Observes(bd.CloseEligible("{epic}"), receiptFile, identityNow, stamp, deferralsFile)
 
@@ -474,12 +478,18 @@ func Code() wf.Child[CodeInput, CodeResult] {
 			rev := wf.ComputedOf(c, shape)
 			reviewArg, verdict := rev.Path, rev.Verdict
 			var reviewResult *FinalReview
+			standalone := standaloneCodeOwner(wf.InputOf[CodeInput](c).RootAcceptance)
 			if rev.Path == "" {
 				reviewArg, verdict = "none", "not-run"
 			} else {
 				reviewResult = &rev.Review
 				if acc := wf.ComputedOf(c, acceptance); acc.Review != nil {
 					reviewResult = acc.Review
+					// A standalone run's verdict is its computed readiness; a
+					// caller-owned run keeps the archive verdict.
+					if standalone {
+						verdict = verdictText(*acc.Review)
+					}
 				}
 			}
 			input := wf.InputOf[CodeInput](c)
@@ -679,10 +689,15 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		wf.On(false, source.To(blocked, "standalone suite evidence invalid")),
 	))
 	source.Retry(wf.Retry[StandaloneReviewSource](wf.Const(1), source.To(blocked, "standalone suite evidence unavailable")))
-	rootChecked := edgeCheck[StandaloneRootClosed](d, drained, blocked)
-	acceptance.RouteCases(wf.Cases[StandaloneAcceptance, codeAcceptance](func(out codeAcceptance) bool { return out.Accepted }, wf.NewEnum(d, "standalone-accepted", true, false),
-		wf.On(true, acceptance.To(rootChecked, "eligible").With(standaloneRootClose())),
-		wf.On(false, acceptance.To(blocked, "standalone acceptance incomplete")),
+	// not-ready is the only verdict case, and it exits drained: a review
+	// finding is never a stop. The evidence cases are not verdicts. Accepted
+	// does not close the root: acceptance is the human's, so the root closes
+	// only through the finish root gate (RootGateOf) after a merge or pr.
+	acceptance.RouteCases(wf.Cases[StandaloneAcceptance, codeAcceptance](func(out codeAcceptance) codeAcceptCase { return out.Case }, wf.NewEnum(d, "standalone-acceptance", acceptAccepted, acceptNotReady, acceptEvidence, acceptNotClosable),
+		wf.On(acceptAccepted, acceptance.To(drained, "eligible: root closes at the finish menu's merge or pr")),
+		wf.On(acceptNotReady, acceptance.To(drained, "review not ready: findings go to the finish menu, epic left open")),
+		wf.On(acceptEvidence, acceptance.To(blocked, "standalone review provenance invalid")),
+		wf.On(acceptNotClosable, acceptance.To(blocked, "epic not close-eligible after a ready review")),
 	))
 	acceptance.Retry(wf.Retry[StandaloneAcceptance](wf.Const(1), acceptance.To(blocked, "standalone acceptance unavailable")))
 
@@ -743,7 +758,13 @@ func codeSweepFacts(e SuiteEvidence) codeSweepOut {
 // measurement is green at the reviewed identity. The agent's own verdict is not
 // read.
 func acceptStandaloneCode(source codeReviewSource, review FinalReview, evidence SuiteEvidence, stamp wf.RunResult) bool {
-	if !source.Valid || !review.Ready || source.Path == "" || !evidence.Green() || evidence.Current != source.Identity {
+	return review.Ready && evidence.Green() && standaloneProvenance(source, evidence, stamp)
+}
+
+// standaloneProvenance: the review file is this dispatch's and the tree is the
+// one it reviewed. It says nothing about the verdict.
+func standaloneProvenance(source codeReviewSource, evidence SuiteEvidence, stamp wf.RunResult) bool {
+	if !source.Valid || source.Path == "" || evidence.Error != "" || evidence.Current != source.Identity {
 		return false
 	}
 	// The stamp names the same path the source was bound to and differs from

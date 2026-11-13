@@ -722,6 +722,15 @@ var CloseInTreeEpics = Script[TreeExit]{
 	Codes: []TreeExit{TreeOK, TreeBadInput, TreeJQUnavailable},
 }
 
+// EpicTree lists every bead in one epic's tree (open and closed), the epic id
+// first. Usage lines 1-8.
+var EpicTree = Script[TreeExit]{
+	Name: "epic-tree", Source: code + "epic-tree", Exit: "TreeExit",
+	Argv:  argv("super-code", "epic-tree"),
+	Usage: "[--from DUMP_FILE] EPIC_ID [CANDIDATE_ID ...]",
+	Codes: []TreeExit{TreeOK, TreeBadInput, TreeJQUnavailable},
+}
+
 // TreeDeps reports per-bead dependency facts for an epic's open leaves. Header
 // line 16.
 var TreeDeps = Script[TreeExit]{
@@ -836,7 +845,7 @@ func allScripts() []scriptInfo {
 		info(RunMarkerRegister), info(RunMarkerClear), info(RunMarkerPrune), info(RunMarkerGet),
 		info(LedgerDigest), info(RunDigest), info(AlreadyMerged), info(AlreadyMergedLanded),
 		info(StopRunProcesses), info(RemoveTaskWorktree),
-		info(ReadyInTree), info(CloseInTreeEpics), info(TreeDeps), info(ReviewBead), info(SplitOversized),
+		info(ReadyInTree), info(CloseInTreeEpics), info(EpicTree), info(TreeDeps), info(ReviewBead), info(SplitOversized),
 		info(AssembleArgs),
 	}
 }

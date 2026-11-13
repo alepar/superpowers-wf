@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"path"
 	"regexp"
 	"strings"
 
@@ -22,6 +23,21 @@ type codeSnapshot struct {
 	Snapshot        string    `json:"snapshot"`
 	ProgressRecords string    `json:"progressRecords"`
 	SnapshotKey     string    `json:"snapshotKey"`
+	// Evidence is the hex-encoded producer measurement, written to
+	// evidenceFile beside the progress ledger; the sweep scalar carries only a
+	// pointer to it. Empty when there is no measurement.
+	Evidence string `json:"evidence"`
+}
+
+// evidenceFile is the file, beside the progress ledger under {records}, that
+// holds the hex evidence blob the run.md and ledger sweep lines point to.
+// codeSnapshotScript spells the same name.
+const evidenceFile = "sweep-evidence.hex"
+
+// sweepEvidencePath resolves the evidence file beside the progress ledger at
+// progressPath (relative to the records root), as codeSnapshotScript writes it.
+func sweepEvidencePath(records, progressPath string) string {
+	return resolveRecords(records, inRecords(path.Dir(progressPath)+"/"+evidenceFile))
 }
 
 // snapshotCode formats only fields Code owns. Cleanup/process/slowness facts
@@ -44,20 +60,24 @@ func snapshotCode(r CodeResult) codeSnapshot {
 	fmt.Fprintf(&b, "  stalled: %t\n  review: %s\n", r.Outcome == CodeBlockedOutcome || r.Outcome == CodeStalledOutcome, r.ReviewVerdict)
 	// Keep the legacy summary/stamp scalar readable by report-status.
 	sweep := strings.ReplaceAll(r.Sweep, "\n", " ")
+	evidenceHex := ""
 	if r.Measurement != nil {
-		// Keep the complete producer facts in the existing sweep scalar, shared
-		// verbatim with the progress ledger. Encode the JSON so legacy status
-		// readers do not mistake words in identity paths or commands for
+		// Keep the complete producer facts out of run.md: the hex-encoded JSON
+		// goes to a file under {records}, and the sweep scalar (shared
+		// verbatim with the progress ledger) points to it. Hex keeps legacy
+		// status readers from mistaking words in identity paths or commands for
 		// FAIL/INVALID/UNAVAILABLE markers or test failure counts.
 		evidence, _ := json.Marshal(r.Measurement)
-		sweep += " — evidence-hex: " + hex.EncodeToString(evidence)
+		evidenceHex = hex.EncodeToString(evidence)
+		sweep += " — evidence: " + evidenceFile + " (beside the progress ledger)"
 	}
 	fmt.Fprintf(&b, "  sweep: %s\n", sweep)
 	text := b.String()
-	return codeSnapshot{Snapshot: text, ProgressRecords: tasks.String(), SnapshotKey: fmt.Sprintf("%x", sha256.Sum256([]byte(string(r.Outcome)+text+tasks.String())))}
+	return codeSnapshot{Snapshot: text, ProgressRecords: tasks.String(), SnapshotKey: fmt.Sprintf("%x", sha256.Sum256([]byte(string(r.Outcome)+text+tasks.String()+evidenceHex))), Evidence: evidenceHex}
 }
 
-// codeSnapshotScript replaces Code-owned bucket values atomically. All values
+// codeSnapshotScript replaces Code-owned bucket values file by file: run.md,
+// then the progress ledger, then the evidence file the sweep lines point to. All values
 // arrive as data. It keeps unknown bucket fields verbatim, including unresolved
 // cleanup facts; missing or empty fresh kept files cannot prove cleanup.
 const codeSnapshotScript = `p=$1; key=$2; ledger=$3; kept=$4; plan=${5:-}
@@ -69,7 +89,18 @@ data=$(mktemp -d "$p.snapshot.$key.XXXXXX") || exit 1
 trap 'rm -rf "$data"' EXIT
 IFS= read -r -d '' block || exit 1
 printf '%s' "$block" > "$data/block" || exit 1
-cat > "$data/records" || exit 1
+IFS= read -r -d '' recs || true
+printf '%s' "$recs" > "$data/records" || exit 1
+cat > "$data/evidence" || exit 1
+# The evidence blob lives beside the ledger, not in run.md. Stage it now so a
+# staging failure aborts before anything is replaced; publish it last (below),
+# so a failed earlier step never leaves new evidence beside sweep lines that
+# describe the previous measurement.
+te=
+if [ -s "$data/evidence" ]; then
+ te=$(mktemp "$(dirname "$ledger")/sweep-evidence.hex.XXXXXX") || exit 1
+ cat "$data/evidence" > "$te" && chmod 644 "$te" || { rm -f "$te"; exit 1; }
+fi
 t=$(mktemp "$p.XXXXXX") || exit 1
 awk '/^codeBuckets:/ { skip=1; next } skip && /^[ \t]/ { next } { skip=0; print }' "$p" > "$t" || exit 1
 printf 'codeBuckets:\n%s' "$block" >> "$t"
@@ -116,10 +147,11 @@ END {
   if(v[2]=="complete") print "Merge: " id " — complete [code-merge]"
  }
  print "Sweep: " sweep " [code-sweep]"
-}' "$data/ordinals" "$data/records" "$data/block" "$ledger" > "$t" && chmod 644 "$t" && mv "$t" "$ledger"`
+}' "$data/ordinals" "$data/records" "$data/block" "$ledger" > "$t" && chmod 644 "$t" && mv "$t" "$ledger" || { [ -z "$te" ] || rm -f "$te"; exit 1; }
+if [ -n "$te" ]; then mv "$te" "$(dirname "$ledger")/sweep-evidence.hex" || { rm -f "$te"; exit 1; }; fi`
 
 func codeSnapshotEffect() wf.Effect {
-	return shell.Effect(wf.KeyOf("code-snapshot", "{invocationId}", "{snapshotKey}"), shell.Run("bash", "-c", codeSnapshotScript, "code-snapshot", inRecords(RunMDPath), "{snapshotKey}", inRecords("{codeProgressPath}"), inRecords(worktreesKeptPath), inRecords(PlanWorkspacePath+"/{epic}-plan.md")).WithStdin("{snapshot}\x00{progressRecords}"))
+	return shell.Effect(wf.KeyOf("code-snapshot", "{invocationId}", "{snapshotKey}"), shell.Run("bash", "-c", codeSnapshotScript, "code-snapshot", inRecords(RunMDPath), "{snapshotKey}", inRecords("{codeProgressPath}"), inRecords(worktreesKeptPath), inRecords(PlanWorkspacePath+"/{epic}-plan.md")).WithStdin("{snapshot}\x00{progressRecords}\x00{evidence}"))
 }
 
 type codeSnapshotWritten[S any] struct{}

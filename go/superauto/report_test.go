@@ -436,3 +436,36 @@ func TestAssembleOpenIssuesListsRoastFindings(t *testing.T) {
 		t.Fatalf("empty inputs must list nothing: %+v", got)
 	}
 }
+
+func TestRenderRoastReportScopeLineFollowsMode(t *testing.T) {
+	in := loadReportFixture(t)
+	pr := RoastReportHeader{Mode: "pr", Iteration: "1", Inputs: "head vs base", Profile: "tool"}
+	design := RoastReportHeader{Mode: "design", Iteration: "1", Inputs: "docs/a.md, docs/b.md", Profile: "tool"}
+	if first, _, _ := strings.Cut(renderRoastReport(in.Roasts[0], pr), "\n"); first != scopeLine() {
+		t.Errorf("PR scope line %q, want today's %q", first, scopeLine())
+	}
+	if first, _, _ := strings.Cut(renderRoastReport(in.Roasts[0], design), "\n"); first != "Scope: design documents: docs/a.md, docs/b.md" {
+		t.Errorf("design scope line %q", first)
+	}
+	if first, _, _ := strings.Cut(renderFinalReview(in.Review), "\n"); first != scopeLine() {
+		t.Errorf("final review scope line %q, want %q", first, scopeLine())
+	}
+}
+
+func TestRenderRoastReportProfileSource(t *testing.T) {
+	in := loadReportFixture(t)
+	for src, want := range map[ProfileSource]string{
+		ProfileSupplied: "profile (assumed): tool (supplied)\n",
+		ProfileInferred: "profile (assumed): tool (inferred)\n",
+		"":              "profile (assumed): tool\n",
+	} {
+		md := renderRoastReport(in.Roasts[0], RoastReportHeader{Mode: "pr", Profile: "tool", ProfileSource: src})
+		if !strings.Contains(md, want) {
+			t.Errorf("source %q: header lacks %q:\n%s", src, want, md)
+		}
+	}
+	md := renderRoastReport(in.Roasts[0], RoastReportHeader{Mode: "pr", ProfileSource: ProfileInferred})
+	if strings.Contains(md, "(inferred)") {
+		t.Errorf("an empty profile carries a source suffix:\n%s", md)
+	}
+}

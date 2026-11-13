@@ -104,6 +104,9 @@ type ReportInput struct {
 	FinalReviewPath  string `json:"finalReviewPath"`
 	RoastReportPath  string `json:"roastReportPath"`
 	SuiteReceiptPath string `json:"suiteReceiptPath"`
+	// SweepEvidencePath is the evidence file the run.md sweep line points to
+	// (sweepEvidencePath); empty when no measurement was written.
+	SweepEvidencePath string `json:"sweepEvidencePath"`
 }
 
 // reportSection is one rendered section: heading ("" for the status line) and
@@ -273,6 +276,22 @@ func verdictLines(r FinalReview) []string {
 	return out
 }
 
+// notReadyDecisions are the Needs-your-decision items of a not-ready run: that
+// the epic stays open, then each open Blocking or Should-fix finding. A ready
+// review has none.
+func notReadyDecisions(r FinalReview) []string {
+	if r.Ready {
+		return nil
+	}
+	out := []string{"The epic stays open: the final review is not ready."}
+	for _, f := range keptFindings(r.Findings) {
+		if f.Severity == SeverityBlocking || f.Severity == SeverityShouldFix {
+			out = append(out, fmt.Sprintf("%s: %s (%s): fix it, or accept it at the finish menu", f.Severity, f.Title, f.Path))
+		}
+	}
+	return out
+}
+
 func changedLines(c ChangeFacts) []string {
 	var out []string
 	files := fmt.Sprintf("Files: %d changed", len(c.Files))
@@ -403,7 +422,7 @@ func decisionSection(esc []string, rec string) reportSection {
 // appear here.
 func detailLines(in ReportInput, rec string) []string {
 	out := []string{"- run state: " + rec + "/" + RunMDPath}
-	for _, r := range []RecordRef{{"final review", in.FinalReviewPath}, {"roast report", in.RoastReportPath}, {"suite receipt", in.SuiteReceiptPath}} {
+	for _, r := range []RecordRef{{"final review", in.FinalReviewPath}, {"roast report", in.RoastReportPath}, {"suite receipt", in.SuiteReceiptPath}, {"sweep evidence", in.SweepEvidencePath}} {
 		if r.Path != "" {
 			out = append(out, fmt.Sprintf("- %s: %s", r.Label, r.Path))
 		}
@@ -452,8 +471,9 @@ func locationPath(loc string) string {
 // the reporter never writes these lines.
 type RoastReportHeader struct {
 	Mode, Iteration, Inputs, Profile string
-	Coverage                         string // the engine-rendered coverage line
-	Readiness                        string // why review readiness is incomplete; empty when complete
+	ProfileSource                    ProfileSource // empty: no source suffix
+	Coverage                         string        // the engine-rendered coverage line
+	Readiness                        string        // why review readiness is incomplete; empty when complete
 }
 
 // roastCompatSections are the roast report's "Not verified" sections: the
@@ -467,14 +487,22 @@ var roastCompatSections = [2]string{"Not verified (beyond panel cap)", "Not veri
 func renderRoastReport(r RoastReportResult, h RoastReportHeader) string {
 	fs := keptReportFindings(r.Confirmed)
 	var b strings.Builder
-	b.WriteString(scopeLine() + "\n\n")
+	if h.Mode == string(ModeDesign) {
+		b.WriteString("Scope: design documents: " + orNotSupplied(oneLine(h.Inputs)) + "\n\n")
+	} else {
+		b.WriteString(scopeLine() + "\n\n")
+	}
 	b.WriteString("super-roast verdict: " + roastHeadline(r, fs))
 	for _, q := range r.Qualifiers {
 		b.WriteString(" [" + oneLine(q) + "]")
 	}
 	b.WriteString("\n")
 	fmt.Fprintf(&b, "mode: %s        iteration: %s\n", orNotSupplied(h.Mode), orNotSupplied(h.Iteration))
-	b.WriteString("profile (assumed): " + orNotSupplied(oneLine(h.Profile)) + "\n")
+	b.WriteString("profile (assumed): " + orNotSupplied(oneLine(h.Profile)))
+	if oneLine(h.Profile) != "" && h.ProfileSource != "" {
+		b.WriteString(" (" + string(h.ProfileSource) + ")")
+	}
+	b.WriteString("\n")
 	b.WriteString("inputs: " + orNotSupplied(oneLine(h.Inputs)) + "\n")
 	if r.Delta != "" {
 		b.WriteString("delta vs prior: " + oneLine(r.Delta) + "\n")

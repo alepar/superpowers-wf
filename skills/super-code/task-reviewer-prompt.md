@@ -160,7 +160,7 @@ baseline/owner histories remain explicit gaps for reconciliation rather than rep
   including a path that loses or overwrites user data.
 - **Important:** the task can't be trusted until it is fixed: a missed requirement, incorrect or
   fragile behavior, missing or implausible test evidence, a weakened test — including a test marked
-  ignored or skipped because the product behaves wrongly. If the plan or brief
+  ignored or skipped because the product behaves wrongly — or output that silently drops, truncates or alters input the task must preserve. If the plan or brief
   explicitly mandates something this rubric calls a defect, report it as Important and label it
   plan-mandated.
   A violation of an explicit project or brief constraint, commit-message policy included, is a missed requirement: Important, not style.

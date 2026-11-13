@@ -64,7 +64,7 @@ func registry() *wf.Adapters {
 		shell.Runtime(shell.Config{}),
 		git.Runtime(git.Config{}),
 		gh.Runtime(gh.Config{}),
-		superauto.StandaloneCloseRuntime(bd.Runtime(bd.Config{})),
+		bd.Runtime(bd.Config{}),
 	} {
 		if err := a.Register(rt); err != nil {
 			panic(err)

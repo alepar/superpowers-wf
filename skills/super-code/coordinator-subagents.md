@@ -13,7 +13,8 @@ chains in flight, within the hot-file cap, refill from `ready-in-tree` as chains
 merge into the integration branch at a time. Write each agent's dispatch with
 `bash <skillsRoot>/super-code/scripts/dispatch-text --ledger <ledger> <kind> …` (`--help` lists the
 kinds). It writes the text `coordinator.js` would send to a file and prints the path, so spawn the
-agent with "Read <path> and follow it exactly." The merge text leaves the ledger lines to you.
+agent with "Read <path> and follow it exactly." On Claude Code spawn it with the Agent tool and
+`subagent_type: general-purpose`. The merge text leaves the ledger lines to you.
 
 Carry the explicit launch parameter `rootAcceptance: "caller"` when the enclosing caller owns
 acceptance (super-auto always does), and persist it in `Launch: args`. Its absence means the

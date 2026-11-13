@@ -216,3 +216,24 @@ func TestFinishHasNoReportStatusAcceptance(t *testing.T) {
 		t.Errorf("RootAcceptance is a command %v, want the Go gate", acc.Argv)
 	}
 }
+
+// A landed tip other than the reported one keeps a ready, accepted root open,
+// named first; a matching tip leaves the gate as it was.
+func TestRootGateLandedTip(t *testing.T) {
+	ready := RootGateOf(readyFacts(FinishMergedOutcome))
+	if g := ready.landedTip("abc", "abc"); !g.Close || g.Line != ready.Line {
+		t.Errorf("matching tip changed the gate: %+v", g)
+	}
+	for landed, want := range map[string]string{
+		"def": "open: tip moved: reported abc, landed def",
+		"":    "open: landed tip unavailable",
+	} {
+		if g := ready.landedTip("abc", landed); g.Close || g.Ready || g.Line != want {
+			t.Errorf("landed %q: %+v, want open with line %q", landed, g, want)
+		}
+	}
+	notReady := RootGateOf(notReadyFacts())
+	if g := notReady.landedTip("abc", "def"); g.Close || !strings.HasPrefix(g.Line, "open: tip moved: reported abc, landed def; final review not ready") {
+		t.Errorf("not-ready gate with a moved tip: line %q", g.Line)
+	}
+}

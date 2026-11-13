@@ -8,25 +8,35 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/fsx"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
 )
 
+// An accepted standalone review drains with the root open: the root closes
+// only at the finish menu's merge or pr, through the root gate's checked close
+// edge.
 func TestStandaloneCodeAcceptedRootClose(t *testing.T) {
 	v := wf.Inspect(SuperCode())
 	code := findDef(t, v, "super-code")
 	gate := findState(t, code, "StandaloneAcceptance")
-	eligible := invCaseEdge(t, gate, "true")
-	if !hasEffectHead(eligible.Effects, "bd.close key=close-root/{epic}/{invocationId}") {
-		t.Fatalf("eligible edge has no keyed root close: %+v", eligible)
+	eligible := invCaseEdge(t, gate, "accepted")
+	if eligible.To != "DrainedSnapshot" || slices.ContainsFunc(eligible.Effects, func(e string) bool { return strings.HasPrefix(e, "bd.close ") }) {
+		t.Fatalf("accepted edge closes the root before the menu: %+v", eligible)
 	}
-	check := findState(t, code, eligible.To)
-	if !check.ChecksEdge {
+	root := findState(t, findDef(t, v, "finish"), "RootAcceptance")
+	i := slices.IndexFunc(root.Edges, func(e wf.EdgeView) bool { return e.Label == "close-root" })
+	if i < 0 || !hasEffectHead(root.Edges[i].Effects, "bd.close key=close-root/{epic}") {
+		t.Fatalf("finish/RootAcceptance has no root-closing close-root edge: %+v", root.Edges)
+	}
+	closeEdge := root.Edges[i]
+	if check := findState(t, findDef(t, v, "finish"), closeEdge.To); !check.ChecksEdge {
 		t.Fatalf("root close is unchecked: %+v", check)
 	}
 }
@@ -49,7 +59,7 @@ func TestStandaloneCodeEntryOwnsAcceptance(t *testing.T) {
 	params["skipPlanRoast"] = "false"
 	params["skipCodeRoast"] = "false"
 	params["autonomous"] = "true"
-	tr := wftest.New(buildSuperCode(child), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(wftest.Resume())
+	tr := wftest.New(buildSuperCode(child, Finish()), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(wftest.Resume())
 	for _, r := range tr.Journal() {
 		if r.Kind != wf.JournalChildSpawned {
 			continue
@@ -125,13 +135,9 @@ func TestCallerCodeFactoriesRetainAcceptance(t *testing.T) {
 }
 
 func TestStandaloneCodeHistoricalRootKeepsMissingEvidence(t *testing.T) {
-	w := wftest.NewWorld()
-	newTracker(w)
-	wftest.Set(w, bd.Show("E1"), bd.Issue{ID: "E1", Status: bd.Closed})
-	wftest.Set(w, git.MergeBase(".", "main", "HEAD"), "base")
-	tr := wftest.New(SuperCode(), wftest.WithParams(standaloneEntryParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(wftest.Resume())
-	if tr.Terminal() != "Drained" {
-		t.Fatalf("historical root route %v", tr.Route())
+	tr, w := standaloneScenario(t, "historical-root", true)
+	if !routeHas(tr, "CodeDrained") || !routeHas(tr, "ReportEntry") || !atMenu(tr) {
+		t.Fatalf("historical root did not end at the finish menu: terminal %q route %v", tr.Terminal(), tr.Route())
 	}
 	seen := false
 	for _, r := range records(tr, wf.JournalChildSettled) {
@@ -270,9 +276,8 @@ func standaloneScenario(t *testing.T, defect string, entry bool, snapshots ...*s
 			files[path] = []byte("Sweep: stale [code-sweep]\n")
 		}
 	})
-	if defect == "close-failed" {
-		wftest.FailApply(w, "bd", "close", "close unavailable")
-	}
+	// The report step wrote report.md into a clean worktree: what the finish step needs to open its menu.
+	wftest.Set(w, fsx.Exists("/records/"+ReportPath), true)
 	if defect == "suite-exit" || defect == "suite-exit-green" {
 		suiteExit(w, 1)
 	}
@@ -285,6 +290,9 @@ func standaloneScenario(t *testing.T, defect string, entry bool, snapshots ...*s
 		switch {
 		case d.Adapter == "bd" && d.Op == "show":
 			value = bd.Issue{ID: "E1", Status: bd.Open}
+			if defect == "historical-root" {
+				value = bd.Issue{ID: "E1", Status: bd.Closed}
+			}
 		case d.Adapter == "bd" && d.Op == "ready":
 			value = []TaskItem{}
 		case d.Adapter == "bd" && d.Op == "epic_close_eligible":
@@ -330,6 +338,9 @@ func standaloneScenario(t *testing.T, defect string, entry bool, snapshots ...*s
 				if defect == "bridge-error" && checks > 1 {
 					result.Exit = 1
 				}
+			case strings.Contains(argv, "epic-tree-beads"):
+				// The report lists the epic's tree; this scenario has no beads under it.
+				result.Stdout = "[]"
 			case strings.Contains(argv, "review-stamp"):
 				stamps++
 				stampArgv := []string{}
@@ -352,6 +363,15 @@ func standaloneScenario(t *testing.T, defect string, entry bool, snapshots ...*s
 		return raw, true
 	})
 	params := standaloneEntryParams(t)
+	// The finish step's upstream-feedback analyst needs its repo, version and prompt file.
+	params["skillVersion"], params["upstream-repo"] = "6.8", "o/r"
+	prompt := filepath.Join(params[SkillsRootParam], "upstream-feedback", "analyst-prompt.md")
+	if err := os.MkdirAll(filepath.Dir(prompt), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(prompt, []byte("prompt"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	def := SuperCode()
 	invocation := "code"
 	if !entry {
@@ -371,7 +391,7 @@ func standaloneScenario(t *testing.T, defect string, entry bool, snapshots ...*s
 		review.Findings = []ReviewFinding{{Severity: SeverityBlocking, Path: "a.go", Title: "broken", Detail: "d"}}
 	}
 	noReview := strings.HasPrefix(defect, "suite-") && defect != "suite-stale"
-	noReview = noReview || defect == "unsupported-owner"
+	noReview = noReview || defect == "unsupported-owner" || defect == "historical-root"
 	steps := []wftest.Step{wftest.Resume()}
 	if !noReview && (snapshot == nil || !snapshot.pause && snapshot.damage == "") {
 		steps = []wftest.Step{wftest.SubmitAt("FinalRev", review)}
@@ -379,20 +399,26 @@ func standaloneScenario(t *testing.T, defect string, entry bool, snapshots ...*s
 	if strings.HasPrefix(defect, "resume-") {
 		steps = []wftest.Step{wftest.CrashAt(wf.JournalInstructionIssued), wftest.Resume(), wftest.SubmitAt("FinalRev", review)}
 	}
+	if entry && len(snapshots) == 0 && (defect == "" || defect == "historical-root" || defect == "resume-unchanged" || defect == "review-not-ready" || defect == "review-must-fix") {
+		// A drained run is reported and handed to the finish step. A not-ready review
+		// first asks fix round or menu: the scenario answers menu. The finish step
+		// then asks for upstream feedback and stops at its reserved menu.
+		if defect == "review-not-ready" || defect == "review-must-fix" {
+			steps = append(steps, wftest.AnswerAt("FixGate", "menu"))
+		}
+		steps = append(steps, wftest.SubmitAt("UpstreamFeedback", FeedbackDraft{Title: "t", Body: "b"}), wftest.AnswerAt("finish/FeedbackGate", "skip"))
+	}
 	tr := wftest.New(def, wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	return tr, w
 }
 
-func TestStandaloneCodeAcceptedRootCloseRuntime(t *testing.T) {
+func TestStandaloneCodeAcceptedRootStaysOpenRuntime(t *testing.T) {
 	for _, entry := range []bool{true, false} {
 		for _, defect := range []string{"", "resume-unchanged"} {
 			tr, w := standaloneScenario(t, defect, entry)
-			want := "Drained"
-			if !entry {
-				want = "harnessDrained"
-			}
-			if tr.Terminal() != want {
-				t.Fatalf("accepted root did not drain: %v", tr.Route())
+			// The entry's drained exit goes on to the report step and stops at the finish menu; the harness ends drained.
+			if entry && !atMenu(tr) || !entry && tr.Terminal() != "harnessDrained" || !entry && routeHas(tr, "ReportEntry") {
+				t.Fatalf("accepted root did not drain: terminal %q route %v", tr.Terminal(), tr.Route())
 			}
 			count := 0
 			for _, e := range wftest.Applied(w) {
@@ -400,8 +426,9 @@ func TestStandaloneCodeAcceptedRootCloseRuntime(t *testing.T) {
 					count++
 				}
 			}
-			if count != 1 {
-				t.Fatalf("root closes=%d, want exactly one", count)
+			// Acceptance is the human's: no root close before the finish menu.
+			if count != 0 {
+				t.Fatalf("root closes=%d before the finish menu, want none", count)
 			}
 			id := SuiteIdentity{Available: true, Client: SuiteRepository{Root: "/client", Revision: "client1", Clean: true}, Engine: SuiteRepository{Root: "/engine", Revision: "engine1", Clean: true}, EngineTarget: "/engine/api", ArtifactDirectory: "/client/docs/superpowers/runs/s1"}
 			measurement := &SuiteMeasurement{Before: id, After: id, Command: "go test ./...", Status: "pass", Exit: 0, Tip: "client1", DurationMs: 4200}
@@ -437,7 +464,7 @@ func TestStandaloneCodeAcceptedRootCloseRuntime(t *testing.T) {
 					snapshot, _ = e.Args["stdin"].(string)
 				}
 			}
-			if !strings.Contains(snapshot, "  sweep: "+sweepLine+" — evidence-hex: ") {
+			if !strings.Contains(snapshot, "  sweep: "+sweepLine+" — evidence: "+evidenceFile) {
 				t.Errorf("drained snapshot lost measured sweep: %q", snapshot)
 			}
 		}
@@ -445,14 +472,11 @@ func TestStandaloneCodeAcceptedRootCloseRuntime(t *testing.T) {
 }
 
 func TestStandaloneCodeRejectsIncompleteEvidence(t *testing.T) {
-	for _, defect := range []string{"review-missing", "review-not-written", "review-not-ready", "review-stale", "review-must-fix", "suite-command", "suite-missing", "suite-unavailable", "suite-invalid", "suite-failed", "suite-exit", "suite-stale", "engine-changed", "resume-engine-changed", "client-dirty", "engine-dirty", "retarget", "bridge-malformed", "bridge-error", "frontier", "close-failed", "suite-deferred", "unsupported-owner"} {
+	for _, defect := range []string{"review-missing", "review-not-written", "review-stale", "suite-command", "suite-missing", "suite-unavailable", "suite-invalid", "suite-failed", "suite-exit", "suite-stale", "engine-changed", "resume-engine-changed", "client-dirty", "engine-dirty", "retarget", "bridge-malformed", "bridge-error", "frontier", "suite-deferred", "unsupported-owner"} {
 		t.Run(defect, func(t *testing.T) {
 			tr, w := standaloneScenario(t, defect, defect != "suite-deferred" && defect != "unsupported-owner")
 			if tr.Terminal() != "Blocked" && tr.Terminal() != "harnessBlocked" {
 				t.Fatalf("incomplete evidence succeeded: %v", tr.Route())
-			}
-			if defect == "close-failed" {
-				return
 			}
 			for _, e := range wftest.Applied(w) {
 				if e.Adapter == "bd" && e.Op == "close" && e.Args["id"] == "E1" {
@@ -588,16 +612,28 @@ func assertStandaloneSnapshotEvidence(t *testing.T, snapshot *standaloneSnapshot
 	t.Helper()
 	encoded, _ := json.Marshal(snapshot.producer)
 	run, ledger := false, false
+	var evidence []byte
+	for path, data := range snapshot.files {
+		if strings.HasSuffix(path, "/"+evidenceFile) {
+			evidence = data
+		}
+	}
+	if snapshot.producer == nil {
+		if evidence != nil {
+			t.Errorf("evidence file invented producer facts: %s", evidence)
+		}
+	} else if strings.TrimSpace(string(evidence)) != hex.EncodeToString(encoded) {
+		t.Errorf("evidence file lost structured producer facts: %s", evidence)
+	}
 	for path, data := range snapshot.files {
 		if !strings.HasSuffix(path, "/run.md") && !strings.HasSuffix(path, "/progress.md") {
 			continue
 		}
-		if snapshot.producer == nil {
-			if strings.Contains(string(data), "evidence-hex") {
-				t.Errorf("%s invented producer facts: %s", path, data)
-			}
-		} else if !strings.Contains(string(data), "evidence-hex: "+hex.EncodeToString(encoded)) {
-			t.Errorf("%s lost structured producer facts: %s", path, data)
+		if strings.Contains(string(data), "evidence-hex") || strings.Contains(string(data), hex.EncodeToString(encoded)) {
+			t.Errorf("%s carries the evidence blob: %s", path, data)
+		}
+		if snapshot.producer != nil && !strings.Contains(string(data), "evidence: "+evidenceFile) {
+			t.Errorf("%s lacks the evidence pointer: %s", path, data)
 		}
 		if strings.HasSuffix(path, "/run.md") {
 			run = true
@@ -656,5 +692,174 @@ func TestStandaloneFinalReviewRejectsBrokenMeasuredSnapshot(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// standaloneSettled is the CodeResult the standalone Code child settled with.
+func standaloneSettled(t *testing.T, tr *wftest.Trace) CodeResult {
+	t.Helper()
+	for _, rec := range records(tr, wf.JournalChildSettled) {
+		var child wf.ChildSettledData
+		if err := json.Unmarshal(rec.Data, &child); err != nil {
+			t.Fatal(err)
+		}
+		var result CodeResult
+		if err := json.Unmarshal(child.Result, &result); err != nil {
+			t.Fatal(err)
+		}
+		if result.EpicID == "E1" {
+			return result
+		}
+	}
+	t.Fatalf("no settled standalone Code result: %v", tr.Route())
+	return CodeResult{}
+}
+
+func appliedSnapshot(t *testing.T, w *wftest.World) string {
+	t.Helper()
+	snapshot := ""
+	for _, e := range wftest.Applied(w) {
+		raw, _ := json.Marshal(e.Args)
+		var args struct {
+			Argv []string `json:"argv"`
+		}
+		if err := json.Unmarshal(raw, &args); err != nil {
+			t.Fatal(err)
+		}
+		if len(args.Argv) > 5 && args.Argv[2] == codeSnapshotScript {
+			snapshot, _ = e.Args["stdin"].(string)
+		}
+	}
+	return snapshot
+}
+
+// D4 row: valid provenance, readiness not ready -> CodeDrained, ready false,
+// reasons and open findings in CodeResult, epic left open.
+func TestStandaloneNotReadyDrainsWithReadiness(t *testing.T) {
+	for _, defect := range []string{"review-not-ready", "review-must-fix"} {
+		t.Run(defect, func(t *testing.T) {
+			tr, w := standaloneScenario(t, defect, true)
+			if !routeHas(tr, "CodeDrained") || !routeHas(tr, "FixGate") || routeHas(tr, "Blocked") || !atMenu(tr) {
+				t.Fatalf("a review finding did not end at the finish menu: terminal %q route %v", tr.Terminal(), tr.Route())
+			}
+			for _, e := range wftest.Applied(w) {
+				if e.Adapter == "bd" && e.Op == "close" && e.Args["id"] == "E1" {
+					t.Fatalf("not-ready run closed the epic: %+v", e)
+				}
+			}
+			result := standaloneSettled(t, tr)
+			if result.Outcome != CodeDrainedOutcome || result.ReviewResult == nil {
+				t.Fatalf("drained result lost the review: %+v", result)
+			}
+			r := result.ReviewResult
+			if r.Ready || len(r.ReadyReasons) == 0 || !strings.Contains(strings.Join(r.ReadyReasons, ";"), "broken") {
+				t.Errorf("readiness reasons: %+v", r)
+			}
+			if len(r.Findings) != 1 || r.Findings[0].Title != "broken" {
+				t.Errorf("open findings: %+v", r.Findings)
+			}
+			if r.Acceptance.State != AcceptancePending {
+				t.Errorf("standalone readiness was computed without a finish menu: %+v", r.Acceptance)
+			}
+			want := verdictText(*r)
+			if !strings.HasPrefix(want, "not ready (") || result.ReviewVerdict != want {
+				t.Errorf("ReviewVerdict=%q want %q", result.ReviewVerdict, want)
+			}
+			if got := appliedSnapshot(t, w); !strings.Contains(got, "  review: "+want+"\n") {
+				t.Errorf("snapshot review line %q lacks %q", got, want)
+			}
+		})
+	}
+}
+
+// A ready standalone drain reports the computed verdict, not the archive's.
+func TestStandaloneReadyDrainCarriesReadiness(t *testing.T) {
+	tr, w := standaloneScenario(t, "", true)
+	result := standaloneSettled(t, tr)
+	if result.ReviewResult == nil || !result.ReviewResult.Ready || result.ReviewVerdict != "ready" {
+		t.Fatalf("ready drain: %+v", result)
+	}
+	if result.ReviewResult.Acceptance.State != AcceptancePending {
+		t.Errorf("acceptance: %+v", result.ReviewResult.Acceptance)
+	}
+	if got := appliedSnapshot(t, w); !strings.Contains(got, "  review: ready\n") {
+		t.Errorf("snapshot: %q", got)
+	}
+}
+
+// Stale suite evidence: the exit is evidence, not a verdict, and the snapshot
+// still carries the computed not-ready verdict and its reason.
+func TestStandaloneStaleSuiteVerdictIsComputedReadiness(t *testing.T) {
+	tr, w := standaloneScenario(t, "suite-stale", true)
+	if tr.Terminal() != "Blocked" {
+		t.Fatalf("stale suite: %v", tr.Route())
+	}
+	result := standaloneSettled(t, tr)
+	if result.ReviewResult == nil || result.ReviewResult.Ready {
+		t.Fatalf("stale suite computed ready: %+v", result)
+	}
+	if !strings.HasPrefix(result.ReviewVerdict, "not ready (") || !strings.Contains(result.ReviewVerdict, "suite") || result.ReviewVerdict != verdictText(*result.ReviewResult) {
+		t.Errorf("ReviewVerdict=%q", result.ReviewVerdict)
+	}
+	if got := appliedSnapshot(t, w); !strings.Contains(got, "  review: "+result.ReviewVerdict+"\n") {
+		t.Errorf("snapshot: %q", got)
+	}
+}
+
+// D4 row: valid provenance, ready, epic not close-eligible -> CodeBlocked.
+func TestStandaloneReadyButNotCloseEligibleBlocks(t *testing.T) {
+	tr, w := standaloneScenario(t, "frontier", true)
+	if tr.Terminal() != "Blocked" {
+		t.Fatalf("not close-eligible: %v", tr.Route())
+	}
+	for _, e := range wftest.Applied(w) {
+		if e.Adapter == "bd" && e.Op == "close" && e.Args["id"] == "E1" {
+			t.Fatalf("closed a non-eligible epic: %+v", e)
+		}
+	}
+}
+
+// Spec Test 6 / D4 criterion: StandaloneAcceptance's only verdict case
+// (not-ready) never targets a blocked state; the evidence and unavailable
+// routes are the only edges into it, excluded by name.
+func TestStandaloneAcceptanceExitTable(t *testing.T) {
+	for _, k := range harnessMarkers {
+		t.Setenv(k, "")
+	}
+	t.Setenv("CLAUDECODE", "1")
+	code := findDef(t, wf.Inspect(SuperCode()), "super-code")
+	gate := findState(t, code, "StandaloneAcceptance")
+	rows := map[string]struct{ to, label string }{
+		"accepted":                    {"DrainedSnapshot", "eligible: root closes at the finish menu's merge or pr"},
+		"not-ready":                   {"DrainedSnapshot", "review not ready: findings go to the finish menu, epic left open"},
+		"evidence":                    {"BlockedSnapshot", "standalone review provenance invalid"},
+		"evidence-not-close-eligible": {"BlockedSnapshot", "epic not close-eligible after a ready review"},
+	}
+	if len(gate.Cases.Cases) != len(rows) {
+		t.Fatalf("cases %v", gate.Cases.Cases)
+	}
+	for value, want := range rows {
+		e := invCaseEdge(t, gate, value)
+		if e.To != want.to || e.Label != want.label {
+			t.Errorf("%s -> %s %q, want %s %q", value, e.To, e.Label, want.to, want.label)
+		}
+	}
+	allowed := map[string]bool{
+		"standalone review provenance invalid":         true,
+		"epic not close-eligible after a ready review": true,
+		"standalone acceptance unavailable":            true,
+	}
+	for _, e := range gate.Edges {
+		if e.To == "BlockedSnapshot" && !allowed[e.Label] {
+			t.Errorf("verdict-keyed edge %q targets Blocked", e.Label)
+		}
+		if strings.Contains(e.Label, "incomplete") {
+			t.Errorf("deleted route survives: %q", e.Label)
+		}
+	}
+	if !slices.ContainsFunc(gate.Edges, func(e wf.EdgeView) bool {
+		return e.Label == "standalone acceptance unavailable" && e.To == "BlockedSnapshot"
+	}) {
+		t.Errorf("unavailable retry lost: %v", edgeLabels(gate))
 	}
 }

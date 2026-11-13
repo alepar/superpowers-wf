@@ -31,13 +31,18 @@ END { if (!done) print f ": " v }' "$3" > "$t" && chmod 644 "$t" && mv "$t" "$3"
 // existing file is left alone: a re-run must not rewrite a live record.
 const runMDCreateScript = `p=$1; slug=$2; plan=$3; skipplan=$4; skipcode=$5; auto=$6; tools=$7; tag=$8; ctxscript=$9
 shift 9
-idea=$1; base=$2; legacy=$3; skill=${4:-super-auto}; phase=${5:-design}
+idea=$1; base=$2; legacy=$3; skill=${4:-super-auto}; phase=${5:-design}; epic=$6
 [ -e "$p" ] && exit 0
 if [ -n "$legacy" ] && [ -e "$legacy" ]; then echo "run predates the records root (sw-2ku I1): finish it on the previous binary or start a new run" >&2; exit 1; fi
 tf() { case "$1" in true) printf t ;; *) printf f ;; esac; }
 mech=ordinary-subagents
 [ "$tools" = workflow ] && mech=Workflow
 ctx=$(bash "$ctxscript" 2>/dev/null | head -n 1)
+# One routing line: the per-role warnings (each "· warn: <issue> → <fix>") collapse into a single count.
+case "$ctx" in *" · warn: "*)
+ n=$(printf '%s\n' "$ctx" | awk '{ print gsub(/ · warn: /, "&") }')
+ ctx="${ctx%% · warn: *} · warn: $n context-window warning(s) → run super-code/scripts/context-preflight for detail" ;;
+esac
 idea=$(printf %s "$idea" | tr '\n' ' ')
 mkdir -p "$(dirname "$p")" || exit 1
 t=$(mktemp "$p.XXXXXX") || exit 1
@@ -45,6 +50,7 @@ t=$(mktemp "$p.XXXXXX") || exit 1
 printf '# %s run — %s\n\n' "$skill" "$slug"
 printf 'flags: planOneShot=%s skipPlanRoast=%s skipCodeRoast=%s autonomous=%s\n' "$(tf "$plan")" "$(tf "$skipplan")" "$(tf "$skipcode")" "$(tf "$auto")"
 printf 'phase: %s\n' "$phase"
+[ -z "$epic" ] || printf 'epic: %s\n' "$epic"
 printf 'codeMechanism: %s\n' "$mech"
 printf 'runTag: %s\n' "$tag"
 printf 'context: %s\n\n' "$ctx"

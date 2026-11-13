@@ -196,8 +196,26 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	gate := wf.NewGate[FeedbackGate, FeedbackAnswer](d,
 		"File the upstream-feedback draft, park it, or skip it?", feedbackEnum, wf.PolicyAnswerable)
 	menu := wf.NewGate[Menu, MenuAnswer](d, "Merge, open a PR, keep, or discard?", menuEnum, wf.Reserved)
-	merge := wf.NewCompute[Merge, FinishOutcome](d, func(wf.Ctx) (FinishOutcome, error) { return FinishMergedOutcome, nil })
-	openPR := wf.NewCompute[OpenPR, FinishOutcome](d, func(wf.Ctx) (FinishOutcome, error) { return FinishPROutcome, nil })
+	// A landing records the branch tip it lands when the caller requires the
+	// landed tip (RequireLandedTip): Merge merges {branch} at its current tip,
+	// which must still be the reported {tip} for the root to close. The
+	// worktree (and the branch) may be gone by RootAcceptance, so the tip is
+	// read here.
+	landTip := git.RevParse("{worktree}", "refs/heads/{branch}")
+	landing := func(o FinishOutcome) func(c wf.Ctx) (landOut, error) {
+		return func(c wf.Ctx) (landOut, error) {
+			out := landOut{Outcome: o}
+			if wf.InputOf[FinishInput](c).RequireLandedTip {
+				// An unreadable tip stays empty: it never matches, so the root stays open.
+				if tip, err := wf.Observed(c, landTip); err == nil {
+					out.Tip = strings.TrimSpace(tip)
+				}
+			}
+			return out, nil
+		}
+	}
+	merge := wf.NewCompute[Merge, landOut](d, landing(FinishMergedOutcome)).Observes(landTip)
+	openPR := wf.NewCompute[OpenPR, landOut](d, landing(FinishPROutcome)).Observes(landTip)
 	keep := wf.NewCompute[Keep, FinishOutcome](d, func(wf.Ctx) (FinishOutcome, error) { return FinishKeptOutcome, nil })
 	confirm := wf.NewGate[ConfirmDiscard, ConfirmAnswer](d,
 		"Type the word discard to abandon this branch and its worktree.", confirmEnum, wf.Reserved)
@@ -236,7 +254,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	// have no computed value in the journal and read as "".
 	chosen := func(c wf.Ctx) FinishOutcome {
 		for _, o := range []FinishOutcome{
-			wf.ComputedOf(c, merge), wf.ComputedOf(c, openPR), wf.ComputedOf(c, keep), wf.ComputedOf(c, discard),
+			wf.ComputedOf(c, merge).Outcome, wf.ComputedOf(c, openPR).Outcome, wf.ComputedOf(c, keep), wf.ComputedOf(c, discard),
 		} {
 			if o != "" {
 				return o
@@ -265,10 +283,30 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		}
 		// The menu is reached only past a green (or skipped-green) suite.
 		suite := wf.ComputedOf(c, suiteDone).Exit
-		return RootGateOf(RootFacts{Epic: in.EpicID, Review: in.Review,
+		g := RootGateOf(RootFacts{Epic: in.EpicID, Review: in.Review,
 			SuiteGreen: suite == 0 || suite == suiteExitSkipped, OpenFindings: openLedgerFindings(),
-			CloseEligible: slices.Contains(ids, in.EpicID), Outcome: chosen(c)}), nil
+			CloseEligible: slices.Contains(ids, in.EpicID), Outcome: chosen(c)})
+		if in.RequireLandedTip {
+			switch chosen(c) {
+			case FinishMergedOutcome:
+				g = g.landedTip(in.Tip, wf.ComputedOf(c, merge).Tip)
+			case FinishPROutcome:
+				g = g.landedTip(in.Tip, wf.ComputedOf(c, openPR).Tip)
+			}
+		}
+		return g, nil
 	}).Observes(bd.CloseEligible("{epic}"))
+	// rootDecision is the gate's run.md root line once it ran; an unreadable
+	// close-eligible leaves no gate value and the root open.
+	rootDecision := func(c wf.Ctx) string {
+		if g := wf.ComputedOf(c, root); g.Line != "" {
+			return g.Line
+		}
+		if chosen(c) != FinishStalledOutcome {
+			return rootUnreadableLine
+		}
+		return ""
+	}
 	clear := Invoke[ClearMarker](d, RunMarkerClear)
 	conclude := wf.NewCompute[Conclude, FinishOutcome](d, func(c wf.Ctx) (FinishOutcome, error) { return chosen(c), nil })
 
@@ -285,14 +323,20 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 			if workdir == "" {
 				workdir = wf.InputOf[FinishInput](c).WorktreePath
 			}
-			return FinishResult{Outcome: o, Cleanup: wf.RefOf(c, cleanupFacts), Workdir: workdir}
+			return FinishResult{Outcome: o, Cleanup: wf.RefOf(c, cleanupFacts), Workdir: workdir, RootAcceptance: rootDecision(c)}
 		}
 	}
 	wf.Yield(tMerged, result(FinishMergedOutcome))
 	wf.Yield(tPR, result(FinishPROutcome))
 	wf.Yield(tKept, result(FinishKeptOutcome))
 	wf.Yield(tDiscarded, result(FinishDiscardedOutcome))
-	wf.Yield(tStalled, result(FinishStalledOutcome))
+	// A stalled finish never reports the root closed: whatever the gate
+	// journaled, the root is reported open with the stage that stalled.
+	wf.Yield(tStalled, func(c wf.Ctx) FinishResult {
+		out := result(FinishStalledOutcome)(c)
+		out.RootAcceptance = "open: finish stalled (" + stalledStage(chosen(c), wf.ComputedOf(c, root)) + ")"
+		return out
+	})
 
 	// FinishReady and RecordCleanup read the run directory, git and a check
 	// script: an unreadable world stops the run as stalled.
@@ -412,7 +456,11 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	mergeChk := edgeCheck[MergeChecked](d, stop.Cmd, tStalled)
 	mergeEdge := merge.To(mergeChk, "merged").With(
 		git.MergeInto(wf.KeyOf("finish-merge", "{branch}"), "{repo}", "{branch}", "{base}", true))
-	merge.Route(func(FinishOutcome, wf.Ctx) wf.Edge[Merge] { return mergeEdge }, mergeEdge)
+	merge.Route(func(landOut, wf.Ctx) wf.Edge[Merge] { return mergeEdge }, mergeEdge)
+	// The landing computes swallow an unreadable tip (the root then stays
+	// open); a compute that still fails stalls before anything lands.
+	merge.Retry(wf.Retry[Merge](wf.Const(1), merge.To(tStalled, "Merge failed x1")).
+		OnClass(wf.Unavailable, merge.To(tStalled, "landing tip unavailable: stalled")))
 	// gh has no PR-create constructor; the command is a keyed shell effect
 	// (re-running a created PR fails harmlessly). 6.8's Option 2 pushes the
 	// branch first (`gh pr create` refuses an unpushed one); a failed push skips
@@ -423,7 +471,9 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 			shell.Run("git", "push", "-u", "origin", "{branch}").In("{workdir}")),
 		shell.Effect(wf.KeyOf("finish-pr", "{branch}"),
 			shell.Run("gh", "pr", "create", "--head", "{branch}", "--base", "{base}", "--fill").In("{workdir}")))
-	openPR.Route(func(FinishOutcome, wf.Ctx) wf.Edge[OpenPR] { return prEdge }, prEdge)
+	openPR.Route(func(landOut, wf.Ctx) wf.Edge[OpenPR] { return prEdge }, prEdge)
+	openPR.Retry(wf.Retry[OpenPR](wf.Const(1), openPR.To(tStalled, "OpenPR failed x1")).
+		OnClass(wf.Unavailable, openPR.To(tStalled, "landing tip unavailable: stalled")))
 	keepEdge := keep.To(disp, "kept")
 	keep.Route(func(FinishOutcome, wf.Ctx) wf.Edge[Keep] { return keepEdge }, keepEdge)
 
@@ -472,10 +522,10 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		wf.On(FinishStalledOutcome, disp.To(clear.Cmd, "stalled: no root close")),
 	))
 
+	rootChk := edgeCheck[RootClosed](d, clear.Cmd, tStalled)
 	// The root closes only when ready and accepted (RootGateOf); otherwise it
 	// stays open and run.md's root line names every failing condition. An
 	// unreadable close-eligible keeps it open (fail closed).
-	rootChk := edgeCheck[RootClosed](d, clear.Cmd, tStalled)
 	closeRoot := root.To(rootChk, "close-root").With(
 		bd.Close(wf.KeyOf("close-root", "{epic}"), "{epic}", "ready and accepted"), rootLine("{rootLine}"))
 	keepOpen := root.To(clear.Cmd, "keep-root-open").With(rootLine("{rootLine}"))
@@ -486,7 +536,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		return keepOpen
 	}, closeRoot, keepOpen)
 	root.Retry(wf.Retry[RootAcceptance](wf.Const(1), root.To(clear.Cmd, "root facts unavailable: keep-root-open").
-		With(rootLine("open: close-eligible unreadable"))))
+		With(rootLine(rootUnreadableLine))))
 	cleared := clear.To(conclude, "marker-cleared")
 	clear.Route(wf.On(MarkerOK, cleared))
 
@@ -499,6 +549,30 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	))
 	return wf.Typed[FinishInput, FinishResult](d)
 }
+
+// stalledStage names where a finish with a chosen outcome stalled: the root
+// close itself, after the gate decided, or while landing the outcome.
+func stalledStage(chosen FinishOutcome, g RootGate) string {
+	switch {
+	case g.Close:
+		return "root close failed"
+	case g.Line != "":
+		return "after the root decision"
+	case chosen != FinishStalledOutcome:
+		return string(chosen) + " did not complete"
+	}
+	return "before the menu answer landed"
+}
+
+// landOut is a landing disposition's outcome and, when the caller requires the
+// landed tip, the branch tip it landed.
+type landOut struct {
+	Outcome FinishOutcome `json:"outcome"`
+	Tip     string        `json:"tip,omitempty"`
+}
+
+// rootUnreadableLine is the root line when close-eligible could not be read.
+const rootUnreadableLine = "open: close-eligible unreadable"
 
 // routeRemove routes remove-task-worktree's exits into RecordCleanup, one
 // edge label per cleanup fact. Exit 3 splits by what was kept: uncommitted

@@ -150,11 +150,6 @@ func codeFixSettlement(fb topFixBeads, latest CodeOutcome) FindingDisposition {
 	return d
 }
 
-// fixTitle is the title a round's fix bead is filed under.
-func fixTitle(round int, it topPunchItem) string {
-	return fmt.Sprintf("fix-code-%d: %s", round, it.Title)
-}
-
 // beadIDByExactTitle is the id of the first bead titled exactly title: a fix
 // title ends in a location, so one can be a prefix of another.
 func beadIDByExactTitle(beads []bd.Issue, title string) string {
@@ -522,6 +517,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	roastChild wf.Child[RoastInput, RoastResult], redesignChild wf.Child[RedesignInput, RedesignResult],
 	finishChild wf.Child[FinishInput, FinishResult]) *wf.Def {
 	d := wf.New("superauto").Version(1)
+	wf.Typed[EntryInput, EntryResult](d)
 	opts := wf.Options[Options](d)
 	slug := d.Param("slug")
 	goal := d.Param("goal")
@@ -582,7 +578,6 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	caps := wf.NewEnum(d, "cap-branch", capThrash, capLocal, capRedesign, capGapBlocked)
 	redesigns := wf.NewEnum(d, "redesign-answer", redesignTake, redesignLocal)
 
-	haveWork := wf.NewEnum(d, "in-scope-work", true, false)
 	drifts := wf.NewEnum(d, "base-drift", true, false)
 	absorbs := wf.NewEnum(d, "base-absorb", absorbApplied, absorbMerge, absorbStalled)
 	resolvedE := wf.NewEnum(d, "conflict-resolved", true, false)
@@ -616,10 +611,6 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		ScopeAgent            struct{}
 		ScopeFilter           struct{}
 		PunchProject          struct{}
-		PunchItems            struct{}
-		FileFixBeads          struct{}
-		FixWire               struct{}
-		ReenterCode           struct{}
 		RedesignCode          struct{}
 		RegressionPass        struct{}
 		FinalSHAGate          struct{}
@@ -719,8 +710,11 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		"The plugin cache is newer than the loaded skill: restart on the update, or follow the cached skill source by absolute path?",
 		stales, wf.PolicyAnswerable)
 
-	// P3. One super-auto/* worktree -> resume at its recorded phase; none -> P4;
-	// two or more -> ask.
+	// P3. This slug's super-auto/<slug> worktree -> resume at its recorded
+	// phase; none -> P4. Another slug's run (a parallel run, possibly from a
+	// different base worktree or state dir) is never ours to resume and never
+	// blocks a fresh run: only this run's own branch counts. An unreadable or
+	// undefined phase still stops and asks.
 	runWorktrees := git.WorktreeList("{repo}")
 	// run.md is read as the 6.8 line format, from the integration worktree by
 	// its path: {workdir} is unbound at P3.
@@ -731,19 +725,12 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		if err != nil {
 			return many, err
 		}
-		runs, ours := 0, false
+		branches := make([]string, 0, len(wts))
 		for _, w := range wts {
-			if strings.HasPrefix(w.Branch, topSkillBranchPrefix) {
-				runs++
-				ours = ours || w.Branch == topSkillBranchPrefix+c.Param(slug)
-			}
+			branches = append(branches, w.Branch)
 		}
-		switch {
-		case runs == 0:
+		if !ownRunListed(branches, c.Param(slug)) {
 			return topResumeRecord{Key: resumeNone}, nil
-		case runs > 1 || !ours:
-			// Another slug's run is in flight: not ours to resume or to cut beside.
-			return many, nil
 		}
 		ph, err := wf.Observed(c, resumePhase)
 		if err != nil {
@@ -772,7 +759,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		return topResumeRecord{Key: topResume("resume:" + string(token)), Workdir: tree, Worktree: tree,
 			EpicID: epic}, nil
 	})
-	wf.DoneWhen(resume, runWorktrees, "no super-auto/* worktree is listed: a fresh run, nothing to resume")
+	wf.DoneWhen(resume, runWorktrees, "no super-auto/<slug> worktree is listed: a fresh run, nothing to resume")
 
 	// P4. Stated flags, defaults otherwise, no question.
 	flags := wf.NewCompute[Flags, Options](d, func(c wf.Ctx) (Options, error) {
@@ -810,7 +797,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// rest from run params.
 	writeRunMD := shell.Command[WriteRunMD](d, shell.Run("bash", "-c", runMDCreateScript, "run-md", inRecords(RunMDPath), "{slug}",
 		"{planOneShot}", "{skipPlanRoast}", "{skipCodeRoast}", "{autonomous}", "{tools}", "{runTag}",
-		"{skillsRoot}/super-code/scripts/context-preflight", "{goal}", "{base}", "{repo}/"+topWorktreePath+"/docs/superpowers/runs/{slug}/run.md"))
+		"{skillsRoot}/super-code/scripts/context-preflight", "{goal}", "{base}", "{repo}/"+topWorktreePath+"/docs/superpowers/runs/{slug}/run.md",
+		"super-auto", string(PhaseDesign), ""))
 	wrote := wf.NewEnum(d, "run-md-written", true, false)
 	createRunMD := Invoke[CreateRunMD](d, RunMarkerRegister,
 		"--skill", "super-auto", "--worktree", "{workspace}/{integrationWorktree}", "--run-md", inRecords(RunMDPath), "--run-tag", "{runTag}")
@@ -978,17 +966,13 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// bead the loop exit closes are found here by title.
 	gateBeads := bd.ListByLabel("sp:{epicId}")
 	punchFile := shell.Observe(shell.Run("cat", inRecords(PunchListPath)))
-	// PunchItems reads the round's in-scope decisions and the punch-list file;
-	// FileFixBeads routes on them (a route closure sees earlier states' outputs,
-	// not its own). An in-scope key that is also deferred was routed deferred.
-	punchRead = wf.NewCompute[PunchItems, topFixBeads](d, func(c wf.Ctx) (topFixBeads, error) {
+	// The fix round's item source: the round's in-scope decisions minus the
+	// deferred keys in the punch-list file. An in-scope key that is also deferred
+	// was routed deferred.
+	scopeItems := FixItemSource(func(c wf.Ctx) ([]topPunchItem, []string, error) {
 		punched, err := wf.Observed(c, punchFile)
 		if err != nil {
-			return topFixBeads{}, err
-		}
-		beads, err := wf.Observed(c, gateBeads)
-		if err != nil {
-			return topFixBeads{}, err
+			return nil, nil, err
 		}
 		deferred := parsePunchList(punched.Stdout)
 		var items []topPunchItem
@@ -999,23 +983,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			_, loc, _ := strings.Cut(r.Key, "] ")
 			items = append(items, topPunchItem{Key: r.Key, Title: r.Key, Description: r.Reason, Location: loc})
 		}
-		return topFixBeads{Items: items, SweepID: beadIDByTitle(beads, topSweepPrefix), Deferred: len(deferred), DeferredKeys: deferred}, nil
+		return items, deferred, nil
 	})
-	// FixWire adds the dependency edges once the fix beads exist: bd.DepAdd takes
-	// bead ids, and a bead has its id only after bd.Create.
-	fixWire := wf.NewCompute[FixWire, topFixBeads](d, func(c wf.Ctx) (topFixBeads, error) {
-		beads, err := wf.Observed(c, gateBeads)
-		if err != nil {
-			return topFixBeads{}, err
-		}
-		return topFixBeads{SweepID: beadIDByTitle(beads, topSweepPrefix)}, nil
-	})
-	fixBeads := wf.NewCompute[FileFixBeads, bool](d, func(c wf.Ctx) (bool, error) {
-		return len(wf.ComputedOf(c, punchRead).Items) > 0, nil
-	})
-	reenter = wf.NewSub[ReenterCode](d, codeChild, codeInput(func(c wf.Ctx) string {
-		return fmt.Sprintf("reenter-%d", c.Count(roastCodeRound))
-	}))
 	redesignCode = wf.NewSub[RedesignCode](d, redesignChild, func(c wf.Ctx) RedesignInput {
 		return RedesignInput{
 			Loop:                LoopCode,
@@ -1299,6 +1268,12 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			in.SuiteReceiptPath = resolveRecords(records, SuiteReceiptPath)
 		}
 		results := []CodeResult{wf.ChildResult(c, repairCode), wf.ChildResult(c, regression), wf.ChildResult(c, reenter), wf.ChildResult(c, code)}
+		for _, r := range results {
+			if r.Measurement != nil {
+				in.SweepEvidencePath = sweepEvidencePath(records, strings.ReplaceAll(ProgressLedgerPath, "{epic}", epicOf(c)))
+				break
+			}
+		}
 		if reviewOf(c) == nil {
 			in.Untested = append(in.Untested, "no final review ran; the branch's scope is unreviewed")
 		} else {
@@ -1430,7 +1405,32 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	stopCapped := wf.NewTerminal[StopCappedBlocking](d, wf.Stopped)
 	stopDesign := wf.NewTerminal[StopDesign](d, wf.Stopped)
 	stopStalled := wf.NewTerminal[StopStalled](d, wf.Stalled)
+	yieldEpic(done, epicOf)
+	yieldEpic(stopHard, epicOf)
+	yieldEpic(stopRestart, epicOf)
+	yieldEpic(stopAsk, epicOf)
+	yieldEpic(stopDesignReview, epicOf)
+	yieldEpic(stopCapped, epicOf)
+	yieldEpic(stopDesign, epicOf)
+	yieldEpic(stopStalled, epicOf)
 	invalidChecked.Retry(wf.Retry[ReportPairInvalidChecked](wf.Const(1), invalidChecked.To(stopStalled, "report invalidation verification failed")).OnClass(wf.Unavailable, invalidChecked.To(stopStalled, "report invalidation readback unavailable")))
+
+	// The fix round's shared core (S5.4 and the re-entry). The exits of
+	// ReenterCode are routed below.
+	fixLoop := FixLoop(d, FixLoopInputs{
+		Round:         roastCodeRound,
+		Epic:          epicOf,
+		Code:          codeChild,
+		CodeInput:     codeInput,
+		Restart:       stopRestart,
+		NoWork:        drift,
+		NoWorkEffects: []wf.Effect{topSetField("roastCodeExit", "no-in-scope")},
+		Items:         scopeItems,
+		Observes:      []wf.Reader{punchFile, gateBeads},
+		EpicBeads:     gateBeads,
+		TitleFormat:   "fix-code-%d: %s",
+	})
+	punchRead, fixBeads, fixWire, reenter := fixLoop.PunchItems, fixLoop.FileFixBeads, fixLoop.FixWire, fixLoop.ReenterCode
 
 	// ------------------------------------------------ artifacts
 	// run.md is rewritten at each phase boundary, by the last state of the phase.
@@ -1530,12 +1530,6 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	workspace.Observes(baseProbe)
 	workspace.Retry(wf.Retry[Workspace](wf.Const(1), workspace.To(stopHard, "Workspace failed x1")).
 		OnClass(wf.Unavailable, workspace.To(stopHard, "base read unavailable: stop (hard)")))
-	punchRead.Observes(punchFile, gateBeads)
-	punchRead.Retry(wf.Retry[PunchItems](wf.Const(1), punchRead.To(stopRestart, "PunchItems failed x1")).
-		OnClass(wf.Unavailable, punchRead.To(stopRestart, "punch list unreadable: restart")))
-	fixWire.Observes(gateBeads)
-	fixWire.Retry(wf.Retry[FixWire](wf.Const(1), fixWire.To(stopRestart, "FixWire failed x1")).
-		OnClass(wf.Unavailable, fixWire.To(stopRestart, "fix beads unreadable: restart")))
 	roastCode.Observes(roastHead)
 	roastCode.Retry(wf.Retry[RoastCode](wf.Const(1), roastCode.To(stopHard, "RoastCode failed x1")).
 		OnClass(wf.Unavailable, roastCode.To(stopHard, "branch head unreadable: stop (hard)")))
@@ -1580,7 +1574,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	}
 	resumeCases := []wf.Case[ResumeDiscovery, topResume]{
 		wf.On(resumeNone, resume.To(flags, "no run found: a fresh run")),
-		wf.On(resumeMany, resume.To(stopAsk, "two or more runs: stop and ask")),
+		wf.On(resumeMany, resume.To(stopAsk, "run state unreadable: stop and ask")),
 		wf.On(resumeUnrecorded, resume.To(stopAsk, "run.md records no epic past design: stop and ask")),
 	}
 	for _, ph := range Phases {
@@ -1771,8 +1765,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// and arrival 3 (round 3, no redesign) takes the cap edge, so no fourth roast
 	// round runs; each redesign cycle adds one round. Thrash exits; redesign needs
 	// a recommendation and a budget below two.
-	wf.MaxVisits(wf.Const(2).Plus(wf.Count(redesignCyclesCode)),
-		capTest.To(drift, "round cap reached: roastCodeRound >= 3 + redesignCycles.code").With(
+	wf.MaxVisits(wf.Const(FixRoundCap).Plus(wf.Count(redesignCyclesCode)),
+		capTest.To(drift, fmt.Sprintf("round cap reached: roastCodeRound >= %d + redesignCycles.code", FixRoundCap+1)).With(
 			topSetField("roastCodeExit", "capped"), topSetField("roastCodeCapped", "capped-round-{round} · {reportPath}")))
 	capTest.RouteCases(wf.Cases[CapThrashTest, topCap](func(k topCap) topCap { return k }, caps,
 		wf.On(capThrash, capTest.To(drift, "thrash: no further round").With(topSetField("roastCodeExit", "thrash"))),
@@ -1813,62 +1807,6 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		wf.On(ScopeProjectBadInput, punch.To(drift, "projection bad input: no routes, a gap").With(degrade("punch"))),
 		wf.On(ScopeProjectNodeUnavailable, punch.To(drift, "node unavailable: no routes, a gap").With(degrade("punch-node"))),
 	)
-
-	// Fix beads: reopen the epic, file each in-scope finding with the I3 triple
-	// and a Covers: line, and block the sweep on it with a `blocked-by <id>:
-	// consumes ...` reason. The declared candidate carries the template effects
-	// (render, hash and invariant 5 read them); the route closure returns the same
-	// edge with one concrete effect set per finding, which is what runs.
-	// A failed filing means the fix loop re-enters over beads that do not exist:
-	// the run stops for a restart.
-	fixFiledChk := edgeCheck[FixFiled](d, fixWire, stopRestart)
-	fixBase := fixBeads.To(fixFiledChk, "fix beads filed")
-	fixDeclared := fixBase.With(
-		bd.UpdateStatus(wf.KeyOf("fix", "reopen", "{epicId}", "{round}"), "{epicId}", bd.Open),
-		bd.Create(bd.IssueKey("sp:{epicId}", "fix-code-{round}: {finding.title}"),
-			designIssueIn("{epicId}", "fix-code-{round}: {finding.title}", "{finding.description}\nCovers: {finding.key}", "sp:{epicId}")))
-	fixWiredChk := edgeCheck[FixWired](d, reenter, stopRestart)
-	wireBase := fixWire.To(fixWiredChk, "fix beads wired to the sweep")
-	wireDeclared := wireBase.With(
-		bd.DepAdd(wf.KeyOf("fix", "dep", "{round}", "{finding.key}"),
-			"{sweep.id}", "{fix.id}", fmt.Sprintf(topFixDepReason, "{fix.id}", "{finding.location}")))
-	noWork := fixBeads.To(drift, "no in-scope work: the loop exits").With(topSetField("roastCodeExit", "no-in-scope"))
-	punchRead.RouteCases(topNext[PunchItems, topFixBeads](punchRead.To(fixBeads, "punch list and beads read")))
-	fixBeads.RouteCases(wf.Cases[FileFixBeads, bool](func(b bool) bool { return b }, haveWork,
-		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[FileFixBeads] {
-			out := wf.ComputedOf(c, punchRead)
-			round, epic := c.Count(roastCodeRound), epicOf(c)
-			effs := []wf.Effect{bd.UpdateStatus(wf.KeyOf("fix", "reopen", epic, fmt.Sprint(round)), epic, bd.Open)}
-			for _, it := range out.Items {
-				title := fixTitle(round, it)
-				effs = append(effs, bd.Create(bd.IssueKey("sp:"+epic, title),
-					designIssueIn(epic, title, it.Description+"\nCovers: "+it.Key, "sp:"+epic)))
-			}
-			return fixBase.With(effs...)
-		}, fixDeclared),
-		wf.On(false, noWork),
-	))
-	// Each fix bead blocks the sweep: dependent the sweep, blocker the fix, both
-	// ids read from the epic's beads now that the fixes exist. No sweep bead, or
-	// a fix not found: no edge for it.
-	fixWire.RouteCases(wf.CasesOpen[FixWire, topFixBeads](func(topFixBeads) bool { return true },
-		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[FixWire] {
-			beads, err := wf.Observed(c, gateBeads)
-			if err != nil {
-				return wireBase
-			}
-			round, sweepID := c.Count(roastCodeRound), beadIDByTitle(beads, topSweepPrefix)
-			var effs []wf.Effect
-			for _, it := range wf.ComputedOf(c, punchRead).Items {
-				fixID := beadIDByExactTitle(beads, fixTitle(round, it))
-				if sweepID == "" || fixID == "" {
-					continue
-				}
-				effs = append(effs, bd.DepAdd(wf.KeyOf("fix", "dep", fmt.Sprint(round), it.Key), sweepID, fixID,
-					fmt.Sprintf(topFixDepReason, fixID, it.Location)))
-			}
-			return wireBase.With(effs...)
-		}, wireDeclared)).Otherwise(wireBase))
 
 	// ------------------------------------------------ edges: S5.5, S5.D, S5.R
 	reenter.Exits(
@@ -2134,4 +2072,10 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	))
 
 	return d
+}
+
+// ownRunListed reports whether the worktree list holds this slug's own run
+// branch. Other super-auto/* branches belong to other runs and never count.
+func ownRunListed(branches []string, slug string) bool {
+	return slices.Contains(branches, topSkillBranchPrefix+slug)
 }

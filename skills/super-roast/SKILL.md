@@ -27,6 +27,11 @@ Run from the repo root, with one of:
 For `mode=pr` a bare branch as target is diffed against base (default: the
 current branch).
 
+Add `--param profile=<text>` to state the environment profile the findings are
+judged against (for example "internal single-operator tool"). Unset, the
+reporter infers one; the report header shows `profile (assumed): <profile>`
+followed by `(supplied)` or `(inferred)`.
+
 ## Options
 - `--param k=v` overrides a default. `.superpowers/bin/super run --help superroast`
   lists each param with its default and source.
@@ -40,6 +45,14 @@ current branch).
 ## Follow next
 Run `.superpowers/bin/super next --state-dir .superpowers/state/superroast` and
 follow the bootstrap it prints, exactly.
+
+## Claude Code notes
+Where the printed bootstrap asks for a session, agent or transcript on Claude Code:
+- The coordinator's session id is `$CLAUDE_CODE_SESSION_ID`, never read from hook context.
+- The child's agent id and transcript come from the Agent tool's result. The `--transcript`
+  value is the realpath of that result's `output_file`.
+- Dispatch every child with `subagent_type: general-purpose`; this is the `agentType` an
+  instruction names. On Codex there is none.
 
 ## Resume
 After an interruption, a new session or a crash, run the same `next` command

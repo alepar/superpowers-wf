@@ -685,7 +685,7 @@ func TestInvariant11IdempotentEffects(t *testing.T) {
 // A matching key alone cannot authorize another command or destination.
 func snapshotWriteAllowed(effect string) bool {
 	const prefix = "shell.run key=code-snapshot/{invocationId}/{snapshotKey} argv="
-	const suffix = ` dir="" stdin="{snapshot}\x00{progressRecords}"`
+	const suffix = ` dir="" stdin="{snapshot}\x00{progressRecords}\x00{evidence}"`
 	if !strings.HasPrefix(effect, prefix) || !strings.HasSuffix(effect, suffix) {
 		return false
 	}
@@ -710,8 +710,8 @@ func TestSnapshotWriteFenceRejectsOtherDestinations(t *testing.T) {
 		strings.Replace(effect, `dir=""`, `dir="/another/tree"`, 1),
 		strings.Replace(effect, "code-snapshot/{invocationId}", "another-operation/{invocationId}", 1),
 		strings.Replace(effect, `"{snapshotKey}",`, `"{snapshot}",`, 1),
-		strings.Replace(effect, `stdin="{snapshot}\x00{progressRecords}"`, `stdin="{snapshot}"`, 1),
-		strings.TrimSuffix(effect, ` stdin="{snapshot}\x00{progressRecords}"`),
+		strings.Replace(effect, `stdin="{snapshot}\x00{progressRecords}\x00{evidence}"`, `stdin="{snapshot}"`, 1),
+		strings.TrimSuffix(effect, ` stdin="{snapshot}\x00{progressRecords}\x00{evidence}"`),
 	} {
 		if changed == effect || snapshotWriteAllowed(changed) {
 			t.Errorf("snapshot fence accepted changed operation/destination: %s", changed)
@@ -957,21 +957,31 @@ func TestInvariant16RootAcceptanceGate(t *testing.T) {
 	if closing != 1 {
 		t.Errorf("RootAcceptance has %d closing edges, want 1", closing)
 	}
-	// Only caller finish and gated standalone acceptance may close the root.
+	// Only finish's root gate (RootGateOf) may close the root, for super-auto
+	// and standalone super-code alike. Standalone acceptance never closes it
+	// before the menu, and Disposition only routes to the gate.
 	standalone := findState(t, findDef(t, v, "super-code"), "StandaloneAcceptance")
-	for _, c := range standalone.Cases.Cases {
-		edge := invCaseEdge(t, standalone, c[0])
-		has := hasEffectHead(edge.Effects, "bd.close key=close-root/{epic}/{invocationId}")
-		if has != (c[0] == "true") {
-			t.Errorf("standalone acceptance %s edge: %+v", c[0], edge)
+	for _, e := range standalone.Edges {
+		if slices.ContainsFunc(e.Effects, func(ef string) bool { return strings.HasPrefix(ef, "bd.close ") }) {
+			t.Errorf("standalone acceptance edge closes before the menu: %+v", e)
+		}
+	}
+	disp := findState(t, fin, "Disposition")
+	for _, e := range disp.Edges {
+		if slices.ContainsFunc(e.Effects, func(ef string) bool { return strings.HasPrefix(ef, "bd.close ") }) {
+			t.Errorf("finish/Disposition edge %q -> %s effects %v: only RootAcceptance closes the root", e.Label, e.To, e.Effects)
+		}
+	}
+	for _, v := range []string{"merged", "pr", "kept"} {
+		if e := invCaseEdge(t, disp, v); e.To != "RootAcceptance" {
+			t.Errorf("finish/Disposition %s -> %s, want RootAcceptance", v, e.To)
 		}
 	}
 	invAllEffects(v, func(def string, s wf.StateView, ef string) {
-		if strings.HasPrefix(ef, "bd.close ") && (strings.HasPrefix(ef, "bd.close key=close-root/") || strings.Contains(ef, `id="{epic}"`)) && !((def == "finish" && s.Name == "RootAcceptance") || (def == "super-code" && s.Name == "StandaloneAcceptance")) {
-			t.Errorf("%s/%s carries %s: the root closes only through an acceptance gate", def, s.Name, ef)
+		if strings.HasPrefix(ef, "bd.close ") && (strings.HasPrefix(ef, "bd.close key=close-root/") || strings.Contains(ef, `id="{epic}"`)) && !(def == "finish" && s.Name == "RootAcceptance") {
+			t.Errorf("%s/%s carries %s: the root closes only through the root gate", def, s.Name, ef)
 		}
 	})
-	disp := findState(t, fin, "Disposition")
 	// A discard goes through the gate, which never closes on it; a stall skips it.
 	if e := invCaseEdge(t, disp, "discarded"); e.To != "RootAcceptance" {
 		t.Errorf("finish/Disposition discarded -> %s, want RootAcceptance", e.To)

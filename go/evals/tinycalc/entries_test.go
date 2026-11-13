@@ -26,7 +26,9 @@ import (
 // every run on the integration worktree the oracle knows.
 func entryParams(root string, kv ...string) map[string]string {
 	p := map[string]string{"slug": "tinycalc", "runTag": "t1", "tools": "subagents",
-		superauto.SkillsRootParam: root, "repo": ".", "base": "main"}
+		superauto.SkillsRootParam: root, "repo": ".", "base": "main",
+		// Finish's upstream-feedback hook reads these two.
+		"skillVersion": "6.8", "upstream-repo": "offline/none"}
 	for i := 0; i+1 < len(kv); i += 2 {
 		p[kv[i]] = kv[i+1]
 	}

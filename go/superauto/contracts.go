@@ -292,7 +292,26 @@ type RoastInput struct {
 	// its fixer's typed result names as applied or a deferral record covers.
 	// Empty means a first round: every confirmed finding is open.
 	Disposition FindingDisposition `json:"disposition"`
+	// Profile is the optional environment profile the caller supplied for the
+	// reporter and the report header; empty means the reporter infers it.
+	// superroast threads its profile param here; superauto sets none.
+	Profile string `json:"profile,omitempty"`
 }
+
+// ProfileSource says where a roast report's profile line came from.
+//
+// Owns: the closed set of origins of the header's profile: supplied by the
+// caller, or inferred by the reporter.
+// Does not: hold the profile text, or decide the origin from the reporter's
+// output: Go sets it from whether RoastInput.Profile was set.
+// Extend by: a new origin adds one value here and its suffix in
+// renderRoastReport.
+type ProfileSource string
+
+const (
+	ProfileSupplied ProfileSource = "supplied"
+	ProfileInferred ProfileSource = "inferred"
+)
 
 // RoastResult is the result of the super-roast sub-definition.
 type RoastResult struct {
@@ -460,9 +479,10 @@ type CodeResult struct {
 	Counts      CodeLedger        `json:"counts"`
 	Sweep       string            `json:"sweep"`
 	Measurement *SuiteMeasurement `json:"measurement,omitempty"`
-	// ReviewVerdict is the archived review markdown's verdict line ("not-run"
-	// when no review ran). It covers the findings gate only; the run's ready
-	// comes from Readiness over ReviewResult.
+	// ReviewVerdict is the review's verdict line ("not-run" when no review
+	// ran): for a standalone run, verdictText of the computed readiness in
+	// ReviewResult (ready flag, reasons); for a caller-owned run, the archived
+	// markdown's findings gate, and the caller's Readiness decides ready.
 	ReviewVerdict string `json:"reviewVerdict,omitempty"`
 	// ReviewResult is the final review as typed data, findings on excluded
 	// paths dropped; nil when no review ran. Standalone runs carry it after
@@ -521,13 +541,19 @@ type FinishInput struct {
 	Outermost    bool                   `json:"outermost"`
 	// Phase is the run.md phase the caller reached; gate I2 requires report.
 	Phase Phase `json:"phase"`
-	// Tip is the run branch's HEAD, the commit the report describes.
+	// Tip is the run branch's HEAD observed at report time, the commit the
+	// report describes. It is not a head the final review recorded.
 	Tip string `json:"tip"`
 	// Review is the final review after Readiness (computed, never the
 	// agent's verdict). Human acceptance stays in the finish menu whatever
 	// it says.
-	Review  FinalReview `json:"review"`
-	Options Options     `json:"options"`
+	Review FinalReview `json:"review"`
+	// RequireLandedTip adds one condition to the root gate (RootGateOf): a
+	// merge or pr closes the root only when the branch tip it landed is the
+	// reported Tip. Standalone super-code sets it: its menu can sit parked
+	// while the branch moves.
+	RequireLandedTip bool    `json:"requireLandedTip"`
+	Options          Options `json:"options"`
 }
 
 // FinishResult is the result of the phase-7 finish sub-definition.
@@ -537,6 +563,10 @@ type FinishResult struct {
 	// Workdir is where the caller's later steps run: "." once finish removed the
 	// worktree, the worktree itself otherwise. It binds {workdir}.
 	Workdir string `json:"workdir"`
+	// RootAcceptance is the root gate's decision, run.md's root line: closed,
+	// or open and why. A stalled finish reports it open with the stage that
+	// stalled; empty when no menu answer reached the gate.
+	RootAcceptance string `json:"rootAcceptance,omitempty"`
 }
 
 // Terminal markers of the finish sub-definition, one per FinishOutcome.

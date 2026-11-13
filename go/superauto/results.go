@@ -100,6 +100,11 @@ type RoastReportResult struct {
 	// Delta is the `delta vs prior` line's text: omitted on round 1.
 	Delta string `json:"delta,omitempty"`
 	Notes string `json:"notes,omitempty"`
+	// Profile is the environment profile the header shows: the reporter's
+	// inference, or the caller's supplied text. ProfileSource is set by the
+	// engine from RoastInput.Profile, never by the reporter.
+	Profile       string        `json:"profile,omitempty"`
+	ProfileSource ProfileSource `json:"profileSource,omitempty"`
 }
 
 // roastReportVerdicts is the headline verdicts of a roast report.

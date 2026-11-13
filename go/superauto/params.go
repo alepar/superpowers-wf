@@ -168,14 +168,17 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 	)
 	code := commonParams(bc, ok, "epic", []wf.ParamSpec{
 		{Name: "epic", Required: true, Value: "<id>", Source: "the beads epic to execute"},
-		suiteParam,
+		suiteParam, measurementExecutableSpec(),
 		{Name: "goal", Value: "<text>", Source: `"Execute epic <epic>", run.md's idea line`,
 			Derive: func(rc wf.RunContext) (string, error) { return "Execute epic " + rc.Params["epic"], nil }},
+		{Name: "skillVersion", Value: "<version>", Source: "plugin.json of the skills root's checkout", Derive: deriveSkillVersion},
+		{Name: "upstream-repo", Value: DefaultUpstreamRepo, Source: "where approved skill feedback is filed"},
 	}, deriveBase)
 	design := commonParams(bc, ok, "goal", []wf.ParamSpec{goalParam}, deriveBase)
 	roast := commonParams(bc, ok, "target", []wf.ParamSpec{
 		{Name: "mode", Required: true, Value: "design|pr", Source: "what is roasted: a design doc or a change"},
 		{Name: "target", Required: true, Value: "<doc>|<base>..<head>|<branch>", Source: "the doc path (design) or the range (pr; a branch is diffed against base)"},
+		{Name: "profile", Value: "", Source: "optional environment profile for the report header and severity; unset, the reporter infers it"},
 	}, deriveRoastBase)
 	opts := DefaultOptions()
 	return []wf.Registration{

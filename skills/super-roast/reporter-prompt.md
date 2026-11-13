@@ -204,6 +204,10 @@ short sentences, one fact per line, no metaphor or flourish.
   Give `votes` as the seat tally from the packet's `votes` (for example `confirmed (reproduce ✓ /
   refute ✗-survived / ground ✓)`) and `fixShape` as one advisory line when you have one; omit
   either when you have nothing to say. Neither changes the severity.
+- `profile`: the environment profile you judged against, one line. When the Environment profile
+  section above says it was not supplied, infer it from the repository (what the code is, who runs
+  it, blast radius of a defect) and state it here; otherwise copy it verbatim. The engine shows it
+  in the header with its source (supplied or inferred) and sets the source itself.
 - `rejected`: one `<location> — <claim>: <reason>` string per rejected finding, so re-roasts do not
   re-litigate it. Previously-rejected findings that stay rejected are listed here too.
 - `nits`: one string per unjudged packet, `[suggested Nit] <location> — <claim> (unjudged)` or
@@ -236,6 +240,8 @@ a heading, a code fence or any prose in a field that is not meant to carry it.
 - `seatAgreement`: string (required): the seat-agreement line, or `not available`.
 - `delta`: string (optional): iteration 2 and later only.
 - `notes`: string (optional): free prose; nothing reads it.
+- `profile`: string (required): the environment profile you judged against, one line (Step 6).
+- `profileSource`: the engine sets it from whether the caller supplied a profile; omit it.
 
 Use only the severity labels `Blocking | Should-fix | Nit | FYI`.
 ```

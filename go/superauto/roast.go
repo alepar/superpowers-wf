@@ -1259,6 +1259,9 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		if f.Profile, err = wf.Observed(c, profile); err != nil {
 			return RoastFacts{}, err
 		}
+		if p := strings.TrimSpace(wf.InputOf[RoastInput](c).Profile); p != "" {
+			f.Profile = p // supplied: the reporter judges against the caller's profile
+		}
 		if f.PriorReport, err = wf.Observed(c, priorReport); err != nil {
 			return RoastFacts{}, err
 		}
@@ -1443,7 +1446,16 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			rep.SeatAgreement = hdr.SeatAgreement
 		}
 		rf := wf.ComputedOf(c, facts)
-		md := renderRoastReport(rep, RoastReportHeader{Mode: string(plan.Mode), Iteration: rf.Iteration, Inputs: rf.Inputs, Profile: rf.Profile, Coverage: hdr.CoverageLine, Readiness: cov.ReadinessGap})
+		// The source follows the param, never the reporter's output.
+		rep.ProfileSource = ProfileInferred
+		if p := strings.TrimSpace(in.Profile); p != "" {
+			rep.Profile, rep.ProfileSource = p, ProfileSupplied
+		} else if strings.TrimSpace(rep.Profile) == "" {
+			// The reporter left it empty: show the observed profile, as before.
+			rep.Profile = rf.Profile
+		}
+		md := renderRoastReport(rep, RoastReportHeader{Mode: string(plan.Mode), Iteration: rf.Iteration, Inputs: rf.Inputs,
+			Profile: rep.Profile, ProfileSource: rep.ProfileSource, Coverage: hdr.CoverageLine, Readiness: cov.ReadinessGap})
 		// The typed result the loop reads carries what the markdown shows: the
 		// kept findings only.
 		rep.Confirmed = keptReportFindings(rep.Confirmed)

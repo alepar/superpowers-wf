@@ -59,7 +59,7 @@ func applyCodeSnapshot(t *testing.T, dir, ledger string, r CodeResult) {
 	t.Helper()
 	s := snapshotCode(r)
 	cmd := exec.Command("bash", "-c", codeSnapshotScript, "snapshot", filepath.Join(dir, "run.md"), s.SnapshotKey, ledger, filepath.Join(dir, "missing-kept"))
-	cmd.Stdin = strings.NewReader(s.Snapshot + "\x00" + s.ProgressRecords)
+	cmd.Stdin = strings.NewReader(s.Snapshot + "\x00" + s.ProgressRecords + "\x00" + s.Evidence)
 	cmd.Dir = dir
 	if b, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("snapshot: %v\n%s", err, b)
@@ -77,6 +77,17 @@ func applyCodeSnapshot(t *testing.T, dir, ledger string, r CodeResult) {
 	}
 }
 
+// readEvidenceFile returns the evidence blob the snapshot writer left beside
+// the progress ledger.
+func readEvidenceFile(t *testing.T, ledger string) string {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join(filepath.Dir(ledger), evidenceFile))
+	if err != nil {
+		t.Fatalf("evidence file: %v", err)
+	}
+	return strings.TrimSpace(string(b))
+}
+
 func TestCodeSnapshotLargeEvidence(t *testing.T) {
 	dir := t.TempDir()
 	ledger := filepath.Join(dir, "progress.md")
@@ -89,27 +100,29 @@ func TestCodeSnapshotLargeEvidence(t *testing.T) {
 	command := "go test " + strings.Join(paths, " ")
 	result := CodeResult{Outcome: CodeBlockedOutcome, ReviewVerdict: "not-run", Sweep: "MEASUREMENT INVALID", Measurement: &SuiteMeasurement{Command: command, Status: "invalid", Exit: 1, Tip: "t1", DurationMs: 88}}
 	applyCodeSnapshot(t, dir, ledger, result)
+	proof := readEvidenceFile(t, ledger)
+	raw, err := hex.DecodeString(proof)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var measured SuiteMeasurement
+	if err := json.Unmarshal(raw, &measured); err != nil {
+		t.Fatal(err)
+	}
+	if measured.Command != command || measured.Tip != "t1" || measured.DurationMs != 88 {
+		t.Fatal("evidence file truncated or changed producer facts")
+	}
 	for _, path := range []string{filepath.Join(dir, "run.md"), ledger} {
 		data, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatal(err)
 		}
 		line := string(data)
-		_, proof, ok := strings.Cut(line, "evidence-hex: ")
-		if !ok {
-			t.Fatalf("%s lost complete evidence", path)
+		if strings.Contains(line, proof[:64]) || len(line) > 2000 {
+			t.Fatalf("%s carries the evidence blob (%d bytes)", path, len(line))
 		}
-		proof = strings.Fields(proof)[0]
-		raw, err := hex.DecodeString(proof)
-		if err != nil {
-			t.Fatal(err)
-		}
-		var measured SuiteMeasurement
-		if err := json.Unmarshal(raw, &measured); err != nil {
-			t.Fatal(err)
-		}
-		if measured.Command != command || measured.Tip != "t1" || measured.DurationMs != 88 {
-			t.Fatalf("%s truncated or changed producer facts", path)
+		if !strings.Contains(line, "evidence: "+evidenceFile) {
+			t.Fatalf("%s lacks the evidence pointer: %s", path, line)
 		}
 		if !strings.Contains(line, "MEASUREMENT INVALID") {
 			t.Fatalf("%s lost unsuccessful status", path)
@@ -173,29 +186,19 @@ func TestCodeBucketsPreserveCleanupAndIdentity(t *testing.T) {
 	if strings.Count(string(b), "codeBuckets:") != 1 {
 		t.Fatalf("duplicate buckets: %s", b)
 	}
-	if !strings.Contains(string(b), "  sweep: "+r.Sweep+" — evidence-hex: ") {
+	if !strings.Contains(string(b), "  sweep: "+r.Sweep+" — evidence: "+evidenceFile) {
 		t.Fatalf("sweep summary/stamp changed: %s", b)
 	}
 	// Decode the actual durable facts, rather than an in-memory round trip.
-	for _, path := range []string{p, ledger} {
-		data, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		_, encoded, ok := strings.Cut(string(data), " — evidence-hex: ")
-		if !ok {
-			t.Fatalf("%s missing evidence", path)
-		}
-		encoded, _, _ = strings.Cut(encoded, "\n")
-		encoded = strings.TrimSuffix(encoded, " [code-sweep]")
-		raw, err := hex.DecodeString(encoded)
-		if err != nil {
-			t.Fatal(err)
-		}
-		var persisted SuiteMeasurement
-		if err := json.Unmarshal(raw, &persisted); err != nil {
-			t.Fatal(err)
-		}
+	raw, err := hex.DecodeString(readEvidenceFile(t, ledger))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var persisted SuiteMeasurement
+	if err := json.Unmarshal(raw, &persisted); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{p} {
 		if !reflect.DeepEqual(&persisted, m) {
 			t.Fatalf("%s identity changed: %+v", path, persisted)
 		}
@@ -216,7 +219,7 @@ func TestCodeProgressUsesPlanOrdinal(t *testing.T) {
 	os.WriteFile(plan, []byte("## Task 16: Actual task\n\nBead: actual-id\n"), 0600)
 	s := snapshotCode(CodeResult{Counts: CodeLedger{Completed: []string{"actual-id"}}, ReviewVerdict: "not-run", Sweep: "not-run"})
 	cmd := exec.Command("bash", "-c", codeSnapshotScript, "snapshot", filepath.Join(dir, "run.md"), s.SnapshotKey, ledger, "absent", plan)
-	cmd.Stdin = strings.NewReader(s.Snapshot + "\x00" + s.ProgressRecords)
+	cmd.Stdin = strings.NewReader(s.Snapshot + "\x00" + s.ProgressRecords + "\x00" + s.Evidence)
 	cmd.Dir = dir
 	if b, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("write: %v %s", err, b)
@@ -441,17 +444,15 @@ func TestCodeSweepReportStatusCompatibility(t *testing.T) {
 			if err != nil || string(out) != "status: clean\n" {
 				t.Errorf("identity-only marker degraded production report-status: %v\n%s", err, out)
 			}
-			// The identity is carried in the sweep scalar itself, whole.
+			// The identity is carried whole in the evidence file the sweep scalar points to.
 			data, err := os.ReadFile(run)
 			if err != nil {
 				t.Fatal(err)
 			}
-			_, encoded, ok := strings.Cut(string(data), "evidence-hex: ")
-			encoded = strings.Fields(encoded + " ")[0]
-			raw, derr := hex.DecodeString(encoded)
+			raw, derr := hex.DecodeString(readEvidenceFile(t, filepath.Join(dir, "progress.md")))
 			var kept SuiteMeasurement
-			if !ok || derr != nil || json.Unmarshal(raw, &kept) != nil || !reflect.DeepEqual(&kept, m) {
-				t.Errorf("identity not retained whole in the sweep scalar: %v %s", derr, data)
+			if derr != nil || json.Unmarshal(raw, &kept) != nil || !reflect.DeepEqual(&kept, m) || !strings.Contains(string(data), "evidence: "+evidenceFile) {
+				t.Errorf("identity not retained whole in the evidence file: %v %s", derr, data)
 			}
 		})
 	}
@@ -759,5 +760,34 @@ func TestCodeSnapshotSemanticRecords(t *testing.T) {
 		if err := matchCodeSnapshot(snap, string(run), strings.ReplaceAll(string(progress), change.old, change.new)); err == nil {
 			t.Errorf("accepted missing/stale %s", change.old)
 		}
+	}
+}
+
+// A failed ledger replacement must not leave new evidence beside sweep lines
+// that describe the previous measurement.
+func TestCodeSnapshotEvidenceWrittenAfterLedger(t *testing.T) {
+	dir := t.TempDir()
+	ledger := filepath.Join(dir, "progress.md")
+	evidencePath := filepath.Join(dir, evidenceFile)
+	os.WriteFile(evidencePath, []byte("old-evidence"), 0600)
+	bin := t.TempDir()
+	shim := "#!/bin/bash\nfor a in \"$@\"; do [ \"$a\" = \"$FAIL_MV_TARGET\" ] && exit 1; done\nexec /bin/mv \"$@\"\n"
+	if err := os.WriteFile(filepath.Join(bin, "mv"), []byte(shim), 0755); err != nil {
+		t.Fatal(err)
+	}
+	s := snapshotCode(CodeResult{Outcome: CodeBlockedOutcome, ReviewVerdict: "not-run", Sweep: "MEASUREMENT INVALID", Measurement: &SuiteMeasurement{Command: "suite", Status: "invalid", Exit: 1}})
+	cmd := exec.Command("bash", "-c", codeSnapshotScript, "snapshot", filepath.Join(dir, "run.md"), s.SnapshotKey, ledger, filepath.Join(dir, "missing-kept"))
+	cmd.Stdin = strings.NewReader(s.Snapshot + "\x00" + s.ProgressRecords + "\x00" + s.Evidence)
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), "PATH="+bin+":"+os.Getenv("PATH"), "FAIL_MV_TARGET="+ledger)
+	if b, err := cmd.CombinedOutput(); err == nil {
+		t.Fatalf("snapshot succeeded despite failing ledger rename:\n%s", b)
+	}
+	if got := readEvidenceFile(t, ledger); got != "old-evidence" {
+		t.Fatalf("evidence replaced before the ledger: %q", got)
+	}
+	left, _ := filepath.Glob(filepath.Join(dir, evidenceFile+".*"))
+	if len(left) != 0 {
+		t.Fatalf("staged evidence left behind: %v", left)
 	}
 }

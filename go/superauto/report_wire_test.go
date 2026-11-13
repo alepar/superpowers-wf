@@ -289,3 +289,25 @@ func TestReportFallsBackToNewestWrittenRoundReport(t *testing.T) {
 		t.Errorf("Open issues lacks the unwritten-round line:\n%s", issues)
 	}
 }
+
+// A code result that carries a measurement wrote the sweep evidence beside the
+// progress ledger; Details points at it. A run with no measurement does not.
+func TestReportPointsAtSweepEvidenceWhenMeasured(t *testing.T) {
+	r := newTopRun(t)
+	setReportFacts(r.world, "tip1", reportLog, reportStat)
+	res := drainedCodeResult()
+	res.Measurement = &SuiteMeasurement{Command: "go test ./...", Status: "pass"}
+	steps := append([]wftest.Step{designDone(), wftest.SubmitAt("fakeCodeRun", res)}, reportSteps()...)
+	tr := r.run(t, Options{Autonomous: true, SkipCodeRoast: true}, steps...)
+	if tr.Terminal() != "Done" {
+		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
+	}
+	want := "- sweep evidence: /records/" + strings.ReplaceAll(PlanWorkspacePath, "{epic}", "E1") + "/" + evidenceFile
+	if _, details, _ := strings.Cut(appliedReport(t, r.world), "## Details"); !strings.Contains(details, want) {
+		t.Errorf("Details lacks %q:\n%s", want, details)
+	}
+	r2, _ := scriptedReportRun(t)
+	if text := appliedReport(t, r2.world); strings.Contains(text, "sweep evidence") {
+		t.Errorf("an unmeasured run points at sweep evidence:\n%s", text)
+	}
+}

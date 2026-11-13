@@ -41,9 +41,9 @@ type RootGate struct {
 	Line string `json:"rootLine"`
 }
 
-// RootGateOf is the one root-close gate. super-auto's Finish uses it, and
-// standalone supercode's close (standaloneRootClose) adopts it with its own
-// finish menu answer. Autonomy never supplies acceptance: only a human menu
+// RootGateOf is the one root-close gate: Finish's RootAcceptance, for
+// super-auto and standalone supercode alike, each with its own finish menu
+// answer. Autonomy never supplies acceptance: only a human menu
 // answer of merge or pr is accepted.
 func RootGateOf(f RootFacts) RootGate {
 	if acc := rootAcceptanceOf(f.Outcome); acc == RootDiscarded {
@@ -78,6 +78,26 @@ func RootGateOf(f RootFacts) RootGate {
 	if g.Close {
 		g.Line = "closed: ready, acceptance accepted"
 	}
+	return g
+}
+
+// landedTip adds the landing's own condition for a caller that requires the
+// landed tip (FinishInput.RequireLandedTip): the branch tip the merge or pr
+// landed must be the reported one. A failure keeps the root open and is named
+// first, since the gate's own conditions held or are listed after it.
+func (g RootGate) landedTip(reported, landed string) RootGate {
+	var why string
+	switch {
+	case landed == "":
+		why = "landed tip unavailable"
+	case landed != reported:
+		why = "tip moved: reported " + reported + ", landed " + landed
+	default:
+		return g
+	}
+	g.Ready, g.Close = false, false
+	g.Why = append([]string{why}, g.Why...)
+	g.Line = "open: " + strings.Join(g.Why, "; ")
 	return g
 }
 

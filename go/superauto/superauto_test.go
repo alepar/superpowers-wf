@@ -226,6 +226,29 @@ func TestNoSkipCodeRoastRunsTheRoast(t *testing.T) {
 	if !slices.Contains(tr.Route(), "super-roast/fakeRoastRound") {
 		t.Errorf("without skipCodeRoast the code roast did not run: %v", tr.Route())
 	}
+	// superauto has no profile input: its roast child is spawned with none, so
+	// the roast's header renders the inferred profile.
+	spawned := 0
+	for _, j := range tr.Journal() {
+		if j.Kind != wf.JournalChildSpawned || j.State != "RoastCode" {
+			continue
+		}
+		spawned++
+		var d wf.ChildSpawnedData
+		if err := json.Unmarshal(j.Data, &d); err != nil {
+			t.Fatal(err)
+		}
+		var in RoastInput
+		if err := json.Unmarshal(d.Input, &in); err != nil {
+			t.Fatal(err)
+		}
+		if in.Profile != "" || strings.Contains(string(d.Input), `"profile"`) {
+			t.Errorf("superauto's code roast was spawned with a profile: %s", d.Input)
+		}
+	}
+	if spawned == 0 {
+		t.Error("no RoastCode child spawn found to check")
+	}
 }
 
 func TestRoastCodeIsPRSub(t *testing.T) {
@@ -408,7 +431,7 @@ func TestResumeEdgePerPhase(t *testing.T) {
 	if n != len(Phases) {
 		t.Errorf("%d resume edges, want one per Phase (%d)", n, len(Phases))
 	}
-	if !slices.Contains(edgeLabels(r), "two or more runs: stop and ask") {
+	if !slices.Contains(edgeLabels(r), "run state unreadable: stop and ask") {
 		t.Errorf("no StopAsk edge: %v", edgeLabels(r))
 	}
 }
@@ -1202,9 +1225,10 @@ func TestResumeDiscoveryReadsLineFormat(t *testing.T) {
 		wantNext   string
 		wantReason string
 	}{
-		"skipped suffix":     {ours, "roast-design (skipped)\n", 0, "Design", ""},
-		"another slug":       {[]git.Worktree{{Path: "/repo/.worktrees/super-auto/other", Branch: "super-auto/other"}}, "code\n", 0, "StopAsk", ""},
-		"two runs":           {append(slices.Clone(ours), git.Worktree{Path: "/x", Branch: "super-auto/other"}), "code\n", 0, "StopAsk", ""},
+		"skipped suffix": {ours, "roast-design (skipped)\n", 0, "Design", ""},
+		// Another slug's run is not ours: it neither blocks a fresh run nor is resumed.
+		"another slug":       {[]git.Worktree{{Path: "/repo/.worktrees/super-auto/other", Branch: "super-auto/other"}}, "code\n", 0, "Flags", ""},
+		"two runs":           {append(slices.Clone(ours), git.Worktree{Path: "/x", Branch: "super-auto/other"}), "code\n", 0, "Code", ""},
 		"capped-blocking":    {ours, "capped-blocking\n", 0, "StopAsk", ""},
 		"unknown token":      {ours, "bogus\n", 0, "StopAsk", ""},
 		"empty phase":        {ours, "", 0, "StopAsk", ""},
@@ -1645,5 +1669,24 @@ func TestRedesignResetsCarriedRoastFindings(t *testing.T) {
 				t.Errorf("second roast carries %d confirmed findings, want %d: %+v", got, c.kept, ins[1].Disposition)
 			}
 		})
+	}
+}
+
+func TestResumeDiscoveryCountsOnlyOwnSlug(t *testing.T) {
+	cases := []struct {
+		name     string
+		branches []string
+		want     bool
+	}{
+		{"no runs", []string{"main"}, false},
+		{"another slug's run only", []string{"main", "super-auto/e2e-r3-blockers"}, false},
+		{"own run beside another", []string{"main", "super-auto/e2e-r3-blockers", "super-auto/mine"}, true},
+		{"own run alone", []string{"super-auto/mine"}, true},
+		{"prefix of own slug", []string{"super-auto/mine-2"}, false},
+	}
+	for _, tc := range cases {
+		if got := ownRunListed(tc.branches, "mine"); got != tc.want {
+			t.Errorf("%s: ownRunListed(%v) = %v, want %v", tc.name, tc.branches, got, tc.want)
+		}
 	}
 }

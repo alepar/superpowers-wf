@@ -1277,6 +1277,7 @@ func TestRoastReportIsRenderedAndWrittenByTheEngine(t *testing.T) {
 		Nits:          []string{"[suggested Nit] c.go:3 \u2014 claim c (unjudged)"},
 		Escalations:   []string{},
 		SeatAgreement: "stale agreement line",
+		Profile:       "reporter-assumed internal tool",
 		Notes:         "---\nthe sections above are final.\nTrailing prose after a rule."}
 	tr := r.run(prRound(panelSteps(true, false, true), rep)...)
 	wftest.AssertClass(t, tr, "RoastReporter", wf.Accepted)
@@ -1289,7 +1290,7 @@ func TestRoastReportIsRenderedAndWrittenByTheEngine(t *testing.T) {
 	}
 	md := string(data)
 	mustContain(t, "rendered report", md,
-		"Scope: code only", "super-roast verdict: Should-fix (1 confirmed)", "mode: pr", "iteration: 2", "profile (assumed): PROFILE-TEXT",
+		"Scope: code only", "super-roast verdict: Should-fix (1 confirmed)", "mode: pr", "iteration: 2", "profile (assumed): reporter-assumed internal tool (inferred)",
 		"inputs: headsha vs basesha", "coverage: 1 confirmed, 0 rejected, 0 not verified", "seat agreement: f1 2/3",
 		"## Confirmed findings\n- [Should-fix] a.go:1 \u2014 claim a\n  evidence: evidence a\n",
 		"## Rejected (with reason)\n- b.go:2 \u2014 claim b: refuted by the ground seat\n",
@@ -2269,4 +2270,76 @@ func TestDispositionResetForRedesign(t *testing.T) {
 	if again := next.resetForRedesign(2); len(again.Confirmed) != 0 {
 		t.Fatalf("a second redesign must reset again, got %+v", again)
 	}
+}
+
+// pinClaudeHarness sets the harness markers explicitly: CLAUDECODE on, the
+// other two off, whatever session launched the test.
+func pinClaudeHarness(t *testing.T) {
+	t.Helper()
+	for _, k := range harnessMarkers {
+		t.Setenv(k, "")
+		os.Unsetenv(k)
+	}
+	t.Setenv("CLAUDECODE", "1")
+}
+
+// roastHeader runs one round and returns the rendered report markdown.
+func roastHeader(t *testing.T, in RoastInput, roster []string, steps []wftest.Step) (md string, r *roastRun, tr *wftest.Trace) {
+	t.Helper()
+	pinClaudeHarness(t)
+	r = newRoastRun(t, in, roster, readyOK, true)
+	tr = r.run(steps...)
+	data, err := os.ReadFile(filepath.Join("records", roastTestSlug+"-roast-"+string(in.Mode)+"-"+strconv.Itoa(in.Iteration)+".md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(data), r, tr
+}
+
+func profiled(rep RoastReportResult, profile string) RoastReportResult {
+	rep.Profile = profile
+	return rep
+}
+
+// The roast with no profile param shows the reporter's inferred profile, and
+// the source is inferred: this is what superauto's roasts render, since it
+// passes no profile.
+func TestRoastHeaderInferredProfile(t *testing.T) {
+	md, _, _ := roastHeader(t, prInput(2), []string{"correctness"}, prRound(panelSteps(true, false, true), profiled(okReport, "single-operator tool")))
+	mustContain(t, "PR header", md, "Scope: code only; excluding ", "profile (assumed): single-operator tool (inferred)\n")
+	if strings.Contains(md, "(supplied)") {
+		t.Errorf("an unsupplied profile rendered as supplied:\n%s", md)
+	}
+}
+
+// A reporter that returns no profile leaves the header on the observed args
+// profile (inferred), not a blank line.
+func TestRoastHeaderEmptyReporterProfileFallsBack(t *testing.T) {
+	md, _, _ := roastHeader(t, prInput(2), []string{"correctness"}, prRound(panelSteps(true, false, true), profiled(okReport, "")))
+	mustContain(t, "PR header", md, "profile (assumed): PROFILE-TEXT (inferred)\n")
+}
+
+// A supplied profile wins over whatever the reporter returned, renders as
+// supplied, and reaches the reporter's prompt; the source never follows the
+// reporter's output.
+func TestRoastHeaderSuppliedProfile(t *testing.T) {
+	in := prInput(2)
+	in.Profile = "  production payments service  "
+	rep := profiled(okReport, "reporter guess")
+	rep.ProfileSource = ProfileInferred // a reporter that claims inferred must not matter
+	md, _, tr := roastHeader(t, in, []string{"correctness"}, prRound(panelSteps(true, false, true), rep))
+	mustContain(t, "PR header", md, "profile (assumed): production payments service (supplied)\n")
+	if strings.Contains(md, "reporter guess") {
+		t.Errorf("the reporter's profile overrode the supplied one:\n%s", md)
+	}
+	mustContain(t, "reporter prompt", issued(t, tr, "RoastReporter")[0].Prompt, "production payments service")
+}
+
+func TestRoastHeaderDesignScope(t *testing.T) {
+	md, _, _ := roastHeader(t, designInput(2), []string{"premortem"}, designRound(profiled(okReport, "design spike")))
+	first, _, _ := strings.Cut(md, "\n")
+	if want := "Scope: design documents: docs/spec.md"; first != want {
+		t.Errorf("design header opens with %q, want %q", first, want)
+	}
+	mustContain(t, "design header", md, "mode: design", "profile (assumed): design spike (inferred)")
 }

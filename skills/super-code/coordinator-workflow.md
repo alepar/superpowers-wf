@@ -1809,9 +1809,10 @@ something the code did not do, and the risk a maintainer reintroduces it outlive
 
 ## Positions on proposals not adopted
 
-- **The final review's must-fix items are not filed as beads by super-code.** The final review is
-  report-only; a caller that owns a fix loop (super-auto phase 5) consumes them. A standalone run
-  hands them to the human with the finish menu.
+- **The final review itself is report-only; a standalone run files its must-fix items at the
+  fix-or-menu gate.** A standalone run offers a fix round at the gate (an autonomous run takes it,
+  up to FixRoundCap) and files the open Blocking and Should-fix findings as fix beads. A caller that
+  owns a fix loop (super-auto phase 5) still consumes the review itself.
 - **No exclusive file ownership.** `hotFileCap` stays a count. Ordering two beads that rewrite one
   file's body goes through the dependency graph (`missingEdges`, a triage `waitFor`, or the design's
   own edge), not a per-file lock.

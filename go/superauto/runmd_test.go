@@ -71,6 +71,49 @@ func TestRunMDCreateFormat(t *testing.T) {
 	}
 }
 
+// TestRunMDContextWarningsOneLine runs the real context-preflight under an
+// explicitly pinned Claude environment with 200K models for every role, which
+// produces one "warn:" per model family, and checks run.md keeps one line.
+func TestRunMDContextWarningsOneLine(t *testing.T) {
+	needBash(t)
+	cfg := t.TempDir()
+	if err := os.WriteFile(filepath.Join(cfg, "settings.json"), []byte(`{"model":"claude-sonnet-4-5"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// Harness env set or cleared explicitly, never inherited from the session.
+	t.Setenv("CLAUDECODE", "1")
+	for _, k := range []string{"CODEX_THREAD_ID", "CLAUDE_CODE_SESSION_ID", "ANTHROPIC_MODEL", "CLAUDE_CODE_SUBAGENT_MODEL",
+		"ANTHROPIC_DEFAULT_OPUS_MODEL", "ANTHROPIC_DEFAULT_SONNET_MODEL", "CLAUDE_CODE_AUTO_COMPACT_WINDOW"} {
+		t.Setenv(k, "")
+	}
+	t.Setenv("CLAUDE_CONFIG_DIR", cfg)
+	script := filepath.Join(realRoot(t), "super-code", "scripts", "context-preflight")
+	raw, err := exec.Command("bash", script).Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := strings.Count(string(raw), " · warn: "); n < 2 {
+		t.Fatalf("fixture must produce several warnings, got %d: %s", n, raw)
+	}
+	dir := t.TempDir()
+	got := createRunMD(t, dir, filepath.Join(dir, "run.md"), script, "idea")
+	var ctxLines []string
+	for _, l := range strings.Split(got, "\n") {
+		if strings.HasPrefix(l, "context:") {
+			ctxLines = append(ctxLines, l)
+		}
+	}
+	if len(ctxLines) != 1 {
+		t.Fatalf("want one context line:\n%s", got)
+	}
+	if n := strings.Count(ctxLines[0], "warn:"); n != 1 {
+		t.Errorf("want one collapsed warning, got %d: %s", n, ctxLines[0])
+	}
+	if !strings.Contains(ctxLines[0], "planner=") || strings.Contains(ctxLines[0], "ANTHROPIC_DEFAULT") {
+		t.Errorf("context line lost its windows or kept per-role fixes: %s", ctxLines[0])
+	}
+}
+
 func TestRunMDCreateSubagentsMechanism(t *testing.T) {
 	needBash(t)
 	dir := t.TempDir()
@@ -328,5 +371,22 @@ func TestRunMDCreateHeaderFromEntry(t *testing.T) {
 	if !strings.HasPrefix(string(b), "# super-code run — demo\n") || !strings.Contains(string(b), "\nphase: code\n") ||
 		strings.Contains(string(b), "phase: design") {
 		t.Errorf("run.md header or phase not from the entry:\n%s", b)
+	}
+}
+
+// A known epic is written as an epic: line after the phase; an absent one writes none.
+func TestRunMDCreateEpicLine(t *testing.T) {
+	needBash(t)
+	for _, c := range []struct{ epic, want string }{{"E9", "\nphase: code\nepic: E9\ncodeMechanism:"}, {"", "\nphase: code\ncodeMechanism:"}} {
+		dir := t.TempDir()
+		path := filepath.Join(dir, "run.md")
+		out, err := exec.Command("bash", "-c", runMDCreateScript, "run-md", path, "demo",
+			"false", "false", "false", "true", "workflow", "tag", ctxScript(t, dir), "i", "main", "", "super-code", "code", c.epic).CombinedOutput()
+		if err != nil {
+			t.Fatalf("%v\n%s", err, out)
+		}
+		if b, _ := os.ReadFile(path); !strings.Contains(string(b), c.want) {
+			t.Errorf("epic %q: run.md lacks %q:\n%s", c.epic, c.want, b)
+		}
 	}
 }

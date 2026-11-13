@@ -426,6 +426,10 @@ func (files codeSnapshotFiles) apply(e wf.ExternalEffect) {
 		}
 		files[snapshotFixturePath(workingDir, original[index])] = data
 	}
+	// The evidence blob lands beside the ledger when the result is measured.
+	if data, err := os.ReadFile(filepath.Join(filepath.Dir(argv[6]), evidenceFile)); err == nil {
+		files[snapshotFixturePath(workingDir, filepath.Join(filepath.Dir(original[6]), evidenceFile))] = data
+	}
 }
 
 // reviewStampPath returns the path argument of a review-stamp observation.

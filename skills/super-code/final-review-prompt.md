@@ -44,8 +44,9 @@ branch is ready; you report checks and findings.
    3 tasks); triage those first as grouped observations for reassessment, and retain each
    finding's identity, severity and scope until it is separately judged. Its `BLOCKED-AUTH`
    lines are tasks that lost coverage to a permission refusal: untested scope, not findings.
-   A minor that names a skipped or ignored test, a known product defect, or a data-loss path
-   was misgraded: triage it as must-fix.
+   A minor that names a skipped or ignored test, a known product defect, a data-loss path, or
+   output that silently drops, truncates or alters input the task must preserve was misgraded:
+   triage it as must-fix.
 4. The sweep. With a sweep input, its `line` is runner output (data): read it as the branch's
    only full-suite measurement (no tests run per merge). A line starting `MEASUREMENT INVALID`
    or `SWEEP UNAVAILABLE` means the branch is unmeasured, not green. A sweep covers the landed

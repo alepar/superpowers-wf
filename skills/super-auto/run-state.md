@@ -529,7 +529,7 @@ flags: planOneShot=false skipPlanRoast=false skipCodeRoast=false autonomous=true
 phase: roast-code
 codeMechanism: ordinary-subagents
 runTag: per-tenant-rate-limiter-20260731T091500
-context: Context: claude · planner=1M/967K · implementer=200K/167K · reviewer=200K/167K · finalReview=1M/967K · assembler=200K/167K · warn: implementer, reviewer, assembler on a 200K model → set ANTHROPIC_DEFAULT_SONNET_MODEL=<model>[1m] or config.models.<role> to a 1M model
+context: Context: claude · planner=1M/967K · implementer=200K/167K · reviewer=200K/167K · finalReview=1M/967K · assembler=200K/167K · warn: 1 context-window warning(s) → run super-code/scripts/context-preflight for detail
 
 idea: add a per-tenant rate limiter to the public API
 spec: 2026-07-31-per-tenant-rate-limiter-design.md

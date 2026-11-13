@@ -114,7 +114,6 @@ var wantChecked = []string{
 	"super-code/RoundEnd: ready drained => target checks",
 	"super-code/RoundEnd: third null round, most dispatches null => target checks",
 	"super-code/StalledSnapshot: write snapshot => target checks",
-	"super-code/StandaloneAcceptance: eligible => check -> DrainedSnapshot | failed -> BlockedSnapshot",
 	"super-code/StandaloneSuite: retain standalone suite receipt => check -> StandaloneReviewSource | failed -> BlockedSnapshot",
 	"super-code/StandaloneSuite: retain unsuccessful standalone suite receipt => check -> StandaloneReviewSource | failed -> BlockedSnapshot",
 	"super-design/ApplyPromo: promotions applied => check -> TopSplit | failed -> DesignStopped",
