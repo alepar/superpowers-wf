@@ -311,3 +311,24 @@ func TestReportPointsAtSweepEvidenceWhenMeasured(t *testing.T) {
 		t.Errorf("an unmeasured run points at sweep evidence:\n%s", text)
 	}
 }
+
+// The design's escalated ownership-closure decisions (DesignResult.Decisions)
+// are listed under "Needs your decision" with the code phase's escalations.
+func TestReportListsDesignDecisions(t *testing.T) {
+	r := newTopRun(t)
+	setReportFacts(r.world, "tip1", reportLog, reportStat)
+	wftest.Set(r.world, bd.ListByLabel("sp:E1"), []bd.Issue{{ID: "T1", Title: "parser", Status: bd.Closed}})
+	dec := "closure: unowned pkg.Orphan · consumed by t2 · who builds pkg.Orphan?"
+	steps := append([]wftest.Step{
+		wftest.SubmitAt("fakeDesignRun", DesignResult{Outcome: DesignReadyOutcome, EpicID: "E1", Decisions: []string{dec}}),
+		codeDrained()}, reportSteps()...)
+	tr := r.run(t, Options{Autonomous: true, SkipCodeRoast: true}, steps...)
+	if tr.Terminal() != "Done" {
+		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
+	}
+	text := appliedReport(t, r.world)
+	_, after, _ := strings.Cut(text, "## Needs your decision")
+	if !strings.Contains(after, "- "+dec) {
+		t.Errorf("Needs your decision lacks the design decision:\n%s", text)
+	}
+}

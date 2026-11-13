@@ -425,6 +425,9 @@ type DesignResult struct {
 	Spec    wf.Ref[Spec]           `json:"spec"`
 	Epic    wf.Ref[EpicRecord]     `json:"epic"`
 	Ledger  wf.Ref[FindingsLedger] `json:"ledger"`
+	// Decisions are the graph pass's escalated ownership-closure findings
+	// (graphProposal.Escalated): decisions the design left for a human.
+	Decisions []string `json:"decisions,omitempty"`
 }
 
 // Terminal markers of the super-design sub-definition, one per DesignOutcome.

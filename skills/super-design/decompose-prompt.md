@@ -66,6 +66,8 @@ spec; fix only what an issue names, never file a duplicate child, and return the
 
 **Every child's description names the boundaries it owns and the boundaries it consumes**, for example "owns: `TrainingConfig` schema field; consumes: regime entry-point signature". A boundary is any data or interface this child exchanges with a sibling: a config value one child defines and another reads, a function one exposes and another calls, a file format one writes and another parses. It lives inside the short description. The recurring seam-bug class (a config parameter implemented in the schema child and honored in the regime child, with the wiring between them owned by neither, shipping inert) is an ownership ambiguity created here. **The literal tokens `owns:` and `consumes:` are required**: the coverage reviewers match them literally, and a prose paraphrase reads as unowned and produces a false-positive `UNOWNED-SEAM`. A child that exchanges nothing with any sibling omits the declaration entirely; there is no `owns: none` filler.
 
+**Every boundary has exactly one owner.** Every file and exported symbol a bead creates or changes is owned by one bead. A helper two beads need is a third bead, or belongs to the earlier of the two; it is never left to whichever arrives first. A bead that consumes what another owns is blocked by the owner. A bead that replaces a stub owns the tests that assert the stub (for example a test expecting ErrNotImplemented) and says so, so its implementer may change them.
+
 **Each abstraction the spec's `## Key abstractions` section adds gets one owner bead**, the bead that creates it in code. Adopt a bead that already says `owns: <Abstraction>` rather than creating a second. It builds the type (trait, interface or class), the place where kinds are chosen if there is one (a registry or factory), and the type's responsibility comment. Its description says `owns: <Abstraction>` and carries the section's full entry for it. Its acceptance includes the comment on the type: what it owns, what it doesn't, where new behavior goes, and the pattern or role it plays. By the bottleneck rule it stays small and lands first, which is the shape of a `Seam contract:` bead. Beads that use the abstraction say `consumes: <Abstraction>`. An existing abstraction the section only extends has no owner bead; whichever bead changes its responsibilities updates its comment.
 
 **Key abstractions digest.** The root epic's description carries the digest of every committed spec's `## Key abstractions` section: the `Digest:` lines, in tree order, between two marker lines under the `## Global Constraints` heading:
@@ -106,3 +108,10 @@ Return one JSON object and nothing else:
   - `title`: string (required)
   - `description`: string (required), the bead's description as filed
   - `blockedBy`: array of strings (required), the titles of the beads it is blocked by, empty when none
+  - `owns`: array of strings, the boundaries the bead owns: every file and exported symbol its work creates or changes, and every config field, interface or format it defines. The same names as its `owns:` line, one per entry. Omit when empty.
+  - `consumes`: array of strings, the boundaries it uses that another bead owns, by the owner's exact names. Omit when empty.
+  - `replaces`: array, one entry per stub the bead replaces with a real implementation. Omit when none. Each entry:
+    - `stub`: string, the stub (a file or symbol, for example a function that returns ErrNotImplemented)
+    - `tests`: array of strings, the test files or test names that assert the stub's behavior
+
+The ownership check reads these lists, never the descriptions: every boundary in a `consumes` list has exactly one owning bead, every consumer is blocked by that owner (directly or through a chain), and the tests in a `replaces` entry belong to no other bead. Keep the lists in step with the tree: a change to a bead's boundaries or edges changes its lists too.

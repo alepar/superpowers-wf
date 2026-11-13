@@ -196,6 +196,9 @@ type (
 	// graphBriefOut is graph-shape's output for the graph judge.
 	graphBriefOut struct {
 		GraphShape string `json:"graphShape"`
+		// Closure is the ownership-closure report (ownership.go) the judge
+		// turns into add-edge changes and escalated decisions.
+		Closure string `json:"closure"`
 	}
 	// coverageRecord marks the coverage round's files: the canonical list, the
 	// two reviews and the findings file, rendered by the definition from the
@@ -229,6 +232,9 @@ type (
 	graphProposal struct {
 		Applied  int `json:"applied"`
 		Proposed int `json:"proposed"`
+		// Escalated is the judge's `escalated:` lines verbatim: the closure
+		// findings the pass could not apply safely, decisions for a human.
+		Escalated []string `json:"escalated,omitempty"`
 	}
 	// fixOut is the local fix pass. Applied and Deferred are confirmed-finding
 	// keys exactly as the reports show them (roastFindingKey): Applied the ones
@@ -483,6 +489,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		GraphPass                  struct{}
 		GraphBrief                 struct{}
 		GraphJudge                 struct{}
+		GraphJudgeChecked          struct{}
 		DesignReadyState           struct{}
 	)
 
@@ -795,9 +802,13 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 
 	graph := Invoke[GraphPass](d, GraphShape, "{epicId}")
 	graphShapeOut := shell.Observe(shell.Run(append(slices.Clone(GraphShape.Argv), "{epicId}")...).In("{workdir}"))
+	// The ownership closure reads the typed allocation: the decomposition's
+	// items with the latest promotion repair's laid over them by title.
+	var promoRepair *wf.Agent[PromoRepair, designPlan]
 	graphBrief := wf.NewCompute[GraphBrief, graphBriefOut](d, func(c wf.Ctx) (graphBriefOut, error) {
 		r, err := wf.Observed(c, graphShapeOut)
-		return graphBriefOut{GraphShape: r.Stdout}, err
+		items := mergeTypedPlans(wf.OutputOf(c, decompose).Items, wf.OutputOf(c, promoRepair).Items)
+		return graphBriefOut{GraphShape: r.Stdout, Closure: closureReport(items)}, err
 	}).Observes(graphShapeOut)
 	judge := wf.NewAgent[GraphJudge, graphProposal](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	ready := wf.NewCompute[DesignReadyState, bool](d, func(c wf.Ctx) (bool, error) {
@@ -816,7 +827,8 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	result := func(o DesignOutcome) func(wf.Ctx) DesignResult {
 		return func(c wf.Ctx) DesignResult {
 			r := DesignResult{Outcome: o, EpicID: epicIDOf(c),
-				Spec: wf.RefOf(c, spec), Epic: wf.RefOf(c, epic), Ledger: wf.RefOf(c, ledger)}
+				Spec: wf.RefOf(c, spec), Epic: wf.RefOf(c, epic), Ledger: wf.RefOf(c, ledger),
+				Decisions: wf.OutputOf(c, judge).Escalated}
 			return r
 		}
 	}
@@ -914,7 +926,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.Bound("chain of ## Goal sections", "the root spec's ## Goal: this level is the root"),
 		wf.Bound("specs of already-designed siblings", "none — this is the first child")),
 		wf.Retry[PromoReview](wf.Const(2), promo.To(tStopped, "promotion review failed twice")))
-	promoRepair := repairState[PromoRepair, PromoRepairChecked](d, promo, tStopped, promoRepairRound, decomposeInputs,
+	promoRepair = repairState[PromoRepair, PromoRepairChecked](d, promo, tStopped, promoRepairRound, decomposeInputs,
 		"Repair only the preceding promotion review ISSUES. Adopt all existing children of the root by title and spec; never duplicate a child or create a second sweep.",
 		"promotion repair failed twice", "promotion issues repaired: fresh review",
 		func(c wf.Ctx) wf.Effect {
@@ -1436,21 +1448,32 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// graph-shape feeds the parallelism judge; the pass is advisory, so a
 	// script failure skips it rather than stopping the design. Safe changes are
 	// applied (Mode B / autonomous) and recorded as the `graph-pass:` line.
+	// Every way out records the pass's escalated decisions, an empty list when
+	// the pass is skipped, so a record from an earlier pass never survives it.
+	// The pass is advisory, so a failed write still goes on to ready:
+	// DesignResult.Decisions carries the same lines.
+	judgeChk := edgeCheck[GraphJudgeChecked](d, ready, ready)
+	noDecisions := graphDecisionsEffect(nil)
 	graph.Route(
 		wf.On(DesignJQOK, graph.To(graphBrief, "shape computed")),
-		wf.On(DesignJQBadInput, graph.To(ready, "graph-shape failed: pass skipped")),
-		wf.On(DesignJQUnavailable, graph.To(ready, "jq unavailable: pass skipped")),
+		wf.On(DesignJQBadInput, graph.To(judgeChk, "graph-shape failed: pass skipped").With(noDecisions)),
+		wf.On(DesignJQUnavailable, graph.To(judgeChk, "jq unavailable: pass skipped").With(noDecisions)),
 	)
 	graphBriefNext := graphBrief.To(judge, "shape read").With(treeDumpEffect(wf.KeyOf("tree-dump", "graph", "{epicId}"), "{epicId}"))
 	graphBrief.Route(func(graphBriefOut, wf.Ctx) wf.Edge[GraphBrief] { return graphBriefNext }, graphBriefNext)
-	graphBrief.Retry(wf.Retry[GraphBrief](wf.Const(1), graphBrief.To(ready, "graph-shape unreadable: pass skipped")))
+	graphBrief.Retry(wf.Retry[GraphBrief](wf.Const(1), graphBrief.To(judgeChk, "graph-shape unreadable: pass skipped").With(noDecisions)))
 	judge.Spec(tieredPromptFile(SkillPrompt("super-design/graph-pass-prompt.md"), wf.ChildInput(), spec,
-		wf.Bound("ROOT_TOPIC", "{slug}"), wf.Bound("GRAPH_SHAPE_OUTPUT", "{graphShape}"),
+		wf.Bound("ROOT_TOPIC", "{slug}"), wf.Bound("GRAPH_SHAPE_OUTPUT", "{graphShape}"), wf.Bound("CLOSURE_REPORT", "{closure}"),
 		wf.Bound("DUMP_PATH", inRecords(treeDumpPath)),
 		wf.Bound("EDGE_RULES_PATH", "{skillsRoot}/super-design/edge-rules.md")),
-		wf.Retry[GraphJudge](wf.Const(2), judge.To(ready, "graph judge failed: pass skipped")).NoHalt())
-	judgeNext := judge.To(ready, "graph pass recorded")
-	judge.Route(func(graphProposal, wf.Ctx) wf.Edge[GraphJudge] { return judgeNext }, judgeNext)
+		wf.Retry[GraphJudge](wf.Const(2), judge.To(judgeChk, "graph judge failed: pass skipped").With(noDecisions)).NoHalt())
+	// The escalated closure decisions are recorded on the way out (advisory
+	// until 29.1 lets a refusal carry its reasons to a retry): the records
+	// file the entries read, and DesignResult.Decisions.
+	judgeNext := judge.To(judgeChk, "graph pass recorded")
+	judge.Route(func(p graphProposal, _ wf.Ctx) wf.Edge[GraphJudge] {
+		return judgeNext.With(graphDecisionsEffect(p.Escalated))
+	}, judgeNext.With(noDecisions))
 
 	// DESIGN_READY: planOneShot and not autonomous stops for design review
 	// (`design-review · pending`); everything else is ready.

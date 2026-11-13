@@ -82,6 +82,12 @@ type WorkItem struct {
 	Parent      string   `json:"parent,omitempty"` // selected subepic; empty means the run epic
 	Description string   `json:"description"`
 	BlockedBy   []string `json:"blockedBy"` // titles of the items it consumes from
+	// The typed allocation the ownership-closure check reads (ownership.go):
+	// the boundaries (files, exported symbols, config fields) the item owns
+	// and consumes, and the stubs it replaces with the tests that assert them.
+	Owns     []string          `json:"owns,omitempty"`
+	Consumes []string          `json:"consumes,omitempty"`
+	Replaces []StubReplacement `json:"replaces,omitempty"`
 }
 
 // BeadPlan is the bead list amend-file-beads parses from the amend record.
