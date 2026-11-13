@@ -1,4 +1,4 @@
-# Fix plan: escalation and recovery: a human-needed state is a hand-back, never a dead end (items 67, 73-80, 68, 70) (2026-11-13)
+# Fix plan: escalation and recovery: a human-needed state is a hand-back, never a dead end (items 67, 73-80, 82, 83, 68, 70) (2026-11-13)
 
 Owner: main coordinator, prj/super-workflow. Design: vision tab.
 
@@ -240,9 +240,66 @@ F4. **A token names its run (70).**
   `token belongs to run <id>; use the command in your instruction`.
 - They never silently act on the default run.
 
+## G. Long effects are trackable on every host, and an unapplied effect routes (82, 83; amendment)
+
+Evidence: `evidence/phase1-r6/*code-codex*` (70686c3), effects 974-976 and journal 970-980.
+
+The pieces already exist:
+- `shell/detached.go` writes a result file atomically;
+- `settle` already re-issues a keyed command with a retry attempt left.
+
+Two things are missing: a liveness signal that works where the pid can't be seen, and a route when
+the effect isn't re-issued.
+
+G1. **Probe the host's detach mode, as a fact (with F1).**
+- The preflight launches a detached sleeper and checks it from a *later* command. The result is
+  one of:
+  - `detach: systemd`: a user bus is present;
+  - `detach: process`: the process outlives its command and can be checked from the next one;
+  - `detach: none`: under bwrap's per-command PID namespace, the pid is invisible or the process
+    dies with its command.
+- The engine records the mode and picks the launcher from it. It never tries the launchers in turn
+  at effect time.
+
+G2. **Track liveness by file, not by pid.**
+- The detached runner touches `<effect>.alive` every few seconds and writes the result file at the
+  end, as today.
+- `Status` reads those files:
+  - a result file present: done;
+  - a fresh heartbeat: running;
+  - a stale heartbeat and no result: dead, which settles as not applied, with no human gate.
+- The pid probe stays as a fast path where it works.
+- This works in any namespace that shares the filesystem, so `Uncertain` is no longer a normal
+  outcome on Codex.
+
+G3. **Inline when detach is `none`.**
+- A long effect runs inside the caller's own `wf` command. The command blocks and prints progress
+  lines.
+- The bootstrap tells the coordinator to give that command a long timeout, and names the effect.
+- If the caller's tool timeout kills it, no result file is written. That is a not-applied run of a
+  keyed command, which G4 re-issues.
+
+G4. **Not applied is a failed step, never a dead end (83).**
+- If the effect never ran, or ran with no result, and the command is keyed and idempotent, settling
+  it `--not-applied` re-issues it once even when the state has no retry policy. Nothing happened,
+  so nothing was spent.
+- After that, or for an unkeyed, non-idempotent or edge effect, the step is Blocked and takes
+  section A's route (A1). The task goes to Blocker; a phase effect goes to its phase stop, which is
+  collected at Finish.
+- Only a state with no Blocked route halts, and that halt is d4c58052's 31.1 halt (`retry` or
+  `stop`, policy-answerable). It is never a bare `Phase=blocked` with no outcome.
+- The A3 lint covers command states with keyed effects as well as agent states.
+
+Tests:
+- under a simulated PID namespace (the pid can't be probed, files are shared), a detached suite
+  completes and settles with no human gate;
+- with detach `none`, the suite runs inline;
+- a killed inline run is re-issued once, and then takes the Blocked route;
+- a not-applied standalone suite effect reaches Finish with the suite listed as not checked.
+
 ## Order and size
 
-The order is A, B, C, D, E, F.
+The order is A, B, C, D, E, F, G (G4 goes with A; G1-G3 go with F).
 - A and B are the core: about half a session.
 - C is about half a session; most of it is C3.
 - D is text plus one engine class (D2), and is small.
