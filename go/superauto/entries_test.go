@@ -337,15 +337,17 @@ func TestSuperRoastPRSkipsAssembleText(t *testing.T) {
 }
 
 // The entries head run.md with their own skill, first phase and, when known at
-// creation, epic: the last three argv of WriteRunMD.
+// creation, epic: the three argv of WriteRunMD after the legacy path. Only
+// super-auto passes the fresh mode after them (its fresh path writes over a
+// carried run.md); the entries keep the run.md a successor carries.
 func TestEntriesRunMDHeaderArgs(t *testing.T) {
 	for _, c := range []struct {
-		def                *wf.Def
-		skill, phase, epic string
+		def                      *wf.Def
+		skill, phase, epic, mode string
 	}{
-		{SuperCode(), "super-code", "code", "{epic}"},
-		{SuperDesign(), "super-design", "design", ""},
-		{Definition(), "super-auto", "design", ""},
+		{SuperCode(), "super-code", "code", "{epic}", ""},
+		{SuperDesign(), "super-design", "design", "", ""},
+		{Definition(), "super-auto", "design", "", "fresh"},
 	} {
 		var write wf.StateView
 		for _, s := range wf.Inspect(c.def).States {
@@ -353,8 +355,16 @@ func TestEntriesRunMDHeaderArgs(t *testing.T) {
 				write = s
 			}
 		}
-		n := len(write.Argv)
-		if n < 3 || write.Argv[n-3] != c.skill || write.Argv[n-2] != c.phase || write.Argv[n-1] != c.epic {
+		argv := write.Argv
+		if c.mode != "" {
+			if len(argv) == 0 || argv[len(argv)-1] != c.mode {
+				t.Errorf("%s: WriteRunMD argv ends %v, want mode %q", c.def.Name(), argv, c.mode)
+				continue
+			}
+			argv = argv[:len(argv)-1]
+		}
+		n := len(argv)
+		if n < 3 || argv[n-3] != c.skill || argv[n-2] != c.phase || argv[n-1] != c.epic {
 			t.Errorf("%s: WriteRunMD argv ends %v, want %q %q %q", c.def.Name(), write.Argv, c.skill, c.phase, c.epic)
 		}
 	}

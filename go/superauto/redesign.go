@@ -266,6 +266,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	toCheck := started.To(chk.Cmd, "amend written")
 	startThrash := started.To(thrash, "lastGood breach")
 	noAmend := started.To(aborted, "aborted — no amend produced").With(restoreSpecs("no-amend"))
+	blockedAmend := started.To(aborted, "amend blocked: aborted, specs restored").With(restoreSpecs("no-amend"))
 	started.Spec(tieredPromptFile(SkillPrompt("super-design/amend-prompt.md"), wf.ChildInput(), amend,
 		wf.Bound("LOOP", "{loop}"), wf.Bound("K", "{cycle}"),
 		// The spec files the amend may edit: the root spec, then any nested spec beside it.
@@ -278,7 +279,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		wf.Bound("REPORT_PATHS", "the roast reports in "+inRecords("")+", oldest first ({slug}-roast-<mode>-<round>.md)"),
 		wf.Bound("REJECTS", "the reject: lines of the failed amend-check run in "+inRecords(amendRejectsPath)+
 			" (none when that file is absent or empty: the first attempt)")),
-		wf.Retry(wf.Const(1), noAmend).NoHalt(),
+		wf.Retry(wf.Const(1), noAmend).OnClass(wf.Blocked, blockedAmend).NoHalt(),
 		wf.Checkf("lastGood recorded", func(o AmendDraft, _ wf.Ctx) error {
 			if o.LastGood == "" {
 				return errors.New("lastGood is empty: record HEAD before the amendment")

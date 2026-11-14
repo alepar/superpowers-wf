@@ -49,13 +49,25 @@ BLOCKED_EMPTY, and BLOCKED_AUTH for a refused permission or command) maps to
 `wf failed --class blocked --reason "<BLOCKED_*>: <reason>"`, run on the same unit name and
 `--state-dir` as the `wf done` command your Submission section names, in its place.
 
-Never bypass or retry a refusal yourself. A refused permission, a refused command or a refused
-`wf done` stands as refused: do not reach the same effect by another route, do not run it again,
-and do not resubmit.
+Never bypass or retry a refusal yourself. Refused and ran-and-failed are different things:
+- **Refused:** the harness or an approvals reviewer declined the tool call (the command never ran:
+  no exit code, no output of its own), or the effect needs a permission the run lacks, such as
+  network in a no-network sandbox. A refused permission or command stands as refused: do not reach
+  the same effect by another route and do not run it again. Fail the unit with `wf failed --class
+  blocked --reason "BLOCKED_AUTH: <the refused permission or command, verbatim>"` and stop.
+- **Ran and failed:** the command ran and returned an error, such as EROFS on a default cache path
+  or a failing test. That is ordinary work: fix it inside the task worktree (a repo-local `GOCACHE` or
+  `GOTMPDIR`, say) and continue, or fail the unit with `wf failed --class transient`. Pointing a
+  cache inside the task worktree is not reaching a refused effect another way: nothing was refused.
+- **Never request sandbox escalation** (Codex `require_escalated`, a rerun outside the sandbox, or
+  the like), even when an approvals reviewer would approve it. The sandbox is the human's
+  boundary: a limit you cannot fix inside the task worktree is refused.
 
-One carve-out: a `wf done` that exits 5 and says your attempt is still open is not a refused
-command. Fix your output and run the same `wf done` again. A `wf done` that exits 5 without the
-still-open line stands as final: report and stop.
+A refused `wf` command that says your attempt is still open tells you what to fix: fix it and run
+it again; never re-run a command that was accepted.
+So a `wf done` that exits 5 and says your attempt is still open: fix your output and
+run the same `wf done` again. A `wf done` that exits 5 without the still-open line stands as final:
+do not resubmit; report and stop.
 
 `wf done` (or the `wf failed --class blocked` that replaces it) is your last action: after it, run
 nothing that changes [WORKTREE] or [BRANCH].

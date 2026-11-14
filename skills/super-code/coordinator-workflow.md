@@ -442,6 +442,18 @@ Done by the main session, not the Workflow:
    again, it reports `BLOCKED_AUTH`, the coordinator logs it, quarantines that task for the run,
    and continues (see "Escalation = notify + quarantine + continue"). The coverage loss is
    reported as untested scope.
+   Refused is not ran-and-failed. Refused: the permission layer or an approvals reviewer declined
+   the call, or the effect needs a permission the run lacks (network in a no-network sandbox); that
+   takes the policy above and is never reached another way. Ran and failed: the command ran and
+   returned an error (EROFS on a default cache path, a failing test); that is ordinary work, fixed
+   inside the run's own space (a repo-local `GOCACHE` or `GOTMPDIR`), and pointing a cache inside
+   the worktree is not reaching a refused effect another way. No agent and no coordinator requests
+   sandbox escalation (Codex `require_escalated`, a rerun outside the sandbox), even when an
+   approvals reviewer would approve it. A refusal that says your attempt is still open tells you
+   what to fix: fix it and run it again; never re-run a command that was accepted. A refused
+   `done` is the child's to fix, a failed attempt is the engine's to retry, and the coordinator
+   never reruns `done` for a child. One task's failure belongs to that task: never
+   hold or pause sibling tasks over it.
 
 ### Quiesce before a planned relaunch (decided policy — issue #2 design question C)
 

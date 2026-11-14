@@ -208,7 +208,14 @@ Then return:
 
 ## Submission refusals
 
-One carve-out to a refused `wf done`: an exit 5 whose output says your attempt is still open is not
-a refused command. Fix your output and run the same `wf done` again. An exit 5 without that line
-stands as final: report and stop. A refused INVALID or verdict is resubmitted unchanged or ends with
+A check the harness or an approvals reviewer refused is a check you could not run (INVALID, above).
+A command that ran and failed, such as EROFS on a default cache path, was not refused: point the
+cache inside the task worktree and run it again. Never request sandbox escalation (Codex
+`require_escalated`, a rerun outside the sandbox, or the like), even when an approvals reviewer would
+approve it: the sandbox is the human's boundary.
+
+A refused `wf` command that says your attempt is still open tells you what to fix: fix it and run
+it again; never re-run a command that was accepted.
+So a `wf done` that exits 5 and says your attempt is still open: fix your output and
+run the same `wf done` again. An exit 5 without that line stands as final: report and stop. A refused INVALID or verdict is resubmitted unchanged or ends with
 `wf failed`; it is never flipped to CLEAN to get it accepted.

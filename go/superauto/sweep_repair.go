@@ -123,6 +123,17 @@ func persistSweepRepair(record sweepRepairRecord) wf.Effect {
 	return shell.Effect(wf.KeyOf("sweep-record", fmt.Sprintf("%x", sha256.Sum256(b))), shell.Run("bash", "-c", sweepRecordScript, "sweep-record", inRecords("")).WithStdin(base64.StdEncoding.EncodeToString(b)).In("{workdir}"))
 }
 
+// sweepRecordResetScript removes a sweep record carried from a predecessor:
+// a missing record reads as the empty one (readSweepRepairScript), and a fresh
+// run with no predecessor has none, so there it does nothing.
+const sweepRecordResetScript = `rm -f "$1/sweep-repair.json"`
+
+// resetCarriedSweepRepair is the fresh path's keyed removal of a carried sweep
+// record (sweepRecordResetScript).
+func resetCarriedSweepRepair() wf.Effect {
+	return shell.Effect(wf.KeyOf("sweep-reset", "{run}"), shell.Run("bash", "-c", sweepRecordResetScript, "sweep-reset", inRecords("")).In("{workdir}"))
+}
+
 // Only the sweep field changes. Latest Code buckets and cleanup facts retain
 // their original bytes, including unknown/new fields owned by other phases.
 const sweepFactsScript = `t=$(mktemp "$1.XXXXXX") || exit 1

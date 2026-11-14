@@ -142,7 +142,9 @@ func newEntryPrelude(d *wf.Def, slug wf.Param, base wf.Param, skill string, phas
 	workspace.RouteCases(topNext[Workspace, BaseRecord](workspace.To(worktreeChk, "worktree cut, base observed").With(
 		git.WorktreeAdd(wf.KeyOf("worktree", "{slug}"), topWorktreePath, topSkillBranchPrefix+"{slug}", "{base}"))))
 	writeRunMD.RouteCases(wf.Cases[WriteRunMD, wf.RunResult](func(r wf.RunResult) bool { return r.Exit == 0 }, wrote,
-		wf.On(true, writeRunMD.To(createRunMD.Cmd, "run.md written")),
+		// A successor finds its predecessor's run.md carried into its records
+		// (the script leaves it alone) and records the predecessor line.
+		wf.On(true, writeRunMD.To(createRunMD.Cmd, "run.md written").With(setPredecessor())),
 		wf.On(false, writeRunMD.To(stopHard, "run.md not written: stop (hard)")),
 	))
 	p.connect = func(next wf.State) {
@@ -517,10 +519,14 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 			in.Untested = append(in.Untested, "no final review ran; the branch's scope is unreviewed")
 		}
 		in.Escalations = append(in.Escalations, result.Counts.Escalated...)
+		if held := heldTasks(result); len(held) > 0 {
+			blockers, _ := wf.Observed(c, blockerBeads)
+			in.Resume = heldResumeLine(EntrySuperCode, held, blockers)
+		}
 		return topReportOut{Report: composeReport(in), Handback: composeHandback(in)}, nil
 	}
 	render := wf.NewCompute[ReportRender, topReportOut](d, renderValue)
-	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, treeBeadsObs)
+	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, treeBeadsObs, blockerBeads)
 	report := Invoke[Report](d, ReportStatus, inRecords(RunMDPath), "--tip", "{tip}")
 
 	entryChecked := edgeCheck[ReportEntryChecked](d, statusSnapshot, reportStalled.Cmd)
@@ -566,6 +572,8 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 			out, _ := entryValue(c)
 			return toSnapshot.With(sweepFacts(out.Measurement), setPhase(string(PhaseReport)))
 		}, toSnapshot.With(sweepFacts(SuiteMeasurement{Status: "unavailable"}), setPhase(string(PhaseReport))))).Otherwise(toSnapshot))
+	statusSnapshot.Retry(wf.Retry[ReportStatusSnapshot](wf.Const(2), statusSnapshot.To(reportInputs, "status snapshot failed twice: context modes unverified")).
+		OnClass(wf.Blocked, statusSnapshot.To(reportInputs, "status snapshot blocked: context modes unverified")))
 	statusSnapshot.RouteCases(wf.CasesOpen[ReportStatusSnapshot, wf.RunResult](func(r wf.RunResult) bool { return r.Exit == 0 }, wf.On(true, statusSnapshot.To(reportInputs, "status snapshot written"))).Otherwise(statusSnapshot.To(reportInputs, "status snapshot unavailable: context modes unverified")))
 	toDraft := reportInputs.To(readinessChecked, "report inputs computed")
 	reportInputs.RouteCases(wf.CasesOpen[ReportInputs, topReportInputs](func(topReportInputs) bool { return true },

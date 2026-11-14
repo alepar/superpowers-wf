@@ -156,7 +156,8 @@ func TestTaskMergeIsTheReviewedHead(t *testing.T) {
 // TestTaskHeadIsChecked: Implement, Review, Fix and Rebase compose the head check; the
 // Merge containment check tests the accepted {head}, never task-{id}, under the
 // merge lock; the Rebase prompt is given {head} to start from; no typed blocked
-// status is left on any task agent.
+// status is left on any task agent (the Blocked class route, which `wf failed
+// --class blocked` takes, is the only blocked edge they keep).
 func TestTaskHeadIsChecked(t *testing.T) {
 	v := wf.Inspect(taskChild().Def())
 	for _, name := range []string{"Implement", "Review", "Fix", "Rebase"} {
@@ -176,7 +177,7 @@ func TestTaskHeadIsChecked(t *testing.T) {
 	}
 	for _, s := range v.States {
 		for _, e := range s.Edges {
-			if strings.Contains(e.Label, "blocked") && (s.Name == "Implement" || s.Name == "Fix" || s.Name == "Rebase") {
+			if e.Class == "" && strings.Contains(e.Label, "blocked") && (s.Name == "Implement" || s.Name == "Fix" || s.Name == "Rebase") {
 				t.Errorf("%s still routes %q: a blocked agent calls wf failed --class blocked", s.Name, e.Label)
 			}
 		}

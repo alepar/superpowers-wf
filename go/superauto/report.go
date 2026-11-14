@@ -92,6 +92,9 @@ type ReportInput struct {
 	Changes     ChangeFacts         `json:"changes"`
 	Roasts      []RoastReportResult `json:"roasts"`
 	Escalations []string            `json:"escalations"` // parked escalations
+	// Resume is the hand-back's resume line (heldResumeLine), shown after the
+	// held items in Needs your decision and never cut; "" when nothing is held.
+	Resume string `json:"resume,omitempty"`
 	// Disposition is the code roast's fix-loop record: earlier rounds'
 	// confirmed findings and the applied or deferred keys (FindingDisposition).
 	Disposition FindingDisposition `json:"disposition"`
@@ -200,7 +203,7 @@ func reportSections(in ReportInput) []reportSection {
 		{heading: "What changed", lines: changedLines(in.Changes)},
 		gateSection(in),
 		issueSection(issues, in),
-		decisionSection(in.Escalations, rec),
+		decisionSection(in.Escalations, in.Resume, rec),
 		{heading: "Details", lines: detailLines(in, rec)},
 	}
 	return fitBody(secs)
@@ -402,8 +405,12 @@ func issueSection(issues []openIssue, in ReportInput) reportSection {
 	return s
 }
 
-func decisionSection(esc []string, rec string) reportSection {
-	if len(esc) == 0 {
+func decisionSection(esc []string, resume, rec string) reportSection {
+	var tail []string
+	if resume != "" {
+		tail = []string{oneLine(resume)}
+	}
+	if len(esc) == 0 && tail == nil {
 		return reportSection{heading: "Needs your decision", lines: []string{"none"}}
 	}
 	var items []string
@@ -411,7 +418,7 @@ func decisionSection(esc []string, rec string) reportSection {
 		items = append(items, "- "+oneLine(e))
 	}
 	// Parked escalations live in run.md, written by every run.
-	s := listSection("Needs your decision", nil, items, nil, rec+"/"+RunMDPath, 1)
+	s := listSection("Needs your decision", nil, items, tail, rec+"/"+RunMDPath, 1)
 	if len(items) > decisionsMax {
 		s.kept = decisionsMax
 	}

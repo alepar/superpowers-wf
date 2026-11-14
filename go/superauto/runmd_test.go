@@ -390,3 +390,73 @@ func TestRunMDCreateEpicLine(t *testing.T) {
 		}
 	}
 }
+
+// A successor that finds no worktree takes the fresh path (ResumeDiscovery
+// none), but its records carry the predecessor's run.md. The fresh mode writes
+// a new run.md over it: the carried phase, epic and roastCodeExit (which would
+// skip the code roast) are gone, and the written edge records only the
+// predecessor line. Without the mode, as the entries call it, a carried run.md
+// is left alone.
+func TestRunMDFreshPathRewritesCarriedRunMD(t *testing.T) {
+	needBash(t)
+	dir := t.TempDir()
+	runs := filepath.Join(dir, "runs")
+	path := filepath.Join(runs, "r1.2", "records", "run.md")
+	if err := os.MkdirAll(filepath.Join(runs, "r1"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	carried := "# super-auto run — demo\n\nphase: done\nepic: E1\nroastCodeExit: converged\npredecessor: r0\ncodeBuckets:\n  stalled: false\n"
+	write := func(mode string) string {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(carried), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		args := []string{"-c", runMDCreateScript, "run-md", path, "demo", "false", "false", "false", "true", "workflow", "tag",
+			ctxScript(t, dir), "idea", "main", "", "super-auto", "design", ""}
+		if mode != "" {
+			args = append(args, mode)
+		}
+		if out, err := exec.Command("bash", args...).CombinedOutput(); err != nil {
+			t.Fatalf("create script (%q): %v\n%s", mode, err, out)
+		}
+		b, _ := os.ReadFile(path)
+		return string(b)
+	}
+	if got := write(""); got != carried {
+		t.Fatalf("without the fresh mode a carried run.md was rewritten:\n%s", got)
+	}
+	write("fresh")
+	if out, err := exec.Command("bash", "-c", runPredecessorScript, "run-predecessor", path, "r1.2").CombinedOutput(); err != nil {
+		t.Fatalf("predecessor script: %v\n%s", err, out)
+	}
+	b, _ := os.ReadFile(path)
+	got := string(b)
+	for _, stale := range []string{"phase: done", "epic:", "roastCodeExit:", "predecessor: r0", "codeBuckets:"} {
+		if strings.Contains(got, stale) {
+			t.Errorf("fresh run.md keeps the carried %q:\n%s", stale, got)
+		}
+	}
+	for _, want := range []string{"# super-auto run — demo\n", "phase: design\n", "predecessor: r1\n"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("fresh run.md lacks %q:\n%s", want, got)
+		}
+	}
+	// super-auto's WriteRunMD passes the fresh mode, and its written edge
+	// records the predecessor line.
+	w := topState(t, "WriteRunMD")
+	if n := len(w.Argv); n == 0 || w.Argv[n-1] != "fresh" {
+		t.Errorf("super-auto WriteRunMD argv %v does not end with the fresh mode", w.Argv)
+	}
+	recorded := false
+	for _, e := range w.Edges {
+		for _, ef := range e.Effects {
+			recorded = recorded || e.To == "CreateRunMD" && strings.Contains(ef, "key=run-field/{slug}/predecessor/{run}")
+		}
+	}
+	if !recorded {
+		t.Errorf("WriteRunMD's written edge records no predecessor line: %+v", w.Edges)
+	}
+}

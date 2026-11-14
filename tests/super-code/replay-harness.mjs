@@ -1037,7 +1037,9 @@ async function main() {
     check(/resolves the conflicted hunks only/.test(merge ?? '') && /do not run, add, delete, skip, or loosen any test/.test(merge ?? ''), 'merge dispatch fences conflict resolution to the conflicted hunks', merge)
 
     check(promptOf(out.trace, 'missing-blocker:bd-104') === null, 'self-filed bead present, so no missing-blocker fallback fired')
-    check(/ONLY the `blocker` label/.test(implementerTemplate) && /no `--parent`/.test(implementerTemplate), 'implementer template\'s self-filing instruction is label-only')
+    const implPrompt = promptOf(out.trace, 'impl:bd-101') ?? ''
+    check(/ONLY the `blocker` label/.test(implPrompt) && /no `--parent`/.test(implPrompt) && /no `sp:` label/.test(implPrompt), 'the legacy implementer dispatch\'s self-filing instruction is label-only', implPrompt)
+    check(/Never file a blocker bead yourself/.test(implementerTemplate) && !/ONLY the `blocker` label/.test(implementerTemplate), 'the shared implementer template leaves the blocker bead to the run')
 
     // No dispatch string points at a relative template or a bare `scripts/` path the agent's cwd
     // would resolve into the project.

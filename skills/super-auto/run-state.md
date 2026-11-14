@@ -23,6 +23,7 @@ The schema home for `run.md`: every field's name and line format. The numbered i
 | `epic` | `epic: <root epic id>` | 3 | super-design |
 | `branch` | `branch: super-auto/<slug>` | 3 | super-auto, at creation |
 | `base` | `base: <the branch this run merges back into>` | 3 | super-auto, at creation |
+| `predecessor` | `predecessor: <run id>`, the ended run this successor run continues (§The resume rule) | 3 | super-auto binary, when a successor run enters |
 | `roast-design` | `roast-design: <report path>, <report path>, …` | 3 | super-design; super-auto (appends each phase-5 amend design roast report, SKILL.md §Redesign cycle step 3) |
 | `roast-code` | `roast-code: <report path>, <report path>, …` | 3 | super-auto |
 | `findingsLedger` | `findingsLedger: <path>`, the code loop's findings ledger | 3 | super-auto, when the loop first builds its ledger |
@@ -608,3 +609,15 @@ cleanup engine or change to root acceptance is introduced.
 ## The resume rule
 
 Resume from the recorded `phase`; never re-ask the flags and never reset a counter (SKILL.md §Resume).
+
+A run that ended is never reopened. `super run` with the same arguments starts a successor run
+with a new run id over the same durable state (the epic, its beads, the run branch and this
+file), records `predecessor: <ended run id>`, and enters at the last completed phase boundary:
+`code` while the epic exists and Code had work left (bd ready decides what runs, so closed
+blockers bring their held tasks back in), the report and `finish` once Code drained and the run
+had reached its report. A successor entering at `code` or `finish` empties the carried sweep
+record, so its report measures the suite again: the carried receipts measured the predecessor's
+tip in the predecessor's records directory, which no measurement in the successor matches. A
+successor that finds no worktree runs fresh: it removes the carried sweep record the same way and
+writes a new run.md over the carried one, keeping only its `predecessor:` line. A run that stopped before the epic existed
+reruns the design from the start (a known limit). A run that is waiting on a human, not ended, is resumed in place.

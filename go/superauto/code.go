@@ -649,7 +649,8 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		wf.Bound("SWEEP_COMMAND", "{"+SuiteParam+"}"),
 		wf.Bound("WORKTREE", "{workspace}/{worktree}"),
 		wf.Bound("INTEGRATION_BRANCH", topSkillBranchPrefix+"{slug}")),
-		wf.Retry[Sweep](wf.Const(2), sweep.To(blocked, "sweep failed")))
+		wf.Retry[Sweep](wf.Const(2), sweep.To(blocked, "sweep failed")).
+			OnClass(wf.Blocked, sweep.To(blocked, "sweep blocked: needs a human")))
 	swept := sweep.To(beforeReview, "swept")
 	sweep.Route(func(codeSweepOut, wf.Ctx) wf.Edge[Sweep] { return swept }, swept)
 	final.Spec(tieredPromptFile(SkillPrompt("super-code/final-review-prompt.md"), wf.ChildInput(), wf.Out(sweep), wf.Out(source),
@@ -658,7 +659,8 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		wf.Bound("INTEGRATION_BRANCH", topSkillBranchPrefix+"{slug}"),
 		wf.Bound("BASE", "{base}"),
 		wf.Bound("LEDGER", inRecords("{codeProgressPath}"))),
-		wf.Retry[FinalRev](wf.Const(2), final.To(blocked, "review failed")),
+		wf.Retry[FinalRev](wf.Const(2), final.To(blocked, "review failed")).
+			OnClass(wf.Blocked, final.To(blocked, "review blocked: needs a human")),
 		FinalReviewCheck())
 	// The typed review is rendered to FinalReviewPath by a Go effect: the
 	// collection script archives that file, no agent writes it.
@@ -681,6 +683,10 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	receiptChecked := edgeCheck[StandaloneReceiptChecked](d, source, blocked)
 	suiteGreen := measured.To(receiptChecked, "retain standalone suite receipt")
 	suiteRed := measured.To(receiptChecked, "retain unsuccessful standalone suite receipt")
+	// A suite that cannot run (a launch failure twice, or Blocked: not applied
+	// and not re-issued) takes the blocked snapshot: the suite is not measured.
+	measured.Retry(wf.Retry[StandaloneSuite](wf.Const(2), measured.To(blocked, "standalone suite failed to run twice")).
+		OnClass(wf.Blocked, measured.To(blocked, "standalone suite blocked: not measured")))
 	measured.Route(func(r wf.RunResult, _ wf.Ctx) wf.Edge[StandaloneSuite] {
 		if r.Exit == 0 {
 			return suiteGreen.With(persistSuiteReceipt(r))
@@ -951,7 +957,8 @@ const blockerDescription = "Blocked task: {id}\n" +
 // conflicting merge aborts and takes one Rebase pass, then merges again),
 // close; INVALID review, failed dispatches and a merge that does not land go to a
 // blocker bead and one triage pass. A blocked agent calls `wf failed --class
-// blocked` instead of submitting a typed status.
+// blocked` instead of submitting a typed status; every agent state routes that
+// class to the blocker path (Triage straight to BlockerEdge: held).
 func taskChild() wf.Child[TaskItem, TaskResult] {
 	d := wf.New("task")
 	impls := wf.NewEnum(d, "impl-status", implDone, implAlreadyMerged)
@@ -974,6 +981,14 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	failedAt := map[string]wf.Counter{}
 	for _, st := range failedStages {
 		failedAt[st] = d.Counter("failed-"+st, wf.ScopedTo(resolves))
+	}
+	// blockedAt[stage] rises on each Blocked route into Blocker: the agent of
+	// that stage failed with `wf failed --class blocked` (a cause only a human
+	// can clear), or its step was settled blocked.
+	blockedStages := []string{"Implement", "Review", "Fix", "Rebase"}
+	blockedAt := map[string]wf.Counter{}
+	for _, st := range blockedStages {
+		blockedAt[st] = d.Counter("blocked-"+st, wf.ScopedTo(resolves))
 	}
 
 	type (
@@ -1048,13 +1063,31 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// the bead close, the worktree removal); set once those checks exist below.
 	var edgeErr func(wf.Ctx) string
 	blocker := wf.NewCompute[Blocker, codeBlockerOut](d, func(c wf.Ctx) (codeBlockerOut, error) {
-		// An edge effect that failed names its error; a stage that failed
-		// otherwise (two failed or refused attempts, an INVALID review twice, a
-		// merge that did not land) names the stage. A blocked agent never
-		// reaches here: it calls `wf failed --class blocked`.
+		// A blocked stage (its agent ran `wf failed --class blocked`, or its
+		// step settled blocked) entered Blocker on its OnClass(Blocked) route,
+		// which binds the failure's cause: the bead carries it verbatim, with
+		// the stage the blockedAt counters name. An edge effect that failed
+		// names its error; a stage that failed otherwise (two failed or refused
+		// attempts, an INVALID review twice, a merge that did not land) names
+		// the stage.
 		id := wf.InputOf[TaskItem](c).ID
+		if cause := wf.BlockedCause(c); cause != "" {
+			stage := "a stage"
+			for _, st := range blockedStages {
+				if c.Count(blockedAt[st]) > 0 {
+					stage = "stage " + st
+					break
+				}
+			}
+			return codeBlockerOut{Reason: "task " + id + ": " + stage + " blocked: " + cause}, nil
+		}
 		if e := edgeErr(c); e != "" {
 			return codeBlockerOut{Reason: "task " + id + ": an edge effect failed: " + e}, nil
+		}
+		for _, st := range blockedStages {
+			if c.Count(blockedAt[st]) > 0 {
+				return codeBlockerOut{Reason: "task " + id + ": stage " + st + " blocked: its agent reported a cause only a human can clear (wf failed --class blocked)"}, nil
+			}
 		}
 		for _, st := range failedStages {
 			if c.Count(failedAt[st]) > 0 {
@@ -1144,7 +1177,8 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// Implement: ALREADY_MERGED is close-only. The prompt carries the task item
 	// and its bead.
 	impl.Spec(tieredPromptFile(SkillPrompt("super-code/implementer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(brief)}, implementerParams()...)...),
-		wf.Retry[Implement](wf.Const(2), impl.To(blocker, "implementer failed twice").With(failedAt["Implement"].Inc())),
+		wf.Retry[Implement](wf.Const(2), impl.To(blocker, "implementer failed twice").With(failedAt["Implement"].Inc())).
+			OnClass(wf.Blocked, impl.To(blocker, "implementer blocked").With(blockedAt["Implement"].Inc())),
 		taskHeadCheck(func(o codeImplOut) git.HeadFacts {
 			// A verification-only completion commits nothing: its head is the task base.
 			return git.HeadFacts{Head: o.Head, AlreadyMerged: o.Status == implAlreadyMerged || o.CompletionKind == completionVerificationOnly}
@@ -1168,7 +1202,8 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// Holds it (wf.Hold: effects on an edge into a held state run under its
 	// locks); NEEDS_FIX gets the one fix pass.
 	review.Spec(tieredPromptFile(SkillPrompt("super-code/task-reviewer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(impl)}, reviewerParams()...)...),
-		wf.Retry[Review](wf.Const(2), review.To(blocker, "review failed twice or INVALID twice").With(failedAt["Review"].Inc())),
+		wf.Retry[Review](wf.Const(2), review.To(blocker, "review failed twice or INVALID twice").With(failedAt["Review"].Inc())).
+			OnClass(wf.Blocked, review.To(blocker, "reviewer blocked").With(blockedAt["Review"].Inc())),
 		wf.Checkf("review-valid", func(o codeReviewVerdict, _ wf.Ctx) error {
 			if o.Verdict == verdictInvalid {
 				return fmt.Errorf("verdict INVALID: %s", reasonOr(o.Reason, "the review could not be completed"))
@@ -1198,7 +1233,8 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// Fix: the only fix pass; it merges after without another review. Its
 	// reported head is the {head} the merge lands.
 	fix.Spec(tieredPromptFile(SkillPrompt("super-code/implementer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(review)}, implementerParams()...)...),
-		wf.Retry[Fix](wf.Const(2), fix.To(blocker, "fix failed twice").With(failedAt["Fix"].Inc())),
+		wf.Retry[Fix](wf.Const(2), fix.To(blocker, "fix failed twice").With(failedAt["Fix"].Inc())).
+			OnClass(wf.Blocked, fix.To(blocker, "fix blocked").With(blockedAt["Fix"].Inc())),
 		// A verification-only task's Fix commits nothing either, so its head may
 		// equal the task base; only a Fix that reports completionKind
 		// verification-only, on a task whose Implement did, gets that exemption.
@@ -1228,6 +1264,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		return toMerge
 	}, toMerge, notOurs)
 	mergeGuard.Retry(wf.Retry[MergeGuard](wf.Const(3), mergeGuard.To(blocker, "bd show before merge failed x3").With(failedAt["Merge"].Inc())).
+		OnClass(wf.Blocked, mergeGuard.To(blocker, "bd show before merge blocked").With(failedAt["Merge"].Inc())).
 		OnClassBackoff(wf.Unavailable, mergeGuard.To(blocker, "bd show before merge unavailable after backoff").With(failedAt["Merge"].Inc()),
 			30*time.Second, time.Minute, 2*time.Minute))
 
@@ -1255,7 +1292,8 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// and reports the new head and the integration commit it rebased onto; the
 	// merge is then retried at that head (a new effect key) under the merge lock.
 	rebase.Spec(tieredPromptFile(SkillPrompt("super-code/rebase-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(impl)}, rebaseParams()...)...),
-		wf.Retry[Rebase](wf.Const(2), rebase.To(blocker, "rebase failed twice").With(failedAt["Rebase"].Inc())),
+		wf.Retry[Rebase](wf.Const(2), rebase.To(blocker, "rebase failed twice").With(failedAt["Rebase"].Inc())).
+			OnClass(wf.Blocked, rebase.To(blocker, "rebase blocked").With(blockedAt["Rebase"].Inc())),
 		taskHeadCheck(func(o codeRebaseOut) git.HeadFacts {
 			return git.HeadFacts{Head: o.Head, Onto: o.Onto, AlreadyMerged: o.Status == rebaseSuperseded}
 		}),
@@ -1318,7 +1356,8 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		wf.Bound("FULL TEXT of", "{reason}"),
 		wf.Bound("The blocked task's", taskAbs("brief.md")),
 		wf.Bound("The passage of the spec", "run bd show {epic} for the epic's description, then read the design doc it references")),
-		wf.Retry[Triage](wf.Const(2), triage.To(blockerEdge, "triage failed")))
+		wf.Retry[Triage](wf.Const(2), triage.To(blockerEdge, "triage failed")).
+			OnClass(wf.Blocked, triage.To(blockerEdge, "triage blocked: held")))
 	triage.RouteCases(wf.Cases[Triage, codeTriageOut](func(o codeTriageOut) codeTriage { return o.Verdict }, triages,
 		wf.On(triageResolve, triage.To(impl, "RESOLVE: re-implement").With(resolves.Inc())),
 		wf.On(triageEscalate, triage.To(blockerEdge, "ESCALATE")),

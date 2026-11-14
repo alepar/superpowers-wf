@@ -7,9 +7,12 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"unicode/utf8"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
 )
 
 func loadReportFixture(t *testing.T) ReportInput {
@@ -467,5 +470,46 @@ func TestRenderRoastReportProfileSource(t *testing.T) {
 	md := renderRoastReport(in.Roasts[0], RoastReportHeader{Mode: "pr", ProfileSource: ProfileInferred})
 	if strings.Contains(md, "(inferred)") {
 		t.Errorf("an empty profile carries a source suffix:\n%s", md)
+	}
+}
+
+// The hand-back prints the resume command beside the held items: the open
+// blocker beads of the held tasks, then the run's own command again (section
+// C4 of the escalation-and-recovery plan). It is never cut with the items.
+func TestReportResumeLineBesideHeldItems(t *testing.T) {
+	blockers := []bd.Issue{
+		{ID: "bd-9", Title: "blocker: E1.3", Status: bd.Open},
+		{ID: "bd-4", Title: "blocker: E1.3", Status: bd.Closed}, // cleared in an earlier run
+		{ID: "bd-11", Title: "blocker: E1.5", Status: bd.Open},
+		{ID: "bd-12", Title: "blocker: E2.1", Status: bd.Open}, // not held by this run
+	}
+	held := heldTasks(CodeResult{Counts: CodeLedger{Escalated: []string{"E1.3"}}}, CodeResult{Counts: CodeLedger{Escalated: []string{"E1.3"}, Parked: []string{"E1.5"}}})
+	if want := []string{"E1.3", "E1.5"}; !slices.Equal(held, want) {
+		t.Fatalf("heldTasks = %v, want %v", held, want)
+	}
+	line := heldResumeLine(EntrySuperAuto, held, blockers)
+	if want := "resume: close bd-9, bd-11 once cleared, then super run superauto with the same arguments"; line != want {
+		t.Errorf("resume line %q, want %q", line, want)
+	}
+	if got := heldResumeLine(EntrySuperCode, held, nil); !strings.HasPrefix(got, "resume: close the blocker bead of each held task (E1.3, E1.5; bd list -l blocker) once cleared, then super run supercode") {
+		t.Errorf("resume line without blocker beads %q", got)
+	}
+	if got := heldResumeLine(EntrySuperAuto, nil, blockers); got != "" {
+		t.Errorf("resume line with nothing held %q, want none", got)
+	}
+
+	in := loadReportFixture(t)
+	in.Escalations = nil
+	for i := range decisionsMax + 3 {
+		in.Escalations = append(in.Escalations, fmt.Sprintf("E1.%d", i))
+	}
+	in.Resume = line
+	d := strings.Split(section(renderReport(in), "Needs your decision"), "\n")
+	if d[len(d)-1] != line {
+		t.Errorf("Needs your decision does not end with the resume line:\n%s", strings.Join(d, "\n"))
+	}
+	in.Escalations = nil
+	if d := section(renderReport(in), "Needs your decision"); d != line {
+		t.Errorf("held only through quarantine: Needs your decision %q, want the resume line", d)
 	}
 }

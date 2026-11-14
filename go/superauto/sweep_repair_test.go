@@ -556,11 +556,15 @@ func TestReportSweepResumeRevalidatesFinalGreen(t *testing.T) {
 		t.Fatalf("initial route %v", initial.Route())
 	}
 	resumed := newTopRun(t)
-	record := repairWorldWithWriteFailure(t, resumed, sweepWriteFailure{receipt: &saved.Receipts[0]}, "pass")
+	// A successor's finish entry empties the carried record (SuccessorFinishReset).
+	// This test fails that reset, so the record survives and the sweep can only
+	// re-read its final green, revalidated against the identity observed now.
+	record := repairWorldWithWriteFailure(t, resumed, sweepWriteFailure{producer: "sweep-record", at: 1, receipt: &saved.Receipts[0]}, "pass")
 	*record = *saved
 	wftest.Set(resumed.world, git.WorktreeList("/repo"), []git.Worktree{{Path: "/repo/" + topWT, Branch: "super-auto/demo"}})
 	wftest.Set(resumed.world, demoLineRead("phase"), shell.Result{Stdout: "report\n"})
 	wftest.Set(resumed.world, demoLineRead("epic"), shell.Result{Stdout: "E1\n"})
+	wftest.Set(resumed.world, demoStalledRead(), shell.Result{Stdout: "false\n"})
 	resumed.params["epic"] = "E1"
 	resumed.params["invocationId"] = "code-1"
 	tr := resumed.run(t, Options{Autonomous: true, SkipCodeRoast: true}, wftest.Resume())
@@ -574,17 +578,152 @@ func TestReportSweepResumeRejectsUnacceptedGreen(t *testing.T) {
 	saved := repairWorld(t, first, "pass")
 	sweepRun(t, first, nil)
 	resumed := newTopRun(t)
-	record := repairWorld(t, resumed, "pass")
+	// The successor's reset of the record fails, so the carried record is read.
+	record := repairWorldWithWriteFailure(t, resumed, sweepWriteFailure{producer: "sweep-record", at: 1}, "pass")
 	*record = sweepRepairRecord{Measurements: saved.Measurements}
 	suiteExit(resumed.world, 1) // The previous measurement never supplied this failed receipt.
 	wftest.Set(resumed.world, git.WorktreeList("/repo"), []git.Worktree{{Path: "/repo/" + topWT, Branch: "super-auto/demo"}})
 	wftest.Set(resumed.world, demoLineRead("phase"), shell.Result{Stdout: "report\n"})
 	wftest.Set(resumed.world, demoLineRead("epic"), shell.Result{Stdout: "E1\n"})
+	wftest.Set(resumed.world, demoStalledRead(), shell.Result{Stdout: "false\n"})
 	resumed.params["epic"] = "E1"
 	resumed.params["invocationId"] = "code-1"
 	tr := resumed.run(t, Options{Autonomous: true, SkipCodeRoast: true}, wftest.Resume())
 	if tr.Terminal() != "StopStalled" || count(tr.Route(), "ReportSweep") != 1 || slices.Contains(tr.Route(), "ReportRender") {
 		t.Fatalf("unaccepted green inherited on resume: %v", tr.Route())
+	}
+}
+
+// A successor entering at finish carries its predecessor's sweep record, whose
+// final green names the predecessor's records directory. The suite identity
+// includes that directory, so the carried receipt is never usable in the
+// successor: kept, it stalls the report on a green tree. The finish entry
+// empties the record, so the successor's report measures again and is accepted.
+func TestSuccessorFinishRemeasuresInItsOwnRecordsDir(t *testing.T) {
+	first := newTopRun(t)
+	saved := repairWorld(t, first, "pass")
+	if !slices.Contains(sweepRun(t, first, nil).Route(), "ReportRender") {
+		t.Fatal("predecessor did not reach its report")
+	}
+	ownDir := worldIdentity(1).ArtifactDirectory
+	predDir := strings.TrimSuffix(ownDir, "/demo") + "/pred"
+	pred := *saved
+	pred.Receipts = []wf.RunResult{saved.Receipts[0]}
+	pred.Receipts[0].Stdout = strings.ReplaceAll(pred.Receipts[0].Stdout, ownDir, predDir)
+	m := saved.Measurements[0]
+	m.Before.ArtifactDirectory, m.After.ArtifactDirectory = predDir, predDir
+	pred.Measurements = []SuiteMeasurement{m}
+	if got, err := ParseSuiteReceipt(pred.Receipts[0]); err != nil || got != m {
+		t.Fatalf("predecessor receipt %+v (%v), want %+v", got, err, m)
+	}
+	successor := func(failure sweepWriteFailure) (*wftest.Trace, *sweepRepairRecord) {
+		r := newTopRun(t)
+		receipt := pred.Receipts[0]
+		failure.receipt = &receipt
+		record := repairWorldWithWriteFailure(t, r, failure, "pass")
+		*record = pred
+		wftest.Set(r.world, git.WorktreeList("/repo"), []git.Worktree{{Path: "/repo/" + topWT, Branch: "super-auto/demo"}})
+		wftest.Set(r.world, demoLineRead("phase"), shell.Result{Stdout: "done\n"})
+		wftest.Set(r.world, demoLineRead("epic"), shell.Result{Stdout: "E1\n"})
+		wftest.Set(r.world, demoStalledRead(), shell.Result{Stdout: "false\n"})
+		r.params["epic"] = "E1"
+		r.params["invocationId"] = "code-1"
+		return r.run(t, Options{Autonomous: true, SkipCodeRoast: true}, wftest.Resume()), record
+	}
+	// The carried record (its reset failed): the receipt is unusable and the
+	// report stalls without measuring.
+	tr, _ := successor(sweepWriteFailure{producer: "sweep-record", at: 1})
+	if tr.Terminal() != "StopStalled" || count(tr.Route(), "ReportSweep") != 0 || !slices.Contains(tr.Route(), "SweepMeasurementRead") || slices.Contains(tr.Route(), "ReportRender") {
+		t.Fatalf("carried predecessor receipt accepted, or not read: %v", tr.Route())
+	}
+	// The emptied record: the successor measures once in its own records dir
+	// and its report is accepted.
+	tr, record := successor(sweepWriteFailure{})
+	route := tr.Route()
+	if !slices.Contains(route, "SuccessorFinishReset") || count(route, "ReportSweep") != 1 || !slices.Contains(route, "ReportRender") || !slices.Contains(route, "Report") {
+		t.Fatalf("successor did not re-measure and report: %v", route)
+	}
+	if len(record.Measurements) != 1 || record.Measurements[0].Before.ArtifactDirectory != ownDir || !record.FinalGreen {
+		t.Fatalf("successor record %+v, want one green measurement in %s", record, ownDir)
+	}
+}
+
+// A successor that finds no worktree takes the fresh path (ResumeDiscovery
+// none), but its records still carry the predecessor's sweep record, whose
+// final green names the predecessor's records directory. Kept, it stalls the
+// fresh run's report on a green tree. The fresh path removes the carried
+// record (FreshSweepReset), so the report measures again and is accepted.
+func TestSuccessorFreshRemeasuresInItsOwnRecordsDir(t *testing.T) {
+	needBash(t)
+	// The removal script: a carried record is removed, and with none (a fresh
+	// run with no predecessor) it does nothing and succeeds.
+	dir := t.TempDir()
+	file := filepath.Join(dir, "sweep-repair.json")
+	if err := os.WriteFile(file, []byte(`{"finalGreen":true}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if out, err := exec.Command("bash", "-c", sweepRecordResetScript, "sweep-reset", dir).CombinedOutput(); err != nil {
+			t.Fatalf("reset script: %v\n%s", err, out)
+		}
+		if _, err := os.Stat(file); !os.IsNotExist(err) {
+			t.Fatalf("carried record not removed: %v", err)
+		}
+	}
+
+	first := newTopRun(t)
+	saved := repairWorld(t, first, "pass")
+	if !slices.Contains(sweepRun(t, first, nil).Route(), "ReportRender") {
+		t.Fatal("predecessor did not reach its report")
+	}
+	ownDir := worldIdentity(1).ArtifactDirectory
+	predDir := strings.TrimSuffix(ownDir, "/demo") + "/pred"
+	pred := *saved
+	pred.Receipts = []wf.RunResult{saved.Receipts[0]}
+	pred.Receipts[0].Stdout = strings.ReplaceAll(pred.Receipts[0].Stdout, ownDir, predDir)
+	m := saved.Measurements[0]
+	m.Before.ArtifactDirectory, m.After.ArtifactDirectory = predDir, predDir
+	pred.Measurements = []SuiteMeasurement{m}
+	if got, err := ParseSuiteReceipt(pred.Receipts[0]); err != nil || got != m {
+		t.Fatalf("predecessor receipt %+v (%v), want %+v", got, err, m)
+	}
+	// No worktree is listed (newTopRun's world): ResumeDiscovery finds none.
+	successor := func(resetFails bool) (*wftest.Trace, *sweepRepairRecord) {
+		r := newTopRun(t)
+		receipt := pred.Receipts[0]
+		record := repairWorldWithWriteFailure(t, r, sweepWriteFailure{receipt: &receipt}, "pass")
+		*record = pred
+		if resetFails {
+			wftest.ExitOnce(r.world, 1, "bash", "-c", sweepRecordResetScript, "sweep-reset")
+		} else {
+			// The world plays the removal: the carried record is gone, which
+			// reads as the empty record.
+			rInvalidFiles[r.world] = func(e wf.ExternalEffect) {
+				if strings.Contains(argvString(e), "sweep-reset") {
+					*record = sweepRepairRecord{}
+				}
+			}
+			t.Cleanup(func() { delete(rInvalidFiles, r.world) })
+		}
+		return sweepRun(t, r, nil), record
+	}
+	// The carried record (its removal failed): the receipt is unusable and the
+	// report stalls without measuring.
+	tr, _ := successor(true)
+	if tr.Terminal() != "StopStalled" || !slices.Contains(tr.Route(), "FreshSweepReset") || count(tr.Route(), "ReportSweep") != 0 ||
+		!slices.Contains(tr.Route(), "SweepMeasurementRead") || slices.Contains(tr.Route(), "ReportRender") {
+		t.Fatalf("carried predecessor receipt accepted, or not read: %v", tr.Route())
+	}
+	// The removed record: the fresh run measures once in its own records dir
+	// and its report is accepted.
+	tr, record := successor(false)
+	route := tr.Route()
+	if !slices.Contains(route, "FreshSweepReset") || count(route, "ReportSweep") != 1 || !slices.Contains(route, "ReportRender") || !slices.Contains(route, "Report") {
+		t.Fatalf("fresh successor did not re-measure and report: %v", route)
+	}
+	assertRouteOrderIn(t, route, "", "ResumeDiscovery", "FreshSweepReset", "Flags", "Design", "ReportSweep")
+	if len(record.Measurements) != 1 || record.Measurements[0].Before.ArtifactDirectory != ownDir || !record.FinalGreen {
+		t.Fatalf("fresh successor record %+v, want one green measurement in %s", record, ownDir)
 	}
 }
 
@@ -1168,11 +1307,14 @@ func TestPhaseOneFinalPairAcceptance(t *testing.T) {
 					attach(resumed)
 					// Install persisted facts, then restore the real boundary hooks (the
 					// repairWorld callback consults these hooks before scripted fallbacks).
-					copyRecord := repairWorldWithWriteFailure(t, resumed, sweepWriteFailure{receipt: &record.Receipts[0]}, "pass")
+					// The successor's reset of the record fails (SuccessorFinishReset), so
+					// the carried final green is what the sweep revalidates.
+					copyRecord := repairWorldWithWriteFailure(t, resumed, sweepWriteFailure{producer: "sweep-record", at: 1, receipt: &record.Receipts[0]}, "pass")
 					*copyRecord = record
 					wftest.Set(resumed.world, git.WorktreeList("/repo"), []git.Worktree{{Path: "/repo/" + topWT, Branch: "super-auto/demo"}})
 					wftest.Set(resumed.world, demoLineRead("phase"), shell.Result{Stdout: "report\n"})
 					wftest.Set(resumed.world, demoLineRead("epic"), shell.Result{Stdout: "E1\n"})
+					wftest.Set(resumed.world, demoStalledRead(), shell.Result{Stdout: "false\n"})
 					resumed.params["epic"] = "E1"
 					resumed.params["invocationId"] = "code-1"
 					tr = resumed.run(t, Options{Autonomous: true, SkipCodeRoast: true}, wftest.Resume())

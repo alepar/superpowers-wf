@@ -217,7 +217,10 @@ type standaloneSnapshotScenario struct {
 	producer *SuiteMeasurement // what the suite printed into its receipt; nil when it printed none
 }
 
-func standaloneScenario(t *testing.T, defect string, entry bool, snapshots ...*standaloneSnapshotScenario) (*wftest.Trace, *wftest.World) {
+// standaloneWorld is the world and params of a standalone super-code run with
+// the given defect: the actual recorded-command and observation boundaries the
+// scenarios below drive.
+func standaloneWorld(t *testing.T, defect string, snapshots ...*standaloneSnapshotScenario) (*wftest.World, map[string]string) {
 	t.Helper()
 	id := SuiteIdentity{Available: true, Client: SuiteRepository{Root: "/client", Revision: "client1", Clean: true}, Engine: SuiteRepository{Root: "/engine", Revision: "engine1", Clean: true}, EngineTarget: "/engine/api", ArtifactDirectory: "/client/docs/superpowers/runs/s1"}
 	m := SuiteMeasurement{Before: id, After: id, Command: "go test ./...", Status: "pass", Exit: 0, Tip: "client1", DurationMs: 4200}
@@ -371,6 +374,16 @@ func standaloneScenario(t *testing.T, defect string, entry bool, snapshots ...*s
 	}
 	if err := os.WriteFile(prompt, []byte("prompt"), 0o644); err != nil {
 		t.Fatal(err)
+	}
+	return w, params
+}
+
+func standaloneScenario(t *testing.T, defect string, entry bool, snapshots ...*standaloneSnapshotScenario) (*wftest.Trace, *wftest.World) {
+	t.Helper()
+	w, params := standaloneWorld(t, defect, snapshots...)
+	var snapshot *standaloneSnapshotScenario
+	if len(snapshots) > 0 {
+		snapshot = snapshots[0]
 	}
 	def := SuperCode()
 	invocation := "code"

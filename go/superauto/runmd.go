@@ -25,15 +25,19 @@ END { if (!done) print f ": " v }' "$3" > "$t" && chmod 644 "$t" && mv "$t" "$3"
 // values (true or false), the capability (workflow or subagents), the runTag,
 // the path of the context-preflight script, the idea, the base branch, the legacy
 // in-tree run.md path (empty to skip), and optionally the skill name for the
-// title (default super-auto) and the initial phase (default design): a
-// super-code entry passes its own. A legacy file with no run.md at the records
-// path stops the script with the sw-2ku I1 message and writes nothing. An
-// existing file is left alone: a re-run must not rewrite a live record.
+// title (default super-auto), the initial phase (default design): a
+// super-code entry passes its own, the epic, and the mode. A legacy file with
+// no run.md at the records path stops the script with the sw-2ku I1 message
+// and writes nothing. An existing file is left alone (an entry's successor
+// keeps the run.md it carried), unless the mode is "fresh": super-auto's fresh
+// path writes a new run.md over one carried from a predecessor, whose phase,
+// epic and roastCodeExit describe a run this one does not continue. Only the
+// predecessor line survives, and it is written after (setPredecessor).
 const runMDCreateScript = `p=$1; slug=$2; plan=$3; skipplan=$4; skipcode=$5; auto=$6; tools=$7; tag=$8; ctxscript=$9
 shift 9
-idea=$1; base=$2; legacy=$3; skill=${4:-super-auto}; phase=${5:-design}; epic=$6
-[ -e "$p" ] && exit 0
-if [ -n "$legacy" ] && [ -e "$legacy" ]; then echo "run predates the records root (sw-2ku I1): finish it on the previous binary or start a new run" >&2; exit 1; fi
+idea=$1; base=$2; legacy=$3; skill=${4:-super-auto}; phase=${5:-design}; epic=$6; mode=$7
+if [ -e "$p" ]; then [ "$mode" = fresh ] || exit 0
+elif [ -n "$legacy" ] && [ -e "$legacy" ]; then echo "run predates the records root (sw-2ku I1): finish it on the previous binary or start a new run" >&2; exit 1; fi
 tf() { case "$1" in true) printf t ;; *) printf f ;; esac; }
 mech=ordinary-subagents
 [ "$tools" = workflow ] && mech=Workflow

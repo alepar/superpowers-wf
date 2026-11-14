@@ -38,8 +38,8 @@ current bead and brief; it is not trusted, and your worktree starts from the cur
 The run owns its beads: it decides what work is left from their status, and it alone writes that
 status, when it merges. Never claim (`bd update --claim`), change the status of, or close the task
 bead or any other bead of the run's epic, even where the project's AGENTS.md, CLAUDE.md or beads
-guidance tells agents to claim work before starting. Reading beads (`bd show`, `bd comments`) and
-filing a blocker bead as the Blocked section below describes are the only bd actions you take.
+guidance tells agents to claim work before starting. Reading beads (`bd show`, `bd comments`) is
+the only bd action you take: the run files the blocker bead for a blocked task, never you.
 
 ## Where you write
 
@@ -159,25 +159,35 @@ and uncommitted work is never reviewed or merged.
 
 ## Blocked
 
-Before you fail the unit as blocked, file a blocker bead: `bd create` with ONLY the `blocker` label (no `sp:`
-label, no other label, no `--parent`: either one makes the bead reachable as work and starts a
-self-sustaining filing loop; confirm flags with `bd create --help`). Body: the task id, what is
-missing or contradictory, and what you tried. Commit any partial work that is sound, and describe
-the rest in the report.
+Never file a blocker bead yourself (no `bd create`): the run files one per blocked task, with your
+`--reason` as its cause, verbatim. So the reason is what a human reads to clear the block: what is
+missing or contradictory, what you tried, and what they must do. Commit any partial work that is
+sound, and describe the rest in the report.
 
 BLOCKED is never a submitted status. Every `BLOCKED_*` outcome (BLOCKED, and BLOCKED_AUTH for a
-permission refusal) maps to `wf failed --class blocked --reason "<BLOCKED_*>: <reason; blocker bead
-id>"`, run on the same unit name and `--state-dir` as the `wf done` command your Submission section
-names, in its place. The unit is then held for a human.
+permission refusal) maps to `wf failed --class blocked --reason "<BLOCKED_*>: <the cause>"`, run on
+the same unit name and `--state-dir` as the `wf done` command your Submission section names, in its
+place. The task then takes its blocker path and is held for a human.
 
-Never bypass or retry a refusal yourself. A refused permission, a refused command or a refused
-`wf done` stands as refused: do not reach the same effect by another route, do not run it again,
-and do not resubmit. Fail the unit with `wf failed --class blocked --reason "BLOCKED_AUTH: <the refused
-permission or command, verbatim>"` and stop.
+Never bypass or retry a refusal yourself. Refused and ran-and-failed are different things:
+- **Refused:** the harness or an approvals reviewer declined the tool call (the command never ran:
+  no exit code, no output of its own), or the effect needs a permission the run lacks, such as
+  network in a no-network sandbox. A refused permission or command stands as refused: do not reach
+  the same effect by another route and do not run it again. Fail the unit with `wf failed --class
+  blocked --reason "BLOCKED_AUTH: <the refused permission or command, verbatim>"` and stop.
+- **Ran and failed:** the command ran and returned an error, such as EROFS on a default cache path
+  or a failing test. That is ordinary work: fix it inside your worktree (a repo-local `GOCACHE` or
+  `GOTMPDIR`, say) and continue, or fail the unit with `wf failed --class transient`. Pointing a
+  cache inside your worktree is not reaching a refused effect another way: nothing was refused.
+- **Never request sandbox escalation** (Codex `require_escalated`, a rerun outside the sandbox, or
+  the like), even when an approvals reviewer would approve it. The sandbox is the human's
+  boundary: a limit you cannot fix inside your worktree is refused.
 
-One carve-out: a `wf done` that exits 5 and says your attempt is still open is not a refused
-command. Fix your output and run the same `wf done` again. A `wf done` that exits 5 without the
-still-open line stands as final: report and stop.
+A refused `wf` command that says your attempt is still open tells you what to fix: fix it and run
+it again; never re-run a command that was accepted.
+So a `wf done` that exits 5 and says your attempt is still open: fix your output and
+run the same `wf done` again. A `wf done` that exits 5 without the still-open line stands as final:
+do not resubmit; report and stop.
 
 ## Report
 

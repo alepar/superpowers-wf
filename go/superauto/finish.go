@@ -385,6 +385,10 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	suiteDone.Observes(suiteReceipt, suiteIdentity)
 	suiteDone.Retry(wf.Retry[VerifyRecorded](wf.Const(1), suiteDone.To(stall.Cmd, "suite-receipt-unreadable")))
 	suiteRecorded := verify.To(suiteDone, "suite-recorded")
+	// A suite that cannot run (a launch failure twice, or Blocked: not applied
+	// and not re-issued) is not verified: the finish stalls on it.
+	verify.Retry(wf.Retry[VerifyTests](wf.Const(2), verify.To(stall.Cmd, "suite failed to run twice: not verified")).
+		OnClass(wf.Blocked, verify.To(stall.Cmd, "suite blocked: not verified")))
 	verify.Route(func(r wf.RunResult, _ wf.Ctx) wf.Edge[VerifyTests] {
 		return suiteRecorded.With(persistSuiteReceipt(r))
 	}, suiteRecorded.With(persistSuiteReceipt(wf.RunResult{})))
@@ -421,7 +425,8 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 			wf.Bound("ROAST_LINES", "{absent}"), wf.Bound("GRAPH_SUMMARY", "{absent}"), wf.Bound("RUN_METRICS", "{absent}"),
 			wf.Bound("MISSING_SOURCES", "{missingSources}")),
 		// feedback never blocks the finish: exhausted attempts skip it.
-		wf.Retry[UpstreamFeedback](wf.Const(2), feedback.To(menu, "feedback-skipped")).NoHalt(),
+		wf.Retry[UpstreamFeedback](wf.Const(2), feedback.To(menu, "feedback-skipped")).
+			OnClass(wf.Blocked, feedback.To(menu, "feedback blocked: skipped")).NoHalt(),
 	)
 	drafted := feedback.To(gate, "drafted")
 	feedback.Route(func(FeedbackDraft, wf.Ctx) wf.Edge[UpstreamFeedback] { return drafted }, drafted)

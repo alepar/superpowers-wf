@@ -130,3 +130,46 @@ func assembleOpenIssues(in ReportInput, openConfirmed []ReportFinding) []openIss
 	}
 	return all
 }
+
+// heldResumeLine is the hand-back's resume command beside the held tasks
+// (section C4 of the escalation-and-recovery plan): the open blocker beads
+// (title "blocker: <task id>", label blocker) that hold the held tasks, then
+// the run's own command again, which continues as a successor. "" when no
+// task is held. When no open blocker bead is found for them (bd unreadable, or
+// filed without its edge), the line names how to find them instead.
+func heldResumeLine(entry string, held []string, blockers []bd.Issue) string {
+	if len(held) == 0 {
+		return ""
+	}
+	var ids []string
+	for _, task := range held {
+		for _, b := range blockers {
+			if b.Title == "blocker: "+task && b.Status != bd.Closed && !slices.Contains(ids, b.ID) {
+				ids = append(ids, b.ID)
+			}
+		}
+	}
+	what := strings.Join(ids, ", ")
+	if what == "" {
+		what = "the blocker bead of each held task (" + strings.Join(held, ", ") + "; bd list -l blocker)"
+	}
+	return "resume: close " + what + " once cleared, then super run " + entry + " with the same arguments"
+}
+
+// heldTasks are the tasks the code results left held on a blocker bead
+// (blocked, then quarantined), each once, in order.
+func heldTasks(results ...CodeResult) []string {
+	var out []string
+	for _, r := range results {
+		for _, id := range append(slices.Clone(r.Counts.Escalated), r.Counts.Parked...) {
+			if !slices.Contains(out, id) {
+				out = append(out, id)
+			}
+		}
+	}
+	return out
+}
+
+// blockerBeads observes the blocker beads, open and closed, for
+// heldResumeLine.
+var blockerBeads = bd.ListByLabel("blocker")

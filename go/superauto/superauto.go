@@ -30,7 +30,7 @@ import (
 //	P0   PreflightTracker    bd answers; fail -> StopHard
 //	P1   PreflightCapability Workflow tool vs ordinary subagents; neither -> StopHard
 //	P2   SkillVersion        gh plugin.json vs the loaded skill; stale -> StaleGate (restart or follow the cache)
-//	P3   ResumeDiscovery     git worktrees; one run -> a resume edge per Phase, none -> Flags, two or more -> StopAsk
+//	P3   ResumeDiscovery     git worktrees; one run -> its successor entry (design, code or finish; successorEntry), none -> Flags, unreadable -> StopAsk
 //	P4   Flags               run options resolved once, no question
 //	P5   Workspace           git.WorktreeAdd keyed effect, git.MergeBase observation
 //	P6   WriteRunMD          the one state that creates run.md, in the 6.8 line format (runmd.go)
@@ -336,6 +336,12 @@ const (
 	// resumeUnrecorded: run.md records a phase past design but no epic, so
 	// phase 1 never got that far (D1): stop, never resume over an empty epic.
 	resumeUnrecorded topResume = "unrecorded"
+	// The successor entries (successorEntry): design from the start, code over
+	// the epic, or the report and finish once Code drained.
+	resumeDesign      topResume = "resume:design"
+	resumeRoastDesign topResume = "resume:roast-design"
+	resumeCode        topResume = "resume:code"
+	resumeFinish      topResume = "resume:finish"
 
 	verdictConverged  topVerdict = "converged"
 	verdictRegression topVerdict = "converged-with-regression"
@@ -568,10 +574,6 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	capabilities := wf.NewEnum(d, "capability", capWorkflow, capSubagents, capNone)
 	skills := wf.NewEnum(d, "skill-state", skillCurrent, skillStale, skillUnknown)
 	stales := wf.NewEnum(d, "stale-answer", staleRestart, staleFollow)
-	resumeKeys := []topResume{resumeNone, resumeMany, resumeUnrecorded}
-	for _, ph := range Phases {
-		resumeKeys = append(resumeKeys, topResume("resume:"+string(ph)))
-	}
 	resumes := wf.NewEnum(d, "resume-key", resumeKeys...)
 	landed := wf.NewEnum(d, "code-landed", true, false)
 	verdicts := wf.NewEnum(d, "converged-verdict", verdictConverged, verdictRegression, verdictOpen, verdictBad)
@@ -710,15 +712,17 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		"The plugin cache is newer than the loaded skill: restart on the update, or follow the cached skill source by absolute path?",
 		stales, wf.PolicyAnswerable)
 
-	// P3. This slug's super-auto/<slug> worktree -> resume at its recorded
-	// phase; none -> P4. Another slug's run (a parallel run, possibly from a
-	// different base worktree or state dir) is never ours to resume and never
-	// blocks a fresh run: only this run's own branch counts. An unreadable or
-	// undefined phase still stops and asks.
+	// P3. This slug's super-auto/<slug> worktree -> the successor entry its
+	// run.md facts select (successorEntry): the records, run.md among them,
+	// reach this run only as an ended predecessor's, carried by the engine, so
+	// this is where a successor enters. None -> P4. Another slug's run (a
+	// parallel run, possibly from a different base worktree or state dir) is
+	// never ours to resume and never blocks a fresh run: only this run's own
+	// branch counts. An unreadable or undefined phase still stops and asks.
 	runWorktrees := git.WorktreeList("{repo}")
 	// run.md is read as the 6.8 line format, from the integration worktree by
 	// its path: {workdir} is unbound at P3.
-	resumePhase, resumeEpic := readRunField("phase"), readRunField("epic")
+	resumePhase, resumeEpic, resumeStalled := readRunField("phase"), readRunField("epic"), readCodeStalled()
 	resume := wf.NewCompute[ResumeDiscovery, topResumeRecord](d, func(c wf.Ctx) (topResumeRecord, error) {
 		many := topResumeRecord{Key: resumeMany}
 		wts, err := wf.Observed(c, runWorktrees)
@@ -752,12 +756,23 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			return many, fmt.Errorf("reading the epic of %s exited %d: %s", inRecords(RunMDPath), ep.Exit, strings.TrimSpace(ep.Stderr))
 		}
 		epic := strings.TrimSpace(ep.Stdout)
-		if epic == "" && phaseNeedsEpic(token) {
+		stalled := ""
+		if epic != "" && phaseNeedsEpic(token) {
+			st, err := wf.Observed(c, resumeStalled)
+			if err != nil {
+				return many, err
+			}
+			if st.Exit != 0 {
+				return many, fmt.Errorf("reading codeBuckets.stalled of %s exited %d: %s", inRecords(RunMDPath), st.Exit, strings.TrimSpace(st.Stderr))
+			}
+			stalled = strings.TrimSpace(st.Stdout)
+		}
+		key := successorEntry(token, epic, stalled)
+		if key == resumeUnrecorded {
 			return topResumeRecord{Key: resumeUnrecorded}, nil
 		}
 		tree := strings.ReplaceAll(topWorktreePath, "{slug}", c.Param(slug))
-		return topResumeRecord{Key: topResume("resume:" + string(token)), Workdir: tree, Worktree: tree,
-			EpicID: epic}, nil
+		return topResumeRecord{Key: key, Workdir: tree, Worktree: tree, EpicID: epic}, nil
 	})
 	wf.DoneWhen(resume, runWorktrees, "no super-auto/<slug> worktree is listed: a fresh run, nothing to resume")
 
@@ -791,14 +806,16 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		return wf.ComputedOf(c, resume).EpicID
 	}
 
-	// P6. Create run.md in the real line format (a re-run leaves a live file
-	// alone), register the run marker, then commit run.md (phase: design).
-	// Every value is argv; the flags come from the Flags computed output, the
-	// rest from run params.
+	// P6. Create run.md in the real line format, register the run marker, then
+	// commit run.md (phase: design). Only the fresh path reaches it, so a
+	// run.md already there was carried from a predecessor whose worktree is
+	// gone (ResumeDiscovery found none): the fresh mode writes over it, and the
+	// written edge records the predecessor line. Every value is argv; the flags
+	// come from the Flags computed output, the rest from run params.
 	writeRunMD := shell.Command[WriteRunMD](d, shell.Run("bash", "-c", runMDCreateScript, "run-md", inRecords(RunMDPath), "{slug}",
 		"{planOneShot}", "{skipPlanRoast}", "{skipCodeRoast}", "{autonomous}", "{tools}", "{runTag}",
 		"{skillsRoot}/super-code/scripts/context-preflight", "{goal}", "{base}", "{repo}/"+topWorktreePath+"/docs/superpowers/runs/{slug}/run.md",
-		"super-auto", string(PhaseDesign), ""))
+		"super-auto", string(PhaseDesign), "", "fresh"))
 	wrote := wf.NewEnum(d, "run-md-written", true, false)
 	createRunMD := Invoke[CreateRunMD](d, RunMarkerRegister,
 		"--skill", "super-auto", "--worktree", "{workspace}/{integrationWorktree}", "--run-md", inRecords(RunMDPath), "--run-tag", "{runTag}")
@@ -1300,7 +1317,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			}
 		}
 		var escalations []string
-		for _, r := range []CodeResult{wf.ChildResult(c, code), wf.ChildResult(c, reenter), wf.ChildResult(c, regression), wf.ChildResult(c, repairCode)} {
+		codeResults := []CodeResult{wf.ChildResult(c, code), wf.ChildResult(c, reenter), wf.ChildResult(c, regression), wf.ChildResult(c, repairCode)}
+		for _, r := range codeResults {
 			for _, e := range r.Counts.Escalated {
 				if !slices.Contains(escalations, e) {
 					escalations = append(escalations, e)
@@ -1308,10 +1326,16 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			}
 		}
 		in.Escalations = escalations
+		if held := heldTasks(codeResults...); len(held) > 0 {
+			// An unreadable blocker list still prints the resume line, naming
+			// how to find the beads.
+			blockers, _ := wf.Observed(c, blockerBeads)
+			in.Resume = heldResumeLine(EntrySuperAuto, held, blockers)
+		}
 		return topReportOut{Report: composeReport(in), Handback: composeHandback(in)}, nil
 	}
 	render := wf.NewCompute[ReportRender, topReportOut](d, renderValue)
-	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, gateBeads, roastResultObs, statusFile)
+	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, gateBeads, roastResultObs, statusFile, blockerBeads)
 	// Rendering may add run artifacts, but may not silently change either tested
 	// product input before the successful report. The fresh shared observation
 	// journals its proof without mutating the captured measurement.
@@ -1525,7 +1549,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	skill.Observes(pluginProbe)
 	skill.Retry(wf.Retry[SkillVersion](wf.Const(1), skill.To(stopHard, "SkillVersion failed x1")).
 		OnClass(wf.Unavailable, skill.To(stopHard, "plugin.json read unavailable: stop (hard)")))
-	resume.Observes(runWorktrees, resumePhase, resumeEpic)
+	resume.Observes(runWorktrees, resumePhase, resumeEpic, resumeStalled)
 	resume.Retry(wf.Retry[ResumeDiscovery](wf.Const(1), resume.To(stopHard, "ResumeDiscovery failed x1")).
 		OnClass(wf.Unavailable, resume.To(stopHard, "worktree list unavailable: stop (hard)")))
 	workspace.Observes(baseProbe)
@@ -1560,29 +1584,39 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		wf.On(staleFollow, stale.To(resume, "follow the cached skill source (skillSource: written at P6)")),
 	)
 
-	resumeTargets := map[Phase]struct {
-		to    wf.State
-		label string
-	}{
-		PhaseDesign:      {design, "resume at design: super-design re-enters at step 1 (not idempotent)"},
-		PhaseRoastDesign: {design, "resume at roast-design: super-design replays its recorded roast state"},
-		PhaseCode:        {code, "resume at code: a closed epic skips to S4"},
-		PhaseRoastCode:   {roastCode, "resume at roast-code: any roastCodeExit means no further rounds"},
-		PhaseFixLoop:     {roundArg, "resume at fix-loop: recorded step-back and scope-filter decisions are replayed"},
-		PhaseReport:      {sweepPrepare, "resume at report"},
-		PhaseFinish:      {finish, "resume at finish: verifies the merge, does not re-test the gate"},
-		PhaseDone:        {done, "resume at done"},
-	}
-	resumeCases := []wf.Case[ResumeDiscovery, topResume]{
-		wf.On(resumeNone, resume.To(flags, "no run found: a fresh run")),
+	// The predecessor's sweep record is carried with its records, and its
+	// receipts measured the predecessor's tip in the predecessor's records
+	// directory, which is part of the suite identity. Neither entry can use
+	// it: Code moves the tip, and even at the finish entry the identity
+	// observed now names this run's records directory, so the receipt is
+	// never usable again; a spent budget or a pending repair would dead-end
+	// the report the same way. So both successor entries start the report
+	// from an empty record and the sweep measures again. A failed reset
+	// leaves the old record, which fails closed (the report stalls), so both
+	// ways go on.
+	successorCode := edgeCheck[SuccessorCodeReset](d, code, code)
+	successorFinish := edgeCheck[SuccessorFinishReset](d, sweepPrepare, sweepPrepare)
+	// The fresh path is taken by a successor that finds no worktree, and its
+	// records carry the predecessor's sweep record the same way. The fresh
+	// path removes a carried record (a missing one reads as empty; a fresh run
+	// with no predecessor has none, so the removal does nothing there), and
+	// both ways go on to Flags.
+	freshReset := edgeCheck[FreshSweepReset](d, flags, flags)
+
+	// A successor's entry edges write its predecessor line; the code and
+	// finish entries also write the phase they enter at, over whatever phase
+	// the predecessor reached (done, say).
+	resume.RouteCases(wf.Cases[ResumeDiscovery, topResumeRecord](func(r topResumeRecord) topResume { return r.Key }, resumes,
+		wf.On(resumeNone, resume.To(freshReset, "no run found: a fresh run").With(resetCarriedSweepRepair())),
 		wf.On(resumeMany, resume.To(stopAsk, "run state unreadable: stop and ask")),
 		wf.On(resumeUnrecorded, resume.To(stopAsk, "run.md records no epic past design: stop and ask")),
-	}
-	for _, ph := range Phases {
-		t := resumeTargets[ph]
-		resumeCases = append(resumeCases, wf.On(topResume("resume:"+string(ph)), resume.To(t.to, t.label)))
-	}
-	resume.RouteCases(wf.Cases[ResumeDiscovery, topResumeRecord](func(r topResumeRecord) topResume { return r.Key }, resumes, resumeCases...))
+		wf.On(resumeDesign, resume.To(design, "successor at design: super-design re-enters at step 1 (no epic yet: a known limit)").With(setPredecessor())),
+		wf.On(resumeRoastDesign, resume.To(design, "successor at roast-design: super-design re-enters (no epic yet: a known limit)").With(setPredecessor())),
+		wf.On(resumeCode, resume.To(successorCode, "successor at code: super-code over the epic, bd ready decides what runs").
+			With(setPredecessor(), setPhase(string(PhaseCode)), persistSweepRepair(sweepRepairRecord{}))),
+		wf.On(resumeFinish, resume.To(successorFinish, "successor at finish: Code drained, the report and the finish run again").
+			With(setPredecessor(), setPhase(string(PhaseReport)), persistSweepRepair(sweepRepairRecord{}))),
+	))
 
 	flags.RouteCases(topNext[Flags, Options](flags.To(workspace, "flags resolved")))
 
@@ -1594,7 +1628,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		git.WorktreeAdd(wf.KeyOf("worktree", "{slug}"), topWorktreePath, topSkillBranchPrefix+"{slug}", "{base}"))))
 
 	writeRunMD.RouteCases(wf.Cases[WriteRunMD, wf.RunResult](func(r wf.RunResult) bool { return r.Exit == 0 }, wrote,
-		wf.On(true, writeRunMD.To(createRunMD.Cmd, "run.md written (phase: design)")),
+		wf.On(true, writeRunMD.To(createRunMD.Cmd, "run.md written (phase: design)").With(setPredecessor())),
 		wf.On(false, writeRunMD.To(stopHard, "run.md not written: stop (hard)")),
 	))
 
@@ -1732,7 +1766,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		wf.Bound("ROOT_SPEC_PATH", inWorktree(SpecPath)), wf.Bound("ROOT_TOPIC", "{slug}"), wf.Bound("N", "{round}"),
 		wf.Bound("ABS_PATH", "{reportPath}"), // already absolute: a {records} path
 		wf.Bound("Each earlier round's step-back file", "none — first round; from round 2, the earlier rounds' *-step-back.md files in "+inRecords(""))),
-		wf.Retry[StepBackAgent](wf.Const(2), stepAgent.To(capTest, "step-back failed twice: cap and thrash test (no record: local)")).NoHalt(), StepBackResultCheck)
+		wf.Retry[StepBackAgent](wf.Const(2), stepAgent.To(capTest, "step-back failed twice: cap and thrash test (no record: local)")).
+			OnClass(wf.Blocked, stepAgent.To(capTest, "step-back blocked: cap and thrash test (no record: local)")).NoHalt(), StepBackResultCheck)
 	// The record file is rendered from the typed result; step-back-check holds
 	// it to the round's keys and ledger.
 	stepChk := edgeCheck[StepBackFiled](d, stepBack.Cmd, capTest)
@@ -1784,7 +1819,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// ------------------------------------------------ edges: S5.3, S5.4
 	scopeAgent.Spec(tieredPromptFile(SkillPrompt("super-auto/scope-filter-prompt.md"),
 		wf.As("GOAL_AND_SCOPE", specArt), wf.As("CONFIRMED_FINDINGS", keysArt), wf.As("CLUSTERS", ledgerArt)),
-		wf.Retry[ScopeAgent](wf.Const(2), scopeAgent.To(drift, "scope filter failed twice: no routes, a gap").With(degrade("scope"))).NoHalt(), ScopeFilterResultCheck)
+		wf.Retry[ScopeAgent](wf.Const(2), scopeAgent.To(drift, "scope filter failed twice: no routes, a gap").With(degrade("scope"))).
+			OnClass(wf.Blocked, scopeAgent.To(drift, "scope filter blocked: no routes, a gap").With(degrade("scope"))).NoHalt(), ScopeFilterResultCheck)
 	scopeAgent.RouteCases(topNext[ScopeAgent, ScopeFilterResult](scopeAgent.To(scope, "filter returned")))
 
 	// The dispositions are computed from the typed results; the round's lines
@@ -1888,7 +1924,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// aborted it and left no conflict markers, so the agent redoes the merge.
 	conflict.Spec(wf.PromptFile(SkillPrompt("super-auto/conflict-agent-prompt.md"), baseArt, wf.Bound("BASE", "{base}"),
 		wf.Bound("WORKTREE", "{workspace}/{integrationWorktree}"), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath))),
-		wf.Retry[ConflictAgent](wf.Const(2), conflict.To(stalled.Cmd, "conflicts unresolved: nothing can move")),
+		wf.Retry[ConflictAgent](wf.Const(2), conflict.To(stalled.Cmd, "conflicts unresolved: nothing can move")).
+			OnClass(wf.Blocked, conflict.To(stalled.Cmd, "conflict agent blocked: nothing can move")),
 		wf.Checkf("merge-resolved", func(o topConflictOut, _ wf.Ctx) error {
 			if !o.Resolved {
 				return fmt.Errorf("resolved:false: merge aborted; retry from the clean worktree, preserving the prior submitted/abort evidence in the run journal")
@@ -1929,6 +1966,10 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// runtime payloads still come from the actual receipt and measured record.
 	receiptChecked := edgeCheck[SweepReceiptChecked](d, sweepRead, stalled.Cmd)
 	suiteReceiptEdge := sweep.To(receiptChecked, "validate measured pair")
+	// A suite that cannot run (a launch failure twice, or Blocked: not applied
+	// and not re-issued) is not measured: the report stalls on it.
+	sweep.Retry(wf.Retry[ReportSweep](wf.Const(2), sweep.To(stalled.Cmd, "suite failed to run twice: not measured")).
+		OnClass(wf.Blocked, sweep.To(stalled.Cmd, "suite blocked: not measured")))
 	sweep.Route(func(receipt wf.RunResult, c wf.Ctx) wf.Edge[ReportSweep] {
 		return suiteReceiptEdge.With(persistSuiteReceipt(receipt))
 	}, suiteReceiptEdge.With(persistSuiteReceipt(wf.RunResult{})))
@@ -1968,7 +2009,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	}, sweepGreen.With(persistSweepRepair(sweepRepairRecord{}), sweepFacts(SuiteMeasurement{}), topSetField("sweepFix", "")),
 		sweepRed.With(persistSweepRepair(sweepRepairRecord{}), sweepFacts(SuiteMeasurement{}), topSetField("sweepFix", "")),
 		sweepInvalid.With(persistSweepRepair(sweepRepairRecord{}), sweepFacts(SuiteMeasurement{}), topSetField("sweepFix", "")))).Otherwise(sweepInvalid))
-	sweepFix.Spec(wf.PromptFile(SkillPrompt("super-auto/sweep-fix-prompt.md"), codeLedgerArt, wf.Out(sweepRead), wf.Bound("SUITE_COMMAND", "{suite-command}"), wf.Bound("WORKTREE", "{workspace}/{integrationWorktree}"), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("MEASUREMENT", inRecords("suite-receipt.json"))), wf.Retry[SweepFix](wf.Const(2), sweepFix.To(stalled.Cmd, "diagnosis unavailable")))
+	sweepFix.Spec(wf.PromptFile(SkillPrompt("super-auto/sweep-fix-prompt.md"), codeLedgerArt, wf.Out(sweepRead), wf.Bound("SUITE_COMMAND", "{suite-command}"), wf.Bound("WORKTREE", "{workspace}/{integrationWorktree}"), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("MEASUREMENT", inRecords("suite-receipt.json"))), wf.Retry[SweepFix](wf.Const(2), sweepFix.To(stalled.Cmd, "diagnosis unavailable")).
+		OnClass(wf.Blocked, sweepFix.To(stalled.Cmd, "sweep fix blocked: diagnosis unavailable")))
 	sweepFix.RouteCases(topNext[SweepFix, topSweepFixOut](sweepFix.To(diagnosis, "diagnosis only; re-read the receipt before filing")))
 	filedCheck := edgeCheck[SweepRepairFiled](d, repairBeads, stalled.Cmd)
 	wf.Consumes(filedCheck, sweepRepairArt)
@@ -2002,6 +2044,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		record, _ := repairBeadsValue(c)
 		return recorded.With(persistSweepRepair(record), topSetField("sweepFix", fmt.Sprintf("initial failures=%d; beads=%s; %s pending", record.InitialFailures, strings.Join(record.BeadIDs, ","), record.Pending)))
 	}, recorded)).Otherwise(recorded))
+	repairIntent.Retry(wf.Retry[SweepRepairIntent](wf.Const(2), repairIntent.To(stalled.Cmd, "collection intent failed twice: invocation blocked")).
+		OnClass(wf.Blocked, repairIntent.To(stalled.Cmd, "collection intent blocked: invocation blocked")))
 	repairIntent.RouteCases(wf.CasesOpen[SweepRepairIntent, wf.RunResult](func(r wf.RunResult) bool { return r.Exit == 0 }, wf.On(true, repairIntent.To(repairCode, "collection intent retained"))).Otherwise(repairIntent.To(stalled.Cmd, "unsettled collection blocks invocation")))
 	repairCode.Exits(
 		wf.OnExit[CodeDrained](repairCode.To(repairCollect.Cmd, "reviewed sweep repair settled").With(setCodeBuckets(false))),
@@ -2018,6 +2062,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		return repairResweep.With(persistSweepRepair(record), topSetField("sweepFix", record.Invocations[len(record.Invocations)-1]+" · collected; remeasurement required"))
 	}, repairResweep.With(persistSweepRepair(sweepRepairRecord{}), topSetField("sweepFix", "")))).Otherwise(repairResweep))
 
+	statusSnapshot.Retry(wf.Retry[ReportStatusSnapshot](wf.Const(2), statusSnapshot.To(reportInputs, "status snapshot failed twice: context modes unverified")).
+		OnClass(wf.Blocked, statusSnapshot.To(reportInputs, "status snapshot blocked: context modes unverified")))
 	statusSnapshot.RouteCases(wf.CasesOpen[ReportStatusSnapshot, wf.RunResult](func(r wf.RunResult) bool { return r.Exit == 0 }, wf.On(true, statusSnapshot.To(reportInputs, "status snapshot written"))).Otherwise(statusSnapshot.To(reportInputs, "status snapshot unavailable: context modes unverified")))
 	readinessChecked := edgeCheck[ReadinessRecorded](d, head, stalled.Cmd)
 	toDraft := reportInputs.To(readinessChecked, "report inputs computed")

@@ -420,16 +420,22 @@ func TestPreflightUsesAdapters(t *testing.T) {
 	}
 }
 
-func TestResumeEdgePerPhase(t *testing.T) {
+// ResumeDiscovery has one successor entry edge per entry (design,
+// roast-design, code, finish), each writing the predecessor line.
+func TestResumeEdgePerSuccessorEntry(t *testing.T) {
 	r := topState(t, "ResumeDiscovery")
 	n := 0
 	for _, e := range r.Edges {
-		if strings.HasPrefix(e.Label, "resume at ") {
-			n++
+		if !strings.HasPrefix(e.Label, "successor at ") {
+			continue
+		}
+		n++
+		if !slices.ContainsFunc(e.Effects, func(ef string) bool { return strings.Contains(ef, "key=run-field/{slug}/predecessor/{run}") }) {
+			t.Errorf("successor edge %q writes no predecessor line: %v", e.Label, e.Effects)
 		}
 	}
-	if n != len(Phases) {
-		t.Errorf("%d resume edges, want one per Phase (%d)", n, len(Phases))
+	if n != 4 {
+		t.Errorf("%d successor entry edges, want 4 (design, roast-design, code, finish)", n)
 	}
 	if !slices.Contains(edgeLabels(r), "run state unreadable: stop and ask") {
 		t.Errorf("no StopAsk edge: %v", edgeLabels(r))
@@ -1133,7 +1139,8 @@ func assertRouteOrderIn(t *testing.T, route []string, prefix string, states ...s
 func TestRunMDWritesUseFieldTableNames(t *testing.T) {
 	// sweepFix is an existing run-state.md Field-table row owned by report repair.
 	// root is the finish root gate's decision (findings-contract plan VI).
-	table := []string{"phase", "epic", "roastCodeExit", "roastCodeCapped", "baseAbsorbed", "sweepFix", "root"}
+	// predecessor is a successor run's line (escalation-and-recovery C1).
+	table := []string{"phase", "epic", "roastCodeExit", "roastCodeCapped", "baseAbsorbed", "sweepFix", "root", "predecessor"}
 	found := map[string]bool{}
 	walkDefs(topView(t), func(dv wf.DefView) {
 		for _, s := range dv.States {
@@ -1177,14 +1184,22 @@ func demoLineRead(field string) wf.Observation[shell.Result] {
 	return shell.Observe(shell.Run("bash", "-c", runFieldReadScript, "run-field-read", rec(RunMDPath), field))
 }
 
-// ResumeDiscovery reads the phase from the line format of run.md in the
-// integration worktree, and binds what the skipped states would have bound.
+// demoStalledRead is the observation readCodeStalled declares.
+func demoStalledRead() wf.Observation[shell.Result] {
+	return shell.Observe(shell.Run("bash", "-c", codeStalledReadScript, "code-stalled-read", rec(RunMDPath)))
+}
+
+// ResumeDiscovery reads the phase, the epic and codeBuckets.stalled from the
+// line format of the run.md a successor carries, enters at the successor entry
+// they select, and binds what the skipped states would have bound.
 func TestResumeDiscoveryReadsLineFormat(t *testing.T) {
 	ours := []git.Worktree{{Path: "/repo/" + topWT, Branch: "super-auto/demo"}}
+	stalledRead := ""
 	setup := func(r *topRun, wts []git.Worktree, phase, epic string, phaseExit int) {
 		wftest.Set(r.world, git.WorktreeList("/repo"), wts)
 		wftest.Set(r.world, demoLineRead("phase"), shell.Result{Stdout: phase, Exit: phaseExit})
 		wftest.Set(r.world, demoLineRead("epic"), shell.Result{Stdout: epic})
+		wftest.Set(r.world, demoStalledRead(), shell.Result{Stdout: stalledRead})
 	}
 	next := func(r *topRun) string {
 		route := runToFirstInstruction(t, r)
@@ -1192,19 +1207,42 @@ func TestResumeDiscoveryReadsLineFormat(t *testing.T) {
 		if i < 0 || i+1 >= len(route) {
 			t.Fatalf("route %v has no state after ResumeDiscovery", route)
 		}
+		if (route[i+1] == "SuccessorCodeReset" || route[i+1] == "SuccessorFinishReset" || route[i+1] == "FreshSweepReset") && i+2 < len(route) {
+			return route[i+2] // the edge check of the successor's code or finish entry or the fresh path (its emptied sweep record)
+		}
 		return route[i+1]
 	}
-	target := map[Phase]string{
-		PhaseDesign: "Design", PhaseRoastDesign: "Design", PhaseCode: "Code", PhaseRoastCode: "RoastCode",
-		PhaseFixLoop: "RoundArg", PhaseReport: "SweepPrepare", PhaseFinish: "Finish", PhaseDone: "Done",
+	// Code with work left (stalled: true, or no bucket yet): Code over the
+	// epic, whatever phase the predecessor reached.
+	for _, stalled := range []string{"true\n", ""} {
+		stalledRead = stalled
+		for _, ph := range Phases {
+			want := "Code"
+			if !phaseNeedsEpic(ph) {
+				want = "Design"
+			}
+			r := newTopRun(t)
+			setup(r, ours, string(ph)+"\n", "E1\n", 0)
+			if got := next(r); got != want {
+				t.Errorf("phase %s, stalled %q: enters at %s, want %s", ph, stalled, got, want)
+			}
+		}
+	}
+	// Code drained (stalled: false): the report and the finish once the run
+	// reached its report; before that the fix loop may have filed more, so Code.
+	stalledRead = "false\n"
+	drained := map[Phase]string{
+		PhaseDesign: "Design", PhaseRoastDesign: "Design", PhaseCode: "Code", PhaseRoastCode: "Code",
+		PhaseFixLoop: "Code", PhaseReport: "SweepPrepare", PhaseFinish: "SweepPrepare", PhaseDone: "SweepPrepare",
 	}
 	for _, ph := range Phases {
 		r := newTopRun(t)
 		setup(r, ours, string(ph)+"\n", "E1\n", 0)
-		if got := next(r); got != target[ph] {
-			t.Errorf("phase %s resumes at %s, want %s", ph, got, target[ph])
+		if got := next(r); got != drained[ph] {
+			t.Errorf("phase %s, Code drained: enters at %s, want %s", ph, got, drained[ph])
 		}
 	}
+	stalledRead = ""
 	// An empty epic read means phase 1 never got that far: a phase past the
 	// design stops instead of resuming over it.
 	for _, ph := range Phases {
@@ -1251,6 +1289,7 @@ func TestResumeBindsWorkdirAndEpic(t *testing.T) {
 	wftest.Set(r.world, git.WorktreeList("/repo"), []git.Worktree{{Path: "/repo/" + topWT, Branch: "super-auto/demo"}})
 	wftest.Set(r.world, demoLineRead("phase"), shell.Result{Stdout: "code\n"})
 	wftest.Set(r.world, demoLineRead("epic"), shell.Result{Stdout: "E1\n"})
+	wftest.Set(r.world, demoStalledRead(), shell.Result{})
 	sim := wftest.New(fakedDefinition(), wftest.WithParams(r.params), wftest.WithWorld(r.world), wftest.WithTB(quietTB{t}))
 	tr := sim.Run(wftest.Settle(true))
 	var spawned, issued string
@@ -1588,6 +1627,11 @@ func TestResumeAtCodeOnRealRunMD(t *testing.T) {
 		wftest.Set(r.world, git.WorktreeList("/repo"), []git.Worktree{{Path: "/repo/" + topWT, Branch: "super-auto/demo"}})
 		wftest.Set(r.world, demoLineRead("phase"), read("phase"))
 		wftest.Set(r.world, demoLineRead("epic"), read("epic"))
+		stalled, err := exec.Command("bash", "-c", codeStalledReadScript, "code-stalled-read", path).Output()
+		if err != nil {
+			t.Fatalf("read codeBuckets.stalled: %v", err)
+		}
+		wftest.Set(r.world, demoStalledRead(), shell.Result{Stdout: string(stalled)})
 		return wftest.New(fakedDefinition(), wftest.WithParams(r.params), wftest.WithWorld(r.world), wftest.WithTB(quietTB{t})).Run(wftest.Settle(true))
 	}
 	spawned := func(tr *wftest.Trace) string {

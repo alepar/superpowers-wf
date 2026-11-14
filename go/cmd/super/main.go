@@ -19,7 +19,7 @@ import (
 	"github.com/alepar/superpowers-wf/go/superauto"
 )
 
-func main() { wf.MainWith(config()) }
+func main() { os.Exit(cli(config(), os.Args[1:], os.Stdout, os.Stderr)) }
 
 // config is the binary's wiring: the entry registrations, the adapter registry
 // and the detached effect runner, which re-executes this binary through the

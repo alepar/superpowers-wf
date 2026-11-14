@@ -110,6 +110,7 @@ type smoke struct {
 	t                         *testing.T
 	bin, dir, stateDir, marks string
 	run                       wf.RunID
+	runArgs                   []string   // the ./super run line that started the run
 	mu                        sync.Mutex // the oracle's answers do real git and bd work: one at a time
 	errs                      []string   // problems the subagent goroutines hit
 }
@@ -208,7 +209,7 @@ func prepare(t *testing.T, bin string) *smoke {
 	if code != 0 {
 		t.Fatalf("super run: exit %d: %s", code, out)
 	}
-	s.run = wf.RunID(strings.TrimSpace(out))
+	s.run, s.runArgs = wf.RunID(strings.TrimSpace(out)), args
 	return s
 }
 
@@ -283,6 +284,7 @@ type role struct {
 	orphan  bool          // fetch the prompt, then hang: the coordinator is killed under it
 	session string        // claim under this session instead of the coordinator's
 	release chan struct{} // finish the unit only once this is closed
+	blocked string        // fail the unit `--class blocked` with this cause instead of submitting
 }
 
 // coordinator is the fake coordinator: it hands out units, claims each with
@@ -475,6 +477,15 @@ func (c *coordinator) subagent(ctx context.Context, in wf.Instruction, r role, t
 		}
 	} else {
 		<-ctx.Done()
+		return
+	}
+	if r.blocked != "" {
+		o, code := s.wfCLI("failed", in.Name, "--class", "blocked", "--reason", r.blocked)
+		c.running.Add(-1)
+		if code != 0 {
+			s.fail("wf failed %s --class blocked: exit %d: %s", in.Name, code, o)
+		}
+		c.results <- doneResult{name: in.Name, out: o, code: code}
 		return
 	}
 	if in.Output == "" {
@@ -1228,9 +1239,10 @@ func TestPhaseOneLinkedDriverContract(t *testing.T) {
 				if repeated := call("prompt", in.Name); !strings.Contains(repeated, in.Output) {
 					t.Fatal("metadata attachment changed allocated path")
 				}
-				// Missing allocated data cannot settle this claimed attempt.
+				// Missing allocated data cannot settle this claimed attempt: it is
+				// an exit-5 refusal that keeps the attempt open and names the path.
 				var missingOut, missingErr bytes.Buffer
-				if code := wf.CLI(config(), []string{"wf", "done", "--state-dir", state, "--run-id", string(run), in.Name}, &missingOut, &missingErr); code != 2 || !strings.Contains(missingErr.String(), "reading the output") {
+				if code := wf.CLI(config(), []string{"wf", "done", "--state-dir", state, "--run-id", string(run), in.Name}, &missingOut, &missingErr); code != 5 || !strings.Contains(missingErr.String(), "your attempt is still open: write the output to "+in.Output+" and run done again") {
 					t.Fatalf("missing output accepted: exit %d %s%s", code, missingOut.String(), missingErr.String())
 				}
 				// The root brainstorm's real typed output settles this allocated attempt.

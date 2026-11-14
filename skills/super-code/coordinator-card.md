@@ -22,6 +22,13 @@ You coordinate a super-code or super-auto run. Your context was compacted or thi
 
 **Workflow keepalive (Claude Code only).** While a coordinator or roast Workflow runs, keep one `run_in_background` `sleep 2700` armed. When it fires before the Workflow's notification, take one cheap progress look (the newest ledger lines), refresh the run marker with the same `run-marker register` command the run registered with, and re-arm. Do not re-arm once the Workflow has returned. No idle trigger is known on Codex: there, block on `wait_agent` in 5–10 minute stretches and never poll `list_agents`.
 
+## Failures
+
+- Refused: the harness or an approvals reviewer declined the call, or the effect needs a permission the run lacks (network in a no-network sandbox). That is `--class blocked`; never reach the effect another way. Ran and failed: the command ran and returned an error (EROFS on a default cache path, a failing test). That is ordinary work: fix it inside the run's own space (a repo-local `GOCACHE`, say) and continue, or fail `--class transient`.
+- Never request sandbox escalation (Codex `require_escalated`, a rerun outside the sandbox), even when an approvals reviewer would approve it. The sandbox is the human's boundary.
+- A refusal that says your attempt is still open tells you what to fix: fix it and run it again; never re-run a command that was accepted. A refused `done` is the child's to fix, a failed attempt is the engine's to retry, and the coordinator never reruns `done` for a child. When `started` is refused, log the refusal and continue the loop; it never stops the run.
+- One child's failure belongs to that child; never hold or pause sibling children over it.
+
 ## Read rule
 
 **Read rule.** Read only what you need to route work: the ledger through `ledger-digest`; run state through `run-digest` or `run.md`'s fields; child and roast reports through `report-verdict <file>` (verdict, blocking items, path). Plans, specs, source, diffs and full child reports are read by children, never by you to route.

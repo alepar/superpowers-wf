@@ -1,0 +1,226 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync/atomic"
+	"testing"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/superpowers-wf/go/evals/oracle"
+	"github.com/alepar/superpowers-wf/go/superauto"
+)
+
+// blockedCause is what the blocked implementer reports: a refusal only a
+// human can clear.
+const blockedCause = "BLOCKED_AUTH: network access to proxy.golang.org was refused"
+
+// bdIssue is the part of a `bd ... --json` row the blocked-run checks read.
+type bdIssue struct {
+	ID           string    `json:"id"`
+	Title        string    `json:"title"`
+	Description  string    `json:"description"`
+	Status       string    `json:"status"`
+	Labels       []string  `json:"labels"`
+	Dependencies []bdIssue `json:"dependencies"`
+}
+
+func (s *smoke) bdJSON(args ...string) []bdIssue {
+	s.t.Helper()
+	cmd := exec.Command("bd", append(args, "--json")...)
+	cmd.Dir = s.dir
+	out, err := cmd.Output()
+	if err != nil {
+		s.t.Fatalf("bd %v: %v", args, err)
+	}
+	var rows []bdIssue
+	if err := json.Unmarshal(out, &rows); err != nil {
+		s.t.Fatalf("bd %v: %v\n%s", args, err, out)
+	}
+	return rows
+}
+
+// beadByTitle is the tracker's row titled title.
+func (s *smoke) beadByTitle(title string) bdIssue {
+	s.t.Helper()
+	for _, r := range s.bdJSON("list", "--all", "--limit", "0") {
+		if r.Title == title {
+			return s.bdJSON("show", r.ID)[0]
+		}
+	}
+	s.t.Fatalf("no bead titled %q", title)
+	return bdIssue{}
+}
+
+// taskTitle is the title of the bead a task unit works on.
+func (s *smoke) taskTitle(in wf.Instruction) string {
+	var item struct{ Title string }
+	_ = json.Unmarshal([]byte(s.inputsOf(in.Name)["item"]), &item)
+	return item.Title
+}
+
+// implemented is the titles of the tasks whose Implement unit was handed out
+// in the current run, in hand-out order.
+func (s *smoke) implemented() []string {
+	var out []string
+	for _, r := range s.journal() {
+		var d wf.HandedOutData
+		if r.Kind == wf.JournalHandedOut && json.Unmarshal(r.Data, &d) == nil && strings.HasSuffix(r.State, "Implement") {
+			var item struct{ Title string }
+			_ = json.Unmarshal([]byte(s.inputsOf(d.Name)["item"]), &item)
+			out = append(out, item.Title)
+		}
+	}
+	return out
+}
+
+// reached reports whether the current run's journal records a transition into
+// state.
+func (s *smoke) reached(state string) bool {
+	for _, r := range s.journal() {
+		var d struct{ To string }
+		if r.Kind == wf.JournalTransition && json.Unmarshal(r.Data, &d) == nil && d.To == state {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *smoke) recordsFile(rel string) string {
+	s.t.Helper()
+	raw, err := os.ReadFile(filepath.Join(s.stateDir, "runs", string(s.run), "records", rel))
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	return string(raw)
+}
+
+// section is the body of a report.md section, up to the next heading.
+func section(report, heading string) string {
+	_, rest, ok := strings.Cut(report, "## "+heading+"\n")
+	if !ok {
+		return ""
+	}
+	if i := strings.Index(rest, "\n## "); i >= 0 {
+		rest = rest[:i]
+	}
+	return rest
+}
+
+// The end-to-end hand-back (escalation-and-recovery A, B, C; deferred tests 1
+// and 4), on the production binary over the tinycalc fixture:
+//
+//  1. An autonomous run in which the Sub task's implementer fails `--class
+//     blocked`: Add and Mul merge, Sub is held (its blocker bead filed by the
+//     Blocker state, edged, carrying the cause verbatim), the integration sweep
+//     stays blocked behind it, Code exits CodeBlocked, and the run still reaches
+//     Finish with a terminal and Sub in Needs your decision beside the resume
+//     line.
+//  2. A human closes the blocker; `super run` with the same arguments starts a
+//     successor from code. It implements only Sub and the sweep that waited on
+//     it (never Add or Mul again), merges Sub and reaches Finish, and its
+//     run.md names the predecessor.
+func TestSuperBlockedTaskHandsBackThenSuccessorMergesIt(t *testing.T) {
+	bin := setup(t)
+	s := prepare(t, bin)
+	first := s.run
+
+	var blockedOnce atomic.Bool
+	c := newCoordinator(s, "s0", "claude-code")
+	c.table.Answers["super-code/task/Triage"] = func(wf.Instruction, oracle.Env) (json.RawMessage, error) {
+		return json.RawMessage(`{"verdict":"ESCALATE"}`), nil
+	}
+	c.plan = func(in wf.Instruction) role {
+		if in.State == "super-code/task/Implement" && s.taskTitle(in) == "Sub with tests" && blockedOnce.CompareAndSwap(false, true) {
+			return role{blocked: blockedCause}
+		}
+		return role{}
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	if !c.loop(ctx) {
+		cancel()
+		s.dumpTail()
+		t.Fatal("the blocked run did not reach its end")
+	}
+	cancel()
+	c.wg.Wait()
+	s.checkErrs()
+	if !blockedOnce.Load() {
+		t.Fatal("the Sub implementer was never handed out")
+	}
+
+	// 1. The hand-back.
+	st := s.status()
+	if st.Terminal == "" {
+		t.Errorf("the blocked run ended with no terminal: %+v", st)
+	}
+	if !s.reached("CodeBlocked") || !s.reached("Finish") {
+		t.Errorf("CodeBlocked reached %v, Finish reached %v: want Code to exit blocked and the run to reach Finish", s.reached("CodeBlocked"), s.reached("Finish"))
+	}
+	t.Logf("first run %s: terminal %s", first, st.Terminal)
+	add, sub, mul := s.beadByTitle("Add with tests"), s.beadByTitle("Sub with tests"), s.beadByTitle("Mul with tests")
+	if add.Status != "closed" || mul.Status != "closed" || sub.Status == "closed" {
+		t.Errorf("statuses Add %s, Sub %s, Mul %s: want the siblings merged and Sub held", add.Status, sub.Status, mul.Status)
+	}
+	var blocker bdIssue
+	for _, d := range sub.Dependencies {
+		if d.Title == "blocker: "+sub.ID {
+			blocker = d
+		}
+	}
+	if blocker.ID == "" || !slices.Contains(blocker.Labels, "blocker") || blocker.Status == "closed" {
+		t.Fatalf("Sub's dependencies %+v: want an open blocker bead edged to it", sub.Dependencies)
+	}
+	if !strings.Contains(blocker.Description, "Cause: task "+sub.ID+": stage Implement blocked: "+blockedCause) {
+		t.Errorf("blocker description does not carry the cause verbatim:\n%s", blocker.Description)
+	}
+	filed := 0
+	for _, r := range s.bdJSON("list", "--all", "--limit", "0", "-l", "blocker") {
+		if strings.Contains(r.Title, sub.ID) {
+			filed++
+		}
+	}
+	if filed != 1 {
+		t.Errorf("%d blocker beads name %s, want exactly one: the Blocker state owns it", filed, sub.ID)
+	}
+	decision := section(s.recordsFile(superauto.ReportPath), "Needs your decision")
+	if !strings.Contains(decision, sub.ID) || !strings.Contains(decision, "resume: close "+blocker.ID+" once cleared, then super run") {
+		t.Errorf("Needs your decision lacks the held task or the resume line:\n%s", decision)
+	}
+
+	// 2. The human clears the cause; the successor takes the held task.
+	s.sh(s.dir, "bd", "close", blocker.ID, "--reason", "network granted")
+	var stdout, stderr bytes.Buffer
+	cmd := exec.Command(s.bin, s.runArgs...)
+	cmd.Dir, cmd.Stdout, cmd.Stderr = s.dir, &stdout, &stderr
+	if err := cmd.Run(); err != nil {
+		t.Fatalf("super run (successor): %v\n%s%s", err, stdout.String(), stderr.String())
+	}
+	second := wf.RunID(strings.TrimSpace(stdout.String()))
+	if second == first || second == "" {
+		t.Fatalf("super run on the ended run printed %q, want a successor id", second)
+	}
+	if want := "; continuing as " + string(second) + " from code\n"; !strings.Contains(stderr.String(), "previous run "+string(first)+" ended: ") || !strings.Contains(stderr.String(), want) {
+		t.Errorf("successor notice %q, want one naming %s and ending %q", stderr.String(), first, want)
+	}
+	s.run = second
+	s.finish("s1", "claude-code")
+	if st := s.status(); st.Terminal == "" || !s.reached("Finish") {
+		t.Errorf("the successor ended at %q (Finish reached %v), want Finish and a terminal", st.Terminal, s.reached("Finish"))
+	}
+	if got := s.implemented(); slices.Contains(got, "Add with tests") || slices.Contains(got, "Mul with tests") || !slices.Contains(got, "Sub with tests") {
+		t.Errorf("the successor implemented %q: want Sub (and the sweep it unblocked), never Add or Mul", got)
+	}
+	if st := s.beadByTitle("Sub with tests").Status; st != "closed" {
+		t.Errorf("Sub is %s after the successor, want closed (merged)", st)
+	}
+	if runMD := s.recordsFile(superauto.RunMDPath); !strings.Contains(runMD, "predecessor: "+string(first)) {
+		t.Errorf("the successor's run.md does not name its predecessor %s:\n%s", first, runMD)
+	}
+}

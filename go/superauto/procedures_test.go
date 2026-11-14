@@ -10,6 +10,8 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
 
 // The R7 lint checks prose (including HTML comments) for references to
@@ -352,6 +354,11 @@ func TestGitWritingPromptsBlockedAndDoneLast(t *testing.T) {
 		"a `wf done` that exits 5 and says your attempt is still open",
 		"run the same `wf done` again",
 		"is your last action",
+		// The refused-vs-ran-and-failed rule and item 80 (escalation-and-recovery D1, D3).
+		"**Ran and failed:**",
+		"`wf failed --class transient`",
+		"**Never request sandbox escalation**",
+		"A refused `wf` command that says your attempt is still open tells you what to fix: fix it and run\nit again; never re-run a command that was accepted.",
 	}
 	impl := read("super-code/implementer-prompt.md")
 	rebase := read("super-code/rebase-prompt.md")
@@ -402,6 +409,58 @@ func TestGitWritingPromptsBlockedAndDoneLast(t *testing.T) {
 	}
 }
 
+// TestBlockerBeadHasOneOwner pins the single owner of a blocked task's blocker
+// bead: the task definition's Blocker state files it (keyed `blocker: {id}`,
+// from the blocked cause), so no task prompt files one of its own. The
+// implementer (also Fix) and rebase prompts report `wf failed --class blocked`
+// with the cause and never run bd create; the reviewer and triage prompts
+// write no bead at all.
+func TestBlockerBeadHasOneOwner(t *testing.T) {
+	skills, _ := promptLintFiles(t)
+	read := func(f string) string {
+		raw, err := os.ReadFile(filepath.Join(skills, f))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(raw)
+	}
+	for _, f := range []string{"implementer-prompt.md", "rebase-prompt.md", "task-reviewer-prompt.md", "triage-prompt.md"} {
+		body := read("super-code/" + f)
+		for _, l := range strings.Split(body, "\n") {
+			if strings.Contains(l, "bd create") && !strings.Contains(l, "Never file a blocker bead yourself (no `bd create`)") {
+				t.Errorf("%s still tells its agent to file a bead: %q", f, l)
+			}
+		}
+	}
+	impl := read("super-code/implementer-prompt.md")
+	for _, want := range []string{
+		"Never file a blocker bead yourself (no `bd create`): the run files one per blocked task, with your\n`--reason` as its cause, verbatim.",
+		"`wf failed --class blocked --reason \"<BLOCKED_*>: <the cause>\"`",
+		"the run files the blocker bead for a blocked task, never you.",
+	} {
+		if !strings.Contains(impl, want) {
+			t.Errorf("implementer prompt missing %q", want)
+		}
+	}
+	// The engine side: Blocker's one exit files the keyed blocker bead.
+	filed := 0
+	for _, st := range wf.Inspect(taskChild().Def()).States {
+		for _, e := range st.Edges {
+			for _, eff := range e.Effects {
+				if strings.HasPrefix(eff, "bd.create") {
+					if st.Name != "Blocker" {
+						t.Errorf("edge %s -> %s files a bead (%s); only Blocker owns the blocker bead", st.Name, e.To, eff)
+					}
+					filed++
+				}
+			}
+		}
+	}
+	if filed != 1 {
+		t.Errorf("the task definition files %d beads, want exactly one (Blocker's)", filed)
+	}
+}
+
 func TestConflictPromptRetryContract(t *testing.T) {
 	skills, _ := promptLintFiles(t)
 	raw, err := os.ReadFile(filepath.Join(skills, "super-auto/conflict-agent-prompt.md"))
@@ -416,5 +475,50 @@ func TestConflictPromptRetryContract(t *testing.T) {
 	}
 	if strings.Contains(body, "Dispatched once") {
 		t.Error("conflict prompt promises a single dispatch")
+	}
+}
+
+// The coordinator text and the task reviewer carry the same refusal rules as
+// the git-writing briefs (escalation-and-recovery D1, D3): refused is not
+// ran-and-failed, no sandbox escalation, a refused wf command is fixed and run
+// again, and one child's failure never holds its siblings.
+func TestRefusalRulesInCoordinatorText(t *testing.T) {
+	skills, _ := promptLintFiles(t)
+	for file, wants := range map[string][]string{
+		"super-code/coordinator-card.md": {"Ran and failed:", "Never request sandbox escalation",
+			"A refusal that says your attempt is still open tells you what to fix: fix it and run it again; never re-run a command that was accepted. A refused `done` is the child's to fix, a failed attempt is the engine's to retry, and the coordinator never reruns `done` for a child.",
+			"When `started` is refused, log the refusal and continue the loop; it never stops the run.",
+			"One child's failure belongs to that child; never hold or pause sibling children over it."},
+		"super-code/coordinator-workflow.md": {"Refused is not ran-and-failed.", "requests\n   sandbox escalation",
+			"A refusal that says your attempt is still open tells you what to fix: fix it and run it again; never re-run a command that was accepted. A refused `done` is the child's to fix, a failed attempt is the engine's to retry, and the coordinator never reruns `done` for a child.",
+			"One task's failure belongs to that task: never\n   hold or pause sibling tasks over it."},
+		"super-code/task-reviewer-prompt.md": {"Never request sandbox escalation", "A refused `wf` command that says your attempt is still open tells you what to fix: fix it and run\nit again; never re-run a command that was accepted."},
+		"super-code/coordinator.js":          {"NEVER REQUEST SANDBOX ESCALATION"},
+	} {
+		raw, err := os.ReadFile(filepath.Join(skills, file))
+		if err != nil {
+			t.Fatal(err)
+		}
+		flat := strings.Join(strings.Fields(string(raw)), " ")
+		for _, want := range wants {
+			if !strings.Contains(string(raw), want) && !strings.Contains(flat, want) {
+				t.Errorf("%s lacks %q", file, want)
+			}
+		}
+	}
+	// The fix-and-rerun rule covers only a refusal that leaves the attempt
+	// open: an exit 5 without the still-open line stands as final, so no wf
+	// text offers a rerun of every refused wf command.
+	for _, file := range []string{"super-code/coordinator-card.md", "super-code/coordinator-workflow.md", "super-code/task-reviewer-prompt.md", "super-code/implementer-prompt.md", "super-code/rebase-prompt.md"} {
+		raw, err := os.ReadFile(filepath.Join(skills, file))
+		if err != nil {
+			t.Fatal(err)
+		}
+		flat := strings.Join(strings.Fields(string(raw)), " ")
+		for _, unscoped := range []string{"A refused `wf` command tells you what to fix", "A refused `wf` command (its stderr says what was wrong) tells you what to fix", "A refused command tells you what to fix", "a refusal without that line stands as final: report it and stop"} {
+			if strings.Contains(flat, unscoped) {
+				t.Errorf("%s offers a rerun of every refused wf command: %q", file, unscoped)
+			}
+		}
 	}
 }

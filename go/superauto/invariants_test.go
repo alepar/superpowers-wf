@@ -37,7 +37,7 @@ var invariantEnforcement = []struct {
 	{7, "ConvergedTest converged edge writes run-field roastCodeExit; FinalSHAGate cannot reach RoastCode", true},
 	{8, "script Cases on ConvergedTest, StepBack, ScopeFilter, Report and redesign-cycle/AmendChecked; agent states carry no case rows", true},
 	{9, "ScopeFilter Cases over ScopeDispositions exits; FileFixBeads is entered only from PunchProject, which follows ScopeFilter", true},
-	{10, "ResumeDiscovery resume edge per Phase value; replay of recorded decisions is the executor journal", false},
+	{10, "ResumeDiscovery successor entry per phase boundary; an ended run is never replayed, a successor enters over the durable state", false},
 	{11, "every external effect carries a non-? Key (bd.IssueKey, git.Merge key, run-field/run-phase keys); crash recovery needs the executor", false},
 	{12, "no write effect inside the Code Sub window beyond bd and the keyed git.merge; Round Map instances may conflict and the task Rebase route resolves it (no declared write set); agent file writes need the sandbox", false},
 	{13, "task/Merge holds the run-key lock merge; every git.merge effect lands on an edge into the lock-holding Merge state; wf.Hold runs incoming-edge effects under the lock; lint hold-effect-outside", false},
@@ -616,24 +616,35 @@ func TestInvariant09BlockingInScope(t *testing.T) {
 }
 
 func TestInvariant10ReplayNotRedo(t *testing.T) {
+	// A successor never replays a predecessor's journal: it enters at a phase
+	// boundary (successorEntry) and the durable state (epic, beads, branch,
+	// records) carries the rest.
 	r := topState(t, "ResumeDiscovery")
-	target := map[Phase]string{
-		PhaseDesign: "Design", PhaseRoastDesign: "Design", PhaseCode: "Code", PhaseRoastCode: "RoastCode",
-		PhaseFixLoop: "RoundArg", PhaseReport: "SweepPrepare", PhaseFinish: "Finish", PhaseDone: "Done",
-	}
-	for _, ph := range Phases {
-		want, ok := target[ph]
-		if !ok {
-			t.Errorf("phase %s is missing from the test's target table", ph)
-			continue
-		}
-		e := invCaseEdge(t, r, "resume:"+string(ph))
-		if e.To != want {
-			t.Errorf("ResumeDiscovery resume:%s -> %s, want %s (resume at the recorded phase, replaying recorded decisions)", ph, e.To, want)
+	// The code and finish entries pass the edge check of their emptied sweep record.
+	for key, want := range map[topResume]string{resumeDesign: "Design", resumeRoastDesign: "Design", resumeCode: "SuccessorCodeReset", resumeFinish: "SuccessorFinishReset"} {
+		if e := invCaseEdge(t, r, string(key)); e.To != want {
+			t.Errorf("ResumeDiscovery %s -> %s, want %s", key, e.To, want)
 		}
 	}
-	if e := invCaseEdge(t, r, "none"); e.To != "Flags" {
-		t.Errorf("ResumeDiscovery none -> %s, want Flags", e.To)
+	for _, e := range topState(t, "SuccessorCodeReset").Edges {
+		if e.To != "Code" {
+			t.Errorf("SuccessorCodeReset -> %s (%s), want Code either way", e.To, e.Label)
+		}
+	}
+	for _, e := range topState(t, "SuccessorFinishReset").Edges {
+		if e.To != "SweepPrepare" {
+			t.Errorf("SuccessorFinishReset -> %s (%s), want SweepPrepare either way", e.To, e.Label)
+		}
+	}
+	// The fresh path passes the edge check of its emptied sweep record (a
+	// successor that finds no worktree carries one), then goes on to Flags.
+	if e := invCaseEdge(t, r, "none"); e.To != "FreshSweepReset" {
+		t.Errorf("ResumeDiscovery none -> %s, want FreshSweepReset", e.To)
+	}
+	for _, e := range topState(t, "FreshSweepReset").Edges {
+		if e.To != "Flags" {
+			t.Errorf("FreshSweepReset -> %s (%s), want Flags either way", e.To, e.Label)
+		}
 	}
 	if e := invCaseEdge(t, r, "many"); e.To != "StopAsk" {
 		t.Errorf("ResumeDiscovery many -> %s, want StopAsk", e.To)
@@ -641,8 +652,8 @@ func TestInvariant10ReplayNotRedo(t *testing.T) {
 	if e := invCaseEdge(t, r, "unrecorded"); e.To != "StopAsk" {
 		t.Errorf("ResumeDiscovery unrecorded -> %s, want StopAsk (no epic: phase 1 never got that far)", e.To)
 	}
-	if n := len(r.Cases.Cases); n != len(Phases)+3 {
-		t.Errorf("ResumeDiscovery has %d cases, want one per Phase plus none, many and unrecorded (%d)", n, len(Phases)+3)
+	if n := len(r.Cases.Cases); n != len(resumeKeys) {
+		t.Errorf("ResumeDiscovery has %d cases, want one per successor entry plus none, many and unrecorded (%d)", n, len(resumeKeys))
 	}
 }
 
