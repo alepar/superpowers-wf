@@ -15,8 +15,10 @@ Evidence:
   - a string the child ran is found in exactly one file under
     `<config>/projects/<project>/<session>/subagents/agent-<id>.jsonl`: one `grep -l -F` over 225
     transcripts (1.1 GB) took 27 ms;
-  - a Codex session's shell has `CODEX_THREAD_ID`, `CODEX_SESSION_ID` and `CODEX_HOME`. Whether a
-    Codex child's shell carries the child's own thread id is **not yet checked** (see A3).
+  - on a live Codex run (e2e, evidence/phase2-codex-r2/probe-a3-thread-ids.txt): each child's shell
+    has its own `CODEX_THREAD_ID`, equal to its rollout id. `CODEX_SESSION_ID` in the child is the
+    coordinator's id. A grep for the claim token finds two files, the child's rollout and the
+    coordinator's (its dispatch carries the token).
 
 User rulings (2026-11-14, in the vision pane): each harness gets only its own instructions; the
 Codex child lookup should be codified; try the four reductions below.
@@ -49,10 +51,12 @@ session, agent id and transcript itself, by searching the harness's transcript d
 token:
 - Claude Code: `$CLAUDE_CONFIG_DIR/projects/*/$CLAUDE_CODE_SESSION_ID/subagents/agent-*.jsonl`. The
   agent id is in the file name.
-- Codex: `$CODEX_HOME/sessions/<date>/rollout-*.jsonl` for the run's dates. The thread id is in the
-  file name.
-Both environments are visible to the `wf` process the child runs, so `wf prompt` records them with
-the claim.
+- Codex: no search is needed. `wf prompt` reads the child's own `CODEX_THREAD_ID` (the agent id) and
+  `CODEX_SESSION_ID` (the coordinator's session) from its environment. The transcript is the
+  `rollout-*-<thread id>.jsonl` under `$CODEX_HOME/sessions/`.
+On Claude the search excludes the coordinator's own transcript, which also holds the token (it
+dispatched the brief); under `subagents/` only the child's file matches. Wherever the environment
+gives the child's id directly, the adapter uses it and skips the search.
 
 A2. **Resolved when needed, not at spawn.** The transcript may not be flushed when `prompt` runs.
 The engine resolves it lazily: at the first liveness check, at `done`, and on resume. Until then
@@ -63,9 +67,6 @@ A3. **Per-harness adapter, one interface.** `ResolveChild(env, token) (session, 
 lives in a harness adapter package, with the model, effort and agent-type tables and the sandbox
 text that sit in package `wf` today (`wf/harness_defaults.go`, `wf/harness_git.go`,
 `wf/engine_liveness.go`). The engine calls the interface. An unknown harness resolves nothing.
-**Before building the Codex side**, check on a live Codex run that the token search finds the
-child's rollout file, and whether the child's shell carries its own `CODEX_THREAD_ID` (then no
-search is needed there).
 
 A4. **`started` leaves the loop.** With A1-A3 the coordinator never calls `started` after a spawn.
 The verb stays for one release as a manual override and for a harness with no adapter. Token usage
@@ -140,7 +141,7 @@ The vision is silent or stale on what the last ten days settled. Amend
 
 ## Order and size
 
-B, then A (Claude first, Codex after the check in A3), then C. About two sessions. A consolidation
+B, then A, then C. About two sessions. A consolidation
 pass on `wf/engine.go` and `wf/main_run.go` follows once this and the loud-failures plan have
 deleted what they delete.
 
