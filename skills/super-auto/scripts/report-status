@@ -33,6 +33,8 @@
 #   roastDesignCapped: super-design §Adversarial Review Loop (root only). Absent: nothing; a last
 #     slot other than `stopped` counts as `proceeded`.
 #   roastCodeCapped: SKILL.md §Cap disposition, on a cap or thrash exit with Blocking open. Absent: nothing.
+#   roastCodeExit: the phase-5 loop exit (run-state.md). A `degraded…` or `unavailable (<cause>)`
+#     value: qualifier `code roast: <value>`; any other value or none: nothing.
 #   findingsLedger, findingsLedgerDesign: the loops' ledgers (super-design/scripts/findings-ledger
 #     rows `- <key> · raised r<M>@<sha> · <status> · …`), paths relative to RUN_MD's directory.
 #     Absent: nothing. A pointer to a missing file: qualifier `findings ledger not found: <path>`.
@@ -46,7 +48,8 @@
 # stopped); `findings ledger not found: <path>`, per missing ledger; each parked `degraded-verdict` record's qualifier (the bracketed text in its part before
 # ` — `, else that part), skipped for a ` · resolves-on: sweep` record when --tip is given and the
 # sweep is a stamped pass at the tip (the sweep rules below give it no qualifier); `plan roast
-# skipped` / `code roast skipped` (flags); then the codeBuckets ones: missing-bucket qualifiers,
+# skipped` / `code roast skipped` (flags); `code roast: <roastCodeExit>` (a degraded or unavailable
+# exit); then the codeBuckets ones: missing-bucket qualifiers,
 # `code findings parked` (parked non-empty), `tasks pending retry` (pendingRetry non-empty),
 # `final review: <review>` (review not `CLEAN` or `ready`, so the `<verdict> (<N> confirmed)` and
 # `not ready (<summary>)` forms; `none recorded` when empty), then the sweep:
@@ -77,6 +80,8 @@ if [ "${1:-}" = --acceptance ]; then
   script_dir=$(CDPATH= cd -- "$(dirof "$0")" && pwd)
   node - "$script_dir" "$@" <<'ACCEPTANCE'
 const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process'),crypto=require('node:crypto');
+// Children get no stdin pipe (a sandbox may refuse closing one); a spawn failure is reported, never silent.
+const spawn=(cmd,args,opts)=>{const r=cp.spawnSync(cmd,args,{...opts,stdio:['ignore','pipe','pipe']});if(r.error)console.error('report-status: cannot run '+cmd+': '+r.error.code+': '+r.error.message);return r};
 const [scripts,,run,...args]=process.argv.slice(2);
 if(!run || (args.length && (args.length!==2 || args[0]!=='--tree'))){console.error('usage: report-status --acceptance RUN_MD [--tree FULL_GIT_TREE]');process.exit(2)}
 const tree=args[1],pending=[],gaps=[],requirements=new Map(),snapshots=[],nonblockingFindings=[];
@@ -212,7 +217,7 @@ for(const line of input.split(/\r?\n/)){
  const ledger=line.match(/^(findingsLedgerDesign|findingsLedger):\s*(.*)$/);
  if(ledger)ledgers.push({artifact:ledger[2].trim(),loop:ledger[1]==='findingsLedgerDesign'?'design':'code'});
 }
-const repo=cp.spawnSync('git',['-C',runDir,'rev-parse','--show-toplevel'],{encoding:'utf8'});
+const repo=spawn('git',['-C',runDir,'rev-parse','--show-toplevel'],{encoding:'utf8'});
 const repoDir=repo.status===0?repo.stdout.trim():null;
 const ledgerKeys=new Map();
 for(const {artifact,loop} of ledgers){
@@ -241,7 +246,7 @@ for(const {artifact,loop} of ledgers){
    if(!ledgerKeys.has(cacheKey)){
     if(kind==='keys')ledgerKeys.set(cacheKey,keysInput(candidates[0]).map(k=>k.key));
     else{
-     const keys=cp.spawnSync('bash',[path.resolve(scripts,'../../super-code/scripts/report-verdict'),'--keys',candidates[0]],{encoding:'utf8'});
+     const keys=spawn('bash',[path.resolve(scripts,'../../super-code/scripts/report-verdict'),'--keys',candidates[0]],{encoding:'utf8'});
      ledgerKeys.set(cacheKey,keys.status===0?keys.stdout.split(/\r?\n/):null);
     }
    }
@@ -258,7 +263,7 @@ for(const {artifact,loop} of ledgers){
    const kind=declared.get(original),cacheKey=JSON.stringify([original,kind]);
    if(!ledgerKeys.has(cacheKey)){
     if(kind==='keys')ledgerKeys.set(cacheKey,keysInput(original).map(k=>k.key));
-    else{const keys=cp.spawnSync('bash',[path.resolve(scripts,'../../super-code/scripts/report-verdict'),'--keys',original],{encoding:'utf8'});
+    else{const keys=spawn('bash',[path.resolve(scripts,'../../super-code/scripts/report-verdict'),'--keys',original],{encoding:'utf8'});
     ledgerKeys.set(cacheKey,keys.status===0?keys.stdout.split(/\r?\n/):null);}
    }
    const keys=ledgerKeys.get(cacheKey);
@@ -269,7 +274,7 @@ for(const {artifact,loop} of ledgers){
 }
 const extractor=path.resolve(scripts,'../../super-code/scripts/report-verdict');
 const content=r=>JSON.stringify([r.version,r.source,r.kind,r.verdict,r.occurrences]);
-const extract=(artifact,source)=>cp.spawnSync('bash',[extractor,'--complete','--source',source,artifact],{encoding:'utf8'});
+const extract=(artifact,source)=>spawn('bash',[extractor,'--complete','--source',source,artifact],{encoding:'utf8'});
 const sha=artifact=>crypto.createHash('sha256').update(fs.readFileSync(artifact)).digest('hex');
 const refId=r=>JSON.stringify([r?.source,r?.section,r?.position]);
 const associated=new Map();
@@ -359,7 +364,7 @@ for(const association of correspondences){
     const interpretation=a.interpretation;
     if(raw.status===0||!object(interpretation)||interpretation.kind!=='legacy-adapter'||!text(interpretation.originalVerdict)||
        !Array.isArray(interpretation.limitations)||!interpretation.limitations.length||!interpretation.limitations.every(text))throw Error('legacy adapter requires retained interpretation limitations and original extraction failure');
-    const compact=cp.spawnSync('bash',[extractor,original],{encoding:'utf8'});
+    const compact=spawn('bash',[extractor,original],{encoding:'utf8'});
     const verdict=compact.stdout?.split('\n').find(l=>l.startsWith('verdict: '))?.slice(9),originalKind=compact.stdout?.split('\n').find(l=>l.startsWith('kind: '))?.slice(6);
     if(compact.status!==0||originalKind!==actual.kind||verdict!==actual.verdict||interpretation.originalVerdict!==verdict)throw Error('adapter changes or lacks original historical kind/verdict');
    }
@@ -385,7 +390,7 @@ for(const [artifact,kind] of declared){
 }
 // Use the same validated projection as Remaining and resume. Valid empty is distinct
 // from a missing extraction or an empty --keys stream carrying gaps.
-const projection=cp.spawnSync('bash',[path.join(scripts,'scope-dispositions'),'--project',run],{encoding:'utf8',maxBuffer:Infinity});
+const projection=spawn('bash',[path.join(scripts,'scope-dispositions'),'--project',run],{encoding:'utf8',maxBuffer:Infinity});
 try{
  if(![0,3].includes(projection.status))throw Error('unavailable');
  const p=JSON.parse(projection.stdout);if(!Array.isArray(p.findings)||!Array.isArray(p.gaps))throw Error('malformed');
@@ -404,7 +409,7 @@ try{
  }
 }catch{gap('finding projection unavailable')}
 // Reuse ordinary status collection validation without recursively running this gate.
-const status=cp.spawnSync('bash',[path.join(scripts,'report-status'),run],{encoding:'utf8',env:{...process.env,RS_SKIP_ACCEPTANCE:'1'}});
+const status=spawn('bash',[path.join(scripts,'report-status'),run],{encoding:'utf8',env:{...process.env,RS_SKIP_ACCEPTANCE:'1'}});
 if(status.status!==0)gap('run status unavailable');
 else for(const line of status.stdout.split('\n'))if(/^qualifier: (review collection|review collections|finding evidence|finding projection)/.test(line))gap(line.slice(11));
 const result={owner:'super-auto',sourceTree:current?.sourceTree||null,eligible:pending.length===0&&gaps.length===0,pending:[...new Set(pending)],gaps:[...new Set(gaps)],nonblockingFindings};
@@ -434,6 +439,8 @@ if [ "${1:-}" = --collect ]; then
   script_dir=$(CDPATH= cd -- "$(dirof "$0")" && pwd)
   node - "$script_dir" "$@" <<'COLLECT'
 const fs=require('node:fs'), path=require('node:path'), crypto=require('node:crypto'), cp=require('node:child_process');
+// Children get no stdin pipe (a sandbox may refuse closing one); a spawn failure is reported, never silent.
+const spawn=(cmd,args,opts)=>{const r=cp.spawnSync(cmd,args,{...opts,stdio:['ignore','pipe','pipe']});if(r.error)console.error('report-status: cannot run '+cmd+': '+r.error.code+': '+r.error.message);return r};
 const [scriptDir,,run,...args]=process.argv.slice(2);
 const usage=()=>{console.error('usage: report-status --collect RUN_MD [--invocation ID --workspace DIR --review FILE|none --verdict TEXT [--required RELATIVE_FILE]... [--recover-null] [--receipt FILE]]');process.exit(2)};
 if(!run)usage();
@@ -474,7 +481,7 @@ if(args.length){
   }else{
    try{
     const report=sourcePath(r.workspace,'final-review-'+r.invocationId+'.md');if(!fs.lstatSync(report).isFile())throw Error();
-    const result=cp.spawnSync('bash',[path.resolve(scriptDir,'../../super-code/scripts/report-verdict'),'--complete','--source',r.invocationId+'/final',report],{encoding:'utf8'});
+    const result=spawn('bash',[path.resolve(scriptDir,'../../super-code/scripts/report-verdict'),'--complete','--source',r.invocationId+'/final',report],{encoding:'utf8'});
     if(result.status!==0)throw Error();const extracted=JSON.parse(result.stdout);
     if(extracted.kind!=='final-review'||extracted.verdict!==r.review)throw Error();
    }catch{deny('null recovery report unavailable, unsafe, incomplete or verdict mismatch; retain original result')}
@@ -542,7 +549,7 @@ for(const previous of latest.values()){
    try{if(!fs.lstatSync(dst).isFile()||fs.lstatSync(dst).isSymbolicLink())throw Error();dstHash=hash(dst)}catch{}
    if((rel===prefix+'.md'||clusters.includes(rel)||/^final-review-.*\.cluster-\d+\.md$/.test(rel))&&srcHash){
     const logical=rel===prefix+'.md'?'final':rel.slice(prefix.length+1,-3);
-    const result=cp.spawnSync('bash',[path.resolve(scriptDir,'../../super-code/scripts/report-verdict'),'--complete','--source',id+'/'+logical,src],{encoding:'utf8'});
+    const result=spawn('bash',[path.resolve(scriptDir,'../../super-code/scripts/report-verdict'),'--complete','--source',id+'/'+logical,src],{encoding:'utf8'});
     try{if(result.status!==0)throw Error();const source=JSON.parse(result.stdout);source.artifact=path.relative(dir,dst);append('finding-source',source)}catch{gap('complete extraction unavailable: '+rel)}
    }
    if(srcHash&&dstHash&&srcHash!==dstHash){gap('archive conflict: '+rel);continue}
@@ -559,8 +566,8 @@ for(const previous of latest.values()){
  try{boundedReportPresent=fs.readFileSync(destination(prefix+'.md'),'utf8').startsWith('# Bounded captured-source review\n')}catch{}
  if(r.assemblyArchive!==undefined||boundedReportPresent){
   try{
-   const repo=cp.execFileSync('git',['rev-parse','--show-toplevel'],{cwd:dir,encoding:'utf8'}).trim();
-   const git=(...args)=>cp.execFileSync('git',['--literal-pathspecs',...args],{cwd:repo,maxBuffer:64*1024*1024}).toString();
+   const repo=cp.execFileSync('git',['rev-parse','--show-toplevel'],{cwd:dir,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
+   const git=(...args)=>cp.execFileSync('git',['--literal-pathspecs',...args],{cwd:repo,stdio:['ignore','pipe','pipe'],maxBuffer:64*1024*1024}).toString();
    validateFailedAssembly({record:r,read:p=>fs.readFileSync(destination(p)),capturedSource:(base,head)=>{
     for(const sha of [base,head])if(git('rev-parse','--verify',sha+'^{commit}').trim()!==sha)throw Error('captured commit unavailable');
     return {changed:git('diff','--no-renames','--name-only','-z',base+'..'+head).split('\0').filter(Boolean),diff:p=>git('diff','--no-renames',base+'..'+head,'--',p)};
@@ -603,6 +610,8 @@ if awk '/^- (finding-|review-collection)/ { found=1; exit } END { exit !found }'
     script_dir=$(CDPATH= cd -- "$(dirof "$0")" && pwd)
     continuity=$(node - "$script_dir" "$run" <<'STATUS'
 const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process'),crypto=require('node:crypto');
+// Children get no stdin pipe (a sandbox may refuse closing one); a spawn failure is reported, never silent.
+const spawn=(cmd,args,opts)=>{const r=cp.spawnSync(cmd,args,{...opts,stdio:['ignore','pipe','pipe']});if(r.error)console.error('report-status: cannot run '+cmd+': '+r.error.code+': '+r.error.message);return r};
 const [scripts,run]=process.argv.slice(2),text=fs.readFileSync(run,'utf8');
 const {collectionHistory}=require(path.join(scripts,'collection-records.cjs'));
 const history=collectionHistory(text),latest=history.latest;let errors=history.errors;
@@ -626,7 +635,7 @@ for(const g of integrityGaps)console.log('review collection gap: '+g);
 if(pending)console.log('review collections pending: '+pending);
 if(errors)console.log('review collection gaps: '+errors);
 if(/^- finding-/m.test(text)){
- const p=cp.spawnSync('bash',[path.join(scripts,'scope-dispositions'),'--project',run],{encoding:'utf8',maxBuffer:Infinity});
+ const p=spawn('bash',[path.join(scripts,'scope-dispositions'),'--project',run],{encoding:'utf8',maxBuffer:Infinity});
  try{if(![0,3].includes(p.status))throw Error();const d=JSON.parse(p.stdout),n=d.findings.filter(f=>f.outstanding).length;if(n)console.log('outstanding findings: '+n);if(d.gaps.length)console.log('finding evidence gaps: '+d.gaps.length)}catch{console.log('finding projection unavailable — retain known findings')}
 }else if([...latest.values()].some(r=>r.reviewPath!==null))console.log('finding evidence gaps: source extraction unavailable');
 STATUS
@@ -739,6 +748,7 @@ RS_CONTINUITY=$continuity RS_RUNDIR=$rundir awk -v stalled="$stalled" -v tip="$t
     next
   }
   /^roastCodeCapped:/ { split(after($0, "roastCodeCapped:"), p, / · /); capc = p[1]; next }
+  /^roastCodeExit:/ { rce = after($0, "roastCodeExit:"); next }
   /^findingsLedger:/ { ledc = after($0, "findingsLedger:"); next }
   /^findingsLedgerDesign:/ { ledd = after($0, "findingsLedgerDesign:"); next }
   block == "parked" && /^[ \t]*- / {
@@ -769,6 +779,7 @@ RS_CONTINUITY=$continuity RS_RUNDIR=$rundir awk -v stalled="$stalled" -v tip="$t
     for (i = 1; i <= ndv; i++) if (!(dvsweep[i] && sweepok)) addq(dv[i])
     if (truthy(flag["skipPlanRoast"])) addq("plan roast skipped")
     if (truthy(flag["skipCodeRoast"])) addq("code roast skipped")
+    if (rce ~ /^(degraded|unavailable)/) addq("code roast: " rce)
     if (havecb) {
       split("escalated pendingRetry parked stalled", need, " ")
       for (i = 1; i <= 4; i++) if (!(need[i] in hascb)) addq(need[i] " bucket: none recorded")

@@ -1159,6 +1159,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	assemblyFailedRelay := d.Counter("assemblyFailed")  // the PR assembler relayed a failed assembly
 	assemblerDead := d.Counter("assemblerDead")         // the PR assembler relayed nothing: refused, dead or abandoned
 	assemblerLost := d.Counter("assemblerLost")         // the PR assembly failed: readiness unavailable
+	argsBadInput := d.Counter("argsBadInput")           // assemble-args exit 2: degraded on its inputs
 
 	// States are declared in graph order (the first is the start state), then
 	// wired.
@@ -1548,7 +1549,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	// unavailable -> hand assembly (the recipe cannot converge: one attempt).
 	assemble.Route(
 		wf.On(AssembleArgsOK, assemble.To(facts, "args assembled")),
-		wf.On(AssembleArgsBadInput, assemble.To(degraded, "degraded: bad input to assemble-args")),
+		wf.On(AssembleArgsBadInput, assemble.To(degraded, "degraded: bad input to assemble-args").With(argsBadInput.Inc())),
 		wf.On(AssembleArgsPromptDrift, assemble.To(degraded, "degraded: prompt-file drift")),
 		wf.On(AssembleArgsNodeUnavailable, assemble.To(hand, "node unavailable: hand assembly")))
 	hand.Dispatch(wf.ModelTier(wf.TierLight))
@@ -1694,6 +1695,26 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	wf.Yield(capped, yield(Capped))
 	// Reached from any failing step, before or after the report write: the
 	// report ref is empty unless the write succeeded.
-	wf.Yield(degraded, yield(Degraded))
+	wf.Yield(degraded, func(c wf.Ctx) RoastResult {
+		res := yield(Degraded)(c)
+		// Only a round that degraded on its inputs (assemble-args exit 2) is
+		// pinned on unverifiable review inputs; a later failure of a round
+		// that went on with unavailable readiness is an ordinary degraded one.
+		if c.Count(argsBadInput) > 0 {
+			res.ReviewInputsUnavailable = unavailableCause(wf.ComputedOf(c, readiness).ReadinessJSON)
+		}
+		return res
+	})
 	return wf.Typed[RoastInput, RoastResult](d)
+}
+
+// unavailableCause is the cause of a round's unavailable readiness provenance
+// as one line, without readinessOf's "assembler: unavailable — " prefix; ""
+// when the readiness was available or never derived.
+func unavailableCause(readinessJSON string) string {
+	var r RoastReadiness
+	if json.Unmarshal([]byte(readinessJSON), &r) != nil || r.Provenance != "unavailable" {
+		return ""
+	}
+	return strings.Join(strings.Fields(strings.TrimPrefix(r.Basis, "assembler: unavailable — ")), " ")
 }

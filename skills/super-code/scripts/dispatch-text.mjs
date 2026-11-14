@@ -130,7 +130,7 @@ function loadBuilders(cfg) {
 // Mechanical captured-Git selection only. This path exits before loading Workflow builders.
 // Collection metadata remains the authority; directory names alone never grant an exemption.
 function reviewInputs(repo, base, head, out, current = null) {
-  const git = (...args) => execFileSync('git', ['--literal-pathspecs', ...args], { cwd: repo, maxBuffer: 64 * 1024 * 1024 })
+  const git = (...args) => execFileSync('git', ['--literal-pathspecs', ...args], { cwd: repo, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 })
   const hash = bytes => createHash('sha256').update(bytes).digest('hex')
   const safe = p => typeof p === 'string' && p !== '' && !p.includes('\\') && !p.includes('\0') && !posix.isAbsolute(p) && p.split('/').every(s => s && s !== '.' && s !== '..')
   const idOK = id => typeof id === 'string' && /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(id)
@@ -138,7 +138,7 @@ function reviewInputs(repo, base, head, out, current = null) {
   for (const sha of [base, head]) {
     if (!/^[0-9a-f]{40,64}$/.test(String(sha))) fail('review-inputs needs full captured --base and --head commits')
     try { if (git('rev-parse', '--verify', sha + '^{commit}').toString().trim() !== sha) throw Error() }
-    catch { fail('review-inputs cannot verify captured commit ' + sha) }
+    catch (e) { fail('review-inputs cannot verify captured commit ' + sha + (e.message ? ': ' + (e.code ? e.code + ': ' : '') + e.message.trim() : '')) }
   }
   try {
     const entries = readdirSync(out)
@@ -265,7 +265,7 @@ function reviewInputs(repo, base, head, out, current = null) {
         const inputs = [...files.keys()].filter(p => p.startsWith(assembled))
         let bounded = false
         let boundedReportPresent = false
-        try { boundedReportPresent = blob(posix.join(archive, prefix + '.md')).toString().startsWith('# Bounded captured-source review\n') } catch {}
+        try { boundedReportPresent = blob(posix.join(archive, prefix + '.md')).toString().startsWith('# Bounded captured-source review\n') } catch (e) { if (e.code) fail('review-inputs cannot run git: ' + e.code + ': ' + e.message) }
         if (r.assemblyArchive !== undefined || boundedReportPresent || (inputs.length && !files.has(assembled + 'digest.md'))) {
           try {
             validateFailedAssembly({ record: r, read: p => blob(posix.join(archive, p)), capturedSource: (b, h) => {
@@ -516,7 +516,7 @@ if (kind === 'review-inputs') {
 if (kind === 'bounded-review') {
   if (!boundSource || !['selection', 'draft', 'coverage', 'out'].every(k => o[k])) fail('bounded-review needs --selection, --draft, --coverage and --out plus persisted source')
   const { base, head } = boundSource
-  const git = (...args) => execFileSync('git', ['--literal-pathspecs', ...args], { cwd: worktree, maxBuffer: 64 * 1024 * 1024 }).toString()
+  const git = (...args) => execFileSync('git', ['--literal-pathspecs', ...args], { cwd: worktree, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 }).toString()
   try {
     for (const sha of [base, head]) if (git('rev-parse', '--verify', sha + '^{commit}').trim() !== sha) throw Error('captured commit unavailable')
     const bytes = readFileSync(o.selection), selection = JSON.parse(bytes), coverage = JSON.parse(readFileSync(o.coverage, 'utf8'))
@@ -541,7 +541,7 @@ if (kind === 'bounded-review') {
       try { lstatSync(p); throw Error('partial artifact already exists; preserve it: ' + p) } catch (e) { if (e.code !== 'ENOENT') throw e }
     }
     const draft = readFileSync(o.draft, 'utf8')
-    const extraction = JSON.parse(execFileSync('bash', [join(here, 'report-verdict'), '--complete', '--source', invocationId + '/bounded-draft', resolve(o.draft)], { encoding: 'utf8' }))
+    const extraction = JSON.parse(execFileSync('bash', [join(here, 'report-verdict'), '--complete', '--source', invocationId + '/bounded-draft', resolve(o.draft)], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }))
     if (extraction.kind !== 'final-review' || !/^## Verdict\r?$/m.test(draft) || !/^## Untested scope\r?$/m.test(draft)) throw Error('bounded draft must use strict final-review headings')
     const verdict = 'not ready (unreviewed: whole-epic coverage and omission provenance remain incomplete)'
     const hash = b => createHash('sha256').update(b).digest('hex')

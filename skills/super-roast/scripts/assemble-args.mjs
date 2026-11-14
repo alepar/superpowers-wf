@@ -150,13 +150,15 @@ function stanceBlocks(secs, file) {
 
 // ---- inputs for the artifact under review ----
 const shell = s => "'" + String(s).replaceAll("'", "'\\''") + "'"
+// A git failure's first message line plus the first line of git's own stderr (its `fatal:` reason).
+const gitError = e => [e.message.split('\n')[0], String(e.stderr ?? '').trim().split('\n')[0]].filter(Boolean).join(': ')
 let source = null
 if (mode === 'pr' && (opt.repo || opt.base || opt.head)) {
   if (!(opt.repo && opt.base && opt.head)) die(2, '--repo, --base and --head go together')
   try {
     const commit = ref => execFileSync('git', ['-C', opt.repo, 'rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
     source = { repo: resolve(opt.repo), base: commit(opt.base), head: commit(opt.head) }
-  } catch (e) { die(2, `cannot resolve PR source commits: ${e.message.split('\n')[0]}`) }
+  } catch (e) { die(2, `cannot resolve PR source commits: ${gitError(e)}`) }
 }
 const pathspec = excludes.length ? [':(top)', ...excludes.map(g => `:(top,exclude,glob)${g}`)] : []
 const diffCmd = source ? `git -C ${shell(source.repo)} diff ${source.base}...${source.head}${pathspec.length ? ' -- ' + pathspec.map(shell).join(' ') : ''}` : null
@@ -170,10 +172,10 @@ function triageInput() {
   if (!diffCmd) die(2, 'PR mode needs --diff-stat, or --repo/--base/--head to compute it')
   try {
     const range = `${source.base}...${source.head}`
-    const names = execFileSync('git', ['-C', opt.repo, 'diff', '--name-status', range, ...(pathspec.length ? ['--', ...pathspec] : [])], { encoding: 'utf8' }).trim()
-    const stat = execFileSync('git', ['-C', opt.repo, 'diff', '--shortstat', range, ...(pathspec.length ? ['--', ...pathspec] : [])], { encoding: 'utf8' }).trim()
+    const names = execFileSync('git', ['-C', opt.repo, 'diff', '--name-status', range, ...(pathspec.length ? ['--', ...pathspec] : [])], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+    const stat = execFileSync('git', ['-C', opt.repo, 'diff', '--shortstat', range, ...(pathspec.length ? ['--', ...pathspec] : [])], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
     return `Diff ${range}:\n${names}\n${stat}`
-  } catch (e) { die(2, `git diff failed: ${e.message.split('\n')[0]}`) }
+  } catch (e) { die(2, `git diff failed: ${gitError(e)}`) }
 }
 
 // ---- config defaults (rosters read from the skill's own files) ----

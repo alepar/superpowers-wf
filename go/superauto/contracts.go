@@ -323,6 +323,11 @@ type RoastResult struct {
 	// added; the caller merges its fixer's settlement into it for the next
 	// round's RoastInput.Disposition.
 	Disposition FindingDisposition `json:"disposition"`
+	// ReviewInputsUnavailable is why a round's review inputs could not be
+	// verified (its readiness provenance unavailable), on one line, when the
+	// round degraded on those inputs (assemble-args exit 2); empty otherwise. The caller records it as roastCodeExit
+	// `unavailable (<cause>)`.
+	ReviewInputsUnavailable string `json:"reviewInputsUnavailable,omitempty"`
 }
 
 // Terminal markers of the super-roast sub-definition, one per RoastVerdict.

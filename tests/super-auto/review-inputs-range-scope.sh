@@ -124,5 +124,17 @@ PROV="$T/out-$n/generated-input-provenance.md"
 TOTAL=$(jq_ 'j.outOfRange.length')
 grep -q "^- Outside captured range: $TOTAL informational entries .*review-inputs.json" "$PROV" && pass "N count line names the total and review-inputs.json" || fail "N provenance count line"
 
+echo "Git that fails to spawn"
+# A spawn failure (here EACCES; EPERM under a sandbox) is named, never hidden behind "cannot verify".
+mkdir -p "$T/nogit"; : >"$T/nogit/git"; chmod -x "$T/nogit/git"
+NODE=$(command -v node)
+n=$((n + 1))
+set +e
+PATH="$T/nogit" "$NODE" "$DT" --ledger "$T/ledger.md" review-inputs --base "$PRIOR" --head "$P" --out-dir "$T/out-$n" >"$T/stdout-$n" 2>&1
+code=$?
+set -e
+expect "O review-inputs with an unspawnable git" 2
+grep -q "cannot verify captured commit $PRIOR: EACCES: spawnSync git EACCES" "$T/stdout-$n" && pass "O the error names the spawn code and message" || { fail "O the error lacks the spawn code"; cat "$T/stdout-$n"; }
+
 [ "$FAILURES" -eq 0 ] || { echo "FAILURES: $FAILURES"; exit 1; }
 echo "review-inputs-range-scope: all passed"

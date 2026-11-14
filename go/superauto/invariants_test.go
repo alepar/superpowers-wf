@@ -537,10 +537,10 @@ func TestInvariant08ValidatedRouting(t *testing.T) {
 			t.Errorf("%s: kind %q cases %v argv %v, want a %s command routed by Cases", name, s.Kind, s.Cases, s.Argv, script)
 		}
 	}
-	// ConvergedTest reads the roast report's typed result and routes on the four
+	// ConvergedTest reads the roast's typed results and routes on the five
 	// verdicts of a closed enum; no script and no markdown is read.
-	if s := topState(t, "ConvergedTest"); s.Kind != "compute" || s.Cases == nil || len(s.Cases.Cases) != 4 {
-		t.Errorf("ConvergedTest: kind %q cases %v, want a compute routed by the four converged-verdict cases", s.Kind, s.Cases)
+	if s := topState(t, "ConvergedTest"); s.Kind != "compute" || s.Cases == nil || len(s.Cases.Cases) != 5 {
+		t.Errorf("ConvergedTest: kind %q cases %v, want a compute routed by the five converged-verdict cases", s.Kind, s.Cases)
 	}
 	amend := findState(t, findDef(t, v, "redesign-cycle"), "AmendChecked")
 	if amend.Kind != "command" || amend.Cases == nil || !strings.Contains(strings.Join(amend.Argv, " "), "amend-check") {

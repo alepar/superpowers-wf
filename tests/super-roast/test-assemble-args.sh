@@ -166,6 +166,7 @@ assert.equal(readFileSync(`${dir}/review-two/source.txt`, 'utf8'), 'reviewed\n')
 assert.equal(readFileSync(`${dir}/review-two/output.txt`, 'utf8'), 'other review\n')
 const bad = spawnSync('bash', [assembler, '--mode', 'pr', '--inputs', 'x', '--repo', repo, '--base', base, '--head', 'missing-ref', '--diff-stat', 'M source.txt'], { encoding: 'utf8' })
 assert.equal(bad.status, 2, 'unresolved source is rejected even with a supplied stat')
+assert.match(bad.stderr, /cannot resolve PR source commits: .*: fatal: /, 'the rejection keeps git\'s own fatal: reason')
 console.log('  [PASS] captured PR inputs survive caller advancement; independent mutable reproductions preserve caller and sibling')
 NODE
 

@@ -1123,6 +1123,25 @@ func TestRegressionUnreadableReportDegrades(t *testing.T) {
 	}
 }
 
+// A code roast that degraded because its review inputs could not be verified
+// records roastCodeExit with the cause, not a bare degraded.
+func TestRoastUnavailableReviewInputsRecordsCause(t *testing.T) {
+	r := newTopRun(t)
+	cause := "review-inputs cannot verify captured commit e22c0b7: EPERM: spawnSync git EPERM"
+	tr := r.run(t, Options{Autonomous: true}, append([]wftest.Step{designDone(), codeDrained(),
+		wftest.SubmitAt("fakeRoastRound", RoastResult{Verdict: Degraded, ReviewInputsUnavailable: cause})}, reportSteps()...)...)
+	assertRouteOrderIn(t, tr.Route(), "", "ConvergedTest", "FinalSHAGate")
+	var exits []string
+	for _, e := range wftest.Applied(r.world) {
+		if a := argvString(e); strings.Contains(a, "roastCodeExit") {
+			exits = append(exits, a)
+		}
+	}
+	if len(exits) != 1 || !strings.Contains(exits[0], "roastCodeExit unavailable ("+cause+")") {
+		t.Errorf("roastCodeExit writes %q, want one unavailable (%s); route %v", exits, cause, tr.Route())
+	}
+}
+
 // assertRouteOrderIn requires the states, each qualified with prefix, to appear
 // in the route in order.
 func assertRouteOrderIn(t *testing.T, route []string, prefix string, states ...string) {

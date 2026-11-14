@@ -53,6 +53,22 @@ assert_eq "$code" 2 "round mode exits 2"
 assert_has "$(cat "$T/err")" "usage: scope-dispositions --project RUN_MD" "round mode prints the --project usage"
 
 echo
+echo "shipped helper spawns never use the default stdin pipe"
+# A default stdin pipe makes Node close its write end, which a seccomp sandbox refuses (EPERM):
+# every execFileSync/spawnSync/execSync call in a shipped helper ignores stdin or feeds `input:`.
+# The call and the next three lines (a multi-line options object) are checked.
+bad=$(cd "$REPO_ROOT" && grep -rlE 'child_process' skills hooks scripts 2>/dev/null | while IFS= read -r f; do
+  awk -v F="$f" '
+    { line[NR] = $0 }
+    END {
+      for (i = 1; i <= NR; i++) if (line[i] ~ /(execFileSync|spawnSync|execSync)\(/) {
+        w = line[i] line[i + 1] line[i + 2] line[i + 3]
+        if (w !~ /stdio: ?(\[ ?'\''ignore'\''|'\''ignore'\'')/ && w !~ /input: /) print F ":" i
+      }
+    }' "$f"
+done)
+assert_eq "${bad:-none}" "none" "every shipped helper spawn ignores stdin or feeds input: (offenders: ${bad:-none})"
+
 echo "report-status"
 RS="$REPO_ROOT/skills/super-auto/scripts/report-status"
 RF="$SCRIPT_DIR/fixtures/report-status"
@@ -146,6 +162,11 @@ assert_eq "$out" "status: completed with 0 unresolved Blocking, 2 escalations [d
 qualifier: low coverage
 qualifier: code findings parked" "parked escalation plus codeBuckets.escalated count as escalations; one qualifier line each"
 assert_eq "$(rs_status "$RF/roast-skipped.md")" "status: clean [degraded: plan roast skipped, code roast skipped]" "skipped roasts (t/f flag values) are qualifiers"
+for exit in converged 'unavailable (review-inputs cannot verify captured commit e22c0b7: EPERM: spawnSync git EPERM)' degraded-keys; do
+  { cat "$RF/clean.md"; printf 'roastCodeExit: %s\n' "$exit"; } > "$T/roast-exit.md"
+  case $exit in converged) want="status: clean" ;; *) want="status: clean [degraded: code roast: $exit]" ;; esac
+  assert_eq "$(rs_status "$T/roast-exit.md" --tip 3f9c2e1)" "$want" "roastCodeExit $exit: a degraded or unavailable exit is a code roast qualifier"
+done
 assert_eq "$(rs_status "$RF/code-capped.md")" "status: completed with 2 unresolved Blocking, 0 escalations" "roastCodeCapped keys (comma-bearing locations) count as unresolved Blocking"
 assert_eq "$(rs_status "$RF/code-thrash.md")" "status: completed with 2 unresolved Blocking, 0 escalations" "roastCodeCapped written at a thrash exit counts its keys"
 assert_eq "$(rs_status "$RF/disputed-capped.md" --tip 9e8d7c6)" "status: completed with 1 unresolved Blocking, 0 escalations" "a disputed Blocking ledger row whose key roastCodeCapped also holds counts once"

@@ -350,6 +350,9 @@ const (
 	verdictRegression topVerdict = "converged-with-regression"
 	verdictOpen       topVerdict = "not-converged"
 	verdictBad        topVerdict = "bad-report"
+	// verdictUnavailable: the round degraded because its review inputs could
+	// not be verified; the cause is recorded, never a bare degraded.
+	verdictUnavailable topVerdict = "review-inputs-unavailable"
 
 	capThrash   topCap = "thrash"
 	capLocal    topCap = "local"
@@ -579,7 +582,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	stales := wf.NewEnum(d, "stale-answer", staleRestart, staleFollow)
 	resumes := wf.NewEnum(d, "resume-key", resumeKeys...)
 	landed := wf.NewEnum(d, "code-landed", true, false)
-	verdicts := wf.NewEnum(d, "converged-verdict", verdictConverged, verdictRegression, verdictOpen, verdictBad)
+	verdicts := wf.NewEnum(d, "converged-verdict", verdictConverged, verdictRegression, verdictOpen, verdictBad, verdictUnavailable)
 	caps := wf.NewEnum(d, "cap-branch", capThrash, capLocal, capRedesign, capGapBlocked)
 	redesigns := wf.NewEnum(d, "redesign-answer", redesignTake, redesignLocal)
 
@@ -933,6 +936,9 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// An unreadable report is a bad report, never a clean one (invariant 14),
 	// and so is a degraded one: its empty findings are the reporter's failure.
 	converged := wf.NewCompute[ConvergedTest, topVerdict](d, func(c wf.Ctx) (topVerdict, error) {
+		if wf.ChildResult(c, roastCode).ReviewInputsUnavailable != "" {
+			return verdictUnavailable, nil
+		}
 		rep, err := readRoast(c)
 		if err != nil || roastDegraded(rep) {
 			return verdictBad, nil
@@ -1731,6 +1737,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		wf.On(verdictOpen, converged.To(keys, "not converged: step back")),
 		wf.On(verdictBad, converged.To(drift, "unreadable report: unknown inspection is never clean").
 			With(topSetField("roastCodeExit", "degraded"))),
+		wf.On(verdictUnavailable, converged.To(drift, "review inputs unverified: the cause is recorded").
+			With(topSetField("roastCodeExit", "unavailable ({reviewInputsUnavailable})"))),
 	))
 
 	// ------------------------------------------------ edges: S5.1

@@ -1800,6 +1800,59 @@ func TestFailedAssemblyRelayRoutesToAssemblerLost(t *testing.T) {
 		"review readiness incomplete: coverage unknown, provenance unavailable; basis: "+want.Basis)
 }
 
+// A round whose review inputs could not be verified and which then degrades
+// on them (assemble-args exit 2) carries the relayed cause in its result, on
+// one line, so the caller records why, never a bare degraded. A round that
+// goes on with unavailable readiness and degrades for another reason does not.
+func TestDegradedRoundCarriesReviewInputsCause(t *testing.T) {
+	cause := "review input selection: review-inputs exited 2:\ndispatch-text: review-inputs cannot verify captured commit e22c0b7:\n  EPERM: spawnSync git EPERM"
+	oneLine := "review input selection: review-inputs exited 2: dispatch-text: review-inputs cannot verify captured commit e22c0b7: EPERM: spawnSync git EPERM"
+	want := readinessOf(roastEvidence{Mode: ModePR, AssemblerRan: true, Assembled: RoastAssembled{Exit: 2, Cause: cause}})
+	unready := map[string]any{"coverage": want.Coverage, "provenance": want.Provenance, "basis": want.Basis}
+	for _, c := range []struct {
+		name, failing string
+		argv          []string
+		steps         []wftest.Step
+		want          string
+	}{
+		{"assemble-args exit 2", "assemble-args", []string{"bash", "/skills/super-roast/scripts/assemble-args"}, nil, oneLine},
+		{"report write failed", "report write", []string{"bash", "-c", roastWriteReportScript}, prRound(panelSteps(true, false, true), okReport), ""},
+	} {
+		r := newRoastRun(t, prInput(2), []string{"correctness"}, unready, true)
+		r.assembled = RoastAssembled{Dir: r.assembled.Dir, Exit: 2, Fits: "unavailable", Cause: cause}
+		code := 2
+		if c.failing == "report write" {
+			code = 1
+		}
+		wftest.Exit(r.world, code, c.argv...)
+		tr := r.run(c.steps...)
+		if !routed(tr, "super-roast/RoastDegraded") {
+			t.Fatalf("%s: route %v does not end in RoastDegraded", c.name, tr.Route())
+		}
+		if got := settledRoastResult(t, tr).ReviewInputsUnavailable; got != c.want {
+			t.Errorf("%s: degraded result's review-inputs cause %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
+// settledRoastResult is the result the harness's roast child settled with.
+func settledRoastResult(t *testing.T, tr *wftest.Trace) RoastResult {
+	t.Helper()
+	for _, rec := range tr.Journal() {
+		var d wf.ChildSettledData
+		if rec.Kind != wf.JournalChildSettled || json.Unmarshal(rec.Data, &d) != nil || d.State != "rhSub" {
+			continue
+		}
+		var res RoastResult
+		if err := json.Unmarshal(d.Result, &res); err != nil {
+			t.Fatal(err)
+		}
+		return res
+	}
+	t.Fatal("the roast child never settled")
+	return RoastResult{}
+}
+
 func TestDesignRoundReadinessFromCleanSpec(t *testing.T) {
 	r := newRoastRun(t, designInput(2), []string{"premortem"}, readyOK, false)
 	r.run(wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{}, Domains: []string{}}))
