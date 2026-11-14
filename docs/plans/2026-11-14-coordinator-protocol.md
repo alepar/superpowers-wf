@@ -158,6 +158,17 @@ growing context on every turn (evidence/hermes-ds/cost-2a.txt). Rules:
 The bound is a test: a 40-unit fan-out driven to its end adds under 20 KB of engine output to the
 coordinator's context.
 
+C2b. **A brief is one fixed line.** In the Hermes run, 17 of 18 round-2 roast judges failed
+because the coordinator shortened their briefs ("same pattern as above") instead of passing them
+verbatim. A weaker model will compress anything it is asked to copy. So there is nothing to
+compress: the brief `next` hands out is one line of the same shape for every unit,
+`run: wf prompt <token>, then do what it prints`, and everything the child needs comes from that
+call. The spawn parameters (model, effort, fresh context) are separate fields, not prose.
+
+C2c. **The run says when it is over, and only then.** The same coordinator sent a "final report"
+while the run was still in its roast. The bootstrap's last line is the rule: report only after
+`next` prints the ended instruction, and quote it.
+
 C3. **One generation of verbs.** `submit`, `fail` and the bare-`next` wave alias are removed. The
 coordinator's verbs are `next`, `wait`, `status`, `answer`, `retry`, `heartbeat`. The child's are
 `prompt`, `validate`, `done`, `failed`. Author tools (`lint`, `graph`, `mermaid`, `hash`) move under
