@@ -48,6 +48,12 @@ epic and refuses on any of these, naming the beads:
 - **two owners** of one path or capability (the existing closure rule);
 - **dangling dependency** (85): an open task blocked by a closed-as-superseded bead whose
   replacement it doesn't depend on;
+- **no-progress decomposition** (hermes-ds 2b): an epic with a single child, or a child whose
+  `owns` equals its parent's. On DeepSeek flash one single-file task ("implement the Buffer
+  methods") was promoted and re-decomposed into a copy of itself five levels deep, 8 minutes a
+  level, before the scope tripwire would have stopped it. The refusal's fix is fixed: the epic is
+  demoted back to a task and its copy removed. Promotion itself is refused for a task that owns one
+  file;
 - **cycle**, and a task outside the epic tree or with an undeclared repo (multi-repo B3).
 
 A3. **Every writer goes through it.** The gate is a Compute state (or check) placed after each of:
@@ -74,6 +80,7 @@ Tests:
   and the repaired tree passes;
 - the item 85 shape: supersede leaves a dependent on the old bead → refused;
 - a judge-proposed edge lands without a human; one that would cycle is refused;
+- a promoted task decomposed into one child owning the same things → refused, demoted;
 - the lint fails on a new tracker-writing state that bypasses the gate.
 
 ## B. Ready work is re-derived when asked (item 96)

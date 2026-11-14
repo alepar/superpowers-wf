@@ -137,11 +137,14 @@ C1. **The standing text is the loop.** After the run header and one harness line
 
 ```
 loop:
-  n = how many units you will start now, within your own limit
-  wf next <n>      -> spawn each unit from its brief, exactly as given
-  wf wait          -> do what each printed event says
-until wf status reports ended
+  n = how many units you can start now, within your own limit
+  wf next <n> --wait   -> do what it prints (spawn these units / answer this / the run ended)
 ```
+
+One verb drives the run (user ruling 2026-11-14). `next --wait` returns only when the run has
+something for the coordinator: units to spawn, a gate, a stall, a stop or the end. Otherwise it
+blocks up to a timeout below the harness's tool limit, then prints one line, "nothing yet: run the
+same command again". A separate `wait` verb is not needed and is removed.
 
 Target: under 2 KB on either harness, measured by a test.
 
@@ -158,10 +161,9 @@ apply:
 C2a. **Waiting costs nothing.** In the Hermes run the coordinator alone was 40% of the spend
 ($1.43 of $3.55, and half of all cache-read tokens): its `status`/`wait` polling loop re-read a
 growing context on every turn (evidence/hermes-ds/cost-2a.txt). Rules:
-- `wait` blocks until there is something the coordinator must act on (a unit to spawn, a gate, a
-  stall, the end), up to the harness's tool timeout, and prints only that. A child finishing is
-  not an event when nothing new became ready;
-- `next` and `wait` print one short line per unit; the brief is fetched by the child, never
+- `next --wait` (C1) is the only call in the loop. A child finishing is not an event when nothing
+  new became ready, so it doesn't return for it;
+- it prints one short line per unit; the brief is fetched by the child, never
   echoed to the coordinator;
 - the loop never asks for `status`. `status` is for a human or a resume.
 The bound is a test: a 40-unit fan-out driven to its end adds under 20 KB of engine output to the
@@ -181,8 +183,8 @@ while the run was still in its roast. The bootstrap's last line is the rule: rep
 C2d. **A stop is the engine's, not a request.** On the flash run (hermes-ds 2b) the coordinator
 ignored two stop messages and handed out a new unit (journal seq 559); it had to be killed. A
 message to a weak coordinator is not a control. `wf stop <run>` (anyone can run it: a human, a
-budget watcher) journals a stop. From then on `next` offers nothing and prints the ended-for-now
-instruction, `wait` returns it at once, and children already running finish and submit. `wf
+budget watcher) journals a stop. From then on `next` offers nothing and returns the ended-for-now
+instruction at once, and children already running finish and submit. `wf
 resume` clears it. This is the one piece of pause/drain that something now needs.
 
 C2e. **Evidence that copying can't be instructed.** With the supervisor line "pass every brief
@@ -191,7 +193,7 @@ briefs verbatim; the rest were cut after the output path, losing the refusal and
 C2b is the fix; no wording is.
 
 C3. **One generation of verbs.** `submit`, `fail` and the bare-`next` wave alias are removed. The
-coordinator's verbs are `next`, `wait`, `status`, `answer`, `retry`, `heartbeat`. The child's are
+coordinator's verbs are `next`, `status`, `answer`, `retry`, `heartbeat`, `stop`. The child's are
 `prompt`, `validate`, `done`, `failed`. Author tools (`lint`, `graph`, `mermaid`, `hash`) move under
 `wf dev`, so `--help` for a running coordinator shows six verbs.
 
