@@ -20,6 +20,11 @@ Evidence:
     coordinator's id. A grep for the claim token finds two files, the child's rollout and the
     coordinator's (its dispatch carries the token).
 
+- the first lesser-model run (2026-11-14, vision tab): Hermes 0.23.1 with DeepSeek v4 pro through
+  OpenRouter drove a 4-unit review workflow to success in 2 minutes and 134k tokens, on the Claude
+  bootstrap it was wrongly given. It could not supply `--session` or `--agent`, and it ran two
+  units inline (A3a, A3b).
+
 User rulings (2026-11-14, in the vision pane): each harness gets only its own instructions; the
 Codex child lookup should be codified; try the four reductions below.
 
@@ -67,6 +72,20 @@ A3. **Per-harness adapter, one interface.** `ResolveChild(env, token) (session, 
 lives in a harness adapter package, with the model, effort and agent-type tables and the sandbox
 text that sit in package `wf` today (`wf/harness_defaults.go`, `wf/harness_git.go`,
 `wf/engine_liveness.go`). The engine calls the interface. An unknown harness resolves nothing.
+
+A3a. **The harness is the coordinator's, read when it asks.** Today the harness is recorded when
+the run is created, from the environment of whoever ran `run`. A run created from one harness and
+driven by another gets the wrong instructions (seen 2026-11-14: a run created from a Claude shell
+and driven by Hermes was told how to use Claude's Agent tool). The adapter is chosen from the
+environment of each `next` call, and journaled per coordinator session.
+
+A3b. **A coordinator never does a child's unit itself.** In the same run, Hermes hit its own
+delegation limit and ran two of three reviewer units inline, in the coordinator's context. The
+engine recorded them as ordinary children, so reviewer independence was lost unseen. Where the
+adapter can tell the caller's identity, a `prompt` claim that comes from the coordinator's own
+session is refused with the fix: "this unit needs its own agent; spawn it, or call `next` with a
+smaller n". Where it can't tell, the unit is journaled `context unverified` and the report counts
+those.
 
 A4. **`started` leaves the loop.** With A1-A3 the coordinator never calls `started` after a spawn.
 The verb stays for one release as a manual override and for a harness with no adapter. Token usage
