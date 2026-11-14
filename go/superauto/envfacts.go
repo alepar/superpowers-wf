@@ -19,7 +19,8 @@ import (
 // prompt can bind them ({network}, {toolchainCache}). They are facts, not
 // refusals: a probe that cannot decide says unknown, and a run never stops on
 // them. --param network=... (or toolchainCache=...) states a fact instead of
-// probing it.
+// probing it. They are derived only when a run is created (AtCreation): a
+// resume keeps the journaled facts and probes nothing.
 const (
 	NetworkParam        = "network"
 	ToolchainCacheParam = "toolchainCache"
@@ -43,9 +44,9 @@ var networkInput = wf.Bound("NETWORK", "{"+NetworkParam+"}")
 func envFactParams() []wf.ParamSpec {
 	return []wf.ParamSpec{
 		{Name: NetworkParam, Value: "available|unavailable|unknown", Source: "one probe of the module proxy or registry the workspace's toolchain uses",
-			Derive: func(rc wf.RunContext) (string, error) { return deriveNetworkFact(rc.Workspace), nil }},
+			AtCreation: true, Derive: func(rc wf.RunContext) (string, error) { return deriveNetworkFact(rc.Workspace), nil }},
 		{Name: ToolchainCacheParam, Value: "writable|not writable|unknown", Source: "a write probe of the toolchain's build cache (Go: go env GOCACHE)",
-			Derive: func(rc wf.RunContext) (string, error) { return deriveToolchainCacheFact(rc.Workspace), nil }},
+			AtCreation: true, Derive: func(rc wf.RunContext) (string, error) { return deriveToolchainCacheFact(rc.Workspace), nil }},
 	}
 }
 

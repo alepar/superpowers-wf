@@ -2,6 +2,7 @@ package superauto
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -46,10 +47,13 @@ const (
 	TaskAlreadyMergedStatus TaskStatus = "already-merged"
 	TaskBlockedStatus       TaskStatus = "blocked"
 	TaskQuarantinedStatus   TaskStatus = "quarantined"
+	// TaskClosedElsewhereStatus is a task whose bead was closed outside the
+	// run (another agent, a human) before its merge: done, and not merged.
+	TaskClosedElsewhereStatus TaskStatus = "closed-elsewhere"
 )
 
 // TaskStatuses lists every TaskStatus.
-var TaskStatuses = []TaskStatus{TaskMergedStatus, TaskAlreadyMergedStatus, TaskBlockedStatus, TaskQuarantinedStatus}
+var TaskStatuses = []TaskStatus{TaskMergedStatus, TaskAlreadyMergedStatus, TaskBlockedStatus, TaskQuarantinedStatus, TaskClosedElsewhereStatus}
 
 // TaskResult is the typed result of one task instance, keyed by TaskItem.ID in
 // the Map's join result.
@@ -118,7 +122,7 @@ func reduceRound(j wf.MapResult[string, TaskResult], rootEligible bool, nullRoun
 			nulls++
 		}
 		switch in.Result.Status {
-		case TaskMergedStatus, TaskAlreadyMergedStatus:
+		case TaskMergedStatus, TaskAlreadyMergedStatus, TaskClosedElsewhereStatus:
 			progress = true
 		case TaskBlockedStatus, TaskQuarantinedStatus:
 		default:
@@ -188,7 +192,7 @@ func tallyRound(prev codeRoundOut, j wf.MapResult[string, TaskResult], r codeRou
 	out := codeRoundOut{Round: r, Completed: []string{}, Escalated: []string{}, PendingRetry: []string{}, Parked: []string{}}
 	for id, status := range states {
 		switch status {
-		case TaskMergedStatus, TaskAlreadyMergedStatus:
+		case TaskMergedStatus, TaskAlreadyMergedStatus, TaskClosedElsewhereStatus:
 			out.Completed = append(out.Completed, id)
 		case TaskBlockedStatus:
 			out.Escalated = append(out.Escalated, id)
@@ -247,7 +251,7 @@ var codeObligations = map[string]string{
 	"Pre-flight, permission probe, script copy":                                        "Preflight (ContextPreflight) + Launch (RunMarkerRegister); script copy is comment: the run binds {skillsRoot} in Script.Argv, no definition step copies files",
 	"Round loop, stopReason, no-progress bound":                                        "RoundEnd + progressRounds / nullRounds counters (nullRounds scoped to progressRounds): a no-progress round with a swallowed null retries up to twice (consecutive), the third stops as outage or stalled; a no-progress round without a null stalls at once (6.8 bounded null-retry)",
 	"Concurrency window, hot-file cap":                                                 "Round Map: Requery over bd ready with no Parallel cap; the window is the coordinator's own limit (the n it passes to wf next). Beads declare no write set, so overlapping files are not predicted: a conflicting merge takes the task's one Rebase pass (Merge -> Rebase), a second conflict goes to Blocker",
-	"Single-flight merge, merge priority":                                              "task Merge: wf.Hold(merge, mergeLock) with mergeLock = d.Lock(\"merge\", wf.LockRunKey); the keyed git.Merge rides on the edges into Merge (Review CLEAN, Fix, Rebase rebased) and runs under that lock per wf.Hold's rule (lint hold-effect-outside), then Merge's containment check runs under the same lock; merge priority is comment: ready order from ReadyProbe, nothing reorders it here",
+	"Single-flight merge, merge priority":                                              "task Merge: wf.Hold(merge, mergeLock) with mergeLock = d.Lock(\"merge\", wf.LockRunKey); the keyed git.Merge rides on the one edge into Merge (MergeGuard, which Review CLEAN, Fix and Rebase rebased all pass) and runs under that lock per wf.Hold's rule (lint hold-effect-outside), then Merge's containment check runs under the same lock; merge priority is comment: ready order from ReadyProbe, nothing reorders it here",
 	"Result schemas, typed null semantics":                                             "typed Agent outputs + Enum-checked Cases tables; null reply is wf.Unavailable via Retry.OnClassBackoff (ReadyProbe)",
 	"INVALID→retry once→BLOCKED; RESOLVE once":                                         "task Review (review-valid check refuses INVALID, Retry(Const(2)) exhausted) → Blocker; Triage MaxVisits(Const(1)) bounds RESOLVE",
 	"Merge evidence fail-closed":                                                       "task Merge: exit 0 AND `merge-base --is-ancestor` evidence, else not merged: the first miss takes Rebase (once per pass) and the merge is retried at the new head, the second goes to Blocker; a failed git.merge aborts in the runtime, so the MERGE_HEAD claim is comment: a finished or aborted merge leaves no MERGE_HEAD and containment is the checkable evidence",
@@ -798,12 +802,17 @@ const (
 	fixDone codeFixStatus = "fixed"
 
 	rebaseDone codeRebase = "rebased"
+	// rebaseSuperseded: the rebase left no task commit because onto already
+	// carries the task's change (a sibling landed it). Head equals onto and By
+	// names the sibling (item 84).
+	rebaseSuperseded codeRebase = "superseded"
 
 	triageResolve  codeTriage = "RESOLVE"
 	triageEscalate codeTriage = "ESCALATE"
 
-	closeMerged  codeCloseKind = "merged"
-	closeAlready codeCloseKind = "already-merged"
+	closeMerged     codeCloseKind = "merged"
+	closeAlready    codeCloseKind = "already-merged"
+	closeSuperseded codeCloseKind = "superseded"
 )
 
 type (
@@ -836,6 +845,7 @@ type (
 		Status codeRebase `json:"status"`
 		Head   string     `json:"head"`
 		Onto   string     `json:"onto"`
+		By     string     `json:"by,omitempty"` // superseded: the integration commit (SHA and subject) that carries the change
 	}
 	codeTriageOut struct {
 		Verdict codeTriage `json:"verdict"`
@@ -947,9 +957,9 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	impls := wf.NewEnum(d, "impl-status", implDone, implAlreadyMerged)
 	verdicts := wf.NewEnum(d, "review-verdict", verdictClean, verdictNeedsFix, verdictInvalid)
 	fixes := wf.NewEnum(d, "fix-status", fixDone)
-	rebasesE := wf.NewEnum(d, "rebase-status", rebaseDone)
+	rebasesE := wf.NewEnum(d, "rebase-status", rebaseDone, rebaseSuperseded)
 	triages := wf.NewEnum(d, "triage-verdict", triageResolve, triageEscalate)
-	closes := wf.NewEnum(d, "close-kind", closeMerged, closeAlready)
+	closes := wf.NewEnum(d, "close-kind", closeMerged, closeAlready, closeSuperseded)
 	mergeLock := d.Lock("merge", wf.LockRunKey)
 	// resolves rises on the Triage RESOLVE edge, the entry edge of each later
 	// implementation pass; rebases is zeroed with it.
@@ -967,21 +977,23 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	}
 
 	type (
-		TaskBrief       struct{}
-		TaskPrepare     struct{}
-		Implement       struct{}
-		Review          struct{}
-		Fix             struct{}
-		Rebase          struct{}
-		Merge           struct{}
-		Close           struct{}
-		Blocker         struct{}
-		BlockerEdge     struct{}
-		Triage          struct{}
-		TaskDone        struct{}
-		TaskAlready     struct{}
-		TaskBlocked     struct{}
-		TaskQuarantined struct{}
+		TaskBrief           struct{}
+		TaskPrepare         struct{}
+		Implement           struct{}
+		Review              struct{}
+		Fix                 struct{}
+		Rebase              struct{}
+		MergeGuard          struct{}
+		Merge               struct{}
+		Close               struct{}
+		Blocker             struct{}
+		BlockerEdge         struct{}
+		Triage              struct{}
+		TaskDone            struct{}
+		TaskAlready         struct{}
+		TaskBlocked         struct{}
+		TaskQuarantined     struct{}
+		TaskClosedElsewhere struct{}
 	)
 
 	// TaskBrief is the start state: it reads the bead the implementer works from.
@@ -1008,13 +1020,27 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// It tests {head}, the accepted head the edge's git.Merge merged, never
 	// task-{id}, which an agent may have moved after done.
 	merge := wf.NewCommand[Merge](d, "git", "merge-base", "--is-ancestor", "{head}", "HEAD").In("{integrationWorktree}")
+	// MergeGuard re-reads the bead before every merge (item 81): one closed
+	// outside the run while the task worked (another agent, a human) is done,
+	// and is not merged over its closer's decision. It is a compute, so its
+	// read is journaled and replays on resume.
+	mergeGuard := wf.NewCompute[MergeGuard, bool](d, func(c wf.Ctx) (bool, error) {
+		b, err := wf.Observed(c, bd.Show("{id}"))
+		return b.Status == bd.Closed, err
+	})
+	mergeGuard.Observes(bd.Show("{id}"))
 	wf.Hold(merge, mergeLock)
 	// The containment check below owns the outcome of the git.Merge on the edges
 	// into Merge: only its exit 0 counts as merged.
 	wf.ChecksEdge(merge)
 	closeBead := wf.NewCompute[Close, codeCloseKind](d, func(c wf.Ctx) (codeCloseKind, error) {
-		if wf.OutputOf(c, impl).Status == implAlreadyMerged {
+		switch {
+		case wf.OutputOf(c, impl).Status == implAlreadyMerged:
 			return closeAlready, nil
+		case wf.OutputOf(c, rebase).Status == rebaseSuperseded:
+			// A superseded rebase ends the task: no pass follows it, so the
+			// latest rebase output is this pass's.
+			return closeSuperseded, nil
 		}
 		return closeMerged, nil
 	})
@@ -1050,6 +1076,10 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	blockedT := wf.NewTerminal[TaskBlocked](d, wf.Stopped)
 	wf.Yield(blockedT, func(c wf.Ctx) TaskResult {
 		return TaskResult{Status: TaskBlockedStatus, Head: wf.OutputOf(c, impl).Head}
+	})
+	closedElsewhere := wf.NewTerminal[TaskClosedElsewhere](d, wf.Success)
+	wf.Yield(closedElsewhere, func(c wf.Ctx) TaskResult {
+		return TaskResult{Status: TaskClosedElsewhereStatus, Head: wf.OutputOf(c, impl).Head}
 	})
 	quarantined := wf.NewTerminal[TaskQuarantined](d, wf.Stopped)
 	wf.Yield(quarantined, func(c wf.Ctx) TaskResult {
@@ -1133,8 +1163,8 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// re-dispatch, and a second INVALID or failed attempt exhausts to Blocker.
 	// Each visit of Review (one per implementation pass) gets a fresh budget,
 	// and a RESOLVE starts a new pass. Triage's MaxVisits(Const(1)) bounds the
-	// passes to two; CLEAN takes the edge into Merge carrying the
-	// keyed git.Merge effect, which runs under the merge lock because Merge
+	// passes to two; CLEAN goes to MergeGuard, whose edge into Merge carries
+	// the keyed git.Merge effect, which runs under the merge lock because Merge
 	// Holds it (wf.Hold: effects on an edge into a held state run under its
 	// locks); NEEDS_FIX gets the one fix pass.
 	review.Spec(tieredPromptFile(SkillPrompt("super-code/task-reviewer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(impl)}, reviewerParams()...)...),
@@ -1158,8 +1188,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 			return nil
 		}))
 	review.RouteCases(wf.Cases[Review, codeReviewVerdict](func(o codeReviewVerdict) codeVerdict { return o.Verdict }, verdicts,
-		wf.On(verdictClean, review.To(merge, "clean").With(
-			git.Merge(wf.KeyOf("merge", "{id}", "{head}"), "{worktree}", "{head}", "task-{id}", true))),
+		wf.On(verdictClean, review.To(mergeGuard, "clean")),
 		wf.On(verdictNeedsFix, review.To(fix, "needs fix")),
 		// Unreachable: review-valid refuses INVALID before routing. The table
 		// must still cover the enum value.
@@ -1183,9 +1212,24 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 			return nil
 		}))
 	fix.RouteCases(wf.Cases[Fix, codeFixOut](func(o codeFixOut) codeFixStatus { return o.Status }, fixes,
-		wf.On(fixDone, fix.To(merge, "fixed").With(
-			git.Merge(wf.KeyOf("merge", "{id}", "{head}"), "{worktree}", "{head}", "task-{id}", true))),
+		wf.On(fixDone, fix.To(mergeGuard, "fixed")),
 	))
+
+	// MergeGuard: an open bead merges; one closed elsewhere ends the task done
+	// and unmerged, its worktree kept as the record of the unmerged work. The
+	// one keyed git.Merge rides on the edge into Merge, under the merge lock.
+	toMerge := mergeGuard.To(merge, "bead open: merge").With(
+		git.Merge(wf.KeyOf("merge", "{id}", "{head}"), "{worktree}", "{head}", "task-{id}", true))
+	notOurs := mergeGuard.To(closedElsewhere, "bead closed elsewhere: done, not merged")
+	mergeGuard.Route(func(closed bool, _ wf.Ctx) wf.Edge[MergeGuard] {
+		if closed {
+			return notOurs
+		}
+		return toMerge
+	}, toMerge, notOurs)
+	mergeGuard.Retry(wf.Retry[MergeGuard](wf.Const(3), mergeGuard.To(blocker, "bd show before merge failed x3").With(failedAt["Merge"].Inc())).
+		OnClassBackoff(wf.Unavailable, mergeGuard.To(blocker, "bd show before merge unavailable after backoff").With(failedAt["Merge"].Inc()),
+			30*time.Second, time.Minute, 2*time.Minute))
 
 	// Merge: fail closed. The git.Merge effect on the edges in ran under the
 	// merge lock; the containment check runs under the same lock, and only
@@ -1212,10 +1256,13 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// merge is then retried at that head (a new effect key) under the merge lock.
 	rebase.Spec(tieredPromptFile(SkillPrompt("super-code/rebase-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(impl)}, rebaseParams()...)...),
 		wf.Retry[Rebase](wf.Const(2), rebase.To(blocker, "rebase failed twice").With(failedAt["Rebase"].Inc())),
-		taskHeadCheck(func(o codeRebaseOut) git.HeadFacts { return git.HeadFacts{Head: o.Head, Onto: o.Onto} }))
+		taskHeadCheck(func(o codeRebaseOut) git.HeadFacts {
+			return git.HeadFacts{Head: o.Head, Onto: o.Onto, AlreadyMerged: o.Status == rebaseSuperseded}
+		}),
+		supersededEvidence)
 	rebase.RouteCases(wf.Cases[Rebase, codeRebaseOut](func(o codeRebaseOut) codeRebase { return o.Status }, rebasesE,
-		wf.On(rebaseDone, rebase.To(merge, "rebased").With(
-			git.Merge(wf.KeyOf("merge", "{id}", "{head}"), "{worktree}", "{head}", "task-{id}", true))),
+		wf.On(rebaseDone, rebase.To(mergeGuard, "rebased")),
+		wf.On(rebaseSuperseded, rebase.To(closeBead, "superseded: the change is already on onto")),
 	))
 
 	// Close: keyed bd.Close on both ways in, then the task worktree goes (never
@@ -1224,6 +1271,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	closeBead.RouteCases(wf.Cases[Close, codeCloseKind](func(k codeCloseKind) codeCloseKind { return k }, closes,
 		wf.On(closeMerged, closeBead.To(closeChk, "closed").With(bd.Close(wf.KeyOf("close", "{id}"), "{id}", "merged"), removeTaskWorktree)),
 		wf.On(closeAlready, closeBead.To(alreadyChk, "closed (already merged)").With(bd.Close(wf.KeyOf("close", "{id}"), "{id}", "already merged"), removeTaskWorktree)),
+		wf.On(closeSuperseded, closeBead.To(alreadyChk, "closed (superseded)").With(bd.Close(wf.KeyOf("close", "{id}"), "{id}", "superseded by {by}"), removeTaskWorktree)),
 	))
 
 	// Blocker: file the blocker bead (label `blocker` only, no parent: off the
@@ -1383,6 +1431,61 @@ func rebaseParams() []wf.Input {
 func taskHeadCheck[O any](facts func(O) git.HeadFacts) wf.Check[O] {
 	return git.HeadCheck("{workspace}/{taskWorktree}", "{taskBase}", "{integrationBranch}", facts)
 }
+
+// supersededEvidence checks a superseded rebase (item 84): no task commit is
+// left (head equals onto), and by begins with the full SHA of a commit on onto
+// that landed after the task was cut (an ancestor of onto, not of the task
+// base). That rules out an agent naming the task's own base, or nothing, to
+// close a task whose change was lost rather than landed. Whether the named
+// commit carries exactly this change is the agent's judgment (rebase-prompt.md
+// step 5).
+var supersededEvidence = wf.Checkf("superseded-evidence", func(o codeRebaseOut, c wf.Ctx) error {
+	if o.Status != rebaseSuperseded {
+		return nil
+	}
+	if o.Head != o.Onto {
+		return fmt.Errorf("superseded: head %q must equal onto %q (no task commit is left)", o.Head, o.Onto)
+	}
+	reads, sha, err := supersededReads(o)
+	if err != nil {
+		return err
+	}
+	onOnto, err := wf.Observed(c, reads[0])
+	if err != nil {
+		return err
+	}
+	if !onOnto {
+		return fmt.Errorf("superseded: by %s is not on onto %s", sha, o.Onto)
+	}
+	inBase, err := wf.Observed(c, reads[1])
+	if err != nil {
+		return err
+	}
+	if inBase {
+		return fmt.Errorf("superseded: by %s was already on the task base: it is not the sibling change that landed since", sha)
+	}
+	return nil
+}).ObservesFrom(func(o codeRebaseOut) []wf.Reader {
+	reads, _, err := supersededReads(o)
+	if err != nil || o.Status != rebaseSuperseded {
+		return nil
+	}
+	return []wf.Reader{reads[0], reads[1]}
+})
+
+// supersededReads are the ancestry reads of a superseded rebase's by commit:
+// on onto, and on the task base.
+func supersededReads(o codeRebaseOut) ([2]wf.Observation[bool], string, error) {
+	sha, _, _ := strings.Cut(strings.TrimSpace(o.By), " ")
+	if !fullCommitSHA.MatchString(sha) {
+		return [2]wf.Observation[bool]{}, "", fmt.Errorf("superseded: by %q must begin with the full SHA of the integration commit that carries the change", o.By)
+	}
+	wt := "{workspace}/{taskWorktree}"
+	return [2]wf.Observation[bool]{git.IsAncestor(wt, sha, o.Onto), git.IsAncestor(wt, sha, "{taskBase}")}, sha, nil
+}
+
+// fullCommitSHA is a full SHA-1 or SHA-256 commit name.
+var fullCommitSHA = regexp.MustCompile(`^[0-9a-f]{40}([0-9a-f]{24})?$`)
 
 // reviewerParams are the bracket parameters of super-code's
 // task-reviewer-prompt.md. A definition run has no plan file: the brief is its

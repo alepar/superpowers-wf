@@ -29,8 +29,18 @@ retried by the engine after you report; you do not merge, close beads or clean u
    branch at [HEAD], and run `wf failed --class blocked --reason "BLOCKED_CONFLICT: <the
    conflicted files and why the two sides cannot both be kept>"`.
 5. On success, read the new tip with `git rev-parse [BRANCH]`. If it equals `onto`, the rebase
-   left no task commit: that is not `rebased`. Run `wf failed --class blocked --reason
-   "BLOCKED_EMPTY: no task commit left after rebasing onto <onto>"`.
+   left no task commit, and that is not `rebased`. Find out why:
+   - If git itself dropped every task commit as already applied, and you resolved no conflict by
+     discarding a task hunk, then `onto` already carries the task's change: a sibling task landed
+     it first, perhaps inside a larger commit or with a different diff. Find the integration commit
+     that carries it among `git log --format='%H %s' [HEAD]..<onto>`: the one whose diff holds the
+     task's change (when several share it, the earliest). Report status `superseded`, with `head`
+     and `onto` both set to `onto`, and `by` set to that commit's full SHA and subject. The engine
+     checks that the commit is on `onto` and landed after the task was cut, then closes the task as
+     a duplicate.
+   - Otherwise (you resolved a conflict toward `onto` and the task's change is lost, not landed),
+     run `wf failed --class blocked --reason "BLOCKED_EMPTY: no task commit left after rebasing
+     onto <onto>"`.
 
 ## Blocked and refusals
 
@@ -54,9 +64,12 @@ nothing that changes [WORKTREE] or [BRANCH].
 
 Return one JSON object with these fields:
 
-- `status`: exactly `rebased`. There is no blocked status: a blocked rebase goes to
-  `wf failed --class blocked` (see "Blocked and refusals").
-- `head`: the full commit SHA of the rebased tip of [BRANCH]. It descends from `onto` and differs
-  from it.
+- `status`: `rebased`, or `superseded` when onto already carries the task's change (step 5).
+  There is no blocked status: a blocked rebase goes to `wf failed --class blocked` (see "Blocked
+  and refusals").
+- `head`: the full commit SHA of the rebased tip of [BRANCH]. For `rebased` it descends from
+  `onto` and differs from it; for `superseded` it equals `onto`.
 - `onto`: the integration commit you rebased onto, as the full commit SHA `git rev-parse
   [INTEGRATION_BRANCH]` printed in step 2. `head` must descend from it.
+- `by`: `superseded` only: the full SHA and subject of the integration commit that carries the
+  task's change, for example `<sha> <subject>`.

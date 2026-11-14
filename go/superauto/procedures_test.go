@@ -381,8 +381,8 @@ func TestGitWritingPromptsBlockedAndDoneLast(t *testing.T) {
 	}
 
 	// Rebase: the first step resets BRANCH to HEAD; HEAD is an input; the
-	// output contract offers only rebased; conflict and empty rebases fail
-	// blocked.
+	// output contract offers rebased and superseded (item 84); a conflict, and
+	// an empty rebase whose change did not land, fail blocked.
 	if !strings.Contains(section(rebase, "## Inputs"), "[HEAD]") {
 		t.Error("rebase prompt Inputs do not name [HEAD]")
 	}
@@ -391,13 +391,13 @@ func TestGitWritingPromptsBlockedAndDoneLast(t *testing.T) {
 	if !strings.HasPrefix(first, "1. First, reset `[BRANCH]` to [HEAD]") || !strings.Contains(first, "`git reset --hard [HEAD]`") {
 		t.Errorf("rebase step 1 is not the reset to [HEAD]:\n%s", first)
 	}
-	for _, want := range []string{"`git rebase --abort`, leave the\n   branch at [HEAD], and run `wf failed --class blocked --reason \"BLOCKED_CONFLICT:", "If it equals `onto`, the rebase\n   left no task commit: that is not `rebased`. Run `wf failed --class blocked --reason\n   \"BLOCKED_EMPTY:"} {
+	for _, want := range []string{"`git rebase --abort`, leave the\n   branch at [HEAD], and run `wf failed --class blocked --reason \"BLOCKED_CONFLICT:", "If it equals `onto`, the rebase\n   left no task commit, and that is not `rebased`.", "Report status `superseded`, with `head`\n     and `onto` both set to `onto`", "run `wf failed --class blocked --reason \"BLOCKED_EMPTY: no task commit left after rebasing\n     onto <onto>\"`"} {
 		if !strings.Contains(proc, want) {
 			t.Errorf("rebase procedure missing %q", want)
 		}
 	}
 	contract := section(rebase, "## Output contract")
-	if !strings.Contains(contract, "`status`: exactly `rebased`.") || strings.Contains(contract, "`blocked`") || strings.Contains(contract, "`reason`") {
+	if !strings.Contains(contract, "`status`: `rebased`, or `superseded`") || !strings.Contains(contract, "There is no blocked status") || strings.Contains(contract, "`blocked`") || strings.Contains(contract, "`reason`") {
 		t.Errorf("rebase output contract still offers a blocked status:\n%s", contract)
 	}
 }

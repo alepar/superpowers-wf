@@ -148,8 +148,8 @@ func TestTaskMergeIsTheReviewedHead(t *testing.T) {
 			}
 		}
 	}
-	if n != 3 {
-		t.Errorf("found %d task merges, want 3 (Review, Fix, Rebase)", n)
+	if n != 1 {
+		t.Errorf("found %d task merges, want 1 (MergeGuard into Merge; Review, Fix and Rebase all pass the guard)", n)
 	}
 }
 
@@ -486,6 +486,10 @@ type tracker struct {
 	// been read, as an implementer that claims its bead.
 	claimed     map[string]bool
 	claimOnRead bool
+	// closedElsewhere beads read as closed on every bd show after the first
+	// (TaskBrief's): another agent or a human closed them while the task ran.
+	closedElsewhere map[string]bool
+	shows           map[string]int
 }
 
 type trackedBead struct {
@@ -494,7 +498,8 @@ type trackedBead struct {
 }
 
 func newTracker(w *wftest.World, beads ...trackedBead) *tracker {
-	tr := &tracker{beads: beads, closed: map[string]bool{}, claimed: map[string]bool{}, files: make(codeSnapshotFiles)}
+	tr := &tracker{beads: beads, closed: map[string]bool{}, claimed: map[string]bool{}, files: make(codeSnapshotFiles),
+		closedElsewhere: map[string]bool{}, shows: map[string]int{}}
 	wftest.Set(w, bd.Show("E1"), bd.Issue{ID: "E1", Status: bd.Open})
 	wftest.Set(w, git.RevParse("/wt", "HEAD"), "tip0")
 	for _, b := range beads {
@@ -511,6 +516,18 @@ func newTracker(w *wftest.World, beads ...trackedBead) *tracker {
 			return raw, true
 		}
 		switch {
+		case d.Adapter == "bd" && d.Op == "show":
+			id, _ := d.Args["id"].(string)
+			if !tr.closedElsewhere[id] {
+				return nil, false
+			}
+			tr.shows[id]++
+			if tr.shows[id] == 1 {
+				return nil, false
+			}
+			tr.closed[id] = true // closed for bd ready too, as the real tracker
+			raw, _ := json.Marshal(bd.Issue{ID: id, Title: "Task " + id, Description: "Body of " + id, Status: bd.Closed})
+			return raw, true
 		case d.Adapter == "bd" && d.Op == "ready":
 			ready := []TaskItem{}
 			for _, b := range tr.beads {
@@ -551,7 +568,10 @@ var (
 	headH2 = strings.Repeat("2", 40)
 	headH3 = strings.Repeat("3", 40)
 	headHR = strings.Repeat("a", 40)
-	ontoO1 = strings.Repeat("b", 40)
+	// headSibling is a sibling's commit that landed on the integration branch
+	// after the task was cut.
+	headSibling = strings.Repeat("c", 40)
+	ontoO1      = strings.Repeat("b", 40)
 	// headForeign is a commit that resolves but descends from nothing the task
 	// owns: fakeHeadRead answers false to every ancestry read about it.
 	headForeign = strings.Repeat("e", 40)
@@ -592,6 +612,11 @@ func fakeHeadRead(d wf.ObservationDesc) (json.RawMessage, bool) {
 		raw, _ := json.Marshal(d.Args["ref"])
 		return raw, true
 	case "is_ancestor":
+		// A sibling commit landed after the task was cut: on onto, not on the
+		// task base (tip0).
+		if d.Args["a"] == headSibling && d.Args["b"] == "tip0" {
+			return json.RawMessage("false"), true
+		}
 		return json.RawMessage(strconv.FormatBool(d.Args["b"] != headForeign)), true
 	}
 	return nil, false
@@ -2503,4 +2528,66 @@ func TestInteractiveImplementExhaustionHaltAnswers(t *testing.T) {
 			t.Errorf("blocker bead args %v, want one naming stage Implement (the exhausted edge)", got)
 		}
 	})
+}
+
+// Item 81: a bead closed elsewhere while its task ran (another agent, a
+// human) is not merged: the guard before Merge reads it closed and the task
+// ends closed-elsewhere, counted complete, with no git.merge and no bd.close.
+func TestTaskClosedElsewhereIsNotMerged(t *testing.T) {
+	w := wftest.NewWorld()
+	tr0 := newTracker(w, trackedBead{ID: "t1"})
+	tr0.closedElsewhere["t1"] = true
+	steps := append(taskScript(headH1), finishScript()...)
+	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	for _, e := range wftest.Applied(w) {
+		if (e.Adapter == "git" && e.Op == "merge") || (e.Adapter == "bd" && e.Op == "close") {
+			t.Errorf("applied %s.%s %v for a bead closed elsewhere", e.Adapter, e.Op, e.Args)
+		}
+	}
+	if !slices.ContainsFunc(tr.Route(), func(s string) bool { return strings.HasSuffix(s, "task/TaskClosedElsewhere") }) {
+		t.Fatalf("route %v, want the task to end at TaskClosedElsewhere", tr.Route())
+	}
+	if tr.Terminal() != "harnessDrained" {
+		t.Fatalf("terminal %q, want the run drained with the task complete; route %v", tr.Terminal(), tr.Route())
+	}
+}
+
+// Item 84: a Rebase that leaves no task commit because onto already carries
+// the change (a sibling landed it) reports superseded, with head equal to
+// onto and the sibling named. The task closes its bead as superseded by that
+// sibling and ends done, with no second merge and no human hold.
+func TestRebaseSupersededClosesAsDuplicate(t *testing.T) {
+	w := wftest.NewWorld()
+	newTracker(w, trackedBead{ID: "t1"})
+	wftest.ExitOnce(w, 1, "git", "merge-base", "--is-ancestor")
+	sibling := headSibling + " t2: the same change, {slug} stays literal"
+	steps := append(append(taskScript(headH1),
+		// Refused: by names a commit the task base already had, and then
+		// nothing at all; the third submission names the landed sibling.
+		wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseSuperseded, Head: ontoO1, Onto: ontoO1, By: headH3 + " old"}),
+		wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseSuperseded, Head: ontoO1, Onto: ontoO1, By: "t2 landed it"}),
+		wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseSuperseded, Head: ontoO1, Onto: ontoO1, By: sibling})), finishScript()...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	if tr.Terminal() != "harnessDrained" {
+		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
+	}
+	if !slices.ContainsFunc(tr.Route(), func(s string) bool { return strings.HasSuffix(s, "task/TaskAlready") }) {
+		t.Errorf("route %v, want the task done at TaskAlready", tr.Route())
+	}
+	if keys := mergeKeys(w); len(keys) != 1 {
+		t.Errorf("git.merge keys %v, want only the first, conflicting merge", keys)
+	}
+	var reason string
+	for _, e := range wftest.Applied(w) {
+		if e.Adapter == "bd" && e.Op == "close" && e.Args["id"] == "t1" {
+			reason, _ = e.Args["reason"].(string)
+		}
+	}
+	if reason != "superseded by "+sibling {
+		t.Errorf("bd.close reason %q, want the sibling named", reason)
+	}
+	got := refusals(t, tr, "Rebase")
+	if len(got) != 2 || !strings.Contains(got[0], "already on the task base") || !strings.Contains(got[1], "must begin with the full SHA") {
+		t.Errorf("Rebase refusals %q, want the base commit and the SHA-less by refused", got)
+	}
 }

@@ -822,7 +822,8 @@ case $1 in
  fi ;;
  esac ;;
  supersede) [ "$2" = old ] && [ "$3" = --with ] && [ "$4" = new ]; touch superseded ;;
- update|dep) printf '{}' ;;
+ dep) if [ "$2" = list ]; then printf '[]'; else printf '{}'; fi ;;
+ update) printf '{}' ;;
  *) exit 7 ;;
 esac
 `

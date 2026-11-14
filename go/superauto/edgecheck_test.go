@@ -165,11 +165,10 @@ var wantChecked = []string{
 	"task/BlockerEdge: blocker reopened and edged: held => check -> TaskBlocked | failed -> TaskBlocked",
 	"task/BlockerEdge: blocker reopened and edged: quarantined => check -> TaskQuarantined | failed -> TaskQuarantined",
 	"task/Close: closed (already merged) => check -> TaskAlready | failed -> Blocker",
+	"task/Close: closed (superseded) => check -> TaskAlready | failed -> Blocker",
 	"task/Close: closed => check -> TaskDone | failed -> Blocker",
-	"task/Fix: fixed => target checks",
 	"task/Implement: implemented => check -> Review | failed -> Blocker",
-	"task/Rebase: rebased => target checks",
-	"task/Review: clean => target checks",
+	"task/MergeGuard: bead open: merge => target checks",
 	"task/TaskPrepare: task worktree prepared => check -> Implement | failed -> TaskBlocked",
 }
 

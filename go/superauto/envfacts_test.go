@@ -96,7 +96,7 @@ func TestEveryEntryDerivesEnvFacts(t *testing.T) {
 			found := false
 			for _, p := range r.Params {
 				if p.Name == name {
-					found = p.Derive != nil && !p.Required
+					found = p.Derive != nil && !p.Required && p.AtCreation
 				}
 			}
 			if !found {

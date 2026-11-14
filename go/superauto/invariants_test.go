@@ -843,8 +843,8 @@ func TestInvariant13SingleFlightMerge(t *testing.T) {
 			}
 		}
 	}
-	if merges != 3 {
-		t.Errorf("task has %d git.merge effects, want 3 (after a clean review, after the fix pass and after a rebase)", merges)
+	if merges != 1 {
+		t.Errorf("task has %d git.merge effects, want 1: review, fix and rebase all reach Merge through MergeGuard, whose one edge in carries it", merges)
 	}
 	// The same effect never also rides an edge outside the lock.
 	for _, p := range Code().Def().Lint() {
