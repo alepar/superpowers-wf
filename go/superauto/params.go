@@ -116,13 +116,14 @@ func measurementExecutableSpec() wf.ParamSpec {
 func commonParams(bc BuildCheckout, ok bool, slugFrom string, own []wf.ParamSpec, base func(wf.RunContext) (string, error)) []wf.ParamSpec {
 	ps := []wf.ParamSpec{skillsRootSpec(bc, ok)}
 	ps = append(ps, own...)
-	return append(ps,
+	ps = append(ps,
 		wf.ParamSpec{Name: "slug", Value: "<slug>", Source: "kebab-case of " + slugFrom + ", at most 40 chars", Derive: deriveFrom(slugFrom)},
 		wf.ParamSpec{Name: "runTag", Value: "<slug>-<yyyymmddThhmmss>", Source: "slug and the UTC start time", Derive: deriveRunTag},
 		wf.ParamSpec{Name: "repo", Value: ".", Source: "the workspace"},
 		wf.ParamSpec{Name: "base", Value: "<branch>", Source: "the current branch of --workspace", Derive: base},
 		wf.ParamSpec{Name: "tools", Value: DefaultTools, Source: "ordinary subagents (the Workflow tool needs the user's opt-in)"},
 	)
+	return append(ps, envFactParams()...)
 }
 
 // skillsRootSpec is skillsRoot derived from the build checkout, else required.

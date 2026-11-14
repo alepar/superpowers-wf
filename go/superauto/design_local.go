@@ -198,7 +198,7 @@ func localDesign() wf.Child[LocalDesignInput, LocalDesignResult] {
 	wf.Yield(stopped, func(c wf.Ctx) LocalDesignResult {
 		return LocalDesignResult{EpicID: wf.InputOf[LocalDesignInput](c).LocalEpicID}
 	})
-	brainstorm.Spec(wf.PromptFile(SkillPrompt("super-design/descend-prompt.md"), wf.ChildInput(), wf.Bound("SPEC_FILE_PATH", inWorktree("{localSpecPath}")), wf.Bound("REPO_ROOT", "{workdir}")), wf.Retry[LocalBrainstorm](wf.Const(2), brainstorm.To(stopped, "local brainstorm failed")))
+	brainstorm.Spec(wf.PromptFile(SkillPrompt("super-design/descend-prompt.md"), wf.ChildInput(), wf.Bound("SPEC_FILE_PATH", inWorktree("{localSpecPath}")), wf.Bound("REPO_ROOT", "{workdir}"), networkInput), wf.Retry[LocalBrainstorm](wf.Const(2), brainstorm.To(stopped, "local brainstorm failed")))
 	committed := edgeCheck[LocalSpecChecked](d, keyabs, stopped)
 	brainNext := brainstorm.To(committed, "local spec committed").With(git.Commit(wf.KeyOf("local-spec", "{localEpicId}"), "{integrationWorktree}", "{localEpicId}: local design", "{localSpecPath}"))
 	brainstorm.Route(func(brainstormOut, wf.Ctx) wf.Edge[LocalBrainstorm] { return brainNext }, brainNext)
@@ -216,7 +216,7 @@ func localDesign() wf.Child[LocalDesignInput, LocalDesignResult] {
 		shell.Effect(wf.KeyOf("local-abs-sync", "{localEpicId}"), shell.Run("bash", "-c", localAbsSyncScript, "sync", "{localSpecPath}", "{treeRootId}", "{localEpicId}").In("{workdir}")))
 	keyabs.Route(func(keyAbsOut, wf.Ctx) wf.Edge[LocalKeyAbs] { return absNext }, absNext)
 	inputs := func() []wf.Input {
-		return []wf.Input{wf.ChildInput(), spec, wf.Bound("SPEC_FILE_PATH", inWorktree("{localSpecPath}")), wf.Bound("ROOT_EPIC_TITLE", "{localEpicId}"), wf.Bound("GRAPH_SHAPE_SCRIPT", "{skillsRoot}/super-design/scripts/graph-shape"), wf.Bound("EDGE_RULES_PATH", "{skillsRoot}/super-design/edge-rules.md")}
+		return []wf.Input{wf.ChildInput(), spec, wf.Bound("SPEC_FILE_PATH", inWorktree("{localSpecPath}")), wf.Bound("ROOT_EPIC_TITLE", "{localEpicId}"), wf.Bound("GRAPH_SHAPE_SCRIPT", "{skillsRoot}/super-design/scripts/graph-shape"), wf.Bound("EDGE_RULES_PATH", "{skillsRoot}/super-design/edge-rules.md"), networkInput}
 	}
 	decompose.Spec(tieredPromptFile(SkillPrompt("super-design/decompose-prompt.md"), inputs()...), wf.Retry[LocalDecompose](wf.Const(2), decompose.To(stopped, "local decomposition failed")))
 	treeChecked := edgeCheck[LocalTreeChecked](d, promo, stopped)

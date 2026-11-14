@@ -44,6 +44,9 @@ For each group, suggest one severity:
 - **Should-fix:** significant risk or rework; address before or soon after merge.
 - **Nit:** real but low-impact.
 - **FYI:** context/observation, no action required.
+- A requirement or acceptance criterion that names the host the run executes on (tests may use
+  the network, reuse the standard build cache, a cache path, a sandbox mode) instead of
+  behaviour: **Should-fix**. A product requirement that uses the network is behaviour.
 
 This is a suggestion only. It routes how much verification depth a finding gets: Blocking
 and Should-fix get a three-seat judge panel, Nit and FYI a single spot check. Judges never

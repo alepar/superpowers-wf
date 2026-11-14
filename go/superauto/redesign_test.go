@@ -234,7 +234,7 @@ func runRedesign(t *testing.T, w *wftest.World, filed shell.Result, steps ...wft
 	t.Helper()
 	root := skillsRootFor(t)
 	wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.md").In("/wt")), filed)
-	params := map[string]string{"slug": "demo", "records": "/records", "skillsRoot": root}
+	params := map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", "skillsRoot": root}
 	return wftest.New(redesignHarness(), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 }
 
@@ -666,7 +666,7 @@ func TestRedesignAmendEffects(t *testing.T) {
 			root := skillsRootFor(t)
 			raw := `{"items":[{"title":"Replace","description":"owns cache","parent":"e1.2"}],"supersedes":[{"old":"old","replacement":"Replace"}]}`
 			wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-"+string(loop)+"-1.md").In("/wt")), shell.Result{Stdout: raw})
-			tr := wftest.New(redesignHarness(loop), wftest.WithParams(map[string]string{"slug": "demo", "records": "/records", "skillsRoot": root}), wftest.WithWorld(w), wftest.WithTB(t)).Run(amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "r.md"))
+			tr := wftest.New(redesignHarness(loop), wftest.WithParams(map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", "skillsRoot": root}), wftest.WithWorld(w), wftest.WithTB(t)).Run(amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "r.md"))
 			if tr.Terminal() != "RedesignApplied" {
 				t.Fatalf("terminal %s: %v", tr.Terminal(), tr.Route())
 			}
@@ -1107,7 +1107,7 @@ func TestDesignRoastResetsCarriedFindingsOnlyAfterAppliedRedesign(t *testing.T) 
 			steps := append(designThroughCoverage(), firstRound, redesignStep)
 			steps = append(steps, c.steps...)
 			steps = append(steps, roastRound(Converged, 0, "/records/demo-roast-design-3.md"), wftest.SubmitAt("GraphJudge", graphProposal{Applied: 1, Proposed: 1}))
-			params := map[string]string{"slug": "demo", "records": "/records", "skillsRoot": root, "workdir": "/wt"}
+			params := map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", "skillsRoot": root, "workdir": "/wt"}
 			tr := wftest.New(designHarness(""), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(params),
 				wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 			ins := designRoastInputs(t, tr)

@@ -107,7 +107,7 @@ func localDesignSteps() []wftest.Step {
 
 func runLocalDesign(t *testing.T, w *wftest.World, steps ...wftest.Step) *wftest.Trace {
 	t.Helper()
-	return wftest.New(localDesignHarness(), wftest.WithWorld(w), wftest.WithTB(t), wftest.WithParams(map[string]string{"records": "/records", "skillsRoot": skillsRootFor(t), "workdir": "/wt"})).Run(steps...)
+	return wftest.New(localDesignHarness(), wftest.WithWorld(w), wftest.WithTB(t), wftest.WithParams(map[string]string{"records": "/records", NetworkParam: "available", "skillsRoot": skillsRootFor(t), "workdir": "/wt"})).Run(steps...)
 }
 
 func localMarkerClears(w *wftest.World) int {

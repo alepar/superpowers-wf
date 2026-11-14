@@ -849,7 +849,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	))
 
 	brainstorm.Spec(wf.PromptFile(SkillPrompt("super-design/root-brainstorm-prompt.md"), wf.ChildInput(), spec,
-		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("REPO_ROOT", "{workspace}/{integrationWorktree}")),
+		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("REPO_ROOT", "{workspace}/{integrationWorktree}"), networkInput),
 		wf.Retry[RootBrainstorm](wf.Const(2), brainstorm.To(tStopped, "brainstorm failed twice")))
 	brainstormNext := brainstorm.To(keyabs, "spec committed")
 	brainstorm.Route(func(brainstormOut, wf.Ctx) wf.Edge[RootBrainstorm] { return brainstormNext }, brainstormNext)
@@ -890,7 +890,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	decomposeInputs := []wf.Input{wf.ChildInput(), spec,
 		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("ROOT_EPIC_TITLE", "{slug}"),
 		wf.Bound("GRAPH_SHAPE_SCRIPT", "{skillsRoot}/super-design/scripts/graph-shape"),
-		wf.Bound("EDGE_RULES_PATH", "{skillsRoot}/super-design/edge-rules.md")}
+		wf.Bound("EDGE_RULES_PATH", "{skillsRoot}/super-design/edge-rules.md"), networkInput}
 	decompose.Spec(tieredPromptFile(SkillPrompt("super-design/decompose-prompt.md"), decomposeInputs...),
 		wf.Retry[Decompose](wf.Const(2), decompose.To(tStopped, "decomposition failed twice")),
 		wf.Checkf("ownership-closure", func(p designPlan, _ wf.Ctx) error { return closureRefusal(p.Items) }))

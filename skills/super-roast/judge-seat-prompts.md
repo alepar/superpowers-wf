@@ -81,6 +81,11 @@ seats run on every finding; the refute seat runs only on disagreement.
 - **Should-fix:** significant risk or rework, address before/soon after merge.
 - **Nit:** real but low-impact.
 - **FYI:** context/observation, no action required.
+- A requirement or acceptance criterion that names the host the run executes on (tests may use
+  the network, reuse the standard build cache, a cache path, a sandbox mode) instead of
+  behaviour is **Should-fix**. Its fix is to remove the line, or, when the need is real, to
+  record it as an environment decision. A product requirement that uses the network is
+  behaviour, not this.
 
 ## Output contract (exact — return one JSON object matching this shape, no prose outside it)
 `{"verdict": "CONFIRM" | "REJECT" | "UNVERIFIED", "severity": "Blocking" | "Should-fix" | "Nit" | "FYI", "evidence": "<string>"}`

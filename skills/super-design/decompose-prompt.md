@@ -9,6 +9,7 @@ You split a committed spec into the beads that implement it, connect them, and f
 - `[ROOT_EPIC_TITLE]`: the title of the root epic of this run. The root epic is the run input's `epic` when that is set (a handed-in bead is the root: adopt it); otherwise it is the epic with this title, found with `bd list --type epic --title "[ROOT_EPIC_TITLE]" --json`.
 - `[GRAPH_SHAPE_SCRIPT]`: a script. `bash [GRAPH_SHAPE_SCRIPT] <root-epic-id>` prints the tree's parallelism numbers and the blocking edges worth a look. Exit 0 ok, 2 bad input, 4 jq unavailable.
 - `[EDGE_RULES_PATH]`: a file holding the edge rules. Read it in full before you write any edge. Do not copy it anywhere.
+- `[NETWORK]`: whether the run can reach its toolchain's package registry, probed when the run started: `available`, `unavailable` or `unknown`.
 
 ## Procedure
 
@@ -79,6 +80,8 @@ spec; fix only what an issue names, never file a duplicate child, and return the
 ```
 
 Replace only what lies between the markers and leave the rest of `## Global Constraints` untouched. When the block is absent, create it under the existing `## Global Constraints` heading when there is one (never a second heading), else under a new one. `bd show` the epic first and re-send its full text with only the block changed.
+
+**The environment is a run fact.** When `[NETWORK]` is `unavailable`, file no task that adds a new external dependency unless the dependency is already present locally (module cache, vendored, lockfile-installed). Use what is available instead (the standard library and the repo's existing dependencies) and note the dependency as a deferred follow-up in the root epic's description. `available` and `unknown` change nothing. Requirements, acceptance criteria and bead descriptions name behaviour, never the host the run executes on: no "tests may use the network", no "reuse the standard build cache", no cache path, no sandbox mode. Those are facts the run binds when it starts, not requirements. A product requirement that uses the network (it fetches rates over HTTPS, it retries on a network failure) is behaviour and stays.
 
 **The tree stops at merge-ready.** Decompose only work that is finished when the code is written, reviewed and merged. Operational follow-on (activating something in production, running a live campaign, monitoring a rollout) is not part of this tree, even when the goal implies it. When the goal reaches past the merge, say so in the spec's own follow-on section and leave those tasks out.
 

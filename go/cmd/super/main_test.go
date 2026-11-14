@@ -582,7 +582,8 @@ func (s *smoke) resume(gone ...string) string {
 		}
 		line := ""
 		for _, l := range strings.Split(boot, "\n") {
-			if strings.Contains(l, "wf heartbeat") && strings.HasSuffix(l, " died --session "+sess) {
+			// The engine may end the line with --run-id <run>.
+			if strings.Contains(l, "wf heartbeat") && (strings.HasSuffix(l, " died --session "+sess) || strings.Contains(l, " died --session "+sess+" --run-id ")) {
 				line = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(l), "if that coordinator is gone:"))
 			}
 		}

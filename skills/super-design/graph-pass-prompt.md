@@ -43,6 +43,10 @@ Task tool (general-purpose), model tier: strong:
       repoint it at the earliest producer.
     - The critical-path beads: consecutive beads that are chained only because they declare the
       same file. That is a proposal (split the file, or a seam contract), not an edge change.
+    - A bead whose acceptance criteria or description name the host the run executes on (tests
+      may use the network, reuse the standard build cache, a cache path, a sandbox mode) instead
+      of behaviour. That is a
+      `remove-environment-line` proposal: the environment is a run fact, bound at run time.
 
     **Safe** means the caller may apply the change with no human in the loop. Mark a change
     `safe yes` only when, for every wait the change removes, the two beads declare no file in
@@ -59,7 +63,7 @@ Task tool (general-purpose), model tier: strong:
     change: <dependent> <- <blocker> · narrow · <new-dependent> <- <producer>: <artifact>; … · safe yes|no · <reason>
     change: <dependent> <- <blocker> · repoint · <dependent> <- <producer>: <artifact> · safe yes|no · <reason>
     change: <dependent> <- <blocker> · keep · <the artifact that makes it real>
-    proposal: <bead ids> · split-file <path> | seam-contract <boundary> · <one line>
+    proposal: <bead ids> · split-file <path> | seam-contract <boundary> | remove-environment-line "<the line>" · <one line>
     expected: depth <D>→<D'> · width <W>→<W'>   (if every safe change is applied)
     recommendation: <one or two sentences: which changes matter most, and why>
 

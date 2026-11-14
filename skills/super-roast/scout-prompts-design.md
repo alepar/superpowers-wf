@@ -168,7 +168,11 @@ Assume each component/dependency fails — trace the blast radius.
 ## Lens: feasibility
 
 ```
-"What must be true for this to work?" — surface every load-bearing assumption.
+"What must be true for this to work?" — surface every load-bearing assumption. A requirement
+or acceptance criterion that names the host the run executes on (tests may use the network, reuse
+the standard build cache, a cache path, a sandbox mode) instead of behaviour is a finding (a
+product requirement that uses the network is behaviour): the environment is a run fact, not a
+requirement.
 ```
 
 ## Lens: security / maintainer

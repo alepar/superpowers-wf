@@ -255,7 +255,7 @@ func offlineJournal(t *testing.T) []wf.JournalRecord {
 		"slug":                  "tinycalc", "goal": tinycalc.Idea(), "runTag": "t1", "tools": "subagents",
 		"skillVersion": "6.8", "pluginRepo": "offline/none", "pluginRef": "main",
 		superauto.SkillsRootParam: stubRoot, "repo": ".", "base": "main",
-		"sweepCommand": "go test ./...", "test-command": "go test ./...",
+		"sweepCommand": "go test ./...", "test-command": "go test ./...", superauto.NetworkParam: "unknown",
 	}, superauto.Options{Autonomous: true})
 	if err != nil {
 		t.Fatalf("starting the run: %v", err)

@@ -133,6 +133,13 @@ func driveDefOn(t *testing.T, table oracle.Table, dir, stateDir string, d *wf.De
 	if slices.Contains(wf.Inspect(d).Params, "measurementExecutable") {
 		params["measurementExecutable"] = testroot.SuperBinary(t, "../..")
 	}
+	// ./super run derives the environment facts by probing; the offline eval
+	// states them, so no run depends on the host's network.
+	for _, f := range []string{superauto.NetworkParam, superauto.ToolchainCacheParam} {
+		if _, ok := params[f]; !ok {
+			params[f] = "unknown"
+		}
+	}
 	reg := wf.NewAdapters()
 	for _, rt := range []wf.AdapterRuntime{
 		fsx.Runtime(fsx.Config{}), shell.Runtime(shell.Config{}), git.Runtime(git.Config{}),

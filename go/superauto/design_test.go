@@ -355,7 +355,7 @@ func runDesign(t *testing.T, o Options, w *wftest.World, steps ...wftest.Step) *
 
 func runDesignFrom(t *testing.T, handedIn string, o Options, w *wftest.World, steps ...wftest.Step) *wftest.Trace {
 	t.Helper()
-	params := map[string]string{"slug": "demo", "records": "/records", "skillsRoot": skillsRootFor(t), "workdir": "/wt"}
+	params := map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", "skillsRoot": skillsRootFor(t), "workdir": "/wt"}
 	return wftest.New(designHarness(handedIn), wftest.WithOptions(o), wftest.WithParams(params),
 		wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 }

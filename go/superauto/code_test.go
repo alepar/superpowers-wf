@@ -368,7 +368,7 @@ func skillsRootDir(t *testing.T) string {
 func harnessParams(t *testing.T) map[string]string {
 	// Shell effects are scripted by wftest; bind the executable dependency explicitly.
 	return map[string]string{measurementExecutableParam: "/fixture/super", "epic": "E1", "worktree": "/wt", "runTag": "tag1", "ledger": "run.md#codeBuckets", "records": "/records", SkillsRootParam: skillsRootDir(t),
-		"slug": "s1", "integrationWorktree": ".worktrees/super-auto/s1", SuiteParam: "go test ./...", "base": "main"}
+		"slug": "s1", "integrationWorktree": ".worktrees/super-auto/s1", SuiteParam: "go test ./...", "base": "main", NetworkParam: "available"}
 }
 
 var codeReady = wf.Observe[[]TaskItem]("bd", "ready", map[string]any{"epic": "E1"})
