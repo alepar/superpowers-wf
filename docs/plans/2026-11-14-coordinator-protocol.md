@@ -87,6 +87,19 @@ session is refused with the fix: "this unit needs its own agent; spawn it, or ca
 smaller n". Where it can't tell, the unit is journaled `context unverified` and the report counts
 those.
 
+A3c. **An unknown harness runs as itself.** With a clean environment the engine resolves
+`generic`, and run creation then refuses: "no model for tier(s) light, standard, strong, top ...
+pass --harness claude|codex". The Hermes coordinator passed `--harness codex` to get past it, so
+the run was journaled as Codex and handed Codex claim metadata it couldn't supply (e2e hermes-ds
+2a, run superdesign-f1f1e04f1b22). Two changes:
+- model tiers are hints. A harness with no tier map gets instructions with no model, and its
+  children run on the session's model. Run creation never refuses for a missing map; the report
+  says the tiers were not applied;
+- the fix line never suggests naming another harness. A `--harness` value the environment
+  contradicts is refused.
+A Hermes adapter (identity from its session id, `delegate_task` spawn form) is added once the
+generic path is proven; it is an adapter, not a precondition.
+
 A4. **`started` leaves the loop.** With A1-A3 the coordinator never calls `started` after a spawn.
 The verb stays for one release as a manual override and for a harness with no adapter. Token usage
 moves to `done --usage` from the child, or is read from the resolved transcript.
@@ -132,6 +145,18 @@ apply:
 - holds, retry and stop: with the `blocked` or `waiting` event;
 - a stalled unit: with the `stalled` event, including the heartbeat lines;
 - an ended run: with the `ended` event.
+
+C2a. **Waiting costs nothing.** In the Hermes run the coordinator alone was 40% of the spend
+($1.43 of $3.55, and half of all cache-read tokens): its `status`/`wait` polling loop re-read a
+growing context on every turn (evidence/hermes-ds/cost-2a.txt). Rules:
+- `wait` blocks until there is something the coordinator must act on (a unit to spawn, a gate, a
+  stall, the end), up to the harness's tool timeout, and prints only that. A child finishing is
+  not an event when nothing new became ready;
+- `next` and `wait` print one short line per unit; the brief is fetched by the child, never
+  echoed to the coordinator;
+- the loop never asks for `status`. `status` is for a human or a resume.
+The bound is a test: a 40-unit fan-out driven to its end adds under 20 KB of engine output to the
+coordinator's context.
 
 C3. **One generation of verbs.** `submit`, `fail` and the bare-`next` wave alias are removed. The
 coordinator's verbs are `next`, `wait`, `status`, `answer`, `retry`, `heartbeat`. The child's are
