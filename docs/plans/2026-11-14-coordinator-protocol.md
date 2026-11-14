@@ -97,6 +97,8 @@ the run was journaled as Codex and handed Codex claim metadata it couldn't suppl
   says the tiers were not applied;
 - the fix line never suggests naming another harness. A `--harness` value the environment
   contradicts is refused.
+The documented start for an unknown harness is `generic` with `--model-map` (it ran cleanly on
+hermes-ds 2b).
 A Hermes adapter (identity from its session id, `delegate_task` spawn form) is added once the
 generic path is proven; it is an adapter, not a precondition.
 
@@ -120,7 +122,14 @@ the transcript or heartbeat liveness that exists today.
 B3. **Double spawn stays safe.** Two children for one offer: the first `prompt` claims, the second
 is told the unit is taken and stops. This is today's rule.
 
-Test: a 40-unit `next` with spawns spread over 20 minutes loses nothing.
+B4. **A dead coordinator's children are cleared by the engine.** After the 2a stop, three
+attempts stayed `running` until the next coordinator ran `wf heartbeat died` by hand, from a
+pitfall note. When `next` arrives from a new coordinator session, every unit claimed under an
+earlier session is checked for liveness then and there; one with no live child is offered again,
+with a `Degraded` record. No coordinator verb is involved.
+
+Tests: a 40-unit `next` with spawns spread over 20 minutes loses nothing; a run stopped with three
+children running, then resumed by a new session, re-offers all three with no manual verb.
 
 ## C. Rules arrive with the event
 
@@ -169,6 +178,18 @@ C2c. **The run says when it is over, and only then.** The same coordinator sent 
 while the run was still in its roast. The bootstrap's last line is the rule: report only after
 `next` prints the ended instruction, and quote it.
 
+C2d. **A stop is the engine's, not a request.** On the flash run (hermes-ds 2b) the coordinator
+ignored two stop messages and handed out a new unit (journal seq 559); it had to be killed. A
+message to a weak coordinator is not a control. `wf stop <run>` (anyone can run it: a human, a
+budget watcher) journals a stop. From then on `next` offers nothing and prints the ended-for-now
+instruction, `wait` returns it at once, and children already running finish and submit. `wf
+resume` clears it. This is the one piece of pause/drain that something now needs.
+
+C2e. **Evidence that copying can't be instructed.** With the supervisor line "pass every brief
+exactly as printed" in the launch prompt, flash still passed 11 of 36 (2a) and 15 of 30 (2b)
+briefs verbatim; the rest were cut after the output path, losing the refusal and blocked rules.
+C2b is the fix; no wording is.
+
 C3. **One generation of verbs.** `submit`, `fail` and the bare-`next` wave alias are removed. The
 coordinator's verbs are `next`, `wait`, `status`, `answer`, `retry`, `heartbeat`. The child's are
 `prompt`, `validate`, `done`, `failed`. Author tools (`lint`, `graph`, `mermaid`, `hash`) move under
@@ -190,7 +211,7 @@ The vision is silent or stale on what the last ten days settled. Amend
 - holds, successor runs and the hand-out/claim rule;
 - the no-cap ruling;
 - `validate` never counts and a refused `done` does (replacing "rejected counts as an attempt");
-- `pause`, `continue` and `drain` are dropped until something needs them, and the dead
+- `stop` and `resume` as C2d states them; `pause`, `continue` and `drain` beyond that are dropped, and the dead
   `JournalPaused`/`Resumed` fold is deleted. `explain` and a readable `history` stay as goals (the
   loud-failures plan's E2 builds `explain`).
 
