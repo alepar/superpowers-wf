@@ -1261,7 +1261,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}
 		changes := ChangeFacts{Commits: parseChangeCommits(commits), ClosedBeads: closedBeads(beads), Records: reportPointers(records, c.Count(ledgerRebuilt) > 0)}
 		changes.Files, changes.Areas = parseDiffStat(diff)
-		gates := reportGates(records, wf.ComputedOf(c, sweepRead).Measurement.Status, inputs)
+		sweepNow := wf.ComputedOf(c, sweepRead)
+		gates := reportGates(records, suiteGateResult(sweepNow.Measurement.Status, sweepNow.Receipt), inputs)
 		in := ReportInput{StatusLine: strings.TrimSpace(firstLine(status)), Records: records, Review: inputs.Readiness,
 			Gates: gates, Changes: changes, RoastReportPath: roastPath}
 		if wf.ComputedOf(c, sweepRead).Measurement.Status != "" {
