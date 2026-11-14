@@ -1,0 +1,152 @@
+# Fix plan: the coordinator's standing instruction is the loop; the engine finds its own children (2026-11-14)
+
+Owner: main coordinator, prj/super-workflow. Design: vision tab.
+
+Evidence:
+- the vision audit (2026-11-14): `wf/bootstrap.go:32-105` is a 12 KB standing instruction against
+  the vision's "run next, do it, submit" (section 1, U7). The verb table has 19 verbs in two
+  generations (`wf/main_run.go:170-647`);
+- wf-impl: about 400 hand-dispatched units, each needing `started` within 2 minutes; a 40-unit
+  fetch lost 8. Items 20, 47 and 86 are the same expiry recurring;
+- the Codex bootstrap asks the coordinator to look up each child's `session_meta` row by hand;
+- two probes on 2026-11-14:
+  - a Claude Code subagent's shell has the parent's `CLAUDE_CODE_SESSION_ID` and
+    `CLAUDE_CONFIG_DIR`, and no agent id of its own;
+  - a string the child ran is found in exactly one file under
+    `<config>/projects/<project>/<session>/subagents/agent-<id>.jsonl`: one `grep -l -F` over 225
+    transcripts (1.1 GB) took 27 ms;
+  - a Codex session's shell has `CODEX_THREAD_ID`, `CODEX_SESSION_ID` and `CODEX_HOME`. Whether a
+    Codex child's shell carries the child's own thread id is **not yet checked** (see A3).
+
+User rulings (2026-11-14, in the vision pane): each harness gets only its own instructions; the
+Codex child lookup should be codified; try the four reductions below.
+
+Repos: engine (all of it), plus a client pass over briefs that quote the old lines.
+
+Merge policy and review scope: as in AGENTS.md. The no-cap ruling stands: `next <n>` keeps the
+coordinator's own number.
+
+## Principle
+
+The bootstrap is long because the coordinator does three jobs the engine could do: it reports who
+its children are, it carries every rule in its head from the first line, and it races a clock. The
+bootstrap already prints only the running harness's section (`switch rs.Harness`), so that part of
+the ruling holds today; the per-harness section itself is what is too long.
+
+Move each job to where the knowledge is:
+- **identity** to the child's own call, which already carries a claim token;
+- **rules** to the output of the verb that makes them relevant;
+- **the clock** out: a unit is claimed when its child fetches the prompt, and nothing expires
+  before that.
+
+What is left standing is the loop.
+
+## A. The engine finds its own children
+
+A1. **The claim token is the lookup key.** A child's first act is `wf prompt` with its unit's claim
+token, so the token is in the child's transcript and in no other. The engine resolves a unit's
+session, agent id and transcript itself, by searching the harness's transcript directory for the
+token:
+- Claude Code: `$CLAUDE_CONFIG_DIR/projects/*/$CLAUDE_CODE_SESSION_ID/subagents/agent-*.jsonl`. The
+  agent id is in the file name.
+- Codex: `$CODEX_HOME/sessions/<date>/rollout-*.jsonl` for the run's dates. The thread id is in the
+  file name.
+Both environments are visible to the `wf` process the child runs, so `wf prompt` records them with
+the claim.
+
+A2. **Resolved when needed, not at spawn.** The transcript may not be flushed when `prompt` runs.
+The engine resolves it lazily: at the first liveness check, at `done`, and on resume. Until then
+the unit is claimed with its session only. A unit that never resolves is still valid: liveness
+falls back to the heartbeat, as on an unknown harness today.
+
+A3. **Per-harness adapter, one interface.** `ResolveChild(env, token) (session, agent, transcript)`
+lives in a harness adapter package, with the model, effort and agent-type tables and the sandbox
+text that sit in package `wf` today (`wf/harness_defaults.go`, `wf/harness_git.go`,
+`wf/engine_liveness.go`). The engine calls the interface. An unknown harness resolves nothing.
+**Before building the Codex side**, check on a live Codex run that the token search finds the
+child's rollout file, and whether the child's shell carries its own `CODEX_THREAD_ID` (then no
+search is needed there).
+
+A4. **`started` leaves the loop.** With A1-A3 the coordinator never calls `started` after a spawn.
+The verb stays for one release as a manual override and for a harness with no adapter. Token usage
+moves to `done --usage` from the child, or is read from the resolved transcript.
+
+Tests: a fake transcript directory with three children resolves each by token; a late-flushed
+transcript resolves at `done`; an unknown harness runs clean with no identity.
+
+## B. No hand-out clock
+
+B1. **Handed out is not claimed.** `next <n>` offers units. A unit becomes claimed only when its
+child's `prompt` call arrives with the token. An offered unit that no child fetched is simply
+offered again by a later `next`; there is no lease on it and nothing to expire (this is
+artifact-identity D3, taken to its end).
+
+B2. **A lost child is found by liveness, not by a deadline.** Once claimed, the unit is covered by
+the transcript or heartbeat liveness that exists today.
+
+B3. **Double spawn stays safe.** Two children for one offer: the first `prompt` claims, the second
+is told the unit is taken and stops. This is today's rule.
+
+Test: a 40-unit `next` with spawns spread over 20 minutes loses nothing.
+
+## C. Rules arrive with the event
+
+C1. **The standing text is the loop.** After the run header and one harness line:
+
+```
+loop:
+  n = how many units you will start now, within your own limit
+  wf next <n>      -> spawn each unit from its brief, exactly as given
+  wf wait          -> do what each printed event says
+until wf status reports ended
+```
+
+Target: under 2 KB on either harness, measured by a test.
+
+C2. **Each rule moves to its trigger.** The engine prints the rule with the output that makes it
+apply:
+- how to spawn on this harness (fresh context, model, effort, agent type): with each unit's brief
+  from `next`, as that harness's literal tool parameters;
+- refused versus ran-and-failed, and the escalation rule: in the child's brief, since the child is
+  the one that meets them, and with a `refused` event for the coordinator;
+- holds, retry and stop: with the `blocked` or `waiting` event;
+- a stalled unit: with the `stalled` event, including the heartbeat lines;
+- an ended run: with the `ended` event.
+
+C3. **One generation of verbs.** `submit`, `fail` and the bare-`next` wave alias are removed. The
+coordinator's verbs are `next`, `wait`, `status`, `answer`, `retry`, `heartbeat`. The child's are
+`prompt`, `validate`, `done`, `failed`. Author tools (`lint`, `graph`, `mermaid`, `hash`) move under
+`wf dev`, so `--help` for a running coordinator shows six verbs.
+
+C4. **Instructions carry paths, not contents.** Measure the largest prompts in a current e2e run
+first (the audit found a comment recording 53k and 88k characters, `wf/engine_verbs.go:181-187`).
+Where a prompt inlines a file, bind its path. The paging in 8 KB parts stays as a fallback and
+stops being the normal path.
+
+Tests: the bootstrap size bound on both harnesses; each event prints its rule; no removed verb is
+accepted.
+
+## D. Vision amendments (vision tab, after review)
+
+The vision is silent or stale on what the last ten days settled. Amend
+`SUPER-WORKFLOW-VISION.md`:
+- the coordinator protocol as section C1 states it, replacing the driver model;
+- holds, successor runs and the hand-out/claim rule;
+- the no-cap ruling;
+- `validate` never counts and a refused `done` does (replacing "rejected counts as an attempt");
+- `pause`, `continue` and `drain` are dropped until something needs them, and the dead
+  `JournalPaused`/`Resumed` fold is deleted. `explain` and a readable `history` stay as goals (the
+  loud-failures plan's E2 builds `explain`).
+
+## Order and size
+
+B, then A (Claude first, Codex after the check in A3), then C. About two sessions. A consolidation
+pass on `wf/engine.go` and `wf/main_run.go` follows once this and the loud-failures plan have
+deleted what they delete.
+
+## Done means
+
+- `go test ./...` is green in both repos, along with the replay harness.
+- The bootstrap is under 2 KB on Claude and Codex, and no coordinator calls `started`.
+- An e2e roast with a fan-out larger than the harness's limit completes with zero expiries and
+  every child's transcript attached, on both harnesses. Main or e2e confirms.
