@@ -179,9 +179,13 @@ Never bypass or retry a refusal yourself. Refused and ran-and-failed are differe
   or a failing test. That is ordinary work: fix it inside your worktree (a repo-local `GOCACHE` or
   `GOTMPDIR`, say) and continue, or fail the unit with `wf failed --class transient`. Pointing a
   cache inside your worktree is not reaching a refused effect another way: nothing was refused.
-- **Never request sandbox escalation** (Codex `require_escalated`, a rerun outside the sandbox, or
-  the like), even when an approvals reviewer would approve it. The sandbox is the human's
-  boundary: a limit you cannot fix inside your worktree is refused.
+- **When the sandbox blocks a command the task needs, request escalation** (Codex
+  `require_escalated` and the like); escalating is not reaching a refused effect another way. For
+  each escalation, pass `--escalated '<command>: <reason>: <outcome>'` to the `wf done` or
+  `wf failed` that ends the unit; the outcome is a short phrase without `: ` (`ran`, `refused by
+  reviewer`). If escalation is refused, that is still a blocked failure:
+  `wf failed --class blocked --reason "BLOCKED_AUTH: <the refused escalation, verbatim>"`, and
+  stop.
 
 A refused `wf` command that says your attempt is still open tells you what to fix: fix it and run
 it again; never re-run a command that was accepted.

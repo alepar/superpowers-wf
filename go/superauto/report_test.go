@@ -13,6 +13,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
 
 func loadReportFixture(t *testing.T) ReportInput {
@@ -511,5 +512,44 @@ func TestReportResumeLineBesideHeldItems(t *testing.T) {
 	in.Escalations = nil
 	if d := section(renderReport(in), "Needs your decision"); d != line {
 		t.Errorf("held only through quarantine: Needs your decision %q, want the resume line", d)
+	}
+}
+
+// Each degraded record of the run's status snapshot (loud-failures B4, D1: a
+// sandbox escalation) is one line of the report's Friction section, which
+// sits before Details and stays out of the handback.
+func TestReportFrictionListsDegradedRecords(t *testing.T) {
+	snap, err := json.Marshal(wf.RunStatus{Run: "r1", Degraded: []wf.DegradedData{
+		{Unit: "Implement#3", Kind: wf.DegradedEscalated, Cause: "go test ./...: no network in the sandbox", Action: "approved, ran"},
+		{Unit: "Review#3", Kind: wf.DegradedEscalated, Cause: "git fetch origin: .git is read-only", Action: "refused"},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	in := loadReportFixture(t)
+	in.Friction = frictionLines(string(snap))
+	out := renderReport(in)
+	var got []string
+	for _, m := range reportHeadingRE.FindAllStringSubmatch(out, -1) {
+		got = append(got, m[1])
+	}
+	if want := "Verdict|What changed|Gates|Open issues|Needs your decision|Friction|Details"; strings.Join(got, "|") != want {
+		t.Fatalf("headings = %q, want %s", got, want)
+	}
+	_, friction, _ := strings.Cut(out, "## Friction")
+	friction, _, _ = strings.Cut(friction, "## Details")
+	for _, line := range []string{
+		"- Implement#3: escalated: go test ./...: no network in the sandbox -> approved, ran",
+		"- Review#3: escalated: git fetch origin: .git is read-only -> refused",
+	} {
+		if !strings.Contains(friction, line) {
+			t.Errorf("Friction lacks %q:\n%s", line, friction)
+		}
+	}
+	if strings.Contains(renderHandback(in), "## Friction") {
+		t.Error("the handback carries the Friction section")
+	}
+	if frictionLines("not json") != nil || frictionLines(`{"Run":"r1"}`) != nil {
+		t.Error("a snapshot without degraded records gave Friction lines")
 	}
 }

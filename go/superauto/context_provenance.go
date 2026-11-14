@@ -96,6 +96,25 @@ func claimedOrSettled(state string) bool {
 	return false
 }
 
+// frictionLines reads a `wf status --json` document and renders each of its
+// degraded records (loud-failures B4; escalated is the one kind yet) as one
+// line of the report's Friction section, in journal order:
+// "<unit>: <kind>: <cause> -> <action>". A document that cannot be read gives
+// none; the review-contexts gate row already says the snapshot is unavailable.
+func frictionLines(statusJSON string) []string {
+	var st struct {
+		Degraded []struct{ Unit, Kind, Cause, Action string }
+	}
+	if json.Unmarshal([]byte(statusJSON), &st) != nil {
+		return nil
+	}
+	var out []string
+	for _, d := range st.Degraded {
+		out = append(out, fmt.Sprintf("%s: %s: %s -> %s", d.Unit, d.Kind, d.Cause, d.Action))
+	}
+	return out
+}
+
 // contextGapsText is the line the report shows under Gates: the gaps,
 // "none" when every review-class unit was confirmed fresh, and an explicit
 // unavailable note when the snapshot could not be read (never an empty list

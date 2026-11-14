@@ -1185,3 +1185,15 @@ func TestSuperCodeReportFailureStalls(t *testing.T) {
 		})
 	}
 }
+
+// The standalone super-code report lists each degraded record of its status
+// snapshot under Friction (loud-failures D1).
+func TestSuperCodeReportCarriesFriction(t *testing.T) {
+	result := scResult(cleanReview(), scReportTip)
+	r := newSuperCodeReportWorld(t, result)
+	wftest.Set(r.world, shell.Observe(shell.Run("cat", "/records/"+statusFileName).In(scReportWT)), shell.Result{Stdout: degradedStatusDoc()})
+	r.run(t, Options{Autonomous: true}, result, wftest.SubmitAt("UpstreamFeedback", FeedbackDraft{Title: "t", Body: "b"}))
+	if text := scReportText(t, r); !strings.Contains(text, "## Friction\n") || !strings.Contains(text, degradedReportLine) {
+		t.Errorf("report lacks the Friction section and its line:\n%s", text)
+	}
+}

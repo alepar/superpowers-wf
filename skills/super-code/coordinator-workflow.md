@@ -447,9 +447,13 @@ Done by the main session, not the Workflow:
    takes the policy above and is never reached another way. Ran and failed: the command ran and
    returned an error (EROFS on a default cache path, a failing test); that is ordinary work, fixed
    inside the run's own space (a repo-local `GOCACHE` or `GOTMPDIR`), and pointing a cache inside
-   the worktree is not reaching a refused effect another way. No agent and no coordinator requests
-   sandbox escalation (Codex `require_escalated`, a rerun outside the sandbox), even when an
-   approvals reviewer would approve it. A refusal that says your attempt is still open tells you
+   the worktree is not reaching a refused effect another way. When the sandbox blocks a command the
+   task needs, the agent or coordinator requests escalation (Codex `require_escalated` and the
+   like); escalating is not reaching a refused effect another way. Each escalation is recorded in
+   the run report (command, reason, outcome): an agent lists its own in its report, and the
+   invoking session appends each to the friction log (Finish, "Friction capture"). If escalation is
+   refused, that is still a blocked failure (`BLOCKED_AUTH`, the policy above; `--class blocked`
+   under `wf`). A refusal that says your attempt is still open tells you
    what to fix: fix it and run it again; never re-run a command that was accepted. A refused
    `done` is the child's to fix, a failed attempt is the engine's to retry, and the coordinator
    never reruns `done` for a child. One task's failure belongs to that task: never
@@ -1661,7 +1665,8 @@ cannot append to a friction log no matter how interesting an event is. In Workfl
 runs, the INVOKING session is the one with a filesystem: it watches the coordinator's own log
 output and appends what it sees to the run's friction log — NULL-dispatch log lines, STALLED /
 stall-guard events, null-retry rounds, detector-line anomalies (peak in-flight far below the
-concurrency cap, exhausted top-up query budgets), and any `stopReason` other than `root-closed`.
+concurrency cap, exhausted top-up query budgets), each sandbox escalation an agent or the
+coordinator reports (command, reason, outcome), and any `stopReason` other than `root-closed`.
 The detector lines themselves no longer depend on that capture: every completed round appends
 its own `Detector: round N — …` line to the ledger (issue #3 defect 6), so the analysis pass
 reads them from the worktree. **Enumerate what should be there, not only what is:** a ledger

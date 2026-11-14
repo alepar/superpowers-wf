@@ -159,7 +159,10 @@ wording (bootstrap, coordinator-workflow, the superauto briefs):
   repo-local `GOCACHE`/`GOTMPDIR`) and continue, or fail `--class transient`.
 - Pointing a cache inside the worktree is not "reaching a refused effect another way". Nothing was
   refused.
-- **Never request sandbox escalation (item 80).**
+- **Never request sandbox escalation (item 80).** *Superseded by 2026-11-14 loud-failures D:
+  this rule and item 80(a) are reversed. A blocked command the task needs is escalated, each
+  escalation is journaled as a `Degraded` record of kind `escalated`, and a refused escalation is
+  still `--class blocked`. F3a below stands.*
   - This applies to children and coordinators alike, and covers Codex `require_escalated`, an
     out-of-sandbox rerun and the like.
   - A sandbox limit has two outcomes. It can be an ordinary failure, fixed inside the run's space

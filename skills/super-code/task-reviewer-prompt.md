@@ -210,9 +210,11 @@ Then return:
 
 A check the harness or an approvals reviewer refused is a check you could not run (INVALID, above).
 A command that ran and failed, such as EROFS on a default cache path, was not refused: point the
-cache inside the task worktree and run it again. Never request sandbox escalation (Codex
-`require_escalated`, a rerun outside the sandbox, or the like), even when an approvals reviewer would
-approve it: the sandbox is the human's boundary.
+cache inside the task worktree and run it again. When the sandbox blocks a check you need, request
+escalation (Codex `require_escalated` and the like), and pass `--escalated '<command>: <reason>:
+<outcome>'` to your `wf done` for each one, the outcome a short phrase without `: ` (`ran`,
+`refused by reviewer`). If escalation is refused, that is still a refused check
+(INVALID, above).
 
 A refused `wf` command that says your attempt is still open tells you what to fix: fix it and run
 it again; never re-run a command that was accepted.

@@ -354,10 +354,13 @@ func TestGitWritingPromptsBlockedAndDoneLast(t *testing.T) {
 		"a `wf done` that exits 5 and says your attempt is still open",
 		"run the same `wf done` again",
 		"is your last action",
-		// The refused-vs-ran-and-failed rule and item 80 (escalation-and-recovery D1, D3).
+		// The refused-vs-ran-and-failed rule (escalation-and-recovery D1, D3) and
+		// the sandbox escalation rule that replaced item 80's never-escalate rule.
 		"**Ran and failed:**",
 		"`wf failed --class transient`",
-		"**Never request sandbox escalation**",
+		"**When the sandbox blocks a command the task needs, request escalation**",
+		"pass `--escalated '<command>: <reason>: <outcome>'` to the `wf done` or\n  `wf failed` that ends the unit",
+		"If escalation is refused, that",
 		"A refused `wf` command that says your attempt is still open tells you what to fix: fix it and run\nit again; never re-run a command that was accepted.",
 	}
 	impl := read("super-code/implementer-prompt.md")
@@ -480,20 +483,23 @@ func TestConflictPromptRetryContract(t *testing.T) {
 
 // The coordinator text and the task reviewer carry the same refusal rules as
 // the git-writing briefs (escalation-and-recovery D1, D3): refused is not
-// ran-and-failed, no sandbox escalation, a refused wf command is fixed and run
+// ran-and-failed, a sandbox block is escalated and each escalation recorded, a
+// refused escalation stays a refusal, a refused wf command is fixed and run
 // again, and one child's failure never holds its siblings.
 func TestRefusalRulesInCoordinatorText(t *testing.T) {
 	skills, _ := promptLintFiles(t)
 	for file, wants := range map[string][]string{
-		"super-code/coordinator-card.md": {"Ran and failed:", "Never request sandbox escalation",
+		"super-code/coordinator-card.md": {"Ran and failed:",
 			"A refusal that says your attempt is still open tells you what to fix: fix it and run it again; never re-run a command that was accepted. A refused `done` is the child's to fix, a failed attempt is the engine's to retry, and the coordinator never reruns `done` for a child.",
 			"When `started` is refused, log the refusal and continue the loop; it never stops the run.",
 			"One child's failure belongs to that child; never hold or pause sibling children over it."},
-		"super-code/coordinator-workflow.md": {"Refused is not ran-and-failed.", "requests\n   sandbox escalation",
+		"super-code/coordinator-workflow.md": {"Refused is not ran-and-failed.", "requests escalation",
+			"Each escalation is recorded in the run report (command, reason, outcome)", "each sandbox escalation an agent or the coordinator reports (command, reason, outcome)",
+			"If escalation is refused, that is still a blocked failure",
 			"A refusal that says your attempt is still open tells you what to fix: fix it and run it again; never re-run a command that was accepted. A refused `done` is the child's to fix, a failed attempt is the engine's to retry, and the coordinator never reruns `done` for a child.",
 			"One task's failure belongs to that task: never\n   hold or pause sibling tasks over it."},
-		"super-code/task-reviewer-prompt.md": {"Never request sandbox escalation", "A refused `wf` command that says your attempt is still open tells you what to fix: fix it and run\nit again; never re-run a command that was accepted."},
-		"super-code/coordinator.js":          {"NEVER REQUEST SANDBOX ESCALATION"},
+		"super-code/task-reviewer-prompt.md": {"When the sandbox blocks a check you need, request escalation", "pass `--escalated '<command>: <reason>: <outcome>'` to your `wf done` for each one", "If escalation is refused, that is still a refused check", "A refused `wf` command that says your attempt is still open tells you what to fix: fix it and run\nit again; never re-run a command that was accepted."},
+		"super-code/coordinator.js":          {"REQUEST ESCALATION", "list each escalation (command, reason, outcome) in your report", "if escalation is refused, that is still a refusal"},
 	} {
 		raw, err := os.ReadFile(filepath.Join(skills, file))
 		if err != nil {
@@ -506,6 +512,20 @@ func TestRefusalRulesInCoordinatorText(t *testing.T) {
 			}
 		}
 	}
+	// The card carries the engine bootstrap's escalation line verbatim, as
+	// wf.Bootstrap renders it.
+	var line string
+	for _, l := range strings.Split(wf.Bootstrap(wf.RunStatus{Run: "run", Harness: "claude"}, "./super", "/state"), "\n") {
+		if strings.Contains(l, "When the sandbox blocks a command the task needs, request escalation") {
+			line = strings.TrimSpace(l)
+		}
+	}
+	if line == "" {
+		t.Fatal("the engine bootstrap has no sandbox escalation line")
+	}
+	if card, err := os.ReadFile(filepath.Join(skills, "super-code/coordinator-card.md")); err != nil || !strings.Contains(string(card), "\n- "+line+"\n") {
+		t.Errorf("coordinator-card.md lacks the bootstrap's escalation line verbatim (%v):\n%s", err, line)
+	}
 	// The fix-and-rerun rule covers only a refusal that leaves the attempt
 	// open: an exit 5 without the still-open line stands as final, so no wf
 	// text offers a rerun of every refused wf command.
@@ -515,6 +535,9 @@ func TestRefusalRulesInCoordinatorText(t *testing.T) {
 			t.Fatal(err)
 		}
 		flat := strings.Join(strings.Fields(string(raw)), " ")
+		if strings.Contains(flat, "Never request sandbox escalation") {
+			t.Errorf("%s keeps the old no-escalation rule", file)
+		}
 		for _, unscoped := range []string{"A refused `wf` command tells you what to fix", "A refused `wf` command (its stderr says what was wrong) tells you what to fix", "A refused command tells you what to fix", "a refusal without that line stands as final: report it and stop"} {
 			if strings.Contains(flat, unscoped) {
 				t.Errorf("%s offers a rerun of every refused wf command: %q", file, unscoped)

@@ -25,7 +25,7 @@ You coordinate a super-code or super-auto run. Your context was compacted or thi
 ## Failures
 
 - Refused: the harness or an approvals reviewer declined the call, or the effect needs a permission the run lacks (network in a no-network sandbox). That is `--class blocked`; never reach the effect another way. Ran and failed: the command ran and returned an error (EROFS on a default cache path, a failing test). That is ordinary work: fix it inside the run's own space (a repo-local `GOCACHE`, say) and continue, or fail `--class transient`.
-- Never request sandbox escalation (Codex `require_escalated`, a rerun outside the sandbox), even when an approvals reviewer would approve it. The sandbox is the human's boundary.
+- When the sandbox blocks a command the task needs, request escalation (Codex require_escalated and the like); escalating is not working around a refusal. Record each escalation in the run report (command, reason, outcome): a child passes --escalated '<command>: <reason>: <outcome>' (the outcome a short phrase without ": ", such as ran or refused by reviewer) to its done or failed, you pass your own to started <name> --escalated for the unit it served, and status lists each as a degraded record. If escalation is refused, that is still a blocked failure (--class blocked).
 - A refusal that says your attempt is still open tells you what to fix: fix it and run it again; never re-run a command that was accepted. A refused `done` is the child's to fix, a failed attempt is the engine's to retry, and the coordinator never reruns `done` for a child. When `started` is refused, log the refusal and continue the loop; it never stops the run.
 - One child's failure belongs to that child; never hold or pause sibling children over it.
 

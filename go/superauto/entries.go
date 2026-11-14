@@ -439,6 +439,9 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 		}
 		out := topReportInputs{LastRoastReport: "none: no code roast ran", ContextGaps: contextGapsText(status.Stdout, serr),
 			ContextSnapshot: serr == nil && strings.TrimSpace(status.Stdout) != ""}
+		if serr == nil {
+			out.Friction = frictionLines(status.Stdout)
+		}
 		if review := lastCode(c).ReviewResult; review != nil {
 			out.Readiness = *review
 		} else {
@@ -508,7 +511,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 		}
 		in := ReportInput{StatusLine: strings.TrimSpace(firstLine(status)), Records: records, Review: inputs.Readiness,
 			Gates: reportGates(records, suiteStatus, inputs), Changes: changes, FinalReviewPath: latestReviewPath(result),
-			Escalations: notReadyDecisions(inputs.Readiness)}
+			Escalations: notReadyDecisions(inputs.Readiness), Friction: inputs.Friction}
 		if suiteStatus != "" {
 			in.SuiteReceiptPath = resolveRecords(records, SuiteReceiptPath)
 		}

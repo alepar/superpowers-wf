@@ -276,6 +276,9 @@ type (
 		// ContextSnapshot says {records}/status.json was read, so it holds
 		// the review-contexts gate row.
 		ContextSnapshot bool `json:"contextSnapshot"`
+		// Friction is the snapshot's degraded records, one report line each
+		// (frictionLines); empty when there are none or no snapshot was read.
+		Friction []string `json:"friction,omitempty"`
 		// Readiness is the final review after Readiness: the run's ready,
 		// readyReasons and acceptance, computed from facts and never read
 		// from the agent.
@@ -1063,6 +1066,9 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}
 		out := topReportInputs{LastRoastReport: "none: no code roast ran", ContextGaps: contextGapsText(status.Stdout, serr),
 			ContextSnapshot: serr == nil && strings.TrimSpace(status.Stdout) != ""}
+		if serr == nil {
+			out.Friction = frictionLines(status.Stdout)
+		}
 		// The round counter rises on the edge into RoastCode even when the skip
 		// guard routes around it, so the roast's own result says whether one ran.
 		// A round that degraded before its write names no report; the pointer
@@ -1281,7 +1287,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		sweepNow := wf.ComputedOf(c, sweepRead)
 		gates := reportGates(records, suiteGateResult(sweepNow.Measurement.Status, sweepNow.Receipt), inputs)
 		in := ReportInput{StatusLine: strings.TrimSpace(firstLine(status)), Records: records, Review: inputs.Readiness,
-			Gates: gates, Changes: changes, RoastReportPath: roastPath}
+			Gates: gates, Changes: changes, RoastReportPath: roastPath, Friction: inputs.Friction}
 		if wf.ComputedOf(c, sweepRead).Measurement.Status != "" {
 			in.SuiteReceiptPath = resolveRecords(records, SuiteReceiptPath)
 		}

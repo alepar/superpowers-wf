@@ -11,6 +11,7 @@ import (
 //
 // Owns: the seven fixed sections of report.md (status line, Verdict, What
 // changed, Gates, Open issues, Needs your decision, Details) in that order,
+// with a Friction section before Details when the run degraded on the way,
 // the status line truncated to statusLineMax characters, the per-section caps
 // (Open issues caps findings; Untested lines are never cut), the best-effort
 // reportBodyMax limit on sections 1-6 (lines the overflow rule never cuts are
@@ -92,6 +93,10 @@ type ReportInput struct {
 	Changes     ChangeFacts         `json:"changes"`
 	Roasts      []RoastReportResult `json:"roasts"`
 	Escalations []string            `json:"escalations"` // parked escalations
+	// Friction is what degraded on the way: the run's degraded records, such
+	// as each sandbox escalation (frictionLines). Its section, after Needs
+	// your decision and outside the body cap, shows only when it has lines.
+	Friction []string `json:"friction,omitempty"`
 	// Resume is the hand-back's resume line (heldResumeLine), shown after the
 	// held items in Needs your decision and never cut; "" when nothing is held.
 	Resume string `json:"resume,omitempty"`
@@ -204,8 +209,15 @@ func reportSections(in ReportInput) []reportSection {
 		gateSection(in),
 		issueSection(issues, in),
 		decisionSection(in.Escalations, in.Resume, rec),
-		{heading: "Details", lines: detailLines(in, rec)},
 	}
+	if len(in.Friction) > 0 {
+		var lines []string
+		for _, f := range in.Friction {
+			lines = append(lines, "- "+oneLine(f))
+		}
+		secs = append(secs, reportSection{heading: "Friction", lines: lines})
+	}
+	secs = append(secs, reportSection{heading: "Details", lines: detailLines(in, rec)})
 	return fitBody(secs)
 }
 

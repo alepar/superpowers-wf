@@ -180,3 +180,25 @@ func TestReportGatesNameTheirWrittenFiles(t *testing.T) {
 		t.Errorf("an unread snapshot or unmeasured suite still names a file: %+v", got)
 	}
 }
+
+// degradedStatusDoc is a status snapshot holding one escalated degraded record.
+func degradedStatusDoc() string {
+	b, _ := json.Marshal(wf.RunStatus{Run: "r1", Degraded: []wf.DegradedData{
+		{Unit: "Code/Round/t1/Implement#1", Kind: wf.DegradedEscalated, Cause: "go test ./...: no network in the sandbox", Action: "approved, ran"},
+	}})
+	return string(b)
+}
+
+// degradedReportLine is the Friction line degradedStatusDoc renders.
+const degradedReportLine = "- Code/Round/t1/Implement#1: escalated: go test ./...: no network in the sandbox -> approved, ran"
+
+// The super-auto report lists each degraded record of its status snapshot
+// under Friction (loud-failures D1).
+func TestSuperAutoReportCarriesFriction(t *testing.T) {
+	r := newTopRun(t)
+	wftest.Set(r.world, shell.Observe(shell.Run("cat", "/records/status.json").In(topWT)), shell.Result{Stdout: degradedStatusDoc()})
+	p := renderedReport(t, r)
+	if !strings.Contains(p, "## Friction\n") || !strings.Contains(p, degradedReportLine) {
+		t.Errorf("report lacks the Friction section and its line:\n%s", p)
+	}
+}
