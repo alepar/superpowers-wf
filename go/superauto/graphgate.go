@@ -2,6 +2,8 @@ package superauto
 
 import (
 	"cmp"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"path"
@@ -54,6 +56,7 @@ type gateBead struct {
 	SupersededBy                    string   // a closed bead's replacement (bd `supersedes` dependency)
 	Owns, Consumes, Needs           []string
 	Replaces                        []StubReplacement
+	content                         string // the dump row's stable content (stableRow); "" for a bead built in code
 }
 
 func (b gateBead) open() bool       { return b.Status != "closed" }
@@ -94,6 +97,7 @@ const (
 	gateSeamTests     gateKind = "seam-tests"              // a replaced stub's tests owned elsewhere
 	gateDangling      gateKind = "dangling-dependency"     // blocked by a superseded bead, not by its replacement (85)
 	gateNoProgress    gateKind = "no-progress"             // a decomposition that copies its parent (hermes-ds 2b)
+	gateDroppedPart   gateKind = "dropped-part"            // an epic owns a part none of its children owns (D1)
 	gateCycle         gateKind = "cycle"                   // a wait cycle among open beads
 	gateOutside       gateKind = "outside-tree"            // labelled into the tree, not under the root
 	gateEnvNeeds      gateKind = "environment"             // an acceptance need this run cannot meet (97)
@@ -104,6 +108,7 @@ type gateFinding struct {
 	Kind    gateKind
 	Subject string
 	Beads   []string // "<id> \"<title>\"", in the order the line reads them
+	IDs     []string // the same beads' ids
 }
 
 // Line renders the finding as the `gate:` line a refusal shows.
@@ -112,8 +117,8 @@ func (f gateFinding) Line() string {
 }
 
 // gateRank orders findings by rule in the refusal.
-var gateRank = map[gateKind]int{gateCycle: 0, gateOutside: 1, gateNoProgress: 2, gateDangling: 3, gateNoProducer: 4,
-	gateTwoOwners: 5, gateSeamTests: 6, gateProducerAfter: 7, gateMissingEdge: 8, gateEnvNeeds: 9}
+var gateRank = map[gateKind]int{gateCycle: 0, gateOutside: 1, gateNoProgress: 2, gateDroppedPart: 3, gateDangling: 4,
+	gateNoProducer: 5, gateTwoOwners: 6, gateSeamTests: 7, gateProducerAfter: 8, gateMissingEdge: 9, gateEnvNeeds: 10}
 
 // graphGate checks the whole tree. An empty result is a sound tree.
 func graphGate(t gateTree) []gateFinding {
@@ -126,11 +131,11 @@ func graphGate(t gateTree) []gateFinding {
 	w := newWaits(t.Root, t.Beads, by)
 	var out []gateFinding
 	add := func(k gateKind, subject string, beads ...gateBead) {
-		names := make([]string, len(beads))
+		names, ids := make([]string, len(beads)), make([]string, len(beads))
 		for i, b := range beads {
-			names[i] = b.name()
+			names[i], ids[i] = b.name(), b.ID
 		}
-		out = append(out, gateFinding{Kind: k, Subject: subject, Beads: names})
+		out = append(out, gateFinding{Kind: k, Subject: subject, Beads: names, IDs: ids})
 	}
 
 	// The tasks whose facts stand: a superseded bead's allocation is withdrawn
@@ -211,20 +216,43 @@ func graphGate(t gateTree) []gateFinding {
 		}
 	}
 
+	// D1: promotion never changes who produces what. An epic with no
+	// children yet produces and consumes as the task it was; once it has
+	// children, they must own all of its parts between them, and they are
+	// the producers.
+	for _, e := range facts {
+		kids := children[e.ID]
+		if !e.epic() || len(kids) == 0 {
+			continue
+		}
+		covered := map[string]bool{}
+		for _, k := range kids {
+			for _, o := range k.Owns {
+				covered[o] = true
+			}
+		}
+		for _, o := range slices.Compact(sorted(e.Owns)) {
+			if !covered[o] {
+				add(gateDroppedPart, o, e)
+			}
+		}
+	}
+	acts := func(b gateBead) bool { return !b.epic() || len(children[b.ID]) == 0 }
+
 	// Ownership: every consumed boundary has one owner, the owner is not
 	// blocked by its consumer, and the consumer waits on the owner. Leaves
-	// own and consume; an epic's lists are its children's, read only by the
-	// no-progress rule above.
+	// and childless epics own and consume; a decomposed epic's lists are its
+	// children's, read only by the rules above.
 	owners := map[string][]gateBead{}
 	openOwners := map[string][]gateBead{}
 	var leaves []gateBead
 	for _, b := range open {
-		if !b.epic() {
+		if acts(b) {
 			leaves = append(leaves, b)
 		}
 	}
 	for _, b := range facts {
-		if b.epic() {
+		if !acts(b) {
 			continue
 		}
 		for _, o := range slices.Compact(sorted(b.Owns)) {
@@ -301,6 +329,44 @@ func graphGate(t gateTree) []gateFinding {
 	return slices.CompactFunc(out, func(a, b gateFinding) bool {
 		return a.Kind == b.Kind && a.Subject == b.Subject && slices.Equal(a.Beads, b.Beads)
 	})
+}
+
+// neighbours is the beads one step from ids in t: parent, children,
+// blockers, the beads they block and supersede links, with ids themselves.
+func (t gateTree) neighbours(ids []string) []string {
+	set := map[string]bool{}
+	in := func(id string) bool { return slices.Contains(ids, id) }
+	for _, b := range t.Beads {
+		if in(b.ID) {
+			set[b.ID] = true
+			set[b.Parent] = true
+			set[b.SupersededBy] = true
+			for _, x := range b.Blocks {
+				set[x] = true
+			}
+		}
+		if in(b.Parent) || in(b.SupersededBy) || slices.ContainsFunc(b.Blocks, in) {
+			set[b.ID] = true
+		}
+	}
+	delete(set, "")
+	return sortedKeys(set)
+}
+
+// prints is a fingerprint per bead: a repair's scope check compares them.
+// It covers the bead's whole stable content as the dump gave it, so a
+// rewritten description or acceptance counts as a change, not only its
+// graph facts.
+func (t gateTree) prints() map[string]string {
+	out := make(map[string]string, len(t.Beads))
+	for _, b := range t.Beads {
+		b.Blocks, b.Labels = sorted(b.Blocks), sorted(b.Labels)
+		raw, _ := json.Marshal(b)
+		raw = append(raw, b.content...)
+		sum := sha256.Sum256(raw)
+		out[b.ID] = hex.EncodeToString(sum[:8])
+	}
+	return out
 }
 
 // unmet is why need n is not met by the environment, "" when it is. A need is
@@ -521,6 +587,36 @@ type gateDump struct {
 	Tree    []bdDumpIssue `json:"tree"`
 }
 
+// gateRows is the dump's rows as raw JSON, for stableRow.
+type gateRows struct {
+	Tree []map[string]json.RawMessage `json:"tree"`
+}
+
+// stableRow is a bd list row's content without the fields that change
+// without the bead being changed (timestamps such as updated_at and
+// heartbeat_at, and the derived *_count fields): title, description,
+// design, acceptance, priority, labels, every metadata key and the edges.
+// Object keys marshal sorted, so equal content gives equal text.
+func stableRow(row map[string]json.RawMessage) string {
+	out := map[string]json.RawMessage{}
+	for k, v := range row {
+		if strings.HasSuffix(k, "_at") || strings.HasSuffix(k, "_count") {
+			continue
+		}
+		var x any
+		if json.Unmarshal(v, &x) == nil {
+			if deps, ok := x.([]any); ok && k == "dependencies" {
+				slices.SortFunc(deps, func(a, b any) int { return cmp.Compare(fmt.Sprint(a), fmt.Sprint(b)) })
+				x = deps
+			}
+			v, _ = json.Marshal(x)
+		}
+		out[k] = v
+	}
+	b, _ := json.Marshal(out)
+	return string(b)
+}
+
 // bdDumpIssue is the part of a bd list --json row the gate reads.
 type bdDumpIssue struct {
 	ID           string                     `json:"id"`
@@ -547,14 +643,19 @@ func parseGateDump(raw []byte) (gateTree, error) {
 	if d.Root == "" {
 		return gateTree{}, fmt.Errorf("graph gate: the tree dump names no root epic")
 	}
+	var rows gateRows
+	if err := json.Unmarshal(raw, &rows); err != nil || len(rows.Tree) != len(d.Tree) {
+		return gateTree{}, fmt.Errorf("graph gate: the tree dump's rows do not decode: %v", err)
+	}
 	t := gateTree{Root: d.Root, Env: gateEnv{OS: d.OS, Arch: d.Arch, Network: d.Network}}
 	for _, dv := range strings.Split(d.Devices, ",") {
 		if dv = strings.TrimSpace(dv); dv != "" {
 			t.Env.Devices = append(t.Env.Devices, dv)
 		}
 	}
-	for _, is := range d.Tree {
-		b := gateBead{ID: is.ID, Title: is.Title, Status: is.Status, Type: is.IssueType, Parent: is.Parent, Labels: is.Labels}
+	for i, is := range d.Tree {
+		b := gateBead{ID: is.ID, Title: is.Title, Status: is.Status, Type: is.IssueType, Parent: is.Parent, Labels: is.Labels,
+			content: stableRow(rows.Tree[i])}
 		for _, dep := range is.Dependencies {
 			switch dep.Type {
 			case "blocks":

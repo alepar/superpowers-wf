@@ -214,7 +214,7 @@ func TestDesignSkipAndReviewGuards(t *testing.T) {
 func skillsRootFor(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
-	for _, f := range []string{"root-brainstorm", "decompose", "descend", "key-abstractions", "promotion-reviewer", "coverage-reviewer", "coverage-canon", "coverage-union", "coverage-apply", "coverage-disposition", "design-fix", "step-back", "graph-pass", "amend"} {
+	for _, f := range []string{"root-brainstorm", "decompose", "descend", "key-abstractions", "promotion-reviewer", "coverage-reviewer", "coverage-canon", "coverage-union", "coverage-apply", "coverage-disposition", "design-fix", "step-back", "graph-pass", "graph-repair", "amend"} {
 		p := filepath.Join(root, "super-design", f+"-prompt.md")
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 			t.Fatal(err)

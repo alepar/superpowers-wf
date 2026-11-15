@@ -572,7 +572,9 @@ func TestInvariant08ValidatedRouting(t *testing.T) {
 		// LedgerCheck, LedgerKeep and LedgerDecide (the code-roast ledger exit)
 		// route on ledgerCheckOut.Route, a closed enum computed from the parsed
 		// typed ledger, and write that ledger on the chosen edge: no text.
-		if s.Cases == nil && s.Name != "RegressionItems" && s.Name != "ReportSweep" &&
+		// A graph gate's repair (*GateRepair) has one edge: its output passes
+		// the graph gate or is refused in place, and routes on nothing.
+		if s.Cases == nil && !strings.HasSuffix(s.Name, "GateRepair") && s.Name != "RegressionItems" && s.Name != "ReportSweep" &&
 			s.Name != "StepKeys" && s.Name != "StepBackAgent" && s.Name != "ScopeFilter" &&
 			s.Name != "LedgerCheck" && s.Name != "LedgerKeep" && s.Name != "LedgerDecide" {
 			t.Errorf("%s (%s) has no Cases table: a Route closure would route on text the walk cannot see", s.Name, s.Kind)
@@ -1646,7 +1648,7 @@ func TestNothingBypassesTheCodeRoastLedgerExit(t *testing.T) {
 				continue
 			}
 			switch {
-			case s.Name == "LedgerToOnward", s.Name == "LedgerOnwardGated": // the exit's edge check and its graph gate
+			case s.Name == "LedgerToOnward", s.Name == "LedgerOnwardGated", s.Name == "LedgerOnwardGateRepair": // the exit's edge check, its graph gate and the gate's repair
 			case s.Name == "RoastCode" && strings.HasPrefix(e.Label, "skipCodeRoast"):
 			default:
 				t.Errorf("%s edge %q enters FinalSHAGate past the code-roast ledger exit", s.Name, e.Label)

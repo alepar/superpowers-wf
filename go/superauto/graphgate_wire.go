@@ -77,15 +77,24 @@ func readGateTree(c wf.Ctx, obs wf.Observation[shell.Result]) (gateTree, error) 
 	return parseGateDump(raw)
 }
 
-// gateRefusalText is the refusal a writer is shown: what the gate checked,
-// how to repair each kind, and the findings.
+// gateRefusalText is the refusal a writer is shown: a first line naming the
+// first finding (the run's ended cause quotes it when the refusal ends a
+// repair), how to repair each kind, and every finding.
 func gateRefusalText(lines []string) string {
-	return "the graph gate refused the task tree: fix it with bd, keep each bead's metadata (sp_owns, sp_consumes, sp_replaces, sp_needs) in line with it, then resubmit.\n" +
+	first := "the graph gate refused the task tree"
+	if len(lines) > 0 {
+		first += ": " + lines[0]
+		if n := len(lines) - 1; n > 0 {
+			first += fmt.Sprintf(" (and %d more)", n)
+		}
+	}
+	return first + "\nFix it with bd, keep each bead's metadata (sp_owns, sp_consumes, sp_replaces, sp_needs) in line with it, then resubmit.\n" +
 		"- producer-after-consumer / missing-edge: the consumer is blocked by the producer, directly or through a chain, and the producer never waits on the consumer (turn the edge round, or move the boundary to an earlier bead);\n" +
 		"- no-producer: give the boundary one owner bead, or drop it from sp_consumes when it already exists outside the tree;\n" +
 		"- two-owners / seam-tests: one bead owns each file, symbol or replaced stub's tests (or a `Split file:` bead);\n" +
 		"- dangling-dependency: block the dependent on the superseded bead's replacement (bd dep add) or remove the edge;\n" +
 		"- no-progress: demote the epic back to a task (bd update <id> -t task --remove-label sp:needs-design) and close its copy-of-itself child (bd close); never promote a task that owns one file;\n" +
+		"- dropped-part: a decomposed epic's children own all of its sp_owns between them: give the part to one child, or drop it from the epic's sp_owns when no child needs it;\n" +
 		"- cycle / outside-tree: break the cycle; file every task under the root epic with the flag triple;\n" +
 		"- environment: split the task. It keeps the criterion in the form this environment can prove (and sp_needs it meets); the rest becomes a bead labelled `verify-elsewhere` with no parent (-l verify-elsewhere -l verify-for:<root-epic-id>) that states the exact evidence still owed.\n" +
 		strings.Join(lines, "\n")
@@ -177,38 +186,81 @@ func jsonList(xs []string) string {
 }
 
 // gateOut is a gate state's verdict: the `gate:` lines, empty when sound.
+// A refusal also carries what its repair reads: the refusal text, the beads
+// the lines name, the scope the repair may change (those beads and their
+// neighbours) and a fingerprint per bead of the tree the gate read.
 type gateOut struct {
-	Refused bool     `json:"refused"`
-	Lines   []string `json:"lines,omitempty"`
+	Refused bool              `json:"refused"`
+	Lines   []string          `json:"lines,omitempty"`
+	Refusal string            `json:"refusal,omitempty"`
+	Named   []string          `json:"named,omitempty"`
+	Scope   []string          `json:"scope,omitempty"`
+	Prints  map[string]string `json:"prints,omitempty"`
+}
+
+// gateRepairOut is a gate repair's answer.
+type gateRepairOut struct {
+	Summary string `json:"summary"`
 }
 
 // GraphGateStopPath is the record a gate state's refusal leaves, relative to
 // the run's records root: {"cause": <stop cause>, "issues": [<gate: lines>]}.
 const GraphGateStopPath = "graph-gate-stop.json"
 
-// GraphGateRefusedLabel labels the edge a gate state takes into its stop.
+// GraphGateRefusedLabel labels the edge into the stop when a gate's repair
+// could not make the tree sound.
 const GraphGateRefusedLabel = "blocked: the graph gate refused the task tree (" + GraphGateStopPath + ")"
+
+// GraphGateRepairLabel labels the edge a refusing gate takes to its repair.
+const GraphGateRepairLabel = "graph gate refused: repair the tree"
+
+// GraphGateRepairedLabel labels the edge a repair takes once the tree is sound.
+const GraphGateRepairedLabel = "graph gate: tree repaired"
 
 // GraphGateSoundLabel labels the edge a gate state takes when the tree is sound.
 const GraphGateSoundLabel = "graph gate: tree sound"
 
 // graphGateState builds the gate state that follows a deterministic writer:
-// a Compute over the tree under epic that routes to ok when it is sound and
-// to stop (a Blocked stop) when it is not, recording the findings in
-// GraphGateStopPath. S names the state.
-func graphGateState[S any](d *wf.Def, epic string, ok, stop wf.State) *wf.Compute[S, gateOut] {
+// a Compute over the tree under epic that routes to ok when it is sound. No
+// gate ends a run (plan D2): a refusal goes to R, a repair agent scoped to
+// the refused beads and their neighbours, whose output passes the gate before
+// it goes on to ok. Only the repair's exhaustion reaches stop, and the
+// findings are in GraphGateStopPath, written on the refusal and removed by a
+// successful repair. S names the gate state, R its repair.
+func graphGateState[S, R any](d *wf.Def, epic string, ok, stop wf.State) *wf.Compute[S, gateOut] {
 	obs := gateTreeObs(epic)
 	g := wf.NewCompute[S, gateOut](d, func(c wf.Ctx) (gateOut, error) {
 		tree, err := readGateTree(c, obs)
 		if err != nil {
 			return gateOut{}, err
 		}
-		lines := gateLinesOf(graphGate(tree))
-		return gateOut{Refused: len(lines) > 0, Lines: lines}, nil
+		fs := graphGate(tree)
+		if len(fs) == 0 {
+			return gateOut{}, nil
+		}
+		lines := gateLinesOf(fs)
+		var named []string
+		for _, f := range fs {
+			named = append(named, f.IDs...)
+		}
+		named = slices.Compact(sorted(named))
+		return gateOut{Refused: true, Lines: lines, Refusal: gateRefusalText(lines), Named: named,
+			Scope: tree.neighbours(named), Prints: tree.prints()}, nil
 	}).Observes(obs)
 	name := stateNameOf[S]()
+
+	repair := wf.NewAgent[R, gateRepairOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
+	rname := stateNameOf[R]()
+	repair.Spec(tieredPromptFile(stateOf(d, rname), SkillPrompt("super-design/graph-repair-prompt.md"),
+		wf.As("GATE_REFUSAL", wf.Out(g)), wf.Bound("ROOT_EPIC_ID", epic)),
+		wf.Retry[R](wf.Const(2), repair.To(stop, GraphGateRefusedLabel)).
+			OnClass(wf.Blocked, repair.To(stop, GraphGateRefusedLabel)),
+		graphGateCheck(func(gateRepairOut) string { return epic }, nil), gateScopeCheck(g, epic))
+	repaired := repair.To(ok, GraphGateRepairedLabel).With(gateClearEffect(name)).Optional()
+	repair.Route(func(gateRepairOut, wf.Ctx) wf.Edge[R] { return repaired }, repaired)
+
 	sound := g.To(ok, GraphGateSoundLabel)
-	refused := g.To(stop, GraphGateRefusedLabel).Optional() // the stop record is best effort: the stop is reached either way
+	refused := g.To(repair, GraphGateRepairLabel).Optional() // the record is best effort: the repair runs either way
 	// The case table validates the verdict; the free-form route, whose
 	// closure sees this round's output, picks the edge and carries the
 	// findings into the record (a case route reads the previous output).
@@ -224,6 +276,59 @@ func graphGateState[S any](d *wf.Def, epic string, ok, stop wf.State) *wf.Comput
 	g.Retry(wf.Retry[S](wf.Const(1), g.To(stop, "blocked: the graph gate could not read the task tree")).
 		OnClass(wf.Unavailable, g.To(stop, "blocked: the task tree is unreadable for the graph gate")))
 	return g
+}
+
+// gateScopeCheck refuses a repair that changed a bead outside its gate's
+// scope: the refused beads and their neighbours, before or after the repair
+// (a bead the repair creates is linked to one of them).
+func gateScopeCheck[S any](g *wf.Compute[S, gateOut], epic string) wf.Check[gateRepairOut] {
+	obs := gateTreeObs(epic)
+	return wf.Checkf("graph-gate-scope", func(_ gateRepairOut, c wf.Ctx) error {
+		before := wf.ComputedOf(c, g)
+		tree, err := readGateTree(c, obs)
+		if err != nil {
+			return err
+		}
+		// A bead that existed before the repair may change only inside the
+		// gate's scope; a bead the repair created must hang off a refused
+		// bead. Linking an unrelated bead to a refused one first does not
+		// bring it into scope.
+		inScope := map[string]bool{}
+		for _, id := range before.Scope {
+			inScope[id] = true
+		}
+		created := map[string]bool{}
+		for _, id := range tree.neighbours(before.Named) {
+			created[id] = true
+		}
+		now := tree.prints()
+		var out []string
+		for _, id := range sortedKeys(now) {
+			old, existed := before.Prints[id]
+			switch {
+			case existed && now[id] != old && !inScope[id]:
+				out = append(out, "changed "+id)
+			case !existed && !created[id]:
+				out = append(out, "created "+id+", linked to no refused bead")
+			}
+		}
+		for _, id := range sortedKeys(before.Prints) {
+			if _, ok := now[id]; !ok && !inScope[id] {
+				out = append(out, "removed "+id)
+			}
+		}
+		if len(out) == 0 {
+			return nil
+		}
+		return fmt.Errorf("the repair changed beads outside its scope %v; restore them and resubmit:\n%s", before.Scope, strings.Join(out, "\n"))
+	}).ObservesFrom(func(gateRepairOut) []wf.Reader { return []wf.Reader{obs} })
+}
+
+// gateClearEffect removes the refusal record once the repair made the tree
+// sound, so a later stop does not report a refusal that was repaired.
+func gateClearEffect(state string) wf.Effect {
+	return shell.Effect(wf.KeyOf("graph-gate-clear", "{slug}", state),
+		shell.Run("rm", "-f", inRecords(GraphGateStopPath)))
 }
 
 // gateStopEffect records the gate's refusal (the findings ride stdin: they
@@ -243,9 +348,12 @@ func stateNameOf[S any]() string {
 	return t[strings.LastIndex(t, ".")+1:]
 }
 
-// promotionGateCheck is the promotion review's check (plan A2, no-progress):
-// a task that owns one file is never promoted. Promotion would re-decompose it
-// into a copy of itself, one level at a time (hermes-ds 2b).
+// promotionGateCheck is the promotion review's check. Promotion is neutral
+// to the gate (D1): the tree as these promotions would leave it must raise
+// nothing the tree does not already, so a refusal lands on the reviewer's
+// answer, in place, not on ApplyPromo. The one promotion the gate refuses is
+// of a task that owns one file: decomposing it again only copies it (no-progress,
+// hermes-ds 2b).
 func promotionGateCheck(epic string) wf.Check[promoOut] {
 	obs := gateTreeObs(epic)
 	return wf.Checkf("graph-gate-promotion", func(o promoOut, c wf.Ctx) error {
@@ -256,21 +364,31 @@ func promotionGateCheck(epic string) wf.Check[promoOut] {
 		if err != nil {
 			return err
 		}
-		var lines []string
-		for _, id := range o.Promoted {
-			i := slices.IndexFunc(tree.Beads, func(b gateBead) bool { return b.ID == id })
-			if i < 0 {
-				continue
-			}
-			if b := tree.Beads[i]; len(b.Owns) == 1 && len(ownedFiles(b.Owns)) == 1 {
-				lines = append(lines, gateFinding{Kind: gateNoProgress, Subject: "promotion of a task that owns one file " + b.Owns[0], Beads: []string{b.name()}}.Line())
-			}
+		if added := promotionFindings(tree, o.Promoted); len(added) > 0 {
+			return fmt.Errorf("the graph gate refuses the tree these promotions would make. Keep each task it names a task (drop it from promoted) and resubmit:\n%s", strings.Join(added, "\n"))
 		}
-		if len(lines) == 0 {
-			return nil
-		}
-		return fmt.Errorf("a task that owns one file is never promoted: decomposing it again only copies it. Keep it a task (drop it from promoted) and resubmit:\n%s", strings.Join(lines, "\n"))
+		return nil
 	}).ObservesFrom(func(promoOut) []wf.Reader { return []wf.Reader{obs} })
+}
+
+// promotionFindings is the gate lines the tree would gain if the promoted
+// beads became epics.
+func promotionFindings(tree gateTree, promoted []string) []string {
+	before := gateLinesOf(graphGate(tree))
+	after := tree
+	after.Beads = slices.Clone(tree.Beads)
+	for i, b := range after.Beads {
+		if slices.Contains(promoted, b.ID) {
+			after.Beads[i].Type = "epic"
+		}
+	}
+	var added []string
+	for _, l := range gateLinesOf(graphGate(after)) {
+		if !slices.Contains(before, l) {
+			added = append(added, l)
+		}
+	}
+	return added
 }
 
 // The gate states (graphGateState), one after each deterministic writer;
@@ -296,6 +414,23 @@ type (
 
 // GraphPassGated: after the graph pass's added edges (GraphPassApply).
 type GraphPassGated struct{}
+
+// Each gate's repair (graphGateState's R): an agent scoped to the refused
+// beads, named after its gate.
+type (
+	SweepGateRepair             struct{}
+	PromoGateRepair             struct{}
+	LocalPromoteGateRepair      struct{}
+	RedesignGateRepair          struct{}
+	FixGateRepair               struct{}
+	RegressionGateRepair        struct{}
+	RegressionBlockedGateRepair struct{}
+	SweepRepairGateRepair       struct{}
+	GraphPassGateRepair         struct{}
+	LedgerFixerGateRepair       struct{}
+	LedgerOnwardGateRepair      struct{}
+	LedgerDecisionGateRepair    struct{}
+)
 
 // graphEdgesCheck is the graph judge's check (plan A5): its added edges are
 // laid on the tree as read, and an add is refused when it names a bead not in

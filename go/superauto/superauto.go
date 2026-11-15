@@ -1832,8 +1832,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// it to the final-SHA gate, the fix-regression bead still filed.
 	// A fix-regression bead that failed to file leaves the regression pass with
 	// nothing to fix: the run stops for a restart, as for the fix beads below.
-	regFiledChk := graphGateState[RegressionGated](d, "{epicId}", regression, stopRestart)
-	regBlockedFiledChk := graphGateState[RegressionBlockedGated](d, "{epicId}", codeExit.Check, stopRestart)
+	regFiledChk := graphGateState[RegressionGated, RegressionGateRepair](d, "{epicId}", regression, stopRestart)
+	regBlockedFiledChk := graphGateState[RegressionBlockedGated, RegressionBlockedGateRepair](d, "{epicId}", codeExit.Check, stopRestart)
 	toRegression := regItems.To(regFiledChk, "converged with [fix-regression]: file only those")
 	regressionBlocked := regItems.To(regBlockedFiledChk, "converged with [fix-regression], collection gap retained: re-entry blocked")
 	// The declared candidates keep the template bead for render and hash; the
@@ -2160,7 +2160,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	sweepFix.Spec(tieredPromptFile(stateOf(d, "SweepFix"), SkillPrompt("super-auto/sweep-fix-prompt.md"), codeLedgerArt, wf.Out(sweepRead), wf.Bound("SUITE_COMMAND", "{suite-command}"), wf.Bound("WORKTREE", "{workspace}/{integrationWorktree}"), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("MEASUREMENT", inRecords("suite-receipt.json"))), wf.Retry[SweepFix](wf.Const(2), sweepFix.To(stalled.Cmd, "diagnosis unavailable")).
 		OnClass(wf.Blocked, sweepFix.To(stalled.Cmd, "sweep fix blocked: diagnosis unavailable")))
 	sweepFix.RouteCases(topNext[SweepFix, topSweepFixOut](sweepFix.To(diagnosis, "diagnosis only; re-read the receipt before filing")))
-	filedCheck := graphGateState[SweepRepairGated](d, "{epicId}", repairBeads, stalled.Cmd)
+	filedCheck := graphGateState[SweepRepairGated, SweepRepairGateRepair](d, "{epicId}", repairBeads, stalled.Cmd)
 	wf.Consumes(filedCheck, sweepRepairArt)
 	fileRepair := diagnosis.To(filedCheck, "cause-grouped sweep repairs filed")
 	noRepair := diagnosis.To(stalled.Cmd, "no eligible repair or regression")

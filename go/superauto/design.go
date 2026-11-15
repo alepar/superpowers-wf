@@ -1089,7 +1089,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// The declared candidate keeps the template promotion for render and hash; the
 	// route closure returns the same edge with one concrete promotion per child
 	// the reviewer promoted (depth 1: the children of the root, in review order).
-	applyChk := graphGateState[PromoGated](d, "{epicId}", split, tStopped)
+	applyChk := graphGateState[PromoGated, PromoGateRepair](d, "{epicId}", split, tStopped)
 	applyBase := apply.To(applyChk, "promotions applied")
 	applyDeclared := applyBase.With(
 		shell.Effect(wf.KeyOf("promote", "{id}"), shell.Run("bd", "update", "{id}", "-t", "epic",
@@ -1390,7 +1390,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		}, sweepDeclared),
 		wf.On(false, sweep.To(offer, "fewer than two leaves: no sweep")),
 	))
-	wireChk := graphGateState[SweepGated](d, "{epicId}", offer, tStopped)
+	wireChk := graphGateState[SweepGated, SweepGateRepair](d, "{epicId}", offer, tStopped)
 	wireBase := sweepWire.To(wireChk, "sweep blocked on every leaf")
 	wireDeclared := wireBase.With(
 		bd.DepAdd(wf.KeyOf("design", "sweep-dep", "{leaf.id}"), "{sweep.id}", "{leaf.id}", sweepDepReason("{leaf.id}")))
@@ -1602,7 +1602,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	passApply := wf.NewCompute[GraphPassApply, graphProposal](d, func(c wf.Ctx) (graphProposal, error) { return wf.OutputOf(c, judge), nil })
 	toPassApply := judge.To(passApply, "graph pass proposed")
 	judge.Route(func(graphProposal, wf.Ctx) wf.Edge[GraphJudge] { return toPassApply }, toPassApply)
-	judgeChk := graphGateState[GraphPassGated](d, "{epicId}", ready, tStopped)
+	judgeChk := graphGateState[GraphPassGated, GraphPassGateRepair](d, "{epicId}", ready, tStopped)
 	applyNext := passApply.To(judgeChk, "graph pass recorded")
 	addEdge := func(e graphEdge) wf.Effect {
 		return bd.DepAdd(wf.KeyOf("graph-pass", "dep", e.Dependent, e.Blocker), e.Dependent, e.Blocker,

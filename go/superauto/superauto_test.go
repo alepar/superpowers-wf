@@ -519,6 +519,9 @@ func TestEveryAgentStateHasModelHint(t *testing.T) {
 	agents := agentStates(t)
 	for q, s := range agents {
 		want, ok := sixEightModels[q]
+		if strings.HasSuffix(q, "GateRepair") {
+			want, ok = "opus", true // every graph gate's repair (graphGateState) is one opus site
+		}
 		if !ok {
 			t.Errorf("agent state %s has no row in sixEightModels", q)
 			continue
@@ -649,7 +652,7 @@ func topSkillsRoot(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
 	for _, f := range []string{"super-design/step-back-prompt.md", "super-auto/scope-filter-prompt.md",
-		"super-auto/conflict-agent-prompt.md", "super-auto/sweep-fix-prompt.md",
+		"super-auto/conflict-agent-prompt.md", "super-auto/sweep-fix-prompt.md", "super-design/graph-repair-prompt.md",
 		"upstream-feedback/analyst-prompt.md"} {
 		p := filepath.Join(root, f)
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {

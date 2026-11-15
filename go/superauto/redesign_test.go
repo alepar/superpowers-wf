@@ -1163,9 +1163,10 @@ func TestDesignRoastResetsCarriedFindingsOnlyAfterAppliedRedesign(t *testing.T) 
 
 // Item 85 through a deterministic writer: the redesign supersedes a bead and
 // leaves a dependent blocked by it, not by its replacement. The gate after
-// BeadsWire refuses the tree and the cycle stops as unfiled, with the
-// findings recorded for the report.
-func TestRedesignDanglingDependencyStopsAtTheGate(t *testing.T) {
+// BeadsWire refuses the tree and hands it to its repair (D2); a repair that
+// leaves it dangling is refused until its budget runs out, and only then
+// does the cycle stop as unfiled, with the findings recorded for the report.
+func TestRedesignDanglingDependencyStopsAfterTheGateRepair(t *testing.T) {
 	w := redesignWorld()
 	created := false
 	wftest.OnApply(w, func(e wf.ExternalEffect) { created = created || e.Op == "create" })
@@ -1185,9 +1186,14 @@ func TestRedesignDanglingDependencyStopsAtTheGate(t *testing.T) {
 			dumpBead("e1.19", "client", blocks("e1.12")))
 	})
 	one := BeadPlan{Items: []WorkItem{{Title: "t1", Description: "d1", BlockedBy: []string{"t0"}}}}
-	tr := runRedesign(t, w, planOut(t, one), amendDraft(AmendWritten, "last-good"))
+	steps := append([]wftest.Step{amendDraft(AmendWritten, "last-good")},
+		exhaust(2, wftest.SubmitAt("RedesignGateRepair", gateRepairOut{Summary: "nothing changed"}))...)
+	tr := runRedesign(t, w, planOut(t, one), steps...)
 	if got := tr.Terminal(); got != "RedesignUnfiled" {
 		t.Fatalf("terminal %q, want RedesignUnfiled; route %v", got, tr.Route())
+	}
+	if !slices.Contains(tr.Route(), "redesign-cycle/RedesignGateRepair") {
+		t.Fatalf("route %v does not pass the gate's repair", tr.Route())
 	}
 	if !slices.Contains(tr.Route(), "redesign-cycle/RedesignGated") {
 		t.Fatalf("route %v does not pass the gate", tr.Route())

@@ -599,7 +599,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		Parent: "{work.parent}", NoInheritLabels: true, RootLabel: "sp:{epic}"}
 	// A bead that failed to file or to wire is past the specs commit: stop
 	// forward as unfiled. The commit itself is checked by SpecsCommitted.
-	wiredChk := graphGateState[RedesignGated](d, "{epic}", delta, unfiled)
+	wiredChk := graphGateState[RedesignGated, RedesignGateRepair](d, "{epic}", delta, unfiled)
 	wireBase := filed.To(wire, "beads filed")
 	toWire := wireBase.With(bd.UpdateStatus(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "reopen"), "{epic}", bd.Open), bd.Create(wf.KeyOf("bd", label, "{epic}", "{work.parent}", "{work.title}"), issue))
 	filedGiveUp := filed.To(unfiled, "bead filing exhausted after the specs commit: stop, record stays specs-committed")

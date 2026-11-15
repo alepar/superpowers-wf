@@ -657,6 +657,7 @@ var superCodeStates = []string{
 	"Code", "Drained", "Budget", "Outage", "Blocked", "Stalled",
 	"FixGateCheck", "FixGated", "FixGate", "PunchItems", "LedgerItems", "ReviewRouteBack",
 	"LedgerCheck", "FindingDecision", "LedgerKeep", "LedgerDecide", "LedgerFixerGated", "LedgerOnwardGated", "LedgerDecisionGated", "FileFixBeads", "FixWire", "ReenterCode",
+	"FixGateRepair", "LedgerFixerGateRepair", "LedgerOnwardGateRepair", "LedgerDecisionGateRepair",
 	"ReportEntry", "ReportStatusSnapshot", "ReportInputs", "ReportHead",
 	"ReportRender", "Report", "Finish", "ReportStalled",
 }
@@ -712,8 +713,8 @@ func TestSuperCodeReportStepGraph(t *testing.T) {
 		}
 		for _, e := range s.Edges {
 			// LedgerOnwardGated is the graph gate behind the site-4 ledger exit's
-			// onward edge.
-			if e.To == "ReportEntry" && !slices.Contains([]string{"FixGateCheck", "FixGate", "FileFixBeads", "LedgerOnwardGated"}, s.Name) {
+			// onward edge, and LedgerOnwardGateRepair its repair.
+			if e.To == "ReportEntry" && !slices.Contains([]string{"FixGateCheck", "FixGate", "FileFixBeads", "LedgerOnwardGated", "LedgerOnwardGateRepair"}, s.Name) {
 				t.Errorf("%s routes into ReportEntry", s.Name)
 			}
 		}

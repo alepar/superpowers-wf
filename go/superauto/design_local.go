@@ -243,7 +243,7 @@ func localDesign() wf.Child[LocalDesignInput, LocalDesignResult] {
 	// edge straight to the stop, as at the root: no repair goes unreviewed.
 	wf.MaxVisits(wf.Const(2), repair.To(stopped, "local ISSUES not fixed after three reviews"))
 	wf.MaxVisits(wf.Const(3), promo.To(stopped, "local ISSUES not fixed after three reviews"))
-	promoteChecked := graphGateState[LocalPromoteGated](d, "{treeRootId}", clear, stopped)
+	promoteChecked := graphGateState[LocalPromoteGated, LocalPromoteGateRepair](d, "{treeRootId}", clear, stopped)
 	promoteBase := promote.To(promoteChecked, "local promotions applied")
 	promotion := func(id string, depth, order int) wf.Effect {
 		return shell.Effect(wf.KeyOf("local-promote", "{localEpicId}", id), shell.Run("bd", "update", id, "-t", "epic", "--set-metadata", fmt.Sprintf("sp_depth=%d", depth), "--set-metadata", fmt.Sprintf("sp_order=%d", order), "--add-label", "sp:needs-design").In("{workdir}"))

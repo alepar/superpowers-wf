@@ -274,7 +274,7 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 		bd.UpdateStatus(wf.KeyOf("fix", "reopen", "{epicId}", "{round}"), "{epicId}", bd.Open),
 		bd.Create(bd.IssueKey("sp:{epicId}", tmplTitle),
 			designIssueIn("{epicId}", tmplTitle, "{finding.description}\nCovers: {finding.key}", "sp:{epicId}")))
-	fixWiredChk := graphGateState[FixGated](d, in.EpicTemplate, reenter, in.Restart)
+	fixWiredChk := graphGateState[FixGated, FixGateRepair](d, in.EpicTemplate, reenter, in.Restart)
 	wireBase := fixWire.To(fixWiredChk, "fix beads wired to the sweep")
 	wireDeclared := wireBase.With(
 		bd.DepAdd(wf.KeyOf("fix", "dep", "{round}", "{finding.key}"),

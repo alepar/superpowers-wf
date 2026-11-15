@@ -397,3 +397,56 @@ func TestRedesignReplacementInheritsFacts(t *testing.T) {
 		t.Fatalf("repointed %+v into a cycle", got)
 	}
 }
+
+// D1: promotion never changes who produces what. A promoted owner keeps
+// producing what it owns until it has children; then its children must own
+// all of it between them.
+func TestGraphGatePromotionIsProducerNeutral(t *testing.T) {
+	before := linuxTree(
+		gb("o", owns("ColorDetector", "SyncOutputProbe")),
+		gb("c1", consumes("ColorDetector"), blockedOn("o")),
+		gb("c2", consumes("SyncOutputProbe"), blockedOn("o")),
+	)
+	wantGate(t, before)
+	promoted := linuxTree(
+		gb("o", asEpic(), owns("ColorDetector", "SyncOutputProbe")),
+		gb("c1", consumes("ColorDetector"), blockedOn("o")),
+		gb("c2", consumes("SyncOutputProbe"), blockedOn("o")),
+	)
+	wantGate(t, promoted)
+	decomposed := linuxTree(
+		gb("o", asEpic(), owns("ColorDetector", "SyncOutputProbe")),
+		gb("o.1", under("o"), owns("ColorDetector")),
+		gb("o.2", under("o"), owns("SyncOutputProbe")),
+		gb("c1", consumes("ColorDetector"), blockedOn("o")),
+		gb("c2", consumes("SyncOutputProbe"), blockedOn("o")),
+	)
+	wantGate(t, decomposed)
+	// A childless epic and another open task owning the same part are two owners.
+	wantGate(t, linuxTree(gb("o", asEpic(), owns("X")), gb("p", owns("X"))),
+		`gate: two-owners X · o "o"; p "p"`)
+	// A childless epic consumes like a task.
+	wantGate(t, linuxTree(gb("o", asEpic(), consumes("X"))), `gate: no-producer X · o "o"`)
+}
+
+// D1: a decomposition that drops an owned part is refused against the
+// decomposed epic, naming the part.
+func TestGraphGateDecompositionThatDropsAPartIsRefused(t *testing.T) {
+	wantGate(t, linuxTree(
+		gb("o", asEpic(), owns("ColorDetector", "SyncOutputProbe")),
+		gb("o.1", under("o"), owns("ColorDetector")),
+		gb("o.2", under("o"), owns("probe_test.go")),
+		gb("c2", consumes("SyncOutputProbe"), blockedOn("o")),
+	),
+		`gate: dropped-part SyncOutputProbe · o "o"`,
+		`gate: no-producer SyncOutputProbe · c2 "c2"`,
+	)
+	// A nested epic's children may cover the part.
+	wantGate(t, linuxTree(
+		gb("o", asEpic(), owns("A", "B", "c.go")),
+		gb("o.1", under("o"), asEpic(), owns("A", "B")),
+		gb("o.1.1", under("o.1"), owns("A")),
+		gb("o.1.2", under("o.1"), owns("B")),
+		gb("o.2", under("o"), owns("c.go")),
+	))
+}

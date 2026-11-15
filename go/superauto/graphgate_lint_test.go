@@ -1,6 +1,7 @@
 package superauto
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -90,6 +91,31 @@ func gatedEdgeRule(v wf.DefView) []string {
 	return bad
 }
 
+// gateEndsRunRule is the lint of plan D2: no gate placement can end a run.
+// Every way out of a graph gate other than its sound edge and its read
+// failures (fallback and class edges) is a refusal, and a refusal enters a
+// repair: an agent whose output passes the graph gate itself, so only that
+// repair's exhaustion can reach a stop.
+func gateEndsRunRule(v wf.DefView) []string {
+	var bad []string
+	for _, s := range v.States {
+		if !isGraphGate(s) {
+			continue
+		}
+		for _, e := range s.Edges {
+			if e.Fallback != "" || e.Class != "" || e.Label == GraphGateSoundLabel {
+				continue
+			}
+			i := slices.IndexFunc(v.States, func(t wf.StateView) bool { return t.Name == e.To })
+			if i < 0 || v.States[i].Kind != "agent" || !slices.Contains(v.States[i].Checks, "graph-gate") {
+				bad = append(bad, fmt.Sprintf("lint: gate-ends-run %s/%s edge %q -> %s · a refusal must enter a repair agent carrying the graph-gate check",
+					v.Name, s.Name, e.Label, e.To))
+			}
+		}
+	}
+	return bad
+}
+
 // declaredOnlyWriters carry a tree write on a declared candidate only (for
 // render and hash); the edge their route returns writes no bead, and the
 // agent that filed the beads is gated in place.
@@ -115,6 +141,9 @@ func TestGraphGateLint(t *testing.T) {
 	walkDefs(topView(t), func(v wf.DefView) {
 		for _, b := range gatedEdgeRule(v) {
 			t.Errorf("tree write bypasses the graph gate: %s", b)
+		}
+		for _, b := range gateEndsRunRule(v) {
+			t.Error(b)
 		}
 		for _, s := range v.States {
 			if s.Kind != "agent" || !strings.HasPrefix(s.Prompt, "{skillsRoot}/") {
@@ -150,18 +179,42 @@ func TestGraphGateLintCatchesABypass(t *testing.T) {
 	write2 := wf.NewCompute[lintWrite, bool](d2, func(wf.Ctx) (bool, error) { return true, nil })
 	done2 := wf.NewTerminal[lintDone](d2, wf.Success)
 	stop2 := wf.NewTerminal[lintStop](d2, wf.Stopped)
-	to2 := write2.To(graphGateState[lintGated](d2, "{epicId}", done2, stop2), "filed").With(designEffect())
+	to2 := write2.To(graphGateState[lintGated, lintRepair](d2, "{epicId}", done2, stop2), "filed").With(designEffect())
 	write2.Route(func(bool, wf.Ctx) wf.Edge[lintWrite] { return to2 }, to2)
 	if bad := gatedEdgeRule(wf.Inspect(d2)); len(bad) != 0 {
 		t.Fatalf("lint = %v, want none for a gated writer", bad)
 	}
+	if bad := gateEndsRunRule(wf.Inspect(d2)); len(bad) != 0 {
+		t.Fatalf("stop lint = %v, want none: graphGateState's refusal enters its repair", bad)
+	}
+}
+
+// D2: the lint fails a gate whose refusal goes straight to a stop.
+func TestGraphGateLintCatchesAGateWiredToAStop(t *testing.T) {
+	d := wf.New("lint-probe-stop")
+	g := wf.NewCompute[lintGated, bool](d, func(wf.Ctx) (bool, error) { return true, nil })
+	done := wf.NewTerminal[lintDone](d, wf.Success)
+	stop := wf.NewTerminal[lintStop](d, wf.Stopped)
+	sound, refused := g.To(done, GraphGateSoundLabel), g.To(stop, GraphGateRefusedLabel)
+	g.Route(func(ok bool, _ wf.Ctx) wf.Edge[lintGated] {
+		if ok {
+			return sound
+		}
+		return refused
+	}, sound, refused)
+	bad := gateEndsRunRule(wf.Inspect(d))
+	want := `lint: gate-ends-run lint-probe-stop/lintGated edge "` + GraphGateRefusedLabel + `" -> lintStop · a refusal must enter a repair agent carrying the graph-gate check`
+	if len(bad) != 1 || bad[0] != want {
+		t.Fatalf("stop lint = %v, want the gate's refusal into lintStop", bad)
+	}
 }
 
 type (
-	lintWrite struct{}
-	lintGated struct{}
-	lintDone  struct{}
-	lintStop  struct{}
+	lintWrite  struct{}
+	lintGated  struct{}
+	lintRepair struct{}
+	lintDone   struct{}
+	lintStop   struct{}
 )
 
 func designEffect() wf.Effect {
