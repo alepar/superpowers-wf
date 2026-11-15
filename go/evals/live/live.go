@@ -25,11 +25,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strings"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 	"github.com/alepar/superpowers-wf/go/evals/evalenv"
 	"github.com/alepar/superpowers-wf/go/evals/tinycalc"
@@ -219,26 +217,25 @@ func buildRepo(dir, envRoot string) error {
 	return nil
 }
 
-// FillPrompt fills coordinator-prompt.md with the run id, the absolute state
-// dir and the ./super binary, and the one gate the coordinator may answer. The
-// prompt's `workflow` is `<bin> wf`, and the named binary takes the
-// run id from the state dir, so the run id argument the template shows after a
-// verb is dropped from the command lines.
+// FillPrompt is the live coordinator's prompt: the run id, the absolute state
+// dir and the ./super binary, the engine's loop, and the one gate the
+// coordinator may answer. The engine prints its own bootstrap on run's stderr;
+// this prompt mirrors it for a coordinator that never saw that output. The
+// named binary takes the run id from the state dir, so no verb line names it.
 func FillPrompt(run wf.RunID, stateDir, bin string) string {
 	gate := fmt.Sprintf("This run is a throwaway eval repo with no remote, so you stand in for the human at one gate, "+
 		"the finish menu. When `%s` appears, keep the branch: run `workflow %s`, with `--state-dir %s` as usual.",
 		MenuGate, AnswerLine(), stateDir)
-	tmpl := runIDArg.ReplaceAllString(goapi.CoordinatorPrompt, "$1")
-	return strings.NewReplacer(
-		"{{RUN_ID}}", string(run),
-		"{{STATE_DIR}}", stateDir,
-		"{{WORKFLOW_BIN}}", bin+" wf",
-		"{{GATE_ANSWERS}}", gate,
-	).Replace(tmpl)
+	return fmt.Sprintf("You are the coordinator of workflow run %s.\n"+
+		"Run id: %s\n"+
+		"State dir (absolute): %s\n"+
+		"Binary: %s wf\n"+
+		"In the commands below, `workflow` means `%s wf`.\n\n"+
+		"Loop: run `workflow next --state-dir %s --wait` and do what it prints: spawn each unit exactly as printed, "+
+		"one fresh subagent per line (never do a unit's work yourself); answer what it asks; then run it again. "+
+		"Report only after next prints the ended instruction, and quote it.\n\n%s\n",
+		run, run, stateDir, bin, bin, stateDir, gate)
 }
-
-// runIDArg matches `workflow <verb> {{RUN_ID}}`, the verb line of the template.
-var runIDArg = regexp.MustCompile(`(workflow [a-z]+) \{\{RUN_ID\}\}`)
 
 // AnswerLine is the answer verb that keeps the branch, without the state dir
 // and the run id (./super reads it from the state dir).
