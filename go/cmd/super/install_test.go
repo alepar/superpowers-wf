@@ -257,7 +257,15 @@ func TestEntriesThroughTheBinary(t *testing.T) {
 		if code != 0 {
 			t.Fatalf("%v: exit %d: %s", args, code, out)
 		}
-		run := strings.TrimSpace(out)
+		// run prints the run id on stdout and the coordinator bootstrap on
+		// stderr; cli returns both, so pick the id line.
+		run := ""
+		for _, line := range strings.Split(out, "\n") {
+			if line = strings.TrimSpace(line); strings.HasPrefix(line, def+"-") {
+				run = line
+				break
+			}
+		}
 		if !strings.HasPrefix(run, def+"-") {
 			t.Errorf("%s: started %q", def, run)
 		}
