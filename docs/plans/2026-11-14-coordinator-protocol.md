@@ -340,3 +340,27 @@ H4. Already landed and now to verify on Hermes: the page outranks the task text 
 
 Test: a coordinator script that sleeps and polls `status` 20 times during a 40-unit run adds under
 2 KB to its context from those calls.
+
+## I. The offer must not read as a command for the coordinator (2026-11-15, rung 4b transcripts)
+
+Two flash coordinators saw the loop, ran `next`, and then ran each printed brief themselves: the
+one-line brief is `run: wf prompt <token> ...`, an imperative, and the nearest shell was theirs.
+C2b made the brief impossible to shorten and easy to execute in the wrong place.
+
+I1. **The offer is addressed to the coordinator, the brief to the child.** For each unit `next`
+prints:
+
+```
+start a child agent for <unit>. Its whole task is the text between the lines; do not run it yourself:
+-----
+You are a child agent for one unit of work. Run: <bin> prompt <token> ...
+Then do what that prints.
+-----
+```
+
+I2. **Running it yourself fails with the fix** (reference-workflow S4): a `prompt --claim` with no
+child started for that token is refused, "this is a child's command: start a child agent with the
+text between the lines".
+
+Test: the offer text contains no line that begins with a command; a claim from the coordinator's
+session is refused on Claude, Codex and Hermes.
