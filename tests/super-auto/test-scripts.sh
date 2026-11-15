@@ -156,6 +156,15 @@ assert_eq "$(rs_status "$RF/clean.md" --tip 3f9c2e1)" "status: clean" "clean run
 run bash "$RS" "$RF/clean.md" --tip 3f9c2e1
 assert_eq "$code" 0 "clean run exits 0"
 assert_eq "$out" "status: clean" "clean run prints no qualifier lines"
+# B5: the run's status.json (fixtures share an empty one): an unrecovered loss is degraded, a
+# recovered one is not, a malformed snapshot is ignored, a missing one is a qualifier.
+DG="$T/degraded-status"; mkdir -p "$DG"; cp "$RF/clean.md" "$DG/run.md"
+printf '%s' '{"Degraded":[{"Unit":"t#1","Kind":"lost","Cause":"died","Action":"offered again"},{"Unit":"Work","Kind":"exhausted","Cause":"x","Action":"took gave up"}]}' > "$DG/status.json"
+assert_eq "$(rs_status "$DG/run.md" --tip 3f9c2e1)" "status: degraded [degraded: exhausted: Work]" "an unrecovered loss in status.json makes the run degraded"
+printf 'null' > "$DG/status.json"
+assert_eq "$(rs_status "$DG/run.md" --tip 3f9c2e1)" "status: clean" "a status.json of another shape is ignored"
+rm "$DG/status.json"
+assert_eq "$(rs_status "$DG/run.md" --tip 3f9c2e1)" "status: clean" "a missing status snapshot adds nothing (the report's context row says so)"
 assert_eq "$(rs_status "$RF/degraded-verdict.md")" "status: clean [degraded: low coverage, redesign proposed, not applied]" "degraded-verdict qualifiers come from the part before ' — ' (a bracket in the tail is ignored); beyond-cap and graph-change do not count"
 run bash "$RS" "$RF/escalations.md"
 assert_eq "$out" "status: completed with 0 unresolved Blocking, 2 escalations [degraded: low coverage, code findings parked]

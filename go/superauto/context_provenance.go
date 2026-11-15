@@ -126,7 +126,8 @@ func (s runSnapshot) chain() []runSnapshot {
 }
 
 // frictionLines reads a `wf status --json` document and renders each of its
-// degraded records (loud-failures B4; escalated is the one kind yet) as one
+// degraded records (loud-failures B4: escalated, lost, recovery, join short,
+// optional effect failed and the engine's other kinds) as one
 // line of the report's Friction section, in journal order:
 // "<unit>: <kind>: <cause> -> <action>". A successor's carried predecessors
 // come first, oldest first, each line prefixed with that run's id, and a

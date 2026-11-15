@@ -9,36 +9,48 @@ import (
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
 )
 
-// C3 (loud-failures): an agent state that spends its budget takes its declared
-// exhausted edge at once, in every run mode. The unattended super-auto path the
-// old autonomous delegation served (one extra attempt, then the edge) never
-// waits on a human: no exhaustion halt, no retried record, and the run reaches
-// its exhausted route's terminal. An interactive run routes the same way.
+// C3 and B2 (loud-failures): an agent state that spends its budget is offered
+// to the coordinator once, then takes its declared exhausted edge. The
+// unattended super-auto path never waits on a human: the offer is a recovery
+// instruction the coordinator answers (no blocked halt, no retried-by-human),
+// a restart is the one extra attempt the old delegated retry gave, and give up
+// takes the edge at once. ConflictAgent's budget is 2.
 func TestExhaustionTakesTheDeclaredRouteUnattended(t *testing.T) {
-	for _, auto := range []bool{true, false} {
-		r := newTopRun(t)
-		r.verdictClean(topReport1)
-		movedBase(r)
-		wftest.FailApply(r.world, "git", "merge", "CONFLICT")
-		refused := wftest.SubmitAt("ConflictAgent", topConflictOut{Resolved: false})
-		tr := r.run(t, Options{Autonomous: auto}, script(designDone(), codeDrained(), roastRound(Converged, 0, topReport1), exhaust(2, refused))...)
-		halts, retried := 0, 0
-		for _, rec := range tr.Journal() {
-			switch rec.Kind {
-			case wf.JournalRefused:
-				var d wf.RefusedData
-				if err := json.Unmarshal(rec.Data, &d); err != nil {
-					t.Fatal(err)
+	for _, c := range []struct {
+		choice   string
+		attempts int
+	}{{wf.RecoveryGiveUp, 2}, {wf.RecoveryRestart, 3}} {
+		for _, auto := range []bool{true, false} {
+			r := newTopRun(t)
+			r.verdictClean(topReport1)
+			movedBase(r)
+			wftest.FailApply(r.world, "git", "merge", "CONFLICT")
+			refused := wftest.SubmitAt("ConflictAgent", topConflictOut{Resolved: false})
+			tr := wftest.New(fakedDefinition(), wftest.WithOptions(Options{Autonomous: auto}), wftest.WithParams(r.params), wftest.WithWorld(r.world),
+				wftest.WithTB(t), wftest.WithRecovery(c.choice)).
+				Run(script(designDone(), codeDrained(), roastRound(Converged, 0, topReport1), exhaust(c.attempts, refused))...)
+			humanHalts, offers, issued := 0, 0, 0
+			for _, rec := range tr.Journal() {
+				switch {
+				case rec.Kind == wf.JournalRefused:
+					var d wf.RefusedData
+					if err := json.Unmarshal(rec.Data, &d); err != nil {
+						t.Fatal(err)
+					}
+					switch {
+					case d.Halt && d.Recovery:
+						offers++
+					case d.Halt:
+						humanHalts++
+					}
+				case rec.Kind == wf.JournalInstructionIssued && rec.State == "ConflictAgent":
+					issued++
 				}
-				if d.Halt {
-					halts++
-				}
-			case wf.JournalRetried:
-				retried++
 			}
-		}
-		if halts != 0 || retried != 0 || tr.Terminal() != "StopStalled" {
-			t.Errorf("autonomous=%v: %d halts, %d retried records, terminal %q; want the exhausted edge to StopStalled with no halt and no retry", auto, halts, retried, tr.Terminal())
+			if humanHalts != 0 || offers != 1 || issued != c.attempts || tr.Terminal() != "StopStalled" {
+				t.Errorf("%s autonomous=%v: %d human halts, %d offers, %d attempts, terminal %q; want none, one, %d, StopStalled",
+					c.choice, auto, humanHalts, offers, issued, tr.Terminal(), c.attempts)
+			}
 		}
 	}
 }

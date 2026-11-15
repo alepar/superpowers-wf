@@ -109,6 +109,7 @@ func TestFuzzPhase3EndedRoastUnitIsReoffered(t *testing.T) {
 	}
 	result := wftest.Fuzz(factory, wftest.FuzzConfig{Seed: 3003, MaxSteps: 16, Prefix: []wftest.FuzzAction{
 		{State: "RoastTriage", Kind: wftest.FuzzEndedWithoutDone},
+		{State: "RoastTriage", Kind: wftest.FuzzRecover, Output: json.RawMessage(`"restart"`)}, // F1: the coordinator restarts it
 		{State: "RoastTriage", Kind: wftest.FuzzBlocked},
 	}})
 	if result.Finding != nil || result.Agents < 2 || result.Status.Running != 0 || !result.ReplayEqual {
@@ -123,7 +124,7 @@ func TestFuzzPhase3EndedRoastUnitIsReoffered(t *testing.T) {
 		if err := json.Unmarshal(record.Data, &data); err != nil {
 			t.Fatal(err)
 		}
-		if data.Kind == wf.DegradedEnded && data.Action == "offered again" && data.Cause != "" {
+		if data.Kind == wf.DegradedRecovery && data.Action == "restart: offered again" && data.Cause != "" {
 			ended++
 		}
 	}

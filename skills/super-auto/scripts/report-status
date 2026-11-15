@@ -17,8 +17,10 @@
 #   phase: capped-blocking                  -> status: stalled at phase capped-blocking
 #   codeBuckets.stalled true                -> status: stalled at phase code
 #   N > 0, M > 0 or pendingRetry non-empty  -> status: completed with N unresolved Blocking, M escalations
+#   an unrecovered loss in status.json      -> status: degraded
 #   otherwise                               -> status: clean
-# The two non-stalled forms take ` [degraded: q1, q2, ...]` when any qualifier applies.
+# The non-stalled forms take ` [degraded: q1, q2, ...]` when any qualifier applies; `status:
+# degraded` is the clean form when an unrecovered loss is among them.
 # N: the distinct finding keys in `roastCodeCapped:`, in `roastDesignCapped:` unless it ends
 #   `stopped`, and in every Blocking row of either findings ledger whose status is `disputed`
 #   (vision §4: a disputed Blocking finding is never cleared, whether or not the roast still
@@ -44,6 +46,14 @@
 #     missing from the block: `<bucket> bucket: none recorded` (review and sweep: their own
 #     `none recorded` forms).
 #
+# status.json (beside RUN_MD, the `wf status --json` snapshot the report step writes): each
+#   unrecovered degraded record (loud-failures B5) is a qualifier `<kind>: <unit>`: a state that
+#   took its exhausted edge (kind exhausted), a recovery answered give-up, a join met with seats
+#   missing, an Optional edge past a failed effect. Recovered records (a unit lost and offered
+#   again, a restart, an escalation) are the report's Friction lines, not qualifiers. Only this
+#   run's records count: a successor redid its predecessors' work. Missing, unreadable or of
+#   another shape, or no node: nothing (the report's review-contexts row already says the
+#   snapshot is unavailable).
 # Qualifiers, in this order, each once: `design roast capped-blocking` (roastDesignCapped not
 # stopped); `findings ledger not found: <path>`, per missing ledger; each parked `degraded-verdict` record's qualifier (the bracketed text in its part before
 # ` — `, else that part), skipped for a ` · resolves-on: sweep` record when --tip is given and the
@@ -645,6 +655,18 @@ STATUS
   fi
 fi
 
+unrecovered=''
+if [ -f "$rundir/status.json" ] && command -v node >/dev/null 2>&1; then
+  unrecovered=$(node -e '
+const fs=require("node:fs");let d;try{d=JSON.parse(fs.readFileSync(process.argv[1],"utf8"))}catch{process.exit(0)}
+const rs=d&&Array.isArray(d.Degraded)?d.Degraded:[];
+for(const r of rs){
+ if(!r||typeof r!=="object")continue;
+ const k=String(r.Kind||""),a=String(r.Action||"");
+ if(k==="exhausted"||(k==="recovery"&&a.startsWith("give up"))||k==="join short"||k==="optional effect failed")console.log(k+": "+r.Unit)
+}' "$rundir/status.json" || true)
+fi
+
 if [ "${RS_SKIP_ACCEPTANCE:-}" != 1 ] && awk '/^- root-acceptance/ { found=1; exit } END { exit !found }' "$run"; then
   if command -v node >/dev/null 2>&1; then
     set +e
@@ -665,7 +687,7 @@ if [ "${RS_SKIP_ACCEPTANCE:-}" != 1 ] && awk '/^- root-acceptance/ { found=1; ex
   fi
 fi
 
-RS_CONTINUITY=$continuity RS_RUNDIR=$rundir awk -v stalled="$stalled" -v tip="$tip" '
+RS_CONTINUITY=$continuity RS_UNRECOVERED=$unrecovered RS_RUNDIR=$rundir awk -v stalled="$stalled" -v tip="$tip" '
   function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t\r]+$/, "", s); return s }
   function truthy(v) { v = tolower(trim(v)); return v == "true" || v == "t" || v == "yes" || v == "1" }
   function isempty(v) { v = tolower(trim(v)); return v == "" || v == "none" || v == "-" }
@@ -797,6 +819,8 @@ RS_CONTINUITY=$continuity RS_RUNDIR=$rundir awk -v stalled="$stalled" -v tip="$t
     }
     nc = split(ENVIRON["RS_CONTINUITY"], cq, "\n")
     for (i = 1; i <= nc; i++) addq(cq[i])
+    nu = split(ENVIRON["RS_UNRECOVERED"], uq, "\n")
+    for (i = 1; i <= nu; i++) addq(uq[i])
     suffix = ""
     for (i = 1; i <= nq; i++) suffix = suffix (i == 1 ? " [degraded: " : ", ") qs[i]
     if (nq) suffix = suffix "]"
@@ -804,6 +828,7 @@ RS_CONTINUITY=$continuity RS_RUNDIR=$rundir awk -v stalled="$stalled" -v tip="$t
     else if (phase == "capped-blocking") print "status: stalled at phase capped-blocking"
     else if (codestalled) print "status: stalled at phase code"
     else if (blocking || esc || pending) print "status: completed with " (blocking + 0) " unresolved Blocking, " (esc + 0) " escalations" suffix
+    else if (nu) print "status: degraded" suffix
     else print "status: clean" suffix
     for (i = 1; i <= nq; i++) print "qualifier: " qs[i]
   }

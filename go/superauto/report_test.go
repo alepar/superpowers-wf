@@ -553,3 +553,48 @@ func TestReportFrictionListsDegradedRecords(t *testing.T) {
 		t.Error("a snapshot without degraded records gave Friction lines")
 	}
 }
+
+// B5: the run's unrecovered degraded records (status.json beside run.md)
+// qualify the status line and keep it from clean; recovered ones (offered
+// again, a restart) are Friction lines only and leave it clean.
+func TestReportStatusDegradedOnUnrecoveredLoss(t *testing.T) {
+	needBash(t)
+	if _, err := exec.LookPath("node"); err != nil {
+		t.Skip("node not installed")
+	}
+	runMD := "flags: planOneShot=f skipPlanRoast=f skipCodeRoast=f autonomous=t\nphase: report\ncodeBuckets:\n  escalated: none\n  pendingRetry: none\n  parked: none\n  stalled: false\n  review: CLEAN\n  sweep: 3 passed, 0 failed, 0 errors\n"
+	for _, c := range []struct {
+		name, status, want string
+		qualifiers         []string
+	}{
+		{"recovered only", `{"Degraded":[{"Unit":"t#1","Kind":"lost","Cause":"died","Action":"offered again"},{"Unit":"t#3","Kind":"lost","Cause":"died","Action":"failed: lost cap"},{"Unit":"r#2","Kind":"recovery","Cause":"x","Action":"restart: one more attempt (1 restarts left)"}]}`,
+			"status: clean", nil},
+		{"unrecovered", `{"Degraded":[{"Unit":"w","Kind":"exhausted","Cause":"x","Action":"took gave up"},{"Unit":"r#2","Kind":"recovery","Cause":"x","Action":"give up: gave up"},{"Unit":"Judges","Kind":"join short","Cause":"2 of 3 seats","Action":"joined: met"},{"Unit":"s","Kind":"optional effect failed","Cause":"x","Action":"went on"}]}`,
+			"status: degraded", []string{"exhausted: w", "recovery: r#2", "join short: Judges", "optional effect failed: s"}},
+		{"another shape", `null`, "status: clean", nil},
+		{"snapshot missing", "", "status: clean", nil},
+		{"degraded not a list", `{"Degraded":{}}`, "status: clean", nil},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			dir := t.TempDir()
+			path := filepath.Join(dir, "run.md")
+			if err := os.WriteFile(path, []byte(runMD), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if c.status != "" {
+				if err := os.WriteFile(filepath.Join(dir, "status.json"), []byte(c.status), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			out, _ := exec.Command("bash", filepath.Join(realRoot(t), "super-auto", "scripts", "report-status"), path).CombinedOutput()
+			if !strings.HasPrefix(string(out), c.want) {
+				t.Fatalf("report-status = %q, want %q", out, c.want)
+			}
+			for _, q := range c.qualifiers {
+				if !strings.Contains(string(out), "qualifier: "+q+"\n") {
+					t.Errorf("report-status lacks qualifier %q:\n%s", q, out)
+				}
+			}
+		})
+	}
+}

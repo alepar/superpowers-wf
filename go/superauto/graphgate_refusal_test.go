@@ -303,8 +303,16 @@ func TestGraphGateRepairExhaustionNamesTheCause(t *testing.T) {
 		t.Fatal(err)
 	}
 	for range 10 {
-		if h.status(run).Phase == wf.RunEnded {
+		st := h.status(run)
+		if st.Phase == wf.RunEnded {
 			break
+		}
+		if len(st.Recoveries) > 0 {
+			// The spent repair is offered to the coordinator first (B2): it gives up.
+			if err := h.e.Recover(run, st.Recoveries[0].Unit, wf.RecoveryGiveUp); err != nil {
+				t.Fatal(err)
+			}
+			continue
 		}
 		submitAt(t, h, run, "lintRepair", gateRepairOut{Summary: "could not find an owner"})
 	}
