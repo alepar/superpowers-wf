@@ -450,3 +450,33 @@ func TestGraphGateDecompositionThatDropsAPartIsRefused(t *testing.T) {
 		gb("o.2", under("o"), owns("c.go")),
 	))
 }
+
+// E3: a child may own more than its parent lists; the parent is widened to
+// its children's parts and the tree passes (the cross-review repros, now
+// tests of the widening). A part a grandchild owns covers the grandparent
+// through an epic that does not list it.
+func TestGraphGateWidensAParentToItsChildren(t *testing.T) {
+	wantGate(t, linuxTree(
+		gb("e", asEpic(), owns("A", "B")),
+		gb("e.1", under("e"), owns("A", "B", "C")),
+		gb("e.2", under("e"), owns("D")),
+	))
+	wantGate(t, linuxTree(
+		gb("e", asEpic(), owns("a.go", "b.go")),
+		gb("e.1", under("e"), owns("a.go", "c.go")),
+		gb("e.2", under("e"), owns("b.go", "d.go")),
+	))
+	wantGate(t, linuxTree(
+		gb("o", asEpic(), owns("A", "B")),
+		gb("o.1", under("o"), asEpic()),
+		gb("o.1.1", under("o.1"), owns("A")),
+		gb("o.1.2", under("o.1"), owns("B")),
+		gb("o.2", under("o"), owns("c.go")),
+	))
+	// Widening never hides a part two beads own.
+	wantGate(t, linuxTree(
+		gb("e", asEpic(), owns("A")),
+		gb("e.1", under("e"), owns("A", "C")),
+		gb("e.2", under("e"), owns("C")),
+	), `gate: two-owners C · e.1 "e.1"; e.2 "e.2"`)
+}

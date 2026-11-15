@@ -1616,8 +1616,8 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	// unavailable -> hand assembly (the recipe cannot converge: one attempt).
 	assemble.Route(
 		wf.On(AssembleArgsOK, assemble.To(facts, "args assembled")),
-		wf.On(AssembleArgsBadInput, assemble.To(degraded, "degraded: bad input to assemble-args").With(argsBadInput.Inc())),
-		wf.On(AssembleArgsPromptDrift, assemble.To(degraded, "degraded: prompt-file drift")),
+		wf.On(AssembleArgsBadInput, assemble.To(degraded, "degraded: bad input to assemble-args").Ends(endsDegraded).With(argsBadInput.Inc())),
+		wf.On(AssembleArgsPromptDrift, assemble.To(degraded, "degraded: prompt-file drift").Ends(endsDegraded)),
 		wf.On(AssembleArgsNodeUnavailable, assemble.To(hand, "node unavailable: hand assembly")))
 	hand.Dispatch(wf.ModelTier(wf.TierLight))
 	hand.Spec(tieredPromptFile(stateOf(d, "RoastHandAssemble"), SkillPrompt("super-roast/hand-assemble-prompt.md"), wf.ChildInput(), wf.Out(pre), wf.Out(readiness),
@@ -1694,7 +1694,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		OnClass(wf.Blocked, writer.To(degraded, "findings writer blocked: degraded")))
 	writer.RouteCases(wf.CasesOpen[RoastWriteFindings, wf.RunResult](func(r wf.RunResult) int { return r.Exit },
 		wf.On(0, writer.To(judges, "findings files written")),
-	).Otherwise(writer.To(degraded, "findings files not written: degraded")))
+	).Otherwise(writer.To(degraded, "findings files not written: degraded").Ends(endsDegraded)))
 
 	// S6: one panel per severe finding file, without a cap. Nit/FYI are
 	// explicitly unjudged. The panels come from the files RoastWriteFindings
@@ -1735,7 +1735,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		OnClass(wf.Blocked, writeReport.To(degraded, "report writer blocked: degraded")))
 	writeReport.RouteCases(wf.CasesOpen[RoastWriteReport, wf.RunResult](func(r wf.RunResult) int { return r.Exit },
 		wf.On(0, writeReport.To(ledgerMerge, "report written")),
-	).Otherwise(writeReport.To(degraded, "report not written: degraded")))
+	).Otherwise(writeReport.To(degraded, "report not written: degraded").Ends(endsDegraded)))
 
 	// S10, round exit: the ledger is read, merged and written once per (source,
 	// round) on the edge to the verdict route. A merge that cannot read the
@@ -1753,8 +1753,8 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	route.RouteCases(wf.Cases[RoastVerdictRoute, RoastVerdict](func(v RoastVerdict) RoastVerdict { return v }, verdicts,
 		wf.On(Converged, route.To(converged, "converged")),
 		wf.On(NotConverged, route.To(notConverged, "not converged")),
-		wf.On(Capped, route.To(capped, "capped")),
-		wf.On(Degraded, route.To(degraded, "degraded"))))
+		wf.On(Capped, route.To(capped, "capped").Ends(endsCap)),
+		wf.On(Degraded, route.To(degraded, "degraded").Ends(endsDegraded))))
 
 	yield := func(v RoastVerdict) func(wf.Ctx) RoastResult {
 		return func(c wf.Ctx) RoastResult {

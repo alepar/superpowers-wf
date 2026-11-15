@@ -595,7 +595,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	pre.Route(wf.On(PreflightOK, pre.To(ledger.Cmd, "ok")))
 	ledger.Route(
 		wf.On(DigestOK, ledger.To(launch.Cmd, "ledger read (missing ledger is an observation, not an error)")),
-		wf.On(DigestBadInput, ledger.To(blocked, "bad ledger argument")),
+		wf.On(DigestBadInput, ledger.To(blocked, "bad ledger argument").Ends(endsBadInput)),
 	)
 	launch.Route(wf.On(MarkerOK, launch.To(closeReady.Cmd, "marker registered").Optional().With(launchLedgerEffect())))
 
@@ -603,8 +603,8 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	// drained without a sweep (nothing left to sweep).
 	closeReady.Route(
 		wf.On(TreeOK, closeReady.To(root, "closed eligible epics")),
-		wf.On(TreeBadInput, closeReady.To(blocked, "unknown epic")),
-		wf.On(TreeJQUnavailable, closeReady.To(outage, "jq unavailable")),
+		wf.On(TreeBadInput, closeReady.To(blocked, "unknown epic").Ends(endsBadInput)),
+		wf.On(TreeJQUnavailable, closeReady.To(outage, "jq unavailable").Ends(endsEnvironment)),
 	)
 	root.RouteCases(wf.Cases[RootState, codeRootState](func(s codeRootState) codeRootState { return s }, roots,
 		wf.On(rootClosed, root.To(drained, "root closed")),
@@ -630,8 +630,8 @@ func Code() wf.Child[CodeInput, CodeResult] {
 			30*time.Second, time.Minute, 2*time.Minute))
 	probe.Route(
 		wf.On(TreeOK, probe.To(taskMap, "ready listed")),
-		wf.On(TreeBadInput, probe.To(blocked, "unknown epic")),
-		wf.On(TreeJQUnavailable, probe.To(outage, "jq unavailable")),
+		wf.On(TreeBadInput, probe.To(blocked, "unknown epic").Ends(endsBadInput)),
+		wf.On(TreeJQUnavailable, probe.To(outage, "jq unavailable").Ends(endsEnvironment)),
 	)
 
 	// One round: a ready-set Map over bd ready. The source is re-read at every
@@ -662,11 +662,11 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	roundSnapshot.RouteCases(wf.Cases[RoundSnapshotWritten, codeRound](func(o codeRound) codeRound { return o }, rounds,
 		wf.On(roundProgress, roundSnapshot.To(closeReady.Cmd, "progress snapshot persisted")),
 		wf.On(roundDrained, roundSnapshot.To(plan, "drained snapshot persisted")),
-		wf.On(roundBlocked, roundSnapshot.To(blocked, "blocked snapshot persisted")),
+		wf.On(roundBlocked, roundSnapshot.To(blocked, "blocked snapshot persisted").Ends(endsBlocked)),
 		wf.On(roundNullRetry, roundSnapshot.To(closeReady.Cmd, "null retry snapshot persisted")),
-		wf.On(roundNullOutage, roundSnapshot.To(outage, "outage snapshot persisted")),
-		wf.On(roundNoProgress, roundSnapshot.To(stalled, "stalled snapshot persisted")),
-		wf.On(roundBudget, roundSnapshot.To(budget, "budget snapshot persisted")),
+		wf.On(roundNullOutage, roundSnapshot.To(outage, "outage snapshot persisted").Ends(endsOutage)),
+		wf.On(roundNoProgress, roundSnapshot.To(stalled, "stalled snapshot persisted").Ends(endsStalled)),
+		wf.On(roundBudget, roundSnapshot.To(budget, "budget snapshot persisted").Ends(endsBudget)),
 	))
 	roundEnd.RouteCases(wf.Cases[RoundEnd, codeRoundOut](func(o codeRoundOut) codeRound { return o.Round }, rounds,
 		wf.On(roundProgress, roundEnd.To(roundSnapshot, "progress").Optional().With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc(), progressRounds.Inc())),
@@ -685,7 +685,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	// carry the same keyed effect.
 	toSweep, toReview := plan.To(sweep, "sweep").Optional().With(taskWorktreeSweep()), plan.To(beforeReview, "sweep deferred").Optional().With(taskWorktreeSweep())
 	toMeasured := plan.To(measured, "standalone suite").Optional().With(taskWorktreeSweep())
-	unsupported := plan.To(blocked, "unsupported owner or deferred standalone suite")
+	unsupported := plan.To(blocked, "unsupported owner or deferred standalone suite").Ends(endsBadInput)
 	plan.Route(func(p codePlan, c wf.Ctx) wf.Edge[Finish] {
 		owner := wf.InputOf[CodeInput](c).RootAcceptance
 		if standaloneCodeOwner(owner) {
@@ -776,7 +776,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 
 	source.RouteCases(wf.Cases[StandaloneReviewSource, codeReviewSource](func(s codeReviewSource) bool { return s.Valid }, wf.NewEnum(d, "standalone-review-source-valid", true, false),
 		wf.On(true, source.To(beforeReview, "current measured review source")),
-		wf.On(false, source.To(blocked, "standalone suite evidence invalid")),
+		wf.On(false, source.To(blocked, "standalone suite evidence invalid").Ends(endsBadInput)),
 	))
 	source.Retry(wf.Retry[StandaloneReviewSource](wf.Const(1), source.To(blocked, "standalone suite evidence unavailable")))
 	// not-ready is the only verdict case, and it exits drained: a review
@@ -786,8 +786,8 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	acceptance.RouteCases(wf.Cases[StandaloneAcceptance, codeAcceptance](func(out codeAcceptance) codeAcceptCase { return out.Case }, wf.NewEnum(d, "standalone-acceptance", acceptAccepted, acceptNotReady, acceptEvidence, acceptNotClosable),
 		wf.On(acceptAccepted, acceptance.To(drained, "eligible: root closes at the finish menu's merge or pr")),
 		wf.On(acceptNotReady, acceptance.To(drained, "review not ready: findings go to the finish menu, epic left open")),
-		wf.On(acceptEvidence, acceptance.To(blocked, "standalone review provenance invalid")),
-		wf.On(acceptNotClosable, acceptance.To(blocked, "epic not close-eligible after a ready review")),
+		wf.On(acceptEvidence, acceptance.To(blocked, "standalone review provenance invalid").Ends(endsBadInput)),
+		wf.On(acceptNotClosable, acceptance.To(blocked, "epic not close-eligible after a ready review").Ends(endsHuman)),
 	))
 	acceptance.Retry(wf.Retry[StandaloneAcceptance](wf.Const(1), acceptance.To(blocked, "standalone acceptance unavailable")))
 
@@ -1487,10 +1487,10 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// found is retried once; the task is then held without its edge.
 	edge := bd.DepAdd(wf.KeyOf("blocker-edge", "{id}", "{blockerId}"), "{id}", "{blockerId}", "")
 	reopen := bd.UpdateStatus(wf.KeyOf("blocker-reopen", "{blockerId}"), "{blockerId}", bd.Open)
-	toHeld := blockerEdge.To(blockedT, "blocker edged: held").Optional().With(edge)
-	toHeldReopen := blockerEdge.To(blockedT, "blocker reopened and edged: held").Optional().With(reopen, edge)
-	toQuar := blockerEdge.To(quarantined, "blocker edged: quarantined").Optional().With(edge)
-	toQuarReopen := blockerEdge.To(quarantined, "blocker reopened and edged: quarantined").Optional().With(reopen, edge)
+	toHeld := blockerEdge.To(blockedT, "blocker edged: held").Ends(endsBlocked).Optional().With(edge)
+	toHeldReopen := blockerEdge.To(blockedT, "blocker reopened and edged: held").Ends(endsBlocked).Optional().With(reopen, edge)
+	toQuar := blockerEdge.To(quarantined, "blocker edged: quarantined").Ends(endsBlocked).Optional().With(edge)
+	toQuarReopen := blockerEdge.To(quarantined, "blocker reopened and edged: quarantined").Ends(endsBlocked).Optional().With(reopen, edge)
 	blockerEdge.Route(func(o codeBlockerEdgeOut, _ wf.Ctx) wf.Edge[BlockerEdge] {
 		switch {
 		case o.Quarantine && o.Reopen:

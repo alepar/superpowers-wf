@@ -24,11 +24,11 @@ func TestFuzzDescentNoProgressMutation(t *testing.T) {
 	// Pinned before the seam was added (re-pinned when the recovery offer,
 	// loud-failures B2, joined every agent state's retry view): the seam
 	// leaves the production definition as it was.
-	if got := localDesign().Def().Hash(); got != "sha256:3feaa6b3cc15d217" {
-		t.Fatalf("local design hash %s, want the pre-seam sha256:3feaa6b3cc15d217", got)
+	if got := localDesign().Def().Hash(); got != "sha256:2085f08d679c2098" {
+		t.Fatalf("local design hash %s, want the pre-seam sha256:2085f08d679c2098", got)
 	}
 	config := descentFuzzConfig(t)
-	fixed := wftest.Fuzz(descentFuzzFactory(t, false), config)
+	fixed := wftest.Fuzz(descentFuzzFactory(t, false, descendDepthCap), config)
 	if fixed.Finding != nil {
 		t.Fatalf("guarded seed: %s", fixed)
 	}
@@ -41,7 +41,18 @@ func TestFuzzDescentNoProgressMutation(t *testing.T) {
 	if promotes, clears := descentEffects(t, fixed); promotes != 0 || clears != 0 {
 		t.Fatalf("refused copy caused %d promotions and %d marker clears", promotes, clears)
 	}
-	mutated := wftest.Fuzz(descentFuzzFactory(t, true), config)
+	// The descent ends by no-progress plus the depth cap (plan E3). With
+	// no-progress removed the cap alone still bounds it: the descent stops
+	// at the cap with the declined promotion recorded.
+	capped := wftest.Fuzz(descentFuzzFactory(t, true, descendDepthCap), config)
+	if capped.Finding != nil {
+		t.Fatalf("the depth cap did not bound the descent: %s", capped)
+	}
+	if got := descentAdmissions(t, capped); !slices.Equal(got, []int{1, 2, 3, 4}) {
+		t.Fatalf("capped mutant admitted depths %v, want [1 2 3 4]", got)
+	}
+	// With both guards lifted the driver finds the unbounded descent.
+	mutated := wftest.Fuzz(descentFuzzFactory(t, true, 1<<20), config)
 	if mutated.Finding == nil || mutated.Finding.Rule != "loops-unbounded" {
 		t.Fatalf("removing no-progress did not expose bounded repeated descent: %s", mutated)
 	}
@@ -131,7 +142,7 @@ func descentAdmissions(t *testing.T, result *wftest.FuzzResult) []int {
 	return depths
 }
 
-func descentFuzzFactory(t *testing.T, removeNoProgress bool) func() *wftest.Sim {
+func descentFuzzFactory(t *testing.T, removeNoProgress bool, depthCap int) func() *wftest.Sim {
 	t.Helper()
 	return func() *wftest.Sim {
 		// Start after root promotion. Only the local-copy rule is under test;
@@ -231,12 +242,13 @@ func descentFuzzFactory(t *testing.T, removeNoProgress bool) func() *wftest.Sim 
 				}
 			}
 		})
-		child := localDesign()
+		gate := graphGate
 		if removeNoProgress {
-			child = buildLocalDesign(func(tree gateTree) []gateFinding {
+			gate = func(tree gateTree) []gateFinding {
 				return slices.DeleteFunc(graphGate(tree), func(f gateFinding) bool { return f.Kind == gateNoProgress })
-			})
+			}
 		}
+		child := buildLocalDesign(gate, depthCap)
 		return wftest.New(descentFuzzHarness(child), wftest.WithWorld(world), wftest.WithParams(map[string]string{
 			"records": "/records", "workdir": "/wt", "skillsRoot": skillsRootFor(t),
 			NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "",

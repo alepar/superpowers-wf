@@ -190,8 +190,10 @@ func graphGate(t gateTree) []gateFinding {
 	}
 
 	// No-progress decomposition: a promoted epic with a single child, a child
-	// that owns exactly what its parent owns, and a promoted task that owns
-	// one file.
+	// that owns exactly what its parent lists, and a promoted task that owns
+	// one file. A child may own more than its parent lists (a new test file
+	// is normal work): the parent is widened to its children's parts below
+	// (plan E3), and the descent is bounded by its depth cap.
 	children := map[string][]gateBead{}
 	for _, b := range facts {
 		if b.Parent != "" {
@@ -210,10 +212,37 @@ func graphGate(t gateTree) []gateFinding {
 			add(gateNoProgress, "epic has a single child", e, kids[0])
 		}
 		for _, k := range kids {
-			if len(e.Owns) > 0 && sameSet(k.Owns, e.Owns) {
+			if len(e.Owns) == 0 {
+				continue
+			}
+			if sameSet(k.Owns, e.Owns) {
 				add(gateNoProgress, "child owns what its parent owns", e, k)
 			}
 		}
+	}
+
+	// E3: an epic's parts are widened to the union of its own list and its
+	// children's (recursively), so a part a grandchild owns covers the
+	// grandparent even when the epic between them does not list it.
+	wide := map[string][]string{}
+	var widened func(id string) []string
+	widened = func(id string) []string {
+		if w, ok := wide[id]; ok {
+			return w
+		}
+		wide[id] = nil // a parent cycle widens no further
+		set := map[string]bool{}
+		for _, o := range by[id].Owns {
+			set[o] = true
+		}
+		for _, k := range children[id] {
+			for _, o := range widened(k.ID) {
+				set[o] = true
+			}
+		}
+		w := sortedKeys(set)
+		wide[id] = w
+		return w
 	}
 
 	// D1: promotion never changes who produces what. An epic with no
@@ -227,7 +256,7 @@ func graphGate(t gateTree) []gateFinding {
 		}
 		covered := map[string]bool{}
 		for _, k := range kids {
-			for _, o := range k.Owns {
+			for _, o := range widened(k.ID) {
 				covered[o] = true
 			}
 		}

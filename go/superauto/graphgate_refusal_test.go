@@ -326,3 +326,34 @@ func TestGraphGateRepairExhaustionNamesTheCause(t *testing.T) {
 		}
 	}
 }
+
+// Fuzz finding (wf-sim-driver, 21 of 96 seeds): a schema-valid Decompose
+// result with an empty epicId was accepted and the next edge binding {epicId}
+// halted the run on a definition error. It is refused on the attempt, and the
+// answer with the id goes on.
+func TestDecomposeRefusesAnEmptyEpicID(t *testing.T) {
+	d := Definition()
+	r := newTopRun(t)
+	r.params[SkillsRootParam] = skillsRootFor(t)
+	tree := []map[string]any{dumpBead("e1.1", "store")}
+	gateOnRead(r.world, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		if gateReadArgs(d) != nil {
+			return gateRead(d, tree...)
+		}
+		return designScriptReads(d)
+	})
+	h := newHarness(t, d, r.world)
+	run, err := h.e.Run(d, r.params, Options{SkipPlanRoast: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	acceptAt(t, h, run, "RootBrainstorm", brainstormOut{Spec: Spec{Path: "docs/superpowers/specs/demo/demo-design.md", Goal: "demo goal"}})
+	acceptAt(t, h, run, "KeyAbs", keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends demo.\n"})
+	first := refuseOpenAt(t, h, run, "Decompose", designPlan{Items: []WorkItem{{Title: "store"}}}, "decompose-epic-id", "epicId is empty")
+	if got := acceptAt(t, h, run, "Decompose", designPlan{EpicID: "e1", Items: []WorkItem{{Title: "store"}}}); got.Token != first.Token {
+		t.Errorf("accepted on token %q, want the refused attempt's %q", got.Token, first.Token)
+	}
+	if st := h.status(run); st.Phase == wf.RunEnded {
+		t.Fatalf("run ended at %s (%s)", st.Terminal, st.Cause)
+	}
+}

@@ -175,6 +175,9 @@ type (
 	applyOut struct {
 		Split    bool     `json:"split"`
 		Promoted []string `json:"promoted"`
+		// Capped is the promotions declined at the descent depth cap
+		// (descendDepthCap): they stay tasks, recorded as degraded.
+		Capped []string `json:"capped,omitempty"`
 	}
 	// descendOut is one pass of the descent cursor; Next names the epic the
 	// re-query found when Status is more.
@@ -960,7 +963,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	))
 	launchRoot.RouteCases(wf.Cases[LaunchRoot, bool](func(ok bool) bool { return ok }, closable,
 		wf.On(true, launchRoot.To(brainstorm, "root closable")),
-		wf.On(false, launchRoot.To(tStopped, "handed-in root is not closable by this run: stop")),
+		wf.On(false, launchRoot.To(tStopped, "handed-in root is not closable by this run: stop").Ends(endsBadInput)),
 	))
 
 	brainstorm.Spec(tieredPromptFile(stateOf(d, "RootBrainstorm"), SkillPrompt("super-design/root-brainstorm-prompt.md"), wf.ChildInput(), spec,
@@ -1013,6 +1016,15 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		// The graph gate reads the filed tree back (graphgate.go): the
 		// ownership closure, the order of producers and consumers, the
 		// environment's needs, and that the typed items match their beads.
+		// Every later {epicId} binds the reported id (or the handed-in root):
+		// an empty one is refused here, where the agent can still answer it,
+		// not left to halt the first edge that binds it (fuzz, wf-sim-driver).
+		wf.Checkf("decompose-epic-id", func(p designPlan, c wf.Ctx) error {
+			if strings.TrimSpace(p.EpicID) == "" && wf.InputOf[DesignInput](c).EpicID == "" {
+				return fmt.Errorf("epicId is empty: report the id of the root epic you filed (bd create -t epic) and resubmit")
+			}
+			return nil
+		}),
 		graphGateCheck(func(p designPlan) string { return cmp.Or(p.EpicID, "{epicId}") }, func(p designPlan, _ wf.Ctx) []WorkItem { return p.Items }))
 	// The agent files the tree through bd (the prompt says how), so the edge that
 	// runs carries no per-item effects. The declared candidate keeps the typed
@@ -1055,7 +1067,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// engine backstops.
 	toApply := promo.To(apply, "verdicts settled")
 	toRepair := promo.To(promoRepair, "ISSUES: repair before fresh review")
-	toStop := promo.To(tStopped, promoIssuesStopCause)
+	toStop := promo.To(tStopped, promoIssuesStopCause).Ends(endsCap)
 	// The status is a typed enum: the case table below has no Otherwise, so an
 	// off-spec value (ISSUES, empty, unknown) is refused by the engine and the
 	// review retries; it never routes to ApplyPromo. The cases only validate the
@@ -1125,6 +1137,12 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// Cursor re-query owns depth-first traversal; the acyclic child executes
 	// exactly one selected level. Scope gates attach before Descend admission.
 	cursor.Retry(wf.Retry[DescendCursor](wf.Const(2), cursor.To(tStopped, "descent cursor failed")))
+	// The descent ends at its depth cap (plan E3): no promotion goes past
+	// sp_depth descendDepthCap (LocalPromote declines it and records it as
+	// degraded), and the graph gate refuses a decomposition that copies its
+	// parent (no-progress), so each level is a real split and the depth is
+	// bounded.
+	wf.Measure(cursor, fmt.Sprintf("the descent depth: no promotion past sp_depth %d (LocalPromote declines it, recorded degraded)", descendDepthCap))
 	cursorCoverage := cursor.To(covRound, "no eligible epic: tree settled")
 	cursorSweep := cursor.To(sweep, "two coverage rounds spent: tree settled")
 	cursor.RouteCases(wf.Cases[DescendCursor, localDesignSelection](func(o localDesignSelection) descendStatus { return o.Status }, descends,
@@ -1135,7 +1153,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 			}
 			return cursorCoverage
 		}, cursorCoverage, cursorSweep),
-		wf.On(descendFrozen, cursor.To(tStopped, "tripwire stop: sp:frozen-promotion")),
+		wf.On(descendFrozen, cursor.To(tStopped, "tripwire stop: sp:frozen-promotion").Ends(endsHuman)),
 	))
 	admit := admission.To(descend, "scope admitted: selected local S1")
 	firstFire := admission.To(tripFirst, "first scope checkpoint")
@@ -1162,7 +1180,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		}{answer, o})
 	}
 	firstContinue := tripFirst.To(cursor, "continue: double thresholds and re-read human edits")
-	firstStop := tripFirst.To(frozen, "stop: guard every remaining promotion")
+	firstStop := tripFirst.To(frozen, "stop: guard every remaining promotion").Ends(endsHuman)
 	tripFirst.Answers(
 		wf.OnRoute(tripwireContinue, func(c wf.Ctx) wf.Edge[TripwireFirst] {
 			return firstContinue.With(tripRecord(c, tripwireContinue), tripwireContinues.Inc())
@@ -1170,7 +1188,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.OnRoute(tripwireStop, func(c wf.Ctx) wf.Edge[TripwireFirst] { return firstStop.With(tripRecord(c, tripwireStop)) }, firstStop.With(scopeRecordEffect("tripwire-{checkpoint}", "tripwire/{checkpoint}", tripwireCheckpoint{}))),
 	)
 	laterContinue := tripLater.To(cursor, "continue: double thresholds and re-read human edits")
-	laterStop := tripLater.To(frozen, "stop: guard every remaining promotion")
+	laterStop := tripLater.To(frozen, "stop: guard every remaining promotion").Ends(endsHuman)
 	tripLater.Answers(
 		wf.OnRoute(tripwireContinue, func(c wf.Ctx) wf.Edge[TripwireLater] {
 			return laterContinue.With(tripRecord(c, tripwireContinue), tripwireContinues.Inc())
@@ -1192,16 +1210,16 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	covRound.Route(func(roundOut, wf.Ctx) wf.Edge[CoverageRound] { return coverageNext }, coverageNext)
 	covInputs.Route(
 		wf.On(DesignJQOK, covInputs.To(covPre.Cmd, "inputs assembled")),
-		wf.On(DesignJQBadInput, covInputs.To(tStopped, "coverage-inputs: bad input")),
-		wf.On(DesignJQUnavailable, covInputs.To(tStopped, "coverage-inputs: jq unavailable")),
+		wf.On(DesignJQBadInput, covInputs.To(tStopped, "coverage-inputs: bad input").Ends(endsBadInput)),
+		wf.On(DesignJQUnavailable, covInputs.To(tStopped, "coverage-inputs: jq unavailable").Ends(endsEnvironment)),
 	)
 	// Arrivals 1 and 2 are the two coverage rounds; a third arrival goes to the
 	// sweep (covApply's coverageRound < 1 guard keeps this edge a backstop).
 	wf.MaxVisits(wf.Const(2), covInputs.To(sweep, "two coverage rounds spent: no round 3"))
 	covPre.Route(
 		wf.On(DesignJQOK, covPre.To(covBrief, "mechanical findings computed")),
-		wf.On(DesignJQBadInput, covPre.To(tStopped, "coverage-precheck: bad input")),
-		wf.On(DesignJQUnavailable, covPre.To(tStopped, "coverage-precheck: jq unavailable")),
+		wf.On(DesignJQBadInput, covPre.To(tStopped, "coverage-precheck: bad input").Ends(endsBadInput)),
+		wf.On(DesignJQUnavailable, covPre.To(tStopped, "coverage-precheck: jq unavailable").Ends(endsEnvironment)),
 	)
 	covBriefNext := covBrief.To(covCanon, "reviewer inputs read")
 	covBrief.Route(func(coverageBriefOut, wf.Ctx) wf.Edge[CoverageBrief] { return covBriefNext }, covBriefNext)
@@ -1261,11 +1279,11 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	wf.Consumes(covDiverge.Cmd, findingsArt)
 	covTally.Route(
 		wf.On(DesignOK, covTally.To(covDiverge.Cmd, "requirements tallied")),
-		wf.On(DesignBadInput, covTally.To(tStopped, "requirements-tally: bad input")),
+		wf.On(DesignBadInput, covTally.To(tStopped, "requirements-tally: bad input").Ends(endsBadInput)),
 	)
 	covDiverge.Route(
 		wf.On(DesignOK, covDiverge.To(covApply, "divergence computed")),
-		wf.On(DesignBadInput, covDiverge.To(tStopped, "coverage-divergence: bad input")),
+		wf.On(DesignBadInput, covDiverge.To(tStopped, "coverage-divergence: bad input").Ends(endsBadInput)),
 	)
 	covApply.Spec(tieredPromptFile(stateOf(d, "CoverageApply"), SkillPrompt("super-design/coverage-apply-prompt.md"), wf.ChildInput(), spec, wf.Out(covUnion),
 		wf.Bound("ROUND", "{round}"), wf.Bound("FINDINGS_FILE", inRecords(coverageFindingsPath)),
@@ -1280,7 +1298,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	requestChecked := wf.NewCompute[CoverageRequestChecked, bool](d, func(c wf.Ctx) (bool, error) { return wf.EdgeOutcome(c).Failed(), nil })
 	requestToOrphan := requestChecked.To(orphanGate, "verified ORPHAN request presented")
 	requestToGap := requestChecked.To(gapGate, "verified unsafe GAP request presented")
-	requestToStop := requestChecked.To(tStopped, "scope request could not be written")
+	requestToStop := requestChecked.To(tStopped, "scope request could not be written").Ends(endsEnvironment)
 	requestChecked.Route(func(failed bool, c wf.Ctx) wf.Edge[CoverageRequestChecked] {
 		if failed {
 			return requestToStop
@@ -1336,7 +1354,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.Bound("EDGE_RULES_PATH", "{skillsRoot}/super-design/edge-rules.md")), wf.Retry[CoverageDisposition](wf.Const(2), covDisposition.To(tStopped, "coverage disposition failed twice")).
 		OnClass(wf.Blocked, covDisposition.To(tStopped, "coverage disposition blocked")))
 	moreScope := covDisposition.To(covScope, "disposition applied: next request")
-	stopScope := covDisposition.To(tStopped, "human scope amendment required")
+	stopScope := covDisposition.To(tStopped, "human scope amendment required").Ends(endsHuman)
 	covDisposition.Route(func(o coverageApplied, c wf.Ctx) wf.Edge[CoverageDisposition] {
 		current := wf.ComputedOf(c, covScope)
 		stopped := wf.ComputedOf(c, stopDecision)
@@ -1438,7 +1456,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	reportsNext := reportsArg.To(keysCall, "round named, reports joined")
 	reportsArg.Route(func(reportsOut, wf.Ctx) wf.Edge[ReportsArg] { return reportsNext }, reportsNext)
 	keysWritten := keysCall.To(ledgerCall.Cmd, "report keys written")
-	keysUnreadable := keysCall.To(tStopped, "the roast report result is unreadable or degraded")
+	keysUnreadable := keysCall.To(tStopped, "the roast report result is unreadable or degraded").Ends(endsDegraded)
 	keysCall.Retry(wf.Retry[StepKeys](wf.Const(1), keysUnreadable))
 	keysFile := func(text string) wf.Effect {
 		return coverageFileEffect(wf.KeyOf("keys-file", "{slug}", "{round}"), inRecords(topKeysPath), text)
@@ -1572,7 +1590,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.On(exitThrash, thrashGate),
 	))
 	capped.Answers(
-		wf.On(cappedStop, capped.To(tCapped, "capped-blocking: stop")),
+		wf.On(cappedStop, capped.To(tCapped, "capped-blocking: stop").Ends(endsCap)),
 		wf.On(cappedProceed, capped.To(designExit.Check, "park and proceed: the ledger exit")),
 	)
 

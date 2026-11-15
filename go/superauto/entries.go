@@ -136,7 +136,7 @@ func newEntryPrelude(d *wf.Def, slug wf.Param, base wf.Param, skill string, phas
 		OnClass(wf.Blocked, workspace.To(stopHard, "integration worktree not added: stop (hard)")))
 	tracker.RouteCases(wf.Cases[PreflightTracker, bool](func(ok bool) bool { return ok }, trackerOK,
 		wf.On(true, tracker.To(flags, "bd --version and bd list succeed")),
-		wf.On(false, tracker.To(stopHard, "tracker unavailable: stop (hard)")),
+		wf.On(false, tracker.To(stopHard, "tracker unavailable: stop (hard)").Ends(endsEnvironment)),
 	))
 	flags.RouteCases(topNext[Flags, Options](flags.To(workspace, "flags resolved")))
 	workspace.RouteCases(topNext[Workspace, BaseRecord](workspace.To(writeRunMD, "worktree cut, base observed").With(
@@ -145,7 +145,7 @@ func newEntryPrelude(d *wf.Def, slug wf.Param, base wf.Param, skill string, phas
 		// A successor finds its predecessor's run.md carried into its records
 		// (the script leaves it alone) and records the predecessor line.
 		wf.On(true, writeRunMD.To(createRunMD.Cmd, "run.md written").Optional().With(setPredecessor())),
-		wf.On(false, writeRunMD.To(stopHard, "run.md not written: stop (hard)")),
+		wf.On(false, writeRunMD.To(stopHard, "run.md not written: stop (hard)").Ends(endsEnvironment)),
 	))
 	p.connect = func(next wf.State) {
 		createRunMD.Route(wf.On(MarkerOK, createRunMD.To(next, "run.md registered")))
@@ -207,7 +207,7 @@ func buildSuperDesign(designChild wf.Child[DesignInput, DesignResult]) *wf.Def {
 	// terminal JSON the client owns is DesignStatusPath.
 	design.Exits(
 		wf.OnExit[DesignReady](design.To(ready, "design ready: the epic is filed").Optional().With(designEpicRecord("ready")...)),
-		wf.OnExit[DesignReview](design.To(review, "plan one-shot: design-review pending").Optional().With(designEpicRecord("review")...)),
+		wf.OnExit[DesignReview](design.To(review, "plan one-shot: design-review pending").Ends(endsHuman).Optional().With(designEpicRecord("review")...)),
 		wf.OnExit[DesignCappedBlocking](design.To(capped, "design roast capped with Blocking findings").Optional().With(designEpicRecord("capped-blocking")...)),
 		wf.OnExit[DesignStopped](design.To(stopped, "super-design stopped").Optional().With(designEpicRecord("stopped")...)),
 	)
@@ -758,12 +758,12 @@ func buildSuperRoast(roastChild wf.Child[RoastInput, RoastResult]) *wf.Def {
 		OnClass(wf.Unavailable, tracker.To(stopHard, "tracker read unavailable: stop (hard)")))
 	tracker.RouteCases(wf.Cases[PreflightTracker, bool](func(ok bool) bool { return ok }, trackerOK,
 		wf.On(true, tracker.To(workspace, "bd --version and bd list succeed")),
-		wf.On(false, tracker.To(stopHard, "tracker unavailable: stop (hard)")),
+		wf.On(false, tracker.To(stopHard, "tracker unavailable: stop (hard)").Ends(endsEnvironment)),
 	))
 	workspace.RouteCases(topNext[Workspace, BaseRecord](workspace.To(runDir, "roast in the workspace")))
 	runDir.RouteCases(wf.Cases[RunDir, wf.RunResult](func(r wf.RunResult) bool { return r.Exit == 0 }, made,
 		wf.On(true, runDir.To(roast, "run dir present")),
-		wf.On(false, runDir.To(stopHard, "run dir not created: stop (hard)")),
+		wf.On(false, runDir.To(stopHard, "run dir not created: stop (hard)").Ends(endsEnvironment)),
 	))
 	roast.Exits(
 		wf.OnExit[RoastConverged](roast.To(converged, "converged")),

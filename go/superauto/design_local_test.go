@@ -84,11 +84,13 @@ func TestDesignLocalDigestSyncPreservesRootAndReplays(t *testing.T) {
 	}
 }
 
-func localDesignHarness() *wf.Def {
+func localDesignHarness() *wf.Def { return localDesignHarnessAt(2) }
+
+func localDesignHarnessAt(depth int) *wf.Def {
 	d := wf.New("local-test")
 	type LocalRun struct{}
 	sub := wf.NewSub[LocalRun](d, localDesign(), func(wf.Ctx) LocalDesignInput {
-		return LocalDesignInput{TreeRootID: "root", LocalEpicID: "child", LocalSpecPath: "docs/child-design.md", LocalDepth: 2, IntegrationWorktree: "/wt", Options: Options{Autonomous: true}}
+		return LocalDesignInput{TreeRootID: "root", LocalEpicID: "child", LocalSpecPath: "docs/child-design.md", LocalDepth: depth, IntegrationWorktree: "/wt", Options: Options{Autonomous: true}}
 	})
 	done := wf.NewTerminal[LocalDesignComplete](d, wf.Success)
 	stopped := wf.NewTerminal[LocalDesignStopped](d, wf.Stopped)
@@ -494,5 +496,33 @@ func TestDesignLocalCopyOfItselfIsRefused(t *testing.T) {
 	}
 	if reads < 2 {
 		t.Errorf("gate reads = %d, want the refused submission's and the accepted one's", reads)
+	}
+}
+
+// E3: at the descent depth cap a promotion is declined, not applied: the
+// bead stays a task and the decision is recorded as degraded. Below the cap
+// the promotion applies.
+func TestDesignLocalPromotionAtTheDepthCapIsDeclined(t *testing.T) {
+	for _, tc := range []struct {
+		depth    int
+		promoted bool
+	}{{descendDepthCap - 1, true}, {descendDepthCap, false}} {
+		w := newGateWorld()
+		tr := wftest.New(localDesignHarnessAt(tc.depth), wftest.WithWorld(w), wftest.WithTB(t), wftest.WithParams(map[string]string{"records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "skillsRoot": skillsRootFor(t), "workdir": "/wt"})).Run(localDesignSteps()...)
+		if tr.Terminal() != "LocalDesignComplete" {
+			t.Fatalf("depth %d: terminal %q, route %v", tc.depth, tr.Terminal(), tr.Route())
+		}
+		var promoted, recorded bool
+		for _, e := range wftest.Applied(w) {
+			key := fmt.Sprint(e.Key)
+			promoted = promoted || strings.HasPrefix(key, "local-promote/")
+			if strings.HasPrefix(key, "design-scope/depth-cap-") {
+				b, _ := json.Marshal(e.Args)
+				recorded = strings.Contains(string(b), "depth-cap/child")
+			}
+		}
+		if promoted != tc.promoted || recorded == tc.promoted {
+			t.Errorf("depth %d: promoted %v, cap recorded %v; want promoted %v", tc.depth, promoted, recorded, tc.promoted)
+		}
 	}
 }

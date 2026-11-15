@@ -463,7 +463,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	// ------------------------------------------------ gate I2 and the suite
 	ready.RouteCases(wf.Cases[FinishReady, ReadyFacts](func(r ReadyFacts) bool { return r.Ready }, readyEnum,
 		wf.On(true, ready.To(verify, "ready").Optional().With(setPhase(string(PhaseFinish)))),
-		wf.On(false, ready.To(tStalled, "not-ready")),
+		wf.On(false, ready.To(tStalled, "not-ready").Ends(endsStalled)),
 	))
 
 	// The site's Route hands the suite's own RunResult to the receipt effect.
@@ -523,7 +523,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	suiteDone.RouteCases(wf.CasesOpen[VerifyRecorded, VerifyOutcome](func(o VerifyOutcome) int { return o.Exit },
 		wf.On(0, suiteDone.To(exit.Check, "suite-green")),
 		wf.On(suiteExitSkipped, suiteDone.To(exit.Check, "suite-skipped")),
-	).Otherwise(suiteDone.To(stall.Cmd, "suite-failed")))
+	).Otherwise(suiteDone.To(stall.Cmd, "suite-failed").Ends(endsStalled)))
 
 	pending.Retry(wf.Retry[RootPendingLine](wf.Const(1), pending.To(stall.Cmd, "RootPendingLine failed x1")).
 		OnClass(wf.Unavailable, pending.To(stall.Cmd, "findings ledger unavailable: stalled, the root stays open")))
@@ -682,7 +682,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		wf.On(FinishPROutcome, conclude.To(tPR, "pr")),
 		wf.On(FinishKeptOutcome, conclude.To(tKept, "kept").Optional()),
 		wf.On(FinishDiscardedOutcome, conclude.To(tDiscarded, "discarded").Optional()),
-		wf.On(FinishStalledOutcome, conclude.To(tStalled, "stalled")),
+		wf.On(FinishStalledOutcome, conclude.To(tStalled, "stalled").Ends(endsStalled)),
 	))
 	return wf.Typed[FinishInput, FinishResult](d)
 }
