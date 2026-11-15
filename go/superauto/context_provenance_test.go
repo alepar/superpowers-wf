@@ -2,6 +2,9 @@ package superauto
 
 import (
 	"encoding/json"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -200,5 +203,170 @@ func TestSuperAutoReportCarriesFriction(t *testing.T) {
 	p := renderedReport(t, r)
 	if !strings.Contains(p, "## Friction\n") || !strings.Contains(p, degradedReportLine) {
 		t.Errorf("report lacks the Friction section and its line:\n%s", p)
+	}
+}
+
+// The status snapshot names its run with --run-id: under `wf` a positional
+// run id is an extra argument, and every report's snapshot failed with
+// `status: unexpected argument "<run>"` (sw-2ku item 101, seen on the
+// successor superauto-158eea91b436.2). A successor follows each document's
+// Predecessor field and adds the predecessors' documents, newest first, a
+// stub for one that cannot be read, and a carried status.json never survives
+// a snapshot, not even a failed one. The fake super keeps the CLI's contract:
+// exactly `wf status --run-id <id> --state-dir <dir> --json`.
+func TestStatusSnapshotScriptCarriesPredecessors(t *testing.T) {
+	needBash(t)
+	if _, err := exec.LookPath("node"); err != nil {
+		t.Fatal("node is not on PATH: the snapshot merges predecessor documents with node")
+	}
+	state := t.TempDir()
+	for _, r := range []string{"r", "r.2", "r.3"} {
+		if err := os.MkdirAll(filepath.Join(state, "runs", r, "records"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	records := filepath.Join(state, "runs", "r.3", "records")
+	if err := os.WriteFile(filepath.Join(records, statusFileName), []byte(`{"Run":"carried"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	super := filepath.Join(t.TempDir(), "super")
+	fake := `#!/bin/bash
+if [ $# -ne 7 ] || [ "$1 $2 $3" != "wf status --run-id" ] || [ "$5" != --state-dir ] || [ "$6" != "` + state + `" ] || [ "$7" != --json ]; then
+  echo "status: unexpected argument \"$3\"" >&2; exit 2
+fi
+case "$4" in x|broken) echo "journal unreadable" >&2; exit 4 ;; r.3) p=r.2 ;; r.2|q.2) p=r ;; q.3) p=x ;; *) p= ;; esac
+printf '{"Run":"%s","Predecessor":"%s","Outcome":"stalled","Terminal":"StopStalled","Tokens":7,"Progress":{"Done":3,"Total":4},"Degraded":[{"Unit":"U#1","Kind":"escalated","Cause":"go test: no network","Action":"ran"}]}\n' "$4" "$p"
+`
+	if err := os.WriteFile(super, []byte(fake), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	snap := func(run, dir string) string {
+		t.Helper()
+		out, err := exec.Command("bash", "-c", statusSnapshotScript, "status-snapshot", super, run, dir).CombinedOutput()
+		if err != nil {
+			t.Fatalf("snapshot of %s: %v\n%s", run, err, out)
+		}
+		raw, err := os.ReadFile(filepath.Join(dir, statusFileName))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(raw)
+	}
+	doc := snap("r.3", records)
+	st, ok := parseRunSnapshot(doc)
+	if !ok || st.Run != "r.3" || len(st.Predecessors) != 2 || st.Predecessors[0].Run != "r.2" ||
+		st.Predecessors[1].Run != "r" || st.Predecessors[1].Tokens != 7 {
+		t.Fatalf("snapshot %s, want r.3 with predecessors r.2 then r", doc)
+	}
+	if entries, _ := os.ReadDir(records); len(entries) != 1 {
+		t.Errorf("records hold %v, want status.json alone (no temp files)", entries)
+	}
+	want := []string{"r: U#1: escalated: go test: no network -> ran", "r.2: U#1: escalated: go test: no network -> ran", "U#1: escalated: go test: no network -> ran"}
+	if got := frictionLines(doc); !slices.Equal(got, want) {
+		t.Errorf("friction %q, want %q", got, want)
+	}
+	// A run that is no successor adds no predecessors.
+	if st, _ := parseRunSnapshot(snap("r", filepath.Join(state, "runs", "r", "records"))); st.Run != "r" || len(st.Predecessors) != 0 {
+		t.Errorf("first run's snapshot %+v, want no predecessors", st)
+	}
+	// The chain is the documents' Predecessor field, not the id's shape: q.2
+	// succeeds r.
+	if st, _ := parseRunSnapshot(snap("q.2", records)); len(st.Predecessors) != 1 || st.Predecessors[0].Run != "r" {
+		t.Errorf("q.2's snapshot carries %+v, want r", st.Predecessors)
+	}
+	// A predecessor whose status cannot be read is a stub that ends the walk.
+	unread := snap("q.3", records)
+	if st, _ := parseRunSnapshot(unread); len(st.Predecessors) != 1 || st.Predecessors[0].Run != "x" || !st.Predecessors[0].Unreadable {
+		t.Errorf("q.3's snapshot carries %+v, want x unreadable", st.Predecessors)
+	}
+	if got := frictionLines(unread); len(got) == 0 || got[0] != "x: status unreadable: its friction and metrics were not carried" {
+		t.Errorf("friction %q, want the unreadable predecessor first", got)
+	}
+	// The run's own status fails: the script fails and no status.json is
+	// left, so the carried one is never read as this run's.
+	if err := os.WriteFile(filepath.Join(records, statusFileName), []byte(`{"Run":"carried"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := exec.Command("bash", "-c", statusSnapshotScript, "status-snapshot", super, "broken", records).CombinedOutput(); err == nil {
+		t.Errorf("a failed own status exited 0:\n%s", out)
+	}
+	if entries, _ := os.ReadDir(records); len(entries) != 0 {
+		t.Errorf("a failed snapshot left %v, want nothing (the carried status.json removed, no temp files)", entries)
+	}
+}
+
+// The upstream-feedback packet's friction log and run metrics carry the
+// snapshot's lines, predecessors first, after the records file's text; with no
+// file they are the snapshot's alone and nothing is missing; with neither both
+// are not recorded and listed as missing (sw-2ku item 102).
+func TestFeedbackFactsCarryFrictionAndMetrics(t *testing.T) {
+	pred, _ := json.Marshal(wf.RunStatus{Run: "r", Outcome: wf.Stalled, Terminal: "StopStalled", Cause: "stalled status written", Tokens: 9,
+		Progress: wf.Progress{Done: 111, Total: 111}, Degraded: []wf.DegradedData{{Unit: "U#1", Kind: wf.DegradedEscalated, Cause: "c", Action: "ran"}}})
+	snapshot := func(doc string) func(*wftest.World) {
+		return func(w *wftest.World) {
+			wftest.Set(w, shell.Observe(shell.Run("cat", "/records/"+statusFileName)), shell.Result{Stdout: doc})
+		}
+	}
+	doc := `{"Run":"r.2","Progress":{"Done":2,"Total":5},"Predecessors":[` + string(pred) + `]}`
+	got := feedbackFactsOf(t, map[string]bool{"friction": true, "metrics": true}, snapshot(doc))
+	if got.Friction != "r: U#1: escalated: c -> ran" {
+		t.Errorf("friction log %q", got.Friction)
+	}
+	if !strings.HasPrefix(got.Metrics, "r: stalled at StopStalled (stalled status written); units 111/111; tokens 9; started ") ||
+		!strings.Contains(got.Metrics, "\nr.2: running; units 2/5; tokens not recorded; started ") {
+		t.Errorf("run metrics %q", got.Metrics)
+	}
+	if got.MissingSources != "detector lines (not recorded)" {
+		t.Errorf("missing sources %q", got.MissingSources)
+	}
+	// The records files come first, the snapshot's lines after them.
+	if both := feedbackFactsOf(t, nil, snapshot(doc)); both.Friction != "friction text\nr: U#1: escalated: c -> ran" ||
+		!strings.HasPrefix(both.Metrics, "metrics text\nr: stalled at StopStalled") {
+		t.Errorf("file and snapshot: friction %q, metrics %q", both.Friction, both.Metrics)
+	}
+	if got := feedbackFactsOf(t, map[string]bool{"friction": true}, snapshot(`{"Run":"r"}`)); got.Friction != "none recorded" {
+		t.Errorf("an empty snapshot's friction log %q, want none recorded", got.Friction)
+	}
+	none := feedbackFactsOf(t, map[string]bool{"friction": true, "metrics": true, "status": true})
+	if none.Friction != "not recorded" || none.Metrics != "not recorded" ||
+		none.MissingSources != "detector lines, friction log, run metrics (not recorded)" {
+		t.Errorf("no snapshot: %+v", none)
+	}
+}
+
+// A successor's report lists its predecessors' friction too, each line
+// prefixed with that run's id.
+func TestSuccessorReportCarriesPredecessorFriction(t *testing.T) {
+	pred, _ := json.Marshal(wf.RunStatus{Run: "r0", Degraded: []wf.DegradedData{{Unit: "Review#3", Kind: wf.DegradedEscalated, Cause: "git fetch: refused", Action: "refused"}}})
+	r := newTopRun(t)
+	wftest.Set(r.world, shell.Observe(shell.Run("cat", "/records/status.json").In(topWT)), shell.Result{Stdout: `{"Run":"r0.2","Predecessors":[` + string(pred) + `]}`})
+	if p := renderedReport(t, r); !strings.Contains(p, "## Friction\n") || !strings.Contains(p, "- r0: Review#3: escalated: git fetch: refused -> refused") {
+		t.Errorf("report lacks the predecessor's friction line:\n%s", p)
+	}
+}
+
+// The Finish's upstream-feedback dispatch carries the friction log and the run
+// metrics its FeedbackFacts read from status.json, a predecessor's first
+// (sw-2ku item 102): never the absent value when the snapshot is there, even
+// with no friction.md or metrics.md in the records.
+func TestUpstreamFeedbackPromptCarriesFrictionAndMetrics(t *testing.T) {
+	result := scResult(cleanReview(), scReportTip)
+	r := newSuperCodeReportWorld(t, result)
+	pred, _ := json.Marshal(wf.RunStatus{Run: "r0", Outcome: wf.Stalled, Terminal: "StopStalled", Tokens: 9, Progress: wf.Progress{Done: 4, Total: 4},
+		Degraded: []wf.DegradedData{{Unit: "Review#3", Kind: wf.DegradedEscalated, Cause: "git fetch: refused", Action: "refused"}}})
+	feedbackSourcesAre(r.world, scReportWT, "/records", map[string]bool{"friction": true, "metrics": true})
+	wftest.Set(r.world, shell.Observe(shell.Run("cat", "/records/"+statusFileName)), shell.Result{Stdout: `{"Run":"r0.2","Predecessors":[` + string(pred) + `]}`})
+	tr := r.run(t, Options{Autonomous: true}, result, wftest.SubmitAt("UpstreamFeedback", FeedbackDraft{Title: "t", Body: "b"}))
+	ins, ok := firstIssued(t, tr)["UpstreamFeedback"]
+	if !ok {
+		t.Fatalf("no UpstreamFeedback dispatch: %v", tr.Route())
+	}
+	for _, want := range []string{"r0: Review#3: escalated: git fetch: refused -> refused", "r0: stalled at StopStalled; units 4/4; tokens 9; started ", "r0.2: running; units 0/0"} {
+		if !strings.Contains(ins.Prompt, want) {
+			t.Errorf("the UpstreamFeedback prompt lacks %q:\n%s", want, ins.Prompt)
+		}
+	}
+	if !strings.Contains(ins.Prompt, "detector lines (not recorded)") {
+		t.Errorf("the UpstreamFeedback prompt lists the friction log or the run metrics as missing:\n%s", ins.Prompt)
 	}
 }

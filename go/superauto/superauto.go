@@ -31,7 +31,7 @@ import (
 //	P0   PreflightTracker    bd answers; fail -> StopHard
 //	P1   PreflightCapability Workflow tool vs ordinary subagents; neither -> StopHard
 //	P2   SkillVersion        gh plugin.json vs the loaded skill; stale -> StaleGate (restart or follow the cache)
-//	P3   ResumeDiscovery     git worktrees; one run -> its successor entry (design, code or finish; successorEntry), none -> Flags, unreadable -> StopAsk
+//	P3   ResumeDiscovery     git worktrees; one run -> its successor entry (design, code or report; successorEntry), none -> Flags, unreadable -> StopAsk
 //	P4   Flags               run options resolved once, no question
 //	P5   Workspace           git.WorktreeAdd keyed effect, git.MergeBase observation
 //	P6   WriteRunMD          the one state that creates run.md, in the 6.8 line format (runmd.go)
@@ -769,7 +769,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	runWorktrees := git.WorktreeList("{repo}")
 	// run.md is read as the 6.8 line format, from the integration worktree by
 	// its path: {workdir} is unbound at P3.
-	resumePhase, resumeEpic, resumeStalled := readRunField("phase"), readRunField("epic"), readCodeStalled()
+	resumePhase, resumeEpic, resumeStalled, resumeRoastExit := readRunField("phase"), readRunField("epic"), readCodeStalled(), readRunField("roastCodeExit")
 	resume := wf.NewCompute[ResumeDiscovery, topResumeRecord](d, func(c wf.Ctx) (topResumeRecord, error) {
 		many := topResumeRecord{Key: resumeMany}
 		wts, err := wf.Observed(c, runWorktrees)
@@ -814,7 +814,20 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			}
 			stalled = strings.TrimSpace(st.Stdout)
 		}
-		key := successorEntry(token, epic, stalled)
+		roastExit := ""
+		if stalled == "false" {
+			// Only a drained Code can enter at the report; the code roast's
+			// exit says whether its review resolved (successorEntry).
+			rx, err := wf.Observed(c, resumeRoastExit)
+			if err != nil {
+				return many, err
+			}
+			if rx.Exit != 0 {
+				return many, fmt.Errorf("reading roastCodeExit of %s exited %d: %s", inRecords(RunMDPath), rx.Exit, strings.TrimSpace(rx.Stderr))
+			}
+			roastExit = strings.TrimSpace(rx.Stdout)
+		}
+		key := successorEntry(token, epic, stalled, roastExit)
 		if key == resumeUnrecorded {
 			return topResumeRecord{Key: resumeUnrecorded}, nil
 		}
@@ -1648,7 +1661,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	skill.Observes(pluginProbe)
 	skill.Retry(wf.Retry[SkillVersion](wf.Const(1), skill.To(stopHard, "SkillVersion failed x1")).
 		OnClass(wf.Unavailable, skill.To(stopHard, "plugin.json read unavailable: stop (hard)")))
-	resume.Observes(runWorktrees, resumePhase, resumeEpic, resumeStalled)
+	resume.Observes(runWorktrees, resumePhase, resumeEpic, resumeStalled, resumeRoastExit)
 	resume.Retry(wf.Retry[ResumeDiscovery](wf.Const(1), resume.To(stopHard, "ResumeDiscovery failed x1")).
 		OnClass(wf.Unavailable, resume.To(stopHard, "worktree list unavailable: stop (hard)")))
 	workspace.Observes(baseProbe)
@@ -1713,7 +1726,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		wf.On(resumeRoastDesign, resume.To(design, "successor at roast-design: super-design re-enters (no epic yet: a known limit)").With(setPredecessor())),
 		wf.On(resumeCode, resume.To(successorCode, "successor at code: super-code over the epic, bd ready decides what runs").
 			With(setPredecessor(), setPhase(string(PhaseCode)), persistSweepRepair(sweepRepairRecord{}))),
-		wf.On(resumeFinish, resume.To(successorFinish, "successor at finish: Code drained, the report and the finish run again").
+		wf.On(resumeFinish, resume.To(successorFinish, "successor at report: Code drained and its roast resolved, the report and the finish run again").
 			With(setPredecessor(), setPhase(string(PhaseReport)), persistSweepRepair(sweepRepairRecord{}))),
 	))
 
@@ -1839,7 +1852,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	keysChk := edgeCheck[KeysFiled](d, ledger.Cmd, stopRestart)
 	keysWritten := keys.To(keysChk, "keys file written")
 	keysUnreadable := keys.To(codeExit.Check, "report result unreadable: degrade").With(degrade("keys"))
-	converged.Retry(wf.Retry[ConvergedTest](wf.Const(1), converged.To(codeExit.Check, "report result unavailable: degrade").With(topSetField("roastCodeExit", "degraded"))))
+	converged.Retry(wf.Retry[ConvergedTest](wf.Const(1), converged.To(codeExit.Check, "report result unavailable: degrade").With(topSetField("roastCodeExit", "degraded (report result unavailable)"))))
 	keys.Retry(wf.Retry[StepKeys](wf.Const(1), keysUnreadable))
 	keysFile := func(text string) wf.Effect {
 		return coverageFileEffect(wf.KeyOf("keys-file", "{slug}", "{round}"), inRecords(topKeysPath), text)

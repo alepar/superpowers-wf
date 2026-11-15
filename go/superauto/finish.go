@@ -24,7 +24,7 @@ import (
 //	VerifyRecorded  the suite receipt written; its exit read back and routed
 //	RootPendingLine run.md's root line before the menu: acceptance pending, plus any readiness failure
 //	FeedbackScope   upstream-feedback runs in the outermost run only
-//	FeedbackFacts   run.md's text and the records files of the analyst's sources, the absent value for a missing file
+//	FeedbackFacts   run.md's text and the records files of the analyst's sources (status.json's friction and metrics too), the absent value for a missing source
 //	UpstreamFeedback, FeedbackGate   draft, then file/park/skip (parked when autonomous)
 //	Menu            reserved: merge, pr, keep or discard; the base merge is human-owned
 //	Merge, OpenPR, Keep, ConfirmDiscard, Discard   the chosen disposition
@@ -67,8 +67,10 @@ type (
 
 // FeedbackFactsOut are the values of the analyst prompt's tokens that no state
 // produces: run.md's text, the text of each source file the run keeps in
-// {records}, and the documented absent value for each source whose file is
-// missing. The prompt's agent calls no tools, so every value is inline.
+// {records} (the friction log and the run metrics also carry status.json's,
+// a successor's with its predecessors'), and the documented absent value for
+// each missing source. The prompt's agent calls no tools, so every value is
+// inline.
 type FeedbackFactsOut struct {
 	RunMD          string `json:"runMdText"`
 	Absent         string `json:"absent"`
@@ -106,21 +108,59 @@ type feedbackSource struct {
 	obs  wf.Observation[shell.Result]
 }
 
-// feedbackSourceValue is the source's text, or the absent value (and its name
-// on the missing list) when its file is missing.
-func feedbackSourceValue(c wf.Ctx, s feedbackSource, missing *[]string) (string, error) {
+// feedbackCarried is what the report's status snapshot (status.json, written
+// by statusSnapshotScript) holds for a source: ok when the snapshot was read,
+// lines its lines for the source, a successor's predecessors first.
+type feedbackCarried struct {
+	ok    bool
+	lines []string
+}
+
+// feedbackSourceValue is the source's text: its records file's, then the
+// lines the status snapshot carries for it (only the friction log and the run
+// metrics carry any). It is absent (and named on the missing list) only when
+// the file is missing and the snapshot was not read; a read snapshot that
+// carries nothing, with no file, is "none recorded".
+func feedbackSourceValue(c wf.Ctx, s feedbackSource, carried feedbackCarried, missing *[]string) (string, error) {
 	r, err := wf.Observed(c, s.obs)
 	if err != nil {
 		return "", err
 	}
-	if r.Exit != 0 {
+	if r.Exit != 0 && !carried.ok {
 		*missing = append(*missing, s.name)
 		return feedbackAbsentValue, nil
 	}
-	if len(r.Stdout) > feedbackSourceMax {
-		return strings.ToValidUTF8(r.Stdout[:feedbackSourceMax], "") + fmt.Sprintf("\n[truncated: first %d of %d bytes]", feedbackSourceMax, len(r.Stdout)), nil
+	text := r.Stdout // the file alone, as written
+	if r.Exit != 0 || len(carried.lines) > 0 {
+		var parts []string
+		if t := strings.TrimRight(r.Stdout, "\n"); r.Exit == 0 && t != "" {
+			parts = append(parts, t)
+		}
+		parts = append(parts, carried.lines...)
+		if len(parts) == 0 {
+			return "none recorded", nil
+		}
+		text = strings.Join(parts, "\n")
 	}
-	return r.Stdout, nil
+	if len(text) > feedbackSourceMax {
+		return strings.ToValidUTF8(text[:feedbackSourceMax], "") + fmt.Sprintf("\n[truncated: first %d of %d bytes]", feedbackSourceMax, len(text)), nil
+	}
+	return text, nil
+}
+
+// feedbackSnapshotCarried reads the status snapshot's friction and metrics
+// lines (frictionLines, runMetricsLines). An unreadable or unparsable
+// status.json carries nothing; it never skips feedback.
+func feedbackSnapshotCarried(c wf.Ctx, status wf.Observation[shell.Result]) (friction, metrics feedbackCarried) {
+	r, err := wf.Observed(c, status)
+	if err != nil || r.Exit != 0 {
+		return
+	}
+	st, ok := parseRunSnapshot(r.Stdout)
+	if !ok {
+		return
+	}
+	return feedbackCarried{true, frictionLines(r.Stdout)}, feedbackCarried{true, runMetricsLines(st)}
 }
 
 // feedbackMissingLine is the analyst prompt's missing-sources value.
@@ -242,6 +282,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	metrics := feedbackSource{"run metrics", shell.Observe(shell.Run("cat", inRecords(feedbackMetricsPath)))}
 	roastLines := feedbackSource{"roast lines", shell.Observe(shell.Run("bash", "-c", feedbackRoastScript, "feedback-roast", "{records}").In("{workdir}"))}
 	graph := feedbackSource{"graph dump", shell.Observe(shell.Run("cat", inRecords(treeDumpPath)))}
+	statusText := shell.Observe(shell.Run("cat", inRecords(statusFileName)))
 	feedbackFacts := wf.NewCompute[FeedbackFacts, FeedbackFactsOut](d, func(c wf.Ctx) (FeedbackFactsOut, error) {
 		r, err := wf.Observed(c, runMDText)
 		if err != nil {
@@ -249,17 +290,20 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		}
 		out := FeedbackFactsOut{RunMD: r.Stdout, Absent: feedbackAbsentValue}
 		missing := []string{"detector lines"}
+		carriedFriction, carriedMetrics := feedbackSnapshotCarried(c, statusText)
 		for _, f := range []struct {
-			src feedbackSource
-			dst *string
-		}{{friction, &out.Friction}, {ledger, &out.Ledger}, {metrics, &out.Metrics}, {roastLines, &out.RoastLines}, {graph, &out.Graph}} {
-			if *f.dst, err = feedbackSourceValue(c, f.src, &missing); err != nil {
+			src     feedbackSource
+			carried feedbackCarried
+			dst     *string
+		}{{friction, carriedFriction, &out.Friction}, {ledger, feedbackCarried{}, &out.Ledger}, {metrics, carriedMetrics, &out.Metrics},
+			{roastLines, feedbackCarried{}, &out.RoastLines}, {graph, feedbackCarried{}, &out.Graph}} {
+			if *f.dst, err = feedbackSourceValue(c, f.src, f.carried, &missing); err != nil {
 				return FeedbackFactsOut{}, err
 			}
 		}
 		out.MissingSources = feedbackMissingLine(missing)
 		return out, nil
-	}).Observes(runMDText, friction.obs, ledger.obs, metrics.obs, roastLines.obs, graph.obs)
+	}).Observes(runMDText, friction.obs, ledger.obs, metrics.obs, roastLines.obs, graph.obs, statusText)
 	feedback := wf.NewAgent[UpstreamFeedback, FeedbackDraft](d).Dispatch(wf.ModelTier(wf.TierStandard))
 	gate := wf.NewGate[FeedbackGate, FeedbackAnswer](d,
 		"File the upstream-feedback draft, park it, or skip it?", feedbackEnum, wf.PolicyAnswerable)

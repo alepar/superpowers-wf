@@ -18,20 +18,26 @@ import (
 var resumeKeys = []topResume{resumeNone, resumeMany, resumeUnrecorded, resumeDesign, resumeRoastDesign, resumeCode, resumeFinish}
 
 // successorEntry is where a successor of a superauto run enters, from the
-// predecessor's run.md facts: the phase it reached, its epic and its
-// codeBuckets.stalled value ("" when Code never wrote one).
+// predecessor's run.md facts: the phase it reached, its epic, its
+// codeBuckets.stalled value ("" when Code never wrote one) and its
+// roastCodeExit ("" when the code roast never ended or was skipped).
 //   - Before the epic exists (design, roast-design) the design reruns from the
 //     start: a known limit, not worth the machinery of a mid-design entry.
 //   - A phase past the design with no epic was never reached that way: stop
 //     and ask (unrecorded).
-//   - Code drained (stalled: false) and the run reached its report or later:
-//     the report and the finish run again (resumeFinish).
+//   - Code drained (stalled: false), the run reached its report or later and
+//     its code roast ended resolved (roastResolved): the report and the
+//     finish run again (resumeFinish).
+//   - Code drained but the code roast ended unresolved (degraded, unavailable
+//     or any other exit roastResolved does not accept): Code over the epic,
+//     which drains at once into the final review (FinalRev) and runs the
+//     code roast again. The successor never inherits an unresolved review.
 //   - Otherwise the epic exists and Code had work left, or the fix loop could
 //     have filed more: Code over the epic, with super-code semantics. bd ready
 //     decides what runs, so finished tasks are skipped and the tasks whose
 //     blockers a human closed come back in; an epic with nothing open drains
 //     at once and the run continues from there.
-func successorEntry(phase Phase, epic, stalled string) topResume {
+func successorEntry(phase Phase, epic, stalled, roastExit string) topResume {
 	switch {
 	case phase == PhaseDesign:
 		return resumeDesign
@@ -39,14 +45,30 @@ func successorEntry(phase Phase, epic, stalled string) topResume {
 		return resumeRoastDesign
 	case epic == "":
 		return resumeUnrecorded
-	case stalled == "false" && (phase == PhaseReport || phase == PhaseFinish || phase == PhaseDone):
+	case stalled == "false" && (phase == PhaseReport || phase == PhaseFinish || phase == PhaseDone) && roastResolved(roastExit):
 		return resumeFinish
 	}
 	return resumeCode
 }
 
+// roastResolved reports whether a roastCodeExit value (run-state.md) ended the
+// code roast with a result the report can stand on: converged, capped, thrash,
+// operator-skipped (<reason>) or no-in-scope (every confirmed finding routed
+// out of scope or punch-listed), or no value at all (the roast was skipped).
+// Every other value (degraded[-<step>], degraded (<cause>), unavailable
+// (<cause>), collection-gap, redesign-unfiled) leaves the review unresolved.
+func roastResolved(v string) bool {
+	token, _, _ := strings.Cut(strings.TrimSpace(v), " ")
+	switch token {
+	case "", topRoastCodeExitConverged, "capped", "thrash", "operator-skipped", "no-in-scope":
+		return true
+	}
+	return false
+}
+
 // entryPhase names a successor entry for the `continuing as` line: design,
-// code or finish; "" for the stops (the run stops and asks).
+// code or report (the finish entry's first state is the report sweep); ""
+// for the stops (the run stops and asks).
 func entryPhase(k topResume) string {
 	switch k {
 	case resumeDesign, resumeRoastDesign:
@@ -54,7 +76,7 @@ func entryPhase(k topResume) string {
 	case resumeCode:
 		return string(PhaseCode)
 	case resumeFinish:
-		return string(PhaseFinish)
+		return string(PhaseReport)
 	}
 	return ""
 }
@@ -74,19 +96,20 @@ func SuccessorPhase(entry, runMD string) string {
 	default:
 		return ""
 	}
-	phase, epic, stalled := runMDFacts(runMD)
+	phase, epic, stalled, roastExit := runMDFacts(runMD)
 	token, ok := parsePhase(phase)
 	if !ok {
 		return ""
 	}
-	return entryPhase(successorEntry(token, epic, stalled))
+	return entryPhase(successorEntry(token, epic, stalled, roastExit))
 }
 
-// runMDFacts reads what readRunField("phase"), readRunField("epic") and
-// readCodeStalled print from run.md's text: the first `phase:` and `epic:`
-// lines, and the stalled value inside the codeBuckets block.
-func runMDFacts(text string) (phase, epic, stalled string) {
-	var gotPhase, gotEpic, gotStalled, inBuckets bool
+// runMDFacts reads what readRunField("phase"), readRunField("epic"),
+// readCodeStalled and readRunField("roastCodeExit") print from run.md's text:
+// the first `phase:`, `epic:` and `roastCodeExit:` lines, and the stalled
+// value inside the codeBuckets block.
+func runMDFacts(text string) (phase, epic, stalled, roastExit string) {
+	var gotPhase, gotEpic, gotStalled, gotRoast, inBuckets bool
 	for _, line := range strings.Split(text, "\n") {
 		if inBuckets && line != "" && line[0] != ' ' && line[0] != '\t' {
 			inBuckets = false
@@ -100,9 +123,11 @@ func runMDFacts(text string) (phase, epic, stalled string) {
 			phase, gotPhase = fieldValue(line), true
 		case !gotEpic && strings.HasPrefix(line, "epic: "):
 			epic, gotEpic = fieldValue(line), true
+		case !gotRoast && strings.HasPrefix(line, "roastCodeExit: "):
+			roastExit, gotRoast = fieldValue(line), true
 		}
 	}
-	return phase, epic, stalled
+	return phase, epic, stalled, roastExit
 }
 
 // fieldValue is awk -F': ' '{print $2}' of a `field: value` line.

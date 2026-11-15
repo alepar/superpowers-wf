@@ -565,6 +565,7 @@ func TestReportSweepResumeRevalidatesFinalGreen(t *testing.T) {
 	wftest.Set(resumed.world, demoLineRead("phase"), shell.Result{Stdout: "report\n"})
 	wftest.Set(resumed.world, demoLineRead("epic"), shell.Result{Stdout: "E1\n"})
 	wftest.Set(resumed.world, demoStalledRead(), shell.Result{Stdout: "false\n"})
+	wftest.Set(resumed.world, demoLineRead("roastCodeExit"), shell.Result{Stdout: "converged\n"})
 	resumed.params["epic"] = "E1"
 	resumed.params["invocationId"] = "code-1"
 	tr := resumed.run(t, Options{Autonomous: true, SkipCodeRoast: true}, wftest.Resume())
@@ -586,6 +587,7 @@ func TestReportSweepResumeRejectsUnacceptedGreen(t *testing.T) {
 	wftest.Set(resumed.world, demoLineRead("phase"), shell.Result{Stdout: "report\n"})
 	wftest.Set(resumed.world, demoLineRead("epic"), shell.Result{Stdout: "E1\n"})
 	wftest.Set(resumed.world, demoStalledRead(), shell.Result{Stdout: "false\n"})
+	wftest.Set(resumed.world, demoLineRead("roastCodeExit"), shell.Result{Stdout: "converged\n"})
 	resumed.params["epic"] = "E1"
 	resumed.params["invocationId"] = "code-1"
 	tr := resumed.run(t, Options{Autonomous: true, SkipCodeRoast: true}, wftest.Resume())
@@ -626,6 +628,7 @@ func TestSuccessorFinishRemeasuresInItsOwnRecordsDir(t *testing.T) {
 		wftest.Set(r.world, demoLineRead("phase"), shell.Result{Stdout: "done\n"})
 		wftest.Set(r.world, demoLineRead("epic"), shell.Result{Stdout: "E1\n"})
 		wftest.Set(r.world, demoStalledRead(), shell.Result{Stdout: "false\n"})
+		wftest.Set(r.world, demoLineRead("roastCodeExit"), shell.Result{Stdout: "converged\n"})
 		r.params["epic"] = "E1"
 		r.params["invocationId"] = "code-1"
 		return r.run(t, Options{Autonomous: true, SkipCodeRoast: true}, wftest.Resume()), record
@@ -1315,6 +1318,7 @@ func TestPhaseOneFinalPairAcceptance(t *testing.T) {
 					wftest.Set(resumed.world, demoLineRead("phase"), shell.Result{Stdout: "report\n"})
 					wftest.Set(resumed.world, demoLineRead("epic"), shell.Result{Stdout: "E1\n"})
 					wftest.Set(resumed.world, demoStalledRead(), shell.Result{Stdout: "false\n"})
+					wftest.Set(resumed.world, demoLineRead("roastCodeExit"), shell.Result{Stdout: "converged\n"})
 					resumed.params["epic"] = "E1"
 					resumed.params["invocationId"] = "code-1"
 					tr = resumed.run(t, Options{Autonomous: true, SkipCodeRoast: true}, wftest.Resume())

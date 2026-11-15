@@ -214,7 +214,8 @@ func finishWorld(sk string) *wftest.World {
 // feedbackSourcesAre answers the observations of the analyst's source files in
 // the records root: every source whose name is in missing is absent (exit
 // nonzero, as cat and the roast script report a missing file), the others hold
-// "<source> text".
+// "<source> text". status.json's "status text" is no snapshot, so it carries
+// nothing into the friction log or the run metrics.
 func feedbackSourcesAre(w *wftest.World, workdir, records string, missing map[string]bool) {
 	answer := func(name string, obs wf.Observation[shell.Result], absentExit int) {
 		if missing[name] {
@@ -228,6 +229,7 @@ func feedbackSourcesAre(w *wftest.World, workdir, records string, missing map[st
 	answer("metrics", shell.Observe(shell.Run("cat", records+"/"+feedbackMetricsPath)), 1)
 	answer("roast", shell.Observe(shell.Run("bash", "-c", feedbackRoastScript, "feedback-roast", records).In(workdir)), 3)
 	answer("graph", shell.Observe(shell.Run("cat", records+"/"+treeDumpPath)), 1)
+	answer("status", shell.Observe(shell.Run("cat", records+"/"+statusFileName)), 1)
 }
 
 // suiteReceiptIs is the suite receipt in the finish world's records root: the

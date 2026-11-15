@@ -96,21 +96,86 @@ func claimedOrSettled(state string) bool {
 	return false
 }
 
+// runSnapshot is what the report and the upstream-feedback packet read from a
+// `wf status --json` document: the degraded records (the friction) and the
+// run's metrics. Predecessors are the documents of the runs this one succeeds,
+// newest first, which statusSnapshotScript adds so a successor's records carry
+// its predecessors' friction and metrics; Unreadable marks one whose status
+// could not be read.
+type runSnapshot struct {
+	Run, Outcome, Terminal, Cause, Started string
+	Tokens                                 int
+	Progress                               struct{ Done, Total int }
+	Degraded                               []struct{ Unit, Kind, Cause, Action string }
+	Unreadable                             bool
+	Predecessors                           []runSnapshot
+}
+
+// parseRunSnapshot reads a status.json document; ok is false when it is not one.
+func parseRunSnapshot(statusJSON string) (st runSnapshot, ok bool) {
+	return st, json.Unmarshal([]byte(statusJSON), &st) == nil
+}
+
+// chain is the run's predecessors, oldest first, then the run itself.
+func (s runSnapshot) chain() []runSnapshot {
+	out := make([]runSnapshot, 0, len(s.Predecessors)+1)
+	for i := len(s.Predecessors) - 1; i >= 0; i-- {
+		out = append(out, s.Predecessors[i])
+	}
+	return append(out, s)
+}
+
 // frictionLines reads a `wf status --json` document and renders each of its
 // degraded records (loud-failures B4; escalated is the one kind yet) as one
 // line of the report's Friction section, in journal order:
-// "<unit>: <kind>: <cause> -> <action>". A document that cannot be read gives
-// none; the review-contexts gate row already says the snapshot is unavailable.
+// "<unit>: <kind>: <cause> -> <action>". A successor's carried predecessors
+// come first, oldest first, each line prefixed with that run's id, and a
+// predecessor whose status was unreadable says so. A document that cannot be
+// read gives none; the review-contexts gate row already says the snapshot is
+// unavailable.
 func frictionLines(statusJSON string) []string {
-	var st struct {
-		Degraded []struct{ Unit, Kind, Cause, Action string }
-	}
-	if json.Unmarshal([]byte(statusJSON), &st) != nil {
+	st, ok := parseRunSnapshot(statusJSON)
+	if !ok {
 		return nil
 	}
 	var out []string
-	for _, d := range st.Degraded {
-		out = append(out, fmt.Sprintf("%s: %s: %s -> %s", d.Unit, d.Kind, d.Cause, d.Action))
+	for _, r := range st.chain() {
+		prefix := ""
+		if r.Run != st.Run {
+			prefix = r.Run + ": "
+		}
+		if r.Unreadable {
+			out = append(out, prefix+"status unreadable: its friction and metrics were not carried")
+		}
+		for _, d := range r.Degraded {
+			out = append(out, fmt.Sprintf("%s%s: %s: %s -> %s", prefix, d.Unit, d.Kind, d.Cause, d.Action))
+		}
+	}
+	return out
+}
+
+// runMetricsLines renders one metrics line per run of the chain, oldest
+// first: outcome, terminal and cause (running while the run has not ended),
+// the agent units done of the total, the tokens spent and the start time.
+func runMetricsLines(st runSnapshot) []string {
+	var out []string
+	for _, r := range st.chain() {
+		if r.Unreadable {
+			out = append(out, r.Run+": status unreadable")
+			continue
+		}
+		outcome := "running"
+		if r.Terminal != "" {
+			outcome = r.Outcome + " at " + r.Terminal
+			if r.Cause != "" {
+				outcome += " (" + r.Cause + ")"
+			}
+		}
+		tokens := "not recorded"
+		if r.Tokens > 0 {
+			tokens = fmt.Sprint(r.Tokens)
+		}
+		out = append(out, fmt.Sprintf("%s: %s; units %d/%d; tokens %s; started %s", r.Run, outcome, r.Progress.Done, r.Progress.Total, tokens, r.Started))
 	}
 	return out
 }
@@ -136,11 +201,41 @@ func contextGapsText(statusJSON string, readErr error) string {
 // statusSnapshotScript writes `wf status --json` of this run to {records}/status.json.
 // Arguments: the super executable, the run id, the records directory. The
 // records directory is <state dir>/runs/<run>/records, so the state dir is
-// three levels up.
+// three levels up. The run is named with --run-id: under `wf` a positional
+// argument is an extra one, never the run. A carried status.json (a
+// predecessor's) is removed first, so a failed snapshot never reads as this
+// run's. A successor follows each document's Predecessor field (the engine's
+// RunStatus.Predecessor) and adds the predecessors' documents under
+// "Predecessors", newest first; one whose status cannot be read is
+// { Run, Unreadable: true } and ends the walk (its own predecessor is
+// unknown). Its records then carry the chain's friction and metrics. No brace
+// pair appears that reads as a {placeholder}.
 const statusSnapshotScript = `set -e
 sd=$(cd "$3/../../.." && pwd)
+rm -f "$3/status.json"
 t=$(mktemp "$3/status.json.XXXXXX")
-trap 'rm -f "$t"' EXIT
-"$1" wf status "$2" --state-dir "$sd" --json > "$t"
+trap 'rm -f "$t" "$t".p*' EXIT
+"$1" wf status --run-id "$2" --state-dir "$sd" --json > "$t"
+cur=$t; i=0
+while :; do
+ run=$(node -e 'process.stdout.write(JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).Predecessor || "")' "$cur")
+ [ -n "$run" ] || break
+ i=$((i + 1))
+ printf '%s\n' "$run" >> "$t.pruns"
+ "$1" wf status --run-id "$run" --state-dir "$sd" --json > "$t.p$i" || { rm -f "$t.p$i"; break; }
+ cur=$t.p$i
+done
+if [ "$i" -gt 0 ]; then
+ node -e '
+const fs = require("node:fs");
+const own = process.argv[1];
+const doc = JSON.parse(fs.readFileSync(own, "utf8"));
+doc.Predecessors = fs.readFileSync(own + ".pruns", "utf8").split("\n").filter(Boolean).map((run, i) => {
+ try { return JSON.parse(fs.readFileSync(own + ".p" + (i + 1), "utf8")); } catch (e) { return { Run: run, Unreadable: true }; }
+});
+fs.writeFileSync(own, JSON.stringify(doc, null, 2) + "\n");
+' "$t"
+fi
+rm -f "$t".p*
 mv "$t" "$3/status.json"
 trap - EXIT`

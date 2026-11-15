@@ -189,6 +189,7 @@ func TestSuperBlockedTaskHandsBackThenSuccessorMergesIt(t *testing.T) {
 	if filed != 1 {
 		t.Errorf("%d blocker beads name %s, want exactly one: the Blocker state owns it", filed, sub.ID)
 	}
+	s.requireStatusSnapshot(first, "")
 	decision := section(s.recordsFile(superauto.ReportPath), "Needs your decision")
 	if !strings.Contains(decision, sub.ID) || !strings.Contains(decision, "resume: close "+blocker.ID+" once cleared, then super run") {
 		t.Errorf("Needs your decision lacks the held task or the resume line:\n%s", decision)
@@ -222,5 +223,30 @@ func TestSuperBlockedTaskHandsBackThenSuccessorMergesIt(t *testing.T) {
 	}
 	if runMD := s.recordsFile(superauto.RunMDPath); !strings.Contains(runMD, "predecessor: "+string(first)) {
 		t.Errorf("the successor's run.md does not name its predecessor %s:\n%s", first, runMD)
+	}
+	s.requireStatusSnapshot(second, first)
+}
+
+// requireStatusSnapshot checks the report's status snapshot of run (the
+// current s.run) through the binary: status.json is this run's own `wf status
+// --json`, its predecessor's document rides under Predecessors (none for a
+// first run), and the report's review-contexts gate is not unavailable
+// (sw-2ku items 101, 102: the snapshot passed the run id positionally and
+// every report's snapshot failed).
+func (s *smoke) requireStatusSnapshot(run, predecessor wf.RunID) {
+	s.t.Helper()
+	var st struct {
+		Run          wf.RunID
+		Predecessors []struct{ Run wf.RunID }
+	}
+	raw := s.recordsFile("status.json")
+	if err := json.Unmarshal([]byte(raw), &st); err != nil || st.Run != run {
+		s.t.Fatalf("status.json of %s is not its snapshot (%v):\n%.400s", run, err, raw)
+	}
+	if predecessor == "" && len(st.Predecessors) != 0 || predecessor != "" && (len(st.Predecessors) != 1 || st.Predecessors[0].Run != predecessor) {
+		s.t.Errorf("status.json of %s carries predecessors %+v, want [%s]", run, st.Predecessors, predecessor)
+	}
+	if gates := section(s.recordsFile(superauto.ReportPath), "Gates"); strings.Contains(gates, "snapshot not readable") {
+		s.t.Errorf("the report of %s says its status snapshot is unavailable:\n%s", run, gates)
 	}
 }

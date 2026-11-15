@@ -1215,12 +1215,13 @@ func demoStalledRead() wf.Observation[shell.Result] {
 // they select, and binds what the skipped states would have bound.
 func TestResumeDiscoveryReadsLineFormat(t *testing.T) {
 	ours := []git.Worktree{{Path: "/repo/" + topWT, Branch: "super-auto/demo"}}
-	stalledRead := ""
+	stalledRead, roastRead := "", ""
 	setup := func(r *topRun, wts []git.Worktree, phase, epic string, phaseExit int) {
 		wftest.Set(r.world, git.WorktreeList("/repo"), wts)
 		wftest.Set(r.world, demoLineRead("phase"), shell.Result{Stdout: phase, Exit: phaseExit})
 		wftest.Set(r.world, demoLineRead("epic"), shell.Result{Stdout: epic})
 		wftest.Set(r.world, demoStalledRead(), shell.Result{Stdout: stalledRead})
+		wftest.Set(r.world, demoLineRead("roastCodeExit"), shell.Result{Stdout: roastRead})
 	}
 	next := func(r *topRun) string {
 		route := runToFirstInstruction(t, r)
@@ -1263,7 +1264,20 @@ func TestResumeDiscoveryReadsLineFormat(t *testing.T) {
 			t.Errorf("phase %s, Code drained: enters at %s, want %s", ph, got, drained[ph])
 		}
 	}
-	stalledRead = ""
+	// Code drained but the code roast ended unresolved: never the report over
+	// an inherited unresolved review, but Code, which drains into the final
+	// review and the roast again. A resolved exit keeps the report entry.
+	for exit, want := range map[string]string{"degraded\n": "Code", "degraded (report result unavailable)\n": "Code",
+		"unavailable (assemble-args exit 2)\n": "Code", "collection-gap\n": "Code", "redesign-unfiled\n": "Code",
+		"converged\n": "SweepPrepare", "operator-skipped (budget)\n": "SweepPrepare", "no-in-scope\n": "SweepPrepare"} {
+		roastRead = exit
+		r := newTopRun(t)
+		setup(r, ours, "done\n", "E1\n", 0)
+		if got := next(r); got != want {
+			t.Errorf("phase done, Code drained, roastCodeExit %q: enters at %s, want %s", exit, got, want)
+		}
+	}
+	stalledRead, roastRead = "", ""
 	// An empty epic read means phase 1 never got that far: a phase past the
 	// design stops instead of resuming over it.
 	for _, ph := range Phases {

@@ -106,8 +106,10 @@ the coordinator's exact identity/kind/outcome classification does not establish 
 A failure the report calls pre-existing, unrelated, identical at base, environment-dependent or flaky
 is glossed over unless the report also shows that test's result at [BASE] (or, for flaky, repeated
 runs): without it, Important.
-A check you were told to run but could not (a sandbox refused the diff, a file would not open) means
-the review did not happen: return INVALID with what failed — never CLEAN with the gap as a minor.
+A check you were told to run but could not for a reason other than a permission (a file would not
+open, the diff is unreadable) means the review did not happen: return INVALID with what failed —
+never CLEAN with the gap as a minor. A check the sandbox, the harness or an approvals reviewer
+refused is a permission refusal, not INVALID ("Submission refusals").
 A process the report's "Test hygiene" says a test run leaked is a test-suite defect: Minor, or
 Important when the leaked process is a daemon or server, or when it survived being stopped.
 
@@ -208,13 +210,16 @@ Then return:
 
 ## Submission refusals
 
-A check the harness or an approvals reviewer refused is a check you could not run (INVALID, above).
 A command that ran and failed, such as EROFS on a default cache path, was not refused: point the
-cache inside the task worktree and run it again. When the sandbox blocks a check you need, request
-escalation (Codex `require_escalated` and the like), and pass `--escalated '<command>: <reason>:
-<outcome>'` to your `wf done` for each one, the outcome a short phrase without `: ` (`ran`,
-`refused by reviewer`). If escalation is refused, that is still a refused check
-(INVALID, above).
+cache inside the task worktree and run it again. When the sandbox, the harness or an approvals
+reviewer blocks a check you need, request escalation (Codex `require_escalated` and the like), and
+pass `--escalated '<command>: <reason>: <outcome>'` to your `wf done` for each one, the outcome a
+short phrase without `: ` (`ran`, `refused by reviewer`). If escalation is refused, or no
+escalation is offered, the review cannot happen and only a human can clear it: that is a blocked
+failure, not INVALID. Run `wf failed --class blocked --reason "BLOCKED_AUTH: <the refused
+escalation, verbatim>"` on the same unit name and `--state-dir` as the `wf done` command your
+Submission section names, in its place, with the `--escalated` record, and stop. The task then
+takes its blocker path and is held for a human.
 
 A refused `wf` command that says your attempt is still open tells you what to fix: fix it and run
 it again; never re-run a command that was accepted.
