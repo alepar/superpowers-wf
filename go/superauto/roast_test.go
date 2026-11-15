@@ -473,7 +473,13 @@ const roastTestSlug = "s1"
 // (design) the args name.
 func newRoastRun(t *testing.T, in RoastInput, roster []string, ready map[string]any, noReport bool) *roastRun {
 	t.Helper()
-	dir := t.TempDir()
+	return newRoastRunIn(t, t.TempDir(), in, roster, ready, noReport)
+}
+
+// newRoastRunIn is newRoastRun in a given working directory, so repeated
+// runs (the fuzz driver's replays) share the assembled dir's path.
+func newRoastRunIn(t *testing.T, dir string, in RoastInput, roster []string, ready map[string]any, noReport bool) *roastRun {
+	t.Helper()
 	t.Chdir(dir)
 	scouts := map[string]any{}
 	for _, n := range append(slices.Clone(PRLanes), DesignLenses...) {

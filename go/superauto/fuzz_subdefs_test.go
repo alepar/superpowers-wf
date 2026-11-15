@@ -1,0 +1,378 @@
+package superauto
+
+import (
+	"encoding/json"
+	"math/rand"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
+)
+
+// fuzzSuite drives one definition through seeded hostile agents and asserts
+// coverage. Known-good outputs come from the scenario fixtures of the same
+// definition, never written to pass a check. known maps a finding site to its
+// owner: a seed hitting it still counts toward coverage, any other finding
+// fails with the minimized script.
+type fuzzSuite struct {
+	factory func() *wftest.Sim
+	// factoryFor, when set, picks the world per seed (a fixture variant that
+	// reaches a state the plain world cannot); replays use the same one.
+	factoryFor func(seed int64) func() *wftest.Sim
+	valid      map[string][]any
+	// validFor, when set, adds outputs that depend on the seed's world.
+	validFor    func(seed int64) map[string][]any
+	unreachable map[string]string
+	known       map[string]string
+	seeds       int
+	maxSteps    int
+}
+
+// writeRepairPrompt gives a stub skills root the graph gate repair's prompt,
+// which every gate's repair agent reads.
+func writeRepairPrompt(t *testing.T, root string) {
+	t.Helper()
+	p := filepath.Join(root, "super-design", "graph-repair-prompt.md")
+	if _, err := os.Stat(p); err == nil {
+		return
+	}
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p, []byte("Repair the refused task tree: [GATE_REFUSAL]\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// ledgerRepairs are the gate repairs of the findings-ledger exit's decision
+// and fixer routes. Those routes need a ledger with open work or undecided
+// escalations; these suites start with no ledger (scripted instead in
+// ledger_exit_test.go). Not unreachable by design: a fixture limit, to be
+// lifted by the journal-fed worlds of the follow-up landing.
+func ledgerRepairs(prefix string) map[string]string {
+	why := "fixture limit, not by design: needs a findings ledger with open work or undecided escalations"
+	return map[string]string{prefix + "LedgerDecisionGateRepair": why, prefix + "LedgerFixerGateRepair": why}
+}
+
+// gateVariant makes each graph gate read, with a seeded chance of one in
+// five, see the unsound tree of the gate-exhaustion scenario (a consumer with
+// no producer); every other read gets the fixture's own answer, as a
+// repaired tree would. Each gate's repair is reached on some seed.
+func gateVariant(w *wftest.World, seed int64) *wftest.World {
+	draw := rand.New(rand.NewSource(seed ^ 0x6a7e))
+	wftest.WrapRead(w, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
+		return func(d wf.ObservationDesc) (json.RawMessage, bool) {
+			if gateReadArgs(d) != nil && draw.Intn(5) == 0 {
+				return gateRead(d, dumpBead("e1.10", "colors", meta(metaConsumes, "ColorDetector")))
+			}
+			return next(d)
+		}
+	})
+	return w
+}
+
+func (s fuzzSuite) run(t *testing.T) {
+	t.Helper()
+	encode := func(corpora ...map[string][]any) map[string][]json.RawMessage {
+		valid := map[string][]json.RawMessage{}
+		for _, corpus := range corpora {
+			for state, outs := range corpus {
+				for _, out := range outs {
+					raw, err := json.Marshal(out)
+					if err != nil {
+						t.Fatal(err)
+					}
+					valid[state] = append(valid[state], raw)
+				}
+			}
+		}
+		return valid
+	}
+	if s.seeds == 0 {
+		s.seeds = 48
+	}
+	if s.maxSteps == 0 {
+		s.maxSteps = 128
+	}
+	if s.factoryFor == nil {
+		s.factoryFor = func(int64) func() *wftest.Sim { return s.factory }
+	}
+	coverage := wftest.NewFuzzCoverage(s.factoryFor(0), s.unreachable)
+	// Every graph gate has its own repair agent; each takes the scenario's
+	// repair answer (graphgate_refusal_test.go).
+	repairs := map[string][]any{}
+	for _, state := range coverage.States {
+		if strings.HasSuffix(state, "GateRepair") {
+			repairs[state] = []any{gateRepairOut{Summary: "re-pointed the client"}}
+		}
+	}
+	hits := map[string]int{}
+	for seed := int64(0); seed < int64(s.seeds); seed++ {
+		factory := s.factoryFor(seed)
+		var extra map[string][]any
+		if s.validFor != nil {
+			extra = s.validFor(seed)
+		}
+		config := wftest.FuzzConfig{Seed: seed, MaxSteps: s.maxSteps, Valid: encode(repairs, s.valid, extra)}
+		// Every fourth seed is gentle, so a long chain is followed to its end;
+		// the rest keep the default hostile mix.
+		if seed%4 == 3 {
+			config.FailPercent, config.SchemaPercent = 5, 20
+		}
+		result := wftest.Fuzz(factory, config)
+		if f := result.Finding; f != nil {
+			if _, ok := s.known[f.Site()]; !ok {
+				t.Fatal(result.Minimize(factory).String())
+			}
+			hits[f.Site()]++
+		}
+		coverage.Add(result)
+	}
+
+	for site, n := range hits {
+		t.Logf("known finding, %d seeds: %s (owner: %s)", n, site, s.known[site])
+	}
+	t.Log(coverage)
+	for _, problem := range coverage.Problems() {
+		t.Error(problem)
+	}
+}
+
+// The task's held and quarantined stops are intentional and need Ends(reason).
+var blockerEdgeA1 = map[string]string{
+	`ends-silent task/BlockerEdge edge "blocker edged: held" -> TaskBlocked`:            "wf-graph-soundness A1",
+	`ends-silent task/BlockerEdge edge "blocker edged: quarantined" -> TaskQuarantined`: "wf-graph-soundness A1",
+}
+
+// The fake roast routes a submitted verdict straight to its stop; the real
+// roast's stops are fuzzed by TestFuzzRoast.
+var fakeRoastStops = map[string]string{
+	`ends-silent super-roast/fakeRoastRound edge "capped" -> RoastCapped`:     "test fake",
+	`ends-silent super-roast/fakeRoastRound edge "degraded" -> RoastDegraded`: "test fake",
+}
+
+func with(maps ...map[string]string) map[string]string {
+	out := map[string]string{}
+	for _, m := range maps {
+		for k, v := range m {
+			out[k] = v
+		}
+	}
+	return out
+}
+
+func TestFuzzLocalDesign(t *testing.T) {
+	params := map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "skillsRoot": skillsRootFor(t), "workdir": "/wt"}
+	fuzzSuite{
+		factoryFor: func(seed int64) func() *wftest.Sim {
+			return func() *wftest.Sim {
+				return wftest.New(localDesignHarness(), wftest.WithWorld(gateVariant(newGateWorld(), seed)), wftest.WithParams(params))
+			}
+		},
+		valid: map[string][]any{
+			"LocalBrainstorm":  {brainstormOut{Spec: Spec{Path: "docs/child-design.md", Goal: "child"}}},
+			"LocalKeyAbs":      {keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends Thing."}},
+			"LocalDecompose":   {designPlan{EpicID: "child"}},
+			"LocalPromoReview": {promoOut{Status: promoComplete, Promoted: []string{"grandchild"}}, promoOut{Status: promoIssues}},
+			"LocalRepair":      {designPlan{EpicID: "child"}},
+		},
+	}.run(t)
+}
+
+func TestFuzzCodeTasks(t *testing.T) {
+	params := harnessParams(t)
+	writeRepairPrompt(t, params[SkillsRootParam])
+	fuzzSuite{
+		// Odd seeds start from a base the task branch is behind, the
+		// fixture of the rebase scenario, so Rebase is reachable.
+		factoryFor: func(seed int64) func() *wftest.Sim {
+			return func() *wftest.Sim {
+				w := newGateWorld()
+				newTracker(w, trackedBead{ID: "t1"})
+				if seed%2 == 1 {
+					wftest.ExitOnce(w, 1, "git", "merge-base", "--is-ancestor")
+				}
+				return wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(params), wftest.WithWorld(gateVariant(withNoLedger(w), seed)))
+			}
+		},
+		valid: map[string][]any{
+			"Implement": {codeImplOut{Status: implDone, Head: headH1}, codeImplOut{Status: implDone, Head: headH1, CompletionKind: "implementation", TestPathspecs: "calc_test.go"}},
+			"Review":    {codeReviewVerdict{Verdict: verdictClean, Head: headH1}, codeReviewVerdict{Verdict: verdictNeedsFix, Head: headH1}},
+			"Fix":       {codeFixOut{Status: fixDone, Head: headH2}},
+			"Rebase":    {codeRebaseOut{Status: rebaseDone, Head: headH2, Onto: ontoO1}},
+			"Triage":    {codeTriageOut{Verdict: triageEscalate}, codeTriageOut{Verdict: triageResolve}},
+			"Sweep":     {codeSweepOut{Tip: "h1", Line: "sweep @ h1"}},
+			"FinalRev":  {cleanReview()},
+		},
+		known: blockerEdgeA1,
+	}.run(t)
+}
+
+func TestFuzzFinish(t *testing.T) {
+	fuzzSuite{
+		factoryFor: func(seed int64) func() *wftest.Sim {
+			return func() *wftest.Sim {
+				params := finishParams(t)
+				writeRepairPrompt(t, params[SkillsRootParam])
+				p := filepath.Join(params[SkillsRootParam], "upstream-feedback", "analyst-prompt.md")
+				if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(p, []byte("Analyse the run.\n"), 0o644); err != nil {
+					t.Fatal(err)
+				}
+				params["skillVersion"] = "test"
+				w := finishWorld(params[SkillsRootParam])
+				// The landed branch tip is the reported tip, as in the root-gate
+				// scenarios of entries_test.go.
+				wftest.Set(w, git.RevParse("/wt", "refs/heads/super-auto/demo"), "abc123")
+				return wftest.New(finishHarness(true), wftest.WithOptions(Options{}), wftest.WithParams(params), wftest.WithWorld(gateVariant(w, seed)))
+			}
+		},
+		unreachable: map[string]string{"finish/LedgerDecisionGateRepair": ledgerRepairs("finish/")["finish/LedgerDecisionGateRepair"]},
+		valid: map[string][]any{
+			"UpstreamFeedback": {FeedbackDraft{Title: "t", Body: "b"}},
+		},
+	}.run(t)
+}
+
+func TestFuzzDesign(t *testing.T) {
+	params := map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "skillsRoot": skillsRootFor(t), "workdir": "/wt"}
+	fuzzSuite{
+		factoryFor: func(seed int64) func() *wftest.Sim {
+			return func() *wftest.Sim {
+				// Odd seeds have two leaves and their sweep bead already filed
+				// (TestDesignSweepBead's adopted-sweep fixture), so the sweep is
+				// wired and its gate runs.
+				leaves := []bd.Issue{{ID: "l1"}}
+				if seed%2 == 1 {
+					leaves = []bd.Issue{{ID: "l1"}, {ID: "l2"}, {ID: "s1", Title: "Integration sweep: demo"}}
+				}
+				return wftest.New(designHarness(""), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(params), wftest.WithWorld(gateVariant(designWorld(leaves...), seed)))
+			}
+		},
+		valid: map[string][]any{
+			"RootBrainstorm":  {brainstormOut{Spec: Spec{Path: "docs/superpowers/specs/demo/demo-design.md", Goal: "demo goal"}}},
+			"KeyAbs":          {keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends demo.\n"}},
+			"Decompose":       {designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1"}}}},
+			"PromoReview":     {promoOut{Status: promoComplete, Split: true, Promoted: []string{"c1"}}, promoOut{Status: promoIssues, Issues: []string{"t1 lacks a spec"}}},
+			"PromoRepair":     {designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1"}}}},
+			"CoverageCanon":   {coverageCanonSample},
+			"CoverageReview":  {coverageReviewSample},
+			"CoverageReview2": {coverageReviewSample},
+			"CoverageUnion":   {coverageUnionSample},
+			"CoverageApply": {coverageApplied{}, coverageApplied{TreeChanged: true},
+				coverageApplied{Requests: []coverageScopeRequest{{Kind: "ORPHAN", Subject: "R7", Evidence: "R7 quote", Proposal: "review scope"}}}},
+			"CoverageDisposition": {coverageApplied{TreeChanged: true}},
+			"fakeRoastRound": {RoastResult{Verdict: NotConverged, Blocking: 1, Report: wf.Ref[RoastReport]{Path: "/records/demo-roast-design-1.md"}},
+				RoastResult{Verdict: Converged, Report: wf.Ref[RoastReport]{Path: "/records/demo-roast-design-2.md"}}},
+			"Step1":      {stepBackLocal()},
+			"Fix":        {fixOut{Fixed: true}},
+			"GraphJudge": {graphProposal{Applied: 1, Proposed: 1}, graphProposal{}},
+		},
+		known: with(fakeRoastStops, map[string]string{
+			`definition-error super-design/Decompose`: "unowned, reported to main: an empty epicId is accepted and then fails the edge binding",
+			`ends-silent super-design/PromoReview edge "blocked: promotion review ISSUES not fixed after three reviews" -> DesignStopped`: "wf-graph-soundness A1: a counted stop chosen by the route closure needs Ends(reason)",
+		}),
+		seeds: 192,
+		unreachable: map[string]string{
+			"super-design/design-local-s1/LocalBrainstorm":           "the plain design world has no needs-design epic to descend into; fuzzed by TestFuzzLocalDesign",
+			"super-design/design-local-s1/LocalKeyAbs":               "as LocalBrainstorm",
+			"super-design/design-local-s1/LocalDecompose":            "as LocalBrainstorm",
+			"super-design/design-local-s1/LocalPromoReview":          "as LocalBrainstorm",
+			"super-design/design-local-s1/LocalRepair":               "as LocalBrainstorm",
+			"super-design/redesign-cycle/Started":                    "entered on a step-back redesign decision; fuzzed by TestFuzzRedesign",
+			"super-design/redesign-cycle/super-roast/fakeRoastRound": "as redesign-cycle/Started",
+			"super-design/design-local-s1/LocalPromoteGateRepair":    "as LocalBrainstorm",
+			"super-design/redesign-cycle/LedgerDecisionGateRepair":   "as redesign-cycle/Started",
+			"super-design/redesign-cycle/LedgerFixerGateRepair":      "as redesign-cycle/Started",
+			"super-design/redesign-cycle/LedgerOnwardGateRepair":     "as redesign-cycle/Started",
+			"super-design/redesign-cycle/RedesignGateRepair":         "as redesign-cycle/Started",
+			"super-design/LedgerDecisionGateRepair":                  ledgerRepairs("")["LedgerDecisionGateRepair"],
+			"super-design/LedgerFixerGateRepair":                     ledgerRepairs("")["LedgerFixerGateRepair"],
+		},
+	}.run(t)
+}
+
+func TestFuzzRedesign(t *testing.T) {
+	root := skillsRootFor(t)
+	one := BeadPlan{Items: []WorkItem{{Title: "t1", Description: "d1", BlockedBy: []string{"t0"}}}}
+	filed, err := json.Marshal(one)
+	if err != nil {
+		t.Fatal(err)
+	}
+	params := map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "skillsRoot": root}
+	draft := func(status StartStatus, lastGood string) AmendDraft {
+		return AmendDraft{Status: status, LastGood: lastGood, Amend: AmendRecord{Path: "/records/amend-design-1.md", Loop: LoopDesign, Cycle: 1}}
+	}
+	fuzzSuite{
+		factoryFor: func(seed int64) func() *wftest.Sim {
+			return func() *wftest.Sim {
+				w := gateVariant(redesignWorld(), seed)
+				// A lastGood the agent made up is a ref git cannot resolve.
+				wftest.UnknownFails(w, "git", "rev_parse", "fatal: ambiguous argument: unknown revision")
+				wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.md").In("/wt")), shell.Result{Stdout: string(filed) + "\n"})
+				return wftest.New(redesignHarness(), wftest.WithParams(params), wftest.WithWorld(w))
+			}
+		},
+		unreachable: ledgerRepairs("redesign-cycle/"),
+		valid: map[string][]any{
+			"Started": {draft(AmendWritten, "last-good"), draft(LastGoodBreach, "last-good")},
+			"fakeRoastRound": {RoastResult{Verdict: Converged, Report: wf.Ref[RoastReport]{Path: "r.md"}},
+				RoastResult{Verdict: Capped, Blocking: 2, Report: wf.Ref[RoastReport]{Path: "r.md"}}},
+		},
+		known: with(fakeRoastStops, map[string]string{
+			`ends-silent redesign-cycle/Started edge "lastGood breach" -> RedesignThrash`: "wf-graph-soundness A1: the intentional thrash stop needs Ends(reason)",
+		}),
+	}.run(t)
+}
+
+// The real super-roast, in PR mode on even seeds and design mode on odd ones,
+// in the scripted roast world of roast_test.go.
+func TestFuzzRoast(t *testing.T) {
+	dirs := map[int64]string{}
+	dirOf := func(seed int64) string {
+		if dirs[seed] == "" {
+			dirs[seed] = t.TempDir()
+		}
+		return dirs[seed]
+	}
+	run := func(seed int64) *roastRun {
+		if seed%2 == 1 {
+			return newRoastRunIn(t, dirOf(seed), settledByFix(designInput(2), designRoundKey), []string{"premortem"}, readyOK, false)
+		}
+		return newRoastRunIn(t, dirOf(seed), settledByFix(prInput(2), prRoundKey), []string{"correctness"}, readyOK, false)
+	}
+	fuzzSuite{
+		validFor: func(seed int64) map[string][]any {
+			return map[string][]any{"RoastAssembler": {run(seed).assembled}}
+		},
+		factoryFor: func(seed int64) func() *wftest.Sim {
+			return func() *wftest.Sim {
+				r := run(seed)
+				return wftest.New(roastHarness(r.in), wftest.WithParams(map[string]string{"slug": roastTestSlug, "runTag": "tag1", "records": "records", SkillsRootParam: r.skills, "workdir": ".", "integrationWorktree": ".", "base": "main"}), wftest.WithWorld(r.world))
+			}
+		},
+		valid: map[string][]any{
+			"RoastTriage":   {RoastTriageResult{Lanes: []string{"security"}, Domains: []string{}}, RoastTriageResult{Lanes: []string{}, Domains: []string{"queueing"}}},
+			"RoastScoutRun": {RoastScoutResult{Findings: []RoastScoutFinding{sfA}}, RoastScoutResult{Findings: []RoastScoutFinding{sfB}}, RoastScoutResult{}},
+			"RoastDedupe":   {groupOf(group("Should-fix", 1, 0, 1)), groupOf(group("Should-fix", 1, 0), group("Nit", 2, 1)), RoastDedupeGroups{Groups: []RoastDedupeGroup{}}},
+			"RoastSeatJudge": {RoastSeatVote{Verdict: "CONFIRM", Severity: "Should-fix", Evidence: "seat evidence"}, RoastSeatVote{Verdict: "REJECT", Severity: "FYI", Evidence: "seat evidence"},
+				RoastSeatVote{Verdict: "UNVERIFIED", Severity: "FYI", Evidence: "e"}},
+			"RoastReporter": {okReport},
+		},
+		unreachable: map[string]string{
+			"super-roast/RoastHandAssemble": "not by design: entered when assemble-args exits 4, and the hand agent must write the args file itself (a side effect the driver does not emulate); covered by the scripted standalone scenario in roast_test.go",
+		},
+		known: map[string]string{
+			`ends-silent super-roast-judge-seat/RoastSeatJudge edge "unverified" -> RoastSeatUnverified`: "wf-graph-soundness A1: an ordinary UNVERIFIED vote ends the seat at a non-success terminal; mark it Ends(reason) or make it a success outcome",
+			`ends-silent super-roast-judge-seat/RoastSeatJudge edge "refute" -> RoastSeatRefuted`:        "as unverified: an ordinary REJECT vote",
+		},
+	}.run(t)
+}

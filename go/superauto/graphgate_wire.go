@@ -117,12 +117,18 @@ func gateLinesOf(fs []gateFinding) []string {
 // (A1). The tree is read at check time (ObservesFrom): the writer changed it
 // after its unit was issued.
 func graphGateCheck[O any](epicOf func(O) string, typed func(O, wf.Ctx) []WorkItem) wf.Check[O] {
+	return graphGateCheckWith(graphGate, epicOf, typed)
+}
+
+// graphGateCheckWith is graphGateCheck over the given gate rules; production
+// passes graphGate, and only a mutation test passes anything else.
+func graphGateCheckWith[O any](gate func(gateTree) []gateFinding, epicOf func(O) string, typed func(O, wf.Ctx) []WorkItem) wf.Check[O] {
 	return wf.Checkf("graph-gate", func(out O, c wf.Ctx) error {
 		tree, err := readGateTree(c, gateTreeObs(epicOf(out)))
 		if err != nil {
 			return err
 		}
-		lines := gateLinesOf(graphGate(tree))
+		lines := gateLinesOf(gate(tree))
 		if typed != nil {
 			lines = append(lines, factsMismatch(typed(out, c), tree)...)
 		}
@@ -228,13 +234,19 @@ const GraphGateSoundLabel = "graph gate: tree sound"
 // findings are in GraphGateStopPath, written on the refusal and removed by a
 // successful repair. S names the gate state, R its repair.
 func graphGateState[S, R any](d *wf.Def, epic string, ok, stop wf.State) *wf.Compute[S, gateOut] {
+	return graphGateStateWith[S, R](graphGate, d, epic, ok, stop)
+}
+
+// graphGateStateWith is graphGateState over the given gate rules (see
+// graphGateCheckWith).
+func graphGateStateWith[S, R any](gate func(gateTree) []gateFinding, d *wf.Def, epic string, ok, stop wf.State) *wf.Compute[S, gateOut] {
 	obs := gateTreeObs(epic)
 	g := wf.NewCompute[S, gateOut](d, func(c wf.Ctx) (gateOut, error) {
 		tree, err := readGateTree(c, obs)
 		if err != nil {
 			return gateOut{}, err
 		}
-		fs := graphGate(tree)
+		fs := gate(tree)
 		if len(fs) == 0 {
 			return gateOut{}, nil
 		}
@@ -255,7 +267,7 @@ func graphGateState[S, R any](d *wf.Def, epic string, ok, stop wf.State) *wf.Com
 		wf.As("GATE_REFUSAL", wf.Out(g)), wf.Bound("ROOT_EPIC_ID", epic)),
 		wf.Retry[R](wf.Const(2), repair.To(stop, GraphGateRefusedLabel)).
 			OnClass(wf.Blocked, repair.To(stop, GraphGateRefusedLabel)),
-		graphGateCheck(func(gateRepairOut) string { return epic }, nil), gateScopeCheck(g, epic))
+		graphGateCheckWith(gate, func(gateRepairOut) string { return epic }, nil), gateScopeCheck(g, epic))
 	repaired := repair.To(ok, GraphGateRepairedLabel).With(gateClearEffect(name)).Optional()
 	repair.Route(func(gateRepairOut, wf.Ctx) wf.Edge[R] { return repaired }, repaired)
 

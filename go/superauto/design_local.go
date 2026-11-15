@@ -162,6 +162,13 @@ updated=$(OLD="$old" SECTION="$section" ID="$3" awk 'BEGIN {
 bd update "$2" --description "$updated"`
 
 func localDesign() wf.Child[LocalDesignInput, LocalDesignResult] {
+	return buildLocalDesign(graphGate)
+}
+
+// buildLocalDesign builds the local child over the given graph-gate rules.
+// Production passes graphGate; the rules are not part of the definition's
+// hash, so only the 2b descent mutation test passes anything else.
+func buildLocalDesign(gate func(gateTree) []gateFinding) wf.Child[LocalDesignInput, LocalDesignResult] {
 	d := wf.New("design-local-s1")
 	repairRound := d.Counter("localRepairRound")
 	type (
@@ -217,7 +224,7 @@ func localDesign() wf.Child[LocalDesignInput, LocalDesignResult] {
 	}
 	// The graph gate over the whole tree (graphgate.go): a local level is
 	// where a promoted task re-decomposes into a copy of itself (hermes-ds 2b).
-	localGate := graphGateCheck(func(designPlan) string { return "{treeRootId}" }, func(p designPlan, _ wf.Ctx) []WorkItem { return p.Items })
+	localGate := graphGateCheckWith(gate, func(designPlan) string { return "{treeRootId}" }, func(p designPlan, _ wf.Ctx) []WorkItem { return p.Items })
 	decompose.Spec(tieredPromptFile(stateOf(d, "LocalDecompose"), SkillPrompt("super-design/decompose-prompt.md"), inputs()...), wf.Retry[LocalDecompose](wf.Const(2), decompose.To(stopped, "local decomposition failed")).
 		OnClass(wf.Blocked, decompose.To(stopped, "local decomposition blocked")), localGate)
 	localTreePath := inRecords("{localEpicId}-tree.json")
@@ -243,7 +250,7 @@ func localDesign() wf.Child[LocalDesignInput, LocalDesignResult] {
 	// edge straight to the stop, as at the root: no repair goes unreviewed.
 	wf.MaxVisits(wf.Const(2), repair.To(stopped, "local ISSUES not fixed after three reviews"))
 	wf.MaxVisits(wf.Const(3), promo.To(stopped, "local ISSUES not fixed after three reviews"))
-	promoteChecked := graphGateState[LocalPromoteGated, LocalPromoteGateRepair](d, "{treeRootId}", clear, stopped)
+	promoteChecked := graphGateStateWith[LocalPromoteGated, LocalPromoteGateRepair](gate, d, "{treeRootId}", clear, stopped)
 	promoteBase := promote.To(promoteChecked, "local promotions applied")
 	promotion := func(id string, depth, order int) wf.Effect {
 		return shell.Effect(wf.KeyOf("local-promote", "{localEpicId}", id), shell.Run("bd", "update", id, "-t", "epic", "--set-metadata", fmt.Sprintf("sp_depth=%d", depth), "--set-metadata", fmt.Sprintf("sp_order=%d", order), "--add-label", "sp:needs-design").In("{workdir}"))
