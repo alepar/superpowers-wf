@@ -265,3 +265,34 @@ never heard about.
 Tests: a prompt of any size prints under 2 KB with the finishing rules; a child transcript that
 ends without `done` re-offers within one `next`; 48 units against a limit of 20 with half the
 spawns refused all complete with no coordinator bookkeeping.
+
+## F. User rulings on section E (2026-11-15, in the vision pane)
+
+F1. **Recovery of an ended child is the coordinator's choice, made on evidence (replaces E2's
+automatic re-offer).** A child that ended without `done` is not restarted blindly: its work so far
+may be most of the unit. The engine raises a recovery event that carries:
+- where it stopped: the unit, the transcript path, and the engine's own short reading of the
+  transcript's end (last tool call, last message, whether a result file exists and whether
+  `wf validate` passes on it), so a coordinator need not read the whole transcript to decide;
+- the choices, as literal commands for this harness:
+  - **resume**: continue the same child session with a fixer prompt appended. The engine prints
+    the fixer text ("you stopped before submitting unit X at <where>; run `wf prompt <token>` for
+    the finishing rules and continue from there") and the harness's resume form. The claim stays
+    with that session. Offered only where the adapter can resume a child;
+  - **restart**: a fresh child from the one-line brief;
+  - **give up**: the unit takes its failure route.
+- every recovery is a `Degraded` record with the choice made.
+This is the loud-failures plan's B2 recovery offer, raised at once for this cause instead of after
+engine retries: the engine does not retry an ended child on its own. A child that died with its
+coordinator (E2's second half) is still re-offered directly, since there is nobody's work to
+inspect in the new session's context until the coordinator asks.
+
+F2. **A child can't submit without having read its body.** With E1 the task is in a file, and
+nothing stopped a child from skipping it. Where the adapter resolves the child's transcript,
+`validate` and `done` are refused until the transcript shows the body path was read ("read <path>
+first"), a refusal that never counts. Where it can't resolve one, the unit is journaled `context
+unverified`, as in A3b.
+
+Tests: an ended child with a valid result file is resumed and submits without redoing the work;
+restart and give up each take their path; a `done` from a child that never opened its body is
+refused with the path.
