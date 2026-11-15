@@ -351,8 +351,8 @@ func TestGitWritingPromptsBlockedAndDoneLast(t *testing.T) {
 		"Never bypass or retry a refusal yourself",
 		"do not run it again",
 		"do not resubmit",
-		"a `wf done` that exits 5 and says your attempt is still open",
-		"run the same `wf done` again",
+		"run the same command with `wf validate` in place of `wf done`",
+		"A `wf done` that exits 5 has spent your attempt",
 		"is your last action",
 		// The refused-vs-ran-and-failed rule (escalation-and-recovery D1, D3) and
 		// the sandbox escalation rule that replaced item 80's never-escalate rule.
@@ -361,7 +361,7 @@ func TestGitWritingPromptsBlockedAndDoneLast(t *testing.T) {
 		"**When the sandbox blocks a command the task needs, request escalation**",
 		"pass `--escalated '<command>: <reason>: <outcome>'` to the `wf done` or\n  `wf failed` that ends the unit",
 		"If escalation is refused, that",
-		"A refused `wf` command that says your attempt is still open tells you what to fix: fix it and run\nit again; never re-run a command that was accepted.",
+		"A refused `wf` command that says your attempt is still open tells you what to do: do it and run it\nagain; never re-run a command that was accepted.",
 	}
 	impl := read("super-code/implementer-prompt.md")
 	rebase := read("super-code/rebase-prompt.md")
@@ -490,14 +490,14 @@ func TestRefusalRulesInCoordinatorText(t *testing.T) {
 	skills, _ := promptLintFiles(t)
 	for file, wants := range map[string][]string{
 		"super-code/coordinator-card.md": {"Ran and failed:",
-			"A refusal that says your attempt is still open tells you what to fix: fix it and run it again; never re-run a command that was accepted. A refused `done` is the child's to fix, a failed attempt is the engine's to retry, and the coordinator never reruns `done` for a child.",
+			"A child checks its output with `validate` before `done`; a refused `done` spends that attempt. Never re-run a command that was accepted. A failed attempt is the engine's to retry, and the coordinator never reruns `done` for a child.",
 			"One child's failure belongs to that child; never hold or pause sibling children over it."},
 		"super-code/coordinator-workflow.md": {"Refused is not ran-and-failed.", "requests escalation",
 			"Each escalation is recorded in the run report (command, reason, outcome)", "each sandbox escalation an agent or the coordinator reports (command, reason, outcome)",
 			"If escalation is refused, that is still a blocked failure",
-			"A refusal that says your attempt is still open tells you what to fix: fix it and run it again; never re-run a command that was accepted. A refused `done` is the child's to fix, a failed attempt is the engine's to retry, and the coordinator never reruns `done` for a child.",
+			"A child checks its output with `validate` before `done`; a refused `done`\n   spends that attempt. Never re-run a command that was accepted. A failed attempt is the\n   engine's to retry, and the coordinator never reruns `done` for a child.",
 			"One task's failure belongs to that task: never\n   hold or pause sibling tasks over it."},
-		"super-code/task-reviewer-prompt.md": {"When the sandbox, the harness or an approvals reviewer blocks a check you need, request escalation", "refused is a permission refusal, not INVALID", "pass `--escalated '<command>: <reason>: <outcome>'` to your `wf done` for each one", "If escalation is refused, or no escalation is offered, the review cannot happen", "that is a blocked failure, not INVALID", "`wf failed --class blocked --reason \"BLOCKED_AUTH: <the refused escalation, verbatim>\"`", "A refused `wf` command that says your attempt is still open tells you what to fix: fix it and run\nit again; never re-run a command that was accepted."},
+		"super-code/task-reviewer-prompt.md": {"When the sandbox, the harness or an approvals reviewer blocks a check you need, request escalation", "refused is a permission refusal, not INVALID", "pass `--escalated '<command>: <reason>: <outcome>'` to your `wf done` for each one", "If escalation is refused, or no escalation is offered, the review cannot happen", "that is a blocked failure, not INVALID", "`wf failed --class blocked --reason \"BLOCKED_AUTH: <the refused escalation, verbatim>\"`", "run the same command with `wf validate` in place of `wf done`", "it is never flipped to CLEAN to get it accepted"},
 		"super-code/coordinator.js":          {"REQUEST ESCALATION", "list each escalation (command, reason, outcome) in your report", "if escalation is refused, that is still a refusal"},
 	} {
 		raw, err := os.ReadFile(filepath.Join(skills, file))

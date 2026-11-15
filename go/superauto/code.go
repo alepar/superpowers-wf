@@ -363,7 +363,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	pre := Invoke[Preflight](d, ContextPreflight, "--json")
 	ledger := Invoke[LedgerRead](d, LedgerDigest, inRecords("{codeProgressPath}"))
 	pathsEdge := paths.To(pre.Cmd, "paths resolved")
-	paths.Route(func(codePaths, wf.Ctx) wf.Edge[CodePaths] { return pathsEdge }, pathsEdge)
+	paths.Then(pathsEdge)
 	launch := Invoke[Launch](d, RunMarkerRegister, "--skill", "super-code", "--worktree", "{workspace}/{worktree}", "--epic", "{epic}", "--run-tag", "{runTag}")
 	closeReady := Invoke[CloseReady](d, CloseInTreeEpics, "{epic}", "--exclude-root")
 	root := wf.NewCompute[RootState, codeRootState](d, func(c wf.Ctx) (codeRootState, error) {
@@ -709,7 +709,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		wf.Retry[Sweep](wf.Const(2), sweep.To(blocked, "sweep failed")).
 			OnClass(wf.Blocked, sweep.To(blocked, "sweep blocked: needs a human")))
 	swept := sweep.To(beforeReview, "swept")
-	sweep.Route(func(codeSweepOut, wf.Ctx) wf.Edge[Sweep] { return swept }, swept)
+	sweep.Then(swept)
 	final.Spec(tieredPromptFile(stateOf(d, "FinalRev"), SkillPrompt("super-code/final-review-prompt.md"), wf.ChildInput(), wf.Out(sweep), wf.Out(source),
 		wf.Bound("EPIC", "{epic}"),
 		wf.Bound("WORKTREE", "{workspace}/{worktree}"),
@@ -1257,7 +1257,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		OnClassBackoff(wf.Unavailable, brief.To(blockedT, "bd show unavailable after backoff"),
 			30*time.Second, time.Minute, 2*time.Minute))
 	toPrepare := brief.To(prepare, "brief read")
-	brief.Route(func(codeBriefOut, wf.Ctx) wf.Edge[TaskBrief] { return toPrepare }, toPrepare)
+	brief.Then(toPrepare)
 
 	// TaskPrepare: cut the task worktree and branch and write the brief, both
 	// keyed so a retry after a crash repeats nothing.
@@ -1270,7 +1270,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		git.WorktreeAddOrRecut(wf.KeyOf("task-worktree", "{id}"), "{taskWorktree}", "task-{id}", "{taskBase}"),
 		shell.Effect(wf.KeyOf("task-brief", "{id}"), shell.Run("bash", "-c", `mkdir -p "$(dirname "$1")" && printf '# %s: %s\n\n%s\n' "$2" "$3" "$4" > "$1"`,
 			"_", inRecords(taskFile("brief.md")), "{id}", "{title}", "{description}")))
-	prepare.Route(func(codePrepared, wf.Ctx) wf.Edge[TaskPrepare] { return toImpl }, toImpl)
+	prepare.Then(toImpl)
 
 	// Implement: ALREADY_MERGED is close-only. The prompt carries the task item
 	// and its bead.
@@ -1289,10 +1289,11 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	))
 
 	// Review: an INVALID verdict is refused at submission (the review-valid
-	// check). The refusal leaves the attempt open, so the reviewer may resubmit
-	// in place (task-reviewer-prompt.md: unchanged, or wf failed, never flipped
-	// to CLEAN); once the attempt is spent the state's own Retry applies: one
-	// re-dispatch, and a second INVALID or failed attempt exhausts to Blocker.
+	// check). The reviewer sees the refusal first with validate and fixes its
+	// form in place (task-reviewer-prompt.md: never flipped to CLEAN); a
+	// refused done spends the attempt (C5) and the state's own Retry applies:
+	// one re-dispatch, and a second INVALID or failed attempt exhausts to
+	// Blocker.
 	// Each visit of Review (one per implementation pass) gets a fresh budget,
 	// and a RESOLVE starts a new pass. Triage's MaxVisits(Const(1)) bounds the
 	// passes to two; CLEAN goes to MergeGuard, whose edge into Merge carries
@@ -1477,7 +1478,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		Labels:      []string{"blocker"},
 		Description: blockerDescription,
 	}))
-	blocker.Route(func(codeBlockerOut, wf.Ctx) wf.Edge[Blocker] { return toFiled }, toFiled)
+	blocker.Then(toFiled)
 	blocker.Retry(wf.Retry[Blocker](wf.Const(1), blocker.To(blockedT, "blocker failed x1: held")).
 		OnClass(wf.Blocked, blocker.To(blockedT, "blocker bead not filed: held")))
 	// The edge task blocked-by blocker makes bd ready tell the truth: the held

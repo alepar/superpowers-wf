@@ -10,10 +10,9 @@ import (
 
 // TestCoverageRefusalRecoversOnSameAttempt drives the real super-auto
 // definition on the linked engine to the first coverage reviewer. The reviewer
-// leaves R2 unmapped and names the GAP only in prose: the engine refuses the
-// submission with the attempt still open (the exit-5 outcome with Open true),
-// and the corrected resubmission, with requirement "R2", is accepted on the
-// same attempt, spending no retry.
+// leaves R2 unmapped and names the GAP only in prose: validate refuses it and
+// records nothing (C5), and the corrected submission, with requirement "R2",
+// is accepted on the same attempt, spending no retry.
 func TestCoverageRefusalRecoversOnSameAttempt(t *testing.T) {
 	d := Definition()
 	r := newTopRun(t)
@@ -81,9 +80,19 @@ func TestCoverageRefusalRecoversOnSameAttempt(t *testing.T) {
 
 	prose := gap
 	prose.Label = "R2 is not delivered"
-	res, first := submit("CoverageReview", review(prose))
-	if res.Class != wf.Refused || !res.Open || res.Left != wf.ResubmitsPerAttempt || res.Max != wf.ResubmitsPerAttempt {
-		t.Fatalf("prose-only label: %+v, want Refused with the attempt open (%d of %d left)", res, wf.ResubmitsPerAttempt, wf.ResubmitsPerAttempt)
+	var first wf.Instruction
+	for _, in := range h.next(run) {
+		if in.Kind == wf.InstructionAgent && strings.HasSuffix(in.State, "CoverageReview") {
+			first = in
+		}
+	}
+	raw, err := json.Marshal(review(prose))
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := h.e.Validate(run, first.Name, wf.Submission{Output: raw})
+	if err != nil || res.Class != wf.Refused {
+		t.Fatalf("validate prose-only label: %+v, %v, want Refused", res, err)
 	}
 	if got := strings.Join(res.Refusal, "; "); !strings.Contains(got, `"requirement": "R2"`) {
 		t.Errorf("refusal %q does not tell the reviewer to set requirement R2", got)
@@ -92,7 +101,7 @@ func TestCoverageRefusalRecoversOnSameAttempt(t *testing.T) {
 	typed := gap
 	typed.Requirement = "R2"
 	res, second := submit("CoverageReview", review(typed))
-	if res.Class == wf.Refused || res.Open {
+	if res.Class == wf.Refused {
 		t.Fatalf("typed requirement R2: %+v, want accepted", res)
 	}
 	if second.Token != first.Token || second.Attempt != 1 {

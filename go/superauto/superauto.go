@@ -1522,7 +1522,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	})
 	invalidChecked.Observes(invalidFacts)
 	invalidDone := invalidChecked.To(stalled.Cmd, "report invalidation persisted")
-	invalidChecked.Route(func(persisted, wf.Ctx) wf.Edge[ReportPairInvalidChecked] { return invalidDone }, invalidDone)
+	invalidChecked.Then(invalidDone)
 	reportPairValid := wf.NewEnum(d, "report-pair-valid", true, false)
 	reportPair.RouteCases(wf.Cases[ReportMeasurementGate, bool](func(valid bool) bool { return valid }, reportPairValid,
 		wf.On(true, reportPair.To(report.Cmd, "final report pair revalidated")),

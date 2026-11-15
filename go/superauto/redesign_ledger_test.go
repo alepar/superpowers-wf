@@ -153,7 +153,7 @@ func TestAmendRouteBackNoAmendReturnsToTheExit(t *testing.T) {
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
 	w := site2World(t, &l, "")
 	// The route-back's designer records no lastGood: the attempt gives up.
-	steps := []wftest.Step{claimedDraft("last-good", f.ID), claimedDraft(""), claimedDraft(""), claimedDraft("")}
+	steps := append([]wftest.Step{claimedDraft("last-good", f.ID)}, exhaust(1, claimedDraft(""))...)
 	tr := runRedesign(t, w, planOut(t, BeadPlan{}), append(steps, wftest.AnswerAt("FindingDecision", string(findingKeepAndFile)))...)
 	if tr.Terminal() != "RedesignApplied" {
 		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())

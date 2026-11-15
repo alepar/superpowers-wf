@@ -20,8 +20,8 @@ type (
 
 // resultAccepts submits sample (as the agent would write it) once at a one-step
 // definition carrying check, and reports whether the engine accepted it. A
-// refused submission is resubmitted until it spends the attempt and the retry
-// budget (none), then ends in resultDead; the state opts out of the exhaustion halt.
+// refused submission spends the attempt and the retry budget (none), then
+// ends in resultDead.
 func resultAccepts[T any](t *testing.T, check wf.Check[T], sample any) bool {
 	t.Helper()
 	d := wf.New("result-check")
@@ -32,13 +32,6 @@ func resultAccepts[T any](t *testing.T, check wf.Check[T], sample any) bool {
 	a.Spec(wf.PromptText("answer"), wf.Retry[resultAsk](wf.Const(0), a.To(dead, "refused")), check)
 	a.Route(func(T, wf.Ctx) wf.Edge[resultAsk] { return toOK }, toOK)
 	tr := wftest.New(d).Run(wftest.SubmitAt("resultAsk", sample))
-	if tr.Terminal() == "" { // refused with the attempt open: resubmit until it is spent
-		var steps []wftest.Step
-		for range refusedSubmissions {
-			steps = append(steps, wftest.SubmitAt("resultAsk", sample))
-		}
-		tr = wftest.New(d).Run(steps...)
-	}
 	switch tr.Terminal() {
 	case "resultAccepted":
 		return true

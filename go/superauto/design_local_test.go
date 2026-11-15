@@ -476,8 +476,8 @@ func TestDesignLocalCopyOfItselfIsRefused(t *testing.T) {
 	tr := runLocalDesign(t, w, append(steps[:3:3], steps[2:]...)...)
 	var refusals []string
 	for _, r := range tr.Journal() {
-		if r.Kind == wf.JournalSubmissionRefused {
-			var d wf.SubmissionRefusedData
+		if r.Kind == wf.JournalRefused {
+			var d wf.RefusedData
 			if err := json.Unmarshal(r.Data, &d); err != nil {
 				t.Fatal(err)
 			}

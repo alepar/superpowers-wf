@@ -297,7 +297,7 @@ func TestRedesignExits(t *testing.T) {
 			return w
 		}, BeadPlan{}, []wftest.Step{amendDraft(AmendWritten, "last-good"), amendDraft(AmendWritten, "last-good")},
 			"RedesignAborted", map[string]int{"Started": 2, "AmendChecked": 2, "SpecsCommitted": 0}},
-		{"aborted when no lastGood was recorded", redesignWorld, BeadPlan{}, []wftest.Step{amendDraft(AmendWritten, ""), amendDraft(AmendWritten, ""), amendDraft(AmendWritten, "")},
+		{"aborted when no lastGood was recorded", redesignWorld, BeadPlan{}, exhaust(1, amendDraft(AmendWritten, "")),
 			"RedesignAborted", map[string]int{"Started": 1, "AmendChecked": 0}},
 		{"thrash when the spec is past lastGood", redesignWorld, BeadPlan{}, []wftest.Step{amendDraft(LastGoodBreach, "last-good")},
 			"RedesignThrash", map[string]int{"Started": 1, "AmendChecked": 0}},
@@ -564,7 +564,7 @@ func TestRedesignAbortsRestore(t *testing.T) {
 		{"rejected twice", int(AmendRejected), []wftest.Step{amendDraft(AmendWritten, "last-good"), amendDraft(AmendWritten, "last-good")},
 			"redesign/design/1/restore/rejected-twice"},
 		{"bad call twice", int(AmendBadInput), []wftest.Step{amendDraft(AmendWritten, "last-good")}, "redesign/design/1/restore/bad-call"},
-		{"no amend", int(AmendOK), []wftest.Step{amendDraft(AmendWritten, ""), amendDraft(AmendWritten, ""), amendDraft(AmendWritten, "")}, "redesign/design/1/restore/no-amend"},
+		{"no amend", int(AmendOK), exhaust(1, amendDraft(AmendWritten, "")), "redesign/design/1/restore/no-amend"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -1137,7 +1137,7 @@ func TestDesignRoastResetsCarriedFindingsOnlyAfterAppliedRedesign(t *testing.T) 
 		kept  int
 	}{
 		{"applied", []wftest.Step{amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "/records/demo-roast-design-2.md")}, 0},
-		{"aborted", []wftest.Step{amendDraft(AmendWritten, ""), amendDraft(AmendWritten, ""), amendDraft(AmendWritten, ""), wftest.SubmitAt("Fix", fixOut{Fixed: true})}, 1},
+		{"aborted", append(exhaust(1, amendDraft(AmendWritten, "")), wftest.SubmitAt("Fix", fixOut{Fixed: true})), 1},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			root := skillsRootFor(t)

@@ -8,11 +8,10 @@ import (
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
 )
 
-// refusedSubmissions is how many refused submissions spend one agent attempt: a
-// validation refusal leaves the attempt open for wf.ResubmitsPerAttempt fixes, and
-// the next one fails it. A scripted fixture that spends an attempt on a refused
-// output submits it this many times.
-const refusedSubmissions = wf.ResubmitsPerAttempt + 1
+// refusedSubmissions is how many refused submissions spend one agent attempt:
+// one, since a refused done spends it (C5). A scripted fixture that spends an
+// attempt on a refused output submits it this many times.
+const refusedSubmissions = 1
 
 // exhaust scripts what spends a budget-attempt agent state: every output is
 // refused, each attempt takes refusedSubmissions submissions, and the spent

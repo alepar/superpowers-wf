@@ -454,10 +454,9 @@ Done by the main session, not the Workflow:
    the run report (command, reason, outcome): an agent lists its own in its report, and the
    invoking session appends each to the friction log (Finish, "Friction capture"). If escalation is
    refused, that is still a blocked failure (`BLOCKED_AUTH`, the policy above; `--class blocked`
-   under `wf`). A refusal that says your attempt is still open tells you
-   what to fix: fix it and run it again; never re-run a command that was accepted. A refused
-   `done` is the child's to fix, a failed attempt is the engine's to retry, and the coordinator
-   never reruns `done` for a child. One task's failure belongs to that task: never
+   under `wf`). A child checks its output with `validate` before `done`; a refused `done`
+   spends that attempt. Never re-run a command that was accepted. A failed attempt is the
+   engine's to retry, and the coordinator never reruns `done` for a child. One task's failure belongs to that task: never
    hold or pause sibling tasks over it.
 
 ### Quiesce before a planned relaunch (decided policy — issue #2 design question C)

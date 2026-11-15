@@ -528,7 +528,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	pending.Retry(wf.Retry[RootPendingLine](wf.Const(1), pending.To(stall.Cmd, "RootPendingLine failed x1")).
 		OnClass(wf.Unavailable, pending.To(stall.Cmd, "findings ledger unavailable: stalled, the root stays open")))
 	pendingNext := pending.To(scope, "root pending").Optional().With(rootLine("{rootPendingLine}"))
-	pending.Route(func(rootPendingOut, wf.Ctx) wf.Edge[RootPendingLine] { return pendingNext }, pendingNext)
+	pending.Then(pendingNext)
 
 	stalled := stall.To(tStalled, "stalled-recorded")
 	stall.Route(wf.On(StatusOK, stalled), wf.On(StatusBadInput, stalled))
@@ -547,7 +547,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	// each source file in {records} are bound in, the absent value for a file
 	// that is missing.
 	factsNext := feedbackFacts.To(feedback, "run.md read")
-	feedbackFacts.Route(func(FeedbackFactsOut, wf.Ctx) wf.Edge[FeedbackFacts] { return factsNext }, factsNext)
+	feedbackFacts.Then(factsNext)
 	feedbackFacts.Retry(wf.Retry[FeedbackFacts](wf.Const(1), feedbackFacts.To(menu, "feedback-skipped")))
 	feedback.Spec(
 		tieredPromptFile(stateOf(d, "UpstreamFeedback"), SkillPrompt("upstream-feedback/analyst-prompt.md"), wf.ChildInput(),
@@ -560,7 +560,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 			OnClass(wf.Blocked, feedback.To(menu, "feedback blocked: skipped")),
 	)
 	drafted := feedback.To(gate, "drafted")
-	feedback.Route(func(FeedbackDraft, wf.Ctx) wf.Edge[UpstreamFeedback] { return drafted }, drafted)
+	feedback.Then(drafted)
 
 	gate.Answers(
 		wf.On(FeedbackFile, gate.To(menu, "file").Optional().With(
@@ -592,7 +592,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	// fails and the finish stalls.
 	mergeEdge := merge.To(stop.Cmd, "merged").With(
 		git.MergeInto(wf.KeyOf("finish-merge", "{branch}"), "{repo}", "{branch}", "{base}", true))
-	merge.Route(func(landOut, wf.Ctx) wf.Edge[Merge] { return mergeEdge }, mergeEdge)
+	merge.Then(mergeEdge)
 	// The landing computes swallow an unreadable tip (the root then stays
 	// open); a compute that still fails stalls before anything lands.
 	merge.Retry(wf.Retry[Merge](wf.Const(1), merge.To(tStalled, "Merge failed x1")).
@@ -607,12 +607,12 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 			shell.Run("git", "push", "-u", "origin", "{branch}").In("{workdir}")),
 		shell.Effect(wf.KeyOf("finish-pr", "{branch}"),
 			shell.Run("gh", "pr", "create", "--head", "{branch}", "--base", "{base}", "--fill").In("{workdir}")))
-	openPR.Route(func(landOut, wf.Ctx) wf.Edge[OpenPR] { return prEdge }, prEdge)
+	openPR.Then(prEdge)
 	openPR.Retry(wf.Retry[OpenPR](wf.Const(1), openPR.To(tStalled, "OpenPR failed x1")).
 		OnClass(wf.Unavailable, openPR.To(tStalled, "landing tip unavailable: stalled")).
 		OnClass(wf.Blocked, openPR.To(tStalled, "push or PR create failed: stalled")))
 	keepEdge := keep.To(disp, "kept").Optional()
-	keep.Route(func(FinishOutcome, wf.Ctx) wf.Edge[Keep] { return keepEdge }, keepEdge)
+	keep.Then(keepEdge)
 
 	// Discard is two decisions: the menu answer, then the typed word. Anything
 	// but the exact word goes back to the menu.
@@ -621,7 +621,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		wf.On(ConfirmOther, confirm.To(menu, "not-confirmed")),
 	)
 	discardEdge := discard.To(stop.Cmd, "discard")
-	discard.Route(func(FinishOutcome, wf.Ctx) wf.Edge[Discard] { return discardEdge }, discardEdge)
+	discard.Then(discardEdge)
 
 	// ------------------------------------------------ cleanup, fail closed
 	// Invariant 17: every non-zero or unknown exit routes to RecordCleanup,
@@ -646,7 +646,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	routeRemove(discardRemove, facts)
 
 	recorded := facts.To(disp, "recorded")
-	facts.Route(func(CleanupFacts, wf.Ctx) wf.Edge[RecordCleanup] { return recorded }, recorded)
+	facts.Then(recorded)
 
 	// ------------------------------------------------ root acceptance, marker, terminal
 	// Every chosen outcome goes through the gate: a discard never closes the

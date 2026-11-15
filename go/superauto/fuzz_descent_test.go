@@ -21,11 +21,12 @@ import (
 // historical depth-five promotion never completed; this synthetic seed does.
 // Removing only no-progress must let real local S1 passes descend repeatedly.
 func TestFuzzDescentNoProgressMutation(t *testing.T) {
-	// Pinned before the seam was added (re-pinned when the recovery offer,
-	// loud-failures B2, joined every agent state's retry view): the seam
-	// leaves the production definition as it was.
-	if got := localDesign().Def().Hash(); got != "sha256:2085f08d679c2098" {
-		t.Fatalf("local design hash %s, want the pre-seam sha256:2085f08d679c2098", got)
+	// Pinned before the seam was added (re-pinned for the recovery offer,
+	// loud-failures B2, and for the Blocked routes folded into the
+	// definition default, C4): the seam leaves the production definition as
+	// it was.
+	if got := localDesign().Def().Hash(); got != "sha256:6ebd4dfbbe2891b0" {
+		t.Fatalf("local design hash %s, want the pre-seam sha256:6ebd4dfbbe2891b0", got)
 	}
 	config := descentFuzzConfig(t)
 	fixed := wftest.Fuzz(descentFuzzFactory(t, false, descendDepthCap), config)

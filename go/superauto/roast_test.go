@@ -1196,14 +1196,12 @@ func TestRoastFindingsFlowIntoDedupeAndVerdict(t *testing.T) {
 
 func TestRoastTriageDeadContinuesWithCoreLanes(t *testing.T) {
 	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
-	tr := r.run(
-		wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{"no-such-lane"}, Domains: []string{}}),
-		wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{"no-such-lane"}, Domains: []string{}}),
-		wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{"no-such-lane"}, Domains: []string{}}),
+	tr := r.run(script(
+		exhaust(1, wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{"no-such-lane"}, Domains: []string{}})),
 		wftest.SubmitAt("RoastScoutRun", RoastScoutResult{}),
 		wftest.SubmitAt("RoastDedupe", RoastDedupeGroups{Groups: []RoastDedupeGroup{}}),
 		wftest.SubmitAt("RoastReporter", okReport),
-	)
+	)...)
 	wftest.AssertClass(t, tr, "RoastTriage", wf.Refused)
 	if !routed(tr, "super-roast/RoastExtraLanes") {
 		t.Fatalf("route %v lacks RoastExtraLanes", tr.Route())
@@ -1463,15 +1461,14 @@ func TestRoastSeatSeverityDecidesBlocking(t *testing.T) {
 func TestRoastDeadSeatCastsNoVote(t *testing.T) {
 	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
 	wrong := RoastSeatVote{Verdict: "CONFIRM", Severity: "Nit"} // no evidence: the refute seat's vote is refused
-	tr := r.run(
+	tr := r.run(script(
 		wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{}, Domains: []string{}}),
 		wftest.SubmitAt("RoastScoutRun", RoastScoutResult{Findings: []RoastScoutFinding{sfA}}),
 		wftest.SubmitAt("RoastDedupe", groupOf(group("Should-fix", 1, 0))),
 		wftest.SubmitAt("RoastSeatJudge", RoastSeatVote{Verdict: "CONFIRM", Severity: "Should-fix", Evidence: "e"}),
-		wftest.SubmitAt("RoastSeatJudge", wrong), wftest.SubmitAt("RoastSeatJudge", wrong), wftest.SubmitAt("RoastSeatJudge", wrong),
-		wftest.SubmitAt("RoastSeatJudge", wrong), wftest.SubmitAt("RoastSeatJudge", wrong), wftest.SubmitAt("RoastSeatJudge", wrong),
+		exhaust(2, wftest.SubmitAt("RoastSeatJudge", wrong)),
 		wftest.SubmitAt("RoastReporter", okReport),
-	)
+	)...)
 	if !routed(tr, "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatDead") {
 		t.Fatalf("no seat died: %v", tr.Route())
 	}

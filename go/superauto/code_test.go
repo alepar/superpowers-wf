@@ -1863,6 +1863,13 @@ func mergeCommits(w *wftest.World) []string {
 func refusals(t *testing.T, tr *wftest.Trace, state string) []string {
 	t.Helper()
 	var out []string
+	// What the child saw from validate (C5) first, then the refusals done
+	// journaled.
+	for _, v := range tr.Validations() {
+		if v.Result.Class == wf.Refused && (v.State == state || strings.HasSuffix(v.State, "/"+state)) {
+			out = append(out, strings.Join(v.Result.Refusal, "; "))
+		}
+	}
 	for _, r := range tr.Journal() {
 		if r.Kind != wf.JournalRefused && r.Kind != wf.JournalSubmissionRefused {
 			continue
@@ -3033,10 +3040,10 @@ func TestRebaseSupersededClosesAsDuplicate(t *testing.T) {
 	wftest.ExitOnce(w, 1, "git", "merge-base", "--is-ancestor")
 	sibling := headSibling + " t2: the same change, {slug} stays literal"
 	steps := append(append(taskScript(headH1),
-		// Refused: by names a commit the task base already had, and then
-		// nothing at all; the third submission names the landed sibling.
-		wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseSuperseded, Head: ontoO1, Onto: ontoO1, By: headH3 + " old"}),
-		wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseSuperseded, Head: ontoO1, Onto: ontoO1, By: "t2 landed it"}),
+		// validate refuses by naming a commit the task base already had, and
+		// then nothing at all; the submission names the landed sibling.
+		wftest.ValidateAt("Rebase", codeRebaseOut{Status: rebaseSuperseded, Head: ontoO1, Onto: ontoO1, By: headH3 + " old"}),
+		wftest.ValidateAt("Rebase", codeRebaseOut{Status: rebaseSuperseded, Head: ontoO1, Onto: ontoO1, By: "t2 landed it"}),
 		wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseSuperseded, Head: ontoO1, Onto: ontoO1, By: sibling})), finishScript()...)
 	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessDrained" {

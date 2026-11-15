@@ -491,7 +491,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	})
 	d.SetPolicy(wf.Policy(exit.Policy))
 	rbNext := rb.To(items, "route-back: amend again").With(routeBacks.Inc())
-	rb.Route(func(bool, wf.Ctx) wf.Edge[AmendRouteBack] { return rbNext }, rbNext)
+	rb.Then(rbNext)
 
 	// AmendGiveUp: the first attempt aborts the cycle; a route-back attempt that
 	// committed nothing is a no-op amend, back to the exit (past the first
@@ -577,7 +577,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	committed.Retry(wf.Retry[SpecsCommitted](wf.Const(1), committed.To(unfiled, "SpecsCommitted failed x1")).
 		OnClass(wf.Unavailable, committed.To(unfiled, "git read unavailable after the specs commit: stop forward")))
 	toClaims := committed.To(claims, "specs at HEAD")
-	committed.Route(func(bool, wf.Ctx) wf.Edge[SpecsCommitted] { return toClaims }, toClaims)
+	committed.Then(toClaims)
 
 	// amend claims (writer 4): after the commit, never before, so a restored
 	// amend claims nothing.

@@ -77,11 +77,11 @@ Never bypass or retry a refusal yourself. Refused and ran-and-failed are differe
   `wf failed --class blocked --reason "BLOCKED_AUTH: <the refused escalation, verbatim>"`, and
   stop.
 
-A refused `wf` command that says your attempt is still open tells you what to fix: fix it and run
-it again; never re-run a command that was accepted.
-So a `wf done` that exits 5 and says your attempt is still open: fix your output and
-run the same `wf done` again. A `wf done` that exits 5 without the still-open line stands as final:
-do not resubmit; report and stop.
+Before `wf done`, run the same command with `wf validate` in place of `wf done`: it checks your
+output exactly as `wf done` would and records nothing. Fix what it names and validate again until
+it says ok. A `wf done` that exits 5 has spent your attempt: do not resubmit; report and stop.
+A refused `wf` command that says your attempt is still open tells you what to do: do it and run it
+again; never re-run a command that was accepted.
 
 `wf done` (or the `wf failed --class blocked` that replaces it) is your last action: after it, run
 nothing that changes [WORKTREE] or [BRANCH].

@@ -269,7 +269,7 @@ func graphGateStateWith[S, R any](gate func(gateTree) []gateFinding, d *wf.Def, 
 			OnClass(wf.Blocked, repair.To(stop, GraphGateRefusedLabel)),
 		graphGateCheckWith(gate, func(gateRepairOut) string { return epic }, nil), gateScopeCheck(g, epic))
 	repaired := repair.To(ok, GraphGateRepairedLabel).With(gateClearEffect(name)).Optional()
-	repair.Route(func(gateRepairOut, wf.Ctx) wf.Edge[R] { return repaired }, repaired)
+	repair.Then(repaired)
 
 	sound := g.To(ok, GraphGateSoundLabel)
 	refused := g.To(repair, GraphGateRepairLabel).Optional() // the record is best effort: the repair runs either way

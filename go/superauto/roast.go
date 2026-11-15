@@ -827,7 +827,7 @@ func scoutChild(name string) wf.Child[RoastLane, RoastScoutResult] {
 		wf.Retry[RoastScoutRun](wf.Const(1), run.To(dead, "scout dead: counted, lane lost")).
 			OnClass(wf.Blocked, run.To(dead, "scout blocked: counted, lane lost")),
 		wf.Checkf("findings-schema", func(r RoastScoutResult, _ wf.Ctx) error { return checkScoutFindings(r.Findings) }))
-	run.Route(func(RoastScoutResult, wf.Ctx) wf.Edge[RoastScoutRun] { return ok }, ok)
+	run.Then(ok)
 	wf.Yield(done, func(c wf.Ctx) RoastScoutResult {
 		res := wf.OutputOf(c, run)
 		res.Lane = wf.InputOf[RoastLane](c).Name
@@ -907,7 +907,7 @@ func judgePanelChild() wf.Child[fsx.File, RoastPanelVerdict] {
 	lost := wf.NewTerminal[RoastPanelLost](d, wf.Stopped)
 	roster.Retry(wf.Retry[RoastPanelRoster](wf.Const(1), roster.To(lost, "finding file unreadable: panel lost")).OnClass(wf.Unavailable, roster.To(lost, "finding file unavailable: panel lost")))
 	next := roster.To(seats, "ground and reproduce built around the finding")
-	roster.Route(func([]RoastSeat, wf.Ctx) wf.Edge[RoastPanelRoster] { return next }, next)
+	roster.Then(next)
 	seats.OnSiblingFailure(wf.ContinueSiblings).Join(wf.AllSettled(), seats.To(decision, "initial seats settled"), seats.To(decision, "initial seat lost"))
 	tie, settled := decision.To(refuteRoster, "valid decisions disagree: refute tiebreak"), decision.To(done, "agreement or missing decision")
 	decision.Route(func(split bool, _ wf.Ctx) wf.Edge[RoastPanelDecision] {
@@ -917,7 +917,7 @@ func judgePanelChild() wf.Child[fsx.File, RoastPanelVerdict] {
 		return settled
 	}, tie, settled)
 	refuteNext := refuteRoster.To(refute, "one fresh refute seat")
-	refuteRoster.Route(func([]RoastSeat, wf.Ctx) wf.Edge[RoastPanelRefuteRoster] { return refuteNext }, refuteNext)
+	refuteRoster.Then(refuteNext)
 	refute.OnSiblingFailure(wf.ContinueSiblings).Join(wf.AllSettled(), refute.To(done, "tiebreak settled"), refute.To(done, "tiebreak lost"))
 	wf.Yield(done, func(c wf.Ctx) RoastPanelVerdict {
 		initial := seatVotes(wf.Joined(c, seats))
@@ -1608,9 +1608,9 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	readiness.Retry(wf.Retry[RoastReadinessFacts](wf.Const(1), readiness.To(degraded, "RoastReadinessFacts failed x1")))
 	standaloneReady.Retry(wf.Retry[RoastStandaloneReadiness](wf.Const(1), standaloneReady.To(degraded, "RoastStandaloneReadiness failed x1")))
 	standaloneNext := standaloneReady.To(assemble.Cmd, "review readiness derived")
-	standaloneReady.Route(func(RoastReadinessOut, wf.Ctx) wf.Edge[RoastStandaloneReadiness] { return standaloneNext }, standaloneNext)
+	standaloneReady.Then(standaloneNext)
 	readinessNext := readiness.To(assemble.Cmd, "review readiness derived")
-	readiness.Route(func(RoastReadinessOut, wf.Ctx) wf.Edge[RoastReadinessFacts] { return readinessNext }, readinessNext)
+	readiness.Then(readinessNext)
 
 	// S1: 0 -> triage; 2 bad input and 3 prompt-file drift -> degraded; 4 node
 	// unavailable -> hand assembly (the recipe cannot converge: one attempt).
@@ -1625,11 +1625,11 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		wf.Retry[RoastHandAssemble](wf.Const(1), hand.To(degraded, "degraded: hand assembly failed")).
 			OnClass(wf.Blocked, hand.To(degraded, "hand assembly blocked: degraded")))
 	handNext := hand.To(facts, "args assembled by hand")
-	hand.Route(func(RoastHandArgs, wf.Ctx) wf.Edge[RoastHandAssemble] { return handNext }, handNext)
+	hand.Then(handNext)
 	facts.Retry(wf.Retry[RoastRunFacts](wf.Const(1), facts.To(degraded, "RoastRunFacts failed x1")).
 		OnClass(wf.Unavailable, facts.To(degraded, "args unreadable: degraded")))
 	factsNext := facts.To(triage, "prompt facts read")
-	facts.Route(func(RoastFacts, wf.Ctx) wf.Edge[RoastRunFacts] { return factsNext }, factsNext)
+	facts.Then(factsNext)
 
 	// S3: triage (sonnet) and the core scouts (opus) do not depend on each
 	// other and may run in parallel; triage is declared first
@@ -1655,12 +1655,12 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			return nil
 		}))
 	triageNext := triage.To(core, "lanes activated")
-	triage.Route(func(RoastTriageResult, wf.Ctx) wf.Edge[RoastTriage] { return triageNext }, triageNext)
+	triage.Then(triageNext)
 	core.OnSiblingFailure(wf.ContinueSiblings).
 		Join(wf.AllSettled(), core.To(extraLanes, "core scouts settled"),
 			core.To(extraLanes, "a core scout died: low coverage").With(lowCoverage.Inc()))
 	extraNext := extraLanes.To(extra, "extra lanes chosen")
-	extraLanes.Route(func([]RoastLane, wf.Ctx) wf.Edge[RoastExtraLanes] { return extraNext }, extraNext)
+	extraLanes.Then(extraNext)
 
 	// S4: the activated lanes (empty after a dead triage, whose output is
 	// never read: RoastExtraLanes yields none and the map settles at once). An unknown lane is
@@ -1669,7 +1669,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		Join(wf.AllSettled(), extra.To(raw, "extra scouts settled"),
 			extra.To(raw, "an extra scout died: low coverage").With(lowCoverage.Inc()))
 	rawNext := raw.To(dedupe, "findings pooled")
-	raw.Route(func([]RoastRawFinding, wf.Ctx) wf.Edge[RoastRawFindings] { return rawNext }, rawNext)
+	raw.Then(rawNext)
 
 	// S5: dedupe retried once; dead twice -> every raw finding goes on as
 	// dedupe-failed (not-verified), skipping nothing silently (invariant 7).
@@ -1682,12 +1682,12 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			return checkDedupeGroups(o.Groups, len(wf.ComputedOf(c, raw)))
 		}))
 	dedupeNext := dedupe.To(judgeItems, "findings deduped")
-	dedupe.Route(func(RoastDedupeGroups, wf.Ctx) wf.Edge[RoastDedupe] { return dedupeNext }, dedupeNext)
+	dedupe.Then(dedupeNext)
 	fallbackNext0 := dedupeFallback.To(judgeItems, "raw findings stand in for the groups")
-	dedupeFallback.Route(func(RoastDeduped, wf.Ctx) wf.Edge[RoastDedupeFallback] { return fallbackNext0 }, fallbackNext0)
+	dedupeFallback.Then(fallbackNext0)
 	judgeItems.Retry(wf.Retry[RoastJudgeItems](wf.Const(1), judgeItems.To(degraded, "RoastJudgeItems failed x1")))
 	itemsNext := judgeItems.To(writer, "findings to judge")
-	judgeItems.Route(func(RoastDeduped, wf.Ctx) wf.Edge[RoastJudgeItems] { return itemsNext }, itemsNext)
+	judgeItems.Then(itemsNext)
 	// A writer that cannot run (twice, or Blocked: not applied and not
 	// re-issued) degrades like a nonzero exit.
 	writer.Retry(wf.Retry[RoastWriteFindings](wf.Const(2), writer.To(degraded, "findings writer failed twice: degraded")).
@@ -1708,26 +1708,26 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	coverage.Retry(wf.Retry[RoastRouteCoverage](wf.Const(1), coverage.To(degraded, "RoastRouteCoverage failed x1")).
 		OnClass(wf.Unavailable, coverage.To(degraded, "args unreadable: degraded")))
 	coverageNext := coverage.To(reporterIn, "coverage computed")
-	coverage.Route(func(RoastCoverage, wf.Ctx) wf.Edge[RoastRouteCoverage] { return coverageNext }, coverageNext)
+	coverage.Then(coverageNext)
 
 	// S8: the reporter's placeholders, then the reporter retried once; dead
 	// twice -> the engine's fallback report. The reporter returns one typed
 	// JSON object; it writes no file.
 	inNext := reporterIn.To(reporter, "reporter inputs rendered")
-	reporterIn.Route(func(RoastReporterIn, wf.Ctx) wf.Edge[RoastReporterInputs] { return inNext }, inNext)
+	reporterIn.Then(inNext)
 	reporter.Dispatch(wf.ModelTier(wf.TierTop))
 	reporter.Spec(tieredPromptFile(stateOf(d, "RoastReporter"), RoastArgsRef("/prompts/reporter")),
 		wf.Retry[RoastReporter](wf.Const(2), reporter.To(fallback, "reporter dead twice: fallback report").With(reporterFallbacks.Inc())).
 			OnClass(wf.Blocked, reporter.To(fallback, "reporter blocked: fallback report").With(reporterFallbacks.Inc())),
 		RoastReportResultCheck)
 	reporterNext := reporter.To(enforce, "report returned")
-	reporter.Route(func(RoastReportResult, wf.Ctx) wf.Edge[RoastReporter] { return reporterNext }, reporterNext)
+	reporter.Then(reporterNext)
 	fallbackNext := fallback.To(enforce, "fallback report")
-	fallback.Route(func(RoastReportResult, wf.Ctx) wf.Edge[RoastFallbackReport] { return fallbackNext }, fallbackNext)
+	fallback.Then(fallbackNext)
 
 	// S9: render the report from the typed result.
 	enforceNext := enforce.To(writeReport, "report rendered")
-	enforce.Route(func(RoastEnforced, wf.Ctx) wf.Edge[RoastEnforce] { return enforceNext }, enforceNext)
+	enforce.Then(enforceNext)
 
 	// S10: the engine writes the rendered report; a write that fails leaves no
 	// report to hand off.

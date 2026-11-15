@@ -1239,10 +1239,10 @@ func TestPhaseOneLinkedDriverContract(t *testing.T) {
 				if repeated := fullPrompt(t, call("prompt", in.Name, "--json")); !strings.Contains(repeated, in.Output) {
 					t.Fatal("metadata attachment changed allocated path")
 				}
-				// Missing allocated data cannot settle this claimed attempt: it is
-				// an exit-5 refusal that keeps the attempt open and names the path.
+				// Missing allocated data: validate's exit-5 refusal names the path
+				// and records nothing, so the attempt stays the child's (C5).
 				var missingOut, missingErr bytes.Buffer
-				if code := wf.CLI(config(), []string{"wf", "done", "--state-dir", state, "--run-id", string(run), in.Name}, &missingOut, &missingErr); code != 5 || !strings.Contains(missingErr.String(), "your attempt is still open: write the output to "+in.Output+" and run done again") {
+				if code := wf.CLI(config(), []string{"wf", "validate", "--state-dir", state, "--run-id", string(run), in.Name}, &missingOut, &missingErr); code != 5 || !strings.Contains(missingErr.String(), "no output file at "+in.Output) {
 					t.Fatalf("missing output accepted: exit %d %s%s", code, missingOut.String(), missingErr.String())
 				}
 				// The root brainstorm's real typed output settles this allocated attempt.

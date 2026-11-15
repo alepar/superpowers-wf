@@ -976,10 +976,9 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 
 	brainstorm.Spec(tieredPromptFile(stateOf(d, "RootBrainstorm"), SkillPrompt("super-design/root-brainstorm-prompt.md"), wf.ChildInput(), spec,
 		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("REPO_ROOT", "{workspace}/{integrationWorktree}"), networkInput),
-		wf.Retry[RootBrainstorm](wf.Const(2), brainstorm.To(tStopped, "brainstorm failed twice")).
-			OnClass(wf.Blocked, brainstorm.To(tStopped, "brainstorm blocked")))
+		wf.Retry[RootBrainstorm](wf.Const(2), brainstorm.To(tStopped, "brainstorm failed twice")))
 	brainstormNext := brainstorm.To(keyabs, "spec committed")
-	brainstorm.Route(func(brainstormOut, wf.Ctx) wf.Edge[RootBrainstorm] { return brainstormNext }, brainstormNext)
+	brainstorm.Then(brainstormNext)
 
 	// KEY_ABS: the real prompt is read-only and returns the section as text, so
 	// the answer carries it and the edge applies it to the spec, then commits
@@ -992,8 +991,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("DISTILLATE_PATH", "{skillsRoot}/super-design/design-distillate.md"),
 		wf.Bound("REPO_ROOT", "{workspace}/{integrationWorktree}"), wf.Bound("KEY_ABSTRACTIONS_SO_FAR", "none: this is the root spec"),
 		wf.Bound("spec name", "{slug}-design")),
-		wf.Retry[KeyAbs](wf.Const(2), keyabs.To(tStopped, "key abstractions failed twice")).
-			OnClass(wf.Blocked, keyabs.To(tStopped, "key abstractions blocked")),
+		wf.Retry[KeyAbs](wf.Const(2), keyabs.To(tStopped, "key abstractions failed twice")),
 		wf.Checkf("section-heading", func(o keyAbsOut, _ wf.Ctx) error {
 			if !strings.HasPrefix(strings.TrimSpace(o.Section), keyAbsHeading) {
 				return fmt.Errorf("the answer does not start with the %q heading", keyAbsHeading)
@@ -1010,7 +1008,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		// The title is the slug (bd caps a title at 500 characters; a goal is prose);
 		// the goal is the description.
 		bd.Create(bd.IssueKey("design-root", "{slug}"), bd.Issue{Title: "{slug}", Description: "{goal}", Type: "epic"}))
-	keyabs.Route(func(keyAbsOut, wf.Ctx) wf.Edge[KeyAbs] { return keyabsNext }, keyabsNext)
+	keyabs.Then(keyabsNext)
 
 	// DECOMPOSE: every bead carries the flag triple (invariant 2); every
 	// blocking edge carries its blocked-by reason line (invariant 3).
@@ -1019,8 +1017,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.Bound("GRAPH_SHAPE_SCRIPT", "{skillsRoot}/super-design/scripts/graph-shape"),
 		wf.Bound("EDGE_RULES_PATH", "{skillsRoot}/super-design/edge-rules.md"), networkInput, environmentInput}
 	decompose.Spec(tieredPromptFile(stateOf(d, "Decompose"), SkillPrompt("super-design/decompose-prompt.md"), decomposeInputs...),
-		wf.Retry[Decompose](wf.Const(2), decompose.To(tStopped, "decomposition failed twice")).
-			OnClass(wf.Blocked, decompose.To(tStopped, "decomposition blocked")),
+		wf.Retry[Decompose](wf.Const(2), decompose.To(tStopped, "decomposition failed twice")),
 		// The graph gate reads the filed tree back (graphgate.go): the
 		// ownership closure, the order of producers and consumers, the
 		// environment's needs, and that the typed items match their beads.
@@ -1053,8 +1050,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.Bound("for each child task", "the children of {epicId} in "+inRecords(treeDumpPath)),
 		wf.Bound("chain of ## Goal sections", "the root spec's ## Goal: this level is the root"),
 		wf.Bound("specs of already-designed siblings", "none — this is the first child")),
-		wf.Retry[PromoReview](wf.Const(2), promo.To(tStopped, "promotion review failed twice")).
-			OnClass(wf.Blocked, promo.To(tStopped, "promotion review blocked")), promotionGateCheck("{epicId}"))
+		wf.Retry[PromoReview](wf.Const(2), promo.To(tStopped, "promotion review failed twice")), promotionGateCheck("{epicId}"))
 	// The repair's check reads its own previous output, so the variable is
 	// declared before the state it holds.
 	var promoRepair *wf.Agent[PromoRepair, designPlan]
@@ -1204,7 +1200,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.OnRoute(tripwireStop, func(c wf.Ctx) wf.Edge[TripwireLater] { return laterStop.With(tripRecord(c, tripwireStop)) }, laterStop.With(scopeRecordEffect("tripwire-{checkpoint}", "tripwire/{checkpoint}", tripwireCheckpoint{}))),
 	)
 	frozenNext := frozen.To(tStopped, "freeze only empty-child promotions and stop").With(shell.Effect(wf.KeyOf("scope-freeze", "{epicId}"), shell.Run("bash", "-c", freezePromotionsScript, "freeze", "{epicId}").In("{workdir}")))
-	frozen.Route(func(bool, wf.Ctx) wf.Edge[TripwireFrozen] { return frozenNext }, frozenNext)
+	frozen.Then(frozenNext)
 	descend.Exits(
 		wf.OnExit[LocalDesignComplete](descend.To(cursor, "local complete: cursor re-query")),
 		wf.OnExit[LocalDesignStopped](descend.To(tStopped, "local S1 incomplete: retain marker")),
@@ -1215,7 +1211,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// even when findings widen (D2 §4). Tooling failures (exit 2 or 4) stop the
 	// run: a missing jq or a bad call is not something a design can proceed past.
 	coverageNext := covRound.To(covInputs.Cmd, "coverage round named")
-	covRound.Route(func(roundOut, wf.Ctx) wf.Edge[CoverageRound] { return coverageNext }, coverageNext)
+	covRound.Then(coverageNext)
 	covInputs.Route(
 		wf.On(DesignJQOK, covInputs.To(covPre.Cmd, "inputs assembled")),
 		wf.On(DesignJQBadInput, covInputs.To(tStopped, "coverage-inputs: bad input").Ends(endsBadInput)),
@@ -1230,7 +1226,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.On(DesignJQUnavailable, covPre.To(tStopped, "coverage-precheck: jq unavailable").Ends(endsEnvironment)),
 	)
 	covBriefNext := covBrief.To(covCanon, "reviewer inputs read")
-	covBrief.Route(func(coverageBriefOut, wf.Ctx) wf.Edge[CoverageBrief] { return covBriefNext }, covBriefNext)
+	covBrief.Then(covBriefNext)
 	covBrief.Retry(wf.Retry[CoverageBrief](wf.Const(1), covBrief.To(tStopped, "coverage inputs unreadable")))
 	// The orchestrator's steps of the 6.8 coverage round are states here: the
 	// canonical list before dispatch, two reviewers that each write their review,
@@ -1239,11 +1235,10 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.ChildInput(), spec, wf.Bound("ROUND", "{round}"),
 		wf.Bound("ROUND1_REQUIREMENTS_FILE", strings.ReplaceAll(inRecords(coverageCanonPath), "{round}", "1")),
 		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath))),
-		wf.Retry[CoverageCanon](wf.Const(2), covCanon.To(tStopped, "canonical requirement list failed twice")).
-			OnClass(wf.Blocked, covCanon.To(tStopped, "canonical requirement list blocked")), CoverageCanonResultCheck)
+		wf.Retry[CoverageCanon](wf.Const(2), covCanon.To(tStopped, "canonical requirement list failed twice")), CoverageCanonResultCheck)
 	covCanonNext := covCanon.To(covReview, "canonical list written: dispatch reviewer 1").Optional().With(
 		treeDumpEffect(wf.KeyOf("tree-dump", "coverage", "{epicId}", "{round}"), "{epicId}"))
-	covCanon.Route(func(CoverageCanonResult, wf.Ctx) wf.Edge[CoverageCanon] { return covCanonNext }, covCanonNext)
+	covCanon.Then(covCanonNext)
 	reviewerInputs := func() []wf.Input {
 		return []wf.Input{wf.ChildInput(), spec,
 			wf.Bound("ROOT_GOAL_SHORT", "{slug}"), wf.Bound("BASELINE", "{baseline}"),
@@ -1255,20 +1250,17 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 			wf.Out(covCanon)}
 	}
 	covReview.Spec(tieredPromptFile(stateOf(d, "CoverageReview"), SkillPrompt("super-design/coverage-reviewer-prompt.md"), reviewerInputs()...),
-		wf.Retry[CoverageReview](wf.Const(2), covReview.To(tStopped, "coverage review failed twice")).
-			OnClass(wf.Blocked, covReview.To(tStopped, "coverage review blocked")), CoverageReviewResultCheck)
+		wf.Retry[CoverageReview](wf.Const(2), covReview.To(tStopped, "coverage review failed twice")), CoverageReviewResultCheck)
 	covReviewNext := covReview.To(covReview2, "reviewer 1 returned: dispatch reviewer 2")
-	covReview.Route(func(CoverageReviewResult, wf.Ctx) wf.Edge[CoverageReview] { return covReviewNext }, covReviewNext)
+	covReview.Then(covReviewNext)
 	covReview2.Spec(tieredPromptFile(stateOf(d, "CoverageReview2"), SkillPrompt("super-design/coverage-reviewer-prompt.md"), reviewerInputs()...),
-		wf.Retry[CoverageReview2](wf.Const(2), covReview2.To(tStopped, "coverage review failed twice")).
-			OnClass(wf.Blocked, covReview2.To(tStopped, "coverage review blocked")), CoverageReviewResultCheck)
+		wf.Retry[CoverageReview2](wf.Const(2), covReview2.To(tStopped, "coverage review failed twice")), CoverageReviewResultCheck)
 	covReview2Next := covReview2.To(covUnion, "reviewer 2 returned")
-	covReview2.Route(func(CoverageReviewResult, wf.Ctx) wf.Edge[CoverageReview2] { return covReview2Next }, covReview2Next)
+	covReview2.Then(covReview2Next)
 	covUnion.Spec(tieredPromptFile(stateOf(d, "CoverageUnion"), SkillPrompt("super-design/coverage-union-prompt.md"),
 		wf.ChildInput(), spec, wf.Bound("ROUND", "{round}"),
 		wf.Out(covCanon), wf.Out(covReview), wf.Out(covReview2), wf.Bound("PRECHECK", "{precheck}")),
-		wf.Retry[CoverageUnion](wf.Const(2), covUnion.To(tStopped, "coverage union failed twice")).
-			OnClass(wf.Blocked, covUnion.To(tStopped, "coverage union blocked")), CoverageUnionResultCheck)
+		wf.Retry[CoverageUnion](wf.Const(2), covUnion.To(tStopped, "coverage union failed twice")), CoverageUnionResultCheck)
 	// The round's four files are rendered from the typed results, once, after the
 	// union: the tally and divergence scripts read them, no agent writes them.
 	covUnionNext := covUnion.To(covTally.Cmd, "two reviews unioned (a degraded round is advisory)")
@@ -1298,10 +1290,9 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.Bound("COVERAGE_LEDGER", inRecords(coverageLedgerPath)), wf.Bound("ROOT_EPIC_ID", "{epicId}"),
 		wf.Bound("DUMP_PATH", inRecords(treeDumpPath)), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)),
 		wf.Bound("EDGE_RULES_PATH", "{skillsRoot}/super-design/edge-rules.md")),
-		wf.Retry[CoverageApply](wf.Const(2), covApply.To(tStopped, "coverage apply failed twice")).
-			OnClass(wf.Blocked, covApply.To(tStopped, "coverage apply blocked")), graphGateCheck(boundEpic[coverageApplied], nil))
+		wf.Retry[CoverageApply](wf.Const(2), covApply.To(tStopped, "coverage apply failed twice")), graphGateCheck(boundEpic[coverageApplied], nil))
 	covApplyNext := covApply.To(covScope, "ordinary fixes verified: process scope requests")
-	covApply.Route(func(coverageApplied, wf.Ctx) wf.Edge[CoverageApply] { return covApplyNext }, covApplyNext)
+	covApply.Then(covApplyNext)
 	scopeDone := covScope.To(covSettled, "scope requests disposed")
 	requestChecked := wf.NewCompute[CoverageRequestChecked, bool](d, func(c wf.Ctx) (bool, error) { return wf.EdgeOutcome(c).Failed(), nil })
 	requestToOrphan := requestChecked.To(orphanGate, "verified ORPHAN request presented")
@@ -1359,8 +1350,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	covDisposition.Spec(tieredPromptFile(stateOf(d, "CoverageDisposition"), SkillPrompt("super-design/coverage-disposition-prompt.md"), wf.ChildInput(), spec, wf.Out(covUnion),
 		wf.Bound("DECISIONS_FILE", inRecords(designScopeHistoryPath)), wf.Bound("REQUEST_FILE", scopeArt.Path()),
 		wf.Bound("COVERAGE_LEDGER", inRecords(coverageLedgerPath)), wf.Bound("ROOT_EPIC_ID", "{epicId}"), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)),
-		wf.Bound("EDGE_RULES_PATH", "{skillsRoot}/super-design/edge-rules.md")), wf.Retry[CoverageDisposition](wf.Const(2), covDisposition.To(tStopped, "coverage disposition failed twice")).
-		OnClass(wf.Blocked, covDisposition.To(tStopped, "coverage disposition blocked")))
+		wf.Bound("EDGE_RULES_PATH", "{skillsRoot}/super-design/edge-rules.md")), wf.Retry[CoverageDisposition](wf.Const(2), covDisposition.To(tStopped, "coverage disposition failed twice")))
 	moreScope := covDisposition.To(covScope, "disposition applied: next request")
 	stopScope := covDisposition.To(tStopped, "human scope amendment required").Ends(endsHuman)
 	covDisposition.Route(func(o coverageApplied, c wf.Ctx) wf.Edge[CoverageDisposition] {
@@ -1462,7 +1452,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// branch. The ledger is rebuilt first; the step-back record must pass
 	// step-back-check before anything acts on it (invariant 8).
 	reportsNext := reportsArg.To(keysCall, "round named, reports joined")
-	reportsArg.Route(func(reportsOut, wf.Ctx) wf.Edge[ReportsArg] { return reportsNext }, reportsNext)
+	reportsArg.Then(reportsNext)
 	keysWritten := keysCall.To(ledgerCall.Cmd, "report keys written")
 	keysUnreadable := keysCall.To(tStopped, "the roast report result is unreadable or degraded").Ends(endsDegraded)
 	keysCall.Retry(wf.Retry[StepKeys](wf.Const(1), keysUnreadable))
@@ -1490,8 +1480,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.Bound("ROOT_SPEC_PATH", inWorktree(SpecPath)), wf.Bound("ROOT_TOPIC", "{slug}"), wf.Bound("N", "{round}"),
 		wf.Bound("ABS_PATH", "{reportPath}"), // already absolute: a {records} path
 		wf.Bound("Each earlier round's step-back file", "none — first round; from round 2, the earlier rounds' *-step-back.md files in "+inRecords(""))),
-		wf.Retry[Step1](wf.Const(2), step1.To(tStopped, "step-back failed twice")).
-			OnClass(wf.Blocked, step1.To(tStopped, "step-back blocked")), StepBackResultCheck)
+		wf.Retry[Step1](wf.Const(2), step1.To(tStopped, "step-back failed twice")), StepBackResultCheck)
 	// The record file is rendered from the typed result; step-back-check holds
 	// it to the round's keys and ledger.
 	wf.Consumes(stepCheck.Cmd, stepBack)
@@ -1500,7 +1489,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// stops the design.
 	step1Filed := wf.NewCompute[Step1File, StepBackResult](d, func(c wf.Ctx) (StepBackResult, error) { return wf.OutputOf(c, step1), nil })
 	toStep1File := step1.To(step1Filed, "step-back returned")
-	step1.Route(func(StepBackResult, wf.Ctx) wf.Edge[Step1] { return toStep1File }, toStep1File)
+	step1.Then(toStep1File)
 	step1Filed.Retry(wf.Retry[Step1File](wf.Const(1), step1Filed.To(branch, "step-back file failed x1: local without a record")).
 		OnClass(wf.Blocked, step1Filed.To(branch, "step-back file not written: local without a record")))
 	step1Next := step1Filed.To(stepCheck.Cmd, "step-back written").With(stepBackRecords.Inc())
@@ -1539,14 +1528,13 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.Bound("OVERRIDES_PATH", inRecords(designOverridesPath)), wf.Bound("STEP_BACK_PATH", inRecords(designStepBackPath)),
 		wf.Bound("REPORT_PATHS", "{reports}"), wf.Bound("ROOT_EPIC_ID", "{epicId}"),
 		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("LEDGER_WORK_ITEMS", inRecords(LedgerWorkItemsPath))),
-		wf.Retry[Fix](wf.Const(2), fix.To(tStopped, "fix failed twice")).
-			OnClass(wf.Blocked, fix.To(tStopped, "fix blocked")), graphGateCheck(boundEpic[fixOut], nil))
+		wf.Retry[Fix](wf.Const(2), fix.To(tStopped, "fix failed twice")), graphGateCheck(boundEpic[fixOut], nil))
 	// The agent files the fix tasks itself (the prompt says so; fixOut carries no
 	// finding data to expand). DesignFixClaims records its claims in the ledger
 	// on the edge into the re-roast, which raises the round. The declared
 	// candidate keeps the typed per-finding bead for render and hash.
 	fixNext := fix.To(fixClaims, "fixed: record the claims")
-	fix.Route(func(fixOut, wf.Ctx) wf.Edge[Fix] { return fixNext }, fixNext)
+	fix.Then(fixNext)
 	claimsBase := fixClaims.To(designRoast, "fixed: re-roast")
 	fixClaims.Route(func(l Ledger, _ wf.Ctx) wf.Edge[DesignFixClaims] {
 		return claimsBase.With(ledgerWriteEffect(ledgerWriteKey("design-fix", "{round}", strconv.Itoa(l.Seq)), l), roastDesignRound.Inc())
@@ -1612,7 +1600,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.On(DesignJQUnavailable, graph.To(ready, "jq unavailable: pass skipped")),
 	)
 	graphBriefNext := graphBrief.To(judge, "shape read").Optional().With(treeDumpEffect(wf.KeyOf("tree-dump", "graph", "{epicId}"), "{epicId}"))
-	graphBrief.Route(func(graphBriefOut, wf.Ctx) wf.Edge[GraphBrief] { return graphBriefNext }, graphBriefNext)
+	graphBrief.Then(graphBriefNext)
 	graphBrief.Retry(wf.Retry[GraphBrief](wf.Const(1), graphBrief.To(ready, "graph-shape unreadable: pass skipped")))
 	judge.Spec(tieredPromptFile(stateOf(d, "GraphJudge"), SkillPrompt("super-design/graph-pass-prompt.md"), wf.ChildInput(), spec,
 		wf.Bound("ROOT_TOPIC", "{slug}"), wf.Bound("GRAPH_SHAPE_OUTPUT", "{graphShape}"),
@@ -1627,7 +1615,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// judge's own Blocked route would skip the pass.
 	passApply := wf.NewCompute[GraphPassApply, graphProposal](d, func(c wf.Ctx) (graphProposal, error) { return wf.OutputOf(c, judge), nil })
 	toPassApply := judge.To(passApply, "graph pass proposed")
-	judge.Route(func(graphProposal, wf.Ctx) wf.Edge[GraphJudge] { return toPassApply }, toPassApply)
+	judge.Then(toPassApply)
 	judgeChk := graphGateState[GraphPassGated, GraphPassGateRepair](d, "{epicId}", ready, tStopped)
 	applyNext := passApply.To(judgeChk, "graph pass recorded")
 	addEdge := func(e graphEdge) wf.Effect {

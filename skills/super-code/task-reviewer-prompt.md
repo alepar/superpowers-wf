@@ -221,8 +221,9 @@ escalation, verbatim>"` on the same unit name and `--state-dir` as the `wf done`
 Submission section names, in its place, with the `--escalated` record, and stop. The task then
 takes its blocker path and is held for a human.
 
-A refused `wf` command that says your attempt is still open tells you what to fix: fix it and run
-it again; never re-run a command that was accepted.
-So a `wf done` that exits 5 and says your attempt is still open: fix your output and
-run the same `wf done` again. An exit 5 without that line stands as final: report and stop. A refused INVALID or verdict is resubmitted unchanged or ends with
-`wf failed`; it is never flipped to CLEAN to get it accepted.
+Before `wf done`, run the same command with `wf validate` in place of `wf done`: it checks your
+output exactly as `wf done` would and records nothing. Fix what it names and validate again until
+it says ok. A `wf done` that exits 5 has spent your attempt: report and stop. A refused `wf` command
+that says your attempt is still open tells you what to do: do it and run it again; never re-run a
+command that was accepted. An INVALID or a verdict that validate refuses is fixed in form or ends
+with `wf failed`; it is never flipped to CLEAN to get it accepted.

@@ -184,7 +184,7 @@ func codeSnapshotBefore[S any](d *wf.Def, target, failed wf.State, facts func(wf
 	done := checked.To(target, "snapshot persisted")
 	checked.Route(func(persisted, wf.Ctx) wf.Edge[codeSnapshotWritten[S]] { return done }, done)
 	edge := s.To(checked, "write snapshot").Optional().With(codeSnapshotEffect())
-	s.Route(func(codeSnapshot, wf.Ctx) wf.Edge[S] { return edge }, edge)
+	s.Then(edge)
 	return s
 }
 

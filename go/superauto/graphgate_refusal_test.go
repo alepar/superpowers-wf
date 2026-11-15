@@ -114,17 +114,33 @@ func submitAt(t *testing.T, h *harness, run wf.RunID, state string, out any) (wf
 func acceptAt(t *testing.T, h *harness, run wf.RunID, state string, out any) wf.Instruction {
 	t.Helper()
 	res, in := submitAt(t, h, run, state, out)
-	if res.Class == wf.Refused || res.Open {
+	if res.Class == wf.Refused {
 		t.Fatalf("%s: %+v, want accepted", state, res)
 	}
 	return in
 }
 
+// refuseOpenAt validates out at the open state instruction and wants it
+// refused with lines: validate records nothing, so the attempt stays open
+// for the fixed output (C5).
 func refuseOpenAt(t *testing.T, h *harness, run wf.RunID, state string, out any, lines ...string) wf.Instruction {
 	t.Helper()
-	res, in := submitAt(t, h, run, state, out)
-	if res.Class != wf.Refused || !res.Open {
-		t.Fatalf("%s: %+v, want Refused with the attempt open", state, res)
+	raw, err := json.Marshal(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var in wf.Instruction
+	for _, i := range h.next(run) {
+		if i.Kind == wf.InstructionAgent && (i.State == state || strings.HasSuffix(i.State, "/"+state)) {
+			in = i
+		}
+	}
+	if in.Name == "" {
+		t.Fatalf("no open %s instruction", state)
+	}
+	res, err := h.e.Validate(run, in.Name, wf.Submission{Output: raw})
+	if err != nil || res.Class != wf.Refused {
+		t.Fatalf("%s: %+v, %v, want validate to refuse", state, res, err)
 	}
 	got := strings.Join(res.Refusal, "\n")
 	for _, l := range lines {
