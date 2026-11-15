@@ -19,7 +19,9 @@ if [ -n "$unformatted" ]; then
 fi
 out=$(mktemp)
 trap 'rm -f "$out"' EXIT
-if ! go test -count=1 -v ./... >"$out" 2>&1; then
+# cmd/super and evals/tinycalc take 5-7 minutes alone and exceed go test's 10m
+# default package timeout when every package runs at once on a loaded host.
+if ! go test -count=1 -timeout "${GO_TEST_TIMEOUT:-25m}" -v ./... >"$out" 2>&1; then
   cat "$out"
   exit 1
 fi
