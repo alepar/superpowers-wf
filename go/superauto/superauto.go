@@ -199,6 +199,11 @@ type (
 		// CarriedReport is the carried round RoundBase's report: the prior
 		// report of this run's first round.
 		CarriedReport string `json:"carriedReport,omitempty"`
+		// DesignRoundBase and CarriedDesignReport are the same for the design
+		// roast ({slug}-roast-design-<N>.md, spw-666): a successor that
+		// re-enters design numbers its design rounds after the carried ones.
+		DesignRoundBase     int    `json:"designRoundBase"`
+		CarriedDesignReport string `json:"carriedDesignReport,omitempty"`
 	}
 
 	// topScopeFilter aliases ScopeFilter, which Definition's state marker of
@@ -787,7 +792,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// run.md is read as the 6.8 line format, from the integration worktree by
 	// its path: {workdir} is unbound at P3.
 	resumePhase, resumeEpic := readRunField("phase"), readRunField("epic")
-	carriedRounds := shell.Observe(shell.Run("bash", "-c", carriedRoundsScript, "carried-rounds", inRecords(""), "{slug}"))
+	carriedRounds := shell.Observe(shell.Run("bash", "-c", carriedRoundsScript, "carried-rounds", inRecords(""), "{slug}", "pr"))
+	carriedDesignRounds := shell.Observe(shell.Run("bash", "-c", carriedRoundsScript, "carried-rounds", inRecords(""), "{slug}", "design"))
 	discoverResume := func(c wf.Ctx) (topResumeRecord, error) {
 		many := topResumeRecord{Key: resumeMany}
 		wts, err := wf.Observed(c, runWorktrees)
@@ -838,6 +844,11 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			return topResumeRecord{Key: resumeMany}, err
 		}
 		rec.RoundBase, rec.CarriedReport = parseCarriedRounds(cr.Stdout)
+		dr, err := wf.Observed(c, carriedDesignRounds)
+		if err != nil {
+			return topResumeRecord{Key: resumeMany}, err
+		}
+		rec.DesignRoundBase, rec.CarriedDesignReport = parseCarriedRounds(dr.Stdout)
 		return rec, nil
 	})
 	// codeRoundBase is the carried rounds this run numbers its code-roast
@@ -900,8 +911,9 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 
 	// ------------------------------------------------ S1-S3: design, code
 	design = wf.NewSub[Design](d, designChild, func(c wf.Ctx) DesignInput {
+		r := wf.ComputedOf(c, resume)
 		return DesignInput{Goal: c.Param(goal), Run: wf.RefOf(c, rmCreate), Options: wf.OptionsOf(c, opts),
-			IntegrationWorktree: worktreeOf(c)}
+			IntegrationWorktree: worktreeOf(c), RoundBase: r.DesignRoundBase, CarriedReport: r.CarriedDesignReport}
 	})
 	codeInput := func(invocation func(c wf.Ctx) string) func(c wf.Ctx) CodeInput {
 		return func(c wf.Ctx) CodeInput {
@@ -1108,7 +1120,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	redesignCode = wf.NewSub[AmendDesign](d, redesignChild, func(c wf.Ctx) RedesignInput {
 		return RedesignInput{
 			Loop:                LoopCode,
-			Round:               c.Count(roastDesignRound),
+			Round:               wf.ComputedOf(c, resume).DesignRoundBase + c.Count(roastDesignRound),
+			RoundBase:           wf.ComputedOf(c, resume).DesignRoundBase,
 			Cycle:               c.Count(redesignCyclesCode),
 			EpicID:              epicOf(c),
 			IntegrationWorktree: worktreeOf(c),
@@ -1687,7 +1700,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	skill.Observes(pluginProbe)
 	skill.Retry(wf.Retry[SkillVersion](wf.Const(1), skill.To(stopHard, "SkillVersion failed x1")).
 		OnClass(wf.Unavailable, skill.To(stopHard, "plugin.json read unavailable: stop (hard)")))
-	resume.Observes(runWorktrees, resumePhase, resumeEpic, carriedRounds)
+	resume.Observes(runWorktrees, resumePhase, resumeEpic, carriedRounds, carriedDesignRounds)
 	resume.Retry(wf.Retry[ResumeDiscovery](wf.Const(1), resume.To(stopHard, "ResumeDiscovery failed x1")).
 		OnClass(wf.Unavailable, resume.To(stopHard, "worktree list unavailable: stop (hard)")))
 	workspace.Observes(baseProbe)

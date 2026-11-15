@@ -696,7 +696,8 @@ func newTopRun(t *testing.T) *topRun {
 	wftest.Set(w, bd.Ready(""), []bd.Issue{})
 	noLedgerYet(w, "/records", topWT, "tip1")
 	// No carried code-roast rounds: a run with no predecessor.
-	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", carriedRoundsScript, "carried-rounds", "/records/", "demo")), shell.Result{})
+	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", carriedRoundsScript, "carried-rounds", "/records/", "demo", "pr")), shell.Result{})
+	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", carriedRoundsScript, "carried-rounds", "/records/", "demo", "design")), shell.Result{})
 	wftest.Set(w, bd.CloseEligible("E1"), []string{"E1"})
 	wftest.Set(w, gh.PluginJSON("o/p", "v6.8"), gh.Plugin{Name: "superpowers", Version: "6.8"})
 	wftest.Set(w, git.WorktreeList("/repo"), []git.Worktree{})

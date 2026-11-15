@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
@@ -25,7 +26,7 @@ func TestCarriedRoundsScript(t *testing.T) {
 		}
 	}
 	run := func(d string) string {
-		out, err := exec.Command("bash", "-c", carriedRoundsScript, "carried-rounds", d+"/", "demo").Output()
+		out, err := exec.Command("bash", "-c", carriedRoundsScript, "carried-rounds", d+"/", "demo", "pr").Output()
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -37,6 +38,14 @@ func TestCarriedRoundsScript(t *testing.T) {
 	if got := run(filepath.Join(dir, "absent")); got != "" {
 		t.Errorf("an absent records dir printed %q", got)
 	}
+	// spw-666: the design roast's rounds, from its own report names.
+	design, err := exec.Command("bash", "-c", carriedRoundsScript, "carried-rounds", dir+"/", "demo", "design").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n, path := parseCarriedRounds(string(design)); n != 30 || path != dir+"/demo-roast-design-30.md" {
+		t.Errorf("carried design rounds %d %q, want 30 and its report", n, path)
+	}
 }
 
 // Two successive re-roasts across a successor chain: a run whose records
@@ -46,7 +55,7 @@ func TestCarriedRoundsScript(t *testing.T) {
 // is spent from zero.
 func TestSuccessorNumbersRoundsAfterCarriedOnes(t *testing.T) {
 	r := newTopRun(t)
-	wftest.Set(r.world, shell.Observe(shell.Run("bash", "-c", carriedRoundsScript, "carried-rounds", "/records/", "demo")), shell.Result{Stdout: "2 /records/demo-roast-pr-2.md\n"})
+	wftest.Set(r.world, shell.Observe(shell.Run("bash", "-c", carriedRoundsScript, "carried-rounds", "/records/", "demo", "pr")), shell.Result{Stdout: "2 /records/demo-roast-pr-2.md\n"})
 	r.verdictClean(topReport1)
 	tr := r.run(t, Options{Autonomous: true}, append([]wftest.Step{designDone(), codeDrained(), roastRound(Converged, 0, topReport1)}, reportSteps()...)...)
 	if tr.Terminal() != "Done" {
@@ -80,4 +89,63 @@ func TestSuccessorNumbersRoundsAfterCarriedOnes(t *testing.T) {
 	}
 	// The per-run round cap (CapThrashTest MaxVisits over roastCodeRound) is
 	// untouched by the base: TestCapDispatchCounts pins it.
+}
+
+// spw-666: a design-stalled successor re-enters design and re-roasts after
+// its predecessor's design rounds. A run whose records carry design rounds 1
+// and 2 hands super-design RoundBase 2 and the round-2 report; its first
+// design roast is round 3 (iteration and cap move together), with the
+// carried report as its prior, so no {slug}-roast-design-<N> file is reused.
+func TestSuccessorNumbersDesignRoundsAfterCarriedOnes(t *testing.T) {
+	r := newTopRun(t)
+	wftest.Set(r.world, shell.Observe(shell.Run("bash", "-c", carriedRoundsScript, "carried-rounds", "/records/", "demo", "design")), shell.Result{Stdout: "2 /records/demo-roast-design-2.md\n"})
+	r.verdictClean(topReport1)
+	tr := r.run(t, Options{Autonomous: true}, append([]wftest.Step{designDone(), codeDrained(), roastRound(Converged, 0, topReport1)}, reportSteps()...)...)
+	var din DesignInput
+	for _, j := range tr.Journal() {
+		if j.Kind == wf.JournalChildSpawned && j.State == "Design" {
+			var spawn struct {
+				Input DesignInput `json:"input"`
+			}
+			_ = json.Unmarshal(j.Data, &spawn)
+			din = spawn.Input
+		}
+	}
+	if din.RoundBase != 2 || din.CarriedReport != "/records/demo-roast-design-2.md" {
+		t.Fatalf("design input round base %d, carried %q; want 2 and the round-2 report", din.RoundBase, din.CarriedReport)
+	}
+
+	// Inside super-design: the first design roast is round 3, capped at 5,
+	// with the carried report as its prior.
+	d := wf.New("design-base-harness")
+	opts := wf.Options[Options](d)
+	sub := wf.NewSub[harnessRun](d, buildDesign(fakeRoast()), func(c wf.Ctx) DesignInput {
+		return DesignInput{Goal: "demo goal", Options: wf.OptionsOf(c, opts), IntegrationWorktree: "/wt", RoundBase: 2, CarriedReport: "/records/demo-roast-design-2.md"}
+	})
+	ready := wf.NewTerminal[DesignReady](d, wf.Success)
+	review := wf.NewTerminal[DesignReview](d, wf.Success)
+	capped := wf.NewTerminal[DesignCappedBlocking](d, wf.Stopped)
+	stopped := wf.NewTerminal[DesignStopped](d, wf.Stopped)
+	sub.Exits(wf.OnExit[DesignReady](sub.To(ready, "ready")), wf.OnExit[DesignReview](sub.To(review, "design review")),
+		wf.OnExit[DesignCappedBlocking](sub.To(capped, "capped")), wf.OnExit[DesignStopped](sub.To(stopped, "stopped")))
+	steps := append(designThroughCoverage(),
+		roastRound(Converged, 0, "/records/demo-roast-design-3.md"),
+		wftest.SubmitAt("GraphJudge", graphProposal{Applied: 1, Proposed: 1}),
+	)
+	params := map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "skillsRoot": skillsRootFor(t), "workdir": "/wt"}
+	dt := wftest.New(d, wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(params),
+		wftest.WithWorld(designWorld(bd.Issue{ID: "l1"})), wftest.WithTB(t)).Run(steps...)
+	var rin RoastInput
+	for _, j := range dt.Journal() {
+		if j.Kind == wf.JournalChildSpawned && j.State == "DesignRoast" {
+			var spawn struct {
+				Input RoastInput `json:"input"`
+			}
+			_ = json.Unmarshal(j.Data, &spawn)
+			rin = spawn.Input
+		}
+	}
+	if rin.Iteration != 3 || rin.Cap != 2+3 || rin.Prior.Path != "/records/demo-roast-design-2.md" {
+		t.Errorf("design roast input iteration %d cap %d prior %q, want 3, 5 and the carried round-2 report (route %v)", rin.Iteration, rin.Cap, rin.Prior.Path, dt.Route())
+	}
 }

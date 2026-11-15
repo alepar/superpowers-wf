@@ -428,7 +428,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		// A route-back's amend roast is one round further (spec II2: it judges
 		// only the delta).
 		return RoastInput{Mode: ModeDesign, Source: SourceAmendRoast, Head: "HEAD", Target: in.Spec,
-			Iteration: in.Round + 1 + c.Count(routeBacks), Cap: 3 + in.Cycle,
+			Iteration: in.Round + 1 + c.Count(routeBacks), Cap: in.RoundBase + 3 + in.Cycle,
 			Delta: wf.ComputedOf(c, delta).Delta, EpicID: in.EpicID, Run: in.Run, Options: in.Options}
 	})
 
@@ -464,11 +464,12 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 			return fmt.Sprintf("amend-%s-%d", in.Loop, in.Cycle)
 		},
 		// A route-back is worth an attempt only while an amend roast round is
-		// left under the cycle's cap (3 + cycle); past it the exit is
-		// escalate-only.
+		// left under the cycle's cap (3 + cycle, counted after the carried
+		// rounds a successor's numbering starts from: Round includes them,
+		// so the cap does too, spw-666); past it the exit is escalate-only.
 		Budget: func(c wf.Ctx) int {
 			in := wf.InputOf[RedesignInput](c)
-			if in.Round+1+c.Count(routeBacks)+1 > 3+in.Cycle {
+			if in.Round+1+c.Count(routeBacks)+1 > in.RoundBase+3+in.Cycle {
 				return 0
 			}
 			return 3 + in.Cycle

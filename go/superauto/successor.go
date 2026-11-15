@@ -144,12 +144,13 @@ func setPredecessor() wf.Effect {
 		shell.Run("bash", "-c", runPredecessorScript, "run-predecessor", inRecords(RunMDPath), "{run}"))
 }
 
-// carriedRoundsScript prints the highest code-roast round whose report the
-// records directory $1 already holds for slug $2 ($2-roast-pr-<N>.md, a
+// carriedRoundsScript prints the highest roast round of mode $3 (pr for the
+// code roast, design for the design roast) whose report the records
+// directory $1 already holds for slug $2 ($2-roast-$3-<N>.md, a
 // predecessor's) and that report's path, or nothing. No braces: the engine
 // reads them as placeholders.
-const carriedRoundsScript = `n=$(ls -1 "$1" 2>/dev/null | sed -n "s/^$2-roast-pr-\([0-9][0-9]*\)\.md$/\1/p" | sort -n | tail -1)
-[ -z "$n" ] || printf '%s %s%s-roast-pr-%s.md\n' "$n" "$1" "$2" "$n"`
+const carriedRoundsScript = `n=$(ls -1 "$1" 2>/dev/null | sed -n "s/^$2-roast-$3-\([0-9][0-9]*\)\.md$/\1/p" | sort -n | tail -1)
+[ -z "$n" ] || printf '%s %s%s-roast-%s-%s.md\n' "$n" "$1" "$2" "$3" "$n"`
 
 // parseCarriedRounds reads carriedRoundsScript's output: the round and the
 // carried report's path.

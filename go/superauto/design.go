@@ -747,15 +747,22 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	var fix *wf.Agent[Fix, fixOut] // the local fix pass, defined below; its settled keys feed the next round
 	designRoast = wf.NewSub[DesignRoast](d, roastChild, func(c wf.Ctx) RoastInput {
 		in := wf.InputOf[DesignInput](c)
+		// A successor numbers its rounds after the carried ones (RoundBase,
+		// spw-666), so no round file of the chain is reused; its first
+		// round's prior is the carried round's report.
+		prior := wf.ChildResult(c, designRoast).Report
+		if prior.Path == "" && in.CarriedReport != "" {
+			prior = wf.Ref[RoastReport]{Path: in.CarriedReport}
+		}
 		return RoastInput{
 			Mode:      ModeDesign,
 			Source:    SourceDesignRoast,
 			Head:      "HEAD", // pre-flight resolves it; a design roast has no PR head
 			Target:    wf.RefOf(c, spec),
-			Iteration: c.Count(roastDesignRound),
-			Cap:       3 + c.Count(redesignCyclesDesign),
+			Iteration: in.RoundBase + c.Count(roastDesignRound),
+			Cap:       in.RoundBase + 3 + c.Count(redesignCyclesDesign),
 			EpicID:    epicIDOf(c),
-			Prior:     wf.ChildResult(c, designRoast).Report,
+			Prior:     prior,
 			Run:       in.Run,
 			Options:   in.Options,
 			// The earlier rounds' record plus the latest fix pass's settled
@@ -769,7 +776,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// whose keys step-back-check reads, and the round the paths carry.
 	var reportsArg *wf.Compute[ReportsArg, reportsOut]
 	reportsArg = wf.NewCompute[ReportsArg, reportsOut](d, func(c wf.Ctx) (reportsOut, error) {
-		round := c.Count(roastDesignRound)
+		round := wf.InputOf[DesignInput](c).RoundBase + c.Count(roastDesignRound)
 		path := wf.ChildResult(c, designRoast).Report.Path
 		out := reportsOut{Round: round, Mode: "design", ReportPath: path, ReportJSONPath: roastReportJSONPathOf(path)}
 		prefix := fmt.Sprintf("%d=", round)
@@ -827,7 +834,8 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		return RedesignInput{
 			Loop:                LoopDesign,
 			Cycle:               c.Count(redesignCyclesDesign),
-			Round:               c.Count(roastDesignRound),
+			Round:               in.RoundBase + c.Count(roastDesignRound),
+			RoundBase:           in.RoundBase,
 			EpicID:              epicIDOf(c),
 			Spec:                wf.RefOf(c, spec),
 			Findings:            wf.RefOf(c, ledger),

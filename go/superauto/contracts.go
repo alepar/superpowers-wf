@@ -376,14 +376,17 @@ func redesignOutcomes(d *wf.Def) wf.Enum[RedesignOutcome] {
 
 // RedesignInput is the input of the redesign-cycle sub-definition.
 type RedesignInput struct {
-	Loop     LoopKind               `json:"loop"`
-	Cycle    int                    `json:"cycle"`
-	Round    int                    `json:"round"` // the caller's design roast rounds so far
-	EpicID   string                 `json:"epic"`
-	Spec     wf.Ref[Spec]           `json:"spec"`
-	Findings wf.Ref[FindingsLedger] `json:"findings"`
-	Run      wf.Ref[RunMD]          `json:"run"`
-	Options  Options                `json:"options"`
+	Loop  LoopKind `json:"loop"`
+	Cycle int      `json:"cycle"`
+	Round int      `json:"round"` // the caller's design roast rounds so far, after RoundBase
+	// RoundBase is the carried design rounds the caller's numbering starts
+	// after (spw-666): the amend roast's cap is counted from it.
+	RoundBase int                    `json:"roundBase,omitempty"`
+	EpicID    string                 `json:"epic"`
+	Spec      wf.Ref[Spec]           `json:"spec"`
+	Findings  wf.Ref[FindingsLedger] `json:"findings"`
+	Run       wf.Ref[RunMD]          `json:"run"`
+	Options   Options                `json:"options"`
 	// IntegrationWorktree is the integration worktree path git reads run in.
 	IntegrationWorktree string `json:"integrationWorktree"`
 }
@@ -435,6 +438,12 @@ type DesignInput struct {
 	Options Options       `json:"options"`
 	// IntegrationWorktree is the integration worktree path git reads run in.
 	IntegrationWorktree string `json:"integrationWorktree"`
+	// RoundBase is the highest design-roast round the carried records hold
+	// (a predecessor's), and CarriedReport that round's report: a successor
+	// numbers its design rounds after it, and its first round's prior is it
+	// (spw-666). The round budget stays this run's own. 0 and "" otherwise.
+	RoundBase     int    `json:"roundBase,omitempty"`
+	CarriedReport string `json:"carriedReport,omitempty"`
 }
 
 // DesignResult is the result of the super-design sub-definition.

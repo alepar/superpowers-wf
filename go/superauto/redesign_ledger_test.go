@@ -3,6 +3,7 @@ package superauto
 import (
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -66,6 +67,17 @@ func claimedDraft(lastGood string, claimed ...string) wftest.Step {
 // cycle); then the entry is escalated cap reached, and its claims never reach
 // applied. The harness cycle (round 2, cycle 1) leaves room for one.
 func TestSiteTwoNoOpAmendTerminatesAtTheBudget(t *testing.T) {
+	for _, base := range []int{0, 2} {
+		t.Run(fmt.Sprintf("carried rounds %d", base), func(t *testing.T) { siteTwoBudget(t, base) })
+	}
+}
+
+// siteTwoBudget is the budget case for a caller whose numbering starts after
+// base carried design rounds (spw-666): the successor's route-back budget is
+// its own, the same one route-back an unshifted run gets.
+func siteTwoBudget(t *testing.T, base int) {
+	redesignHarnessBase = base
+	defer func() { redesignHarnessBase = 0 }()
 	f := roastIn("§ Goal", "the goal omits rollback", "Should-fix")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
 	w := site2World(t, &l, "")

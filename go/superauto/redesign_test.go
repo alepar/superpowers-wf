@@ -172,6 +172,10 @@ type (
 
 // redesignHarness runs the redesign cycle as a child of a one-state parent, as
 // both loops do, with a fake super-roast for the amend roast.
+// redesignHarnessBase is the carried design rounds the harness's caller
+// numbers after (spw-666): its Round is that base plus the harness's own 2.
+var redesignHarnessBase int
+
 func redesignHarness(loops ...LoopKind) *wf.Def {
 	loop := LoopDesign
 	if len(loops) > 0 {
@@ -182,7 +186,7 @@ func redesignHarness(loops ...LoopKind) *wf.Def {
 	// The top level binds {workdir} at P5; the harness stands in for it.
 	bind := wf.NewCompute[redesignBind, finishBound](d, func(wf.Ctx) (finishBound, error) { return finishBound{Workdir: "/wt"}, nil })
 	sub := wf.NewSub[redesignRun](d, buildRedesign(fakeRoast()), func(c wf.Ctx) RedesignInput {
-		return RedesignInput{Loop: loop, Cycle: 1, Round: 2, EpicID: "e1", IntegrationWorktree: "/wt", Options: wf.OptionsOf(c, opts)}
+		return RedesignInput{Loop: loop, Cycle: 1, Round: redesignHarnessBase + 2, RoundBase: redesignHarnessBase, EpicID: "e1", IntegrationWorktree: "/wt", Options: wf.OptionsOf(c, opts)}
 	})
 	applied := wf.NewTerminal[RedesignApplied](d, wf.Success)
 	aborted := wf.NewTerminal[RedesignAborted](d, wf.Stopped)
