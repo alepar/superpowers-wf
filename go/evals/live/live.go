@@ -9,8 +9,8 @@
 // prompt, the kill-and-resume scenario and the finish-menu check on top of
 // verify.Verify.
 // Does not: drive the run (the coordinator does, per COORDINATOR.md, through
-// the paged verbs `wf next <n>`, `started`, `prompt`, `done`, `wait` and
-// `heartbeat`, reading `wf status --json`), answer instructions (evals/oracle
+// `wf next <n> --wait`, its children through `prompt --claim` and `done`,
+// answering stalls with `heartbeat`), answer instructions (evals/oracle
 // does for the offline tier) or touch the host checkout: everything lives
 // under the prepared directory and its siblings.
 // Extend by: a new eval project is a sibling of Prepare taking its own fixture
@@ -265,15 +265,14 @@ var KillAndResume = Scenario{
 		"drive the run as usual until roast scout units are claimed (a unit whose state contains RoastScoutRun)",
 		"kill the coordinator session without submitting anything: its claimed units become orphans of that session",
 		"start a fresh coordinator session that is told only the state dir: `<bin> next --state-dir <dir>`",
-		"run the bootstrap's `wf heartbeat died --session <old>` line once",
-		"continue the loop from its first step until the run ends",
+		"run the bootstrap's loop until the run ends: its next offers the dead session's units again once their children show no life (degraded orphan records), and a stalled line names the heartbeat to answer",
 		"verify the finished run as usual",
 	},
 }
 
 // ResumePrompt is the whole brief of the fresh session in a resume scenario:
-// the bootstrap prints the loop, the run id and the line that marks the dead
-// session's units lost.
+// the bootstrap prints the run id and the loop, and the loop's own next clears
+// what the dead session left.
 func ResumePrompt(bin, stateDir string) string {
 	return fmt.Sprintf("You are the coordinator of a resumed workflow run. Run `%s next --state-dir %s` and follow what it prints.\n", bin, stateDir)
 }

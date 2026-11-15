@@ -12,15 +12,16 @@ import (
 // definition is started under each harness, named explicitly (the process
 // environment is scrubbed of the harness markers by TestMain, and the engine is
 // handed the harness, so nothing here depends on CLAUDECODE,
-// CLAUDE_CODE_ENTRYPOINT or CODEX_THREAD_ID). Every issued agent instruction
-// must carry context: fresh, and the bootstrap must map it to that harness's
-// spawn form and ask the coordinator to report it on started.
+// CLAUDE_CODE_ENTRYPOINT or CODEX_THREAD_ID). Every handed-out agent
+// instruction must carry context: fresh, and the spawn line next --wait prints
+// for it must be that harness's fresh-context spawn call carrying the unit's
+// one-line brief.
 func TestIssuedInstructionsCarryFreshContextUnderEachHarness(t *testing.T) {
 	for _, h := range []struct {
 		harness, spawnForm string
 	}{
-		{"claude", "dispatch with any non-fork subagent type; a fork inherits the parent conversation"},
-		{"codex", `fork_turns: "none"`},
+		{"claude", "Agent(subagent_type="},
+		{"codex", `fork_turns="none")`},
 	} {
 		t.Run(h.harness, func(t *testing.T) {
 			for _, k := range harnessMarkers {
@@ -36,16 +37,16 @@ func TestIssuedInstructionsCarryFreshContextUnderEachHarness(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			ins, err := x.Next(run, "")
+			ins, err := x.HandOut(run, 100)
 			if err != nil {
 				t.Fatal(err)
 			}
-			agents := 0
+			var agents []wf.Instruction
 			for _, in := range ins {
 				if in.Kind != wf.InstructionAgent {
 					continue
 				}
-				agents++
+				agents = append(agents, in)
 				raw, err := json.Marshal(in)
 				if err != nil {
 					t.Fatal(err)
@@ -54,7 +55,7 @@ func TestIssuedInstructionsCarryFreshContextUnderEachHarness(t *testing.T) {
 					t.Errorf("%s instruction %s: context %q in %s, want fresh", h.harness, in.Name, in.Context, raw)
 				}
 			}
-			if agents == 0 {
+			if len(agents) == 0 {
 				t.Fatalf("%s: no agent instruction was issued: %+v", h.harness, ins)
 			}
 			st, err := x.Status(run)
@@ -64,12 +65,17 @@ func TestIssuedInstructionsCarryFreshContextUnderEachHarness(t *testing.T) {
 			if st.Harness != h.harness {
 				t.Fatalf("run harness %q, want %q", st.Harness, h.harness)
 			}
-			boot := wf.Bootstrap(st, "/bin/super", "/state")
-			if !strings.Contains(boot, h.spawnForm) {
-				t.Errorf("%s bootstrap does not map context: fresh to %q:\n%s", h.harness, h.spawnForm, boot)
-			}
-			if !strings.Contains(boot, "--context fresh") {
-				t.Errorf("%s bootstrap started template lacks --context fresh:\n%s", h.harness, boot)
+			out := wf.RenderNext(wf.NextResult{Instructions: agents}, h.harness, func(verb string, args ...string) string { return verb })
+			for _, in := range agents {
+				var line string
+				for _, l := range strings.Split(out, "\n") {
+					if strings.HasPrefix(l, "spawn "+in.Name+": ") {
+						line = l
+					}
+				}
+				if !strings.Contains(line, h.spawnForm) || !strings.Contains(line, "--claim") || strings.Contains(line, "fork\"") {
+					t.Errorf("%s spawn line of %s does not map context: fresh to %q with its brief:\n%s", h.harness, in.Name, h.spawnForm, out)
+				}
 			}
 		})
 	}

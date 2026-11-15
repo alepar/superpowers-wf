@@ -82,7 +82,7 @@ func TestRunOnAnEndedRunNamesTheSuccessorEntry(t *testing.T) {
 	}
 	// wf next advances the one-state run to its terminal: exit 7, ended.
 	var out, er bytes.Buffer
-	if code := cli(cfg, []string{"wf", "next"}, &out, &er); code != 7 {
+	if code := cli(cfg, []string{"wf", "next", "0"}, &out, &er); code != 7 {
 		t.Fatalf("next exited %d: %s%s; want 7, the run ended", code, out.String(), er.String())
 	}
 	second, notice := run("run", superauto.EntrySuperCode, "--param", "slug=x")

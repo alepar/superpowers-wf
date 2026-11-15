@@ -87,36 +87,53 @@ func TestEveryEntryModelTiersResolveUnderClaudeAndCodex(t *testing.T) {
 	}
 }
 
-// A generic harness has no model row: run refuses at preflight, names
-// --model-map, and leaves no journal. A map covering every tier lets it run
-// and is journaled as the run's Models.
-func TestGenericHarnessNeedsModelMap(t *testing.T) {
+// A generic harness has no model row. Model tiers are hints: run starts the
+// run anyway, journaling a degraded tiers record that names --model-map, and
+// its children run on the session's model. A map covering every tier is
+// journaled as the run's Models and leaves no tiers record.
+func TestGenericHarnessRunsWithoutModelMap(t *testing.T) {
 	evalenv.Isolate(t)
 	full := "light=m-light,standard=m-standard,strong=m-strong,top=m-top"
+	journal := func(t *testing.T, state string) []wf.JournalRecord {
+		t.Helper()
+		run, err := os.ReadFile(filepath.Join(state, "run-id"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		recs, err := verify.ReadJournal(state, wf.RunID(strings.TrimSpace(string(run))))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return recs
+	}
+	tiersNotes := func(t *testing.T, recs []wf.JournalRecord) []wf.DegradedData {
+		t.Helper()
+		var out []wf.DegradedData
+		for _, rec := range recs {
+			var d wf.DegradedData
+			if rec.Kind == wf.JournalDegraded && json.Unmarshal(rec.Data, &d) == nil && d.Kind == wf.DegradedTiers {
+				out = append(out, d)
+			}
+		}
+		return out
+	}
 	for entry := range entryRunParams {
 		t.Run(entry, func(t *testing.T) {
 			code, stderr, state := runEntry(t, entry, "--harness", "generic")
-			if code != 2 {
-				t.Errorf("generic without --model-map exited %d, want 2: %s", code, stderr)
+			if code != 0 {
+				t.Fatalf("generic without --model-map exited %d, want 0 (tiers are hints): %s", code, stderr)
 			}
-			if !strings.Contains(stderr, "refused: model-tiers:") || !strings.Contains(stderr, "\nfix: ") || !strings.Contains(stderr, "--model-map") {
-				t.Errorf("refusal lacks refused: model-tiers / fix: naming --model-map:\n%s", stderr)
-			}
-			if _, err := os.Stat(state); !os.IsNotExist(err) {
-				t.Errorf("state dir exists after a refused run (stat err %v)", err)
+			if notes := tiersNotes(t, journal(t, state)); len(notes) != 1 || !strings.Contains(notes[0].Action, "--model-map") {
+				t.Errorf("generic without --model-map journaled tiers records %+v, want one naming --model-map", notes)
 			}
 
 			code, stderr, state = runEntry(t, entry, "--harness", "generic", "--model-map", full)
 			if code != 0 {
 				t.Fatalf("generic with a full --model-map exited %d: %s", code, stderr)
 			}
-			run, err := os.ReadFile(filepath.Join(state, "run-id"))
-			if err != nil {
-				t.Fatal(err)
-			}
-			recs, err := verify.ReadJournal(state, wf.RunID(strings.TrimSpace(string(run))))
-			if err != nil {
-				t.Fatal(err)
+			recs := journal(t, state)
+			if notes := tiersNotes(t, recs); len(notes) != 0 {
+				t.Errorf("a full --model-map still journaled tiers records %+v", notes)
 			}
 			for _, rec := range recs {
 				if rec.Kind == wf.JournalRunStarted {

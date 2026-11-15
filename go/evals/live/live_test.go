@@ -10,7 +10,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
-	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -446,9 +445,9 @@ var errKilled = errors.New("the coordinator session was killed")
 
 // pagedExecutor is a wf.Executor over the ./super binary that follows the
 // paged protocol of the coordinator prompt, one process per call: `wf next <n>`
-// hands out units, `wf started` claims each one (and `wf prompt` fetches its
-// prompt), `wf done` submits, `wf wait` blocks when nothing is due and
-// `wf status --json` reports. The run id is never passed: ./super reads it from
+// hands out units, `wf started` (the manual override) attaches each one's
+// session and `wf prompt` fetches its prompt, `wf done` submits, `wf next 0
+// --wait` blocks when nothing is due and `wf status --json` reports. The run id is never passed: ./super reads it from
 // the state dir. The oracle drives it like any Executor; a unit's name stands
 // in for the token the oracle echoes back.
 type pagedExecutor struct {
@@ -568,19 +567,23 @@ func (c *pagedExecutor) HandOut(_ wf.RunID, n int) ([]wf.Instruction, error) {
 }
 
 // Next is the oracle's way to ask for work: it asks for as many units as its own cap leaves free and, when
-// nothing is due (a detached effect is running), blocks in `wf wait`.
+// nothing is due (a detached effect is running), blocks in `wf next 0 --wait`, which hands out nothing
+// and returns when the run has something for the coordinator.
 func (c *pagedExecutor) Next(run wf.RunID, _ string) ([]wf.Instruction, error) {
 	for range 12 {
 		ins, err := c.HandOut(run, pagedCap-len(c.running))
 		if err != nil || len(ins) > 0 {
 			return ins, err
 		}
-		out, code := c.run("wait", "--timeout", "5s")
+		out, code := c.run("next", "0", "--wait", "--timeout", "5s")
+		if code == 7 {
+			return nil, nil // the run ended or was stopped while it waited: the oracle reads the status
+		}
 		if code != 0 {
-			return nil, fmt.Errorf("wf wait: exit %d: %s", code, out)
+			return nil, fmt.Errorf("wf next 0 --wait: exit %d: %s", code, out)
 		}
 		if hasBlockedLine(out) {
-			// wait reports blocked only for a run held at a halt (nothing moves
+			// next --wait reports blocked only for a run held at a halt (nothing moves
 			// it on without a human); a halt a Map or Sub settled prints no
 			// blocked line, and the loop goes on handing out.
 			return nil, nil // nothing to hand out: the oracle sees the blocked run
@@ -589,7 +592,7 @@ func (c *pagedExecutor) Next(run wf.RunID, _ string) ([]wf.Instruction, error) {
 	return nil, nil
 }
 
-// blockedLine reports whether a wf wait output line is a blocked event.
+// blockedLine reports whether a wf next --wait output line is a blocked event.
 func blockedLine(line string) bool { return strings.HasPrefix(line, "blocked ") }
 
 func hasBlockedLine(out string) bool {
@@ -745,11 +748,6 @@ func claimedLive(state string) bool {
 	return slices.Contains([]string{"started", "running", "stalled"}, state)
 }
 
-var (
-	claimedSessionRE = regexp.MustCompile(`(?m)^session (\S+): (\d+) live claimed units`)
-	goneLineRE       = regexp.MustCompile(`(?m)^\s*if that coordinator is gone: (.+)$`)
-)
-
 // TestKillAndResumeScenarioOffline is the offline twin of live.KillAndResume:
 // the same steps with the oracle standing in for the subagents.
 func TestKillAndResumeScenarioOffline(t *testing.T) {
@@ -779,23 +777,25 @@ func TestKillAndResumeScenarioOffline(t *testing.T) {
 	if orphans == 0 {
 		t.Fatalf("the killed coordinator left no live claimed unit: %+v", st.Units)
 	}
-	// Step 3: a fresh session knows only the state dir; the bootstrap names the dead one.
+	// Step 3: a fresh session knows only the state dir; the bootstrap names the
+	// run and its loop, and nothing of the dead session.
 	out, errOut, code := execBin(t, p.super, "next", "--state-dir", p.stateDir)
 	if code != 0 {
 		t.Fatalf("bootstrap: exit %d: %s", code, errOut)
 	}
-	m := claimedSessionRE.FindStringSubmatch(out)
-	if m == nil || m[1] != "coord-1" || m[2] != fmt.Sprint(orphans) {
-		t.Fatalf("the bootstrap does not name session coord-1 with %d live claimed units:\n%s", orphans, out)
+	if !strings.Contains(out, "You are the coordinator of workflow run "+p.run) || !strings.Contains(out, " <n> --wait --run-id "+p.run) {
+		t.Fatalf("the bootstrap does not name the run and its next --wait loop:\n%s", out)
 	}
-	gone := goneLineRE.FindStringSubmatch(out)
-	if gone == nil || !strings.Contains(gone[1], " wf heartbeat") || !strings.Contains(gone[1], "died --session coord-1") {
-		t.Fatalf("the bootstrap has no heartbeat died --session line:\n%s", out)
+	if strings.Contains(out, "coord-1") {
+		t.Errorf("the bootstrap names the dead session; its own next clears it:\n%s", out)
 	}
-	// Step 4: run that line once, as printed.
+	// Step 4: the orphans' children fetched their prompts moments ago, so they
+	// still show life within their stall threshold and a new session's next
+	// would not offer them again yet. The offline twin clears the dead session
+	// at once with the manual override instead of waiting out the threshold.
 	fresh := newPaged(t, p, "coord-2")
-	if out, code := fresh.sh(gone[1]); code != 0 {
-		t.Fatalf("%s: exit %d: %s", gone[1], code, out)
+	if out, code := fresh.run("heartbeat", "died", "--session", "coord-1"); code != 0 {
+		t.Fatalf("wf heartbeat died --session coord-1: exit %d: %s", code, out)
 	}
 	st, err = fresh.Status("")
 	if err != nil {
@@ -824,20 +824,6 @@ func TestKillAndResumeScenarioOffline(t *testing.T) {
 	if prompt := live.ResumePrompt(p.super, p.stateDir); !strings.Contains(prompt, p.super+" next --state-dir "+p.stateDir) || strings.Contains(prompt, p.run) {
 		t.Errorf("the resume prompt must name the bootstrap and not the run id: %q", prompt)
 	}
-}
-
-// sh runs a command line with sh -c, counting it as one process call.
-func (c *pagedExecutor) sh(line string) (string, int) {
-	c.t.Helper()
-	c.calls++
-	cmd := coordCmd(exec.Command("sh", "-c", line))
-	out, err := cmd.CombinedOutput()
-	if ee, ok := err.(*exec.ExitError); ok {
-		return string(out), ee.ExitCode()
-	} else if err != nil {
-		c.t.Fatalf("sh -c %q: %v", line, err)
-	}
-	return string(out), 0
 }
 
 // snapshot lists every file under roots with a hash of its content, so a
@@ -959,9 +945,9 @@ func fakeWf(t *testing.T, waitOut string) *pagedExecutor {
 	t.Helper()
 	dir := t.TempDir()
 	script := "#!/bin/sh\n" +
-		"case \"$2\" in\n" +
-		"next) if [ -e \"" + dir + "/seen\" ]; then echo '[{\"Kind\":\"manual verification\"}]'; else : > \"" + dir + "/seen\"; echo '[]'; fi ;;\n" +
-		"wait) echo '" + waitOut + "' ;;\n" +
+		"case \"$2 $4\" in\n" +
+		"'next --wait') echo '" + waitOut + "' ;;\n" +
+		"next*) if [ -e \"" + dir + "/seen\" ]; then echo '[{\"Kind\":\"manual verification\"}]'; else : > \"" + dir + "/seen\"; echo '[]'; fi ;;\n" +
 		"esac\n"
 	bin := filepath.Join(dir, "super")
 	if err := os.WriteFile(bin, []byte(script), 0o755); err != nil {
@@ -970,11 +956,11 @@ func fakeWf(t *testing.T, waitOut string) *pagedExecutor {
 	return &pagedExecutor{t: t, bin: bin, stateDir: dir, session: "s"}
 }
 
-// wait reports blocked only for a held run: a wait with no blocked line (an
-// absorbed Map child halt prints none) keeps the loop handing out, while a
-// blocked line stops it with nothing.
+// next --wait reports blocked only for a held run: a wait with no blocked
+// line (an absorbed Map child halt prints none) keeps the loop handing out,
+// while a blocked line stops it with nothing.
 func TestPagedNextGoesOnPastAbsorbedHalt(t *testing.T) {
-	ins, err := fakeWf(t, "done Build").Next("r", "")
+	ins, err := fakeWf(t, "nothing yet: recompute n and run next again").Next("r", "")
 	if err != nil || len(ins) != 1 {
 		t.Fatalf("Next = %+v, %v; want the loop to go on and hand out the next instruction", ins, err)
 	}

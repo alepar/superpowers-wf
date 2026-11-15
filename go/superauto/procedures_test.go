@@ -491,7 +491,6 @@ func TestRefusalRulesInCoordinatorText(t *testing.T) {
 	for file, wants := range map[string][]string{
 		"super-code/coordinator-card.md": {"Ran and failed:",
 			"A refusal that says your attempt is still open tells you what to fix: fix it and run it again; never re-run a command that was accepted. A refused `done` is the child's to fix, a failed attempt is the engine's to retry, and the coordinator never reruns `done` for a child.",
-			"When `started` is refused, log the refusal and continue the loop; it never stops the run.",
 			"One child's failure belongs to that child; never hold or pause sibling children over it."},
 		"super-code/coordinator-workflow.md": {"Refused is not ran-and-failed.", "requests escalation",
 			"Each escalation is recorded in the run report (command, reason, outcome)", "each sandbox escalation an agent or the coordinator reports (command, reason, outcome)",
@@ -512,19 +511,37 @@ func TestRefusalRulesInCoordinatorText(t *testing.T) {
 			}
 		}
 	}
-	// The card carries the engine bootstrap's escalation line verbatim, as
-	// wf.Bootstrap renders it.
-	var line string
-	for _, l := range strings.Split(wf.Bootstrap(wf.RunStatus{Run: "run", Harness: "claude"}, "./super", "/state"), "\n") {
-		if strings.Contains(l, "When the sandbox blocks a command the task needs, request escalation") {
-			line = strings.TrimSpace(l)
-		}
+	// The escalation rule is the child's: the engine carries it in the
+	// Finishing block of every fetched prompt, and the card names the same
+	// rule in the same words.
+	r := newTopRun(t)
+	reg := wf.NewAdapters()
+	if err := reg.Register(r.world); err != nil {
+		t.Fatal(err)
 	}
-	if line == "" {
-		t.Fatal("the engine bootstrap has no sandbox escalation line")
+	x := wf.NewEngine(wf.MemJournal(), reg, wf.EngineOptions{Defs: []*wf.Def{fakedDefinition()}, Harness: "claude"})
+	run, err := x.Run(fakedDefinition(), r.params, Options{Autonomous: true})
+	if err != nil {
+		t.Fatal(err)
 	}
-	if card, err := os.ReadFile(filepath.Join(skills, "super-code/coordinator-card.md")); err != nil || !strings.Contains(string(card), "\n- "+line+"\n") {
-		t.Errorf("coordinator-card.md lacks the bootstrap's escalation line verbatim (%v):\n%s", err, line)
+	ins, err := x.HandOut(run, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(ins) == 0 || ins[0].Kind != wf.InstructionAgent {
+		t.Fatalf("no agent unit was handed out: %+v", ins)
+	}
+	prompt, err := x.Prompt(run, ins[0].Name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const rule, refusedRule = "When the sandbox blocks a command the task needs, request escalation", "If escalation is refused, that is still"
+	_, finishing, ok := strings.Cut(prompt, "## Finishing")
+	if !ok || !strings.Contains(finishing, rule) || !strings.Contains(finishing, refusedRule) || !strings.Contains(finishing, "--escalated '<command>: <reason>: <outcome>'") {
+		t.Fatalf("the fetched prompt's Finishing block lacks the sandbox escalation rule:\n%s", finishing)
+	}
+	if card, err := os.ReadFile(filepath.Join(skills, "super-code/coordinator-card.md")); err != nil || !strings.Contains(string(card), "\n- "+rule) || !strings.Contains(string(card), refusedRule) {
+		t.Errorf("coordinator-card.md lacks the prompt's escalation rule %q (%v)", rule, err)
 	}
 	// The fix-and-rerun rule covers only a refusal that leaves the attempt
 	// open: an exit 5 without the still-open line stands as final, so no wf

@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -10,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 	"github.com/alepar/superpowers-wf/go/evals/evalenv"
 	"github.com/alepar/superpowers-wf/go/superauto"
 )
@@ -119,7 +121,14 @@ func TestConfigurationSmoke(t *testing.T) {
 	}
 	superRun(t, bin, home, evalDir, "wf", "started", "--state-dir", state, unit,
 		"--harness", "smoke", "--session", "s1", "--agent", "a1", "--transcript", filepath.Join(tmp, "transcript"))
-	prompt, _ := superRun(t, bin, home, evalDir, "wf", "prompt", "--state-dir", state, unit)
+	// The full rendered prompt (--json): with its Finishing block the prompt is
+	// too long to print inline, and wf prompt alone names its part files.
+	fetched, _ := superRun(t, bin, home, evalDir, "wf", "prompt", "--state-dir", state, unit, "--json")
+	var fetch wf.PromptFetch
+	if err := json.Unmarshal([]byte(fetched), &fetch); err != nil {
+		t.Fatalf("wf prompt --json: %v\n%s", err, fetched)
+	}
+	prompt := fetch.Prompt
 
 	promptFile := filepath.Join(build.SkillsDir, "super-design", "root-brainstorm-prompt.md")
 	raw, err := os.ReadFile(promptFile)

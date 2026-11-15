@@ -68,9 +68,9 @@ tokens and wall time, so it is a check run by hand (or by the orchestrator in a 
 phase), never by `go test`.
 
 1. Build the binary outside the repository, so the build leaves no untracked file in the
-   module. The run is started and driven with `./super` (`cmd/super`, the paged verbs
-   under `wf`: `wf next <n>`, `started`, `prompt`, `done`, `wait`, `heartbeat`,
-   `status --json`), which also carries `eval tinycalc prepare` and `verify`. The
+   module. The run is started and driven with `./super` (`cmd/super`: the coordinator
+   loop `wf next <n> --wait`, the children's `wf prompt --claim` and `wf done`, and
+   `heartbeat` for a stall), which also carries `eval tinycalc prepare` and `verify`. The
    printed commands name `super` by absolute path:
 
    ```
@@ -106,8 +106,10 @@ phase), never by `go test`.
    orchestrator selects it for a second live run. A coordinator drives until roast scout units
    are claimed; the orchestrator kills that session without letting it submit; a fresh
    session is told only the state dir (`live.ResumePrompt`: run `"$SUPER" next --state-dir
-   <dir>`), runs the bootstrap's `wf heartbeat died --session <old>` line once and finishes the
-   run. Its offline twin is `TestKillAndResumeScenarioOffline`, the same steps with the oracle.
+   <dir>`) and runs the bootstrap's loop to the end: its `next` offers the dead session's units
+   again once their children show no life (degraded `orphan` records). Its offline twin is
+   `TestKillAndResumeScenarioOffline`, the same steps with the oracle, which clears the dead
+   session at once with the manual `wf heartbeat died --session <old>`.
 
 4. Verify:
 

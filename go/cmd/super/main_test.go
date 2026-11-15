@@ -471,10 +471,18 @@ func (c *coordinator) subagent(ctx context.Context, in wf.Instruction, r role, t
 	prompt := ""
 	if !r.orphan { // an orphan fetched its prompt before the coordinator died, in spawn
 		var code int
-		if prompt, code = s.wfCLI("prompt", in.Name); code != 0 {
-			s.fail("wf prompt %s: exit %d: %s", in.Name, code, prompt)
+		// --json: the whole prompt, which a long one prints only as part files.
+		var raw string
+		if raw, code = s.wfCLI("prompt", in.Name, "--json"); code != 0 {
+			s.fail("wf prompt %s: exit %d: %s", in.Name, code, raw)
 			return
 		}
+		var fetch wf.PromptFetch
+		if err := json.Unmarshal([]byte(raw), &fetch); err != nil {
+			s.fail("wf prompt %s --json: %v: %s", in.Name, err, raw)
+			return
+		}
+		prompt = fetch.Prompt
 	} else {
 		<-ctx.Done()
 		return
@@ -578,8 +586,12 @@ func (s *smoke) checkErrs() {
 	s.errs = nil
 }
 
-// resume is what a fresh coordinator does first: print the bootstrap and run
-// the heartbeat line it names for each earlier session. It returns the
+// resume is what a fresh coordinator does first: print the bootstrap, which
+// names the run and its one-call loop and nothing about earlier sessions. Each
+// gone session's units are then cleared with the manual override, `wf
+// heartbeat died --session`: a new session's own next clears them (B4) only
+// when the engine can tell the sessions apart, and the eval state dir's env
+// sidecar scrubs the session variables it reads them from. It returns the
 // bootstrap.
 func (s *smoke) resume(gone ...string) string {
 	s.t.Helper()
@@ -587,24 +599,15 @@ func (s *smoke) resume(gone ...string) string {
 	if code != 0 {
 		s.t.Fatalf("./super next: exit %d: %s", code, boot)
 	}
+	if !strings.Contains(boot, "You are the coordinator of workflow run "+string(s.run)) || !strings.Contains(boot, " wf next --state-dir ") || !strings.Contains(boot, " <n> --wait --run-id "+string(s.run)) {
+		s.t.Errorf("the bootstrap does not name the run and its next --wait loop:\n%s", boot)
+	}
 	for _, sess := range gone {
-		if !strings.Contains(boot, "session "+sess+":") {
-			s.t.Errorf("the bootstrap does not name session %s with live claimed units:\n%s", sess, boot)
+		if strings.Contains(boot, "session "+sess) {
+			s.t.Errorf("the bootstrap names the earlier session %s; a new coordinator's next clears it:\n%s", sess, boot)
 		}
-		line := ""
-		for _, l := range strings.Split(boot, "\n") {
-			// The engine may end the line with --run-id <run>.
-			if strings.Contains(l, "wf heartbeat") && (strings.HasSuffix(l, " died --session "+sess) || strings.Contains(l, " died --session "+sess+" --run-id ")) {
-				line = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(l), "if that coordinator is gone:"))
-			}
-		}
-		if line == "" {
-			s.t.Fatalf("the bootstrap has no heartbeat died line for session %s:\n%s", sess, boot)
-		}
-		cmd := exec.Command("sh", "-c", line)
-		cmd.Dir = s.dir
-		if out, err := cmd.CombinedOutput(); err != nil {
-			s.t.Fatalf("%s: %v\n%s", line, err, out)
+		if out, code := s.wfCLI("heartbeat", "died", "--session", sess); code != 0 {
+			s.t.Fatalf("wf heartbeat died --session %s: exit %d: %s", sess, code, out)
 		}
 	}
 	return boot
@@ -922,10 +925,7 @@ func TestSuperResumeAcrossHarnesses(t *testing.T) {
 	a.startedMu.Unlock()
 	// cancel the dead coordinator, but not the live one's subagent: it waits on its own release
 	cancel()
-	boot := s.resume("a-dead")
-	if strings.Contains(boot, "session a-live: ") && !strings.Contains(boot, "--session a-live") {
-		t.Errorf("bootstrap lines for a-live are malformed:\n%s", boot)
-	}
+	s.resume("a-dead")
 
 	// B resumes, declaring another harness, and drives the run
 	b := newCoordinator(s, "b1", "codex")
@@ -1208,7 +1208,7 @@ func TestPhaseOneLinkedDriverContract(t *testing.T) {
 				if in.Output == "" || !strings.Contains(in.Output, filepath.Join(state, "runs", string(run), "out")+string(os.PathSeparator)) {
 					t.Fatalf("allocated output outside selected state: %+v", in)
 				}
-				prompt := call("prompt", in.Name)
+				prompt := fullPrompt(t, call("prompt", in.Name, "--json"))
 				if !strings.Contains(prompt, in.Output) {
 					t.Fatal("prompt lost allocated output")
 				}
@@ -1236,7 +1236,7 @@ func TestPhaseOneLinkedDriverContract(t *testing.T) {
 				for i := 0; i < 2; i++ {
 					call("started", in.Name, "--harness", harness, "--session", "s1", "--agent", "a1", "--transcript", transcript)
 				}
-				if repeated := call("prompt", in.Name); !strings.Contains(repeated, in.Output) {
+				if repeated := fullPrompt(t, call("prompt", in.Name, "--json")); !strings.Contains(repeated, in.Output) {
 					t.Fatal("metadata attachment changed allocated path")
 				}
 				// Missing allocated data cannot settle this claimed attempt: it is
@@ -1322,4 +1322,15 @@ func TestPhaseOneLinkedDriverContract(t *testing.T) {
 			})
 		}
 	}
+}
+
+// fullPrompt is the whole prompt of a wf prompt --json fetch: a long prompt
+// prints only its part files.
+func fullPrompt(t *testing.T, raw string) string {
+	t.Helper()
+	var fetch wf.PromptFetch
+	if err := json.Unmarshal([]byte(raw), &fetch); err != nil {
+		t.Fatalf("wf prompt --json: %v\n%s", err, raw)
+	}
+	return fetch.Prompt
 }

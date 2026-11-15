@@ -212,7 +212,8 @@ func TestInstallRefusesMissingRepo(t *testing.T) {
 }
 
 // The binary serves every entry: run starts each (superauto by default), and
-// next prints the bootstrap and the wf verbs answer from the state dir alone.
+// next prints the bootstrap and the wf verbs answer from the state dir alone
+// (wf next with a count of 0: a hand-out of nothing still reports the run).
 func TestEntriesThroughTheBinary(t *testing.T) {
 	for _, tool := range []string{"git", "bd"} {
 		if _, err := exec.LookPath(tool); err != nil {
@@ -268,7 +269,7 @@ func TestEntriesThroughTheBinary(t *testing.T) {
 		}
 		// A run that has already ended prints its single ended instruction and
 		// exits 7; every other entry answers with exit 0.
-		code, out = cli("wf", "next", "--state-dir", state)
+		code, out = cli("wf", "next", "--state-dir", state, "0")
 		ok := code == 0
 		if c.ended {
 			ok = code == 7 && strings.Contains(out, `"kind": "ended"`)
