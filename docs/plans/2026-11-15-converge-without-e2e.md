@@ -65,6 +65,48 @@ hour) on a small fixture is the first model run for every landing that changes t
 definition. Claude and Codex e2e runs follow only when that passes. A weak model reaches a
 definition's failures sooner and cheaper than a strong one papers over them.
 
+## E. Carry on from where a run died, on a fixed binary (engine)
+
+User question (2026-11-15): can a run be resumed where it died after the binary is fixed, or
+rolled back a step and resumed. Today it can't: a fixed definition has a new hash, and resume
+refuses with `ErrDefChanged` unless someone hand-writes a `Migration`; an ended run can only start
+a successor at fixed entry points; nothing rewinds. So every fix is checked by a new run from the
+start. Rung 3's design (15 minutes) and p2r2's 17 built tasks would both have been kept.
+
+E1. **Resume adopts a compatible definition by itself.** `wf resume --adopt` (also accepted by
+`next`) compares the run's live instances with the new definition. If every live state still
+exists under the same qualified name with the same result type, the engine journals `migrated`
+with both hashes and carries on. If not, it refuses and lists the states that vanished or changed,
+which is when a hand-written `Migration` is needed. Adoption is always explicit and always
+journaled, so the report shows a run that changed binaries.
+
+E2. **Rewind is a fork, never a truncation.** The journal is the state, so
+`wf dev rewind <run> --to <seq | state-instance>` creates a successor run whose journal is the
+prefix up to that point, plus a `rewound` record naming the source run and seq. The old run is
+left as it was. Units after the point are simply not done yet in the fork. Common forms:
+- `--to died`: the state that failed, ended the run or was running when it stopped. Its effects
+  were journaled as intents and are reconciled as after a crash, so this is always allowed. It is
+  the "fix the binary, carry on" case, including out of a terminal state reached by a bug;
+- `--to <earlier state>`: allowed when every effect between that point and the end is keyed
+  idempotent or declares an `Undo`. Otherwise the rewind is refused and names the first effect in
+  the way. Git effects on the run's own branch get an engine-provided undo (the head is recorded
+  at each transition; rewind resets the run branch to it). Tracker writes do not, so a rewind past
+  one needs the definition to say how.
+
+E3. **Replay a recorded run against a new definition, with no model.**
+`wf dev replay <run> --def <new binary>` feeds the recorded agent results and effect results to
+the new definition in the Sim until the two diverge, and prints the first difference (state,
+route taken then and now). A fix is shown to pass the point of death before any model runs, and a
+kept journal becomes a regression case (it joins section B's failing seeds).
+
+E4. **The loop for a run defect** becomes: fix, `replay` the dead run to see the fix take the
+other route, `rewind --to died` with `--adopt`, and let the same coordinator or a new one carry
+on. A fresh run from the start is for the smoke test, not for checking a fix.
+
+Tests: rung 3's journal replayed on the D1 fix passes PromoGated; a rewind to died out of
+DesignStopped continues into the descend; a rewind past a tracker write is refused with the effect
+named; an incompatible definition refuses adoption and lists the states.
+
 ## Rule for fixes from here
 
 A fix for a run defect lands with the lint or the seed that would have found it. A fix that adds a
@@ -74,7 +116,9 @@ protocol or the prompt, not in another gate.
 
 ## Order and size
 
-A (small, mostly graph walks the lint already does), then B, then C and D. About one session.
+A (small, mostly graph walks the lint already does), then B, then C and D, about one session.
+E1 and E2's `--to died` next (small: the fold and migration exist), then E3, then earlier-state
+rewind. About one more session.
 
 ## Done means
 
