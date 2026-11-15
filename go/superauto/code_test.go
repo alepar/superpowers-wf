@@ -1401,6 +1401,41 @@ func mergeKeys(w *wftest.World) []string {
 	return keys
 }
 
+// A merge the integration worktree refuses (h3c ju3.18: an uncommitted spec
+// edit there) cannot drop the task's work: the containment check finds it
+// unmerged, the task rebases, and the merge is retried and lands. The
+// degraded record says so.
+func TestRefusedMergeRebasesAndLands(t *testing.T) {
+	w := newGateWorld()
+	newTracker(w, trackedBead{ID: "t1"})
+	refused := false
+	wftest.FailApplyIf(w, func(e wf.ExternalEffect) string {
+		if e.Adapter == "git" && e.Op == "merge" && !refused {
+			refused = true
+			return "git merge: exit 2: error: Your local changes to the following files would be overwritten by merge"
+		}
+		return ""
+	})
+	wftest.ExitOnce(w, 1, "git", "merge-base", "--is-ancestor") // the refused merge left the task unmerged
+	steps := append(append(taskScript(headH1), wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseDone, Head: headH2, Onto: ontoO1})), finishScript()...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
+	if !refused || tr.Terminal() != "harnessDrained" || rebaseVisits(tr) != 1 {
+		t.Fatalf("refused %v, terminal %q, rebases %d, route %v", refused, tr.Terminal(), rebaseVisits(tr), tr.Route())
+	}
+	if keys := mergeKeys(w); len(keys) != 2 || !strings.HasSuffix(keys[1], headH2) {
+		t.Errorf("git.merge keys %v, want the refused one and the rebased one", keys)
+	}
+	found := false
+	for _, r := range tr.Journal() {
+		if r.Kind == wf.JournalDegraded && strings.Contains(string(r.Data), "sends the unmerged task to Rebase") {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("the refused merge's degraded record does not say it was routed to Rebase")
+	}
+}
+
 // TestMergeConflictTakesRebaseThenLands: the first containment check misses (the
 // runtime aborted a conflicting merge), the task takes its one Rebase pass, and
 // the merge is retried at the rebased head and lands.
@@ -2168,7 +2203,8 @@ func newGitTaskRun(t *testing.T) *gitTaskRun {
 		t.Fatal(err)
 	}
 	h := codeHarness(false)
-	g.e = wf.NewEngine(g.j, reg, wf.EngineOptions{Defs: []*wf.Def{h}, Workspace: repo})
+	runDir := t.TempDir() // allocated artifacts (the implementer's evidence) live under its records
+	g.e = wf.NewEngine(g.j, reg, wf.EngineOptions{Defs: []*wf.Def{h}, Workspace: repo, RunDir: func(wf.RunID) string { return runDir }})
 	params := harnessParams(t)
 	params["worktree"], params["integrationWorktree"] = repo, repo
 	run, err := g.e.Run(h, params, nil)
@@ -3135,5 +3171,80 @@ func TestHeldTaskIsOfferedAgainWhenItsBlockerCloses(t *testing.T) {
 			}
 		}
 		t.Fatalf("t1 was not offered again while t2 was in flight; issued %v", ids)
+	}
+}
+
+// h3c ju3.17: the same cause blocking a task twice (its Close refused after a
+// RESOLVE) files one blocker bead: the second Blocker visit finds the bead
+// that carries the cause and files nothing, and BlockerEdge edges the task on
+// it.
+func TestSameBlockerCauseFilesOneBead(t *testing.T) {
+	w := codeNullWorld()
+	var filed []bd.Issue
+	wftest.OnApply(w, func(e wf.ExternalEffect) {
+		if e.Adapter == "bd" && e.Op == "create" {
+			raw, _ := json.Marshal(e.Args["issue"])
+			var is bd.Issue
+			if json.Unmarshal(raw, &is) == nil && strings.HasPrefix(is.Title, "blocker: ") {
+				is.ID = fmt.Sprintf("blocker-%d", len(filed)+1)
+				filed = append(filed, is)
+			}
+		}
+	})
+	wftest.WrapRead(w, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
+		return func(d wf.ObservationDesc) (json.RawMessage, bool) {
+			if label, _ := d.Args["label"].(string); d.Adapter == "bd" && d.Op == "list" && strings.HasPrefix(label, "key:bd/blocker/") {
+				raw, _ := json.Marshal(append([]bd.Issue{}, filed...))
+				return raw, true
+			}
+			return next(d)
+		}
+	})
+	bad := wftest.SubmitAt("Implement", codeImplOut{Status: implDone})
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(script(
+		exhaust(2, bad),
+		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageResolve}),
+		exhaust(2, bad))...)
+	// The second blocker after a RESOLVE quarantines the task.
+	if !routed(tr, "super-code/task/TaskQuarantined") {
+		t.Fatalf("route %v, want the task quarantined", tr.Route())
+	}
+	if len(filed) != 1 {
+		t.Fatalf("blocker beads filed %d (%v), want one for the one cause", len(filed), filed)
+	}
+	edged := false
+	for _, e := range wftest.Applied(w) {
+		if e.Adapter == "bd" && e.Op == "dep_add" && e.Args["blocker"] == "blocker-1" {
+			edged = true
+		}
+	}
+	if !edged {
+		t.Error("the task was not edged on the one blocker bead")
+	}
+}
+
+// h3c ju3.1, ju3.17: the implementer's evidence goes to an allocated path
+// under the run's records, outside the task worktree that Close removes; the
+// prompt names it and no longer points into the worktree.
+func TestImplementerEvidenceIsOutsideTheWorktree(t *testing.T) {
+	w := newGateWorld()
+	newTracker(w, trackedBead{ID: "t1"})
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(append(taskScript(headH1), finishScript()...)...)
+	prompt := firstIssued(t, tr)["Implement"].Prompt
+	i := strings.Index(prompt, "- evidence: ")
+	if i < 0 {
+		t.Fatalf("the Implement prompt names no evidence artifact:\n%s", prompt)
+	}
+	line, _, _ := strings.Cut(prompt[i:], "\n")
+	if !strings.Contains(line, "/records/artifacts/") || strings.Contains(line, "--task-") || !strings.Contains(line, "optional") {
+		t.Fatalf("evidence artifact %q, want an optional path under the run's records", line)
+	}
+	// The real prompt (the harness's is a stub) sends evidence there.
+	real, err := os.ReadFile(filepath.Join("..", "..", "skills", "super-code", "implementer-prompt.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(real), "evidence/[TASK_ID]") || !strings.Contains(string(real), "goes into the `evidence`\ndirectory listed under Artifacts") {
+		t.Fatal("implementer-prompt.md does not send evidence to the evidence artifact")
 	}
 }

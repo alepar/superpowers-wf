@@ -97,6 +97,7 @@ var wantFailureRoutes = []string{
 	"super-design/Decompose: tree filed => PromoReview | blocked -> DesignStopped",
 	"super-design/DesignFixClaims: fixed: re-roast => DesignRoast | blocked -> DesignStopped",
 	"super-design/DesignFixItems: work items written => Fix | blocked -> DesignStopped",
+	"super-design/Fix: fixed: record the claims => DesignFixClaims | blocked -> DesignStopped",
 	"super-design/GraphPassApply: graph pass recorded => GraphPassGated | blocked -> GraphPassTrackerRefused",
 	"super-design/KeyAbs: abstractions applied => Decompose | blocked -> DesignStopped",
 	"super-design/LedgerCheck: no open work: onward => LedgerOnwardGated | blocked -> DesignStopped",

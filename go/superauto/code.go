@@ -963,6 +963,10 @@ type (
 	// codeBlockerOut carries the reason into the blocker bead.
 	codeBlockerOut struct {
 		Reason string `json:"reason"`
+		// Known is this task's blocker bead that already carries this cause
+		// (filed by an earlier visit of Blocker), "" when none does: one bead
+		// per cause.
+		Known string `json:"known"`
 	}
 	// codeBlockerEdgeOut is the filed blocker bead's id, which the edge that
 	// blocks the task on it names.
@@ -1126,6 +1130,10 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// fixed {taskBase} SHA.
 	wf.Hold(prepare, mergeLock)
 	impl := wf.NewAgent[Implement, codeImplOut](d).Dispatch(wf.ModelTier(wf.TierStandard)).GitAuthority(GitAuthorityFor())
+	// The implementer's evidence goes to an allocated directory under the
+	// run's records, outside every worktree: evidence left in the task
+	// worktree made Close's worktree remove refuse it (h3c ju3.1, ju3.17).
+	wf.NewArtifact[string](impl, "evidence").Optional()
 	review := wf.NewAgent[Review, codeReviewVerdict](d).Dispatch(wf.ModelTier(wf.TierStandard))
 	fix := wf.NewAgent[Fix, codeFixOut](d).Dispatch(wf.ModelTier(wf.TierStandard)).GitAuthority(GitAuthorityFor())
 	rebase := wf.NewAgent[Rebase, codeRebaseOut](d).Dispatch(wf.ModelTier(wf.TierStandard)).GitAuthority(GitAuthorityFor())
@@ -1173,42 +1181,21 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		}
 		return closeMerged, nil
 	})
+	// The task's blocker beads in this run (by the key label the runtime
+	// stamps): Blocker reuses one that carries the same cause, BlockerEdge
+	// edges the task on it.
+	blockerBead := bd.ListByLabel(blockerKeyLabel())
 	blocker := wf.NewCompute[Blocker, codeBlockerOut](d, func(c wf.Ctx) (codeBlockerOut, error) {
-		// A blocked stage (its agent ran `wf failed --class blocked`, or its
-		// step settled blocked) entered Blocker on its OnClass(Blocked) route,
-		// which binds the failure's cause: the bead carries it verbatim, with
-		// the stage the blockedAt counters name (a failed edge effect is such a
-		// cause: the effect and its error); a stage that failed otherwise (two failed or refused
-		// attempts, an INVALID review twice, a merge that did not land) names
-		// the stage.
-		id := wf.InputOf[TaskItem](c).ID
-		if cause := wf.BlockedCause(c); strings.HasPrefix(cause, "edge effect ") {
-			return codeBlockerOut{Reason: "task " + id + ": an edge effect failed: " + strings.TrimPrefix(cause, "edge effect ")}, nil
-		} else if cause != "" {
-			stage := "a stage"
-			for _, st := range blockedStages {
-				if c.Count(blockedAt[st]) > 0 {
-					stage = "stage " + st
-					break
-				}
-			}
-			return codeBlockerOut{Reason: "task " + id + ": " + stage + " blocked: " + cause}, nil
-		}
-		for _, st := range blockedStages {
-			if c.Count(blockedAt[st]) > 0 {
-				return codeBlockerOut{Reason: "task " + id + ": stage " + st + " blocked: its agent reported a cause only a human can clear (wf failed --class blocked)"}, nil
+		out := codeBlockerOut{Reason: blockerReason(c, blockedStages, failedStages, blockedAt, failedAt)}
+		// An unreadable tracker files the bead as before: a duplicate is
+		// better than a blocker the human never sees.
+		if beads, err := wf.Observed(c, blockerBead); err == nil {
+			if b, ok := blockerFor(beads, out.Reason); ok {
+				out.Known = b.ID
 			}
 		}
-		for _, st := range failedStages {
-			if st == "Build" && c.Count(failedAt[st]) > 0 {
-				return codeBlockerOut{Reason: "task " + id + ": stage Build failed (the integration build was red after the rebase, or the tip moved under the merge lock); a red merge was reset where its first parent allowed"}, nil
-			}
-			if c.Count(failedAt[st]) > 0 {
-				return codeBlockerOut{Reason: "task " + id + ": stage " + st + " failed (attempts spent or refused, or the merge did not land)"}, nil
-			}
-		}
-		return codeBlockerOut{Reason: "task " + id + ": a stage failed before the blocker (no stage recorded)"}, nil
-	})
+		return out, nil
+	}).Observes(blockerBead)
 	triage := wf.NewAgent[Triage, codeTriageOut](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Effort("high"))
 
 	merged := wf.NewTerminal[TaskDone](d, wf.Success)
@@ -1237,16 +1224,19 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// blocked; a missing diff and a bead that did not close are what the blocker
 	// and its triage exist for, except the blocker bead itself, whose failure
 	// leaves the task blocked.
-	blockerBead := bd.ListByLabel(blockerKeyLabel())
 	blockerEdge := wf.NewCompute[BlockerEdge, codeBlockerEdgeOut](d, func(c wf.Ctx) (codeBlockerEdgeOut, error) {
 		beads, err := wf.Observed(c, blockerBead)
 		if err != nil {
 			return codeBlockerEdgeOut{}, err
 		}
-		if len(beads) == 0 {
-			return codeBlockerEdgeOut{}, fmt.Errorf("no blocker bead labelled %s", blockerKeyLabel())
+		b, ok := blockerFor(beads, wf.ComputedOf(c, blocker).Reason)
+		if !ok {
+			if len(beads) == 0 {
+				return codeBlockerEdgeOut{}, fmt.Errorf("no blocker bead labelled %s", blockerKeyLabel())
+			}
+			b = beads[0]
 		}
-		return codeBlockerEdgeOut{BlockerID: beads[0].ID, Reopen: beads[0].Status == bd.Closed,
+		return codeBlockerEdgeOut{BlockerID: b.ID, Reopen: b.Status == bd.Closed,
 			Quarantine: c.Count(quarantines) > 0}, nil
 	}).Observes(blockerBead)
 
@@ -1376,7 +1366,9 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// MergeGuard: an open bead merges; one closed elsewhere ends the task done
 	// and unmerged, its worktree kept as the record of the unmerged work. The
 	// one keyed git.Merge rides on the edge into Merge, under the merge lock.
-	toMerge := mergeGuard.To(merge, "bead open: merge").Optional().With(
+	// A refused merge does not stop the edge: Merge's containment check finds
+	// the task unmerged and routes it to Rebase, then to its blocker.
+	toMerge := mergeGuard.To(merge, "bead open: merge").OptionalRoutedBy("merge refused: Merge's containment check sends the unmerged task to Rebase, then to its blocker").With(
 		git.Merge(wf.KeyOf("merge", "{id}", "{head}"), "{worktree}", "{head}", "task-{id}", true))
 	notOurs := mergeGuard.To(closedElsewhere, "bead closed elsewhere: done, not merged")
 	mergeGuard.Route(func(closed bool, _ wf.Ctx) wf.Edge[MergeGuard] {
@@ -1478,7 +1470,16 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		Labels:      []string{"blocker"},
 		Description: blockerDescription,
 	}))
-	blocker.Then(toFiled)
+	// The same cause again (a Close refused a second time) files nothing: the
+	// bead that carries it is the task's blocker, reopened by BlockerEdge if a
+	// human closed it (h3c ju3.17 had two beads for one cause).
+	toKnown := blocker.To(triage, "blocker already filed for this cause")
+	blocker.Route(func(o codeBlockerOut, _ wf.Ctx) wf.Edge[Blocker] {
+		if o.Known != "" {
+			return toKnown
+		}
+		return toFiled
+	}, toFiled, toKnown)
 	blocker.Retry(wf.Retry[Blocker](wf.Const(1), blocker.To(blockedT, "blocker failed x1: held")).
 		OnClass(wf.Blocked, blocker.To(blockedT, "blocker bead not filed: held")))
 	// The edge task blocked-by blocker makes bd ready tell the truth: the held
@@ -1761,4 +1762,53 @@ func codeSweepLine(input CodeInput, sweep codeSweepOut) string {
 		return "not-run"
 	}
 	return sweep.Line
+}
+
+// blockerReason is the cause a task's blocker bead carries.
+func blockerReason(c wf.Ctx, blockedStages, failedStages []string, blockedAt, failedAt map[string]wf.Counter) string {
+	// A blocked stage (its agent ran `wf failed --class blocked`, or its
+	// step settled blocked) entered Blocker on its OnClass(Blocked) route,
+	// which binds the failure's cause: the bead carries it verbatim, with
+	// the stage the blockedAt counters name (a failed edge effect is such a
+	// cause: the effect and its error); a stage that failed otherwise (two failed or refused
+	// attempts, an INVALID review twice, a merge that did not land) names
+	// the stage.
+	id := wf.InputOf[TaskItem](c).ID
+	if cause := wf.BlockedCause(c); strings.HasPrefix(cause, "edge effect ") {
+		return "task " + id + ": an edge effect failed: " + strings.TrimPrefix(cause, "edge effect ")
+	} else if cause != "" {
+		stage := "a stage"
+		for _, st := range blockedStages {
+			if c.Count(blockedAt[st]) > 0 {
+				stage = "stage " + st
+				break
+			}
+		}
+		return "task " + id + ": " + stage + " blocked: " + cause
+	}
+	for _, st := range blockedStages {
+		if c.Count(blockedAt[st]) > 0 {
+			return "task " + id + ": stage " + st + " blocked: its agent reported a cause only a human can clear (wf failed --class blocked)"
+		}
+	}
+	for _, st := range failedStages {
+		if st == "Build" && c.Count(failedAt[st]) > 0 {
+			return "task " + id + ": stage Build failed (the integration build was red after the rebase, or the tip moved under the merge lock); a red merge was reset where its first parent allowed"
+		}
+		if c.Count(failedAt[st]) > 0 {
+			return "task " + id + ": stage " + st + " failed (attempts spent or refused, or the merge did not land)"
+		}
+	}
+	return "task " + id + ": a stage failed before the blocker (no stage recorded)"
+}
+
+// blockerFor is the bead of beads that carries cause, by the Cause line of
+// blockerDescription.
+func blockerFor(beads []bd.Issue, cause string) (bd.Issue, bool) {
+	for _, b := range beads {
+		if strings.Contains(b.Description, "Cause: "+cause+"\n") {
+			return b, true
+		}
+	}
+	return bd.Issue{}, false
 }

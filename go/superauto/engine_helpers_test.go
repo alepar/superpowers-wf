@@ -61,7 +61,10 @@ func newHarness(t *testing.T, d *wf.Def, rt wf.AdapterRuntime) *harness {
 			t.Fatal(err)
 		}
 	}
-	h.e = wf.NewEngine(h.j, h.reg, wf.EngineOptions{Clock: func() time.Time { return h.now }, Defs: []*wf.Def{d}})
+	// A run directory, as every real run has: allocated artifacts (the
+	// implementer's evidence) live under its records.
+	runDir := t.TempDir()
+	h.e = wf.NewEngine(h.j, h.reg, wf.EngineOptions{Clock: func() time.Time { return h.now }, Defs: []*wf.Def{d}, RunDir: func(wf.RunID) string { return runDir }})
 	return h
 }
 

@@ -43,15 +43,16 @@ the only bd action you take: the run files the blocker bead for a blocked task, 
 
 ## Where you write
 
-Every file you create or change — code, tests, evidence, logs, scratch output — goes inside
-[WORKTREE]. The one file you write outside it is [REPORT_FILE], in the git-ignored plan workspace.
+Every file you create or change — code, tests, scratch output — goes inside [WORKTREE], except
+two: [REPORT_FILE], in the git-ignored plan workspace, and your evidence (below).
 Never write into the integration worktree or the user's checkout, even when a path in the brief, a
 clarification, or your dispatch points there: any path outside [WORKTREE] that you were not given
 as a write target is read-only. A stray file in the integration worktree blocks every later merge.
 This applies to the fix pass too.
 
-Evidence the brief asks you to keep (a capture, a log a reviewer needs) goes where the brief names,
-else under `evidence/[TASK_ID]/` in [WORKTREE]. Never name a deliverable `findings.md` or
+Evidence the brief asks you to keep (a capture, a log a reviewer needs) goes into the `evidence`
+directory listed under Artifacts at the end of these instructions (create it), never into
+[WORKTREE]: a worktree left with untracked files cannot be removed when the task closes. Never name a deliverable `findings.md` or
 `report.md`: a harness classifier has refused those names to subagents. A test you commit must not
 depend on this machine's paths, live data or the current merge-base: those pass here and fail
 everywhere else.

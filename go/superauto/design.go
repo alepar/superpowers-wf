@@ -1581,7 +1581,12 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// finding data to expand). DesignFixClaims records its claims in the ledger
 	// on the edge into the re-roast, which raises the round. The declared
 	// candidate keeps the typed per-finding bead for render and hash.
-	fixNext := fix.To(fixClaims, "fixed: record the claims")
+	// The fix amends specs inline in the integration worktree (prompt step 3):
+	// commit them on the way out, so no later merge meets them uncommitted
+	// (h3c: eleven inline spec fixes were never committed and were lost). A
+	// round that edited no spec commits nothing.
+	fixNext := fix.To(fixClaims, "fixed: record the claims").With(
+		git.Commit(wf.KeyOf("design-fix-specs", "{slug}", "{round}"), "{integrationWorktree}", "{slug}: design fix, round {round}", SpecDirPath))
 	fix.Then(fixNext)
 	claimsBase := fixClaims.To(designRoast, "fixed: re-roast")
 	fixClaims.Route(func(l Ledger, _ wf.Ctx) wf.Edge[DesignFixClaims] {

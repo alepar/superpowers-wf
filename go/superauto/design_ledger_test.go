@@ -3,6 +3,7 @@ package superauto
 import (
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -115,6 +116,18 @@ func TestDesignSiteOneSettlesAClaim(t *testing.T) {
 		if strings.HasPrefix(b.Title, "ledger-kept") {
 			t.Errorf("kept bead filed %+v", b)
 		}
+	}
+	// The fix's inline spec amendments are committed on its way out (h3c: they
+	// never were, and a later merge lost them).
+	committed := false
+	for _, e := range wftest.Applied(w) {
+		if e.Adapter == "git" && e.Op == "commit" && strings.HasPrefix(fmt.Sprint(e.Key), "design-fix-specs/") &&
+			fmt.Sprint(e.Args["paths"]) == "[docs/superpowers/specs/demo]" {
+			committed = true
+		}
+	}
+	if !committed {
+		t.Error("the design fix's spec edits were not committed")
 	}
 }
 
