@@ -115,10 +115,17 @@ S2. **Requirements have engine-given ids.** The engine numbers the goal's lines 
 task's acceptance items, prints them as a table at the top of the prompt, and a row names an id.
 A refusal prints the ids expected and the ids missing or unknown.
 
-S3. **Acceptance is a command result.** The acceptance agent writes its check as a test file at an
-allocated path and returns the command that runs it. A Command state runs it; the exit status is
-the evidence. Nothing inspects the test's source. Whether the test is honest is the reviewer's
+S3. **Acceptance is a command result, and the engine owns the command.** (Amended after
+cross-review: an agent-returned command of `true` passed.) The acceptance agent writes its check
+as a test file at an allocated path, and that file is its only input. The command comes from a
+run parameter (`goal-check-command`, default `go test -count=1 -json` on the allocated file's
+package), with the engine building the argv. The Command state refuses when the run executed zero
+tests or failed. Nothing inspects the test's source. Whether the test is honest is the reviewer's
 row, as in every other review.
+
+S3a. **No agent output field is ever executed.** Commands come from the definition or from run
+parameters a person supplied. This is a lint: a shell or command adapter whose argv is bound to an
+agent state's output is an error.
 
 S4. **A claim needs a child.** Where the adapter can see children (Claude, Codex, and Hermes
 through its delegation logs), `prompt --claim` is accepted only when a child started with that
