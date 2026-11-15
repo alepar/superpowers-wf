@@ -123,9 +123,25 @@ package), with the engine building the argv. The Command state refuses when the 
 tests or failed. Nothing inspects the test's source. Whether the test is honest is the reviewer's
 row, as in every other review.
 
-S3a. **No agent output field is ever executed.** Commands come from the definition or from run
-parameters a person supplied. This is a lint: a shell or command adapter whose argv is bound to an
-agent state's output is an error.
+S3a. **No agent output is ever executed; agent data may be passed as data.** Commands come from
+the definition or from run parameters a person supplied. The lint (`Def.LintExec`) found 211
+argv sites in the super-* workflows that carry values derived from agents; most are ids and
+commit hashes passed as arguments, which is ordinary. The rule, with no "note" level:
+- **never, an error:** an agent-derived value in the program position, or interpolated into a
+  shell string or script text (`sh -c "... {x} ..."`);
+- **allowed as an argument of a raw shell command** only when the value has a validated type: an
+  id or hash matching a declared pattern, an enum, an integer, or a path under an engine-allocated
+  root. The type is checked when the agent's result is decoded, so a bad value is a refusal there.
+  Free text goes on stdin or in a file, never in argv;
+- **typed adapters** (tracker, git) build their own argv and may carry free text (a title, a
+  description); the adapter passes it so it can't be read as an option (`--flag=value`, or after
+  `--`);
+- **derivation is transitive** through Compute outputs and child inputs. A value is clean when
+  its own type is one of the validated ones, whatever it was computed from; otherwise it is as
+  tainted as its sources.
+So `{epicId}` and `{head}` are fixed by giving them validated types (and the head is the verified
+tip of the task branch, which is a correctness rule in its own right), `{keyAbstractions}` moves to
+stdin, and a compute that only formats agent text stays tainted.
 
 S4. **A claim needs a child.** Where the adapter can see children (Claude, Codex, and Hermes
 through its delegation logs), `prompt --claim` is accepted only when a child started with that
