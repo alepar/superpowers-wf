@@ -149,6 +149,26 @@ func (s fuzzSuite) run(t *testing.T) {
 			repairs[state] = []any{gateRepairOut{Summary: "re-pointed the client"}}
 		}
 	}
+	// Apply the checker to existing scenario corpora without changing client
+	// definitions. These are assessment reports, not a green checker claim:
+	// missing examples, unreachable contexts and refusals remain visible.
+	t.Run("CheckerAssessment", func(t *testing.T) {
+		if os.Getenv("WF_CHECKER_ASSESSMENT") != "1" {
+			t.Skip("set WF_CHECKER_ASSESSMENT=1 to report open checker findings")
+		}
+		var extra map[string][]any
+		if s.validFor != nil {
+			extra = s.validFor(0)
+		}
+		cfg := wftest.CalibrationConfig{Valid: encode(repairs, s.valid, extra), Seeds: 4, MaxSteps: s.maxSteps}
+		checked := wftest.Check(s.factoryFor(0), wftest.CheckConfig{CalibrationConfig: cfg})
+		t.Logf("workflow checker assessment (findings remain open):\n%s", checked)
+		// Check may stop at structural lint. Still assess the corpus so lint
+		// findings do not hide validators that reject scenario outputs.
+		if checked.Calibration == nil {
+			t.Logf("independent calibration assessment:\n%s", wftest.Calibrate(s.factoryFor(0), cfg))
+		}
+	})
 	hits := map[string]int{}
 	for seed := int64(0); seed < int64(s.seeds); seed++ {
 		factory := s.factoryFor(seed)
