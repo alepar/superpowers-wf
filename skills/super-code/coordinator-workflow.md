@@ -59,8 +59,9 @@ queue, so admitting more chains than that parks the merge, top-up and ledger dis
 implementers. The two free slots are for the merge lane and the top-up/ledger work. Without it the
 cap is `concurrency` as given, and a log line says it was not checked.
 
-When you drive a `wf` engine run, its loop is one call: `wf next <n> --wait`, with `n` the units
-you can start now within your harness's own limit; spawn each printed line as printed.
+When you drive a `wf` engine run, its loop is one call: `wf next --wait`. It offers what your
+harness can start; spawn each printed line as printed, as many as your harness allows. Keep no
+list of the rest: any you can't start is offered again.
 
 `efforts` is **optional**: per-role reasoning-effort overrides (`low`, `medium`, `high`, `xhigh`,
 `max`) passed beside each dispatch's model. Defaults: `mechanical` low; `planner`, `triage` and

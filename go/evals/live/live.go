@@ -9,7 +9,7 @@
 // prompt, the kill-and-resume scenario and the finish-menu check on top of
 // verify.Verify.
 // Does not: drive the run (the coordinator does, per COORDINATOR.md, through
-// `wf next <n> --wait`, its children through `prompt --claim` and `done`,
+// `wf next --wait`, its children through `prompt --claim` and `done`,
 // answering stalls with `heartbeat`), answer instructions (evals/oracle
 // does for the offline tier) or touch the host checkout: everything lives
 // under the prepared directory and its siblings.

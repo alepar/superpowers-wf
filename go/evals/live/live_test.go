@@ -534,9 +534,9 @@ func (c *pagedExecutor) HandOut(_ wf.RunID, n int) ([]wf.Instruction, error) {
 		}
 		c.claimed = append(c.claimed, in.Name)
 		c.running = append(c.running, in.Name)
-		// --json: the full rendered prompt and every input value. The text
-		// a child is shown may be an instruction to read part files, and its
-		// Inputs block leaves out the inputs a token consumed.
+		// --json: the full rendered prompt and every input value. A child is
+		// shown one page naming the body file, and the Inputs block leaves out
+		// the inputs a token consumed.
 		raw, code := c.run("prompt", in.Name, "--json")
 		if code != 0 {
 			return nil, fmt.Errorf("wf prompt %s: exit %d: %s", in.Name, code, raw)
@@ -783,7 +783,7 @@ func TestKillAndResumeScenarioOffline(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("bootstrap: exit %d: %s", code, errOut)
 	}
-	if !strings.Contains(out, "You are the coordinator of workflow run "+p.run) || !strings.Contains(out, " <n> --wait --run-id "+p.run) {
+	if !strings.Contains(out, "You are the coordinator of workflow run "+p.run) || !strings.Contains(out, " --wait --run-id "+p.run) {
 		t.Fatalf("the bootstrap does not name the run and its next --wait loop:\n%s", out)
 	}
 	if strings.Contains(out, "coord-1") {
@@ -960,7 +960,7 @@ func fakeWf(t *testing.T, waitOut string) *pagedExecutor {
 // line (an absorbed Map child halt prints none) keeps the loop handing out,
 // while a blocked line stops it with nothing.
 func TestPagedNextGoesOnPastAbsorbedHalt(t *testing.T) {
-	ins, err := fakeWf(t, "nothing yet: recompute n and run next again").Next("r", "")
+	ins, err := fakeWf(t, "nothing yet: run next again").Next("r", "")
 	if err != nil || len(ins) != 1 {
 		t.Fatalf("Next = %+v, %v; want the loop to go on and hand out the next instruction", ins, err)
 	}

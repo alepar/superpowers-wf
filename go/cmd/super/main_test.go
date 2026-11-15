@@ -471,7 +471,7 @@ func (c *coordinator) subagent(ctx context.Context, in wf.Instruction, r role, t
 	prompt := ""
 	if !r.orphan { // an orphan fetched its prompt before the coordinator died, in spawn
 		var code int
-		// --json: the whole prompt, which a long one prints only as part files.
+		// --json: the whole prompt; a child is shown one page naming its body file.
 		var raw string
 		if raw, code = s.wfCLI("prompt", in.Name, "--json"); code != 0 {
 			s.fail("wf prompt %s: exit %d: %s", in.Name, code, raw)
@@ -599,7 +599,7 @@ func (s *smoke) resume(gone ...string) string {
 	if code != 0 {
 		s.t.Fatalf("./super next: exit %d: %s", code, boot)
 	}
-	if !strings.Contains(boot, "You are the coordinator of workflow run "+string(s.run)) || !strings.Contains(boot, " wf next --state-dir ") || !strings.Contains(boot, " <n> --wait --run-id "+string(s.run)) {
+	if !strings.Contains(boot, "You are the coordinator of workflow run "+string(s.run)) || !strings.Contains(boot, " wf next --state-dir ") || !strings.Contains(boot, " --wait --run-id "+string(s.run)) {
 		s.t.Errorf("the bootstrap does not name the run and its next --wait loop:\n%s", boot)
 	}
 	for _, sess := range gone {
@@ -1324,8 +1324,8 @@ func TestPhaseOneLinkedDriverContract(t *testing.T) {
 	}
 }
 
-// fullPrompt is the whole prompt of a wf prompt --json fetch: a long prompt
-// prints only its part files.
+// fullPrompt is the whole prompt of a wf prompt --json fetch: the child is
+// shown one page naming the body file that holds it.
 func fullPrompt(t *testing.T, raw string) string {
 	t.Helper()
 	var fetch wf.PromptFetch
