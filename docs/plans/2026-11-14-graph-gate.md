@@ -143,3 +143,26 @@ A, then C (it rides the gate), then B. About one session. A1 and A3 are the bulk
 - Every tracker-writing state passes the gate (lint).
 - An e2e phase 2 run on Codex with a roast repair reaches Code with no producer/consumer blocker,
   and a blocker closed mid-round is picked up at the next `next`. Main or e2e confirms.
+
+## D. After hermes-ds rung 3 (2026-11-15, e2e evidence/hermes-ds/REPORT-3.md)
+
+A full super-auto on DeepSeek flash ended at DesignStopped after 15 minutes: PromoReview promoted
+three owner beads to epics, the gate then found "no producer" for what they own, and PromoGated had
+no way back.
+
+D1. **Promotion never changes who produces what.** An epic produces everything in its `owns` until
+it has children; once it has them, its children must own all of it between them (a missing part is
+a refusal against the decomposer, naming the part). The gate reads producers through that rule, so
+turning a task into an epic is neutral to every consumer.
+
+D2. **No gate placement can end a run.** A3 already says a refusal goes back to the writer. The
+lint (A4) now also fails any gate whose refusal edge reaches a stop or terminal state without
+passing a repair state. PromoGated gets the PromoRepair route.
+
+D3. **An ended run says why.** "ended at DesignStopped (stopped)" named no cause, and the
+coordinator reported a clean design. Every end that is not a success prints the deciding check or
+effect, its message and the path of its record (here `graph-gate-stop.json`), in the ended
+instruction the coordinator is told to quote (engine; loud-failures E2's `explain` text reused).
+
+Tests: promote an owner bead with consumers → the gate passes before and after its decomposition;
+a decomposition that drops an owned part is refused; the lint fails a gate wired to a stop.
