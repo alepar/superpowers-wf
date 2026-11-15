@@ -1,6 +1,7 @@
 package superauto
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 
@@ -23,7 +24,7 @@ import (
 //	VerifyRecorded  the suite receipt written; its exit read back and routed
 //	RootPendingLine run.md's root line before the menu: acceptance pending, plus any readiness failure
 //	FeedbackScope   upstream-feedback runs in the outermost run only
-//	FeedbackFacts   run.md's text and the documented absent value of every source the run does not keep
+//	FeedbackFacts   run.md's text and the records files of the analyst's sources, the absent value for a missing file
 //	UpstreamFeedback, FeedbackGate   draft, then file/park/skip (parked when autonomous)
 //	Menu            reserved: merge, pr, keep or discard; the base merge is human-owned
 //	Merge, OpenPR, Keep, ConfirmDiscard, Discard   the chosen disposition
@@ -44,7 +45,7 @@ type (
 	VerifyRecorded   struct{} // compute: the suite receipt written, its exit read back
 	StallStatus      struct{} // command: report-status --stalled finish
 	FeedbackScope    struct{} // compute: is this the outermost run
-	FeedbackFacts    struct{} // compute: the analyst prompt's run.md text and absent-source values
+	FeedbackFacts    struct{} // compute: the analyst prompt's run.md text and source-file values
 	UpstreamFeedback struct{} // agent: draft the upstream-feedback report
 	FeedbackGate     struct{} // gate (policy-answerable): file, park or skip the draft
 	Menu             struct{} // gate (reserved): merge, pr, keep or discard
@@ -65,18 +66,70 @@ type (
 )
 
 // FeedbackFactsOut are the values of the analyst prompt's tokens that no state
-// produces: run.md's text, the version of the loaded skills, and the documented
-// absent value for each source this run does not keep. The prompt's agent calls
-// no tools, so every value is inline.
+// produces: run.md's text, the text of each source file the run keeps in
+// {records}, and the documented absent value for each source whose file is
+// missing. The prompt's agent calls no tools, so every value is inline.
 type FeedbackFactsOut struct {
 	RunMD          string `json:"runMdText"`
 	Absent         string `json:"absent"`
 	MissingSources string `json:"missingSources"`
+	Friction       string `json:"friction"`
+	Ledger         string `json:"ledger"`
+	Metrics        string `json:"metrics"`
+	RoastLines     string `json:"roastLines"`
+	Graph          string `json:"graph"`
 }
 
-// feedbackAbsentSources are the analyst prompt's sources the run keeps no copy
-// of, all filled with the prompt's own absent value "not recorded".
-var feedbackAbsentSources = []string{"friction log", "ledger", "detector lines", "roast lines", "graph summary", "run metrics"}
+// The {records} files the analyst's sources come from. A source is absent only
+// when its file is missing; a present file that holds nothing is a recorded
+// source with nothing in it. The detector lines live in the markdown ledger,
+// which keeps no records file of its own, so they are always absent.
+const (
+	feedbackFrictionPath = "friction.md"
+	feedbackMetricsPath  = "metrics.md"
+	feedbackAbsentValue  = "not recorded"
+	// feedbackSourceMax bounds each source's inline text: the analyst's prompt is
+	// its whole window, and a graph dump or a metrics file can be arbitrarily long.
+	feedbackSourceMax = 2000
+)
+
+// feedbackRoastScript prints the roast reports' verdict, delta, seat-agreement
+// and independence lines, and exits 3 when no roast report exists.
+const feedbackRoastScript = `set -- "$1"/*-roast-*.md
+[ -e "$1" ] || exit 3
+grep -h -E '^(super-roast verdict|delta vs prior|seat-agreement|independence):' "$@" || true`
+
+// feedbackSource is one analyst source: the observation of its records file and
+// the name the missing-sources line gives it.
+type feedbackSource struct {
+	name string
+	obs  wf.Observation[shell.Result]
+}
+
+// feedbackSourceValue is the source's text, or the absent value (and its name
+// on the missing list) when its file is missing.
+func feedbackSourceValue(c wf.Ctx, s feedbackSource, missing *[]string) (string, error) {
+	r, err := wf.Observed(c, s.obs)
+	if err != nil {
+		return "", err
+	}
+	if r.Exit != 0 {
+		*missing = append(*missing, s.name)
+		return feedbackAbsentValue, nil
+	}
+	if len(r.Stdout) > feedbackSourceMax {
+		return strings.ToValidUTF8(r.Stdout[:feedbackSourceMax], "") + fmt.Sprintf("\n[truncated: first %d of %d bytes]", feedbackSourceMax, len(r.Stdout)), nil
+	}
+	return r.Stdout, nil
+}
+
+// feedbackMissingLine is the analyst prompt's missing-sources value.
+func feedbackMissingLine(missing []string) string {
+	if len(missing) == 0 {
+		return "none"
+	}
+	return strings.Join(missing, ", ") + " (" + feedbackAbsentValue + ")"
+}
 
 // VerifyOutcome is the suite's exit as its receipt recorded it. Exit is -1 when
 // the receipt did not apply or could not be read back, which stalls like a red
@@ -184,14 +237,29 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		return wf.InputOf[FinishInput](c).Outermost, nil
 	})
 	runMDText := shell.Observe(shell.Run("cat", inRecords(RunMDPath)))
+	friction := feedbackSource{"friction log", shell.Observe(shell.Run("cat", inRecords(feedbackFrictionPath)))}
+	ledger := feedbackSource{FindingsPath, shell.Observe(shell.Run("cat", inRecords(FindingsPath)))}
+	metrics := feedbackSource{"run metrics", shell.Observe(shell.Run("cat", inRecords(feedbackMetricsPath)))}
+	roastLines := feedbackSource{"roast lines", shell.Observe(shell.Run("bash", "-c", feedbackRoastScript, "feedback-roast", "{records}").In("{workdir}"))}
+	graph := feedbackSource{"graph dump", shell.Observe(shell.Run("cat", inRecords(treeDumpPath)))}
 	feedbackFacts := wf.NewCompute[FeedbackFacts, FeedbackFactsOut](d, func(c wf.Ctx) (FeedbackFactsOut, error) {
 		r, err := wf.Observed(c, runMDText)
 		if err != nil {
 			return FeedbackFactsOut{}, err
 		}
-		return FeedbackFactsOut{RunMD: r.Stdout, Absent: "not recorded",
-			MissingSources: strings.Join(feedbackAbsentSources, ", ") + " (not recorded)"}, nil
-	}).Observes(runMDText)
+		out := FeedbackFactsOut{RunMD: r.Stdout, Absent: feedbackAbsentValue}
+		missing := []string{"detector lines"}
+		for _, f := range []struct {
+			src feedbackSource
+			dst *string
+		}{{friction, &out.Friction}, {ledger, &out.Ledger}, {metrics, &out.Metrics}, {roastLines, &out.RoastLines}, {graph, &out.Graph}} {
+			if *f.dst, err = feedbackSourceValue(c, f.src, &missing); err != nil {
+				return FeedbackFactsOut{}, err
+			}
+		}
+		out.MissingSources = feedbackMissingLine(missing)
+		return out, nil
+	}).Observes(runMDText, friction.obs, ledger.obs, metrics.obs, roastLines.obs, graph.obs)
 	feedback := wf.NewAgent[UpstreamFeedback, FeedbackDraft](d).Dispatch(wf.ModelTier(wf.TierStandard))
 	gate := wf.NewGate[FeedbackGate, FeedbackAnswer](d,
 		"File the upstream-feedback draft, park it, or skip it?", feedbackEnum, wf.PolicyAnswerable)
@@ -266,12 +334,13 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	var suiteDone *wf.Compute[VerifyRecorded, VerifyOutcome] // declared with the suite below
 	// Before the menu, close-eligible is not read (it is checked at the close),
 	// so a bd outage cannot hold the run short of the human's menu.
+	rootLedger := ledgerObservation()
 	pending := wf.NewCompute[RootPendingLine, rootPendingOut](d, func(c wf.Ctx) (rootPendingOut, error) {
 		in := wf.InputOf[FinishInput](c)
 		g := RootGateOf(RootFacts{Epic: in.EpicID, Review: in.Review, SuiteGreen: true,
-			OpenFindings: openLedgerFindings(), CloseEligible: true})
+			OpenFindings: observedOpenFindings(c, rootLedger), CloseEligible: true})
 		return rootPendingOut{Line: g.Line}, nil
-	})
+	}).Observes(rootLedger)
 	root := wf.NewCompute[RootAcceptance, RootGate](d, func(c wf.Ctx) (RootGate, error) {
 		in := wf.InputOf[FinishInput](c)
 		if chosen(c) == FinishDiscardedOutcome { // nothing to read: a discard never closes
@@ -284,7 +353,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		// The menu is reached only past a green (or skipped-green) suite.
 		suite := wf.ComputedOf(c, suiteDone).Exit
 		g := RootGateOf(RootFacts{Epic: in.EpicID, Review: in.Review,
-			SuiteGreen: suite == 0 || suite == suiteExitSkipped, OpenFindings: openLedgerFindings(),
+			SuiteGreen: suite == 0 || suite == suiteExitSkipped, OpenFindings: observedOpenFindings(c, rootLedger),
 			CloseEligible: slices.Contains(ids, in.EpicID), Outcome: chosen(c)})
 		if in.RequireLandedTip {
 			switch chosen(c) {
@@ -295,7 +364,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 			}
 		}
 		return g, nil
-	}).Observes(bd.CloseEligible("{epic}"))
+	}).Observes(bd.CloseEligible("{epic}"), rootLedger)
 	// rootDecision is the gate's run.md root line once it ran; an unreadable
 	// close-eligible leaves no gate value and the root open.
 	rootDecision := func(c wf.Ctx) string {
@@ -392,11 +461,29 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	verify.Route(func(r wf.RunResult, _ wf.Ctx) wf.Edge[VerifyTests] {
 		return suiteRecorded.With(persistSuiteReceipt(r))
 	}, suiteRecorded.With(persistSuiteReceipt(wf.RunResult{})))
+	// Unlike RootPendingLine, the exit reads the epic's beads (each entry's
+	// bead), so a bd outage here stalls the finish before the menu: the root
+	// cannot be judged without the ledger's beads.
+	// Site 5 of the findings contract (spec I3): Finish's ledger exit, before
+	// RootPendingLine, escalate-only (no fixer, budget 0, owner all). Every
+	// open entry is escalated cap reached and, with the undecided ones, goes to
+	// FindingDecision; keep-and-file files their beads. A ledger it cannot read
+	// stalls the finish, so the root stays open.
+	exit := ledgerExit(d, LedgerExitInputs{
+		Owner: OwnerAll, Site: func(wf.Ctx) string { return "finish" },
+		Onward: pending, Restart: stall.Cmd,
+		EpicBeads: bd.ListByLabel("sp:{epic}"), Head: git.RevParse("{worktree}", "HEAD"),
+		Epic:       func(c wf.Ctx) string { return wf.InputOf[FinishInput](c).EpicID },
+		Autonomous: wf.Field(opts, func(o *Options) *bool { return &o.Autonomous }).Is(true),
+		Parked:     func(c wf.Ctx) bool { return wf.InputOf[FinishInput](c).Options.Autonomous },
+	})
 	suiteDone.RouteCases(wf.CasesOpen[VerifyRecorded, VerifyOutcome](func(o VerifyOutcome) int { return o.Exit },
-		wf.On(0, suiteDone.To(pending, "suite-green")),
-		wf.On(suiteExitSkipped, suiteDone.To(pending, "suite-skipped")),
+		wf.On(0, suiteDone.To(exit.Check, "suite-green")),
+		wf.On(suiteExitSkipped, suiteDone.To(exit.Check, "suite-skipped")),
 	).Otherwise(suiteDone.To(stall.Cmd, "suite-failed")))
 
+	pending.Retry(wf.Retry[RootPendingLine](wf.Const(1), pending.To(stall.Cmd, "RootPendingLine failed x1")).
+		OnClass(wf.Unavailable, pending.To(stall.Cmd, "findings ledger unavailable: stalled, the root stays open")))
 	pendingNext := pending.To(scope, "root pending").With(rootLine("{rootPendingLine}"))
 	pending.Route(func(rootPendingOut, wf.Ctx) wf.Edge[RootPendingLine] { return pendingNext }, pendingNext)
 
@@ -413,16 +500,17 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		wf.On(true, scope.To(feedbackFacts, "outermost")),
 		wf.On(false, scope.To(menu, "nested: skip feedback")),
 	))
-	// The analyst's prompt is its whole window: run.md's text and the absent
-	// value of each source the run keeps no copy of are bound in.
+	// The analyst's prompt is its whole window: run.md's text and the text of
+	// each source file in {records} are bound in, the absent value for a file
+	// that is missing.
 	factsNext := feedbackFacts.To(feedback, "run.md read")
 	feedbackFacts.Route(func(FeedbackFactsOut, wf.Ctx) wf.Edge[FeedbackFacts] { return factsNext }, factsNext)
 	feedbackFacts.Retry(wf.Retry[FeedbackFacts](wf.Const(1), feedbackFacts.To(menu, "feedback-skipped")))
 	feedback.Spec(
-		wf.PromptFile(SkillPrompt("upstream-feedback/analyst-prompt.md"), wf.ChildInput(),
+		tieredPromptFile(stateOf(d, "UpstreamFeedback"), SkillPrompt("upstream-feedback/analyst-prompt.md"), wf.ChildInput(),
 			wf.Bound("VERSION", "{skillVersion}"), wf.Bound("RUN_MD", "{runMdText}"),
-			wf.Bound("FRICTION_LOG", "{absent}"), wf.Bound("LEDGER", "{absent}"), wf.Bound("DETECTOR_LINES", "{absent}"),
-			wf.Bound("ROAST_LINES", "{absent}"), wf.Bound("GRAPH_SUMMARY", "{absent}"), wf.Bound("RUN_METRICS", "{absent}"),
+			wf.Bound("FRICTION_LOG", "{friction}"), wf.Bound("LEDGER", "{ledger}"), wf.Bound("DETECTOR_LINES", "{absent}"),
+			wf.Bound("ROAST_LINES", "{roastLines}"), wf.Bound("GRAPH_SUMMARY", "{graph}"), wf.Bound("RUN_METRICS", "{metrics}"),
 			wf.Bound("MISSING_SOURCES", "{missingSources}")),
 		// feedback never blocks the finish: exhausted attempts skip it.
 		wf.Retry[UpstreamFeedback](wf.Const(2), feedback.To(menu, "feedback-skipped")).
@@ -439,6 +527,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	)
 	d.SetPolicy(wf.Policy(
 		wf.PolicyAnswer(gate, FeedbackPark, wf.Field(opts, func(o *Options) *bool { return &o.Autonomous }).Is(true)).Park("upstream-feedback draft parked"),
+		exit.Policy,
 	))
 
 	// ------------------------------------------------ the reserved menu

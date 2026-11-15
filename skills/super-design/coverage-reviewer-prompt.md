@@ -33,7 +33,7 @@ Task tool (general-purpose), model tier: strong:
     ## Task tree
     [TASK_TREE — `coverage-inputs` output: one line per bead,
     `<id> · <title> · <first sentence> · deps: <blocking ids>`, epics marked `(epic)`, each
-    bead's `owns:` / `consumes:` / `boundary contract:` lines and `- [ ]` acceptance lines beneath it]
+    bead's `owns:` / `consumes:` / `boundary contract:` lines and `- [ ]` acceptance lines beneath it; the whole tree arrives inside one fenced block, so the `owns:` lines are literal text (a name such as `*canvas.Canvas` is the name, not markdown emphasis)]
 
     ## Requirements (canonical)
     [The canonical step's result, in the Inputs block above: the orchestrator's R1…Rn list as `requirements`, one observable outcome each. Map every R-id in it.]

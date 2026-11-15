@@ -25,13 +25,15 @@ import (
 // hand-wires a repair agent and never passes a level-kind flag. S is the
 // repair state's marker type, C the marker type of its edge check.
 //
+// name is the repair state's own name, which its scratch dir is named by.
+//
 // dump builds the tree-dump effect for the round the runtime is in; declared is
 // the same effect with template binds, the candidate the edge is hashed and
 // rendered with.
-func repairState[S, C any](d *wf.Def, review, stop wf.State, round wf.Counter, inputs []wf.Input, repairMode, retryLabel, label string,
+func repairState[S, C any](d *wf.Def, name string, review, stop wf.State, round wf.Counter, inputs []wf.Input, repairMode, retryLabel, label string,
 	dump func(c wf.Ctx) wf.Effect, declared wf.Effect, checks ...wf.Check[designPlan]) *wf.Agent[S, designPlan] {
 	repair := wf.NewAgent[S, designPlan](d).Dispatch(wf.ModelTier(wf.TierStrong))
-	repair.Spec(tieredPromptFile(SkillPrompt("super-design/decompose-prompt.md"),
+	repair.Spec(tieredPromptFile(stateOf(d, name), SkillPrompt("super-design/decompose-prompt.md"),
 		append(append([]wf.Input{}, inputs...), wf.Out(review), wf.Bound("REPAIR_MODE", repairMode))...),
 		wf.Retry[S](wf.Const(2), repair.To(stop, retryLabel)).
 			OnClass(wf.Blocked, repair.To(stop, "repair blocked: the design stops")), checks...)

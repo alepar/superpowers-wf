@@ -216,3 +216,26 @@ func renderStepBack(r StepBackResult) string {
 	}
 	return b.String()
 }
+
+// scopeLedgerRows is writer 5: the scope filter's rows settled against the
+// ledger by the Ledger's resolver (an id, or a key exactly one code entry
+// holds; an ambiguous key records key-ambiguous on each holder). A punch-list
+// row whose reason names a B<n> baseline row narrows it: the entry it
+// settles, or a new code-roast entry for the row, is escalated "narrows
+// baseline row B<n>" (spec I4). A punch-list row is no classed deferral, so
+// any other row leaves its entry open.
+func scopeLedgerRows(l Ledger, round int, rows []ScopeRow) Ledger {
+	for _, r := range rows {
+		if m := reBaselineRow.FindStringSubmatch(r.Reason); m != nil && r.Disposition != "in-scope" {
+			sev, _, _ := strings.Cut(strings.TrimPrefix(r.Key, "["), "] ")
+			row := NarrowingRow(m[1], r.Reason, sev)
+			row.Keys = dedupeKeys(row.Keys, []string{r.Key}) // a later round's same row resolves to it
+			if next, err := Narrow(l, SourceCodeRoast, round, r.Key, m[1], row); err == nil {
+				l = next
+			}
+			continue
+		}
+		l, _, _ = l.Resolve(OwnerCode, r.Key)
+	}
+	return l
+}

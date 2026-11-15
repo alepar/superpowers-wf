@@ -31,6 +31,9 @@ finding whose evidence cites any file other than the named spec is out of scope:
 report it. This exists because scouts have wandered to an adjacent spec in the same directory
 and verified findings against the wrong artifact.
 
+## Sections under review
+{{REVIEW_SECTIONS}}
+
 ## Caller context (what it must satisfy), if any
 [REQUIREMENTS / EPIC]
 

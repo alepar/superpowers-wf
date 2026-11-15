@@ -1155,6 +1155,10 @@ func neededPaths(v wf.DefView) map[string][]string {
 		}
 		for _, t := range texts {
 			for _, p := range pathRE.FindAllString(t, -1) {
+				// A state's SCRATCH dir is its own to create, not a file another state produces.
+				if strings.HasPrefix(p, "{records}/scratch/") {
+					continue
+				}
 				if !slices.Contains(out[p], s.Path) {
 					out[p] = append(out[p], s.Path)
 				}
@@ -1285,6 +1289,12 @@ var runFiles = []runFile{
 	// ReportInputs edge writes the computed review. final-review-deferrals.json has no
 	// writer yet: Readiness reads it and accepts it absent.
 	{path: runDir + "final-review-deferrals.json", optional: true},
+	// The findings ledger: the roast judge filter reads it and accepts it absent (a missing ledger drops
+	// nothing); its writers are the round exits and the ledger edges.
+	{path: runDir + superauto.FindingsPath, optional: true},
+	{path: runDir + superauto.FindingDecisionPath, producer: design + "LedgerCheck", via: "effect"},
+	{path: runDir + superauto.FindingDecisionsPath, optional: true}, // the human's decision lines (FindingDecision: decide)
+	{path: runDir + superauto.LedgerWorkItemsPath, producer: design + "LedgerCheck", via: "effect"},
 	{path: runDir + "collection.json", producer: top + "ReportCollect", via: "argv", evidence: "--receipt"},
 	{path: runDir + "final-readiness.json", producer: top + "ReportInputs", via: "effect"},
 	{path: runDir + "status.json", producer: top + "ReportStatusSnapshot", via: "argv", evidence: "status.json"},
@@ -1300,6 +1310,11 @@ var runFiles = []runFile{
 	{path: runDir + "coverage-scope-request.json", producer: design + "CoverageScope", via: "effect"},
 	{path: runDir + "design-scope-decisions.jsonl", producer: design + "CoverageApplyDecision", via: "effect"},
 	{path: runDir + "tree-dump.json", producer: design + "Decompose", via: "effect"},
+	// The upstream-feedback sources FeedbackFacts observes: each is read when present and
+	// its absence is the documented "not recorded" value, so none needs a producer here.
+	{path: runDir + "friction.md", optional: true},
+	{path: runDir + "metrics.md", optional: true},
+	{path: runDir + "findings.json", optional: true},
 	// Definition Code has no generated plan; the snapshot reads existing plan
 	// ordinals only when present (codeSnapshotScript's [ -f "$plan" ] guard).
 	// A legacy coordinator's plan is an external input, never a snapshot output.
@@ -1317,7 +1332,11 @@ var runFiles = []runFile{
 	{path: sddDir + "worktrees-kept-{invocationId}.txt", producer: code + "Finish", via: "effect"},
 	{path: sddDir + "task-{id}-brief.md", producer: code + "task/TaskPrepare", via: "effect"},
 	{path: sddDir + "task-{id}-diff.patch", producer: code + "task/Implement", via: "effect"},
+	// A red build's output tail for the Rebase agent, written on the BuildCheck red edge.
+	{path: sddDir + "task-{id}-build-{head}.log", producer: code + "task/BuildCheck", via: "effect"},
 	// The implementer writes its report and the reviewer its review; both prompts bind the path, so the prompt is the evidence.
+	// The findings ledger: super-code's RoundEnd writes the round's task-fix disputes on its outgoing edges.
+	{path: runDir + superauto.FindingsPath, producer: code + "RoundEnd", via: "effect"},
 	{path: sddDir + "task-{id}-report.md", producer: code + "task/Implement", via: "agent"},
 	{path: sddDir + "task-{id}-review.md", producer: code + "task/Review", via: "agent"},
 }

@@ -11,8 +11,7 @@ finishes.
 
 ## When to use
 - A design doc should get an adversarial multi-lane review (`mode=design`).
-- A change, a branch or `<base>..<head>`, should be roasted before merge
-  (`mode=pr`).
+- A change, a branch or `<base>..<head>`, should be roasted before merge (`mode=pr`).
 - Not for prose-style review and not to explain code.
 
 ## Start
@@ -68,3 +67,4 @@ starts its successor, which carries the ended run's records over.
 - Journal and run state: `.superpowers/state/superroast/runs/<run id>/`.
 - The roast runs in the workspace itself; the report is
   `<slug>-roast-<mode>-1.md` in the run's records directory.
+- The coordinator keeps its helpers and notes in `{records}/coordinator/` (the run's `records/` directory), never in a harness scratchpad.

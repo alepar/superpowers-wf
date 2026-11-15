@@ -145,6 +145,7 @@ summary: Persist per-tenant quotas.
 
 ## Task tree
 
+\`\`\`text
 - q · Per-tenant rate limiter (epic) · Root epic for the limiter. · deps: none
   - q.1 · Quota store (epic) · Persist per-tenant quotas. · deps: none
     - q.1.1 · Quota schema · Define the quota table and its migration. · deps: none
@@ -153,7 +154,8 @@ summary: Persist per-tenant quotas.
         consumes: quota table schema
   - q.2 · Enforcement · Reject over-quota requests with 429. · deps: q.1
       boundary contract: q.3
-  - q.10 · Usage endpoint · (no description) · deps: none" \
+  - q.10 · Usage endpoint · (no description) · deps: none
+\`\`\`" \
     "goal sections only, one line per bead in numeric tree order, declarations kept, blocks deps only"
   assert_eq "$code" 0 "exit 0"
   case "$out" in *"must not reach"*|*"must not appear"*) fail "spec prose and description detail stay out" ;;
@@ -183,11 +185,13 @@ Drivers open today's route sheet with no network.
 
 ## Task tree
 
+\`\`\`text
 - o · Offline sheets (epic) · Root epic. · deps: none
   - o.1 · Sheet cache · Cache sheets on the tablet. · deps: none
       owns: sheet cache
       - [ ] the night-before push writes the sheet to the cache
-      - [ ] the viewer opens a cached sheet with the network off" \
+      - [ ] the viewer opens a cached sheet with the network off
+\`\`\`" \
     "a root baseline is copied verbatim first, and every acceptance line follows its bead"
   fenced="$(mktemp)"
   { printf '# x\n\n## Goal\n\nGo.\n\n## Notes\n\n```md\n## Requirement baseline\nexample only\n```\n\n'; sed -n '/^## Requirement baseline/,$p' "$C/root-baseline.md"; } > "$fenced"
@@ -223,6 +227,12 @@ Drivers open today's route sheet with no network.
     assert_eq "$(printf '%s\n' "$err" | grep -c '^ambiguous-spec:' || true)" 1 "$scenario ambiguity is reported"
   done
   run bash "$S/coverage-inputs" --from "$O/tree.json" q "$C/root.md"
+  fence_open=$(printf '%s\n' "$out" | grep -c '^```text$' || true)
+  assert_eq "$fence_open" 1 "the task tree opens exactly one fenced block"
+  assert_eq "$(printf '%s\n' "$out" | tail -n 1)" '```' "the fenced block closes the output"
+  inside=$(printf '%s\n' "$out" | awk '/^```text$/ { on = 1; next } /^```$/ { on = 0 } on && /^ *(owns|consumes|boundary contract):/ { n++ } END { print n + 0 }')
+  outside=$(printf '%s\n' "$out" | awk '/^```text$/ { on = 1; next } /^```$/ { on = 0 } !on && /^ *(owns|consumes|boundary contract):/ { n++ } END { print n + 0 }')
+  assert_eq "$inside/$outside" "6/0" "every owns, consumes and boundary contract line sits inside the fence"
   declarations=$(printf '%s\n' "$out" | sed -n '/^      /s/^      //p')
   assert_eq "$declarations" "owns: AdapterConfig
 consumes: RunnerSpec

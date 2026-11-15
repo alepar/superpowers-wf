@@ -51,7 +51,7 @@ The schema home for `run.md`: every field's name and line format. The numbered i
 | `codeBuckets.parked` | `  parked: <bead ids>` | 6 | super-auto |
 | `codeBuckets.stalled` | `  stalled: true \| false` | 6 | super-auto |
 | `codeBuckets.review` | `  review: ready \| not ready (<summary>)`, or `  review: ready (after the phase-6 sweep @ <sha>)` when the review's only blocker was the unmeasured branch; `  review: CLEAN` and `  review: <verdict> (<N> confirmed)` are older forms, read as `ready` and `not ready` | 6 | super-auto |
-| `codeBuckets.sweep` | `  sweep: <one-line result> @ <sha>`, the result in `super-code`'s sweep form, `<sha7> — <P> passed, <F> failed, <E> errors, <S> skipped; failing: <ids, or none>; command: <command>`, or `MEASUREMENT INVALID: <cause>`; `  sweep: SWEEP DEFERRED (caller-owned)` until phase 6 | 6 | super-auto (SKILL.md §Phase 6 — report steps 1 and 2) |
+| `codeBuckets.sweep` | `  sweep: <one-line result> @ <sha>`, the result in `super-code`'s sweep form, `<sha7> — <P> passed, <F> failed, <E> errors, <S> skipped; failing: <ids, or none>; command: <command>`, or `MEASUREMENT INVALID: <cause>`; `  sweep: not-run: engine sweep follows` until phase 6 | 6 | super-auto (SKILL.md §Phase 6 — report steps 1 and 2) |
 | `codeBuckets.slowness` | `  slowness: <items>`, appended across invocations | 6 | super-auto |
 | `codeBuckets.worktreesKept` | `  worktreesKept: <worktree-or-temp-root — reason>, …` (empty after verified resource cleanup; unavailable cleanup names unchecked roots) | 6 | super-auto |
 | `codeBuckets.processSweep` | `  processSweep: stopped <N> · survived <M> · unknown <U> · kept <K>[ — survived: <fact>; unknown: <root-or-pid — failed inspection>; kept: <pid command — reason>; …]` (preserve stopped/survived/unknown/kept facts; unavailable sweep or missing output is unknown) | 6 | super-auto |
@@ -137,7 +137,7 @@ The schema home for `run.md`: every field's name and line format. The numbered i
 
    `review` records the verdict of `super-code`'s final whole-epic review: `ready` or `not ready (<summary>)`. A `run.md` written before this form has `CLEAN` or `<verdict> (<N> confirmed)`; read them as `ready` and `not ready`. Under `deferSweep` each invocation's review is informational; the report describes the latest verdict after the phase-6 sweep, while its outstanding items come from the accumulated projection per SKILL.md §Final-review items. That review is mandatory even when `skipCodeRoast` is set.
 
-   `sweep` is the run's one full-suite result in the §Field table form, stamped with the SHA it measured; it reads `SWEEP DEFERRED (caller-owned)` until phase 6. `scripts/report-status` counts it as a pass only in that form with zero failed and zero errors, stamped at the report's tip as `scripts/report-status --tip` defines it; any other value becomes a qualifier.
+   `sweep` is the run's one full-suite result in the §Field table form, stamped with the SHA it measured; it reads `not-run: engine sweep follows` until phase 6. `scripts/report-status` counts it as a pass only in that form with zero failed and zero errors, stamped at the report's tip as `scripts/report-status --tip` defines it; any other value becomes a qualifier.
 
    `sweepFix` is written when a failing phase-6 sweep gets its one fix pass, e.g. `sweepFix: 3 failing → bd-431, bd-432 · re-run 7c01d9e — 415 passed, 0 failed, 0 errors, 2 skipped; failing: none; command: npm test @ 7c01d9e`. The re-run result also replaces `sweep`. Present means the pass was spent: a resume re-runs the sweep if the re-run result is missing and never files a second pass. A ` · regression …` segment records the one regression-only bead for tests the pass turned red (SKILL.md §Phase 6 — report step 2); present, it too is spent.
 
@@ -576,7 +576,7 @@ codeBuckets:
   parked: bd-415
   stalled: false
   review: ready
-  sweep: SWEEP DEFERRED (caller-owned)
+  sweep: not-run: engine sweep follows
   slowness:
   worktreesKept:
   processSweep: stopped 0 · survived 0 · unknown 0 · kept 0

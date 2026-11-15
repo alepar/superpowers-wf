@@ -42,6 +42,7 @@ var roastSteps = map[string]string{
 	"S8-fallback":   "RoastFallbackReport",
 	"S9":            "RoastEnforce",
 	"S10":           "RoastWriteReport",
+	"S10-ledger":    "RoastLedgerMerge",
 	"S11":           "merged: handoff is the terminals reached through RoastVerdictRoute",
 }
 
@@ -479,7 +480,11 @@ func newRoastRun(t *testing.T, in RoastInput, roster []string, ready map[string]
 		if n == "regression" && in.Iteration == 1 {
 			continue // real assemble-args adds the regression prompt from round 2
 		}
-		scouts[n] = "SCOUT " + n + " prior: {{PRIOR_REPORT}}"
+		text := "SCOUT " + n + " prior: {{PRIOR_REPORT}}"
+		if len(in.Delta) > 0 {
+			text += " sections: {{REVIEW_SECTIONS}}"
+		}
+		scouts[n] = text
 	}
 	seats := map[string]any{}
 	for _, n := range JudgeSeats {
@@ -545,6 +550,11 @@ func newRoastRun(t *testing.T, in RoastInput, roster []string, ready map[string]
 			return json.RawMessage(`"basesha"`), true
 		case "shell.run":
 			res := wf.RunResult{Stdout: "go/x.go\n"}
+			if argv, _ := d.Args["argv"].([]any); len(argv) == 5 && argv[2] == receiptReadScript {
+				// A receipt read (the ledger, the spec): cat of the file, empty when absent.
+				b, _ := os.ReadFile(fmt.Sprint(argv[4]))
+				res = wf.RunResult{Stdout: string(b)}
+			}
 			if rr.diff != nil {
 				res = *rr.diff
 			}
@@ -604,7 +614,7 @@ func newRoastRun(t *testing.T, in RoastInput, roster []string, ready map[string]
 		}
 		return nil, false
 	})
-	// The findings and report writers are real scripts: run them so the files land on disk.
+	// The findings, report and ledger writers are real scripts: run them so the files land on disk.
 	wftest.OnApply(w, func(e wf.ExternalEffect) {
 		if e.Adapter != "shell" || e.Op != "run" {
 			return
@@ -618,7 +628,7 @@ func newRoastRun(t *testing.T, in RoastInput, roster []string, ready map[string]
 				argv = append(argv, fmt.Sprint(a))
 			}
 		}
-		if len(argv) > 3 && (argv[3] == "roast-write-findings" || argv[3] == "roast-write-report") {
+		if len(argv) > 3 && (argv[3] == "roast-write-findings" || argv[3] == "roast-write-report" || argv[3] == "coverage-file") {
 			cmd := exec.Command(argv[0], argv[1:]...)
 			if in, ok := e.Args["stdin"].(string); ok {
 				cmd.Stdin = strings.NewReader(in)
@@ -712,7 +722,7 @@ func panelStepsAt(sev string, ground, reproduce, refute bool) []wftest.Step {
 }
 
 func prInput(round int) RoastInput {
-	return RoastInput{Mode: ModePR, Head: "feat", Iteration: round, Cap: 3,
+	return RoastInput{Mode: ModePR, Source: SourceCodeRoast, Head: "feat", Iteration: round, Cap: 3,
 		Prior: wf.Ref[RoastReport]{Path: "docs/prior.md"}}
 }
 
@@ -1415,6 +1425,12 @@ func TestRoastUnverifiedSeatIsNotARejection(t *testing.T) {
 		t.Fatalf("%d reporter instructions; route %v", len(rep), tr.Route())
 	}
 	mustContain(t, "reporter prompt", rep[0].Prompt, `"defaultRoute":"unverified"`, "coverage: 0 confirmed, 0 rejected, 1 not verified")
+	// spw-1b4.33: the unverified group is named in the round's mark, so the
+	// round settles no claim on it.
+	l := readRoundLedger(t)
+	if len(l.Rounds) != 1 || !slices.Contains(l.Rounds[0].Unjudged, RoastID(sfA.Location, sfA.Claim)) {
+		t.Errorf("rounds %+v, want the unverified group's id in Unjudged", l.Rounds)
+	}
 }
 
 // Seats rate severity themselves: the deduper's Blocking suggestion does not
@@ -1464,7 +1480,7 @@ func TestRoastDeadSeatCastsNoVote(t *testing.T) {
 }
 
 func designInput(round int) RoastInput {
-	return RoastInput{Mode: ModeDesign, Head: "HEAD", Iteration: round, Cap: 3,
+	return RoastInput{Mode: ModeDesign, Source: SourceDesignRoast, Head: "HEAD", Iteration: round, Cap: 3,
 		Target: wf.Ref[Spec]{Path: "docs/spec.md"}}
 }
 
@@ -2430,5 +2446,296 @@ func TestRoastDedupeCarriesTheFindingsOnce(t *testing.T) {
 	}
 	if !strings.Contains(got[0].Inputs["FINDINGS_JSON"], sfA.Claim) {
 		t.Errorf("the instruction's inputs lost the findings: %v", got[0].Inputs)
+	}
+}
+
+// ---------------------------------------------------------------- judge filter
+
+// filterLedger is a ledger holding one open entry per (location, claim) pair, then
+// the given status moves applied to the named claims.
+func filterLedger(t *testing.T, open [][2]string, move map[string]func(LedgerEntry) (LedgerEntry, error)) Ledger {
+	t.Helper()
+	l := NewLedger()
+	for _, lc := range open {
+		l = l.Merge(SourceDesignRoast, 1, []Finding{RoastFindingInput(lc[0], lc[1], "Should-fix")})
+	}
+	for claim, mv := range move {
+		for _, lc := range open {
+			if lc[1] != claim {
+				continue
+			}
+			e, ok := l.Entry(RoastID(lc[0], lc[1]))
+			if !ok {
+				t.Fatalf("no entry for %q", claim)
+			}
+			e, err := mv(e)
+			if err != nil {
+				t.Fatal(err)
+			}
+			l = l.Update(e)
+		}
+	}
+	return l
+}
+
+func deferEntry(e LedgerEntry) (LedgerEntry, error) { return Defer(e, "infeasible: needs hardware") }
+func applyEntry(e LedgerEntry) (LedgerEntry, error) { return Apply(e, "spw-1", "abc123") }
+
+// filterRound runs a design round whose one scout finds the given findings, each
+// its own Should-fix group, against the ledger (nil: no findings file) and the
+// spec text. Every judged group is confirmed by its first two seats. It returns the claims the
+// judges were handed and the reporter prompt.
+func filterRound(t *testing.T, in RoastInput, l *Ledger, spec string, finds []RoastScoutFinding, judged int) (claims []string, reporter string, tr *wftest.Trace) {
+	t.Helper()
+	r := newRoastRun(t, in, []string{"premortem"}, readyOK, false)
+	if l != nil {
+		if err := os.WriteFile(filepath.Join("records", FindingsPath), []byte(l.Render()), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.MkdirAll("docs", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile("docs/spec.md", []byte(spec), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var groups []RoastDedupeGroup
+	for i := range finds {
+		groups = append(groups, group("Should-fix", i+1, i))
+	}
+	steps := []wftest.Step{
+		wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{"security"}, Domains: []string{}}),
+		wftest.SubmitAt("RoastScoutRun", RoastScoutResult{Findings: finds}),
+		wftest.SubmitAt("RoastScoutRun", RoastScoutResult{Findings: []RoastScoutFinding{}}),
+		wftest.SubmitAt("RoastDedupe", groupOf(groups...)),
+	}
+	for i := 0; i < judged; i++ {
+		steps = append(steps, panelSteps(true, true, true)[:2]...)
+	}
+	tr = r.run(append(steps, wftest.SubmitAt("RoastReporter", okReport))...)
+	for _, d := range issued(t, tr, "RoastSeatJudge") {
+		for _, f := range finds {
+			if strings.Contains(d.Prompt, f.Claim) && !slices.Contains(claims, f.Claim) {
+				claims = append(claims, f.Claim)
+			}
+		}
+	}
+	slices.Sort(claims)
+	return claims, issued(t, tr, "RoastReporter")[0].Prompt, tr
+}
+
+func sFind(location, claim string) RoastScoutFinding {
+	return RoastScoutFinding{Claim: claim, Location: location, Category: "x", Evidence: "evidence"}
+}
+
+func TestRoastJudgeFilterSkipsDeferredAndJudgesApplied(t *testing.T) {
+	fs := []RoastScoutFinding{sFind("Alpha", "deferred claim"), sFind("Beta", "applied claim"), sFind("Gamma", "new claim")}
+	l := filterLedger(t, [][2]string{{"Alpha", "deferred claim"}, {"Beta", "applied claim"}},
+		map[string]func(LedgerEntry) (LedgerEntry, error){"deferred claim": deferEntry, "applied claim": applyEntry})
+	claims, reporter, tr := filterRound(t, designInput(1), &l, "# Spec\n", fs, 2)
+	if want := []string{"applied claim", "new claim"}; !slices.Equal(claims, want) {
+		t.Errorf("judged %v, want %v (the deferred group is dropped, the applied one is judged)", claims, want)
+	}
+	mustContain(t, "reporter prompt", reporter, "1 known")
+	if !routed(tr, "super-roast/RoastNotConverged") {
+		t.Errorf("route %v", tr.Route())
+	}
+}
+
+func TestRoastJudgeFilterMissingLedgerDropsNothing(t *testing.T) {
+	fs := []RoastScoutFinding{sFind("Alpha", "claim one"), sFind("Beta", "claim two")}
+	claims, reporter, _ := filterRound(t, designInput(1), nil, "# Spec\n", fs, 2)
+	if want := []string{"claim one", "claim two"}; !slices.Equal(claims, want) {
+		t.Errorf("judged %v, want %v", claims, want)
+	}
+	if strings.Contains(reporter, "known") {
+		t.Errorf("a round that dropped nothing reports known groups:\n%s", reporter)
+	}
+}
+
+const filterSpec = "# Spec\n\n## Alpha\n\nbody\n\n## Beta\n\nbody\n"
+
+func TestRoastJudgeFilterDeltaJudgesAnchoredOrNew(t *testing.T) {
+	in := designInput(2)
+	in.Delta = []string{"Alpha"}
+	fs := []RoastScoutFinding{
+		sFind("Alpha, para 1", "in delta, known"), sFind("Beta, para 2", "out of delta, known"), sFind("Beta, para 3", "out of delta, new")}
+	l := filterLedger(t, [][2]string{{"Alpha, para 1", "in delta, known"}, {"Beta, para 2", "out of delta, known"}}, nil)
+	claims, reporter, tr := filterRound(t, in, &l, filterSpec, fs, 2)
+	if want := []string{"in delta, known", "out of delta, new"}; !slices.Equal(claims, want) {
+		t.Errorf("judged %v, want %v (only the out-of-delta known group is dropped)", claims, want)
+	}
+	mustContain(t, "reporter prompt", reporter, "1 known")
+	mustContain(t, "scout prompt", issued(t, tr, "RoastScoutRun")[0].Prompt, "sections: Review only these sections", "- Alpha")
+}
+
+func TestRoastJudgeFilterDeltaKeepsAppliedAndUnresolvedLocations(t *testing.T) {
+	in := designInput(2)
+	in.Delta = []string{"Alpha"}
+	fs := []RoastScoutFinding{sFind("Beta, para 2", "applied outside delta"), sFind("nowhere at all", "unresolved location")}
+	l := filterLedger(t, [][2]string{{"Beta, para 2", "applied outside delta"}, {"nowhere at all", "unresolved location"}},
+		map[string]func(LedgerEntry) (LedgerEntry, error){"applied outside delta": applyEntry})
+	claims, reporter, _ := filterRound(t, in, &l, filterSpec, fs, 2)
+	if want := []string{"applied outside delta", "unresolved location"}; !slices.Equal(claims, want) {
+		t.Errorf("judged %v, want %v", claims, want)
+	}
+	if strings.Contains(reporter, "known") {
+		t.Errorf("nothing was dropped, yet the header counts known groups:\n%s", reporter)
+	}
+}
+
+func TestRoastJudgeFilterPure(t *testing.T) {
+	l := filterLedger(t, [][2]string{{"Beta", "open"}, {"Beta", "deferred"}}, map[string]func(LedgerEntry) (LedgerEntry, error){"deferred": deferEntry})
+	gs := []RoastFinding{{Location: "Beta", Claim: "open"}, {Location: "Beta", Claim: "deferred"}, {Location: "Beta", Claim: "unseen"}}
+	kept, n := judgeFilter(gs, l, filterSpec, nil)
+	if n != 1 || len(kept) != 2 || kept[0].Claim != "open" || kept[1].Claim != "unseen" {
+		t.Errorf("no delta: kept %v, dropped %d; want only the deferred group dropped", kept, n)
+	}
+	kept, n = judgeFilter(gs, l, filterSpec, []string{"Alpha"})
+	if n != 2 || len(kept) != 1 || kept[0].Claim != "unseen" {
+		t.Errorf("delta Alpha: kept %v, dropped %d; want only the new group kept", kept, n)
+	}
+	if kept, n = judgeFilter(gs, NewLedger(), filterSpec, []string{"Alpha"}); n != 0 || len(kept) != 3 {
+		t.Errorf("empty ledger: kept %d, dropped %d; want nothing dropped", len(kept), n)
+	}
+}
+
+// ---------------------------------------------------------------- round exit ledger merge
+
+// readRoundLedger is the findings ledger a roast round left under records.
+func readRoundLedger(t *testing.T) Ledger {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join("records", FindingsPath))
+	if err != nil {
+		t.Fatalf("the round wrote no ledger: %v", err)
+	}
+	l, err := Parse(string(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return l
+}
+
+// One round's confirmed Blocking lands in findings.json under the passed Source,
+// at the panel's severity and the deduper's claim; the reporter's differing
+// severity and decorated claim add a key and change no id.
+func TestRoastRoundExitMergesConfirmedIntoLedger(t *testing.T) {
+	for _, src := range []Source{SourceDesignRoast, SourceAmendRoast} {
+		in := designInput(1)
+		in.Source = src
+		rep := okReport
+		rep.Verdict = "Blocking"
+		rep.Confirmed = []ReportFinding{{Severity: "Should-fix", Location: "`a.go:1`", Claim: "claim a (still-open, see iteration 1)", Evidence: "e"}}
+		r := newRoastRun(t, in, []string{"premortem"}, readyOK, false)
+		r.run(designRoundWith(panelStepsAt("Blocking", true, false, true), rep)...)
+		l := readRoundLedger(t)
+		e, ok := l.Entry(RoastID("a.go:1", "claim a"))
+		if !ok || len(l.Entries) != 1 {
+			t.Fatalf("%s: ledger %+v, want the one entry for \"claim a\"", src, l.Entries)
+		}
+		if e.Source != src || e.Severity != "Blocking" || e.Status != StatusOpen || e.Text != "claim a" {
+			t.Errorf("%s: entry %+v, want source %s, Blocking, open, the deduper's claim", src, e, src)
+		}
+		for _, k := range []string{"[Blocking] a.go:1", "[Should-fix] `a.go:1`"} {
+			if !slices.Contains(e.Keys, k) {
+				t.Errorf("%s: keys %v lack %q", src, e.Keys, k)
+			}
+		}
+		if len(e.History) != 1 || e.History[0].Round != 1 || e.History[0].Source != src || e.History[0].Event != EventMerged {
+			t.Errorf("%s: history %+v, want one merged event of round 1", src, e.History)
+		}
+	}
+}
+
+// Spec §I5: a ledger with an applied entry, a round whose scouts re-report it:
+// the group passes the pre-judge filter, the judges confirm it, and the round
+// exit reopens it. A reporter that decorates the claim changes no id.
+func TestRoastRoundExitReopensAppliedEntry(t *testing.T) {
+	l := filterLedger(t, [][2]string{{"a.go:1", "claim a"}}, map[string]func(LedgerEntry) (LedgerEntry, error){"claim a": applyEntry})
+	if e, _ := l.Entry(RoastID("a.go:1", "claim a")); e.Status != StatusApplied {
+		t.Fatalf("fixture entry is %s, want applied", e.Status)
+	}
+	rep := okReport
+	rep.Verdict = "Should-fix"
+	rep.Confirmed = []ReportFinding{{Severity: "Should-fix", Location: "a.go:1", Claim: "claim a (still-open, see iteration 1)", Evidence: "e"}}
+	r := newRoastRun(t, designInput(2), []string{"premortem"}, readyOK, false)
+	if err := os.WriteFile(filepath.Join("records", FindingsPath), []byte(l.Render()), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	tr := r.run(designRound(rep)...)
+	if got := issued(t, tr, "RoastSeatJudge"); len(got) == 0 || !strings.Contains(got[0].Prompt, "claim a") {
+		t.Fatalf("the applied entry's group never reached the judges: %v", got)
+	}
+	out := readRoundLedger(t)
+	e, ok := out.Entry(RoastID("a.go:1", "claim a"))
+	if !ok || len(out.Entries) != 1 {
+		t.Fatalf("ledger %+v, want the one original entry", out.Entries)
+	}
+	if e.Status != StatusOpen {
+		t.Errorf("status %s, want open (reopened)", e.Status)
+	}
+	last := e.History[len(e.History)-1]
+	if last.Event != EventReopened || last.Round != 2 || !slices.ContainsFunc(e.History, func(ev LedgerEvent) bool { return ev.Event == EventMerged && ev.Round == 2 }) {
+		t.Errorf("history %+v, want a round-2 merged event then reopened", e.History)
+	}
+}
+
+// An empty Source, or one that is no roast source, is a definition error: the
+// round degrades and writes no ledger.
+func TestRoastEmptySourceDegrades(t *testing.T) {
+	for _, src := range []Source{"", SourceFinalReview} {
+		in := designInput(1)
+		in.Source = src
+		r := newRoastRun(t, in, []string{"premortem"}, readyOK, false)
+		tr := r.run(wftest.Resume()) // drives the run: the pre-flight fails before any agent is asked
+		if v := roastResultOf(t, tr).Verdict; v != Degraded {
+			t.Errorf("source %q: verdict %q, want %q", src, v, Degraded)
+		}
+		if _, err := os.Stat(filepath.Join("records", FindingsPath)); err == nil {
+			t.Errorf("a round with source %q wrote a ledger", src)
+		}
+	}
+}
+
+// Spec I1 writer 1: a round that confirms nothing still merges, so its
+// RoundMark is recorded, for the design and the code roast alike.
+func TestRoastRoundExitRecordsMarkWithNothingConfirmed(t *testing.T) {
+	for _, mode := range []struct {
+		name, roster string
+		in           RoastInput
+		run          func(*roastRun) *wftest.Trace
+	}{
+		{"design", "premortem", designInput(2), func(r *roastRun) *wftest.Trace {
+			return r.run(designRoundWith(panelSteps(true, false, false), okReport)...)
+		}},
+		{"code", "correctness", prInput(3), func(r *roastRun) *wftest.Trace {
+			return r.run(prRound(panelSteps(true, false, false), okReport)...)
+		}},
+	} {
+		mode.run(newRoastRun(t, mode.in, []string{mode.roster}, readyOK, false))
+		l := readRoundLedger(t)
+		if len(l.Entries) != 0 {
+			t.Errorf("%s: entries %+v, want none", mode.name, l.Entries)
+		}
+		if len(l.Rounds) != 1 || l.Rounds[0].Source != mode.in.Source || l.Rounds[0].Round != mode.in.Iteration {
+			t.Errorf("%s: rounds %+v, want one mark for %s round %d", mode.name, l.Rounds, mode.in.Source, mode.in.Iteration)
+		}
+	}
+}
+
+// Review fix: a scout that re-reports a claimed finding at Nit sends its group
+// below the judges; the round's mark names it unjudged, so the round settles
+// no claim on it.
+func TestRoastSeverityDroppedGroupIsUnjudged(t *testing.T) {
+	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
+	r.run(
+		wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{}, Domains: []string{}}),
+		wftest.SubmitAt("RoastScoutRun", RoastScoutResult{Findings: []RoastScoutFinding{sfA}}),
+		wftest.SubmitAt("RoastDedupe", groupOf(group("Nit", 1, 0))),
+		wftest.SubmitAt("RoastReporter", okReport),
+	)
+	l := readRoundLedger(t)
+	if len(l.Rounds) != 1 || !slices.Contains(l.Rounds[0].Unjudged, RoastID(sfA.Location, sfA.Claim)) {
+		t.Errorf("rounds %+v, want the Nit group's id in Unjudged", l.Rounds)
 	}
 }

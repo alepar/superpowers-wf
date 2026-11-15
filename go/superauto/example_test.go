@@ -33,7 +33,7 @@ func TestScenarioSingleFlightMerge(t *testing.T) {
 	w := wftest.NewWorld()
 	newTracker(w, trackedBead{ID: "t1"}, trackedBead{ID: "t2"})
 	steps := append(append(taskScript(headH1), taskScript(headH2)...), finishScript()...)
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
 
 	var open int64
 	var mergeInstances []string
@@ -131,7 +131,7 @@ func TestScenarioInvalidRetryOnceBlocked(t *testing.T) {
 	w := wftest.NewWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	invalid := wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictInvalid, Head: headH1})
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(script(
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(script(
 		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}),
 		exhaust(2, invalid),
 		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))...)
@@ -195,7 +195,7 @@ func TestScenarioUnlandedRoundEndsBlocked(t *testing.T) {
 	wftest.Set(w, codeReady, []TaskItem{{ID: "t1"}, {ID: "t2"}})
 	wftest.Set(w, bd.CloseEligible("E1"), []string{})
 	escalate := wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate})
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).
 		Run(script(exhaust(2, implRefused), exhaust(2, implRefused), escalate, escalate)...)
 
 	var verdicts []string

@@ -10,6 +10,7 @@ You fix the confirmed findings of one design roast round: one task per finding, 
 - `[OVERRIDES_PATH]`: the findings overrides file. One key per line, the key of a finding you dissolved.
 - `[ROOT_EPIC_ID]`: the root epic; its descendants carry the label `sp:[ROOT_EPIC_ID]`.
 - `[SPEC_FILE_PATH]`: the root spec.
+- `[LEDGER_WORK_ITEMS]`: the run's open design findings, one work item each: a line `<id> [SEV] <anchor>` followed by the finding's full text, indented. These are the findings the run tracks until a later roast round stops confirming them. When the latest roast round converged and you are still dispatched, the run routed these items back to you: fix them, and treat the reports as background only.
 
 ## Procedure
 
@@ -18,7 +19,9 @@ You fix the confirmed findings of one design roast round: one task per finding, 
 3. **A fix that only amends spec or bead text** is applied inline and gets no task: a task for it would enter the execution tree as already-done work. A fix that changes a decision, changes data handling, or resolves several Blocking findings at once is design work: do it as a nested design pass over the affected subtree, and it may itself promote or nest.
 4. **Integration sweep.** When an `Integration sweep:` bead already exists for this root, also `bd dep add <sweep> <fix-task>` for each fix task you created, and write `blocked-by <fix-task-id>: consumes all leaves (integration sweep)` into the sweep's description, so the sweep still runs last. `bd update --description` replaces the description wholesale: `bd show` first and resend the full text with your line added.
 5. **Spec edits.** A fix that touches the spec's `## Key abstractions` section is committed first. With a `## Requirement baseline`, every commit that changes a spec ends its message with a `requirements:` block: one line per affected baseline row, or `requirements: none affected`.
-6. **Dissolved findings.** A finding that on inspection is not real, or that the spec already answers, is not fixed. Append its key as one line to `[OVERRIDES_PATH]`, the same key the report and ledger use for it, and file no task.
+6. **Dissolved findings.** A finding that on inspection is not real, or that the spec already answers, is not fixed. Append its key as one line to `[OVERRIDES_PATH]`, the same key the report and ledger use for it, and file no task. When it is also a work item, list it in `deferrals` (step 7).
+
+7. **Name the work items you settled.** For each work item in `[LEDGER_WORK_ITEMS]`: if you fixed it in the spec, list its id in `claimed`; if you filed a task for it, add the line `entry: <id>` to that task's description and list it in `handoff` with the task's bead id; if it is not real or is out of the design's scope, list it in `deferrals` with a reason that starts `out-of-scope: <the spec non-goal>`, `superseded: <the other item's id>` or `infeasible: <evidence>`. A claim is checked by the next roast round: a finding it confirms again stays open.
 
 Submit `fixed` true when every confirmed finding is now either fixed, covered by a task you filed, or dissolved.
 
@@ -29,3 +32,10 @@ Return one JSON object and nothing else:
 - `fixed`: boolean (required), true when every confirmed finding of the round was fixed, filed as a task, or dissolved
 - `applied`: list of finding keys, each exactly as the report shows it (`[SEV] <location>`), of every confirmed finding, from any round, that you fixed inline or covered with a task you filed. The next roast round counts a confirmed finding as open until a fix pass names it here or in `deferred`, so a finding you settled but leave out keeps the roast from converging.
 - `deferred`: list of finding keys, same form, of every confirmed finding you dissolved into `[OVERRIDES_PATH]` (the record that covers it)
+- `claimed`: list of work-item ids you fixed in the spec
+- `handoff`: list of objects, one per work item you filed as a task:
+  - `entry`: the work item's id
+  - `bead`: the task's bead id
+- `deferrals`: list of objects, one per work item you set aside:
+  - `entry`: the work item's id
+  - `reason`: `out-of-scope: <the spec non-goal>`, `superseded: <the other item's id>` or `infeasible: <evidence>`

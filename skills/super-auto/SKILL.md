@@ -24,6 +24,11 @@ Run from the repo root. The goal is inline text or `@<path>` to a file:
 The slug, run tag, base (the current branch), tools and plugin and upstream
 repos are derived.
 
+Also set `--param build-command='<build command>'` (for example `go build ./...`).
+It is optional but recommended: the integration branch is then built after every
+merge, a red merge is reset and rebased once, and a second red goes to a blocker.
+Unset, the build is not checked and the report's Gates row says so.
+
 ## Options
 - `--param k=v` overrides a default. `.superpowers/bin/super run --help superauto`
   lists each param with its default and source.
@@ -60,4 +65,5 @@ starts its successor, which carries the ended run's records over.
 - Journal and run state: `.superpowers/state/superauto/runs/<run id>/`.
 - The work: `.worktrees/super-auto/<slug>` on branch `super-auto/<slug>`.
 - run.md and the reports: the run's `records/` directory beside its journal, outside the worktree.
+- The coordinator keeps its helpers and notes in `{records}/coordinator/` (the run's `records/` directory), never in a harness scratchpad.
 - The spec: `docs/superpowers/specs/<slug>/` in that worktree.

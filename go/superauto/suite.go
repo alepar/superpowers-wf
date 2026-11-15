@@ -11,6 +11,10 @@ import (
 // test-command are its aliases for one release.
 const SuiteParam = "suite-command"
 
+// BuildParam is the optional command that must pass on the integration branch
+// after every merge (the task child's BuildCheck).
+const BuildParam = "build-command"
+
 // SuiteOnRed is what a red suite does.
 type SuiteOnRed int
 

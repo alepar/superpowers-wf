@@ -103,6 +103,11 @@ type ReportInput struct {
 	// Disposition is the code roast's fix-loop record: earlier rounds'
 	// confirmed findings and the applied or deferred keys (FindingDisposition).
 	Disposition FindingDisposition `json:"disposition"`
+	// Ledger is the run's findings ledger (findings.json), nil when the run
+	// has none or could not read it (Untested then says so). Its open and
+	// escalated entries are Open issues, its parked escalations Needs your
+	// decision, its deferred entries the Deferred findings list.
+	Ledger *Ledger `json:"ledger,omitempty"`
 	// Untested lists scope the run could not measure (for example "no final
 	// review ran"); each renders as an Untested line of section 5.
 	Untested []string `json:"untested"`
@@ -208,7 +213,7 @@ func reportSections(in ReportInput) []reportSection {
 		{heading: "What changed", lines: changedLines(in.Changes)},
 		gateSection(in),
 		issueSection(issues, in),
-		decisionSection(in.Escalations, in.Resume, rec),
+		decisionSection(append(slices.Clone(in.Escalations), ledgerDecisionLines(in.Ledger)...), in.Resume, rec),
 	}
 	if len(in.Friction) > 0 {
 		var lines []string
@@ -216,6 +221,9 @@ func reportSections(in ReportInput) []reportSection {
 			lines = append(lines, "- "+oneLine(f))
 		}
 		secs = append(secs, reportSection{heading: "Friction", lines: lines})
+	}
+	if lines := ledgerDeferredLines(in.Ledger); len(lines) > 0 {
+		secs = append(secs, reportSection{heading: "Deferred findings", lines: lines})
 	}
 	secs = append(secs, reportSection{heading: "Details", lines: detailLines(in, rec)})
 	return fitBody(secs)

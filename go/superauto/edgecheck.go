@@ -142,8 +142,15 @@ type (
 	SweepChecked struct{}
 	// WireChecked: SweepWire to the roast offer (the sweep dependencies).
 	WireChecked struct{}
-	// DesignFixChecked: Fix to the re-roast (the fix tasks).
+	// DesignFixChecked: DesignFixClaims to the re-roast (the fixer's claims in
+	// the ledger).
 	DesignFixChecked struct{}
+	// DesignFixItemsChecked: DesignFixItems to Fix (the work items file).
+	DesignFixItemsChecked struct{}
+	// AmendItemsChecked: AmendItems to Started (the work items file).
+	AmendItemsChecked struct{}
+	// AmendClaimsChecked: AmendClaims to BeadsFiled (the designer's claims).
+	AmendClaimsChecked struct{}
 
 	// FiledChecked: BeadsFiled to BeadsWire (bd.Create of the amend's beads).
 	FiledChecked struct{}

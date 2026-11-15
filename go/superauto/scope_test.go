@@ -262,3 +262,31 @@ func TestRoastFactsAreReadFromTheTypedResult(t *testing.T) {
 		}
 	}
 }
+
+// Writer 5 (spec I1 Identity, I4): a scope row settles the entry whose key
+// exactly one code entry holds; a key two entries hold settles neither and
+// records key-ambiguous; a punch-list row naming a baseline row narrows its
+// entry (escalated), never defers it.
+func TestScopeLedgerRows(t *testing.T) {
+	a := RoastFindingInput("a.go:1", "claim a", "Should-fix")
+	b1, b2 := RoastFindingInput("b.go:2", "one", "Should-fix"), RoastFindingInput("b.go:2", "two", "Should-fix")
+	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{a, b1, b2})
+	out := scopeLedgerRows(l, 1, []ScopeRow{
+		{Key: "[Should-fix] a.go:1", Disposition: "punch-list", Reason: "drops B4: the fallback"},
+		{Key: "[Should-fix] b.go:2", Disposition: "in-scope", Reason: "fix it"},
+	})
+	if e := mustEntry(t, out, a.ID); e.Status != StatusEscalated || e.Reason != "narrows baseline row B4" {
+		t.Errorf("narrowed entry %+v", e)
+	}
+	for _, id := range []string{b1.ID, b2.ID} {
+		if e := mustEntry(t, out, id); e.Status != StatusOpen || lastEvent(e) != EventKeyAmbiguous {
+			t.Errorf("ambiguous holder %+v", e)
+		}
+	}
+	// A punch-list row with no baseline row leaves its entry open (no classed
+	// deferral), and records nothing.
+	same := scopeLedgerRows(l, 1, []ScopeRow{{Key: "[Should-fix] a.go:1", Disposition: "punch-list", Reason: "later"}})
+	if same.Seq != l.Seq {
+		t.Errorf("an unclassed punch-list row changed the ledger: %+v", mustEntry(t, same, a.ID))
+	}
+}

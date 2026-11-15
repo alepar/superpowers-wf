@@ -151,10 +151,10 @@ func TestFindingsRouteIntoRedesign(t *testing.T) {
 	// Amend's applied exit returns to the roast; aborted goes local.
 	am := designState(t, "Amend")
 	for _, e := range am.Edges {
-		if e.Label == am.Exits["RedesignApplied"] && e.To != "DesignRoast" {
+		if e.Label == am.Exits["RedesignApplied"] && e.To != "AmendRounds" {
 			t.Errorf("applied exit goes to %s", e.To)
 		}
-		if e.Label == am.Exits["RedesignAborted"] && e.To != "Fix" {
+		if e.Label == am.Exits["RedesignAborted"] && e.To != "DesignFixItems" {
 			t.Errorf("aborted exit goes to %s", e.To)
 		}
 	}
@@ -274,10 +274,20 @@ func designWorld(leaves ...bd.Issue) *wftest.World {
 // designScriptReads answers the read-only scripts whose stdout the reviewers'
 // and the judge's prompts hold.
 func designScriptReads(d wf.ObservationDesc) (json.RawMessage, bool) {
+	if d.Adapter == "git" && d.Op == "rev_parse" {
+		return json.RawMessage(`"headsha"`), true
+	}
 	if d.Adapter != "shell" || d.Op != "run" {
 		return nil, false
 	}
 	argv, _ := json.Marshal(d.Args["argv"])
+	if strings.Contains(string(argv), `"findings"`) || strings.Contains(string(argv), `"finding-decisions"`) {
+		out, _ := json.Marshal(shell.Result{}) // no ledger yet: the empty ledger
+		return out, true
+	}
+	if strings.Contains(string(argv), `"amend-diff"`) || strings.Contains(string(argv), `"spec"`) {
+		return redesignLedgerReads(d)
+	}
 	if strings.Contains(string(argv), "scope-tree") {
 		out, _ := json.Marshal(shell.Result{Stdout: "[]"})
 		return out, true

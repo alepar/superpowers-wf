@@ -1,6 +1,11 @@
 package superauto
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+)
 
 // Root acceptance from Go facts (findings-contract plan VI, item 36). The root
 // epic closes only when the run is ready and the human accepted it at the
@@ -125,7 +130,21 @@ func rootPendingWhy(epic string) string {
 	return "acceptance pending: answer the finish menu (merge or pr accepts), or bd close " + epic
 }
 
-// openLedgerFindings is the hook for the findings ledger's open or escalated
-// Blocking and Should-fix entries (plan I3). The ledger is not built yet, so
-// it reports none; the gate then rests on the final review and the suite.
-func openLedgerFindings() []string { return nil }
+// openLedgerFindings is the findings ledger's open or escalated Blocking and
+// Should-fix entries as "<id> [SEV] <anchor>" (plan I3), so ready is false
+// while any is present.
+func openLedgerFindings(l Ledger) []string { return l.OpenFindings() }
+
+// ledgerUnreadable is the open finding a root gate reports when findings.json
+// cannot be read: a corrupt ledger never reads as empty, so the root stays open.
+const ledgerUnreadable = "findings ledger unreadable"
+
+// observedOpenFindings reads the ledger for a root gate: its open findings, or
+// ledgerUnreadable when the file cannot be read or parsed.
+func observedOpenFindings(c wf.Ctx, o wf.Observation[shell.Result]) []string {
+	l, err := observedLedger(c, o)
+	if err != nil {
+		return []string{ledgerUnreadable}
+	}
+	return openLedgerFindings(l)
+}

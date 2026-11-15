@@ -179,7 +179,7 @@ var wireTypes = []reflect.Type{
 	reflect.TypeFor[LocalDesignInput](), reflect.TypeFor[LocalDesignResult](), reflect.TypeFor[localDesignSelection](),
 	reflect.TypeFor[tripwireCheckpoint](), reflect.TypeFor[coverageScopeRequest](), reflect.TypeFor[coverageScopeSelection](), reflect.TypeFor[coverageScopeDisposition](),
 	reflect.TypeFor[Options](), reflect.TypeFor[RunMD](), reflect.TypeFor[Spec](), reflect.TypeFor[EpicRecord](),
-	reflect.TypeFor[BaseRecord](), reflect.TypeFor[topResumeRecord](), reflect.TypeFor[WorktreeRecord](), reflect.TypeFor[FindingsLedger](),
+	reflect.TypeFor[BaseRecord](), reflect.TypeFor[topResumeRecord](), reflect.TypeFor[WorktreeRecord](), reflect.TypeFor[FindingsLedger](), reflect.TypeFor[Ledger](), reflect.TypeFor[LedgerEntry](), reflect.TypeFor[LedgerEvent](), reflect.TypeFor[ledgerCheckOut](), reflect.TypeFor[amendDeltaOut](), reflect.TypeFor[amendItemsOut](), reflect.TypeFor[int](), reflect.TypeFor[ledgerDecidedOut](), reflect.TypeFor[RoundMark](),
 	reflect.TypeFor[RoastReport](), reflect.TypeFor[PunchList](), reflect.TypeFor[StepBackRecord](),
 	reflect.TypeFor[ScopeFilter](), reflect.TypeFor[AmendRecord](), reflect.TypeFor[CodeLedger](),
 	reflect.TypeFor[FinalReview](), reflect.TypeFor[FinalReviewSubmission](), reflect.TypeFor[ReadinessFacts](), reflect.TypeFor[ScopeRound](), reflect.TypeFor[FinalReport](), reflect.TypeFor[CleanupFacts](),
@@ -216,7 +216,7 @@ var wireTypes = []reflect.Type{
 	reflect.TypeFor[topVerdict](), reflect.TypeFor[topCap](), reflect.TypeFor[topRedesign](),
 	reflect.TypeFor[promoStatus](), reflect.TypeFor[descendStatus](), reflect.TypeFor[splitAnswer](),
 	reflect.TypeFor[stepBranchKind](), reflect.TypeFor[roastExitKind](), reflect.TypeFor[cappedAnswer](),
-	reflect.TypeFor[RoastVerdict](), reflect.TypeFor[FinishOutcome](), reflect.TypeFor[bool](),
+	reflect.TypeFor[RoastVerdict](), reflect.TypeFor[FinishOutcome](), reflect.TypeFor[bool](), reflect.TypeFor[string](),
 }
 
 // untagged returns the exported fields of t, and of the superauto struct types

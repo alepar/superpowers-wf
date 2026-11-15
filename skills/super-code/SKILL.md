@@ -24,6 +24,11 @@ Run from the repo root:
 The slug (from the epic id), run tag, base (the current branch) and tools are
 derived.
 
+Also set `--param build-command='<build command>'` (for example `go build ./...`).
+It is optional but recommended: the integration branch is then built after every
+merge, a red merge is reset and rebased once, and a second red goes to a blocker.
+Unset, the build is not checked and the report's Gates row says so.
+
 ## Options
 - `--param k=v` overrides a default. To continue in the worktree a super-design run left, add `--param slug=<that slug>`. `.superpowers/bin/super run --help supercode`
   lists each param with its default and source.
@@ -60,4 +65,5 @@ starts its successor, which carries the ended run's records over.
 - Journal and run state: `.superpowers/state/supercode/runs/<run id>/`.
 - The work: `.worktrees/super-auto/<slug>` on branch `super-auto/<slug>`.
 - run.md and the reports: the run's `records/` directory beside its journal, outside the worktree.
+- The coordinator keeps its helpers and notes in `{records}/coordinator/` (the run's `records/` directory), never in a harness scratchpad.
 - The spec: `docs/superpowers/specs/<slug>/` in that worktree.

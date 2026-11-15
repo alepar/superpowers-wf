@@ -139,7 +139,7 @@ var topCapOver = map[string]string{
 	"StepBack":       "step-back call never repaired: cap and thrash test",
 	"CapThrashTest":  "round cap reached: roastCodeRound >= 3 + redesignCycles.code",
 	"ReenterCode":    "relaunch bound spent: collect with the stalled status",
-	"RedesignCode":   "redesign budget spent: park, local fix",
+	"AmendDesign":    "redesign budget spent: park, local fix",
 	"RegressionPass": "relaunch bound spent",
 	"Report":         "status call never repaired: nothing can move",
 }
@@ -156,7 +156,8 @@ var fixLoop = map[string]string{
 	"StepBack":      "record valid",
 	"CapThrashTest": "local fix",
 	"RedesignGate":  "redesign cycle",
-	"RedesignCode":  "amend applied: re-enter code",
+	"AmendDesign":   "amend applied: count its rounds",
+	"AmendRounds":   "amend applied: re-enter code",
 	"ScopeAgent":    "filter returned",
 	"ScopeFilter":   "dispositions computed",
 	"PunchProject":  "punch list projected",
@@ -165,6 +166,7 @@ var fixLoop = map[string]string{
 	"FixWire":       "fix beads wired to the sweep",
 	"ReenterCode":   "drained: collect the review, then the next roast round",
 	"ReportCollect": "review collection preserved",
+	"LedgerCheck":   "no open work: onward", // the code-roast ledger exit, then FinalSHAGate
 }
 
 // TestCapDispatchCounts pins, for every cap, how many times the capped state is
@@ -183,7 +185,7 @@ func TestCapDispatchCounts(t *testing.T) {
 		})
 		entries, end := capWalk(t, top, "CodeLanded", topCapOver, local, map[string]int{})
 		assertWalk(t, entries, end, "FinalSHAGate", map[string]int{
-			"RoastCode": 3, "CapThrashTest": 2, "over:CapThrashTest": 1, "ReenterCode": 2, "RedesignCode": 0})
+			"RoastCode": 3, "CapThrashTest": 2, "over:CapThrashTest": 1, "ReenterCode": 2, "AmendDesign": 0})
 
 		oneRedesign := follow(fixLoop, func(state string, entry int, _ map[string]int) (string, bool) {
 			if state == "CapThrashTest" && entry == 1 {
@@ -193,7 +195,7 @@ func TestCapDispatchCounts(t *testing.T) {
 		})
 		entries, end = capWalk(t, top, "CodeLanded", topCapOver, oneRedesign, map[string]int{})
 		assertWalk(t, entries, end, "FinalSHAGate", map[string]int{
-			"RoastCode": 4, "CapThrashTest": 3, "over:CapThrashTest": 1, "RedesignCode": 1, "ReenterCode": 3})
+			"RoastCode": 4, "CapThrashTest": 3, "over:CapThrashTest": 1, "AmendDesign": 1, "ReenterCode": 3})
 	})
 
 	t.Run("StepBack: one re-dispatch per round, one repair per run", func(t *testing.T) {
@@ -280,10 +282,10 @@ func TestCapDispatchCounts(t *testing.T) {
 		assertWalk(t, entries, end, "ReportCollect", map[string]int{"ReenterCode": 3, "over:ReenterCode": 1})
 
 		entries, end = capWalk(t, top, "RegressionPass", topCapOver, stop("RegressionPass"), map[string]int{})
-		assertWalk(t, entries, end, "FinalSHAGate", map[string]int{"RegressionPass": 3, "over:RegressionPass": 1})
+		assertWalk(t, entries, end, "LedgerCheck", map[string]int{"RegressionPass": 3, "over:RegressionPass": 1}) // the code-roast ledger exit
 	})
 
-	t.Run("RedesignCode forced past its budget: two cycles, then local", func(t *testing.T) {
+	t.Run("AmendDesign forced past its budget: two cycles, then local", func(t *testing.T) {
 		redesign := follow(fixLoop, func(state string, _ int, _ map[string]int) (string, bool) {
 			switch state {
 			case "CapThrashTest":
@@ -293,8 +295,8 @@ func TestCapDispatchCounts(t *testing.T) {
 			}
 			return "", false
 		})
-		entries, end := capWalk(t, top, "RedesignCode", topCapOver, redesign, map[string]int{roastCodeRoundName: 1})
-		assertWalk(t, entries, end, "ScopeAgent", map[string]int{"RedesignCode": 2, "over:RedesignCode": 1})
+		entries, end := capWalk(t, top, "AmendDesign", topCapOver, redesign, map[string]int{roastCodeRoundName: 1})
+		assertWalk(t, entries, end, "ScopeAgent", map[string]int{"AmendDesign": 2, "over:AmendDesign": 1})
 	})
 
 	t.Run("one-repair sites: a bad call is fixed once, a second takes the over edge", func(t *testing.T) {
@@ -393,8 +395,11 @@ func TestCapDispatchCounts(t *testing.T) {
 		amend := findDef(t, topView(t), "redesign-cycle").States
 		over := map[string]string{"AmendChecked": "aborted — amend-check bad invocation not fixed"}
 		bad := func(state string, _ int, _ map[string]int) string {
-			if state == "AmendChecked" {
+			switch state {
+			case "AmendChecked":
 				return "bad invocation: fix the call and re-run, no restore"
+			case "AmendGiveUp": // a first attempt (no route-back) aborts
+				return "first attempt: aborted, specs restored"
 			}
 			return ""
 		}
@@ -412,6 +417,8 @@ func TestCapDispatchCounts(t *testing.T) {
 				return "bad invocation: fix the call and re-run, no restore"
 			case "Started":
 				return "amend written"
+			case "AmendGiveUp":
+				return "first attempt: aborted, specs restored"
 			}
 			return ""
 		}
@@ -441,7 +448,8 @@ func TestDesignCapDispatchCounts(t *testing.T) {
 
 	roastLoop := map[string]string{
 		"DesignRoast": "findings: Step 1", "ReportsArg": "round named, reports joined", "StepKeys": "report keys written",
-		"StepLedger": "ledger rebuilt", "StepCheck": "record valid", "StepBranch": "local", "Fix": "fixed: re-roast",
+		"StepLedger": "ledger rebuilt", "StepCheck": "record valid", "StepBranch": "local",
+		"DesignFixItems": "work items written", "Fix": "fixed: record the claims", "DesignFixClaims": "fixed: re-roast",
 	}
 
 	t.Run("DesignRoast: round 4 takes the cap, the extension lets StepLedger reach round 4", func(t *testing.T) {
@@ -450,7 +458,7 @@ func TestDesignCapDispatchCounts(t *testing.T) {
 			case "Step1":
 				return "step-back written", true
 			case "Fix":
-				return "fixed: re-roast", true
+				return "fixed: record the claims", true
 			case "RoastExit":
 				if c["extensionRound"] < 1 {
 					return "extension round (extensionRound < 1)", true
@@ -527,17 +535,17 @@ func TestDesignCapDispatchCounts(t *testing.T) {
 
 	t.Run("Amend forced past its budget: two cycles, then local", func(t *testing.T) {
 		pick := follow(map[string]string{
-			"Amend": "amend applied: re-roast", "DesignRoast": "findings: Step 1", "ReportsArg": "round named, reports joined",
+			"Amend": "amend applied: count its rounds", "AmendRounds": "amend applied: re-roast", "DesignRoast": "findings: Step 1", "ReportsArg": "round named, reports joined",
 			"StepKeys": "report keys written", "StepLedger": "ledger rebuilt",
 			"StepCheck": "record valid", "StepBranch": "redesign inside",
 		}, func(state string, _ int, c map[string]int) (string, bool) {
 			if state == "Step1" {
 				return "step-back written", true
 			}
-			return "", state == "Fix"
+			return "", state == "DesignFixItems"
 		})
 		entries, end := capWalk(t, design, "Amend", over, pick, map[string]int{"roastDesignRound": 1})
-		assertWalk(t, entries, end, "Fix", map[string]int{"Amend": 2, "over:Amend": 1, "DesignRoast": 2, "over:DesignRoast": 0})
+		assertWalk(t, entries, end, "DesignFixItems", map[string]int{"Amend": 2, "over:Amend": 1, "DesignRoast": 2, "over:DesignRoast": 0})
 	})
 
 	t.Run("Coverage: two rounds, never a third", func(t *testing.T) {

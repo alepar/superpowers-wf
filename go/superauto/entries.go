@@ -307,6 +307,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 	// run.md's idea line; derived from the epic id by default.
 	d.Param("goal")
 	d.Param(SuiteParam).Alias("sweepCommand", "test-command")
+	buildCommand := d.Param(BuildParam)
 	// Finish's upstream-feedback hook reads the first two; the report step's
 	// status snapshot runs the measurement executable.
 	d.Param("skillVersion")
@@ -322,6 +323,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 		Blocked              struct{}
 		Stalled              struct{}
 		FixGateCheck         struct{}
+		ReviewRouteBack      struct{}
 		FixGate              struct{}
 		ReportEntry          struct{}
 		ReportEntryChecked   struct{}
@@ -412,22 +414,51 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 		return reportEntryOut{Measurement: SuiteMeasurement{Status: "unavailable"}}, nil
 	}
 	reportEntry := wf.NewCompute[ReportEntry, reportEntryOut](d, entryValue)
+	// Site 4 of the findings contract (spec I3): the standalone final-review
+	// fix-loop exit, before the report. Its fixer is FixLoop's ledger item
+	// source (through ReviewRouteBack), budget FixRoundCap.
+	reviewRouteBack := wf.NewCompute[ReviewRouteBack, bool](d, func(wf.Ctx) (bool, error) { return true, nil })
+	reviewExit := ledgerExit(d, LedgerExitInputs{
+		Owner:  OwnerCode,
+		Site:   func(wf.Ctx) string { return "final-review" },
+		Budget: func(wf.Ctx) int { return FixRoundCap },
+		Fixer:  reviewRouteBack, Onward: reportEntry, Restart: blocked,
+		EpicBeads: epicBeads, Head: git.RevParse("{integrationWorktree}", "HEAD"),
+		Epic:       epicOf,
+		Autonomous: wf.Field(p.opts, func(o *Options) *bool { return &o.Autonomous }).Is(true),
+		Parked:     func(c wf.Ctx) bool { return wf.OptionsOf(c, p.opts).Autonomous },
+	})
+	itemsLedger := ledgerObservation()
 	fixLoop := FixLoop(d, FixLoopInputs{
 		Round:     fixRound,
 		Epic:      epicOf,
 		Code:      codeChild,
 		CodeInput: codeInput,
 		Restart:   blocked,
-		NoWork:    reportEntry,
+		NoWork:    reviewExit.Check,
 		Items: func(c wf.Ctx) ([]topPunchItem, []string, error) {
 			items, deferred := finalReviewItems(lastCode(c))
+			l, err := observedLedger(c, itemsLedger)
+			if err != nil {
+				return nil, nil, err
+			}
+			// Each item's entry, when exactly one code entry holds its key.
+			for i := range items {
+				if _, e, res := l.Resolve(OwnerCode, items[i].Key); res == Resolved {
+					items[i].Entry = e.ID
+				}
+			}
 			return items, deferred, nil
 		},
 		Observes:    []wf.Reader{epicBeads},
 		EpicBeads:   epicBeads,
 		TitleFormat: "fix-final-{runTag}-%d: %s",
 		TitleTag:    func(c wf.Ctx) string { return c.Param(ps.runTag) },
+		LedgerSite:  "final-review",
+		RouteBack:   func(c wf.Ctx) []string { return wf.ComputedOf(c, reviewExit.Check).RouteBack },
 	})
+	reviewRouteBackNext := reviewRouteBack.To(fixLoop.LedgerItems, "route-back: the fix loop")
+	reviewRouteBack.RouteCases(topNext[ReviewRouteBack, bool](reviewRouteBackNext))
 	reenter = fixLoop.ReenterCode
 	statusSnapshot := shell.Command[ReportStatusSnapshot](d, shell.Run("bash", "-c", statusSnapshotScript, "status-snapshot", measurementExecutable, "{run}", "{records}")).
 		Key("status-snapshot", "{run}").Idempotent().Detached(5 * time.Minute)
@@ -510,11 +541,12 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 			suiteStatus = result.Measurement.Status
 		}
 		in := ReportInput{StatusLine: strings.TrimSpace(firstLine(status)), Records: records, Review: inputs.Readiness,
-			Gates: reportGates(records, suiteStatus, inputs), Changes: changes, FinalReviewPath: latestReviewPath(result),
+			Gates: withBuildGate(reportGates(records, suiteStatus, inputs), c.Param(buildCommand)), Changes: changes, FinalReviewPath: latestReviewPath(result),
 			Escalations: notReadyDecisions(inputs.Readiness), Friction: inputs.Friction}
 		if suiteStatus != "" {
 			in.SuiteReceiptPath = resolveRecords(records, SuiteReceiptPath)
 		}
+		reportLedger(c, &in)
 		if result.Measurement != nil {
 			in.SweepEvidencePath = sweepEvidencePath(records, strings.ReplaceAll(ProgressLedgerPath, "{epic}", c.Param(epic)))
 		}
@@ -529,7 +561,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 		return topReportOut{Report: composeReport(in), Handback: composeHandback(in)}, nil
 	}
 	render := wf.NewCompute[ReportRender, topReportOut](d, renderValue)
-	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, treeBeadsObs, blockerBeads)
+	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, treeBeadsObs, blockerBeads, reportLedgerObs)
 	report := Invoke[Report](d, ReportStatus, inRecords(RunMDPath), "--tip", "{tip}")
 
 	entryChecked := edgeCheck[ReportEntryChecked](d, statusSnapshot, reportStalled.Cmd)
@@ -617,18 +649,22 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 	// None of the gate check's or the gate's edges targets Blocked: a verdict is
 	// never a stop (spec D4).
 	gateCheck.RouteCases(wf.Cases[FixGateCheck, string](func(r string) string { return r }, gateRoutes,
-		wf.On(gateReady, gateCheck.To(reportEntry, "final review ready: report the run, then the finish menu")),
-		wf.On(gateNothing, gateCheck.To(reportEntry, "not ready, nothing to file: report the run, then the finish menu")),
-		wf.On(gateCapped, gateCheck.To(reportEntry, "fix-round cap reached: report the run, then the finish menu")),
+		wf.On(gateReady, gateCheck.To(reviewExit.Check, "final review ready: the ledger exit, then the report")),
+		wf.On(gateNothing, gateCheck.To(reviewExit.Check, "not ready, nothing to file: the ledger exit, then the report")),
+		wf.On(gateCapped, gateCheck.To(reviewExit.Check, "fix-round cap reached: the ledger exit, then the report")),
 		wf.On(gateAsk, gateCheck.To(fixGate, "not ready with fileable findings: fix round or menu")),
 	))
 	fixGate.Answers(
 		wf.On(gateFix, fixGate.To(fixLoop.PunchItems, "fix round").With(fixRound.Inc())),
+		// The human chose the menu over a fix round: no route-back is wanted, so
+		// the site-4 exit is skipped; Finish's escalate-only exit takes what is
+		// still open.
 		wf.On(gateMenu, fixGate.To(reportEntry, "menu: report the run, then the finish menu")),
 	)
 	d.SetPolicy(wf.Policy(
 		wf.PolicyAnswer(fixGate, gateFix, wf.Field(p.opts, func(o *Options) *bool { return &o.Autonomous }).Is(true)).
 			Park("final review not ready: fix round taken without asking"),
+		reviewExit.Policy,
 	))
 	// A drained fix round goes back to the gate check; its other exits end where
 	// the first Code call's do, with no new relaunch rule.
@@ -694,8 +730,10 @@ func buildSuperRoast(roastChild wf.Child[RoastInput, RoastResult]) *wf.Def {
 		t := c.Param(target)
 		switch in.Mode {
 		case ModeDesign:
+			in.Source = SourceDesignRoast
 			in.Target = wf.Ref[Spec]{Path: t}
 		case ModePR:
+			in.Source = SourceCodeRoast
 			in.Readiness = ReadinessStandalone // no run produced this range
 			if _, head, ok := strings.Cut(t, ".."); ok {
 				in.Head = head

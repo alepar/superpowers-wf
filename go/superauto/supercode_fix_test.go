@@ -143,8 +143,10 @@ func TestSuperCodeFixGateGraph(t *testing.T) {
 
 	// The policy row: autonomous runs answer fix, with the park reason; an
 	// interactive run has no rule.
-	if len(v.Policy) != 1 || v.Policy[0].Gate != "FixGate" || v.Policy[0].Answer != "fix" ||
-		!strings.Contains(v.Policy[0].When, "Autonomous=true") || v.Policy[0].Park != scFixPark {
+	// The site-4 ledger exit adds FindingDecision's keep-and-file rule.
+	if len(v.Policy) != 2 || v.Policy[0].Gate != "FixGate" || v.Policy[0].Answer != "fix" ||
+		!strings.Contains(v.Policy[0].When, "Autonomous=true") || v.Policy[0].Park != scFixPark ||
+		v.Policy[1].Gate != "FindingDecision" || v.Policy[1].Answer != string(findingKeepAndFile) {
 		t.Errorf("policy = %+v", v.Policy)
 	}
 
@@ -154,7 +156,7 @@ func TestSuperCodeFixGateGraph(t *testing.T) {
 	toReport := 0
 	for _, e := range check.Edges {
 		switch e.To {
-		case "ReportEntry":
+		case "LedgerCheck": // the site-4 ledger exit, then ReportEntry
 			toReport++
 		case "FixGate":
 		default:
@@ -162,7 +164,10 @@ func TestSuperCodeFixGateGraph(t *testing.T) {
 		}
 	}
 	if toReport != 3 || len(check.Edges) != 4 {
-		t.Errorf("FixGateCheck edges %+v, want ready, cap and no-work to ReportEntry and one to FixGate", check.Edges)
+		t.Errorf("FixGateCheck edges %+v, want ready, cap and no-work to the ledger exit and one to FixGate", check.Edges)
+	}
+	if e := superCodeEdgeTo(t, findState(t, v, "LedgerCheck"), "LedgerToOnward"); e.Label != "no open work: onward" {
+		t.Errorf("ledger exit onward edge %q", e.Label)
 	}
 	superCodeEdgeTo(t, gate, "ReportEntry")
 	for _, e := range gate.Edges {
@@ -170,7 +175,7 @@ func TestSuperCodeFixGateGraph(t *testing.T) {
 			t.Errorf("FixGate edge %q targets %s", e.Label, e.To)
 		}
 	}
-	superCodeEdgeTo(t, findState(t, v, "FileFixBeads"), "ReportEntry") // FixLoop's no-work target
+	superCodeEdgeTo(t, findState(t, v, "FileFixBeads"), "LedgerCheck") // FixLoop's no-work target: the ledger exit
 
 	// ReenterCode: drained back to the gate check, the rest to the first Code
 	// call's terminals.
@@ -407,5 +412,44 @@ func TestSuperCodeFixLoopFailuresReachBlocked(t *testing.T) {
 			}
 			noUnchecked(t, tr)
 		})
+	}
+}
+
+// Writer 2 (spec I4 and I5): FinalRev's findings merge into the ledger as
+// final-review with its RoundMark. A Blocking entry the review reports at
+// Should-fix keeps its severity and is escalated contested; an applied entry
+// the review confirms again reopens.
+func TestFinalRevMergesIntoTheLedger(t *testing.T) {
+	blocking := ReviewFinding{Severity: "Blocking", Path: "a.go", Title: "stdin from /dev/null still plays", Detail: "d"}
+	fixed := ReviewFinding{Severity: "Should-fix", Path: "b.go", Title: "leaks the handle", Detail: "d"}
+	l := NewLedger().Merge(SourceFinalReview, 1, []Finding{ReviewInput(blocking), ReviewInput(fixed)})
+	ap, _ := Apply(mustEntry(t, l, ReviewInput(fixed).ID), "spw-1", "tip")
+	l = l.Update(ap)
+
+	w := wftest.NewWorld()
+	trk := newTracker(w, trackedBead{ID: "t1"})
+	ledgerPath := snapshotFixturePath("", "/records/"+FindingsPath)
+	trk.files[ledgerPath] = []byte(l.Render())
+	review := cleanReview()
+	review.Findings = []ReviewFinding{{Severity: "Should-fix", Path: blocking.Path, Title: blocking.Title, Detail: "d"}, fixed}
+	steps := append(taskScript(headH1),
+		wftest.SubmitAt("Sweep", codeSweepOut{Tip: "h1", Line: "sweep @ h1"}),
+		wftest.SubmitAt("FinalRev", review))
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	if !routed(tr, "super-code/FinalRevLedger") {
+		t.Fatalf("FinalRevLedger never ran: %v", tr.Route())
+	}
+	written, err := Parse(string(trk.files[ledgerPath]))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e := mustEntry(t, written, ReviewInput(blocking).ID); e.Status != StatusEscalated || e.Severity != "Blocking" || !strings.HasPrefix(e.Reason, "contested by final-review") {
+		t.Errorf("downgraded entry %+v", e)
+	}
+	if e := mustEntry(t, written, ReviewInput(fixed).ID); e.Status != StatusOpen || lastEvent(e) != EventReopened {
+		t.Errorf("re-confirmed applied entry %+v", e)
+	}
+	if len(written.Rounds) != 2 || written.Rounds[1].Source != SourceFinalReview {
+		t.Errorf("rounds %+v, want the review's mark", written.Rounds)
 	}
 }

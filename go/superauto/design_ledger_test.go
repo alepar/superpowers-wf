@@ -1,0 +1,164 @@
+package superauto
+
+import (
+	"encoding/base64"
+	"encoding/json"
+	"strings"
+	"testing"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
+)
+
+func TestDesignFixLedger(t *testing.T) {
+	a, b, c, d := roastIn("§ Goal", "a", "Should-fix"), roastIn("§ Data", "b", "Blocking"), roastIn("§ API", "c", "Should-fix"), roastIn("§ Ops", "d", "Should-fix")
+	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{a, b, c, d})
+	out := designFixLedger(l, fixOut{
+		Claimed:   []string{a.ID, "unknown"},
+		HandOff:   []fixHandOff{{Entry: b.ID, Bead: "spw-9"}},
+		Deferrals: []fixDeferral{{Entry: c.ID, Reason: "infeasible: needs a vendor change"}, {Entry: d.ID, Reason: "later"}},
+	})
+	if e := mustEntry(t, out, a.ID); e.Status != StatusOpen || lastEvent(e) != EventClaimed {
+		t.Errorf("claimed %+v", e)
+	}
+	if e := mustEntry(t, out, b.ID); e.Owner != OwnerCode || e.Bead != "spw-9" || lastEvent(e) != EventHandedOff {
+		t.Errorf("handed off %+v", e)
+	}
+	if e := mustEntry(t, out, c.ID); e.Status != StatusDeferred {
+		t.Errorf("deferred %+v", e)
+	}
+	if e := mustEntry(t, out, d.ID); e.Status != StatusOpen || len(e.History) != 1 {
+		t.Errorf("an unclassed deferral changed %+v", e)
+	}
+	// The hand-off bead (the fixer's, no Seq on its line) is the one that lands.
+	merged := []bd.Issue{{ID: "spw-9", Status: bd.Closed, Description: "fix\nentry: " + b.ID}}
+	settled := out.Merge(SourceCodeRoast, 1, nil).Settle(OwnerAll, func(e LedgerEntry) (string, string, bool) {
+		return defaultLanding(nil, e, merged, "tip")
+	})
+	if e := mustEntry(t, settled, b.ID); e.Status != StatusApplied || e.Bead != "spw-9" {
+		t.Errorf("hand-off settlement %+v", e)
+	}
+}
+
+// designLedgerWorld serves findings.json from memory and keeps every ledger
+// write. onRead runs before each ledger read (to stand in for a roast round's
+// own write).
+func designLedgerWorld(t *testing.T, l *Ledger, onRead func(*Ledger), leaves ...bd.Issue) (*wftest.World, *[]bd.Issue) {
+	w := designWorld(leaves...)
+	var created []bd.Issue
+	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		if d.Adapter == "shell" && d.Op == "run" {
+			if argv, _ := json.Marshal(d.Args["argv"]); strings.Contains(string(argv), `"findings"`) {
+				onRead(l)
+				out, _ := json.Marshal(shell.Result{Stdout: l.Render()})
+				return out, true
+			}
+		}
+		return designScriptReads(d)
+	})
+	wftest.OnApply(w, func(e wf.ExternalEffect) {
+		switch e.Adapter + "." + e.Op {
+		case "shell.run":
+			if !strings.Contains(argvString(e), "/"+FindingsPath) {
+				return
+			}
+			s, _ := e.Args["stdin"].(string)
+			b, err := base64.StdEncoding.DecodeString(s)
+			if err != nil {
+				return
+			}
+			got, err := Parse(string(b))
+			if err != nil {
+				t.Errorf("ledger write unreadable: %v", err)
+				return
+			}
+			*l = got
+		case "bd.create":
+			raw, _ := json.Marshal(e.Args["issue"])
+			var is bd.Issue
+			_ = json.Unmarshal(raw, &is)
+			created = append(created, is)
+		}
+	})
+	return w, &created
+}
+
+// Site 1: a claim settles to applied only after the next design roast round
+// leaves it unconfirmed; the run goes on to the graph pass and ready.
+func TestDesignSiteOneSettlesAClaim(t *testing.T) {
+	f := roastIn("§ Goal", "the goal omits rollback", "Should-fix")
+	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
+	marked := false
+	w, created := designLedgerWorld(t, &l, func(l *Ledger) {
+		// The round after the claim judged the spec and did not confirm it again.
+		if e, _ := l.Entry(f.ID); !marked && lastEvent(e) == EventClaimed {
+			*l, marked = l.Merge(SourceDesignRoast, 2, nil), true
+		}
+	}, bd.Issue{ID: "l1"})
+	steps := append(designThroughCoverage(),
+		roastRound(NotConverged, 1, "/records/demo-roast-design-1.md"),
+		wftest.SubmitAt("Step1", stepBackLocal()),
+		wftest.SubmitAt("Fix", fixOut{Fixed: true, Claimed: []string{f.ID}}),
+		roastRound(Converged, 0, "/records/demo-roast-design-2.md"),
+		wftest.SubmitAt("GraphJudge", graphProposal{Applied: 1, Proposed: 1}),
+	)
+	tr := runDesign(t, Options{Autonomous: true}, w, steps...)
+	if tr.Terminal() != "DesignReady" {
+		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
+	}
+	if e := mustEntry(t, l, f.ID); e.Status != StatusApplied || e.FixSHA != "headsha" {
+		t.Errorf("entry %+v", e)
+	}
+	for _, b := range *created {
+		if strings.HasPrefix(b.Title, "ledger-kept") {
+			t.Errorf("kept bead filed %+v", b)
+		}
+	}
+}
+
+// Site 1 with an entry no fix pass claims (spw-1b4.32): it routes back to the
+// spec fixer only while a design roast round is left, every dispatch followed
+// by a judging round; with the rounds spent it is escalated cap reached, the
+// policy keeps it and files one bead, and the design still reaches ready.
+func TestDesignSiteOneKeepsAndFilesAtTheBudget(t *testing.T) {
+	f := roastIn("§ Goal", "the goal omits rollback", "Should-fix")
+	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
+	w, created := designLedgerWorld(t, &l, func(*Ledger) {}, bd.Issue{ID: "l1"})
+	// Round 1 confirms it, the own-round fix leaves it unclaimed, round 2
+	// converges; the route-back's fix gets round 3, the last under the cap of
+	// 3, so the next visit is escalate-only.
+	steps := append(designThroughCoverage(),
+		roastRound(NotConverged, 1, "/records/demo-roast-design-1.md"),
+		wftest.SubmitAt("Step1", stepBackLocal()),
+		wftest.SubmitAt("Fix", fixOut{Fixed: true}),
+		roastRound(Converged, 0, "/records/demo-roast-design-2.md"),
+		wftest.SubmitAt("Fix", fixOut{Fixed: true}),
+		roastRound(Converged, 0, "/records/demo-roast-design-3.md"),
+		wftest.SubmitAt("GraphJudge", graphProposal{Applied: 1, Proposed: 1}))
+	tr := runDesign(t, Options{Autonomous: true}, w, steps...)
+	if tr.Terminal() != "DesignReady" {
+		for _, r := range tr.Journal()[max(0, len(tr.Journal())-6):] {
+			t.Logf("%s %s %s", r.Kind, r.State, r.Data)
+		}
+		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
+	}
+	e := mustEntry(t, l, f.ID)
+	// Every spec-fixer dispatch was followed by a design roast round.
+	if fixes, rounds := routeVisits(tr, "super-design/Fix"), routeVisits(tr, "super-design/DesignRoast"); fixes != 2 || rounds != 3 {
+		t.Errorf("Fix dispatched %d times, DesignRoast %d, want 2 and 3", fixes, rounds)
+	}
+	if e.Status != StatusEscalated || e.Reason != "cap reached" || !e.Parked || Attempts(e, "design") != 1 {
+		t.Errorf("entry %+v", e)
+	}
+	var kept []bd.Issue
+	for _, b := range *created {
+		if strings.HasPrefix(b.Title, "ledger-kept") {
+			kept = append(kept, b)
+		}
+	}
+	if len(kept) != 1 || !strings.Contains(kept[0].Description, "entry: "+f.ID) {
+		t.Errorf("kept beads %+v", kept)
+	}
+}

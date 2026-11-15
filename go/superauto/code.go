@@ -1,9 +1,12 @@
 package superauto
 
 import (
+	"crypto/sha256"
+	"encoding/base64"
 	"fmt"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -60,6 +63,10 @@ var TaskStatuses = []TaskStatus{TaskMergedStatus, TaskAlreadyMergedStatus, TaskB
 type TaskResult struct {
 	Status TaskStatus `json:"status"`
 	Head   string     `json:"head"`
+	// Disputes are the findings the task's Fix disputed, set on every yield
+	// after a Fix ran. The task child writes no ledger (spec I1): RoundEnd
+	// merges them.
+	Disputes []codeDispute `json:"disputes,omitempty"`
 }
 
 // codeRound is how a super-code round ended (the stop-reason computation).
@@ -153,18 +160,53 @@ func reduceRound(j wf.MapResult[string, TaskResult], rootEligible bool, nullRoun
 // codeRoundOut is RoundEnd's output: the round's stop reason and the task
 // tallies accumulated over the launch's rounds (the codeBuckets ledger facts).
 type codeRoundOut struct {
-	Snapshot        string    `json:"snapshot"`
-	ProgressRecords string    `json:"progressRecords"`
-	SnapshotKey     string    `json:"snapshotKey"`
-	Evidence        string    `json:"evidence"`
-	Round           codeRound `json:"round"`
-	Closed          int       `json:"closed"`
-	Blocked         int       `json:"blocked"`
-	Deferred        int       `json:"deferred"`
-	Completed       []string  `json:"completed"`
-	Escalated       []string  `json:"escalated"`
-	PendingRetry    []string  `json:"pendingRetry"`
-	Parked          []string  `json:"parked"`
+	Snapshot        string `json:"snapshot"`
+	ProgressRecords string `json:"progressRecords"`
+	SnapshotKey     string `json:"snapshotKey"`
+	Evidence        string `json:"evidence"`
+	// LedgerRound and LedgerWrite are the round's task-fix dispute write:
+	// the ledger with this round's disputes merged (base64), empty when no
+	// task disputed anything.
+	LedgerRound  int       `json:"ledgerRound"`
+	LedgerWrite  string    `json:"ledgerWrite"`
+	Round        codeRound `json:"round"`
+	Closed       int       `json:"closed"`
+	Blocked      int       `json:"blocked"`
+	Deferred     int       `json:"deferred"`
+	Completed    []string  `json:"completed"`
+	Escalated    []string  `json:"escalated"`
+	PendingRetry []string  `json:"pendingRetry"`
+	Parked       []string  `json:"parked"`
+}
+
+// mergeTaskDisputes merges every task's Fix disputes into the ledger as
+// task-fix findings and escalates them ("disputed by fixer"), in task id order.
+// Severity is Should-fix: the disputed review finding carries none. A dispute
+// the ledger cannot escalate (an entry a human already deferred) stays as it is.
+func mergeTaskDisputes(l Ledger, round int, j wf.MapResult[string, TaskResult]) (Ledger, bool) {
+	ids := make([]string, 0, len(j.Items))
+	for id := range j.Items {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	var found []Finding
+	for _, id := range ids {
+		for _, d := range j.Items[id].Result.Disputes {
+			found = append(found, DisputeInput(id, d.Finding, "Should-fix"))
+		}
+	}
+	if len(found) == 0 {
+		return l, false
+	}
+	l = l.Merge(SourceTaskFix, round, found)
+	for _, f := range found {
+		if e, ok := l.Entry(f.ID); ok {
+			if esc, err := Escalate(e, "disputed by fixer"); err == nil {
+				l = l.Update(esc)
+			}
+		}
+	}
+	return l, true
 }
 
 // tallyRound replaces each observed task's previous state. Counts describe
@@ -275,6 +317,8 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	progressRounds := d.Counter("progressRounds")
 	nullRounds := d.Counter("nullRounds", wf.ScopedTo(progressRounds))
 	standaloneMeasurementFailures := d.Counter("standaloneMeasurementFailures")
+	// roundExits counts RoundEnd exits: the discriminator of the round's ledger write.
+	roundExits := d.Counter("roundExits")
 
 	// Marker types are local so the state names (Launch, Finish, ...) do not
 	// collide with package-level identifiers of the other sub-definitions.
@@ -291,6 +335,8 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		Finish                   struct{}
 		Sweep                    struct{}
 		FinalRev                 struct{}
+		FinalRevLedger           struct{}
+		FinalRevLedgerWritten    struct{}
 		ReviewShape              struct{}
 		FinalReviewWritten       struct{}
 		StandaloneSuite          struct{}
@@ -352,6 +398,21 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		}
 		j := wf.Joined(c, taskMap)
 		out := tallyRound(wf.ComputedOf(c, roundEnd), j, reduceRound(j, slices.Contains(ids, epic), c.Count(nullRounds)))
+		// The one task-fix dispute write of the round: observe the ledger
+		// (a malformed one fails the state, never reads as empty), merge every
+		// task's disputes, and hand the rendering to the outgoing edge.
+		seen, err := wf.Observed(c, ledgerObservation())
+		if err != nil {
+			return codeRoundOut{}, err
+		}
+		led, err := Parse(seen.Stdout)
+		if err != nil {
+			return codeRoundOut{}, err
+		}
+		out.LedgerRound = c.Count(roundExits) + 1
+		if merged, any := mergeTaskDisputes(led, out.LedgerRound, j); any {
+			out.LedgerWrite = base64.StdEncoding.EncodeToString([]byte(merged.Render()))
+		}
 		snap := snapshotCode(CodeResult{Outcome: CodeOutcome("round"), Counts: codeCounts(out, "round"), ReviewVerdict: "not-run", Sweep: codeSweepLine(wf.InputOf[CodeInput](c), codeSweepOut{})})
 		out.Snapshot = snap.Snapshot
 		out.ProgressRecords = snap.ProgressRecords
@@ -359,7 +420,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		out.Evidence = snap.Evidence
 		return out, nil
 	})
-	roundEnd.Observes(bd.CloseEligible("{epic}"))
+	roundEnd.Observes(bd.CloseEligible("{epic}"), ledgerObservation())
 
 	plan := wf.NewCompute[Finish, codePlan](d, func(c wf.Ctx) (codePlan, error) {
 		return codePlan{Sweep: !wf.InputOf[CodeInput](c).DeferSweep}, nil
@@ -612,13 +673,13 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		wf.On(roundBudget, roundSnapshot.To(budget, "budget snapshot persisted")),
 	))
 	roundEnd.RouteCases(wf.Cases[RoundEnd, codeRoundOut](func(o codeRoundOut) codeRound { return o.Round }, rounds,
-		wf.On(roundProgress, roundEnd.To(roundSnapshot, "progress").With(codeSnapshotEffect(), progressRounds.Inc())),
-		wf.On(roundDrained, roundEnd.To(roundSnapshot, "ready drained").With(codeSnapshotEffect())),
-		wf.On(roundBlocked, roundEnd.To(roundSnapshot, "only blocked work remains").With(codeSnapshotEffect(), taskWorktreeSweep())),
-		wf.On(roundNullRetry, roundEnd.To(roundSnapshot, "no progress, null swallowed: one more round").With(codeSnapshotEffect(), nullRounds.Inc())),
-		wf.On(roundNullOutage, roundEnd.To(roundSnapshot, "third null round, most dispatches null").With(codeSnapshotEffect())),
-		wf.On(roundNoProgress, roundEnd.To(roundSnapshot, "no progress").With(codeSnapshotEffect(), taskWorktreeSweep())),
-		wf.On(roundBudget, roundEnd.To(roundSnapshot, "budget stop").With(codeSnapshotEffect())),
+		wf.On(roundProgress, roundEnd.To(roundSnapshot, "progress").With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc(), progressRounds.Inc())),
+		wf.On(roundDrained, roundEnd.To(roundSnapshot, "ready drained").With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc())),
+		wf.On(roundBlocked, roundEnd.To(roundSnapshot, "only blocked work remains").With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc(), taskWorktreeSweep())),
+		wf.On(roundNullRetry, roundEnd.To(roundSnapshot, "no progress, null swallowed: one more round").With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc(), nullRounds.Inc())),
+		wf.On(roundNullOutage, roundEnd.To(roundSnapshot, "third null round, most dispatches null").With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc())),
+		wf.On(roundNoProgress, roundEnd.To(roundSnapshot, "no progress").With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc(), taskWorktreeSweep())),
+		wf.On(roundBudget, roundEnd.To(roundSnapshot, "budget stop").With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc())),
 	))
 
 	// Finish: standalone runs measure the suite before review and acceptance;
@@ -645,7 +706,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		}
 		return toReview
 	}, toSweep, toReview, toMeasured, unsupported)
-	sweep.Spec(tieredPromptFile(SkillPrompt("super-code/sweep-prompt.md"), wf.ChildInput(),
+	sweep.Spec(tieredPromptFile(stateOf(d, "Sweep"), SkillPrompt("super-code/sweep-prompt.md"), wf.ChildInput(),
 		wf.Bound("SWEEP_COMMAND", "{"+SuiteParam+"}"),
 		wf.Bound("WORKTREE", "{workspace}/{worktree}"),
 		wf.Bound("INTEGRATION_BRANCH", topSkillBranchPrefix+"{slug}")),
@@ -653,7 +714,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 			OnClass(wf.Blocked, sweep.To(blocked, "sweep blocked: needs a human")))
 	swept := sweep.To(beforeReview, "swept")
 	sweep.Route(func(codeSweepOut, wf.Ctx) wf.Edge[Sweep] { return swept }, swept)
-	final.Spec(tieredPromptFile(SkillPrompt("super-code/final-review-prompt.md"), wf.ChildInput(), wf.Out(sweep), wf.Out(source),
+	final.Spec(tieredPromptFile(stateOf(d, "FinalRev"), SkillPrompt("super-code/final-review-prompt.md"), wf.ChildInput(), wf.Out(sweep), wf.Out(source),
 		wf.Bound("EPIC", "{epic}"),
 		wf.Bound("WORKTREE", "{workspace}/{worktree}"),
 		wf.Bound("INTEGRATION_BRANCH", topSkillBranchPrefix+"{slug}"),
@@ -664,7 +725,32 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		FinalReviewCheck())
 	// The typed review is rendered to FinalReviewPath by a Go effect: the
 	// collection script archives that file, no agent writes it.
-	reviewWritten := edgeCheck[FinalReviewWritten](d, shape, blocked)
+	// Writer 2 (spec I1): the review's Blocking and Should-fix findings merge
+	// into the ledger as final-review with the review's RoundMark, after the
+	// review file is written. A lower severity for a known entry escalates it
+	// contested, a re-confirmed applied entry reopens (the Ledger's Merge).
+	revLedger := ledgerObservation()
+	finalReviews := d.Counter("finalReviews")
+	revMerge := wf.NewCompute[FinalRevLedger, Ledger](d, func(c wf.Ctx) (Ledger, error) {
+		l, err := observedLedger(c, revLedger)
+		if err != nil {
+			return Ledger{}, err
+		}
+		var fs []Finding
+		for _, f := range keptFindings(wf.OutputOf(c, final).Findings) {
+			fs = append(fs, ReviewInput(f))
+		}
+		return l.Merge(SourceFinalReview, c.Count(finalReviews)+1, fs), nil
+	})
+	revMerge.Observes(revLedger)
+	revMerge.Retry(wf.Retry[FinalRevLedger](wf.Const(1), revMerge.To(blocked, "FinalRevLedger failed x1: ledger unreadable")).
+		OnClass(wf.Unavailable, revMerge.To(blocked, "ledger unavailable after the final review")))
+	revMerged := edgeCheck[FinalRevLedgerWritten](d, shape, blocked)
+	revMergeBase := revMerge.To(revMerged, "review findings merged")
+	revMerge.Route(func(l Ledger, _ wf.Ctx) wf.Edge[FinalRevLedger] {
+		return revMergeBase.With(ledgerWriteEffect(ledgerWriteKey(string(SourceFinalReview), strconv.Itoa(l.Seq)), l), finalReviews.Inc())
+	}, revMergeBase.With(ledgerWriteEffect(ledgerWriteKey(string(SourceFinalReview), "{seq}"), NewLedger()), finalReviews.Inc()))
+	reviewWritten := edgeCheck[FinalReviewWritten](d, revMerge, blocked)
 	written := final.To(reviewWritten, "review returned")
 	final.Route(func(r FinalReviewSubmission, _ wf.Ctx) wf.Edge[FinalRev] {
 		return written.With(writeFinalReviewMD(r.Review()))
@@ -805,7 +891,8 @@ const (
 	verdictNeedsFix codeVerdict = "NEEDS_FIX"
 	verdictInvalid  codeVerdict = "INVALID"
 
-	fixDone codeFixStatus = "fixed"
+	fixDone     codeFixStatus = "fixed"
+	fixDisputed codeFixStatus = "disputed"
 
 	rebaseDone codeRebase = "rebased"
 	// rebaseSuperseded: the rebase left no task commit because onto already
@@ -840,9 +927,17 @@ type (
 	codeFixOut struct {
 		Status codeFixStatus `json:"status"`
 		Head   string        `json:"head"`
+		// Disputes are the review findings the fixer disputes: every finding
+		// for fixDisputed (head unchanged), the rest for a partial fixDone.
+		Disputes []codeDispute `json:"disputes,omitempty"`
 		// CompletionKind is "verification-only" for a Fix on a verification-only
 		// task that committed nothing (head stays the task base).
 		CompletionKind string `json:"completionKind,omitempty"`
+	}
+	// codeDispute is one disputed review finding and the fixer's reason.
+	codeDispute struct {
+		Finding string `json:"finding"`
+		Reason  string `json:"reason"`
 	}
 	// codeRebaseOut is the Rebase agent's answer: the task branch's new head
 	// after rebasing onto the integration branch, and Onto, the integration
@@ -963,7 +1058,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	d := wf.New("task")
 	impls := wf.NewEnum(d, "impl-status", implDone, implAlreadyMerged)
 	verdicts := wf.NewEnum(d, "review-verdict", verdictClean, verdictNeedsFix, verdictInvalid)
-	fixes := wf.NewEnum(d, "fix-status", fixDone)
+	fixes := wf.NewEnum(d, "fix-status", fixDone, fixDisputed)
 	rebasesE := wf.NewEnum(d, "rebase-status", rebaseDone, rebaseSuperseded)
 	triages := wf.NewEnum(d, "triage-verdict", triageResolve, triageEscalate)
 	closes := wf.NewEnum(d, "close-kind", closeMerged, closeAlready, closeSuperseded)
@@ -972,12 +1067,13 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// implementation pass; rebases is zeroed with it.
 	resolves := d.Counter("resolves")
 	quarantines := d.Counter("quarantines") // the RESOLVE-used edge into BlockerEdge
-	// rebases rises on the Merge -> Rebase edge: one rebase per implementation
-	// pass, zeroed with resolves.
+	// rebases rises on the Merge -> Rebase and BuildReset -> Rebase edges: one
+	// rebase per implementation pass, shared by a conflict and a red build, zeroed
+	// with resolves.
 	rebases := d.Counter("rebases", wf.ScopedTo(resolves))
 	// failedAt[stage] rises on each edge into Blocker from that stage, so the
 	// Blocker names the stage that failed in this implementation pass.
-	failedStages := []string{"Implement", "Review", "Fix", "Rebase", "Merge"}
+	failedStages := []string{"Implement", "Review", "Fix", "Rebase", "Merge", "Build"}
 	failedAt := map[string]wf.Counter{}
 	for _, st := range failedStages {
 		failedAt[st] = d.Counter("failed-"+st, wf.ScopedTo(resolves))
@@ -1000,6 +1096,8 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		Rebase              struct{}
 		MergeGuard          struct{}
 		Merge               struct{}
+		BuildCheck          struct{}
+		BuildReset          struct{}
 		Close               struct{}
 		Blocker             struct{}
 		BlockerEdge         struct{}
@@ -1026,10 +1124,22 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		return codePrepared{Workdir: wt, TaskWorktree: wt, TaskBase: tip, IntegrationBranch: topSkillBranchPrefix + c.Param(slug)}, err
 	})
 	prepare.Observes(git.RevParse("{worktree}", "HEAD"))
+	// Every reader and rewriter of the integration tip holds mergeLock: Merge,
+	// BuildCheck and BuildReset rewrite it, and TaskPrepare's tip observation is
+	// the base a task worktree is cut from, so a sibling never starts from a red
+	// merge BuildReset is about to discard. The worktree cut rides TaskPrepare's
+	// outgoing edge after the lock is released, which is safe: it cuts at the
+	// fixed {taskBase} SHA.
+	wf.Hold(prepare, mergeLock)
 	impl := wf.NewAgent[Implement, codeImplOut](d).Dispatch(wf.ModelTier(wf.TierStandard)).GitAuthority(GitAuthorityFor())
 	review := wf.NewAgent[Review, codeReviewVerdict](d).Dispatch(wf.ModelTier(wf.TierStandard))
 	fix := wf.NewAgent[Fix, codeFixOut](d).Dispatch(wf.ModelTier(wf.TierStandard)).GitAuthority(GitAuthorityFor())
 	rebase := wf.NewAgent[Rebase, codeRebaseOut](d).Dispatch(wf.ModelTier(wf.TierStandard)).GitAuthority(GitAuthorityFor())
+	// The Rebase agent reads the tip it rebases onto, so it holds the lock too.
+	// The lock carries across BuildReset -> Rebase -> Merge and Merge -> Rebase,
+	// because each target holds it. Accepted cost: a rebase serializes the merges
+	// behind it. Rebases are rare (a conflict or a red build).
+	wf.Hold(rebase, mergeLock)
 	// The containment check runs in the integration worktree: {workdir} is the
 	// task worktree, where HEAD is task-{id} and the check would always pass.
 	// It tests {head}, the accepted head the edge's git.Merge merged, never
@@ -1048,6 +1158,18 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// The containment check below owns the outcome of the git.Merge on the edges
 	// into Merge: only its exit 0 counts as merged.
 	wf.ChecksEdge(merge)
+	// BuildCheck builds the integration tip the merge produced, in the same
+	// integration worktree and under the same lock (the lock carries from Merge).
+	// BuildReset discards a red merge by its first parent. Both are fork-side
+	// (spec III); the build is opt-in through build-command.
+	buildCmd := d.Param(BuildParam)
+	buildCheck := wf.NewCommand[BuildCheck](d, "bash", "-c", "{build-command}").In("{integrationWorktree}")
+	wf.Hold(buildCheck, mergeLock)
+	buildReset := wf.NewCommand[BuildReset](d, "bash", "-c", buildResetScript, "build-reset", "{head}", inRecords(taskFile("build-{head}.log"))).In("{integrationWorktree}")
+	wf.Hold(buildReset, mergeLock)
+	// The build-output write on the red edge into BuildReset is checked by
+	// BuildReset's own script, which leaves a stub log when the write failed.
+	wf.ChecksEdge(buildReset)
 	closeBead := wf.NewCompute[Close, codeCloseKind](d, func(c wf.Ctx) (codeCloseKind, error) {
 		switch {
 		case wf.OutputOf(c, impl).Status == implAlreadyMerged:
@@ -1090,6 +1212,9 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 			}
 		}
 		for _, st := range failedStages {
+			if st == "Build" && c.Count(failedAt[st]) > 0 {
+				return codeBlockerOut{Reason: "task " + id + ": stage Build failed (the integration build was red after the rebase, or the tip moved under the merge lock); a red merge was reset where its first parent allowed"}, nil
+			}
 			if c.Count(failedAt[st]) > 0 {
 				return codeBlockerOut{Reason: "task " + id + ": stage " + st + " failed (attempts spent or refused, or the merge did not land)"}, nil
 			}
@@ -1100,15 +1225,15 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 
 	merged := wf.NewTerminal[TaskDone](d, wf.Success)
 	wf.Yield(merged, func(c wf.Ctx) TaskResult {
-		return TaskResult{Status: TaskMergedStatus, Head: wf.OutputOf(c, impl).Head}
+		return TaskResult{Status: TaskMergedStatus, Head: wf.OutputOf(c, impl).Head, Disputes: wf.OutputOf(c, fix).Disputes}
 	})
 	already := wf.NewTerminal[TaskAlready](d, wf.Success)
 	wf.Yield(already, func(c wf.Ctx) TaskResult {
-		return TaskResult{Status: TaskAlreadyMergedStatus, Head: wf.OutputOf(c, impl).Head}
+		return TaskResult{Status: TaskAlreadyMergedStatus, Head: wf.OutputOf(c, impl).Head, Disputes: wf.OutputOf(c, fix).Disputes}
 	})
 	blockedT := wf.NewTerminal[TaskBlocked](d, wf.Stopped)
 	wf.Yield(blockedT, func(c wf.Ctx) TaskResult {
-		return TaskResult{Status: TaskBlockedStatus, Head: wf.OutputOf(c, impl).Head}
+		return TaskResult{Status: TaskBlockedStatus, Head: wf.OutputOf(c, impl).Head, Disputes: wf.OutputOf(c, fix).Disputes}
 	})
 	closedElsewhere := wf.NewTerminal[TaskClosedElsewhere](d, wf.Success)
 	wf.Yield(closedElsewhere, func(c wf.Ctx) TaskResult {
@@ -1116,7 +1241,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	})
 	quarantined := wf.NewTerminal[TaskQuarantined](d, wf.Stopped)
 	wf.Yield(quarantined, func(c wf.Ctx) TaskResult {
-		return TaskResult{Status: TaskQuarantinedStatus, Head: wf.OutputOf(c, impl).Head}
+		return TaskResult{Status: TaskQuarantinedStatus, Head: wf.OutputOf(c, impl).Head, Disputes: wf.OutputOf(c, fix).Disputes}
 	})
 
 	// A failed external effect on these edges would falsify the state they enter,
@@ -1176,7 +1301,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 
 	// Implement: ALREADY_MERGED is close-only. The prompt carries the task item
 	// and its bead.
-	impl.Spec(tieredPromptFile(SkillPrompt("super-code/implementer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(brief)}, implementerParams()...)...),
+	impl.Spec(tieredPromptFile(taskState(d, "Implement"), SkillPrompt("super-code/implementer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(brief)}, implementerParams()...)...),
 		wf.Retry[Implement](wf.Const(2), impl.To(blocker, "implementer failed twice").With(failedAt["Implement"].Inc())).
 			OnClass(wf.Blocked, impl.To(blocker, "implementer blocked").With(blockedAt["Implement"].Inc())),
 		taskHeadCheck(func(o codeImplOut) git.HeadFacts {
@@ -1201,7 +1326,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// the keyed git.Merge effect, which runs under the merge lock because Merge
 	// Holds it (wf.Hold: effects on an edge into a held state run under its
 	// locks); NEEDS_FIX gets the one fix pass.
-	review.Spec(tieredPromptFile(SkillPrompt("super-code/task-reviewer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(impl)}, reviewerParams()...)...),
+	review.Spec(tieredPromptFile(taskState(d, "Review"), SkillPrompt("super-code/task-reviewer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(impl)}, reviewerParams()...)...),
 		wf.Retry[Review](wf.Const(2), review.To(blocker, "review failed twice or INVALID twice").With(failedAt["Review"].Inc())).
 			OnClass(wf.Blocked, review.To(blocker, "reviewer blocked").With(blockedAt["Review"].Inc())),
 		wf.Checkf("review-valid", func(o codeReviewVerdict, _ wf.Ctx) error {
@@ -1232,7 +1357,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 
 	// Fix: the only fix pass; it merges after without another review. Its
 	// reported head is the {head} the merge lands.
-	fix.Spec(tieredPromptFile(SkillPrompt("super-code/implementer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(review)}, implementerParams()...)...),
+	fix.Spec(tieredPromptFile(taskState(d, "Fix"), SkillPrompt("super-code/implementer-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(review)}, implementerParams()...)...),
 		wf.Retry[Fix](wf.Const(2), fix.To(blocker, "fix failed twice").With(failedAt["Fix"].Inc())).
 			OnClass(wf.Blocked, fix.To(blocker, "fix blocked").With(blockedAt["Fix"].Inc())),
 		// A verification-only task's Fix commits nothing either, so its head may
@@ -1240,6 +1365,26 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		// verification-only, on a task whose Implement did, gets that exemption.
 		taskHeadCheck(func(o codeFixOut) git.HeadFacts {
 			return git.HeadFacts{Head: o.Head, AlreadyMerged: o.CompletionKind == completionVerificationOnly}
+		}),
+		// A fix must change something: fixed moves the head off the reviewed
+		// one (a verification-only completion excepted), disputed leaves it
+		// unchanged, and every dispute carries its reason.
+		wf.Checkf("fix-changes-something", func(o codeFixOut, c wf.Ctx) error {
+			reviewed := wf.OutputOf(c, review).Head
+			switch {
+			case o.Status == fixDone && o.Head == reviewed && o.CompletionKind != completionVerificationOnly:
+				return fmt.Errorf("fix reports fixed but head %q is the reviewed head: commit a change, or dispute the findings", o.Head)
+			case o.Status == fixDisputed && o.Head != reviewed:
+				return fmt.Errorf("fix reports disputed but head %q moved off the reviewed head %q: a dispute leaves the head unchanged", o.Head, reviewed)
+			case o.Status == fixDisputed && len(o.Disputes) == 0:
+				return fmt.Errorf("fix reports disputed but lists no dispute")
+			}
+			for _, d := range o.Disputes {
+				if strings.TrimSpace(d.Finding) == "" || strings.TrimSpace(d.Reason) == "" {
+					return fmt.Errorf("fix dispute %q has no reason: every dispute names its finding and why", d.Finding)
+				}
+			}
+			return nil
 		}),
 		wf.Checkf("fix-completion-kind-matches-impl", func(o codeFixOut, c wf.Ctx) error {
 			if o.CompletionKind == completionVerificationOnly && wf.OutputOf(c, impl).CompletionKind != completionVerificationOnly {
@@ -1249,6 +1394,9 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		}))
 	fix.RouteCases(wf.Cases[Fix, codeFixOut](func(o codeFixOut) codeFixStatus { return o.Status }, fixes,
 		wf.On(fixDone, fix.To(mergeGuard, "fixed")),
+		// Disputed: the head is the reviewed one; the task still merges it and
+		// RoundEnd escalates the disputes.
+		wf.On(fixDisputed, fix.To(mergeGuard, "disputed: nothing changed")),
 	))
 
 	// MergeGuard: an open bead merges; one closed elsewhere ends the task done
@@ -1273,25 +1421,56 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// its exit 0 counts as merged. A conflicting merge was aborted by the
 	// runtime, so the integration worktree is clean: any other exit takes the
 	// one Rebase pass of the implementation pass, else Blocker.
-	landed := merge.To(closeBead, "merged and contained")
+	//
+	// A landed merge goes to BuildCheck when build-command is set; without it
+	// this route skips BuildCheck and goes straight to Close.
+	landed := merge.To(buildCheck, "merged and contained: build the integration tip")
+	landedUnbuilt := merge.To(closeBead, "merged and contained; build not checked: no build-command")
 	toRebase := merge.To(rebase, "not merged: rebase onto the integration branch").With(rebases.Inc())
 	notMerged := merge.To(blocker, "not merged after a rebase").With(failedAt["Merge"].Inc())
 	merge.Route(func(r wf.RunResult, c wf.Ctx) wf.Edge[Merge] {
 		switch {
+		case r.Exit == 0 && c.Param(buildCmd) == "":
+			return landedUnbuilt
 		case r.Exit == 0:
 			return landed
 		case onceLeft(c.Count(rebases)):
 			return toRebase
 		}
 		return notMerged
-	}, landed, toRebase, notMerged)
+	}, landed, landedUnbuilt, toRebase, notMerged)
+
+	// BuildCheck: green closes the task. Red goes to BuildReset, the edge
+	// carrying the build output for the Rebase agent (Commands have no result
+	// accessor, so the Route hands the effect its own RunResult).
+	buildGreen := buildCheck.To(closeBead, "integration tip builds")
+	buildRed := buildCheck.To(buildReset, "integration tip does not build: reset the merge")
+	buildCheck.Route(func(r wf.RunResult, _ wf.Ctx) wf.Edge[BuildCheck] {
+		if r.Exit == 0 {
+			return buildGreen
+		}
+		return buildRed.With(persistBuildOutput(r))
+	}, buildGreen, buildRed.With(persistBuildOutput(wf.RunResult{})))
+
+	// BuildReset: one script, three outcomes (buildResetScript). Exit 0 is a
+	// reset or an already-done reset: the tip no longer holds the merge, so the
+	// task takes its one Rebase pass (shared with a merge conflict), else the
+	// Blocker. Any other exit leaves the tip alone and goes to the Blocker.
+	resetRebase := buildReset.To(rebase, "build red: rebase onto the reset tip").With(rebases.Inc())
+	resetBlocked := buildReset.To(blocker, "build red after a rebase, or the tip moved under the merge lock").With(failedAt["Build"].Inc())
+	buildReset.Route(func(r wf.RunResult, c wf.Ctx) wf.Edge[BuildReset] {
+		if r.Exit == 0 && onceLeft(c.Count(rebases)) {
+			return resetRebase
+		}
+		return resetBlocked
+	}, resetRebase, resetBlocked)
 
 	// Rebase: the agent resets task-{id} to the accepted {head} (post-done
 	// commits were journaled post_done_mutation by the conflicting merge and are
 	// discarded), rebases it onto the integration branch in the task worktree
 	// and reports the new head and the integration commit it rebased onto; the
 	// merge is then retried at that head (a new effect key) under the merge lock.
-	rebase.Spec(tieredPromptFile(SkillPrompt("super-code/rebase-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(impl)}, rebaseParams()...)...),
+	rebase.Spec(tieredPromptFile(taskState(d, "Rebase"), SkillPrompt("super-code/rebase-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(impl)}, rebaseParams()...)...),
 		wf.Retry[Rebase](wf.Const(2), rebase.To(blocker, "rebase failed twice").With(failedAt["Rebase"].Inc())).
 			OnClass(wf.Blocked, rebase.To(blocker, "rebase blocked").With(blockedAt["Rebase"].Inc())),
 		taskHeadCheck(func(o codeRebaseOut) git.HeadFacts {
@@ -1350,7 +1529,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 
 	// Triage: RESOLVE at most once per task instance (max visits 1: a second
 	// arrival in the same Map item takes the over edge); ESCALATE leaves the task blocked.
-	triage.Spec(tieredPromptFile(SkillPrompt("super-code/triage-prompt.md"), wf.ChildInput(), wf.Out(blocker),
+	triage.Spec(tieredPromptFile(taskState(d, "Triage"), SkillPrompt("super-code/triage-prompt.md"), wf.ChildInput(), wf.Out(blocker),
 		wf.Bound("bd-id", "{id}"),
 		wf.Bound("blocker bead id", `the bead titled "blocker: {id}" (label blocker; find it with bd list -l blocker)`),
 		wf.Bound("FULL TEXT of", "{reason}"),
@@ -1461,7 +1640,49 @@ func rebaseParams() []wf.Input {
 		wf.Bound("BRANCH", "task-{id}"),
 		wf.Bound("HEAD", "{head}"),
 		wf.Bound("INTEGRATION_BRANCH", "{integrationBranch}"),
+		wf.Bound("BUILD_OUTPUT", taskAbs("build-{head}.log")),
 	}
+}
+
+// buildResetScript is BuildReset's one script, safe to re-run after a crash.
+// $1 is the accepted {head} the merge brought in (merges are --no-ff), $2 the
+// build log the red edge wrote for the Rebase agent; when that write failed, the
+// script leaves a stub there, so the failure is checked and the Rebase prompt
+// always finds the file. Exit 0:
+// either HEAD^2 is {head} and the script reset the tip to HEAD^1, or the reset
+// already ran ({head} is not HEAD^2 and not an ancestor of HEAD). Exit 3: {head}
+// is still in the tip but not as its second parent, so the tip moved under the
+// lock in a way the run did not make: the tip is left alone. Exit 1: the reset
+// itself failed.
+const buildResetScript = `[ -f "$2" ] || { mkdir -p "$(dirname -- "$2")" && echo "build output unavailable: the write on the red edge failed" > "$2"; }
+h=$(git rev-parse --verify -q "$1") || { echo "build-reset: $1 is not a commit" >&2; exit 3; }
+p2=$(git rev-parse --verify -q HEAD^2 || true)
+if [ "$p2" = "$h" ]; then
+ git reset --hard HEAD^1 || exit 1
+ echo "build-reset: reset to $(git rev-parse HEAD)"
+ exit 0
+fi
+if git merge-base --is-ancestor "$h" HEAD; then
+ echo "build-reset: $h is in the tip but not as its second parent" >&2
+ exit 3
+fi
+echo "build-reset: already reset"`
+
+// buildOutputTail is how much of a red build's output the Rebase agent is given.
+const buildOutputTail = 32 << 10
+
+// persistBuildOutput writes a red build's exit and output tail to the task's
+// build log, which the Rebase prompt names as BUILD_OUTPUT. The key carries the
+// output's hash, so a repeated build at the same head writes again.
+func persistBuildOutput(r wf.RunResult) wf.Effect {
+	out := r.Stdout + r.Stderr
+	if len(out) > buildOutputTail {
+		out = "...\n" + out[len(out)-buildOutputTail:]
+	}
+	text := fmt.Sprintf("build-command exit %d\n\n%s", r.Exit, out)
+	return shell.Effect(wf.KeyOf("build-output", "{id}", "{head}", fmt.Sprintf("%x", sha256.Sum256([]byte(text)))[:12]),
+		shell.Run("bash", "-c", suiteReceiptScript, "build-output", inRecords(taskFile("build-{head}.log"))).
+			WithStdin(base64.StdEncoding.EncodeToString([]byte(text))).In("{workdir}"))
 }
 
 // taskHeadCheck is git.HeadCheck as the Implement, Review, Fix and Rebase states
@@ -1556,7 +1777,7 @@ func reasonOr(reason, fallback string) string {
 
 func codeSweepLine(input CodeInput, sweep codeSweepOut) string {
 	if input.DeferSweep {
-		return "SWEEP DEFERRED (caller-owned)"
+		return "not-run: engine sweep follows"
 	}
 	if sweep.Line == "" {
 		return "not-run"

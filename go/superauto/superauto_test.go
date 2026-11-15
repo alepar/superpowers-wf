@@ -112,7 +112,7 @@ var statePhase = map[string]Phase{
 	"RoundArg":  PhaseFixLoop, "ConvergedTest": PhaseFixLoop, "StepKeys": PhaseFixLoop, "StepLedger": PhaseFixLoop,
 	"StepBackAgent": PhaseFixLoop, "StepBack": PhaseFixLoop, "CapThrashTest": PhaseFixLoop,
 	"RedesignGate": PhaseFixLoop, "ScopeAgent": PhaseFixLoop, "ScopeFilter": PhaseFixLoop,
-	"PunchProject": PhaseFixLoop, "PunchItems": PhaseFixLoop, "FileFixBeads": PhaseFixLoop, "FixWire": PhaseFixLoop, "RedesignCode": PhaseFixLoop,
+	"PunchProject": PhaseFixLoop, "PunchItems": PhaseFixLoop, "FileFixBeads": PhaseFixLoop, "FixWire": PhaseFixLoop, "AmendDesign": PhaseFixLoop,
 	"RegressionPass": PhaseFixLoop, "FinalSHAGate": PhaseFixLoop, "ConflictAgent": PhaseFixLoop,
 	"ReenterCode":  PhaseFixLoop,
 	"SweepPrepare": PhaseReport, "SweepMeasurementRead": PhaseReport, "SweepDiagnosis": PhaseReport, "SweepRepairFiled": PhaseReport, "SweepRepairBeads": PhaseReport, "SweepRepairRecorded": PhaseReport, "SweepRepairIntent": PhaseReport, "SweepRepairCode": PhaseReport, "SweepRepairCollect": PhaseReport, "SweepRepairSettled": PhaseReport,
@@ -263,12 +263,12 @@ func TestRoastCodeIsPRSub(t *testing.T) {
 	if !slices.Contains(roastDef.Enums["roast-route"], string(RoutePRRun)) {
 		t.Errorf("super-roast routes %v lack pr-run", roastDef.Enums["roast-route"])
 	}
-	rd := topState(t, "RedesignCode")
+	rd := topState(t, "AmendDesign")
 	if rd.Kind != "sub" || rd.Child != "redesign-cycle" {
-		t.Errorf("RedesignCode kind %q child %q", rd.Kind, rd.Child)
+		t.Errorf("AmendDesign kind %q child %q", rd.Kind, rd.Child)
 	}
-	if !reaches(v.States, "ConvergedTest", "RedesignCode") {
-		t.Error("no findings path from ConvergedTest to RedesignCode")
+	if !reaches(v.States, "ConvergedTest", "AmendDesign") {
+		t.Error("no findings path from ConvergedTest to AmendDesign")
 	}
 	if !reaches(v.States, "RoastCode", "ConvergedTest") {
 		t.Error("RoastCode does not reach ConvergedTest")
@@ -285,8 +285,8 @@ func TestRoastCodeIsPRSub(t *testing.T) {
 	if !strings.Contains(cap.MaxVisits, "redesignCycles.code") {
 		t.Errorf("CapThrashTest max visits %q lacks redesignCycles.code", cap.MaxVisits)
 	}
-	if !strings.Contains(topState(t, "RedesignCode").MaxVisits, "2") {
-		t.Errorf("RedesignCode max visits %q, want 2", topState(t, "RedesignCode").MaxVisits)
+	if !strings.Contains(topState(t, "AmendDesign").MaxVisits, "2") {
+		t.Errorf("AmendDesign max visits %q, want 2", topState(t, "AmendDesign").MaxVisits)
 	}
 }
 
@@ -454,7 +454,7 @@ func TestFixLoopCountersAndMarkers(t *testing.T) {
 		t.Error("ReenterCode increments roastCodeRound: the CodeLanded edge into RoastCode owns it")
 	}
 	if !hasEffect(topState(t, "RedesignGate"), "inc redesignCycles.code") {
-		t.Error("the edge into RedesignCode does not increment redesignCycles.code")
+		t.Error("the edge into AmendDesign does not increment redesignCycles.code")
 	}
 	if !hasEffect(topState(t, "ConvergedTest"), "shell.run key=run-field/{slug}/roastCodeExit/converged") {
 		t.Error("the converged edge does not write roastCodeExit with a key")
@@ -691,6 +691,7 @@ func newTopRun(t *testing.T) *topRun {
 	}}
 	w := wftest.NewWorld()
 	wftest.Set(w, bd.Ready(""), []bd.Issue{})
+	noLedgerYet(w, "/records", topWT, "tip1")
 	wftest.Set(w, bd.CloseEligible("E1"), []string{"E1"})
 	wftest.Set(w, gh.PluginJSON("o/p", "v6.8"), gh.Plugin{Name: "superpowers", Version: "6.8"})
 	wftest.Set(w, git.WorktreeList("/repo"), []git.Worktree{})
@@ -706,6 +707,7 @@ func newTopRun(t *testing.T) *topRun {
 	wftest.Set(w, fsx.Exists(topWT), true)
 	wftest.Set(w, shell.Observe(shell.Run("bash", sk+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "tip1").In(topWT)), shell.Result{Stdout: "status: clean\n"})
 	wftest.Set(w, shell.Observe(shell.Run("cat", rec(RunMDPath))), shell.Result{Stdout: "phase: finish\n"})
+	feedbackSourcesAre(w, topWT, "/records", nil)
 	// The report's observations: the records root, the commits and changed
 	// paths of main..tip1, and the epic's beads (bd.ListByLabel above).
 	setReportFacts(w, "tip1", "", "")

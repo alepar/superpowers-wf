@@ -34,6 +34,7 @@ type FixItemSource func(c wf.Ctx) (items []topPunchItem, deferred []string, err 
 // names, and they stay what superauto declared before the extraction.
 type (
 	PunchItems   struct{}
+	LedgerItems  struct{}
 	FileFixBeads struct{}
 	FixWire      struct{}
 	ReenterCode  struct{}
@@ -66,12 +67,20 @@ type FixLoopInputs struct {
 	// "fix-final-{runTag}-%d: %s"); the declared template keeps the placeholder.
 	TitleFormat string
 	TitleTag    func(c wf.Ctx) string
+	// LedgerSite turns on the ledger hooks (spec I3, sites 3 and 4): the site key
+	// ("code-roast", "final-review"). Each own-round item with an Entry gets one
+	// attempt event at the site on the filing edge, and its bead carries
+	// `entry: <id> seq: <seq>`. LedgerItems is then the route-back target of the
+	// site's ledgerExit: RouteBack names the entries of its latest route-back.
+	LedgerSite string
+	RouteBack  func(c wf.Ctx) []string
 }
 
 // FixLoopStates are the handles FixLoop returns. ReenterCode's exits are left
 // for the caller to route.
 type FixLoopStates struct {
 	PunchItems   *wf.Compute[PunchItems, topFixBeads]
+	LedgerItems  *wf.Compute[LedgerItems, topFixBeads] // nil without LedgerSite
 	FileFixBeads *wf.Compute[FileFixBeads, bool]
 	FixFiled     *wf.Compute[FixFiled, edgeChecked]
 	FixWire      *wf.Compute[FixWire, topFixBeads]
@@ -101,6 +110,15 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 		}
 		return fmt.Sprintf(format, round, it.Title)
 	}
+	ledgerOn := in.LedgerSite != ""
+	ledgerRead := ledgerObservation()
+	readLedger := func(c wf.Ctx) (Ledger, error) {
+		lr, err := wf.Observed(c, ledgerRead)
+		if err != nil {
+			return Ledger{}, err
+		}
+		return Parse(lr.Stdout)
+	}
 	// A route closure sees earlier states' outputs, not its own, so PunchItems
 	// reads the items and FileFixBeads routes on them.
 	punchRead := wf.NewCompute[PunchItems, topFixBeads](d, func(c wf.Ctx) (topFixBeads, error) {
@@ -112,8 +130,85 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 		if err != nil {
 			return topFixBeads{}, err
 		}
-		return topFixBeads{Items: items, SweepID: beadIDByTitle(beads, topSweepPrefix), Deferred: len(deferred), DeferredKeys: deferred}, nil
+		out := topFixBeads{Items: items, SweepID: beadIDByTitle(beads, topSweepPrefix), Deferred: len(deferred), DeferredKeys: deferred}
+		if !ledgerOn {
+			return out, nil
+		}
+		l, err := readLedger(c)
+		if err != nil {
+			return topFixBeads{}, err
+		}
+		out.At = l.Seq
+		var entries []string
+		for _, it := range items {
+			if it.Entry != "" {
+				entries = append(entries, it.Entry)
+			}
+		}
+		if len(entries) > 0 {
+			before := l.Seq
+			l = l.Attempt(in.LedgerSite, entries)
+			for i := range out.Items {
+				out.Items[i].Seq = 0
+				if e, ok := l.Entry(out.Items[i].Entry); ok {
+					if s := lastAttemptSeq(e, in.LedgerSite); s > before {
+						out.Items[i].Seq = s
+					}
+				}
+				if out.Items[i].Seq == 0 {
+					out.Items[i].Entry = "" // no attempt this round (the entry is not open): no entry line
+				}
+			}
+			out.Ledger = &l
+		}
+		return out, nil
 	})
+	// LedgerItems is the ledger item source: the entries of the site's latest
+	// route-back (their attempts already recorded by ledgerExit), one bead each.
+	// An entry whose bead is still open is not filed again but is work; one whose
+	// beads all closed gets a new bead, its title carrying the attempt Seq so it
+	// differs from every earlier filing.
+	var ledgerItems *wf.Compute[LedgerItems, topFixBeads]
+	if ledgerOn && in.RouteBack != nil {
+		ledgerItems = wf.NewCompute[LedgerItems, topFixBeads](d, func(c wf.Ctx) (topFixBeads, error) {
+			l, err := readLedger(c)
+			if err != nil {
+				return topFixBeads{}, err
+			}
+			beads, err := wf.Observed(c, in.EpicBeads)
+			if err != nil {
+				return topFixBeads{}, err
+			}
+			out := topFixBeads{SweepID: beadIDByTitle(beads, topSweepPrefix), At: l.Seq}
+			byID := entryBeads(beads)
+			for _, id := range in.RouteBack(c) {
+				e, ok := l.Entry(id)
+				if !ok {
+					continue
+				}
+				seq := lastAttemptSeq(e, in.LedgerSite)
+				out.RouteSeq = max(out.RouteSeq, seq)
+				if _, open := adoptedBead(e, byID[id]); open {
+					out.OpenWork++
+					continue
+				}
+				out.Items = append(out.Items, topPunchItem{Key: e.ID, Title: fmt.Sprintf("[a%d] %s [%s] %s", seq, e.ID, e.Severity, e.Anchor),
+					Description: WorkItems([]LedgerEntry{e}), Location: e.Anchor, Entry: e.ID, Seq: seq})
+			}
+			return out, nil
+		})
+	}
+	// latest is the round's punch list: the later of the two item sources (the
+	// ledger Seq each observed only grows between them).
+	latest := func(c wf.Ctx) topFixBeads {
+		p := wf.ComputedOf(c, punchRead)
+		if ledgerItems != nil {
+			if l := wf.ComputedOf(c, ledgerItems); l.At > p.At {
+				return l
+			}
+		}
+		return p
+	}
 	// FixWire adds the dependency edges once the fix beads exist: bd.DepAdd takes
 	// bead ids, and a bead has its id only after bd.Create.
 	fixWire := wf.NewCompute[FixWire, topFixBeads](d, func(c wf.Ctx) (topFixBeads, error) {
@@ -124,13 +219,30 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 		return topFixBeads{SweepID: beadIDByTitle(beads, topSweepPrefix)}, nil
 	})
 	fixBeads := wf.NewCompute[FileFixBeads, bool](d, func(c wf.Ctx) (bool, error) {
-		return len(wf.ComputedOf(c, punchRead).Items) > 0, nil
+		out := latest(c)
+		return len(out.Items) > 0 || out.OpenWork > 0, nil
 	})
 	reenter := wf.NewSub[ReenterCode](d, in.Code, in.CodeInput(func(c wf.Ctx) string {
+		// A route-back re-enters under its attempt Seq, so it never reuses the
+		// own round's invocation id.
+		if ledgerItems != nil {
+			if l := wf.ComputedOf(c, ledgerItems); l.At > wf.ComputedOf(c, punchRead).At && l.RouteSeq > 0 {
+				return fmt.Sprintf("reenter-%d-a%d", c.Count(in.Round), l.RouteSeq)
+			}
+		}
 		return fmt.Sprintf("reenter-%d", c.Count(in.Round))
 	}))
 
 	punchRead.Observes(in.Observes...)
+	if ledgerOn {
+		punchRead.Observes(ledgerRead)
+	}
+	if ledgerItems != nil {
+		ledgerItems.Observes(ledgerRead, in.EpicBeads)
+		ledgerItems.Retry(wf.Retry[LedgerItems](wf.Const(1), ledgerItems.To(in.Restart, "LedgerItems failed x1")).
+			OnClass(wf.Unavailable, ledgerItems.To(in.Restart, "ledger or beads unreadable: restart")))
+		ledgerItems.RouteCases(topNext[LedgerItems, topFixBeads](ledgerItems.To(fixBeads, "route-back items read")))
+	}
 	punchRead.Retry(wf.Retry[PunchItems](wf.Const(1), punchRead.To(in.Restart, "PunchItems failed x1")).
 		OnClass(wf.Unavailable, punchRead.To(in.Restart, "punch list unreadable: restart")))
 	fixWire.Observes(in.EpicBeads)
@@ -161,13 +273,20 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 	punchRead.RouteCases(topNext[PunchItems, topFixBeads](punchRead.To(fixBeads, "punch list and beads read")))
 	fixBeads.RouteCases(wf.Cases[FileFixBeads, bool](func(b bool) bool { return b }, haveWork,
 		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[FileFixBeads] {
-			out := wf.ComputedOf(c, punchRead)
+			out := latest(c)
 			round, epic := c.Count(in.Round), in.Epic(c)
 			effs := []wf.Effect{bd.UpdateStatus(wf.KeyOf("fix", "reopen", epic, fmt.Sprint(round)), epic, bd.Open)}
 			for _, it := range out.Items {
 				t := title(c, round, it)
-				effs = append(effs, bd.Create(bd.IssueKey("sp:"+epic, t),
-					designIssueIn(epic, t, it.Description+"\nCovers: "+it.Key, "sp:"+epic)))
+				desc := it.Description + "\nCovers: " + it.Key
+				if it.Entry != "" {
+					desc += "\n" + entryLine(it.Entry, it.Seq)
+				}
+				effs = append(effs, bd.Create(bd.IssueKey("sp:"+epic, t), designIssueIn(epic, t, desc, "sp:"+epic)))
+			}
+			// The ledger write comes after the beads it names (writer 6).
+			if out.Ledger != nil {
+				effs = append(effs, ledgerWriteEffect(ledgerWriteKey("fixloop-"+in.LedgerSite, fmt.Sprint(round), fmt.Sprint(out.Ledger.Seq)), *out.Ledger))
 			}
 			return fixBase.With(effs...)
 		}, fixDeclared),
@@ -184,18 +303,18 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 			}
 			round, sweepID := c.Count(in.Round), beadIDByTitle(beads, topSweepPrefix)
 			var effs []wf.Effect
-			for _, it := range wf.ComputedOf(c, punchRead).Items {
+			for _, it := range latest(c).Items {
 				fixID := beadIDByExactTitle(beads, title(c, round, it))
 				if sweepID == "" || fixID == "" {
 					continue
 				}
-				effs = append(effs, bd.DepAdd(wf.KeyOf("fix", "dep", fmt.Sprint(round), it.Key), sweepID, fixID,
+				effs = append(effs, bd.DepAdd(wf.KeyOf("fix", "dep", fmt.Sprint(round), it.Key, fmt.Sprint(it.Seq)), sweepID, fixID,
 					fmt.Sprintf(topFixDepReason, fixID, it.Location)))
 			}
 			return wireBase.With(effs...)
 		}, wireDeclared)).Otherwise(wireBase))
 
-	return FixLoopStates{PunchItems: punchRead, FileFixBeads: fixBeads, FixFiled: fixFiledChk,
+	return FixLoopStates{PunchItems: punchRead, LedgerItems: ledgerItems, FileFixBeads: fixBeads, FixFiled: fixFiledChk,
 		FixWire: fixWire, FixWired: fixWiredChk, ReenterCode: reenter}
 }
 

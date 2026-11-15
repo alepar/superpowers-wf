@@ -146,6 +146,9 @@ func derivePluginRef(rc wf.RunContext) (string, error) { return "v" + rc.Params[
 var (
 	goalParam  = wf.ParamSpec{Name: "goal", Required: true, Value: "<text>", Source: "the idea; @<path> reads it from a file in the workspace", File: true}
 	suiteParam = wf.ParamSpec{Name: SuiteParam, Required: true, Value: "<cmd>", Source: "the project's test command; never derived"}
+	// buildParam is optional: unset, the integration branch is not built after a
+	// merge, and the report's Gates row says so.
+	buildParam = wf.ParamSpec{Name: BuildParam, Value: "", Source: "recommended: a command (for example `go build ./...`) that must pass on the integration branch after every merge; a red build resets the merge and takes one rebase. Unset, the build is not checked"}
 )
 
 // DefaultOptions are the options of a run started without --options:
@@ -161,7 +164,7 @@ func Registrations() []wf.Registration {
 
 // paramsWith is Registrations for the given build checkout.
 func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
-	auto := append(commonParams(bc, ok, "goal", []wf.ParamSpec{goalParam, suiteParam, measurementExecutableSpec()}, deriveBase),
+	auto := append(commonParams(bc, ok, "goal", []wf.ParamSpec{goalParam, suiteParam, buildParam, measurementExecutableSpec()}, deriveBase),
 		wf.ParamSpec{Name: "skillVersion", Value: "<version>", Source: "plugin.json of the skills root's checkout", Derive: deriveSkillVersion},
 		wf.ParamSpec{Name: "pluginRepo", Value: DefaultPluginRepo, Source: "the Superpowers fork the skill version is checked against"},
 		wf.ParamSpec{Name: "pluginRef", Value: "v<version>", Source: "the release tag of that version", Derive: derivePluginRef},
@@ -169,7 +172,7 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 	)
 	code := commonParams(bc, ok, "epic", []wf.ParamSpec{
 		{Name: "epic", Required: true, Value: "<id>", Source: "the beads epic to execute"},
-		suiteParam, measurementExecutableSpec(),
+		suiteParam, buildParam, measurementExecutableSpec(),
 		{Name: "goal", Value: "<text>", Source: `"Execute epic <epic>", run.md's idea line`,
 			Derive: func(rc wf.RunContext) (string, error) { return "Execute epic " + rc.Params["epic"], nil }},
 		{Name: "skillVersion", Value: "<version>", Source: "plugin.json of the skills root's checkout", Derive: deriveSkillVersion},

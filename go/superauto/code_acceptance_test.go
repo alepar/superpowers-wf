@@ -48,6 +48,7 @@ func TestStandaloneCodeEntryOwnsAcceptance(t *testing.T) {
 	wf.Yield(s, func(c wf.Ctx) CodeResult { return CodeResult{Outcome: CodeDrainedOutcome} })
 	child := wf.Typed[CodeInput, CodeResult](d)
 	w := wftest.NewWorld()
+	noLedgerYet(w, "/records", "/wt", "client1")
 	wftest.Exit(w, 0, "bash", "-c", runMDCreateScript)
 	wftest.Set(w, bd.Ready(""), []bd.Issue{})
 	wftest.Set(w, git.MergeBase(".", "main", "HEAD"), "base")
@@ -247,6 +248,8 @@ func standaloneWorld(t *testing.T, defect string, snapshots ...*standaloneSnapsh
 	}
 	receiptRaw, _ := json.Marshal(receipt)
 	w := wftest.NewWorld()
+	noLedgerYet(w, "/records", "/wt", "client1")
+	wftest.Set(w, bd.ListByLabel("sp:E1"), []bd.Issue{})
 	files := make(codeSnapshotFiles)
 	var snapshot *standaloneSnapshotScenario
 	if len(snapshots) > 0 {
@@ -418,6 +421,9 @@ func standaloneScenario(t *testing.T, defect string, entry bool, snapshots ...*s
 		// then asks for upstream feedback and stops at its reserved menu.
 		if defect == "review-not-ready" || defect == "review-must-fix" {
 			steps = append(steps, wftest.AnswerAt("FixGate", "menu"))
+			// The review's finding is in the ledger (FinalRev's merge): Finish's
+			// ledger exit escalates it, and the human keeps and files it.
+			steps = append(steps, wftest.AnswerAt("finish/FindingDecision", string(findingKeepAndFile)))
 		}
 		steps = append(steps, wftest.SubmitAt("UpstreamFeedback", FeedbackDraft{Title: "t", Body: "b"}), wftest.AnswerAt("finish/FeedbackGate", "skip"))
 	}

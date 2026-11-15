@@ -33,7 +33,7 @@ var invariantEnforcement = []struct {
 	{3, "finish/FinishReady (ReadyFacts: report exists, phase, status) is the Finish child's start state; not-ready routes to FinishStalled", true},
 	{4, "finish/Menu and finish/ConfirmDiscard are Reserved gates with no Policy rule; finish/Merge is entered only from Menu", true},
 	{5, "FileFixBeads edge effects: bd.update_status, bd.create (bd.IssueKey), bd.dep_add (topFixDepReason); designIssue I3 triple", true},
-	{6, "counters roastCodeRound, redesignCycles.code, roastDesignRound, redesignCycles.design appear only as inc effects; CapThrashTest and RedesignCode Budgets", true},
+	{6, "counters roastCodeRound, redesignCycles.code, roastDesignRound, redesignCycles.design appear only as inc effects; CapThrashTest and AmendDesign Budgets", true},
 	{7, "ConvergedTest converged edge writes run-field roastCodeExit; FinalSHAGate cannot reach RoastCode", true},
 	{8, "script Cases on ConvergedTest, StepBack, ScopeFilter, Report and redesign-cycle/AmendChecked; agent states carry no case rows", true},
 	{9, "ScopeFilter Cases over ScopeDispositions exits; FileFixBeads is entered only from PunchProject, which follows ScopeFilter", true},
@@ -404,7 +404,7 @@ func TestInvariant05TrackerWriteShape(t *testing.T) {
 	reg := topState(t, "RegressionItems")
 	var cands []wf.EdgeView
 	for _, e := range reg.Edges {
-		if e.Fallback == "" && (checkTarget(topView(t).States, e.To) == "RegressionPass" || checkTarget(topView(t).States, e.To) == "FinalSHAGate") {
+		if e.Fallback == "" && (checkTarget(topView(t).States, e.To) == "RegressionPass" || checkTarget(topView(t).States, e.To) == "LedgerCheck") {
 			cands = append(cands, e)
 		}
 	}
@@ -465,8 +465,8 @@ func TestInvariant06MonotoneCounters(t *testing.T) {
 	if got := topState(t, "CapThrashTest").MaxVisits; got != "2 + redesignCycles.code" {
 		t.Errorf("CapThrashTest Budget %q, want 2 + redesignCycles.code (round cap at roastCodeRound >= 3 + redesignCycles.code)", got)
 	}
-	if got := topState(t, "RedesignCode").MaxVisits; got != "2" {
-		t.Errorf("RedesignCode Budget %q, want 2 (redesign budget at most two)", got)
+	if got := topState(t, "AmendDesign").MaxVisits; got != "2" {
+		t.Errorf("AmendDesign Budget %q, want 2 (redesign budget at most two)", got)
 	}
 	if got := findState(t, design, "DesignRoast").MaxVisits; !strings.Contains(got, "redesignCycles.design") {
 		t.Errorf("super-design/DesignRoast Budget %q lacks redesignCycles.design", got)
@@ -490,7 +490,7 @@ func TestInvariant07LoopExitMarker(t *testing.T) {
 	conv := topState(t, "ConvergedTest")
 	const marker = "shell.run key=run-field/{slug}/roastCodeExit/"
 	converged := invCaseEdge(t, conv, "converged")
-	if converged.To != "FinalSHAGate" || !hasEffectHead(converged.Effects, marker+"converged") {
+	if !loopExitsAt(converged.To) || !hasEffectHead(converged.Effects, marker+"converged") {
 		t.Errorf("ConvergedTest converged edge -> %s %v: want FinalSHAGate with the roastCodeExit marker written on the edge", converged.To, converged.Effects)
 	}
 	// The marker is written on the edge that exits ConvergedTest, before any
@@ -502,7 +502,7 @@ func TestInvariant07LoopExitMarker(t *testing.T) {
 	}
 	wantTo := map[string]string{
 		"converged with [fix-regression]: file only those":                           "RegressionPass",
-		"converged with [fix-regression], collection gap retained: re-entry blocked": "FinalSHAGate",
+		"converged with [fix-regression], collection gap retained: re-entry blocked": "LedgerCheck", // the code-roast exit, escalate-only on a gap
 	}
 	for label, to := range wantTo {
 		if e := invEdge(t, topState(t, "RegressionItems"), label); checkTarget(topView(t).States, e.To) != to {
@@ -519,7 +519,7 @@ func TestInvariant07LoopExitMarker(t *testing.T) {
 		}
 	}
 	// Once the loop leaves for FinalSHAGate no further round starts.
-	for _, round := range []string{"RoastCode", "ReenterCode", "RedesignCode", "StepBackAgent", "ScopeAgent"} {
+	for _, round := range []string{"RoastCode", "ReenterCode", "AmendDesign", "StepBackAgent", "ScopeAgent"} {
 		if reaches(v.States, "FinalSHAGate", round) {
 			t.Errorf("FinalSHAGate reaches %s: a round could start after the loop-exit marker", round)
 		}
@@ -569,8 +569,12 @@ func TestInvariant08ValidatedRouting(t *testing.T) {
 		// keyed file (the round's keys, the step-back record, the dispositions)
 		// and branch on nothing but whether the typed result was readable; the
 		// files they write are checked by the edge check that follows each.
+		// LedgerCheck, LedgerKeep and LedgerDecide (the code-roast ledger exit)
+		// route on ledgerCheckOut.Route, a closed enum computed from the parsed
+		// typed ledger, and write that ledger on the chosen edge: no text.
 		if s.Cases == nil && s.Name != "RegressionItems" && s.Name != "ReportSweep" &&
-			s.Name != "StepKeys" && s.Name != "StepBackAgent" && s.Name != "ScopeFilter" {
+			s.Name != "StepKeys" && s.Name != "StepBackAgent" && s.Name != "ScopeFilter" &&
+			s.Name != "LedgerCheck" && s.Name != "LedgerKeep" && s.Name != "LedgerDecide" {
 			t.Errorf("%s (%s) has no Cases table: a Route closure would route on text the walk cannot see", s.Name, s.Kind)
 		}
 		// ConflictAgent and SweepFix route on the one boolean their output
@@ -606,11 +610,13 @@ func TestInvariant09BlockingInScope(t *testing.T) {
 	}
 	// PunchItems only reads the projected list for FileFixBeads, which a route
 	// closure can only see as an earlier state's output.
-	invOnlyFrom(t, "FileFixBeads", v.States, "FileFixBeads", "PunchItems")
+	// LedgerItems is the code-roast exit's route-back: its items are ledger
+	// entries, not the agent's answer.
+	invOnlyFrom(t, "FileFixBeads", v.States, "FileFixBeads", "PunchItems", "LedgerItems")
 	invOnlyFrom(t, "PunchItems", v.States, "PunchItems", "PunchProject")
 	invOnlyFrom(t, "PunchProject", v.States, "PunchProject", "ScopeFiled")
 	invOnlyFrom(t, "ScopeFiled", v.States, "ScopeFiled", "ScopeFilter")
-	if invReachesAvoiding(v.States, "ScopeAgent", "FileFixBeads", "ScopeFilter") {
+	if invReachesAvoiding(withoutState(v.States, "CodeRouteBack"), "ScopeAgent", "FileFixBeads", "ScopeFilter") {
 		t.Error("ScopeAgent reaches FileFixBeads without passing ScopeFilter")
 	}
 }
@@ -807,8 +813,11 @@ func TestInvariant12WriteFences(t *testing.T) {
 					strings.HasPrefix(ef, "shell.run key=task-brief/") || strings.HasPrefix(ef, "shell.run key=task-diff/") ||
 					strings.HasPrefix(ef, "shell.run key=task-leftovers/") || // a task's own leftover worktree and branch, set aside before its cut
 					strings.HasPrefix(ef, "shell.run key=final-review/") || // the typed final review rendered to the plan workspace archive
+					strings.HasPrefix(ef, "shell.run key=build-output/") || // a red build's output tail, written to the task's plan-workspace log for the Rebase agent
 					strings.HasPrefix(ef, "shell.run key=suite-receipt/") || // the standalone suite's result, written to the run records root
 					snapshotWriteAllowed(ef) || // keyed run.md/progress replacement, not arbitrary integration writes
+					strings.HasPrefix(ef, "shell.run key=ledger/round-end/") || // RoundEnd's task-fix dispute write to the run records (spec I1: no task child writes the ledger)
+					strings.HasPrefix(ef, "shell.run key=ledger/final-review/") || // FinalRev's merge of its findings into the run records' ledger (writer 2)
 					strings.HasPrefix(ef, "shell.run key=progress-launch/") || // the code ledger's Launch line, written before any task runs
 					strings.HasPrefix(ef, "shell.run key=task-worktree-sweep/") // Finish's removal of task worktrees and its kept file in the plan workspace
 				if !ok {
@@ -863,10 +872,12 @@ func TestInvariant13SingleFlightMerge(t *testing.T) {
 			t.Errorf("lint reports %s: %s", p.Rule, p.Msg)
 		}
 	}
-	// Only the merge state holds the lock: nothing else can interleave a merge.
+	// Only the readers and rewriters of the integration tip hold the lock
+	// (spec III): nothing else can interleave a merge.
+	tipStates := []string{"Merge", "BuildCheck", "BuildReset", "TaskPrepare", "Rebase"}
 	for _, s := range task.States {
-		if s.Name != "Merge" && len(s.Locks) > 0 {
-			t.Errorf("task/%s holds %v; only Merge holds the lock", s.Name, s.Locks)
+		if holds := len(s.Locks) > 0; holds != slices.Contains(tipStates, s.Name) {
+			t.Errorf("task/%s holds %v; exactly %v hold the lock", s.Name, s.Locks, tipStates)
 		}
 	}
 }
@@ -1211,10 +1222,13 @@ func TestReentryCrossesGuards(t *testing.T) {
 	v := topView(t)
 	for _, c := range []struct{ src, dst, avoid string }{
 		{"RoastCode", "ReenterCode", "CapThrashTest"},
-		{"RoastCode", "RedesignCode", "CapThrashTest"},
+		{"RoastCode", "AmendDesign", "CapThrashTest"},
 		{"ReenterCode", "RoastCode", "ReportCollect"},
 	} {
-		if invReachesAvoiding(v.States, c.src, c.dst, c.avoid) {
+		// The code-roast ledger exit's route-back (CodeRouteBack) is the one other
+		// way back to code; its bound is the ledger's per-entry attempt budget
+		// (FixRoundCap + redesignCycles.code), not the round cap.
+		if invReachesAvoiding(withoutState(v.States, "CodeRouteBack"), c.src, c.dst, c.avoid) {
 			t.Errorf("%s reaches %s without crossing %s", c.src, c.dst, c.avoid)
 		}
 	}
@@ -1224,7 +1238,7 @@ func TestReentryCrossesGuards(t *testing.T) {
 	}
 	// The gap case ends the loop through the final-SHA gate with the exit recorded.
 	gap := invCaseEdge(t, topState(t, "CapThrashTest"), "collection-gap")
-	if gap.To != "FinalSHAGate" || !hasEffectHead(gap.Effects, "shell.run key=run-field/{slug}/roastCodeExit/collection-gap") {
+	if !loopExitsAt(gap.To) || !hasEffectHead(gap.Effects, "shell.run key=run-field/{slug}/roastCodeExit/collection-gap") {
 		t.Errorf("CapThrashTest collection-gap edge -> %s %v, want FinalSHAGate writing roastCodeExit/collection-gap", gap.To, gap.Effects)
 	}
 	// Both ReportCollect gap edges raise the counter the guards read.
@@ -1235,8 +1249,8 @@ func TestReentryCrossesGuards(t *testing.T) {
 	}
 	// The regression pass is a re-entry: ConvergedTest has the blocked edge.
 	blocked := invEdge(t, topState(t, "RegressionItems"), "converged with [fix-regression], collection gap retained: re-entry blocked")
-	if checkTarget(topView(t).States, blocked.To) != "FinalSHAGate" {
-		t.Errorf("RegressionItems blocked regression edge -> %s, want FinalSHAGate", blocked.To)
+	if checkTarget(topView(t).States, blocked.To) != "LedgerCheck" {
+		t.Errorf("RegressionItems blocked regression edge -> %s, want the code-roast ledger exit", blocked.To)
 	}
 	// CodeDrained from ReenterCode collects, then CodeLanded starts the next round.
 	if e := topState(t, "ReenterCode").Exits["CodeDrained"]; e == "" {
@@ -1261,7 +1275,8 @@ func TestCapOfBlocksReentryOnGap(t *testing.T) {
 	}{
 		{"zero output is local", topStepOut{}, 0, 0, capLocal},
 		{"redesign recommended, budget left", topStepOut{Decision: "redesign"}, 0, 1, capRedesign},
-		{"forced trigger, budget left", topStepOut{Trigger: true}, 0, 0, capRedesign},
+		{"mechanical trigger with a local decision is local", topStepOut{Decision: "local", Trigger: true}, 0, 0, capLocal},
+		{"mechanical trigger alone is local", topStepOut{Trigger: true}, 0, 0, capLocal},
 		{"redesign with the budget spent is local", topStepOut{Decision: "redesign"}, 0, 2, capLocal},
 		{"gap blocks a local round", topStepOut{Decision: "local"}, 1, 0, capGapBlocked},
 		{"gap beats a redesign recommendation", topStepOut{Decision: "redesign", Trigger: true}, 2, 0, capGapBlocked},
@@ -1279,22 +1294,26 @@ func TestCapOfBlocksReentryOnGap(t *testing.T) {
 
 // TestRedesignNeverAbortsAfterCommit: past SpecsCommitted the redesign cycle
 // cannot reach RedesignAborted; bead-filing exhaustion stops forward with
-// RedesignUnfiled, which both parents map without proceeding as applied.
+// RedesignUnfiled, which both parents map without proceeding as applied. The
+// one way back to the designer past the commit is the site-2 route-back
+// (AmendRouteBack), which raises amendRouteBacks, so AmendGiveUp sends any
+// later failed attempt back to the exit, never to RedesignAborted
+// (TestAmendRouteBackNoAmendReturnsToTheExit).
 func TestRedesignNeverAbortsAfterCommit(t *testing.T) {
 	states := invStates(t, "redesign-cycle")
-	if invReachesAvoiding(states, "SpecsCommitted", "RedesignAborted", "-") {
+	if invReachesAvoiding(states, "SpecsCommitted", "RedesignAborted", "AmendRouteBack") {
 		t.Error("redesign-cycle: SpecsCommitted reaches RedesignAborted, an abort the parent treats as untouched")
 	}
 	filed := findState(t, findDef(t, topView(t), "redesign-cycle"), "BeadsFiled")
 	if e := invEdge(t, filed, "bead filing exhausted after the specs commit: stop, record stays specs-committed"); e.To != "RedesignUnfiled" || e.Fallback != "exhausted" {
 		t.Errorf("BeadsFiled exhausted edge -> %s (%s), want RedesignUnfiled", e.To, e.Fallback)
 	}
-	if topState(t, "RedesignCode").Exits["RedesignUnfiled"] == "" {
-		t.Error("RedesignCode does not map RedesignUnfiled")
+	if topState(t, "AmendDesign").Exits["RedesignUnfiled"] == "" {
+		t.Error("AmendDesign does not map RedesignUnfiled")
 	}
-	e := invEdge(t, topState(t, "RedesignCode"), "specs committed, beads not filed: the loop exits, redesign recorded")
-	if e.To != "FinalSHAGate" || !hasEffectHead(e.Effects, "shell.run key=run-field/{slug}/roastCodeExit/redesign-unfiled") {
-		t.Errorf("RedesignCode unfiled edge -> %s %v, want FinalSHAGate writing roastCodeExit/redesign-unfiled", e.To, e.Effects)
+	e := invEdge(t, topState(t, "AmendDesign"), "specs committed, beads not filed: the loop exits, redesign recorded")
+	if !loopExitsAt(e.To) || !hasEffectHead(e.Effects, "shell.run key=run-field/{slug}/roastCodeExit/redesign-unfiled") {
+		t.Errorf("AmendDesign unfiled edge -> %s %v, want FinalSHAGate writing roastCodeExit/redesign-unfiled", e.To, e.Effects)
 	}
 	amend := findState(t, findDef(t, topView(t), "super-design"), "Amend")
 	if amend.Exits["RedesignUnfiled"] == "" {
@@ -1330,17 +1349,17 @@ func TestExhaustedEdgesAudited(t *testing.T) {
 		{"superauto", "ReenterCode", "relaunch bound spent: collect with the stalled status", "ReportCollect"},
 		{"superauto", "ReenterCode", "budget stop: relaunch", "ReenterCode"},
 		{"superauto", "ReenterCode", "outage stop: relaunch", "ReenterCode"},
-		{"superauto", "RegressionPass", "regression pass done", "FinalSHAGate"},
-		{"superauto", "RegressionPass", "blocked: reported at the gate", "FinalSHAGate"},
-		{"superauto", "RegressionPass", "stalled: reported at the gate", "FinalSHAGate"},
-		{"superauto", "RegressionPass", "relaunch bound spent", "FinalSHAGate"},
+		{"superauto", "RegressionPass", "regression pass done", "LedgerCheck"},          // the code-roast ledger exit, then FinalSHAGate
+		{"superauto", "RegressionPass", "blocked: reported at the gate", "LedgerCheck"}, // the code-roast ledger exit, then FinalSHAGate
+		{"superauto", "RegressionPass", "stalled: reported at the gate", "LedgerCheck"}, // the code-roast ledger exit, then FinalSHAGate
+		{"superauto", "RegressionPass", "relaunch bound spent", "LedgerCheck"},          // the code-roast ledger exit, then FinalSHAGate
 		{"superauto", "StepLedger", "ledger degraded: step-back without it", "StepBackAgent"},
 		{"superauto", "StepBack", "rejected twice: forced redesign only on a trigger, else local", "CapThrashTest"},
 		{"superauto", "StepBack", "step-back call never repaired: cap and thrash test", "CapThrashTest"},
-		{"superauto", "CapThrashTest", "round cap reached: roastCodeRound >= 3 + redesignCycles.code", "FinalSHAGate"},
-		{"superauto", "ScopeAgent", "scope filter failed twice: no routes, a gap", "FinalSHAGate"},
-		{"superauto", "RedesignCode", "aborted: local fix", "ScopeAgent"},
-		{"superauto", "RedesignCode", "redesign budget spent: park, local fix", "ScopeAgent"},
+		{"superauto", "CapThrashTest", "round cap reached: roastCodeRound >= 3 + redesignCycles.code", "LedgerCheck"}, // the code-roast ledger exit, then FinalSHAGate
+		{"superauto", "ScopeAgent", "scope filter failed twice: no routes, a gap", "LedgerCheck"},                     // the code-roast ledger exit, then FinalSHAGate
+		{"superauto", "AmendDesign", "aborted: local fix", "ScopeAgent"},
+		{"superauto", "AmendDesign", "redesign budget spent: park, local fix", "ScopeAgent"},
 		{"superauto", "SweepFix", "diagnosis unavailable", "ReportStalled"},
 		{"superauto", "ReportHead", "run branch head unreadable", "ReportStalled"},
 		{"superauto", "ReportRender", "report inputs unreadable", "ReportStalled"},
@@ -1356,11 +1375,13 @@ func TestExhaustedEdgesAudited(t *testing.T) {
 		// task.
 		{"task", "Review", "review failed twice or INVALID twice", "Blocker"},
 		// redesign-cycle, both before the commit.
-		{"redesign-cycle", "Started", "aborted — no amend produced", "RedesignAborted"},
-		{"redesign-cycle", "AmendChecked", "aborted — amend-check bad invocation not fixed", "RedesignAborted"},
+		// AmendGiveUp aborts a first attempt and returns a route-back to the
+		// site-2 exit.
+		{"redesign-cycle", "Started", "aborted — no amend produced", "AmendGiveUp"},
+		{"redesign-cycle", "AmendChecked", "aborted — amend-check bad invocation not fixed", "AmendGiveUp"},
 		// super-design.
 		{"super-design", "DesignRoast", "cap reached", "RoastExit"},
-		{"super-design", "Amend", "redesign budget spent: park, local fix", "Fix"},
+		{"super-design", "Amend", "redesign budget spent: park, local fix", "DesignFixItems"},
 	} {
 		edges := findState(t, findDef(t, v, r.def), r.state).Edges
 		i := slices.IndexFunc(edges, func(e wf.EdgeView) bool { return e.Label == r.label })
@@ -1387,7 +1408,7 @@ func TestCapOfFreshRecord(t *testing.T) {
 	}{
 		{"validated redesign", topStepOut{Decision: "redesign"}, 1, 1, 0, 0, capRedesign},
 		{"rejected twice: Decision ignored", topStepOut{Decision: "redesign"}, 1, 0, 0, 0, capLocal},
-		{"rejected with a trigger forces redesign", topStepOut{Trigger: true}, 2, 0, 0, 0, capRedesign},
+		{"rejected with a trigger is local, not redesign", topStepOut{Trigger: true}, 2, 0, 0, 0, capLocal},
 		{"rejected with thrash", topStepOut{Thrash: true}, 1, 0, 0, 0, capThrash},
 		{"stale record from an earlier round", stale, 0, 0, 0, 0, capLocal},
 		{"stale record with a collection gap", stale, 0, 0, 1, 0, capGapBlocked},
@@ -1566,5 +1587,73 @@ func TestNoAgentSelfEdge(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TestLocalDecisionWithTriggerSkipsAmendDesign: a local step-back decision
+// with a mechanical trigger routes to ScopeAgent and never enters AmendDesign.
+func TestLocalDecisionWithTriggerSkipsAmendDesign(t *testing.T) {
+	got := capOf(freshStepOut(topStepOut{Decision: "local", Trigger: true}, 1, 1), 0, 0)
+	if got != capLocal {
+		t.Fatalf("capOf(local decision, mechanical trigger) = %q, want %q", got, capLocal)
+	}
+	if e := invCaseEdge(t, topState(t, "CapThrashTest"), string(got)); e.To != "ScopeAgent" {
+		t.Errorf("CapThrashTest %s edge -> %s, want ScopeAgent", got, e.To)
+	}
+}
+
+// loopExitsAt is true when an edge leaves the code-roast loop: into the
+// code-roast ledger exit (LedgerCheck), whose onward route is FinalSHAGate.
+func loopExitsAt(to string) bool { return to == "LedgerCheck" }
+
+// withoutState drops a state (and so every edge into it) from a walk.
+func withoutState(states []wf.StateView, name string) []wf.StateView {
+	var out []wf.StateView
+	for _, s := range states {
+		if s.Name == name {
+			continue
+		}
+		out = append(out, s)
+	}
+	return out
+}
+
+// Every way out of the code-roast loop passes the code-roast ledger exit: the
+// only edges into FinalSHAGate are the exit's onward check, the skipCodeRoast
+// route-around (no loop ran) and a successor resuming at the finish.
+func TestNothingBypassesTheCodeRoastLedgerExit(t *testing.T) {
+	states := topView(t).States
+	for _, s := range states {
+		for _, e := range s.Edges {
+			if e.To != "FinalSHAGate" {
+				continue
+			}
+			switch {
+			case s.Name == "LedgerToOnward":
+			case s.Name == "RoastCode" && strings.HasPrefix(e.Label, "skipCodeRoast"):
+			default:
+				t.Errorf("%s edge %q enters FinalSHAGate past the code-roast ledger exit", s.Name, e.Label)
+			}
+		}
+	}
+}
+
+// The site-3 route-back budget: escalate-only after a collection gap or a
+// thrash, so the exit never re-enters code where S3 forbids it (this is what
+// TestReentryCrossesGuards leaves to CodeRouteBack).
+func TestCodeExitBudget(t *testing.T) {
+	if codeExitBudget(1, false, 0) != 0 || codeExitBudget(0, true, 1) != 0 {
+		t.Error("a gap or a thrash leaves the code-roast exit a route-back budget")
+	}
+	if got := codeExitBudget(0, false, 1); got != FixRoundCap+1 {
+		t.Errorf("budget %d, want FixRoundCap + redesignCycles.code", got)
+	}
+}
+
+// The code-roast ledger exit stands in front of FinalSHAGate.
+func TestCodeRoastLedgerExitLeadsToTheGate(t *testing.T) {
+	s := topState(t, "LedgerCheck")
+	if e := invEdge(t, s, "no open work: onward"); checkTarget(topView(t).States, e.To) != "FinalSHAGate" {
+		t.Errorf("code-roast ledger exit onward -> %s, want FinalSHAGate", e.To)
 	}
 }

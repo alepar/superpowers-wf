@@ -200,6 +200,34 @@ func tierBindings() []wf.Input {
 
 // tieredPromptFile is wf.PromptFile for a prompt file that names a model: it
 // binds {harness} and {resolvedModels} after the given inputs.
-func tieredPromptFile(path string, inputs ...wf.Input) wf.Prompt {
-	return wf.PromptFile(path, append(inputs, tierBindings()...)...)
+func tieredPromptFile(state, path string, inputs ...wf.Input) wf.Prompt {
+	return wf.PromptFile(path, withScratch(state, inputs)...)
+}
+
+// tieredPromptFor is tieredPromptFile for a wf.PromptFor prompt chosen per item.
+func tieredPromptFor[I any](state string, sel func(item I) string, candidates []string, inputs ...wf.Input) wf.Prompt {
+	return wf.PromptFor(sel, candidates, withScratch(state, inputs)...)
+}
+
+// tieredPromptText is tieredPromptFile for an inline wf.PromptText prompt.
+func tieredPromptText(state, template string, inputs ...wf.Input) wf.Prompt {
+	return wf.PromptText(template, withScratch(state, inputs)...)
+}
+
+// stateOf is the qualified state name "<def>-<State>" the scratch dir is named by.
+func stateOf(d *wf.Def, state string) string { return d.Name() + "-" + state }
+
+// taskState is stateOf for a state of the task child, whose scratch dir is per task.
+func taskState(d *wf.Def, state string) string { return stateOf(d, state) + "-{id}" }
+
+// scratchInstruction is the SCRATCH text every agent prompt carries; %s is the
+// state's own dir.
+const scratchInstruction = "Use only `{records}/scratch/%s/` and your task worktree; never delete a file you did not create; never touch the coordinator's files."
+
+// withScratch appends the {harness} and {resolvedModels} bindings and the
+// SCRATCH binding of the qualified state (with its "-{id}" suffix inside the
+// task child) to inputs.
+func withScratch(state string, inputs []wf.Input) []wf.Input {
+	out := append(slices.Clone(inputs), tierBindings()...)
+	return append(out, wf.Bound("SCRATCH", fmt.Sprintf(scratchInstruction, state)))
 }

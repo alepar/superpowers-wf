@@ -140,8 +140,8 @@ inserted value is never re-scanned for later tokens):
 
 | Prompt | Token(s) |
 |---|---|
-| `prompts.scouts.<name>` | `{{PRIOR_REPORT}}` |
-| `prompts.scoutDomainTemplate` | `{{DOMAIN}}`, `{{PRIOR_REPORT}}` |
+| `prompts.scouts.<name>` | `{{PRIOR_REPORT}}`; design-mode scouts also `{{REVIEW_SECTIONS}}` (the whole spec, or the delta sections of a delta amend roast) |
+| `prompts.scoutDomainTemplate` | `{{DOMAIN}}`, `{{PRIOR_REPORT}}`, `{{REVIEW_SECTIONS}}` |
 | `prompts.dedupe` | `{{FINDINGS_JSON}}` (the raw findings, each with an `id` — its position — which the deduper's groups refer to) |
 | `prompts.seats.reproduce` / `.refute` / `.ground` | `{{FINDING_JSON}}` (without `suggestedSeverity` / `previouslyRejected` — judges rate blind) |
 | `prompts.seatsSafe.<seat>` (optional) | `{{FINDING_JSON}}` — the seat's static-review wording (artifact presented as text to analyse, no adversarial verbs, same method and output contract), used for the one re-dispatch of a seat that returned nothing; absent, the re-dispatch repeats `prompts.seats.<seat>` |

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -44,7 +45,7 @@ import (
 //	S5.3 ScopeFilter         ScopeAgent returns the filter, ScopeFilter computes the dispositions in Go, PunchProject projects
 //	S5.4 FileFixBeads        bd.UpdateStatus + bd.Create (I3 triple); FixWire then adds bd.DepAdd (blocked-by reasons) by bead id
 //	S5.5 ReenterCode         Sub over super-code again, fresh InvocationID; every exit collects "as S3" (ReportCollect)
-//	S5.D RedesignCode        Sub over the redesign cycle, LoopCode; budget two; past the specs commit nothing aborts (RedesignUnfiled exits forward)
+//	S5.D AmendDesign        Sub over the redesign cycle, LoopCode; budget two; past the specs commit nothing aborts (RedesignUnfiled exits forward)
 //	S5.R RegressionPass      one re-entry for [fix-regression] findings, no re-roast; blocked by a retained collection gap
 //	S5.G FinalSHAGate        base drift: git.Merge keyed, bounded ConflictAgent
 //	S6   Report              ReportSweep, SweepFix, ReportHead and ReportRender (report.md), then report-status (Report); ReportStalled
@@ -86,7 +87,7 @@ var laneAStates = map[string]string{
 	"S5.3": "ScopeFilter",
 	"S5.4": "FileFixBeads",
 	"S5.5": "ReenterCode",
-	"S5.D": "RedesignCode",
+	"S5.D": "AmendDesign",
 	"S5.R": "RegressionPass",
 	"S5.G": "FinalSHAGate",
 	"S6":   "Report",
@@ -103,7 +104,7 @@ var stopSet = []string{
 }
 
 // Counter names declared on this Def. redesignCycles.design lives on the
-// super-design Def; roastDesignRound is declared on both (see RedesignCode).
+// super-design Def; roastDesignRound is declared on both (see AmendDesign).
 const (
 	roastCodeRoundName        = "roastCodeRound"
 	redesignCyclesCodeName    = "redesignCycles.code"
@@ -213,6 +214,9 @@ type (
 		Out    ScopeOut `json:"out"`
 		Lines  string   `json:"lines"`  // the scopeFilter-round-N: lines (ScopeOutPath)
 		Record string   `json:"record"` // the round's JSON record (ScopeFilterPath)
+		// Ledger is the ledger after the rows' settlement (writer 5: narrowing
+		// rows escalated, ambiguous keys recorded); nil when nothing changed.
+		Ledger *Ledger `json:"ledger,omitempty"`
 	}
 	// topStepOut is the step-back agent's decision.
 	topStepOut struct {
@@ -247,6 +251,11 @@ type (
 		Title       string `json:"title"`
 		Description string `json:"description"`
 		Location    string `json:"location"`
+		// Entry is the ledger entry the item fixes (the caller resolves it; FixLoop
+		// never hashes an item), Seq the ledger event its bead is filed under (an
+		// attempt): the bead's description carries `entry: <id> seq: <seq>`.
+		Entry string `json:"entry,omitempty"`
+		Seq   int    `json:"seq,omitempty"`
 	}
 	// topFixBeads is FileFixBeads' output: the findings to file and the sweep
 	// bead they block.
@@ -257,6 +266,17 @@ type (
 		// DeferredKeys are those keys (the deferral record).
 		Deferred     int      `json:"deferred"`
 		DeferredKeys []string `json:"deferredKeys,omitempty"`
+		// The ledger hooks (FixLoopInputs.LedgerSite): At is the ledger Seq the
+		// state observed (the later of PunchItems and LedgerItems is the round's
+		// list), Ledger the ledger the filing edge writes (the own round's
+		// attempts), OpenWork the route-back entries whose bead is still open
+		// (not refiled, but work).
+		At       int     `json:"at,omitempty"`
+		Ledger   *Ledger `json:"ledger,omitempty"`
+		OpenWork int     `json:"openWork,omitempty"`
+		// RouteSeq is the latest attempt Seq of a route-back's entries, open
+		// beads included: the re-entry's invocation id.
+		RouteSeq int `json:"routeSeq,omitempty"`
 	}
 	// topReportInputs is ReportInputs' output: the code-roast report the
 	// report points at (the newest round that wrote one), or a "none: ..."
@@ -386,6 +406,15 @@ func reportGates(records, suiteStatus string, inputs topReportInputs) []ReportGa
 	return append(gates, contexts)
 }
 
+// withBuildGate adds the build row: the integration branch is built after every
+// merge only when build-command is set.
+func withBuildGate(gates []ReportGate, buildCommand string) []ReportGate {
+	if buildCommand == "" {
+		return append(gates, ReportGate{Name: "build", Result: "not checked: no build-command"})
+	}
+	return append(gates, ReportGate{Name: "build", Result: "checked after every merge"})
+}
+
 // topLedgerPath is the code loop's findings ledger, {loop} fixed to code.
 var topLedgerPath = strings.ReplaceAll(FindingsLedgerPath, "{loop}", "code")
 
@@ -424,14 +453,15 @@ func stepOutOf(r StepBackResult) topStepOut {
 
 // capOf is CapThrashTest's branch: thrash first, then a retained collection
 // gap (re-entry blocked, lane A S3), then a redesign while the budget is
-// below two, else local.
+// below two, else local. The route follows the step-back decision, not the
+// mechanical trigger: a trigger reaches the step-back agent, which decides.
 func capOf(out topStepOut, collectionGaps, redesignCycles int) topCap {
 	switch {
 	case out.Thrash:
 		return capThrash
 	case reentryBlocked(collectionGaps):
 		return capGapBlocked
-	case (out.Decision == "redesign" || out.Trigger) && redesignCycles < 2:
+	case out.Decision == "redesign" && redesignCycles < 2:
 		return capRedesign
 	}
 	return capLocal
@@ -440,6 +470,16 @@ func capOf(out topStepOut, collectionGaps, redesignCycles int) topCap {
 // reentryBlocked reports whether a retained collection gap blocks a further
 // super-code launch (re-entry or the regression pass).
 func reentryBlocked(collectionGaps int) bool { return collectionGaps > 0 }
+
+// codeExitBudget is the site-3 route-back budget, FixRoundCap +
+// redesignCycles.code, and 0 (escalate-only) when the loop may not re-enter
+// code: a retained collection gap (S3) or a thrash ("no further round").
+func codeExitBudget(collectionGaps int, thrash bool, redesignCycles int) int {
+	if reentryBlocked(collectionGaps) || thrash {
+		return 0
+	}
+	return FixRoundCap + redesignCycles
+}
 
 // onceLeft reports whether a once-per-scope allowance is unused: the scoped
 // counter n (zeroed when its scope counter rises) has not risen yet.
@@ -549,6 +589,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	d.Param("pluginRef")
 	d.Param("upstream-repo")
 	suiteCommand := d.Param(SuiteParam).Alias("sweepCommand", "test-command")
+	buildCommand := d.Param(BuildParam)
 	d.Param(measurementExecutableParam)
 	d.RunKey(slug)
 
@@ -619,7 +660,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		ScopeAgent            struct{}
 		ScopeFilter           struct{}
 		PunchProject          struct{}
-		RedesignCode          struct{}
+		AmendDesign           struct{}
 		RegressionPass        struct{}
 		FinalSHAGate          struct{}
 		ConflictAgent         struct{}
@@ -671,7 +712,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		reenter                                                 *wf.Sub[ReenterCode, CodeInput, CodeResult]
 		regression                                              *wf.Sub[RegressionPass, CodeInput, CodeResult]
 		roastCode                                               *wf.Sub[RoastCode, RoastInput, RoastResult]
-		redesignCode                                            *wf.Sub[RedesignCode, RedesignInput, RedesignResult]
+		redesignCode                                            *wf.Sub[AmendDesign, RedesignInput, RedesignResult]
 		stepAgent                                               *wf.Agent[StepBackAgent, StepBackResult]
 		punchRead                                               *wf.Compute[PunchItems, topFixBeads]
 		latestCode                                              func(c wf.Ctx) CodeOutcome
@@ -875,6 +916,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		head, _ := wf.Observed(c, roastHead)
 		return RoastInput{
 			Mode:      ModePR,
+			Source:    SourceCodeRoast,
 			Target:    wf.RefOf(c, specArt),
 			Head:      head,
 			EpicID:    epicOf(c),
@@ -974,6 +1016,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// ScopeFilter applies the rules to the filter's typed result and the
 	// step-back's typed clusters; no script and no markdown is read. The
 	// step-back clusters count only when this round's record was accepted.
+	scopeLedger := ledgerObservation()
 	scope := wf.NewCompute[ScopeFilter, topScopeOut](d, func(c wf.Ctx) (topScopeOut, error) {
 		rep, err := readRoast(c)
 		if err != nil {
@@ -985,8 +1028,16 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			clusters = ScopeClustersOf(wf.OutputOf(c, stepAgent), round)
 		}
 		out := ComputeScope(round, roastKeys(rep), wf.OutputOf(c, scopeAgent), clusters)
-		return topScopeOut{Out: out, Lines: out.Lines(), Record: out.ScopeRecord()}, nil
-	}).Observes(roastJSON)
+		res := topScopeOut{Out: out, Lines: out.Lines(), Record: out.ScopeRecord()}
+		l, err := observedLedger(c, scopeLedger)
+		if err != nil {
+			return topScopeOut{}, err
+		}
+		if next := scopeLedgerRows(l, round, out.Rows); next.Seq != l.Seq {
+			res.Ledger = &next
+		}
+		return res, nil
+	}).Observes(roastJSON, scopeLedger)
 	punch := Invoke[PunchProject](d, topPunchScript)
 	// The epic's beads: the integration sweep the fix beads block and the gate
 	// bead the loop exit closes are found here by title.
@@ -1001,19 +1052,30 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			return nil, nil, err
 		}
 		deferred := parsePunchList(punched.Stdout)
+		l, err := observedLedger(c, scopeLedger)
+		if err != nil {
+			return nil, nil, err
+		}
 		var items []topPunchItem
 		for _, r := range wf.ComputedOf(c, scope).Out.Rows {
 			if r.Disposition != "in-scope" || slices.Contains(deferred, r.Key) {
 				continue
 			}
 			_, loc, _ := strings.Cut(r.Key, "] ")
-			items = append(items, topPunchItem{Key: r.Key, Title: r.Key, Description: r.Reason, Location: loc})
+			it := topPunchItem{Key: r.Key, Title: r.Key, Description: r.Reason, Location: loc}
+			// The row's entry, when exactly one code entry holds its key: FixLoop
+			// files its bead with the entry line and records the attempt.
+			if _, e, res := l.Resolve(OwnerCode, r.Key); res == Resolved {
+				it.Entry = e.ID
+			}
+			items = append(items, it)
 		}
 		return items, deferred, nil
 	})
-	redesignCode = wf.NewSub[RedesignCode](d, redesignChild, func(c wf.Ctx) RedesignInput {
+	redesignCode = wf.NewSub[AmendDesign](d, redesignChild, func(c wf.Ctx) RedesignInput {
 		return RedesignInput{
 			Loop:                LoopCode,
+			Round:               c.Count(roastDesignRound),
 			Cycle:               c.Count(redesignCyclesCode),
 			EpicID:              epicOf(c),
 			IntegrationWorktree: worktreeOf(c),
@@ -1291,12 +1353,13 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		changes := ChangeFacts{Commits: parseChangeCommits(commits), ClosedBeads: closedBeads(beads), Records: reportPointers(records, c.Count(ledgerRebuilt) > 0)}
 		changes.Files, changes.Areas = parseDiffStat(diff)
 		sweepNow := wf.ComputedOf(c, sweepRead)
-		gates := reportGates(records, suiteGateResult(sweepNow.Measurement.Status, sweepNow.Receipt), inputs)
+		gates := withBuildGate(reportGates(records, suiteGateResult(sweepNow.Measurement.Status, sweepNow.Receipt), inputs), c.Param(buildCommand))
 		in := ReportInput{StatusLine: strings.TrimSpace(firstLine(status)), Records: records, Review: inputs.Readiness,
 			Gates: gates, Changes: changes, RoastReportPath: roastPath, Friction: inputs.Friction}
 		if wf.ComputedOf(c, sweepRead).Measurement.Status != "" {
 			in.SuiteReceiptPath = resolveRecords(records, SuiteReceiptPath)
 		}
+		reportLedger(c, &in)
 		results := []CodeResult{wf.ChildResult(c, repairCode), wf.ChildResult(c, regression), wf.ChildResult(c, reenter), wf.ChildResult(c, code)}
 		for _, r := range results {
 			if r.Measurement != nil {
@@ -1347,7 +1410,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		return topReportOut{Report: composeReport(in), Handback: composeHandback(in)}, nil
 	}
 	render := wf.NewCompute[ReportRender, topReportOut](d, renderValue)
-	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, gateBeads, roastResultObs, statusFile, blockerBeads)
+	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, gateBeads, roastResultObs, statusFile, blockerBeads, reportLedgerObs)
 	// Rendering may add run artifacts, but may not silently change either tested
 	// product input before the successful report. The fresh shared observation
 	// journals its proof without mutating the captured measurement.
@@ -1452,6 +1515,26 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	yieldEpic(stopStalled, epicOf)
 	invalidChecked.Retry(wf.Retry[ReportPairInvalidChecked](wf.Const(1), invalidChecked.To(stopStalled, "report invalidation verification failed")).OnClass(wf.Unavailable, invalidChecked.To(stopStalled, "report invalidation readback unavailable")))
 
+	// Site 3 of the findings contract (spec I3): the code-roast fix-loop exit,
+	// before FinalSHAGate. Every way out of the code roast loop passes it.
+	//
+	// It is escalate-only for now: a route-back into FixLoop closes a cycle
+	// through the whole code-roast loop, and the engine's hand-out depth walk
+	// (computeDepths) is exponential on cycles, which made every wf call of a
+	// super-auto run cost about a second (engine follow-up filed). The code
+	// loop's own rounds still file their beads with entry lines and attempts;
+	// settlement and escalation happen here and at Finish. codeExitBudget is the
+	// route-back budget to restore with the fixer once the walk is bounded.
+	codeExit := ledgerExit(d, LedgerExitInputs{
+		Owner:  OwnerCode,
+		Site:   func(wf.Ctx) string { return "code-roast" },
+		Onward: drift, Restart: stopRestart,
+		EpicBeads: gateBeads, Head: git.RevParse("{integrationWorktree}", "HEAD"),
+		Epic:       epicOf,
+		Autonomous: wf.Field(opts, func(o *Options) *bool { return &o.Autonomous }).Is(true),
+		Parked:     func(c wf.Ctx) bool { return wf.OptionsOf(c, opts).Autonomous },
+	})
+
 	// The fix round's shared core (S5.4 and the re-entry). The exits of
 	// ReenterCode are routed below.
 	fixLoop := FixLoop(d, FixLoopInputs{
@@ -1460,12 +1543,13 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		Code:          codeChild,
 		CodeInput:     codeInput,
 		Restart:       stopRestart,
-		NoWork:        drift,
+		NoWork:        codeExit.Check,
 		NoWorkEffects: []wf.Effect{topSetField("roastCodeExit", "no-in-scope")},
 		Items:         scopeItems,
 		Observes:      []wf.Reader{punchFile, gateBeads},
 		EpicBeads:     gateBeads,
 		TitleFormat:   "fix-code-%d: %s",
+		LedgerSite:    "code-roast",
 	})
 	punchRead, fixBeads, fixWire, reenter := fixLoop.PunchItems, fixLoop.FileFixBeads, fixLoop.FixWire, fixLoop.ReenterCode
 
@@ -1709,14 +1793,14 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// A fix-regression bead that failed to file leaves the regression pass with
 	// nothing to fix: the run stops for a restart, as for the fix beads below.
 	regFiledChk := edgeCheck[RegressionFiled](d, regression, stopRestart)
-	regBlockedFiledChk := edgeCheck[RegressionBlockedFiled](d, drift, stopRestart)
+	regBlockedFiledChk := edgeCheck[RegressionBlockedFiled](d, codeExit.Check, stopRestart)
 	toRegression := regItems.To(regFiledChk, "converged with [fix-regression]: file only those")
 	regressionBlocked := regItems.To(regBlockedFiledChk, "converged with [fix-regression], collection gap retained: re-entry blocked")
 	// The declared candidates keep the template bead for render and hash; the
 	// closure returns the same edges with one concrete bead per tagged finding.
 	regressionBead0 := bd.Create(bd.IssueKey("sp:{epicId}", "fix-regression-{round}: {finding.title}"),
 		designIssueIn("{epicId}", "fix-regression-{round}: {finding.title}", "{finding.description}", "sp:{epicId}"))
-	regItems.Retry(wf.Retry[RegressionItems](wf.Const(1), regItems.To(drift, "unreadable report: the findings cannot be filed, degrade").
+	regItems.Retry(wf.Retry[RegressionItems](wf.Const(1), regItems.To(codeExit.Check, "unreadable report: the findings cannot be filed, degrade").
 		With(topSetField("roastCodeExit", "degraded-regression"))))
 	regItems.Route(func(items []regressionItem, c wf.Ctx) wf.Edge[RegressionItems] {
 		epic, round := epicOf(c), c.Count(roastCodeRound)
@@ -1730,14 +1814,14 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		return toRegression.With(effs...)
 	}, toRegression.With(regressionBead0), regressionBlocked.With(regressionBead0))
 	converged.RouteCases(wf.Cases[ConvergedTest, topVerdict](func(v topVerdict) topVerdict { return v }, verdicts,
-		wf.On(verdictConverged, converged.To(drift, "converged, no regressions: roastCodeExit written").
+		wf.On(verdictConverged, converged.To(codeExit.Check, "converged, no regressions: roastCodeExit written").
 			With(topSetField("roastCodeExit", topRoastCodeExitConverged))),
 		wf.On(verdictRegression, converged.To(regItems, "converged with [fix-regression]: read the tagged findings").
 			With(topSetField("roastCodeExit", topRoastCodeExitConverged))),
 		wf.On(verdictOpen, converged.To(keys, "not converged: step back")),
-		wf.On(verdictBad, converged.To(drift, "unreadable report: unknown inspection is never clean").
+		wf.On(verdictBad, converged.To(codeExit.Check, "unreadable report: unknown inspection is never clean").
 			With(topSetField("roastCodeExit", "degraded"))),
-		wf.On(verdictUnavailable, converged.To(drift, "review inputs unverified: the cause is recorded").
+		wf.On(verdictUnavailable, converged.To(codeExit.Check, "review inputs unverified: the cause is recorded").
 			With(topSetField("roastCodeExit", "unavailable ({reviewInputsUnavailable})"))),
 	))
 
@@ -1751,8 +1835,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// cannot be read degrades the round.
 	keysChk := edgeCheck[KeysFiled](d, ledger.Cmd, stopRestart)
 	keysWritten := keys.To(keysChk, "keys file written")
-	keysUnreadable := keys.To(drift, "report result unreadable: degrade").With(degrade("keys"))
-	converged.Retry(wf.Retry[ConvergedTest](wf.Const(1), converged.To(drift, "report result unavailable: degrade").With(topSetField("roastCodeExit", "degraded"))))
+	keysUnreadable := keys.To(codeExit.Check, "report result unreadable: degrade").With(degrade("keys"))
+	converged.Retry(wf.Retry[ConvergedTest](wf.Const(1), converged.To(codeExit.Check, "report result unavailable: degrade").With(topSetField("roastCodeExit", "degraded"))))
 	keys.Retry(wf.Retry[StepKeys](wf.Const(1), keysUnreadable))
 	keysFile := func(text string) wf.Effect {
 		return coverageFileEffect(wf.KeyOf("keys-file", "{slug}", "{round}"), inRecords(topKeysPath), text)
@@ -1773,7 +1857,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// leaves one repair of a wrong call per run; the arrival past it degrades.
 	wf.MaxVisits(wf.Count(roastCodeRound).Plus(wf.Const(1)), ledger.To(stepAgent, "ledger degraded: step-back without it"))
 
-	stepAgent.Spec(tieredPromptFile(SkillPrompt("super-design/step-back-prompt.md"), ledgerArt,
+	stepAgent.Spec(tieredPromptFile(stateOf(d, "StepBackAgent"), SkillPrompt("super-design/step-back-prompt.md"), ledgerArt,
 		wf.Bound("MODE", "code"),
 		wf.Bound("ARTIFACT", inWorktree(SpecPath)+", branch "+topSkillBranchPrefix+"{slug} against base {base} (review with git diff {base}...) and epic {epicId}"),
 		wf.Bound("LEDGER_PATH", inRecords(topLedgerPath)), wf.Bound("KEYS_FILE", inRecords(topKeysPath)),
@@ -1816,13 +1900,13 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// round runs; each redesign cycle adds one round. Thrash exits; redesign needs
 	// a recommendation and a budget below two.
 	wf.MaxVisits(wf.Const(FixRoundCap).Plus(wf.Count(redesignCyclesCode)),
-		capTest.To(drift, fmt.Sprintf("round cap reached: roastCodeRound >= %d + redesignCycles.code", FixRoundCap+1)).With(
+		capTest.To(codeExit.Check, fmt.Sprintf("round cap reached: roastCodeRound >= %d + redesignCycles.code", FixRoundCap+1)).With(
 			topSetField("roastCodeExit", "capped"), topSetField("roastCodeCapped", "capped-round-{round} · {reportPath}")))
 	capTest.RouteCases(wf.Cases[CapThrashTest, topCap](func(k topCap) topCap { return k }, caps,
-		wf.On(capThrash, capTest.To(drift, "thrash: no further round").With(topSetField("roastCodeExit", "thrash"))),
+		wf.On(capThrash, capTest.To(codeExit.Check, "thrash: no further round").With(topSetField("roastCodeExit", "thrash"))),
 		wf.On(capLocal, capTest.To(scopeAgent, "local fix")),
 		wf.On(capRedesign, capTest.To(redesignGate, "redesign recommended, budget left")),
-		wf.On(capGapBlocked, capTest.To(drift, "collection gap retained: re-entry blocked, the loop exits").With(topSetField("roastCodeExit", "collection-gap"))),
+		wf.On(capGapBlocked, capTest.To(codeExit.Check, "collection gap retained: re-entry blocked, the loop exits").With(topSetField("roastCodeExit", "collection-gap"))),
 	))
 	redesignGate.Answers(
 		wf.On(redesignTake, redesignGate.To(redesignCode, "redesign cycle").With(redesignCyclesCode.Inc(),
@@ -1831,17 +1915,19 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	)
 
 	// ------------------------------------------------ edges: S5.3, S5.4
-	scopeAgent.Spec(tieredPromptFile(SkillPrompt("super-auto/scope-filter-prompt.md"),
+	scopeAgent.Spec(tieredPromptFile(stateOf(d, "ScopeAgent"), SkillPrompt("super-auto/scope-filter-prompt.md"),
 		wf.As("GOAL_AND_SCOPE", specArt), wf.As("CONFIRMED_FINDINGS", keysArt), wf.As("CLUSTERS", ledgerArt)),
-		wf.Retry[ScopeAgent](wf.Const(2), scopeAgent.To(drift, "scope filter failed twice: no routes, a gap").With(degrade("scope"))).
-			OnClass(wf.Blocked, scopeAgent.To(drift, "scope filter blocked: no routes, a gap").With(degrade("scope"))).NoHalt(), ScopeFilterResultCheck)
+		wf.Retry[ScopeAgent](wf.Const(2), scopeAgent.To(codeExit.Check, "scope filter failed twice: no routes, a gap").With(degrade("scope"))).
+			OnClass(wf.Blocked, scopeAgent.To(codeExit.Check, "scope filter blocked: no routes, a gap").With(degrade("scope"))).NoHalt(), ScopeFilterResultCheck)
 	scopeAgent.RouteCases(topNext[ScopeAgent, ScopeFilterResult](scopeAgent.To(scope, "filter returned")))
 
 	// The dispositions are computed from the typed results; the round's lines
 	// and its JSON record (read by Readiness's scope gate) are rendered from them.
 	// A report result that cannot be read leaves no routes: a gap, and the loop exits.
-	scope.Retry(wf.Retry[ScopeFilter](wf.Const(1), scope.To(drift, "scope result unreadable: no routes, a gap").With(degrade("scope"))))
-	scopeChk := edgeCheck[ScopeFiled](d, punch.Cmd, drift)
+	scope.Retry(wf.Retry[ScopeFilter](wf.Const(1), scope.To(codeExit.Check, "scope result unreadable: no routes, a gap").With(degrade("scope"))))
+	// A failed dispositions write (writer 5 among them) exits the loop through
+	// the code-roast ledger exit, never past it.
+	scopeChk := edgeCheck[ScopeFiled](d, punch.Cmd, codeExit.Check)
 	scopeDone := scope.To(scopeChk, "dispositions computed")
 	scopeFiles := func(o topScopeOut) []wf.Effect {
 		return []wf.Effect{
@@ -1849,14 +1935,19 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			coverageFileEffect(wf.KeyOf("scope-lines", "{slug}", "{round}"), inRecords(ScopeOutPath), o.Lines),
 		}
 	}
-	scope.Route(func(o topScopeOut, _ wf.Ctx) wf.Edge[ScopeFilter] { return scopeDone.With(scopeFiles(o)...) },
-		scopeDone.With(scopeFiles(topScopeOut{})...))
+	scope.Route(func(o topScopeOut, _ wf.Ctx) wf.Edge[ScopeFilter] {
+		effs := scopeFiles(o)
+		if o.Ledger != nil {
+			effs = append(effs, ledgerWriteEffect(ledgerWriteKey("scope", "{round}", strconv.Itoa(o.Ledger.Seq)), *o.Ledger))
+		}
+		return scopeDone.With(effs...)
+	}, scopeDone.With(append(scopeFiles(topScopeOut{}), ledgerWriteEffect(ledgerWriteKey("scope", "{round}", "{seq}"), NewLedger()))...))
 
 	punch.Route(
 		wf.On(ScopeProjected, punch.To(punchRead, "punch list projected")),
 		wf.On(ScopeProjectGaps, punch.To(punchRead, "evidence gaps: retained")),
-		wf.On(ScopeProjectBadInput, punch.To(drift, "projection bad input: no routes, a gap").With(degrade("punch"))),
-		wf.On(ScopeProjectNodeUnavailable, punch.To(drift, "node unavailable: no routes, a gap").With(degrade("punch-node"))),
+		wf.On(ScopeProjectBadInput, punch.To(codeExit.Check, "projection bad input: no routes, a gap").With(degrade("punch"))),
+		wf.On(ScopeProjectNodeUnavailable, punch.To(codeExit.Check, "node unavailable: no routes, a gap").With(degrade("punch-node"))),
 	)
 
 	// ------------------------------------------------ edges: S5.5, S5.D, S5.R
@@ -1872,25 +1963,34 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// S3 (arrivals 1..cap relaunch; the next collects with the stalled status).
 	wf.MaxVisits(wf.Const(2).Plus(wf.Count(roastCodeRound)), reenter.To(collect.Cmd, "relaunch bound spent: collect with the stalled status").With(setCodeBuckets(true)))
 
+	// An applied cycle raises roastDesignRound once per amend roast it ran
+	// (RedesignResult.AmendRounds).
+	amendRounds := wf.NewCompute[AmendRounds, int](d, func(c wf.Ctx) (int, error) { return wf.ChildResult(c, redesignCode).AmendRounds, nil })
+	reEnter := amendRounds.To(reenter, "amend applied: re-enter code")
+	reEnterDeclared := reEnter.With(roastDesignRound.Inc())
+	amendRounds.RouteCases(wf.CasesOpen[AmendRounds, int](func(int) bool { return true },
+		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[AmendRounds] {
+			return reEnter.With(amendRoundIncs(roastDesignRound, max(1, wf.ChildResult(c, redesignCode).AmendRounds))...)
+		}, reEnterDeclared)).Otherwise(reEnterDeclared))
 	redesignCode.Exits(
-		wf.OnExit[RedesignApplied](redesignCode.To(reenter, "amend applied: re-enter code").With(roastDesignRound.Inc())),
+		wf.OnExit[RedesignApplied](redesignCode.To(amendRounds, "amend applied: count its rounds")),
 		wf.OnExit[RedesignAborted](redesignCode.To(scopeAgent, "aborted: local fix")),
-		wf.OnExit[RedesignThrash](redesignCode.To(drift, "thrash: the loop exits").With(topSetField("roastCodeExit", "thrash"))),
-		wf.OnExit[RedesignUnfiled](redesignCode.To(drift, "specs committed, beads not filed: the loop exits, redesign recorded").With(topSetField("roastCodeExit", "redesign-unfiled"))),
+		wf.OnExit[RedesignThrash](redesignCode.To(codeExit.Check, "thrash: the loop exits").With(topSetField("roastCodeExit", "thrash"))),
+		wf.OnExit[RedesignUnfiled](redesignCode.To(codeExit.Check, "specs committed, beads not filed: the loop exits, redesign recorded").With(topSetField("roastCodeExit", "redesign-unfiled"))),
 	)
 	// Arrivals 1 and 2 are the two redesign cycles; the third parks as a local fix
 	// (CapThrashTest's redesignCycles < 2 keeps this edge a backstop).
 	wf.MaxVisits(wf.Const(2), redesignCode.To(scopeAgent, "redesign budget spent: park, local fix"))
 
 	regression.Exits(
-		wf.OnExit[CodeDrained](regression.To(drift, "regression pass done").With(setCodeBuckets(false))),
+		wf.OnExit[CodeDrained](regression.To(codeExit.Check, "regression pass done").With(setCodeBuckets(false))),
 		wf.OnExit[CodeBudget](regression.To(regression, "budget stop: relaunch")),
 		wf.OnExit[CodeOutage](regression.To(regression, "outage stop: relaunch")),
-		wf.OnExit[CodeBlocked](regression.To(drift, "blocked: reported at the gate").With(setCodeBuckets(true))),
-		wf.OnExit[CodeStalled](regression.To(drift, "stalled: reported at the gate").With(setCodeBuckets(true))),
+		wf.OnExit[CodeBlocked](regression.To(codeExit.Check, "blocked: reported at the gate").With(setCodeBuckets(true))),
+		wf.OnExit[CodeStalled](regression.To(codeExit.Check, "stalled: reported at the gate").With(setCodeBuckets(true))),
 	)
 	// Arrivals 1..3 launch the regression pass (the launch and two relaunches).
-	wf.MaxVisits(wf.Const(3), regression.To(drift, "relaunch bound spent"))
+	wf.MaxVisits(wf.Const(3), regression.To(codeExit.Check, "relaunch bound spent"))
 
 	// ------------------------------------------------ edges: S5.G
 	// Closing the "Gate: fix loop exited" bead, when the epic has one, releases the
@@ -1936,7 +2036,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	))
 	// The agent is dispatched only when the keyed git.Merge failed; the runtime
 	// aborted it and left no conflict markers, so the agent redoes the merge.
-	conflict.Spec(wf.PromptFile(SkillPrompt("super-auto/conflict-agent-prompt.md"), baseArt, wf.Bound("BASE", "{base}"),
+	conflict.Spec(tieredPromptFile(stateOf(d, "ConflictAgent"), SkillPrompt("super-auto/conflict-agent-prompt.md"), baseArt, wf.Bound("BASE", "{base}"),
 		wf.Bound("WORKTREE", "{workspace}/{integrationWorktree}"), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath))),
 		wf.Retry[ConflictAgent](wf.Const(2), conflict.To(stalled.Cmd, "conflicts unresolved: nothing can move")).
 			OnClass(wf.Blocked, conflict.To(stalled.Cmd, "conflict agent blocked: nothing can move")),
@@ -2023,7 +2123,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	}, sweepGreen.With(persistSweepRepair(sweepRepairRecord{}), sweepFacts(SuiteMeasurement{}), topSetField("sweepFix", "")),
 		sweepRed.With(persistSweepRepair(sweepRepairRecord{}), sweepFacts(SuiteMeasurement{}), topSetField("sweepFix", "")),
 		sweepInvalid.With(persistSweepRepair(sweepRepairRecord{}), sweepFacts(SuiteMeasurement{}), topSetField("sweepFix", "")))).Otherwise(sweepInvalid))
-	sweepFix.Spec(wf.PromptFile(SkillPrompt("super-auto/sweep-fix-prompt.md"), codeLedgerArt, wf.Out(sweepRead), wf.Bound("SUITE_COMMAND", "{suite-command}"), wf.Bound("WORKTREE", "{workspace}/{integrationWorktree}"), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("MEASUREMENT", inRecords("suite-receipt.json"))), wf.Retry[SweepFix](wf.Const(2), sweepFix.To(stalled.Cmd, "diagnosis unavailable")).
+	sweepFix.Spec(tieredPromptFile(stateOf(d, "SweepFix"), SkillPrompt("super-auto/sweep-fix-prompt.md"), codeLedgerArt, wf.Out(sweepRead), wf.Bound("SUITE_COMMAND", "{suite-command}"), wf.Bound("WORKTREE", "{workspace}/{integrationWorktree}"), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("MEASUREMENT", inRecords("suite-receipt.json"))), wf.Retry[SweepFix](wf.Const(2), sweepFix.To(stalled.Cmd, "diagnosis unavailable")).
 		OnClass(wf.Blocked, sweepFix.To(stalled.Cmd, "sweep fix blocked: diagnosis unavailable")))
 	sweepFix.RouteCases(topNext[SweepFix, topSweepFixOut](sweepFix.To(diagnosis, "diagnosis only; re-read the receipt before filing")))
 	filedCheck := edgeCheck[SweepRepairFiled](d, repairBeads, stalled.Cmd)
@@ -2130,6 +2230,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	d.SetPolicy(wf.Policy(
 		wf.PolicyAnswer(stale, staleFollow, auto).Park("plugin cache newer than the loaded skill; following the cached skill source"),
 		wf.PolicyAnswer(redesignGate, redesignTake, auto).Park("step-back recommended a redesign cycle; taken without asking"),
+		codeExit.Policy,
 	))
 
 	return d

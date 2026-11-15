@@ -46,7 +46,7 @@ func TestCodeLatestTaskFacts(t *testing.T) {
 func TestCodeOuterBucketsDoNotClobber(t *testing.T) {
 	dir := t.TempDir()
 	p := filepath.Join(dir, "run.md")
-	original := "phase: code\ncodeBuckets:\n  completed: actual-one\n  escalated: blocked\n  pendingRetry: retry\n  parked: parked\n  stalled: false\n  review: not-run\n  sweep: SWEEP DEFERRED (caller-owned)\n  slowness: retained\\value\n  worktreesKept: /unknown\n  processes: unknown\n"
+	original := "phase: code\ncodeBuckets:\n  completed: actual-one\n  escalated: blocked\n  pendingRetry: retry\n  parked: parked\n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n  slowness: retained\\value\n  worktreesKept: /unknown\n  processes: unknown\n"
 	os.WriteFile(p, []byte(original), 0600)
 	writeBuckets(t, dir, p, "absent", "true", "absent", "absent")
 	b, _ := os.ReadFile(p)
@@ -135,10 +135,10 @@ func TestCodeRealProgressLedger(t *testing.T) {
 	ledger := filepath.Join(dir, "progress.md")
 	before := "Task 16 (actual-complete): minor (deferred): retained reviewer text\nRecovery: exact existing evidence\n"
 	os.WriteFile(ledger, []byte(before), 0600)
-	r := CodeResult{Outcome: CodeBudgetOutcome, Counts: CodeLedger{Completed: []string{"actual-complete"}, PendingRetry: []string{"actual-retry"}}, ReviewVerdict: "not-run", Sweep: "SWEEP DEFERRED (caller-owned)"}
+	r := CodeResult{Outcome: CodeBudgetOutcome, Counts: CodeLedger{Completed: []string{"actual-complete"}, PendingRetry: []string{"actual-retry"}}, ReviewVerdict: "not-run", Sweep: "not-run: engine sweep follows"}
 	applyCodeSnapshot(t, dir, ledger, r)
 	b, _ := os.ReadFile(ledger)
-	for _, v := range []string{before, "Task 16 (actual-complete): complete", "Task 17 (actual-retry): pending retry", "Merge: actual-complete — complete", "Sweep: SWEEP DEFERRED (caller-owned)"} {
+	for _, v := range []string{before, "Task 16 (actual-complete): complete", "Task 17 (actual-retry): pending retry", "Merge: actual-complete — complete", "Sweep: not-run: engine sweep follows"} {
 		if !strings.Contains(string(b), v) {
 			t.Fatalf("missing %q in %s", v, b)
 		}
@@ -203,11 +203,11 @@ func TestCodeBucketsPreserveCleanupAndIdentity(t *testing.T) {
 			t.Fatalf("%s identity changed: %+v", path, persisted)
 		}
 	}
-	r.Sweep = "SWEEP DEFERRED (caller-owned)"
+	r.Sweep = "not-run: engine sweep follows"
 	r.Measurement = nil
 	applyCodeSnapshot(t, dir, ledger, r)
 	b, _ = os.ReadFile(p)
-	if !strings.Contains(string(b), retained) || !strings.Contains(string(b), "sweep: SWEEP DEFERRED (caller-owned)") {
+	if !strings.Contains(string(b), retained) || !strings.Contains(string(b), "sweep: not-run: engine sweep follows") {
 		t.Fatalf("stale invocation or lost unknown: %s", b)
 	}
 }
@@ -235,7 +235,7 @@ func TestCodeFailedSnapshotCannotClaimDrained(t *testing.T) {
 	newTracker(w)
 	wftest.Set(w, bd.Show("E1"), bd.Issue{ID: "E1", Status: bd.Closed})
 	wftest.Exit(w, 1, "bash", "-c", codeSnapshotScript)
-	tr := wftest.New(codeHarness(true), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(wftest.Resume())
+	tr := wftest.New(codeHarness(true), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(wftest.Resume())
 	if tr.Terminal() == "harnessDrained" {
 		t.Fatalf("failed snapshot claimed drained: %v", tr.Route())
 	}
@@ -260,10 +260,10 @@ func TestCodeSnapshotsAllTerminalPaths(t *testing.T) {
 				t.Fatalf("unchecked terminal snapshot: %+v", check)
 			}
 			dir := t.TempDir()
-			r := CodeResult{Outcome: c.outcome, ReviewVerdict: "not-run", Sweep: "SWEEP DEFERRED (caller-owned)"}
+			r := CodeResult{Outcome: c.outcome, ReviewVerdict: "not-run", Sweep: "not-run: engine sweep follows"}
 			applyCodeSnapshot(t, dir, filepath.Join(dir, "progress.md"), r)
 			b, _ := os.ReadFile(filepath.Join(dir, "run.md"))
-			for _, v := range []string{"  completed: \n", "  escalated: \n", "  pendingRetry: \n", "  parked: \n", "  review: not-run\n", "  sweep: SWEEP DEFERRED (caller-owned)\n"} {
+			for _, v := range []string{"  completed: \n", "  escalated: \n", "  pendingRetry: \n", "  parked: \n", "  review: not-run\n", "  sweep: not-run: engine sweep follows\n"} {
 				if !strings.Contains(string(b), v) {
 					t.Fatalf("incomplete no-task snapshot, missing %q: %s", v, b)
 				}
@@ -278,7 +278,7 @@ func TestCodeSnapshotsAllTerminalPaths(t *testing.T) {
 			wftest.Set(w, bd.Show("E1"), bd.Issue{ID: "E1", Status: bd.Closed})
 			params := harnessParams(t)
 			wftest.Exit(w, code, "bash", filepath.Join(params[SkillsRootParam], "super-code", "scripts", "close-in-tree-epics"))
-			tr := wftest.New(codeHarness(true), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(wftest.Resume())
+			tr := wftest.New(codeHarness(true), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(params), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(wftest.Resume())
 			want := map[int]string{0: "harnessDrained", 2: "harnessBlocked", 4: "harnessOutage"}[code]
 			if tr.Terminal() != want {
 				t.Fatalf("terminal %q route %v", tr.Terminal(), tr.Route())
@@ -302,7 +302,7 @@ func TestCodeFinalReviewUsesRealLedger(t *testing.T) {
 	w := wftest.NewWorld()
 	tracker := newTracker(w, trackedBead{ID: "t1"})
 	roundSnapshotFiles(t, w, tracker, "", dir)
-	tr := wftest.New(codeHarness(true), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(append(taskScript(headH1), wftest.SubmitAt("FinalRev", cleanReview()))...)
+	tr := wftest.New(codeHarness(true), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(append(taskScript(headH1), wftest.SubmitAt("FinalRev", cleanReview()))...)
 	writes := 0
 	for _, effect := range wftest.Applied(w) {
 		if strings.Contains(argvString(effect), "code-snapshot") {
@@ -324,7 +324,7 @@ func TestCodeFinalReviewUsesRealLedger(t *testing.T) {
 			var data wf.EffectIntentData
 			json.Unmarshal(r.Data, &data)
 			raw, _ := json.Marshal(data.Effect.Args)
-			preReview = strings.Contains(string(raw), "review: not-run") && strings.Contains(string(raw), "SWEEP DEFERRED (caller-owned)")
+			preReview = strings.Contains(string(raw), "review: not-run") && strings.Contains(string(raw), "not-run: engine sweep follows")
 		}
 		if r.Kind == wf.JournalInstructionIssued && r.State == "FinalRev" {
 			instruction := issuedAt(t, r)
@@ -370,7 +370,7 @@ func TestCodeOutageRetainsJustSettledTaskIDs(t *testing.T) {
 		return now
 	}
 	steps := append(taskScript(headH1), wftest.Resume(), wftest.Resume(), wftest.Resume(), wftest.Resume())
-	tr := wftest.New(codeHarness(true), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithClock(clock), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(true), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithClock(clock), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessOutage" {
 		t.Fatalf("terminal %q route %v", tr.Terminal(), tr.Route())
 	}
@@ -392,7 +392,7 @@ func TestCodeProgressReplayRetainsEarlierInvocationTasks(t *testing.T) {
 	ledger := filepath.Join(dir, "progress.md")
 	r := CodeResult{Counts: CodeLedger{Completed: []string{"earlier-task"}}, ReviewVerdict: "ready", Sweep: "old sweep"}
 	applyCodeSnapshot(t, dir, ledger, r)
-	r = CodeResult{ReviewVerdict: "not-run", Sweep: "SWEEP DEFERRED (caller-owned)"}
+	r = CodeResult{ReviewVerdict: "not-run", Sweep: "not-run: engine sweep follows"}
 	applyCodeSnapshot(t, dir, ledger, r)
 	b, _ := os.ReadFile(ledger)
 	if !strings.Contains(string(b), "Task 1 (earlier-task): complete") || strings.Count(string(b), "Task 1 (earlier-task):") != 1 {
@@ -541,6 +541,9 @@ func roundSnapshotFiles(t *testing.T, w *wftest.World, tracker *tracker, damage 
 		if raw, ok := stampRead(d); ok {
 			return raw, true
 		}
+		if raw, ok := emptyLedgerRead(d); ok {
+			return raw, true
+		}
 		if len(argv) != 2 || argv[0] != "cat" || (argv[1] != "/records/run.md" && argv[1] != "/records/sdd/E1-plan/progress.md") {
 			return nil, false
 		}
@@ -609,7 +612,7 @@ func TestCodeRoundSnapshotProducingEdges(t *testing.T) {
 			if len(steps) == 0 {
 				steps = []wftest.Step{wftest.Resume()}
 			}
-			tr := wftest.New(codeHarness(true), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+			tr := wftest.New(codeHarness(true), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
 			want := map[string]string{"progress": "harnessDrained", "drained": "harnessDrained", "blocked": "harnessBlocked", "null-outage": "harnessOutage", "no-progress": "harnessStalled"}[scenario]
 			if tr.Terminal() != want {
 				t.Fatalf("terminal=%s route=%v", tr.Terminal(), tr.Route())
@@ -618,7 +621,7 @@ func TestCodeRoundSnapshotProducingEdges(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if strings.Count(string(ledger), "Sweep: SWEEP DEFERRED (caller-owned) [code-sweep]") != 1 {
+			if strings.Count(string(ledger), "Sweep: not-run: engine sweep follows [code-sweep]") != 1 {
 				t.Fatalf("missing managed sweep: %s", ledger)
 			}
 			if scenario == "progress" && !strings.Contains(string(ledger), "Task 1 (t1): complete [code-state]") {
@@ -703,7 +706,7 @@ func TestCodeRoundSnapshotRejectsUnpersistedFacts(t *testing.T) {
 				if damage == "effect-failed" {
 					wftest.Exit(w, 1, "bash", "-c", codeSnapshotScript)
 				}
-				tr := wftest.New(codeHarness(true), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+				tr := wftest.New(codeHarness(true), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
 				route := snapshotRoute(tr)
 				if len(records(tr, wf.JournalRefused)) == 0 {
 					t.Errorf("missing verification failure journal: %v", route)
@@ -739,7 +742,7 @@ func snapshotRoute(tr *wftest.Trace) []string {
 func TestCodeSnapshotSemanticRecords(t *testing.T) {
 	dir := t.TempDir()
 	ledger := filepath.Join(dir, "progress.md")
-	result := CodeResult{Counts: CodeLedger{Completed: []string{"actual"}, Escalated: []string{"blocked"}, PendingRetry: []string{"retry"}, Parked: []string{"parked"}}, ReviewVerdict: "not-run", Sweep: "SWEEP DEFERRED (caller-owned)"}
+	result := CodeResult{Counts: CodeLedger{Completed: []string{"actual"}, Escalated: []string{"blocked"}, PendingRetry: []string{"retry"}, Parked: []string{"parked"}}, ReviewVerdict: "not-run", Sweep: "not-run: engine sweep follows"}
 	applyCodeSnapshot(t, dir, ledger, result)
 	run, _ := os.ReadFile(filepath.Join(dir, "run.md"))
 	progress, _ := os.ReadFile(ledger)
@@ -748,14 +751,14 @@ func TestCodeSnapshotSemanticRecords(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, change := range []struct{ old, new string }{
-		{"  completed: actual", "  completed: other"}, {"  escalated: blocked", "  escalated:"}, {"  pendingRetry: retry", "  pendingRetry:"}, {"  parked: parked", "  parked:"}, {"  stalled: false", "  stalled: true"}, {"  review: not-run", "  review: ready"}, {"  sweep: SWEEP DEFERRED (caller-owned)", "  sweep: green"},
+		{"  completed: actual", "  completed: other"}, {"  escalated: blocked", "  escalated:"}, {"  pendingRetry: retry", "  pendingRetry:"}, {"  parked: parked", "  parked:"}, {"  stalled: false", "  stalled: true"}, {"  review: not-run", "  review: ready"}, {"  sweep: not-run: engine sweep follows", "  sweep: green"},
 	} {
 		if err := matchCodeSnapshot(snap, strings.ReplaceAll(string(run), change.old, change.new), string(progress)); err == nil {
 			t.Errorf("accepted stale %s", change.old)
 		}
 	}
 	for _, change := range []struct{ old, new string }{
-		{"Task 1 (actual): complete [code-state]", ""}, {"complete [code-state]", "pending retry [code-state]"}, {"Merge: actual — complete [code-merge]", ""}, {"Task 2 (blocked): BLOCKED [code-state]", "Task x (blocked): BLOCKED [code-state]"}, {"Sweep: SWEEP DEFERRED (caller-owned) [code-sweep]", ""},
+		{"Task 1 (actual): complete [code-state]", ""}, {"complete [code-state]", "pending retry [code-state]"}, {"Merge: actual — complete [code-merge]", ""}, {"Task 2 (blocked): BLOCKED [code-state]", "Task x (blocked): BLOCKED [code-state]"}, {"Sweep: not-run: engine sweep follows [code-sweep]", ""},
 	} {
 		if err := matchCodeSnapshot(snap, string(run), strings.ReplaceAll(string(progress), change.old, change.new)); err == nil {
 			t.Errorf("accepted missing/stale %s", change.old)

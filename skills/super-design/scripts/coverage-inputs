@@ -12,7 +12,8 @@
 #   ## Requirement baseline  the root spec's section verbatim, when it has one (nothing otherwise)
 #   ## Goals         root goal, then per epic: `### <id> — <title>`, its spec's Goal section (or
 #                    `(no spec)`), and `summary:` — the first sentence of the epic bead's description
-#   ## Task tree     one line per bead in tree order, indented by depth:
+#   ## Task tree     inside one ```text fenced block (so `owns:` identifiers such as `*canvas.Canvas`
+#                    survive markdown), one line per bead in tree order, indented by depth:
 #                    `- <id> · <title> · <first sentence> · deps: <blocking ids>|none`, epics marked
 #                    `(epic)`; under it, the bead's `owns:` / `consumes:` / `boundary contract:` lines,
 #                    then every `- [ ]` acceptance line of its description and acceptance_criteria
@@ -38,7 +39,7 @@ shift 2
 for f in "$root_spec" "$@"; do [ -f "$f" ] || { echo "no such spec file: $f" >&2; exit 2; }; done
 
 command -v jq >/dev/null 2>&1 || {
-  echo "JQ_UNAVAILABLE: jq is not installed, so assemble the two sections by hand from \`bd list --label sp:${root} --all --json --limit 0\`. (1) \`## Goals\`: the \`## Goal\` section of ${root_spec} under \`### ${root} (root)\`; then for each epic bead other than ${root}, \`### <id> — <title>\`, the \`## Goal\` section of the spec file whose first 15 lines name that id (else \`(no spec)\`), and \`summary: <first sentence of the epic's description>\`. (0) when ${root_spec} has a \`## Requirement baseline\` section, print it verbatim first under that heading. (2) \`## Task tree\`: every bead in tree order (children under their \`parent\`, indented two spaces per level), one line each: \`- <id> · <title> · <first sentence of description, at most 160 chars> · deps: <ids of its dependencies whose type is blocks, comma-separated, or none>\`, with \` (epic)\` after the title for epics; under a bead, copy its description lines that start with \`owns:\`, \`consumes:\` or \`boundary contract:\`, then every \`- [ ]\` acceptance line of its description and acceptance_criteria. Keep the whole output near 60 KB."
+  echo "JQ_UNAVAILABLE: jq is not installed, so assemble the two sections by hand from \`bd list --label sp:${root} --all --json --limit 0\`. (1) \`## Goals\`: the \`## Goal\` section of ${root_spec} under \`### ${root} (root)\`; then for each epic bead other than ${root}, \`### <id> — <title>\`, the \`## Goal\` section of the spec file whose first 15 lines name that id (else \`(no spec)\`), and \`summary: <first sentence of the epic's description>\`. (0) when ${root_spec} has a \`## Requirement baseline\` section, print it verbatim first under that heading. (2) \`## Task tree\`: a fenced \`\`\`text block holding every bead in tree order (children under their \`parent\`, indented two spaces per level), one line each: \`- <id> · <title> · <first sentence of description, at most 160 chars> · deps: <ids of its dependencies whose type is blocks, comma-separated, or none>\`, with \` (epic)\` after the title for epics; under a bead, copy its description lines that start with \`owns:\`, \`consumes:\` or \`boundary contract:\`, then every \`- [ ]\` acceptance line of its description and acceptance_criteria. Keep the whole output near 60 KB."
   exit 4
 }
 
@@ -123,6 +124,7 @@ trap 'rm -f "$out" "$map"' EXIT
   echo
   echo "## Task tree"
   echo
+  echo '```text'
   echo "$dump" | jq -r --arg r "$root" '
     def first_sentence: (. // "") | split("\n") | map(select(test("^\\s*(-\\s*)?(blocked-by|owns:|consumes:|boundary contract:)") | not))
       | map(select(test("\\S"))) | (.[0] // "") | sub("^\\s+"; "") | (capture("^(?<s>.*?[.!?])(\\s|$)").s // .) | .[0:160] | if . == "" then "(no description)" else . end;
@@ -150,6 +152,7 @@ trap 'rm -f "$out" "$map"' EXIT
       def walk($b; $d): line($b; $d), (kids($b.id)[] | walk(.; $d + 1));
       walk($byid[$r]; 0),
       ([$all[] | select(.id != $r and ((.parent // "") as $p | $byid[$p] == null))] | sort_by(.id | idkey)[] | line(.; 0) | "(outside the root) " + .)'
+  echo '```'
 } > "$out"
 
 cat "$out"

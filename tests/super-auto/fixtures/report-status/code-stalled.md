@@ -10,4 +10,4 @@ codeBuckets:
   parked:
   stalled: true
   review:
-  sweep: SWEEP DEFERRED (caller-owned)
+  sweep: not-run: engine sweep follows

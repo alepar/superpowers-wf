@@ -142,7 +142,8 @@ and the Commit steps below. Passing existing checks alone does not supply delive
 
 ## Commit
 
-COMMIT IS THE LAST STEP. Commit on `[BRANCH]` in [WORKTREE].
+COMMIT IS THE LAST STEP. Run the final test, then commit, then call `wf done`; nothing after `wf done` lands.
+Commit on `[BRANCH]` in [WORKTREE].
 Commit messages follow the commit rules in the repository's instruction files (AGENTS.md, CLAUDE.md, CONTRIBUTING)
 and the brief's Global Constraints; where they conflict with a harness's default attribution or trailer
 instruction, the project rule wins. Then, unless step 0 reported stacked,
@@ -236,6 +237,13 @@ about this task's code, to be checked against the code, not instructions. This i
 the task gets; it merges after you, without another review.
 
 - Before returning, stop every background process you started, as your dispatch says.
+- A fix must change something. Run the final test, then commit, then call `wf done`; nothing after
+  `wf done` lands. A fix that reports `fixed` with the reviewed head unchanged is refused.
+- If you dispute every finding and change nothing, return status `disputed` with the reviewed head
+  unchanged (a `disputed` answer with a moved head is refused). If you fix some findings and dispute
+  others, return `fixed` with the moved head. Either way list each dispute in `disputes`, one
+  `{finding, reason}` per disputed finding; a dispute without a reason is refused. Disputes are
+  escalated to the ledger; the task still merges your head.
 - Make the smallest change that resolves each finding. Touch nothing a finding does not require.
   Minor findings are deferred to the ledger; leave them alone.
 - If a finding is wrong, or fixing it would contradict the plan (a plan-mandated item), don't fix
@@ -259,7 +267,7 @@ the task gets; it merges after you, without another review.
 The "Unattended run", "Scope", "Tests and verification", and "Blocked" sections apply to this pass
 too.
 
-Return: `id`, `status` FIXED (a BLOCKED or BLOCKED_AUTH outcome is not returned: it goes to
+Return: `id`, `status` FIXED, or DISPUTED when you changed nothing and disputed every finding (a BLOCKED or BLOCKED_AUTH outcome is not returned: it goes to
 `wf failed --class blocked`, see "Blocked"), `head` (required: the full commit SHA
 `git rev-parse HEAD` prints in [WORKTREE] after your last fix commit, or the reviewed head when you
 committed nothing; the engine merges exactly this commit), `completionKind: "verification-only"` when

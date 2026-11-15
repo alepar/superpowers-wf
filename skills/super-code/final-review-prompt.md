@@ -51,9 +51,10 @@ branch is ready; you report checks and findings.
    only full-suite measurement (no tests run per merge). A line starting `MEASUREMENT INVALID`
    or `SWEEP UNAVAILABLE` means the branch is unmeasured, not green. A sweep covers the landed
    subset only; a green line is evidence for what merged, never for a task named
-   `not in this measurement`. With no sweep input the sweep was deferred to the caller, who
-   runs it after this review: no full-suite measurement of this branch exists yet. Say so in
-   `notes` rather than treating the branch as tested.
+   `not in this measurement`. With no sweep input the full-suite sweep is run by the engine
+   after this review (ReportSweep): no full-suite measurement of this branch exists yet, and
+   running it is not your concern. Say so in `notes` rather than treating the branch as
+   tested.
 5. Return the review as one JSON object, as the Output contract describes. Report a finding
    only on code, tests, skills and prompts; findings on run records (`docs/superpowers/runs/**`),
    `.superpowers/**` or `evidence/**` are dropped by the engine.
@@ -69,7 +70,7 @@ Return one JSON object matching this schema, with no prose around it:
   `Should-fix`, `Nit`, `FYI`), `path` (repo-relative file), `title` (short, stable across rounds:
   it identifies the finding), and `detail` (evidence and the fix you expect). `Blocking` and
   `Should-fix` findings must be fixed before landing; `Nit` and `FYI` are deferred.
-- `notes`: free text (use `""` for none), including a statement when the sweep was deferred.
+- `notes`: free text (use `""` for none), including a statement when no sweep input arrived (the engine sweeps after this review).
 
 Do not set `ready`, `readyReasons` or `acceptance` (with its `state` and `reason`): the engine computes them from the suite
 result, the collection, your findings and the scope dispositions, and overwrites anything you put there. A finding carries only

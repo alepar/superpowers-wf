@@ -1,14 +1,16 @@
 package superauto
 
 import (
+	"encoding/base64"
+	"encoding/json"
 	"os"
-
-	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
 )
@@ -103,6 +105,9 @@ func runRootFinishAt(t *testing.T, outermost bool, review FinalReview, opts any,
 	}
 	params["skillVersion"] = "test"
 	w := finishWorld(params[SkillsRootParam])
+	if finishWorldSetup != nil {
+		finishWorldSetup(w)
+	}
 	sim := []wftest.Option{wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)}
 	if opts != nil {
 		sim = append(sim, wftest.WithOptions(opts))
@@ -235,5 +240,88 @@ func TestRootGateLandedTip(t *testing.T) {
 	notReady := RootGateOf(notReadyFacts())
 	if g := notReady.landedTip("abc", "def"); g.Close || !strings.HasPrefix(g.Line, "open: tip moved: reported abc, landed def; final review not ready") {
 		t.Errorf("not-ready gate with a moved tip: line %q", g.Line)
+	}
+}
+
+// finishWorldSetup, when set, adjusts runRootFinishAt's world before the run.
+var finishWorldSetup func(*wftest.World)
+
+// finishLedgerIs serves findings.json from memory, starting at text; each
+// ledger write replaces it.
+func finishLedgerIs(t *testing.T, text string) {
+	t.Helper()
+	finishWorldSetup = func(w *wftest.World) {
+		wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+			if argv, _ := json.Marshal(d.Args["argv"]); d.Adapter == "shell" && strings.Contains(string(argv), `"findings"`) {
+				out, _ := json.Marshal(shell.Result{Stdout: text})
+				return out, true
+			}
+			return nil, false
+		})
+		wftest.OnApply(w, func(e wf.ExternalEffect) {
+			argv, _ := json.Marshal(e.Args["argv"])
+			if e.Adapter == "shell" && strings.Contains(string(argv), "/"+FindingsPath) {
+				if b, err := base64.StdEncoding.DecodeString(e.Args["stdin"].(string)); err == nil {
+					text = string(b)
+				}
+			}
+		})
+	}
+	t.Cleanup(func() { finishWorldSetup = nil })
+}
+
+// Spec I3 site 5 and the root gate: an open Should-fix ledger entry is
+// escalated at Finish and goes to FindingDecision; keep-and-file files its
+// bead; the root stays open after merge, at RootPendingLine and at
+// RootAcceptance, and the root line names the entry.
+func TestFinishLedgerEntryKeepsTheRootOpen(t *testing.T) {
+	f := roastIn("a.go:1", "stdin from /dev/null still plays", "Should-fix")
+	finishLedgerIs(t, NewLedger().Merge(SourceCodeRoast, 1, []Finding{f}).Render())
+	tr, w := runRootFinish(t, readyReview, nil,
+		wftest.AnswerAt("finish/FindingDecision", string(findingKeepAndFile)), wftest.AnswerAt("finish/Menu", "merge"))
+	if tr.Terminal() != "finishHMerged" {
+		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
+	}
+	if rootCloseApplied(w) {
+		t.Error("an open ledger entry let the root close")
+	}
+	lines := rootLines(w)
+	if len(lines) < 2 {
+		t.Fatalf("root lines %q, want the pending line and the acceptance line", lines)
+	}
+	for _, l := range lines {
+		if !strings.Contains(l, "open findings: "+f.ID+" [Should-fix] a.go:1") {
+			t.Errorf("root line %q does not name the open entry", l)
+		}
+	}
+	var kept bool
+	for _, e := range wftest.Applied(w) {
+		if e.Adapter == "bd" && e.Op == "create" {
+			raw, _ := json.Marshal(e.Args["issue"])
+			kept = kept || strings.Contains(string(raw), "entry: "+f.ID)
+		}
+	}
+	if !kept {
+		t.Errorf("no keep-and-file bead filed; applied %v", appliedOps(w))
+	}
+}
+
+// A ledger Finish cannot parse stalls the finish: the root stays open.
+func TestFinishUnreadableLedgerStalls(t *testing.T) {
+	finishLedgerIs(t, "{not json")
+	tr, w := runRootFinish(t, readyReview, nil, wftest.Resume())
+	if tr.Terminal() != "finishHStalled" {
+		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
+	}
+	if rootCloseApplied(w) {
+		t.Error("an unreadable ledger let the root close")
+	}
+}
+
+func TestOpenLedgerFindings(t *testing.T) {
+	a, b := roastIn("a.go:1", "a", "Should-fix"), roastIn("b.go:1", "b", "Nit")
+	l := NewLedger().Merge(SourceCodeRoast, 1, []Finding{a, b})
+	if got := openLedgerFindings(l); !slices.Equal(got, []string{a.ID + " [Should-fix] a.go:1"}) {
+		t.Errorf("open findings %v", got)
 	}
 }

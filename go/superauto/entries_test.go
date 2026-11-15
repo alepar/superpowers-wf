@@ -666,7 +666,8 @@ func TestSuperAutoResultCarriesTheEpic(t *testing.T) {
 var superCodeStates = []string{
 	"PreflightTracker", "Flags", "Workspace", "WorktreeChecked", "WriteRunMD", "CreateRunMD", "StopHard",
 	"Code", "Drained", "Budget", "Outage", "Blocked", "Stalled",
-	"FixGateCheck", "FixGate", "PunchItems", "FileFixBeads", "FixFiled", "FixWire", "FixWired", "ReenterCode",
+	"FixGateCheck", "FixGate", "PunchItems", "LedgerItems", "ReviewRouteBack",
+	"LedgerCheck", "FindingDecision", "LedgerKeep", "LedgerDecide", "LedgerToFixer", "LedgerToOnward", "LedgerToDecision", "FileFixBeads", "FixFiled", "FixWire", "FixWired", "ReenterCode",
 	"ReportEntry", "ReportEntryChecked", "ReportStatusSnapshot", "ReportInputs", "ReadinessRecorded", "ReportHead",
 	"ReportRender", "ReportWritten", "Report", "Finish", "ReportStalled",
 }
@@ -721,7 +722,8 @@ func TestSuperCodeReportStepGraph(t *testing.T) {
 			continue
 		}
 		for _, e := range s.Edges {
-			if e.To == "ReportEntry" && !slices.Contains([]string{"FixGateCheck", "FixGate", "FileFixBeads"}, s.Name) {
+			// LedgerToOnward is the site-4 ledger exit's onward edge check.
+			if e.To == "ReportEntry" && !slices.Contains([]string{"FixGateCheck", "FixGate", "FileFixBeads", "LedgerToOnward"}, s.Name) {
 				t.Errorf("%s routes into ReportEntry", s.Name)
 			}
 		}
@@ -783,6 +785,8 @@ func newSuperCodeReportWorld(t *testing.T, result CodeResult) *superCodeReportWo
 	}
 	w := r.world
 	wftest.Set(w, bd.Ready(""), []bd.Issue{})
+	noLedgerYet(w, "/records", scReportWT, scReportTip)
+	wftest.Set(w, git.RevParse("/wt", "HEAD"), scReportTip) // the finish's worktree
 	wftest.Set(w, git.MergeBase(".", "main", "HEAD"), "base")
 	wftest.Set(w, git.Head(scReportWT), scReportTip)
 	wftest.Set(w, shell.Observe(shell.Run("cat", "/records/"+statusFileName).In(scReportWT)), shell.Result{Stdout: "{}"})
@@ -801,6 +805,7 @@ func newSuperCodeReportWorld(t *testing.T, result CodeResult) *superCodeReportWo
 	wftest.Set(w, fsx.Exists(scReportWT), true)
 	wftest.Set(w, git.Status(scReportWT), git.StatusResult{Clean: true})
 	wftest.Set(w, shell.Observe(shell.Run("cat", "/records/run.md")), shell.Result{Stdout: "phase: report\n"})
+	feedbackSourcesAre(w, scReportWT, "/records", nil)
 	wftest.Set(w, shell.Observe(shell.Run("bash", r.skills+"/super-code/scripts/stop-run-processes", "--check", scReportWT).In(".")), shell.Result{})
 	id := testIdentity("abc")
 	b, _ := json.Marshal(wf.RunResult{Stdout: greenMeasurement(id)})

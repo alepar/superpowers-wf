@@ -63,3 +63,4 @@ starts its successor, which carries the ended run's records over.
 - Spec: `docs/superpowers/specs/<slug>/` in that worktree. Roast reports and
   run.md: the run's `records/` directory beside its journal. The epic id is in run.md (`epic:`) and in the run result; hand it to super-code
   with the same slug.
+- The coordinator keeps its helpers and notes in `{records}/coordinator/` (the run's `records/` directory), never in a harness scratchpad.

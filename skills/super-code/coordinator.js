@@ -132,7 +132,7 @@ const deferSweep = A.deferSweep === true
 const rootAcceptance = A.rootAcceptance ?? 'coordinator'
 if (!['coordinator', 'caller'].includes(rootAcceptance)) throw new Error('rootAcceptance must be coordinator or caller')
 const rootCloseOption = rootAcceptance === 'caller' ? ' --exclude-root' : ''
-const SWEEP_DEFERRED = 'SWEEP DEFERRED (caller-owned)'
+const SWEEP_DEFERRED = 'not-run: engine sweep follows'
 // Edge-audit budget per invocation (0 disables); each audit is an opus read of the whole graph.
 const edgeAuditCap = Math.max(0, Number.isFinite(Number(config.edgeAuditCap)) ? Number(config.edgeAuditCap) : 3)
 // Edge cuts (optional): 'apply-safe' (autonomous runs pass it) lets an edge audit's safe-class

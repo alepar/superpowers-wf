@@ -210,3 +210,76 @@ func openConfirmedFindings(rs []RoastReportResult, d FindingDisposition) []Repor
 	}
 	return openConfirmed(rs[len(rs)-1].Confirmed, d)
 }
+
+// deltaOf is the roast's delta: only a design roast has one.
+func deltaOf(in RoastInput) []string {
+	if in.Mode != ModeDesign {
+		return nil
+	}
+	return in.Delta
+}
+
+// reviewSections is the scouts' scope sentence: the whole spec, or only the
+// delta sections.
+func reviewSections(delta []string) string {
+	if len(delta) == 0 {
+		return "The whole spec."
+	}
+	return "Review only these sections of the spec, and report nothing outside them:\n- " + strings.Join(delta, "\n- ")
+}
+
+// judgeFilter is the roast's one pre-judge predicate (spec I5, II2). It drops
+// each deduped group whose ledger id is deferred and, with a delta, each group
+// neither anchored in the delta nor new to the ledger; it returns the kept
+// groups and how many it dropped. A group matching an applied entry is never
+// dropped: the judges re-confirm it and the round exit's Merge reopens it. The
+// id is RoastID over the judge-stage Location and Claim, as the round exit's
+// Merge computes it.
+func judgeFilter(groups []RoastFinding, l Ledger, spec string, delta []string) ([]RoastFinding, int) {
+	kept := make([]RoastFinding, 0, len(groups))
+	for _, g := range groups {
+		id := RoastID(g.Location, g.Claim)
+		if l.Known(id) {
+			continue
+		}
+		if e, inLedger := l.Entry(id); len(delta) > 0 && inLedger && e.Status != StatusApplied && !anchorInDelta(g.Location, spec, delta) {
+			continue
+		}
+		kept = append(kept, g)
+	}
+	return kept, len(groups) - len(kept)
+}
+
+// roastLedgerMerge is the roast round exit's ledger update: the round's judged
+// confirmed findings (the deduper's Location and Claim at the panel's severity)
+// merged under source and round. The reporter's confirmed findings add only
+// their `[SEV] <location>` key (in the reporter's own Location text) to the
+// entry whose Location has the same identity anchor; their text never reaches
+// an id.
+func roastLedgerMerge(l Ledger, source Source, round int, judged, reported []ReportFinding, unjudged ...string) Ledger {
+	fs := make([]Finding, 0, len(judged))
+	for _, j := range judged {
+		f := RoastFindingInput(j.Location, j.Claim, j.Severity)
+		for _, r := range reported {
+			if ledgerAnchor(r.Location) == f.Anchor {
+				f.Keys = dedupeKeys(f.Keys, []string{"[" + r.Severity + "] " + strings.TrimSpace(r.Location)})
+			}
+		}
+		fs = append(fs, f)
+	}
+	return l.Merge(source, round, fs).WithUnjudged(unjudged)
+}
+
+// unjudgedIDs are the judge-stage ids of the groups a round left with no
+// panel verdict: no judge instance (a panel cap), a budget-stopped or lost
+// judge, or an unverified panel.
+func unjudgedIDs(items []RoastFinding, j wf.MapResult[string, RoastPanelVerdict]) []string {
+	var out []string
+	for i, f := range items {
+		in, ok := j.Items[findingKey(i)]
+		if !ok || in.BudgetStopped || in.Class == wf.Unavailable || in.Result.NotVerified {
+			out = append(out, RoastID(f.Location, f.Claim))
+		}
+	}
+	return out
+}

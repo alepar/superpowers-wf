@@ -11,6 +11,9 @@ retried by the engine after you report; you do not merge, close beads or clean u
 - Accepted head: [HEAD] (the full commit SHA the engine accepted for [BRANCH]; the rebase starts
   from it)
 - Integration branch: [INTEGRATION_BRANCH]
+- Build output: [BUILD_OUTPUT] (the path of the failed build's exit and output tail, when the
+  rebase follows a red build of the integration branch; the file does not exist when the merge
+  conflicted instead)
 
 ## Procedure
 
@@ -28,7 +31,14 @@ retried by the engine after you report; you do not merge, close beads or clean u
 4. If you cannot resolve the conflict in that one attempt, `git rebase --abort`, leave the
    branch at [HEAD], and run `wf failed --class blocked --reason "BLOCKED_CONFLICT: <the
    conflicted files and why the two sides cannot both be kept>"`.
-5. On success, read the new tip with `git rev-parse [BRANCH]`. If it equals `onto`, the rebase
+5. Make it build. If [BUILD_OUTPUT] exists, the merge of [HEAD] made the integration branch fail
+   its build (for example two tasks defining the same symbol): read it, and after the rebase fix
+   the build failure in this task's own commits, in the smallest change that makes the branch
+   build. Run the project's build command in [WORKTREE] if you can tell what it is. Edit nothing
+   beyond what the failure needs, and do not run, add, delete, skip or loosen any test. If you
+   cannot make it build in one bounded attempt, run `wf failed --class blocked --reason
+   "BLOCKED_BUILD: <the failure and why>"`.
+6. On success, read the new tip with `git rev-parse [BRANCH]`. If it equals `onto`, the rebase
    left no task commit, and that is not `rebased`. Find out why:
    - If git itself dropped every task commit as already applied, and you resolved no conflict by
      discarding a task hunk, then `onto` already carries the task's change: a sibling task landed
@@ -45,7 +55,7 @@ retried by the engine after you report; you do not merge, close beads or clean u
 ## Blocked and refusals
 
 A blocked outcome is never a submitted status. Every `BLOCKED_*` outcome (BLOCKED_CONFLICT,
-BLOCKED_EMPTY, and BLOCKED_AUTH for a refused permission or command) maps to
+BLOCKED_EMPTY, BLOCKED_BUILD, and BLOCKED_AUTH for a refused permission or command) maps to
 `wf failed --class blocked --reason "<BLOCKED_*>: <reason>"`, run on the same unit name and
 `--state-dir` as the `wf done` command your Submission section names, in its place.
 
@@ -80,7 +90,7 @@ nothing that changes [WORKTREE] or [BRANCH].
 
 Return one JSON object with these fields:
 
-- `status`: `rebased`, or `superseded` when onto already carries the task's change (step 5).
+- `status`: `rebased`, or `superseded` when onto already carries the task's change (step 6).
   There is no blocked status: a blocked rebase goes to `wf failed --class blocked` (see "Blocked
   and refusals").
 - `head`: the full commit SHA of the rebased tip of [BRANCH]. For `rebased` it descends from

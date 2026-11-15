@@ -34,7 +34,7 @@ A runtime file points at a rule's canonical home instead of restating it, copyin
 - The "There is no second convention to pick between" rationale was folded into "one convention, so two writers produce compatible files".
 - The "pointer invented to look tidy" narrative (`design.md`, `roast-code-1.md` as dangling pointers that leave report sections thinner than the run) was cut down to the one-clause reason in item 3.
 - The second "no plan pointer" copy in item 3 was deleted, keeping one canonical statement (systemic 2-3).
-- The worked example's intro said it was taken from a real run, and its `codeBuckets` showed a full-suite `sweep` result before phase 6, contradicting item 6 (F29, F44). It is now labelled illustrative and shows `SWEEP DEFERRED (caller-owned)` with an empty `slowness:`.
+- The worked example's intro said it was taken from a real run, and its `codeBuckets` showed a full-suite `sweep` result before phase 6, contradicting item 6 (F29, F44). It is now labelled illustrative and shows `not-run: engine sweep follows` with an empty `slowness:`.
 
 ## resume.md
 

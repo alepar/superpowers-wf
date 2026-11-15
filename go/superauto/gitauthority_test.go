@@ -147,7 +147,7 @@ func TestGitWritingInstructionsCarryGitAuthority(t *testing.T) {
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.ExitOnce(w, 1, "git", "merge-base", "--is-ancestor")
 	steps := append(append(taskScript(headH1), wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseDone, Head: headH2})), finishScript()...)
-	check(wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...))
+	check(wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...))
 
 	// SweepFix.
 	r := newTopRun(t)

@@ -1,6 +1,7 @@
 package superauto
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"go/ast"
@@ -282,8 +283,9 @@ func TestRoundEndUnavailableBacksOffThenOutage(t *testing.T) {
 	requireCheckedSnapshot(t, v, "OutageSnapshot", "CodeOutage")
 	for name, obs := range map[string]string{"RootState": "bd.show", "RoundEnd": "bd.epic_close_eligible"} {
 		s := findState(t, v, name)
-		if len(s.Observes) != 1 || !strings.HasPrefix(s.Observes[0], obs) {
-			t.Errorf("%s observes %v, want one %s", name, s.Observes, obs)
+		// RoundEnd also observes the findings ledger (the task-fix dispute write).
+		if want := map[string]int{"RootState": 1, "RoundEnd": 2}[name]; len(s.Observes) != want || !strings.HasPrefix(s.Observes[0], obs) {
+			t.Errorf("%s observes %v, want %d starting with %s", name, s.Observes, want, obs)
 		}
 		if s.Retry == nil {
 			t.Fatalf("%s has no retry policy", name)
@@ -393,6 +395,29 @@ func (files codeSnapshotFiles) apply(e wf.ExternalEffect) {
 	var argv []string
 	raw, _ := json.Marshal(e.Args["argv"])
 	_ = json.Unmarshal(raw, &argv)
+	if len(argv) == 5 && argv[3] == "coverage-file" && strings.HasSuffix(argv[4], "/"+FindingsPath) {
+		// A ledger write (ledgerWriteEffect): base64 stdin lands at the path.
+		data, err := base64.StdEncoding.DecodeString(e.Args["stdin"].(string))
+		if err != nil {
+			panic(err)
+		}
+		files[snapshotFixturePath("", argv[4])] = data
+		return
+	}
+	if len(argv) == 6 && argv[3] == "ledger-round" {
+		// RoundEnd's task-fix dispute write: base64 stdin lands at the path;
+		// an empty stdin writes nothing, as the real script does.
+		stdin, _ := e.Args["stdin"].(string)
+		if stdin != "" {
+			data, err := base64.StdEncoding.DecodeString(stdin)
+			if err != nil {
+				panic(err)
+			}
+			dir, _ := e.Args["dir"].(string)
+			files[snapshotFixturePath(dir, argv[4])] = data
+		}
+		return
+	}
 	if len(argv) != 9 || argv[0] != "bash" || argv[1] != "-c" || argv[2] != codeSnapshotScript || argv[3] != "code-snapshot" {
 		return
 	}
@@ -456,6 +481,19 @@ func stampRead(d wf.ObservationDesc) (json.RawMessage, bool) {
 	return raw, true
 }
 
+// emptyLedgerRead answers the findings ledger observation as for a missing
+// file: empty output.
+func emptyLedgerRead(d wf.ObservationDesc) (json.RawMessage, bool) {
+	var argv []string
+	raw, _ := json.Marshal(d.Args["argv"])
+	_ = json.Unmarshal(raw, &argv)
+	if len(argv) != 5 || argv[3] != "findings" {
+		return nil, false
+	}
+	raw, _ = json.Marshal(wf.RunResult{})
+	return raw, true
+}
+
 func (files codeSnapshotFiles) read(d wf.ObservationDesc) (json.RawMessage, bool) {
 	if d.Adapter != "shell" || d.Op != "run" {
 		return nil, false
@@ -463,6 +501,12 @@ func (files codeSnapshotFiles) read(d wf.ObservationDesc) (json.RawMessage, bool
 	var argv []string
 	raw, _ := json.Marshal(d.Args["argv"])
 	_ = json.Unmarshal(raw, &argv)
+	if len(argv) == 5 && argv[3] == "findings" {
+		// The ledger observation: a missing file reads as empty output.
+		dir, _ := d.Args["dir"].(string)
+		raw, _ = json.Marshal(wf.RunResult{Stdout: string(files[snapshotFixturePath(dir, argv[4])])})
+		return raw, true
+	}
 	if len(argv) != 2 || argv[0] != "cat" {
 		return nil, false
 	}
@@ -671,7 +715,7 @@ func TestRoundKeepsAClaimedTask(t *testing.T) {
 	tr0 := newTracker(w, trackedBead{ID: "t1"}, trackedBead{ID: "t2"})
 	tr0.claimOnRead = true
 	steps := append(append(taskScript(headH1), taskScript(headH2)...), finishScript()...)
-	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
 	if n := len(records(tr, wf.JournalWithdrawn)); n != 0 {
 		t.Errorf("%d units withdrawn from the round", n)
 	}
@@ -684,7 +728,7 @@ func TestCodeDrainedScripted(t *testing.T) {
 	w := wftest.NewWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	steps := append(taskScript(headH1), finishScript()...)
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
 
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
@@ -766,7 +810,7 @@ func TestCodeNeverIssuesBlockedTaskEarly(t *testing.T) {
 	w := wftest.NewWorld()
 	newTracker(w, trackedBead{ID: "A"}, trackedBead{ID: "B", BlockedBy: "A"})
 	steps := append(append(taskScript(headH1), taskScript(headH2)...), finishScript()...)
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
 
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
@@ -838,7 +882,7 @@ func codeNullWorld() *wftest.World {
 func TestStatuslessImplementerSpendsRetryNotNull(t *testing.T) {
 	w := codeNullWorld()
 	bad := wftest.SubmitAt("Implement", codeImplOut{})
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(
 		script(exhaust(2, bad), wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))...)
 
 	if tr.Terminal() != "harnessBlocked" {
@@ -909,7 +953,7 @@ func TestScenarioNullRetryThenNoProgressStalls(t *testing.T) {
 			exhaust(2, implRefused),
 			wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))...)
 	}
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
 
 	if tr.Terminal() != "harnessStalled" {
 		t.Fatalf("terminal %q, want harnessStalled (route %v)", tr.Terminal(), tr.Route())
@@ -927,7 +971,7 @@ func TestScenarioNullRetryThenNoProgressStalls(t *testing.T) {
 			checked = append(checked, d.To)
 		}
 	}
-	want := []string{"RoundSnapshotWritten[nullRounds]", "RoundSnapshotWritten[nullRounds]", "RoundSnapshotWritten[]"}
+	want := []string{"RoundSnapshotWritten[roundExits nullRounds]", "RoundSnapshotWritten[roundExits nullRounds]", "RoundSnapshotWritten[roundExits]"}
 	if !slices.Equal(ends, want) {
 		t.Errorf("RoundEnd took %v, want %v (two null retries, then the no-progress stall)", ends, want)
 	}
@@ -991,7 +1035,7 @@ func TestNoStubYieldInCode(t *testing.T) {
 func TestCodeBlockerCarriesReason(t *testing.T) {
 	w := codeNullWorld()
 	invalid := wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictInvalid, Head: headH1, Reason: "needs the missing schema"})
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(script(
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(script(
 		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}),
 		exhaust(2, invalid),
 		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}),
@@ -1049,7 +1093,7 @@ func blockerReasons(w *wftest.World) []string {
 func TestBlockerNamesImplementStage(t *testing.T) {
 	w := codeNullWorld()
 	bad := wftest.SubmitAt("Implement", codeImplOut{Status: implDone})
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(
 		script(exhaust(2, bad), wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))...)
 	if tr.Terminal() != "harnessBlocked" {
 		t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
@@ -1076,7 +1120,7 @@ func TestBlockerNamesImplementStage(t *testing.T) {
 func TestBlockerNamesFixStage(t *testing.T) {
 	w := codeNullWorld()
 	bad := wftest.SubmitAt("Fix", codeFixOut{Status: fixDone})
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(script(
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(script(
 		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}),
 		wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictNeedsFix, Head: headH1}),
 		exhaust(2, bad), wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))...)
@@ -1103,7 +1147,7 @@ func TestBlockerStageScopedToImplementationPass(t *testing.T) {
 	w := codeNullWorld()
 	invalid := wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictInvalid, Head: headH1, Reason: "needs the missing schema"})
 	bad := wftest.SubmitAt("Implement", codeImplOut{Status: implDone})
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(script(
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(script(
 		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}),
 		exhaust(2, invalid),
 		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageResolve}),
@@ -1186,7 +1230,7 @@ func runOneTask(t *testing.T, root string, lead ...wftest.Step) (*wftest.Trace, 
 		wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictNeedsFix, Head: headH1}),
 		wftest.SubmitAt("Fix", codeFixOut{Status: fixDone, Head: headH2}))
 	steps = append(steps, finishScript()...)
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(params), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -1285,7 +1329,7 @@ func TestPrepareIdempotentOnRetry(t *testing.T) {
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.EffectDone(w, "git", "worktree_add", wf.KeyOf("task-worktree", "t1"))
 	steps := append(append([]wftest.Step{wftest.CrashAfterIntent("git", "worktree_add"), wftest.Resume()}, taskScript(headH1)...), finishScript()...)
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -1355,7 +1399,7 @@ func TestMergeConflictTakesRebaseThenLands(t *testing.T) {
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.ExitOnce(w, 1, "git", "merge-base", "--is-ancestor")
 	steps := append(append(taskScript(headH1), wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseDone, Head: headH2, Onto: ontoO1})), finishScript()...)
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -1394,7 +1438,7 @@ func TestSecondConflictGoesToBlocker(t *testing.T) {
 	wftest.Exit(w, 1, "git", "merge-base", "--is-ancestor")
 	steps := append(append(taskScript(headH1), wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseDone, Head: headH2, Onto: ontoO1})),
 		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessBlocked" {
 		t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -1431,7 +1475,7 @@ func TestRebaseFailedTwiceGoesToBlocker(t *testing.T) {
 	bad := wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseDone})
 	steps := script(taskScript(headH1), exhaust(2, bad),
 		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessBlocked" {
 		t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -1624,7 +1668,7 @@ func TestFinishSweepsTaskWorktrees(t *testing.T) {
 	w := wftest.NewWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	steps := append(taskScript(headH1), finishScript()...)
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -1648,7 +1692,7 @@ func TestFinishSweepDeferredStillSweeps(t *testing.T) {
 	w := wftest.NewWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	steps := append(taskScript(headH1), wftest.SubmitAt("FinalRev", cleanReview()))
-	tr := wftest.New(codeHarness(true), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(true), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -1829,7 +1873,7 @@ func TestDoneAtTaskBaseIsRefused(t *testing.T) {
 	base := strings.Repeat("c", 40)
 	wftest.Set(w, git.RevParse("/wt", "HEAD"), base)
 	steps := append([]wftest.Step{wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: base})}, taskScript(headH1)...)
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(append(steps, finishScript()...)...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(append(steps, finishScript()...)...)
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -1853,7 +1897,7 @@ func TestVerificationOnlyAtTaskBaseIsAccepted(t *testing.T) {
 		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: base, CompletionKind: "verification-only"}),
 		wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictClean, Head: base}),
 	}, finishScript()...)
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -1879,7 +1923,7 @@ func TestFixAtTaskBase(t *testing.T) {
 			wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictNeedsFix, Head: impl.Head}),
 			wftest.SubmitAt("Fix", codeFixOut{Status: fixDone, Head: base, CompletionKind: fixKind}),
 		}, rest...)
-		tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(append(steps, finishScript()...)...)
+		tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(append(steps, finishScript()...)...)
 		if tr.Terminal() != "harnessDrained" {
 			t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
 		}
@@ -1919,7 +1963,7 @@ func TestFixWithoutHeadIsRefused(t *testing.T) {
 		wftest.SubmitAt("Fix", codeFixOut{Status: fixDone}),
 		wftest.SubmitAt("Fix", codeFixOut{Status: fixDone, Head: headH2}),
 	}
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(append(steps, finishScript()...)...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(append(steps, finishScript()...)...)
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -1940,7 +1984,7 @@ func TestReviewCleanMergesAcceptedHead(t *testing.T) {
 		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}),
 		wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictClean, Head: headH1}),
 	}
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(append(steps, finishScript()...)...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(append(steps, finishScript()...)...)
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -1963,7 +2007,7 @@ func TestReviewPostDoneHeadIsRefused(t *testing.T) {
 		wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictClean, Head: headHR}),
 		wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictClean, Head: headH1}),
 	}
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(append(steps, finishScript()...)...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(append(steps, finishScript()...)...)
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -1996,7 +2040,7 @@ func TestReviewHeadIsRefused(t *testing.T) {
 				wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictClean, Head: tc.head}),
 				wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictClean, Head: headH1}),
 			}
-			tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(append(steps, finishScript()...)...)
+			tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(append(steps, finishScript()...)...)
 			if tr.Terminal() != "harnessDrained" {
 				t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
 			}
@@ -2357,7 +2401,7 @@ func TestImplementerPromptForbidsBeadStatusWrites(t *testing.T) {
 func TestBlockerBeadEdgesItsTask(t *testing.T) {
 	w := codeNullWorld()
 	invalid := wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictInvalid, Head: headH1, Reason: "needs the missing schema"})
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(script(
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(script(
 		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}),
 		exhaust(2, invalid),
 		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}),
@@ -2405,7 +2449,7 @@ func TestResolvedTaskCarriesNoBlockerEdge(t *testing.T) {
 		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}), exhaust(2, invalid),
 		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageResolve}),
 		taskScript(headH2), finishScript())
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
 	for _, e := range wftest.Applied(w) {
 		if e.Adapter == "bd" && e.Op == "dep_add" {
 			t.Errorf("a RESOLVEd task was edged to its blocker: %v", e.Args)
@@ -2433,7 +2477,7 @@ func TestReblockedTaskReopensItsBlocker(t *testing.T) {
 		return fakeHeadRead(d)
 	})
 	invalid := wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictInvalid, Head: headH1, Reason: "needs the schema"})
-	wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(script(
+	wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(script(
 		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}), exhaust(2, invalid),
 		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))...)
 	var ops []string
@@ -2444,6 +2488,461 @@ func TestReblockedTaskReopensItsBlocker(t *testing.T) {
 	}
 	if len(ops) != 2 || !strings.HasPrefix(ops[0], "update_status:blocker-t1open") || !strings.HasSuffix(ops[1], "blocker-t1") {
 		t.Errorf("applied %v, want the blocker reopened, then the edge", ops)
+	}
+}
+
+// buildParams is harnessParams with a build-command set.
+func buildParams(t *testing.T) map[string]string {
+	p := harnessParams(t)
+	p[BuildParam] = "make build"
+	return p
+}
+
+// routeVisits counts the visits of one state in a run's route.
+func routeVisits(tr *wftest.Trace, state string) int {
+	n := 0
+	for _, s := range tr.Route() {
+		if s == state || strings.HasSuffix(s, "/"+state) {
+			n++
+		}
+	}
+	return n
+}
+
+// runBuildTask runs one task that is implemented and reviewed clean, then the
+// extra steps.
+func runBuildTask(t *testing.T, params map[string]string, w *wftest.World, extra ...wftest.Step) *wftest.Trace {
+	t.Helper()
+	steps := append(taskScript(headH1), extra...)
+	return wftest.New(codeHarness(false), wftest.WithParams(params), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
+}
+
+// The definition: TaskPrepare, Rebase, Merge, BuildCheck and BuildReset hold the
+// merge lock (spec III), and BuildCheck builds in the integration worktree.
+func TestBuildStatesHoldTheMergeLock(t *testing.T) {
+	task := wf.Inspect(taskChild().Def())
+	for _, name := range []string{"TaskPrepare", "Rebase", "Merge", "BuildCheck", "BuildReset"} {
+		if s := findState(t, task, name); !slices.Contains(s.Locks, "merge") {
+			t.Errorf("%s locks = %v, want merge", name, s.Locks)
+		}
+	}
+	if want := []string{"bash", "-c", "{build-command}"}; !slices.Equal(findState(t, task, "BuildCheck").Argv, want) {
+		t.Errorf("BuildCheck argv %v, want %v", findState(t, task, "BuildCheck").Argv, want)
+	}
+	if ps := taskChild().Def().Lint(); len(ps) != 0 {
+		t.Errorf("task lint problems: %v", ps)
+	}
+}
+
+// Without build-command the merge goes straight to Close: no BuildCheck.
+func TestNoBuildCommandSkipsBuildCheck(t *testing.T) {
+	w := wftest.NewWorld()
+	newTracker(w, trackedBead{ID: "t1"})
+	tr := runBuildTask(t, harnessParams(t), w, finishScript()...)
+	if tr.Terminal() != "harnessDrained" {
+		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
+	}
+	if n := routeVisits(tr, "BuildCheck"); n != 0 {
+		t.Errorf("BuildCheck visited %d times with no build-command (route %v)", n, tr.Route())
+	}
+}
+
+// A green build closes the task; BuildReset and Rebase never run.
+func TestGreenBuildCloses(t *testing.T) {
+	w := wftest.NewWorld()
+	newTracker(w, trackedBead{ID: "t1"})
+	tr := runBuildTask(t, buildParams(t), w, finishScript()...)
+	if tr.Terminal() != "harnessDrained" {
+		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
+	}
+	if routeVisits(tr, "BuildCheck") != 1 || routeVisits(tr, "BuildReset") != 0 || rebaseVisits(tr) != 0 {
+		t.Errorf("route %v, want one BuildCheck and no BuildReset or Rebase", tr.Route())
+	}
+}
+
+// A red build resets the merge and takes the task's one Rebase pass; the merge
+// is retried at the rebased head and the next build is green. The Rebase agent
+// is given the failed build's output.
+func TestRedBuildResetsAndRebases(t *testing.T) {
+	w := wftest.NewWorld()
+	newTracker(w, trackedBead{ID: "t1"})
+	wftest.ExitOnce(w, 1, "bash", "-c", "make build")
+	wftest.Stdout(w, "dup.go:3: Foo redeclared\n", "bash", "-c", "make build")
+	tr := runBuildTask(t, buildParams(t), w,
+		append([]wftest.Step{wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseDone, Head: headH2, Onto: ontoO1})}, finishScript()...)...)
+	if tr.Terminal() != "harnessDrained" {
+		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
+	}
+	if routeVisits(tr, "BuildCheck") != 2 || routeVisits(tr, "BuildReset") != 1 || rebaseVisits(tr) != 1 {
+		t.Errorf("route %v, want BuildCheck x2, BuildReset x1, Rebase x1", tr.Route())
+	}
+	if keys := mergeKeys(w); len(keys) != 2 || !strings.HasSuffix(keys[0], headH1) || !strings.HasSuffix(keys[1], headH2) {
+		t.Errorf("git.merge keys %v, want one at h1 then one at the rebased head h2", keys)
+	}
+	log := "/records/sdd/E1-plan/task-t1-build-" + headH1 + ".log"
+	if got := firstIssued(t, tr)["Rebase"].Inputs["BUILD_OUTPUT"]; got != log {
+		t.Errorf("Rebase BUILD_OUTPUT %q, want %q", got, log)
+	}
+	wrote := false
+	for _, e := range wftest.Applied(w) {
+		if e.Adapter == "shell" && e.Op == "run" && strings.HasPrefix(e.KeyID(), "build-output/t1/"+headH1+"/") {
+			wrote = true
+			if a := argvOf(e); a[len(a)-1] != log {
+				t.Errorf("build output written to %q, want %q", a[len(a)-1], log)
+			}
+		}
+	}
+	if !wrote {
+		t.Error("the red build's output was never written for the Rebase agent")
+	}
+}
+
+// A second red build resets the tip again and goes to the Blocker, naming the
+// Build stage; the Rebase pass is not repeated.
+func TestSecondRedBuildGoesToBlocker(t *testing.T) {
+	w := wftest.NewWorld()
+	newTracker(w, trackedBead{ID: "t1"})
+	wftest.Exit(w, 1, "bash", "-c", "make build")
+	tr := runBuildTask(t, buildParams(t), w,
+		wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseDone, Head: headH2, Onto: ontoO1}),
+		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
+	if tr.Terminal() != "harnessBlocked" {
+		t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
+	}
+	if routeVisits(tr, "BuildReset") != 2 || rebaseVisits(tr) != 1 {
+		t.Errorf("route %v, want BuildReset x2 (the tip is reset both times) and Rebase x1", tr.Route())
+	}
+	created := false
+	for _, e := range wftest.Applied(w) {
+		if e.Adapter == "bd" && e.Op == "create" {
+			created = true
+			if got := fmt.Sprint(e.Args); !strings.Contains(got, "task t1: stage Build failed") {
+				t.Errorf("blocker bead args %s lack the Build stage", got)
+			}
+		}
+		if e.Adapter == "bd" && e.Op == "close" {
+			t.Errorf("a task whose build stayed red was closed: %v", e.Args)
+		}
+	}
+	if !created {
+		t.Error("no blocker bead was filed")
+	}
+}
+
+// A foreign tip (BuildReset exit 3) goes to the Blocker without a Rebase.
+func TestBuildResetForeignTipGoesToBlocker(t *testing.T) {
+	w := wftest.NewWorld()
+	newTracker(w, trackedBead{ID: "t1"})
+	wftest.Exit(w, 1, "bash", "-c", "make build")
+	wftest.Exit(w, 3, "bash", "-c", buildResetScript)
+	tr := runBuildTask(t, buildParams(t), w, wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
+	if tr.Terminal() != "harnessBlocked" {
+		t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
+	}
+	if rebaseVisits(tr) != 0 || routeVisits(tr, "BuildReset") != 1 {
+		t.Errorf("route %v, want BuildReset x1 and no Rebase", tr.Route())
+	}
+}
+
+func runResetScript(t *testing.T, dir, head string) (int, string) {
+	t.Helper()
+	cmd := exec.Command("bash", "-c", buildResetScript, "build-reset", head, filepath.Join(dir, "build.log"))
+	cmd.Dir = dir
+	out, err := cmd.CombinedOutput()
+	code := 0
+	if ee, ok := err.(*exec.ExitError); ok {
+		code = ee.ExitCode()
+	} else if err != nil {
+		t.Fatal(err)
+	}
+	return code, string(out)
+}
+
+// buildRepo is an integration branch holding one file, with two task branches
+// cut from it that each add a file declaring Dup in package p: each compiles
+// alone, the two together do not.
+func buildRepo(t *testing.T) string {
+	dir := t.TempDir()
+	gitIn(t, dir, "init", "-q", "-b", "integration")
+	writeFile(t, filepath.Join(dir, "go.mod"), "module p\n\ngo 1.21\n")
+	writeFile(t, filepath.Join(dir, "p.go"), "package p\n")
+	gitIn(t, dir, "add", ".")
+	gitIn(t, dir, "commit", "-q", "-m", "base")
+	for _, n := range []string{"a", "b"} {
+		gitIn(t, dir, "checkout", "-q", "-b", "task-"+n, "integration")
+		writeFile(t, filepath.Join(dir, n+".go"), "package p\n\nfunc Dup() int { return 1 }\n")
+		gitIn(t, dir, "add", ".")
+		gitIn(t, dir, "commit", "-q", "-m", "task "+n)
+	}
+	gitIn(t, dir, "checkout", "-q", "integration")
+	return dir
+}
+
+// builds runs the build command in dir; the Go cache stays inside dir.
+func builds(dir string) bool {
+	cmd := exec.Command("bash", "-c", "go build ./...")
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), "GOCACHE="+filepath.Join(dir, ".gocache"), "GOFLAGS=")
+	return cmd.Run() == nil
+}
+
+// Two tasks that each compile alone but collide on a duplicate symbol: the
+// second merge builds red and BuildReset discards it, the rebased task merges,
+// and the integration tip builds after every merge.
+func TestDuplicateSymbolMergeIsResetAndRebased(t *testing.T) {
+	dir := buildRepo(t)
+	merge := func(n string) string {
+		gitIn(t, dir, "merge", "--no-ff", "-q", "-m", "merge "+n, "task-"+n)
+		return gitIn(t, dir, "rev-parse", "task-"+n)
+	}
+	if !builds(dir) {
+		t.Fatal("the base does not build")
+	}
+	merge("a")
+	if !builds(dir) {
+		t.Fatal("the tip does not build after the first merge")
+	}
+	firstTip := gitIn(t, dir, "rev-parse", "HEAD")
+	headB := merge("b")
+	if builds(dir) {
+		t.Fatal("the duplicate symbol built: the fixture does not collide")
+	}
+	if code, out := runResetScript(t, dir, headB); code != 0 || gitIn(t, dir, "rev-parse", "HEAD") != firstTip {
+		t.Fatalf("BuildReset exit %d (%s); tip %s, want reset to %s", code, out, gitIn(t, dir, "rev-parse", "HEAD"), firstTip)
+	}
+	if !builds(dir) {
+		t.Error("the tip does not build after the reset")
+	}
+	// The rebase: the agent renames the colliding symbol on the task branch.
+	gitIn(t, dir, "checkout", "-q", "task-b")
+	gitIn(t, dir, "rebase", "-q", "integration")
+	writeFile(t, filepath.Join(dir, "b.go"), "package p\n\nfunc DupB() int { return 1 }\n")
+	gitIn(t, dir, "commit", "-q", "-a", "--amend", "--no-edit")
+	gitIn(t, dir, "checkout", "-q", "integration")
+	merge("b")
+	if !builds(dir) {
+		t.Error("the tip does not build after the rebased merge")
+	}
+}
+
+// BuildReset has three outcomes. It resets when HEAD^2 is the head, treats a
+// reset that already ran as done (a re-run after a crash), and leaves a tip
+// alone that still holds the head other than as its second parent.
+func TestBuildResetOutcomes(t *testing.T) {
+	dir := buildRepo(t)
+	gitIn(t, dir, "merge", "--no-ff", "-q", "-m", "merge a", "task-a")
+	tipA := gitIn(t, dir, "rev-parse", "HEAD")
+	gitIn(t, dir, "merge", "--no-ff", "-q", "-m", "merge b", "task-b")
+	headB := gitIn(t, dir, "rev-parse", "task-b")
+
+	if code, out := runResetScript(t, dir, headB); code != 0 || !strings.Contains(out, "reset to "+tipA) || gitIn(t, dir, "rev-parse", "HEAD") != tipA {
+		t.Fatalf("reset: exit %d, %q, tip %s, want exit 0 and the tip back at %s", code, out, gitIn(t, dir, "rev-parse", "HEAD"), tipA)
+	}
+	if code, out := runResetScript(t, dir, headB); code != 0 || !strings.Contains(out, "already reset") || gitIn(t, dir, "rev-parse", "HEAD") != tipA {
+		t.Errorf("re-run on the reset tip: exit %d, %q, want exit 0 and an untouched tip", code, out)
+	}
+	// The script leaves a stub log when the red edge's write failed, and keeps a real one.
+	if b, err := os.ReadFile(filepath.Join(dir, "build.log")); err != nil || !strings.Contains(string(b), "build output unavailable") {
+		t.Errorf("build log %q (%v), want the stub the script leaves when the write failed", b, err)
+	}
+	writeFile(t, filepath.Join(dir, "build.log"), "build-command exit 1\n\nreal output\n")
+	runResetScript(t, dir, headB)
+	if b, _ := os.ReadFile(filepath.Join(dir, "build.log")); !strings.Contains(string(b), "real output") {
+		t.Errorf("build log %q, want the red edge's real output kept", b)
+	}
+	// Foreign: task-a's head is in the tip, as the second parent of an earlier
+	// merge, not of HEAD.
+	headA := gitIn(t, dir, "rev-parse", "task-a")
+	gitIn(t, dir, "commit", "-q", "--allow-empty", "-m", "a sibling's commit on top")
+	foreign := gitIn(t, dir, "rev-parse", "HEAD")
+	if code, out := runResetScript(t, dir, headA); code != 3 || gitIn(t, dir, "rev-parse", "HEAD") != foreign {
+		t.Errorf("foreign tip: exit %d, %q, tip %s, want exit 3 and tip %s untouched", code, out, gitIn(t, dir, "rev-parse", "HEAD"), foreign)
+	}
+}
+
+// The Gates row says the build was not checked when no build-command is set.
+func TestBuildGateRow(t *testing.T) {
+	got := withBuildGate(nil, "")
+	if len(got) != 1 || got[0].Name != "build" || got[0].Result != "not checked: no build-command" {
+		t.Fatalf("unset gate %v, want build: not checked: no build-command", got)
+	}
+	if g := section(renderReport(ReportInput{Gates: got}), "Gates"); !strings.Contains(g, "| build | not checked: no build-command |") {
+		t.Errorf("Gates section lacks the not-checked build row:\n%s", g)
+	}
+	if set := withBuildGate(nil, "make build"); set[0].Result == got[0].Result {
+		t.Errorf("a configured build reads %q, the same as unset", set[0].Result)
+	}
+}
+
+// ---------------------------------------------------------------- fixDisputed (spec V)
+
+// disputeRun scripts a super-code run whose tasks each implement, fail review
+// and take the answers in fixes; it returns the trace, the world's tracker and
+// the ledger RoundEnd wrote (empty when it wrote none).
+func disputeRun(t *testing.T, claim bool, tasks []string, steps ...wftest.Step) (*wftest.Trace, *wftest.World, *tracker, Ledger) {
+	t.Helper()
+	w := wftest.NewWorld()
+	var beads []trackedBead
+	for _, id := range tasks {
+		beads = append(beads, trackedBead{ID: id})
+	}
+	tk := newTracker(w, beads...)
+	tk.claimOnRead = claim
+	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(append(steps, finishScript()...)...)
+	if tr.Terminal() != "harnessDrained" {
+		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
+	}
+	l := NewLedger()
+	for path, data := range tk.files {
+		if strings.HasSuffix(path, "/"+FindingsPath) {
+			var err error
+			if l, err = Parse(string(data)); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	return tr, w, tk, l
+}
+
+// ledgerWrites counts RoundEnd's task-fix dispute writes that carried a ledger.
+func ledgerWrites(w *wftest.World) int {
+	n := 0
+	for _, e := range wftest.Applied(w) {
+		var argv []string
+		raw, _ := json.Marshal(e.Args["argv"])
+		_ = json.Unmarshal(raw, &argv)
+		if stdin, _ := e.Args["stdin"].(string); len(argv) == 6 && argv[3] == "ledger-round" && stdin != "" {
+			n++
+		}
+	}
+	return n
+}
+
+func needsFix(head string) []wftest.Step {
+	return []wftest.Step{
+		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: head}),
+		wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictNeedsFix, Head: head}),
+	}
+}
+
+func TestNoChangeFixIsRefused(t *testing.T) {
+	tr, w, _, l := disputeRun(t, false, []string{"t1"}, append(needsFix(headH1),
+		wftest.SubmitAt("Fix", codeFixOut{Status: fixDone, Head: headH1}),
+		wftest.SubmitAt("Fix", codeFixOut{Status: fixDone, Head: headH2}))...)
+	if got := refusals(t, tr, "Fix"); len(got) != 1 || !strings.Contains(got[0], "is the reviewed head") {
+		t.Errorf("Fix refusals %v, want one naming the unchanged reviewed head", got)
+	}
+	if got := mergeCommits(w); !slices.Equal(got, []string{headH2}) {
+		t.Errorf("merged commits %v, want only the fix's moved head h2", got)
+	}
+	if len(l.Entries) != 0 {
+		t.Errorf("ledger %+v, want no entry for an undisputed fix", l.Entries)
+	}
+}
+
+func TestDisputedFixWithMovedHeadIsRefused(t *testing.T) {
+	dispute := []codeDispute{{Finding: "the cache is unbounded", Reason: "the bound lives in the caller"}}
+	tr, w, _, _ := disputeRun(t, false, []string{"t1"}, append(needsFix(headH1),
+		wftest.SubmitAt("Fix", codeFixOut{Status: fixDisputed, Head: headH2, Disputes: dispute}),
+		wftest.SubmitAt("Fix", codeFixOut{Status: fixDisputed, Head: headH1, Disputes: dispute}))...)
+	if got := refusals(t, tr, "Fix"); len(got) != 1 || !strings.Contains(got[0], "moved off the reviewed head") {
+		t.Errorf("Fix refusals %v, want one naming the moved head", got)
+	}
+	if got := mergeCommits(w); !slices.Equal(got, []string{headH1}) {
+		t.Errorf("merged commits %v, want the unchanged head h1", got)
+	}
+}
+
+func TestDisputeWithoutReasonIsRefused(t *testing.T) {
+	good := []codeDispute{{Finding: "the cache is unbounded", Reason: "the bound lives in the caller"}}
+	for name, bad := range map[string]codeFixOut{
+		"reasonless":      {Status: fixDisputed, Head: headH1, Disputes: []codeDispute{{Finding: "the cache is unbounded"}}},
+		"empty dispute":   {Status: fixDisputed, Head: headH1},
+		"partial fix too": {Status: fixDone, Head: headH2, Disputes: []codeDispute{{Reason: "no finding named"}}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			tr, _, _, l := disputeRun(t, false, []string{"t1"}, append(needsFix(headH1),
+				wftest.SubmitAt("Fix", bad),
+				wftest.SubmitAt("Fix", codeFixOut{Status: fixDisputed, Head: headH1, Disputes: good}))...)
+			if got := refusals(t, tr, "Fix"); len(got) != 1 {
+				t.Errorf("Fix refusals %v, want exactly the one bad answer refused", got)
+			}
+			if len(l.Entries) != 1 || l.Entries[0].Text != "the cache is unbounded" {
+				t.Errorf("ledger %+v, want only the accepted dispute", l.Entries)
+			}
+		})
+	}
+}
+
+func TestDisputedFixEscalatesAndTaskMerges(t *testing.T) {
+	dispute := []codeDispute{{Finding: "the cache is unbounded", Reason: "the bound lives in the caller"}}
+	tr, w, tk, l := disputeRun(t, false, []string{"t1"}, append(needsFix(headH1),
+		wftest.SubmitAt("Fix", codeFixOut{Status: fixDisputed, Head: headH1, Disputes: dispute}))...)
+	if got := refusals(t, tr, "Fix"); len(got) != 0 {
+		t.Errorf("Fix refusals %v, want none", got)
+	}
+	if got := mergeCommits(w); !slices.Equal(got, []string{headH1}) || !tk.closed["t1"] {
+		t.Errorf("merged commits %v closed %v, want the task to merge its head h1 and close", got, tk.closed)
+	}
+	if len(l.Entries) != 1 {
+		t.Fatalf("ledger %+v, want one entry", l.Entries)
+	}
+	e := l.Entries[0]
+	if e.Source != SourceTaskFix || e.Status != StatusEscalated || e.Reason != "disputed by fixer" || e.Text != "the cache is unbounded" {
+		t.Errorf("entry %+v, want a task-fix entry escalated: disputed by fixer", e)
+	}
+}
+
+func TestPartialFixMergesMovedHeadAndEscalatesDispute(t *testing.T) {
+	dispute := []codeDispute{{Finding: "rename the flag", Reason: "the flag is a public name"}}
+	_, w, _, l := disputeRun(t, false, []string{"t1"}, append(needsFix(headH1),
+		wftest.SubmitAt("Fix", codeFixOut{Status: fixDone, Head: headH2, Disputes: dispute}))...)
+	if got := mergeCommits(w); !slices.Equal(got, []string{headH2}) {
+		t.Errorf("merged commits %v, want the fix's moved head h2", got)
+	}
+	if len(l.Entries) != 1 || l.Entries[0].Status != StatusEscalated || l.Entries[0].Reason != "disputed by fixer" {
+		t.Errorf("ledger %+v, want the dispute escalated", l.Entries)
+	}
+}
+
+func TestSiblingDisputesLandThroughOneRoundEndWrite(t *testing.T) {
+	steps := append(needsFix(headH1), wftest.SubmitAt("Fix", codeFixOut{Status: fixDisputed, Head: headH1, Disputes: []codeDispute{{Finding: "finding A", Reason: "reason A"}}}))
+	steps = append(steps, needsFix(headH2)...)
+	steps = append(steps, wftest.SubmitAt("Fix", codeFixOut{Status: fixDone, Head: headH3, Disputes: []codeDispute{{Finding: "finding B", Reason: "reason B"}}}))
+	_, w, tk, l := disputeRun(t, true, []string{"t1", "t2"}, steps...)
+	if !tk.closed["t1"] || !tk.closed["t2"] {
+		t.Errorf("closed %v, want both tasks merged", tk.closed)
+	}
+	if n := ledgerWrites(w); n != 1 {
+		t.Errorf("%d ledger writes, want one RoundEnd write for the round", n)
+	}
+	texts := map[string]bool{}
+	for _, e := range l.Entries {
+		if e.Status == StatusEscalated && e.Source == SourceTaskFix {
+			texts[e.Text] = true
+		}
+	}
+	if len(l.Entries) != 2 || !texts["finding A"] || !texts["finding B"] {
+		t.Errorf("ledger entries %+v, want both siblings' disputes escalated", l.Entries)
+	}
+}
+
+// A deferred sweep reads that the engine's sweep follows; an undeferred run
+// with no measurement reads not-run; a measurement is its own line.
+func TestCodeSweepLine(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		input CodeInput
+		sweep codeSweepOut
+		want  string
+	}{
+		{"deferred", CodeInput{DeferSweep: true}, codeSweepOut{Line: "ignored"}, "not-run: engine sweep follows"},
+		{"no measurement", CodeInput{}, codeSweepOut{}, "not-run"},
+		{"measured", CodeInput{}, codeSweepOut{Line: "abc1234 — 3 passed"}, "abc1234 — 3 passed"},
+	} {
+		if got := codeSweepLine(c.input, c.sweep); got != c.want {
+			t.Errorf("%s: %q, want %q", c.name, got, c.want)
+		}
 	}
 }
 
@@ -2539,7 +3038,7 @@ func TestTaskClosedElsewhereIsNotMerged(t *testing.T) {
 	tr0 := newTracker(w, trackedBead{ID: "t1"})
 	tr0.closedElsewhere["t1"] = true
 	steps := append(taskScript(headH1), finishScript()...)
-	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
 	for _, e := range wftest.Applied(w) {
 		if (e.Adapter == "git" && e.Op == "merge") || (e.Adapter == "bd" && e.Op == "close") {
 			t.Errorf("applied %s.%s %v for a bead closed elsewhere", e.Adapter, e.Op, e.Args)
@@ -2568,7 +3067,7 @@ func TestRebaseSupersededClosesAsDuplicate(t *testing.T) {
 		wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseSuperseded, Head: ontoO1, Onto: ontoO1, By: headH3 + " old"}),
 		wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseSuperseded, Head: ontoO1, Onto: ontoO1, By: "t2 landed it"}),
 		wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseSuperseded, Head: ontoO1, Onto: ontoO1, By: sibling})), finishScript()...)
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
 	}

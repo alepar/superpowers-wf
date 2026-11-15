@@ -119,11 +119,16 @@ func TestRoastDesignRoundRaisedByParents(t *testing.T) {
 			}
 		}
 	}
+	// The applied exit leads to AmendRounds, whose declared edge carries the
+	// rises (one per amend roast at run time, at least one).
 	applied := func(def wf.DefView, state string) []string {
 		s := findState(t, def, state)
 		for _, e := range s.Edges {
 			if e.Label == s.Exits["RedesignApplied"] {
-				return e.Effects
+				if e.To != "AmendRounds" {
+					t.Fatalf("%s/%s applied exit goes to %s, want AmendRounds", def.Name, state, e.To)
+				}
+				return findState(t, def, "AmendRounds").Edges[0].Effects
 			}
 		}
 		t.Fatalf("%s/%s has no RedesignApplied exit edge", def.Name, state)
@@ -132,8 +137,8 @@ func TestRoastDesignRoundRaisedByParents(t *testing.T) {
 	if got := count(applied(findDef(t, v, "super-design"), "Amend")); got != 2 {
 		t.Errorf("super-design Amend applied exit carries %s %d times, want 2 (amend roast and re-roast)", inc, got)
 	}
-	if got := count(applied(v, "RedesignCode")); got != 1 {
-		t.Errorf("top-level RedesignCode applied exit carries %s %d times, want 1", inc, got)
+	if got := count(applied(v, "AmendDesign")); got != 1 {
+		t.Errorf("top-level AmendDesign applied exit carries %s %d times, want 1", inc, got)
 	}
 }
 
@@ -149,7 +154,7 @@ func TestRedesignsAppliedRaisedOnlyByAmendApplied(t *testing.T) {
 			for _, ef := range e.Effects {
 				has = has || ef == inc
 			}
-			want := s.Name == "Amend" && e.Label == s.Exits["RedesignApplied"]
+			want := s.Name == "AmendRounds" // the applied exit's round accounting, after Amend
 			if has != want {
 				t.Errorf("super-design/%s edge %q carries %s = %v, want %v", s.Name, e.Label, inc, has, want)
 			}
@@ -204,14 +209,40 @@ func redesignWorld() *wftest.World {
 		if d.Adapter == "bd" && d.Op == "list" && strings.HasPrefix(fmt.Sprint(d.Args["label"]), "sp:redesign-") && !created {
 			return json.RawMessage(`[]`), true
 		}
-		return nil, false
+		return redesignLedgerReads(d)
 	})
 	wftest.Set(w, bd.Show("e1"), bd.Issue{ID: "e1", Type: "epic"})
 	wftest.Set(w, bd.ListByLabel("sp:e1"), []bd.Issue{{ID: "e1.2", Type: "epic", Parent: "e1"}, {ID: "e1.3", Type: "epic", Parent: "e1"}, {ID: "old", Parent: "e1.2"}})
 	wftest.Set(w, git.Head("/wt"), "head-after")
 	wftest.Set(w, git.RevParse("/wt", "last-good"), "head-before")
+	wftest.Set(w, git.RevParse("/wt", "last-good-2"), "head-before-2")
 	wftest.Set(w, bd.ListByLabel("sp:redesign-design-1"), []bd.Issue{{ID: "b0", Title: "t0", Parent: "e1"}, {ID: "b1", Title: "t1", Parent: "e1"}})
 	return w
+}
+
+// redesignLedgerReads answers the site-2 reads: no ledger yet, a spec, an
+// unparseable spec diff (the full section list, never a no-op amend) and HEAD.
+func redesignLedgerReads(d wf.ObservationDesc) (json.RawMessage, bool) {
+	switch d.Adapter + "." + d.Op {
+	case "git.rev_parse":
+		if d.Args["ref"] == "HEAD" {
+			return json.RawMessage(`"head-after"`), true
+		}
+	case "shell.run":
+		argv, _ := json.Marshal(d.Args["argv"])
+		switch {
+		case strings.Contains(string(argv), `"findings"`), strings.Contains(string(argv), `"finding-decisions"`):
+			out, _ := json.Marshal(shell.Result{})
+			return out, true
+		case strings.Contains(string(argv), `"amend-diff"`):
+			out, _ := json.Marshal(shell.Result{Stdout: "changed\n"})
+			return out, true
+		case strings.Contains(string(argv), `"spec"`):
+			out, _ := json.Marshal(shell.Result{Stdout: "# Spec\n\n## Goal\n\ngoal\n"})
+			return out, true
+		}
+	}
+	return nil, false
 }
 
 func amendDraft(status StartStatus, lastGood string) wftest.Step {
@@ -256,7 +287,7 @@ func TestRedesignExits(t *testing.T) {
 			"RedesignApplied", map[string]int{"BeadsFiled": 1, "AmendRoast": 1}},
 		{"aborted when amend-check rejects twice", func() *wftest.World {
 			w := redesignWorld()
-			wftest.Exit(w, int(AmendRejected))
+			wftest.Exit(w, int(AmendRejected), "bash", "-c", amendCheckSpecsScript)
 			return w
 		}, BeadPlan{}, []wftest.Step{amendDraft(AmendWritten, "last-good"), amendDraft(AmendWritten, "last-good")},
 			"RedesignAborted", map[string]int{"Started": 2, "AmendChecked": 2, "SpecsCommitted": 0}},
@@ -403,9 +434,14 @@ func amendCheckRule(w *wftest.World, code int) {
 }
 
 // appliedShell is the argv of every applied shell.run effect, with its key.
+// The site-2 ledger files (the work items, the ledger) are left out: these
+// tests follow the amend's own commands.
 func appliedShell(w *wftest.World) (argvs [][]string, keys []string) {
 	for _, e := range wftest.Applied(w) {
 		if e.Adapter != "shell" || e.Op != "run" {
+			continue
+		}
+		if a := argvOf(e); len(a) > 3 && a[3] == "coverage-file" {
 			continue
 		}
 		argvs = append(argvs, argvOf(e))
@@ -928,7 +964,7 @@ func TestRedesignRejectsUnresolvedSupersedes(t *testing.T) {
 
 func TestRedesignReplayAdoptsParentQualifiedCycleTitle(t *testing.T) {
 	w := redesignWorld()
-	wftest.OnRead(w, func(wf.ObservationDesc) (json.RawMessage, bool) { return nil, false })
+	wftest.OnRead(w, redesignLedgerReads)
 	wftest.Set(w, bd.ListByLabel("sp:redesign-design-1"), []bd.Issue{{ID: "already-filed", Title: "Replace", Parent: "e1.2"}, {ID: "other", Title: "Replace", Parent: "other"}})
 	var plan BeadPlan
 	if err := json.Unmarshal([]byte(`{"items":[{"title":"Replace","parent":"e1.2"}],"supersedes":[{"old":"old","replacement":"Replace"}]}`), &plan); err != nil {
@@ -999,7 +1035,7 @@ func TestAmendSupersededReplayPreservesTreeMembership(t *testing.T) {
 	for _, parent := range []string{"", "e1", "e1.2"} {
 		t.Run("parent="+parent, func(t *testing.T) {
 			w := redesignWorld()
-			wftest.OnRead(w, func(wf.ObservationDesc) (json.RawMessage, bool) { return nil, false })
+			wftest.OnRead(w, redesignLedgerReads)
 			wftest.Set(w, bd.Show("e1"), bd.Issue{ID: "e1", Type: "epic"})
 			wftest.Set(w, bd.ListByLabel("sp:e1"), []bd.Issue{{ID: "e1.2", Type: "epic", Parent: "e1"}, {ID: "old", Type: "task", Parent: "e1.2", Status: bd.Closed}})
 			selected := parent
@@ -1103,6 +1139,7 @@ func TestDesignRoastResetsCarriedFindingsOnlyAfterAppliedRedesign(t *testing.T) 
 			wftest.Set(w, bd.Show("e1"), bd.Issue{ID: "e1", Type: "epic"})
 			wftest.Set(w, git.Head("/wt"), "head-after")
 			wftest.Set(w, git.RevParse("/wt", "last-good"), "head-before")
+			wftest.Set(w, git.RevParse("/wt", "last-good-2"), "head-before-2")
 			wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.md").In("/wt")), planOut(t, BeadPlan{}))
 			wftest.Set(w, bd.ListByLabel("sp:redesign-design-1"), []bd.Issue{})
 			steps := append(designThroughCoverage(), firstRound, redesignStep)

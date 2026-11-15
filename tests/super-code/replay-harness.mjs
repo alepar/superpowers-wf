@@ -3386,16 +3386,16 @@ async function main() {
     check(!promptOf(standalone.trace, 'close-epics')?.includes('--exclude-root'), 'deferSweep alone preserves standalone root ownership')
   }
 
-  scenario('deferSweep: no sweep dispatch, the final review is told, the return says SWEEP DEFERRED (caller-owned)')
+  scenario('deferSweep: no sweep dispatch, the final review is told, the return says not-run: engine sweep follows')
   {
     const out = await run({ args: liveArgs({ deferSweep: true, config: cfg({ sweep: 'nice -n 10 pytest -q' }) }), canned: oneTaskCanned() })
     assertNoThrow(out)
     check(!out.trace.some(t => t.label === 'sweep' || t.label === 'ledger-append:sweep'), 'no sweep and no Sweep: ledger dispatch')
-    check(out.result?.sweep === 'SWEEP DEFERRED (caller-owned)', 'return carries the deferred marker', out.result?.sweep)
+    check(out.result?.sweep === 'not-run: engine sweep follows', 'return carries the deferred marker', out.result?.sweep)
     const fr = promptOf(out.trace, 'final-review')
     check(/deferred to the caller/.test(fr ?? '') && !/<sweep>/.test(fr ?? ''), 'final reviewer is told the sweep was deferred, not handed a measurement', fr)
     check(extractLedgerLine(promptOf(out.trace, 'ledger-append:launch'))?.includes('"deferSweep":true'), 'the Launch line records deferSweep')
-    check(out.logs.some(l => l.includes('SWEEP DEFERRED (caller-owned)')), 'deferral is logged')
+    check(out.logs.some(l => l.includes('not-run: engine sweep follows')), 'deferral is logged')
     check(JSON.stringify(out.result?.completed) === '["bd-101"]', 'the run otherwise completes normally')
     const plain = await run({ args: liveArgs({ deferSweep: false }), canned: oneTaskCanned() })
     assertNoThrow(plain)
@@ -4953,7 +4953,7 @@ esac
               check(unknownFact !== undefined, `discovery-denied: no "unknown:" fact in ${JSON.stringify(facts)}`)
               check(unknownFact !== undefined && finished.result?.completed.includes('bd-101') && finished.result?.processSweep.unknown.includes(unknownFact.slice('unknown: '.length)), 'actual denied helper fact reaches its Finish outcome without undoing code delivery', JSON.stringify(finished.result))
               check([wt, tmp].every(resource => finished.result?.worktreesKept.some(line => line.startsWith(resource + ' —'))), 'both actual retained resource paths reach Remaining sources', JSON.stringify(finished.result?.worktreesKept))
-              check(finished.result?.recovery.obligations.some(r => r.kind === 'deferred' && r.data.owner === 'caller') && finished.result?.sweep === 'SWEEP DEFERRED (caller-owned)', 'denied cleanup preserves the independent caller measurement obligation')
+              check(finished.result?.recovery.obligations.some(r => r.kind === 'deferred' && r.data.owner === 'caller') && finished.result?.sweep === 'not-run: engine sweep follows', 'denied cleanup preserves the independent caller measurement obligation')
             }
             // Each fixture owns all of its fake worktrees; remove retained state before the next sweep.
             if (existsSync(wt)) g('worktree', 'remove', '--force', wt)

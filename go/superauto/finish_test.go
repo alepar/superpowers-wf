@@ -3,6 +3,9 @@ package superauto
 import (
 	"encoding/json"
 	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -193,15 +196,37 @@ func finishParams(t *testing.T) map[string]string {
 // a clean worktree with every process stopped.
 func finishWorld(sk string) *wftest.World {
 	w := wftest.NewWorld()
+	noLedgerYet(w, "/records", "/wt", "abc123")
+	wftest.Set(w, bd.ListByLabel("sp:E1"), []bd.Issue{})
 	wftest.Set(w, fsx.Exists(rec(ReportPath)), true)
 	wftest.Set(w, fsx.Exists("/wt"), true)
 	wftest.Set(w, shell.Observe(shell.Run("bash", sk+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "abc123").In("/wt")), shell.Result{Stdout: "status: clean\n"})
 	wftest.Set(w, shell.Observe(shell.Run("cat", rec(RunMDPath))), shell.Result{Stdout: "phase: finish\n"})
+	feedbackSourcesAre(w, "/wt", "/records", nil)
 	wftest.Set(w, git.Status("/wt"), git.StatusResult{Clean: true})
 	wftest.Set(w, shell.Observe(shell.Run("bash", sk+"/super-code/scripts/stop-run-processes", "--check", "/wt").In(".")), shell.Result{})
 	wftest.Set(w, bd.CloseEligible("E1"), []string{"E1"})
 	suiteReceiptIs(w, 0)
 	return w
+}
+
+// feedbackSourcesAre answers the observations of the analyst's source files in
+// the records root: every source whose name is in missing is absent (exit
+// nonzero, as cat and the roast script report a missing file), the others hold
+// "<source> text".
+func feedbackSourcesAre(w *wftest.World, workdir, records string, missing map[string]bool) {
+	answer := func(name string, obs wf.Observation[shell.Result], absentExit int) {
+		if missing[name] {
+			wftest.Set(w, obs, shell.Result{Exit: absentExit})
+			return
+		}
+		wftest.Set(w, obs, shell.Result{Stdout: name + " text"})
+	}
+	answer("friction", shell.Observe(shell.Run("cat", records+"/"+feedbackFrictionPath)), 1)
+	answer("ledger", shell.Observe(shell.Run("cat", records+"/"+FindingsPath)), 1)
+	answer("metrics", shell.Observe(shell.Run("cat", records+"/"+feedbackMetricsPath)), 1)
+	answer("roast", shell.Observe(shell.Run("bash", "-c", feedbackRoastScript, "feedback-roast", records).In(workdir)), 3)
+	answer("graph", shell.Observe(shell.Run("cat", records+"/"+treeDumpPath)), 1)
 }
 
 // suiteReceiptIs is the suite receipt in the finish world's records root: the
@@ -623,5 +648,114 @@ func TestFinishStallsOnExitZeroInvalidReceipt(t *testing.T) {
 			}
 			assertRouteOrder(t, tr.Route(), "finish/VerifyRecorded", "finish/StallStatus")
 		})
+	}
+}
+
+// feedbackFactsOf is the analyst-facts compute's output of an outermost finish
+// whose records root holds every source except those in missing.
+func feedbackFactsOf(t *testing.T, missing map[string]bool, adjust ...func(*wftest.World)) FeedbackFactsOut {
+	t.Helper()
+	params := finishParams(t)
+	p := filepath.Join(params[SkillsRootParam], "upstream-feedback", "analyst-prompt.md")
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p, []byte("Analyse the run.\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	params["skillVersion"] = "test"
+	w := finishWorld(params[SkillsRootParam])
+	feedbackSourcesAre(w, "/wt", "/records", missing)
+	for _, f := range adjust {
+		f(w)
+	}
+	tr := wftest.New(finishHarnessWith(true, readyReview), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t), wftest.WithOptions(Options{Autonomous: true})).
+		Run(wftest.SubmitAt("UpstreamFeedback", FeedbackDraft{Title: "t", Body: "b"}))
+	var facts FeedbackFactsOut
+	for _, rec := range tr.Journal() {
+		if rec.Kind == wf.JournalAccepted && rec.State == "FeedbackFacts" {
+			var d wf.AcceptedData
+			if err := json.Unmarshal(rec.Data, &d); err != nil {
+				t.Fatal(err)
+			}
+			if err := json.Unmarshal(d.Output, &facts); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	return facts
+}
+
+// A source is absent only when its file is missing: the present files reach
+// the analyst as their text, the missing ones as the absent value and on the
+// missing-sources line.
+func TestFeedbackSourcesAbsentOnlyWhenFileMissing(t *testing.T) {
+	facts := feedbackFactsOf(t, map[string]bool{"friction": true, "roast": true})
+	for name, c := range map[string]struct{ got, want string }{
+		"friction": {facts.Friction, "not recorded"}, "roast lines": {facts.RoastLines, "not recorded"},
+		"ledger": {facts.Ledger, "ledger text"}, "metrics": {facts.Metrics, "metrics text"}, "graph": {facts.Graph, "graph text"},
+	} {
+		if c.got != c.want {
+			t.Errorf("%s = %q, want %q", name, c.got, c.want)
+		}
+	}
+	if want := "detector lines, friction log, roast lines (not recorded)"; facts.MissingSources != want {
+		t.Errorf("missing sources %q, want %q", facts.MissingSources, want)
+	}
+	all := feedbackFactsOf(t, map[string]bool{"friction": true, "ledger": true, "metrics": true, "roast": true, "graph": true})
+	if want := "detector lines, friction log, " + FindingsPath + ", run metrics, roast lines, graph dump (not recorded)"; all.MissingSources != want {
+		t.Errorf("all missing: %q, want %q", all.MissingSources, want)
+	}
+	none := feedbackFactsOf(t, nil)
+	if none.MissingSources != "detector lines (not recorded)" || none.Friction != "friction text" {
+		t.Errorf("none missing: %+v", none)
+	}
+}
+
+// The roast script is absent (exit 3) only when no roast report exists; reports
+// without the verdict lines are a recorded source with nothing in it.
+func TestFeedbackRoastScript(t *testing.T) {
+	dir := t.TempDir()
+	run := func() (string, int) {
+		cmd := exec.Command("bash", "-c", feedbackRoastScript, "feedback-roast", dir)
+		out, err := cmd.Output()
+		code := 0
+		if ee, ok := err.(*exec.ExitError); ok {
+			code = ee.ExitCode()
+		} else if err != nil {
+			t.Fatal(err)
+		}
+		return string(out), code
+	}
+	if _, code := run(); code != 3 {
+		t.Fatalf("no report: exit %d, want 3", code)
+	}
+	report := filepath.Join(dir, "demo-roast-code-1.md")
+	if err := os.WriteFile(report, []byte("# r\nfinding text\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if out, code := run(); code != 0 || out != "" {
+		t.Errorf("report without verdict lines: exit %d out %q, want 0 and empty", code, out)
+	}
+	if err := os.WriteFile(report, []byte("super-roast verdict: Blocking (1 confirmed)\nnoise\ndelta vs prior: 1 new\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if out, code := run(); code != 0 || out != "super-roast verdict: Blocking (1 confirmed)\ndelta vs prior: 1 new\n" {
+		t.Errorf("verdict lines: exit %d out %q", code, out)
+	}
+}
+
+// A source's inline text is bounded; the cut says how much was kept.
+func TestFeedbackSourceTextIsBounded(t *testing.T) {
+	long := strings.Repeat("x", feedbackSourceMax+500)
+	facts := feedbackFactsOf(t, nil, func(w *wftest.World) {
+		wftest.Set(w, shell.Observe(shell.Run("cat", "/records/"+treeDumpPath)), shell.Result{Stdout: long})
+	})
+	want := strings.Repeat("x", feedbackSourceMax) + fmt.Sprintf("\n[truncated: first %d of %d bytes]", feedbackSourceMax, len(long))
+	if facts.Graph != want {
+		t.Errorf("graph text %d bytes, want the first %d bytes and the truncation note", len(facts.Graph), feedbackSourceMax)
+	}
+	if facts.Metrics != "metrics text" {
+		t.Errorf("a short source was altered: %q", facts.Metrics)
 	}
 }

@@ -296,6 +296,15 @@ type RoastInput struct {
 	// reporter and the report header; empty means the reporter infers it.
 	// superroast threads its profile param here; superauto sets none.
 	Profile string `json:"profile,omitempty"`
+	// Delta is the changed spec sections of a delta amend roast (ModeDesign):
+	// scouts review only these, and the judge filter judges only the groups
+	// anchored in them or new to the ledger. Empty means a full-spec roast.
+	Delta []string `json:"delta,omitempty"`
+	// Source is the ledger Source the round's confirmed findings are merged
+	// under at the round exit: design-roast, amend-roast or code-roast. The
+	// caller names it and nothing else of the merge; empty is a definition
+	// error (the pre-flight fails), never a default.
+	Source Source `json:"source,omitempty"`
 }
 
 // ProfileSource says where a roast report's profile line came from.
@@ -383,6 +392,11 @@ type RedesignInput struct {
 type RedesignResult struct {
 	Outcome RedesignOutcome     `json:"outcome"`
 	Amend   wf.Ref[AmendRecord] `json:"amend"`
+	// AmendRounds is the number of amend roasts the cycle ran (one per
+	// attempt that amended the specs: the first and each site-2 route-back);
+	// the caller raises roastDesignRound once for each, so the design cap is
+	// spent through it.
+	AmendRounds int `json:"amendRounds"`
 }
 
 // Terminal markers of the redesign sub-definition, one per RedesignOutcome.

@@ -1,0 +1,1075 @@
+package superauto
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"regexp"
+	"slices"
+	"strings"
+)
+
+// ledgerVersion is the findings.json schema version Parse accepts. Version 2
+// added the ledger-wide Seq; a version-1 file has unordered events and is
+// refused (fail closed), never stamped late.
+const ledgerVersion = 2
+
+// Source is where a ledger entry was first confirmed. It is a closed enum:
+// handle it with a switch, and add a value here only with a case in ownerOf.
+//
+// Per-task review findings have no source by design (spec Out of scope): the
+// task review returns a verdict, not typed findings. A disputed fix lands as
+// task-fix; whatever the task's one Fix leaves behind in the merged tree
+// reaches the ledger through FinalRev (final-review); a failed task ends at
+// Blocker with its blocker bead. The plan roast is the design roast
+// (skipPlanRoast skips it). spw-1b4.17 carries the test.
+type Source string
+
+const (
+	SourceDesignRoast Source = "design-roast"
+	SourceAmendRoast  Source = "amend-roast"
+	SourceCodeRoast   Source = "code-roast"
+	SourceFinalReview Source = "final-review"
+	SourceTaskFix     Source = "task-fix"
+)
+
+func (s Source) valid() bool {
+	switch s {
+	case SourceDesignRoast, SourceAmendRoast, SourceCodeRoast, SourceFinalReview, SourceTaskFix:
+		return true
+	}
+	return false
+}
+
+// Owner is the phase that owns an entry: design or code. OwnerAll is a query
+// value for OpenSet and CapEscalate (both owners); no entry carries it.
+type Owner string
+
+const (
+	OwnerDesign Owner = "design"
+	OwnerCode   Owner = "code"
+	OwnerAll    Owner = "all"
+)
+
+// ownerOf derives an entry's Owner from its Source. An unknown Source is a
+// programming error, never an empty Owner.
+func ownerOf(s Source) Owner {
+	switch s {
+	case SourceDesignRoast, SourceAmendRoast:
+		return OwnerDesign
+	case SourceCodeRoast, SourceFinalReview, SourceTaskFix:
+		return OwnerCode
+	}
+	panic(fmt.Sprintf("superauto: ledger source %q has no owner", string(s)))
+}
+
+// Status is an entry's lifecycle state, a closed enum.
+type Status string
+
+const (
+	StatusOpen      Status = "open"
+	StatusApplied   Status = "applied"
+	StatusDeferred  Status = "deferred"
+	StatusEscalated Status = "escalated"
+)
+
+func (s Status) valid() bool {
+	switch s {
+	case StatusOpen, StatusApplied, StatusDeferred, StatusEscalated:
+		return true
+	}
+	return false
+}
+
+// EventKind is a history event, a closed enum.
+type EventKind string
+
+const (
+	EventMerged    EventKind = "merged"
+	EventEscalated EventKind = "escalated"
+	EventKept      EventKind = "kept"
+	EventDeferred  EventKind = "deferred"
+	EventApplied   EventKind = "applied"
+	EventReopened  EventKind = "reopened"
+	EventHandedOff EventKind = "handed-off"
+	// EventClaimed is a design fixer's claim (writers 3 and 4), EventAttempt a
+	// code fix attempt or a route-back (writers 6 and 7, tagged with the site
+	// key). Both are history only, never a status change: settlement decides.
+	EventClaimed      EventKind = "claimed"
+	EventAttempt      EventKind = "attempt"
+	EventKeyAmbiguous EventKind = "key-ambiguous"
+)
+
+func (e EventKind) valid() bool {
+	switch e {
+	case EventMerged, EventEscalated, EventKept, EventDeferred, EventApplied, EventReopened, EventHandedOff,
+		EventClaimed, EventAttempt, EventKeyAmbiguous:
+		return true
+	}
+	return false
+}
+
+// DeferClass is the class of a deferral reason, a closed enum.
+type DeferClass string
+
+const (
+	DeferOutOfScope DeferClass = "out-of-scope"
+	DeferSuperseded DeferClass = "superseded"
+	DeferInfeasible DeferClass = "infeasible"
+)
+
+// LedgerEvent is one history entry of a ledger entry. Seq is the ledger-wide
+// order (see Ledger.Seq); Site is set on attempt events only.
+type LedgerEvent struct {
+	Seq      int       `json:"seq"`
+	Round    int       `json:"round"`
+	Source   Source    `json:"source"`
+	Event    EventKind `json:"event"`
+	Severity string    `json:"severity"`
+	Site     string    `json:"site,omitempty"`
+}
+
+// RoundMark records that a judging round ran: one per roast round exit and per
+// FinalRev exit, appended by Merge whether or not anything was confirmed.
+//
+// Unjudged names the entries whose group the round left with no panel verdict
+// (a panel cap, a lost or budget-stopped judge, an unverified panel): the
+// round is no judging round for them.
+type RoundMark struct {
+	Seq      int      `json:"seq"`
+	Source   Source   `json:"source"`
+	Round    int      `json:"round"`
+	Unjudged []string `json:"unjudged,omitempty"`
+}
+
+// LedgerEntry is one finding in the ledger. Mutate it only through the
+// transitions in this file (Ledger.Merge, Apply, Defer, Accept, Escalate, Keep,
+// Handoff, Reopen, Narrow, CapEscalate); no caller sets Status, Owner, Parked
+// or History directly.
+type LedgerEntry struct {
+	ID       string        `json:"id"`
+	Severity string        `json:"severity"`
+	Anchor   string        `json:"anchor"`
+	Text     string        `json:"text"`
+	Keys     []string      `json:"keys"`
+	Source   Source        `json:"source"`
+	Owner    Owner         `json:"owner"`
+	Status   Status        `json:"status"`
+	Reason   string        `json:"reason,omitempty"`
+	Bead     string        `json:"bead,omitempty"`
+	FixSHA   string        `json:"fixSha,omitempty"`
+	Parked   bool          `json:"parked,omitempty"`
+	History  []LedgerEvent `json:"history"`
+}
+
+// Ledger is the run's typed findings ledger: an immutable value type plus
+// pure transitions. It owns the shape, the identity of a finding, Merge, the
+// typed dispositions and their legality, the no-downgrade rule, the narrowing
+// rule, cap escalation, the per-owner open set, Parse and rendering. It does
+// not observe, write files, know state names, file beads or route; callers
+// (round exit edges, ledgerExit, Finish) do the I/O (ledger_io.go) and hand it
+// parsed values. A new transition or rule goes here, never in a caller. A
+// value is built fresh per state from the observed file and then discarded;
+// every transition returns a new Ledger and leaves its input unchanged.
+//
+// Seq is the ledger-wide order: every history event and every RoundMark takes
+// the next value, so "after" in settlement compares Seq, never round numbers
+// across sources. Entry-level transitions (Apply, Escalate, ...) leave their new
+// event's Seq zero; Update stamps it as the entry enters the ledger.
+type Ledger struct {
+	Version int            `json:"version"`
+	Seq     int            `json:"seq"`
+	Entries []LedgerEntry  `json:"entries"`
+	Rounds  []RoundMark    `json:"rounds"`
+	Counts  map[string]int `json:"counts"`
+	// RouteBacks counts each site's route-back visits (an exit's fix route,
+	// RouteBack), independent of entry ids: a finding whose id drifts between
+	// rounds still spends the site's budget (spw-1b4.34).
+	RouteBacks map[string]int `json:"routeBacks,omitempty"`
+}
+
+// NewLedger is the empty ledger: no finding confirmed yet.
+func NewLedger() Ledger {
+	return Ledger{Version: ledgerVersion, Entries: []LedgerEntry{}, Rounds: []RoundMark{}, Counts: map[string]int{}}
+}
+
+// ---------------------------------------------------------------- identity
+
+var (
+	reTagFixRegression = regexp.MustCompile(`\[fix-regression\]`)
+	reTagSeverity      = regexp.MustCompile(`\[(?:blocking|should-fix|nit|minor|fyi)\]`)
+	reStatusSuffix     = regexp.MustCompile(`\s*\((?:resolved|regressed|still-open|punch-listed|open)[^()]*\)\s*$`)
+	reRequirementID    = regexp.MustCompile(`(?:^|[^A-Za-z0-9_./-])([BR][0-9]+)\b`)
+	reFileLocation     = regexp.MustCompile(`(?:[\w~-]+/)*[\w~-]+\.[A-Za-z]\w*(?::\d+)?`)
+	reBaselineRow      = regexp.MustCompile(`(?:^|[^A-Za-z0-9_./-])(B[0-9]+)\b`)
+)
+
+// normText is the identity form of a claim: lower-cased, whitespace
+// collapsed, with the [fix-regression] tag, the severity label and a trailing
+// parenthesised reporter status suffix stripped.
+func normText(s string) string {
+	s = strings.Join(strings.Fields(strings.ToLower(s)), " ")
+	s = reTagFixRegression.ReplaceAllString(s, " ")
+	s = reTagSeverity.ReplaceAllString(s, " ")
+	s = strings.Join(strings.Fields(s), " ")
+	return strings.TrimSpace(reStatusSuffix.ReplaceAllString(s, ""))
+}
+
+// ledgerAnchor is the identity anchor of a location: the B<n>/R<n> id when it
+// names one, else the first file location with its line suffix, else the
+// location's first "; "-separated part, normalized as normText is.
+func ledgerAnchor(location string) string {
+	if m := reRequirementID.FindStringSubmatch(location); m != nil {
+		return m[1]
+	}
+	if m := reFileLocation.FindString(location); m != "" {
+		return m
+	}
+	first, _, _ := strings.Cut(location, "; ")
+	return normText(first)
+}
+
+// shapeID hashes an anchor and a claim into a 12-hex-digit id. Severity is
+// never part of it. It is called only by the per-shape id functions below.
+func shapeID(location, text string) (anchor, id string) {
+	anchor = ledgerAnchor(location)
+	sum := sha256.Sum256([]byte(anchor + "\n" + normText(text)))
+	return anchor, hex.EncodeToString(sum[:])[:12]
+}
+
+// RoastID is the id of a roast finding in its judge-stage form: the deduper's
+// RoastFinding and judgedConfirmed pass the same Location and Claim. The
+// reporter's ReportFinding text is never hashed.
+func RoastID(location, claim string) string { _, id := shapeID(location, claim); return id }
+
+// ReviewID is the id of a review finding: the Path and Title FindingKey uses.
+func ReviewID(path, title string) string { _, id := shapeID(path, title); return id }
+
+// DisputeID is the id of a fixer dispute.
+func DisputeID(location, text string) string { _, id := shapeID(location, text); return id }
+
+// Finding is the common input Merge takes. Build it with an adapter below;
+// never fill ID or Anchor by hand.
+type Finding struct {
+	ID       string
+	Severity string
+	Anchor   string
+	Text     string
+	Keys     []string
+}
+
+func newFinding(id, anchor, severity, text string, keys ...string) Finding {
+	return Finding{ID: id, Severity: severity, Anchor: anchor, Text: strings.TrimSpace(text), Keys: dedupeKeys(nil, keys)}
+}
+
+// RoastFindingInput adapts a roast finding in its judge-stage form (Location, Claim,
+// panel severity). Keys holds "[SEV] <location>" for the panel severity and
+// for each reporter severity of the same Location.
+func RoastFindingInput(location, claim, panelSeverity string, reporterSeverities ...string) Finding {
+	anchor, id := shapeID(location, claim)
+	loc := strings.TrimSpace(location)
+	keys := []string{"[" + panelSeverity + "] " + loc}
+	for _, s := range reporterSeverities {
+		keys = append(keys, "["+s+"] "+loc)
+	}
+	return newFinding(id, anchor, panelSeverity, claim, keys...)
+}
+
+// ReviewInput adapts a review finding; its Keys holds the FindingKey.
+func ReviewInput(f ReviewFinding) Finding {
+	anchor, id := shapeID(f.Path, f.Title)
+	return newFinding(id, anchor, f.Severity, f.Title, FindingKey(f.Path, f.Title))
+}
+
+// DisputeInput adapts a fixer dispute.
+func DisputeInput(location, text, severity string) Finding {
+	anchor, id := shapeID(location, text)
+	return newFinding(id, anchor, severity, text)
+}
+
+// NarrowingRow adapts a disposition row that narrows requirement-baseline row
+// B<n> and matches no entry (see Narrow).
+func NarrowingRow(baseline, text, severity string) Finding {
+	anchor, id := shapeID(baseline, text)
+	return newFinding(id, anchor, severity, text)
+}
+
+func dedupeKeys(have, add []string) []string {
+	out := append([]string{}, have...)
+	for _, k := range add {
+		seen := false
+		for _, h := range out {
+			if h == k {
+				seen = true
+				break
+			}
+		}
+		if !seen {
+			out = append(out, k)
+		}
+	}
+	return out
+}
+
+// ---------------------------------------------------------------- severity
+
+// ledgerSeverityRank orders severities; 0 is unknown. Only Blocking and Should-fix
+// findings become entries; every other severity only increments Counts.
+func ledgerSeverityRank(s string) int {
+	switch s {
+	case "Blocking":
+		return 4
+	case "Should-fix":
+		return 3
+	case "Nit", "Minor":
+		return 2
+	case "FYI":
+		return 1
+	}
+	return 0
+}
+
+func tracked(severity string) bool { return ledgerSeverityRank(severity) >= 3 }
+
+// -------------------------------------------------------------- transitions
+
+// ErrIllegalTransition is returned (wrapped) by a transition the entry's
+// status does not allow. The entry is returned unchanged.
+var ErrIllegalTransition = errors.New("illegal ledger transition")
+
+// DeferRefusal is the typed refusal of a deferral. Narrows names the B<n>
+// baseline row when the reason narrows one: the returned entry is then
+// escalated with that cause. Otherwise the reason was not one of the three
+// classes and the entry is returned unchanged, still open.
+type DeferRefusal struct {
+	Reason  string
+	Narrows string
+}
+
+func (r *DeferRefusal) Error() string {
+	if r.Narrows != "" {
+		return fmt.Sprintf("deferral %q narrows baseline row %s", r.Reason, r.Narrows)
+	}
+	return fmt.Sprintf("deferral reason %q is not out-of-scope: <non-goal>, superseded: <entry id> or infeasible: <evidence>", r.Reason)
+}
+
+// ParseDeferral parses a deferral reason into its class and detail.
+func ParseDeferral(reason string) (DeferClass, string, error) {
+	r := strings.TrimSpace(reason)
+	for _, c := range []DeferClass{DeferOutOfScope, DeferSuperseded, DeferInfeasible} {
+		if rest, ok := strings.CutPrefix(r, string(c)+":"); ok {
+			if detail := strings.TrimSpace(rest); detail != "" {
+				return c, detail, nil
+			}
+		}
+	}
+	return "", "", &DeferRefusal{Reason: reason}
+}
+
+func clone(e LedgerEntry) LedgerEntry {
+	e.Keys = append([]string{}, e.Keys...)
+	e.History = append([]LedgerEvent{}, e.History...)
+	return e
+}
+
+// stand is the event an entry's transition records: the round and source of
+// its latest history event, at the entry's current severity.
+func stand(e LedgerEntry, kind EventKind) LedgerEvent {
+	ev := LedgerEvent{Source: e.Source, Event: kind, Severity: e.Severity}
+	if n := len(e.History); n > 0 {
+		ev.Round, ev.Source = e.History[n-1].Round, e.History[n-1].Source
+	}
+	return ev
+}
+
+func illegal(e LedgerEntry, to string) error {
+	return fmt.Errorf("%w: %s entry %s cannot %s", ErrIllegalTransition, e.Status, e.ID, to)
+}
+
+func live(e LedgerEntry) bool { return e.Status == StatusOpen || e.Status == StatusEscalated }
+
+// Apply settles an open or escalated entry as applied, recording the fix bead
+// and SHA. FixSHA is a record only; nothing tests its ancestry.
+func Apply(e LedgerEntry, bead, fixSHA string) (LedgerEntry, error) {
+	if !live(e) {
+		return e, illegal(e, "apply")
+	}
+	e = clone(e)
+	e.Status, e.Reason, e.Bead, e.FixSHA = StatusApplied, "", bead, fixSHA
+	e.History = append(e.History, stand(e, EventApplied))
+	return e, nil
+}
+
+func setDeferred(e LedgerEntry, reason string) LedgerEntry {
+	e = clone(e)
+	e.Status, e.Reason = StatusDeferred, reason
+	e.History = append(e.History, stand(e, EventDeferred))
+	return e
+}
+
+// Defer defers an open or escalated entry. The reason must parse as one of the
+// three classes; any other form is a *DeferRefusal and the entry is returned
+// unchanged. A reason that names a B<n> baseline row narrows it: the entry is
+// returned escalated with the cause "narrows baseline row B<n>" (keeping id,
+// anchor and Source), together with a *DeferRefusal whose Narrows is set.
+func Defer(e LedgerEntry, reason string) (LedgerEntry, error) {
+	if !live(e) {
+		return e, illegal(e, "defer")
+	}
+	if m := reBaselineRow.FindStringSubmatch(reason); m != nil {
+		esc, err := Escalate(e, "narrows baseline row "+m[1])
+		if err != nil {
+			return e, err
+		}
+		return esc, &DeferRefusal{Reason: reason, Narrows: m[1]}
+	}
+	c, detail, err := ParseDeferral(reason)
+	if err != nil {
+		return e, err
+	}
+	return setDeferred(e, string(c)+": "+detail), nil
+}
+
+// DeferByHuman is a human's classed deferral (FindingDecision's decide): the
+// reason must parse as one of the three classes, and a reason that names a
+// B<n> row is the human's own scope call, not a narrowing.
+func DeferByHuman(e LedgerEntry, reason string) (LedgerEntry, error) {
+	if !live(e) {
+		return e, illegal(e, "defer")
+	}
+	c, detail, err := ParseDeferral(reason)
+	if err != nil {
+		return e, err
+	}
+	return setDeferred(e, string(c)+": "+detail), nil
+}
+
+// Accept is a human's decision to accept an open or escalated entry: it is
+// deferred as "out-of-scope: human accepted <reason>".
+func Accept(e LedgerEntry, reason string) (LedgerEntry, error) {
+	if !live(e) {
+		return e, illegal(e, "accept")
+	}
+	reason = strings.TrimSpace(reason)
+	if reason == "" {
+		return e, &DeferRefusal{Reason: reason}
+	}
+	return setDeferred(e, string(DeferOutOfScope)+": human accepted "+reason), nil
+}
+
+// Escalate escalates an open or escalated entry with a cause. Escalating an
+// already escalated entry records a new escalation (it needs a decision
+// again, see NeedsDecision).
+func Escalate(e LedgerEntry, cause string) (LedgerEntry, error) {
+	if !live(e) {
+		return e, illegal(e, "escalate")
+	}
+	e = clone(e)
+	e.Status, e.Reason = StatusEscalated, cause
+	e.History = append(e.History, stand(e, EventEscalated))
+	return e, nil
+}
+
+// Reopen returns an applied entry to open, history kept.
+func Reopen(e LedgerEntry) (LedgerEntry, error) {
+	if e.Status != StatusApplied {
+		return e, illegal(e, "reopen")
+	}
+	e = clone(e)
+	e.Status, e.Reason = StatusOpen, ""
+	e.History = append(e.History, stand(e, EventReopened))
+	return e, nil
+}
+
+// KeepEntry keeps an escalated entry escalated (a decision), setting Parked when
+// asked.
+func KeepEntry(e LedgerEntry, parked bool) (LedgerEntry, error) {
+	if e.Status != StatusEscalated {
+		return e, illegal(e, "keep")
+	}
+	e = clone(e)
+	e.Parked = e.Parked || parked
+	e.History = append(e.History, stand(e, EventKept))
+	return e, nil
+}
+
+// Handoff records the fix bead on an open design-owned entry and moves its
+// Owner to code. The entry stays open: the design open set no longer holds
+// it, the code and all open sets still do.
+func Handoff(e LedgerEntry, bead string) (LedgerEntry, error) {
+	if e.Status != StatusOpen || e.Owner != OwnerDesign {
+		return e, illegal(e, "hand off")
+	}
+	e = clone(e)
+	e.Owner, e.Bead = OwnerCode, bead
+	e.History = append(e.History, stand(e, EventHandedOff))
+	return e, nil
+}
+
+// NeedsDecision is true for an escalated entry with no decision (a kept event)
+// after its latest escalation.
+func NeedsDecision(e LedgerEntry) bool {
+	if e.Status != StatusEscalated {
+		return false
+	}
+	for i := len(e.History) - 1; i >= 0; i-- {
+		switch e.History[i].Event {
+		case EventKept:
+			return false
+		case EventEscalated:
+			return true
+		}
+	}
+	return true
+}
+
+// ------------------------------------------------------- ledger-level moves
+
+func (l Ledger) index(id string) int {
+	for i, e := range l.Entries {
+		if e.ID == id {
+			return i
+		}
+	}
+	return -1
+}
+
+// Entry returns the entry with the id.
+func (l Ledger) Entry(id string) (LedgerEntry, bool) {
+	if i := l.index(id); i >= 0 {
+		return clone(l.Entries[i]), true
+	}
+	return LedgerEntry{}, false
+}
+
+func (l Ledger) copied() Ledger {
+	out := Ledger{Version: l.Version, Seq: l.Seq, Entries: make([]LedgerEntry, len(l.Entries)),
+		Rounds: make([]RoundMark, len(l.Rounds)), Counts: map[string]int{}}
+	for i, m := range l.Rounds {
+		m.Unjudged = slices.Clone(m.Unjudged)
+		out.Rounds[i] = m
+	}
+	for i, e := range l.Entries {
+		out.Entries[i] = clone(e)
+	}
+	for k, v := range l.Counts {
+		out.Counts[k] = v
+	}
+	if len(l.RouteBacks) > 0 {
+		out.RouteBacks = map[string]int{}
+		for k, v := range l.RouteBacks {
+			out.RouteBacks[k] = v
+		}
+	}
+	if out.Version == 0 {
+		out.Version = ledgerVersion
+	}
+	return out
+}
+
+// next takes the next ledger-wide Seq.
+func (l *Ledger) next() int { l.Seq++; return l.Seq }
+
+// put stores e at index i, stamping each new (Seq zero) history event with
+// the next Seq in order.
+func (l *Ledger) put(i int, e LedgerEntry) {
+	e = clone(e)
+	for j := range e.History {
+		if e.History[j].Seq == 0 {
+			e.History[j].Seq = l.next()
+		}
+	}
+	l.Entries[i] = e
+}
+
+// Update returns the ledger with the entry (matched by ID) replaced by e, a
+// result of a transition.
+func (l Ledger) Update(e LedgerEntry) Ledger {
+	out := l.copied()
+	if i := out.index(e.ID); i >= 0 {
+		out.put(i, e)
+	}
+	return out
+}
+
+// Merge folds one round's confirmed findings of a source into the ledger. It
+// is pure and never fails. A new Blocking/Should-fix id appends an open entry;
+// any other new severity only increments Counts. A known id appends a merged
+// event and never a second entry; an applied entry it sees again is reopened.
+// A known id at a lower severity keeps its severity and is escalated as
+// "contested by <source>: <reason>" (the panel's severities are compared with
+// the panel's, so a profile demotion never reads as a downgrade); a higher
+// severity raises the entry's. Both rules apply in that order: an applied
+// entry confirmed at a lower severity is reopened, then escalated as contested.
+// The round's RoundMark is appended last, after every event of the round.
+func (l Ledger) Merge(source Source, round int, confirmed []Finding) Ledger {
+	out := l.copied()
+	owner := ownerOf(source)
+	for _, f := range confirmed {
+		i := out.index(f.ID)
+		if i < 0 {
+			if !tracked(f.Severity) {
+				out.Counts[f.Severity]++
+				continue
+			}
+			out.Entries = append(out.Entries, LedgerEntry{
+				ID: f.ID, Severity: f.Severity, Anchor: f.Anchor, Text: f.Text, Keys: dedupeKeys(nil, f.Keys),
+				Source: source, Owner: owner, Status: StatusOpen,
+				History: []LedgerEvent{{Seq: out.next(), Round: round, Source: source, Event: EventMerged, Severity: f.Severity}},
+			})
+			continue
+		}
+		e := out.Entries[i]
+		e.Keys = dedupeKeys(e.Keys, f.Keys)
+		e.History = append(e.History, LedgerEvent{Seq: out.next(), Round: round, Source: source, Event: EventMerged, Severity: f.Severity})
+		if e.Status == StatusApplied {
+			e.Status, e.Reason = StatusOpen, ""
+			e.History = append(e.History, LedgerEvent{Seq: out.next(), Round: round, Source: source, Event: EventReopened, Severity: f.Severity})
+		}
+		switch old, now := ledgerSeverityRank(e.Severity), ledgerSeverityRank(f.Severity); {
+		case now > old:
+			e.Severity = f.Severity
+		case now < old && live(e):
+			e.Status = StatusEscalated
+			e.Reason = fmt.Sprintf("contested by %s: reported %s after %s", source, f.Severity, e.Severity)
+			e.History = append(e.History, LedgerEvent{Seq: out.next(), Round: round, Source: source, Event: EventEscalated, Severity: f.Severity})
+		}
+		out.Entries[i] = e
+	}
+	out.Rounds = append(out.Rounds, RoundMark{Seq: out.next(), Source: source, Round: round})
+	return out
+}
+
+// Narrow is the coverage gap rule (spec I4): a disposition row that names the
+// B<n> baseline row as out-of-scope escalates the entry it settles, `match`
+// being an id or a legacy key, with the cause "narrows baseline row B<n>",
+// keeping its id, anchor and Source. A row that matches no entry is first
+// merged as a new entry of the producer's own Source (code-roast, design-roast
+// or amend-roast), anchored at B<n> with the row's text, then escalated the
+// same way. Producers call this and carry no copy of the rule.
+func Narrow(l Ledger, producer Source, round int, match, baseline string, row Finding) (Ledger, error) {
+	resolved, e, r := l.Resolve(ownerOf(producer), match)
+	switch r {
+	case Resolved:
+		esc, err := Escalate(e, "narrows baseline row "+baseline)
+		if err != nil {
+			return l, err
+		}
+		return resolved.Update(esc), nil
+	case Ambiguous:
+		// No entry is settled; each holder records the key-ambiguous event.
+		return resolved, nil
+	}
+	out := l.Merge(producer, round, []Finding{row})
+	e, ok := out.Entry(row.ID)
+	if !ok {
+		return l, fmt.Errorf("narrowing row %s has severity %q, which is not tracked", baseline, row.Severity)
+	}
+	esc, err := Escalate(e, "narrows baseline row "+baseline)
+	if err != nil {
+		return l, err
+	}
+	return out.Update(esc), nil
+}
+
+// CapEscalate turns the owner's open entries into "escalated: cap reached"; it
+// never drops one. OwnerAll covers both owners.
+func CapEscalate(l Ledger, owner Owner) Ledger {
+	out := l.copied()
+	for i, e := range out.Entries {
+		if e.Status == StatusOpen && (owner == OwnerAll || e.Owner == owner) {
+			esc, _ := Escalate(e, "cap reached")
+			out.put(i, esc)
+		}
+	}
+	return out
+}
+
+// Known is the I5 filter predicate: true only for a deferred entry. An applied
+// entry is never known, so its re-report reaches the judges.
+func (l Ledger) Known(id string) bool {
+	i := l.index(id)
+	return i >= 0 && l.Entries[i].Status == StatusDeferred
+}
+
+// OpenSet is the owner's open and escalated entries; OwnerAll holds both
+// owners'.
+func (l Ledger) OpenSet(owner Owner) []LedgerEntry {
+	var out []LedgerEntry
+	for _, e := range l.Entries {
+		if live(e) && (owner == OwnerAll || e.Owner == owner) {
+			out = append(out, clone(e))
+		}
+	}
+	return out
+}
+
+// ------------------------------------------------------- claims and settling
+
+// Claim records a design fixer's claimed event (writers 3 and 4) on each id
+// that names an open design entry; any other id is ignored. A claim is
+// history, never a status change: Settle decides.
+func (l Ledger) Claim(ids []string) Ledger {
+	out := l.copied()
+	for _, id := range ids {
+		if i := out.index(id); i >= 0 && out.Entries[i].Status == StatusOpen && out.Entries[i].Owner == OwnerDesign {
+			e := clone(out.Entries[i])
+			e.History = append(e.History, stand(e, EventClaimed))
+			out.put(i, e)
+		}
+	}
+	return out
+}
+
+// Attempt records one attempt event tagged with the site key on each id that
+// names an open entry (writers 6 and 7); any other id is ignored.
+func (l Ledger) Attempt(site string, ids []string) Ledger {
+	out := l.copied()
+	for _, id := range ids {
+		if i := out.index(id); i >= 0 && out.Entries[i].Status == StatusOpen {
+			e := clone(out.Entries[i])
+			ev := stand(e, EventAttempt)
+			ev.Site = site
+			e.History = append(e.History, ev)
+			out.put(i, e)
+		}
+	}
+	return out
+}
+
+// RouteBack is one route-back visit at the site: an attempt on each id and
+// one more visit counted for the site.
+func (l Ledger) RouteBack(site string, ids []string) Ledger {
+	out := l.Attempt(site, ids)
+	if out.RouteBacks == nil {
+		out.RouteBacks = map[string]int{}
+	}
+	out.RouteBacks[site]++
+	return out
+}
+
+// Attempts is the entry's number of attempt events at the site.
+func Attempts(e LedgerEntry, site string) int {
+	n := 0
+	for _, ev := range e.History {
+		if ev.Event == EventAttempt && ev.Site == site {
+			n++
+		}
+	}
+	return n
+}
+
+// confirmation is true for the events that confirm a finding.
+func confirmation(k EventKind) bool { return k == EventMerged || k == EventReopened }
+
+// claims is true for the events that claim an entry of the owner (spec I2
+// Claims): a design entry only by a fixer's claimed event, never by the
+// route-back attempt an exit records; a code entry by an attempt (its fix
+// bead) or the design hand-off.
+func claims(k EventKind, o Owner) bool {
+	if o == OwnerDesign {
+		return k == EventClaimed
+	}
+	return k == EventAttempt || k == EventHandedOff
+}
+
+// claimSeq is the Seq of the entry's first claim after its latest
+// confirmation, or 0 when it has none: a confirmation after a claim means the
+// fix did not hold.
+func claimSeq(e LedgerEntry) int {
+	for i := len(e.History) - 1; i >= 0; i-- {
+		if confirmation(e.History[i].Event) {
+			for _, ev := range e.History[i+1:] {
+				if claims(ev.Event, e.Owner) {
+					return ev.Seq
+				}
+			}
+			return 0
+		}
+	}
+	return 0
+}
+
+// judges is true when a round of the source judges entries of the owner:
+// design-roast and amend-roast rounds judge design entries, code-roast rounds
+// and FinalRev code entries. A task-fix merge is no judging round.
+func judges(s Source, o Owner) bool {
+	switch s {
+	case SourceDesignRoast, SourceAmendRoast:
+		return o == OwnerDesign
+	case SourceCodeRoast, SourceFinalReview:
+		return o == OwnerCode
+	}
+	return false
+}
+
+// Landing is the caller's observation of whether an entry's change landed
+// (spec I2 condition 1): the bead whose `entry: <id>` line names it closed
+// merged with FixSHA the integration tip (code), or the amend's changed set
+// holding its anchor or a following full-spec round with FixSHA HEAD (design).
+// ok false leaves the entry open.
+type Landing func(e LedgerEntry) (bead, fixSHA string, ok bool)
+
+// Settle is the only path to applied (spec I2). A live entry of the owner
+// (OwnerAll: both) becomes applied when all three hold: it was claimed after
+// its latest confirmation, so no Merge confirmed it after the claim; a judging
+// round of its owner has a RoundMark after the claim; and landed reports its
+// change landed. Otherwise it is left as it is.
+func (l Ledger) Settle(owner Owner, landed Landing) Ledger {
+	out := l.copied()
+	for i, e := range out.Entries {
+		if !live(e) || (owner != OwnerAll && e.Owner != owner) {
+			continue
+		}
+		c := claimSeq(e)
+		if c == 0 || !out.judgedAfter(e, c) {
+			continue
+		}
+		bead, sha, ok := landed(clone(e))
+		if !ok {
+			continue
+		}
+		if bead == "" {
+			bead = e.Bead
+		}
+		applied, err := Apply(e, bead, sha)
+		if err == nil {
+			out.put(i, applied)
+		}
+	}
+	return out
+}
+
+// judgedAfter is true when a judging round of the entry's owner, one that
+// did not leave the entry unjudged, has a RoundMark after seq.
+func (l Ledger) judgedAfter(e LedgerEntry, seq int) bool {
+	for _, m := range l.Rounds {
+		if m.Seq > seq && judges(m.Source, e.Owner) && !slices.Contains(m.Unjudged, e.ID) {
+			return true
+		}
+	}
+	return false
+}
+
+// WithUnjudged records on the ledger's latest RoundMark the ids the round
+// left unjudged.
+func (l Ledger) WithUnjudged(ids []string) Ledger {
+	out := l.copied()
+	if n := len(out.Rounds); n > 0 && len(ids) > 0 {
+		out.Rounds[n-1].Unjudged = append(slices.Clone(out.Rounds[n-1].Unjudged), ids...)
+	}
+	return out
+}
+
+// WithBead records the bead the epic holds for an entry (its `entry: <id>`
+// line), which an exit adopts at a visit: an effect's result is not in bind
+// scope, so a filed bead is found by its line at the next visit. It records
+// no event.
+func (l Ledger) WithBead(id, bead string) Ledger {
+	out := l.copied()
+	if i := out.index(id); i >= 0 && bead != "" {
+		out.Entries[i].Bead = bead
+	}
+	return out
+}
+
+// ---------------------------------------------------------------- work set
+
+// Work is one exit visit's split of the owner's entries (spec I3): Decide holds
+// every undecided escalation (the entries at the budget, just escalated, among
+// them), RouteBack the open entries still under the site's budget.
+type Work struct {
+	Decide    []LedgerEntry
+	RouteBack []LedgerEntry
+}
+
+// WorkSet splits the owner's entries for a visit to the site with the budget:
+// an open entry with fewer attempts at the site than the budget routes back; an
+// open entry at the budget becomes "escalated: cap reached" (never dropped) and
+// joins the undecided escalations. Budget 0 is escalate-only (Finish). Once
+// the site's route-back visits reach the budget, every open entry is at it,
+// whatever its own attempts.
+func (l Ledger) WorkSet(owner Owner, site string, budget int) (Ledger, Work) {
+	out := l.copied()
+	var w Work
+	if out.RouteBacks[site] >= budget {
+		budget = 0
+	}
+	for i, e := range out.Entries {
+		if owner != OwnerAll && e.Owner != owner {
+			continue
+		}
+		switch {
+		case e.Status == StatusOpen && Attempts(e, site) < budget:
+			w.RouteBack = append(w.RouteBack, clone(e))
+		case e.Status == StatusOpen:
+			esc, _ := Escalate(e, "cap reached")
+			out.put(i, esc)
+			w.Decide = append(w.Decide, clone(out.Entries[i]))
+		case NeedsDecision(e):
+			w.Decide = append(w.Decide, clone(e))
+		}
+	}
+	return out, w
+}
+
+// WorkItems renders entries as a fixer's work items: "<id> [SEV] <anchor>"
+// followed by the entry's full Text, indented, one blank line between items.
+func WorkItems(entries []LedgerEntry) string {
+	var b strings.Builder
+	for i, e := range entries {
+		if i > 0 {
+			b.WriteString("\n")
+		}
+		fmt.Fprintf(&b, "%s [%s] %s\n", e.ID, e.Severity, e.Anchor)
+		for _, line := range strings.Split(strings.TrimSpace(e.Text), "\n") {
+			b.WriteString("  " + line + "\n")
+		}
+	}
+	return b.String()
+}
+
+// Resolution is Resolve's outcome.
+type Resolution int
+
+const (
+	Unmatched Resolution = iota
+	Resolved
+	Ambiguous
+)
+
+// Resolve settles a disposition row to an entry: by id when one matches, else
+// by a legacy key exactly one entry of the owner (OwnerAll: any) holds. A key
+// several entries hold settles none of them: each gains a key-ambiguous event
+// in the returned ledger, and the result is Ambiguous.
+func (l Ledger) Resolve(owner Owner, idOrKey string) (Ledger, LedgerEntry, Resolution) {
+	if e, ok := l.Entry(idOrKey); ok {
+		return l, e, Resolved
+	}
+	var holders []int
+	for i, e := range l.Entries {
+		if owner != OwnerAll && e.Owner != owner {
+			continue
+		}
+		for _, k := range e.Keys {
+			if k == idOrKey {
+				holders = append(holders, i)
+				break
+			}
+		}
+	}
+	switch len(holders) {
+	case 0:
+		return l, LedgerEntry{}, Unmatched
+	case 1:
+		return l, clone(l.Entries[holders[0]]), Resolved
+	}
+	out := l.copied()
+	for _, i := range holders {
+		e := clone(out.Entries[i])
+		e.History = append(e.History, stand(e, EventKeyAmbiguous))
+		out.put(i, e)
+	}
+	return out, LedgerEntry{}, Ambiguous
+}
+
+// ---------------------------------------------------------- Parse and render
+
+// Parse reads findings.json. Empty input (a missing file) is the empty ledger;
+// malformed input is an error, so the caller fails closed instead of reading a
+// corrupt ledger as empty.
+func Parse(s string) (Ledger, error) {
+	if strings.TrimSpace(s) == "" {
+		return NewLedger(), nil
+	}
+	var l Ledger
+	if err := json.Unmarshal([]byte(s), &l); err != nil {
+		return Ledger{}, fmt.Errorf("findings ledger unreadable: %w", err)
+	}
+	if l.Version != ledgerVersion {
+		return Ledger{}, fmt.Errorf("findings ledger unreadable: version %d, want %d", l.Version, ledgerVersion)
+	}
+	for _, m := range l.Rounds {
+		if !m.Source.valid() {
+			return Ledger{}, fmt.Errorf("findings ledger unreadable: a round mark has source %q", m.Source)
+		}
+	}
+	for _, e := range l.Entries {
+		if e.ID == "" || !e.Source.valid() || !e.Status.valid() || (e.Owner != OwnerDesign && e.Owner != OwnerCode) {
+			return Ledger{}, fmt.Errorf("findings ledger unreadable: entry %q has an unknown id, source, owner or status", e.ID)
+		}
+		for _, ev := range e.History {
+			if !ev.Event.valid() || !ev.Source.valid() {
+				return Ledger{}, fmt.Errorf("findings ledger unreadable: entry %s has an unknown history event", e.ID)
+			}
+		}
+	}
+	return l.copied(), nil
+}
+
+// Render is the findings.json content.
+func (l Ledger) Render() string {
+	b, err := json.MarshalIndent(l.copied(), "", "  ")
+	if err != nil {
+		panic(err) // a Ledger of plain strings and ints always marshals
+	}
+	return string(b) + "\n"
+}
+
+func oneLineText(s string) string { return strings.Join(strings.Fields(s), " ") }
+
+// OpenFindings returns "<id> [SEV] <anchor>" for each open or escalated
+// Blocking/Should-fix entry. RootPendingLine and RootAcceptance pass its
+// result in (replacing the openLedgerFindings stub in rootgate.go), so ready is
+// false while any is present.
+func (l Ledger) OpenFindings() []string {
+	var out []string
+	for _, e := range l.Entries {
+		if live(e) && tracked(e.Severity) {
+			out = append(out, fmt.Sprintf("%s [%s] %s", e.ID, e.Severity, e.Anchor))
+		}
+	}
+	return out
+}
+
+// RenderOpenIssues is the report's Open issues lines: every open or escalated
+// entry, with its cause when escalated.
+func RenderOpenIssues(l Ledger) []string {
+	var out []string
+	for _, e := range l.Entries {
+		if !live(e) {
+			continue
+		}
+		line := fmt.Sprintf("%s [%s] %s: %s", e.ID, e.Severity, e.Anchor, oneLineText(e.Text))
+		if e.Status == StatusEscalated {
+			line += " (escalated: " + e.Reason + ")"
+		}
+		out = append(out, line)
+	}
+	return out
+}
+
+// RenderNeedsDecision is the report's Needs your decision lines: parked
+// escalations.
+func RenderNeedsDecision(l Ledger) []string {
+	var out []string
+	for _, e := range l.Entries {
+		if e.Status == StatusEscalated && e.Parked {
+			out = append(out, fmt.Sprintf("%s [%s] %s: %s (escalated: %s)", e.ID, e.Severity, e.Anchor, oneLineText(e.Text), e.Reason))
+		}
+	}
+	return out
+}
+
+// RenderDeferred is the report's deferred-with-reason lines.
+func RenderDeferred(l Ledger) []string {
+	var out []string
+	for _, e := range l.Entries {
+		if e.Status == StatusDeferred {
+			out = append(out, fmt.Sprintf("%s [%s] %s: deferred: %s", e.ID, e.Severity, e.Anchor, e.Reason))
+		}
+	}
+	return out
+}

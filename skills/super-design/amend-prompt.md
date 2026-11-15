@@ -9,6 +9,9 @@ The caller validates the record with `scripts/amend-check --loop [LOOP]` and, on
 restores the spec files to HEAD and re-dispatches once with the reject lines. Only that
 re-dispatch fills the rejects block; a first dispatch replaces the whole `## Previous attempt rejected`
 block with `none — first attempt`. The caller never acts on a record amend-check has not passed.
+After the amend roast, the run may route the cycle back to the designer while an amend round is
+left: the earlier attempt's amendment is committed, and the dispatch's work items are only the
+findings the amend roast still confirms.
 
 ```
 Task tool (general-purpose), model tier: strong:
@@ -39,6 +42,8 @@ Task tool (general-purpose), model tier: strong:
       they outrank every restatement of them in the specs)
     - Spec files you may edit, root first, then nested: [SPEC_PATHS]
     - Findings ledger: [LEDGER_PATH]
+    - Ledger work items: [LEDGER_WORK_ITEMS] (the run's open design findings, one each: a line
+      `<id> [SEV] <anchor>` followed by the finding's full text, indented)
     - Step-back record: [STEP_BACK_PATH]
     - Task-tree dump: [TASK_TREE_DUMP_PATH] (the output of `bd list --label sp:<root> --all --json`:
       the existing beads, so your `work:` items extend the tree and do not duplicate it)
@@ -55,6 +60,15 @@ Task tool (general-purpose), model tier: strong:
     ## Previous attempt rejected
     [REJECTS — the previous amend-check `reject:` lines, verbatim. The spec files have been
     restored to HEAD, so this attempt starts clean. Fix every reject line.]
+
+    ## Work items
+    In your structured result, list in `claimed` the id of every work item your amendment fixes
+    in the specs, and in `deferrals` each one that is not real or out of the design's scope, as
+    `entry` (the id) and `reason` (`out-of-scope: <the spec non-goal>`, `superseded: <the other
+    item's id>` or `infeasible: <evidence>`). The next amend roast judges every claimed item's
+    section; a finding it confirms again stays open. When the work items are a route-back (the
+    cycle's earlier amendment is already committed), amend on top of it: record lastGood as the
+    current HEAD, change only what those items need, and write a fresh record for them.
 
     ## What to decide
     For each open key, decide exactly one:

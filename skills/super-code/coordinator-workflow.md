@@ -137,7 +137,7 @@ never a shared location.
 
 `deferSweep` is **optional**: `true` means the caller runs the full-suite sweep itself (super-auto
 runs one after its fix loop exits). Finish then skips the sweep, tells the final reviewer it was
-deferred, and returns `sweep: "SWEEP DEFERRED (caller-owned)"`.
+deferred, and returns `sweep: "not-run: engine sweep follows"`.
 
 `reviewRunFile` is **optional for standalone invocations**: the exact Git-relative caller
 `run.md` path. When the caller commits a current pending review-collection intent before
@@ -1619,7 +1619,7 @@ and no usable clusters)`. A null single review keeps today's `FINAL REVIEW UNAVA
 
 **The sweep runs here, once, before the final review — mandatory whenever work landed, unless the
 caller set `deferSweep`** (then no sweep dispatches, the final reviewer is told it was deferred, and
-`sweep` returns `SWEEP DEFERRED (caller-owned)`). It runs
+`sweep` returns `not-run: engine sweep follows`). It runs
 `config.sweep` exactly as declared, or, undeclared, the project's full test command under the
 project's execution envelope. Its one-line summary starts with the tip SHA it measured (or reads
 `MEASUREMENT INVALID: <cause>`), is appended to the ledger as a `Sweep:` line, returned as `sweep`,

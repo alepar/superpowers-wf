@@ -121,15 +121,87 @@ func assembleOpenIssues(in ReportInput, openConfirmed []ReportFinding) []openIss
 	for _, f := range keptFindings(in.Review.Findings) {
 		all = append(all, openIssue{f.Severity, f.Title + " (" + f.Path + ")", in.FinalReviewPath})
 	}
+	listed := map[string]bool{}
+	for _, f := range keptFindings(in.Review.Findings) {
+		listed[FindingKey(f.Path, f.Title)] = true
+	}
 	for _, f := range openConfirmed {
 		all = append(all, openIssue{f.Severity, f.Claim + " (" + f.Location + ")", in.RoastReportPath})
+		listed[roastFindingKey(f)] = true
 	}
+	all = append(all, ledgerOpenIssues(in.Ledger, listed, in.Records)...)
 	sort.SliceStable(all, func(i, j int) bool { return severityRank(all[i].severity) < severityRank(all[j].severity) })
 	for _, u := range in.Untested {
 		all = append(all, openIssue{"Untested", u, ""})
 	}
 	return all
 }
+
+// ledgerOpenIssues are the ledger's open and escalated entries the review and
+// roast lists do not already show (by a key the entry holds), each with its
+// escalation cause and its bead.
+func ledgerOpenIssues(l *Ledger, listed map[string]bool, records string) []openIssue {
+	if l == nil {
+		return nil
+	}
+	var out []openIssue
+	for _, e := range l.OpenSet(OwnerAll) {
+		if slices.ContainsFunc(e.Keys, func(k string) bool { return listed[k] }) {
+			continue
+		}
+		summary := e.Text + " (" + e.Anchor + "; ledger " + e.ID + ")"
+		if e.Status == StatusEscalated {
+			summary += " escalated: " + e.Reason
+		}
+		if e.Bead != "" {
+			summary += " [bead " + e.Bead + "]"
+		}
+		out = append(out, openIssue{e.Severity, summary, resolveRecords(records, FindingsPath)})
+	}
+	return out
+}
+
+// ledgerDecisionLines are the ledger's parked escalations (Needs your
+// decision).
+func ledgerDecisionLines(l *Ledger) []string {
+	if l == nil {
+		return nil
+	}
+	return RenderNeedsDecision(*l)
+}
+
+// ledgerDeferredLines are the ledger's deferred entries with their reasons.
+func ledgerDeferredLines(l *Ledger) []string {
+	if l == nil {
+		return nil
+	}
+	var out []string
+	for _, line := range RenderDeferred(*l) {
+		out = append(out, "- "+oneLine(line))
+	}
+	return out
+}
+
+// reportLedger reads the ledger for a report: nil and an Untested line when it
+// is unreadable, nil alone when the run has none.
+func reportLedger(c wf.Ctx, in *ReportInput) {
+	lr, err := wf.Observed(c, reportLedgerObs)
+	if err != nil {
+		in.Untested = append(in.Untested, "findings ledger unreadable; its open findings are not listed")
+		return
+	}
+	l, err := Parse(lr.Stdout)
+	if err != nil {
+		in.Untested = append(in.Untested, "findings ledger unreadable; its open findings are not listed")
+		return
+	}
+	if len(l.Entries) > 0 {
+		in.Ledger = &l
+	}
+}
+
+// reportLedgerObs is the report's ledger read (the ledger I/O pair's).
+var reportLedgerObs = ledgerObservation()
 
 // heldResumeLine is the hand-back's resume command beside the held tasks
 // (section C4 of the escalation-and-recovery plan): the open blocker beads
