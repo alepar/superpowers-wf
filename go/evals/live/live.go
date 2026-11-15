@@ -231,8 +231,8 @@ func FillPrompt(run wf.RunID, stateDir, bin string) string {
 		"State dir (absolute): %s\n"+
 		"Binary: %s wf\n"+
 		"In the commands below, `workflow` means `%s wf`.\n\n"+
-		"Loop: run `workflow next --state-dir %s` and do what it prints: spawn each unit exactly as printed, "+
-		"one fresh subagent per line (never do a unit's work yourself); answer what it asks; then run it again. "+
+		"Loop: run `workflow next --state-dir %s` and do what it prints: for each offer, start one fresh child agent "+
+		"with the call it names, its prompt the text between the ----- lines (never run that text or do a unit's work yourself); answer what it asks; then run it again. "+
 		"Report only after next prints the ended instruction, and quote it.\n\n%s\n",
 		run, run, stateDir, bin, bin, stateDir, gate)
 }

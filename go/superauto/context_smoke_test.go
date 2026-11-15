@@ -67,10 +67,13 @@ func TestIssuedInstructionsCarryFreshContextUnderEachHarness(t *testing.T) {
 			}
 			out := wf.RenderNext(wf.NextResult{Instructions: agents}, h.harness, func(verb string, args ...string) string { return verb })
 			for _, in := range agents {
+				// The offer names the spawn call; the brief follows between
+				// its lines (coordinator protocol I1).
 				var line string
-				for _, l := range strings.Split(out, "\n") {
-					if strings.HasPrefix(l, "spawn "+in.Name+": ") {
-						line = l
+				lines := strings.Split(out, "\n")
+				for i, l := range lines {
+					if strings.HasPrefix(l, "start a child agent for "+in.Name+" with ") && i+2 < len(lines) {
+						line = l + "\n" + lines[i+2]
 					}
 				}
 				if !strings.Contains(line, h.spawnForm) || !strings.Contains(line, "--claim") || strings.Contains(line, "fork\"") {
