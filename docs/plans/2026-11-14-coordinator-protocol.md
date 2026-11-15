@@ -229,3 +229,39 @@ deleted what they delete.
 - The bootstrap is under 2 KB on Claude and Codex, and no coordinator calls `started`.
 - An e2e roast with a fan-out larger than the harness's limit completes with zero expiries and
   every child's transcript attached, on both harnesses. Main or e2e confirms.
+
+## E. After the first e2e check (2026-11-14, evidence/phase3-roast and phase3b-orphan)
+
+The check passed its bar (0 expiries, every transcript engine-resolved, one-line briefs,
+coordinator share about 29%). Three rulings from what it found:
+
+E1. **`wf prompt` prints one small page; the body is a file.** 5 of 48 Claude judges ended without
+`done`: a child read a part file and a 34 KB spec in one call, the harness truncated the output,
+and the Submission rules were in the lost part. Part files go. `wf prompt` prints, always under
+2 KB: who the child is, the finishing rules (validate, done, failed, blocked), and the paths to
+read, with the instruction body as the first path. The child reads the body with its harness's
+file reader, which pages large files itself. The body's last line repeats the finishing commands.
+No rule a child must obey lives only in the body. This replaces `promptInlineMax` and the choice
+between trimming Finishing and raising the cap.
+
+E2. **A child that ended without `done` is a died attempt, at once.** When a claimed child's
+transcript shows it ended with no `done` or `failed`, the engine records it then, not at the stall
+threshold. The default retry offers the unit again with a `Degraded` record; the coordinator just
+sees a unit to spawn. Adapters declare "children die with their coordinator", and a new session's
+first `next` re-offers every old-session claim (main's fix, agreed).
+
+E3. **The cap step is concrete, and a refused spawn costs nothing.** Coordinators ran 8-9 in
+flight against a limit of 20, and with n above the limit Codex refused four spawns the engine
+never heard about.
+- `n` becomes optional. Where the adapter can read the harness's own limit (Codex `max_threads`),
+  `next --wait` offers up to that limit minus the children claimed and alive, and prints the number
+  and where it came from. This is the harness's number read by its adapter, not a framework cap.
+  Where it can't, it offers everything ready. A coordinator may still pass a smaller `n`.
+- The offer text says: "start as many of these as your harness allows; any you can't start will
+  be offered again". Offered-not-claimed units come back from the next `next --wait` that returns,
+  and a freed slot (a child finishing while unclaimed offers exist) is an event that makes it
+  return. The coordinator keeps no list.
+
+Tests: a prompt of any size prints under 2 KB with the finishing rules; a child transcript that
+ends without `done` re-offers within one `next`; 48 units against a limit of 20 with half the
+spawns refused all complete with no coordinator bookkeeping.
