@@ -107,6 +107,26 @@ Tests: rung 3's journal replayed on the D1 fix passes PromoGated; a rewind to di
 DesignStopped continues into the descend; a rewind past a tracker write is refused with the effect
 named; an incompatible definition refuses adoption and lists the states.
 
+E5. **Findings from the first real rewind (hermes-ds rung 3c, 2026-11-15).** Rewind to died and
+adopt worked on a real run with no hand edits: the fork re-ran SweepWire on the fixed binary and
+went on into the design roast. Four gaps:
+- **A definition's prompts and scripts are part of the definition.** The fork carried the old
+  run's `skillsRoot` parameter, so the new engine ran with the old prompts and scripts. Prompt and
+  script files are loaded from the binary (embedded) or from a root the binary resolves for itself,
+  they are covered by the definition hash, and no run parameter points at them. Adopt then moves a
+  run to the new prompts by construction. Until then `resume --adopt` refuses a run whose asset
+  root differs from the binary's unless `--assets <root>` says which to use, and journals it.
+- **A run can be moved.** The journal held 109 absolute paths and the worktree links were
+  absolute, so a copy of a run drives the original repo. Paths are journaled relative to the run's
+  workspace and state roots, and both roots are given at each call. A copied run is then a usable
+  regression case.
+- **Replay says what it could not feed.** Replay stopped at a read the old journal never recorded
+  and reported that the definition "does not pass" the point of death, when the live fork did. A
+  read with no recorded value ends the replay as `inconclusive: new read <name>`, never as a
+  failed pass; a fixture file can supply values for such reads.
+- **Adopt prints what it did**: both hashes and the instances it carried, instead of exiting
+  silently.
+
 ## Rule for fixes from here
 
 A check refuses only on typed fields and on the results of commands the engine runs. No
