@@ -109,6 +109,10 @@ named; an incompatible definition refuses adoption and lists the states.
 
 ## Rule for fixes from here
 
+A check refuses only on typed fields and on the results of commands the engine runs. No
+validator reads an agent's code or prose (reference-workflow rung 4b: two such validators took a
+workflow from 2 of 3 to 0 of 3 on correct code). Every refusal prints what was expected.
+
 A fix for a run defect lands with the lint or the seed that would have found it. A fix that adds a
 check also adds its repair route (A2 enforces it). If neither a lint nor a seed can express the
 defect, say so in the commit: that is a defect about model behaviour, and the fix belongs in the
