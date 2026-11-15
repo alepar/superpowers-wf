@@ -1,7 +1,6 @@
 package superauto
 
 import (
-	"cmp"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -398,16 +397,52 @@ type sweepWireOut struct {
 	Leaves  []string `json:"leaves"`
 }
 
-// sweepLeaves are the work beads of the tree: not the epics, not the sweep.
+// sweepLeaves are the open task beads the sweep integrates (plan E1): not an
+// epic, not closed, not the sweep or anything under it, and not a blocker or
+// verify-elsewhere bead, which live off the tree. Blocking the sweep on its
+// own descendant is refused by the tracker (hermes-ds rung 3c).
 func sweepLeaves(all []bd.Issue) []bd.Issue {
+	parent := map[string]string{}
+	sweeps := map[string]bool{}
+	for _, is := range all {
+		parent[is.ID] = is.Parent
+		if isSweep(is) {
+			sweeps[is.ID] = true
+		}
+	}
+	underSweep := func(id string) bool {
+		seen := map[string]bool{}
+		for cur := parent[id]; cur != "" && !seen[cur]; cur = parent[cur] {
+			if sweeps[cur] {
+				return true
+			}
+			seen[cur] = true
+		}
+		return false
+	}
 	var out []bd.Issue
 	for _, is := range all {
-		if is.Type != "epic" && !strings.HasPrefix(is.Title, sweepTitlePrefix) {
-			out = append(out, is)
+		if is.Type == "epic" || is.Status == bd.Closed || sweeps[is.ID] || underSweep(is.ID) {
+			continue
 		}
+		// Fix beads are work the sweep integrates; the other structural
+		// kinds (a blocker, a verify-elsewhere follow-up) are not.
+		if k := issueKind(is); k != "" && k != kindFix {
+			continue
+		}
+		out = append(out, is)
 	}
 	return out
 }
+
+// issueKind is structuralKind for a tracker issue.
+func issueKind(is bd.Issue) string {
+	return structuralKind(gateBead{Title: is.Title, Labels: is.Labels})
+}
+
+// isSweep reports whether is is the integration sweep bead: by its kind
+// label, or by the title every sweep is filed with.
+func isSweep(is bd.Issue) bool { return issueKind(is) == kindSweep }
 
 func sweepDepReason(leaf string) string {
 	return "blocked-by " + leaf + ": consumes all leaves (integration sweep)"
@@ -721,7 +756,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		}
 		out := sweepWireOut{}
 		for _, is := range all {
-			if strings.HasPrefix(is.Title, sweepTitlePrefix) {
+			if isSweep(is) && is.Status != bd.Closed {
 				out.SweepID = is.ID
 			}
 		}
@@ -951,7 +986,11 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	})
 	fixClaims.Observes(designLedger)
 	fixClaims.Retry(wf.Retry[DesignFixClaims](wf.Const(1), fixClaims.To(tStopped, "DesignFixClaims failed x1: ledger unreadable")).
-		OnClass(wf.Unavailable, fixClaims.To(tStopped, "ledger unavailable: stop")))
+		OnClass(wf.Unavailable, fixClaims.To(tStopped, "ledger unavailable: stop")).
+		// The edge it takes writes the ledger, not the tracker: its declared
+		// candidate files the fix beads only for render and hash
+		// (declaredOnlyWriters), so a failure here is the ledger file's.
+		OnClass(wf.Blocked, fixClaims.To(tStopped, "ledger write failed: stop").Ends(endsEnvironment)))
 
 	// ------------------------------------------------ S1: spec, abstractions, tree
 	// LaunchRoot and Sweep read bd: an unavailable read stops the run (the
@@ -961,10 +1000,14 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 			30*time.Second, time.Minute, 2*time.Minute))
 	sweep.Retry(wf.Retry[Sweep](wf.Const(3), sweep.To(tStopped, "Sweep failed x3")).
 		OnClassBackoff(wf.Unavailable, sweep.To(tStopped, "bd list unavailable after backoff: stop"),
-			30*time.Second, time.Minute, 2*time.Minute))
+			30*time.Second, time.Minute, 2*time.Minute).
+		OnClass(wf.Blocked, sweep.To(trackerRepair[SweepTrackerRefused, SweepTrackerRepair](d, "{epicId}", sweep, tStopped), TrackerRefusedLabel)))
 	sweepWire.Retry(wf.Retry[SweepWire](wf.Const(3), sweepWire.To(tStopped, "SweepWire failed x3: the sweep bead is not in the tree")).
 		OnClassBackoff(wf.Unavailable, sweepWire.To(tStopped, "bd list unavailable after backoff: stop"),
-			30*time.Second, time.Minute, 2*time.Minute))
+			30*time.Second, time.Minute, 2*time.Minute).
+		// A refused edge (hermes-ds rung 3c: the sweep blocked on its own
+		// descendant) is repaired, not fatal (plan E2).
+		OnClass(wf.Blocked, sweepWire.To(trackerRepair[SweepWireTrackerRefused, SweepWireTrackerRepair](d, "{epicId}", sweepWire, tStopped), TrackerRefusedLabel)))
 	launch.RouteCases(wf.Cases[Launch, bool](func(handed bool) bool { return handed }, handedIn,
 		wf.On(true, launch.To(launchRoot, "handed-in root: check it is closable")),
 		wf.On(false, launch.To(brainstorm, "fresh run: no root epic yet")),
@@ -1025,12 +1068,15 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		// an empty one is refused here, where the agent can still answer it,
 		// not left to halt the first edge that binds it (fuzz, wf-sim-driver).
 		wf.Checkf("decompose-epic-id", func(p designPlan, c wf.Ctx) error {
-			if strings.TrimSpace(p.EpicID) == "" && wf.InputOf[DesignInput](c).EpicID == "" {
-				return fmt.Errorf("epicId is empty: report the id of the root epic you filed (bd create -t epic) and resubmit")
+			if strings.TrimSpace(p.EpicID) == "" {
+				return fmt.Errorf("epicId is empty: report the id of the root epic (the one you filed, or the handed-in root) and resubmit")
 			}
 			return nil
 		}),
-		graphGateCheck(func(p designPlan) string { return cmp.Or(p.EpicID, "{epicId}") }, func(p designPlan, _ wf.Ctx) []WorkItem { return p.Items }))
+		// The epic is the reported one: an empty id is refused above, and the
+		// gate reads nothing for it (a "{epicId}" fallback would halt the run
+		// binding it, before any check could refuse the answer).
+		graphGateCheck(func(p designPlan) string { return strings.TrimSpace(p.EpicID) }, func(p designPlan, _ wf.Ctx) []WorkItem { return p.Items }))
 	// The agent files the tree through bd (the prompt says how), so the edge that
 	// runs carries no per-item effects. The declared candidate keeps the typed
 	// per-bead shape for render, hash and the invariants: a Route closure's
@@ -1110,6 +1156,8 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	applyDeclared := applyBase.With(
 		shell.Effect(wf.KeyOf("promote", "{id}"), shell.Run("bd", "update", "{id}", "-t", "epic",
 			"--set-metadata", "sp_depth={depth}", "--set-metadata", "sp_order={order}", "--add-label", "sp:needs-design").In(".")))
+	apply.Retry(wf.Retry[ApplyPromo](wf.Const(1), apply.To(tStopped, "promotions not applied")).
+		OnClass(wf.Blocked, apply.To(trackerRepair[ApplyPromoTrackerRefused, ApplyPromoTrackerRepair](d, "{epicId}", apply, tStopped), TrackerRefusedLabel)))
 	apply.Route(func(o applyOut, _ wf.Ctx) wf.Edge[ApplyPromo] {
 		effs := make([]wf.Effect, len(o.Promoted))
 		for i, id := range o.Promoted {
@@ -1393,13 +1441,13 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	sweepCreate := func(slug string) wf.Effect {
 		title := sweepTitlePrefix + " " + slug
 		return bd.Create(bd.IssueKey("sp:{epicId}", title),
-			designIssueIn("{epicId}", title, "Run the integrated checks across all leaves.", "sp:{epicId}"))
+			designIssueIn("{epicId}", title, "Run the integrated checks across all leaves.", "sp:{epicId}", kindLabel(kindSweep)))
 	}
 	sweepDeclared := sweepBase.With(sweepCreate("{slug}"))
 	sweep.RouteCases(wf.Cases[Sweep, bool](func(b bool) bool { return b }, sweeps,
 		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[Sweep] {
 			all, err := wf.Observed(c, bd.ListByLabel("sp:{epicId}"))
-			if err == nil && slices.ContainsFunc(all, func(i bd.Issue) bool { return strings.HasPrefix(i.Title, sweepTitlePrefix) }) {
+			if err == nil && slices.ContainsFunc(all, func(i bd.Issue) bool { return isSweep(i) && i.Status != bd.Closed }) {
 				return sweepBase
 			}
 			return sweepBase.With(sweepCreate("{slug}"))
@@ -1618,6 +1666,8 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	judge.Then(toPassApply)
 	judgeChk := graphGateState[GraphPassGated, GraphPassGateRepair](d, "{epicId}", ready, tStopped)
 	applyNext := passApply.To(judgeChk, "graph pass recorded")
+	passApply.Retry(wf.Retry[GraphPassApply](wf.Const(1), passApply.To(tStopped, "graph pass not recorded")).
+		OnClass(wf.Blocked, passApply.To(trackerRepair[GraphPassTrackerRefused, GraphPassTrackerRepair](d, "{epicId}", passApply, tStopped), TrackerRefusedLabel)))
 	addEdge := func(e graphEdge) wf.Effect {
 		return bd.DepAdd(wf.KeyOf("graph-pass", "dep", e.Dependent, e.Blocker), e.Dependent, e.Blocker,
 			"blocked-by "+e.Blocker+": consumes "+e.Artifact)

@@ -14,4 +14,8 @@ const (
 	endsBudget      = "the run's budget is spent"
 	endsOutage      = "the harness or the provider is unavailable"
 	endsRestart     = "the plugin changed under the run; it restarts on the new one"
+	// endsTrackerUnrepaired is a known gap, not intent (graph-gate plan E2):
+	// the tracker refused a write and no repair is wired yet. The sites are
+	// pinned in knownUnrepaired.
+	endsTrackerUnrepaired = "tracker refused a write; restart after fixing the tracker (no repair wired yet: a known gap)"
 )

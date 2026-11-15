@@ -136,11 +136,25 @@ func TestDesignLocalFailuresRetainMarker(t *testing.T) {
 				wftest.Exit(w, 1, "bash", "-c", localAbsSyncScript)
 				steps = steps[:2]
 			case "promotion":
+				// A refused promotion goes to the tracker repair (graph-gate
+				// E2); one the tracker keeps refusing spends its two repairs
+				// and stops there.
 				wftest.Exit(w, 1, "bd", "update", "grandchild", "-t", "epic")
+				repaired := wftest.SubmitAt("LocalPromoteTrackerRepair", gateRepairOut{Summary: "nothing to change"})
+				steps = append(steps, repaired, repaired)
 			}
 			tr := runLocalDesign(t, w, steps...)
 			if tr.Terminal() != "LocalDesignStopped" {
 				t.Fatalf("terminal %q, route %v", tr.Terminal(), tr.Route())
+			}
+			repairs := 0
+			for _, st := range tr.Route() {
+				if st == "design-local-s1/LocalPromoteTrackerRepair" {
+					repairs++
+				}
+			}
+			if point == "promotion" && repairs != 2 {
+				t.Errorf("route %v: want two tracker repairs before the stop", tr.Route())
 			}
 			if n := localMarkerClears(w); n != 0 {
 				t.Errorf("cleared unfinished marker %d times", n)

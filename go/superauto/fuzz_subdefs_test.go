@@ -2,6 +2,7 @@ package superauto
 
 import (
 	"encoding/json"
+	"fmt"
 	"math/rand"
 	"os"
 	"path/filepath"
@@ -60,6 +61,42 @@ func ledgerRepairs(prefix string) map[string]string {
 	return map[string]string{prefix + "LedgerDecisionGateRepair": why, prefix + "LedgerFixerGateRepair": why}
 }
 
+// trackerVariant makes the tracker refuse, with a seeded chance of one in
+// four, the first apply of each design-time tree write (the sweep bead, its
+// wiring, the graph pass's edges, the redesign's beads and edges), as bd
+// refused the sweep's edge onto its own descendant in hermes-ds rung 3c. The
+// write applies when it runs again after the repair, as a repaired tree's
+// would. Each writer's tracker repair is reached on some seed.
+func trackerVariant(w *wftest.World, seed int64) *wftest.World {
+	draw := rand.New(rand.NewSource(seed ^ 0x7b1e))
+	refused := map[string]bool{}
+	wftest.FailApplyIf(w, func(e wf.ExternalEffect) string {
+		key := fmt.Sprint(e.Key)
+		raw, _ := json.Marshal(e.Args)
+		var structural bool
+		switch {
+		case e.Adapter == "bd" && (e.Op == "create" || e.Op == "dep_add"):
+			structural = strings.HasPrefix(key, "design/sweep-dep/") || strings.HasPrefix(key, "graph-pass/dep/") ||
+				strings.HasPrefix(key, "redesign/") || strings.Contains(string(raw), "sp:redesign-") ||
+				strings.Contains(string(raw), `"Title":"`+sweepTitlePrefix)
+		case e.Adapter == "shell" && e.Op == "run":
+			// The promotion writers run bd through the shell.
+			structural = strings.HasPrefix(key, "promote/") || strings.HasPrefix(key, "local-promote/") || strings.HasPrefix(key, "local-designed/")
+		}
+		if !structural || refused[key] {
+			return ""
+		}
+		refused[key] = true
+		// The sweep bead's own filing is refused every time it is first
+		// tried: it is the bead rung 3c broke on.
+		if draw.Intn(4) != 0 && !strings.Contains(string(raw), `"Title":"`+sweepTitlePrefix) {
+			return ""
+		}
+		return "bd " + e.Op + ": exit 1: Error: refused by the fuzz tracker"
+	})
+	return w
+}
+
 // gateVariant makes each graph gate read, with a seeded chance of one in
 // five, see the unsound tree of the gate-exhaustion scenario (a consumer with
 // no producer); every other read gets the fixture's own answer, as a
@@ -108,7 +145,7 @@ func (s fuzzSuite) run(t *testing.T) {
 	// repair answer (graphgate_refusal_test.go).
 	repairs := map[string][]any{}
 	for _, state := range coverage.States {
-		if strings.HasSuffix(state, "GateRepair") {
+		if strings.HasSuffix(state, "GateRepair") || strings.HasSuffix(state, "TrackerRepair") {
 			repairs[state] = []any{gateRepairOut{Summary: "re-pointed the client"}}
 		}
 	}
@@ -172,7 +209,7 @@ func TestFuzzLocalDesign(t *testing.T) {
 	fuzzSuite{
 		factoryFor: func(seed int64) func() *wftest.Sim {
 			return func() *wftest.Sim {
-				return wftest.New(localDesignHarness(), wftest.WithWorld(gateVariant(newGateWorld(), seed)), wftest.WithParams(params))
+				return wftest.New(localDesignHarness(), wftest.WithWorld(trackerVariant(gateVariant(newGateWorld(), seed), seed)), wftest.WithParams(params))
 			}
 		},
 		valid: map[string][]any{
@@ -250,11 +287,16 @@ func TestFuzzDesign(t *testing.T) {
 				// Odd seeds have two leaves and their sweep bead already filed
 				// (TestDesignSweepBead's adopted-sweep fixture), so the sweep is
 				// wired and its gate runs.
+				// Seeds 2 mod 4 have two leaves and no sweep, so the Sweep
+				// edge files it.
 				leaves := []bd.Issue{{ID: "l1"}}
-				if seed%2 == 1 {
+				switch {
+				case seed%2 == 1:
 					leaves = []bd.Issue{{ID: "l1"}, {ID: "l2"}, {ID: "s1", Title: "Integration sweep: demo"}}
+				case seed%4 == 2:
+					leaves = []bd.Issue{{ID: "l1"}, {ID: "l2"}}
 				}
-				return wftest.New(designHarness(""), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(params), wftest.WithWorld(gateVariant(designWorld(leaves...), seed)))
+				return wftest.New(designHarness(""), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(params), wftest.WithWorld(trackerVariant(gateVariant(designWorld(leaves...), seed), seed)))
 			}
 		},
 		valid: map[string][]any{
@@ -277,7 +319,6 @@ func TestFuzzDesign(t *testing.T) {
 			"GraphJudge": {graphProposal{Applied: 1, Proposed: 1}, graphProposal{}},
 		},
 		known: with(fakeRoastStops, map[string]string{
-			`definition-error super-design/Decompose`: "unowned, reported to main: an empty epicId is accepted and then fails the edge binding",
 			`ends-silent super-design/PromoReview edge "blocked: promotion review ISSUES not fixed after three reviews" -> DesignStopped`: "wf-graph-soundness A1: a counted stop chosen by the route closure needs Ends(reason)",
 		}),
 		seeds: 192,
@@ -290,10 +331,15 @@ func TestFuzzDesign(t *testing.T) {
 			"super-design/redesign-cycle/Started":                    "entered on a step-back redesign decision; fuzzed by TestFuzzRedesign",
 			"super-design/redesign-cycle/super-roast/fakeRoastRound": "as redesign-cycle/Started",
 			"super-design/design-local-s1/LocalPromoteGateRepair":    "as LocalBrainstorm",
+			"super-design/design-local-s1/LocalPromoteTrackerRepair": "as LocalBrainstorm",
+			"super-design/design-local-s1/LocalClearTrackerRepair":   "as LocalBrainstorm",
 			"super-design/redesign-cycle/LedgerDecisionGateRepair":   "as redesign-cycle/Started",
 			"super-design/redesign-cycle/LedgerFixerGateRepair":      "as redesign-cycle/Started",
 			"super-design/redesign-cycle/LedgerOnwardGateRepair":     "as redesign-cycle/Started",
 			"super-design/redesign-cycle/RedesignGateRepair":         "as redesign-cycle/Started",
+			"super-design/redesign-cycle/BeadsFiledTrackerRepair":    "as redesign-cycle/Started",
+			"super-design/redesign-cycle/BeadsWireTrackerRepair":     "as redesign-cycle/Started",
+			"super-design/GraphPassTrackerRepair":                    "fixture limit, not by design: the design world's gate tree has no beads, so the judge's check refuses an added edge before GraphPassApply writes it",
 			"super-design/LedgerDecisionGateRepair":                  ledgerRepairs("")["LedgerDecisionGateRepair"],
 			"super-design/LedgerFixerGateRepair":                     ledgerRepairs("")["LedgerFixerGateRepair"],
 		},
@@ -314,7 +360,7 @@ func TestFuzzRedesign(t *testing.T) {
 	fuzzSuite{
 		factoryFor: func(seed int64) func() *wftest.Sim {
 			return func() *wftest.Sim {
-				w := gateVariant(redesignWorld(), seed)
+				w := trackerVariant(gateVariant(redesignWorld(), seed), seed)
 				// A lastGood the agent made up is a ref git cannot resolve.
 				wftest.UnknownFails(w, "git", "rev_parse", "fatal: ambiguous argument: unknown revision")
 				wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.md").In("/wt")), shell.Result{Stdout: string(filed) + "\n"})

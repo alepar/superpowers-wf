@@ -673,7 +673,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	}, closeRoot, keepOpen)
 	root.Retry(wf.Retry[RootAcceptance](wf.Const(1), root.To(clear.Cmd, "root facts unavailable: keep-root-open").Optional().
 		With(rootLine(rootUnreadableLine))).
-		OnClass(wf.Blocked, root.To(tStalled, "root close failed: stalled")))
+		OnClass(wf.Blocked, root.To(tStalled, "root close failed: stalled").Ends(endsTrackerUnrepaired)))
 	cleared := clear.To(conclude, "marker-cleared")
 	clear.Route(wf.On(MarkerOK, cleared))
 

@@ -265,6 +265,10 @@ func buildLocalDesign(gate func(gateTree) []gateFinding, depthCap int) wf.Child[
 	wf.MaxVisits(wf.Const(2), repair.To(stopped, "local ISSUES not fixed after three reviews"))
 	wf.MaxVisits(wf.Const(3), promo.To(stopped, "local ISSUES not fixed after three reviews"))
 	promoteChecked := graphGateStateWith[LocalPromoteGated, LocalPromoteGateRepair](gate, d, "{treeRootId}", clear, stopped)
+	promote.Retry(wf.Retry[LocalPromote](wf.Const(1), promote.To(stopped, "local promotions not applied")).
+		OnClass(wf.Blocked, promote.To(trackerRepair[LocalPromoteTrackerRefused, LocalPromoteTrackerRepair](d, "{treeRootId}", promote, stopped), TrackerRefusedLabel)))
+	clear.Retry(wf.Retry[LocalClear](wf.Const(1), clear.To(stopped, "local marker not cleared")).
+		OnClass(wf.Blocked, clear.To(trackerRepair[LocalClearTrackerRefused, LocalClearTrackerRepair](d, "{treeRootId}", clear, stopped), TrackerRefusedLabel)))
 	promoteBase := promote.To(promoteChecked, "local promotions applied")
 	promotion := func(id string, depth, order int) wf.Effect {
 		return shell.Effect(wf.KeyOf("local-promote", "{localEpicId}", id), shell.Run("bd", "update", id, "-t", "epic", "--set-metadata", fmt.Sprintf("sp_depth=%d", depth), "--set-metadata", fmt.Sprintf("sp_order=%d", order), "--add-label", "sp:needs-design").In("{workdir}"))

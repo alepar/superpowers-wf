@@ -70,6 +70,53 @@ func (b gateBead) task() bool {
 	return !slices.Contains(b.Labels, labelBlocker) && !slices.Contains(b.Labels, labelVerifyElsewhere)
 }
 
+// The kinds of bead the workflow makes for its own structure (plan E1).
+// They are not design material: never promoted, never decomposed. A bead
+// carries its kind as an sp-kind:<kind> label; beads filed before the label
+// are known by the markers they always had (title prefix or label).
+const (
+	kindSweep           = "sweep"
+	kindBlocker         = "blocker"
+	kindFix             = "fix"
+	kindVerifyElsewhere = "verify-elsewhere"
+)
+
+// gateStructuralRule switches the structural rule. It is read when the gate
+// runs, not when a definition is built, so the definition and its hash are
+// the same either way. Only a replay of a run from before E1 turns it off,
+// to carry the run's own recorded answers (a promoted sweep) to the state it
+// died at.
+var gateStructuralRule = true
+
+// kindLabel is the label a structural bead carries.
+func kindLabel(kind string) string { return "sp-kind:" + kind }
+
+// structuralFixPrefixes start the titles of the fix beads the workflow files.
+var structuralFixPrefixes = []string{"fix-code-", "fix-design-", "fix-regression-", "fix-final-"}
+
+// structuralKind is the structural kind of b, "" for design material.
+func structuralKind(b gateBead) string {
+	for _, l := range b.Labels {
+		if k, ok := strings.CutPrefix(l, "sp-kind:"); ok {
+			return k
+		}
+	}
+	switch {
+	case slices.Contains(b.Labels, labelBlocker):
+		return kindBlocker
+	case slices.Contains(b.Labels, labelVerifyElsewhere):
+		return kindVerifyElsewhere
+	case strings.HasPrefix(b.Title, sweepTitlePrefix):
+		return kindSweep
+	}
+	for _, p := range structuralFixPrefixes {
+		if strings.HasPrefix(b.Title, p) {
+			return kindFix
+		}
+	}
+	return ""
+}
+
 // gateEnv is the run's environment facts (escalation F1, plan C1).
 type gateEnv struct {
 	OS      string   `json:"os"`
@@ -101,6 +148,7 @@ const (
 	gateCycle         gateKind = "cycle"                   // a wait cycle among open beads
 	gateOutside       gateKind = "outside-tree"            // labelled into the tree, not under the root
 	gateEnvNeeds      gateKind = "environment"             // an acceptance need this run cannot meet (97)
+	gateStructural    gateKind = "structural"              // a bead the workflow made for itself, promoted or decomposed (E1)
 )
 
 // gateFinding is one refusal line: the rule, its subject and the beads named.
@@ -117,7 +165,7 @@ func (f gateFinding) Line() string {
 }
 
 // gateRank orders findings by rule in the refusal.
-var gateRank = map[gateKind]int{gateCycle: 0, gateOutside: 1, gateNoProgress: 2, gateDroppedPart: 3, gateDangling: 4,
+var gateRank = map[gateKind]int{gateStructural: -1, gateCycle: 0, gateOutside: 1, gateNoProgress: 2, gateDroppedPart: 3, gateDangling: 4,
 	gateNoProducer: 5, gateTwoOwners: 6, gateSeamTests: 7, gateProducerAfter: 8, gateMissingEdge: 9, gateEnvNeeds: 10}
 
 // graphGate checks the whole tree. An empty result is a sound tree.
@@ -186,6 +234,22 @@ func graphGate(t gateTree) []gateFinding {
 				repl = gateBead{ID: old.SupersededBy}
 			}
 			add(gateDangling, "superseded by "+old.SupersededBy, b, old, repl)
+		}
+	}
+
+	// E1: a structural bead promoted to an epic or given children.
+	for _, b := range t.Beads {
+		if !gateStructuralRule {
+			break
+		}
+		if b.ID == t.Root || !b.open() {
+			continue
+		}
+		// Only open children count: the repair closes the children it was
+		// given, and a closed copy under a demoted sweep is history.
+		openKid := slices.ContainsFunc(w.kids[b.ID], func(id string) bool { k := by[id]; return k.open() && !k.superseded() })
+		if k := structuralKind(b); k != "" && (b.epic() || openKid) {
+			add(gateStructural, k+" bead is promoted or decomposed", b)
 		}
 	}
 

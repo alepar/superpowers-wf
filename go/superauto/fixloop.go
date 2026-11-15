@@ -259,7 +259,7 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 	fixWire.Observes(in.EpicBeads)
 	fixWire.Retry(wf.Retry[FixWire](wf.Const(1), fixWire.To(in.Restart, "FixWire failed x1")).
 		OnClass(wf.Unavailable, fixWire.To(in.Restart, "fix beads unreadable: restart")).
-		OnClass(wf.Blocked, fixWire.To(in.Restart, "fix bead wiring failed: restart")))
+		OnClass(wf.Blocked, fixWire.To(in.Restart, "fix bead wiring failed: restart").Ends(endsTrackerUnrepaired)))
 
 	// Fix beads: reopen the epic, file each in-scope finding with the I3 triple
 	// and a Covers: line, and block the sweep on it with a `blocked-by <id>:
@@ -304,7 +304,7 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 		wf.On(false, noWork),
 	))
 	fixBeads.Retry(wf.Retry[FileFixBeads](wf.Const(1), fixBeads.To(in.Restart, "FileFixBeads failed x1")).
-		OnClass(wf.Blocked, fixBeads.To(in.Restart, "fix bead filing failed: restart")))
+		OnClass(wf.Blocked, fixBeads.To(in.Restart, "fix bead filing failed: restart").Ends(endsTrackerUnrepaired)))
 	// Each fix bead blocks the sweep: dependent the sweep, blocker the fix, both
 	// ids read from the epic's beads now that the fixes exist. No sweep bead, or
 	// a fix not found: no edge for it.

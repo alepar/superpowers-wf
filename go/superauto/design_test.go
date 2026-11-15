@@ -214,7 +214,7 @@ func TestDesignSkipAndReviewGuards(t *testing.T) {
 func skillsRootFor(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
-	for _, f := range []string{"root-brainstorm", "decompose", "descend", "key-abstractions", "promotion-reviewer", "coverage-reviewer", "coverage-canon", "coverage-union", "coverage-apply", "coverage-disposition", "design-fix", "step-back", "graph-pass", "graph-repair", "amend"} {
+	for _, f := range []string{"root-brainstorm", "decompose", "descend", "key-abstractions", "promotion-reviewer", "coverage-reviewer", "coverage-canon", "coverage-union", "coverage-apply", "coverage-disposition", "design-fix", "step-back", "graph-pass", "graph-repair", "tracker-repair", "amend"} {
 		p := filepath.Join(root, "super-design", f+"-prompt.md")
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 			t.Fatal(err)
@@ -815,6 +815,19 @@ func TestDesignSweepBead(t *testing.T) {
 	if len(created) != 0 || len(deps) != 0 {
 		t.Errorf("one leaf: created %q deps %v, want no sweep", created, deps)
 	}
+	// E1 (hermes-ds rung 3c): the sweep was promoted, its one-child copy
+	// demoted and closed. Only the open tasks outside the sweep are leaves:
+	// not the sweep's closed descendant, not another closed bead, not a
+	// blocker bead.
+	created, deps = run(true, bd.Issue{ID: "l1"}, bd.Issue{ID: "l2"},
+		bd.Issue{ID: "s1.1", Parent: "s1", Status: bd.Closed},
+		bd.Issue{ID: "l3", Status: bd.Closed},
+		bd.Issue{ID: "b1", Labels: []string{labelBlocker}},
+		bd.Issue{ID: "b2", Labels: []string{kindLabel(kindBlocker)}},
+		bd.Issue{ID: "v1", Labels: []string{kindLabel(kindVerifyElsewhere)}})
+	if len(created) != 0 || !slices.Equal(deps, wantDeps) {
+		t.Errorf("after a demoted sweep copy: created %q deps %v, want only the open leaves %v", created, deps, wantDeps)
+	}
 }
 
 // TestKeyAbsEdgeAppliesTheSection: the KeyAbs edge inserts the returned section
@@ -1145,5 +1158,50 @@ func TestDesignGraphPassAppliesJudgeEdges(t *testing.T) {
 	}
 	if visitsOf(tr, "GraphPassGated") != 1 {
 		t.Errorf("route %v does not gate the tree after the pass", tr.Route())
+	}
+}
+
+// E2 (hermes-ds rung 3c): the tracker refused a SweepWire edge and the
+// definition's blocked route ended the design. The refusal now goes to the
+// tracker repair, given the refused write, and SweepWire runs again on the
+// repaired tree, applying its edges again (bd dep add is idempotent), and the
+// design goes on to DesignReady.
+func TestSweepWireRefusedWriteIsRepaired(t *testing.T) {
+	leaves := []bd.Issue{{ID: "l1"}, {ID: "l2"}, {ID: "s1", Title: "Integration sweep: demo"}}
+	w := designWorld(leaves...)
+	wftest.Set(w, bd.ListByLabel("sp:e1"), leaves)
+	refused := false
+	wftest.FailApplyIf(w, func(e wf.ExternalEffect) string {
+		if e.Adapter == "bd" && e.Op == "dep_add" && fmt.Sprint(e.Key) == "design/sweep-dep/l2" && !refused {
+			refused = true
+			return "bd dep add s1 l2: exit 1: Error: s1 cannot be blocked by its descendant l2"
+		}
+		return ""
+	})
+	steps := append(designThroughCoverage(),
+		wftest.SubmitAt("SweepWireTrackerRepair", gateRepairOut{Summary: "demoted the promoted sweep; its copy was closed"}),
+		wftest.SubmitAt("GraphJudge", graphProposal{}))
+	tr := runDesign(t, Options{Autonomous: true, SkipPlanRoast: true}, w, steps...)
+	if got := tr.Terminal(); got != "DesignReady" {
+		t.Fatalf("terminal %q, want DesignReady; route %v", got, tr.Route())
+	}
+	assertOrder(t, tr.Route(), "SweepWire", "SweepWireTrackerRepair", "SweepWire", "SweepGated")
+	var prompt string
+	for _, r := range tr.Journal() {
+		if r.Kind == wf.JournalInstructionIssued && strings.HasSuffix(r.State, "SweepWireTrackerRepair") {
+			prompt = string(r.Data)
+		}
+	}
+	if !strings.Contains(prompt, "cannot be blocked by its descendant") {
+		t.Errorf("the repair's prompt does not carry the refused write: %s", prompt)
+	}
+	applied := map[string]int{}
+	for _, e := range wftest.Applied(w) {
+		if e.Op == "dep_add" {
+			applied[fmt.Sprint(e.Key)]++
+		}
+	}
+	if applied["design/sweep-dep/l1"] != 2 || applied["design/sweep-dep/l2"] != 2 {
+		t.Errorf("sweep edges applied %v, want both before and after the repair", applied)
 	}
 }

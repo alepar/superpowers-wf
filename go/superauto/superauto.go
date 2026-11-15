@@ -1304,7 +1304,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	diagnosis := wf.NewCompute[SweepDiagnosis, topSweepFixOut](d, diagnosisValue)
 	diagnosis.Observes(receiptFile, identityNow)
 	diagnosis.Retry(wf.Retry[SweepDiagnosis](wf.Const(1), diagnosis.To(stalled.Cmd, "repair evidence unreadable")).OnClass(wf.Unavailable, diagnosis.To(stalled.Cmd, "repair evidence unavailable")).
-		OnClass(wf.Blocked, diagnosis.To(stalled.Cmd, "repair record not written: stalled")))
+		OnClass(wf.Blocked, diagnosis.To(stalled.Cmd, "repair record not written: stalled").Ends(endsTrackerUnrepaired)))
 	repairBeadsValue := func(c wf.Ctx) (sweepRepairRecord, error) {
 		prior := wf.ComputedOf(c, sweepRead).Record
 		out := wf.ComputedOf(c, diagnosis)
@@ -1713,7 +1713,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	drift.Observes(git.MergeBase("{integrationWorktree}", "{base}", "HEAD"), git.RevParse("{integrationWorktree}", "{base}"), gateBeads)
 	drift.Retry(wf.Retry[FinalSHAGate](wf.Const(1), drift.To(stopRestart, "FinalSHAGate failed x1")).
 		OnClass(wf.Unavailable, drift.To(stopRestart, "base drift read unavailable: restart")).
-		OnClass(wf.Blocked, drift.To(stalled.Cmd, "gate close or phase write failed: stalled")))
+		OnClass(wf.Blocked, drift.To(stalled.Cmd, "gate close or phase write failed: stalled").Ends(endsTrackerUnrepaired)))
 
 	// ------------------------------------------------ edges: P0-P6
 	tracker.RouteCases(wf.Cases[PreflightTracker, bool](func(ok bool) bool { return ok }, trackerOK,
@@ -1853,7 +1853,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		designIssueIn("{epicId}", "fix-regression-{round}: {finding.title}", "{finding.description}", "sp:{epicId}"))
 	regItems.Retry(wf.Retry[RegressionItems](wf.Const(1), regItems.To(codeExit.Check, "unreadable report: the findings cannot be filed, degrade").Optional().
 		With(topSetField("roastCodeExit", "degraded-regression"))).
-		OnClass(wf.Blocked, regItems.To(stopRestart, "regression filing failed: restart")))
+		OnClass(wf.Blocked, regItems.To(stopRestart, "regression filing failed: restart").Ends(endsTrackerUnrepaired)))
 	regItems.Route(func(items []regressionItem, c wf.Ctx) wf.Edge[RegressionItems] {
 		epic, round := epicOf(c), codeRoundBase(c)+c.Count(roastCodeRound)
 		effs := make([]wf.Effect, len(items))

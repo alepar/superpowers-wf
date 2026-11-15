@@ -97,3 +97,41 @@ func TestSoundnessLintCatchesAGateWiredToAStop(t *testing.T) {
 		t.Fatalf("findings %v, want none: graphGateState's refusal enters its repair", found)
 	}
 }
+
+// knownUnrepaired is the tree writers whose refused tracker write still ends
+// the run (Ends(endsTrackerUnrepaired)) rather than going to a repair: a
+// known gap from graph-gate plan E2, kept here so it is tracked. The test
+// fails when a site is added or removed without updating it.
+var knownUnrepaired = []string{
+	"finish/LedgerDecide", "finish/LedgerKeep", "finish/RootAcceptance",
+	"redesign-cycle/LedgerDecide", "redesign-cycle/LedgerKeep",
+	"super-design/LedgerDecide", "super-design/LedgerKeep",
+	"superauto/FileFixBeads", "superauto/FinalSHAGate", "superauto/FixWire", "superauto/LedgerDecide",
+	"superauto/LedgerKeep", "superauto/RegressionItems", "superauto/SweepDiagnosis",
+	"supercode/FileFixBeads", "supercode/FixWire", "supercode/LedgerDecide", "supercode/LedgerKeep",
+}
+
+func TestKnownUnrepairedTrackerWrites(t *testing.T) {
+	seen := map[string]bool{}
+	for _, d := range []*wf.Def{Definition(), SuperDesign(), SuperCode(), SuperRoast()} {
+		walkDefs(wf.Inspect(d), func(v wf.DefView) {
+			for _, s := range v.States {
+				for _, e := range s.Edges {
+					if e.Ends == endsTrackerUnrepaired {
+						seen[v.Name+"/"+s.Name] = true
+					}
+				}
+			}
+		})
+	}
+	var got []string
+	for k := range seen {
+		got = append(got, k)
+	}
+	slices.Sort(got)
+	want := slices.Clone(knownUnrepaired)
+	slices.Sort(want)
+	if !slices.Equal(got, want) {
+		t.Errorf("unrepaired tracker writers\n got %v\nwant %v", got, want)
+	}
+}

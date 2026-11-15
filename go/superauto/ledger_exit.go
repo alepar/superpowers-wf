@@ -471,10 +471,10 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 	decide.Observes(ledgerRead, in.EpicBeads, decideRead)
 	keep.Retry(wf.Retry[LedgerKeep](wf.Const(1), keep.To(in.Restart, "LedgerKeep failed x1")).
 		OnClass(wf.Unavailable, keep.To(in.Restart, "ledger or beads unavailable: restart")).
-		OnClass(wf.Blocked, keep.To(in.Restart, "kept beads or ledger write failed: restart")))
+		OnClass(wf.Blocked, keep.To(in.Restart, "kept beads or ledger write failed: restart").Ends(endsTrackerUnrepaired)))
 	decide.Retry(wf.Retry[LedgerDecide](wf.Const(1), decide.To(in.Restart, "LedgerDecide failed x1")).
 		OnClass(wf.Unavailable, decide.To(in.Restart, "ledger, beads or decisions unavailable: restart")).
-		OnClass(wf.Blocked, decide.To(in.Restart, "decided beads or ledger write failed: restart")))
+		OnClass(wf.Blocked, decide.To(in.Restart, "decided beads or ledger write failed: restart").Ends(endsTrackerUnrepaired)))
 	gate.Answers(
 		wf.On(findingKeepAndFile, gate.To(keep, "keep and file every listed entry")),
 		wf.On(findingDecide, gate.To(decide, "apply the per-entry decisions")),

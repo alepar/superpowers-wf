@@ -6,9 +6,11 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
@@ -93,4 +95,74 @@ func noCarriedRounds(d wf.ObservationDesc) (json.RawMessage, bool) {
 	}
 	raw, err := json.Marshal(shell.Result{})
 	return raw, err == nil
+}
+
+// hermes-ds rung 3c (client e23b745d) died at SweepWire after 2h13m: the
+// root PromoReview had promoted the integration sweep, its one-child copy
+// was demoted and closed, and SweepWire blocked the sweep on that closed
+// descendant, which bd refused; the default blocked route ended the design.
+// Replayed on the current definition, SweepWire wires only the open task
+// beads (graph-gate E1) and the design goes past it.
+//
+// The current definition refuses that run earlier, on its recorded answer:
+// promoting the sweep is refused at PromoReview (E1), so the replay stops
+// there with no recorded answer to follow. The second replay turns only the
+// structural rule off, so the run's own answers carry it to SweepWire.
+func TestReplayH3cPassesSweepWire(t *testing.T) {
+	journal := keptJournal(t, "h3c-auto-hermes")
+	rep, err := wf.ReplayWith(journal, Definition(), "", wf.ReplayOptions{Observe: noCarriedRounds})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rep.Stop.Kind != "unit" || !strings.HasSuffix(rep.Stop.State, "PromoReview") {
+		t.Fatalf("the recorded promotion of the sweep was not refused at PromoReview:\n%s", rep)
+	}
+
+	gateStructuralRule = false
+	t.Cleanup(func() { gateStructuralRule = true })
+	rep, err = wf.ReplayWith(journal, Definition(), "", wf.ReplayOptions{Observe: noCarriedRounds})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Log(rep)
+	if rep.Died != "Design / SweepWire" {
+		t.Fatalf("the kept run died at %q, want Design / SweepWire:\n%s", rep.Died, rep)
+	}
+	// The recorded run applied its sweep edges up to the refused one. The
+	// current definition's edges differ from there, so the replay stops at
+	// the first edge the run never applied, at SweepWire, not on the refusal.
+	if rep.Stop.Kind != "effect" || !strings.HasSuffix(rep.Stop.State, "SweepWire") || strings.Contains(rep.Stop.Now, "h3c-ju3.13.1") {
+		t.Fatalf("the replay did not get past the refused edge:\n%s", rep)
+	}
+
+	// The tree SweepWire read in the kept run: the current leaf set leaves
+	// out the sweep's closed copy (and every closed bead).
+	var tree []bd.Issue
+	for _, r := range journal {
+		if r.Kind != wf.JournalObserved || r.State != "SweepWire" {
+			continue
+		}
+		var d struct {
+			Desc  wf.ObservationDesc
+			Value json.RawMessage
+		}
+		if json.Unmarshal(r.Data, &d) == nil && d.Desc.Adapter == "bd" && d.Desc.Op == "list" {
+			tree = nil
+			if err := json.Unmarshal(d.Value, &tree); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if len(tree) == 0 {
+		t.Fatal("no bd list read at SweepWire in the kept journal")
+	}
+	i := slices.IndexFunc(tree, func(is bd.Issue) bool { return is.ID == "h3c-ju3.13.1" })
+	if i < 0 || tree[i].Status != bd.Closed || tree[i].Parent != "h3c-ju3.13" {
+		t.Fatalf("the kept tree lacks the sweep's closed copy: %+v", tree)
+	}
+	for _, is := range sweepLeaves(tree) {
+		if is.Status == bd.Closed || is.ID == "h3c-ju3.13" || is.Parent == "h3c-ju3.13" {
+			t.Errorf("leaf %s (%s, parent %s) should not block the sweep", is.ID, is.Status, is.Parent)
+		}
+	}
 }

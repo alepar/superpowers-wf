@@ -606,7 +606,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	filedGiveUp := filed.To(unfiled, "bead filing exhausted after the specs commit: stop, record stays specs-committed")
 	filed.Observes(amendFileBeads, bd.ListByLabel(label), bd.Show("{epic}"), bd.ListByLabel("sp:{epic}"))
 	filed.Retry(wf.Retry[BeadsFiled](wf.Const(2), filedGiveUp).
-		OnClass(wf.Blocked, filed.To(unfiled, "beads not filed: unfiled")))
+		OnClass(wf.Blocked, filed.To(trackerRepair[BeadsFiledTrackerRefused, BeadsFiledTrackerRepair](d, "{epic}", filed, unfiled), TrackerRefusedLabel)))
 	noWork := filed.To(delta, "no work items")
 	filed.Route(func(p beadFiling, c wf.Ctx) wf.Edge[BeadsFiled] {
 		if len(p.Plan.Items) == 0 {
@@ -633,7 +633,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	wire.Observes(bd.ListByLabel(label), bd.ListByLabel("sp:{epic}"), wireTree)
 	wireGiveUp := wire.To(unfiled, "bead wiring exhausted after the specs commit: stop, record stays specs-committed")
 	wire.Retry(wf.Retry[BeadsWire](wf.Const(2), wireGiveUp).
-		OnClass(wf.Blocked, wire.To(unfiled, "beads not wired: unfiled")))
+		OnClass(wf.Blocked, wire.To(trackerRepair[BeadsWireTrackerRefused, BeadsWireTrackerRepair](d, "{epic}", wire, unfiled), TrackerRefusedLabel)))
 	roastBase := wire.To(wiredChk, "beads blocked on the items they consume")
 	wire.Route(func(w beadWiring, c wf.Ctx) wf.Edge[BeadsWire] {
 		in := wf.InputOf[RedesignInput](c)

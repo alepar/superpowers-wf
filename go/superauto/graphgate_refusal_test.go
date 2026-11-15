@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
 )
@@ -371,5 +372,69 @@ func TestDecomposeRefusesAnEmptyEpicID(t *testing.T) {
 	}
 	if st := h.status(run); st.Phase == wf.RunEnded {
 		t.Fatalf("run ended at %s (%s)", st.Terminal, st.Cause)
+	}
+}
+
+// cross-review-2: a tracker repair is held to the same scope as a gate
+// repair. The refused write names s1 and l2; a repair that also rewrites an
+// unrelated bead is refused in place, and the scoped one goes back to the
+// writer, which applies the write again.
+func TestTrackerRepairIsScoped(t *testing.T) {
+	type (
+		tWriter  struct{}
+		tRefused struct{}
+		tRepair  struct{}
+	)
+	d := wf.New("tracker-repair-probe")
+	w := wf.NewCompute[tWriter, bool](d, func(wf.Ctx) (bool, error) { return true, nil })
+	done := wf.NewTerminal[lintDone](d, wf.Success)
+	stop := wf.NewTerminal[lintStop](d, wf.Stopped)
+	wire := w.To(done, "wired").With(bd.DepAdd(wf.KeyOf("design", "sweep-dep", "l2"), "s1", "l2", "r"))
+	w.Route(func(bool, wf.Ctx) wf.Edge[tWriter] { return wire }, wire)
+	w.Retry(wf.Retry[tWriter](wf.Const(1), w.To(stop, "failed")).
+		OnClass(wf.Blocked, w.To(trackerRepair[tRefused, tRepair](d, "{epicId}", w, stop), TrackerRefusedLabel)))
+
+	tree := []map[string]any{
+		dumpBead("s1", "Integration sweep: demo"),
+		dumpBead("l2", "store", func(b map[string]any) { b["parent"] = "s1" }),
+		dumpBead("x", "unrelated"),
+	}
+	world := newGateWorld()
+	gateOnRead(world, func(d wf.ObservationDesc) (json.RawMessage, bool) { return gateRead(d, tree...) })
+	refused := false
+	wftest.FailApplyIf(world, func(e wf.ExternalEffect) string {
+		if e.Op == "dep_add" && !refused {
+			refused = true
+			return "bd dep add s1 l2: exit 1: Error: s1 cannot be blocked by its descendant l2"
+		}
+		return ""
+	})
+	h := newHarness(t, d, world)
+	run, err := h.e.Run(d, map[string]string{"epicId": "e1", "workdir": "/wt", "records": "/records", "slug": "demo",
+		SkillsRootParam: skillsRootFor(t), NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ins := h.next(run)
+	if len(ins) != 1 || !strings.HasSuffix(ins[0].State, "tRepair") || !strings.Contains(ins[0].Prompt, "cannot be blocked by its descendant") {
+		t.Fatalf("instructions %+v, want the tracker repair given the refused write", ins)
+	}
+	tree[1] = dumpBead("l2", "store")
+	tree[2] = dumpBead("x", "unrelated, re-planned")
+	refuseOpenAt(t, h, run, "tRepair", gateRepairOut{Summary: "moved l2 out of the sweep"}, "graph-gate-scope", "changed x")
+	tree[2] = dumpBead("x", "unrelated")
+	acceptAt(t, h, run, "tRepair", gateRepairOut{Summary: "moved l2 out of the sweep"})
+	h.next(run)
+	if st := h.status(run); st.Terminal != "lintDone" {
+		t.Fatalf("run at %q (%s), want lintDone after the repair", st.Terminal, st.Cause)
+	}
+}
+
+func TestMentionsIDIsWholeToken(t *testing.T) {
+	text := "bd dep add h3c-ju3.13 h3c-ju3.13.1: Error: h3c-ju3.13 cannot be blocked by its descendant h3c-ju3.13.1."
+	for id, want := range map[string]bool{"h3c-ju3.13": true, "h3c-ju3.13.1": true, "h3c-ju3.1": false, "h3c-ju3": false} {
+		if got := mentionsID(text, id); got != want {
+			t.Errorf("mentionsID(%q) = %v, want %v", id, got, want)
+		}
 	}
 }

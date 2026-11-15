@@ -480,3 +480,46 @@ func TestGraphGateWidensAParentToItsChildren(t *testing.T) {
 		gb("e.2", under("e"), owns("C")),
 	), `gate: two-owners C · e.1 "e.1"; e.2 "e.2"`)
 }
+
+// E1 (hermes-ds rung 3c): beads the workflow makes for its own structure
+// are not design material. A promoted or decomposed sweep, blocker, fix or
+// verify-elsewhere bead is refused.
+func TestGraphGateStructuralBeadsAreNotDesignMaterial(t *testing.T) {
+	titled := func(t string) func(*gateBead) { return func(b *gateBead) { b.Title = t } }
+	wantGate(t, linuxTree(
+		gb("a", owns("A")), gb("b", owns("B")),
+		gb("s", asEpic(), titled(sweepTitlePrefix+" demo")),
+		gb("s.1", under("s"), titled("Integration sweep copy")),
+		gb("s.2", under("s"), titled("Integration sweep copy 2")),
+		gb("f", asEpic(), titled("fix-design-1: tighten")),
+		gb("f.1", under("f"), owns("F1")), gb("f.2", under("f"), owns("F2")),
+	),
+		`gate: structural fix bead is promoted or decomposed · f "fix-design-1: tighten"`,
+		`gate: structural sweep bead is promoted or decomposed · s "Integration sweep: demo"`,
+	)
+	// The repair it prescribes passes (hermes-ds rung 3c's end state): the
+	// sweep demoted, the copy it was given closed.
+	wantGate(t, linuxTree(
+		gb("a", owns("A")), gb("b", owns("B")),
+		gb("s", titled(sweepTitlePrefix+" demo"), blockedOn("a", "b")),
+		gb("s.1", under("s"), titled("Integration sweep copy"), closedAs("")),
+	))
+	// A sweep labelled with its kind is caught whatever its title.
+	wantGate(t, linuxTree(gb("a"), gb("s", asEpic(), func(b *gateBead) { b.Labels = append(b.Labels, kindLabel(kindSweep)) }),
+		gb("s.1", under("s")), gb("s.2", under("s"))),
+		`gate: structural sweep bead is promoted or decomposed · s "s"`)
+}
+
+// E1: PromoReview's check refuses promoting the sweep bead, on the review's
+// answer, before ApplyPromo can retype it.
+func TestPromotionOfTheSweepIsRefused(t *testing.T) {
+	tree := linuxTree(gb("a", owns("A")), gb("b", owns("B")),
+		gb("s", func(b *gateBead) { b.Title = sweepTitlePrefix + " demo"; b.Blocks = []string{"a", "b"} }))
+	got := promotionFindings(tree, []string{"s"})
+	if len(got) != 1 || !strings.HasPrefix(got[0], "gate: structural sweep bead is promoted or decomposed · s ") {
+		t.Fatalf("promotion findings %q, want the structural sweep line", got)
+	}
+	if got := promotionFindings(tree, []string{"a"}); len(got) != 0 {
+		t.Fatalf("promoting a task: %q, want none", got)
+	}
+}

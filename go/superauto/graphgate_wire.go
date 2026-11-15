@@ -95,6 +95,7 @@ func gateRefusalText(lines []string) string {
 		"- dangling-dependency: block the dependent on the superseded bead's replacement (bd dep add) or remove the edge;\n" +
 		"- no-progress: demote the epic back to a task (bd update <id> -t task --remove-label sp:needs-design) and close its copy-of-itself child (bd close); never promote a task that owns one file;\n" +
 		"- dropped-part: a decomposed epic's children own all of its sp_owns between them: give the part to one child, or drop it from the epic's sp_owns when no child needs it;\n" +
+		"- structural: a sweep, blocker, fix or verify-elsewhere bead is the workflow's own, never design material: demote it to a task (bd update <id> -t task --remove-label sp:needs-design) and close the children it was given (bd close);\n" +
 		"- cycle / outside-tree: break the cycle; file every task under the root epic with the flag triple;\n" +
 		"- environment: split the task. It keeps the criterion in the form this environment can prove (and sp_needs it meets); the rest becomes a bead labelled `verify-elsewhere` with no parent (-l verify-elsewhere -l verify-for:<root-epic-id>) that states the exact evidence still owed.\n" +
 		strings.Join(lines, "\n")
@@ -124,6 +125,9 @@ func graphGateCheck[O any](epicOf func(O) string, typed func(O, wf.Ctx) []WorkIt
 // passes graphGate, and only a mutation test passes anything else.
 func graphGateCheckWith[O any](gate func(gateTree) []gateFinding, epicOf func(O) string, typed func(O, wf.Ctx) []WorkItem) wf.Check[O] {
 	return wf.Checkf("graph-gate", func(out O, c wf.Ctx) error {
+		if epicOf(out) == "" {
+			return nil // no epic named: the writer's own check refuses that
+		}
 		tree, err := readGateTree(c, gateTreeObs(epicOf(out)))
 		if err != nil {
 			return err
@@ -136,7 +140,12 @@ func graphGateCheckWith[O any](gate func(gateTree) []gateFinding, epicOf func(O)
 			return nil
 		}
 		return fmt.Errorf("%s", gateRefusalText(lines))
-	}).ObservesFrom(func(out O) []wf.Reader { return []wf.Reader{gateTreeObs(epicOf(out))} })
+	}).ObservesFrom(func(out O) []wf.Reader {
+		if epicOf(out) == "" {
+			return nil
+		}
+		return []wf.Reader{gateTreeObs(epicOf(out))}
+	})
 }
 
 // boundEpic is the epicOf of a writer whose tree is the run's bound epic.
@@ -289,6 +298,102 @@ func graphGateStateWith[S, R any](gate func(gateTree) []gateFinding, d *wf.Def, 
 		OnClass(wf.Unavailable, g.To(stop, "blocked: the task tree is unreadable for the graph gate")))
 	return g
 }
+
+// TrackerRefusedLabel labels the Blocked route a tree writer takes when the
+// tracker refuses one of its writes.
+const TrackerRefusedLabel = "tracker refused a write: repair the tree"
+
+// TrackerRepairedLabel labels the edge a tracker repair takes back to the
+// writer, which runs again on the repaired tree.
+const TrackerRepairedLabel = "tree repaired: write again"
+
+// TrackerRepairSpentLabel labels the over edge of a tracker repair that was
+// entered twice: the tracker keeps refusing.
+const TrackerRepairSpentLabel = "blocked: the tracker refused the write after two repairs"
+
+// trackerRepair builds the repair a deterministic tree writer's Blocked route
+// enters when the tracker refuses a write (graph-gate plan E2). S, entered on
+// that route, reads the tree and records what the repair may touch: the
+// refused write ({blockedCause}), the beads it names, those beads and their
+// neighbours as the scope, and a fingerprint per bead. R is an agent given
+// that record; it fixes the tree, is checked by the graph gate and by the same
+// scope check as a gate repair, and goes back to the writer, which reads the
+// tree again and applies its writes again (the tracker writes are
+// idempotent). Two visits: a third refusal takes the over edge to stop.
+func trackerRepair[S, R any](d *wf.Def, epic string, writer, stop wf.State) wf.State {
+	obs := gateTreeObs(epic)
+	g := wf.NewCompute[S, gateOut](d, func(c wf.Ctx) (gateOut, error) {
+		tree, err := readGateTree(c, obs)
+		if err != nil {
+			return gateOut{}, err
+		}
+		cause := wf.BlockedCause(c)
+		var named []string
+		for _, b := range tree.Beads {
+			if mentionsID(cause, b.ID) {
+				named = append(named, b.ID)
+			}
+		}
+		return gateOut{Refused: true, Lines: []string{cause}, Refusal: cause, Named: named,
+			Scope: tree.neighbours(named), Prints: tree.prints()}, nil
+	}).Observes(obs)
+	repair := wf.NewAgent[R, gateRepairOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
+	repair.Spec(tieredPromptFile(stateOf(d, stateNameOf[R]()), SkillPrompt("super-design/tracker-repair-prompt.md"),
+		wf.As("TRACKER_REFUSAL", wf.Out(g)), wf.Bound("ROOT_EPIC_ID", epic)),
+		wf.Retry[R](wf.Const(2), repair.To(stop, TrackerRepairSpentLabel)).
+			OnClass(wf.Blocked, repair.To(stop, TrackerRepairSpentLabel)),
+		graphGateCheck(func(gateRepairOut) string { return epic }, nil), gateScopeCheck(g, epic))
+	back := repair.To(writer, TrackerRepairedLabel)
+	repair.Route(func(gateRepairOut, wf.Ctx) wf.Edge[R] { return back }, back)
+	wf.MaxVisits(wf.Const(2), repair.To(stop, TrackerRepairSpentLabel))
+	toRepair := g.To(repair, "refused write recorded: repair the tree")
+	g.Route(func(gateOut, wf.Ctx) wf.Edge[S] { return toRepair }, toRepair)
+	g.Retry(wf.Retry[S](wf.Const(1), g.To(stop, "blocked: the task tree is unreadable for the tracker repair")).
+		OnClass(wf.Unavailable, g.To(stop, "blocked: the task tree is unreadable for the tracker repair")))
+	return g
+}
+
+// mentionsID reports whether text names id as a whole token: an id is never
+// matched inside a longer one (h3c-ju3.13 is not in h3c-ju3.13.1).
+func mentionsID(text, id string) bool {
+	for i := 0; ; {
+		j := strings.Index(text[i:], id)
+		if j < 0 {
+			return false
+		}
+		start, end := i+j, i+j+len(id)
+		idChar := func(r byte) bool {
+			return r == '.' || r == '-' || r == '_' || r >= '0' && r <= '9' || r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z'
+		}
+		before := start == 0 || !idChar(text[start-1])
+		after := end == len(text) || !idChar(text[end]) || (text[end] == '.' && (end+1 == len(text) || !idChar(text[end+1])))
+		if before && after {
+			return true
+		}
+		i = start + 1
+	}
+}
+
+// The tracker repairs, one pair per design-time tree writer: S records the
+// refused write, R repairs it.
+type (
+	SweepTrackerRefused        struct{}
+	SweepTrackerRepair         struct{}
+	SweepWireTrackerRefused    struct{}
+	SweepWireTrackerRepair     struct{}
+	GraphPassTrackerRefused    struct{}
+	GraphPassTrackerRepair     struct{}
+	BeadsFiledTrackerRefused   struct{}
+	BeadsFiledTrackerRepair    struct{}
+	BeadsWireTrackerRefused    struct{}
+	BeadsWireTrackerRepair     struct{}
+	ApplyPromoTrackerRefused   struct{}
+	ApplyPromoTrackerRepair    struct{}
+	LocalPromoteTrackerRefused struct{}
+	LocalPromoteTrackerRepair  struct{}
+	LocalClearTrackerRefused   struct{}
+	LocalClearTrackerRepair    struct{}
+)
 
 // gateScopeCheck refuses a repair that changed a bead outside its gate's
 // scope: the refused beads and their neighbours, before or after the repair
