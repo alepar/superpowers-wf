@@ -318,3 +318,25 @@ G3. **Evals run on a clean harness home.** Every model run in the e2e campaign s
 isolated harness profile with memory, user profile and background self-review off, and records
 that in its pins. Results from Hermes rungs 2b, 3 and 4 were taken with learned memory loaded and
 are marked so.
+
+## H. After hermes-ds rung 3c: the loop still let a weak coordinator poll (2026-11-15)
+
+On a clean home flash passed all 28 briefs verbatim, but the coordinator was 42% of spend: it
+never ended its turn, slept 35 times, called `status` 19 times and `next` twice without `--wait`.
+
+H1. **`next` blocks; there is no flag.** `--wait` goes. Every `next` waits until the run has
+something for the coordinator. A non-blocking form exists only as `status`.
+
+H2. **It blocks for as long as the harness allows.** The timeout comes from the adapter (the
+harness's own tool limit less a margin), not one short constant, and the "nothing yet" line says
+how long it waited and that sleeping or checking status in between gains nothing.
+
+H3. **`status` from a running run's coordinator is one line.** "running, N units in flight,
+nothing for you to do: run `wf next`". The full view needs `status --full` and is for people. A
+poll then costs a line, and tells the coordinator what to do instead.
+
+H4. Already landed and now to verify on Hermes: the page outranks the task text (R5), since 19 of
+28 delegations carried an invented context paragraph.
+
+Test: a coordinator script that sleeps and polls `status` 20 times during a 40-unit run adds under
+2 KB to its context from those calls.

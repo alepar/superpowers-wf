@@ -166,3 +166,34 @@ instruction the coordinator is told to quote (engine; loud-failures E2's `explai
 
 Tests: promote an owner bead with consumers → the gate passes before and after its decomposition;
 a decomposition that drops an owned part is refused; the lint fails a gate wired to a stop.
+
+## E. After hermes-ds rung 3c (2026-11-15, e2e evidence/hermes-ds/REPORT-3b.md)
+
+On a clean Hermes home, flash passed the promotion gate (three refusals, all repaired by
+children), finished the descend (both single-child copies refused and demoted) and both coverage
+rounds, then the design ended at SweepWire after 2h13m.
+
+E1. **Beads the workflow makes for itself are not design material.** PromoReview promoted the
+integration sweep bead; its copy was demoted and closed, and SweepWire then tried to block the
+sweep on its own closed descendant, which the tracker refuses. Beads the definition creates for
+its own structure (the sweep, blocker beads, fix beads, `verify-elsewhere` follow-ups) carry a
+kind, and the gate refuses promoting or decomposing one. SweepWire's leaf set is the open task
+beads, never the sweep, its descendants or a closed bead.
+
+E2. **A refused tracker write is repaired, not fatal.** `bd dep add` refusing an edge took the
+blocked route to the end of design. A tracker write on an edge is covered by the same rule as a
+gate refusal (D2): it goes back to a state that can change the input. The soundness lint A1
+should already fail this path; if it does not, that is a gap in A1 to close.
+
+E3. **Children may own more than their parent listed; the gate widens the parent.** (Ruling on
+converge A, asked by main.) A child of an epic that owns something outside the epic's listed
+parts is not refused. The gate sets the epic's `owns` to the union of its children's, a mechanical
+repair, and then applies the two-owners rule at that wider scope. A new test file under a task is
+normal work, and refusing it would add refusals with no defect behind them. The descend's
+termination measure is not containment. It is the existing no-progress rule (one child, or a child
+owning what its parent owns) plus a declared depth cap: at the cap a task is not promoted, and
+that is recorded as `Degraded`. A cap is one of the two measures lint A3 accepts.
+
+Tests: promoting the sweep is refused; SweepWire after a demote-and-close wires only open tasks;
+a child adding a file widens its parent and passes; a promotion at the depth cap is declined with
+a record.
