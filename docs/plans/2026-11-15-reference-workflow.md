@@ -48,3 +48,43 @@ loops with caps, definition-level failure routes and default retry, a gate, a su
 
 Write it and its sim tests, then the flash runs, then Claude and Codex. About one session, after
 the fuzz driver exists.
+
+## After rung 4 (2026-11-15, e2e evidence/hermes-ds/REPORT-4.md)
+
+Three unattended flash runs all reached Approve in under 5 minutes and $0.14 each, with no lost or
+re-offered unit. Two verdicts were right. Run 2 reported `ready` on work that missed the goal: the
+design made the requested API unexported, every task built that, and both reviews passed it. The
+mechanical checks worked every time; the judgment steps did not.
+
+Definition changes (the pattern matters more than this workflow):
+
+R1. **A review returns evidence per requirement, not one word.** `DesignReview` gets the goal
+verbatim and returns one row per requirement it finds in the goal: the requirement quoted, the task
+that covers it, `covered` yes or no. `Review` gets the task's acceptance list and returns one row
+per criterion: `met`, and the evidence (file and line, or a command and its output). The verdict
+is computed from the rows: `ok` only when every row is yes. A result with a missing row is a
+refusal. One-line `ok | fix` verdicts go.
+
+R2. **Readiness is checked against the goal from outside.** A new state after `Suite`, `Accept`
+(agent, fresh context, given only the goal and the integrated checkout): it writes a black-box
+check of the behaviour the goal asks for, using only what a user of the result can reach, runs it,
+and returns the rows as in R1. `ready` needs every row met. A failed row enters `Fix` with the row
+as its input. Run 2's unexported API fails here by construction.
+
+R3. Known limit, kept: tasks are independent of each other, so a shared helper is duplicated. The
+README says so; ordering tasks is out of scope for the reference.
+
+Framework changes (engine):
+
+R4. **`run` always prints the coordinator's loop.** The multi-definition binary printed only a run
+id, so the coordinator was pointed at a prompt file and filled in its placeholders itself. Every
+binary prints the standing instruction on `run`; `coordinator-prompt.md` and its placeholders go.
+
+R5. **The child's page outranks its task text.** A coordinator added a wrong workspace to every
+delegation. The prompt page states the unit's working directory and says that where the task text
+it was started with disagrees with this page, the page wins.
+
+R6. The Hermes adapter (protocol A3c), already queued: 24 of 24 units were `context unverified`.
+
+Bar, unchanged: 3 of 3 on flash with the same three goals, then Claude and Codex. No Claude or
+Codex run before that.
