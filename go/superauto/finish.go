@@ -462,7 +462,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 
 	// ------------------------------------------------ gate I2 and the suite
 	ready.RouteCases(wf.Cases[FinishReady, ReadyFacts](func(r ReadyFacts) bool { return r.Ready }, readyEnum,
-		wf.On(true, ready.To(verify, "ready").With(setPhase(string(PhaseFinish)))),
+		wf.On(true, ready.To(verify, "ready").Optional().With(setPhase(string(PhaseFinish)))),
 		wf.On(false, ready.To(tStalled, "not-ready")),
 	))
 
@@ -494,10 +494,9 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		}
 		return VerifyOutcome{Exit: run.Exit}, nil
 	})
-	wf.ChecksEdge(suiteDone)
 	suiteDone.Observes(suiteReceipt, suiteIdentity)
 	suiteDone.Retry(wf.Retry[VerifyRecorded](wf.Const(1), suiteDone.To(stall.Cmd, "suite-receipt-unreadable")))
-	suiteRecorded := verify.To(suiteDone, "suite-recorded")
+	suiteRecorded := verify.To(suiteDone, "suite-recorded").Optional()
 	// A suite that cannot run (a launch failure twice, or Blocked: not applied
 	// and not re-issued) is not verified: the finish stalls on it.
 	verify.Retry(wf.Retry[VerifyTests](wf.Const(2), verify.To(stall.Cmd, "suite failed to run twice: not verified")).
@@ -528,7 +527,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 
 	pending.Retry(wf.Retry[RootPendingLine](wf.Const(1), pending.To(stall.Cmd, "RootPendingLine failed x1")).
 		OnClass(wf.Unavailable, pending.To(stall.Cmd, "findings ledger unavailable: stalled, the root stays open")))
-	pendingNext := pending.To(scope, "root pending").With(rootLine("{rootPendingLine}"))
+	pendingNext := pending.To(scope, "root pending").Optional().With(rootLine("{rootPendingLine}"))
 	pending.Route(func(rootPendingOut, wf.Ctx) wf.Edge[RootPendingLine] { return pendingNext }, pendingNext)
 
 	stalled := stall.To(tStalled, "stalled-recorded")
@@ -558,13 +557,13 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 			wf.Bound("MISSING_SOURCES", "{missingSources}")),
 		// feedback never blocks the finish: exhausted attempts skip it.
 		wf.Retry[UpstreamFeedback](wf.Const(2), feedback.To(menu, "feedback-skipped")).
-			OnClass(wf.Blocked, feedback.To(menu, "feedback blocked: skipped")).NoHalt(),
+			OnClass(wf.Blocked, feedback.To(menu, "feedback blocked: skipped")),
 	)
 	drafted := feedback.To(gate, "drafted")
 	feedback.Route(func(FeedbackDraft, wf.Ctx) wf.Edge[UpstreamFeedback] { return drafted }, drafted)
 
 	gate.Answers(
-		wf.On(FeedbackFile, gate.To(menu, "file").With(
+		wf.On(FeedbackFile, gate.To(menu, "file").Optional().With(
 			gh.IssueCreate(wf.KeyOf("upstream-feedback", "{runTag}"), "{upstream-repo}", "{draft-title}", "{draft-body}"))),
 		wf.On(FeedbackPark, gate.To(menu, "park")),
 		wf.On(FeedbackSkip, gate.To(menu, "skip")),
@@ -586,33 +585,33 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 
 	// Merge into the base: history is merged, never rewritten. The effect is
 	// keyed and runs when the edge is taken, after the human's answer.
-	// A merge, a PR or a root close that failed must not be reported as done: each
-	// goes through an edge check (edgecheck.go) that stalls the finish.
+	// A merge, a PR or a root close that failed must not be reported as done: the
+	// failed edge stops, and the state's Blocked route stalls the finish.
 	// {repo} is the human's checkout: the merge acts only when it has {base}
 	// out (6.8 Option 1 checks the base out first); on any other branch it
-	// fails and MergeChecked stalls the finish.
-	mergeChk := edgeCheck[MergeChecked](d, stop.Cmd, tStalled)
-	mergeEdge := merge.To(mergeChk, "merged").With(
+	// fails and the finish stalls.
+	mergeEdge := merge.To(stop.Cmd, "merged").With(
 		git.MergeInto(wf.KeyOf("finish-merge", "{branch}"), "{repo}", "{branch}", "{base}", true))
 	merge.Route(func(landOut, wf.Ctx) wf.Edge[Merge] { return mergeEdge }, mergeEdge)
 	// The landing computes swallow an unreadable tip (the root then stays
 	// open); a compute that still fails stalls before anything lands.
 	merge.Retry(wf.Retry[Merge](wf.Const(1), merge.To(tStalled, "Merge failed x1")).
-		OnClass(wf.Unavailable, merge.To(tStalled, "landing tip unavailable: stalled")))
+		OnClass(wf.Unavailable, merge.To(tStalled, "landing tip unavailable: stalled")).
+		OnClass(wf.Blocked, merge.To(tStalled, "merge failed: stalled")))
 	// gh has no PR-create constructor; the command is a keyed shell effect
 	// (re-running a created PR fails harmlessly). 6.8's Option 2 pushes the
 	// branch first (`gh pr create` refuses an unpushed one); a failed push skips
-	// the create and PRChecked stalls the finish. A PR keeps worktree and branch.
-	prChk := edgeCheck[PRChecked](d, disp, tStalled)
-	prEdge := openPR.To(prChk, "pr-opened").With(
+	// the create and the finish stalls. A PR keeps worktree and branch.
+	prEdge := openPR.To(disp, "pr-opened").With(
 		shell.Effect(wf.KeyOf("finish-push", "{branch}"),
 			shell.Run("git", "push", "-u", "origin", "{branch}").In("{workdir}")),
 		shell.Effect(wf.KeyOf("finish-pr", "{branch}"),
 			shell.Run("gh", "pr", "create", "--head", "{branch}", "--base", "{base}", "--fill").In("{workdir}")))
 	openPR.Route(func(landOut, wf.Ctx) wf.Edge[OpenPR] { return prEdge }, prEdge)
 	openPR.Retry(wf.Retry[OpenPR](wf.Const(1), openPR.To(tStalled, "OpenPR failed x1")).
-		OnClass(wf.Unavailable, openPR.To(tStalled, "landing tip unavailable: stalled")))
-	keepEdge := keep.To(disp, "kept")
+		OnClass(wf.Unavailable, openPR.To(tStalled, "landing tip unavailable: stalled")).
+		OnClass(wf.Blocked, openPR.To(tStalled, "push or PR create failed: stalled")))
+	keepEdge := keep.To(disp, "kept").Optional()
 	keep.Route(func(FinishOutcome, wf.Ctx) wf.Edge[Keep] { return keepEdge }, keepEdge)
 
 	// Discard is two decisions: the menu answer, then the typed word. Anything
@@ -660,29 +659,29 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		wf.On(FinishStalledOutcome, disp.To(clear.Cmd, "stalled: no root close")),
 	))
 
-	rootChk := edgeCheck[RootClosed](d, clear.Cmd, tStalled)
 	// The root closes only when ready and accepted (RootGateOf); otherwise it
 	// stays open and run.md's root line names every failing condition. An
 	// unreadable close-eligible keeps it open (fail closed).
-	closeRoot := root.To(rootChk, "close-root").With(
+	closeRoot := root.To(clear.Cmd, "close-root").With(
 		bd.Close(wf.KeyOf("close-root", "{epic}"), "{epic}", "ready and accepted"), rootLine("{rootLine}"))
-	keepOpen := root.To(clear.Cmd, "keep-root-open").With(rootLine("{rootLine}"))
+	keepOpen := root.To(clear.Cmd, "keep-root-open").Optional().With(rootLine("{rootLine}"))
 	root.Route(func(g RootGate, _ wf.Ctx) wf.Edge[RootAcceptance] {
 		if g.Close {
 			return closeRoot
 		}
 		return keepOpen
 	}, closeRoot, keepOpen)
-	root.Retry(wf.Retry[RootAcceptance](wf.Const(1), root.To(clear.Cmd, "root facts unavailable: keep-root-open").
-		With(rootLine(rootUnreadableLine))))
+	root.Retry(wf.Retry[RootAcceptance](wf.Const(1), root.To(clear.Cmd, "root facts unavailable: keep-root-open").Optional().
+		With(rootLine(rootUnreadableLine))).
+		OnClass(wf.Blocked, root.To(tStalled, "root close failed: stalled")))
 	cleared := clear.To(conclude, "marker-cleared")
 	clear.Route(wf.On(MarkerOK, cleared))
 
 	conclude.RouteCases(wf.Cases[Conclude, FinishOutcome](func(o FinishOutcome) FinishOutcome { return o }, outcomeEnum,
-		wf.On(FinishMergedOutcome, conclude.To(tMerged, "merged")),
+		wf.On(FinishMergedOutcome, conclude.To(tMerged, "merged").Optional()),
 		wf.On(FinishPROutcome, conclude.To(tPR, "pr")),
-		wf.On(FinishKeptOutcome, conclude.To(tKept, "kept")),
-		wf.On(FinishDiscardedOutcome, conclude.To(tDiscarded, "discarded")),
+		wf.On(FinishKeptOutcome, conclude.To(tKept, "kept").Optional()),
+		wf.On(FinishDiscardedOutcome, conclude.To(tDiscarded, "discarded").Optional()),
 		wf.On(FinishStalledOutcome, conclude.To(tStalled, "stalled")),
 	))
 	return wf.Typed[FinishInput, FinishResult](d)

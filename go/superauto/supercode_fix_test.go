@@ -166,7 +166,7 @@ func TestSuperCodeFixGateGraph(t *testing.T) {
 	if toReport != 3 || len(check.Edges) != 4 {
 		t.Errorf("FixGateCheck edges %+v, want ready, cap and no-work to the ledger exit and one to FixGate", check.Edges)
 	}
-	if e := superCodeEdgeTo(t, findState(t, v, "LedgerCheck"), "LedgerToOnward"); e.Label != "no open work: onward" {
+	if e := superCodeEdgeTo(t, findState(t, v, "LedgerCheck"), "LedgerOnwardGated"); e.Label != "no open work: onward" {
 		t.Errorf("ledger exit onward edge %q", e.Label)
 	}
 	superCodeEdgeTo(t, gate, "ReportEntry")
@@ -195,9 +195,18 @@ func TestSuperCodeFixGateGraph(t *testing.T) {
 		}
 		superCodeEdgeTo(t, re, to)
 	}
-	// Filing and wiring failures stop at Blocked; FixLoop's restart stop.
-	superCodeEdgeTo(t, findState(t, v, "FixFiled"), "Blocked")
-	superCodeEdgeTo(t, findState(t, v, "FixWired"), "Blocked")
+	// Filing and wiring failures stop at Blocked (FixLoop's restart stop): the
+	// edges that file and wire are not Optional, and their sources' Blocked
+	// routes go to Blocked.
+	for from, to := range map[string]string{"FileFixBeads": "FixWire", "FixWire": "FixGated"} {
+		s := findState(t, v, from)
+		if e := superCodeEdgeTo(t, s, to); e.Optional {
+			t.Errorf("%s -> %s is Optional: a failed effect would proceed", from, to)
+		}
+		if got := blockedRoute(s); got != "Blocked" {
+			t.Errorf("%s blocked route %q, want Blocked", from, got)
+		}
+	}
 }
 
 func TestFinalReviewItemsSelectBlockingAndShouldFixOnly(t *testing.T) {
@@ -241,7 +250,7 @@ func TestSuperCodeAutonomousFixRoundThenReady(t *testing.T) {
 	if got := scSpawned(t, tr); !slices.Equal(got, []string{"code", "reenter-1"}) {
 		t.Errorf("Code launches %v, want code then reenter-1", got)
 	}
-	assertRouteOrder(t, tr.Route(), "FixGateCheck", "FixGate", "PunchItems", "FileFixBeads", "FixFiled", "FixWire", "FixWired", "ReenterCode",
+	assertRouteOrder(t, tr.Route(), "FixGateCheck", "FixGate", "PunchItems", "FileFixBeads", "FixWire", "ReenterCode",
 		"FixGateCheck", "ReportEntry", "Finish")
 	if got := scCount(tr.Route(), "FixGate"); got != 1 {
 		t.Errorf("the gate fired %d times, want 1", got)
@@ -386,15 +395,16 @@ func TestSuperCodeFixLoopFailuresReachBlocked(t *testing.T) {
 	cases := []struct {
 		name   string
 		break_ func(w *wftest.World)
-		at     string
+		at     string // the failed edge's source: the run stops there
+		never  string // the failed edge's target, never reached
 	}{
-		{"filing", func(w *wftest.World) { wftest.FailApply(w, "bd", "create", "bd create: database is locked") }, "FixFiled"},
+		{"filing", func(w *wftest.World) { wftest.FailApply(w, "bd", "create", "bd create: database is locked") }, "FileFixBeads", "FixWire"},
 		{"wiring", func(w *wftest.World) {
 			wftest.Set(w, bd.ListByLabel("sp:E1"), []bd.Issue{{ID: "S1", Title: topSweepPrefix + " sweep", Status: bd.Open},
 				{ID: "F1", Title: "fix-final-tag1-1: off by one (go/a.go)", Status: bd.Open}})
 			wftest.FailApply(w, "bd", "dep_add", "bd dep: database is locked")
-		}, "FixWired"},
-		{"unreadable", func(w *wftest.World) { wftest.Unavailable(w, bd.ListByLabel("sp:E1")) }, "PunchItems"},
+		}, "FixWire", "FixGated"},
+		{"unreadable", func(w *wftest.World) { wftest.Unavailable(w, bd.ListByLabel("sp:E1")) }, "PunchItems", "FileFixBeads"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -404,13 +414,13 @@ func TestSuperCodeFixLoopFailuresReachBlocked(t *testing.T) {
 			if tr.Terminal() != "Blocked" {
 				t.Fatalf("terminal %q, want Blocked (route %v)", tr.Terminal(), tr.Route())
 			}
-			if !routeHas(tr, c.at) || routeHas(tr, "ReenterCode") || routeHas(tr, "Finish") || routeHas(tr, "ReportEntry") {
-				t.Errorf("route %v: want %s and no ReenterCode", tr.Route(), c.at)
+			noFailurePassed(t, tr)
+			if route := tr.Route(); len(route) < 2 || route[len(route)-2] != c.at || routeHas(tr, c.never) || routeHas(tr, "ReenterCode") || routeHas(tr, "Finish") || routeHas(tr, "ReportEntry") {
+				t.Errorf("route %v: want a stop at %s -> Blocked, no %s and no ReenterCode", route, c.at, c.never)
 			}
 			if got := scSpawned(t, tr); !slices.Equal(got, []string{"code"}) {
 				t.Errorf("Code launches %v", got)
 			}
-			noUnchecked(t, tr)
 		})
 	}
 }

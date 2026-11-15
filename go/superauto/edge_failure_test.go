@@ -1,0 +1,686 @@
+package superauto
+
+import (
+	"encoding/json"
+	"fmt"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
+)
+
+// isGraphGate reports whether s is a state built by graphGateState.
+func isGraphGate(s wf.StateView) bool {
+	return s.Kind == "compute" && slices.ContainsFunc(s.Edges, func(e wf.EdgeView) bool { return e.Label == GraphGateSoundLabel })
+}
+
+// gateTarget is to, or the state after the graph gate that stands at to.
+func gateTarget(states []wf.StateView, to string) string {
+	for _, s := range states {
+		if s.Name == to && isGraphGate(s) {
+			for _, e := range s.Edges {
+				if e.Label == GraphGateSoundLabel {
+					return e.To
+				}
+			}
+		}
+	}
+	return to
+}
+
+// edgeKey names an edge: "<def>/<state>: <label>".
+func edgeKey(def string, s wf.StateView, e wf.EdgeView) string {
+	return def + "/" + s.Name + ": " + e.Label
+}
+
+// externals are the effects of e that touch the world (everything but a counter).
+func externals(e wf.EdgeView) []string {
+	var out []string
+	for _, ef := range e.Effects {
+		if !strings.HasPrefix(ef, "inc ") {
+			out = append(out, ef)
+		}
+	}
+	return out
+}
+
+// wantFailureRoutes is every edge of the super-auto tree that carries an
+// external effect and is not Optional, with where a failure of that effect
+// goes: the source state's Blocked route (its own OnClass(wf.Blocked) or the
+// definition's OnFailure default). A failed effect stops the edge (loud-failures
+// A1), so the run never believes a failed bd.Close, commit or gh call happened.
+// A new effect edge, or a route that moved, fails TestEdgeFailureRoutes until
+// this table says so.
+var wantFailureRoutes = []string{
+	"design-local-s1/LocalBrainstorm: local spec committed => LocalKeyAbs | blocked -> LocalDesignStopped",
+	"design-local-s1/LocalClear: clear completed local marker last => LocalDesignComplete | blocked -> LocalDesignStopped",
+	"design-local-s1/LocalDecompose: local tree filed => LocalPromoReview | blocked -> LocalDesignStopped",
+	"design-local-s1/LocalKeyAbs: local abstractions applied synced and committed => LocalDecompose | blocked -> LocalDesignStopped",
+	"design-local-s1/LocalPromote: local promotions applied => LocalPromoteGated | blocked -> LocalDesignStopped",
+	"design-local-s1/LocalRepair: local issues repaired: fresh review => LocalPromoReview | blocked -> LocalDesignStopped",
+	"finish/LedgerCheck: no open work: onward => LedgerOnwardGated | blocked -> StallStatus",
+	"finish/LedgerCheck: undecided escalations: FindingDecision => LedgerDecisionGated | blocked -> StallStatus",
+	"finish/LedgerDecide: decided: onward => LedgerOnwardGated | blocked -> StallStatus",
+	"finish/LedgerDecide: decided: undecided entries: ask again => LedgerDecisionGated | blocked -> StallStatus",
+	"finish/LedgerKeep: kept: onward => LedgerOnwardGated | blocked -> StallStatus",
+	"finish/Merge: merged => CleanupStop | blocked -> FinishStalled",
+	"finish/OpenPR: pr-opened => Disposition | blocked -> FinishStalled",
+	"finish/RootAcceptance: close-root => ClearMarker | blocked -> FinishStalled",
+	"redesign-cycle/AmendClaims: claims recorded => BeadsFiled | blocked -> RedesignUnfiled",
+	"redesign-cycle/AmendItems: work items written => Started | blocked -> AmendGiveUp",
+	"redesign-cycle/BeadsFiled: beads filed => BeadsWire | blocked -> RedesignUnfiled",
+	"redesign-cycle/BeadsWire: beads blocked on the items they consume => RedesignGated | blocked -> RedesignUnfiled",
+	"redesign-cycle/LedgerCheck: no open work: onward => LedgerOnwardGated | blocked -> RedesignUnfiled",
+	"redesign-cycle/LedgerCheck: route-back: the fixer => LedgerFixerGated | blocked -> RedesignUnfiled",
+	"redesign-cycle/LedgerCheck: undecided escalations: FindingDecision => LedgerDecisionGated | blocked -> RedesignUnfiled",
+	"redesign-cycle/LedgerDecide: decided: onward => LedgerOnwardGated | blocked -> RedesignUnfiled",
+	"redesign-cycle/LedgerDecide: decided: route-back: the fixer => LedgerFixerGated | blocked -> RedesignUnfiled",
+	"redesign-cycle/LedgerDecide: decided: undecided entries: ask again => LedgerDecisionGated | blocked -> RedesignUnfiled",
+	"redesign-cycle/LedgerKeep: kept: onward => LedgerOnwardGated | blocked -> RedesignUnfiled",
+	"redesign-cycle/LedgerKeep: kept: route-back: the fixer => LedgerFixerGated | blocked -> RedesignUnfiled",
+	"super-code/FinalRev: review returned => FinalRevLedger | blocked -> BlockedSnapshot",
+	"super-code/FinalRevLedger: review findings merged => ReviewShape | blocked -> BlockedSnapshot",
+	"super-code/StandaloneSuite: retain standalone suite receipt => StandaloneReviewSource | blocked -> BlockedSnapshot",
+	"super-code/StandaloneSuite: retain unsuccessful standalone suite receipt => StandaloneReviewSource | blocked -> BlockedSnapshot",
+	"super-design/ApplyPromo: promotions applied => PromoGated | blocked -> DesignStopped",
+	"super-design/CoverageApplyDecision: apply answer recorded => CoverageDisposition | blocked -> DesignStopped",
+	"super-design/CoverageParkDecision: park answer recorded => CoverageDisposition | blocked -> DesignStopped",
+	"super-design/CoverageRetainDecision: retain answer recorded => CoverageDisposition | blocked -> DesignStopped",
+	"super-design/CoverageStopDecision: stop answer recorded => CoverageDisposition | blocked -> DesignStopped",
+	"super-design/CoverageUnion: two reviews unioned (a degraded round is advisory) => CoverageTally | blocked -> DesignStopped",
+	"super-design/Decompose: tree filed => PromoReview | blocked -> DesignStopped",
+	"super-design/DesignFixClaims: fixed: re-roast => DesignRoast | blocked -> DesignStopped",
+	"super-design/DesignFixItems: work items written => Fix | blocked -> DesignStopped",
+	"super-design/GraphPassApply: graph pass recorded => GraphPassGated | blocked -> DesignStopped",
+	"super-design/KeyAbs: abstractions applied => Decompose | blocked -> DesignStopped",
+	"super-design/LedgerCheck: no open work: onward => LedgerOnwardGated | blocked -> DesignStopped",
+	"super-design/LedgerCheck: route-back: the fixer => LedgerFixerGated | blocked -> DesignStopped",
+	"super-design/LedgerCheck: undecided escalations: FindingDecision => LedgerDecisionGated | blocked -> DesignStopped",
+	"super-design/LedgerDecide: decided: onward => LedgerOnwardGated | blocked -> DesignStopped",
+	"super-design/LedgerDecide: decided: route-back: the fixer => LedgerFixerGated | blocked -> DesignStopped",
+	"super-design/LedgerDecide: decided: undecided entries: ask again => LedgerDecisionGated | blocked -> DesignStopped",
+	"super-design/LedgerKeep: kept: onward => LedgerOnwardGated | blocked -> DesignStopped",
+	"super-design/LedgerKeep: kept: route-back: the fixer => LedgerFixerGated | blocked -> DesignStopped",
+	"super-design/PromoRepair: promotion issues repaired: fresh review => PromoReview | blocked -> DesignStopped",
+	"super-design/ScopeAdmission: first scope checkpoint => TripwireFirst | blocked -> DesignStopped",
+	"super-design/ScopeAdmission: later scope checkpoint => TripwireLater | blocked -> DesignStopped",
+	"super-design/Step1File: step-back written => StepCheck | blocked -> StepBranch",
+	"super-design/StepKeys: report keys written => StepLedger | blocked -> DesignStopped",
+	"super-design/Sweep: sweep bead ensured => SweepWire | blocked -> DesignStopped",
+	"super-design/SweepWire: sweep blocked on every leaf => SweepGated | blocked -> DesignStopped",
+	"super-design/TripwireFirst: continue: double thresholds and re-read human edits => DescendCursor | blocked -> DesignStopped",
+	"super-design/TripwireFirst: stop: guard every remaining promotion => TripwireFrozen | blocked -> DesignStopped",
+	"super-design/TripwireFrozen: freeze only empty-child promotions and stop => DesignStopped | blocked -> DesignStopped",
+	"super-design/TripwireLater: continue: double thresholds and re-read human edits => DescendCursor | blocked -> DesignStopped",
+	"super-design/TripwireLater: stop: guard every remaining promotion => TripwireFrozen | blocked -> DesignStopped",
+	"super-roast/RoastLedgerMerge: ledger merged => RoastVerdictRoute | blocked -> RoastDegraded",
+	"superauto/FileFixBeads: fix beads filed => FixWire | blocked -> StopRestart",
+	"superauto/FinalSHAGate: base unmoved => SweepPrepare | blocked -> ReportStalled",
+	"superauto/FixWire: fix beads wired to the sweep => FixGated | blocked -> StopRestart",
+	"superauto/LedgerCheck: no open work: onward => LedgerOnwardGated | blocked -> StopRestart",
+	"superauto/LedgerCheck: route-back: the fixer => LedgerFixerGated | blocked -> StopRestart",
+	"superauto/LedgerCheck: undecided escalations: FindingDecision => LedgerDecisionGated | blocked -> StopRestart",
+	"superauto/LedgerDecide: decided: onward => LedgerOnwardGated | blocked -> StopRestart",
+	"superauto/LedgerDecide: decided: route-back: the fixer => LedgerFixerGated | blocked -> StopRestart",
+	"superauto/LedgerDecide: decided: undecided entries: ask again => LedgerDecisionGated | blocked -> StopRestart",
+	"superauto/LedgerKeep: kept: onward => LedgerOnwardGated | blocked -> StopRestart",
+	"superauto/LedgerKeep: kept: route-back: the fixer => LedgerFixerGated | blocked -> StopRestart",
+	"superauto/RegressionItems: converged with [fix-regression], collection gap retained: re-entry blocked => RegressionBlockedGated | blocked -> StopRestart",
+	"superauto/RegressionItems: converged with [fix-regression]: file only those => RegressionGated | blocked -> StopRestart",
+	"superauto/ReportInputs: report inputs computed => ReportHead | blocked -> ReportStalled",
+	"superauto/ReportRender: report rendered: write report.md => ReportMeasurementGate | blocked -> ReportStalled",
+	"superauto/ReportSweep: validate measured pair => SweepMeasurementRead | blocked -> ReportStalled",
+	"superauto/ScopeFilter: dispositions computed => PunchProject | blocked -> LedgerCheck",
+	"superauto/StepBackAgent: step-back written => StepBack | blocked -> CapThrashTest",
+	"superauto/StepKeys: keys file written => StepLedger | blocked -> StopRestart",
+	"superauto/SweepDiagnosis: cause-grouped sweep repairs filed => SweepRepairGated | blocked -> ReportStalled",
+	"superauto/SweepDiagnosis: no eligible repair or regression => ReportStalled | blocked -> ReportStalled",
+	"superauto/SweepMeasurementRead: green measured pair revalidated => ReportStatusSnapshot | blocked -> ReportStalled",
+	"superauto/SweepMeasurementRead: invalid, stale or exhausted measurement => ReportStalled | blocked -> ReportStalled",
+	"superauto/SweepMeasurementRead: valid failing pair: diagnose without edits => SweepFix | blocked -> ReportStalled",
+	"superauto/SweepRepairBeads: actual sweep bead IDs recorded => SweepRepairIntent | blocked -> ReportStalled",
+	"superauto/SweepRepairSettled: remeasure unified suite after settled repair => SweepPrepare | blocked -> ReportStalled",
+	"superauto/Workspace: worktree cut, base observed => WriteRunMD | blocked -> StopHard",
+	"task/Blocker: blocker filed => Triage | blocked -> TaskBlocked",
+	"task/Close: closed (already merged) => TaskAlready | blocked -> Blocker",
+	"task/Close: closed (superseded) => TaskAlready | blocked -> Blocker",
+	"task/Close: closed => TaskDone | blocked -> Blocker",
+	"task/Implement: implemented => Review | blocked -> Blocker",
+	"task/TaskPrepare: task worktree prepared => Implement | blocked -> TaskBlocked",
+}
+
+// TestEdgeFailureRoutes pins wantFailureRoutes and checks, across every entry
+// definition, that each non-Optional edge with an external effect leaves a
+// state that resolves a Blocked route: none halts the run on a failed effect.
+func TestEdgeFailureRoutes(t *testing.T) {
+	var got []string
+	walkDefs(topView(t), func(v wf.DefView) {
+		for _, s := range v.States {
+			for _, e := range s.Edges {
+				if e.Optional || len(externals(e)) == 0 {
+					continue
+				}
+				got = append(got, v.Name+"/"+s.Name+": "+e.Label+" => "+e.To+" | blocked -> "+blockedRoute(s))
+			}
+		}
+	})
+	got = slices.Compact(slices.Sorted(slices.Values(got)))
+	if !slices.Equal(got, wantFailureRoutes) {
+		t.Errorf("failure routes differ from wantFailureRoutes\ngot:\n%s", strings.Join(got, "\n"))
+	}
+	for _, d := range append(entryDefs(), Definition()) {
+		walkDefs(wf.Inspect(d), func(v wf.DefView) {
+			for _, s := range v.States {
+				for _, e := range s.Edges {
+					if !e.Optional && len(externals(e)) > 0 && blockedRoute(s) == "" {
+						t.Errorf("%s: %s carries an external effect and %s has no Blocked route: a failed effect would halt the run", d.Name(), edgeKey(v.Name, s, e), s.Name)
+					}
+				}
+			}
+		})
+	}
+}
+
+// blockedRoute is where s goes on a Blocked failure: the target of its
+// Blocked-class edge (own or the definition default), "" when it has none.
+func blockedRoute(s wf.StateView) string {
+	for _, e := range s.Edges {
+		if e.Class == "blocked" {
+			return e.To
+		}
+	}
+	return ""
+}
+
+// routeHas reports whether the run visited a state whose path ends in name.
+func routeHas(tr *wftest.Trace, name string) bool {
+	return slices.ContainsFunc(tr.Route(), func(s string) bool { return s == name || strings.HasSuffix(s, "/"+name) })
+}
+
+// A bd.close that fails does not land the task: it goes to the blocker, never
+// to TaskDone.
+func TestFailedCloseGoesToBlocker(t *testing.T) {
+	w := newGateWorld()
+	newTracker(w, trackedBead{ID: "t1"})
+	wftest.FailApply(w, "bd", "close", "bd close: database is locked")
+	steps := append(taskScript(headH1), wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	if tr.Terminal() != "harnessBlocked" {
+		t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
+	}
+	noFailurePassed(t, tr)
+	for _, want := range []string{"Blocker", "Triage"} {
+		if !routeHas(tr, want) {
+			t.Errorf("route lacks %s: %v", want, tr.Route())
+		}
+	}
+	if routeHas(tr, "TaskDone") {
+		t.Errorf("a task whose bead did not close reached TaskDone: %v", tr.Route())
+	}
+}
+
+// A blocker bead that fails to file leaves the task blocked without a triage.
+func TestFailedBlockerFilingStopsTheTask(t *testing.T) {
+	w := newGateWorld()
+	newTracker(w, trackedBead{ID: "t1"})
+	wftest.FailApply(w, "bd", "create", "bd create: no database")
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).
+		Run(exhaust(2, implRefused)...)
+	if tr.Terminal() != "harnessBlocked" {
+		t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
+	}
+	noFailurePassed(t, tr)
+	if !routeHas(tr, "Blocker") || routeHas(tr, "Triage") {
+		t.Errorf("route %v: want Blocker and no Triage", tr.Route())
+	}
+}
+
+// A worktree that was not cut stops the run hard, before run.md is written.
+func TestFailedWorktreeAddStopsHard(t *testing.T) {
+	r := newTopRun(t)
+	wftest.FailApply(r.world, "git", "worktree_add", "fatal: not a git repository")
+	tr := r.run(t, Options{}, wftest.Resume())
+	if tr.Terminal() != "StopHard" {
+		t.Fatalf("terminal %q, want StopHard (route %v)", tr.Terminal(), tr.Route())
+	}
+	noFailurePassed(t, tr)
+	if !routeHas(tr, "Workspace") || routeHas(tr, "WriteRunMD") {
+		t.Errorf("route %v: want Workspace and no WriteRunMD", tr.Route())
+	}
+}
+
+// A gh pr create that exits non-zero is not a pull request: the finish stalls.
+func TestFailedPRStalls(t *testing.T) {
+	params := finishParams(t)
+	w := finishWorld(params[SkillsRootParam])
+	wftest.Exit(w, 1, "gh", "pr", "create")
+	tr := runFinish(t, w, params, false, wftest.AnswerAt("finish/Menu", "pr"))
+	if tr.Terminal() != "finishHStalled" {
+		t.Fatalf("terminal %q, want finishHStalled (route %v)", tr.Terminal(), tr.Route())
+	}
+	noFailurePassed(t, tr)
+	if !routeHas(tr, "OpenPR") || routeHas(tr, "Disposition") {
+		t.Errorf("route %v: want OpenPR and no Disposition", tr.Route())
+	}
+}
+
+// A merge into the base that fails is not a merge: no cleanup runs, the finish stalls.
+func TestFailedFinishMergeStalls(t *testing.T) {
+	params := finishParams(t)
+	w := finishWorld(params[SkillsRootParam])
+	wftest.FailApply(w, "git", "merge", "merge: not possible to fast-forward")
+	tr := runFinish(t, w, params, false, wftest.AnswerAt("finish/Menu", "merge"))
+	if tr.Terminal() != "finishHStalled" {
+		t.Fatalf("terminal %q, want finishHStalled (route %v)", tr.Terminal(), tr.Route())
+	}
+	noFailurePassed(t, tr)
+	if !routeHas(tr, "Merge") || routeHas(tr, "CleanupStop") {
+		t.Errorf("route %v: want Merge and no CleanupStop", tr.Route())
+	}
+}
+
+// Fix beads that fail to file must not send the run back into super-code over a
+// tracker that has none of them: the run stops for a restart.
+func TestFailedFixFilingRestarts(t *testing.T) {
+	r := newTopRun(t)
+	r.verdictClean(topReport2)
+	r.fixRound([]ReportFinding{roastFinding("Blocking", "a.go:1")}, ScopeFilterResult{}, "")
+	wftest.FailApply(r.world, "bd", "create", "bd create: database is locked")
+	tr := r.run(t, Options{Autonomous: true},
+		designDone(), codeDrained(),
+		roastRound(NotConverged, 1, topReport1),
+		wftest.SubmitAt("StepBackAgent", stepBackLocal()),
+		r.scopeStep())
+	if tr.Terminal() != "StopRestart" {
+		t.Fatalf("terminal %q, want StopRestart (route %v)", tr.Terminal(), tr.Route())
+	}
+	noFailurePassed(t, tr)
+	if !routeHas(tr, "FileFixBeads") || routeHas(tr, "FixWire") || routeHas(tr, "ReenterCode") {
+		t.Errorf("route %v: want FileFixBeads and no FixWire or ReenterCode", tr.Route())
+	}
+}
+
+// A failed dependency edge means the sweep is not blocked on the fix beads:
+// the run stops for a restart instead of re-entering the code loop.
+func TestFailedFixWiringRestarts(t *testing.T) {
+	r := newTopRun(t)
+	r.verdictClean(topReport2)
+	r.fixRound([]ReportFinding{roastFinding("Blocking", "a.go:1")}, ScopeFilterResult{}, "",
+		bd.Issue{ID: "F1", Title: "fix-code-1: [Blocking] a.go:1"})
+	wftest.FailApply(r.world, "bd", "dep_add", "bd dep: database is locked")
+	tr := r.run(t, Options{Autonomous: true},
+		designDone(), codeDrained(),
+		roastRound(NotConverged, 1, topReport1),
+		wftest.SubmitAt("StepBackAgent", stepBackLocal()),
+		r.scopeStep())
+	if tr.Terminal() != "StopRestart" {
+		t.Fatalf("terminal %q, want StopRestart (route %v)", tr.Terminal(), tr.Route())
+	}
+	noFailurePassed(t, tr)
+	if !routeHas(tr, "FixWire") || routeHas(tr, "FixGated") || routeHas(tr, "ReenterCode") {
+		t.Errorf("route %v: want FixWire and no FixGated or ReenterCode", tr.Route())
+	}
+}
+
+// movedBase makes the base move under the integration branch: its tip is no
+// longer the merge base FinalSHAGate observes.
+func movedBase(r *topRun) { wftest.Set(r.world, git.RevParse(topWT, "main"), "base2") }
+
+func happySteps() []wftest.Step {
+	return append([]wftest.Step{designDone(), codeDrained(), roastRound(Converged, 0, topReport1)}, reportSteps()...)
+}
+
+// A base that moved and merged cleanly goes straight to the sweep: no conflict
+// agent is dispatched over a merge that worked.
+func TestBaseMovedCleanAbsorbSkipsConflictAgent(t *testing.T) {
+	r := newTopRun(t)
+	r.verdictClean(topReport1)
+	movedBase(r)
+	tr := r.run(t, Options{Autonomous: true}, happySteps()...)
+	if tr.Terminal() != "Done" {
+		t.Fatalf("terminal %q, want Done (route %v)", tr.Terminal(), tr.Route())
+	}
+	noFailurePassed(t, tr)
+	if !routeHas(tr, "AbsorbChecked") || routeHas(tr, "ConflictAgent") {
+		t.Errorf("route %v: want AbsorbChecked and no ConflictAgent", tr.Route())
+	}
+	if !slices.Contains(appliedOps(r.world), "git.merge") {
+		t.Errorf("applied %v: the base was not absorbed", appliedOps(r.world))
+	}
+}
+
+// A failed absorb merge is what the conflict agent is for.
+func TestBaseMovedFailedAbsorbGoesToConflictAgent(t *testing.T) {
+	r := newTopRun(t)
+	r.verdictClean(topReport1)
+	movedBase(r)
+	wftest.FailApply(r.world, "git", "merge", "git merge: CONFLICT (content) in a.go")
+	steps := append([]wftest.Step{designDone(), codeDrained(), roastRound(Converged, 0, topReport1),
+		wftest.SubmitAt("ConflictAgent", topConflictOut{Resolved: true})}, reportSteps()...)
+	tr := r.run(t, Options{Autonomous: true}, steps...)
+	if tr.Terminal() != "Done" {
+		t.Fatalf("terminal %q, want Done (route %v)", tr.Terminal(), tr.Route())
+	}
+	noFailurePassed(t, tr)
+	assertRouteOrderIn(t, tr.Route(), "", "FinalSHAGate", "AbsorbChecked", "ConflictAgent", "ReportSweep")
+	if !appliedWrites(r.world, "baseAbsorbed") {
+		t.Errorf("applied %v: a resolved conflict did not record baseAbsorbed", wftest.Applied(r.world))
+	}
+}
+
+// appliedWrites reports whether any applied effect carried field in its args:
+// a run.md field write names the field as an argv word.
+func appliedWrites(w *wftest.World, field string) bool {
+	for _, e := range wftest.Applied(w) {
+		if strings.Contains(fmt.Sprint(e.Args), field) {
+			return true
+		}
+	}
+	return false
+}
+
+// A conflict agent that aborted the merge (resolved:false) absorbed nothing:
+// the run stalls and baseAbsorbed is never recorded.
+func TestConflictFalseExhaustsRetryBudget(t *testing.T) {
+	r := newTopRun(t)
+	r.verdictClean(topReport1)
+	movedBase(r)
+	wftest.FailApply(r.world, "git", "merge", "git merge: CONFLICT (content) in a.go")
+	tr := r.run(t, Options{Autonomous: true}, script(designDone(), codeDrained(), roastRound(Converged, 0, topReport1),
+		exhaust(2, wftest.SubmitAt("ConflictAgent", topConflictOut{Resolved: false})))...)
+	// Two attempts (C3: no delegated one), each refused refusedSubmissions times.
+	assertConflictAttempts(t, tr, 2, 2*refusedSubmissions, 2)
+	if tr.Terminal() != "StopStalled" {
+		t.Fatalf("terminal %q, want StopStalled (route %v)", tr.Terminal(), tr.Route())
+	}
+	noFailurePassed(t, tr)
+	if routeHas(tr, "ReportSweep") {
+		t.Errorf("route %v: an unresolved conflict reached the sweep", tr.Route())
+	}
+	if appliedWrites(r.world, "baseAbsorbed") {
+		t.Errorf("applied %v: baseAbsorbed recorded for an absorb that did not land", wftest.Applied(r.world))
+	}
+}
+
+// Const(2) is two unsuccessful attempts, rather than two retries after the
+// initial dispatch. A refused false is retained in the journal for redispatch.
+func TestConflictFalseThenTrueRetries(t *testing.T) {
+	r := newTopRun(t)
+	r.verdictClean(topReport1)
+	movedBase(r)
+	wftest.FailApply(r.world, "git", "merge", "git merge: CONFLICT (content) in a.go")
+	steps := script(designDone(), codeDrained(), roastRound(Converged, 0, topReport1),
+		exhaust(1, wftest.SubmitAt("ConflictAgent", topConflictOut{Resolved: false})),
+		wftest.SubmitAt("ConflictAgent", topConflictOut{Resolved: true}), reportSteps())
+	tr := r.run(t, Options{Autonomous: true}, steps...)
+	assertConflictAttempts(t, tr, 2, refusedSubmissions, 1)
+	if tr.Terminal() != "Done" || !routeHas(tr, "ReportSweep") {
+		t.Fatalf("terminal %q route %v: want sweep after retry succeeds", tr.Terminal(), tr.Route())
+	}
+	noFailurePassed(t, tr)
+	if !appliedWrites(r.world, "baseAbsorbed") {
+		t.Error("successful retry did not record baseAbsorbed")
+	}
+}
+
+func assertConflictAttempts(t *testing.T, tr *wftest.Trace, wantAttempts, wantFalse, wantSpent int) {
+	t.Helper()
+	tokens := map[string]bool{}
+	falseCount := 0
+	accepted := false
+	for _, rec := range tr.Journal() {
+		if rec.Kind == wf.JournalEffectIntent && !accepted {
+			var intent wf.EffectIntentData
+			if err := json.Unmarshal(rec.Data, &intent); err != nil {
+				t.Fatal(err)
+			}
+			if strings.Contains(intent.Effect.Key, "/baseAbsorbed/") || intent.Effect.Key == "run-phase/demo/report" {
+				t.Errorf("successful effect %s before evidenced true", intent.Effect.Key)
+			}
+		}
+		if rec.State != "ConflictAgent" {
+			continue
+		}
+		switch rec.Kind {
+		case wf.JournalInstructionIssued:
+			var issued wf.InstructionIssuedData
+			if err := json.Unmarshal(rec.Data, &issued); err != nil {
+				t.Fatal(err)
+			}
+			if tokens[issued.Token] {
+				t.Errorf("reused conflict token %q", issued.Token)
+			}
+			tokens[issued.Token] = true
+		case wf.JournalSubmitted:
+			var submitted wf.SubmittedData
+			if err := json.Unmarshal(rec.Data, &submitted); err != nil {
+				t.Fatal(err)
+			}
+			var out topConflictOut
+			if err := json.Unmarshal(submitted.Output, &out); err != nil {
+				t.Fatal(err)
+			}
+			if !out.Resolved {
+				falseCount++
+			}
+		case wf.JournalAccepted:
+			var data wf.AcceptedData
+			if err := json.Unmarshal(rec.Data, &data); err != nil {
+				t.Fatal(err)
+			}
+			var out topConflictOut
+			if err := json.Unmarshal(data.Output, &out); err != nil {
+				t.Fatal(err)
+			}
+			if !out.Resolved {
+				t.Error("unresolved conflict accepted with successful effects")
+			}
+			accepted = out.Resolved
+		}
+	}
+	if len(tokens) != wantAttempts || falseCount != wantFalse || tr.RetriesSpent() != wantSpent {
+		t.Errorf("conflict attempts=%d false=%d spent=%d; want %d/%d/%d", len(tokens), falseCount, tr.RetriesSpent(), wantAttempts, wantFalse, wantSpent)
+	}
+	if wantSpent == wantAttempts && accepted {
+		t.Error("exhausted false attempts accepted")
+	}
+}
+
+// A gate close that fails on the moved path stalls, as on the unmoved one: the
+// run does not go on to the sweep with the gate bead open.
+func TestBaseMovedFailedGateCloseStalls(t *testing.T) {
+	r := newTopRun(t)
+	r.verdictClean(topReport1)
+	movedBase(r)
+	wftest.FailApply(r.world, "bd", "close", "bd close: database is locked")
+	tr := r.run(t, Options{Autonomous: true}, designDone(), codeDrained(), roastRound(Converged, 0, topReport1))
+	if tr.Terminal() != "StopStalled" {
+		t.Fatalf("terminal %q, want StopStalled (route %v)", tr.Terminal(), tr.Route())
+	}
+	noFailurePassed(t, tr)
+	if !routeHas(tr, "AbsorbChecked") || routeHas(tr, "ConflictAgent") || routeHas(tr, "ReportSweep") {
+		t.Errorf("route %v: want AbsorbChecked, then the stall, and no ConflictAgent or ReportSweep", tr.Route())
+	}
+}
+
+// The adapter error of a failed edge effect reaches the blocker bead and the
+// triage prompt, not only the generic reason.
+func TestEdgeEffectErrorReachesTheBlocker(t *testing.T) {
+	w := newGateWorld()
+	newTracker(w, trackedBead{ID: "t1"})
+	wftest.FailApply(w, "bd", "close", "bd close: database is locked")
+	steps := append(taskScript(headH1), wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	if tr.Terminal() != "harnessBlocked" {
+		t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
+	}
+	created := false
+	for _, e := range wftest.Applied(w) {
+		if e.Adapter == "bd" && e.Op == "create" {
+			created = true
+			if got := fmt.Sprint(e.Args); !strings.Contains(got, "bd.close failed: bd close: database is locked") {
+				t.Errorf("blocker bead %s lacks the failed effect's error", got)
+			}
+		}
+	}
+	if !created {
+		t.Fatal("no blocker bead was filed")
+	}
+	for _, r := range records(tr, wf.JournalInstructionIssued) {
+		if strings.HasSuffix(r.State, "Triage") && !strings.Contains(issuedAt(t, r).Prompt, "database is locked") {
+			t.Errorf("the triage prompt lacks the failed effect's error")
+		}
+	}
+}
+
+// optionalFailures lists the transitions taken past a failed effect on an
+// Optional edge, as "<from> -> <to>: <adapter>.<op> <outcome>".
+func optionalFailures(t *testing.T, tr *wftest.Trace) []string {
+	t.Helper()
+	var out []string
+	intent := map[string]wf.EffectData{}
+	failed := map[string]string{}
+	for _, r := range tr.Journal() {
+		switch r.Kind {
+		case wf.JournalEffectIntent:
+			var d wf.EffectIntentData
+			if err := json.Unmarshal(r.Data, &d); err != nil {
+				t.Fatal(err)
+			}
+			intent[r.Instance] = d.Effect
+		case wf.JournalEffectResult:
+			var d wf.EffectResultData
+			if err := json.Unmarshal(r.Data, &d); err != nil {
+				t.Fatal(err)
+			}
+			if e := intent[r.Instance]; !d.OK && failed[r.Instance] == "" {
+				failed[r.Instance] = e.Adapter + "." + e.Op + " " + d.Outcome
+			}
+		case wf.JournalRefused:
+			delete(failed, r.Instance) // the edge stopped: its source took a failure route
+		case wf.JournalTransition:
+			var d wf.TransitionData
+			if err := json.Unmarshal(r.Data, &d); err != nil {
+				t.Fatal(err)
+			}
+			if f := failed[r.Instance]; f != "" {
+				out = append(out, r.State+" -> "+d.To+": "+f)
+			}
+			delete(failed, r.Instance)
+		}
+	}
+	return out
+}
+
+// outcomeReaders are the states entered on an Optional edge that read
+// wf.EdgeOutcome (or read back what the edge wrote) and route a failure
+// themselves.
+var outcomeReaders = []string{"AbsorbChecked", "CoverageRequestChecked", "ReportPairInvalidChecked", "RoundSnapshotWritten",
+	"codeSnapshotWritten", "SpecsCommitted", "VerifyRecorded", "Merge", "BuildReset"}
+
+// noFailurePassed fails if any transition of the run went on past a failed
+// edge effect into a state that does not read the outcome itself: a test that
+// pins a run where every effect that matters applied or was handled.
+func noFailurePassed(t *testing.T, tr *wftest.Trace) {
+	t.Helper()
+	var got []string
+	for _, f := range optionalFailures(t, tr) {
+		to := f[strings.Index(f, " -> ")+4 : strings.Index(f, ": ")]
+		if !slices.ContainsFunc(outcomeReaders, func(r string) bool { return strings.HasPrefix(to, r) }) {
+			got = append(got, f)
+		}
+	}
+	if len(got) > 0 {
+		t.Errorf("transitions went on past a failed edge effect: %v", got)
+	}
+}
+
+// Best-effort writes ride Optional edges: a failed tree dump, codeBuckets
+// write, task-worktree sweep or Launch line does not stop the run (the next
+// reader reports the missing file itself), and the failure stays in the
+// journal. Each test fails one and pins both halves.
+func TestTreeDumpFailureIsBestEffort(t *testing.T) {
+	steps := append(designThroughCoverage(),
+		roastRound(NotConverged, 1, "/records/demo-roast-design-1.md"),
+		wftest.SubmitAt("Step1", stepBackLocal()),
+		wftest.SubmitAt("Fix", fixOut{Fixed: true}),
+		roastRound(Converged, 0, "/records/demo-roast-design-2.md"),
+		wftest.SubmitAt("GraphJudge", graphProposal{Applied: 1, Proposed: 1}),
+	)
+	w := designWorld(bd.Issue{ID: "l1"})
+	// The first dump rides Decompose's edge, which is not Optional (a failure
+	// there stops the design); every later one rides an Optional edge, and fails.
+	wftest.Exit(w, 1, "bash", "-c", treeDumpScript)
+	wftest.ExitOnce(w, 0, "bash", "-c", treeDumpScript)
+	tr := runDesign(t, Options{Autonomous: true}, w, steps...)
+	if tr.Terminal() != "DesignReady" {
+		t.Fatalf("terminal %q, want DesignReady (route %v)", tr.Terminal(), tr.Route())
+	}
+	if got := optionalFailures(t, tr); len(got) == 0 || !slices.ContainsFunc(got, func(s string) bool { return strings.Contains(s, "shell.run") }) {
+		t.Errorf("failures past an Optional edge %v: want the failed tree dump journaled", got)
+	}
+}
+
+func TestRunBucketsFailureIsBestEffort(t *testing.T) {
+	r := newTopRun(t)
+	r.verdictClean(topReport1)
+	wftest.Exit(r.world, 1, "bash", "-c", runBucketsScript)
+	tr := r.run(t, Options{Autonomous: true}, happySteps()...)
+	if tr.Terminal() != "Done" {
+		t.Fatalf("terminal %q, want Done (route %v)", tr.Terminal(), tr.Route())
+	}
+	if got := optionalFailures(t, tr); !slices.ContainsFunc(got, func(s string) bool { return strings.Contains(s, "-> ReportCollect: shell.run") }) {
+		t.Errorf("failures past an Optional edge %v: want the failed codeBuckets write on the edge into ReportCollect", got)
+	}
+}
+
+func TestTaskSweepFailureIsBestEffort(t *testing.T) {
+	w := newGateWorld()
+	newTracker(w, trackedBead{ID: "t1"})
+	wftest.Exit(w, 2, "bash", "-c", taskSweepScript)
+	steps := append(taskScript(headH1), finishScript()...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	if tr.Terminal() != "harnessDrained" {
+		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
+	}
+	if got := optionalFailures(t, tr); !slices.ContainsFunc(got, func(s string) bool { return strings.Contains(s, "Finish -> Sweep: shell.run") }) {
+		t.Errorf("failures past an Optional edge %v: want the failed task-worktree sweep journaled", got)
+	}
+}
+
+func TestProgressLaunchFailureIsBestEffort(t *testing.T) {
+	w := newGateWorld()
+	newTracker(w, trackedBead{ID: "t1"})
+	wftest.Exit(w, 1, "bash", "-c", progressLaunchScript)
+	steps := append(taskScript(headH1), finishScript()...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	if tr.Terminal() != "harnessDrained" {
+		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
+	}
+	if got := optionalFailures(t, tr); !slices.ContainsFunc(got, func(s string) bool { return strings.Contains(s, "shell.run") }) {
+		t.Errorf("failures past an Optional edge %v: want the failed Launch line journaled", got)
+	}
+}
+
+// A durable refusal survives coordinator loss without resetting its budget or
+// dropping the prior false submission needed by the next conflict agent.
+func TestConflictFalseRetrySurvivesResume(t *testing.T) {
+	r := newTopRun(t)
+	r.verdictClean(topReport1)
+	movedBase(r)
+	wftest.FailApply(r.world, "git", "merge", "CONFLICT")
+	refused := wftest.SubmitAt("ConflictAgent", topConflictOut{Resolved: false})
+	tr := r.run(t, Options{Autonomous: true}, script(designDone(), codeDrained(), roastRound(Converged, 0, topReport1),
+		exhaust(1, refused), // the first attempt's last refusal spends it
+		wftest.CrashAt(wf.JournalRefused), wftest.Resume(),
+		exhaust(1, refused))...) // the second attempt
+	assertConflictAttempts(t, tr, 2, 2*refusedSubmissions, 2)
+	if len(tr.Crashes()) != 1 || tr.Terminal() != "StopStalled" || routeHas(tr, "ReportSweep") || appliedWrites(r.world, "baseAbsorbed") {
+		t.Errorf("crashes=%v terminal=%s route=%v: want durable refusal then exhaustion", tr.Crashes(), tr.Terminal(), tr.Route())
+	}
+	noFailurePassed(t, tr)
+}

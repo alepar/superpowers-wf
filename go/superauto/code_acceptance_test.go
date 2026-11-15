@@ -36,8 +36,8 @@ func TestStandaloneCodeAcceptedRootClose(t *testing.T) {
 		t.Fatalf("finish/RootAcceptance has no root-closing close-root edge: %+v", root.Edges)
 	}
 	closeEdge := root.Edges[i]
-	if check := findState(t, findDef(t, v, "finish"), closeEdge.To); !check.ChecksEdge {
-		t.Fatalf("root close is unchecked: %+v", check)
+	if closeEdge.Optional || blockedRoute(root) != "FinishStalled" {
+		t.Fatalf("a failed root close does not stall the finish: edge %+v, blocked route %q", closeEdge, blockedRoute(root))
 	}
 }
 

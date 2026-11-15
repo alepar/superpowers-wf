@@ -196,7 +196,7 @@ var wireTypes = []reflect.Type{
 	reflect.TypeFor[RoastSeatVote](), reflect.TypeFor[RoastPanelVerdict](), reflect.TypeFor[RoastCoverage](),
 	reflect.TypeFor[RoastEnforced](), reflect.TypeFor[RoastReportResult](), reflect.TypeFor[ReportFinding](),
 	reflect.TypeFor[AmendDraft](), reflect.TypeFor[WorkItem](), reflect.TypeFor[BeadPlan](), reflect.TypeFor[beadFiling](), reflect.TypeFor[beadWiring](), reflect.TypeFor[beadDep](), reflect.TypeFor[regressionItem](),
-	reflect.TypeFor[ReadyFacts](), reflect.TypeFor[landOut](), reflect.TypeFor[VerifyOutcome](), reflect.TypeFor[FeedbackFactsOut](), reflect.TypeFor[FeedbackDraft](), reflect.TypeFor[edgeChecked](),
+	reflect.TypeFor[ReadyFacts](), reflect.TypeFor[landOut](), reflect.TypeFor[VerifyOutcome](), reflect.TypeFor[FeedbackFactsOut](), reflect.TypeFor[FeedbackDraft](), reflect.TypeFor[persisted](),
 	reflect.TypeFor[topFixBeads](), reflect.TypeFor[topPunchItem](), reflect.TypeFor[topDrift](), reflect.TypeFor[absorbOutcome](), reflect.TypeFor[topReportInputs](),
 	reflect.TypeFor[designPlan](), reflect.TypeFor[brainstormOut](), reflect.TypeFor[keyAbsOut](),
 	reflect.TypeFor[promoOut](), reflect.TypeFor[descendOut](), reflect.TypeFor[CoverageCanonResult](), reflect.TypeFor[CoverageRequirement](), reflect.TypeFor[CoverageReviewResult](), reflect.TypeFor[CoverageMapping](), reflect.TypeFor[CoverageUnionResult](), reflect.TypeFor[CoverageFinding](),

@@ -44,7 +44,6 @@ const (
 	CheckGoTest             = "go-test"
 	CheckJournalEffects     = "journal-effects-settled"
 	CheckJournalAttempts    = "journal-attempts-settled"
-	CheckEdgeUnchecked      = "edge-effect-unchecked"
 )
 
 // Edge says Dependent is blocked by Blocker (bead titles), and Blocker must
@@ -162,8 +161,7 @@ func stringField(raw json.RawMessage, name, def string) string {
 // effect_result or an effect_settled record, and every instruction_issued was
 // settled: its token was submitted or rejected, a later instruction was issued
 // for the same instance and state (it superseded the attempt), or the instance
-// reached a terminal (run_ended for the run, child_settled for a child). A
-// transition journaled with an UncheckedFailure fails edge-effect-unchecked.
+// reached a terminal (run_ended for the run, child_settled for a child).
 func CheckJournal(recs []wf.JournalRecord) []Failure {
 	var res Result
 	settled := map[int64]bool{}
@@ -188,10 +186,6 @@ func CheckJournal(recs []wf.JournalRecord) []Failure {
 		case wf.JournalEffectSettled:
 			if d, err := decode[wf.EffectSettledData](r); err == nil {
 				settled[d.Intent] = true
-			}
-		case wf.JournalTransition:
-			if d, err := decode[wf.TransitionData](r); err == nil && d.UncheckedFailure != "" {
-				res.fail(CheckEdgeUnchecked, "transition %q to %q followed a failed edge effect no target checked: %s", r.State, d.To, d.UncheckedFailure)
 			}
 		case wf.JournalInstructionIssued:
 			d, err := decode[wf.InstructionIssuedData](r)

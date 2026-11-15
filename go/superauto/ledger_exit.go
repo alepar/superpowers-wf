@@ -17,14 +17,11 @@ import (
 // Marker types of the states ledgerExit declares. Each definition holds at most
 // one ledger exit, so the names are fixed.
 type (
-	LedgerCheck      struct{}
-	FindingDecision  struct{}
-	LedgerKeep       struct{}
-	LedgerDecide     struct{}
-	LedgerToFixer    struct{}
-	LedgerToOnward   struct{}
-	LedgerToDecision struct{}
-	// The graph gate states behind them (graphgate_wire.go).
+	LedgerCheck     struct{}
+	FindingDecision struct{}
+	LedgerKeep      struct{}
+	LedgerDecide    struct{}
+	// The graph gate states every way out passes (graphgate_wire.go).
 	LedgerFixerGated    struct{}
 	LedgerOnwardGated   struct{}
 	LedgerDecisionGated struct{}
@@ -403,7 +400,8 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 	})
 	check.Observes(ledgerRead, in.EpicBeads, in.Head)
 	check.Retry(wf.Retry[LedgerCheck](wf.Const(1), check.To(in.Restart, "LedgerCheck failed x1: ledger unreadable")).
-		OnClass(wf.Unavailable, check.To(in.Restart, "ledger, beads or HEAD unavailable: restart")))
+		OnClass(wf.Unavailable, check.To(in.Restart, "ledger, beads or HEAD unavailable: restart")).
+		OnClass(wf.Blocked, check.To(in.Restart, "ledger write failed: restart")))
 
 	answers := wf.NewEnum(d, "finding-decision", findingKeepAndFile, findingDecide)
 	gate := wf.NewGate[FindingDecision, findingAnswer](d,
@@ -472,9 +470,11 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 	decide := wf.NewCompute[LedgerDecide, ledgerDecidedOut](d, decided(true))
 	decide.Observes(ledgerRead, in.EpicBeads, decideRead)
 	keep.Retry(wf.Retry[LedgerKeep](wf.Const(1), keep.To(in.Restart, "LedgerKeep failed x1")).
-		OnClass(wf.Unavailable, keep.To(in.Restart, "ledger or beads unavailable: restart")))
+		OnClass(wf.Unavailable, keep.To(in.Restart, "ledger or beads unavailable: restart")).
+		OnClass(wf.Blocked, keep.To(in.Restart, "kept beads or ledger write failed: restart")))
 	decide.Retry(wf.Retry[LedgerDecide](wf.Const(1), decide.To(in.Restart, "LedgerDecide failed x1")).
-		OnClass(wf.Unavailable, decide.To(in.Restart, "ledger, beads or decisions unavailable: restart")))
+		OnClass(wf.Unavailable, decide.To(in.Restart, "ledger, beads or decisions unavailable: restart")).
+		OnClass(wf.Blocked, decide.To(in.Restart, "decided beads or ledger write failed: restart")))
 	gate.Answers(
 		wf.On(findingKeepAndFile, gate.To(keep, "keep and file every listed entry")),
 		wf.On(findingDecide, gate.To(decide, "apply the per-entry decisions")),
@@ -486,14 +486,14 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 	// the graph gate (graph-gate A3, spw-20p). The epic template is the one
 	// EpicBeads lists ("sp:<epic>").
 	epic := strings.TrimPrefix(fmt.Sprint(in.EpicBeads.Desc().Args["label"]), "sp:")
-	toDecision := edgeCheck[LedgerToDecision](d, graphGateState[LedgerDecisionGated](d, epic, gate, in.Restart), in.Restart)
-	toOnward := edgeCheck[LedgerToOnward](d, graphGateState[LedgerOnwardGated](d, epic, in.Onward, in.Restart), in.Restart)
+	toDecision := graphGateState[LedgerDecisionGated](d, epic, gate, in.Restart)
+	toOnward := graphGateState[LedgerOnwardGated](d, epic, in.Onward, in.Restart)
 	decideBase := check.To(toDecision, "undecided escalations: FindingDecision")
 	onwardBase := check.To(toOnward, "no open work: onward")
 	declaredWrite := ledgerWriteEffect(ledgerWriteKey("exit-{site}", "{seq}", "{hash}"), NewLedger())
-	var toFixer *wf.Compute[LedgerToFixer, edgeChecked]
+	var toFixer wf.State
 	if in.Fixer != nil {
-		toFixer = edgeCheck[LedgerToFixer](d, graphGateState[LedgerFixerGated](d, epic, in.Fixer, in.Restart), in.Restart)
+		toFixer = graphGateState[LedgerFixerGated](d, epic, in.Fixer, in.Restart)
 	}
 	decl := []wf.Edge[LedgerCheck]{
 		decideBase.With(declaredWrite, coverageFileEffect(wf.KeyOf("finding-decision", "{site}", "{seq}"), inRecords(FindingDecisionPath), "{decision}")),
@@ -535,8 +535,7 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 
 // decisionRoutes routes a decision state on its own output.
 func decisionRoutes[S any](st *wf.Compute[S, ledgerDecidedOut], verb string, in LedgerExitInputs,
-	toFixer *wf.Compute[LedgerToFixer, edgeChecked], toOnward *wf.Compute[LedgerToOnward, edgeChecked],
-	toDecision *wf.Compute[LedgerToDecision, edgeChecked], declaredWrite wf.Effect) {
+	toFixer, toOnward, toDecision wf.State, declaredWrite wf.Effect) {
 	onward := st.To(toOnward, verb+": onward")
 	decl := []wf.Edge[S]{onward.With(keptBeadDeclared(), declaredWrite)}
 	var fix, again wf.Edge[S]
@@ -568,8 +567,8 @@ func decisionRoutes[S any](st *wf.Compute[S, ledgerDecidedOut], verb string, in 
 
 // decisionEffects files the kept entries' beads first and writes the ledger
 // last (spw-1b4.37): a failed bd create skips the write, so the ledger never
-// records a kept event for a bead that was not filed, and the edge check
-// routes to the restart stop. A re-run files no bead twice (the IssueKey and
+// records a kept event for a bead that was not filed, and the failed edge
+// takes the state's Blocked route to the restart stop. A re-run files no bead twice (the IssueKey and
 // the entry-line adoption).
 func decisionEffects(c wf.Ctx, in LedgerExitInputs, how string, out ledgerDecidedOut) []wf.Effect {
 	var effs []wf.Effect

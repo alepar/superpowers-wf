@@ -645,8 +645,8 @@ func TestNoStubYieldInDesign(t *testing.T) {
 }
 
 // Every file the coverage tally and divergence scripts read is rendered from the
-// steps' typed results by the edge out of the union, checked before the tally
-// runs, and the single review the tally expects twice is two reviewer states.
+// steps' typed results by the edge out of the union (a failed render stops that
+// edge before the tally runs), and the single review the tally expects twice is two reviewer states.
 func TestCoverageInputsProduced(t *testing.T) {
 	steps := append(designThroughCoverage(), wftest.SubmitAt("GraphJudge", graphProposal{}))
 	w := designWorld()
@@ -670,7 +670,7 @@ func TestCoverageInputsProduced(t *testing.T) {
 			}
 		}
 	}
-	assertOrder(t, tr.Route(), "CoveragePre", "CoverageCanon", "CoverageReview", "CoverageReview2", "CoverageUnion", "CoverageRendered", "CoverageTally", "CoverageDiverge", "CoverageApply")
+	assertOrder(t, tr.Route(), "CoveragePre", "CoverageCanon", "CoverageReview", "CoverageReview2", "CoverageUnion", "CoverageTally", "CoverageDiverge", "CoverageApply")
 	var tally, diverge string
 	var rendered []string
 	for _, e := range wftest.Applied(w) {

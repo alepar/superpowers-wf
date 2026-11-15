@@ -126,7 +126,7 @@ func TestScenarioCrashSafeIdempotentEffect(t *testing.T) {
 
 // INVALID -> retry once -> BLOCKED (section 4): the reviewer's INVALID verdict
 // is refused and re-dispatched once by Review's own Retry; the second one
-// exhausts, the autonomous run delegates one more attempt, and that one exhausts to the blocker, and one triage pass escalates it. Nothing merges.
+// exhausts to the blocker (C3: no delegated attempt), and one triage pass escalates it. Nothing merges.
 func TestScenarioInvalidRetryOnceBlocked(t *testing.T) {
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
@@ -142,8 +142,8 @@ func TestScenarioInvalidRetryOnceBlocked(t *testing.T) {
 			attempts++
 		}
 	}
-	if attempts != 3 {
-		t.Errorf("%d Review dispatches, want 3 (INVALID is re-dispatched once, then the autonomous run delegates one more)", attempts)
+	if attempts != 2 {
+		t.Errorf("%d Review dispatches, want 2 (INVALID is re-dispatched once, then the blocker)", attempts)
 	}
 	if n := visits(tr, "Blocker"); n != 1 {
 		t.Errorf("%d Blocker visits, want 1", n)

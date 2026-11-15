@@ -310,7 +310,6 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		last, err := wf.Observed(c, git.RevParse("{integrationWorktree}", "{lastGood}"))
 		return head != last, err
 	})
-	wf.ChecksEdge(committed)
 	amendFileBeads := shell.Observe(shell.Run(append(slices.Clone(AmendFileBeads.Argv), "--amend", inRecords(AmendPath))...).In("{workdir}"))
 	filed := wf.NewCompute[BeadsFiled, beadFiling](d, func(c wf.Ctx) (beadFiling, error) {
 		res, err := wf.Observed(c, amendFileBeads)
@@ -505,9 +504,9 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	// AmendItems: the work items, then the designer.
 	items.Observes(ledgerRead)
 	items.Retry(wf.Retry[AmendItems](wf.Const(1), items.To(giveUp, "AmendItems failed x1: ledger unreadable")).
-		OnClass(wf.Unavailable, items.To(giveUp, "ledger unavailable: give up the attempt")))
-	itemsChk := edgeCheck[AmendItemsChecked](d, started, giveUp)
-	itemsBase := items.To(itemsChk, "work items written")
+		OnClass(wf.Unavailable, items.To(giveUp, "ledger unavailable: give up the attempt")).
+		OnClass(wf.Blocked, items.To(giveUp, "work items not written: give up")))
+	itemsBase := items.To(started, "work items written")
 	// A route-back keeps the exit's work items (its route-back entries); only
 	// the first attempt writes the open design entries.
 	items.Route(func(o amendItemsOut, c wf.Ctx) wf.Edge[AmendItems] {
@@ -520,8 +519,8 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	// started
 	toCheck := started.To(chk.Cmd, "amend written")
 	startThrash := started.To(thrash, "lastGood breach")
-	noAmend := started.To(giveUp, "aborted — no amend produced").With(restoreSpecs("no-amend"))
-	blockedAmend := started.To(giveUp, "amend blocked: aborted, specs restored").With(restoreSpecs("no-amend"))
+	noAmend := started.To(giveUp, "aborted — no amend produced").Optional().With(restoreSpecs("no-amend"))
+	blockedAmend := started.To(giveUp, "amend blocked: aborted, specs restored").Optional().With(restoreSpecs("no-amend"))
 	started.Spec(tieredPromptFile(stateOf(d, "Started"), SkillPrompt("super-design/amend-prompt.md"), wf.ChildInput(), amend,
 		wf.Bound("LOOP", "{loop}"), wf.Bound("K", "{cycle}"),
 		// The spec files the amend may edit: the root spec, then any nested spec beside it.
@@ -535,7 +534,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		wf.Bound("REJECTS", "the reject: lines of the failed amend-check run in "+inRecords(amendRejectsPath)+
 			" (none when that file is absent or empty: the first attempt)"),
 		wf.Bound("LEDGER_WORK_ITEMS", inRecords(LedgerWorkItemsPath))),
-		wf.Retry(wf.Const(1), noAmend).OnClass(wf.Blocked, blockedAmend).NoHalt(),
+		wf.Retry(wf.Const(1), noAmend).OnClass(wf.Blocked, blockedAmend),
 		wf.Checkf("lastGood recorded", func(o AmendDraft, _ wf.Ctx) error {
 			if o.LastGood == "" {
 				return errors.New("lastGood is empty: record HEAD before the amendment")
@@ -546,13 +545,13 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		wf.On(AmendWritten, toCheck), wf.On(LastGoodBreach, startThrash)))
 
 	// amend-checked
-	toCommit := chk.To(committed, "ok").With(
+	toCommit := chk.To(committed, "ok").Optional().With(
 		git.Commit(wf.KeyOf("redesign", "{loop}", "{cycle}", "specs", "{lastGood}"), "{integrationWorktree}",
 			"redesign {loop}-{cycle}: amend specs", amendSpecPathspec))
-	redispatch := chk.To(started, "rejected: restore specs, re-dispatch Amend Mode once").With(rejects.Inc(), restoreSpecs("reject"))
-	rejectedTwice := chk.To(giveUp, "aborted — amend rejected twice").With(restoreSpecs("rejected-twice"))
+	redispatch := chk.To(started, "rejected: restore specs, re-dispatch Amend Mode once").Optional().With(rejects.Inc(), restoreSpecs("reject"))
+	rejectedTwice := chk.To(giveUp, "aborted — amend rejected twice").Optional().With(restoreSpecs("rejected-twice"))
 	fixCall := chk.To(chk.Cmd, "bad invocation: fix the call and re-run, no restore")
-	badCall := chk.To(giveUp, "aborted — amend-check bad invocation not fixed").With(restoreSpecs("bad-call"))
+	badCall := chk.To(giveUp, "aborted — amend-check bad invocation not fixed").Optional().With(restoreSpecs("bad-call"))
 	// Arrivals = 1 + re-dispatches (rejects) + bad-invocation repairs, so cap =
 	// 2 + rejects leaves one repair of a wrong call: arrival 1 is the check,
 	// arrival 2 the repaired call, the third takes the over edge. Each site-2
@@ -583,9 +582,9 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	// amend claims nothing.
 	claims.Observes(ledgerRead)
 	claims.Retry(wf.Retry[AmendClaims](wf.Const(1), claims.To(unfiled, "AmendClaims failed x1: ledger unreadable")).
-		OnClass(wf.Unavailable, claims.To(unfiled, "ledger unavailable after the specs commit: stop forward")))
-	claimsChk := edgeCheck[AmendClaimsChecked](d, filed, unfiled)
-	claimsBase := claims.To(claimsChk, "claims recorded")
+		OnClass(wf.Unavailable, claims.To(unfiled, "ledger unavailable after the specs commit: stop forward")).
+		OnClass(wf.Blocked, claims.To(unfiled, "claims not recorded: unfiled")))
+	claimsBase := claims.To(filed, "claims recorded")
 	claims.Route(func(l Ledger, _ wf.Ctx) wf.Edge[AmendClaims] {
 		return claimsBase.With(ledgerWriteEffect(ledgerWriteKey("amend-{loop}-{cycle}", "{lastGood}", strconv.Itoa(l.Seq)), l))
 	}, claimsBase.With(ledgerWriteEffect(ledgerWriteKey("amend-{loop}-{cycle}", "{lastGood}", "{seq}"), NewLedger())))
@@ -600,13 +599,13 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		Parent: "{work.parent}", NoInheritLabels: true, RootLabel: "sp:{epic}"}
 	// A bead that failed to file or to wire is past the specs commit: stop
 	// forward as unfiled. The commit itself is checked by SpecsCommitted.
-	filedChk := edgeCheck[FiledChecked](d, wire, unfiled)
-	wiredChk := edgeCheck[WiredChecked](d, graphGateState[RedesignGated](d, "{epic}", delta, unfiled), unfiled)
-	wireBase := filed.To(filedChk, "beads filed")
+	wiredChk := graphGateState[RedesignGated](d, "{epic}", delta, unfiled)
+	wireBase := filed.To(wire, "beads filed")
 	toWire := wireBase.With(bd.UpdateStatus(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "reopen"), "{epic}", bd.Open), bd.Create(wf.KeyOf("bd", label, "{epic}", "{work.parent}", "{work.title}"), issue))
 	filedGiveUp := filed.To(unfiled, "bead filing exhausted after the specs commit: stop, record stays specs-committed")
 	filed.Observes(amendFileBeads, bd.ListByLabel(label), bd.Show("{epic}"), bd.ListByLabel("sp:{epic}"))
-	filed.Retry(wf.Retry[BeadsFiled](wf.Const(2), filedGiveUp))
+	filed.Retry(wf.Retry[BeadsFiled](wf.Const(2), filedGiveUp).
+		OnClass(wf.Blocked, filed.To(unfiled, "beads not filed: unfiled")))
 	noWork := filed.To(delta, "no work items")
 	filed.Route(func(p beadFiling, c wf.Ctx) wf.Edge[BeadsFiled] {
 		if len(p.Plan.Items) == 0 {
@@ -632,7 +631,8 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	// beads-wire
 	wire.Observes(bd.ListByLabel(label), bd.ListByLabel("sp:{epic}"), wireTree)
 	wireGiveUp := wire.To(unfiled, "bead wiring exhausted after the specs commit: stop, record stays specs-committed")
-	wire.Retry(wf.Retry[BeadsWire](wf.Const(2), wireGiveUp))
+	wire.Retry(wf.Retry[BeadsWire](wf.Const(2), wireGiveUp).
+		OnClass(wf.Blocked, wire.To(unfiled, "beads not wired: unfiled")))
 	roastBase := wire.To(wiredChk, "beads blocked on the items they consume")
 	wire.Route(func(w beadWiring, c wf.Ctx) wf.Edge[BeadsWire] {
 		in := wf.InputOf[RedesignInput](c)

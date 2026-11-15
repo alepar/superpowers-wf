@@ -89,16 +89,14 @@ type FixLoopStates struct {
 	PunchItems   *wf.Compute[PunchItems, topFixBeads]
 	LedgerItems  *wf.Compute[LedgerItems, topFixBeads] // nil without LedgerSite
 	FileFixBeads *wf.Compute[FileFixBeads, bool]
-	FixFiled     *wf.Compute[FixFiled, edgeChecked]
 	FixWire      *wf.Compute[FixWire, topFixBeads]
-	FixWired     *wf.Compute[FixWired, edgeChecked]
 	ReenterCode  *wf.Sub[ReenterCode, CodeInput, CodeResult]
 }
 
 // FixLoop declares one fix round's trigger-independent core into the caller's
 // definition: PunchItems -> FileFixBeads (the I3 triple, caller-supplied title
-// format, epic reopen) -> FixFiled check -> FixWire (the sweep's DepAdd edges) ->
-// FixWired check -> ReenterCode (Code Sub, fresh InvocationID keyed on the
+// format, epic reopen) -> FixWire (the sweep's DepAdd edges) -> the graph gate
+// -> ReenterCode (Code Sub, fresh InvocationID keyed on the
 // round), with the bounded retries to the caller's restart stop.
 //
 // Owns: how fix beads are titled, filed, found again by exact title and wired to
@@ -260,7 +258,8 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 		OnClass(wf.Unavailable, punchRead.To(in.Restart, "punch list unreadable: restart")))
 	fixWire.Observes(in.EpicBeads)
 	fixWire.Retry(wf.Retry[FixWire](wf.Const(1), fixWire.To(in.Restart, "FixWire failed x1")).
-		OnClass(wf.Unavailable, fixWire.To(in.Restart, "fix beads unreadable: restart")))
+		OnClass(wf.Unavailable, fixWire.To(in.Restart, "fix beads unreadable: restart")).
+		OnClass(wf.Blocked, fixWire.To(in.Restart, "fix bead wiring failed: restart")))
 
 	// Fix beads: reopen the epic, file each in-scope finding with the I3 triple
 	// and a Covers: line, and block the sweep on it with a `blocked-by <id>:
@@ -270,18 +269,17 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 	// A failed filing means the fix loop re-enters over beads that do not exist:
 	// the run stops for a restart.
 	tmplTitle := fixTitleTemplate(in.TitleFormat)
-	fixFiledChk := edgeCheck[FixFiled](d, fixWire, in.Restart)
-	fixBase := fixBeads.To(fixFiledChk, "fix beads filed")
+	fixBase := fixBeads.To(fixWire, "fix beads filed")
 	fixDeclared := fixBase.With(
 		bd.UpdateStatus(wf.KeyOf("fix", "reopen", "{epicId}", "{round}"), "{epicId}", bd.Open),
 		bd.Create(bd.IssueKey("sp:{epicId}", tmplTitle),
 			designIssueIn("{epicId}", tmplTitle, "{finding.description}\nCovers: {finding.key}", "sp:{epicId}")))
-	fixWiredChk := edgeCheck[FixWired](d, graphGateState[FixGated](d, in.EpicTemplate, reenter, in.Restart), in.Restart)
+	fixWiredChk := graphGateState[FixGated](d, in.EpicTemplate, reenter, in.Restart)
 	wireBase := fixWire.To(fixWiredChk, "fix beads wired to the sweep")
 	wireDeclared := wireBase.With(
 		bd.DepAdd(wf.KeyOf("fix", "dep", "{round}", "{finding.key}"),
 			"{sweep.id}", "{fix.id}", fmt.Sprintf(topFixDepReason, "{fix.id}", "{finding.location}")))
-	noWork := fixBeads.To(in.NoWork, "no in-scope work: the loop exits").With(in.NoWorkEffects...)
+	noWork := fixBeads.To(in.NoWork, "no in-scope work: the loop exits").Optional().With(in.NoWorkEffects...)
 	haveWork := wf.NewEnum(d, "in-scope-work", true, false)
 	punchRead.RouteCases(topNext[PunchItems, topFixBeads](punchRead.To(fixBeads, "punch list and beads read")))
 	fixBeads.RouteCases(wf.Cases[FileFixBeads, bool](func(b bool) bool { return b }, haveWork,
@@ -305,6 +303,8 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 		}, fixDeclared),
 		wf.On(false, noWork),
 	))
+	fixBeads.Retry(wf.Retry[FileFixBeads](wf.Const(1), fixBeads.To(in.Restart, "FileFixBeads failed x1")).
+		OnClass(wf.Blocked, fixBeads.To(in.Restart, "fix bead filing failed: restart")))
 	// Each fix bead blocks the sweep: dependent the sweep, blocker the fix, both
 	// ids read from the epic's beads now that the fixes exist. No sweep bead, or
 	// a fix not found: no edge for it.
@@ -327,8 +327,8 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 			return wireBase.With(effs...)
 		}, wireDeclared)).Otherwise(wireBase))
 
-	return FixLoopStates{PunchItems: punchRead, LedgerItems: ledgerItems, FileFixBeads: fixBeads, FixFiled: fixFiledChk,
-		FixWire: fixWire, FixWired: fixWiredChk, ReenterCode: reenter}
+	return FixLoopStates{PunchItems: punchRead, LedgerItems: ledgerItems, FileFixBeads: fixBeads,
+		FixWire: fixWire, ReenterCode: reenter}
 }
 
 // fixTitleTemplate renders the declared template title: the format's %d and %s

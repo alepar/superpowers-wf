@@ -609,7 +609,7 @@ func TestDesignScopePersistenceFailureStopsConsumers(t *testing.T) {
 			if tr.Terminal() != "DesignStopped" || visitsOf(tr, consumer) != 0 {
 				t.Fatalf("failed %s advanced to %s: %v", target, consumer, tr.Route())
 			}
-			noUnchecked(t, tr)
+			noFailurePassed(t, tr)
 		})
 	}
 }

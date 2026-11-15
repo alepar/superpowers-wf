@@ -208,7 +208,7 @@ func graphGateState[S any](d *wf.Def, epic string, ok, stop wf.State) *wf.Comput
 	}).Observes(obs)
 	name := stateNameOf[S]()
 	sound := g.To(ok, GraphGateSoundLabel)
-	refused := g.To(stop, GraphGateRefusedLabel)
+	refused := g.To(stop, GraphGateRefusedLabel).Optional() // the stop record is best effort: the stop is reached either way
 	// The case table validates the verdict; the free-form route, whose
 	// closure sees this round's output, picks the edge and carries the
 	// findings into the record (a case route reads the previous output).
@@ -294,12 +294,8 @@ type (
 	SweepRepairGated struct{}
 )
 
-// GraphPassChecked: GraphJudge to the gate (the judge's added edges).
-type (
-	GraphPassChecked struct{}
-	// GraphPassGated: after the graph pass's added edges.
-	GraphPassGated struct{}
-)
+// GraphPassGated: after the graph pass's added edges (GraphPassApply).
+type GraphPassGated struct{}
 
 // graphEdgesCheck is the graph judge's check (plan A5): its added edges are
 // laid on the tree as read, and an add is refused when it names a bead not in

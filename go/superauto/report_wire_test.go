@@ -96,7 +96,7 @@ func TestReportIsRenderedAndWrittenNotDrafted(t *testing.T) {
 			t.Errorf("an agent was instructed at %s: the report is rendered, not drafted", rec.State)
 		}
 	}
-	assertRouteOrderIn(t, tr.Route(), "", "ReportInputs", "ReportHead", "ReportRender", "ReportWritten", "ReportMeasurementGate", "Report", "Finish")
+	assertRouteOrderIn(t, tr.Route(), "", "ReportInputs", "ReportHead", "ReportRender", "ReportMeasurementGate", "Report", "Finish")
 	text := appliedReport(t, r.world)
 	for _, want := range []string{
 		"status: clean\n",

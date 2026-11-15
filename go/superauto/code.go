@@ -323,26 +323,23 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	// Marker types are local so the state names (Launch, Finish, ...) do not
 	// collide with package-level identifiers of the other sub-definitions.
 	type (
-		Preflight                struct{}
-		LedgerRead               struct{}
-		Launch                   struct{}
-		CloseReady               struct{}
-		RootState                struct{}
-		ReadyProbe               struct{}
-		Round                    struct{}
-		RoundEnd                 struct{}
-		RoundSnapshotWritten     struct{}
-		Finish                   struct{}
-		Sweep                    struct{}
-		FinalRev                 struct{}
-		FinalRevLedger           struct{}
-		FinalRevLedgerWritten    struct{}
-		ReviewShape              struct{}
-		FinalReviewWritten       struct{}
-		StandaloneSuite          struct{}
-		StandaloneReceiptChecked struct{}
-		StandaloneReviewSource   struct{}
-		StandaloneAcceptance     struct{}
+		Preflight              struct{}
+		LedgerRead             struct{}
+		Launch                 struct{}
+		CloseReady             struct{}
+		RootState              struct{}
+		ReadyProbe             struct{}
+		Round                  struct{}
+		RoundEnd               struct{}
+		RoundSnapshotWritten   struct{}
+		Finish                 struct{}
+		Sweep                  struct{}
+		FinalRev               struct{}
+		FinalRevLedger         struct{}
+		ReviewShape            struct{}
+		StandaloneSuite        struct{}
+		StandaloneReviewSource struct{}
+		StandaloneAcceptance   struct{}
 	)
 
 	type (
@@ -600,7 +597,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		wf.On(DigestOK, ledger.To(launch.Cmd, "ledger read (missing ledger is an observation, not an error)")),
 		wf.On(DigestBadInput, ledger.To(blocked, "bad ledger argument")),
 	)
-	launch.Route(wf.On(MarkerOK, launch.To(closeReady.Cmd, "marker registered").With(launchLedgerEffect())))
+	launch.Route(wf.On(MarkerOK, launch.To(closeReady.Cmd, "marker registered").Optional().With(launchLedgerEffect())))
 
 	// Helper closure pass, then the root check: a closed root ends the run as
 	// drained without a sweep (nothing left to sweep).
@@ -661,7 +658,6 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		return out.Round, err
 	})
 	roundSnapshot.Observes(codeSnapshotRunRead(), codeSnapshotLedgerRead())
-	wf.ChecksEdge(roundSnapshot)
 	roundSnapshot.Retry(wf.Retry[RoundSnapshotWritten](wf.Const(1), roundSnapshot.To(outageT, "round snapshot verification failed")).OnClass(wf.Unavailable, roundSnapshot.To(outageT, "round snapshot readback unavailable")))
 	roundSnapshot.RouteCases(wf.Cases[RoundSnapshotWritten, codeRound](func(o codeRound) codeRound { return o }, rounds,
 		wf.On(roundProgress, roundSnapshot.To(closeReady.Cmd, "progress snapshot persisted")),
@@ -673,13 +669,13 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		wf.On(roundBudget, roundSnapshot.To(budget, "budget snapshot persisted")),
 	))
 	roundEnd.RouteCases(wf.Cases[RoundEnd, codeRoundOut](func(o codeRoundOut) codeRound { return o.Round }, rounds,
-		wf.On(roundProgress, roundEnd.To(roundSnapshot, "progress").With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc(), progressRounds.Inc())),
-		wf.On(roundDrained, roundEnd.To(roundSnapshot, "ready drained").With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc())),
-		wf.On(roundBlocked, roundEnd.To(roundSnapshot, "only blocked work remains").With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc(), taskWorktreeSweep())),
-		wf.On(roundNullRetry, roundEnd.To(roundSnapshot, "no progress, null swallowed: one more round").With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc(), nullRounds.Inc())),
-		wf.On(roundNullOutage, roundEnd.To(roundSnapshot, "third null round, most dispatches null").With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc())),
-		wf.On(roundNoProgress, roundEnd.To(roundSnapshot, "no progress").With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc(), taskWorktreeSweep())),
-		wf.On(roundBudget, roundEnd.To(roundSnapshot, "budget stop").With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc())),
+		wf.On(roundProgress, roundEnd.To(roundSnapshot, "progress").Optional().With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc(), progressRounds.Inc())),
+		wf.On(roundDrained, roundEnd.To(roundSnapshot, "ready drained").Optional().With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc())),
+		wf.On(roundBlocked, roundEnd.To(roundSnapshot, "only blocked work remains").Optional().With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc(), taskWorktreeSweep())),
+		wf.On(roundNullRetry, roundEnd.To(roundSnapshot, "no progress, null swallowed: one more round").Optional().With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc(), nullRounds.Inc())),
+		wf.On(roundNullOutage, roundEnd.To(roundSnapshot, "third null round, most dispatches null").Optional().With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc())),
+		wf.On(roundNoProgress, roundEnd.To(roundSnapshot, "no progress").Optional().With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc(), taskWorktreeSweep())),
+		wf.On(roundBudget, roundEnd.To(roundSnapshot, "budget stop").Optional().With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc())),
 	))
 
 	// Finish: standalone runs measure the suite before review and acceptance;
@@ -687,8 +683,8 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	// Finish edges carry the task-worktree sweep, so it runs whether or not
 	// the test sweep does; the blocked and stalled stops (which skip Finish)
 	// carry the same keyed effect.
-	toSweep, toReview := plan.To(sweep, "sweep").With(taskWorktreeSweep()), plan.To(beforeReview, "sweep deferred").With(taskWorktreeSweep())
-	toMeasured := plan.To(measured, "standalone suite").With(taskWorktreeSweep())
+	toSweep, toReview := plan.To(sweep, "sweep").Optional().With(taskWorktreeSweep()), plan.To(beforeReview, "sweep deferred").Optional().With(taskWorktreeSweep())
+	toMeasured := plan.To(measured, "standalone suite").Optional().With(taskWorktreeSweep())
 	unsupported := plan.To(blocked, "unsupported owner or deferred standalone suite")
 	plan.Route(func(p codePlan, c wf.Ctx) wf.Edge[Finish] {
 		owner := wf.InputOf[CodeInput](c).RootAcceptance
@@ -744,14 +740,13 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	})
 	revMerge.Observes(revLedger)
 	revMerge.Retry(wf.Retry[FinalRevLedger](wf.Const(1), revMerge.To(blocked, "FinalRevLedger failed x1: ledger unreadable")).
-		OnClass(wf.Unavailable, revMerge.To(blocked, "ledger unavailable after the final review")))
-	revMerged := edgeCheck[FinalRevLedgerWritten](d, shape, blocked)
-	revMergeBase := revMerge.To(revMerged, "review findings merged")
+		OnClass(wf.Unavailable, revMerge.To(blocked, "ledger unavailable after the final review")).
+		OnClass(wf.Blocked, revMerge.To(blocked, "review ledger not written: blocked")))
+	revMergeBase := revMerge.To(shape, "review findings merged")
 	revMerge.Route(func(l Ledger, _ wf.Ctx) wf.Edge[FinalRevLedger] {
 		return revMergeBase.With(ledgerWriteEffect(ledgerWriteKey(string(SourceFinalReview), strconv.Itoa(l.Seq)), l), finalReviews.Inc())
 	}, revMergeBase.With(ledgerWriteEffect(ledgerWriteKey(string(SourceFinalReview), "{seq}"), NewLedger()), finalReviews.Inc()))
-	reviewWritten := edgeCheck[FinalReviewWritten](d, revMerge, blocked)
-	written := final.To(reviewWritten, "review returned")
+	written := final.To(revMerge, "review returned")
 	final.Route(func(r FinalReviewSubmission, _ wf.Ctx) wf.Edge[FinalRev] {
 		return written.With(writeFinalReviewMD(r.Review()))
 	}, written.With(writeFinalReviewMD(FinalReview{Checks: []ReviewCheck{}, Findings: []ReviewFinding{}})))
@@ -766,9 +761,8 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	shape.Retry(wf.Retry[ReviewShape](wf.Const(1), shape.To(blocked, "final review path unavailable")))
 	// The site's Route hands the suite's own RunResult to the receipt effect; a
 	// nonzero exit also counts against the standalone measurement budget.
-	receiptChecked := edgeCheck[StandaloneReceiptChecked](d, source, blocked)
-	suiteGreen := measured.To(receiptChecked, "retain standalone suite receipt")
-	suiteRed := measured.To(receiptChecked, "retain unsuccessful standalone suite receipt")
+	suiteGreen := measured.To(source, "retain standalone suite receipt")
+	suiteRed := measured.To(source, "retain unsuccessful standalone suite receipt")
 	// A suite that cannot run (a launch failure twice, or Blocked: not applied
 	// and not re-issued) takes the blocked snapshot: the suite is not measured.
 	measured.Retry(wf.Retry[StandaloneSuite](wf.Const(2), measured.To(blocked, "standalone suite failed to run twice")).
@@ -1157,7 +1151,6 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	wf.Hold(merge, mergeLock)
 	// The containment check below owns the outcome of the git.Merge on the edges
 	// into Merge: only its exit 0 counts as merged.
-	wf.ChecksEdge(merge)
 	// BuildCheck builds the integration tip the merge produced, in the same
 	// integration worktree and under the same lock (the lock carries from Merge).
 	// BuildReset discards a red merge by its first parent. Both are fork-side
@@ -1169,7 +1162,6 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	wf.Hold(buildReset, mergeLock)
 	// The build-output write on the red edge into BuildReset is checked by
 	// BuildReset's own script, which leaves a stub log when the write failed.
-	wf.ChecksEdge(buildReset)
 	closeBead := wf.NewCompute[Close, codeCloseKind](d, func(c wf.Ctx) (codeCloseKind, error) {
 		switch {
 		case wf.OutputOf(c, impl).Status == implAlreadyMerged:
@@ -1181,19 +1173,18 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		}
 		return closeMerged, nil
 	})
-	// edgeErr is the error an edge check into Blocker recorded (the diff write,
-	// the bead close, the worktree removal); set once those checks exist below.
-	var edgeErr func(wf.Ctx) string
 	blocker := wf.NewCompute[Blocker, codeBlockerOut](d, func(c wf.Ctx) (codeBlockerOut, error) {
 		// A blocked stage (its agent ran `wf failed --class blocked`, or its
 		// step settled blocked) entered Blocker on its OnClass(Blocked) route,
 		// which binds the failure's cause: the bead carries it verbatim, with
-		// the stage the blockedAt counters name. An edge effect that failed
-		// names its error; a stage that failed otherwise (two failed or refused
+		// the stage the blockedAt counters name (a failed edge effect is such a
+		// cause: the effect and its error); a stage that failed otherwise (two failed or refused
 		// attempts, an INVALID review twice, a merge that did not land) names
 		// the stage.
 		id := wf.InputOf[TaskItem](c).ID
-		if cause := wf.BlockedCause(c); cause != "" {
+		if cause := wf.BlockedCause(c); strings.HasPrefix(cause, "edge effect ") {
+			return codeBlockerOut{Reason: "task " + id + ": an edge effect failed: " + strings.TrimPrefix(cause, "edge effect ")}, nil
+		} else if cause != "" {
 			stage := "a stage"
 			for _, st := range blockedStages {
 				if c.Count(blockedAt[st]) > 0 {
@@ -1202,9 +1193,6 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 				}
 			}
 			return codeBlockerOut{Reason: "task " + id + ": " + stage + " blocked: " + cause}, nil
-		}
-		if e := edgeErr(c); e != "" {
-			return codeBlockerOut{Reason: "task " + id + ": an edge effect failed: " + e}, nil
 		}
 		for _, st := range blockedStages {
 			if c.Count(blockedAt[st]) > 0 {
@@ -1244,16 +1232,11 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		return TaskResult{Status: TaskQuarantinedStatus, Head: wf.OutputOf(c, impl).Head, Disputes: wf.OutputOf(c, fix).Disputes}
 	})
 
-	// A failed external effect on these edges would falsify the state they enter,
-	// and the target (an agent or a terminal) cannot check for itself: each goes
-	// through an edge check (edgecheck.go). A worktree that was not cut leaves
-	// the task blocked; a missing diff, a bead that did not close and a blocker
-	// bead that was not filed are what the blocker and its triage exist for,
-	// except the blocker bead itself, whose failure leaves the task blocked.
-	prepareChk := edgeCheck[PrepareChecked](d, impl, blockedT)
-	diffChk := edgeCheck[DiffChecked](d, review, blocker)
-	closeChk := edgeCheck[CloseChecked](d, merged, blocker)
-	alreadyChk := edgeCheck[AlreadyChecked](d, already, blocker)
+	// A failed external effect on these edges stops the edge, and the source
+	// takes its Blocked route: a worktree that was not cut leaves the task
+	// blocked; a missing diff and a bead that did not close are what the blocker
+	// and its triage exist for, except the blocker bead itself, whose failure
+	// leaves the task blocked.
 	blockerBead := bd.ListByLabel(blockerKeyLabel())
 	blockerEdge := wf.NewCompute[BlockerEdge, codeBlockerEdgeOut](d, func(c wf.Ctx) (codeBlockerEdgeOut, error) {
 		beads, err := wf.Observed(c, blockerBead)
@@ -1266,17 +1249,6 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		return codeBlockerEdgeOut{BlockerID: beads[0].ID, Reopen: beads[0].Status == bd.Closed,
 			Quarantine: c.Count(quarantines) > 0}, nil
 	}).Observes(blockerBead)
-	blockerChk := edgeCheck[BlockerFiled](d, triage, blockedT)
-	edgedChk := edgeCheck[BlockerEdged](d, blockedT, blockedT)
-	quarantineChk := edgeCheck[BlockerEdgedQuarantine](d, quarantined, quarantined)
-	edgeErr = func(c wf.Ctx) string {
-		for _, e := range []edgeChecked{wf.ComputedOf(c, diffChk), wf.ComputedOf(c, closeChk), wf.ComputedOf(c, alreadyChk)} {
-			if e.Failed {
-				return e.Error
-			}
-		}
-		return ""
-	}
 
 	// TaskBrief: an unavailable bd read retries on the ReadyProbe schedule; the
 	// task then settles blocked with the Unavailable class, which RoundEnd
@@ -1291,8 +1263,9 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// keyed so a retry after a crash repeats nothing.
 	prepare.Retry(wf.Retry[TaskPrepare](wf.Const(3), prepare.To(blockedT, "git rev-parse failed x3")).
 		OnClassBackoff(wf.Unavailable, prepare.To(blockedT, "git rev-parse unavailable after backoff"),
-			30*time.Second, time.Minute, 2*time.Minute))
-	toImpl := prepare.To(prepareChk, "task worktree prepared").With(
+			30*time.Second, time.Minute, 2*time.Minute).
+		OnClass(wf.Blocked, prepare.To(blockedT, "task worktree or brief not written: blocked")))
+	toImpl := prepare.To(impl, "task worktree prepared").With(
 		taskLeftovers(),
 		git.WorktreeAddOrRecut(wf.KeyOf("task-worktree", "{id}"), "{taskWorktree}", "task-{id}", "{taskBase}"),
 		shell.Effect(wf.KeyOf("task-brief", "{id}"), shell.Run("bash", "-c", `mkdir -p "$(dirname "$1")" && printf '# %s: %s\n\n%s\n' "$2" "$3" "$4" > "$1"`,
@@ -1309,7 +1282,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 			return git.HeadFacts{Head: o.Head, AlreadyMerged: o.Status == implAlreadyMerged || o.CompletionKind == completionVerificationOnly}
 		}))
 	impl.RouteCases(wf.Cases[Implement, codeImplOut](func(o codeImplOut) codeImplStatus { return o.Status }, impls,
-		wf.On(implDone, impl.To(diffChk, "implemented").With(
+		wf.On(implDone, impl.To(review, "implemented").With(
 			shell.Effect(wf.KeyOf("task-diff", "{id}", "{head}"), shell.Run(append([]string{"bash", "-c", `mkdir -p "$(dirname "$3")" && git diff "$1..$2" -- . "${@:4}" > "$3"`,
 				"_", "{taskBase}", "{head}", inRecords(taskFile("diff.patch"))}, reviewPathspec()...)...).In("{integrationWorktree}")))),
 		wf.On(implAlreadyMerged, impl.To(closeBead, "already merged: close only")),
@@ -1402,7 +1375,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// MergeGuard: an open bead merges; one closed elsewhere ends the task done
 	// and unmerged, its worktree kept as the record of the unmerged work. The
 	// one keyed git.Merge rides on the edge into Merge, under the merge lock.
-	toMerge := mergeGuard.To(merge, "bead open: merge").With(
+	toMerge := mergeGuard.To(merge, "bead open: merge").Optional().With(
 		git.Merge(wf.KeyOf("merge", "{id}", "{head}"), "{worktree}", "{head}", "task-{id}", true))
 	notOurs := mergeGuard.To(closedElsewhere, "bead closed elsewhere: done, not merged")
 	mergeGuard.Route(func(closed bool, _ wf.Ctx) wf.Edge[MergeGuard] {
@@ -1444,7 +1417,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// carrying the build output for the Rebase agent (Commands have no result
 	// accessor, so the Route hands the effect its own RunResult).
 	buildGreen := buildCheck.To(closeBead, "integration tip builds")
-	buildRed := buildCheck.To(buildReset, "integration tip does not build: reset the merge")
+	buildRed := buildCheck.To(buildReset, "integration tip does not build: reset the merge").Optional()
 	buildCheck.Route(func(r wf.RunResult, _ wf.Ctx) wf.Edge[BuildCheck] {
 		if r.Exit == 0 {
 			return buildGreen
@@ -1486,23 +1459,27 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// forced: a dirty tree fails and the failure is visible).
 	removeTaskWorktree := git.WorktreeRemove(wf.KeyOf("task-worktree-rm", "{id}"), "{taskWorktree}")
 	closeBead.RouteCases(wf.Cases[Close, codeCloseKind](func(k codeCloseKind) codeCloseKind { return k }, closes,
-		wf.On(closeMerged, closeBead.To(closeChk, "closed").With(bd.Close(wf.KeyOf("close", "{id}"), "{id}", "merged"), removeTaskWorktree)),
-		wf.On(closeAlready, closeBead.To(alreadyChk, "closed (already merged)").With(bd.Close(wf.KeyOf("close", "{id}"), "{id}", "already merged"), removeTaskWorktree)),
-		wf.On(closeSuperseded, closeBead.To(alreadyChk, "closed (superseded)").With(bd.Close(wf.KeyOf("close", "{id}"), "{id}", "superseded by {by}"), removeTaskWorktree)),
+		wf.On(closeMerged, closeBead.To(merged, "closed").With(bd.Close(wf.KeyOf("close", "{id}"), "{id}", "merged"), removeTaskWorktree)),
+		wf.On(closeAlready, closeBead.To(already, "closed (already merged)").With(bd.Close(wf.KeyOf("close", "{id}"), "{id}", "already merged"), removeTaskWorktree)),
+		wf.On(closeSuperseded, closeBead.To(already, "closed (superseded)").With(bd.Close(wf.KeyOf("close", "{id}"), "{id}", "superseded by {by}"), removeTaskWorktree)),
 	))
+	closeBead.Retry(wf.Retry[Close](wf.Const(1), closeBead.To(blocker, "close failed x1")).
+		OnClass(wf.Blocked, closeBead.To(blocker, "bead close or worktree removal failed: blocker")))
 
 	// Blocker: file the blocker bead (label `blocker` only, no parent: off the
 	// epic's tree, so the run never executes it), then Triage. Only when the
 	// task ends held (ESCALATE, triage failed, quarantine) does BlockerEdge
 	// block the task on the bead: a RESOLVEd task carries no edge, so its Close
 	// is never refused as blocked.
-	toFiled := blocker.To(blockerChk, "blocker filed").With(bd.Create(blockerKey, bd.Issue{
+	toFiled := blocker.To(triage, "blocker filed").With(bd.Create(blockerKey, bd.Issue{
 		Title:       "blocker: {id}",
 		Type:        "task",
 		Labels:      []string{"blocker"},
 		Description: blockerDescription,
 	}))
 	blocker.Route(func(codeBlockerOut, wf.Ctx) wf.Edge[Blocker] { return toFiled }, toFiled)
+	blocker.Retry(wf.Retry[Blocker](wf.Const(1), blocker.To(blockedT, "blocker failed x1: held")).
+		OnClass(wf.Blocked, blocker.To(blockedT, "blocker bead not filed: held")))
 	// The edge task blocked-by blocker makes bd ready tell the truth: the held
 	// task and its dependents stay blocked while the bead is open, and closing
 	// it (the human's "cause cleared") makes the task ready again. A bead closed
@@ -1510,10 +1487,10 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// found is retried once; the task is then held without its edge.
 	edge := bd.DepAdd(wf.KeyOf("blocker-edge", "{id}", "{blockerId}"), "{id}", "{blockerId}", "")
 	reopen := bd.UpdateStatus(wf.KeyOf("blocker-reopen", "{blockerId}"), "{blockerId}", bd.Open)
-	toHeld := blockerEdge.To(edgedChk, "blocker edged: held").With(edge)
-	toHeldReopen := blockerEdge.To(edgedChk, "blocker reopened and edged: held").With(reopen, edge)
-	toQuar := blockerEdge.To(quarantineChk, "blocker edged: quarantined").With(edge)
-	toQuarReopen := blockerEdge.To(quarantineChk, "blocker reopened and edged: quarantined").With(reopen, edge)
+	toHeld := blockerEdge.To(blockedT, "blocker edged: held").Optional().With(edge)
+	toHeldReopen := blockerEdge.To(blockedT, "blocker reopened and edged: held").Optional().With(reopen, edge)
+	toQuar := blockerEdge.To(quarantined, "blocker edged: quarantined").Optional().With(edge)
+	toQuarReopen := blockerEdge.To(quarantined, "blocker reopened and edged: quarantined").Optional().With(reopen, edge)
 	blockerEdge.Route(func(o codeBlockerEdgeOut, _ wf.Ctx) wf.Edge[BlockerEdge] {
 		switch {
 		case o.Quarantine && o.Reopen:

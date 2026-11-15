@@ -37,19 +37,8 @@ func TestEntriesLintAndCheckEdges(t *testing.T) {
 		v := wf.Inspect(d)
 		for _, s := range v.States {
 			for _, e := range s.Edges {
-				var target wf.StateView
-				for _, c := range v.States {
-					if c.Name == e.To {
-						target = c
-					}
-				}
-				if isEdgeCheck(target) || target.ChecksEdge {
-					continue
-				}
-				for _, ef := range externals(e) {
-					if !leftUnchecked(ef) {
-						t.Errorf("%s: %s carries %.80q and nothing checks it", d.Name(), edgeKey(v.Name, s, e), ef)
-					}
+				if !e.Optional && len(externals(e)) > 0 && blockedRoute(s) == "" {
+					t.Errorf("%s: %s carries an external effect and %s has no Blocked route", d.Name(), edgeKey(v.Name, s, e), s.Name)
 				}
 			}
 		}
@@ -664,12 +653,12 @@ func TestSuperAutoResultCarriesTheEpic(t *testing.T) {
 // prelude, Code, its terminals, spec D3's report step, and ReportEntryChecked,
 // the edge check on ReportEntry's sweep-facts edge.
 var superCodeStates = []string{
-	"PreflightTracker", "Flags", "Workspace", "WorktreeChecked", "WriteRunMD", "CreateRunMD", "StopHard",
+	"PreflightTracker", "Flags", "Workspace", "WriteRunMD", "CreateRunMD", "StopHard",
 	"Code", "Drained", "Budget", "Outage", "Blocked", "Stalled",
 	"FixGateCheck", "FixGated", "FixGate", "PunchItems", "LedgerItems", "ReviewRouteBack",
-	"LedgerCheck", "FindingDecision", "LedgerKeep", "LedgerDecide", "LedgerToFixer", "LedgerToOnward", "LedgerToDecision", "LedgerFixerGated", "LedgerOnwardGated", "LedgerDecisionGated", "FileFixBeads", "FixFiled", "FixWire", "FixWired", "ReenterCode",
-	"ReportEntry", "ReportEntryChecked", "ReportStatusSnapshot", "ReportInputs", "ReadinessRecorded", "ReportHead",
-	"ReportRender", "ReportWritten", "Report", "Finish", "ReportStalled",
+	"LedgerCheck", "FindingDecision", "LedgerKeep", "LedgerDecide", "LedgerFixerGated", "LedgerOnwardGated", "LedgerDecisionGated", "FileFixBeads", "FixWire", "ReenterCode",
+	"ReportEntry", "ReportStatusSnapshot", "ReportInputs", "ReportHead",
+	"ReportRender", "Report", "Finish", "ReportStalled",
 }
 
 func superCodeEdgeTo(t *testing.T, s wf.StateView, to string) wf.EdgeView {
@@ -722,31 +711,36 @@ func TestSuperCodeReportStepGraph(t *testing.T) {
 			continue
 		}
 		for _, e := range s.Edges {
-			// LedgerToOnward is the site-4 ledger exit's onward edge check, and
-			// LedgerOnwardGated the graph gate behind it.
-			if e.To == "ReportEntry" && !slices.Contains([]string{"FixGateCheck", "FixGate", "FileFixBeads", "LedgerToOnward", "LedgerOnwardGated"}, s.Name) {
+			// LedgerOnwardGated is the graph gate behind the site-4 ledger exit's
+			// onward edge.
+			if e.To == "ReportEntry" && !slices.Contains([]string{"FixGateCheck", "FixGate", "FileFixBeads", "LedgerOnwardGated"}, s.Name) {
 				t.Errorf("%s routes into ReportEntry", s.Name)
 			}
 		}
 	}
 	// ReportEntry's one edge carries the sweep line and the report phase.
 	entry := findState(t, v, "ReportEntry")
-	e := superCodeEdgeTo(t, entry, "ReportEntryChecked")
+	e := superCodeEdgeTo(t, entry, "ReportStatusSnapshot")
 	if !slices.ContainsFunc(e.Effects, func(s string) bool { return strings.Contains(s, "key=sweep-facts/") }) ||
 		!slices.ContainsFunc(e.Effects, func(s string) bool { return strings.Contains(s, "key=run-phase/{slug}/report") }) {
 		t.Errorf("ReportEntry edge effects %v lack sweep-facts or the report phase", e.Effects)
 	}
-	if !findState(t, v, "ReportEntryChecked").ChecksEdge {
-		t.Error("ReportEntryChecked does not check the edge into it")
+	if e.Optional || blockedRoute(entry) != "ReportStalled" {
+		t.Errorf("ReportEntry's edge fails open (optional %v, blocked route %q), want a failure to stall", e.Optional, blockedRoute(entry))
 	}
 	// The chain, in order, ending at Finish; every failure stalls through ReportStalled.
-	chain := []string{"ReportEntry", "ReportEntryChecked", "ReportStatusSnapshot", "ReportInputs", "ReadinessRecorded",
-		"ReportHead", "ReportRender", "ReportWritten", "Report", "Finish"}
+	chain := []string{"ReportEntry", "ReportStatusSnapshot", "ReportInputs",
+		"ReportHead", "ReportRender", "Report", "Finish"}
 	for i := 0; i+1 < len(chain); i++ {
 		superCodeEdgeTo(t, findState(t, v, chain[i]), chain[i+1])
 	}
-	for _, n := range []string{"ReportEntryChecked", "ReportInputs", "ReadinessRecorded", "ReportHead", "ReportRender", "ReportWritten", "Report"} {
+	for _, n := range []string{"ReportEntry", "ReportInputs", "ReportHead", "ReportRender", "Report"} {
 		superCodeEdgeTo(t, findState(t, v, n), "ReportStalled")
+	}
+	for _, n := range []string{"ReportInputs", "ReportRender"} {
+		if got := blockedRoute(findState(t, v, n)); got != "ReportStalled" {
+			t.Errorf("%s blocked route %q, want ReportStalled", n, got)
+		}
 	}
 	superCodeEdgeTo(t, findState(t, v, "ReportStalled"), "Stalled")
 }
@@ -954,8 +948,8 @@ func TestSuperCodeCleanRunEndsAtFinishMenu(t *testing.T) {
 	if !atMenu(tr) {
 		t.Fatalf("clean autonomous run did not hand back at the finish menu: terminal %q route %v", tr.Terminal(), tr.Route())
 	}
-	assertRouteOrder(t, tr.Route(), "ReportEntry", "ReportEntryChecked", "ReportStatusSnapshot", "ReportInputs", "ReadinessRecorded",
-		"ReportHead", "ReportRender", "ReportWritten", "Report", "Finish")
+	assertRouteOrder(t, tr.Route(), "ReportEntry", "ReportStatusSnapshot", "ReportInputs",
+		"ReportHead", "ReportRender", "Report", "Finish")
 	for _, e := range wftest.Applied(r.world) {
 		if e.Adapter == "git" && e.Op == "merge" {
 			t.Errorf("an autonomous run merged: %+v", e)
@@ -1066,8 +1060,10 @@ func TestSuperCodeRootClosesOnlyOnAcceptedMenuAnswer(t *testing.T) {
 				if got := scRootClosed(r); got != c.closed {
 					t.Errorf("root closed %v, want %v; route %v", got, c.closed, tr.Route())
 				}
-				if c.closed != routeHas(tr, "RootClosed") {
-					t.Errorf("root close checked %v, want %v: %v", routeHas(tr, "RootClosed"), c.closed, tr.Route())
+				// The close-root edge stops on a failed bd close, so a closed root
+				// went RootAcceptance -> ClearMarker without stalling.
+				if c.closed && (!routeHas(tr, "ClearMarker") || routeHas(tr, "FinishStalled")) {
+					t.Errorf("closed root did not leave RootAcceptance for ClearMarker: %v", tr.Route())
 				}
 			}
 			if got := endedResult(t, tr); got.EpicID != "E1" || !strings.HasPrefix(got.RootAcceptance, c.why) {

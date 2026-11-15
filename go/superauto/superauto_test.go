@@ -115,7 +115,7 @@ var statePhase = map[string]Phase{
 	"PunchProject": PhaseFixLoop, "PunchItems": PhaseFixLoop, "FileFixBeads": PhaseFixLoop, "FixWire": PhaseFixLoop, "AmendDesign": PhaseFixLoop,
 	"RegressionPass": PhaseFixLoop, "FinalSHAGate": PhaseFixLoop, "ConflictAgent": PhaseFixLoop,
 	"ReenterCode":  PhaseFixLoop,
-	"SweepPrepare": PhaseReport, "SweepMeasurementRead": PhaseReport, "SweepDiagnosis": PhaseReport, "SweepRepairFiled": PhaseReport, "SweepRepairBeads": PhaseReport, "SweepRepairRecorded": PhaseReport, "SweepRepairIntent": PhaseReport, "SweepRepairCode": PhaseReport, "SweepRepairCollect": PhaseReport, "SweepRepairSettled": PhaseReport,
+	"SweepPrepare": PhaseReport, "SweepMeasurementRead": PhaseReport, "SweepDiagnosis": PhaseReport, "SweepRepairBeads": PhaseReport, "SweepRepairIntent": PhaseReport, "SweepRepairCode": PhaseReport, "SweepRepairCollect": PhaseReport, "SweepRepairSettled": PhaseReport,
 	"ReportSweep": PhaseReport, "SweepFix": PhaseReport, "ReportRender": PhaseReport,
 	"ReportMeasurementGate": PhaseReport, "Report": PhaseReport, "ReportStalled": PhaseReport,
 	"Finish": PhaseFinish,
@@ -388,7 +388,7 @@ func TestPreflightUsesAdapters(t *testing.T) {
 		t.Error("Workspace has no keyed git.worktree_add effect")
 	}
 	for _, e := range topState(t, "Workspace").Edges {
-		if e.Label == "worktree cut, base observed" && checkTarget(topView(t).States, e.To) != "WriteRunMD" {
+		if e.Label == "worktree cut, base observed" && gateTarget(topView(t).States, e.To) != "WriteRunMD" {
 			t.Errorf("Workspace %q leads to %s, want WriteRunMD", e.Label, e.To)
 		}
 	}
@@ -1230,9 +1230,6 @@ func TestResumeDiscoveryReadsLineFormat(t *testing.T) {
 		i := slices.Index(route, "ResumeDiscovery")
 		if i < 0 || i+1 >= len(route) {
 			t.Fatalf("route %v has no state after ResumeDiscovery", route)
-		}
-		if (route[i+1] == "SuccessorCodeReset" || route[i+1] == "SuccessorFinishReset" || route[i+1] == "FreshSweepReset") && i+2 < len(route) {
-			return route[i+2] // the edge check of the successor's code or finish entry or the fresh path (its emptied sweep record)
 		}
 		return route[i+1]
 	}

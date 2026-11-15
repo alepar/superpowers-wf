@@ -11,7 +11,7 @@ import (
 //
 // Owns: the repair agent on the decompose prompt with its REPAIR_MODE binding
 // to the preceding review's typed findings (wf.Out(review)), its retry route to
-// stop, the edge check back into the review, and the tree dump (with the round
+// stop, the edge back into the review, and the tree dump (with the round
 // counter rising) on the edge out of the repair.
 //
 // Does not own: the review, its wf.MaxVisits(3), the repair's wf.MaxVisits(2)
@@ -23,22 +23,21 @@ import (
 // REPAIR_MODE text, the dump effect, the review and stop states, the round
 // counter, the submission checks. A new design level calls repairState with its own; it never
 // hand-wires a repair agent and never passes a level-kind flag. S is the
-// repair state's marker type, C the marker type of its edge check.
+// repair state's marker type.
 //
 // name is the repair state's own name, which its scratch dir is named by.
 //
 // dump builds the tree-dump effect for the round the runtime is in; declared is
 // the same effect with template binds, the candidate the edge is hashed and
 // rendered with.
-func repairState[S, C any](d *wf.Def, name string, review, stop wf.State, round wf.Counter, inputs []wf.Input, repairMode, retryLabel, label string,
+func repairState[S any](d *wf.Def, name string, review, stop wf.State, round wf.Counter, inputs []wf.Input, repairMode, retryLabel, label string,
 	dump func(c wf.Ctx) wf.Effect, declared wf.Effect, checks ...wf.Check[designPlan]) *wf.Agent[S, designPlan] {
 	repair := wf.NewAgent[S, designPlan](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	repair.Spec(tieredPromptFile(stateOf(d, name), SkillPrompt("super-design/decompose-prompt.md"),
 		append(append([]wf.Input{}, inputs...), wf.Out(review), wf.Bound("REPAIR_MODE", repairMode))...),
 		wf.Retry[S](wf.Const(2), repair.To(stop, retryLabel)).
 			OnClass(wf.Blocked, repair.To(stop, "repair blocked: the design stops")), checks...)
-	checked := edgeCheck[C](d, review, stop)
-	next := repair.To(checked, label)
+	next := repair.To(review, label)
 	repair.Route(func(_ designPlan, c wf.Ctx) wf.Edge[S] {
 		return next.With(round.Inc(), dump(c))
 	}, next.With(round.Inc(), declared))

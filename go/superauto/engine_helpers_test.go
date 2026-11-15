@@ -14,13 +14,13 @@ import (
 // output submits it this many times.
 const refusedSubmissions = wf.ResubmitsPerAttempt + 1
 
-// exhaust scripts what spends a budget-attempt agent state under the autonomous
-// run mode: every output is refused, each attempt takes refusedSubmissions
-// submissions, and the exhaustion takes one delegated attempt more before the
-// state's exhausted edge (a NoHalt state takes no extra attempt).
+// exhaust scripts what spends a budget-attempt agent state: every output is
+// refused, each attempt takes refusedSubmissions submissions, and the spent
+// budget takes the state's exhausted edge (C3: no delegated attempt, in any
+// run mode).
 func exhaust(budget int, s wftest.Step) []wftest.Step {
 	var out []wftest.Step
-	for range (budget + 1) * refusedSubmissions {
+	for range budget * refusedSubmissions {
 		out = append(out, s)
 	}
 	return out

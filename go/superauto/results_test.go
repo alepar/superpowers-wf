@@ -29,7 +29,7 @@ func resultAccepts[T any](t *testing.T, check wf.Check[T], sample any) bool {
 	ok := wf.NewTerminal[resultAccepted](d, wf.Success)
 	dead := wf.NewTerminal[resultDead](d, wf.Stopped)
 	toOK := a.To(ok, "accepted")
-	a.Spec(wf.PromptText("answer"), wf.Retry[resultAsk](wf.Const(0), a.To(dead, "refused")).NoHalt(), check)
+	a.Spec(wf.PromptText("answer"), wf.Retry[resultAsk](wf.Const(0), a.To(dead, "refused")), check)
 	a.Route(func(T, wf.Ctx) wf.Edge[resultAsk] { return toOK }, toOK)
 	tr := wftest.New(d).Run(wftest.SubmitAt("resultAsk", sample))
 	if tr.Terminal() == "" { // refused with the attempt open: resubmit until it is spent

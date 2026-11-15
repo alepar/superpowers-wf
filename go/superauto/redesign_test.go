@@ -155,7 +155,8 @@ func TestRedesignsAppliedRaisedOnlyByAmendApplied(t *testing.T) {
 			for _, ef := range e.Effects {
 				has = has || ef == inc
 			}
-			want := s.Name == "AmendRounds" // the applied exit's round accounting, after Amend
+			// the applied exit's round accounting, after Amend; its failure routes apply nothing
+			want := s.Name == "AmendRounds" && e.Class == ""
 			if has != want {
 				t.Errorf("super-design/%s edge %q carries %s = %v, want %v", s.Name, e.Label, inc, has, want)
 			}

@@ -55,13 +55,6 @@ func reachesGate(states []wf.StateView, to string, seen map[string]bool) bool {
 	switch {
 	case isGraphGate(s):
 		return true
-	case isEdgeCheck(s):
-		for _, e := range s.Edges {
-			if e.Label == EdgeAppliedLabel {
-				return reachesGate(states, e.To, seen)
-			}
-		}
-		return false
 	}
 	// A further writer (the wiring after a filing) passes the gate for both
 	// when every way on writes the tree and reaches it. Fallback edges (a
@@ -147,9 +140,7 @@ func TestGraphGateLintCatchesABypass(t *testing.T) {
 	d := wf.New("lint-probe")
 	write := wf.NewCompute[lintWrite, bool](d, func(wf.Ctx) (bool, error) { return true, nil })
 	done := wf.NewTerminal[lintDone](d, wf.Success)
-	stop := wf.NewTerminal[lintStop](d, wf.Stopped)
-	chk := edgeCheck[lintChecked](d, done, stop)
-	to := write.To(chk, "filed").With(designEffect())
+	to := write.To(done, "filed").With(designEffect())
 	write.Route(func(bool, wf.Ctx) wf.Edge[lintWrite] { return to }, to)
 	bad := gatedEdgeRule(wf.Inspect(d))
 	if len(bad) != 1 || !strings.Contains(bad[0], "lint-probe/lintWrite: filed") {
@@ -159,8 +150,7 @@ func TestGraphGateLintCatchesABypass(t *testing.T) {
 	write2 := wf.NewCompute[lintWrite, bool](d2, func(wf.Ctx) (bool, error) { return true, nil })
 	done2 := wf.NewTerminal[lintDone](d2, wf.Success)
 	stop2 := wf.NewTerminal[lintStop](d2, wf.Stopped)
-	chk2 := edgeCheck[lintChecked](d2, graphGateState[lintGated](d2, "{epicId}", done2, stop2), stop2)
-	to2 := write2.To(chk2, "filed").With(designEffect())
+	to2 := write2.To(graphGateState[lintGated](d2, "{epicId}", done2, stop2), "filed").With(designEffect())
 	write2.Route(func(bool, wf.Ctx) wf.Edge[lintWrite] { return to2 }, to2)
 	if bad := gatedEdgeRule(wf.Inspect(d2)); len(bad) != 0 {
 		t.Fatalf("lint = %v, want none for a gated writer", bad)
@@ -168,11 +158,10 @@ func TestGraphGateLintCatchesABypass(t *testing.T) {
 }
 
 type (
-	lintWrite   struct{}
-	lintChecked struct{}
-	lintGated   struct{}
-	lintDone    struct{}
-	lintStop    struct{}
+	lintWrite struct{}
+	lintGated struct{}
+	lintDone  struct{}
+	lintStop  struct{}
 )
 
 func designEffect() wf.Effect {

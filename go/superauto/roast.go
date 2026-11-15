@@ -694,7 +694,6 @@ type (
 	RoastEnforce             struct{} // S9
 	RoastWriteReport         struct{} // S10
 	RoastLedgerMerge         struct{} // S10, the round exit ledger merge
-	RoastLedgerWritten       struct{} // S10, checks the ledger write on the merge's edge
 	RoastVerdictRoute        struct{} // S11, merged
 )
 
@@ -826,7 +825,7 @@ func scoutChild(name string) wf.Child[RoastLane, RoastScoutResult] {
 	run.Dispatch(wf.ModelTier(wf.TierStrong))
 	run.Spec(tieredPromptFor(stateOf(d, "RoastScoutRun"), laneRef, roastScoutRefs(), wf.ChildInput()),
 		wf.Retry[RoastScoutRun](wf.Const(1), run.To(dead, "scout dead: counted, lane lost")).
-			OnClass(wf.Blocked, run.To(dead, "scout blocked: counted, lane lost")).NoHalt(),
+			OnClass(wf.Blocked, run.To(dead, "scout blocked: counted, lane lost")),
 		wf.Checkf("findings-schema", func(r RoastScoutResult, _ wf.Ctx) error { return checkScoutFindings(r.Findings) }))
 	run.Route(func(RoastScoutResult, wf.Ctx) wf.Edge[RoastScoutRun] { return ok }, ok)
 	wf.Yield(done, func(c wf.Ctx) RoastScoutResult {
@@ -856,7 +855,7 @@ func seatChild() wf.Child[RoastSeat, RoastSeatVote] {
 	judge.Dispatch(wf.ModelTier(wf.TierStandard))
 	judge.Spec(tieredPromptFor(stateOf(d, "RoastSeatJudge"), seatRef, roastSeatRefs(), wf.As("FINDING_JSON", wf.ChildInput())),
 		wf.Retry[RoastSeatJudge](wf.Const(2), judge.To(dead, "seat dead twice: judge lost")).
-			OnClass(wf.Blocked, judge.To(dead, "seat blocked: judge lost")).NoHalt(),
+			OnClass(wf.Blocked, judge.To(dead, "seat blocked: judge lost")),
 		wf.Checkf("vote-schema", func(v RoastSeatVote, _ wf.Ctx) error { return checkSeatVote(v) }))
 	judge.Route(func(v RoastSeatVote, _ wf.Ctx) wf.Edge[RoastSeatJudge] {
 		switch v.Verdict {
@@ -1591,7 +1590,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	assembler.Dispatch(wf.ModelTier(wf.TierLight))
 	assembler.Spec(tieredPromptText(stateOf(d, "RoastAssembler"), "Read "+strings.NewReplacer("{", "{{", "}", "}}").Replace(inRecords(roastAssemblePath))+" and follow it exactly"),
 		wf.Retry[RoastAssembler](wf.Const(1), assembler.To(readiness, "assembler dead: readiness unavailable").With(assemblerDead.Inc(), assemblerLost.Inc())).
-			OnClass(wf.Blocked, assembler.To(readiness, "assembler blocked: readiness unavailable").With(assemblerDead.Inc(), assemblerLost.Inc())).NoHalt(),
+			OnClass(wf.Blocked, assembler.To(readiness, "assembler blocked: readiness unavailable").With(assemblerDead.Inc(), assemblerLost.Inc())),
 		wf.Checkf("assembly-result", func(r RoastAssembled, _ wf.Ctx) error {
 			if r.Dir == "" {
 				return fmt.Errorf("the assembly result names no dir")
@@ -1624,7 +1623,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	hand.Spec(tieredPromptFile(stateOf(d, "RoastHandAssemble"), SkillPrompt("super-roast/hand-assemble-prompt.md"), wf.ChildInput(), wf.Out(pre), wf.Out(readiness),
 		wf.Bound("ARGS_PATH", inRecords(roastArgsPath)), wf.Bound("ROAST_SKILL_DIR", "{"+SkillsRootParam+"}/super-roast")),
 		wf.Retry[RoastHandAssemble](wf.Const(1), hand.To(degraded, "degraded: hand assembly failed")).
-			OnClass(wf.Blocked, hand.To(degraded, "hand assembly blocked: degraded")).NoHalt())
+			OnClass(wf.Blocked, hand.To(degraded, "hand assembly blocked: degraded")))
 	handNext := hand.To(facts, "args assembled by hand")
 	hand.Route(func(RoastHandArgs, wf.Ctx) wf.Edge[RoastHandAssemble] { return handNext }, handNext)
 	facts.Retry(wf.Retry[RoastRunFacts](wf.Const(1), facts.To(degraded, "RoastRunFacts failed x1")).
@@ -1639,7 +1638,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	triage.Dispatch(wf.ModelTier(wf.TierStandard))
 	triage.Spec(tieredPromptFile(stateOf(d, "RoastTriage"), RoastArgsRef("/prompts/triage")),
 		wf.Retry[RoastTriage](wf.Const(1), triage.To(core, "triage dead: core lanes only, low coverage").With(lowCoverage.Inc(), triageLost.Inc())).
-			OnClass(wf.Blocked, triage.To(core, "triage blocked: core lanes only, low coverage").With(lowCoverage.Inc(), triageLost.Inc())).NoHalt(),
+			OnClass(wf.Blocked, triage.To(core, "triage blocked: core lanes only, low coverage").With(lowCoverage.Inc(), triageLost.Inc())),
 		RoastTriageResultCheck,
 		wf.Checkf("triage-lanes", func(r RoastTriageResult, c wf.Ctx) error {
 			round := wf.ComputedOf(c, facts)
@@ -1677,7 +1676,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	dedupe.Dispatch(wf.ModelTier(wf.TierTop))
 	dedupe.Spec(tieredPromptFile(stateOf(d, "RoastDedupe"), RoastArgsRef("/prompts/dedupe"), wf.As("FINDINGS_JSON", wf.Out(raw))),
 		wf.Retry[RoastDedupe](wf.Const(2), dedupe.To(dedupeFallback, "dedupe-failed: raw findings, not-verified").With(lowCoverage.Inc())).
-			OnClass(wf.Blocked, dedupe.To(dedupeFallback, "dedupe blocked: raw findings, not-verified").With(lowCoverage.Inc())).NoHalt(),
+			OnClass(wf.Blocked, dedupe.To(dedupeFallback, "dedupe blocked: raw findings, not-verified").With(lowCoverage.Inc())),
 		RoastDedupeGroupsCheck,
 		wf.Checkf("groups-nonempty", func(o RoastDedupeGroups, c wf.Ctx) error {
 			return checkDedupeGroups(o.Groups, len(wf.ComputedOf(c, raw)))
@@ -1719,7 +1718,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	reporter.Dispatch(wf.ModelTier(wf.TierTop))
 	reporter.Spec(tieredPromptFile(stateOf(d, "RoastReporter"), RoastArgsRef("/prompts/reporter")),
 		wf.Retry[RoastReporter](wf.Const(2), reporter.To(fallback, "reporter dead twice: fallback report").With(reporterFallbacks.Inc())).
-			OnClass(wf.Blocked, reporter.To(fallback, "reporter blocked: fallback report").With(reporterFallbacks.Inc())).NoHalt(),
+			OnClass(wf.Blocked, reporter.To(fallback, "reporter blocked: fallback report").With(reporterFallbacks.Inc())),
 		RoastReportResultCheck)
 	reporterNext := reporter.To(enforce, "report returned")
 	reporter.Route(func(RoastReportResult, wf.Ctx) wf.Edge[RoastReporter] { return reporterNext }, reporterNext)
@@ -1742,9 +1741,9 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	// round) on the edge to the verdict route. A merge that cannot read the
 	// ledger leaves it unwritten and the round degraded.
 	ledgerMerge.Retry(wf.Retry[RoastLedgerMerge](wf.Const(1), ledgerMerge.To(degraded, "RoastLedgerMerge failed x1")).
-		OnClass(wf.Unavailable, ledgerMerge.To(degraded, "ledger unreadable: degraded")))
-	written := edgeCheck[RoastLedgerWritten](d, route, degraded)
-	mergeBase := ledgerMerge.To(written, "ledger merged")
+		OnClass(wf.Unavailable, ledgerMerge.To(degraded, "ledger unreadable: degraded")).
+		OnClass(wf.Blocked, ledgerMerge.To(degraded, "roast ledger not written: degraded")))
+	mergeBase := ledgerMerge.To(route, "ledger merged")
 	ledgerMerge.Route(func(l Ledger, c wf.Ctx) wf.Edge[RoastLedgerMerge] {
 		in := wf.InputOf[RoastInput](c)
 		return mergeBase.With(ledgerWriteEffect(ledgerWriteKey(string(in.Source), strconv.Itoa(in.Iteration)), l))

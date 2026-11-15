@@ -165,19 +165,13 @@ func localDesign() wf.Child[LocalDesignInput, LocalDesignResult] {
 	d := wf.New("design-local-s1")
 	repairRound := d.Counter("localRepairRound")
 	type (
-		LocalBrainstorm     struct{}
-		LocalKeyAbs         struct{}
-		LocalDecompose      struct{}
-		LocalPromoReview    struct{}
-		LocalRepair         struct{}
-		LocalPromote        struct{}
-		LocalClear          struct{}
-		LocalSpecChecked    struct{}
-		LocalAbsChecked     struct{}
-		LocalTreeChecked    struct{}
-		LocalRepairChecked  struct{}
-		LocalPromoteChecked struct{}
-		LocalClearChecked   struct{}
+		LocalBrainstorm  struct{}
+		LocalKeyAbs      struct{}
+		LocalDecompose   struct{}
+		LocalPromoReview struct{}
+		LocalRepair      struct{}
+		LocalPromote     struct{}
+		LocalClear       struct{}
 	)
 	brainstorm := wf.NewAgent[LocalBrainstorm, brainstormOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	spec := wf.NewArtifact[Spec](brainstorm, "local-spec", "{localSpecPath}")
@@ -191,6 +185,9 @@ func localDesign() wf.Child[LocalDesignInput, LocalDesignResult] {
 	clear := wf.NewCompute[LocalClear, bool](d, func(wf.Ctx) (bool, error) { return true, nil })
 	done := wf.NewTerminal[LocalDesignComplete](d, wf.Success)
 	stopped := wf.NewTerminal[LocalDesignStopped](d, wf.Stopped)
+	// A failed (or unavailable) edge effect, or a blocked step with no route of
+	// its own, stops the local design.
+	d.OnFailure(wf.Blocked, stopped)
 	wf.Consumes(done, spec)
 	wf.Yield(done, func(c wf.Ctx) LocalDesignResult {
 		return LocalDesignResult{EpicID: wf.InputOf[LocalDesignInput](c).LocalEpicID, Spec: wf.RefOf(c, spec), Complete: true}
@@ -200,8 +197,7 @@ func localDesign() wf.Child[LocalDesignInput, LocalDesignResult] {
 	})
 	brainstorm.Spec(tieredPromptFile(stateOf(d, "LocalBrainstorm"), SkillPrompt("super-design/descend-prompt.md"), wf.ChildInput(), wf.Bound("SPEC_FILE_PATH", inWorktree("{localSpecPath}")), wf.Bound("REPO_ROOT", "{workdir}"), networkInput), wf.Retry[LocalBrainstorm](wf.Const(2), brainstorm.To(stopped, "local brainstorm failed")).
 		OnClass(wf.Blocked, brainstorm.To(stopped, "local brainstorm blocked")))
-	committed := edgeCheck[LocalSpecChecked](d, keyabs, stopped)
-	brainNext := brainstorm.To(committed, "local spec committed").With(git.Commit(wf.KeyOf("local-spec", "{localEpicId}"), "{integrationWorktree}", "{localEpicId}: local design", "{localSpecPath}"))
+	brainNext := brainstorm.To(keyabs, "local spec committed").With(git.Commit(wf.KeyOf("local-spec", "{localEpicId}"), "{integrationWorktree}", "{localEpicId}: local design", "{localSpecPath}"))
 	brainstorm.Route(func(brainstormOut, wf.Ctx) wf.Edge[LocalBrainstorm] { return brainNext }, brainNext)
 	keyabs.Spec(tieredPromptFile(stateOf(d, "LocalKeyAbs"), SkillPrompt("super-design/key-abstractions-prompt.md"), wf.ChildInput(), spec,
 		wf.Bound("SPEC_FILE_PATH", inWorktree("{localSpecPath}")), wf.Bound("DISTILLATE_PATH", "{skillsRoot}/super-design/design-distillate.md"), wf.Bound("REPO_ROOT", "{workdir}"), wf.Bound("KEY_ABSTRACTIONS_SO_FAR", "Read rootSpec, ancestorSpecs and siblingSpecs from the local input; ancestors are the frame."), wf.Bound("spec name", "{localEpicId}")), wf.Retry[LocalKeyAbs](wf.Const(2), keyabs.To(stopped, "local abstractions failed")).
@@ -211,8 +207,7 @@ func localDesign() wf.Child[LocalDesignInput, LocalDesignResult] {
 		}
 		return nil
 	}))
-	absChecked := edgeCheck[LocalAbsChecked](d, decompose, stopped)
-	absNext := keyabs.To(absChecked, "local abstractions applied synced and committed").With(
+	absNext := keyabs.To(decompose, "local abstractions applied synced and committed").With(
 		shell.Effect(wf.KeyOf("local-abs-apply", "{localEpicId}"), shell.Run("bash", "-c", keyAbsApplyScript, "apply", "{localSpecPath}", "{keyAbstractions}").In("{workdir}")),
 		git.Commit(wf.KeyOf("local-abs-commit", "{localEpicId}"), "{integrationWorktree}", "{localEpicId}: key abstractions", "{localSpecPath}"),
 		shell.Effect(wf.KeyOf("local-abs-sync", "{localEpicId}"), shell.Run("bash", "-c", localAbsSyncScript, "sync", "{localSpecPath}", "{treeRootId}", "{localEpicId}").In("{workdir}")))
@@ -225,12 +220,11 @@ func localDesign() wf.Child[LocalDesignInput, LocalDesignResult] {
 	localGate := graphGateCheck(func(designPlan) string { return "{treeRootId}" }, func(p designPlan, _ wf.Ctx) []WorkItem { return p.Items })
 	decompose.Spec(tieredPromptFile(stateOf(d, "LocalDecompose"), SkillPrompt("super-design/decompose-prompt.md"), inputs()...), wf.Retry[LocalDecompose](wf.Const(2), decompose.To(stopped, "local decomposition failed")).
 		OnClass(wf.Blocked, decompose.To(stopped, "local decomposition blocked")), localGate)
-	treeChecked := edgeCheck[LocalTreeChecked](d, promo, stopped)
 	localTreePath := inRecords("{localEpicId}-tree.json")
 	dump := func(key wf.Key) wf.Effect {
 		return shell.Effect(key, shell.Run("bash", "-c", treeDumpScript, "local-tree-dump", "sp:{treeRootId}", localTreePath).In("{workdir}"))
 	}
-	treeNext := decompose.To(treeChecked, "local tree filed").With(dump(wf.KeyOf("local-tree", "{localEpicId}", "initial")))
+	treeNext := decompose.To(promo, "local tree filed").With(dump(wf.KeyOf("local-tree", "{localEpicId}", "initial")))
 	localIssue := designIssueIn("{localEpicId}", "{work.title}", "{work.description}", "sp:{treeRootId}")
 	localIssue.RootLabel = "sp:{treeRootId}"
 	decompose.Route(func(designPlan, wf.Ctx) wf.Edge[LocalDecompose] { return treeNext }, treeNext.With(bd.Create(bd.IssueKey("sp:{treeRootId}", "{work.title}"), localIssue)))
@@ -238,7 +232,7 @@ func localDesign() wf.Child[LocalDesignInput, LocalDesignResult] {
 		wf.Bound("SPEC_FILE_PATH", inWorktree("{localSpecPath}")), wf.Bound("spec name", "{localEpicId}"), wf.Bound("for each child task", "Read "+localTreePath+"; judge only direct children of {localEpicId}, with their dependency ids"), wf.Bound("chain of ## Goal sections", "Read ancestorSpecs and rootSpec in the local input"), wf.Bound("specs of already-designed siblings", "Read siblingSpecs in the local input")), wf.Retry[LocalPromoReview](wf.Const(2), promo.To(stopped, "local promotion review failed")).
 		OnClass(wf.Blocked, promo.To(stopped, "local promotion review blocked")), promotionGateCheck("{treeRootId}"))
 	statuses := wf.NewEnum(d, "local-promo-status", promoComplete, promoIssues)
-	repair := repairState[LocalRepair, LocalRepairChecked](d, "LocalRepair", promo, stopped, repairRound, inputs(),
+	repair := repairState[LocalRepair](d, "LocalRepair", promo, stopped, repairRound, inputs(),
 		"Repair only the preceding promotion review ISSUES. Adopt all existing local children by title and spec; never duplicate or create a sweep.",
 		"local repair failed", "local issues repaired: fresh review",
 		func(c wf.Ctx) wf.Effect {
@@ -249,7 +243,7 @@ func localDesign() wf.Child[LocalDesignInput, LocalDesignResult] {
 	// edge straight to the stop, as at the root: no repair goes unreviewed.
 	wf.MaxVisits(wf.Const(2), repair.To(stopped, "local ISSUES not fixed after three reviews"))
 	wf.MaxVisits(wf.Const(3), promo.To(stopped, "local ISSUES not fixed after three reviews"))
-	promoteChecked := edgeCheck[LocalPromoteChecked](d, graphGateState[LocalPromoteGated](d, "{treeRootId}", clear, stopped), stopped)
+	promoteChecked := graphGateState[LocalPromoteGated](d, "{treeRootId}", clear, stopped)
 	promoteBase := promote.To(promoteChecked, "local promotions applied")
 	promotion := func(id string, depth, order int) wf.Effect {
 		return shell.Effect(wf.KeyOf("local-promote", "{localEpicId}", id), shell.Run("bd", "update", id, "-t", "epic", "--set-metadata", fmt.Sprintf("sp_depth=%d", depth), "--set-metadata", fmt.Sprintf("sp_order=%d", order), "--add-label", "sp:needs-design").In("{workdir}"))
@@ -261,8 +255,7 @@ func localDesign() wf.Child[LocalDesignInput, LocalDesignResult] {
 		}
 		return promoteBase.With(effects...)
 	}, promoteBase.With(promotion("{id}", 2, 1)))
-	clearChecked := edgeCheck[LocalClearChecked](d, done, stopped)
-	clearNext := clear.To(clearChecked, "clear completed local marker last").With(shell.Effect(wf.KeyOf("local-designed", "{localEpicId}"), shell.Run("bd", "update", "{localEpicId}", "--remove-label", "sp:needs-design").In("{workdir}")))
+	clearNext := clear.To(done, "clear completed local marker last").With(shell.Effect(wf.KeyOf("local-designed", "{localEpicId}"), shell.Run("bd", "update", "{localEpicId}", "--remove-label", "sp:needs-design").In("{workdir}")))
 	clear.Route(func(bool, wf.Ctx) wf.Edge[LocalClear] { return clearNext }, clearNext)
 	return wf.Typed[LocalDesignInput, LocalDesignResult](d)
 }

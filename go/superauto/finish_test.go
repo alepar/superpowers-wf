@@ -446,7 +446,8 @@ func inDir(dir string, argv []string) []string {
 
 // TestScenarioFailedPushSkipsPRAndStalls drives 6.8 Option 2's failure on the
 // engine: the push exits non-zero, so the gh pr create after it on the edge is
-// skipped, and PRChecked stalls the finish instead of reporting a pull request.
+// skipped, and the failed edge stops at OpenPR's Blocked route (FinishStalled)
+// instead of reporting a pull request.
 func TestScenarioFailedPushSkipsPRAndStalls(t *testing.T) {
 	params := finishParams(t)
 	w := finishWorld(params[SkillsRootParam])
@@ -455,7 +456,8 @@ func TestScenarioFailedPushSkipsPRAndStalls(t *testing.T) {
 	if tr.Terminal() != "finishHStalled" {
 		t.Fatalf("terminal %q, want finishHStalled (route %v)", tr.Terminal(), tr.Route())
 	}
-	assertRouteOrder(t, tr.Route(), "finish/OpenPR", "finish/PRChecked", "finish/FinishStalled")
+	noFailurePassed(t, tr)
+	assertRouteOrder(t, tr.Route(), "finish/OpenPR", "finish/FinishStalled")
 	if slices.Contains(tr.Route(), "finish/Disposition") {
 		t.Errorf("route %v: a failed push reached Disposition", tr.Route())
 	}
@@ -471,7 +473,6 @@ func TestScenarioFailedPushSkipsPRAndStalls(t *testing.T) {
 	if !pushed {
 		t.Error("the push was never applied")
 	}
-	noUnchecked(t, tr)
 }
 
 // assertRouteOrder requires the qualified states to appear in the route in the

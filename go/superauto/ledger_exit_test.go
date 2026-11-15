@@ -23,7 +23,6 @@ type exitTestOptions struct {
 type (
 	ExitStart   struct{}
 	ExitFixer   struct{}
-	ExitFixed   struct{}
 	ExitDone    struct{}
 	ExitStopped struct{}
 )
@@ -81,8 +80,7 @@ func newExitRun(t *testing.T, owner Owner, site string, budget int, withFixer, a
 	if withFixer {
 		fixer.Spec(wf.PromptText("fix the items in "+inRecords(LedgerWorkItemsPath)),
 			wf.Retry[ExitFixer](wf.Const(1), fixer.To(stopped, "fixer failed")).OnClass(wf.Blocked, fixer.To(stopped, "fixer blocked")))
-		chk := edgeCheck[ExitFixed](d, r.exit.Check, stopped)
-		base := fixer.To(chk, "fixed: check again")
+		base := fixer.To(r.exit.Check, "fixed: check again")
 		fixer.Route(func(o exitFixerOut, c wf.Ctx) wf.Edge[ExitFixer] {
 			if o.Ledger == "" {
 				return base
@@ -376,9 +374,11 @@ func TestEveryLedgerWriteIsEdgeChecked(t *testing.T) {
 						continue
 					}
 					n++
+					// A failed write stops the edge (its source routes Blocked),
+					// or the edge is Optional into a state that reads it back.
 					target := findState(t, v, e.To)
-					if !isEdgeCheck(target) && !target.ChecksEdge {
-						t.Errorf("%s/%s edge %q writes the ledger into %s, which checks no edge", v.Name, s.Name, e.Label, e.To)
+					if e.Optional && len(target.Observes) == 0 || !e.Optional && blockedRoute(s) == "" {
+						t.Errorf("%s/%s edge %q writes the ledger and a failed write would not stop it (optional %v, blocked route %q)", v.Name, s.Name, e.Label, e.Optional, blockedRoute(s))
 					}
 				}
 			}

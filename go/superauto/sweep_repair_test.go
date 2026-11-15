@@ -363,7 +363,7 @@ func TestReportSweepInvalidMeasurementPersistenceFailure(t *testing.T) {
 			before, _ := json.Marshal(record)
 			tr := sweepRun(t, r, nil)
 			assertSweepWriteFailed(t, tr, "SweepMeasurementRead")
-			noUnchecked(t, tr)
+			noFailurePassed(t, tr)
 			after, _ := json.Marshal(record)
 			if string(after) != string(before) {
 				t.Errorf("failed invalid-measurement replacement changed durable record: %s -> %s", before, after)
@@ -376,11 +376,24 @@ func TestReportSweepInvalidMeasurementPersistenceFailure(t *testing.T) {
 			if appliedWrites(r.world, "sweepFix") {
 				t.Error("claimed invalid-measurement facts after failed record write")
 			}
-			consumed := false
-			for _, event := range records(tr, wf.JournalTransition) {
-				var transition wf.TransitionData
-				if event.State == "SweepStalledChecked" && json.Unmarshal(event.Data, &transition) == nil && transition.To == "ReportStalled" {
-					consumed = true
+			// The failed write stops SweepMeasurementRead's edge, and its Blocked
+			// route consumes the failure: the next transition out of
+			// SweepMeasurementRead after the failed result goes to ReportStalled.
+			consumed, failed := false, false
+		journal:
+			for _, event := range tr.Journal() {
+				switch event.Kind {
+				case wf.JournalEffectResult:
+					var result wf.EffectResultData
+					if event.State == "SweepMeasurementRead" && json.Unmarshal(event.Data, &result) == nil && !result.OK && result.Outcome == "failed" {
+						failed = true
+					}
+				case wf.JournalTransition:
+					var transition wf.TransitionData
+					if failed && event.State == "SweepMeasurementRead" && json.Unmarshal(event.Data, &transition) == nil {
+						consumed = transition.To == "ReportStalled"
+						break journal
+					}
 				}
 			}
 			if !consumed {
@@ -556,7 +569,7 @@ func TestReportSweepResumeRevalidatesFinalGreen(t *testing.T) {
 		t.Fatalf("initial route %v", initial.Route())
 	}
 	resumed := newTopRun(t)
-	// A successor's code entry empties the carried record (SuccessorCodeReset).
+	// A successor's code entry empties the carried record on its edge into Code.
 	// This test fails that reset, so the record survives and the sweep can only
 	// re-read its final green, revalidated against the identity observed now.
 	record := repairWorldWithWriteFailure(t, resumed, sweepWriteFailure{producer: "sweep-record", at: 1, receipt: &saved.Receipts[0]}, "pass")
@@ -599,8 +612,8 @@ func TestReportSweepResumeRejectsUnacceptedGreen(t *testing.T) {
 // A successor entering at finish carries its predecessor's sweep record, whose
 // final green names the predecessor's records directory. The suite identity
 // includes that directory, so the carried receipt is never usable in the
-// successor: kept, it stalls the report on a green tree. The finish entry
-// empties the record, so the successor's report measures again and is accepted.
+// successor: kept, it stalls the report on a green tree. The code entry's
+// edge empties the record, so the successor's report measures again and is accepted.
 func TestSuccessorRemeasuresInItsOwnRecordsDir(t *testing.T) {
 	first := newTopRun(t)
 	saved := repairWorld(t, first, "pass")
@@ -643,7 +656,7 @@ func TestSuccessorRemeasuresInItsOwnRecordsDir(t *testing.T) {
 	// and its report is accepted.
 	tr, record := successor(sweepWriteFailure{})
 	route := tr.Route()
-	if !slices.Contains(route, "SuccessorCodeReset") || count(route, "ReportSweep") != 1 || !slices.Contains(route, "ReportRender") || !slices.Contains(route, "Report") {
+	if i := slices.Index(route, "ResumeDiscovery"); i < 0 || i+1 >= len(route) || route[i+1] != "Code" || count(route, "ReportSweep") != 1 || !slices.Contains(route, "ReportRender") || !slices.Contains(route, "Report") {
 		t.Fatalf("successor did not re-measure and report: %v", route)
 	}
 	if len(record.Measurements) != 1 || record.Measurements[0].Before.ArtifactDirectory != ownDir || !record.FinalGreen {
@@ -655,7 +668,7 @@ func TestSuccessorRemeasuresInItsOwnRecordsDir(t *testing.T) {
 // none), but its records still carry the predecessor's sweep record, whose
 // final green names the predecessor's records directory. Kept, it stalls the
 // fresh run's report on a green tree. The fresh path removes the carried
-// record (FreshSweepReset), so the report measures again and is accepted.
+// record on its edge into Flags, so the report measures again and is accepted.
 func TestSuccessorFreshRemeasuresInItsOwnRecordsDir(t *testing.T) {
 	needBash(t)
 	// The removal script: a carried record is removed, and with none (a fresh
@@ -713,7 +726,7 @@ func TestSuccessorFreshRemeasuresInItsOwnRecordsDir(t *testing.T) {
 	// The carried record (its removal failed): the receipt is unusable and the
 	// report stalls without measuring.
 	tr, _ := successor(true)
-	if tr.Terminal() != "StopStalled" || !slices.Contains(tr.Route(), "FreshSweepReset") || count(tr.Route(), "ReportSweep") != 0 ||
+	if tr.Terminal() != "StopStalled" || count(tr.Route(), "ReportSweep") != 0 ||
 		!slices.Contains(tr.Route(), "SweepMeasurementRead") || slices.Contains(tr.Route(), "ReportRender") {
 		t.Fatalf("carried predecessor receipt accepted, or not read: %v", tr.Route())
 	}
@@ -721,10 +734,10 @@ func TestSuccessorFreshRemeasuresInItsOwnRecordsDir(t *testing.T) {
 	// and its report is accepted.
 	tr, record := successor(false)
 	route := tr.Route()
-	if !slices.Contains(route, "FreshSweepReset") || count(route, "ReportSweep") != 1 || !slices.Contains(route, "ReportRender") || !slices.Contains(route, "Report") {
+	if count(route, "ReportSweep") != 1 || !slices.Contains(route, "ReportRender") || !slices.Contains(route, "Report") {
 		t.Fatalf("fresh successor did not re-measure and report: %v", route)
 	}
-	assertRouteOrderIn(t, route, "", "ResumeDiscovery", "FreshSweepReset", "Flags", "Design", "ReportSweep")
+	assertRouteOrderIn(t, route, "", "ResumeDiscovery", "Flags", "Design", "ReportSweep")
 	if len(record.Measurements) != 1 || record.Measurements[0].Before.ArtifactDirectory != ownDir || !record.FinalGreen {
 		t.Fatalf("fresh successor record %+v, want one green measurement in %s", record, ownDir)
 	}
@@ -1048,7 +1061,7 @@ func TestReportSweepPersistenceFailure(t *testing.T) {
 						}
 					}
 					assertSweepWriteFailed(t, tr, state)
-					noUnchecked(t, tr)
+					noFailurePassed(t, tr)
 				})
 			}
 		}
@@ -1095,7 +1108,7 @@ func TestReportSweepSettlementPersistenceFailure(t *testing.T) {
 			}
 			tr := sweepRun(t, r, nil, steps...)
 			assertSweepWriteFailed(t, tr, scenario.state)
-			noUnchecked(t, tr)
+			noFailurePassed(t, tr)
 			after, _ := json.Marshal(record)
 			if before == nil || string(before) != string(after) {
 				t.Errorf("failed replacement changed durable repair state: %s -> %s", before, after)
@@ -1128,7 +1141,7 @@ func TestSweepFactsFailureStopsContinuation(t *testing.T) {
 			wftest.Exit(r.world, 1, "bash", "-c", sweepFactsScript, "sweep-facts")
 			tr := sweepRun(t, r, nil)
 			assertSweepWriteFailed(t, tr, "SweepMeasurementRead")
-			noUnchecked(t, tr)
+			noFailurePassed(t, tr)
 			if tr.Terminal() != "StopStalled" || routeHas(tr, "SweepFix") || routeHas(tr, "ReportRender") || routeHas(tr, "SweepRepairCode") {
 				t.Errorf("failed run facts enabled continuation: %v", tr.Route())
 			}
@@ -1361,12 +1374,15 @@ func TestPhaseOneFinalPairAcceptance(t *testing.T) {
 							}
 						}
 					}
-					checked := "SweepStalledChecked"
+					// Before the draft, the invalid edge out of SweepMeasurementRead
+					// writes the invalidation (a failed write stops that edge); after
+					// it, ReportPairInvalidChecked reads the invalidation back.
 					if checkpoint == "post-draft" {
-						checked = "ReportPairInvalidChecked"
-					}
-					if !slices.Contains(tr.Route(), checked) {
-						t.Fatalf("invalidation not checked: %v", tr.Route())
+						if !slices.Contains(tr.Route(), "ReportPairInvalidChecked") {
+							t.Fatalf("invalidation not checked: %v", tr.Route())
+						}
+					} else if i := slices.Index(tr.Route(), "SweepMeasurementRead"); i < 0 || i+1 >= len(tr.Route()) || tr.Route()[i+1] != "ReportStalled" {
+						t.Fatalf("invalidation not recorded on the way to ReportStalled: %v", tr.Route())
 					}
 					raw, err := os.ReadFile(runFile)
 					if err != nil || !strings.Contains(string(raw), "INVALID measurement") {

@@ -90,12 +90,9 @@ func capWalk(t *testing.T, states []wf.StateView, start string, over map[string]
 		if len(s.Edges) == 1 && (s.Edges[0].Label == "write snapshot" || s.Edges[0].Label == "snapshot persisted") {
 			label = s.Edges[0].Label
 		}
-		if s.ChecksEdge && len(s.Route) == 1 && s.Route[0] == "snapshot persisted" {
+		if s.Kind == "compute" && len(s.Route) == 1 && s.Route[0] == "snapshot persisted" {
 			requireSnapshotStopEdges(t, s, "snapshot verification failed", "snapshot readback unavailable")
 			label = "snapshot persisted" // this walk models verified file readback
-		}
-		if isEdgeCheck(s) {
-			label = EdgeAppliedLabel // a walk follows the world where every effect applied
 		}
 		if isGraphGate(s) {
 			label = GraphGateSoundLabel // and where every write left the tree sound
@@ -459,6 +456,8 @@ func TestDesignCapDispatchCounts(t *testing.T) {
 		pick := follow(roastLoop, func(state string, _ int, c map[string]int) (string, bool) {
 			switch state {
 			case "Step1":
+				return "step-back returned", true
+			case "Step1File":
 				return "step-back written", true
 			case "Fix":
 				return "fixed: record the claims", true
@@ -482,6 +481,8 @@ func TestDesignCapDispatchCounts(t *testing.T) {
 			return func(state string, entry int, c map[string]int) string {
 				switch state {
 				case "Step1":
+					return "step-back returned"
+				case "Step1File":
 					return "step-back written"
 				case "StepCheck":
 					switch check(entry) {
@@ -518,6 +519,8 @@ func TestDesignCapDispatchCounts(t *testing.T) {
 		pick := follow(roastLoop, func(state string, _ int, c map[string]int) (string, bool) {
 			switch state {
 			case "Step1":
+				return "step-back returned", true
+			case "Step1File":
 				return "step-back written", true
 			case "StepCheck":
 				if c["roastDesignRound"] == 1 {
@@ -542,7 +545,10 @@ func TestDesignCapDispatchCounts(t *testing.T) {
 			"StepKeys": "report keys written", "StepLedger": "ledger rebuilt",
 			"StepCheck": "record valid", "StepBranch": "redesign inside",
 		}, func(state string, _ int, c map[string]int) (string, bool) {
-			if state == "Step1" {
+			switch state {
+			case "Step1":
+				return "step-back returned", true
+			case "Step1File":
 				return "step-back written", true
 			}
 			return "", state == "DesignFixItems"
@@ -605,10 +611,10 @@ func TestConflictCaps(t *testing.T) {
 			r.verdictClean(topReport1)
 			movedBase(r)
 			wftest.FailApply(r.world, "git", "merge", "CONFLICT")
-			// Two attempts and the autonomous delegated one, each refused refusedSubmissions times.
+			// Two attempts (C3: no delegated one), each refused refusedSubmissions times.
 			tr := r.run(t, Options{Autonomous: true}, script(designDone(), codeDrained(), roastRound(Converged, 0, topReport1),
 				exhaust(2, wftest.SubmitAt("ConflictAgent", output)))...)
-			if tr.Terminal() != "StopStalled" || tr.RetriesSpent() != 3 || routeHas(tr, "ReportSweep") || appliedWrites(r.world, "baseAbsorbed") {
+			if tr.Terminal() != "StopStalled" || tr.RetriesSpent() != 2 || routeHas(tr, "ReportSweep") || appliedWrites(r.world, "baseAbsorbed") {
 				t.Errorf("terminal=%s spent=%d route=%v: want two failures then stall without absorption", tr.Terminal(), tr.RetriesSpent(), tr.Route())
 			}
 			attempts := 0
@@ -617,8 +623,8 @@ func TestConflictCaps(t *testing.T) {
 					attempts++
 				}
 			}
-			if attempts != 3 {
-				t.Errorf("attempts=%d want 3", attempts)
+			if attempts != 2 {
+				t.Errorf("attempts=%d want 2", attempts)
 			}
 		})
 	}

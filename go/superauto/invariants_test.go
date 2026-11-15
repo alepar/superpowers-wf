@@ -404,7 +404,7 @@ func TestInvariant05TrackerWriteShape(t *testing.T) {
 	reg := topState(t, "RegressionItems")
 	var cands []wf.EdgeView
 	for _, e := range reg.Edges {
-		if e.Fallback == "" && (checkTarget(topView(t).States, e.To) == "RegressionPass" || checkTarget(topView(t).States, e.To) == "LedgerCheck") {
+		if e.Fallback == "" && (gateTarget(topView(t).States, e.To) == "RegressionPass" || gateTarget(topView(t).States, e.To) == "LedgerCheck") {
 			cands = append(cands, e)
 		}
 	}
@@ -505,7 +505,7 @@ func TestInvariant07LoopExitMarker(t *testing.T) {
 		"converged with [fix-regression], collection gap retained: re-entry blocked": "LedgerCheck", // the code-roast exit, escalate-only on a gap
 	}
 	for label, to := range wantTo {
-		if e := invEdge(t, topState(t, "RegressionItems"), label); checkTarget(topView(t).States, e.To) != to {
+		if e := invEdge(t, topState(t, "RegressionItems"), label); gateTarget(topView(t).States, e.To) != to {
 			t.Errorf("RegressionItems candidate %q -> %s, want %q", label, e.To, to)
 		}
 	}
@@ -559,7 +559,7 @@ func TestInvariant08ValidatedRouting(t *testing.T) {
 		// This is a one-success-edge verifier, not a text-routing decision.
 		// Its only failures stop directly; no route can report success on a gap.
 		if s.Name == "ReportPairInvalidChecked" {
-			if !s.ChecksEdge || s.Retry == nil || s.Retry.MaxConst != 1 || len(s.Route) != 1 || s.Route[0] != "report invalidation persisted" || len(s.Edges) != 3 || invEdge(t, s, "report invalidation persisted").To != "ReportStalled" ||
+			if s.Retry == nil || s.Retry.MaxConst != 1 || len(s.Route) != 1 || s.Route[0] != "report invalidation persisted" || len(s.Edges) != 3 || invEdge(t, s, "report invalidation persisted").To != "ReportStalled" ||
 				invEdge(t, s, "report invalidation verification failed").To != "StopStalled" || invEdge(t, s, "report invalidation readback unavailable").To != "StopStalled" {
 				t.Errorf("invalidation verifier gained a policy route or lost its stop: %+v", s)
 			}
@@ -585,12 +585,12 @@ func TestInvariant08ValidatedRouting(t *testing.T) {
 		}
 	}
 	// An agent's output reaches a branch only through the validating script.
-	// (StepBackAgent hands its record to the check that its rendered file was
-	// written, and that check hands it to StepBack.)
-	for agent, next := range map[string]string{"StepBackAgent": "StepBackFiled", "ScopeAgent": "ScopeFilter"} {
+	// (StepBackAgent's edge writes its rendered record and hands it to StepBack;
+	// the edge is not Optional, so a record not written stops it.)
+	for agent, next := range map[string]string{"StepBackAgent": "StepBack", "ScopeAgent": "ScopeFilter"} {
 		found := false
 		for _, e := range topState(t, agent).Edges {
-			if e.Fallback == "" && e.To == next {
+			if e.Fallback == "" && e.Class == "" && e.To == next && !(agent == "StepBackAgent" && e.Optional) {
 				found = true
 			}
 		}
@@ -614,8 +614,14 @@ func TestInvariant09BlockingInScope(t *testing.T) {
 	// entries, not the agent's answer.
 	invOnlyFrom(t, "FileFixBeads", v.States, "FileFixBeads", "PunchItems", "LedgerItems")
 	invOnlyFrom(t, "PunchItems", v.States, "PunchItems", "PunchProject")
-	invOnlyFrom(t, "PunchProject", v.States, "PunchProject", "ScopeFiled")
-	invOnlyFrom(t, "ScopeFiled", v.States, "ScopeFiled", "ScopeFilter")
+	invOnlyFrom(t, "PunchProject", v.States, "PunchProject", "ScopeFilter")
+	// The dispositions edge writes the scope record; it is not Optional, so a
+	// record not written stops it before PunchProject.
+	for _, e := range topState(t, "ScopeFilter").Edges {
+		if e.To == "PunchProject" && e.Optional {
+			t.Errorf("ScopeFilter -> PunchProject (%s) is Optional: an unwritten scope record would reach the fix beads", e.Label)
+		}
+	}
 	if invReachesAvoiding(withoutState(v.States, "CodeRouteBack"), "ScopeAgent", "FileFixBeads", "ScopeFilter") {
 		t.Error("ScopeAgent reaches FileFixBeads without passing ScopeFilter")
 	}
@@ -626,28 +632,24 @@ func TestInvariant10ReplayNotRedo(t *testing.T) {
 	// boundary (successorEntry) and the durable state (epic, beads, branch,
 	// records) carries the rest.
 	r := topState(t, "ResumeDiscovery")
-	// The code entry passes the edge check of its emptied sweep record. There
-	// is no report entry: a successor with an epic runs Code, so its final
-	// review is its own.
-	for key, want := range map[topResume]string{resumeDesign: "Design", resumeRoastDesign: "Design", resumeCode: "SuccessorCodeReset"} {
+	// The code entry's edge empties its sweep record and goes to Code either
+	// way (the edge is Optional). There is no report entry: a successor with an
+	// epic runs Code, so its final review is its own.
+	for key, want := range map[topResume]string{resumeDesign: "Design", resumeRoastDesign: "Design", resumeCode: "Code"} {
 		if e := invCaseEdge(t, r, string(key)); e.To != want {
 			t.Errorf("ResumeDiscovery %s -> %s, want %s", key, e.To, want)
 		}
 	}
-	for _, e := range topState(t, "SuccessorCodeReset").Edges {
-		if e.To != "Code" {
-			t.Errorf("SuccessorCodeReset -> %s (%s), want Code either way", e.To, e.Label)
-		}
+	hasKey := func(e wf.EdgeView, key string) bool {
+		return slices.ContainsFunc(e.Effects, func(ef string) bool { return strings.Contains(ef, " key="+key) })
 	}
-	// The fresh path passes the edge check of its emptied sweep record (a
-	// successor that finds no worktree carries one), then goes on to Flags.
-	if e := invCaseEdge(t, r, "none"); e.To != "FreshSweepReset" {
-		t.Errorf("ResumeDiscovery none -> %s, want FreshSweepReset", e.To)
+	if e := invCaseEdge(t, r, string(resumeCode)); !e.Optional || !hasKey(e, "sweep-record/") {
+		t.Errorf("ResumeDiscovery code edge (optional %v) does not empty the sweep record on the way to Code either way: %v", e.Optional, e.Effects)
 	}
-	for _, e := range topState(t, "FreshSweepReset").Edges {
-		if e.To != "Flags" {
-			t.Errorf("FreshSweepReset -> %s (%s), want Flags either way", e.To, e.Label)
-		}
+	// The fresh path's edge removes a carried sweep record (a successor that
+	// finds no worktree carries one), then goes on to Flags either way.
+	if e := invCaseEdge(t, r, "none"); e.To != "Flags" || !e.Optional || !hasKey(e, "sweep-reset/") {
+		t.Errorf("ResumeDiscovery none -> %s (optional %v, effects %v), want Flags either way after the sweep reset", e.To, e.Optional, e.Effects)
 	}
 	if e := invCaseEdge(t, r, "many"); e.To != "StopAsk" {
 		t.Errorf("ResumeDiscovery many -> %s, want StopAsk", e.To)
@@ -742,7 +744,7 @@ func requireCheckedSnapshot(t *testing.T, v wf.DefView, name, target string) {
 		t.Fatalf("%s lacks one bounded snapshot write: %+v", name, s)
 	}
 	check := findState(t, v, s.Edges[0].To)
-	if !check.ChecksEdge || len(check.Edges) != 3 || invEdge(t, check, "snapshot persisted").To != target {
+	if len(check.Edges) != 3 || invEdge(t, check, "snapshot persisted").To != target {
 		t.Fatalf("%s snapshot success is not checked before %s: %+v", name, target, check)
 	}
 	requireSnapshotStopEdges(t, check, "snapshot verification failed", "snapshot readback unavailable")
@@ -752,7 +754,7 @@ func requireSnapshotStopEdges(t *testing.T, check wf.StateView, failed, unavaila
 	t.Helper()
 	wantReads := []string{fmt.Sprintf(`shell.run argv=["cat", %q] dir=""`, inRecords(RunMDPath)),
 		fmt.Sprintf(`shell.run argv=["cat", %q] dir=""`, inRecords("{codeProgressPath}"))}
-	if !check.ChecksEdge || !slices.Equal(check.Observes, wantReads) || check.Retry == nil || check.Retry.MaxConst != 1 {
+	if !slices.Equal(check.Observes, wantReads) || check.Retry == nil || check.Retry.MaxConst != 1 {
 		t.Fatalf("%s lacks bounded checked file readback: %+v", check.Name, check)
 	}
 	bad, down := invEdge(t, check, failed), invEdge(t, check, unavailable)
@@ -924,10 +926,14 @@ func TestInvariant15SweepValidity(t *testing.T) {
 	}
 	invOnlyFrom(t, "ReportSweep", v.States, "ReportSweep", "SweepPrepare")
 	// The suite's result is written to the receipt on the edge out of the suite,
-	// checked, and only then read: the measurement is never read from a file the
-	// suite wrote.
-	if e := invEdge(t, sweep, "validate measured pair"); e.To != "SweepReceiptChecked" || checkTarget(v.States, e.To) != "SweepMeasurementRead" || !slices.ContainsFunc(e.Effects, func(ef string) bool { return strings.HasPrefix(ef, "shell.run key=suite-receipt/") }) {
+	// and only then read: the measurement is never read from a file the suite
+	// wrote. The edge is not Optional, so a receipt not written stops it at
+	// ReportSweep's Blocked route before anything reads it.
+	if e := invEdge(t, sweep, "validate measured pair"); gateTarget(v.States, e.To) != "SweepMeasurementRead" || e.Optional || !slices.ContainsFunc(e.Effects, func(ef string) bool { return strings.HasPrefix(ef, "shell.run key=suite-receipt/") }) {
 		t.Errorf("suite bypassed its receipt: %+v", e)
+	}
+	if got := blockedRoute(sweep); got != "ReportStalled" {
+		t.Errorf("ReportSweep blocked route %q, want ReportStalled: an unwritten receipt must stall", got)
 	}
 	for _, gone := range []string{"SweepMeasurement", "SweepRepairRevalidate"} {
 		if slices.ContainsFunc(v.States, func(s wf.StateView) bool { return s.Name == gone }) {
@@ -970,9 +976,23 @@ func TestInvariant16RootAcceptanceGate(t *testing.T) {
 		if has {
 			closing++
 		}
+		// The failure route of a failed close (Class blocked) carries no effects
+		// and stalls the finish; it is not a closing edge.
+		if e.Class == "blocked" {
+			if has || len(e.Effects) != 0 || e.To != "FinishStalled" {
+				t.Errorf("RootAcceptance failure route -%s-> %s %v: want an effect-free stall at FinishStalled", e.Label, e.To, e.Effects)
+			}
+			continue
+		}
 		if has != (e.Label == "close-root") || (!has && e.To != "ClearMarker") {
 			t.Errorf("RootAcceptance -%s-> %s %v: only the close-root edge may close the root", e.Label, e.To, e.Effects)
 		}
+		if has && e.Optional {
+			t.Errorf("RootAcceptance close-root edge is Optional: a failed close would reach ClearMarker as closed")
+		}
+	}
+	if got := blockedRoute(acc); got != "FinishStalled" {
+		t.Errorf("RootAcceptance blocked route %q, want FinishStalled", got)
 	}
 	if closing != 1 {
 		t.Errorf("RootAcceptance has %d closing edges, want 1", closing)
@@ -1246,7 +1266,7 @@ func TestReentryCrossesGuards(t *testing.T) {
 	}
 	// The regression pass is a re-entry: ConvergedTest has the blocked edge.
 	blocked := invEdge(t, topState(t, "RegressionItems"), "converged with [fix-regression], collection gap retained: re-entry blocked")
-	if checkTarget(topView(t).States, blocked.To) != "LedgerCheck" {
+	if gateTarget(topView(t).States, blocked.To) != "LedgerCheck" {
 		t.Errorf("RegressionItems blocked regression edge -> %s, want the code-roast ledger exit", blocked.To)
 	}
 	// CodeDrained from ReenterCode collects, then CodeLanded starts the next round.
@@ -1464,7 +1484,7 @@ func TestPerRoundCapsAreScoped(t *testing.T) {
 			for _, e := range st.Edges {
 				if slices.Contains(e.Effects, "inc "+r.scope) {
 					found++
-					if checkTarget(d.States, e.To) != r.entry {
+					if gateTarget(d.States, e.To) != r.entry {
 						t.Errorf("%s: edge %q of %s raises %s but targets %s, want round-entry state %s", r.def, e.Label, st.Name, r.scope, e.To, r.entry)
 					}
 				}
@@ -1654,7 +1674,7 @@ func TestCodeExitBudget(t *testing.T) {
 // The code-roast ledger exit stands in front of FinalSHAGate.
 func TestCodeRoastLedgerExitLeadsToTheGate(t *testing.T) {
 	s := topState(t, "LedgerCheck")
-	if e := invEdge(t, s, "no open work: onward"); checkTarget(topView(t).States, e.To) != "FinalSHAGate" {
+	if e := invEdge(t, s, "no open work: onward"); gateTarget(topView(t).States, e.To) != "FinalSHAGate" {
 		t.Errorf("code-roast ledger exit onward -> %s, want FinalSHAGate", e.To)
 	}
 }

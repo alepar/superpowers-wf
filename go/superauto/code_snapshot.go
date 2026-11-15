@@ -170,17 +170,20 @@ func codeSnapshotEffect() wf.Effect {
 
 type codeSnapshotWritten[S any] struct{}
 
+// persisted is the output of a state that reads back what the edge into it
+// wrote: nothing but the check's verdict (its error).
+type persisted struct{}
+
 func codeSnapshotBefore[S any](d *wf.Def, target, failed wf.State, facts func(wf.Ctx) CodeResult) *wf.Compute[S, codeSnapshot] {
 	s := wf.NewCompute[S, codeSnapshot](d, func(c wf.Ctx) (codeSnapshot, error) { return snapshotCode(facts(c)), nil })
-	checked := wf.NewCompute[codeSnapshotWritten[S], edgeChecked](d, func(c wf.Ctx) (edgeChecked, error) {
-		return edgeChecked{}, verifyCodeSnapshot(c, wf.ComputedOf(c, s))
+	checked := wf.NewCompute[codeSnapshotWritten[S], persisted](d, func(c wf.Ctx) (persisted, error) {
+		return persisted{}, verifyCodeSnapshot(c, wf.ComputedOf(c, s))
 	})
 	checked.Observes(codeSnapshotRunRead(), codeSnapshotLedgerRead())
-	wf.ChecksEdge(checked)
 	checked.Retry(wf.Retry[codeSnapshotWritten[S]](wf.Const(1), checked.To(failed, "snapshot verification failed")).OnClass(wf.Unavailable, checked.To(failed, "snapshot readback unavailable")))
 	done := checked.To(target, "snapshot persisted")
-	checked.Route(func(edgeChecked, wf.Ctx) wf.Edge[codeSnapshotWritten[S]] { return done }, done)
-	edge := s.To(checked, "write snapshot").With(codeSnapshotEffect())
+	checked.Route(func(persisted, wf.Ctx) wf.Edge[codeSnapshotWritten[S]] { return done }, done)
+	edge := s.To(checked, "write snapshot").Optional().With(codeSnapshotEffect())
 	s.Route(func(codeSnapshot, wf.Ctx) wf.Edge[S] { return edge }, edge)
 	return s
 }
@@ -194,6 +197,22 @@ func codeSnapshotRunRead() wf.Observation[shell.Result] {
 }
 func codeSnapshotLedgerRead() wf.Observation[shell.Result] {
 	return shell.Observe(shell.Run("cat", inRecords("{codeProgressPath}")))
+}
+
+// edgeError is the failed effects of r as one line ("adapter.op outcome:
+// error", joined by "; "), plus the count skipped after them; "" when every
+// effect applied.
+func edgeError(r wf.EdgeResult) string {
+	var parts []string
+	for _, e := range r.Effects {
+		if e.Outcome == "failed" || e.Outcome == "unavailable" {
+			parts = append(parts, fmt.Sprintf("%s.%s %s: %s", e.Adapter, e.Op, e.Outcome, e.Error))
+		}
+	}
+	if r.Skipped > 0 {
+		parts = append(parts, fmt.Sprintf("%d effect(s) skipped after it", r.Skipped))
+	}
+	return strings.Join(parts, "; ")
 }
 
 // Reads are journaled observations. A successful process alone does not prove

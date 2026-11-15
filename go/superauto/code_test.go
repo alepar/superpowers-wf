@@ -894,8 +894,8 @@ func TestStatuslessImplementerSpendsRetryNotNull(t *testing.T) {
 			refused++
 		}
 	}
-	if refused != 3 {
-		t.Errorf("%d Implement refusals journaled, want 3 (the retry budget and the autonomous delegated retry)", refused)
+	if refused != 2 {
+		t.Errorf("%d Implement refusals journaled, want 2 (the retry budget)", refused)
 	}
 }
 
@@ -2999,45 +2999,6 @@ func (ce *codeEngine) haltRecord(t *testing.T) (wf.RefusedData, bool) {
 		}
 	}
 	return wf.RefusedData{}, false
-}
-
-// A non-autonomous super-code run that spends Implement's budget halts for an
-// answer instead of taking the exhausted edge. Retry grants Implement another
-// attempt; stop takes the exhausted edge to the blocker.
-func TestInteractiveImplementExhaustionHaltAnswers(t *testing.T) {
-	t.Run("retry", func(t *testing.T) {
-		ce := newCodeEngine(t, codeNullWorld())
-		child := ce.exhaustImplement(t)
-		rd, ok := ce.haltRecord(t)
-		if !ok || rd.Exhausted != wf.ExhaustedBudget || rd.Plan != nil {
-			t.Fatalf("halt record = %+v (found %v), want an exhaustion halt with no plan", rd, ok)
-		}
-		if err := ce.e.Retry(ce.run, child, false); err != nil {
-			t.Fatal(err)
-		}
-		again := ce.handOut(t, 1)
-		if len(again) != 1 || again[0].Child != child || !strings.HasSuffix(again[0].Name, "#3") {
-			t.Fatalf("HandOut after retry = %+v, want Implement attempt 3 of %s", again, child)
-		}
-		if got := ce.kind(t, wf.JournalRetried); len(got) != 1 {
-			t.Errorf("%d retried records, want the one human retry", len(got))
-		}
-	})
-	t.Run("stop", func(t *testing.T) {
-		w := codeNullWorld()
-		ce := newCodeEngine(t, w)
-		child := ce.exhaustImplement(t)
-		if _, ok := ce.haltRecord(t); !ok {
-			t.Fatal("no exhaustion halt journaled at Implement")
-		}
-		if err := ce.e.Retry(ce.run, child, true); err != nil {
-			t.Fatal(err)
-		}
-		got := blockerReasons(w)
-		if len(got) != 1 || !strings.Contains(got[0], "task t1: stage Implement failed") {
-			t.Errorf("blocker bead args %v, want one naming stage Implement (the exhausted edge)", got)
-		}
-	})
 }
 
 // Item 81: a bead closed elsewhere while its task ran (another agent, a
