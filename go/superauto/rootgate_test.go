@@ -73,10 +73,10 @@ func rootLines(w *wftest.World) []string {
 		if e.Adapter != "shell" {
 			continue
 		}
-		argv, _ := e.Args["argv"].([]any)
+		argv := runFieldArgv(e)
 		for i := 0; i+2 < len(argv); i++ {
 			if argv[i] == "run-field" && argv[i+1] == "root" {
-				out = append(out, argv[i+2].(string))
+				out = append(out, argv[i+2])
 			}
 		}
 	}

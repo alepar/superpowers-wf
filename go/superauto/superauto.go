@@ -189,8 +189,8 @@ type (
 	topResumeRecord struct {
 		Key      topResume `json:"resume"`
 		Workdir  string    `json:"workdir"`
-		Worktree string    `json:"integrationWorktree"`
-		EpicID   string    `json:"epicId"`
+		Worktree string    `json:"integrationWorktree" pattern:"^[^-\\x00\\n][^\\x00\\n]*$"`
+		EpicID   string    `json:"epicId" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 		// RoundBase is the highest code-roast round the carried records
 		// already hold (a predecessor's reports): this run numbers its rounds
 		// after it, so no round file, scope record or fix-bead title of the
@@ -244,13 +244,13 @@ type (
 		Fixed        bool         `json:"fixed,omitempty"` // legacy wire field; never authorizes edits or routing
 		Groups       []sweepCause `json:"groups"`
 		Tests        []sweepTest  `json:"tests"`
-		InvocationID string       `json:"invocationId,omitempty"`
+		InvocationID string       `json:"invocationId,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 	}
 	// topReportHead is ReportHead's output: the run branch HEAD the report
 	// describes. Tip binds {tip} for ChangeFacts, report-status --tip and
 	// FinishInput.Tip.
 	topReportHead struct {
-		Tip string `json:"tip"`
+		Tip string `json:"tip" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
 	}
 	// topReportOut is ReportRender's output: report.md and the handback, both
 	// rendered from typed results.
@@ -302,7 +302,7 @@ type (
 		// RoastResultPath is the typed result beside LastRoastReport
 		// (roastReportJSONPathOf), empty when no roast ran; ReportRender
 		// reads it to fill ReportInput.Roasts.
-		RoastResultPath string `json:"roastResultPath"`
+		RoastResultPath string `json:"roastResultPath" pattern:"^[^-\\x00\\n][^\\x00\\n]*$"`
 		// ContextGaps lists the review-class units whose wf status --json
 		// context mode is not fresh, or says why that could not be checked.
 		ContextGaps string `json:"contextGaps"`
@@ -321,7 +321,7 @@ type (
 	// the gate bead the exit closes.
 	topDrift struct {
 		Drifted  bool   `json:"drifted"`
-		BaseTip  string `json:"baseTip"`
+		BaseTip  string `json:"baseTip" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
 		GateBead string `json:"gateBead"`
 	}
 )
@@ -442,8 +442,8 @@ var topLedgerPath = strings.ReplaceAll(FindingsLedgerPath, "{loop}", "code")
 // takes one --report flag per round and needs a readable overrides file, which
 // argv alone cannot say, so it runs through bash -c like the design loop's.
 var topLedgerScript = withArgv(FindingsLedgerScript,
-	"bash", "-c", `: >> "$4"; bash "$1" --loop code --out "$2" $3 --overrides "$4"`, "ledger",
-	"{skillsRoot}/super-design/scripts/findings-ledger", inRecords(topLedgerPath), "{reports}", inRecords("findings-overrides.md"))
+	"bash", "-c", ledgerCallScript("code"), "ledger",
+	"{skillsRoot}/super-design/scripts/findings-ledger", inRecords(topLedgerPath), inRecords("findings-overrides.md"))
 
 // topPunchScript writes the punch-list file: the stdout of the projection with
 // --roast-keys, which 6.8 names `…-roast-pr-N-punch-list.txt`. The last command's
@@ -933,8 +933,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}
 	}
 	code = wf.NewSub[Code](d, codeChild, codeInput(func(wf.Ctx) string { return "code" }))
-	collect := InvokeCollect[ReportCollect](d,
-		inRecords(RunMDPath), "--invocation", "{invocationId}", "--workspace", inRecords(PlanWorkspacePath), "--review", "{reviewArg}", "--verdict", "{reviewVerdict}")
+	collect := InvokeCollectVerdict[ReportCollect](d, "{reviewVerdict}",
+		inRecords(RunMDPath), "--invocation", "{invocationId}", "--workspace", inRecords(PlanWorkspacePath), "--review", "{reviewArg}")
 	// latestCode is the outcome of whichever super-code invocation ran last.
 	latestCode = func(c wf.Ctx) CodeOutcome {
 		for _, o := range []CodeOutcome{
@@ -1048,7 +1048,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}
 		return topKeysOut{Text: roastKeysText(rep), Readable: true}, nil
 	}).Observes(roastJSON)
-	ledger := Invoke[StepLedger](d, topLedgerScript)
+	ledger := InvokeStdin[StepLedger](d, topLedgerScript, "{reports}")
 	stepAgent = wf.NewAgent[StepBackAgent, StepBackResult](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	stepBack := Invoke[StepBack](d, StepBackCheck,
 		"--step-back", inRecords(StepBackPath), "--keys", inRecords(topKeysPath), "--ledger", inRecords(topLedgerPath))
@@ -1332,7 +1332,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	reviewOf = func(c wf.Ctx) *FinalReview {
 		return latestReview(wf.ChildResult(c, repairCode), wf.ChildResult(c, regression), wf.ChildResult(c, reenter), wf.ChildResult(c, code))
 	}
-	repairCollect := InvokeCollect[SweepRepairCollect](d, inRecords(RunMDPath), "--invocation", "{invocationId}", "--workspace", inRecords(PlanWorkspacePath), "--review", "{reviewArg}", "--verdict", "{reviewVerdict}")
+	repairCollect := InvokeCollectVerdict[SweepRepairCollect](d, "{reviewVerdict}", inRecords(RunMDPath), "--invocation", "{invocationId}", "--workspace", inRecords(PlanWorkspacePath), "--review", "{reviewArg}")
 	repairIntent := shell.Command[SweepRepairIntent](d, shell.Run("node", "-e", sweepCollectionIntentScript, inRecords(RunMDPath), "{invocationId}", inRecords(PlanWorkspacePath), "{skillsRoot}/super-auto/scripts/collection-records.cjs")).Key("sweep-intent", "{run}", "{invocationId}").Idempotent()
 	settledValue := func(c wf.Ctx) (sweepRepairRecord, error) {
 		record := wf.ComputedOf(c, repairBeads)
@@ -1874,7 +1874,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		wf.On(verdictBad, converged.To(codeExit.Check, "unreadable report: unknown inspection is never clean").Optional().
 			With(topSetField("roastCodeExit", "degraded"))),
 		wf.On(verdictUnavailable, converged.To(codeExit.Check, "review inputs unverified: the cause is recorded").Optional().
-			With(topSetField("roastCodeExit", "unavailable ({reviewInputsUnavailable})"))),
+			With(setRunFieldText(wf.KeyOf("run-field", "{slug}", "roastCodeExit", "unavailable ({reviewInputsUnavailable})"), "roastCodeExit", "unavailable ({reviewInputsUnavailable})"))),
 	))
 
 	// ------------------------------------------------ edges: S5.1

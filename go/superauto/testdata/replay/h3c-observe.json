@@ -1,0 +1,8 @@
+[
+  {
+    "adapter": "shell",
+    "op": "run",
+    "contains": ["\"carried-rounds\""],
+    "value": {"Exit": 0, "Stdout": "", "Stderr": ""}
+  }
+]

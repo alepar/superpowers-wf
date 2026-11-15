@@ -25,8 +25,8 @@ func TestFuzzDescentNoProgressMutation(t *testing.T) {
 	// loud-failures B2, and for the Blocked routes folded into the
 	// definition default, C4, and for the tracker repairs, graph-gate E2): the seam leaves the production definition as
 	// it was.
-	if got := localDesign().Def().Hash(); got != "sha256:cf578f0d284e4680" {
-		t.Fatalf("local design hash %s, want the pre-seam sha256:cf578f0d284e4680", got)
+	if got := localDesign().Def().Hash(); got != "sha256:f72ca0da32ee4d4f" {
+		t.Fatalf("local design hash %s, want the pre-seam sha256:f72ca0da32ee4d4f", got)
 	}
 	config := descentFuzzConfig(t)
 	fixed := wftest.Fuzz(descentFuzzFactory(t, false, descendDepthCap), config)

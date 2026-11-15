@@ -106,14 +106,22 @@ var (
 	designOverridesPath = designLedgerPath + ".overrides"
 )
 
+// ledgerCallScript runs findings-ledger for loop: $1 the script, $2 the
+// ledger, $3 the overrides file; the round's --report flags arrive on stdin
+// (the reports value) and are split into words, never globbed or evaluated
+// (reference workflow S3a: a value is never shell text).
+func ledgerCallScript(loop string) string {
+	return `read -r -a reports || true; : >> "$3"; bash "$1" --loop ` + loop + ` --out "$2" "${reports[@]}" --overrides "$3"`
+}
+
 // The step script below runs through bash -c because its argv cannot say what
 // the plain script does not: findings-ledger takes one --report flag per round
 // and needs a readable overrides file, which the Fix agent writes only when it
 // dissolves a finding.
 var (
 	designLedgerScript = withArgv(FindingsLedgerScript,
-		"bash", "-c", `: >> "$4"; bash "$1" --loop design --out "$2" $3 --overrides "$4"`, "ledger",
-		"{skillsRoot}/super-design/scripts/findings-ledger", inRecords(designLedgerPath), "{reports}", inRecords(designOverridesPath))
+		"bash", "-c", ledgerCallScript("design"), "ledger",
+		"{skillsRoot}/super-design/scripts/findings-ledger", inRecords(designLedgerPath), inRecords(designOverridesPath))
 )
 
 func withArgv[E ~int](s Script[E], argv ...string) Script[E] {
@@ -135,10 +143,12 @@ const keyAbsHeading = "## Key abstractions"
 // heading. The section reaches awk through the environment; the result goes
 // through a temp file and a rename. The script has no brace pair that reads
 // as a {placeholder}.
-const keyAbsApplyScript = `printf '%s\n' "$2" | grep -q '^## Key abstractions' || exit 1
+// The section rides stdin: it is the agent's text (reference workflow S3a).
+const keyAbsApplyScript = `section=$(cat) || exit 1
+printf '%s\n' "$section" | grep -q '^## Key abstractions' || exit 1
 grep -q '^## Key abstractions' "$1" && exit 0
 t=$(mktemp "$1.XXXXXX") || exit 1
-S="$2" awk 'BEGIN { s = ENVIRON["S"]; sub(/\n+$/, "", s); done = 0 }
+S="$section" awk 'BEGIN { s = ENVIRON["S"]; sub(/\n+$/, "", s); done = 0 }
 /^## Post-Implementation Notes/ && !done { print s; print ""; done = 1 }
 { print }
 END { if (!done) { print ""; print s } }' "$1" > "$t" && chmod 644 "$t" && mv "$t" "$1" || { rm -f "$t"; exit 1; }
@@ -148,7 +158,7 @@ type (
 	// designPlan is the Decompose agent's output: the bead list to file.
 	designPlan struct {
 		Epic   EpicRecord `json:"epic"`
-		EpicID string     `json:"epicId"`
+		EpicID string     `json:"epicId" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 		Items  []WorkItem `json:"items"`
 	}
 	// brainstormOut is the root brainstorm: the committed spec.
@@ -167,13 +177,13 @@ type (
 	promoOut struct {
 		Status   promoStatus `json:"status"`
 		Split    bool        `json:"split"`
-		Promoted []string    `json:"promoted"`
+		Promoted []string    `json:"promoted" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 		Issues   []string    `json:"issues,omitempty"`
 	}
 	// applyOut is what ApplyPromo hands TopSplit to present.
 	applyOut struct {
 		Split    bool     `json:"split"`
-		Promoted []string `json:"promoted"`
+		Promoted []string `json:"promoted" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 		// Capped is the promotions declined at the descent depth cap
 		// (descendDepthCap): they stay tasks, recorded as degraded.
 		Capped []string `json:"capped,omitempty"`
@@ -209,19 +219,19 @@ type (
 	// written when the roast is skipped.
 	offerOut struct {
 		Skip         bool   `json:"skip"`
-		SkippedToken string `json:"skippedToken"`
+		SkippedToken string `json:"skippedToken" pattern:"^[a-z][a-z0-9-]*( \\(skipped\\))?$"`
 	}
 	// reportsOut is the argument set of the ledger and keys scripts for the
 	// round that just ended: one --report flag per round so far, the latest
 	// report and the round.
 	reportsOut struct {
 		Pairs      []string `json:"pairs"` // ROUND=PATH, accumulated across rounds
-		Reports    string   `json:"reports"`
-		ReportPath string   `json:"reportPath"`
+		Reports    string   `json:"reports" pattern:"^(--report [A-Za-z0-9_./@+:=-]+( --report [A-Za-z0-9_./@+:=-]+)*)?$"`
+		ReportPath string   `json:"reportPath" pattern:"^[^-\\x00\\n][^\\x00\\n]*$"`
 		// ReportJSONPath is the typed result beside the report the loop reads.
 		ReportJSONPath string `json:"reportJsonPath"`
 		Round          int    `json:"round"`
-		Mode           string `json:"mode"`
+		Mode           string `json:"mode" pattern:"^[a-z][a-z0-9-]*$"`
 	}
 	// coverageApplied is the verified-and-applied findings.
 	coverageApplied struct {
@@ -844,7 +854,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		}
 		return topKeysOut{Text: roastKeysText(rep), Readable: true}, nil
 	}).Observes(roastJSON)
-	ledgerCall := Invoke[StepLedger](d, designLedgerScript)
+	ledgerCall := InvokeStdin[StepLedger](d, designLedgerScript, "{reports}")
 	ledger := wf.NewArtifact[FindingsLedger](ledgerCall.Cmd, "ledger", inRecords(designLedgerPath))
 	step1 := wf.NewAgent[Step1, StepBackResult](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	stepBack := wf.NewArtifact[StepBackRecord](step1, "step-back", inRecords(designStepBackPath))
@@ -1046,7 +1056,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// state work over a tree that is not there.
 	keyabsNext := keyabs.To(decompose, "abstractions applied").With(
 		shell.Effect(wf.KeyOf("key-abstractions-apply", "{slug}"),
-			shell.Run("bash", "-c", keyAbsApplyScript, "key-abs-apply", SpecPath, "{keyAbstractions}").In("{workdir}")),
+			shell.Run("bash", "-c", keyAbsApplyScript, "key-abs-apply", SpecPath).WithStdin("{keyAbstractions}").In("{workdir}")),
 		git.Commit(wf.KeyOf("key-abstractions", "{slug}"), "{integrationWorktree}", "{slug}: key abstractions", SpecPath),
 		// The title is the slug (bd caps a title at 500 characters; a goal is prose);
 		// the goal is the description.

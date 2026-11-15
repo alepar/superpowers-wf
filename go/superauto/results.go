@@ -204,7 +204,7 @@ var RoastDedupeGroupsCheck = wf.Checkf("roast-dedupe-schema", func(g RoastDedupe
 
 // StepBackCluster is findings that share one cause and one fix.
 type StepBackCluster struct {
-	ID      string   `json:"id"`
+	ID      string   `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 	Members []string `json:"members"` // `rN [SEV] <location>` keys
 	Rule    string   `json:"rule"`    // the one fix that applies to every instance
 }

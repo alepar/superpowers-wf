@@ -301,7 +301,26 @@ func TestFuzzDesign(t *testing.T) {
 				case seed%4 == 2:
 					leaves = []bd.Issue{{ID: "l1"}, {ID: "l2"}}
 				}
-				return wftest.New(designHarness(""), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(params), wftest.WithWorld(trackerVariant(gateVariant(designWorld(leaves...), seed), seed)))
+				w := trackerVariant(gateVariant(designWorld(leaves...), seed), seed)
+				// A drawn epicId is pattern-valid (an id) but names no epic
+				// the world knows: it reads as the fixture's tree, e1's.
+				wftest.WrapRead(w, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
+					return func(d wf.ObservationDesc) (json.RawMessage, bool) {
+						if v, ok := next(d); ok {
+							return v, ok
+						}
+						if label, _ := d.Args["label"].(string); d.Adapter == "bd" && d.Op == "list" && strings.HasPrefix(label, "sp:") && label != "sp:e1" {
+							e1 := d
+							e1.Args = map[string]any{"label": "sp:e1"}
+							if v, ok := next(e1); ok {
+								return v, ok
+							}
+							return json.RawMessage(`[]`), true
+						}
+						return nil, false
+					}
+				})
+				return wftest.New(designHarness(""), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(params), wftest.WithWorld(w))
 			}
 		},
 		valid: map[string][]any{
@@ -372,6 +391,7 @@ func TestFuzzRedesign(t *testing.T) {
 				return wftest.New(redesignHarness(), wftest.WithParams(params), wftest.WithWorld(w))
 			}
 		},
+		seeds:       192, // lastGood is pattern-checked now: off-pattern answers are refused, so fewer seeds pass Started
 		unreachable: ledgerRepairs("redesign-cycle/"),
 		valid: map[string][]any{
 			"Started": {draft(AmendWritten, "last-good"), draft(LastGoodBreach, "last-good")},

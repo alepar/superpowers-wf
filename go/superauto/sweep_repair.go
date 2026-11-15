@@ -26,7 +26,7 @@ type sweepRepairRecord struct {
 }
 
 type sweepTest struct {
-	ID       string `json:"id"`
+	ID       string `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 	Status   string `json:"status"`
 	Evidence string `json:"evidence"`
 }

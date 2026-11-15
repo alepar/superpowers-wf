@@ -705,7 +705,7 @@ func stalledStage(chosen FinishOutcome, g RootGate) string {
 // landed tip, the branch tip it landed.
 type landOut struct {
 	Outcome FinishOutcome `json:"outcome"`
-	Tip     string        `json:"tip,omitempty"`
+	Tip     string        `json:"tip,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
 }
 
 // rootUnreadableLine is the root line when close-eligible could not be read.
@@ -743,7 +743,7 @@ func firstLine(s string) string {
 // rootLine writes run.md's `root:` line: whether the root epic closed and,
 // when not, why.
 func rootLine(value string) wf.Effect {
-	return setRunField(wf.KeyOf("run-field", "{slug}", "root", value), "root", value)
+	return setRunFieldText(wf.KeyOf("run-field", "{slug}", "root", value), "root", value)
 }
 
 // rootPendingOut is the root line once the suite is green: the menu, which

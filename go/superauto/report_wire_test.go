@@ -258,7 +258,7 @@ func notConvergedThen(t *testing.T, r *topRun, last wftest.Step) *wftest.Trace {
 func TestReportListsNoLedgerWhenLedgerDegraded(t *testing.T) {
 	r := newTopRun(t)
 	r.verdictClean(topReport2)
-	wftest.Exit(r.world, 2, "bash", "-c", `: >> "$4"; bash "$1" --loop code --out "$2" $3 --overrides "$4"`)
+	wftest.Exit(r.world, 2, "bash", "-c", ledgerCallScript("code"))
 	tr := notConvergedThen(t, r, roastRound(Converged, 0, topReport2))
 	if tr.Terminal() != "Done" {
 		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())

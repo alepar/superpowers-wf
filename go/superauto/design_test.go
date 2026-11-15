@@ -428,15 +428,16 @@ func TestDesignHandsOffReady(t *testing.T) {
 	if got := autoAnswered(t, tr); len(got) != 1 || got[0] != string(splitApply) {
 		t.Errorf("auto-answered gates %v, want [apply] (the top split; the cap gate was never reached)", got)
 	}
-	// The ledger was rebuilt from the one report of round 1, as a --report flag.
-	var ledgerArgv string
+	// The ledger was rebuilt from the one report of round 1, as a --report flag
+	// on stdin (S3a: never shell text).
+	var ledgerStdin string
 	for _, e := range wftest.Applied(w) {
 		if argv := argvString(e); strings.Contains(argv, "--loop design") {
-			ledgerArgv = argv
+			ledgerStdin, _ = e.Args["stdin"].(string)
 		}
 	}
-	if !strings.Contains(ledgerArgv, "--report 1=/records/demo-roast-design-1.md") {
-		t.Errorf("ledger argv %q lacks round 1's report", ledgerArgv)
+	if !strings.Contains(ledgerStdin, "--report 1=/records/demo-roast-design-1.md") {
+		t.Errorf("ledger stdin %q lacks round 1's report", ledgerStdin)
 	}
 	if res := designResultOf(t, tr); res.Outcome != DesignReadyOutcome || res.EpicID != "e1" {
 		t.Errorf("design result %+v, want outcome ready with the epic id Decompose reported", res)
@@ -473,13 +474,29 @@ func TestDesignHandsOffReady(t *testing.T) {
 }
 
 // argvString joins the argv of an applied shell command, or returns "".
-func argvString(e wf.ExternalEffect) string {
+// runFieldArgv is a run.md field write's argv in runFieldScript's shape
+// (field, value, path): a text field, whose value rides stdin
+// (runFieldTextScript), is shown with its value in argv, so a test reads
+// both the same way.
+func runFieldArgv(e wf.ExternalEffect) []string {
 	raw, err := json.Marshal(e.Args["argv"])
 	if err != nil || e.Adapter != "shell" {
-		return ""
+		return nil
 	}
 	var argv []string
 	_ = json.Unmarshal(raw, &argv)
+	if len(argv) == 6 && argv[2] == runFieldTextScript {
+		stdin, _ := e.Args["stdin"].(string)
+		return []string{argv[0], argv[1], runFieldScript, argv[3], argv[4], stdin, argv[5]}
+	}
+	return argv
+}
+
+func argvString(e wf.ExternalEffect) string {
+	if e.Adapter != "shell" {
+		return ""
+	}
+	argv := runFieldArgv(e)
 	// The run.md writer scripts are fixed text; the argv after them is the data.
 	a := strings.Join(argv, " ")
 	a = strings.ReplaceAll(a, runFieldScript, "<run-field-script>")
@@ -853,9 +870,10 @@ func TestKeyAbsEdgeAppliesTheSection(t *testing.T) {
 		!strings.HasPrefix(ops[1], "git.commit:") {
 		t.Fatalf("first KeyAbs effects %v, want shell.run key-abstractions-apply then git.commit", ops)
 	}
+	// The section is the agent's text: it rides stdin, never argv (S3a).
 	argv, _ := json.Marshal(apply.Args["argv"])
-	if !strings.Contains(string(argv), "No new abstractions; extends demo.") {
-		t.Errorf("apply argv %s lacks the section text", argv)
+	if stdin, _ := apply.Args["stdin"].(string); !strings.Contains(stdin, "No new abstractions; extends demo.") || strings.Contains(string(argv), "No new abstractions") {
+		t.Errorf("apply argv %s, stdin %q: want the section text on stdin only", argv, apply.Args["stdin"])
 	}
 }
 
@@ -874,7 +892,9 @@ func TestKeyAbsApplyScript(t *testing.T) {
 		if err := os.WriteFile(path, []byte(spec), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		_, err := exec.Command("bash", "-c", keyAbsApplyScript, "key-abs-apply", path, section).CombinedOutput()
+		cmd := exec.Command("bash", "-c", keyAbsApplyScript, "key-abs-apply", path)
+		cmd.Stdin = strings.NewReader(section)
+		_, err := cmd.CombinedOutput()
 		b, _ := os.ReadFile(path)
 		return string(b), err
 	}

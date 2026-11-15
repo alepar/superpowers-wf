@@ -149,7 +149,7 @@ type RoundMark struct {
 // Handoff, Reopen, Narrow, CapEscalate); no caller sets Status, Owner, Parked
 // or History directly.
 type LedgerEntry struct {
-	ID       string        `json:"id"`
+	ID       string        `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 	Severity string        `json:"severity"`
 	Anchor   string        `json:"anchor"`
 	Text     string        `json:"text"`

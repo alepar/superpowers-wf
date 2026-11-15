@@ -51,7 +51,7 @@ const RoastDefaultCap = 3
 type (
 	EntryInput  struct{}
 	EntryResult struct {
-		EpicID string `json:"epicId,omitempty"`
+		EpicID string `json:"epicId,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 		// RootAcceptance is supercode's finish decision on the root epic:
 		// closed, or why it stayed open (FinishResult.RootAcceptance).
 		RootAcceptance string `json:"rootAcceptance,omitempty"`

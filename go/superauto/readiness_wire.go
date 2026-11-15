@@ -239,3 +239,9 @@ func latestReviewPath(results ...CodeResult) string {
 func InvokeCollect[S any](d *wf.Def, args ...string) Call[S, CollectExit] {
 	return Invoke[S](d, ReportStatusCollect, append(args, "--receipt", inRecords(CollectionPath))...)
 }
+
+// InvokeCollectVerdict is InvokeCollect with the review's verdict line, which
+// is text, on stdin (--verdict -).
+func InvokeCollectVerdict[S any](d *wf.Def, verdict string, args ...string) Call[S, CollectExit] {
+	return InvokeStdin[S](d, ReportStatusCollect, verdict, append(args, "--verdict", "-", "--receipt", inRecords(CollectionPath))...)
+}

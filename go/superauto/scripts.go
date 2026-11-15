@@ -70,6 +70,13 @@ func Invoke[S any, E ~int](d *wf.Def, s Script[E], args ...string) Call[S, E] {
 	return Call[S, E]{Cmd: shell.Command[S](d, shell.Run(argv...)), exits: exitEnum(d, s)}
 }
 
+// InvokeStdin is Invoke with stdin, a template bound like argv: text an
+// argument must not carry (reference workflow S3a) rides it.
+func InvokeStdin[S any, E ~int](d *wf.Def, s Script[E], stdin string, args ...string) Call[S, E] {
+	argv := append(append([]string{}, s.Argv...), args...)
+	return Call[S, E]{Cmd: shell.Command[S](d, shell.Run(argv...).WithStdin(stdin)), exits: exitEnum(d, s)}
+}
+
 // InvokeBase is Invoke for an explicit base-checkout operation: the script runs
 // in the workspace root, not in the run's integration worktree.
 func InvokeBase[S any, E ~int](d *wf.Def, s Script[E], args ...string) Call[S, E] {
@@ -369,7 +376,7 @@ func (e CollectExit) String() string {
 var ReportStatusCollect = Script[CollectExit]{
 	Name: "report-status", Mode: "--collect", Source: auto + "report-status", Exit: "CollectExit",
 	Argv:  argv("super-auto", "report-status", "--collect"),
-	Usage: "RUN_MD [--invocation ID --workspace DIR --review FILE|none --verdict TEXT [--required FILE]... [--recover-null] [--receipt FILE]]",
+	Usage: "RUN_MD [--invocation ID --workspace DIR --review FILE|none --verdict TEXT|- [--required FILE]... [--recover-null] [--receipt FILE]]",
 	Codes: []CollectExit{CollectPreserved, CollectBadInput, CollectGaps, CollectNodeUnavailable},
 }
 

@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
@@ -612,9 +613,10 @@ func factsEffect(key wf.Key, f beadFacts) wf.Effect {
 		}
 		return string(b)
 	}
-	return shell.Effect(key, shell.Run("bd", "update", f.ID,
-		"--set-metadata", metaOwns+"="+enc(f.Owns), "--set-metadata", metaConsumes+"="+enc(f.Consumes),
-		"--set-metadata", metaReplaces+"="+enc(f.Replaces)).In("{workdir}"))
+	// The typed adapter builds the argv: the agent-written lists are only the
+	// part after each key's '=' (reference workflow S3a).
+	return bd.SetMetadata(key, f.ID, map[string]string{
+		metaOwns: enc(f.Owns), metaConsumes: enc(f.Consumes), metaReplaces: enc(f.Replaces)})
 }
 
 // repointDependents is a blocker edge onto each superseded bead's replacement

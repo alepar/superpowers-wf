@@ -54,7 +54,7 @@ func keptJournal(t *testing.T, name string) []wf.JournalRecord {
 // same recorded outputs and reads pass the gate (graph gate D1/D2). This is
 // the run's own journal, not a reconstruction.
 func TestReplayH3PassesThePromotionGate(t *testing.T) {
-	rep, err := wf.ReplayWith(keptJournal(t, "h3-auto-hermes"), Definition(), "", wf.ReplayOptions{Observe: noCarriedRounds})
+	rep, err := wf.ReplayWith(keptJournal(t, "h3-auto-hermes"), Definition(), "", wf.ReplayOptions{Observe: noCarriedRounds, SameKey: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,6 +73,11 @@ func TestReplayH3PassesThePromotionGate(t *testing.T) {
 	}
 	if !modes["pr"] || !modes["design"] {
 		t.Fatalf("injected %q, want both the pr and the design carried-rounds reads", rep.Injected)
+	}
+	for _, k := range rep.Rebound {
+		if !strings.Contains(k, "key-abstractions-apply/") {
+			t.Fatalf("rebound an effect other than the key-abstractions apply (the one S3a moved to stdin): %s", k)
+		}
 	}
 	if rep.Died != "Design / PromoGated" {
 		t.Fatalf("the kept run died at %q, want Design / PromoGated:\n%s", rep.Died, rep)
@@ -101,32 +106,65 @@ func noCarriedRounds(d wf.ObservationDesc) (json.RawMessage, bool) {
 // root PromoReview had promoted the integration sweep, its one-child copy
 // was demoted and closed, and SweepWire blocked the sweep on that closed
 // descendant, which bd refused; the default blocked route ended the design.
-// Replayed on the current definition, SweepWire wires only the open task
-// beads (graph-gate E1) and the design goes past it.
 //
-// The current definition refuses that run earlier, on its recorded answer:
-// promoting the sweep is refused at PromoReview (E1), so the replay stops
-// there with no recorded answer to follow. The second replay turns only the
-// structural rule off, so the run's own answers carry it to SweepWire.
+// What each replay is fed, and what it shows (converge E5):
+//   - nothing beyond the journal, as `wf dev replay` with no options: the
+//     current definition makes the carried-rounds reads spw-666 added, which
+//     the run never made, so the replay is inconclusive there (never a failed
+//     pass);
+//   - testdata/replay/h3c-observe.json, the answers for those reads, which
+//     `wf dev replay --observe` takes too, with --same-key (SameKey): the
+//     effects whose text moved to stdin since (S3a) are answered by their
+//     recorded results, each listed as rebound. The recorded PromoReview answer,
+//     promoting the sweep, is refused (E1), and the replay stops there with
+//     no recorded answer to follow: inconclusive, the fix biting earlier;
+//   - the same plus gateStructuralRule off, which only a test can do: the
+//     run's own answers reach SweepWire, which no longer applies the refused
+//     edge; the replay stops at the first sweep edge the old run never
+//     applied, still at SweepWire, so the verdict stays inconclusive. The
+//     leaf set itself is checked on the tree the run read, below.
 func TestReplayH3cPassesSweepWire(t *testing.T) {
 	journal := keptJournal(t, "h3c-auto-hermes")
-	rep, err := wf.ReplayWith(journal, Definition(), "", wf.ReplayOptions{Observe: noCarriedRounds})
+	bare, err := wf.Replay(journal, Definition(), "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if rep.Stop.Kind != "unit" || !strings.HasSuffix(rep.Stop.State, "PromoReview") {
-		t.Fatalf("the recorded promotion of the sweep was not refused at PromoReview:\n%s", rep)
+	if bare.Stop.Kind != "read" || !strings.Contains(bare.Stop.Now, "carried-rounds") || bare.Verdict != wf.VerdictInconclusive {
+		t.Fatalf("a bare replay should stop, inconclusive, at the carried-rounds read:\n%s", bare)
+	}
+
+	observe, err := wf.ReplayFixture(filepath.Join("testdata", "replay", "h3c-observe.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rep, err := wf.ReplayWith(journal, Definition(), "", wf.ReplayOptions{Observe: observe, SameKey: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rep.Stop.Kind != "unit" || !strings.HasSuffix(rep.Stop.State, "PromoReview") || rep.Verdict != wf.VerdictInconclusive ||
+		!strings.Contains(rep.String(), "inconclusive: recorded result refused by graph-gate-promotion") {
+		t.Fatalf("the recorded promotion of the sweep was not refused at PromoReview by the promotion check:\n%s", rep)
+	}
+	for _, k := range rep.Injected {
+		if !strings.Contains(k, `"carried-rounds"`) {
+			t.Fatalf("the fixture answered a read other than carried-rounds: %s", k)
+		}
 	}
 
 	gateStructuralRule = false
 	t.Cleanup(func() { gateStructuralRule = true })
-	rep, err = wf.ReplayWith(journal, Definition(), "", wf.ReplayOptions{Observe: noCarriedRounds})
+	rep, err = wf.ReplayWith(journal, Definition(), "", wf.ReplayOptions{Observe: observe, SameKey: true})
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Log(rep)
-	if rep.Died != "Design / SweepWire" {
-		t.Fatalf("the kept run died at %q, want Design / SweepWire:\n%s", rep.Died, rep)
+	for _, k := range rep.Rebound {
+		if !strings.Contains(k, "key-abstractions-apply/") && !strings.Contains(k, "local-abs-apply/") {
+			t.Fatalf("rebound an effect other than a key-abstractions apply (the one S3a moved to stdin): %s", k)
+		}
+	}
+	if rep.Died != "Design / SweepWire" || rep.Verdict != wf.VerdictInconclusive {
+		t.Fatalf("the kept run died at %q (%s), want Design / SweepWire, inconclusive:\n%s", rep.Died, rep.Verdict, rep)
 	}
 	// The recorded run applied its sweep edges up to the refused one. The
 	// current definition's edges differ from there, so the replay stops at

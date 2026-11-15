@@ -228,7 +228,7 @@ type RoastDedupeGroup struct {
 // members as the 6.8 mergeGroup does. ID is the engine's key for the
 // finding's panel: "f" and its 1-based position in rank order.
 type RoastFinding struct {
-	ID                 string   `json:"id"`
+	ID                 string   `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 	Claim              string   `json:"claim"`
 	Location           string   `json:"location"`
 	Category           string   `json:"category"`
@@ -245,7 +245,7 @@ type RoastFinding struct {
 // claim and evidence, without suggestedSeverity, previouslyRejected or
 // lanes, so none of them anchors a verdict (invariant 4).
 type RoastBlindFinding struct {
-	ID       string `json:"id"`
+	ID       string `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 	Claim    string `json:"claim"`
 	Location string `json:"location"`
 	Category string `json:"category"`
@@ -308,20 +308,20 @@ func (r RoastTriageResult) activated() []RoastLane {
 // RoastPlan is the pre-flight result: the resolved mode, the SHAs the review
 // covers and the facts the assemble-args call and the roster read bind.
 type RoastPlan struct {
-	Mode RoastMode `json:"mode"`
+	Mode RoastMode `json:"mode" pattern:"^[a-z][a-z0-9-]*$"`
 	// Route is Mode crossed with the input's readiness source, computed only
 	// in pre-flight: the assembly (pr-run) or the range read (pr-standalone).
 	Route RoastRoute `json:"route"`
 	Base  string     `json:"base"`
-	Head  string     `json:"head"`
+	Head  string     `json:"head" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
 	// CapturedBase and CapturedHead are Base and Head under names no run param or
 	// input field shadows ({base} is the base branch param, {head} the input's
 	// ref): dispatch-text wants the captured commit ids.
-	CapturedBase string `json:"capturedBase"`
-	CapturedHead string `json:"capturedHead"`
+	CapturedBase string `json:"capturedBase" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
+	CapturedHead string `json:"capturedHead" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
 	Cap          int    `json:"cap"`       // the caller's iteration cap
 	RosterKey    string `json:"rosterKey"` // coreLanes (PR) or coreLenses (design): the key under /config
-	InputsText   string `json:"inputsText"`
+	InputsText   string `json:"inputsText" pattern:"^[^-\\x00\\n][^\\x00\\n]*$"`
 	// Dir is the placeholder default of {dir} until the assembler names its
 	// output directory: the readiness read binds it on every path, including
 	// the ones where no assembler ran.
@@ -383,7 +383,7 @@ type RoastAssembled struct {
 type RoastSelection struct {
 	Status string   `json:"status"`
 	Base   string   `json:"base"`
-	Head   string   `json:"head"`
+	Head   string   `json:"head" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
 	Gaps   []string `json:"gaps"`
 }
 
@@ -1202,10 +1202,11 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	// One argv serves both modes and every round: assemble-args ignores the
 	// PR source flags in design mode and --spec in PR mode, and an empty
 	// --prior-report is the same as none (round 1).
-	assemble := Invoke[RoastAssembleArgs](d, AssembleArgs, append([]string{
+	// The readiness facts are JSON text: they ride stdin (S3a).
+	assemble := InvokeStdin[RoastAssembleArgs](d, AssembleArgs, "{readinessJson}", append([]string{
 		"--mode", "{mode}", "--inputs", "{inputsText}", "--iteration", "{round}", "--out", inRecords(roastArgsPath),
 		"--spec", "{target.path}", "--repo", ".", "--base", "{base}", "--head", "{head}",
-		"--prior-report", "{prior.path}", "--review-readiness", "{readinessJson}",
+		"--prior-report", "{prior.path}", "--review-readiness", "@/dev/stdin",
 		"--harness", "{harness}", "--resolved-models", "{resolvedModels}"}, reviewExcludeFlags()...)...)
 	// S1, PR: the round's own assembly of the captured base..head (6.8
 	// super-auto table row 4); the readiness is derived from its result.

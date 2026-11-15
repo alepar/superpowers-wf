@@ -712,7 +712,7 @@ func stableRow(row map[string]json.RawMessage) string {
 
 // bdDumpIssue is the part of a bd list --json row the gate reads.
 type bdDumpIssue struct {
-	ID           string                     `json:"id"`
+	ID           string                     `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 	Title        string                     `json:"title"`
 	Status       string                     `json:"status"`
 	IssueType    string                     `json:"issue_type"`

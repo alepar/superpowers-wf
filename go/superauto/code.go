@@ -38,7 +38,7 @@ import (
 
 // TaskItem is one ready bead the Map fans out over.
 type TaskItem struct {
-	ID string `json:"id"`
+	ID string `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 }
 
 // TaskStatus is how one task's child instance ended.
@@ -62,7 +62,7 @@ var TaskStatuses = []TaskStatus{TaskMergedStatus, TaskAlreadyMergedStatus, TaskB
 // the Map's join result.
 type TaskResult struct {
 	Status TaskStatus `json:"status"`
-	Head   string     `json:"head"`
+	Head   string     `json:"head" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
 	// Disputes are the findings the task's Fix disputed, set on every yield
 	// after a Fix ran. The task child writes no ledger (spec I1): RoundEnd
 	// merges them.
@@ -162,7 +162,7 @@ func reduceRound(j wf.MapResult[string, TaskResult], rootEligible bool, nullRoun
 type codeRoundOut struct {
 	Snapshot        string `json:"snapshot"`
 	ProgressRecords string `json:"progressRecords"`
-	SnapshotKey     string `json:"snapshotKey"`
+	SnapshotKey     string `json:"snapshotKey" pattern:"^[A-Za-z0-9][A-Za-z0-9._:/-]*$"`
 	Evidence        string `json:"evidence"`
 	// LedgerRound and LedgerWrite are the round's task-fix dispute write:
 	// the ledger with this round's disputes merged (base64), empty when no
@@ -265,7 +265,7 @@ const (
 type (
 	codeLaunchOut struct{}
 	codeSweepOut  struct { // the `sweep @ <sha>` ledger line
-		Tip         string            `json:"tip"`
+		Tip         string            `json:"tip" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
 		Line        string            `json:"line"`
 		Measurement *SuiteMeasurement `json:"measurement,omitempty"`
 	}
@@ -905,7 +905,7 @@ const (
 type (
 	codeImplOut struct {
 		Status codeImplStatus `json:"status"`
-		Head   string         `json:"head"`
+		Head   string         `json:"head" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
 		// CompletionKind and TestPathspecs fill the reviewer prompt's
 		// [COMPLETION_KIND] and [TEST_PATHSPECS].
 		CompletionKind string `json:"completionKind"`
@@ -913,14 +913,14 @@ type (
 	}
 	codeReviewVerdict struct {
 		Verdict codeVerdict `json:"verdict"`
-		Head    string      `json:"head"`
+		Head    string      `json:"head" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
 		Reason  string      `json:"reason,omitempty"` // the INVALID finding
 	}
 	// codeFixOut is the Fix agent's answer: Head is the task branch's head
 	// after the fix commit, the commit the Fix -> Merge edge merges.
 	codeFixOut struct {
 		Status codeFixStatus `json:"status"`
-		Head   string        `json:"head"`
+		Head   string        `json:"head" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
 		// Disputes are the review findings the fixer disputes: every finding
 		// for fixDisputed (head unchanged), the rest for a partial fixDone.
 		Disputes []codeDispute `json:"disputes,omitempty"`
@@ -938,7 +938,7 @@ type (
 	// commit it rebased onto.
 	codeRebaseOut struct {
 		Status codeRebase `json:"status"`
-		Head   string     `json:"head"`
+		Head   string     `json:"head" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
 		Onto   string     `json:"onto"`
 		By     string     `json:"by,omitempty"` // superseded: the integration commit (SHA and subject) that carries the change
 	}
@@ -947,7 +947,7 @@ type (
 	}
 	// codeBriefOut is the bead the implementer works from.
 	codeBriefOut struct {
-		ID          string `json:"id"`
+		ID          string `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 		Title       string `json:"title"`
 		Description string `json:"description"`
 	}
@@ -956,8 +956,8 @@ type (
 	// the branch that tip belongs to.
 	codePrepared struct {
 		Workdir           string `json:"workdir"`
-		TaskWorktree      string `json:"taskWorktree"`
-		TaskBase          string `json:"taskBase"`
+		TaskWorktree      string `json:"taskWorktree" pattern:"^[^-\\x00\\n][^\\x00\\n]*$"`
+		TaskBase          string `json:"taskBase" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
 		IntegrationBranch string `json:"integrationBranch"`
 	}
 	// codeBlockerOut carries the reason into the blocker bead.
@@ -1258,8 +1258,9 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	toImpl := prepare.To(impl, "task worktree prepared").With(
 		taskLeftovers(),
 		git.WorktreeAddOrRecut(wf.KeyOf("task-worktree", "{id}"), "{taskWorktree}", "task-{id}", "{taskBase}"),
-		shell.Effect(wf.KeyOf("task-brief", "{id}"), shell.Run("bash", "-c", `mkdir -p "$(dirname "$1")" && printf '# %s: %s\n\n%s\n' "$2" "$3" "$4" > "$1"`,
-			"_", inRecords(taskFile("brief.md")), "{id}", "{title}", "{description}")))
+		// The title and description are text: the brief rides stdin (S3a).
+		shell.Effect(wf.KeyOf("task-brief", "{id}"), shell.Run("bash", "-c", `mkdir -p "$(dirname "$1")" && cat > "$1"`,
+			"_", inRecords(taskFile("brief.md"))).WithStdin("# {id}: {title}\n\n{description}\n")))
 	prepare.Then(toImpl)
 
 	// Implement: ALREADY_MERGED is close-only. The prompt carries the task item

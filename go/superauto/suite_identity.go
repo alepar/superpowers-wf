@@ -34,7 +34,7 @@ type SuiteMeasurement struct {
 	Exit       int           `json:"exit"`
 	Status     string        `json:"status"` // pass, fail, invalid, unavailable
 	DurationMs int64         `json:"durationMs"`
-	Tip        string        `json:"tip"`
+	Tip        string        `json:"tip" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
 }
 
 // CaptureSuiteIdentity resolves the actual link on every observation; missing or

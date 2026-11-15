@@ -62,7 +62,7 @@ type ChangeCommit struct {
 
 // ClosedBead is one bead closed under the run's epic.
 type ClosedBead struct {
-	ID    string `json:"id"`
+	ID    string `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 	Title string `json:"title"`
 }
 

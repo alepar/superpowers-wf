@@ -370,11 +370,17 @@ func TestRepointDependentsOfASupersededBead(t *testing.T) {
 
 // A bead filed through bd.Create gets its facts by a metadata write.
 func TestFactsEffectWritesEveryKey(t *testing.T) {
+	// Through the typed bd adapter, which builds its own argv (S3a): the
+	// agent-written lists are never shell argv.
 	e := factsEffect(wf.KeyOf("k"), beadFacts{ID: "b1", Owns: []string{"a.go"}})
-	b, _ := json.Marshal(e)
-	for _, want := range []string{`sp_owns=[\"a.go\"]`, `sp_consumes=[]`, `sp_replaces=[]`, `"b1"`} {
-		if !strings.Contains(string(b), want) {
-			t.Errorf("facts effect %s lacks %s", b, want)
+	x, ok := e.(wf.ExternalEffect)
+	if !ok || x.Adapter != "bd" || x.Op != "set_metadata" || x.Args["id"] != "b1" {
+		t.Fatalf("facts effect %+v, want bd.set_metadata on b1", e)
+	}
+	fields, _ := x.Args["fields"].(map[string]any)
+	for k, want := range map[string]string{metaOwns: `["a.go"]`, metaConsumes: `[]`, metaReplaces: `[]`} {
+		if fields[k] != want {
+			t.Errorf("field %s = %v, want %s", k, fields[k], want)
 		}
 	}
 }

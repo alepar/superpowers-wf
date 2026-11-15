@@ -65,7 +65,7 @@ fi`
 
 func scopeRecordEffect(key, identity string, value any) wf.Effect {
 	b, _ := json.Marshal(struct {
-		ID     string `json:"id"`
+		ID     string `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 		Record any    `json:"record"`
 	}{identity, value})
 	return shell.Effect(wf.KeyOf("design-scope", key), shell.Run("bash", "-c", scopeRecordScript, "scope-record", inRecords(designScopeHistoryPath), identity).WithStdin(base64.StdEncoding.EncodeToString(b)).In("{workdir}"))
@@ -93,7 +93,7 @@ type coverageScopeRequest struct {
 type coverageScopeSelection struct {
 	Done          bool                 `json:"done"`
 	Round         int                  `json:"scopeRound"`
-	Identity      string               `json:"scopeIdentity"`
+	Identity      string               `json:"scopeIdentity" pattern:"^[A-Za-z0-9][A-Za-z0-9._:/-]*$"`
 	Request       coverageScopeRequest `json:"scopeRequest"`
 	InputSnapshot string               `json:"scopeInputSnapshot"`
 }

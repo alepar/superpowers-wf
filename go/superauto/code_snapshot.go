@@ -16,13 +16,13 @@ import (
 const ProgressLedgerPath = PlanWorkspacePath + "/progress.md"
 
 type codePaths struct {
-	ProgressPath string `json:"codeProgressPath"`
+	ProgressPath string `json:"codeProgressPath" pattern:"^[^-\\x00\\n][^\\x00\\n]*$"`
 }
 type codeSnapshot struct {
 	Round           codeRound `json:"round"`
 	Snapshot        string    `json:"snapshot"`
 	ProgressRecords string    `json:"progressRecords"`
-	SnapshotKey     string    `json:"snapshotKey"`
+	SnapshotKey     string    `json:"snapshotKey" pattern:"^[A-Za-z0-9][A-Za-z0-9._:/-]*$"`
 	// Evidence is the hex-encoded producer measurement, written to
 	// evidenceFile beside the progress ledger; the sweep scalar carries only a
 	// pointer to it. Empty when there is no measurement.

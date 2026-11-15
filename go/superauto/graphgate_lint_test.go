@@ -35,7 +35,8 @@ func treeWriteEffect(e string) bool {
 		}
 	}
 	// A write of a bead's facts changes what the gate checks.
-	return strings.HasPrefix(e, "shell.run ") && strings.Contains(e, `"--set-metadata", "`+metaOwns+`=`)
+	return strings.HasPrefix(e, "bd.set_metadata ") ||
+		strings.HasPrefix(e, "shell.run ") && strings.Contains(e, `"--set-metadata", "`+metaOwns+`=`)
 }
 
 func treeWrites(e wf.EdgeView) bool { return slices.ContainsFunc(e.Effects, treeWriteEffect) }

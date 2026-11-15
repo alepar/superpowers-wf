@@ -127,6 +127,20 @@ func readRunField(field string) wf.Observation[shell.Result] {
 // setRunField is the keyed write of one single-valued run.md field in the
 // integration worktree: replaced when present, appended when absent. The field
 // and value are argv, never part of the script text.
+// runFieldTextScript is runFieldScript with the value on stdin: for a value
+// that is text (reference workflow S3a: free text never rides argv).
+const runFieldTextScript = `v=$(cat) || exit 1
+t=$(mktemp "$2.XXXXXX") || exit 1
+F="$1" V="$v" awk 'BEGIN { f = ENVIRON["F"]; v = ENVIRON["V"]; done = 0 }
+index($0, f ":") == 1 && !done { print f ": " v; done = 1; next }
+{ print }
+END { if (!done) print f ": " v }' "$2" > "$t" && chmod 644 "$t" && mv "$t" "$2" || { rm -f "$t"; exit 1; }`
+
+// setRunFieldText is setRunField for a text value, which rides stdin.
+func setRunFieldText(key wf.Key, field, value string) wf.Effect {
+	return shell.Effect(key, shell.Run("bash", "-c", runFieldTextScript, "run-field", field, inRecords(RunMDPath)).WithStdin(value).In("{workdir}"))
+}
+
 func setRunField(key wf.Key, field, value string) wf.Effect {
 	return shell.Effect(key, shell.Run("bash", "-c", runFieldScript, "run-field", field, value, inRecords(RunMDPath)).In("{workdir}"))
 }

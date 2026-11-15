@@ -1662,19 +1662,33 @@ func TestAbsentReadinessIsNotReady(t *testing.T) {
 	}
 }
 
-// readinessArg is the --review-readiness value of the round's assemble-args call.
+// readinessArg is the readiness the round's assemble-args call is given: JSON
+// text, so it rides stdin (--review-readiness @/dev/stdin), never argv (S3a).
 func readinessArg(t *testing.T, r *roastRun) RoastReadiness {
 	t.Helper()
 	argv := shellArgv(r.world, "assemble-args")
 	i := slices.Index(argv, "--review-readiness")
-	if i < 0 || i+1 >= len(argv) {
-		t.Fatalf("assemble-args argv %v lacks --review-readiness", argv)
+	if i < 0 || i+1 >= len(argv) || argv[i+1] != "@/dev/stdin" {
+		t.Fatalf("assemble-args argv %v: want --review-readiness @/dev/stdin", argv)
 	}
+	stdin := shellStdin(r.world, "assemble-args")
 	var got RoastReadiness
-	if err := json.Unmarshal([]byte(argv[i+1]), &got); err != nil {
-		t.Fatalf("--review-readiness %q is not the readiness JSON: %v", argv[i+1], err)
+	if err := json.Unmarshal([]byte(stdin), &got); err != nil {
+		t.Fatalf("assemble-args stdin %q is not the readiness JSON: %v", stdin, err)
 	}
 	return got
+}
+
+// shellStdin is the stdin of the first shell call of the named script.
+func shellStdin(w *wftest.World, name string) string {
+	for _, e := range wftest.Applied(w) {
+		argv, _ := e.Args["argv"].([]any)
+		if e.Adapter == "shell" && len(argv) > 1 && strings.HasSuffix(fmt.Sprint(argv[1]), "/"+name) {
+			s, _ := e.Args["stdin"].(string)
+			return s
+		}
+	}
+	return ""
 }
 
 func TestAssembleArgsGetsFreshReadiness(t *testing.T) {
@@ -2170,7 +2184,7 @@ func TestRoastStandalonePRSkipsAssembleText(t *testing.T) {
 		t.Errorf("dispatch-text ran: %v", argv)
 	}
 	// The readiness handed to assemble-args is the standalone derivation.
-	mustContain(t, "assemble-args argv", strings.Join(shellArgv(r.world, "assemble-args"), " "),
+	mustContain(t, "assemble-args stdin", shellStdin(r.world, "assemble-args"),
 		"standalone pr basesha..headsha: no run records in range")
 }
 

@@ -1009,15 +1009,16 @@ func TestCodeRoastNotConvergedTakesFixRound(t *testing.T) {
 	if !collected {
 		t.Error("the re-entry was not collected under invocation reenter-1")
 	}
-	// The ledger was rebuilt from the round's report as a --report flag.
-	var ledgerArgv string
+	// The ledger was rebuilt from the round's report as a --report flag on
+	// stdin (S3a: never shell text).
+	var ledgerStdin string
 	for _, e := range wftest.Applied(r.world) {
 		if a := argvString(e); strings.Contains(a, "--loop code") {
-			ledgerArgv = a
+			ledgerStdin, _ = e.Args["stdin"].(string)
 		}
 	}
-	if !strings.Contains(ledgerArgv, "--report 1="+topReport1) {
-		t.Errorf("ledger argv %q lacks round 1's report", ledgerArgv)
+	if !strings.Contains(ledgerStdin, "--report 1="+topReport1) {
+		t.Errorf("ledger stdin %q lacks round 1's report", ledgerStdin)
 	}
 }
 
@@ -1551,12 +1552,14 @@ func TestCollectArgvCompletesAgainstRealScript(t *testing.T) {
 		t.Fatalf("terminal %q, want Done; route %v", tr.Terminal(), tr.Route())
 	}
 	var collect []string
+	var collectStdin string // the review's verdict line rides stdin (--verdict -)
 	for _, e := range wftest.Applied(r.world) {
 		raw, _ := json.Marshal(e.Args["argv"])
 		var argv []string
 		_ = json.Unmarshal(raw, &argv)
 		if slices.Contains(argv, "--collect") && slices.Contains(argv, "--invocation") && slices.Contains(argv, "--review") {
 			collect = argv
+			collectStdin, _ = e.Args["stdin"].(string)
 		}
 	}
 	if collect == nil {
@@ -1590,7 +1593,9 @@ func TestCollectArgvCompletesAgainstRealScript(t *testing.T) {
 	if err := os.WriteFile(flag("--review"), []byte(review), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if out, err := exec.Command(collect[0], collect[1:]...).CombinedOutput(); err != nil {
+	cmd := exec.Command(collect[0], collect[1:]...)
+	cmd.Stdin = strings.NewReader(collectStdin)
+	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("real collect on %v: %v: %s", collect, err, out)
 	}
 	run, err := os.ReadFile(filepath.Join(records, "run.md"))

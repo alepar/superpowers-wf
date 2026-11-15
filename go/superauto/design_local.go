@@ -16,9 +16,9 @@ import (
 // tree; LocalEpicID alone owns the children filed during this pass. A fresh Sub
 // instance owns all local outputs and retry budgets on every admission.
 type LocalDesignInput struct {
-	TreeRootID          string        `json:"treeRootId"`
-	LocalEpicID         string        `json:"localEpicId"`
-	LocalSpecPath       string        `json:"localSpecPath"`
+	TreeRootID          string        `json:"treeRootId" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
+	LocalEpicID         string        `json:"localEpicId" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
+	LocalSpecPath       string        `json:"localSpecPath" pattern:"^[^-\\x00\\n][^\\x00\\n]*$"`
 	LocalDepth          int           `json:"localDepth"`
 	Goal                string        `json:"goal"`
 	RootSpec            wf.Ref[Spec]  `json:"rootSpec"`
@@ -26,11 +26,11 @@ type LocalDesignInput struct {
 	SiblingSpecs        []string      `json:"siblingSpecs"`
 	Run                 wf.Ref[RunMD] `json:"run"`
 	Options             Options       `json:"options"`
-	IntegrationWorktree string        `json:"integrationWorktree"`
+	IntegrationWorktree string        `json:"integrationWorktree" pattern:"^[^-\\x00\\n][^\\x00\\n]*$"`
 }
 
 type LocalDesignResult struct {
-	EpicID   string       `json:"localEpicId"`
+	EpicID   string       `json:"localEpicId" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 	Spec     wf.Ref[Spec] `json:"spec"`
 	Complete bool         `json:"complete"`
 }
@@ -69,7 +69,7 @@ const descendDepthCap = 4
 type depthCapRecord struct {
 	Degraded bool     `json:"degraded"`
 	Cause    string   `json:"cause"`
-	Epic     string   `json:"epic"`
+	Epic     string   `json:"epic" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 	Declined []string `json:"declined"`
 }
 
@@ -89,7 +89,7 @@ func readLocalSelection(stdout string, in DesignInput, root string, rootSpec wf.
 		return o, nil
 	}
 	var selected []struct {
-		ID          string `json:"id"`
+		ID          string `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 		Description string `json:"description"`
 	}
 	if err := json.Unmarshal([]byte(payload), &selected); err != nil {
@@ -231,7 +231,7 @@ func buildLocalDesign(gate func(gateTree) []gateFinding, depthCap int) wf.Child[
 		return nil
 	}))
 	absNext := keyabs.To(decompose, "local abstractions applied synced and committed").With(
-		shell.Effect(wf.KeyOf("local-abs-apply", "{localEpicId}"), shell.Run("bash", "-c", keyAbsApplyScript, "apply", "{localSpecPath}", "{keyAbstractions}").In("{workdir}")),
+		shell.Effect(wf.KeyOf("local-abs-apply", "{localEpicId}"), shell.Run("bash", "-c", keyAbsApplyScript, "apply", "{localSpecPath}").WithStdin("{keyAbstractions}").In("{workdir}")),
 		git.Commit(wf.KeyOf("local-abs-commit", "{localEpicId}"), "{integrationWorktree}", "{localEpicId}: key abstractions", "{localSpecPath}"),
 		shell.Effect(wf.KeyOf("local-abs-sync", "{localEpicId}"), shell.Run("bash", "-c", localAbsSyncScript, "sync", "{localSpecPath}", "{treeRootId}", "{localEpicId}").In("{workdir}")))
 	keyabs.Then(absNext)

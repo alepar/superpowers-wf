@@ -73,7 +73,7 @@ var StartStatuses = []StartStatus{AmendWritten, LastGoodBreach}
 // AmendDraft is the Amend Mode designer's output (output of Started).
 type AmendDraft struct {
 	Status   StartStatus `json:"status"`
-	LastGood string      `json:"lastGood"` // HEAD before the amendment, recorded in redesign-<loop>-<K>
+	LastGood string      `json:"lastGood" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"` // HEAD before the amendment, recorded in redesign-<loop>-<K>
 	Amend    AmendRecord `json:"amend"`
 	// The ledger (spec I2, writer 4): Claimed names the work-item entry ids the
 	// amend fixes, Deferrals the ones it sets aside with a classed reason. They
@@ -217,7 +217,7 @@ type beadWiring struct {
 
 // beadFacts is one filed bead's typed allocation.
 type beadFacts struct {
-	ID       string            `json:"id"`
+	ID       string            `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 	Owns     []string          `json:"owns,omitempty"`
 	Consumes []string          `json:"consumes,omitempty"`
 	Replaces []StubReplacement `json:"replaces,omitempty"`

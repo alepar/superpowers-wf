@@ -102,7 +102,7 @@ func treePath(p string) string { return "{workdir}/" + p }
 // Extend by: a new run.md field is a field here.
 type RunMD struct {
 	Slug                  string `json:"slug"`
-	Branch                string `json:"branch"`
+	Branch                string `json:"branch" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
 	RunTag                string `json:"runTag"`
 	Phase                 Phase  `json:"phase"`
 	RoastDesignRound      int    `json:"roastDesignRound"`     // never reset
@@ -124,7 +124,7 @@ type Spec struct {
 
 // EpicRecord is the root epic super-design filed (the run.md `epic:` line).
 type EpicRecord struct {
-	ID string `json:"id"`
+	ID string `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 }
 
 // BaseRecord is the base branch and merge-base commit observed at P5.
@@ -132,7 +132,7 @@ type BaseRecord struct {
 	Branch string `json:"base"` // binds {base}
 	Commit string `json:"commit"`
 	// Worktree is the integration worktree path; it binds {integrationWorktree}.
-	Worktree string `json:"integrationWorktree"`
+	Worktree string `json:"integrationWorktree" pattern:"^[^-\\x00\\n][^\\x00\\n]*$"`
 	// Workdir is the same path under the name the Engine reserves: it binds
 	// {workdir}, so every agent, command and tree read after P5 resolves in the
 	// integration worktree.
@@ -142,12 +142,12 @@ type BaseRecord struct {
 // WorktreeRecord is the integration worktree (P5) super-code is passed explicitly.
 type WorktreeRecord struct {
 	Path   string `json:"path"`
-	Branch string `json:"branch"`
+	Branch string `json:"branch" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
 }
 
 // FindingsLedger is findings-ledger-{loop}.md: per-key status across rounds.
 type FindingsLedger struct {
-	Loop          LoopKind `json:"loop"`
+	Loop          LoopKind `json:"loop" pattern:"^[a-z][a-z0-9-]*$"`
 	Path          string   `json:"path"`
 	BlockingCount int      `json:"blockingCount"`
 	Degraded      bool     `json:"degraded"`
@@ -155,12 +155,12 @@ type FindingsLedger struct {
 
 // RoastReport is one super-roast report ({slug}-roast-{mode}-{round}.md).
 type RoastReport struct {
-	Mode     RoastMode    `json:"mode"`
+	Mode     RoastMode    `json:"mode" pattern:"^[a-z][a-z0-9-]*$"`
 	Round    int          `json:"round"`
 	Path     string       `json:"path"`
 	Verdict  RoastVerdict `json:"verdict"`
-	Head     string       `json:"head"`     // commit SHA the review covered (PR mode)
-	Coverage string       `json:"coverage"` // "full" or "unknown"
+	Head     string       `json:"head" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"` // commit SHA the review covered (PR mode)
+	Coverage string       `json:"coverage"`                                     // "full" or "unknown"
 }
 
 // PunchList is the in-scope findings derived from scope-dispositions.
@@ -182,7 +182,7 @@ type ScopeFilter struct {
 // AmendRecord is a redesign cycle's amend record (amend-check exit 0).
 type AmendRecord struct {
 	Path  string   `json:"path"`
-	Loop  LoopKind `json:"loop"`
+	Loop  LoopKind `json:"loop" pattern:"^[a-z][a-z0-9-]*$"`
 	Cycle int      `json:"cycle"`
 }
 
@@ -276,12 +276,12 @@ func (s ReadinessSource) orRunBacked() ReadinessSource {
 
 // RoastInput is the input of the super-roast sub-definition (S2, S4).
 type RoastInput struct {
-	Mode      RoastMode           `json:"mode"`
+	Mode      RoastMode           `json:"mode" pattern:"^[a-z][a-z0-9-]*$"`
 	Readiness ReadinessSource     `json:"readinessSource,omitempty"` // empty = run-backed
 	Target    wf.Ref[Spec]        `json:"target"`
-	Head      string              `json:"head"`
+	Head      string              `json:"head" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
 	Iteration int                 `json:"round"`
-	EpicID    string              `json:"epic"`
+	EpicID    string              `json:"epic" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 	Prior     wf.Ref[RoastReport] `json:"prior"`
 	PunchList wf.Ref[PunchList]   `json:"punchList"`
 	Run       wf.Ref[RunMD]       `json:"run"`
@@ -376,19 +376,19 @@ func redesignOutcomes(d *wf.Def) wf.Enum[RedesignOutcome] {
 
 // RedesignInput is the input of the redesign-cycle sub-definition.
 type RedesignInput struct {
-	Loop  LoopKind `json:"loop"`
+	Loop  LoopKind `json:"loop" pattern:"^[a-z][a-z0-9-]*$"`
 	Cycle int      `json:"cycle"`
 	Round int      `json:"round"` // the caller's design roast rounds so far, after RoundBase
 	// RoundBase is the carried design rounds the caller's numbering starts
 	// after (spw-666): the amend roast's cap is counted from it.
 	RoundBase int                    `json:"roundBase,omitempty"`
-	EpicID    string                 `json:"epic"`
+	EpicID    string                 `json:"epic" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 	Spec      wf.Ref[Spec]           `json:"spec"`
 	Findings  wf.Ref[FindingsLedger] `json:"findings"`
 	Run       wf.Ref[RunMD]          `json:"run"`
 	Options   Options                `json:"options"`
 	// IntegrationWorktree is the integration worktree path git reads run in.
-	IntegrationWorktree string `json:"integrationWorktree"`
+	IntegrationWorktree string `json:"integrationWorktree" pattern:"^[^-\\x00\\n][^\\x00\\n]*$"`
 }
 
 // RedesignResult is the result of the redesign-cycle sub-definition.
@@ -433,11 +433,11 @@ func designOutcomes(d *wf.Def) wf.Enum[DesignOutcome] {
 // DesignInput is the input of the super-design sub-definition.
 type DesignInput struct {
 	Goal    string        `json:"goal"`
-	EpicID  string        `json:"epic"` // set only for a handed-in root epic
+	EpicID  string        `json:"epic" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"` // set only for a handed-in root epic
 	Run     wf.Ref[RunMD] `json:"run"`
 	Options Options       `json:"options"`
 	// IntegrationWorktree is the integration worktree path git reads run in.
-	IntegrationWorktree string `json:"integrationWorktree"`
+	IntegrationWorktree string `json:"integrationWorktree" pattern:"^[^-\\x00\\n][^\\x00\\n]*$"`
 	// RoundBase is the highest design-roast round the carried records hold
 	// (a predecessor's), and CarriedReport that round's report: a successor
 	// numbers its design rounds after it, and its first round's prior is it
@@ -449,7 +449,7 @@ type DesignInput struct {
 // DesignResult is the result of the super-design sub-definition.
 type DesignResult struct {
 	Outcome DesignOutcome          `json:"outcome"`
-	EpicID  string                 `json:"epicId"`
+	EpicID  string                 `json:"epicId" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 	Spec    wf.Ref[Spec]           `json:"spec"`
 	Epic    wf.Ref[EpicRecord]     `json:"epic"`
 	Ledger  wf.Ref[FindingsLedger] `json:"ledger"`
@@ -484,14 +484,14 @@ func codeOutcomes(d *wf.Def) wf.Enum[CodeOutcome] {
 
 // CodeInput is the input of the super-code sub-definition.
 type CodeInput struct {
-	EpicID         string                 `json:"epic"`
+	EpicID         string                 `json:"epic" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 	Epic           wf.Ref[EpicRecord]     `json:"epicRecord"`
-	WorktreePath   string                 `json:"worktree"`
+	WorktreePath   string                 `json:"worktree" pattern:"^[^-\\x00\\n][^\\x00\\n]*$"`
 	Worktree       wf.Ref[WorktreeRecord] `json:"worktreeRecord"`
 	RunTag         string                 `json:"runTag"`
 	LedgerPath     string                 `json:"ledger"`       // structured run.md#codeBuckets reference, never opened
 	ProgressPath   string                 `json:"progressPath"` // real integration-worktree progress ledger
-	InvocationID   string                 `json:"invocationId"`
+	InvocationID   string                 `json:"invocationId" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 	DeferSweep     bool                   `json:"deferSweep"`
 	RootAcceptance string                 `json:"rootAcceptance"` // "super-code" (also the omitted default) or "caller"; independent of DeferSweep
 	Options        Options                `json:"options"`
@@ -520,13 +520,13 @@ type CodeResult struct {
 	// ReviewArg is the --review value of the real collect script: the review's
 	// path, or the literal "none" when no review ran (6.8: never manufacture a
 	// clean review). The script rejects an empty value.
-	ReviewArg string `json:"reviewArg,omitempty"`
+	ReviewArg string `json:"reviewArg,omitempty" pattern:"^[^-\\x00\\n][^\\x00\\n]*$"`
 	// InvocationID is the id the launch ran under; it binds {invocationId} for
 	// the report-status --collect that settles it.
-	InvocationID string `json:"invocationId,omitempty"`
+	InvocationID string `json:"invocationId,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 	// EpicID binds {epic} beside {invocationId} where the final review's path
 	// (FinalReviewPath) is resolved after the launch.
-	EpicID string `json:"epic,omitempty"`
+	EpicID string `json:"epic,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 }
 
 // Terminal markers of the super-code sub-definition, one per CodeOutcome.
@@ -560,18 +560,18 @@ func finishOutcomes(d *wf.Def) wf.Enum[FinishOutcome] {
 // FinishInput is the input of the phase-7 finish sub-definition.
 type FinishInput struct {
 	Report       wf.Ref[FinalReport]    `json:"report"`
-	Branch       string                 `json:"branch"`
+	Branch       string                 `json:"branch" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
 	BaseBranch   string                 `json:"base"`
 	Base         wf.Ref[BaseRecord]     `json:"baseRecord"`
-	EpicID       string                 `json:"epic"`
-	WorktreePath string                 `json:"worktree"`
+	EpicID       string                 `json:"epic" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
+	WorktreePath string                 `json:"worktree" pattern:"^[^-\\x00\\n][^\\x00\\n]*$"`
 	Worktree     wf.Ref[WorktreeRecord] `json:"worktreeRecord"`
 	Outermost    bool                   `json:"outermost"`
 	// Phase is the run.md phase the caller reached; gate I2 requires report.
 	Phase Phase `json:"phase"`
 	// Tip is the run branch's HEAD observed at report time, the commit the
 	// report describes. It is not a head the final review recorded.
-	Tip string `json:"tip"`
+	Tip string `json:"tip" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
 	// Review is the final review after Readiness (computed, never the
 	// agent's verdict). Human acceptance stays in the finish menu whatever
 	// it says.

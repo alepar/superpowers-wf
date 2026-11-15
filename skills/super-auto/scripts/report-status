@@ -447,12 +447,16 @@ if [ "${1:-}" = --collect ]; then
   fi
   command -v node >/dev/null 2>&1 || { echo 'NODE_UNAVAILABLE: retain source bundles; collection is unverified' >&2; exit 4; }
   script_dir=$(CDPATH= cd -- "$(dirof "$0")" && pwd)
+  # node reads its program from the heredoc, so a verdict on stdin (--verdict -)
+  # is read here and handed over in the environment.
+  prev=
+  for a in "$@"; do [ "$prev" = --verdict ] && [ "$a" = - ] && { REPORT_STATUS_VERDICT=$(cat); export REPORT_STATUS_VERDICT; }; prev=$a; done
   node - "$script_dir" "$@" <<'COLLECT'
 const fs=require('node:fs'), path=require('node:path'), crypto=require('node:crypto'), cp=require('node:child_process');
 // Children get no stdin pipe (a sandbox may refuse closing one); a spawn failure is reported, never silent.
 const spawn=(cmd,args,opts)=>{const r=cp.spawnSync(cmd,args,{...opts,stdio:['ignore','pipe','pipe']});if(r.error)console.error('report-status: cannot run '+cmd+': '+r.error.code+': '+r.error.message);return r};
 const [scriptDir,,run,...args]=process.argv.slice(2);
-const usage=()=>{console.error('usage: report-status --collect RUN_MD [--invocation ID --workspace DIR --review FILE|none --verdict TEXT [--required RELATIVE_FILE]... [--recover-null] [--receipt FILE]]');process.exit(2)};
+const usage=()=>{console.error('usage: report-status --collect RUN_MD [--invocation ID --workspace DIR --review FILE|none --verdict TEXT|- [--required RELATIVE_FILE]... [--recover-null] [--receipt FILE]]');process.exit(2)};
 if(!run)usage();
 const o={},required=[];let recoverNull=false,receiptPath=null;
 for(let i=0;i<args.length;i++){
@@ -478,7 +482,8 @@ function sourcePath(workspace,relative){
 }
 if(args.length){
  if(Object.keys(o).length!==4||!/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(o['--invocation']))usage();
- const r={invocationId:o['--invocation'],workspace:path.resolve(o['--workspace']),reviewPath:o['--review']==='none'?null:path.resolve(o['--review']),review:o['--verdict'],required,settled:true};
+ const verdict=o['--verdict']==='-'?(process.env.REPORT_STATUS_VERDICT||'').replace(/\n+$/,''):o['--verdict'];
+ const r={invocationId:o['--invocation'],workspace:path.resolve(o['--workspace']),reviewPath:o['--review']==='none'?null:path.resolve(o['--review']),review:verdict,required,settled:true};
  if(!validCollection(r))usage();
  const old=latest.get(r.invocationId),deny=message=>{console.error('COLLECTION_GAP: '+message);process.exit(3)};
  if(recoverNull){
