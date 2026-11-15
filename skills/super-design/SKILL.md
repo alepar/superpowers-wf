@@ -40,12 +40,11 @@ Run `.superpowers/bin/super next --state-dir .superpowers/state/superdesign` and
 follow the bootstrap it prints, exactly.
 
 ## Claude Code notes
-Where the printed bootstrap asks for a session, agent or transcript on Claude Code:
-- The coordinator's session id is `$CLAUDE_CODE_SESSION_ID`, never read from hook context.
-- The child's agent id and transcript come from the Agent tool's result. The `--transcript`
-  value is the realpath of that result's `output_file`.
-- Dispatch every child with `subagent_type: general-purpose`; this is the `agentType` an
-  instruction names. On Codex there is none.
+- The engine finds each child's session, agent id, transcript and token usage itself, from
+  its claim token. Never pass `--session`, `--agent`, `--transcript` or `--usage`.
+- Spawn each child with the `Agent(...)` call `next` prints, unchanged. Its
+  `subagent_type: general-purpose` is the `agentType` the instruction names. On Codex there
+  is none.
 
 ## Resume
 After an interruption, a new session or a crash, run the same `next` command
