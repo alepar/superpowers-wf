@@ -37,9 +37,9 @@ A3. **Every loop has a measure.** A cycle in the graph declares what bounds it: 
 cap expression, or a progress check that must strictly improve. A cycle with neither is a lint
 error. (2b's descend had a threshold that doubled, which bounds nothing.)
 
-## B. Simulated runs with hostile agents (wftest)
+## B. Simulated runs with randomized agent results (wftest)
 
-B1. **A fuzz driver.** For each agent state, the Sim draws results from the state's output schema:
+B1. **A randomized driver.** For each agent state, the Sim draws results from the state's output schema:
 valid values, each enum value, boundary sizes, and each failure class. A run is driven to its end
 from a seed.
 
@@ -123,5 +123,7 @@ rewind. About one more session.
 ## Done means
 
 - The three lints run on superauto and its current violations are fixed or marked.
-- The fuzz driver reproduces rung 3's stop and 2b's loop from seeds on the commits that had them.
+- The driver finds rung 3's stop as a failing seed on main while that defect is still there. For
+  2b's loop, a mutation test turns the no-progress rule off, the driver must find the descent, and
+  with the rule back on it passes. No runs on old pins.
 - A flash smoke run is part of main's landing checklist.
