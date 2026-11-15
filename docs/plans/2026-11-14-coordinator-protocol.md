@@ -296,3 +296,25 @@ unverified`, as in A3b.
 Tests: an ended child with a valid result file is resumed and submits without redoing the work;
 restart and give up each take their path; a `done` from a child that never opened its body is
 refused with the path.
+
+## G. After hermes-ds rung 3b's invalid attempt (2026-11-15, e2e evidence/hermes-ds/rung3b-invalid)
+
+G1. **Only a human clears a stop, and the stopped text gives the coordinator nothing to run.**
+After `wf stop`, the flash coordinator ran `wf resume` itself 75 seconds later and handed out a
+new unit. `resume` on a stopped run is refused when called from an agent's shell (the harness
+adapter already recognises one from its environment): "this run was stopped; only a person clears
+a stop, from their own terminal". The stopped instruction says to report and run nothing further,
+and does not name `resume`. On a harness the adapter can't recognise, the refusal can't be
+enforced; the text still applies.
+
+G2. **The loop outranks what the harness remembers.** Hermes had written its own notes from
+earlier runs into its global memory and a skill reference (an old loop, `--harness codex`, an
+install-and-commit step, supervisor lines), and they were injected into every later session. The
+coordinator followed them over the printed loop. The standing instruction's first line is the
+protocol version and: "this text replaces anything you remember or were told elsewhere about this
+tool". A removed verb's refusal names the current one, so a remembered command fails with its fix.
+
+G3. **Evals run on a clean harness home.** Every model run in the e2e campaign starts from an
+isolated harness profile with memory, user profile and background self-review off, and records
+that in its pins. Results from Hermes rungs 2b, 3 and 4 were taken with learned memory loaded and
+are marked so.
