@@ -371,7 +371,7 @@ func skillsRootDir(t *testing.T) string {
 func harnessParams(t *testing.T) map[string]string {
 	// Shell effects are scripted by wftest; bind the executable dependency explicitly.
 	return map[string]string{measurementExecutableParam: "/fixture/super", "epic": "E1", "worktree": "/wt", "runTag": "tag1", "ledger": "run.md#codeBuckets", "records": "/records", SkillsRootParam: skillsRootDir(t),
-		"slug": "s1", "integrationWorktree": ".worktrees/super-auto/s1", SuiteParam: "go test ./...", "base": "main", NetworkParam: "available"}
+		"slug": "s1", "integrationWorktree": ".worktrees/super-auto/s1", SuiteParam: "go test ./...", "base": "main", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}
 }
 
 var codeReady = wf.Observe[[]TaskItem]("bd", "ready", map[string]any{"epic": "E1"})
@@ -550,7 +550,7 @@ func newTracker(w *wftest.World, beads ...trackedBead) *tracker {
 	for _, b := range beads {
 		wftest.Set(w, bd.Show(b.ID), bd.Issue{ID: b.ID, Title: "Task " + b.ID, Description: "Body of " + b.ID, Status: bd.Open})
 	}
-	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		if raw, ok := tr.files.read(d); ok {
 			return raw, true
 		}
@@ -709,7 +709,7 @@ func issuedAt(t *testing.T, r wf.JournalRecord) wf.InstructionIssuedData {
 // requery after a sibling settles keeps it: its review is not withdrawn ("item
 // left the source"), and both tasks review, merge and close.
 func TestRoundKeepsAClaimedTask(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	// Two tasks: t1's settling requeries the source while t2, claimed, is
 	// still in its round.
 	tr0 := newTracker(w, trackedBead{ID: "t1"}, trackedBead{ID: "t2"})
@@ -725,7 +725,7 @@ func TestRoundKeepsAClaimedTask(t *testing.T) {
 }
 
 func TestCodeDrainedScripted(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	steps := append(taskScript(headH1), finishScript()...)
 	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
@@ -807,7 +807,7 @@ func TestCodeDrainedScripted(t *testing.T) {
 }
 
 func TestCodeNeverIssuesBlockedTaskEarly(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "A"}, trackedBead{ID: "B", BlockedBy: "A"})
 	steps := append(append(taskScript(headH1), taskScript(headH2)...), finishScript()...)
 	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
@@ -856,10 +856,10 @@ func TestCodeNeverIssuesBlockedTaskEarly(t *testing.T) {
 // answers with a status no case handles, so the task's child halts: a settled
 // child with no status, the swallowed null of the 6.8 rule.
 func codeNullWorld() *wftest.World {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	files := make(codeSnapshotFiles)
 	wftest.OnApply(w, files.apply)
-	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		if raw, ok := files.read(d); ok {
 			return raw, true
 		}
@@ -923,26 +923,36 @@ func TestNoProgressWithoutNullStallsAtOnce(t *testing.T) {
 // 2 retry (nullRounds 0 and 1); round 3, with the retries spent and nulls not a
 // majority, has made no progress and stalls.
 func TestScenarioNullRetryThenNoProgressStalls(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	wftest.Set(w, bd.Show("E1"), bd.Issue{ID: "E1", Status: bd.Open})
 	wftest.Set(w, git.RevParse("/wt", "HEAD"), "tip0")
 	for _, id := range []string{"t1", "t2"} {
 		wftest.Set(w, bd.Show(id), bd.Issue{ID: id, Title: "Task " + id, Status: bd.Open})
 	}
 	wftest.Set(w, bd.CloseEligible("E1"), []string{})
-	// A round reads bd ready once, then again after each of its two tasks
-	// settles; the third read of every round fails (no value in the world).
-	reads := 0
+	// Once both of a round's tasks have filed their blocker beads, every bd
+	// ready read fails (no value in the world) until the round's snapshot is
+	// written: the round's settle read errs, however many hand-out reads come
+	// before it.
+	failedRounds, blockers, failing := 0, 0, false
 	files := make(codeSnapshotFiles)
-	wftest.OnApply(w, files.apply)
-	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+	wftest.OnApply(w, func(e wf.ExternalEffect) {
+		files.apply(e)
+		switch {
+		case e.Adapter == "bd" && e.Op == "create":
+			if blockers++; blockers%2 == 0 {
+				failing = true
+				failedRounds++
+			}
+		case strings.HasPrefix(fmt.Sprint(e.Key), "code-snapshot/"):
+			failing = false
+		}
+	})
+	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		if raw, ok := files.read(d); ok {
 			return raw, true
 		}
-		if d.Adapter != "bd" || d.Op != "ready" {
-			return nil, false
-		}
-		if reads++; reads%3 == 0 {
+		if d.Adapter != "bd" || d.Op != "ready" || failing {
 			return nil, false
 		}
 		return json.RawMessage(`[{"id":"t1"},{"id":"t2"}]`), true
@@ -978,8 +988,8 @@ func TestScenarioNullRetryThenNoProgressStalls(t *testing.T) {
 	if !slices.Equal(checked, []string{"CloseReady", "CloseReady", "StalledSnapshot"}) {
 		t.Errorf("verified snapshots took %v, want two null retries then StalledSnapshot", checked)
 	}
-	if reads != 9 {
-		t.Errorf("bd ready read %d times, want 9 (three per round)", reads)
+	if failedRounds != 3 {
+		t.Errorf("bd ready failed in %d rounds, want 3", failedRounds)
 	}
 }
 
@@ -1221,7 +1231,7 @@ func taskPromptsRoot(t *testing.T) string {
 // merged, over a fake world; extra steps lead the script.
 func runOneTask(t *testing.T, root string, lead ...wftest.Step) (*wftest.Trace, *wftest.World) {
 	t.Helper()
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	params := harnessParams(t)
 	params[SkillsRootParam] = root
@@ -1325,7 +1335,7 @@ func TestTaskWorktreeCutFromCapturedTip(t *testing.T) {
 }
 
 func TestPrepareIdempotentOnRetry(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.EffectDone(w, "git", "worktree_add", wf.KeyOf("task-worktree", "t1"))
 	steps := append(append([]wftest.Step{wftest.CrashAfterIntent("git", "worktree_add"), wftest.Resume()}, taskScript(headH1)...), finishScript()...)
@@ -1395,7 +1405,7 @@ func mergeKeys(w *wftest.World) []string {
 // runtime aborted a conflicting merge), the task takes its one Rebase pass, and
 // the merge is retried at the rebased head and lands.
 func TestMergeConflictTakesRebaseThenLands(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.ExitOnce(w, 1, "git", "merge-base", "--is-ancestor")
 	steps := append(append(taskScript(headH1), wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseDone, Head: headH2, Onto: ontoO1})), finishScript()...)
@@ -1433,7 +1443,7 @@ func TestMergeConflictTakesRebaseThenLands(t *testing.T) {
 // TestSecondConflictGoesToBlocker: a merge that still misses after the one
 // rebase is not rebased again; the task files its blocker.
 func TestSecondConflictGoesToBlocker(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.Exit(w, 1, "git", "merge-base", "--is-ancestor")
 	steps := append(append(taskScript(headH1), wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseDone, Head: headH2, Onto: ontoO1})),
@@ -1469,7 +1479,7 @@ func TestSecondConflictGoesToBlocker(t *testing.T) {
 // names no head) spends its retries, goes to the blocker and is not merged. A
 // rebase the agent cannot resolve calls `wf failed --class blocked` instead.
 func TestRebaseFailedTwiceGoesToBlocker(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.Exit(w, 1, "git", "merge-base", "--is-ancestor")
 	bad := wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseDone})
@@ -1569,7 +1579,7 @@ func (ce *codeEngine) kind(t *testing.T, k wf.JournalKind) []wf.JournalRecord {
 // The round is a ready-set Map: a bead that becomes ready mid-round is handed
 // out, and one closed elsewhere before it started is withdrawn.
 func TestCodeRoundPicksUpAndWithdraws(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	tk := newTracker(w, trackedBead{ID: "t1"}, trackedBead{ID: "t2"})
 	ce := newCodeEngine(t, w)
 
@@ -1603,7 +1613,7 @@ func TestCodeRoundPicksUpAndWithdraws(t *testing.T) {
 // lost at the spawn window and reissued; the reissue is prepared on the
 // predecessor's worktree, and the one idempotent worktree setup is not repeated.
 func TestCodeReissuedUnitReusesWorktree(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	ce := newCodeEngine(t, w)
 
@@ -1665,7 +1675,7 @@ func sweepArgv(w *wftest.World) []string {
 // this run's task worktrees once, through remove-task-worktree, scoped to the
 // run's own task prefix and never to .worktrees/super-auto as a whole.
 func TestFinishSweepsTaskWorktrees(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	steps := append(taskScript(headH1), finishScript()...)
 	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
@@ -1689,7 +1699,7 @@ func TestFinishSweepsTaskWorktrees(t *testing.T) {
 // TestFinishSweepDeferredStillSweeps: the caller's DeferSweep skips the test
 // sweep, not the worktree sweep.
 func TestFinishSweepDeferredStillSweeps(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	steps := append(taskScript(headH1), wftest.SubmitAt("FinalRev", cleanReview()))
 	tr := wftest.New(codeHarness(true), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
@@ -1868,7 +1878,7 @@ func refusals(t *testing.T, tr *wftest.Trace, state string) []string {
 // at the task base (it committed nothing) is refused by the head check, and
 // the task goes on: the next answer, with a real head, is accepted and merged.
 func TestDoneAtTaskBaseIsRefused(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	base := strings.Repeat("c", 40)
 	wftest.Set(w, git.RevParse("/wt", "HEAD"), base)
@@ -1889,7 +1899,7 @@ func TestDoneAtTaskBaseIsRefused(t *testing.T) {
 // reports head == task base and is accepted, and its review at that same head
 // is too; the same head from a plain implementation stays refused (above).
 func TestVerificationOnlyAtTaskBaseIsAccepted(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	base := strings.Repeat("c", 40)
 	wftest.Set(w, git.RevParse("/wt", "HEAD"), base)
@@ -1915,7 +1925,7 @@ func TestVerificationOnlyAtTaskBaseIsAccepted(t *testing.T) {
 func TestFixAtTaskBase(t *testing.T) {
 	base := strings.Repeat("c", 40)
 	run := func(impl codeImplOut, fixKind string, rest ...wftest.Step) (*wftest.Trace, *wftest.World) {
-		w := wftest.NewWorld()
+		w := newGateWorld()
 		newTracker(w, trackedBead{ID: "t1"})
 		wftest.Set(w, git.RevParse("/wt", "HEAD"), base)
 		steps := append([]wftest.Step{
@@ -1955,7 +1965,7 @@ func TestFixAtTaskBase(t *testing.T) {
 // TestFixWithoutHeadIsRefused: a fix that reports done without a head is
 // refused; the accepted fix's head, not the reviewed one, is what merges.
 func TestFixWithoutHeadIsRefused(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	steps := []wftest.Step{
 		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}),
@@ -1978,7 +1988,7 @@ func TestFixWithoutHeadIsRefused(t *testing.T) {
 // TestReviewCleanMergesAcceptedHead: a CLEAN verdict whose head is a commit
 // the head check accepts merges that head.
 func TestReviewCleanMergesAcceptedHead(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	steps := []wftest.Step{
 		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}),
@@ -2000,7 +2010,7 @@ func TestReviewCleanMergesAcceptedHead(t *testing.T) {
 // commit but not the accepted implementation head (a post-done commit) is
 // refused; the retry naming the accepted head merges.
 func TestReviewPostDoneHeadIsRefused(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	steps := []wftest.Step{
 		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}),
@@ -2032,7 +2042,7 @@ func TestReviewHeadIsRefused(t *testing.T) {
 		{"foreign commit", headForeign, "does not descend"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			w := wftest.NewWorld()
+			w := newGateWorld()
 			newTracker(w, trackedBead{ID: "t1"})
 			wftest.Set(w, git.RevParse("/wt", "HEAD"), base)
 			steps := []wftest.Step{
@@ -2144,7 +2154,7 @@ func newGitTaskRun(t *testing.T) *gitTaskRun {
 		t.Fatal(err)
 	}
 	g.commit(repo, "calc.txt", "one\ntwo\nthree\n")
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	reg := wf.NewAdapters()
 	if err := reg.Register(realGitWorld{w: w, git: git.Runtime(git.Config{}), shell: shell.Runtime(shell.Config{})}); err != nil {
@@ -2442,7 +2452,7 @@ func TestBlockerBeadEdgesItsTask(t *testing.T) {
 // and its Close is not refused as blocked (real bd refuses to close a bead
 // with an open blocker), so it ends done, not quarantined.
 func TestResolvedTaskCarriesNoBlockerEdge(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	tr0 := newTracker(w, trackedBead{ID: "t1"})
 	invalid := wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictInvalid, Head: headH1, Reason: "needs the schema"})
 	steps := script(
@@ -2466,7 +2476,7 @@ func TestReblockedTaskReopensItsBlocker(t *testing.T) {
 	w := codeNullWorld()
 	files := make(codeSnapshotFiles)
 	wftest.OnApply(w, files.apply)
-	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		if label, _ := d.Args["label"].(string); d.Adapter == "bd" && d.Op == "list" && strings.HasPrefix(label, "key:bd/blocker/t1/") {
 			raw, _ := json.Marshal([]bd.Issue{{ID: "blocker-t1", Status: bd.Closed}})
 			return raw, true
@@ -2536,7 +2546,7 @@ func TestBuildStatesHoldTheMergeLock(t *testing.T) {
 
 // Without build-command the merge goes straight to Close: no BuildCheck.
 func TestNoBuildCommandSkipsBuildCheck(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	tr := runBuildTask(t, harnessParams(t), w, finishScript()...)
 	if tr.Terminal() != "harnessDrained" {
@@ -2549,7 +2559,7 @@ func TestNoBuildCommandSkipsBuildCheck(t *testing.T) {
 
 // A green build closes the task; BuildReset and Rebase never run.
 func TestGreenBuildCloses(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	tr := runBuildTask(t, buildParams(t), w, finishScript()...)
 	if tr.Terminal() != "harnessDrained" {
@@ -2564,7 +2574,7 @@ func TestGreenBuildCloses(t *testing.T) {
 // is retried at the rebased head and the next build is green. The Rebase agent
 // is given the failed build's output.
 func TestRedBuildResetsAndRebases(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.ExitOnce(w, 1, "bash", "-c", "make build")
 	wftest.Stdout(w, "dup.go:3: Foo redeclared\n", "bash", "-c", "make build")
@@ -2600,7 +2610,7 @@ func TestRedBuildResetsAndRebases(t *testing.T) {
 // A second red build resets the tip again and goes to the Blocker, naming the
 // Build stage; the Rebase pass is not repeated.
 func TestSecondRedBuildGoesToBlocker(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.Exit(w, 1, "bash", "-c", "make build")
 	tr := runBuildTask(t, buildParams(t), w,
@@ -2631,7 +2641,7 @@ func TestSecondRedBuildGoesToBlocker(t *testing.T) {
 
 // A foreign tip (BuildReset exit 3) goes to the Blocker without a Rebase.
 func TestBuildResetForeignTipGoesToBlocker(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.Exit(w, 1, "bash", "-c", "make build")
 	wftest.Exit(w, 3, "bash", "-c", buildResetScript)
@@ -2781,7 +2791,7 @@ func TestBuildGateRow(t *testing.T) {
 // the ledger RoundEnd wrote (empty when it wrote none).
 func disputeRun(t *testing.T, claim bool, tasks []string, steps ...wftest.Step) (*wftest.Trace, *wftest.World, *tracker, Ledger) {
 	t.Helper()
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	var beads []trackedBead
 	for _, id := range tasks {
 		beads = append(beads, trackedBead{ID: id})
@@ -3034,7 +3044,7 @@ func TestInteractiveImplementExhaustionHaltAnswers(t *testing.T) {
 // human) is not merged: the guard before Merge reads it closed and the task
 // ends closed-elsewhere, counted complete, with no git.merge and no bd.close.
 func TestTaskClosedElsewhereIsNotMerged(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	tr0 := newTracker(w, trackedBead{ID: "t1"})
 	tr0.closedElsewhere["t1"] = true
 	steps := append(taskScript(headH1), finishScript()...)
@@ -3057,7 +3067,7 @@ func TestTaskClosedElsewhereIsNotMerged(t *testing.T) {
 // onto and the sibling named. The task closes its bead as superseded by that
 // sibling and ends done, with no second merge and no human hold.
 func TestRebaseSupersededClosesAsDuplicate(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.ExitOnce(w, 1, "git", "merge-base", "--is-ancestor")
 	sibling := headSibling + " t2: the same change, {slug} stays literal"
@@ -3089,5 +3099,73 @@ func TestRebaseSupersededClosesAsDuplicate(t *testing.T) {
 	got := refusals(t, tr, "Rebase")
 	if len(got) != 2 || !strings.Contains(got[0], "already on the task base") || !strings.Contains(got[1], "must begin with the full SHA") {
 		t.Errorf("Rebase refusals %q, want the base commit and the SHA-less by refused", got)
+	}
+}
+
+// Item 96 at the client: t1 is held on its blocker bead while t2 is still in
+// flight. The blocker edge takes t1 out of bd ready; closing the blocker puts
+// it back, and the next hand-out offers t1 again (a new child, Round[t1]~2)
+// in the same round, while t2's implementer is still out.
+func TestHeldTaskIsOfferedAgainWhenItsBlockerCloses(t *testing.T) {
+	w := newGateWorld()
+	files := make(codeSnapshotFiles)
+	edged, readsAfter := false, 0
+	wftest.OnApply(w, func(e wf.ExternalEffect) {
+		files.apply(e)
+		if e.Adapter == "bd" && e.Op == "dep_add" && e.Args["dependent"] == "t1" {
+			edged = true
+		}
+	})
+	readyKey, _ := json.Marshal(codeReady.Desc().Args)
+	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		if args, _ := json.Marshal(d.Args); d.Adapter == "bd" && d.Op == "ready" && string(args) == string(readyKey) {
+			items := []TaskItem{{ID: "t1"}, {ID: "t2"}}
+			if edged {
+				if readsAfter++; readsAfter == 1 {
+					items = items[1:] // t1 waits on its open blocker bead
+				}
+			}
+			out, _ := json.Marshal(items)
+			return out, true
+		}
+		if raw, ok := files.read(d); ok {
+			return raw, true
+		}
+		return fakeHeadRead(d)
+	})
+	wftest.Set(w, bd.Show("E1"), bd.Issue{ID: "E1", Status: bd.Open})
+	wftest.Set(w, git.RevParse("/wt", "HEAD"), "tip0")
+	wftest.Set(w, bd.Show("t1"), bd.Issue{ID: "t1", Status: bd.Open})
+	wftest.Set(w, bd.Show("t2"), bd.Issue{ID: "t2", Status: bd.Open})
+	wftest.Set(w, bd.CloseEligible("E1"), []string{})
+	invalid := wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictInvalid, Head: headH1, Reason: "needs the missing schema"})
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(script(
+		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}), // t1's; t2's stays out
+		exhaust(2, invalid),
+		wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}),
+		// The blocker closed: the next hand-out offers t1 beside t2's open unit.
+		wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1}),
+	)...)
+	if !edged {
+		t.Fatalf("t1 was never held on its blocker; route %v", tr.Route())
+	}
+	var t2Done bool
+	reoffered := false
+	for _, r := range tr.Journal() {
+		switch {
+		case r.Kind == wf.JournalSubmitted && strings.Contains(r.Instance, "[t2]"):
+			t2Done = true
+		case r.Kind == wf.JournalInstructionIssued && r.State == "Implement" && strings.HasSuffix(r.Instance, "[t1]~2"):
+			reoffered = !t2Done
+		}
+	}
+	if !reoffered {
+		var ids []string
+		for _, r := range tr.Journal() {
+			if r.Kind == wf.JournalInstructionIssued {
+				ids = append(ids, r.Instance+"/"+r.State)
+			}
+		}
+		t.Fatalf("t1 was not offered again while t2 was in flight; issued %v", ids)
 	}
 }

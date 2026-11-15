@@ -1,0 +1,602 @@
+package superauto
+
+import (
+	"cmp"
+	"encoding/json"
+	"fmt"
+	"path"
+	"slices"
+	"strings"
+)
+
+// The graph gate (graph-gate plan A): one check of the whole task tree, read
+// back from the tracker, run after every writer that changes it. Ownership
+// closure used to be checked once, on Decompose's typed result; every later
+// writer (the roast's spec repair, redesign, supersede, fix beads, the graph
+// pass) changed the tree without it, and items 85 and 95 were the same defect
+// met twice. The gate checks the tree, not a writer's result, so no writer
+// carries its own copy of the rules.
+//
+// The facts it re-checks live on the beads (A1): each task bead's bd metadata
+// carries sp_owns, sp_consumes, sp_replaces and sp_needs. `bd create
+// --metadata` stores them as JSON arrays and `bd update --set-metadata` as
+// JSON strings holding the array; the gate reads either.
+
+// StubReplacement is a task's claim that it replaces a stub, and the tests
+// asserting that stub (for example ErrNotImplemented) that it therefore owns
+// (escalation E3).
+type StubReplacement struct {
+	Stub  string   `json:"stub"`
+	Tests []string `json:"tests"`
+}
+
+// Bead metadata keys the gate reads.
+const (
+	metaOwns     = "sp_owns"
+	metaConsumes = "sp_consumes"
+	metaReplaces = "sp_replaces"
+	metaNeeds    = "sp_needs"
+)
+
+// Labels of beads that are not tasks of the tree: a blocker bead (Code files
+// it off the tree) and a verify-elsewhere follow-up (C3), which records
+// evidence this environment cannot produce and is never drained by Code.
+const (
+	labelBlocker         = "blocker"
+	labelVerifyElsewhere = "verify-elsewhere"
+)
+
+// gateBead is one bead of the dump, with its typed facts.
+type gateBead struct {
+	ID, Title, Status, Type, Parent string
+	Labels                          []string
+	Blocks                          []string // ids it is blocked by (bd `blocks` dependencies)
+	SupersededBy                    string   // a closed bead's replacement (bd `supersedes` dependency)
+	Owns, Consumes, Needs           []string
+	Replaces                        []StubReplacement
+}
+
+func (b gateBead) open() bool       { return b.Status != "closed" }
+func (b gateBead) superseded() bool { return b.SupersededBy != "" }
+func (b gateBead) epic() bool       { return b.Type == "epic" }
+func (b gateBead) name() string     { return fmt.Sprintf("%s %q", b.ID, b.Title) }
+
+// task reports whether b is a task of the tree: not a blocker bead and not a
+// verify-elsewhere follow-up.
+func (b gateBead) task() bool {
+	return !slices.Contains(b.Labels, labelBlocker) && !slices.Contains(b.Labels, labelVerifyElsewhere)
+}
+
+// gateEnv is the run's environment facts (escalation F1, plan C1).
+type gateEnv struct {
+	OS      string   `json:"os"`
+	Arch    string   `json:"arch"`
+	Network string   `json:"network"`
+	Devices []string `json:"devices"`
+}
+
+// gateTree is what the gate reads: the root epic, the environment and every
+// bead labelled sp:<root>, open and closed.
+type gateTree struct {
+	Root  string
+	Env   gateEnv
+	Beads []gateBead
+}
+
+// gateKind is the rule a gate finding breaks.
+type gateKind string
+
+const (
+	gateProducerAfter gateKind = "producer-after-consumer" // the producer waits on its consumer (95)
+	gateMissingEdge   gateKind = "missing-edge"            // the consumer does not wait on the producer
+	gateNoProducer    gateKind = "no-producer"             // consumed, owned by no task
+	gateTwoOwners     gateKind = "two-owners"              // owned by two open tasks
+	gateSeamTests     gateKind = "seam-tests"              // a replaced stub's tests owned elsewhere
+	gateDangling      gateKind = "dangling-dependency"     // blocked by a superseded bead, not by its replacement (85)
+	gateNoProgress    gateKind = "no-progress"             // a decomposition that copies its parent (hermes-ds 2b)
+	gateCycle         gateKind = "cycle"                   // a wait cycle among open beads
+	gateOutside       gateKind = "outside-tree"            // labelled into the tree, not under the root
+	gateEnvNeeds      gateKind = "environment"             // an acceptance need this run cannot meet (97)
+)
+
+// gateFinding is one refusal line: the rule, its subject and the beads named.
+type gateFinding struct {
+	Kind    gateKind
+	Subject string
+	Beads   []string // "<id> \"<title>\"", in the order the line reads them
+}
+
+// Line renders the finding as the `gate:` line a refusal shows.
+func (f gateFinding) Line() string {
+	return "gate: " + string(f.Kind) + " " + f.Subject + " · " + strings.Join(f.Beads, "; ")
+}
+
+// gateRank orders findings by rule in the refusal.
+var gateRank = map[gateKind]int{gateCycle: 0, gateOutside: 1, gateNoProgress: 2, gateDangling: 3, gateNoProducer: 4,
+	gateTwoOwners: 5, gateSeamTests: 6, gateProducerAfter: 7, gateMissingEdge: 8, gateEnvNeeds: 9}
+
+// graphGate checks the whole tree. An empty result is a sound tree.
+func graphGate(t gateTree) []gateFinding {
+	by := map[string]gateBead{}
+	for _, b := range t.Beads {
+		by[b.ID] = b
+	}
+	t.Beads = slices.Clone(t.Beads)
+	slices.SortStableFunc(t.Beads, func(a, b gateBead) int { return cmp.Compare(a.ID, b.ID) }) // lines name beads in id order
+	w := newWaits(t.Root, t.Beads, by)
+	var out []gateFinding
+	add := func(k gateKind, subject string, beads ...gateBead) {
+		names := make([]string, len(beads))
+		for i, b := range beads {
+			names[i] = b.name()
+		}
+		out = append(out, gateFinding{Kind: k, Subject: subject, Beads: names})
+	}
+
+	// The tasks whose facts stand: a superseded bead's allocation is withdrawn
+	// and its replacement's holds. A closed task still owns what it built.
+	var facts, open []gateBead
+	for _, b := range t.Beads {
+		if !b.task() || b.ID == t.Root {
+			continue
+		}
+		if !b.superseded() {
+			facts = append(facts, b)
+		}
+		if b.open() {
+			open = append(open, b)
+		}
+	}
+
+	// Tree membership: every task's parent chain reaches the root.
+	for _, b := range t.Beads {
+		if b.task() && b.ID != t.Root && !w.underRoot(b.ID) {
+			add(gateOutside, "parent "+cmp.Or(b.Parent, "none"), b)
+		}
+	}
+
+	// Cycles among open beads.
+	for _, c := range w.cycles(open) {
+		beads := make([]gateBead, len(c))
+		for i, id := range c {
+			beads[i] = by[id]
+		}
+		add(gateCycle, strings.Join(c, " -> ")+" -> "+c[0], beads...)
+	}
+
+	// Dangling dependencies: an open bead blocked by a superseded bead that it
+	// does not also wait on the replacement of. A closed replacement has
+	// delivered, so nothing is owed.
+	for _, b := range open {
+		for _, d := range b.Blocks {
+			old, ok := by[d]
+			if !ok || !old.superseded() || w.waitsOn(b.ID, old.SupersededBy) {
+				continue
+			}
+			repl, ok := by[old.SupersededBy]
+			if ok && !repl.open() {
+				continue
+			}
+			if !ok {
+				repl = gateBead{ID: old.SupersededBy}
+			}
+			add(gateDangling, "superseded by "+old.SupersededBy, b, old, repl)
+		}
+	}
+
+	// No-progress decomposition: a promoted epic with a single child, a child
+	// that owns exactly what its parent owns, and a promoted task that owns
+	// one file.
+	children := map[string][]gateBead{}
+	for _, b := range facts {
+		if b.Parent != "" {
+			children[b.Parent] = append(children[b.Parent], b)
+		}
+	}
+	for _, e := range facts {
+		if !e.epic() || !e.open() || e.ID == t.Root {
+			continue
+		}
+		if files := ownedFiles(e.Owns); len(files) == 1 && len(e.Owns) == 1 {
+			add(gateNoProgress, "promoted task owns one file "+files[0], e)
+		}
+		kids := children[e.ID]
+		if len(kids) == 1 {
+			add(gateNoProgress, "epic has a single child", e, kids[0])
+		}
+		for _, k := range kids {
+			if len(e.Owns) > 0 && sameSet(k.Owns, e.Owns) {
+				add(gateNoProgress, "child owns what its parent owns", e, k)
+			}
+		}
+	}
+
+	// Ownership: every consumed boundary has one owner, the owner is not
+	// blocked by its consumer, and the consumer waits on the owner. Leaves
+	// own and consume; an epic's lists are its children's, read only by the
+	// no-progress rule above.
+	owners := map[string][]gateBead{}
+	openOwners := map[string][]gateBead{}
+	var leaves []gateBead
+	for _, b := range open {
+		if !b.epic() {
+			leaves = append(leaves, b)
+		}
+	}
+	for _, b := range facts {
+		if b.epic() {
+			continue
+		}
+		for _, o := range slices.Compact(sorted(b.Owns)) {
+			owners[o] = append(owners[o], b)
+			if b.open() {
+				openOwners[o] = append(openOwners[o], b)
+			}
+		}
+	}
+	// E3: a replaced stub's tests belong to the replacer.
+	seam := map[string]bool{}
+	for _, r := range leaves {
+		for _, rep := range r.Replaces {
+			for _, tst := range rep.Tests {
+				for _, o := range openOwners[tst] {
+					if o.ID != r.ID {
+						add(gateSeamTests, tst, r, o)
+						seam[tst] = true
+					}
+				}
+				if !slices.ContainsFunc(owners[tst], func(o gateBead) bool { return o.ID == r.ID }) {
+					owners[tst] = append(owners[tst], r)
+					openOwners[tst] = append(openOwners[tst], r)
+				}
+			}
+		}
+	}
+	for _, x := range sortedKeys(openOwners) {
+		if os := openOwners[x]; len(os) > 1 && !seam[x] {
+			add(gateTwoOwners, x, os...)
+		}
+	}
+	consumers := map[string][]gateBead{}
+	for _, c := range leaves {
+		for _, x := range slices.Compact(sorted(c.Consumes)) {
+			consumers[x] = append(consumers[x], c)
+		}
+	}
+	for _, x := range sortedKeys(consumers) {
+		os := owners[x]
+		if len(os) == 0 {
+			add(gateNoProducer, x, consumers[x]...)
+			continue
+		}
+		if len(os) != 1 {
+			continue // two owners is reported above
+		}
+		p := os[0]
+		for _, c := range consumers[x] {
+			switch {
+			case p.ID == c.ID || !p.open():
+				// self-use needs no edge; a closed producer has delivered
+			case w.waitsOn(p.ID, c.ID):
+				add(gateProducerAfter, x, c, p)
+			case !w.waitsOn(c.ID, p.ID):
+				add(gateMissingEdge, x, c, p)
+			}
+		}
+	}
+
+	// Acceptance needs this environment cannot meet.
+	for _, b := range open {
+		for _, n := range slices.Compact(sorted(b.Needs)) {
+			if why := t.Env.unmet(n); why != "" {
+				add(gateEnvNeeds, n+" ("+why+")", b)
+			}
+		}
+	}
+
+	slices.SortStableFunc(out, func(a, b gateFinding) int {
+		return cmp.Or(cmp.Compare(gateRank[a.Kind], gateRank[b.Kind]), cmp.Compare(a.Subject, b.Subject),
+			slices.Compare(a.Beads, b.Beads))
+	})
+	return slices.CompactFunc(out, func(a, b gateFinding) bool {
+		return a.Kind == b.Kind && a.Subject == b.Subject && slices.Equal(a.Beads, b.Beads)
+	})
+}
+
+// unmet is why need n is not met by the environment, "" when it is. A need is
+// os:<goos>, arch:<goarch>, network, or device:<name> / service:<name> from
+// the run's declared devices. An unknown network fact meets network (facts
+// that cannot be decided never refuse); an unknown kind of need is unmet, so a
+// typo is refused rather than passed.
+func (e gateEnv) unmet(n string) string {
+	kind, val, _ := strings.Cut(n, ":")
+	switch kind {
+	case "os":
+		if val != e.OS {
+			return "this run is on " + cmp.Or(e.OS, "an unknown os")
+		}
+	case "arch":
+		if val != e.Arch {
+			return "this run is on " + cmp.Or(e.Arch, "an unknown arch")
+		}
+	case "network":
+		if e.Network == networkUnavailable {
+			return "the network is unavailable"
+		}
+	case "device", "service":
+		if !slices.Contains(e.Devices, n) && !slices.Contains(e.Devices, val) {
+			return "not among the run's devices"
+		}
+	default:
+		return "unknown need: use os:, arch:, network, device: or service:"
+	}
+	return ""
+}
+
+// ownedFiles is the entries of owns that name files: a path with a slash or
+// a file extension.
+func ownedFiles(owns []string) []string {
+	var out []string
+	for _, o := range owns {
+		if strings.Contains(o, "/") || (path.Ext(o) != "" && !strings.ContainsAny(o, " ()")) {
+			out = append(out, o)
+		}
+	}
+	return out
+}
+
+func sorted(s []string) []string {
+	s = slices.Clone(s)
+	slices.Sort(s)
+	return s
+}
+
+func sameSet(a, b []string) bool {
+	return slices.Equal(slices.Compact(sorted(a)), slices.Compact(sorted(b)))
+}
+
+func sortedKeys[V any](m map[string]V) []string {
+	ks := make([]string, 0, len(m))
+	for k := range m {
+		ks = append(ks, k)
+	}
+	slices.Sort(ks)
+	return ks
+}
+
+// waits is the tree's wait relation as bd ready computes it: a bead waits on
+// its blockers; a bead blocked by an epic waits on everything under that
+// epic; a bead under an epic also waits on that epic's blockers.
+type waits struct {
+	root string
+	by   map[string]gateBead
+	kids map[string][]string
+}
+
+func newWaits(root string, beads []gateBead, by map[string]gateBead) waits {
+	w := waits{root: root, by: by, kids: map[string][]string{}}
+	for _, b := range beads {
+		if b.Parent != "" {
+			w.kids[b.Parent] = append(w.kids[b.Parent], b.ID)
+		}
+	}
+	return w
+}
+
+// direct is what id waits on in one step. As in bd ready, only an open
+// blocker holds a bead: a closed one (done or superseded) holds nothing, so
+// no wait runs through it. A blocker outside the dump holds nothing the gate
+// can see.
+func (w waits) direct(id string) []string {
+	var out []string
+	seenParent := map[string]bool{}
+	for cur := id; cur != "" && !seenParent[cur]; cur = w.by[cur].Parent {
+		seenParent[cur] = true
+		for _, b := range w.by[cur].Blocks {
+			if bb, ok := w.by[b]; !ok || !bb.open() {
+				continue
+			}
+			out = append(out, b)
+			for _, d := range w.descendants(b) {
+				if w.by[d].open() {
+					out = append(out, d)
+				}
+			}
+		}
+	}
+	return out
+}
+
+func (w waits) descendants(id string) []string {
+	var out []string
+	queue := slices.Clone(w.kids[id])
+	seen := map[string]bool{id: true}
+	for len(queue) > 0 {
+		cur := queue[0]
+		queue = queue[1:]
+		if seen[cur] {
+			continue
+		}
+		seen[cur] = true
+		out = append(out, cur)
+		queue = append(queue, w.kids[cur]...)
+	}
+	return out
+}
+
+// waitsOn reports whether from waits on to, transitively.
+func (w waits) waitsOn(from, to string) bool {
+	seen := map[string]bool{from: true}
+	queue := []string{from}
+	for len(queue) > 0 {
+		cur := queue[0]
+		queue = queue[1:]
+		for _, n := range w.direct(cur) {
+			if n == to {
+				return true
+			}
+			if !seen[n] {
+				seen[n] = true
+				queue = append(queue, n)
+			}
+		}
+	}
+	return false
+}
+
+// underRoot reports whether id's parent chain reaches the root.
+func (w waits) underRoot(id string) bool {
+	seen := map[string]bool{}
+	for cur := w.by[id].Parent; cur != "" && !seen[cur]; cur = w.by[cur].Parent {
+		if cur == w.root {
+			return true
+		}
+		seen[cur] = true
+	}
+	return false
+}
+
+// cycles is the blocked-by cycles among the open beads, one per cycle, each
+// rotated to start at its smallest id.
+func (w waits) cycles(open []gateBead) [][]string {
+	isOpen := map[string]bool{}
+	for _, b := range open {
+		isOpen[b.ID] = true
+	}
+	var out [][]string
+	seen := map[string]bool{}
+	const (
+		white = iota
+		grey
+		black
+	)
+	color := map[string]int{}
+	var stack []string
+	var visit func(id string)
+	visit = func(id string) {
+		color[id] = grey
+		stack = append(stack, id)
+		for _, n := range w.by[id].Blocks {
+			if !isOpen[n] {
+				continue
+			}
+			switch color[n] {
+			case white:
+				visit(n)
+			case grey:
+				i := slices.Index(stack, n)
+				c := slices.Clone(stack[i:])
+				m := slices.Index(c, slices.Min(c))
+				c = append(c[m:], c[:m]...)
+				if k := strings.Join(c, " "); !seen[k] {
+					seen[k] = true
+					out = append(out, c)
+				}
+			}
+		}
+		stack = stack[:len(stack)-1]
+		color[id] = black
+	}
+	ids := make([]string, 0, len(open))
+	for _, b := range open {
+		ids = append(ids, b.ID)
+	}
+	slices.Sort(ids)
+	for _, id := range ids {
+		if color[id] == white {
+			visit(id)
+		}
+	}
+	return out
+}
+
+// gateDump is the JSON the gate's observation prints: the environment facts
+// and the tree dump (`bd list --label sp:<root> --all --json --limit 0`).
+type gateDump struct {
+	Root    string        `json:"root"`
+	OS      string        `json:"os"`
+	Arch    string        `json:"arch"`
+	Network string        `json:"network"`
+	Devices string        `json:"devices"` // comma-separated, as the param holds it
+	Tree    []bdDumpIssue `json:"tree"`
+}
+
+// bdDumpIssue is the part of a bd list --json row the gate reads.
+type bdDumpIssue struct {
+	ID           string                     `json:"id"`
+	Title        string                     `json:"title"`
+	Status       string                     `json:"status"`
+	IssueType    string                     `json:"issue_type"`
+	Parent       string                     `json:"parent"`
+	Labels       []string                   `json:"labels"`
+	Dependencies []bdDumpDep                `json:"dependencies"`
+	Metadata     map[string]json.RawMessage `json:"metadata"`
+}
+
+type bdDumpDep struct {
+	DependsOn string `json:"depends_on_id"`
+	Type      string `json:"type"`
+}
+
+// parseGateDump decodes the observation into the tree the gate checks.
+func parseGateDump(raw []byte) (gateTree, error) {
+	var d gateDump
+	if err := json.Unmarshal(raw, &d); err != nil {
+		return gateTree{}, fmt.Errorf("graph gate: the tree dump does not decode: %w", err)
+	}
+	if d.Root == "" {
+		return gateTree{}, fmt.Errorf("graph gate: the tree dump names no root epic")
+	}
+	t := gateTree{Root: d.Root, Env: gateEnv{OS: d.OS, Arch: d.Arch, Network: d.Network}}
+	for _, dv := range strings.Split(d.Devices, ",") {
+		if dv = strings.TrimSpace(dv); dv != "" {
+			t.Env.Devices = append(t.Env.Devices, dv)
+		}
+	}
+	for _, is := range d.Tree {
+		b := gateBead{ID: is.ID, Title: is.Title, Status: is.Status, Type: is.IssueType, Parent: is.Parent, Labels: is.Labels}
+		for _, dep := range is.Dependencies {
+			switch dep.Type {
+			case "blocks":
+				b.Blocks = append(b.Blocks, dep.DependsOn)
+			case "parent-child":
+				if b.Parent == "" {
+					b.Parent = dep.DependsOn
+				}
+			case "supersedes":
+				b.SupersededBy = dep.DependsOn
+			}
+		}
+		var err error
+		if b.Owns, err = metaList[string](is.Metadata, metaOwns); err == nil {
+			if b.Consumes, err = metaList[string](is.Metadata, metaConsumes); err == nil {
+				if b.Needs, err = metaList[string](is.Metadata, metaNeeds); err == nil {
+					b.Replaces, err = metaList[StubReplacement](is.Metadata, metaReplaces)
+				}
+			}
+		}
+		if err != nil {
+			return gateTree{}, fmt.Errorf("graph gate: bead %s: %w", is.ID, err)
+		}
+		t.Beads = append(t.Beads, b)
+	}
+	return t, nil
+}
+
+// metaList decodes metadata key k as a JSON array, stored natively or as a
+// string holding the array. A missing key is an empty list.
+func metaList[T any](m map[string]json.RawMessage, k string) ([]T, error) {
+	raw, ok := m[k]
+	if !ok || string(raw) == "null" {
+		return nil, nil
+	}
+	var s string
+	if json.Unmarshal(raw, &s) == nil {
+		raw = []byte(s)
+	}
+	var out []T
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return nil, fmt.Errorf("metadata %s is not a JSON array: %w", k, err)
+	}
+	return out, nil
+}

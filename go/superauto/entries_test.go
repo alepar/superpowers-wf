@@ -279,7 +279,7 @@ func TestRegistrationsOrder(t *testing.T) {
 // returns the RoastInput the Roast Sub was spawned with.
 func roastInputSpawned(t *testing.T, params map[string]string) RoastInput {
 	t.Helper()
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	wftest.Set(w, bd.Ready(""), []bd.Issue{})
 	tr := wftest.New(buildSuperRoast(fakeRoast()), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).
 		Run(roastRound(Converged, 0, "docs/r.md"))
@@ -375,7 +375,7 @@ func TestEntriesRunMDHeaderArgs(t *testing.T) {
 // each as its argv.
 func designExitEffects(t *testing.T, res DesignResult) (route []string, argvs [][]string) {
 	t.Helper()
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	wftest.Exit(w, 0, "bash", "-c", runMDCreateScript)
 	wftest.Set(w, bd.Ready(""), []bd.Issue{})
 	wftest.Set(w, git.MergeBase(".", "main", "HEAD"), "base")
@@ -598,7 +598,7 @@ func TestSuperCodeResultCarriesTheEpic(t *testing.T) {
 	s := wf.NewTerminal[CodeBudget](d, wf.Stopped)
 	wf.Yield(s, func(c wf.Ctx) CodeResult { return CodeResult{Outcome: CodeBudgetOutcome} })
 	child := wf.Typed[CodeInput, CodeResult](d)
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	wftest.Exit(w, 0, "bash", "-c", runMDCreateScript)
 	wftest.Set(w, bd.Ready(""), []bd.Issue{})
 	wftest.Set(w, git.MergeBase(".", "main", "HEAD"), "base")
@@ -613,7 +613,7 @@ func TestSuperDesignResultCarriesTheEpic(t *testing.T) {
 	s := wf.NewTerminal[DesignReady](d, wf.Success)
 	wf.Yield(s, func(c wf.Ctx) DesignResult { return DesignResult{Outcome: DesignReadyOutcome, EpicID: "E7"} })
 	child := wf.Typed[DesignInput, DesignResult](d)
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	wftest.Exit(w, 0, "bash", "-c", runMDCreateScript)
 	wftest.Set(w, bd.Ready(""), []bd.Issue{})
 	wftest.Set(w, git.MergeBase(".", "main", "HEAD"), "base")
@@ -666,8 +666,8 @@ func TestSuperAutoResultCarriesTheEpic(t *testing.T) {
 var superCodeStates = []string{
 	"PreflightTracker", "Flags", "Workspace", "WorktreeChecked", "WriteRunMD", "CreateRunMD", "StopHard",
 	"Code", "Drained", "Budget", "Outage", "Blocked", "Stalled",
-	"FixGateCheck", "FixGate", "PunchItems", "LedgerItems", "ReviewRouteBack",
-	"LedgerCheck", "FindingDecision", "LedgerKeep", "LedgerDecide", "LedgerToFixer", "LedgerToOnward", "LedgerToDecision", "FileFixBeads", "FixFiled", "FixWire", "FixWired", "ReenterCode",
+	"FixGateCheck", "FixGated", "FixGate", "PunchItems", "LedgerItems", "ReviewRouteBack",
+	"LedgerCheck", "FindingDecision", "LedgerKeep", "LedgerDecide", "LedgerToFixer", "LedgerToOnward", "LedgerToDecision", "LedgerFixerGated", "LedgerOnwardGated", "LedgerDecisionGated", "FileFixBeads", "FixFiled", "FixWire", "FixWired", "ReenterCode",
 	"ReportEntry", "ReportEntryChecked", "ReportStatusSnapshot", "ReportInputs", "ReadinessRecorded", "ReportHead",
 	"ReportRender", "ReportWritten", "Report", "Finish", "ReportStalled",
 }
@@ -722,8 +722,9 @@ func TestSuperCodeReportStepGraph(t *testing.T) {
 			continue
 		}
 		for _, e := range s.Edges {
-			// LedgerToOnward is the site-4 ledger exit's onward edge check.
-			if e.To == "ReportEntry" && !slices.Contains([]string{"FixGateCheck", "FixGate", "FileFixBeads", "LedgerToOnward"}, s.Name) {
+			// LedgerToOnward is the site-4 ledger exit's onward edge check, and
+			// LedgerOnwardGated the graph gate behind it.
+			if e.To == "ReportEntry" && !slices.Contains([]string{"FixGateCheck", "FixGate", "FileFixBeads", "LedgerToOnward", "LedgerOnwardGated"}, s.Name) {
 				t.Errorf("%s routes into ReportEntry", s.Name)
 			}
 		}
@@ -773,7 +774,7 @@ const (
 
 func newSuperCodeReportWorld(t *testing.T, result CodeResult) *superCodeReportWorld {
 	t.Helper()
-	r := &superCodeReportWorld{world: wftest.NewWorld(), params: standaloneEntryParams(t)}
+	r := &superCodeReportWorld{world: newGateWorld(), params: standaloneEntryParams(t)}
 	r.params["skillVersion"], r.params["upstream-repo"] = "6.8", "o/r"
 	r.skills = r.params[SkillsRootParam]
 	prompt := filepath.Join(r.skills, "upstream-feedback", "analyst-prompt.md")
@@ -834,7 +835,7 @@ func newSuperCodeReportWorld(t *testing.T, result CodeResult) *superCodeReportWo
 		}
 	})
 	status := filepath.Join(realRoot(t), "super-auto", "scripts", "report-status")
-	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		var argv []string
 		raw, _ := json.Marshal(d.Args["argv"])
 		_ = json.Unmarshal(raw, &argv)

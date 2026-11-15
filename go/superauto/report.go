@@ -100,6 +100,10 @@ type ReportInput struct {
 	// Resume is the hand-back's resume line (heldResumeLine), shown after the
 	// held items in Needs your decision and never cut; "" when nothing is held.
 	Resume string `json:"resume,omitempty"`
+	// NotVerified is the evidence this environment could not produce (plan
+	// C3): one line per open verify-elsewhere bead of the epic. Its section,
+	// after Friction and outside the body cap, shows only when it has lines.
+	NotVerified []string `json:"notVerified,omitempty"`
 	// Disposition is the code roast's fix-loop record: earlier rounds'
 	// confirmed findings and the applied or deferred keys (FindingDisposition).
 	Disposition FindingDisposition `json:"disposition"`
@@ -224,6 +228,13 @@ func reportSections(in ReportInput) []reportSection {
 	}
 	if lines := ledgerDeferredLines(in.Ledger); len(lines) > 0 {
 		secs = append(secs, reportSection{heading: "Deferred findings", lines: lines})
+	}
+	if len(in.NotVerified) > 0 {
+		var lines []string
+		for _, n := range in.NotVerified {
+			lines = append(lines, "- "+oneLine(n))
+		}
+		secs = append(secs, reportSection{heading: "Not verified in this environment", lines: lines})
 	}
 	secs = append(secs, reportSection{heading: "Details", lines: detailLines(in, rec)})
 	return fitBody(secs)

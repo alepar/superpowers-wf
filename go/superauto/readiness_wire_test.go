@@ -340,7 +340,7 @@ func TestFinalRevRejectsInvalidReview(t *testing.T) {
 	if err := CheckFinalReview(bad); err == nil {
 		t.Fatal("a submission without findings passed the check")
 	}
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	steps := append(taskScript(headH1), wftest.SubmitAt("Sweep", codeSweepOut{Tip: "h1", Line: "sweep @ h1"}), wftest.SubmitAt("FinalRev", bad))
 	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)

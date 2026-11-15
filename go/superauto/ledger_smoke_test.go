@@ -77,7 +77,7 @@ func TestLedgerSmokeConfigurations(t *testing.T) {
 			s := wf.NewTerminal[DesignReady](d, wf.Success)
 			wf.Yield(s, func(wf.Ctx) DesignResult { return DesignResult{Outcome: DesignReadyOutcome, EpicID: "E1"} })
 			child := wf.Typed[DesignInput, DesignResult](d)
-			w := wftest.NewWorld()
+			w := newGateWorld()
 			wftest.Exit(w, 0, "bash", "-c", runMDCreateScript)
 			wftest.Set(w, bd.Ready(""), []bd.Issue{})
 			wftest.Set(w, git.MergeBase(".", "main", "HEAD"), "base")

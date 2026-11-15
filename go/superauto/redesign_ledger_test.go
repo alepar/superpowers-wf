@@ -19,7 +19,7 @@ const site2Spec = "# Spec\n\n## Goal\n\ngoal text\n\n## Data\n\ndata text\n"
 func site2World(t *testing.T, l *Ledger, diff string) *wftest.World {
 	w := redesignWorld()
 	created := false
-	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		if d.Adapter == "bd" && d.Op == "list" && strings.HasPrefix(d.Args["label"].(string), "sp:redesign-") && !created {
 			return json.RawMessage(`[]`), true
 		}

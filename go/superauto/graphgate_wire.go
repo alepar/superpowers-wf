@@ -1,0 +1,417 @@
+package superauto
+
+import (
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"os"
+	"runtime"
+	"slices"
+	"strings"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+)
+
+// How the graph gate (graphgate.go) is placed (plan A3). A writer that is an
+// agent filing beads through bd carries the gate as a submission check, so an
+// unsound tree is refused in place (29.1) with every `gate:` line and the
+// agent repairs it. A deterministic writer (bd effects on an edge) is followed
+// by a gate state: its tree comes from a typed record, nothing can repair it
+// in place, so a refusal stops the run with the findings recorded.
+
+// The run's environment facts the gate reads beside network (plan C1): the
+// host's GOOS and GOARCH, and the devices or services the run declares it can
+// reach (comma-separated; none by default).
+const (
+	HostOSParam   = "hostOS"
+	HostArchParam = "hostArch"
+	DevicesParam  = "devices"
+)
+
+func hostFactParams() []wf.ParamSpec {
+	return []wf.ParamSpec{
+		{Name: HostOSParam, Value: "<goos>", Source: "the host the run executes on (runtime.GOOS)",
+			AtCreation: true, Derive: func(wf.RunContext) (string, error) { return runtime.GOOS, nil }},
+		{Name: HostArchParam, Value: "<goarch>", Source: "the host the run executes on (runtime.GOARCH)",
+			AtCreation: true, Derive: func(wf.RunContext) (string, error) { return runtime.GOARCH, nil }},
+		{Name: DevicesParam, Value: "<device,...>", Source: "declared: the devices or services the run can reach (tty, a database); none unless given",
+			AtCreation: true, Derive: func(wf.RunContext) (string, error) { return "", nil }},
+	}
+}
+
+// environmentInput binds the environment facts into the prompts of the
+// writers (plan C1): what an acceptance criterion's needs are checked
+// against.
+var environmentInput = wf.Bound("ENVIRONMENT", "os:{"+HostOSParam+"} · arch:{"+HostArchParam+"} · network {"+NetworkParam+"} · devices {"+DevicesParam+"}")
+
+// gateTreeScript prints the gate's dump: $1 the root epic, $2 os, $3 arch,
+// $4 network, $5 devices; the tree is every bead labelled sp:<root>.
+const gateTreeScript = `set -euo pipefail
+tree=$(bd list --label "sp:$1" --all --json --limit 0)
+jq -cn --arg root "$1" --arg os "$2" --arg arch "$3" --arg network "$4" --arg devices "$5" --argjson tree "$tree" \
+  '{root: $root, os: $os, arch: $arch, network: $network, devices: $devices, tree: ($tree | sort_by(.id))}'`
+
+// gateTreeObs is the gate's read of the tree under epic (a template).
+func gateTreeObs(epic string) wf.Observation[shell.Result] {
+	return shell.Observe(shell.Run("bash", "-c", gateTreeScript, "graph-gate-tree", epic,
+		"{"+HostOSParam+"}", "{"+HostArchParam+"}", "{"+NetworkParam+"}", "{"+DevicesParam+"}").In("{workdir}"))
+}
+
+// readGateTree reads and decodes the gate's observation. A dump too long for
+// the result's stream is read from its full output file.
+func readGateTree(c wf.Ctx, obs wf.Observation[shell.Result]) (gateTree, error) {
+	r, err := wf.Observed(c, obs)
+	if err != nil {
+		return gateTree{}, err
+	}
+	if r.Exit != 0 {
+		return gateTree{}, fmt.Errorf("graph gate: the tree read exited %d: %s", r.Exit, strings.TrimSpace(r.Stderr))
+	}
+	raw := []byte(r.Stdout)
+	if r.Output != "" {
+		if raw, err = os.ReadFile(r.Output); err != nil {
+			return gateTree{}, fmt.Errorf("graph gate: the tree read's full output: %w", err)
+		}
+	}
+	return parseGateDump(raw)
+}
+
+// gateRefusalText is the refusal a writer is shown: what the gate checked,
+// how to repair each kind, and the findings.
+func gateRefusalText(lines []string) string {
+	return "the graph gate refused the task tree: fix it with bd, keep each bead's metadata (sp_owns, sp_consumes, sp_replaces, sp_needs) in line with it, then resubmit.\n" +
+		"- producer-after-consumer / missing-edge: the consumer is blocked by the producer, directly or through a chain, and the producer never waits on the consumer (turn the edge round, or move the boundary to an earlier bead);\n" +
+		"- no-producer: give the boundary one owner bead, or drop it from sp_consumes when it already exists outside the tree;\n" +
+		"- two-owners / seam-tests: one bead owns each file, symbol or replaced stub's tests (or a `Split file:` bead);\n" +
+		"- dangling-dependency: block the dependent on the superseded bead's replacement (bd dep add) or remove the edge;\n" +
+		"- no-progress: demote the epic back to a task (bd update <id> -t task --remove-label sp:needs-design) and close its copy-of-itself child (bd close); never promote a task that owns one file;\n" +
+		"- cycle / outside-tree: break the cycle; file every task under the root epic with the flag triple;\n" +
+		"- environment: split the task. It keeps the criterion in the form this environment can prove (and sp_needs it meets); the rest becomes a bead labelled `verify-elsewhere` with no parent (-l verify-elsewhere -l verify-for:<root-epic-id>) that states the exact evidence still owed.\n" +
+		strings.Join(lines, "\n")
+}
+
+// gateLinesOf renders findings.
+func gateLinesOf(fs []gateFinding) []string {
+	lines := make([]string, len(fs))
+	for i, f := range fs {
+		lines[i] = f.Line()
+	}
+	return lines
+}
+
+// graphGateCheck is the gate as a writer agent's submission check over the
+// tree under the epic epicOf names (a template such as "{epicId}", or the id
+// the output itself reports). typed, when set, is the writer's typed
+// allocation (its result's items): every item must match the facts on its
+// bead, so the allocation the gate checked is the one the writer reported
+// (A1). The tree is read at check time (ObservesFrom): the writer changed it
+// after its unit was issued.
+func graphGateCheck[O any](epicOf func(O) string, typed func(O, wf.Ctx) []WorkItem) wf.Check[O] {
+	return wf.Checkf("graph-gate", func(out O, c wf.Ctx) error {
+		tree, err := readGateTree(c, gateTreeObs(epicOf(out)))
+		if err != nil {
+			return err
+		}
+		lines := gateLinesOf(graphGate(tree))
+		if typed != nil {
+			lines = append(lines, factsMismatch(typed(out, c), tree)...)
+		}
+		if len(lines) == 0 {
+			return nil
+		}
+		return fmt.Errorf("%s", gateRefusalText(lines))
+	}).ObservesFrom(func(out O) []wf.Reader { return []wf.Reader{gateTreeObs(epicOf(out))} })
+}
+
+// boundEpic is the epicOf of a writer whose tree is the run's bound epic.
+func boundEpic[O any](O) string { return "{epicId}" }
+
+// factsMismatch is a `gate: facts` line per typed item whose lists differ
+// from the metadata on its open bead (matched by title). An item returned
+// with empty lists withdraws its allocation (a closed or renamed bead) and is
+// not matched.
+func factsMismatch(items []WorkItem, t gateTree) []string {
+	var out []string
+	for _, it := range items {
+		if len(it.Owns) == 0 && len(it.Consumes) == 0 && len(it.Replaces) == 0 {
+			continue
+		}
+		i := slices.IndexFunc(t.Beads, func(b gateBead) bool { return b.open() && b.Title == it.Title })
+		if i < 0 {
+			out = append(out, fmt.Sprintf("gate: facts %q · no open bead has this title", it.Title))
+			continue
+		}
+		b := t.Beads[i]
+		for _, m := range []struct {
+			key           string
+			typed, onBead []string
+		}{
+			{metaOwns, it.Owns, b.Owns},
+			{metaConsumes, it.Consumes, b.Consumes},
+			{metaReplaces, replacedTests(it.Replaces), replacedTests(b.Replaces)},
+		} {
+			if !sameSet(m.typed, m.onBead) {
+				out = append(out, fmt.Sprintf("gate: facts %s %s · result %s, bead %s", m.key, b.name(), jsonList(m.typed), jsonList(m.onBead)))
+			}
+		}
+	}
+	return out
+}
+
+func replacedTests(rs []StubReplacement) []string {
+	var out []string
+	for _, r := range rs {
+		out = append(out, r.Stub)
+		out = append(out, r.Tests...)
+	}
+	return out
+}
+
+func jsonList(xs []string) string {
+	if xs == nil {
+		xs = []string{}
+	}
+	b, _ := json.Marshal(sorted(xs))
+	return string(b)
+}
+
+// gateOut is a gate state's verdict: the `gate:` lines, empty when sound.
+type gateOut struct {
+	Refused bool     `json:"refused"`
+	Lines   []string `json:"lines,omitempty"`
+}
+
+// GraphGateStopPath is the record a gate state's refusal leaves, relative to
+// the run's records root: {"cause": <stop cause>, "issues": [<gate: lines>]}.
+const GraphGateStopPath = "graph-gate-stop.json"
+
+// GraphGateRefusedLabel labels the edge a gate state takes into its stop.
+const GraphGateRefusedLabel = "blocked: the graph gate refused the task tree (" + GraphGateStopPath + ")"
+
+// GraphGateSoundLabel labels the edge a gate state takes when the tree is sound.
+const GraphGateSoundLabel = "graph gate: tree sound"
+
+// graphGateState builds the gate state that follows a deterministic writer:
+// a Compute over the tree under epic that routes to ok when it is sound and
+// to stop (a Blocked stop) when it is not, recording the findings in
+// GraphGateStopPath. S names the state.
+func graphGateState[S any](d *wf.Def, epic string, ok, stop wf.State) *wf.Compute[S, gateOut] {
+	obs := gateTreeObs(epic)
+	g := wf.NewCompute[S, gateOut](d, func(c wf.Ctx) (gateOut, error) {
+		tree, err := readGateTree(c, obs)
+		if err != nil {
+			return gateOut{}, err
+		}
+		lines := gateLinesOf(graphGate(tree))
+		return gateOut{Refused: len(lines) > 0, Lines: lines}, nil
+	}).Observes(obs)
+	name := stateNameOf[S]()
+	sound := g.To(ok, GraphGateSoundLabel)
+	refused := g.To(stop, GraphGateRefusedLabel)
+	// The case table validates the verdict; the free-form route, whose
+	// closure sees this round's output, picks the edge and carries the
+	// findings into the record (a case route reads the previous output).
+	refusedEnum := wf.NewEnum(d, "graph-gate/"+name, false, true)
+	g.RouteCases(wf.Cases[S, gateOut](func(o gateOut) bool { return o.Refused }, refusedEnum,
+		wf.On(false, sound), wf.On(true, refused.With(gateStopEffect(name, nil)))))
+	g.Route(func(o gateOut, _ wf.Ctx) wf.Edge[S] {
+		if !o.Refused {
+			return sound
+		}
+		return refused.With(gateStopEffect(name, o.Lines))
+	}, sound, refused.With(gateStopEffect(name, nil)))
+	g.Retry(wf.Retry[S](wf.Const(1), g.To(stop, "blocked: the graph gate could not read the task tree")).
+		OnClass(wf.Unavailable, g.To(stop, "blocked: the task tree is unreadable for the graph gate")))
+	return g
+}
+
+// gateStopEffect records the gate's refusal (the findings ride stdin: they
+// carry bead titles, which are free text).
+func gateStopEffect(state string, lines []string) wf.Effect {
+	if lines == nil {
+		lines = []string{}
+	}
+	b, _ := json.Marshal(lines)
+	return shell.Effect(wf.KeyOf("graph-gate-stop", "{slug}", state),
+		shell.Run("bash", "-c", promoStopScript, "graph-gate-stop", inRecords(GraphGateStopPath), GraphGateRefusedLabel).
+			WithStdin(base64.StdEncoding.EncodeToString(b)))
+}
+
+func stateNameOf[S any]() string {
+	t := fmt.Sprintf("%T", *new(S))
+	return t[strings.LastIndex(t, ".")+1:]
+}
+
+// promotionGateCheck is the promotion review's check (plan A2, no-progress):
+// a task that owns one file is never promoted. Promotion would re-decompose it
+// into a copy of itself, one level at a time (hermes-ds 2b).
+func promotionGateCheck(epic string) wf.Check[promoOut] {
+	obs := gateTreeObs(epic)
+	return wf.Checkf("graph-gate-promotion", func(o promoOut, c wf.Ctx) error {
+		if len(o.Promoted) == 0 {
+			return nil
+		}
+		tree, err := readGateTree(c, obs)
+		if err != nil {
+			return err
+		}
+		var lines []string
+		for _, id := range o.Promoted {
+			i := slices.IndexFunc(tree.Beads, func(b gateBead) bool { return b.ID == id })
+			if i < 0 {
+				continue
+			}
+			if b := tree.Beads[i]; len(b.Owns) == 1 && len(ownedFiles(b.Owns)) == 1 {
+				lines = append(lines, gateFinding{Kind: gateNoProgress, Subject: "promotion of a task that owns one file " + b.Owns[0], Beads: []string{b.name()}}.Line())
+			}
+		}
+		if len(lines) == 0 {
+			return nil
+		}
+		return fmt.Errorf("a task that owns one file is never promoted: decomposing it again only copies it. Keep it a task (drop it from promoted) and resubmit:\n%s", strings.Join(lines, "\n"))
+	}).ObservesFrom(func(promoOut) []wf.Reader { return []wf.Reader{obs} })
+}
+
+// The gate states (graphGateState), one after each deterministic writer;
+// the lint in graphgate_lint_test.go pins that every tree write reaches one.
+type (
+	// SweepGated: after SweepWire (the sweep bead and its edges).
+	SweepGated struct{}
+	// PromoGated: after ApplyPromo (the promotions).
+	PromoGated struct{}
+	// LocalPromoteGated: after a local level's promotions.
+	LocalPromoteGated struct{}
+	// RedesignGated: after BeadsWire (the redesign's beads, edges and supersedes).
+	RedesignGated struct{}
+	// FixGated: after FixWire (the fix beads and their sweep edges).
+	FixGated struct{}
+	// RegressionGated: after the fix-regression beads, into the regression pass.
+	RegressionGated struct{}
+	// RegressionBlockedGated: after the fix-regression beads, re-entry blocked.
+	RegressionBlockedGated struct{}
+	// SweepRepairGated: after the sweep repair beads.
+	SweepRepairGated struct{}
+)
+
+// GraphPassChecked: GraphJudge to the gate (the judge's added edges).
+type (
+	GraphPassChecked struct{}
+	// GraphPassGated: after the graph pass's added edges.
+	GraphPassGated struct{}
+)
+
+// graphEdgesCheck is the graph judge's check (plan A5): its added edges are
+// laid on the tree as read, and an add is refused when it names a bead not in
+// the tree or when the tree with it breaks a gate rule it did not break
+// before (a cycle, a producer after its consumer). Nothing is applied until
+// every add passes.
+func graphEdgesCheck(epic string) wf.Check[graphProposal] {
+	obs := gateTreeObs(epic)
+	return wf.Checkf("graph-gate-edges", func(o graphProposal, c wf.Ctx) error {
+		if len(o.Adds) == 0 {
+			return nil
+		}
+		tree, err := readGateTree(c, obs)
+		if err != nil {
+			return err
+		}
+		lines := edgeAddFindings(tree, o.Adds)
+		if len(lines) == 0 {
+			return nil
+		}
+		return fmt.Errorf("the graph gate refuses these added edges: drop each add the lines name (an added blocker must not form a cycle or make a producer wait on its consumer) and resubmit:\n%s", strings.Join(lines, "\n"))
+	}).ObservesFrom(func(graphProposal) []wf.Reader { return []wf.Reader{obs} })
+}
+
+// edgeAddFindings is the gate lines the adds would cause: an add that names
+// no two distinct beads of the tree, and every finding of the tree with the
+// adds laid on it that the tree without them does not have.
+func edgeAddFindings(tree gateTree, adds []graphEdge) []string {
+	before := map[string]bool{}
+	for _, l := range gateLinesOf(graphGate(tree)) {
+		before[l] = true
+	}
+	var lines []string
+	with := gateTree{Root: tree.Root, Env: tree.Env, Beads: slices.Clone(tree.Beads)}
+	for _, e := range adds {
+		di := slices.IndexFunc(with.Beads, func(b gateBead) bool { return b.ID == e.Dependent })
+		bi := slices.IndexFunc(with.Beads, func(b gateBead) bool { return b.ID == e.Blocker })
+		if di < 0 || bi < 0 || e.Dependent == e.Blocker {
+			lines = append(lines, fmt.Sprintf("gate: add %s <- %s · not two distinct beads of the tree", e.Dependent, e.Blocker))
+			continue
+		}
+		b := with.Beads[di]
+		b.Blocks = append(slices.Clone(b.Blocks), e.Blocker)
+		with.Beads[di] = b
+	}
+	for _, l := range gateLinesOf(graphGate(with)) {
+		if !before[l] {
+			lines = append(lines, l)
+		}
+	}
+	return lines
+}
+
+// factsEffect writes a bead's typed facts into its metadata (graph-gate A1),
+// for a writer that files the bead through bd.Create (whose Issue has no
+// metadata). Idempotent: the same values are written.
+func factsEffect(key wf.Key, f beadFacts) wf.Effect {
+	enc := func(v any) string {
+		b, _ := json.Marshal(v)
+		if string(b) == "null" {
+			return "[]"
+		}
+		return string(b)
+	}
+	return shell.Effect(key, shell.Run("bd", "update", f.ID,
+		"--set-metadata", metaOwns+"="+enc(f.Owns), "--set-metadata", metaConsumes+"="+enc(f.Consumes),
+		"--set-metadata", metaReplaces+"="+enc(f.Replaces)).In("{workdir}"))
+}
+
+// repointDependents is a blocker edge onto each superseded bead's replacement
+// for every open bead blocked by the old one, unless have already holds it.
+func repointDependents(t gateTree, sup []beadReplacement, have []beadDep) []beadDep {
+	var out []beadDep
+	held := func(work, blocker string) bool {
+		return slices.ContainsFunc(append(slices.Clone(have), out...), func(d beadDep) bool { return d.WorkID == work && d.BlockerID == blocker })
+	}
+	by := map[string]gateBead{}
+	for _, b := range t.Beads {
+		by[b.ID] = b
+	}
+	w := newWaits(t.Root, t.Beads, by)
+	for _, r := range sup {
+		for _, b := range t.Beads {
+			if !b.open() || b.ID == r.Replacement || !slices.Contains(b.Blocks, r.Old) || slices.Contains(b.Blocks, r.Replacement) || held(b.ID, r.Replacement) {
+				continue
+			}
+			if w.waitsOn(r.Replacement, b.ID) {
+				continue // the replacement waits on this dependent: an edge would close a cycle
+			}
+			out = append(out, beadDep{Work: b.Title, Blocker: "replacement of " + r.Old, WorkID: b.ID, BlockerID: r.Replacement})
+		}
+	}
+	return out
+}
+
+// inheritFacts gives each replacement that carries no facts of its own (the
+// amend record types none) the facts of the bead it supersedes, as the tree
+// read holds them: the replacement takes over the old bead's allocation, so
+// its consumers keep a producer.
+func inheritFacts(t gateTree, sup []beadReplacement, facts []beadFacts) []beadFacts {
+	out := slices.Clone(facts)
+	for _, r := range sup {
+		if slices.ContainsFunc(out, func(f beadFacts) bool { return f.ID == r.Replacement }) {
+			continue
+		}
+		i := slices.IndexFunc(t.Beads, func(b gateBead) bool { return b.ID == r.Old })
+		if i < 0 {
+			continue
+		}
+		if old := t.Beads[i]; len(old.Owns)+len(old.Consumes)+len(old.Replaces) > 0 {
+			out = append(out, beadFacts{ID: r.Replacement, Owns: old.Owns, Consumes: old.Consumes, Replaces: old.Replaces})
+		}
+	}
+	return out
+}

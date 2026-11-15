@@ -56,7 +56,7 @@ func newExitRun(t *testing.T, owner Owner, site string, budget int, withFixer, a
 	if err := os.WriteFile(filepath.Join("records", FindingsPath), []byte(l.Render()), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	r := &exitRun{t: t, world: wftest.NewWorld(), beads: beads, auto: auto}
+	r := &exitRun{t: t, world: newGateWorld(), beads: beads, auto: auto}
 	d := wf.New("ledgerexit")
 	opts := wf.Options[exitTestOptions](d)
 	autonomous := wf.Field(opts, func(o *exitTestOptions) *bool { return &o.Autonomous }).Is(true)
@@ -93,7 +93,7 @@ func newExitRun(t *testing.T, owner Owner, site string, budget int, withFixer, a
 	d.SetPolicy(wf.Policy(r.exit.Policy))
 	r.def = d
 
-	wftest.OnRead(r.world, func(desc wf.ObservationDesc) (json.RawMessage, bool) {
+	gateOnRead(r.world, func(desc wf.ObservationDesc) (json.RawMessage, bool) {
 		switch desc.Adapter + "." + desc.Op {
 		case "shell.run":
 			argv, _ := desc.Args["argv"].([]any)
@@ -139,7 +139,7 @@ func newExitRun(t *testing.T, owner Owner, site string, budget int, withFixer, a
 
 func (r *exitRun) run(steps ...wftest.Step) *wftest.Trace {
 	return wftest.New(r.def, wftest.WithOptions(exitTestOptions{Autonomous: r.auto}),
-		wftest.WithParams(map[string]string{"records": "records", "workdir": "."}),
+		wftest.WithParams(map[string]string{"records": "records", "workdir": ".", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}),
 		wftest.WithWorld(r.world), wftest.WithTB(r.t)).Run(steps...)
 }
 

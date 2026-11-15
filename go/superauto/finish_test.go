@@ -189,13 +189,14 @@ func finishParams(t *testing.T) map[string]string {
 	return map[string]string{
 		"records": "/records", SkillsRootParam: t.TempDir(), SuiteParam: "go test ./...", "repo": "/main",
 		"runTag": "t1", "upstream-repo": "o/r", "slug": "demo",
+		NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "",
 	}
 }
 
 // finishWorld answers gate I2 (a report that exists) and the cleanup facts of
 // a clean worktree with every process stopped.
 func finishWorld(sk string) *wftest.World {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	noLedgerYet(w, "/records", "/wt", "abc123")
 	wftest.Set(w, bd.ListByLabel("sp:E1"), []bd.Issue{})
 	wftest.Set(w, fsx.Exists(rec(ReportPath)), true)

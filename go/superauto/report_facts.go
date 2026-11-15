@@ -242,6 +242,23 @@ func heldTasks(results ...CodeResult) []string {
 	return out
 }
 
+// verifyElsewhere observes the verify-elsewhere beads of the epic (plan C3).
+func verifyElsewhere(epic string) wf.Observation[[]bd.Issue] {
+	return bd.ListByLabel("verify-for:" + epic)
+}
+
+// notVerifiedLines is one line per open verify-elsewhere bead: its id and its
+// title, which states the evidence still owed. An unreadable list is none.
+func notVerifiedLines(beads []bd.Issue) []string {
+	var out []string
+	for _, b := range beads {
+		if b.Status != bd.Closed {
+			out = append(out, b.ID+" "+b.Title+" (bd show "+b.ID+")")
+		}
+	}
+	return out
+}
+
 // blockerBeads observes the blocker beads, open and closed, for
 // heldResumeLine.
 var blockerBeads = bd.ListByLabel("blocker")

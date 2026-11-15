@@ -1275,6 +1275,9 @@ var runFiles = []runFile{
 	{path: runDir + "findings-overrides.md", producer: top + "StepLedger", via: "argv"},
 	{path: runDir + "{slug}-roast-design-{round}-step-back.md", producer: design + "Step1", via: "effect"},
 	{path: runDir + superauto.StepBackPath, producer: top + "StepBackAgent", via: "effect"},
+	// The graph gate's refusal record, written on the edge into the stop by
+	// whichever gate refused; FixGated is the first of them in the top def.
+	{path: runDir + superauto.GraphGateStopPath, producer: top + "FixGated", via: "effect"},
 	{path: runDir + superauto.ScopeFilterPath, producer: top + "ScopeFilter", via: "effect"},
 	{path: runDir + "scopeFilter-round-{round}.txt", producer: top + "ScopeFilter", via: "effect"},
 	{path: runDir + "{slug}-roast-{mode}-{round}-punch-list.txt", producer: top + "PunchProject", via: "argv"},

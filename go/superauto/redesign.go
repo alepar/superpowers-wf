@@ -210,6 +210,17 @@ type beadFiling struct {
 type beadWiring struct {
 	Deps       []beadDep         `json:"deps"`
 	Supersedes []beadReplacement `json:"supersedes"` // replacement is now a resolved ID
+	// Facts are the typed facts of each filed item, by its resolved ID: what
+	// the graph gate reads back from the bead's metadata (graph-gate A1).
+	Facts []beadFacts `json:"facts,omitempty"`
+}
+
+// beadFacts is one filed bead's typed allocation.
+type beadFacts struct {
+	ID       string            `json:"id"`
+	Owns     []string          `json:"owns,omitempty"`
+	Consumes []string          `json:"consumes,omitempty"`
+	Replaces []StubReplacement `json:"replaces,omitempty"`
 }
 
 // Started is state `started`: the cycle begins. The Amend Mode designer
@@ -336,6 +347,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		}
 		return beadFiling{Plan: plan, Existing: existing}, nil
 	})
+	wireTree := gateTreeObs("{epic}")
 	wire := wf.NewCompute[BeadsWire, beadWiring](d, func(c wf.Ctx) (beadWiring, error) {
 		beads, err := wf.Observed(c, bd.ListByLabel("sp:redesign-{loop}-{cycle}"))
 		if err != nil {
@@ -349,7 +361,19 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 				return beadWiring{}, err
 			}
 		}
-		return resolveBeadWiring(wf.ComputedOf(c, filed).Plan, beads, tree, in)
+		w, err := resolveBeadWiring(wf.ComputedOf(c, filed).Plan, beads, tree, in)
+		if err != nil || len(w.Supersedes) == 0 {
+			return w, err
+		}
+		// A superseded bead's open dependents move onto its replacement (item
+		// 85): the dependency rows are in the gate's tree read.
+		gt, err := readGateTree(c, wireTree)
+		if err != nil {
+			return beadWiring{}, err
+		}
+		w.Deps = append(w.Deps, repointDependents(gt, w.Supersedes, w.Deps)...)
+		w.Facts = inheritFacts(gt, w.Supersedes, w.Facts)
+		return w, nil
 	})
 	specRead := shell.Observe(shell.Run("bash", "-c", receiptReadScript, "spec", SpecPath).In("{integrationWorktree}"))
 	diffRead := shell.Observe(shell.Run("bash", "-c", amendDiffScript, "amend-diff", "{lastGood}", amendSpecPathspec, SpecPath).In("{integrationWorktree}"))
@@ -577,7 +601,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	// A bead that failed to file or to wire is past the specs commit: stop
 	// forward as unfiled. The commit itself is checked by SpecsCommitted.
 	filedChk := edgeCheck[FiledChecked](d, wire, unfiled)
-	wiredChk := edgeCheck[WiredChecked](d, delta, unfiled)
+	wiredChk := edgeCheck[WiredChecked](d, graphGateState[RedesignGated](d, "{epic}", delta, unfiled), unfiled)
 	wireBase := filed.To(filedChk, "beads filed")
 	toWire := wireBase.With(bd.UpdateStatus(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "reopen"), "{epic}", bd.Open), bd.Create(wf.KeyOf("bd", label, "{epic}", "{work.parent}", "{work.title}"), issue))
 	filedGiveUp := filed.To(unfiled, "bead filing exhausted after the specs commit: stop, record stays specs-committed")
@@ -606,7 +630,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	}, toWire, noWork)
 
 	// beads-wire
-	wire.Observes(bd.ListByLabel(label), bd.ListByLabel("sp:{epic}"))
+	wire.Observes(bd.ListByLabel(label), bd.ListByLabel("sp:{epic}"), wireTree)
 	wireGiveUp := wire.To(unfiled, "bead wiring exhausted after the specs commit: stop, record stays specs-committed")
 	wire.Retry(wf.Retry[BeadsWire](wf.Const(2), wireGiveUp))
 	roastBase := wire.To(wiredChk, "beads blocked on the items they consume")
@@ -620,10 +644,14 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		for _, r := range w.Supersedes {
 			effs = append(effs, bd.Supersede(wf.KeyOf("redesign", in.EpicID, string(in.Loop), fmt.Sprint(in.Cycle), "supersede", r.Old, r.Replacement), r.Old, r.Replacement))
 		}
+		for _, f := range w.Facts {
+			effs = append(effs, factsEffect(wf.KeyOf("redesign", in.EpicID, string(in.Loop), fmt.Sprint(in.Cycle), "facts", f.ID), f))
+		}
 		return roastBase.With(effs...)
 	}, roastBase.With(bd.DepAdd(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "dep", "{work.id}", "{blocker.id}"),
 		"{work.id}", "{blocker.id}", "blocked-by {blocker.id}: consumes {blocker.title}"),
-		bd.Supersede(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "supersede", "{old.id}", "{replacement.id}"), "{old.id}", "{replacement.id}")))
+		bd.Supersede(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "supersede", "{old.id}", "{replacement.id}"), "{old.id}", "{replacement.id}"),
+		factsEffect(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "facts", "{work.id}"), beadFacts{ID: "{work.id}"})))
 
 	// amend design roast: nothing aborts after the specs commit (bead filing
 	// ends in RedesignUnfiled, a forward stop), so every child verdict ends the
@@ -816,13 +844,18 @@ func resolveBeadWiring(plan BeadPlan, beads, tree []bd.Issue, in RedesignInput) 
 	if err != nil {
 		return beadWiring{}, err
 	}
-	out := beadWiring{Deps: deps}
-	if in.Loop != LoopDesign {
-		return out, nil
-	}
 	ids, err := filedIDs(plan, beads, in)
 	if err != nil {
 		return beadWiring{}, err
+	}
+	out := beadWiring{Deps: deps}
+	for _, it := range plan.Items {
+		if len(it.Owns)+len(it.Consumes)+len(it.Replaces) > 0 {
+			out.Facts = append(out.Facts, beadFacts{ID: ids[it.Title], Owns: it.Owns, Consumes: it.Consumes, Replaces: it.Replaces})
+		}
+	}
+	if in.Loop != LoopDesign {
+		return out, nil
 	}
 	for _, r := range plan.Supersedes {
 		replacement := ids[r.Replacement]

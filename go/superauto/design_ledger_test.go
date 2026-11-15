@@ -48,7 +48,7 @@ func TestDesignFixLedger(t *testing.T) {
 func designLedgerWorld(t *testing.T, l *Ledger, onRead func(*Ledger), leaves ...bd.Issue) (*wftest.World, *[]bd.Issue) {
 	w := designWorld(leaves...)
 	var created []bd.Issue
-	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		if d.Adapter == "shell" && d.Op == "run" {
 			if argv, _ := json.Marshal(d.Args["argv"]); strings.Contains(string(argv), `"findings"`) {
 				onRead(l)

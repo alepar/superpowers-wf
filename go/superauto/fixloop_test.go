@@ -66,7 +66,7 @@ func TestFixLoopLedgerHooks(t *testing.T) {
 	epicBeads := bd.ListByLabel("sp:e1")
 	var exit LedgerExitStates
 	fl := FixLoop(d, FixLoopInputs{
-		Round: round, Epic: func(wf.Ctx) string { return "e1" }, Code: code,
+		Round: round, Epic: func(wf.Ctx) string { return "e1" }, EpicTemplate: "e1", Code: code,
 		CodeInput: func(inv func(c wf.Ctx) string) func(c wf.Ctx) CodeInput {
 			return func(c wf.Ctx) CodeInput { return CodeInput{EpicID: "e1", InvocationID: inv(c)} }
 		},
@@ -88,8 +88,8 @@ func TestFixLoopLedgerHooks(t *testing.T) {
 	fl.ReenterCode.Exits(wf.OnExit[CodeDrained](fl.ReenterCode.To(exit.Check, "drained: the exit")))
 	d.SetPolicy(wf.Policy(exit.Policy))
 
-	w := wftest.NewWorld()
-	wftest.OnRead(w, func(desc wf.ObservationDesc) (json.RawMessage, bool) {
+	w := newGateWorld()
+	gateOnRead(w, func(desc wf.ObservationDesc) (json.RawMessage, bool) {
 		switch desc.Adapter + "." + desc.Op {
 		case "shell.run":
 			argv, _ := desc.Args["argv"].([]any)
@@ -141,7 +141,7 @@ func TestFixLoopLedgerHooks(t *testing.T) {
 		}
 	})
 	tr := wftest.New(d, wftest.WithOptions(exitTestOptions{Autonomous: true}),
-		wftest.WithParams(map[string]string{"records": "records", "workdir": "."}), wftest.WithWorld(w), wftest.WithTB(t)).Run(wftest.Resume())
+		wftest.WithParams(map[string]string{"records": "records", "workdir": ".", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}), wftest.WithWorld(w), wftest.WithTB(t)).Run(wftest.Resume())
 	if tr.Terminal() != "FLDone" {
 		t.Fatalf("terminal %q, route %v", tr.Terminal(), tr.Route())
 	}

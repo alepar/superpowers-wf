@@ -426,7 +426,7 @@ func TestFinalRevMergesIntoTheLedger(t *testing.T) {
 	ap, _ := Apply(mustEntry(t, l, ReviewInput(fixed).ID), "spw-1", "tip")
 	l = l.Update(ap)
 
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	trk := newTracker(w, trackedBead{ID: "t1"})
 	ledgerPath := snapshotFixturePath("", "/records/"+FindingsPath)
 	trk.files[ledgerPath] = []byte(l.Render())

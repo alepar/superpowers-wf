@@ -138,7 +138,7 @@ func repairWorldWithWriteFailure(t *testing.T, r *topRun, failure sweepWriteFail
 			}
 		}
 	})
-	wftest.OnRead(r.world, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+	gateOnRead(r.world, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		if hook := rInvalidReads[r.world]; hook != nil {
 			if raw, ok := hook(d); ok {
 				return raw, true

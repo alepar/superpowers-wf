@@ -107,7 +107,7 @@ func localDesignSteps() []wftest.Step {
 
 func runLocalDesign(t *testing.T, w *wftest.World, steps ...wftest.Step) *wftest.Trace {
 	t.Helper()
-	return wftest.New(localDesignHarness(), wftest.WithWorld(w), wftest.WithTB(t), wftest.WithParams(map[string]string{"records": "/records", NetworkParam: "available", "skillsRoot": skillsRootFor(t), "workdir": "/wt"})).Run(steps...)
+	return wftest.New(localDesignHarness(), wftest.WithWorld(w), wftest.WithTB(t), wftest.WithParams(map[string]string{"records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "skillsRoot": skillsRootFor(t), "workdir": "/wt"})).Run(steps...)
 }
 
 func localMarkerClears(w *wftest.World) int {
@@ -124,7 +124,7 @@ func localMarkerClears(w *wftest.World) int {
 func TestDesignLocalFailuresRetainMarker(t *testing.T) {
 	for _, point := range []string{"commit", "sync", "promotion"} {
 		t.Run(point, func(t *testing.T) {
-			w := wftest.NewWorld()
+			w := newGateWorld()
 			steps := localDesignSteps()
 			switch point {
 			case "commit":
@@ -150,7 +150,7 @@ func TestDesignLocalFailuresRetainMarker(t *testing.T) {
 func TestDesignLocalResumeDoesNotDuplicateEffects(t *testing.T) {
 	for i, point := range []string{"commit", "sync", "promotion"} {
 		t.Run(point, func(t *testing.T) {
-			w := wftest.NewWorld()
+			w := newGateWorld()
 			steps := localDesignSteps()
 			after := []int{1, 2, 4}[i]
 			adapter, op := "shell", "run"
@@ -183,7 +183,7 @@ func TestDesignLocalResumeDoesNotDuplicateEffects(t *testing.T) {
 }
 
 func TestDesignLocalIssuesUseBoundedFreshReviews(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	steps := localDesignSteps()[:3]
 	for i := 0; i < 3; i++ {
 		steps = append(steps, wftest.SubmitAt("LocalPromoReview", promoOut{Status: promoIssues}))
@@ -263,7 +263,10 @@ func testDesignNestedVisits(t *testing.T, missingDepth bool, policy ...string) {
 			tree = append(tree, epic("e1.1.1", "e1.1", 2, 1, "sp:e1", "sp:needs-design"))
 		}
 	})
-	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		if out, ok := soundGateRead(d); ok {
+			return out, true
+		}
 		if d.Adapter == "bd" && d.Op == "list" {
 			rows := []bd.Issue{}
 			for _, x := range tree {
@@ -445,5 +448,51 @@ func TestDesignLocalSelectionValidation(t *testing.T) {
 				t.Fatal("invalid local selection admitted")
 			}
 		})
+	}
+}
+
+// hermes-ds 2b: a promoted single-file task re-decomposed into one child that
+// owns the same file is refused in place by the graph gate, and the repaired
+// tree (the epic demoted back, its copy closed) is accepted on the same attempt.
+func TestDesignLocalCopyOfItselfIsRefused(t *testing.T) {
+	w := newGateWorld()
+	reads := 0
+	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		if gateReadArgs(d) == nil {
+			return nil, false
+		}
+		reads++
+		if reads == 1 {
+			return gateRead(d,
+				dumpBead("child", "Buffer methods", func(b map[string]any) { b["issue_type"], b["parent"] = "epic", "root" }, meta(metaOwns, "buffer.go")),
+				dumpBead("child.1", "Buffer methods", func(b map[string]any) { b["parent"] = "child" }, meta(metaOwns, "buffer.go")))
+		}
+		return gateRead(d, dumpBead("child", "Buffer methods", func(b map[string]any) { b["parent"] = "root" }, meta(metaOwns, "buffer.go")),
+			dumpBead("child.1", "Buffer methods", func(b map[string]any) { b["parent"] = "child"; b["status"] = "closed" }))
+	})
+	steps := localDesignSteps()
+	tr := runLocalDesign(t, w, append(steps[:3:3], steps[2:]...)...)
+	var refusals []string
+	for _, r := range tr.Journal() {
+		if r.Kind == wf.JournalSubmissionRefused {
+			var d wf.SubmissionRefusedData
+			if err := json.Unmarshal(r.Data, &d); err != nil {
+				t.Fatal(err)
+			}
+			refusals = append(refusals, d.Reasons...)
+		}
+	}
+	got := strings.Join(refusals, "\n")
+	for _, want := range []string{
+		`gate: no-progress epic has a single child · child "Buffer methods"; child.1 "Buffer methods"`,
+		`gate: no-progress promoted task owns one file buffer.go · child "Buffer methods"`,
+		"demote the epic back to a task",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("refusal lacks %q:\n%s", want, got)
+		}
+	}
+	if reads < 2 {
+		t.Errorf("gate reads = %d, want the refused submission's and the accepted one's", reads)
 	}
 }

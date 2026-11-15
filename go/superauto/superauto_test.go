@@ -687,9 +687,9 @@ func newTopRun(t *testing.T) *topRun {
 		measurementExecutableParam: "/fixture/super", // wftest owns the shell command result
 		"slug":                     "demo", "goal": "demo goal", "runTag": "t1", "tools": "subagents", "skillVersion": "6.8",
 		"records": "/records", SkillsRootParam: sk, "repo": "/repo", "base": "main", "pluginRepo": "o/p", "pluginRef": "v6.8",
-		"upstream-repo": "o/r", SuiteParam: "go test ./...", NetworkParam: "available",
+		"upstream-repo": "o/r", SuiteParam: "go test ./...", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "",
 	}}
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	wftest.Set(w, bd.Ready(""), []bd.Issue{})
 	noLedgerYet(w, "/records", topWT, "tip1")
 	wftest.Set(w, bd.CloseEligible("E1"), []string{"E1"})

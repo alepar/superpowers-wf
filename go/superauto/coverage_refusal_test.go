@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
 )
 
 // TestCoverageRefusalRecoversOnSameAttempt drives the real super-auto
@@ -19,7 +18,7 @@ func TestCoverageRefusalRecoversOnSameAttempt(t *testing.T) {
 	d := Definition()
 	r := newTopRun(t)
 	r.params[SkillsRootParam] = skillsRootFor(t)
-	wftest.OnRead(r.world, designScriptReads)
+	gateOnRead(r.world, designScriptReads)
 	h := newHarness(t, d, r.world)
 	run, err := h.e.Run(d, r.params, Options{SkipPlanRoast: true})
 	if err != nil {

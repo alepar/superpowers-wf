@@ -24,6 +24,10 @@ type (
 	LedgerToFixer    struct{}
 	LedgerToOnward   struct{}
 	LedgerToDecision struct{}
+	// The graph gate states behind them (graphgate_wire.go).
+	LedgerFixerGated    struct{}
+	LedgerOnwardGated   struct{}
+	LedgerDecisionGated struct{}
 )
 
 // FindingDecision answers (spec I4).
@@ -478,14 +482,18 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 
 	// The visit's edges. The declared candidate carries the template effects;
 	// the route closure returns the same edge with the visit's content.
-	toDecision := edgeCheck[LedgerToDecision](d, gate, in.Restart)
-	toOnward := edgeCheck[LedgerToOnward](d, in.Onward, in.Restart)
+	// The kept entries' beads join the epic's tree, so every way out passes
+	// the graph gate (graph-gate A3, spw-20p). The epic template is the one
+	// EpicBeads lists ("sp:<epic>").
+	epic := strings.TrimPrefix(fmt.Sprint(in.EpicBeads.Desc().Args["label"]), "sp:")
+	toDecision := edgeCheck[LedgerToDecision](d, graphGateState[LedgerDecisionGated](d, epic, gate, in.Restart), in.Restart)
+	toOnward := edgeCheck[LedgerToOnward](d, graphGateState[LedgerOnwardGated](d, epic, in.Onward, in.Restart), in.Restart)
 	decideBase := check.To(toDecision, "undecided escalations: FindingDecision")
 	onwardBase := check.To(toOnward, "no open work: onward")
 	declaredWrite := ledgerWriteEffect(ledgerWriteKey("exit-{site}", "{seq}", "{hash}"), NewLedger())
 	var toFixer *wf.Compute[LedgerToFixer, edgeChecked]
 	if in.Fixer != nil {
-		toFixer = edgeCheck[LedgerToFixer](d, in.Fixer, in.Restart)
+		toFixer = edgeCheck[LedgerToFixer](d, graphGateState[LedgerFixerGated](d, epic, in.Fixer, in.Restart), in.Restart)
 	}
 	decl := []wf.Edge[LedgerCheck]{
 		decideBase.With(declaredWrite, coverageFileEffect(wf.KeyOf("finding-decision", "{site}", "{seq}"), inRecords(FindingDecisionPath), "{decision}")),

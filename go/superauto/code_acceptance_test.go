@@ -47,7 +47,7 @@ func TestStandaloneCodeEntryOwnsAcceptance(t *testing.T) {
 	s := wf.NewTerminal[CodeDrained](d, wf.Success)
 	wf.Yield(s, func(c wf.Ctx) CodeResult { return CodeResult{Outcome: CodeDrainedOutcome} })
 	child := wf.Typed[CodeInput, CodeResult](d)
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	noLedgerYet(w, "/records", "/wt", "client1")
 	wftest.Exit(w, 0, "bash", "-c", runMDCreateScript)
 	wftest.Set(w, bd.Ready(""), []bd.Issue{})
@@ -85,7 +85,7 @@ func TestCallerCodeNeverClosesRoot(t *testing.T) {
 	for _, deferred := range []bool{false, true} {
 		for _, verdict := range []string{"ready", "not ready (caller repairs)"} {
 			t.Run(fmt.Sprint(deferred)+"/"+verdict, func(t *testing.T) {
-				w := wftest.NewWorld()
+				w := newGateWorld()
 				newTracker(w)
 				steps := []wftest.Step{}
 				if !deferred {
@@ -247,7 +247,7 @@ func standaloneWorld(t *testing.T, defect string, snapshots ...*standaloneSnapsh
 		producer = nil
 	}
 	receiptRaw, _ := json.Marshal(receipt)
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	noLedgerYet(w, "/records", "/wt", "client1")
 	wftest.Set(w, bd.ListByLabel("sp:E1"), []bd.Issue{})
 	files := make(codeSnapshotFiles)
@@ -288,7 +288,7 @@ func standaloneWorld(t *testing.T, defect string, snapshots ...*standaloneSnapsh
 		suiteExit(w, 1)
 	}
 	stamps, frontier, checks := 0, 0, 0
-	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		if raw, ok := files.read(d); ok {
 			return raw, true
 		}

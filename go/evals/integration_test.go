@@ -250,13 +250,17 @@ func offlineJournal(t *testing.T) []wf.JournalRecord {
 		Clock:  func() time.Time { now = now.Add(time.Second); return now },
 		Nonce:  func() string { n++; return fmt.Sprintf("n%04d", n) },
 	})
-	run, err := x.Run(superauto.Definition(), map[string]string{
+	params := map[string]string{
 		"measurementExecutable": testroot.SuperBinary(t, ".."),
 		"slug":                  "tinycalc", "goal": tinycalc.Idea(), "runTag": "t1", "tools": "subagents",
 		"skillVersion": "6.8", "pluginRepo": "offline/none", "pluginRef": "main",
 		superauto.SkillsRootParam: stubRoot, "repo": ".", "base": "main",
-		"sweepCommand": "go test ./...", "test-command": "go test ./...", superauto.NetworkParam: "unknown",
-	}, superauto.Options{Autonomous: true})
+		"sweepCommand": "go test ./...", "test-command": "go test ./...",
+	}
+	for f, v := range superauto.StatedEnvFacts() {
+		params[f] = v
+	}
+	run, err := x.Run(superauto.Definition(), params, superauto.Options{Autonomous: true})
 	if err != nil {
 		t.Fatalf("starting the run: %v", err)
 	}

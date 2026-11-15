@@ -243,9 +243,11 @@ func promoStopEffect(issues []string) wf.Effect {
 }
 
 // designStatusScript writes the terminal status JSON ($1 path, $2 epic id, $3
-// outcome, $4 the promotion stop record, merged in on a stopped outcome when present) through a temp file and a rename.
+// outcome, $4 the promotion stop record and $5 the graph gate's, each merged in
+// on a stopped outcome when present, the gate's last) through a temp file and a rename.
 const designStatusScript = `mkdir -p "$(dirname "$1")" && t=$(mktemp "$1.XXXXXX") || exit 1
 extra='{}'; if [ "$3" = stopped ] && [ -f "$4" ]; then extra=$(cat "$4") || exit 1; fi
+if [ "$3" = stopped ] && [ -n "${5:-}" ] && [ -f "$5" ]; then extra=$(jq -c --argjson a "$extra" '$a + .' "$5") || exit 1; fi
 jq -n --arg epic "$2" --arg outcome "$3" --argjson extra "$extra" '{epic: $epic, outcome: $outcome} + $extra' > "$t" && chmod 644 "$t" && mv "$t" "$1" || { rm -f "$t"; exit 1; }`
 
 // designEpicRecord is the superdesign exit effects: the epic into run.md and
@@ -254,7 +256,7 @@ func designEpicRecord(outcome string) []wf.Effect {
 	return []wf.Effect{
 		topSetField("epic", "{epicId}"),
 		shell.Effect(wf.KeyOf("design-status", "{slug}"), shell.Run("bash", "-c", designStatusScript, "design-status",
-			inRecords(DesignStatusPath), "{epicId}", outcome, inRecords(PromoStopPath))),
+			inRecords(DesignStatusPath), "{epicId}", outcome, inRecords(PromoStopPath), inRecords(GraphGateStopPath))),
 	}
 }
 
@@ -430,12 +432,13 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 	})
 	itemsLedger := ledgerObservation()
 	fixLoop := FixLoop(d, FixLoopInputs{
-		Round:     fixRound,
-		Epic:      epicOf,
-		Code:      codeChild,
-		CodeInput: codeInput,
-		Restart:   blocked,
-		NoWork:    reviewExit.Check,
+		Round:        fixRound,
+		Epic:         epicOf,
+		EpicTemplate: "{epic}",
+		Code:         codeChild,
+		CodeInput:    codeInput,
+		Restart:      blocked,
+		NoWork:       reviewExit.Check,
 		Items: func(c wf.Ctx) ([]topPunchItem, []string, error) {
 			items, deferred := finalReviewItems(lastCode(c))
 			l, err := observedLedger(c, itemsLedger)
@@ -558,10 +561,12 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 			blockers, _ := wf.Observed(c, blockerBeads)
 			in.Resume = heldResumeLine(EntrySuperCode, held, blockers)
 		}
+		elsewhere, _ := wf.Observed(c, verifyElsewhere("{epic}"))
+		in.NotVerified = notVerifiedLines(elsewhere)
 		return topReportOut{Report: composeReport(in), Handback: composeHandback(in)}, nil
 	}
 	render := wf.NewCompute[ReportRender, topReportOut](d, renderValue)
-	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, treeBeadsObs, blockerBeads, reportLedgerObs)
+	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, treeBeadsObs, blockerBeads, reportLedgerObs, verifyElsewhere("{epic}"))
 	report := Invoke[Report](d, ReportStatus, inRecords(RunMDPath), "--tip", "{tip}")
 
 	entryChecked := edgeCheck[ReportEntryChecked](d, statusSnapshot, reportStalled.Cmd)

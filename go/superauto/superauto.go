@@ -1407,10 +1407,12 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			blockers, _ := wf.Observed(c, blockerBeads)
 			in.Resume = heldResumeLine(EntrySuperAuto, held, blockers)
 		}
+		elsewhere, _ := wf.Observed(c, verifyElsewhere("{epicId}"))
+		in.NotVerified = notVerifiedLines(elsewhere)
 		return topReportOut{Report: composeReport(in), Handback: composeHandback(in)}, nil
 	}
 	render := wf.NewCompute[ReportRender, topReportOut](d, renderValue)
-	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, gateBeads, roastResultObs, statusFile, blockerBeads, reportLedgerObs)
+	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, gateBeads, roastResultObs, statusFile, blockerBeads, reportLedgerObs, verifyElsewhere("{epicId}"))
 	// Rendering may add run artifacts, but may not silently change either tested
 	// product input before the successful report. The fresh shared observation
 	// journals its proof without mutating the captured measurement.
@@ -1540,6 +1542,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	fixLoop := FixLoop(d, FixLoopInputs{
 		Round:         roastCodeRound,
 		Epic:          epicOf,
+		EpicTemplate:  "{epicId}",
 		Code:          codeChild,
 		CodeInput:     codeInput,
 		Restart:       stopRestart,
@@ -1792,8 +1795,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// it to the final-SHA gate, the fix-regression bead still filed.
 	// A fix-regression bead that failed to file leaves the regression pass with
 	// nothing to fix: the run stops for a restart, as for the fix beads below.
-	regFiledChk := edgeCheck[RegressionFiled](d, regression, stopRestart)
-	regBlockedFiledChk := edgeCheck[RegressionBlockedFiled](d, codeExit.Check, stopRestart)
+	regFiledChk := edgeCheck[RegressionFiled](d, graphGateState[RegressionGated](d, "{epicId}", regression, stopRestart), stopRestart)
+	regBlockedFiledChk := edgeCheck[RegressionBlockedFiled](d, graphGateState[RegressionBlockedGated](d, "{epicId}", codeExit.Check, stopRestart), stopRestart)
 	toRegression := regItems.To(regFiledChk, "converged with [fix-regression]: file only those")
 	regressionBlocked := regItems.To(regBlockedFiledChk, "converged with [fix-regression], collection gap retained: re-entry blocked")
 	// The declared candidates keep the template bead for render and hash; the
@@ -2126,7 +2129,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	sweepFix.Spec(tieredPromptFile(stateOf(d, "SweepFix"), SkillPrompt("super-auto/sweep-fix-prompt.md"), codeLedgerArt, wf.Out(sweepRead), wf.Bound("SUITE_COMMAND", "{suite-command}"), wf.Bound("WORKTREE", "{workspace}/{integrationWorktree}"), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("MEASUREMENT", inRecords("suite-receipt.json"))), wf.Retry[SweepFix](wf.Const(2), sweepFix.To(stalled.Cmd, "diagnosis unavailable")).
 		OnClass(wf.Blocked, sweepFix.To(stalled.Cmd, "sweep fix blocked: diagnosis unavailable")))
 	sweepFix.RouteCases(topNext[SweepFix, topSweepFixOut](sweepFix.To(diagnosis, "diagnosis only; re-read the receipt before filing")))
-	filedCheck := edgeCheck[SweepRepairFiled](d, repairBeads, stalled.Cmd)
+	filedCheck := edgeCheck[SweepRepairFiled](d, graphGateState[SweepRepairGated](d, "{epicId}", repairBeads, stalled.Cmd), stalled.Cmd)
 	wf.Consumes(filedCheck, sweepRepairArt)
 	fileRepair := diagnosis.To(filedCheck, "cause-grouped sweep repairs filed")
 	noRepair := diagnosis.To(stalledChecked, "no eligible repair or regression")

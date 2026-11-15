@@ -107,7 +107,7 @@ func TestTaskLeftoversAreSetAside(t *testing.T) {
 // The effect runs in the integration worktree, never the task worktree (which
 // does not exist yet for a fresh task), and before the worktree is cut.
 func TestTaskLeftoversRunsBeforeTheCutInTheWorkspace(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(taskScript(headH1)...)
 	var order []string

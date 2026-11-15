@@ -231,7 +231,7 @@ func TestCodeProgressUsesPlanOrdinal(t *testing.T) {
 }
 
 func TestCodeFailedSnapshotCannotClaimDrained(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	newTracker(w)
 	wftest.Set(w, bd.Show("E1"), bd.Issue{ID: "E1", Status: bd.Closed})
 	wftest.Exit(w, 1, "bash", "-c", codeSnapshotScript)
@@ -272,7 +272,7 @@ func TestCodeSnapshotsAllTerminalPaths(t *testing.T) {
 	}
 	for _, code := range []int{0, 2, 4} {
 		t.Run(fmt.Sprint("no-round-", code), func(t *testing.T) {
-			w := wftest.NewWorld()
+			w := newGateWorld()
 			tracker := newTracker(w)
 			roundSnapshotFiles(t, w, tracker, "")
 			wftest.Set(w, bd.Show("E1"), bd.Issue{ID: "E1", Status: bd.Closed})
@@ -299,7 +299,7 @@ func TestCodeSnapshotsAllTerminalPaths(t *testing.T) {
 
 func TestCodeFinalReviewUsesRealLedger(t *testing.T) {
 	dir := t.TempDir()
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	tracker := newTracker(w, trackedBead{ID: "t1"})
 	roundSnapshotFiles(t, w, tracker, "", dir)
 	tr := wftest.New(codeHarness(true), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(append(taskScript(headH1), wftest.SubmitAt("FinalRev", cleanReview()))...)
@@ -358,7 +358,7 @@ func TestCodeLegacyBucketsPreserveUnknownCleanup(t *testing.T) {
 }
 
 func TestCodeOutageRetainsJustSettledTaskIDs(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	tracker := newTracker(w, trackedBead{ID: "t1"})
 	roundSnapshotFiles(t, w, tracker, "")
 	wftest.Unavailable(w, bd.CloseEligible("E1"))
@@ -466,10 +466,18 @@ func roundSnapshotFiles(t *testing.T, w *wftest.World, tracker *tracker, damage 
 	if len(existingDir) > 0 {
 		dir = existingDir[0]
 	}
-	readyReads := 0
+	// mixed-null: once a round's two tasks have filed their blocker beads,
+	// bd ready fails until the round's snapshot is written, so each round's
+	// settle read errs however many hand-out reads precede it.
+	blockers, failing := 0, false
 	wftest.OnApply(w, func(e wf.ExternalEffect) {
 		if e.Adapter == "bd" && e.Op == "close" {
 			tracker.closed[e.Args["id"].(string)] = true
+		}
+		if e.Adapter == "bd" && e.Op == "create" {
+			if blockers++; blockers%2 == 0 {
+				failing = true
+			}
 		}
 		var argv []string
 		raw, _ := json.Marshal(e.Args["argv"])
@@ -477,6 +485,7 @@ func roundSnapshotFiles(t *testing.T, w *wftest.World, tracker *tracker, damage 
 		if len(argv) < 4 || argv[3] != "code-snapshot" {
 			return
 		}
+		failing = false
 		for i := range argv {
 			argv[i] = strings.Replace(argv[i], "/records/", dir+"/records/", 1) // {records} is bound to /records
 		}
@@ -506,13 +515,12 @@ func roundSnapshotFiles(t *testing.T, w *wftest.World, tracker *tracker, damage 
 			}
 		}
 	})
-	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		if raw, ok := fakeHeadRead(d); ok {
 			return raw, true
 		}
 		if d.Adapter == "bd" && d.Op == "ready" {
-			readyReads++
-			if damage == "mixed-null" && readyReads%3 == 0 {
+			if damage == "mixed-null" && failing {
 				return nil, false
 			}
 			items := []TaskItem{}
@@ -583,7 +591,7 @@ func TestCodeRoundSnapshotProducingEdges(t *testing.T) {
 	}
 	for _, scenario := range []string{"progress", "drained", "blocked", "null-outage", "no-progress"} {
 		t.Run(scenario, func(t *testing.T) {
-			w := wftest.NewWorld()
+			w := newGateWorld()
 			var steps []wftest.Step
 			var tracker *tracker
 			switch scenario {
@@ -633,7 +641,7 @@ func TestCodeRoundSnapshotProducingEdges(t *testing.T) {
 		})
 	}
 	t.Run("budget", func(t *testing.T) {
-		w := wftest.NewWorld()
+		w := newGateWorld()
 		tracker := newTracker(w, trackedBead{ID: "t1"}, trackedBead{ID: "t2"})
 		dir := roundSnapshotFiles(t, w, tracker, "")
 		d := codeHarness(true)
@@ -692,7 +700,7 @@ func TestCodeRoundSnapshotRejectsUnpersistedFacts(t *testing.T) {
 	for _, scenario := range []string{"drained", "progress", "blocked"} {
 		for _, damage := range []string{"effect-failed", "missing", "stale", "malformed", "unreadable", "ledger-missing", "ledger-stale", "ledger-malformed", "ledger-unreadable"} {
 			t.Run(scenario+"/"+damage, func(t *testing.T) {
-				w := wftest.NewWorld()
+				w := newGateWorld()
 				tracker := newTracker(w)
 				steps := []wftest.Step{wftest.Resume()}
 				if scenario == "progress" {

@@ -143,7 +143,7 @@ func TestGitWritingInstructionsCarryGitAuthority(t *testing.T) {
 	check(tr)
 
 	// Rebase, after a merge conflict.
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.ExitOnce(w, 1, "git", "merge-base", "--is-ancestor")
 	steps := append(append(taskScript(headH1), wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseDone, Head: headH2})), finishScript()...)

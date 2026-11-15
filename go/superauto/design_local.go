@@ -218,10 +218,13 @@ func localDesign() wf.Child[LocalDesignInput, LocalDesignResult] {
 		shell.Effect(wf.KeyOf("local-abs-sync", "{localEpicId}"), shell.Run("bash", "-c", localAbsSyncScript, "sync", "{localSpecPath}", "{treeRootId}", "{localEpicId}").In("{workdir}")))
 	keyabs.Route(func(keyAbsOut, wf.Ctx) wf.Edge[LocalKeyAbs] { return absNext }, absNext)
 	inputs := func() []wf.Input {
-		return []wf.Input{wf.ChildInput(), spec, wf.Bound("SPEC_FILE_PATH", inWorktree("{localSpecPath}")), wf.Bound("ROOT_EPIC_TITLE", "{localEpicId}"), wf.Bound("GRAPH_SHAPE_SCRIPT", "{skillsRoot}/super-design/scripts/graph-shape"), wf.Bound("EDGE_RULES_PATH", "{skillsRoot}/super-design/edge-rules.md"), networkInput}
+		return []wf.Input{wf.ChildInput(), spec, wf.Bound("SPEC_FILE_PATH", inWorktree("{localSpecPath}")), wf.Bound("ROOT_EPIC_TITLE", "{localEpicId}"), wf.Bound("GRAPH_SHAPE_SCRIPT", "{skillsRoot}/super-design/scripts/graph-shape"), wf.Bound("EDGE_RULES_PATH", "{skillsRoot}/super-design/edge-rules.md"), networkInput, environmentInput}
 	}
+	// The graph gate over the whole tree (graphgate.go): a local level is
+	// where a promoted task re-decomposes into a copy of itself (hermes-ds 2b).
+	localGate := graphGateCheck(func(designPlan) string { return "{treeRootId}" }, func(p designPlan, _ wf.Ctx) []WorkItem { return p.Items })
 	decompose.Spec(tieredPromptFile(stateOf(d, "LocalDecompose"), SkillPrompt("super-design/decompose-prompt.md"), inputs()...), wf.Retry[LocalDecompose](wf.Const(2), decompose.To(stopped, "local decomposition failed")).
-		OnClass(wf.Blocked, decompose.To(stopped, "local decomposition blocked")))
+		OnClass(wf.Blocked, decompose.To(stopped, "local decomposition blocked")), localGate)
 	treeChecked := edgeCheck[LocalTreeChecked](d, promo, stopped)
 	localTreePath := inRecords("{localEpicId}-tree.json")
 	dump := func(key wf.Key) wf.Effect {
@@ -233,20 +236,20 @@ func localDesign() wf.Child[LocalDesignInput, LocalDesignResult] {
 	decompose.Route(func(designPlan, wf.Ctx) wf.Edge[LocalDecompose] { return treeNext }, treeNext.With(bd.Create(bd.IssueKey("sp:{treeRootId}", "{work.title}"), localIssue)))
 	promo.Spec(tieredPromptFile(stateOf(d, "LocalPromoReview"), SkillPrompt("super-design/promotion-reviewer-prompt.md"), wf.ChildInput(), spec,
 		wf.Bound("SPEC_FILE_PATH", inWorktree("{localSpecPath}")), wf.Bound("spec name", "{localEpicId}"), wf.Bound("for each child task", "Read "+localTreePath+"; judge only direct children of {localEpicId}, with their dependency ids"), wf.Bound("chain of ## Goal sections", "Read ancestorSpecs and rootSpec in the local input"), wf.Bound("specs of already-designed siblings", "Read siblingSpecs in the local input")), wf.Retry[LocalPromoReview](wf.Const(2), promo.To(stopped, "local promotion review failed")).
-		OnClass(wf.Blocked, promo.To(stopped, "local promotion review blocked")))
+		OnClass(wf.Blocked, promo.To(stopped, "local promotion review blocked")), promotionGateCheck("{treeRootId}"))
 	statuses := wf.NewEnum(d, "local-promo-status", promoComplete, promoIssues)
 	repair := repairState[LocalRepair, LocalRepairChecked](d, "LocalRepair", promo, stopped, repairRound, inputs(),
 		"Repair only the preceding promotion review ISSUES. Adopt all existing local children by title and spec; never duplicate or create a sweep.",
 		"local repair failed", "local issues repaired: fresh review",
 		func(c wf.Ctx) wf.Effect {
 			return dump(wf.KeyOf("local-tree-repair", wf.InputOf[LocalDesignInput](c).LocalEpicID, fmt.Sprint(c.Count(repairRound))))
-		}, dump(wf.KeyOf("local-tree-repair", "{localEpicId}", "{round}")))
+		}, dump(wf.KeyOf("local-tree-repair", "{localEpicId}", "{round}")), localGate)
 	promo.RouteCases(wf.Cases[LocalPromoReview, promoOut](func(o promoOut) promoStatus { return o.Status }, statuses, wf.On(promoComplete, promo.To(promote, "local verdicts complete")), wf.On(promoIssues, promo.To(repair, "ISSUES: repair before fresh review"))))
 	// Two repairs follow reviews 1 and 2; the third review's ISSUES takes the over
 	// edge straight to the stop, as at the root: no repair goes unreviewed.
 	wf.MaxVisits(wf.Const(2), repair.To(stopped, "local ISSUES not fixed after three reviews"))
 	wf.MaxVisits(wf.Const(3), promo.To(stopped, "local ISSUES not fixed after three reviews"))
-	promoteChecked := edgeCheck[LocalPromoteChecked](d, clear, stopped)
+	promoteChecked := edgeCheck[LocalPromoteChecked](d, graphGateState[LocalPromoteGated](d, "{treeRootId}", clear, stopped), stopped)
 	promoteBase := promote.To(promoteChecked, "local promotions applied")
 	promotion := func(id string, depth, order int) wf.Effect {
 		return shell.Effect(wf.KeyOf("local-promote", "{localEpicId}", id), shell.Run("bd", "update", id, "-t", "epic", "--set-metadata", fmt.Sprintf("sp_depth=%d", depth), "--set-metadata", fmt.Sprintf("sp_order=%d", order), "--add-label", "sp:needs-design").In("{workdir}"))

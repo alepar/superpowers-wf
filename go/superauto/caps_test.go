@@ -97,6 +97,9 @@ func capWalk(t *testing.T, states []wf.StateView, start string, over map[string]
 		if isEdgeCheck(s) {
 			label = EdgeAppliedLabel // a walk follows the world where every effect applied
 		}
+		if isGraphGate(s) {
+			label = GraphGateSoundLabel // and where every write left the tree sound
+		}
 		if label == "" {
 			return entries, at
 		}

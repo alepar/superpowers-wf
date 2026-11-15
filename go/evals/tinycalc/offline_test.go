@@ -135,9 +135,9 @@ func driveDefOn(t *testing.T, table oracle.Table, dir, stateDir string, d *wf.De
 	}
 	// ./super run derives the environment facts by probing; the offline eval
 	// states them, so no run depends on the host's network.
-	for _, f := range []string{superauto.NetworkParam, superauto.ToolchainCacheParam} {
+	for f, v := range superauto.StatedEnvFacts() {
 		if _, ok := params[f]; !ok {
-			params[f] = "unknown"
+			params[f] = v
 		}
 	}
 	reg := wf.NewAdapters()

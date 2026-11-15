@@ -1044,8 +1044,8 @@ const blockerDescription = "Blocked task: {id}\n" +
 	"What to do: clear the cause above (grant the access, approve the action or decide the scope it names), " +
 	"or amend the task bead {id} with what its implementer needs. Then close this bead: it blocks {id}, " +
 	"so closing it makes {id} ready again.\n\n" +
-	"Resume: once this bead is closed, run the run's own `super run` command again. A run that has ended " +
-	"continues as a successor from its code phase and picks {id} up; a run still waiting resumes in place."
+	"Resume: close this bead; {id} is offered at the coordinator's next `next` while the run is going, or by " +
+	"the run's own `super run` command if the run has ended (it continues as a successor from its code phase)."
 
 // taskChild is the per-task loop the Round Map instantiates for each ready
 // bead: implementer, task review, one fix pass, a single-flight merge (a

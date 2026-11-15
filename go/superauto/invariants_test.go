@@ -1629,7 +1629,7 @@ func TestNothingBypassesTheCodeRoastLedgerExit(t *testing.T) {
 				continue
 			}
 			switch {
-			case s.Name == "LedgerToOnward":
+			case s.Name == "LedgerToOnward", s.Name == "LedgerOnwardGated": // the exit's edge check and its graph gate
 			case s.Name == "RoastCode" && strings.HasPrefix(e.Label, "skipCodeRoast"):
 			default:
 				t.Errorf("%s edge %q enters FinalSHAGate past the code-roast ledger exit", s.Name, e.Label)

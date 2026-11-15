@@ -19,7 +19,10 @@ Task tool (general-purpose), model tier: strong:
 
     You are read-only. Read the dump below and use `bd show` / `bd list` as needed. Edit
     nothing, add or remove no edges, create no beads. Your output is a list of proposed changes
-    the caller verifies and applies.
+    the caller verifies and applies. The missing blocker edges you report as `adds` are applied
+    by the caller with no human in the loop: an added blocker only makes the order stricter. A
+    graph gate refuses an add that would form a cycle or make a producer wait on its consumer;
+    drop the add it names and resubmit.
 
     ## Graph numbers (from scripts/graph-shape)
     [GRAPH_SHAPE_OUTPUT — verbatim: the `shape:` line, one `edge:` line per candidate with the
@@ -43,6 +46,9 @@ Task tool (general-purpose), model tier: strong:
       repoint it at the earliest producer.
     - The critical-path beads: consecutive beads that are chained only because they declare the
       same file. That is a proposal (split the file, or a seam contract), not an edge change.
+    - A missing edge: a bead that consumes a boundary another bead owns (its `sp_consumes`
+      metadata, or its `consumes:` line) and does not wait on that owner, directly or through a
+      chain. That is an `add`: the consumer is blocked by the owner, with the artifact named.
     - A bead whose acceptance criteria or description name the host the run executes on (tests
       may use the network, reuse the standard build cache, a cache path, a sandbox mode) instead
       of behaviour. That is a
@@ -67,6 +73,11 @@ Task tool (general-purpose), model tier: strong:
     expected: depth <D>→<D'> · width <W>→<W'>   (if every safe change is applied)
     recommendation: <one or two sentences: which changes matter most, and why>
 
+    add: <dependent> <- <blocker> · <the artifact the dependent consumes>
+
     One `change:` line per `edge:` line in the numbers above, in the same order; `proposal:`
-    lines only when you found one.
+    and `add:` lines only when you found one.
+
+    Your result also carries every `add:` line as an entry of `adds`: `dependent` and
+    `blocker` (bead ids) and `artifact`.
 ```

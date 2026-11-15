@@ -1,6 +1,7 @@
 package superauto
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -198,14 +199,14 @@ func redesignHarness(loops ...LoopKind) *wf.Def {
 }
 
 func redesignWorld() *wftest.World {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	created := false
 	wftest.OnApply(w, func(e wf.ExternalEffect) {
 		if e.Op == "create" {
 			created = true
 		}
 	})
-	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		if d.Adapter == "bd" && d.Op == "list" && strings.HasPrefix(fmt.Sprint(d.Args["label"]), "sp:redesign-") && !created {
 			return json.RawMessage(`[]`), true
 		}
@@ -265,7 +266,7 @@ func runRedesign(t *testing.T, w *wftest.World, filed shell.Result, steps ...wft
 	t.Helper()
 	root := skillsRootFor(t)
 	wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.md").In("/wt")), filed)
-	params := map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", "skillsRoot": root}
+	params := map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "skillsRoot": root}
 	return wftest.New(redesignHarness(), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 }
 
@@ -702,7 +703,7 @@ func TestRedesignAmendEffects(t *testing.T) {
 			root := skillsRootFor(t)
 			raw := `{"items":[{"title":"Replace","description":"owns cache","parent":"e1.2"}],"supersedes":[{"old":"old","replacement":"Replace"}]}`
 			wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-"+string(loop)+"-1.md").In("/wt")), shell.Result{Stdout: raw})
-			tr := wftest.New(redesignHarness(loop), wftest.WithParams(map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", "skillsRoot": root}), wftest.WithWorld(w), wftest.WithTB(t)).Run(amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "r.md"))
+			tr := wftest.New(redesignHarness(loop), wftest.WithParams(map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "skillsRoot": root}), wftest.WithWorld(w), wftest.WithTB(t)).Run(amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "r.md"))
 			if tr.Terminal() != "RedesignApplied" {
 				t.Fatalf("terminal %s: %v", tr.Terminal(), tr.Route())
 			}
@@ -964,7 +965,7 @@ func TestRedesignRejectsUnresolvedSupersedes(t *testing.T) {
 
 func TestRedesignReplayAdoptsParentQualifiedCycleTitle(t *testing.T) {
 	w := redesignWorld()
-	wftest.OnRead(w, redesignLedgerReads)
+	gateOnRead(w, redesignLedgerReads)
 	wftest.Set(w, bd.ListByLabel("sp:redesign-design-1"), []bd.Issue{{ID: "already-filed", Title: "Replace", Parent: "e1.2"}, {ID: "other", Title: "Replace", Parent: "other"}})
 	var plan BeadPlan
 	if err := json.Unmarshal([]byte(`{"items":[{"title":"Replace","parent":"e1.2"}],"supersedes":[{"old":"old","replacement":"Replace"}]}`), &plan); err != nil {
@@ -1035,7 +1036,7 @@ func TestAmendSupersededReplayPreservesTreeMembership(t *testing.T) {
 	for _, parent := range []string{"", "e1", "e1.2"} {
 		t.Run("parent="+parent, func(t *testing.T) {
 			w := redesignWorld()
-			wftest.OnRead(w, redesignLedgerReads)
+			gateOnRead(w, redesignLedgerReads)
 			wftest.Set(w, bd.Show("e1"), bd.Issue{ID: "e1", Type: "epic"})
 			wftest.Set(w, bd.ListByLabel("sp:e1"), []bd.Issue{{ID: "e1.2", Type: "epic", Parent: "e1"}, {ID: "old", Type: "task", Parent: "e1.2", Status: bd.Closed}})
 			selected := parent
@@ -1145,7 +1146,7 @@ func TestDesignRoastResetsCarriedFindingsOnlyAfterAppliedRedesign(t *testing.T) 
 			steps := append(designThroughCoverage(), firstRound, redesignStep)
 			steps = append(steps, c.steps...)
 			steps = append(steps, roastRound(Converged, 0, "/records/demo-roast-design-3.md"), wftest.SubmitAt("GraphJudge", graphProposal{Applied: 1, Proposed: 1}))
-			params := map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", "skillsRoot": root, "workdir": "/wt"}
+			params := map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "skillsRoot": root, "workdir": "/wt"}
 			tr := wftest.New(designHarness(""), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(params),
 				wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 			ins := designRoastInputs(t, tr)
@@ -1156,5 +1157,50 @@ func TestDesignRoastResetsCarriedFindingsOnlyAfterAppliedRedesign(t *testing.T) 
 				t.Errorf("roast after the step-back carries %d confirmed findings, want %d: %+v", got, c.kept, ins[len(ins)-1].Disposition)
 			}
 		})
+	}
+}
+
+// Item 85 through a deterministic writer: the redesign supersedes a bead and
+// leaves a dependent blocked by it, not by its replacement. The gate after
+// BeadsWire refuses the tree and the cycle stops as unfiled, with the
+// findings recorded for the report.
+func TestRedesignDanglingDependencyStopsAtTheGate(t *testing.T) {
+	w := redesignWorld()
+	created := false
+	wftest.OnApply(w, func(e wf.ExternalEffect) { created = created || e.Op == "create" })
+	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		if gateReadArgs(d) == nil {
+			if d.Adapter == "bd" && d.Op == "list" && strings.HasPrefix(fmt.Sprint(d.Args["label"]), "sp:redesign-") && !created {
+				return json.RawMessage(`[]`), true
+			}
+			return redesignLedgerReads(d)
+		}
+		return gateRead(d,
+			dumpBead("e1.12", "old transport", func(b map[string]any) {
+				b["status"] = "closed"
+				b["dependencies"] = []any{map[string]any{"depends_on_id": "e1.20", "type": "supersedes"}}
+			}),
+			dumpBead("e1.20", "new transport"),
+			dumpBead("e1.19", "client", blocks("e1.12")))
+	})
+	one := BeadPlan{Items: []WorkItem{{Title: "t1", Description: "d1", BlockedBy: []string{"t0"}}}}
+	tr := runRedesign(t, w, planOut(t, one), amendDraft(AmendWritten, "last-good"))
+	if got := tr.Terminal(); got != "RedesignUnfiled" {
+		t.Fatalf("terminal %q, want RedesignUnfiled; route %v", got, tr.Route())
+	}
+	if !slices.Contains(tr.Route(), "redesign-cycle/RedesignGated") {
+		t.Fatalf("route %v does not pass the gate", tr.Route())
+	}
+	var record string
+	for _, e := range wftest.Applied(w) {
+		if strings.HasPrefix(fmt.Sprint(e.Key), "graph-gate-stop/") {
+			b, _ := json.Marshal(e.Args)
+			record = string(b)
+		}
+	}
+	want, _ := json.Marshal([]string{`gate: dangling-dependency superseded by e1.20 · e1.19 "client"; e1.12 "old transport"; e1.20 "new transport"`})
+	enc := base64.StdEncoding.EncodeToString(want)
+	if !strings.Contains(record, enc) || !strings.Contains(record, GraphGateStopPath) {
+		t.Fatalf("graph-gate-stop effect %s, want the dangling line recorded in %s", record, GraphGateStopPath)
 	}
 }

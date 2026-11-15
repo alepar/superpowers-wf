@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
 )
 
 // The super-auto status tests moved here from the engine's
@@ -48,8 +47,8 @@ func checkRendered(t *testing.T, st wf.RunStatus) string {
 
 func TestEngineStatusSuperautoFutureAndLowerBound(t *testing.T) {
 	d := Definition()
-	w := wftest.NewWorld()
-	wftest.OnRead(w, func(o wf.ObservationDesc) (json.RawMessage, bool) {
+	w := newGateWorld()
+	gateOnRead(w, func(o wf.ObservationDesc) (json.RawMessage, bool) {
 		if o.Adapter == "gh" {
 			return json.RawMessage(`{"version":"v"}`), true
 		}

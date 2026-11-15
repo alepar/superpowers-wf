@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -40,14 +41,15 @@ const (
 // brainstorms and the decompositions, root and local.
 var networkInput = wf.Bound("NETWORK", "{"+NetworkParam+"}")
 
-// envFactParams are the two derived fact params every entry takes.
+// envFactParams are the derived fact params every entry takes: network,
+// toolchainCache and the host facts the graph gate reads (hostFactParams).
 func envFactParams() []wf.ParamSpec {
-	return []wf.ParamSpec{
+	return append([]wf.ParamSpec{
 		{Name: NetworkParam, Value: "available|unavailable|unknown", Source: "one probe of the module proxy or registry the workspace's toolchain uses",
 			AtCreation: true, Derive: func(rc wf.RunContext) (string, error) { return deriveNetworkFact(rc.Workspace), nil }},
 		{Name: ToolchainCacheParam, Value: "writable|not writable|unknown", Source: "a write probe of the toolchain's build cache (Go: go env GOCACHE)",
 			AtCreation: true, Derive: func(rc wf.RunContext) (string, error) { return deriveToolchainCacheFact(rc.Workspace), nil }},
-	}
+	}, hostFactParams()...)
 }
 
 // deriveNetworkFact probes the registry of the workspace's toolchain.
@@ -159,4 +161,12 @@ func goEnv(workspace string) map[string]string {
 		return env
 	}
 	return map[string]string{"GOPROXY": os.Getenv("GOPROXY"), "GOCACHE": os.Getenv("GOCACHE")}
+}
+
+// StatedEnvFacts are the environment facts a run that probes nothing states:
+// network and toolchain cache unknown, this host's os and arch, no devices.
+// Offline evals and tests pass them so no run depends on the host's network.
+func StatedEnvFacts() map[string]string {
+	return map[string]string{NetworkParam: factUnknown, ToolchainCacheParam: factUnknown,
+		HostOSParam: runtime.GOOS, HostArchParam: runtime.GOARCH, DevicesParam: ""}
 }

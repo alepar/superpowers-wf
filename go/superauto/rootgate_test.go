@@ -251,7 +251,7 @@ var finishWorldSetup func(*wftest.World)
 func finishLedgerIs(t *testing.T, text string) {
 	t.Helper()
 	finishWorldSetup = func(w *wftest.World) {
-		wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 			if argv, _ := json.Marshal(d.Args["argv"]); d.Adapter == "shell" && strings.Contains(string(argv), `"findings"`) {
 				out, _ := json.Marshal(shell.Result{Stdout: text})
 				return out, true

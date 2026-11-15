@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
 )
 
 // TestSuperautoStatusListsFutureSteps starts the real super-auto definition
@@ -13,8 +12,8 @@ import (
 // agent declares a Retry exhausted edge besides its route.
 func TestSuperautoStatusListsFutureSteps(t *testing.T) {
 	d := Definition()
-	w := wftest.NewWorld()
-	wftest.OnRead(w, func(o wf.ObservationDesc) (json.RawMessage, bool) {
+	w := newGateWorld()
+	gateOnRead(w, func(o wf.ObservationDesc) (json.RawMessage, bool) {
 		if o.Adapter == "gh" {
 			return json.RawMessage(`{"version":"v"}`), true
 		}

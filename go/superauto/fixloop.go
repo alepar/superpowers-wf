@@ -44,8 +44,11 @@ type (
 type FixLoopInputs struct {
 	// Round is the caller's round counter; FixLoop reads it and never raises it.
 	Round wf.Counter
-	// Epic returns the epic bead id.
-	Epic func(c wf.Ctx) string
+	// Epic returns the epic bead id; EpicTemplate is the same id as the
+	// template the caller's def binds ("{epicId}", "{epic}"), for the graph
+	// gate's tree read.
+	Epic         func(c wf.Ctx) string
+	EpicTemplate string
 	// Code is the code child ReenterCode runs, and CodeInput builds its input
 	// from the invocation id FixLoop derives from the round.
 	Code      wf.Child[CodeInput, CodeResult]
@@ -263,7 +266,7 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 		bd.UpdateStatus(wf.KeyOf("fix", "reopen", "{epicId}", "{round}"), "{epicId}", bd.Open),
 		bd.Create(bd.IssueKey("sp:{epicId}", tmplTitle),
 			designIssueIn("{epicId}", tmplTitle, "{finding.description}\nCovers: {finding.key}", "sp:{epicId}")))
-	fixWiredChk := edgeCheck[FixWired](d, reenter, in.Restart)
+	fixWiredChk := edgeCheck[FixWired](d, graphGateState[FixGated](d, in.EpicTemplate, reenter, in.Restart), in.Restart)
 	wireBase := fixWire.To(fixWiredChk, "fix beads wired to the sweep")
 	wireDeclared := wireBase.With(
 		bd.DepAdd(wf.KeyOf("fix", "dep", "{round}", "{finding.key}"),

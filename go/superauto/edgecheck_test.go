@@ -25,8 +25,9 @@ func isEdgeCheck(s wf.StateView) bool {
 	return slices.ContainsFunc(s.Edges, func(e wf.EdgeView) bool { return e.Label == EdgeAppliedLabel })
 }
 
-// checkTarget is where an edge into to ends up when its effects applied: to
-// itself, or the state after the edge check that stands at to.
+// checkTarget is where an edge into to ends up when its effects applied and
+// the tree is sound: to itself, or the state after the edge check and the
+// graph gate that stand at to.
 func checkTarget(states []wf.StateView, to string) string {
 	for _, s := range states {
 		if s.Name != to || !isEdgeCheck(s) {
@@ -34,7 +35,26 @@ func checkTarget(states []wf.StateView, to string) string {
 		}
 		for _, e := range s.Edges {
 			if e.Label == EdgeAppliedLabel {
-				return e.To
+				return gateTarget(states, e.To)
+			}
+		}
+	}
+	return gateTarget(states, to)
+}
+
+// isGraphGate reports whether s is a state built by graphGateState.
+func isGraphGate(s wf.StateView) bool {
+	return s.Kind == "compute" && slices.ContainsFunc(s.Edges, func(e wf.EdgeView) bool { return e.Label == GraphGateSoundLabel })
+}
+
+// gateTarget is to, or the state after the graph gate that stands at to.
+func gateTarget(states []wf.StateView, to string) string {
+	for _, s := range states {
+		if s.Name == to && isGraphGate(s) {
+			for _, e := range s.Edges {
+				if e.Label == GraphGateSoundLabel {
+					return e.To
+				}
 			}
 		}
 	}
@@ -71,11 +91,14 @@ func externals(e wf.EdgeView) []string {
 // the engine journals the failure as unchecked, which the eval verifier fails.
 // The redesign cycle's spec restores ride the re-dispatch edge (into the Amend
 // Mode agent) and the abort edges (into terminals); neither target can check an
-// edge, and a failed restore there is journaled unchecked the same way.
+// edge, and a failed restore there is journaled unchecked the same way. The
+// graph gate's stop record rides the edge into the stop it records: the stop
+// is reached either way, and the findings are the gate state's journaled
+// output too.
 func leftUnchecked(effect string) bool {
 	for _, p := range []string{"shell.run key=run-phase/", "shell.run key=run-field/", "shell.run key=design-status/", "gh.issue_create key=upstream-feedback/",
 		"shell.run key=tree-dump/", "shell.run key=run-buckets/", "shell.run key=progress-launch/", "shell.run key=task-worktree-sweep/",
-		"shell.run key=redesign/{loop}/{cycle}/restore/"} {
+		"shell.run key=redesign/{loop}/{cycle}/restore/", "shell.run key=graph-gate-stop/"} {
 		if strings.HasPrefix(effect, p) {
 			return true
 		}
@@ -143,6 +166,7 @@ var wantChecked = []string{
 	"super-design/Decompose: tree filed => check -> PromoReview | failed -> DesignStopped",
 	"super-design/DesignFixClaims: fixed: re-roast => check -> DesignRoast | failed -> DesignStopped",
 	"super-design/DesignFixItems: work items written => check -> Fix | failed -> DesignStopped",
+	"super-design/GraphJudge: graph pass recorded => check -> DesignReadyState | failed -> DesignStopped",
 	"super-design/KeyAbs: abstractions applied => check -> Decompose | failed -> DesignStopped",
 	"super-design/LedgerCheck: no open work: onward => check -> GraphPass | failed -> DesignStopped",
 	"super-design/LedgerCheck: route-back: the fixer => check -> Fix | failed -> DesignStopped",
@@ -285,7 +309,7 @@ func noUnchecked(t *testing.T, tr *wftest.Trace) {
 // A bd.close that fails does not land the task: it goes to the blocker, never
 // to TaskDone.
 func TestFailedCloseGoesToBlocker(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.FailApply(w, "bd", "close", "bd close: database is locked")
 	steps := append(taskScript(headH1), wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
@@ -306,7 +330,7 @@ func TestFailedCloseGoesToBlocker(t *testing.T) {
 
 // A blocker bead that fails to file leaves the task blocked without a triage.
 func TestFailedBlockerFilingStopsTheTask(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.FailApply(w, "bd", "create", "bd create: no database")
 	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).
@@ -720,7 +744,7 @@ func TestBaseMovedFailedGateCloseStalls(t *testing.T) {
 // The adapter error of a failed edge effect reaches the blocker bead and the
 // triage prompt, not only the generic reason.
 func TestEdgeCheckErrorReachesTheBlocker(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.FailApply(w, "bd", "close", "bd close: database is locked")
 	steps := append(taskScript(headH1), wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
@@ -804,7 +828,7 @@ func TestRunBucketsFailureIsJournaledUnchecked(t *testing.T) {
 }
 
 func TestTaskSweepFailureIsJournaledUnchecked(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.Exit(w, 2, "bash", "-c", taskSweepScript)
 	steps := append(taskScript(headH1), finishScript()...)
@@ -818,7 +842,7 @@ func TestTaskSweepFailureIsJournaledUnchecked(t *testing.T) {
 }
 
 func TestProgressLaunchFailureIsJournaledUnchecked(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.Exit(w, 1, "bash", "-c", progressLaunchScript)
 	steps := append(taskScript(headH1), finishScript()...)

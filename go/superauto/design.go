@@ -1,6 +1,7 @@
 package superauto
 
 import (
+	"cmp"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -226,10 +227,22 @@ type (
 		Degraded    bool                   `json:"degraded"` // fewer than two valid reviews: advisory, parked when unattended
 		Requests    []coverageScopeRequest `json:"requests,omitempty"`
 	}
-	// graphProposal is the parallelism-pass judge's verified proposal.
+	// graphProposal is the parallelism-pass judge's verified proposal. Adds
+	// are the missing blocker edges it found (graph-gate A5): the pass applies
+	// them, since an added blocker only makes the order stricter, and its
+	// check refuses one the gate would refuse (a cycle, a producer after its
+	// consumer) before any is applied.
 	graphProposal struct {
-		Applied  int `json:"applied"`
-		Proposed int `json:"proposed"`
+		Applied  int         `json:"applied"`
+		Proposed int         `json:"proposed"`
+		Adds     []graphEdge `json:"adds,omitempty"`
+	}
+	// graphEdge is one blocker edge: Dependent waits on Blocker, which
+	// produces Artifact.
+	graphEdge struct {
+		Dependent string `json:"dependent"`
+		Blocker   string `json:"blocker"`
+		Artifact  string `json:"artifact"`
 	}
 	// fixOut is the local fix pass. Applied and Deferred are confirmed-finding
 	// keys exactly as the reports show them (roastFindingKey): Applied the ones
@@ -998,11 +1011,14 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	decomposeInputs := []wf.Input{wf.ChildInput(), spec,
 		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("ROOT_EPIC_TITLE", "{slug}"),
 		wf.Bound("GRAPH_SHAPE_SCRIPT", "{skillsRoot}/super-design/scripts/graph-shape"),
-		wf.Bound("EDGE_RULES_PATH", "{skillsRoot}/super-design/edge-rules.md"), networkInput}
+		wf.Bound("EDGE_RULES_PATH", "{skillsRoot}/super-design/edge-rules.md"), networkInput, environmentInput}
 	decompose.Spec(tieredPromptFile(stateOf(d, "Decompose"), SkillPrompt("super-design/decompose-prompt.md"), decomposeInputs...),
 		wf.Retry[Decompose](wf.Const(2), decompose.To(tStopped, "decomposition failed twice")).
 			OnClass(wf.Blocked, decompose.To(tStopped, "decomposition blocked")),
-		wf.Checkf("ownership-closure", func(p designPlan, _ wf.Ctx) error { return closureRefusal(p.Items) }))
+		// The graph gate reads the filed tree back (graphgate.go): the
+		// ownership closure, the order of producers and consumers, the
+		// environment's needs, and that the typed items match their beads.
+		graphGateCheck(func(p designPlan) string { return cmp.Or(p.EpicID, "{epicId}") }, func(p designPlan, _ wf.Ctx) []WorkItem { return p.Items }))
 	// The agent files the tree through bd (the prompt says how), so the edge that
 	// runs carries no per-item effects. The declared candidate keeps the typed
 	// per-bead shape for render, hash and the invariants: a Route closure's
@@ -1024,7 +1040,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.Bound("chain of ## Goal sections", "the root spec's ## Goal: this level is the root"),
 		wf.Bound("specs of already-designed siblings", "none — this is the first child")),
 		wf.Retry[PromoReview](wf.Const(2), promo.To(tStopped, "promotion review failed twice")).
-			OnClass(wf.Blocked, promo.To(tStopped, "promotion review blocked")))
+			OnClass(wf.Blocked, promo.To(tStopped, "promotion review blocked")), promotionGateCheck("{epicId}"))
 	// The repair's check reads its own previous output, so the variable is
 	// declared before the state it holds.
 	var promoRepair *wf.Agent[PromoRepair, designPlan]
@@ -1034,13 +1050,10 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		func(c wf.Ctx) wf.Effect {
 			return treeDumpEffect(wf.KeyOf("tree-dump", "promo-repair", "{epicId}", fmt.Sprint(c.Count(promoRepairRound))), "{epicId}")
 		}, treeDumpEffect(wf.KeyOf("tree-dump", "promo-repair", "{epicId}", "{round}"), "{epicId}"),
-		// A repair may report only the beads it changed: it is checked over the
-		// decomposition's allocation and the previous repair's, its own on top.
-		// Three layers cover every typed plan only while repairs are capped at
-		// two (MaxVisits below): raising the cap means merging every repair.
-		wf.Checkf("ownership-closure", func(p designPlan, c wf.Ctx) error {
-			return closureRefusal(mergeTypedPlans(wf.OutputOf(c, decompose).Items, wf.OutputOf(c, promoRepair).Items, p.Items))
-		}))
+		// The gate reads the whole tree, so a repair that reports only the
+		// beads it changed is checked over every bead; its own items must
+		// match their beads.
+		graphGateCheck(boundEpic[designPlan], func(p designPlan, _ wf.Ctx) []WorkItem { return p.Items }))
 	// The third review's ISSUES stops here, on an explicit edge, so the stop can
 	// write PromoStopPath (the cause and the open findings) that the entry folds
 	// into design-status.json. An over-cap edge cannot carry that effect: it is
@@ -1082,7 +1095,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// The declared candidate keeps the template promotion for render and hash; the
 	// route closure returns the same edge with one concrete promotion per child
 	// the reviewer promoted (depth 1: the children of the root, in review order).
-	applyChk := edgeCheck[ApplyChecked](d, split, tStopped)
+	applyChk := edgeCheck[ApplyChecked](d, graphGateState[PromoGated](d, "{epicId}", split, tStopped), tStopped)
 	applyBase := apply.To(applyChk, "promotions applied")
 	applyDeclared := applyBase.With(
 		shell.Effect(wf.KeyOf("promote", "{id}"), shell.Run("bd", "update", "{id}", "-t", "epic",
@@ -1272,7 +1285,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.Bound("DUMP_PATH", inRecords(treeDumpPath)), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)),
 		wf.Bound("EDGE_RULES_PATH", "{skillsRoot}/super-design/edge-rules.md")),
 		wf.Retry[CoverageApply](wf.Const(2), covApply.To(tStopped, "coverage apply failed twice")).
-			OnClass(wf.Blocked, covApply.To(tStopped, "coverage apply blocked")))
+			OnClass(wf.Blocked, covApply.To(tStopped, "coverage apply blocked")), graphGateCheck(boundEpic[coverageApplied], nil))
 	covApplyNext := covApply.To(covScope, "ordinary fixes verified: process scope requests")
 	covApply.Route(func(coverageApplied, wf.Ctx) wf.Edge[CoverageApply] { return covApplyNext }, covApplyNext)
 	scopeDone := covScope.To(covSettled, "scope requests disposed")
@@ -1392,7 +1405,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		}, sweepDeclared),
 		wf.On(false, sweep.To(offer, "fewer than two leaves: no sweep")),
 	))
-	wireChk := edgeCheck[WireChecked](d, offer, tStopped)
+	wireChk := edgeCheck[WireChecked](d, graphGateState[SweepGated](d, "{epicId}", offer, tStopped), tStopped)
 	wireBase := sweepWire.To(wireChk, "sweep blocked on every leaf")
 	wireDeclared := wireBase.With(
 		bd.DepAdd(wf.KeyOf("design", "sweep-dep", "{leaf.id}"), "{sweep.id}", "{leaf.id}", sweepDepReason("{leaf.id}")))
@@ -1510,7 +1523,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.Bound("REPORT_PATHS", "{reports}"), wf.Bound("ROOT_EPIC_ID", "{epicId}"),
 		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("LEDGER_WORK_ITEMS", inRecords(LedgerWorkItemsPath))),
 		wf.Retry[Fix](wf.Const(2), fix.To(tStopped, "fix failed twice")).
-			OnClass(wf.Blocked, fix.To(tStopped, "fix blocked")))
+			OnClass(wf.Blocked, fix.To(tStopped, "fix blocked")), graphGateCheck(boundEpic[fixOut], nil))
 	// The agent files the fix tasks itself (the prompt says so; fixOut carries no
 	// finding data to expand). DesignFixClaims records its claims in the ledger
 	// on the edge into the re-roast, which raises the round. The declared
@@ -1590,9 +1603,22 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.Bound("DUMP_PATH", inRecords(treeDumpPath)),
 		wf.Bound("EDGE_RULES_PATH", "{skillsRoot}/super-design/edge-rules.md")),
 		wf.Retry[GraphJudge](wf.Const(2), judge.To(ready, "graph judge failed: pass skipped")).
-			OnClass(wf.Blocked, judge.To(ready, "graph judge blocked: pass skipped")).NoHalt())
-	judgeNext := judge.To(ready, "graph pass recorded")
-	judge.Route(func(graphProposal, wf.Ctx) wf.Edge[GraphJudge] { return judgeNext }, judgeNext)
+			OnClass(wf.Blocked, judge.To(ready, "graph judge blocked: pass skipped")).NoHalt(),
+		graphEdgesCheck("{epicId}"))
+	// The judge's added edges are applied here, then the tree is gated again.
+	judgeChk := edgeCheck[GraphPassChecked](d, graphGateState[GraphPassGated](d, "{epicId}", ready, tStopped), tStopped)
+	judgeNext := judge.To(judgeChk, "graph pass recorded")
+	addEdge := func(e graphEdge) wf.Effect {
+		return bd.DepAdd(wf.KeyOf("graph-pass", "dep", e.Dependent, e.Blocker), e.Dependent, e.Blocker,
+			"blocked-by "+e.Blocker+": consumes "+e.Artifact)
+	}
+	judge.Route(func(o graphProposal, _ wf.Ctx) wf.Edge[GraphJudge] {
+		effs := make([]wf.Effect, len(o.Adds))
+		for i, e := range o.Adds {
+			effs[i] = addEdge(e)
+		}
+		return judgeNext.With(effs...)
+	}, judgeNext.With(addEdge(graphEdge{Dependent: "{add.dependent}", Blocker: "{add.blocker}", Artifact: "{add.artifact}"})))
 
 	// DESIGN_READY: planOneShot and not autonomous stops for design review
 	// (`design-review · pending`); everything else is ready.

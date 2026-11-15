@@ -195,7 +195,7 @@ func TestSuperautoDeathAfterDone(t *testing.T) { assertDeathOutcome(t, wftest.Af
 // t2 is closed elsewhere and t3 becomes ready. The new bead runs; the closed one
 // is withdrawn and never handed out.
 func TestSuperautoReadySetChangesBetweenNext(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	tk := newTracker(w, trackedBead{ID: "t1"}, trackedBead{ID: "t2"})
 	wftest.Set(w, bd.Show("t3"), bd.Issue{ID: "t3", Title: "Task t3", Description: "Body of t3", Status: bd.Open})
 	moved := false

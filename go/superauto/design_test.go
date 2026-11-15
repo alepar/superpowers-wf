@@ -264,10 +264,10 @@ func roastRound(v RoastVerdict, blocking int, report string) wftest.Step {
 }
 
 func designWorld(leaves ...bd.Issue) *wftest.World {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	wftest.Set(w, bd.ListByLabel("sp:e1"), append([]bd.Issue{}, leaves...))
 	// The read-only scripts whose stdout the reviewers' and the judge's prompts hold.
-	wftest.OnRead(w, designScriptReads)
+	gateOnRead(w, designScriptReads)
 	return w
 }
 
@@ -281,6 +281,9 @@ func designScriptReads(d wf.ObservationDesc) (json.RawMessage, bool) {
 		return nil, false
 	}
 	argv, _ := json.Marshal(d.Args["argv"])
+	if out, ok := soundGateRead(d); ok {
+		return out, true
+	}
 	if strings.Contains(string(argv), `"findings"`) || strings.Contains(string(argv), `"finding-decisions"`) {
 		out, _ := json.Marshal(shell.Result{}) // no ledger yet: the empty ledger
 		return out, true
@@ -365,7 +368,7 @@ func runDesign(t *testing.T, o Options, w *wftest.World, steps ...wftest.Step) *
 
 func runDesignFrom(t *testing.T, handedIn string, o Options, w *wftest.World, steps ...wftest.Step) *wftest.Trace {
 	t.Helper()
-	params := map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", "skillsRoot": skillsRootFor(t), "workdir": "/wt"}
+	params := map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "skillsRoot": skillsRootFor(t), "workdir": "/wt"}
 	return wftest.New(designHarness(handedIn), wftest.WithOptions(o), wftest.WithParams(params),
 		wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 }
@@ -755,7 +758,7 @@ func TestDesignSweepBead(t *testing.T) {
 				filed = filed || strings.Contains(string(raw), `"Title":"Integration sweep:`)
 			}
 		})
-		wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 			if !filed || d.Adapter != "bd" || d.Op != "list" {
 				return designScriptReads(d)
 			}
@@ -898,7 +901,7 @@ func TestDesignDegradedRoastKeysAreUnreadable(t *testing.T) {
 	w := designWorld(bd.Issue{ID: "l1"})
 	b, _ := json.Marshal(roastResult("Should-fix", []string{RoastDegradedQualifier}))
 	degraded, _ := json.Marshal(shell.Result{Stdout: string(b)})
-	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		if argv, _ := json.Marshal(d.Args["argv"]); d.Adapter == "shell" && strings.Contains(string(argv), ".report.json") {
 			return degraded, true
 		}
@@ -1110,4 +1113,37 @@ func argvStrings(v any) []string {
 		return out
 	}
 	return nil
+}
+
+// A5: the graph judge's added edges are applied by the pass (no human), each
+// with its blocked-by reason, and the tree is gated again before the design
+// is ready.
+func TestDesignGraphPassAppliesJudgeEdges(t *testing.T) {
+	steps := append(designThroughCoverage(),
+		roastRound(Converged, 0, "/records/demo-roast-design-1.md"),
+		wftest.SubmitAt("GraphJudge", graphProposal{Proposed: 1, Adds: []graphEdge{{Dependent: "e1.2", Blocker: "e1.1", Artifact: "Api"}}}),
+	)
+	w := designWorld(bd.Issue{ID: "l1"})
+	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		if gateReadArgs(d) != nil {
+			return gateRead(d, dumpBead("e1.1", "api", meta(metaOwns, "Api")), dumpBead("e1.2", "client", meta(metaConsumes, "Api"), blocks("e1.1")))
+		}
+		return designScriptReads(d)
+	})
+	tr := runDesign(t, Options{Autonomous: true}, w, steps...)
+	if got := tr.Terminal(); got != "DesignReady" {
+		t.Fatalf("terminal %q, want DesignReady; route %v", got, tr.Route())
+	}
+	var deps []string
+	for _, e := range wftest.Applied(w) {
+		if e.Adapter == "bd" && e.Op == "dep_add" && strings.HasPrefix(fmt.Sprint(e.Key), "graph-pass/") {
+			deps = append(deps, fmt.Sprint(e.Args["dependent"], " <- ", e.Args["blocker"], ": ", e.Args["reason"]))
+		}
+	}
+	if !slices.Equal(deps, []string{"e1.2 <- e1.1: blocked-by e1.1: consumes Api"}) {
+		t.Fatalf("graph pass edges %v", deps)
+	}
+	if visitsOf(tr, "GraphPassGated") != 1 {
+		t.Errorf("route %v does not gate the tree after the pass", tr.Route())
+	}
 }

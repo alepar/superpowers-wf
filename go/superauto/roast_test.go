@@ -538,9 +538,9 @@ func newRoastRun(t *testing.T, in RoastInput, roster []string, ready map[string]
 		t.Fatal(err)
 	}
 	asmDir, _ := filepath.Abs(asmRel) // the assembler relays its OUT_DIR as given: absolute
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	rr := &roastRun{t: t, in: in, skills: "/skills", args: args, world: w, assembled: RoastAssembled{Dir: asmDir, Fits: "yes"}}
-	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		path, _ := d.Args["path"].(string)
 		rr.reads = append(rr.reads, d)
 		switch d.Adapter + "." + d.Op {

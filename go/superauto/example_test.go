@@ -30,7 +30,7 @@ func visits(tr *wftest.Trace, state string) int {
 // Invariant 13: two ready tasks merge one at a time. A merge intent is never
 // journaled while another merge's result is still outstanding.
 func TestScenarioSingleFlightMerge(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"}, trackedBead{ID: "t2"})
 	steps := append(append(taskScript(headH1), taskScript(headH2)...), finishScript()...)
 	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
@@ -128,7 +128,7 @@ func TestScenarioCrashSafeIdempotentEffect(t *testing.T) {
 // is refused and re-dispatched once by Review's own Retry; the second one
 // exhausts, the autonomous run delegates one more attempt, and that one exhausts to the blocker, and one triage pass escalates it. Nothing merges.
 func TestScenarioInvalidRetryOnceBlocked(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	invalid := wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictInvalid, Head: headH1})
 	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(script(
@@ -184,10 +184,10 @@ func TestScenarioInvalidRetryOnceBlocked(t *testing.T) {
 // (TestReduceRound) pins those verdicts, and the stalled route itself runs in
 // TestScenarioStalledCodeEndsStopStalled.
 func TestScenarioUnlandedRoundEndsBlocked(t *testing.T) {
-	w := wftest.NewWorld()
+	w := newGateWorld()
 	files := make(codeSnapshotFiles)
 	wftest.OnApply(w, files.apply)
-	wftest.OnRead(w, files.read)
+	gateOnRead(w, files.read)
 	wftest.Set(w, bd.Show("E1"), bd.Issue{ID: "E1", Status: bd.Open})
 	wftest.Set(w, git.RevParse("/wt", "HEAD"), "tip0")
 	wftest.Set(w, bd.Show("t1"), bd.Issue{ID: "t1", Status: bd.Open})

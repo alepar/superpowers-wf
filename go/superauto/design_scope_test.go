@@ -51,7 +51,7 @@ func changingTripwireWorld(cursor func() (int, int)) *wftest.World {
 		bd.Issue{ID: "e1", Type: "epic", Status: bd.Open, Labels: []string{"sp:e1"}},
 		bd.Issue{ID: "local", Parent: "e1", Type: "epic", Status: bd.Open, Labels: []string{"sp:e1", "sp:needs-design"}},
 	)
-	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		argv, _ := json.Marshal(d.Args["argv"])
 		if d.Adapter == "shell" && strings.Contains(string(argv), "local-cursor") {
 			depth, count := cursor()
@@ -198,7 +198,7 @@ func TestDesignCoverageScopeHumanInputReread(t *testing.T) {
 			changed = true
 		}
 	})
-	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		argv, _ := json.Marshal(d.Args["argv"])
 		if d.Adapter == "shell" && strings.Contains(string(argv), `"cat"`) {
 			text := "original spec"
@@ -337,7 +337,7 @@ func TestDesignCoverageSnapshotIncludesDependencyOnlyEdits(t *testing.T) {
 			changed = true
 		}
 	})
-	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		argv, _ := json.Marshal(d.Args["argv"])
 		if d.Adapter == "shell" && strings.Contains(string(argv), "scope-tree") {
 			text := `[{"id":"task","dependencies":[]}]`
@@ -396,7 +396,7 @@ func TestDesignScopeLargePayloadPersistence(t *testing.T) {
 	rawTree, _ := json.Marshal(tree)
 	var effects []wf.ExternalEffect
 	capture := func(w *wftest.World, tripwire bool) {
-		wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 			argv, _ := json.Marshal(d.Args["argv"])
 			text := ""
 			switch {
