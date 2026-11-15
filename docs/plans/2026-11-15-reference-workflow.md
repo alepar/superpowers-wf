@@ -88,3 +88,55 @@ R6. The Hermes adapter (protocol A3c), already queued: 24 of 24 units were `cont
 
 Bar, unchanged: 3 of 3 on flash with the same three goals, then Claude and Codex. No Claude or
 Codex run before that.
+
+## After rung 4b: 0 of 3, and what that says about R1 and R2 (2026-11-15, REPORT-4b.md)
+
+All three runs produced correct, exported, formatted code with a green suite, and none reached
+Approve. The first version of this workflow went 2 of 3. The checks added since refused good work
+more often than they caught bad work. That is the overconstraining the user asked about, and the
+fault is in how R1 and R2 were specified and built, not in flash.
+
+What failed:
+- **A check that parses code.** `checkAcceptance` counts `pkg.F(...)` calls in the acceptance
+  test's source, so a goal about methods or a zero value can never be accepted (9 refusals, run
+  ended Stopped).
+- **A check that matches prose.** Review rows had to match "a unique expected requirement" by
+  text; every first DesignReview was refused, and the refusal did not show the expected text.
+- **A coordinator that reads its children's prompts.** In two runs the coordinator claimed every
+  unit itself, read the Accept page, took it for the human gate and idled. All 30 delegations were
+  rewritten. The engine accepted the self-claims.
+
+Rules, replacing the corresponding parts of R1 and R2:
+
+S1. **A check refuses only on typed fields and on commands the engine runs.** No validator reads
+an agent's code or prose. This goes in the converge plan's rule for fixes and in the tutorial.
+
+S2. **Requirements have engine-given ids.** The engine numbers the goal's lines (`g1`..`gN`) and a
+task's acceptance items, prints them as a table at the top of the prompt, and a row names an id.
+A refusal prints the ids expected and the ids missing or unknown.
+
+S3. **Acceptance is a command result.** The acceptance agent writes its check as a test file at an
+allocated path and returns the command that runs it. A Command state runs it; the exit status is
+the evidence. Nothing inspects the test's source. Whether the test is honest is the reviewer's
+row, as in every other review.
+
+S4. **A claim needs a child.** Where the adapter can see children (Claude, Codex, and Hermes
+through its delegation logs), `prompt --claim` is accepted only when a child started with that
+token exists; a claim with none is refused: "no child was started for this unit: delegate the
+line as printed". This is protocol A3b made enforceable, and it removes the route by which a
+coordinator reads a child's page.
+
+S5. **Names say who acts.** The agent state `Accept` is renamed `GoalCheck`. The offer line for an
+agent unit says "start a child with this line"; a gate's says "this needs a person". A coordinator
+never needs a state's name to know what to do.
+
+S6. To check, not assumed: `run` now prints the loop on stderr. If Hermes does not show a
+command's stderr to the model, the coordinator never saw the loop, which would explain rewritten
+briefs on a clean home where rung 3c had 28 of 28 verbatim. The loop goes on stdout, after the run
+id line.
+
+Framework follow-ups from the same report: the Hermes adapter leaves 30 of 32 units `context
+unverified` ("format is unknown"); a child session was journaled as a second `coordinator`.
+
+Bar unchanged. One addition to "what it must prove": a goal about methods and zero values is one
+of the three.
