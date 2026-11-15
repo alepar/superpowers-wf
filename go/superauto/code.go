@@ -660,7 +660,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	roundSnapshot.Observes(codeSnapshotRunRead(), codeSnapshotLedgerRead())
 	roundSnapshot.Retry(wf.Retry[RoundSnapshotWritten](wf.Const(1), roundSnapshot.To(outageT, "round snapshot verification failed")).OnClass(wf.Unavailable, roundSnapshot.To(outageT, "round snapshot readback unavailable")))
 	roundSnapshot.RouteCases(wf.Cases[RoundSnapshotWritten, codeRound](func(o codeRound) codeRound { return o }, rounds,
-		wf.On(roundProgress, roundSnapshot.To(closeReady.Cmd, "progress snapshot persisted")),
+		wf.On(roundProgress, roundSnapshot.To(wireRoundSuite(d, suite, closeReady.Cmd, stalled), "progress snapshot persisted")),
 		wf.On(roundDrained, roundSnapshot.To(plan, "drained snapshot persisted")),
 		wf.On(roundBlocked, roundSnapshot.To(blocked, "blocked snapshot persisted").Ends(endsBlocked)),
 		wf.On(roundNullRetry, roundSnapshot.To(closeReady.Cmd, "null retry snapshot persisted")),

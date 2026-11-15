@@ -95,6 +95,11 @@ func gatedEdgeRule(v wf.DefView) []string {
 // agent that filed the beads is gated in place.
 var declaredOnlyWriters = map[string]bool{
 	"super-design/DesignFixClaims": true, // the Fix agent files the fix tasks (graph-gate check)
+	// The round suite's fix bead (loud-failures B6) is a structural fix
+	// bead (E1's kindFix: never design material), with no boundary metadata
+	// for the gate to check; a refused write goes through E2's tracker
+	// repair, which is gated.
+	"super-code/RoundSuiteRed": true,
 }
 
 // treeWriterPrompt matches a prompt that tells its agent to change the tree.

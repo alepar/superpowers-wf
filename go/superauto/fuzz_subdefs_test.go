@@ -248,6 +248,11 @@ func TestFuzzCodeTasks(t *testing.T) {
 			"FinalRev":  {cleanReview()},
 		},
 		known: blockerEdgeA1,
+		unreachable: map[string]string{
+			// The world's round suite is never measured red and its tracker never
+			// refuses a create; TestRoundSuiteRefusedFixBeadIsRepaired covers it.
+			"super-code/RoundSuiteTrackerRepair": "needs a red round suite and a refused fix bead; covered by TestRoundSuiteRefusedFixBeadIsRepaired",
+		},
 	}.run(t)
 }
 

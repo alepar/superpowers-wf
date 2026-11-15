@@ -28,6 +28,10 @@ const (
 type SuiteFlags struct {
 	OnRed       SuiteOnRed
 	SkipIfGreen bool // skip only when the receipt's measurement passed and the identity is unchanged
+	// Round keys the step by the Code round ({ledgerRound}), so each round
+	// that merged measures once and a crash re-run of one round does not
+	// measure again (loud-failures B6).
+	Round bool
 }
 
 // FixAllowed reports whether a red suite gets a fix when fixes were already
@@ -108,6 +112,10 @@ func SuiteStep[S any](d *wf.Def, f SuiteFlags) *wf.Command[S] {
 	if f.SkipIfGreen {
 		skip = "skip"
 	}
+	key := []string{"suite", "{run}"}
+	if f.Round {
+		key = append(key, "round", "{ledgerRound}")
+	}
 	return shell.Command[S](d, shell.Run("bash", "-c", suiteScript, "suite", "{suite-command}", "{records}", skip)).
-		Key("suite", "{run}").Idempotent().Detached(60 * time.Minute)
+		Key(key...).Idempotent().Detached(60 * time.Minute)
 }
