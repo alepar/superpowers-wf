@@ -59,7 +59,7 @@ queue, so admitting more chains than that parks the merge, top-up and ledger dis
 implementers. The two free slots are for the merge lane and the top-up/ledger work. Without it the
 cap is `concurrency` as given, and a log line says it was not checked.
 
-When you drive a `wf` engine run, its loop is one call: `wf next --wait`. It offers what your
+When you drive a `wf` engine run, its loop is one call: `wf next`. It blocks until the run has something for you and offers what your
 harness can start; spawn each printed line as printed, as many as your harness allows. Keep no
 list of the rest: any you can't start is offered again.
 

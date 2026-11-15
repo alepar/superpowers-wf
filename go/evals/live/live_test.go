@@ -168,7 +168,7 @@ func execBin(t *testing.T, bin string, args ...string) (string, string, int) {
 
 func nextInstructions(t *testing.T, bin string, p preparedRun) []wf.Instruction {
 	t.Helper()
-	out, errOut, code := execBin(t, bin, "wf", "next", "1", "--state-dir", p.stateDir)
+	out, errOut, code := execBin(t, bin, "wf", "next", "1", "--state-dir", p.stateDir, "--json")
 	if code != 0 {
 		t.Fatalf("next: exit %d: %s", code, errOut)
 	}
@@ -497,7 +497,7 @@ func (c *pagedExecutor) Run(*wf.Def, map[string]string, any) (wf.RunID, error) {
 // HandOut asks for up to n units, claims every agent unit and fetches its
 // prompt, the way a coordinator spawns subagents.
 func (c *pagedExecutor) HandOut(_ wf.RunID, n int) ([]wf.Instruction, error) {
-	out, code := c.run("next", fmt.Sprint(n))
+	out, code := c.run("next", fmt.Sprint(n), "--json")
 	if code != 0 {
 		return nil, fmt.Errorf("wf next %d: exit %d: %s", n, code, out)
 	}
@@ -567,7 +567,7 @@ func (c *pagedExecutor) HandOut(_ wf.RunID, n int) ([]wf.Instruction, error) {
 }
 
 // Next is the oracle's way to ask for work: it asks for as many units as its own cap leaves free and, when
-// nothing is due (a detached effect is running), blocks in `wf next 0 --wait`, which hands out nothing
+// nothing is due (a detached effect is running), blocks in `wf next 0`, which hands out nothing
 // and returns when the run has something for the coordinator.
 func (c *pagedExecutor) Next(run wf.RunID, _ string) ([]wf.Instruction, error) {
 	for range 12 {
@@ -575,15 +575,15 @@ func (c *pagedExecutor) Next(run wf.RunID, _ string) ([]wf.Instruction, error) {
 		if err != nil || len(ins) > 0 {
 			return ins, err
 		}
-		out, code := c.run("next", "0", "--wait", "--timeout", "5s")
+		out, code := c.run("next", "0", "--timeout", "5s")
 		if code == 7 {
 			return nil, nil // the run ended or was stopped while it waited: the oracle reads the status
 		}
 		if code != 0 {
-			return nil, fmt.Errorf("wf next 0 --wait: exit %d: %s", code, out)
+			return nil, fmt.Errorf("wf next 0: exit %d: %s", code, out)
 		}
 		if hasBlockedLine(out) {
-			// next --wait reports blocked only for a run held at a halt (nothing moves
+			// next reports blocked only for a run held at a halt (nothing moves
 			// it on without a human); a halt a Map or Sub settled prints no
 			// blocked line, and the loop goes on handing out.
 			return nil, nil // nothing to hand out: the oracle sees the blocked run
@@ -592,7 +592,7 @@ func (c *pagedExecutor) Next(run wf.RunID, _ string) ([]wf.Instruction, error) {
 	return nil, nil
 }
 
-// blockedLine reports whether a wf next --wait output line is a blocked event.
+// blockedLine reports whether a blocking wf next output line is a blocked event.
 func blockedLine(line string) bool { return strings.HasPrefix(line, "blocked ") }
 
 func hasBlockedLine(out string) bool {
@@ -783,8 +783,8 @@ func TestKillAndResumeScenarioOffline(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("bootstrap: exit %d: %s", code, errOut)
 	}
-	if !strings.Contains(out, "You are the coordinator of workflow run "+p.run) || !strings.Contains(out, " --wait --run-id "+p.run) {
-		t.Fatalf("the bootstrap does not name the run and its next --wait loop:\n%s", out)
+	if !strings.Contains(out, "You are the coordinator of workflow run "+p.run) || !strings.Contains(out, " wf next --state-dir ") || strings.Contains(out, "--wait") {
+		t.Fatalf("the bootstrap does not name the run and its next loop:\n%s", out)
 	}
 	if strings.Contains(out, "coord-1") {
 		t.Errorf("the bootstrap names the dead session; its own next clears it:\n%s", out)
@@ -939,14 +939,15 @@ func TestBlockedLine(t *testing.T) {
 	}
 }
 
-// fakeWf is a stand-in for ./super: `wf next` prints [] on its first call and
-// one non-agent instruction after; `wf wait` prints waitOut.
+// fakeWf is a stand-in for ./super: `wf next --json` prints [] on its first
+// call and one non-agent instruction after; the blocking `wf next` (with its
+// --timeout) prints waitOut.
 func fakeWf(t *testing.T, waitOut string) *pagedExecutor {
 	t.Helper()
 	dir := t.TempDir()
 	script := "#!/bin/sh\n" +
 		"case \"$2 $4\" in\n" +
-		"'next --wait') echo '" + waitOut + "' ;;\n" +
+		"'next --timeout') echo '" + waitOut + "' ;;\n" +
 		"next*) if [ -e \"" + dir + "/seen\" ]; then echo '[{\"Kind\":\"manual verification\"}]'; else : > \"" + dir + "/seen\"; echo '[]'; fi ;;\n" +
 		"esac\n"
 	bin := filepath.Join(dir, "super")
@@ -956,7 +957,7 @@ func fakeWf(t *testing.T, waitOut string) *pagedExecutor {
 	return &pagedExecutor{t: t, bin: bin, stateDir: dir, session: "s"}
 }
 
-// next --wait reports blocked only for a held run: a wait with no blocked
+// next reports blocked only for a held run: a wait with no blocked
 // line (an absorbed Map child halt prints none) keeps the loop handing out,
 // while a blocked line stops it with nothing.
 func TestPagedNextGoesOnPastAbsorbedHalt(t *testing.T) {

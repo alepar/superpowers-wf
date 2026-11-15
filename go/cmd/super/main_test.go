@@ -354,7 +354,7 @@ func (c *coordinator) loop(ctx context.Context) bool {
 			n = min(n, 1-int(c.running.Load()))
 			n = max(n, 0)
 		}
-		out, code := s.wfCLI("next", strconv.Itoa(n))
+		out, code := s.wfCLI("next", strconv.Itoa(n), "--json")
 		if code != 0 {
 			s.t.Errorf("coordinator %s: wf next %d: exit %d: %s", c.session, n, code, out)
 			return false
@@ -599,8 +599,8 @@ func (s *smoke) resume(gone ...string) string {
 	if code != 0 {
 		s.t.Fatalf("./super next: exit %d: %s", code, boot)
 	}
-	if !strings.Contains(boot, "You are the coordinator of workflow run "+string(s.run)) || !strings.Contains(boot, " wf next --state-dir ") || !strings.Contains(boot, " --wait --run-id "+string(s.run)) {
-		s.t.Errorf("the bootstrap does not name the run and its next --wait loop:\n%s", boot)
+	if !strings.Contains(boot, "You are the coordinator of workflow run "+string(s.run)) || !strings.Contains(boot, " wf next --state-dir ") || !strings.Contains(boot, " --run-id "+string(s.run)) || strings.Contains(boot, "--wait") {
+		s.t.Errorf("the bootstrap does not name the run and its next loop:\n%s", boot)
 	}
 	for _, sess := range gone {
 		if strings.Contains(boot, "session "+sess) {
@@ -1201,7 +1201,7 @@ func TestPhaseOneLinkedDriverContract(t *testing.T) {
 					t.Fatalf("state selection: %s %v", raw, err)
 				}
 				var ins []wf.Instruction
-				if err := json.Unmarshal([]byte(call("next", "1")), &ins); err != nil || len(ins) != 1 {
+				if err := json.Unmarshal([]byte(call("next", "1", "--json")), &ins); err != nil || len(ins) != 1 {
 					t.Fatalf("instructions %v: %v", ins, err)
 				}
 				in := ins[0]

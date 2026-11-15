@@ -9,7 +9,7 @@
 // prompt, the kill-and-resume scenario and the finish-menu check on top of
 // verify.Verify.
 // Does not: drive the run (the coordinator does, per COORDINATOR.md, through
-// `wf next --wait`, its children through `prompt --claim` and `done`,
+// `wf next`, its children through `prompt --claim` and `done`,
 // answering stalls with `heartbeat`), answer instructions (evals/oracle
 // does for the offline tier) or touch the host checkout: everything lives
 // under the prepared directory and its siblings.
@@ -231,7 +231,7 @@ func FillPrompt(run wf.RunID, stateDir, bin string) string {
 		"State dir (absolute): %s\n"+
 		"Binary: %s wf\n"+
 		"In the commands below, `workflow` means `%s wf`.\n\n"+
-		"Loop: run `workflow next --state-dir %s --wait` and do what it prints: spawn each unit exactly as printed, "+
+		"Loop: run `workflow next --state-dir %s` and do what it prints: spawn each unit exactly as printed, "+
 		"one fresh subagent per line (never do a unit's work yourself); answer what it asks; then run it again. "+
 		"Report only after next prints the ended instruction, and quote it.\n\n%s\n",
 		run, run, stateDir, bin, bin, stateDir, gate)

@@ -114,7 +114,7 @@ func TestConfigurationSmoke(t *testing.T) {
 	evalDir := filepath.Join(tmp, "eval")
 	superRun(t, bin, home, tmp, "eval", "tinycalc", "prepare", "--skills-root", build.SkillsDir, "--super-bin", bin, "--dir", evalDir)
 	state := evalDir + ".state"
-	next, _ := superRun(t, bin, home, evalDir, "wf", "next", "--state-dir", state, "1")
+	next, _ := superRun(t, bin, home, evalDir, "wf", "next", "--state-dir", state, "1", "--json")
 	const unit = "Design/RootBrainstorm#1"
 	if !strings.Contains(next, `"state": "super-design/RootBrainstorm"`) || !strings.Contains(next, unit) {
 		t.Fatalf("the first agent state is not super-design/RootBrainstorm:\n%s", next)

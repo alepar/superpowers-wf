@@ -308,7 +308,7 @@ func TestStandaloneSuiteReceiptExternalCLI(t *testing.T) {
 	deadline := time.Now().Add(45 * time.Second)
 	found := false
 	for time.Now().Before(deadline) {
-		out, code = s.wfCLI("next", "1")
+		out, code = s.wfCLI("next", "1", "--json")
 		if code != 0 {
 			t.Fatalf("next: %d %s", code, out)
 		}

@@ -143,7 +143,7 @@ func TestWorktreeAddGitErrorIsTheEndedCause(t *testing.T) {
 	if out, stderr, code := superBin(t, bin, repo, superautoArgs(t, repo, state, "--harness", "claude", "--param", "slug=calc")...); code != 0 {
 		t.Fatalf("run: exit %d: %s%s", code, out, stderr)
 	}
-	out, stderr, code := superBin(t, bin, repo, "wf", "next", "--state-dir", state, "0")
+	out, stderr, code := superBin(t, bin, repo, "wf", "next", "--state-dir", state, "0", "--json")
 	if code != 7 || !strings.Contains(out, `"terminal": "StopHard"`) {
 		t.Fatalf("wf next: exit %d, want 7 ended at StopHard:\n%s%s", code, out, stderr)
 	}

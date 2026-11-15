@@ -277,7 +277,7 @@ func TestEntriesThroughTheBinary(t *testing.T) {
 		}
 		// A run that has already ended prints its single ended instruction and
 		// exits 7; every other entry answers with exit 0.
-		code, out = cli("wf", "next", "--state-dir", state, "0")
+		code, out = cli("wf", "next", "--state-dir", state, "0", "--json")
 		ok := code == 0
 		if c.ended {
 			ok = code == 7 && strings.Contains(out, `"kind": "ended"`)

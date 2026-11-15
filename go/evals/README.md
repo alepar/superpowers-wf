@@ -69,7 +69,7 @@ phase), never by `go test`.
 
 1. Build the binary outside the repository, so the build leaves no untracked file in the
    module. The run is started and driven with `./super` (`cmd/super`: the coordinator
-   loop `wf next --wait`, the children's `wf prompt --claim` and `wf done`, and
+   loop `wf next`, the children's `wf prompt --claim` and `wf done`, and
    `heartbeat` for a stall), which also carries `eval tinycalc prepare` and `verify`. The
    printed commands name `super` by absolute path:
 

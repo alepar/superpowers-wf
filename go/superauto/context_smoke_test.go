@@ -13,7 +13,7 @@ import (
 // environment is scrubbed of the harness markers by TestMain, and the engine is
 // handed the harness, so nothing here depends on CLAUDECODE,
 // CLAUDE_CODE_ENTRYPOINT or CODEX_THREAD_ID). Every handed-out agent
-// instruction must carry context: fresh, and the spawn line next --wait prints
+// instruction must carry context: fresh, and the spawn line next prints
 // for it must be that harness's fresh-context spawn call carrying the unit's
 // one-line brief.
 func TestIssuedInstructionsCarryFreshContextUnderEachHarness(t *testing.T) {
