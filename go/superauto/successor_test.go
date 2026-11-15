@@ -9,47 +9,36 @@ import (
 )
 
 // The successor entry is the last completed phase boundary the predecessor's
-// run.md facts show (escalation-and-recovery C1). A drained Code enters at the
-// report only when the code roast ended resolved; any other roastCodeExit
-// re-enters Code, which drains into the final review (FinalRev) and runs the
-// roast again. The label names the state the entry starts at: the finish
-// entry starts at the report sweep, so it is "report".
+// run.md facts show (escalation-and-recovery C1). Every successor with an
+// epic enters at Code: a drained one drains at once into its own final
+// review (FinalRev), and an unresolved code roast runs again.
 func TestSuccessorEntry(t *testing.T) {
 	for _, c := range []struct {
-		phase                    Phase
-		epic, stalled, roastExit string
-		want                     topResume
-		wantPhaseLabel           string
+		phase          Phase
+		epic, stalled  string
+		want           topResume
+		wantPhaseLabel string
 	}{
-		{PhaseDesign, "", "", "", resumeDesign, "design"},
-		{PhaseRoastDesign, "", "", "", resumeRoastDesign, "design"},
-		{PhaseRoastDesign, "E1", "", "", resumeRoastDesign, "design"},
-		{PhaseCode, "", "", "", resumeUnrecorded, ""},
-		{PhaseCode, "E1", "", "", resumeCode, "code"},
-		{PhaseCode, "E1", "false", "", resumeCode, "code"},
-		{PhaseRoastCode, "E1", "false", "", resumeCode, "code"},
-		{PhaseFixLoop, "E1", "false", "", resumeCode, "code"},
-		{PhaseReport, "E1", "true", "", resumeCode, "code"},
-		{PhaseDone, "E1", "true", "", resumeCode, "code"},
-		{PhaseDone, "E1", "", "", resumeCode, "code"},
-		{PhaseReport, "E1", "false", "", resumeFinish, "report"},
-		{PhaseFinish, "E1", "false", "", resumeFinish, "report"},
-		{PhaseDone, "E1", "false", "", resumeFinish, "report"},
-		{PhaseDone, "E1", "false", "converged", resumeFinish, "report"},
-		{PhaseDone, "E1", "false", "capped", resumeFinish, "report"},
-		{PhaseDone, "E1", "false", "thrash", resumeFinish, "report"},
-		{PhaseDone, "E1", "false", "operator-skipped (out of budget", resumeFinish, "report"},
-		{PhaseDone, "E1", "false", "no-in-scope", resumeFinish, "report"},
-		{PhaseDone, "E1", "false", "degraded", resumeCode, "code"},
-		{PhaseDone, "E1", "false", "degraded-keys", resumeCode, "code"},
-		{PhaseReport, "E1", "false", "degraded (report result unavailable)", resumeCode, "code"},
-		{PhaseFinish, "E1", "false", "unavailable (assemble-args exit 2", resumeCode, "code"},
-		{PhaseDone, "E1", "false", "collection-gap", resumeCode, "code"},
-		{PhaseDone, "E1", "false", "redesign-unfiled", resumeCode, "code"},
+		{PhaseDesign, "", "", resumeDesign, "design"},
+		{PhaseRoastDesign, "", "", resumeRoastDesign, "design"},
+		{PhaseRoastDesign, "E1", "", resumeRoastDesign, "design"},
+		{PhaseCode, "", "", resumeUnrecorded, ""},
+		{PhaseCode, "E1", "", resumeCode, "code"},
+		{PhaseCode, "E1", "false", resumeCode, "code"},
+		{PhaseRoastCode, "E1", "false", resumeCode, "code"},
+		{PhaseFixLoop, "E1", "false", resumeCode, "code"},
+		{PhaseReport, "E1", "true", resumeCode, "code"},
+		{PhaseDone, "E1", "true", resumeCode, "code"},
+		{PhaseDone, "E1", "", resumeCode, "code"},
+		// A drained predecessor that reached its report or finish: Code again,
+		// so the successor's final review is its own (it drains at once).
+		{PhaseReport, "E1", "false", resumeCode, "code"},
+		{PhaseFinish, "E1", "false", resumeCode, "code"},
+		{PhaseDone, "E1", "false", resumeCode, "code"},
 	} {
-		got := successorEntry(c.phase, c.epic, c.stalled, c.roastExit)
+		got := successorEntry(c.phase, c.epic)
 		if got != c.want || entryPhase(got) != c.wantPhaseLabel {
-			t.Errorf("successorEntry(%s, %q, %q, %q) = %s (%q), want %s (%q)", c.phase, c.epic, c.stalled, c.roastExit, got, entryPhase(got), c.want, c.wantPhaseLabel)
+			t.Errorf("successorEntry(%s, %q) = %s (%q), want %s (%q)", c.phase, c.epic, got, entryPhase(got), c.want, c.wantPhaseLabel)
 		}
 	}
 }
@@ -88,7 +77,7 @@ func TestSuccessorPhase(t *testing.T) {
 		entry, runMD, want string
 	}{
 		{EntrySuperAuto, predecessorRunMD, "code"},
-		{EntrySuperAuto, drained, "report"},
+		{EntrySuperAuto, drained, "code"}, // a drained predecessor: Code again, for this run's own final review
 		{EntrySuperAuto, degraded, "code"},
 		{EntrySuperAuto, design, "design"},
 		{EntrySuperAuto, "", ""},
@@ -218,8 +207,5 @@ func TestUnavailableReportResultWritesQualifiedDegraded(t *testing.T) {
 	out, _ := exec.Command("bash", filepath.Join(realRoot(t), "super-auto", "scripts", "report-status"), path).CombinedOutput()
 	if !strings.Contains(string(out), "qualifier: code roast: "+exit+"\n") {
 		t.Errorf("report-status does not qualify %q:\n%s", exit, out)
-	}
-	if roastResolved(exit) {
-		t.Errorf("%q reads as a resolved roast", exit)
 	}
 }

@@ -43,7 +43,11 @@ type (
 // FixLoopInputs is what the caller supplies to FixLoop.
 type FixLoopInputs struct {
 	// Round is the caller's round counter; FixLoop reads it and never raises it.
-	Round wf.Counter
+	// RoundBase, when set, is added to it wherever the round names something
+	// that outlives the run (bead titles, the re-entry's invocation id): a
+	// successor numbers its rounds after its predecessor's.
+	Round     wf.Counter
+	RoundBase func(c wf.Ctx) int
 	// Epic returns the epic bead id; EpicTemplate is the same id as the
 	// template the caller's def binds ("{epicId}", "{epic}"), for the graph
 	// gate's tree read.
@@ -112,6 +116,12 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 			format = strings.ReplaceAll(format, "{runTag}", strings.ReplaceAll(in.TitleTag(c), "%", "%%"))
 		}
 		return fmt.Sprintf(format, round, it.Title)
+	}
+	roundOf := func(c wf.Ctx) int {
+		if in.RoundBase != nil {
+			return in.RoundBase(c) + c.Count(in.Round)
+		}
+		return c.Count(in.Round)
 	}
 	ledgerOn := in.LedgerSite != ""
 	ledgerRead := ledgerObservation()
@@ -230,10 +240,10 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 		// own round's invocation id.
 		if ledgerItems != nil {
 			if l := wf.ComputedOf(c, ledgerItems); l.At > wf.ComputedOf(c, punchRead).At && l.RouteSeq > 0 {
-				return fmt.Sprintf("reenter-%d-a%d", c.Count(in.Round), l.RouteSeq)
+				return fmt.Sprintf("reenter-%d-a%d", roundOf(c), l.RouteSeq)
 			}
 		}
-		return fmt.Sprintf("reenter-%d", c.Count(in.Round))
+		return fmt.Sprintf("reenter-%d", roundOf(c))
 	}))
 
 	punchRead.Observes(in.Observes...)
@@ -277,7 +287,7 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 	fixBeads.RouteCases(wf.Cases[FileFixBeads, bool](func(b bool) bool { return b }, haveWork,
 		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[FileFixBeads] {
 			out := latest(c)
-			round, epic := c.Count(in.Round), in.Epic(c)
+			round, epic := roundOf(c), in.Epic(c)
 			effs := []wf.Effect{bd.UpdateStatus(wf.KeyOf("fix", "reopen", epic, fmt.Sprint(round)), epic, bd.Open)}
 			for _, it := range out.Items {
 				t := title(c, round, it)
@@ -304,7 +314,7 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 			if err != nil {
 				return wireBase
 			}
-			round, sweepID := c.Count(in.Round), beadIDByTitle(beads, topSweepPrefix)
+			round, sweepID := roundOf(c), beadIDByTitle(beads, topSweepPrefix)
 			var effs []wf.Effect
 			for _, it := range latest(c).Items {
 				fixID := beadIDByExactTitle(beads, title(c, round, it))

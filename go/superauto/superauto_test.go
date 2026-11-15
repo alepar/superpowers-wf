@@ -434,8 +434,8 @@ func TestResumeEdgePerSuccessorEntry(t *testing.T) {
 			t.Errorf("successor edge %q writes no predecessor line: %v", e.Label, e.Effects)
 		}
 	}
-	if n != 4 {
-		t.Errorf("%d successor entry edges, want 4 (design, roast-design, code, finish)", n)
+	if n != 3 {
+		t.Errorf("%d successor entry edges, want 3 (design, roast-design, code)", n)
 	}
 	if !slices.Contains(edgeLabels(r), "run state unreadable: stop and ask") {
 		t.Errorf("no StopAsk edge: %v", edgeLabels(r))
@@ -692,6 +692,8 @@ func newTopRun(t *testing.T) *topRun {
 	w := newGateWorld()
 	wftest.Set(w, bd.Ready(""), []bd.Issue{})
 	noLedgerYet(w, "/records", topWT, "tip1")
+	// No carried code-roast rounds: a run with no predecessor.
+	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", carriedRoundsScript, "carried-rounds", "/records/", "demo")), shell.Result{})
 	wftest.Set(w, bd.CloseEligible("E1"), []string{"E1"})
 	wftest.Set(w, gh.PluginJSON("o/p", "v6.8"), gh.Plugin{Name: "superpowers", Version: "6.8"})
 	wftest.Set(w, git.WorktreeList("/repo"), []git.Worktree{})
@@ -1255,7 +1257,9 @@ func TestResumeDiscoveryReadsLineFormat(t *testing.T) {
 	stalledRead = "false\n"
 	drained := map[Phase]string{
 		PhaseDesign: "Design", PhaseRoastDesign: "Design", PhaseCode: "Code", PhaseRoastCode: "Code",
-		PhaseFixLoop: "Code", PhaseReport: "SweepPrepare", PhaseFinish: "SweepPrepare", PhaseDone: "SweepPrepare",
+		// A drained predecessor past Code enters at Code too: its final review
+		// is this run's own (no report entry).
+		PhaseFixLoop: "Code", PhaseReport: "Code", PhaseFinish: "Code", PhaseDone: "Code",
 	}
 	for _, ph := range Phases {
 		r := newTopRun(t)
@@ -1264,12 +1268,12 @@ func TestResumeDiscoveryReadsLineFormat(t *testing.T) {
 			t.Errorf("phase %s, Code drained: enters at %s, want %s", ph, got, drained[ph])
 		}
 	}
-	// Code drained but the code roast ended unresolved: never the report over
-	// an inherited unresolved review, but Code, which drains into the final
-	// review and the roast again. A resolved exit keeps the report entry.
+	// Whatever the code roast's exit, a drained Code enters at Code: an
+	// unresolved roast runs again, and a resolved one still gets this run's
+	// own final review (no report entry).
 	for exit, want := range map[string]string{"degraded\n": "Code", "degraded (report result unavailable)\n": "Code",
 		"unavailable (assemble-args exit 2)\n": "Code", "collection-gap\n": "Code", "redesign-unfiled\n": "Code",
-		"converged\n": "SweepPrepare", "operator-skipped (budget)\n": "SweepPrepare", "no-in-scope\n": "SweepPrepare"} {
+		"converged\n": "Code", "operator-skipped (budget)\n": "Code", "no-in-scope\n": "Code"} {
 		roastRead = exit
 		r := newTopRun(t)
 		setup(r, ours, "done\n", "E1\n", 0)

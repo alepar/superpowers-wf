@@ -626,8 +626,10 @@ func TestInvariant10ReplayNotRedo(t *testing.T) {
 	// boundary (successorEntry) and the durable state (epic, beads, branch,
 	// records) carries the rest.
 	r := topState(t, "ResumeDiscovery")
-	// The code and finish entries pass the edge check of their emptied sweep record.
-	for key, want := range map[topResume]string{resumeDesign: "Design", resumeRoastDesign: "Design", resumeCode: "SuccessorCodeReset", resumeFinish: "SuccessorFinishReset"} {
+	// The code entry passes the edge check of its emptied sweep record. There
+	// is no report entry: a successor with an epic runs Code, so its final
+	// review is its own.
+	for key, want := range map[topResume]string{resumeDesign: "Design", resumeRoastDesign: "Design", resumeCode: "SuccessorCodeReset"} {
 		if e := invCaseEdge(t, r, string(key)); e.To != want {
 			t.Errorf("ResumeDiscovery %s -> %s, want %s", key, e.To, want)
 		}
@@ -635,11 +637,6 @@ func TestInvariant10ReplayNotRedo(t *testing.T) {
 	for _, e := range topState(t, "SuccessorCodeReset").Edges {
 		if e.To != "Code" {
 			t.Errorf("SuccessorCodeReset -> %s (%s), want Code either way", e.To, e.Label)
-		}
-	}
-	for _, e := range topState(t, "SuccessorFinishReset").Edges {
-		if e.To != "SweepPrepare" {
-			t.Errorf("SuccessorFinishReset -> %s (%s), want SweepPrepare either way", e.To, e.Label)
 		}
 	}
 	// The fresh path passes the edge check of its emptied sweep record (a
@@ -1642,10 +1639,14 @@ func TestNothingBypassesTheCodeRoastLedgerExit(t *testing.T) {
 // thrash, so the exit never re-enters code where S3 forbids it (this is what
 // TestReentryCrossesGuards leaves to CodeRouteBack).
 func TestCodeExitBudget(t *testing.T) {
-	if codeExitBudget(1, false, 0) != 0 || codeExitBudget(0, true, 1) != 0 {
+	if codeExitBudget(1, false, 1, 0) != 0 || codeExitBudget(0, true, 1, 1) != 0 {
 		t.Error("a gap or a thrash leaves the code-roast exit a route-back budget")
 	}
-	if got := codeExitBudget(0, false, 1); got != FixRoundCap+1 {
+	// The round cap spent (3 + redesignCycles.code rounds): no route-back.
+	if codeExitBudget(0, false, 3, 0) != 0 || codeExitBudget(0, false, 4, 1) != 0 {
+		t.Error("a capped loop leaves the code-roast exit a route-back budget")
+	}
+	if got := codeExitBudget(0, false, 1, 1); got != FixRoundCap+1 {
 		t.Errorf("budget %d, want FixRoundCap + redesignCycles.code", got)
 	}
 }

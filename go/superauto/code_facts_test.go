@@ -802,3 +802,33 @@ func TestCodeSnapshotEvidenceWrittenAfterLedger(t *testing.T) {
 		t.Fatalf("staged evidence left behind: %v", left)
 	}
 }
+
+// A successor chain (or a re-entry) launches Code again: codeBuckets.completed
+// keeps the earlier launches' ids before the new ones, the other bucket lines
+// are the latest launch's, and the snapshot check still accepts the block.
+func TestCodeSnapshotCompletedAccumulates(t *testing.T) {
+	dir := t.TempDir()
+	ledger := filepath.Join(dir, "progress.md")
+	first := CodeResult{Counts: CodeLedger{Completed: []string{"E1.1", "E1.2"}, Escalated: []string{"E1.3"}}, ReviewVerdict: "not-run", Sweep: "not-run: engine sweep follows"}
+	applyCodeSnapshot(t, dir, ledger, first)
+	second := CodeResult{Counts: CodeLedger{Completed: []string{"E1.3"}}, ReviewVerdict: "ready", Sweep: "not-run: engine sweep follows"}
+	applyCodeSnapshot(t, dir, ledger, second)
+	run, _ := os.ReadFile(filepath.Join(dir, "run.md"))
+	if !strings.Contains(string(run), "  completed: E1.1, E1.2, E1.3\n") || strings.Contains(string(run), "  escalated: E1.3") || !strings.Contains(string(run), "  review: ready") {
+		t.Errorf("run.md block:\n%s", run)
+	}
+	progress, _ := os.ReadFile(ledger)
+	if err := matchCodeSnapshot(snapshotCode(second), string(run), string(progress)); err != nil {
+		t.Errorf("the accumulated block fails the snapshot check: %v", err)
+	}
+	if err := matchCodeSnapshot(snapshotCode(CodeResult{Counts: CodeLedger{Completed: []string{"E1.9"}}, ReviewVerdict: "ready", Sweep: "not-run: engine sweep follows"}), string(run), string(progress)); err == nil {
+		t.Error("a completed id the block lacks was accepted")
+	}
+	// A third launch escalates a reopened E1.2: it leaves completed.
+	third := CodeResult{Counts: CodeLedger{Escalated: []string{"E1.2"}}, ReviewVerdict: "not-ready", Sweep: "not-run: engine sweep follows"}
+	applyCodeSnapshot(t, dir, ledger, third)
+	run, _ = os.ReadFile(filepath.Join(dir, "run.md"))
+	if !strings.Contains(string(run), "  completed: E1.1, E1.3\n") || !strings.Contains(string(run), "  escalated: E1.2\n") {
+		t.Errorf("run.md block after a reopened task escalated:\n%s", run)
+	}
+}

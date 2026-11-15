@@ -82,9 +82,6 @@ type (
 	// SuccessorCodeReset: ResumeDiscovery to Code on a successor's code entry
 	// (the emptied sweep record).
 	SuccessorCodeReset struct{}
-	// SuccessorFinishReset: ResumeDiscovery to SweepPrepare on a successor's
-	// finish entry (the emptied sweep record).
-	SuccessorFinishReset struct{}
 	// FreshSweepReset: ResumeDiscovery to Flags on the fresh path (the emptied
 	// sweep record a successor that finds no worktree carries).
 	FreshSweepReset struct{}

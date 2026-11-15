@@ -191,6 +191,14 @@ type (
 		Workdir  string    `json:"workdir"`
 		Worktree string    `json:"integrationWorktree"`
 		EpicID   string    `json:"epicId"`
+		// RoundBase is the highest code-roast round the carried records
+		// already hold (a predecessor's reports): this run numbers its rounds
+		// after it, so no round file, scope record or fix-bead title of the
+		// chain is reused. 0 for a run with no predecessor.
+		RoundBase int `json:"roundBase"`
+		// CarriedReport is the carried round RoundBase's report: the prior
+		// report of this run's first round.
+		CarriedReport string `json:"carriedReport,omitempty"`
 	}
 
 	// topScopeFilter aliases ScopeFilter, which Definition's state marker of
@@ -364,7 +372,6 @@ const (
 	resumeDesign      topResume = "resume:design"
 	resumeRoastDesign topResume = "resume:roast-design"
 	resumeCode        topResume = "resume:code"
-	resumeFinish      topResume = "resume:finish"
 
 	verdictConverged  topVerdict = "converged"
 	verdictRegression topVerdict = "converged-with-regression"
@@ -472,10 +479,13 @@ func capOf(out topStepOut, collectionGaps, redesignCycles int) topCap {
 func reentryBlocked(collectionGaps int) bool { return collectionGaps > 0 }
 
 // codeExitBudget is the site-3 route-back budget, FixRoundCap +
-// redesignCycles.code, and 0 (escalate-only) when the loop may not re-enter
-// code: a retained collection gap (S3) or a thrash ("no further round").
-func codeExitBudget(collectionGaps int, thrash bool, redesignCycles int) int {
-	if reentryBlocked(collectionGaps) || thrash {
+// redesignCycles.code, and 0 (escalate-only) when the loop may not run
+// another round: a retained collection gap (S3), a thrash ("no further
+// round"), or the run's round cap spent (roastCodeRound has reached 3 +
+// redesignCycles.code, the CapThrashTest bound), so a route-back never runs a
+// roast round past the cap.
+func codeExitBudget(collectionGaps int, thrash bool, rounds, redesignCycles int) int {
+	if reentryBlocked(collectionGaps) || thrash || rounds >= FixRoundCap+1+redesignCycles {
 		return 0
 	}
 	return FixRoundCap + redesignCycles
@@ -663,6 +673,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		AmendDesign           struct{}
 		RegressionPass        struct{}
 		FinalSHAGate          struct{}
+		CodeRouteBack         struct{}
 		ConflictAgent         struct{}
 		ReportSweep           struct{}
 		SweepFix              struct{}
@@ -769,8 +780,9 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	runWorktrees := git.WorktreeList("{repo}")
 	// run.md is read as the 6.8 line format, from the integration worktree by
 	// its path: {workdir} is unbound at P3.
-	resumePhase, resumeEpic, resumeStalled, resumeRoastExit := readRunField("phase"), readRunField("epic"), readCodeStalled(), readRunField("roastCodeExit")
-	resume := wf.NewCompute[ResumeDiscovery, topResumeRecord](d, func(c wf.Ctx) (topResumeRecord, error) {
+	resumePhase, resumeEpic := readRunField("phase"), readRunField("epic")
+	carriedRounds := shell.Observe(shell.Run("bash", "-c", carriedRoundsScript, "carried-rounds", inRecords(""), "{slug}"))
+	discoverResume := func(c wf.Ctx) (topResumeRecord, error) {
 		many := topResumeRecord{Key: resumeMany}
 		wts, err := wf.Observed(c, runWorktrees)
 		if err != nil {
@@ -803,37 +815,37 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			return many, fmt.Errorf("reading the epic of %s exited %d: %s", inRecords(RunMDPath), ep.Exit, strings.TrimSpace(ep.Stderr))
 		}
 		epic := strings.TrimSpace(ep.Stdout)
-		stalled := ""
-		if epic != "" && phaseNeedsEpic(token) {
-			st, err := wf.Observed(c, resumeStalled)
-			if err != nil {
-				return many, err
-			}
-			if st.Exit != 0 {
-				return many, fmt.Errorf("reading codeBuckets.stalled of %s exited %d: %s", inRecords(RunMDPath), st.Exit, strings.TrimSpace(st.Stderr))
-			}
-			stalled = strings.TrimSpace(st.Stdout)
-		}
-		roastExit := ""
-		if stalled == "false" {
-			// Only a drained Code can enter at the report; the code roast's
-			// exit says whether its review resolved (successorEntry).
-			rx, err := wf.Observed(c, resumeRoastExit)
-			if err != nil {
-				return many, err
-			}
-			if rx.Exit != 0 {
-				return many, fmt.Errorf("reading roastCodeExit of %s exited %d: %s", inRecords(RunMDPath), rx.Exit, strings.TrimSpace(rx.Stderr))
-			}
-			roastExit = strings.TrimSpace(rx.Stdout)
-		}
-		key := successorEntry(token, epic, stalled, roastExit)
+		key := successorEntry(token, epic)
 		if key == resumeUnrecorded {
 			return topResumeRecord{Key: resumeUnrecorded}, nil
 		}
 		tree := strings.ReplaceAll(topWorktreePath, "{slug}", c.Param(slug))
 		return topResumeRecord{Key: key, Workdir: tree, Worktree: tree, EpicID: epic}, nil
+	}
+	resume := wf.NewCompute[ResumeDiscovery, topResumeRecord](d, func(c wf.Ctx) (topResumeRecord, error) {
+		rec, err := discoverResume(c)
+		if err != nil {
+			return rec, err
+		}
+		cr, err := wf.Observed(c, carriedRounds)
+		if err != nil {
+			return topResumeRecord{Key: resumeMany}, err
+		}
+		rec.RoundBase, rec.CarriedReport = parseCarriedRounds(cr.Stdout)
+		return rec, nil
 	})
+	// codeRoundBase is the carried rounds this run numbers its code-roast
+	// rounds after (topResumeRecord.RoundBase).
+	codeRoundBase := func(c wf.Ctx) int { return wf.ComputedOf(c, resume).RoundBase }
+	// codePrior is the code roast's prior report: the last round's, or on this
+	// run's first round the carried round's report (a successor's round
+	// numbering starts after it, so its first round is no round 1).
+	codePrior := func(c wf.Ctx) wf.Ref[RoastReport] {
+		if p := wf.ChildResult(c, roastCode).Report; p.Path != "" {
+			return p
+		}
+		return wf.Ref[RoastReport]{Path: wf.ComputedOf(c, resume).CarriedReport}
+	}
 	wf.DoneWhen(resume, runWorktrees, "no super-auto/<slug> worktree is listed: a fresh run, nothing to resume")
 
 	// P4. Stated flags, defaults otherwise, no question.
@@ -928,14 +940,16 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		// observations first).
 		head, _ := wf.Observed(c, roastHead)
 		return RoastInput{
-			Mode:      ModePR,
-			Source:    SourceCodeRoast,
-			Target:    wf.RefOf(c, specArt),
-			Head:      head,
-			EpicID:    epicOf(c),
-			Cap:       3 + c.Count(redesignCyclesCode),
-			Iteration: c.Count(roastCodeRound),
-			Prior:     wf.ChildResult(c, roastCode).Report,
+			Mode:   ModePR,
+			Source: SourceCodeRoast,
+			Target: wf.RefOf(c, specArt),
+			Head:   head,
+			EpicID: epicOf(c),
+			// Rounds are numbered after the carried ones (RoundBase), cap and
+			// iteration together; the run's own round budget is its counter.
+			Cap:       codeRoundBase(c) + 3 + c.Count(redesignCyclesCode),
+			Iteration: codeRoundBase(c) + c.Count(roastCodeRound),
+			Prior:     codePrior(c),
 			PunchList: wf.RefOf(c, punchArt),
 			Run:       wf.RefOf(c, rmLanded),
 			Options:   wf.OptionsOf(c, opts),
@@ -956,7 +970,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// every state of the fix loop.
 	var roundArg *wf.Compute[RoundArg, reportsOut]
 	roundArg = wf.NewCompute[RoundArg, reportsOut](d, func(c wf.Ctx) (reportsOut, error) {
-		round := c.Count(roastCodeRound)
+		round := codeRoundBase(c) + c.Count(roastCodeRound)
 		path := wf.ChildResult(c, roastCode).Report.Path
 		out := reportsOut{Round: round, Mode: string(ModePR), ReportPath: path, ReportJSONPath: roastReportJSONPathOf(path)}
 		prefix := fmt.Sprintf("%d=", round)
@@ -1035,7 +1049,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		if err != nil {
 			return topScopeOut{}, err
 		}
-		round := c.Count(roastCodeRound)
+		round := codeRoundBase(c) + c.Count(roastCodeRound)
 		var clusters []ScopeCluster
 		if c.Count(stepBackValid) > 0 {
 			clusters = ScopeClustersOf(wf.OutputOf(c, stepAgent), round)
@@ -1531,19 +1545,21 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	invalidChecked.Retry(wf.Retry[ReportPairInvalidChecked](wf.Const(1), invalidChecked.To(stopStalled, "report invalidation verification failed")).OnClass(wf.Unavailable, invalidChecked.To(stopStalled, "report invalidation readback unavailable")))
 
 	// Site 3 of the findings contract (spec I3): the code-roast fix-loop exit,
-	// before FinalSHAGate. Every way out of the code roast loop passes it.
-	//
-	// It is escalate-only for now: a route-back into FixLoop closes a cycle
-	// through the whole code-roast loop, and the engine's hand-out depth walk
-	// (computeDepths) is exponential on cycles, which made every wf call of a
-	// super-auto run cost about a second (engine follow-up filed). The code
-	// loop's own rounds still file their beads with entry lines and attempts;
-	// settlement and escalation happen here and at Finish. codeExitBudget is the
-	// route-back budget to restore with the fixer once the walk is bounded.
+	// before FinalSHAGate. Every way out of the code roast loop passes it; its
+	// fixer is FixLoop's ledger item source (through CodeRouteBack), budget
+	// codeExitBudget: FixRoundCap + redesignCycles.code, and escalate-only after
+	// a collection gap or a thrash. (The route-back closes a cycle through the
+	// whole code-roast loop; the engine's hand-out depth is linear on cycles
+	// since spw-7rj.)
+	codeRouteBack := wf.NewCompute[CodeRouteBack, bool](d, func(wf.Ctx) (bool, error) { return true, nil })
 	codeExit := ledgerExit(d, LedgerExitInputs{
-		Owner:  OwnerCode,
-		Site:   func(wf.Ctx) string { return "code-roast" },
-		Onward: drift, Restart: stopRestart,
+		Owner: OwnerCode,
+		Site:  func(wf.Ctx) string { return "code-roast" },
+		Budget: func(c wf.Ctx) int {
+			thrash := wf.ComputedOf(c, capTest) == capThrash || wf.ChildResult(c, redesignCode).Outcome == Thrash
+			return codeExitBudget(c.Count(collectionGaps), thrash, c.Count(roastCodeRound), c.Count(redesignCyclesCode))
+		},
+		Fixer: codeRouteBack, Onward: drift, Restart: stopRestart,
 		EpicBeads: gateBeads, Head: git.RevParse("{integrationWorktree}", "HEAD"),
 		Epic:       epicOf,
 		Autonomous: wf.Field(opts, func(o *Options) *bool { return &o.Autonomous }).Is(true),
@@ -1554,6 +1570,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// ReenterCode are routed below.
 	fixLoop := FixLoop(d, FixLoopInputs{
 		Round:         roastCodeRound,
+		RoundBase:     codeRoundBase,
 		Epic:          epicOf,
 		EpicTemplate:  "{epicId}",
 		Code:          codeChild,
@@ -1566,7 +1583,9 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		EpicBeads:     gateBeads,
 		TitleFormat:   "fix-code-%d: %s",
 		LedgerSite:    "code-roast",
+		RouteBack:     func(c wf.Ctx) []string { return wf.ComputedOf(c, codeExit.Check).RouteBack },
 	})
+	codeRouteBack.RouteCases(topNext[CodeRouteBack, bool](codeRouteBack.To(fixLoop.LedgerItems, "route-back: the fix loop")))
 	punchRead, fixBeads, fixWire, reenter := fixLoop.PunchItems, fixLoop.FileFixBeads, fixLoop.FixWire, fixLoop.ReenterCode
 
 	// ------------------------------------------------ artifacts
@@ -1661,7 +1680,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	skill.Observes(pluginProbe)
 	skill.Retry(wf.Retry[SkillVersion](wf.Const(1), skill.To(stopHard, "SkillVersion failed x1")).
 		OnClass(wf.Unavailable, skill.To(stopHard, "plugin.json read unavailable: stop (hard)")))
-	resume.Observes(runWorktrees, resumePhase, resumeEpic, resumeStalled, resumeRoastExit)
+	resume.Observes(runWorktrees, resumePhase, resumeEpic, carriedRounds)
 	resume.Retry(wf.Retry[ResumeDiscovery](wf.Const(1), resume.To(stopHard, "ResumeDiscovery failed x1")).
 		OnClass(wf.Unavailable, resume.To(stopHard, "worktree list unavailable: stop (hard)")))
 	workspace.Observes(baseProbe)
@@ -1707,7 +1726,6 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// leaves the old record, which fails closed (the report stalls), so both
 	// ways go on.
 	successorCode := edgeCheck[SuccessorCodeReset](d, code, code)
-	successorFinish := edgeCheck[SuccessorFinishReset](d, sweepPrepare, sweepPrepare)
 	// The fresh path is taken by a successor that finds no worktree, and its
 	// records carry the predecessor's sweep record the same way. The fresh
 	// path removes a carried record (a missing one reads as empty; a fresh run
@@ -1726,8 +1744,6 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		wf.On(resumeRoastDesign, resume.To(design, "successor at roast-design: super-design re-enters (no epic yet: a known limit)").With(setPredecessor())),
 		wf.On(resumeCode, resume.To(successorCode, "successor at code: super-code over the epic, bd ready decides what runs").
 			With(setPredecessor(), setPhase(string(PhaseCode)), persistSweepRepair(sweepRepairRecord{}))),
-		wf.On(resumeFinish, resume.To(successorFinish, "successor at report: Code drained and its roast resolved, the report and the finish run again").
-			With(setPredecessor(), setPhase(string(PhaseReport)), persistSweepRepair(sweepRepairRecord{}))),
 	))
 
 	flags.RouteCases(topNext[Flags, Options](flags.To(workspace, "flags resolved")))
@@ -1819,7 +1835,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	regItems.Retry(wf.Retry[RegressionItems](wf.Const(1), regItems.To(codeExit.Check, "unreadable report: the findings cannot be filed, degrade").
 		With(topSetField("roastCodeExit", "degraded-regression"))))
 	regItems.Route(func(items []regressionItem, c wf.Ctx) wf.Edge[RegressionItems] {
-		epic, round := epicOf(c), c.Count(roastCodeRound)
+		epic, round := epicOf(c), codeRoundBase(c)+c.Count(roastCodeRound)
 		effs := make([]wf.Effect, len(items))
 		for i, it := range items {
 			effs[i] = regressionBead(epic, round, it)

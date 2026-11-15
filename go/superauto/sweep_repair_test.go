@@ -556,7 +556,7 @@ func TestReportSweepResumeRevalidatesFinalGreen(t *testing.T) {
 		t.Fatalf("initial route %v", initial.Route())
 	}
 	resumed := newTopRun(t)
-	// A successor's finish entry empties the carried record (SuccessorFinishReset).
+	// A successor's code entry empties the carried record (SuccessorCodeReset).
 	// This test fails that reset, so the record survives and the sweep can only
 	// re-read its final green, revalidated against the identity observed now.
 	record := repairWorldWithWriteFailure(t, resumed, sweepWriteFailure{producer: "sweep-record", at: 1, receipt: &saved.Receipts[0]}, "pass")
@@ -568,7 +568,7 @@ func TestReportSweepResumeRevalidatesFinalGreen(t *testing.T) {
 	wftest.Set(resumed.world, demoLineRead("roastCodeExit"), shell.Result{Stdout: "converged\n"})
 	resumed.params["epic"] = "E1"
 	resumed.params["invocationId"] = "code-1"
-	tr := resumed.run(t, Options{Autonomous: true, SkipCodeRoast: true}, wftest.Resume())
+	tr := resumed.run(t, Options{Autonomous: true, SkipCodeRoast: true}, codeDrained())
 	if count(tr.Route(), "ReportSweep") != 0 || !slices.Contains(tr.Route(), "SweepMeasurementRead") || !slices.Contains(tr.Route(), "ReportRender") || len(record.Measurements) != 1 {
 		t.Fatalf("final green not re-read from the receipt on resume: %v record %+v", tr.Route(), record)
 	}
@@ -590,7 +590,7 @@ func TestReportSweepResumeRejectsUnacceptedGreen(t *testing.T) {
 	wftest.Set(resumed.world, demoLineRead("roastCodeExit"), shell.Result{Stdout: "converged\n"})
 	resumed.params["epic"] = "E1"
 	resumed.params["invocationId"] = "code-1"
-	tr := resumed.run(t, Options{Autonomous: true, SkipCodeRoast: true}, wftest.Resume())
+	tr := resumed.run(t, Options{Autonomous: true, SkipCodeRoast: true}, codeDrained())
 	if tr.Terminal() != "StopStalled" || count(tr.Route(), "ReportSweep") != 1 || slices.Contains(tr.Route(), "ReportRender") {
 		t.Fatalf("unaccepted green inherited on resume: %v", tr.Route())
 	}
@@ -601,7 +601,7 @@ func TestReportSweepResumeRejectsUnacceptedGreen(t *testing.T) {
 // includes that directory, so the carried receipt is never usable in the
 // successor: kept, it stalls the report on a green tree. The finish entry
 // empties the record, so the successor's report measures again and is accepted.
-func TestSuccessorFinishRemeasuresInItsOwnRecordsDir(t *testing.T) {
+func TestSuccessorRemeasuresInItsOwnRecordsDir(t *testing.T) {
 	first := newTopRun(t)
 	saved := repairWorld(t, first, "pass")
 	if !slices.Contains(sweepRun(t, first, nil).Route(), "ReportRender") {
@@ -631,7 +631,7 @@ func TestSuccessorFinishRemeasuresInItsOwnRecordsDir(t *testing.T) {
 		wftest.Set(r.world, demoLineRead("roastCodeExit"), shell.Result{Stdout: "converged\n"})
 		r.params["epic"] = "E1"
 		r.params["invocationId"] = "code-1"
-		return r.run(t, Options{Autonomous: true, SkipCodeRoast: true}, wftest.Resume()), record
+		return r.run(t, Options{Autonomous: true, SkipCodeRoast: true}, codeDrained()), record
 	}
 	// The carried record (its reset failed): the receipt is unusable and the
 	// report stalls without measuring.
@@ -643,7 +643,7 @@ func TestSuccessorFinishRemeasuresInItsOwnRecordsDir(t *testing.T) {
 	// and its report is accepted.
 	tr, record := successor(sweepWriteFailure{})
 	route := tr.Route()
-	if !slices.Contains(route, "SuccessorFinishReset") || count(route, "ReportSweep") != 1 || !slices.Contains(route, "ReportRender") || !slices.Contains(route, "Report") {
+	if !slices.Contains(route, "SuccessorCodeReset") || count(route, "ReportSweep") != 1 || !slices.Contains(route, "ReportRender") || !slices.Contains(route, "Report") {
 		t.Fatalf("successor did not re-measure and report: %v", route)
 	}
 	if len(record.Measurements) != 1 || record.Measurements[0].Before.ArtifactDirectory != ownDir || !record.FinalGreen {
@@ -1321,7 +1321,7 @@ func TestPhaseOneFinalPairAcceptance(t *testing.T) {
 					wftest.Set(resumed.world, demoLineRead("roastCodeExit"), shell.Result{Stdout: "converged\n"})
 					resumed.params["epic"] = "E1"
 					resumed.params["invocationId"] = "code-1"
-					tr = resumed.run(t, Options{Autonomous: true, SkipCodeRoast: true}, wftest.Resume())
+					tr = resumed.run(t, Options{Autonomous: true, SkipCodeRoast: true}, codeDrained())
 				} else {
 					tr = saved
 				}

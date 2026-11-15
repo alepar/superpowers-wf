@@ -105,6 +105,20 @@ t=$(mktemp "$p.XXXXXX") || exit 1
 awk '/^codeBuckets:/ { skip=1; next } skip && /^[ \t]/ { next } { skip=0; print }' "$p" > "$t" || exit 1
 printf 'codeBuckets:\n%s' "$block" >> "$t"
 awk '/^codeBuckets:/ { inside=1; next } inside && /^[ \t]/ { if ($0 !~ /^  (completed|escalated|pendingRetry|parked|stalled|review|sweep):/) print; next } {inside=0}' "$p" >> "$t"
+# completed accumulates across launches and across a successor chain (the
+# block is otherwise the latest launch's): the earlier completed ids stay, in
+# order, before the new ones.
+# An earlier id the latest launch reports in another bucket (a reopened task
+# now escalated, pending a retry or parked) leaves completed.
+bucket() { awk -v k="$2" '/^codeBuckets:/ {inside=1;next} inside && /^[^ \t]/ {inside=0} inside && index($0, "  " k ":") == 1 {sub(/^  [A-Za-z]+: ?/,"");print}' "$1"; }
+oc=$(bucket "$p" completed)
+if [ -n "$oc" ]; then
+ nc=$(bucket "$t" completed)
+ drop=$(printf '%s, %s, %s\n' "$(bucket "$t" escalated)" "$(bucket "$t" pendingRetry)" "$(bucket "$t" parked)")
+ mc=$(printf '%s\n%s, %s\n' "$drop" "$oc" "$nc" | awk -F', *' 'NR==1 {for(i=1;i<=NF;i++) if($i!="") gone[$i]=1; next} {for(i=1;i<=NF;i++) if($i!="" && !gone[$i] && !seen[$i]++) printf "%s%s", (n++ ? ", " : ""), $i}')
+ t2=$(mktemp "$p.XXXXXX") || exit 1
+ awk -v mc="$mc" '/^codeBuckets:/ { inside=1 } inside && /^[^ \t]/ && !/^codeBuckets:/ { inside=0 } inside && /^  completed:/ { print "  completed: " mc; next } { print }' "$t" > "$t2" && mv "$t2" "$t" || exit 1
+fi
 # Append newly retained resources without erasing any prior unknown.
 if [ -s "$kept" ]; then
  wk=$(awk 'NF {printf "%s%s",(n++ ? ", " : ""),$0}' "$kept")
@@ -226,7 +240,13 @@ func matchCodeSnapshot(expected codeSnapshot, run, ledger string) error {
 		key, value, _ := strings.Cut(line, ":")
 		if want, owned := wanted[key]; owned {
 			seen[key]++
-			if strings.TrimPrefix(value, " ") != want {
+			got := strings.TrimPrefix(value, " ")
+			// completed accumulates across launches (codeSnapshotScript): it
+			// holds this launch's ids, after any earlier ones.
+			if key == "  completed" && holdsAll(got, want) {
+				continue
+			}
+			if got != want {
 				return fmt.Errorf("persist Code snapshot: stale %s", strings.TrimSpace(key))
 			}
 		}
@@ -281,4 +301,19 @@ func matchCodeSnapshot(expected codeSnapshot, run, ledger string) error {
 		return fmt.Errorf("persist Code snapshot: missing or duplicate ledger sweep")
 	}
 	return nil
+}
+
+// holdsAll reports whether the comma list got holds every id of the comma
+// list want.
+func holdsAll(got, want string) bool {
+	have := map[string]bool{}
+	for _, id := range strings.Split(got, ",") {
+		have[strings.TrimSpace(id)] = true
+	}
+	for _, id := range strings.Split(want, ",") {
+		if id = strings.TrimSpace(id); id != "" && !have[id] {
+			return false
+		}
+	}
+	return true
 }

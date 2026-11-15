@@ -131,9 +131,9 @@ The schema home for `run.md`: every field's name and line format. The numbered i
 
    `roastCodeExit` is written by `super-auto` the moment the phase-5 loop ends (SKILL.md §Loop exits): `converged`, `thrash`, `capped`, or `operator-skipped (<reason>)` when the operator ended it early; `degraded` (or `degraded-<step>`) when a round or a fix-loop step degraded, `degraded (<cause>)` when the round's report result could not be read (`degraded (report result unavailable)`), and `unavailable (<cause>)` when the round degraded with its review inputs unverified (assemble-args rejected them), `<cause>` the relayed reason; `no-in-scope` when the scope filter left nothing in scope, `collection-gap` when a retained review-collection gap blocked re-entry, and `redesign-unfiled` when a redesign cycle committed its specs but filed no beads. `report-status` qualifies a `degraded` or `unavailable` value as `code roast: <value>`. Any value means the loop has ended, and a resume starts no further round (resume.md §Resuming at a phase). Absent when the loop never ran (`skipCodeRoast`) or has not ended.
 
-6. **Code buckets** — `completed`, `escalated`, `pendingRetry`, `parked`, `stalled`, `review`, `sweep`, `slowness` (appended across invocations, not overwritten), `worktreesKept`, `processSweep`, recorded verbatim at every phase 3→4 transition and overwritten on each fix-loop re-entry, because the latest `super-code` return is the current truth. The exception is `sweep`, which phase 6 rewrites after each sweep it runs (SKILL.md §Phase 6 — report). `super-code` returns them once and does not persist them, and the report is rendered from them (`go/superauto/report.go`, the ReportRender state). `completed` describes delivered code; `worktreesKept` and `processSweep` independently describe cleanup. Preserve unknown inspection, known survivors and deliberate retention with their resource paths even when code landed. Older processSweep lines without unknown/kept counts leave those outcomes unrecorded, rather than verified empty.
+6. **Code buckets** — `completed`, `escalated`, `pendingRetry`, `parked`, `stalled`, `review`, `sweep`, `slowness` (appended across invocations, not overwritten), `worktreesKept`, `processSweep`, recorded verbatim at every phase 3→4 transition and overwritten on each fix-loop re-entry, because the latest `super-code` return is the current truth. The exceptions are `sweep`, which phase 6 rewrites after each sweep it runs (SKILL.md §Phase 6 — report), and `completed`, which accumulates across launches and across a successor chain: the earlier ids stay before the new ones, minus any the latest return lists as `escalated`, `pendingRetry` or `parked` (a reopened task). `super-code` returns them once and does not persist them, and the report is rendered from them (`go/superauto/report.go`, the ReportRender state). `completed` describes delivered code; `worktreesKept` and `processSweep` independently describe cleanup. Preserve unknown inspection, known survivors and deliberate retention with their resource paths even when code landed. Older processSweep lines without unknown/kept counts leave those outcomes unrecorded, rather than verified empty.
 
-   Refresh them from the tracker as phase 3 proceeds, so a session that ends inside phase 3 resumes with the last completed round: closed task beads under the epic are `completed`, quarantined ones `escalated`. A `review: <id>` bead (label `sp:review`) is `super-code`'s bookkeeping, never a task, and a task whose review bead is still open is in flight. When `super-code` returns, overwrite the buckets with its returned fields verbatim.
+   Refresh them from the tracker as phase 3 proceeds, so a session that ends inside phase 3 resumes with the last completed round: closed task beads under the epic are `completed`, quarantined ones `escalated`. A `review: <id>` bead (label `sp:review`) is `super-code`'s bookkeeping, never a task, and a task whose review bead is still open is in flight. When `super-code` returns, overwrite the buckets with its returned fields verbatim, except `completed` (above).
 
    `review` records the verdict of `super-code`'s final whole-epic review: `ready` or `not ready (<summary>)`. A `run.md` written before this form has `CLEAN` or `<verdict> (<N> confirmed)`; read them as `ready` and `not ready`. Under `deferSweep` each invocation's review is informational; the report describes the latest verdict after the phase-6 sweep, while its outstanding items come from the accumulated projection per SKILL.md §Final-review items. That review is mandatory even when `skipCodeRoast` is set.
 
@@ -612,17 +612,14 @@ Resume from the recorded `phase`; never re-ask the flags and never reset a count
 
 A run that ended is never reopened. `super run` with the same arguments starts a successor run
 with a new run id over the same durable state (the epic, its beads, the run branch and this
-file), records `predecessor: <ended run id>`, and enters at the last completed phase boundary:
-`code` while the epic exists and Code had work left (bd ready decides what runs, so closed
-blockers bring their held tasks back in), the report and `finish` once Code drained, the run had
-reached its report and its code roast ended resolved (`roastCodeExit` absent, or `converged`,
-`capped`, `thrash`, `operator-skipped (<reason>)` or `no-in-scope`). Any other `roastCodeExit`
-(`degraded…`, `unavailable (<cause>)`, `collection-gap`, `redesign-unfiled`) re-enters `code`
-instead: the drained epic goes straight to its final review and the code roast runs again, so a
-successor never inherits an unresolved review. `super run` names the entry in its notice
-(`continuing as <id> from code`, `from report`, `from design`); the finish entry starts at the
-report, so it reads `report`. A successor entering at `code` or the report empties the carried sweep
-record, so its report measures the suite again: the carried receipts measured the predecessor's
+file), records `predecessor: <ended run id>`, and enters at `code` once the epic exists (bd
+ready decides what runs, so closed blockers bring their held tasks back in, and an epic with
+nothing open drains at once). It enters at `code` even when the predecessor had drained and
+reached its report: the final review lives in its run's journal, not in this file, so the
+successor's report needs a final review of its own, at its own tip, and an unresolved code roast
+runs again. `super run` names the entry in its notice (`continuing as <id> from code`, `from
+design`). A successor entering at `code` empties the carried sweep record, so its report measures
+the suite again: the carried receipts measured the predecessor's
 tip in the predecessor's records directory, which no measurement in the successor matches. A
 successor that finds no worktree runs fresh: it removes the carried sweep record the same way and
 writes a new run.md over the carried one, keeping only its `predecessor:` line. A run that stopped before the epic existed

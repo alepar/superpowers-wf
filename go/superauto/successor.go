@@ -1,6 +1,7 @@
 package superauto
 
 import (
+	"strconv"
 	"strings"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
@@ -15,29 +16,22 @@ import (
 // escalation-and-recovery plan).
 
 // resumeKeys is ResumeDiscovery's closed outcome set.
-var resumeKeys = []topResume{resumeNone, resumeMany, resumeUnrecorded, resumeDesign, resumeRoastDesign, resumeCode, resumeFinish}
+var resumeKeys = []topResume{resumeNone, resumeMany, resumeUnrecorded, resumeDesign, resumeRoastDesign, resumeCode}
 
 // successorEntry is where a successor of a superauto run enters, from the
-// predecessor's run.md facts: the phase it reached, its epic, its
-// codeBuckets.stalled value ("" when Code never wrote one) and its
-// roastCodeExit ("" when the code roast never ended or was skipped).
+// predecessor's run.md facts: the phase it reached and its epic.
 //   - Before the epic exists (design, roast-design) the design reruns from the
 //     start: a known limit, not worth the machinery of a mid-design entry.
 //   - A phase past the design with no epic was never reached that way: stop
 //     and ask (unrecorded).
-//   - Code drained (stalled: false), the run reached its report or later and
-//     its code roast ended resolved (roastResolved): the report and the
-//     finish run again (resumeFinish).
-//   - Code drained but the code roast ended unresolved (degraded, unavailable
-//     or any other exit roastResolved does not accept): Code over the epic,
-//     which drains at once into the final review (FinalRev) and runs the
-//     code roast again. The successor never inherits an unresolved review.
-//   - Otherwise the epic exists and Code had work left, or the fix loop could
-//     have filed more: Code over the epic, with super-code semantics. bd ready
-//     decides what runs, so finished tasks are skipped and the tasks whose
-//     blockers a human closed come back in; an epic with nothing open drains
-//     at once and the run continues from there.
-func successorEntry(phase Phase, epic, stalled, roastExit string) topResume {
+//   - Otherwise the epic exists: Code over the epic, with super-code
+//     semantics. bd ready decides what runs, so finished tasks are skipped and
+//     the tasks whose blockers a human closed come back in; an epic with
+//     nothing open (a predecessor that drained and reached its report or
+//     finish) drains at once, and its final review is this run's own, at this
+//     run's tip: a review lives in its run's journal, never in the records a
+//     successor carries, so a report entry would have none.
+func successorEntry(phase Phase, epic string) topResume {
 	switch {
 	case phase == PhaseDesign:
 		return resumeDesign
@@ -45,25 +39,8 @@ func successorEntry(phase Phase, epic, stalled, roastExit string) topResume {
 		return resumeRoastDesign
 	case epic == "":
 		return resumeUnrecorded
-	case stalled == "false" && (phase == PhaseReport || phase == PhaseFinish || phase == PhaseDone) && roastResolved(roastExit):
-		return resumeFinish
 	}
 	return resumeCode
-}
-
-// roastResolved reports whether a roastCodeExit value (run-state.md) ended the
-// code roast with a result the report can stand on: converged, capped, thrash,
-// operator-skipped (<reason>) or no-in-scope (every confirmed finding routed
-// out of scope or punch-listed), or no value at all (the roast was skipped).
-// Every other value (degraded[-<step>], degraded (<cause>), unavailable
-// (<cause>), collection-gap, redesign-unfiled) leaves the review unresolved.
-func roastResolved(v string) bool {
-	token, _, _ := strings.Cut(strings.TrimSpace(v), " ")
-	switch token {
-	case "", topRoastCodeExitConverged, "capped", "thrash", "operator-skipped", "no-in-scope":
-		return true
-	}
-	return false
 }
 
 // entryPhase names a successor entry for the `continuing as` line: design,
@@ -75,8 +52,6 @@ func entryPhase(k topResume) string {
 		return string(PhaseDesign)
 	case resumeCode:
 		return string(PhaseCode)
-	case resumeFinish:
-		return string(PhaseReport)
 	}
 	return ""
 }
@@ -96,12 +71,12 @@ func SuccessorPhase(entry, runMD string) string {
 	default:
 		return ""
 	}
-	phase, epic, stalled, roastExit := runMDFacts(runMD)
+	phase, epic, _, _ := runMDFacts(runMD)
 	token, ok := parsePhase(phase)
 	if !ok {
 		return ""
 	}
-	return entryPhase(successorEntry(token, epic, stalled, roastExit))
+	return entryPhase(successorEntry(token, epic))
 }
 
 // runMDFacts reads what readRunField("phase"), readRunField("epic"),
@@ -144,12 +119,6 @@ func fieldValue(line string) string {
 // the file cannot be read.
 const codeStalledReadScript = `awk '/^codeBuckets:/ { inside = 1; next } inside && /^[^ \t]/ { inside = 0 } inside && /^  stalled:/ { sub(/^  stalled: ?/, ""); print; exit }' "$1"`
 
-// readCodeStalled observes codeBuckets.stalled of run.md: false once a Code
-// launch drained, true once one ended blocked or stalled.
-func readCodeStalled() wf.Observation[shell.Result] {
-	return shell.Observe(shell.Run("bash", "-c", codeStalledReadScript, "code-stalled-read", inRecords(RunMDPath)))
-}
-
 // runPredecessorScript writes `predecessor: <id>` into run.md ($1) when this
 // run ($2) is a successor: its id is the engine's chain form <base>.<n>, n >=
 // 2, the predecessor is <base> (n = 2) or <base>.<n-1>, and that run's
@@ -173,4 +142,22 @@ set -- predecessor "$pred" "$p"
 func setPredecessor() wf.Effect {
 	return shell.Effect(wf.KeyOf("run-field", "{slug}", "predecessor", "{run}"),
 		shell.Run("bash", "-c", runPredecessorScript, "run-predecessor", inRecords(RunMDPath), "{run}"))
+}
+
+// carriedRoundsScript prints the highest code-roast round whose report the
+// records directory $1 already holds for slug $2 ($2-roast-pr-<N>.md, a
+// predecessor's) and that report's path, or nothing. No braces: the engine
+// reads them as placeholders.
+const carriedRoundsScript = `n=$(ls -1 "$1" 2>/dev/null | sed -n "s/^$2-roast-pr-\([0-9][0-9]*\)\.md$/\1/p" | sort -n | tail -1)
+[ -z "$n" ] || printf '%s %s%s-roast-pr-%s.md\n' "$n" "$1" "$2" "$n"`
+
+// parseCarriedRounds reads carriedRoundsScript's output: the round and the
+// carried report's path.
+func parseCarriedRounds(out string) (int, string) {
+	n, path, _ := strings.Cut(strings.TrimSpace(out), " ")
+	round, err := strconv.Atoi(n)
+	if err != nil {
+		return 0, ""
+	}
+	return round, path
 }
