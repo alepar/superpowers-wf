@@ -431,3 +431,26 @@ answers reserved gates only as a person.
 Also from this run, for the snapshot code: `--snapshots` must work with the state directory
 outside the checkout, which the README requires; today the first `next` fails with "snapshot
 worktree outside workspace".
+
+### K, amended by the user's ruling (2026-11-16, vision pane)
+
+"lets not go that far. we keep trusting agents will obey the prompt. just make sure the prompt is
+there, and it gets delivered on the exact step (gate) via next."
+
+So the gate is held by an instruction delivered at the gate, not by an engine guard:
+- **K1 and K2 are withdrawn.** The engine does not refuse an agent's `answer`, and needs no
+  terminal. A person may also tell their agent the answer, and the agent then runs `answer`; that
+  stays possible.
+- **K3 is the fix, reworded.** When a run reaches a reserved gate, `next` returns, as its whole
+  output: "This run is waiting for a person at <gate>: <question>. Choices: <answers>. Ask the
+  person who started the run and wait for their reply. Answer only with what they tell you, using
+  `<bin> answer <gate> <choice>`. Do not choose for them." Every later `next` while the gate is
+  open repeats it.
+- **K4 stands**, in the same spirit: "Drive this workflow run until it ends or asks for a person.
+  Start sub-agents whenever it asks you to. Never answer a question meant for a person yourself."
+- **K5 stands.**
+- **K6 becomes a delivery check, not a refusal check.** The simulator and the probe assert that at
+  every reserved gate the instruction above is what `next` prints, with the gate's question and
+  choices, and that the journal records who answered (agent session or none) so a report can show
+  it. e2e's runs check behaviour: a gate answered without a person's reply in the transcript is a
+  finding against the wording.
