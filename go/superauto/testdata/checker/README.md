@@ -85,9 +85,9 @@ classification follow-up `sw-2kw` preserves this evidence. No corpus entries wer
 The initial Roast count was measured before the engine fixes and progress fixture;
 its final 16-run/32-step configuration is deliberately measured separately.
 The child/tracker fixture gaps tracked by `spw-bp7` are modeled explicitly;
-`known-findings.json` now retains one exact `ends-silent` finding, tracked by
-engine issue `sw-xbw`: the causal stop check forgets the named blocked reason
-when a snapshot persistence command intervenes before the terminal. The nested roast projects args, findings and
-reports from recognized command effects, while unknown reads remain gaps.
+`known-findings.json` is empty after engine fix `sw-xbw` preserves explicit
+upstream end reasons across persistence commands. The nested roast projects
+args, findings and reports from recognized command effects, while unknown
+reads remain gaps.
 Later design-round selection files are explicitly unavailable: design readiness
 uses git tree facts, and PR readiness must degrade if its assembler wrote no file.
