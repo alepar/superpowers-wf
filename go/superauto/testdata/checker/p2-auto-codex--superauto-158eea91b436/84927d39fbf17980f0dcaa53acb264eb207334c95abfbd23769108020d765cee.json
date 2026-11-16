@@ -1,0 +1,89 @@
+{
+  "State": "super-design/super-roast/RoastReporter",
+  "Output": {
+    "verdict": "Blocking",
+    "qualifiers": [],
+    "confirmed": [
+      {
+        "severity": "Blocking",
+        "location": "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:23; Film clock lines 108\u2013110; output budget line 172; lifecycle lines 180, 254, 261",
+        "claim": "The five-second runtime tolerance depends on an unstated bound for synchronous rendering, presentation, and restoration latency.",
+        "evidence": "Ground and reproduce independently identify an internal timing counterexample. A permitted successful presentation beginning at elapsed 299 seconds and taking ten seconds returns at 309 seconds before restoration. Line 110 resamples time only after presentation; lines 172 and 261 require complete synchronous writes; line 180 requires cleanup before exit. The only timing exception is permanent output stall. Frame skipping cannot recover this finite overrun, and no accepted latency envelope includes cleanup. This contradicts the core scheduled five-minute playback contract in B3/B9. No measurement of ordinary terminal performance is claimed.",
+        "votes": "confirmed (ground \u2713 / reproduce \u2713)",
+        "fixShape": "Resolve the finite-output timing contract, including restoration, and test a slow final presentation that straddles the deadline."
+      },
+      {
+        "severity": "Should-fix",
+        "location": "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:139; Crawl perspective and legibility lines 158\u2013160; acceptance lines 193\u2013196",
+        "claim": "Representative crawl frames do not establish that every complete phrase remains readable before the crawl ends.",
+        "evidence": "Both seats confirm an unverified design assumption, not proven unreadability. The projected width B/(1+v*a), character sampling, nearer-row overwrite, and monochrome density masking can shorten intact exposure. For a line needing L cells, even the necessary width condition lasts only until a \u003c= (B/L-1)/v. Entry spacing alone does not constrain that interval. The promised per-line readable interval has no minimum dwell policy or complete-line temporal check; early/middle/late inspections can miss affected arrivals.",
+        "votes": "confirmed (ground \u2713 / reproduce \u2713)",
+        "fixShape": "Run the complete authored crawl at 80\u00d724 in both profiles and verify every phrase\u2019s readable exposure; define a near-text band or timing rule if needed."
+      },
+      {
+        "severity": "Blocking",
+        "location": "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:90; Stack and ownership; Film clock; Monochrome and terminal modes",
+        "claim": "The supported conhost session can inherit Quick Edit, allowing text selection to pause playback beyond the scheduled runtime.",
+        "evidence": "Both seats verify that the chosen raw-input primitive preserves inherited Quick Edit: https://raw.githubusercontent.com/golang/term/v0.28.0/term_windows.go . Microsoft documents how to disable it using ENABLE_EXTENDED_FLAGS without ENABLE_QUICK_EDIT_MODE: https://learn.microsoft.com/en-us/windows/console/setconsolemode . Its console design states that conhost selection pauses the active process: https://github.com/microsoft/terminal/blob/main/doc/specs/%23980%20-%20SnapOnOutput.md . Holding a selection from elapsed 298 to 312 seconds on an expressly supported conhost defeats B3/B9. This is a finite, session-controllable pause; the permanent-stall exclusion does not cover it. The seats found no selection policy or acceptance case.",
+        "votes": "confirmed (ground \u2713 / reproduce \u2713)",
+        "fixShape": "Save, disable, and restore inherited Quick Edit for the session, with conhost selection coverage."
+      },
+      {
+        "severity": "Blocking",
+        "location": "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:180; Session lifecycle lines 250\u2013254; lifecycle acceptance line 197",
+        "claim": "Completed-step-only cleanup can omit compensation for terminal mutations accepted before a setup write fails.",
+        "evidence": "Both seats give the same concrete setup failure: a combined setup write successfully emits alternate-screen entry, then fails before clear/hide completes. The encompassing step is not complete, so the specified completed-only bookkeeping can omit alternate-screen exit. A one-shot failing writer can accept subsequent cleanup, so device-failure exclusions do not apply. Ground identifies the conflict between completed-only tracking at lines 180, 250, 254 and partial-setup restoration at line 197. Reproduce verifies that io.Writer can return both accepted bytes and an error: https://pkg.go.dev/io#Writer . The missing ownership transition violates the stated terminal-restoration purpose.",
+        "votes": "confirmed (ground \u2713 / reproduce \u2713)",
+        "fixShape": "Track potentially applied setup mutations before output, or account for accepted mutation prefixes; test failure after a complete control-operation prefix."
+      },
+      {
+        "severity": "Should-fix",
+        "location": "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:170; Resize acceptance line 195; Terminal errors line 247; Session errors line 255",
+        "claim": "Reusing stale dimensions after a size-query failure cannot preserve the physical safe-output bounds after a shrink.",
+        "evidence": "Ground and reproduce confirm the same internal contradiction. After observing 120\u00d740, shrink to 80\u00d724 and fail the next query. Lines 170, 247, and 255 prescribe reusing 120\u00d740, permitting columns 1\u2013119, including the now-forbidden final physical column 80. Frame clipping uses that supplied geometry, and cache invalidation occurs only after a changed size is observed. A later successful query repairs future frames but does not enforce the current-frame invariant. The resize acceptance row omits shrink plus query failure.",
+        "votes": "confirmed (ground \u2713 / reproduce \u2713)",
+        "fixShape": "Withhold geometry-dependent output while the size is uncertain and keep film time advancing; test recovery after shrink plus query failure."
+      },
+      {
+        "severity": "Blocking",
+        "location": "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:176; initialization line 180; monochrome acceptance line 196; Presenter lines 258\u2013260",
+        "claim": "Monochrome playback has no initial rendition normalization, so inherited equal foreground/background colors can make the entire film invisible.",
+        "evidence": "Both seats confirm that initialization omits a rendition reset and that monochrome suppresses color-setting SGR. Reproduce traces a supported conhost launch after SGR 30;40 with NO_COLOR=1: Microsoft\u2019s adapter passes active color attributes into the alternate buffer, so screen switching does not supply the missing reset. Sources: https://raw.githubusercontent.com/microsoft/terminal/main/src/terminal/adapter/adaptDispatch.cpp and https://raw.githubusercontent.com/microsoft/terminal/main/src/host/screenInfo.cpp . Formatting persists across future writes, and SGR 0 restores defaults: https://learn.microsoft.com/en-us/windows/console/console-virtual-terminal-sequences#text-formatting . This admitted launch state can produce an invisible film, violating watchability and B12. The evidence is documented behavior; no interactive playback was performed.",
+        "votes": "confirmed (ground \u2713 / reproduce \u2713)",
+        "fixShape": "Establish a neutral initial rendition, distinguish reset from forbidden color-setting sequences, and exercise inherited nondefault attributes."
+      },
+      {
+        "severity": "Nit",
+        "location": "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:170\u2013172; Presenter responsibilities lines 260\u2013262",
+        "claim": "Polling size before a frame does not enforce absolute last-column safety if the terminal shrinks during that frame\u2019s output.",
+        "evidence": "Both seats confirm the race. A row run beginning at column 70 with 20 glyphs is valid at width 120, but crosses the current last column after a shrink to width 80. Pre-frame polling cannot make already-encoded output atomic with resize. The next observed resize already requires a full erase/redraw, so ground limits the impact to transient corruption rather than a failed film. Reproduce verifies end-of-line wrapping at https://learn.microsoft.com/en-us/windows/console/setconsolemode . Demoted: this is a local entertainment program with no persistent application data or external service, and the specified next-frame redraw repairs the transient display artifact.",
+        "votes": "confirmed (ground \u2713 / reproduce \u2713)",
+        "fixShape": "State a practical wrap/resize policy and bound the transient recovery behavior; exercise a geometry change during writing."
+      },
+      {
+        "severity": "Nit",
+        "location": "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:180; Session ownership and lifecycle lines 250\u2013254",
+        "claim": "Cleanup assumes entry from the main screen with a visible cursor without stating that entry contract.",
+        "evidence": "Both seats confirm that cleanup unconditionally shows the cursor and leaves the alternate screen, while the design saves input/output modes but does not capture prior cursor visibility or active buffer. Reproduce verifies that DECSET/DECRST select buffer and cursor states rather than nesting them: https://xtermjs.org/docs/api/vtfeatures/ . Ground notes that ordinary main-screen, visible-cursor shell launches restore as intended. Demoted: this standalone local film has no stated embedded or nested-terminal integration, and the mismatch concerns unusual launch state rather than ordinary playback or persistent data.",
+        "votes": "confirmed (ground \u2713 / reproduce \u2713)",
+        "fixShape": "Explicitly define the supported entry-state contract or preserve prior states where supported."
+      },
+      {
+        "severity": "Nit",
+        "location": "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:182; Player outcome lines 234\u2013239; Session errors line 255",
+        "claim": "Handled termination and hangup signals have no defined outcome or exit-status mapping.",
+        "evidence": "Ground and the confirming refute seat identify subscriptions for termination/hangup but numeric status mappings only for normal end/q, Ctrl-C/SIGINT, and failure. Reproduce rejects material impact because all signals share the restoration path. Refute directly addresses that evidence: cleanup is specified, but it does not decide the observable exit status for deliberately handled signals. The dissent therefore does not leave an unanswered factual conflict; confirmation stands narrowly as a secondary contract omission.",
+        "votes": "confirmed (ground \u2713 / reproduce \u2717-survived / refute \u2713)",
+        "fixShape": "Map each subscribed signal to a defined player outcome and exit status."
+      }
+    ],
+    "rejected": [],
+    "nits": [],
+    "escalations": [],
+    "seatAgreement": "seat agreement: f1 2/2, f2 2/2, f3 2/2, f4 2/2, f5 2/2, f6 2/2, f7 2/2, f8 2/2, f9 2/3",
+    "notes": "Environment profile inferred from docs/idea.md, go.mod, and the design Goal/Problem description: a new local, single-viewer terminal entertainment program, Go 1.22, with no runtime network service, external assets, or persistent application data. Audience size is not specified. All nine mechanical routes stand. The core-purpose floor raises f1 and f3 for the explicit scheduled-duration contract, f4 for terminal restoration after setup failure, and f6 for potentially invisible playback. The crawl finding remains an unverified quality assumption rather than established unreadability. No prior report exists. Prompt recovery used only this unit\u2019s exact Data.Prompt at hand-out journal sequence 765 after tool-output truncation."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 770,
+  "Instance": "Design#1/DesignRoast#1"
+}

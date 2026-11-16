@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Internal/structural, verified against spec text (crawl section). Step 1: spec fixes h=24 -\u003e yh=h/5=4, yb=23, f(y)=(y-4)/19, z=1/f, k=1/z=f (k(y)=1/z(y), nearest-neighbor u=TW/2+(x-w/2)/k). Step 2: rows 23,22,21,20 give k=1, 0.947, 0.895, 0.842. Only row 23 is 1:1; on rows 22/21/20 the source advances 1/k = 1.056/1.118/1.188 columns per output column, so nearest-neighbor drops about 1 in 19, 1 in 9.5, 1 in 6 source characters (TW=min(60,72)=60, so 57/54/50 columns wide, i.e. 3-10 dropped letters per line). With average word length ~5, row 20 loses a letter in nearly every word. Step 3: the spec itself concedes 'Far rows skip characters and turn into texture', and the test list also demands 'the rendered line width is non-increasing upward', which is incompatible with 'full-width' on rows 20-22 (strictly narrower than row 23). Step 4: the final bullet 'at 80x24 the bottom four rows show full-width readable text' is therefore not satisfiable as written for three of the four rows, and 'readable'/'full-width' have no operational definition a Go test could assert (no min width, no max dropped-char count). This also undercuts the stated Main challenge that the crawl 'has to stay readable at 80x24' and the claim 'lower band reads at 1:1' (d steps 1.06, 2.24, 3.56 so source lines are also skipped on adjacent rows 20-22). Impact is bounded: it is a mis-specified acceptance property (implementer/test author will have to invent a threshold or weaken it) and a mild legibility shortfall, not a design-breaking flaw; fix is to redefine as e.g. bottom row exact 1:1 and rows \u003e=k0 (say k\u003e=0.9) with at most N dropped chars, or sample with an anti-skip rule."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 931,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000011]/RoastPanelSeats[reproduce]"
+}

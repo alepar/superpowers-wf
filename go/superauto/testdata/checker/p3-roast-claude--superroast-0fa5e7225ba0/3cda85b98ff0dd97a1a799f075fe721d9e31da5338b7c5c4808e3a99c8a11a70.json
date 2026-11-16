@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Refuted on (b) and (d). (b) Requirement B16 (spec line 81, human request) says 'a per-session or double-submit token is fine'; the spec implements exactly that, so the naive double-submit form is within the stated contract. Spec 'Out of scope' also excludes HTTPS termination and authentication, so plain HTTP and no Secure/__Host- prefix are accepted consequences (CSRF section: Secure not set because server speaks plain HTTP). (d) Immaterial: the form is unauthenticated, with no sessions, accounts or privileged action. The only thing a forged POST can do is append a message, which any anonymous client can already do by POSTing directly (the spec bounds away rate limiting). A cookie-injection attacker (sibling subdomain or on-path network attacker) therefore gains nothing that changes an outcome the requirements care about. The cookie is also HttpOnly and SameSite=Strict. The finding itself concedes that an HMAC token without session binding adds little (OWASP: minimal protection), which supports the spec's 'no added protection at this scope' rationale; the spec has no sessions to bind to. What remains is a suggestion to document the threat model, which is a documentation point, not a confirmed gap. The OWASP external claim (naive pattern discouraged) was not needed for this ruling and was not independently fetched."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 860,
+  "Instance": "Roast#1/RoastJudges[f000000009]/RoastPanelRefute[refute]"
+}

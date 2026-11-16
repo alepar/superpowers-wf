@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Internal premises hold: main.go (head dba8af5) returns 0 after 'not a terminal, nothing to play' and after a newSession error; the design doc (lines 440-442, 455-456, 462, 523, 584) says all three cases exit 0. But the finding concedes this is a deliberate, repeated spec choice ('the same path as not-a-terminal'), and the spec also pins it in the test plan (line 523). Each case prints a distinct stderr line, and the spec gives no exit-code requirement for a non-interactive run. This is an accepted tradeoff, not a gap against the spec's stated requirements. No external-fact premise. Not pre-existing (new project)."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3109,
+  "Instance": "RoastCode#1/RoastJudges[f000000008]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Premises hold: searching the spec (starfield, Murk, Lanternfall, Close sections, lines ~332-415) finds no value for zNear, star speed, Murk A/omega, beam wedge width/range/period, or credits speed, and nothing for hunter motion 44-50 s (only 'appear at right edge' at 44 s and 'flip and exit right' 50-62 s). 'Slow speed-up' is also not expressible by constant speed*tau. But it is not material: these are artistic tuning constants, not contract. No requirement (B4-B14) or testable invariant depends on them; the spec fixes scene timing, structure, determinism (pure function of t) and the clamp rule. Goldens are generated from the implementation and compare glyphs only, so the implementer's chosen values simply become the golden baseline; credits (7 lines in a 28 s window) trivially fit and hunters' 44-50 s entry is an eased slide-in by the spec's own pattern for other sprites. At most a nit; not a design gap that risks wrong behavior."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4269,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000016]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Demonstration does not complete against a stated requirement. (1) B16 says 'a per-session or double-submit token is fine'; the spec implements exactly that (Decision points \u003e CSRF protection). Naive double-submit meets B16 by its letter. (2) The OWASP cheat sheet (fetched https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html) does say 'The Naive Double-Submit Cookie pattern is bypassable by an attacker who can write cookies on the target domain' and that it 'remains vulnerable to cookie injection attacks, especially when attackers control subdomains', so the mechanism is real. But the same page says 'Simply signing tokens without session binding provides minimal protection' and signed variant ties tokens to an authenticated session. This site has no sessions and no authentication (B17), so an HMAC over a random token with no session to bind would not close the planted-cookie attack either; the spec's 'no added protection at this scope' is consistent with that source, not contradicted by it. (3) Impact if the cookie is planted: the attacker gets one extra contact message appended to data/messages.jsonl. With no auth, no rate limiting (explicitly out of scope) and no per-user state, an attacker can POST a valid message directly by first GETting /contact for their own token; CSRF protection guards nothing beyond that. No stated requirement (B8 validation, B10 persistence, B16) is violated by this path. (4) Preconditions (attacker-controlled sibling subdomain or on-path attacker on plain HTTP) are deployment facts; HTTPS termination and deployment config are explicitly out of scope, and the Secure omission is justified in the spec. __Host- needs Secure and Path=/, incompatible with plain HTTP; the spec states why. At most a Nit-level wording issue ('no added protection' could say 'no added protection absent session binding'), not a gap."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 787,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000009]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,19 @@
+{
+  "State": "super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "testing",
+    "findings": [
+      {
+        "claim": "After the fix pass made main the single owner of teardown, no test checks that run() restores the terminal before exitFor prints a forwarded in-film panic: reading the quit reason (and printing the trace) before sess.Restore() passes every test in the main package.",
+        "location": "main.go:191",
+        "category": "testing",
+        "external": false,
+        "evidence": "Head 5e698ce, main.go:187-197: `sess.Restore(); \u003c-sess.EventsDone(); select { case \u003c-quit.Done(): return exitFor(quit.Reason()) ...}`. exitFor (main.go:105-107) writes `panic: %v\\n\\n%s` to stderr. Spec design.md:480-485 requires the forwarded panic to be printed 'to stderr on the restored terminal', and design.md:549 promises a check that the trace prints after restore. Commit be3ee9b moved this responsibility out of Session.events (which no longer calls Restore) into main, so main's ordering is now the only thing that keeps the trace off the alternate screen. Reproduced in a review-owned detached worktree at 5e698ce: I inserted `select { case \u003c-quit.Done(): return exitFor(quit.Reason()); default: }` before `sess.Restore()` (so an in-film panic prints first and the terminal is restored only by the later `defer sess.Restore()`). `go test -count=1 .` returned ok. TestRunMainReportsEventGoroutinePanic (main_panic_test.go:91-122) checks only code != 0, run time \u003c 3s, FiniCount()==1 after run returns, and the stderr content, all of which hold when the restore runs from the defer after the print. TestRunWaitsForEventsDoneAndReportsLatePanic (main_test.go:206-227) covers only the late (post-Restore) panic; its `log` records 'restore' but nothing is logged at print time, so it does not order the two either. On a real terminal the mutated order writes the trace into the alternate screen, which tcell's Fini then switches away from, so the trace is lost to the user. This is distinct from the prior report's unjudged nit on main_panic_test.go:58, which concerned the session's Restore/Request order inside events(); that code was deleted in this fix pass and the ordering now lives in run(). For contrast, dropping the `\u003c-sess.EventsDone()` line is caught (TestRunWaitsForEventsDoneAndReportsLatePanic fails with code 0). Repair: have the test's stderr writer record sim.FiniCount() (or a restored flag) at Write time and assert it was 1 when the trace was written.",
+        "kind": "ISSUE"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 5703,
+  "Instance": "RoastCode#2/RoastExtraScouts[testing]"
+}

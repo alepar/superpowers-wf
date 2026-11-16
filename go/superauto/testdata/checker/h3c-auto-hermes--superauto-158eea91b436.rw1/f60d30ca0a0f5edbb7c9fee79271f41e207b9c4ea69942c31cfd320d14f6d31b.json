@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The CI test (\u00a7Testing strategy \u00a75) invokes `lanternfall --seek 0:10 --fps 1 --duration-scale 0.01`, but `--duration-scale` is listed under \u00a7Follow-on and deferred items (\"Add `--duration-scale \u003cfactor\u003e` flag for tests\") and is absent from the \u00a7CLI interface listing (lines 358-375), which enumerates 12 flags. As written, the CI test depends on a deferred feature \u2014 a self-referencing gap. The spec must either promote `--duration-scale` to the committed CLI surface or revise the CI test to work without it (e.g., seeking close to the film end at high fps). This is a real inconsistency that would block CI from running against the initial implementation, but does not block the design overall."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1232,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000005]/RoastPanelSeats[ground]"
+}

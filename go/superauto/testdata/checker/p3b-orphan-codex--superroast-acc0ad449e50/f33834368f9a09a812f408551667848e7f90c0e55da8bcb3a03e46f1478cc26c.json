@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Blocking",
+    "evidence": "Verified against the entire render-buffer-design.md. Buffer.clear() explicitly sets every cell to a space with INHERIT colour (lines 110\u2013113). The frame loop compares back_buffer against front_buffer and emits only changed runs (177\u2013181). Scene-cut step 3 explicitly clears front_buffer and swaps, claiming that this makes every cell changed (194). Counterexample: one coordinate physically displays X from the outgoing frame, and the incoming scene leaves that coordinate at the default space+INHERIT. Clearing back and front makes both logical values default; swapping preserves their equality. The prescribed diff therefore has no changed cell to emit at that coordinate, leaving X displayed. The cut sequence also contains no emission or flush before its swap. Searched the whole spec for dirty, invalid, force, repaint, full-screen, clear, reset, flush, diff, sync and screen: no independent invalidation flag, forced full-screen emission, or physical-screen clear is specified; Color.INHERIT and its SGR reset concern colour only. The generic loop flush and tcell integration follow-on do not specify an override of logical equality on cuts. This contradicts the explicit scene-cut promise to clear leftover glyphs and prevent visual bleed (196, 212), affecting the core rendering contract; it is not an accepted tradeoff. This proof depends only on the specified operations and equality-based diff, not external tcell behavior."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 830,
+  "Instance": "Roast#1/RoastJudges[f000000002]/RoastPanelSeats[ground]"
+}

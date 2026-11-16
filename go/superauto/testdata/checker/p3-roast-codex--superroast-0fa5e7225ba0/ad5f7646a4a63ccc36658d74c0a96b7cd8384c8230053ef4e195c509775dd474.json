@@ -1,0 +1,42 @@
+{
+  "State": "super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "findings": [
+      {
+        "claim": "A successful contact submission has no crash-durability boundary, so the thank-you redirect can acknowledge a message that is lost on a system crash.",
+        "location": "Contact persistence and redirect; contact package lifecycle",
+        "category": "domain:file-persistence",
+        "external": true,
+        "evidence": "The design specifies one Write followed by success and a 303 redirect, and says the store opens and closes the file per append. It specifies no File.Sync or directory synchronization, nor an explicit acceptance of acknowledged-message loss. A successful write and close do not establish persistence on disk: https://man7.org/linux/man-pages/man2/close.2.html explains that close normally leaves writes buffered. https://man7.org/linux/man-pages/man2/fsync.2.html explains that file synchronization flushes data and metadata, while creating messages.jsonl also requires synchronizing its containing directory for the directory entry to be durable. Therefore the specified success path does not establish that a message survives a host crash.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The torn-write recovery deliberately leaves malformed records in messages.jsonl without defining how readers can recover the later successful submissions.",
+        "location": "Contact persistence and redirect; Testing store cases",
+        "category": "domain:file-persistence",
+        "external": false,
+        "evidence": "The spec states that a non-newline tail is prefixed with a newline before the next record and that \"the fragment stays an unparseable line of its own\". Its test checks only that the new record gets its own parseable line. For an existing tail such as {\"name\":\"Al, the next successful append preserves an invalid JSON line before the new valid message. This does not restore a valid JSONL stream, and the design provides neither truncation/quarantine nor a documented reader policy for skipping corrupt lines, so sequential consumers that stop on malformed JSON cannot reach subsequent successful submissions.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The persistence success contract omits errors reported by closing the file, allowing an I/O failure to be acknowledged as a successful submission.",
+        "location": "Contact persistence and redirect; Key abstractions, contact package Lifecycle and Errors",
+        "category": "domain:file-persistence",
+        "external": true,
+        "evidence": "The store is specified to open and close per append, but only \"A write failure is logged and rendered as the 500 page\" is required before success redirects. No rule requires Append to propagate Close errors. https://man7.org/linux/man-pages/man2/close.2.html documents EIO on close and filesystems that can defer space/quota errors until close. These errors are distinct from an unsuccessful Write and must be included in the result contract if the handler is to avoid reporting success after a detected persistence failure.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The torn-tail repair relies on an unenforced single-writer-process assumption; two server instances sharing DataDir can append a valid submission directly onto a torn fragment.",
+        "location": "Contact persistence and redirect; Key abstractions, contact package Lifecycle",
+        "category": "domain:file-persistence",
+        "external": true,
+        "evidence": "The lifecycle explicitly says the mutex \"serialises appends within the process\", while the algorithm separately inspects the final byte and then appends. There is no exclusive ownership requirement or lock for the data directory. If two instances both inspect a newline-terminated file, instance A can then make a partial failing write and instance B can append its complete record without a leading separator based on its stale inspection. B reports success, but its JSON is joined to A's partial JSON. https://man7.org/linux/man-pages/man2/write.2.html documents partial writes on insufficient space or interruption and explains that O_APPEND makes offset selection plus each write atomic; it does not make the earlier tail inspection part of that operation. The design is safe against this interleaving only if exactly one Store/process writes each file, a constraint not stated or enforced.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      }
+    ]
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 129,
+  "Instance": "Roast#1/RoastExtraScouts[domain:file-persistence]"
+}

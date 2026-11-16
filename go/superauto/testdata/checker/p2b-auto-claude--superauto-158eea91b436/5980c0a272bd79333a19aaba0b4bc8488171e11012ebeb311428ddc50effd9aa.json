@@ -1,0 +1,13 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Premise about the loop is true (t is read at loop top, n computed from that t; spec lines ~212-220), but the conclusion is not a material gap. After a slow Present, SleepUntil returns at once and the next iteration reads a fresh clock.Now(), so that frame renders the current film time, not a stale one; it is just presented without a sleep, after which n is recomputed from the fresh t and the loop is back on the grid. Film time stays a function of the monotonic clock, the film ends on schedule, and B9 ('slow terminal drops frames instead of stretching') holds. The spec states 'Frames are never counted to compute t, so a slow Present just lowers the frame rate' and its test plan covers the stall case (frame after stall within one period of stall end, successive frames at least one period apart), which this behavior satisfies. The spec also lists the deadline loop and skip rule as frozen under 'Unchanged behavior', and nothing in the requirements demands a minimum inter-frame spacing after an overrun. No external facts involved.",
+    "preExisting": true
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4737,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000040]/RoastPanelSeats[ground]"
+}

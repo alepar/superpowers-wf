@@ -1,0 +1,15 @@
+{
+  "State": "super-roast/RoastTriage",
+  "Output": {
+    "lanes": [],
+    "domains": [
+      "web-security",
+      "go-http-server",
+      "file-backed-persistence"
+    ],
+    "notes": "Go net/http site with CSRF, security headers, form validation, Markdown rendering and JSONL append-only storage."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 38,
+  "Instance": "Roast#1"
+}

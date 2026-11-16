@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Finding f43's premises verified against the design spec (idea-lanternfall-a-five-minute-space-design.md). The spec gives explicit `--ascii` rendering behaviour for the opening crawl (\u00a71: 'half-block sampling replaced by # density', line 185) and starfield (\u00a72: 'all star glyphs become . o O', line 195). The Murk scene (\u00a73, line 201) only describes 'coloured half-block patches on an alpha mask' \u2014 no ASCII fallback, no mention of how cloud density maps to the `. # O @` glyph set, and no guidance on how two drifting parallax layers are visually distinguished without colour or half-blocks. `--blitter=ascii` (line 313) defines the ASCII glyph set but does not bridge this scene-level gap. The finding is material because an implementer targeting `--ascii` or `--blitter=ascii` must invent the nebula's ASCII rendering without spec guidance \u2014 unlike scenes 1 and 2 which have explicit paths. Severity Should-fix because the Blitter abstraction provides a general encoding mechanism that could handle the mapping, but the spec is conspicuously inconsistent: two of three scenes get ASCII guidance, the third does not."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2138,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000043]/RoastPanelSeats[ground]"
+}

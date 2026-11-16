@@ -1,0 +1,15 @@
+{
+  "State": "super-design/super-roast/RoastTriage",
+  "Output": {
+    "lanes": [],
+    "domains": [
+      "cross-platform-terminal-io",
+      "realtime-animation",
+      "ascii-rendering"
+    ],
+    "notes": "Terminal mode ownership, shared Unix descriptor state, Windows cancellation and restoration dominate platform correctness. Absolute-deadline playback governs runtime and seeking. Perspective projection, clipping, monochrome composition and resize layout govern visual correctness."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1114,
+  "Instance": "Design#1/DesignRoast#3"
+}

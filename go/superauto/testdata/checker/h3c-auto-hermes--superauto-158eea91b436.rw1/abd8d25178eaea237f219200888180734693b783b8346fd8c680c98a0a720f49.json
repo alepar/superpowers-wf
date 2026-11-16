@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The spec's CLI interface (\u00a7CLI interface, lines 358-375) lists exactly 12 flags: --seek, --duration, --fps, --speed, --color, --ascii, --blitter, --sync, --no-sync, --force-tty, --debug, --help. --duration-scale is absent.\n\n\u00a7Testing strategy \u00a75 (CI test, line 413) calls: `script -q -c 'lanternfall --seek 0:10 --fps 1 --duration-scale 0.01' /dev/null` \u2014 using --duration-scale as an argument.\n\n\u00a7Follow-on and deferred items (line 433) says: \"Add a --duration-scale \u003cfactor\u003e flag for tests that shrinks the film proportionally (e.g. --duration-scale 0.01 plays the full film in 3 seconds), similar to the existing --speed but for the whole timeline. Implementation: multiply every span's End time by the scale factor at startup.\" This explicitly marks --duration-scale as a future addition, not a committed feature.\n\nThe failure chain: (1) A binary built to the CLI interface spec has no --duration-scale flag handler; (2) The CI test command passes --duration-scale 0.01; (3) Go's flag package rejects unknown flags, causing exit code 2 with \"flag provided but not defined: --duration-scale\"; (4) The CI step fails, contradicting the spec's own testing strategy which requires a passing CI smoke test.\n\nThis is self-referencing: the spec's testing section depends on a feature the same spec defers. --speed is not a substitute because it changes render rate without shrinking the scene-span timeline \u2014 the film still nominally covers 5 minutes of timeline transitions, just rendered faster; --duration-scale compresses every SceneSpan.End proportionally so the entire film completes in wall-clock seconds, a fundamentally different mechanism needed for sub-minute CI runs.\n\nFix options: (a) promote --duration-scale from deferred to the committed CLI interface, or (b) replace the CI smoke test with an approach using only committed flags (e.g., a test-only build tag that sets a short DURATION, or --speed with a very high factor for a truncated film)."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1225,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000005]/RoastPanelSeats[reproduce]"
+}

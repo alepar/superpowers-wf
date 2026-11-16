@@ -1,0 +1,107 @@
+{
+  "State": "super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "findings": [
+      {
+        "claim": "Exit codes for invalid CLI arguments (bad --seek format, unknown flag, invalid --color value) are unspecified, so scripts cannot distinguish intentional errors from crashes.",
+        "location": "Terminal lifecycle \u2014 Startup (step 1: isatty check prints notice to stderr and 'exits 1') and Shutdown (restore: 'os.Exit(0)' / 'os.Exit(130)'). No exit code defined for arg parsing failures.",
+        "category": "domain:cli-tool",
+        "external": false,
+        "evidence": "The spec defines exit code 1 for non-TTY, exit 0 for normal end, exit 130 for Ctrl-C, but lists zero error-exit codes for the many failure paths of CLI argument parsing (--seek \"abc\", --color invalid, --blitter nonsense value, unknown flags). From clig.dev and TS-16: 'Return proper exit codes: 0 for success, non-zero for failure.' The design has no documented non-zero exit for its own input-validation errors.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "--duration output format is unspecified, making it unusable for script-driven test automation despite B5 claiming it 'make[s] it testable'.",
+        "location": "CLI interface section: '--duration   Print runtime and exit'. Requirement B5: '--duration prints the runtime and exits; these make it testable.'",
+        "category": "domain:cli-tool",
+        "external": false,
+        "evidence": "A test harness needs a stable, parseable format (e.g. plain seconds: '300'). If the tool prints '5:00', '300s', or 'Total runtime: 5 minutes', scripts parsing it break. The spec does not specify the output format at all. CLIs that claim testability as a reason for a flag must define what a script can expect on stdout (clig.dev: 'Keep stdout clean enough to pipe into another program').",
+        "kind": "GAP"
+      },
+      {
+        "claim": "--blitter default value 'auto' is never defined, and contradicts the half-block section which says 'half (default with colour)'.",
+        "location": "CLI interface: '--blitter \u003cmode\u003e  half, braille, ascii (default auto)'. Half-block mode section: '--blitter=half (default with colour)'.",
+        "category": "domain:cli-tool",
+        "external": false,
+        "evidence": "Both statements are in the same spec. CLI flags table lists default as 'auto' but the half-block section asserts 'half' is the default (with colour). The word 'auto' is not defined anywhere \u2014 does it mean choose based on colour depth? Terminal size? Blitter capability? No description is given.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "--ascii flag and --blitter ascii duplicate the same control axis with no conflict resolution when both are specified.",
+        "location": "CLI interface: '--ascii  Force ASCII-only output (no half-block, no braille)' and '--blitter \u003cmode\u003e  half, braille, ascii (default auto)'.",
+        "category": "domain:cli-tool",
+        "external": false,
+        "evidence": "Two separate flags govern the same choice: --ascii is a boolean shorthand for ASCII-only output; --blitter ascii is another path to the same result. When both are passed (e.g. '--blitter braille --ascii'), no precedence rule exists. CLI design guidelines (clig.dev: 'Use the same flag name for the same concept'; kushals.dev: 'Pick one command grammar and use it consistently, avoid making a flag mean different things in different contexts') warn against overlapping controls.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "--duration and --seek interaction when combined is undefined, despite both being advertised as making the tool testable.",
+        "location": "CLI interface section: '--seek \u003cmm:ss\u003e' and '--duration' flag entries. Requirement B5.",
+        "category": "domain:cli-tool",
+        "external": false,
+        "evidence": "The command 'lanternfall --duration --seek 1:00' is ambiguous: should --duration print the runtime (unaffected by --seek) and exit, or should --seek first adjust the start time and then --duration print the adjusted window? No precedence is documented. CLI tools should handle conflicting flags predictably (TS-16: 'Favor a small number of well-understood behaviors over a large number of special-cased ones').",
+        "kind": "GAP"
+      },
+      {
+        "claim": "--speed flag and the deferred --duration-scale overlap in purpose without specifying how they interact, creating a maintenance trap.",
+        "location": "CLI interface: '--speed \u003cfactor\u003e  Playback speed multiplier (default 1.0)'. Follow-on items: '--duration-scale \u003cfactor\u003e ... shrinks the film proportionally'.",
+        "category": "domain:cli-tool",
+        "external": false,
+        "evidence": "Both flags affect playback timing. --speed multiplies playback rate; --duration-scale compresses the timeline. If both flags exist, 'lanternfall --speed 2 --duration-scale 0.5' would be unclear. The design would be simpler with one scaling flag rather than two overlapping ones. clig.dev: 'Preserve conventional meanings such as --help, --version, and --verbose'; --speed is conventional, --duration-scale is not.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "DEC 2026 synced output defaults to 'auto' but tmux detection is deferred, so the initial release will corrupt output for tmux users by default.",
+        "location": "Follow-on items: 'Detect TMUX environment variable and disable DEC 2026 by default inside tmux...'. CLI interface: '--sync \u003con|off|auto\u003e  DEC 2026 synchronized output (default auto)'.",
+        "category": "domain:cli-tool",
+        "external": false,
+        "evidence": "The spec explicitly states tmux answers DECRQM from its own state, not the outer terminal's. Yet --sync defaults to 'auto', and tmux detection is a deferred item not planned for the first release. This means every user running inside tmux gets wrong sync behavior by default. The spec ships a known-broken default for a widely-used terminal multiplexer.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "--force-tTY enters raw mode on stdin when stdin may be a pipe, but tcell's behavior on a non-TTY stdin in raw mode is unspecified and platform-dependent.",
+        "location": "Terminal lifecycle \u2014 Startup step 1: 'Check isatty(stdout). If false, print notice to stderr and exit 1 (unless --force-tty)'. Step 3: 'Set raw mode on stdin (so Ctrl-C arrives as a key event)'.",
+        "category": "domain:cli-tool",
+        "external": true,
+        "evidence": "When --force-tty is passed, the isatty(stdout) check is bypassed but stdin may still be a pipe (e.g. 'echo test | lanternfall --force-tty'). tcell calls tcsetattr on stdin to enter raw mode; on a pipe, tcsetattr returns ENOTTY on Linux and fails with an error on Windows. Neither the spec nor the referenced research addresses this case. From clig.dev: 'Do not prompt when stdin is not a TTY unless explicitly requested' and 'Validate inputs early.'",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Terminal size is queried every frame (24 syscalls/second) via ioctl rather than using SIGWINCH, adding measurable overhead on Windows ConPTY where the query involves a kernel-mode transition.",
+        "location": "Terminal lifecycle \u2014 Frame loop: 'Re-query terminal size each frame. On size change: reallocate buffers, force full redraw.'",
+        "category": "domain:cli-tool",
+        "external": true,
+        "evidence": "Windows conhost/ConPTY GetConsoleScreenBufferInfo is a kernel call. At 24 fps this is 24 kernel transitions per second just for size polling. The sigwinch pattern (catch SIGWINCH signal, set a flag, check before next render) avoids the per-frame syscall entirely. The spec itself defers Windows performance validation as a follow-on item. From kushals.dev: 'Use timeouts for network operations' and 'A tool that feels flaky is flaky' \u2014 per-frame polling without evidence it's fast enough on all targets is an unverified assumption.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Ctrl-C exit code 130 conflicts with Go runtime's default SIGINT handling, risking a race between os.Exit(130) and the runtime's own signal disposition.",
+        "location": "Terminal lifecycle \u2014 Shutdown (restore) step 7: 'If restore was called from a signal handler, re-raise the signal for default handling; otherwise os.Exit(0) or os.Exit(130) for Ctrl-C.'",
+        "category": "domain:cli-tool",
+        "external": true,
+        "evidence": "On Unix, when Ctrl-C is pressed in raw mode, two things happen: (a) the byte 0x03 arrives in the input stream (caught as a key event, setting running=false), and (b) SIGINT is delivered (caught by the signal handler, setting stop_requested). Go's default SIGINT handler calls os.Exit(2). The spec relies on the main thread's restore() calling os.Exit(130), but if the signal handler runs concurrently, Go's runtime may terminate with exit 2 before restore() reaches os.Exit(130). Exit code 130 is a bash convention (128+SIGINT=130) that Go's runtime does not produce by default. See Go issue #37942 and the Go signal package documentation on default signal behavior.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: Does Go's signal.Notify for SIGINT override the runtime's default handler such that os.Exit(130) from the main goroutine always wins? Cheapest test: In a tight loop, send SIGINT to a minimal Go program that uses signal.Notify and os.Exit(130) on Ctrl-C; check whether any invocation exits with code 2 instead of 130. Kill criterion: If even 1 in 1000 exits with code 2, the design needs a synchronisation fix (e.g. ignore SIGINT in the handler and only handle the raw-mode byte)."
+      },
+      {
+        "claim": "--color and --ascii flags can conflict because --ascii constrains output to ASCII glyphs while --color enables colour sequences, with no documented behaviour for the combination.",
+        "location": "CLI interface: '--color \u003cmode\u003e Force colour mode: truecolor, 256, 16, mono' and '--ascii Force ASCII-only output (no half-block, no braille)'.",
+        "category": "domain:cli-tool",
+        "external": false,
+        "evidence": "--ascii only restricts glyph selection (no U+2584 half blocks, no braille U+2800), but does not restrict colour. --color truecolor emits 38;2;R;G;B sequences. The combination --ascii --color truecolor would produce colour ANSI sequences with ASCII glyphs, which may be intentional but is undocumented. Conversely, --ascii --color mono would be doubly constrained. Without a defined precedence, a user passing both doesn't know what to expect.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "--debug output goes to stderr (correct per CLI conventions) but --duration and --help output destination is unspecified, risking stdout pollution that breaks piped usage.",
+        "location": "CLI interface: '--debug Print frame timing and byte stats to stderr'. Requirement B5: '--seek \u003cmm:ss\u003e starts from that point, and --duration prints the runtime and exits'.",
+        "category": "domain:cli-tool",
+        "external": false,
+        "evidence": "The spec explicitly routes --debug to stderr (correct). But --duration and --help output destinations are not specified. If --duration prints to stdout, a script can capture it with $(lanternfall --duration); if it goes to stderr that breaks. If --help goes to stdout and --debug also prints there (which it doesn't, but nowhere says it can't), piping to grep could interleave help text and debug output. From clig.dev: 'Send requested data to stdout. Send diagnostics, warnings, progress, and logs to stderr.' The spec should document the stream for every output-producing flag.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 686,
+  "Instance": "Design#1/DesignRoast#1/RoastExtraScouts[domain:cli-tool]"
+}

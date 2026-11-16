@@ -1,0 +1,12 @@
+{
+  "State": "super-code/task/Implement",
+  "Output": {
+    "status": "implemented",
+    "head": "b2489ec83dbc1249fff322fc76549292935f16cd",
+    "completionKind": "implementation",
+    "testPathspecs": ".gitattributes"
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 3549,
+  "Instance": "Code#1/Round[h3c-ju3.17]"
+}

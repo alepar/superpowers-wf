@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "\u00a7CLI interface defines `--speed \u003cfactor\u003e` as 'Playback speed multiplier (default 1.0)'. \u00a7Follow-on and deferred items says to 'Add a --duration-scale \u003cfactor\u003e flag for tests that shrinks the film proportionally \u2026 similar to the existing --speed but for the whole timeline. Implementation: multiply every span's End time by the scale factor at startup.' \u00a7Testing strategy's CI test command already uses `--duration-scale 0.01` inline alongside `--seek` and `--fps`, confirming both flags are intended to coexist. The spec should document how these two timing-affecting flags interact when combined. It does not: the main-loop pseudocode (\u00a7Main loop) computes `t = monotonic_now() - start` and checks `t \u003e= DURATION` without referencing either flag, and no other section describes the combination or priority rule. A developer implementing both `--speed 2 --duration-scale 0.5` has no spec-level guidance on whether the effective duration is 2.5 min (duration-scale halves timeline, then speed doubles the rate \u2192 1.25 min wall-clock), 5 min (one flag overrides the other), or another value. Without documented rules, two implementers could produce different effective durations for the same input, contradicting B1 ('The film ends on schedule') and B5 ('these make it testable'). The gap is real but low-severity (Nit) because the multiplicative composition is mathematically straightforward and an implementer who implements both would naturally compose them multiplicatively without confusion."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1560,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000020]/RoastPanelSeats[reproduce]"
+}

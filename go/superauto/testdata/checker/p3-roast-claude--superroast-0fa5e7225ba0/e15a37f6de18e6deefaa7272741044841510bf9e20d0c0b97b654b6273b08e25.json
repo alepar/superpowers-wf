@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal premises hold. Spec 'Access log middleware' (lines 251-262) says it 'runs the chain, and then writes one line' and never mentions defer (grep for defer finds only recoverPanics' deferred recover). 'Panic recovery' (line 271) says 'http.ErrAbortHandler is re-panicked'; middleware order is access log -\u003e security headers -\u003e panic recovery -\u003e mux (line 120), so the re-panic unwinds through accessLog. B14 (line 79) requires one line per request; the testing section covers only normal paths, recovered 500 and the %0A path. A panic inside the recovery path (renderer fallback) escapes the same way. External premise (Go panic unwinding skips non-deferred code; net/http treats ErrAbortHandler as abort): https://pkg.go.dev/net/http says 'While any panic from ServeHTTP aborts the response to the client, panicking with ErrAbortHandler also suppresses logging of a stack trace to the server's error log.' So net/http will not log the aborted request either. Materiality is low: no planned handler panics with ErrAbortHandler, so this is a latent gap on a deliberately kept branch, fixable by one sentence (log in a defer, status recorded as e.g. 0/aborted). Nit."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 429,
+  "Instance": "Roast#1/RoastJudges[f000000005]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding's load-bearing premise fails. It claims: 'FIGlet-style title-card rendering from the same font assumes the bitmap font's glyphs match the terminal's display font \u2014 they are unrelated character sets, so the title card may look completely different from what the code produces.' This is incorrect. FIGlet (Wikipedia: 'generates text banners composed of letters made up of conglomerations of smaller ASCII characters') uses its own `.flf` font format \u2014 a completely separate data format from the 8\u00d78 bitmap font. FIGlet-style rendering does NOT involve the embedded 8\u00d78 bitmap font at all; it outputs ordinary ASCII characters that any terminal renders normally. The spec (line 169) says 'FIGlet-style OR built from 8x8 bitmap font characters' \u2014 these are two independent alternatives, not a combined approach. The 'FIGlet-style' option requires bundling a `.flf` font and is unrelated to bitmap fonts. The 'built from 8x8 bitmap font characters' option would produce blocky scaled text, which is an explicit tradeoff the spec openly acknowledges by presenting both options. The spec's offering of alternatives is not a specification gap. The finding is not material: no stated requirement (B1-B6) is affected by the title card rendering choice, and the spec's use of 'or' is an acceptable design-level decision."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1795,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000022]/RoastPanelSeats[ground]"
+}

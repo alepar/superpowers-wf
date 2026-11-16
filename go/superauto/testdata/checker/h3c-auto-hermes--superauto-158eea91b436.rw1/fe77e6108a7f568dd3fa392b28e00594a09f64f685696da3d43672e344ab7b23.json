@@ -1,0 +1,10 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "regression",
+    "findings": []
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2774,
+  "Instance": "Design#1/DesignRoast#3/RoastCoreScouts[regression]"
+}

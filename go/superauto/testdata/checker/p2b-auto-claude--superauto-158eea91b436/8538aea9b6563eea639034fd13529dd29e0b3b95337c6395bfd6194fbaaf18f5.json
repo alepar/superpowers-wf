@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises verified against the tcell v2.13.10 source in the module cache (~/go/pkg/mod/github.com/gdamore/tcell/v2@v2.13.10/tscreen.go; go.mod pins v2.13.10; local source is the pinned release, no web fetch needed). (1) Show() at line 710 is `t.Lock(); if !t.fini {resize; draw}; t.Unlock()`; `fini` appears only at lines 121 (decl), 380, 712, 1076 and is never assigned true, so the guard is inert. (2) disengage() (line 1220) holds the lock only to set running=false, close stopQ and Drain, unlocks, then wg.Wait() and issues TPuts for ShowCursor, ResetFgBg, Clear, ExitCA and tty.Stop without the lock. So a concurrent Show can draw (incl. hide-cursor) after/interleaved with ExitCA. (3) internal/screen/session.go events() recover calls s.Restore() then s.quit.Request(...), so main stays free to Present during Fini. Race is real but narrow: it only occurs on the event-goroutine panic path (body is only PollEvent, Sync, quit.Request, which essentially cannot panic), requires a Present in flight during a few-ms Fini, and the consequence is cosmetic terminal residue after a process that is already crashing. Main-goroutine exit paths are sequential and unaffected. Not pre-existing (file new in this change). Nit."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 2978,
+  "Instance": "RoastCode#1/RoastJudges[f000000004]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,19 @@
+{
+  "State": "super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "regression",
+    "findings": [
+      {
+        "claim": "The cycle-2 fix moved panic delivery to the new Quit panic slot, but the only test of a panic that arrives during main's Restore (TestRunWaitsForEventsDoneAndReportsLatePanic) still forwards it with quit.Request(ReasonPanic), the pre-fix mechanism, and the new panic-slot tests record the panic before Restore; as a result, moving main's `quit.Panic()` check above `\u003c-sess.EventsDone()` passes the whole test suite, although it loses a panic recorded during the restore window whenever a key or signal quit already won.",
+        "location": "main.go:191-195",
+        "category": "regression",
+        "external": false,
+        "evidence": "Head 9496788. main.go:191-195 is now: sess.Restore(); \u003c-sess.EventsDone(); if p, ok := quit.Panic(); ok { return exitFor(p) }; then the select on quit.Reason(). Production forwards an event-goroutine panic only through s.quit.RecordPanic (session.go:109, changed by 89183bb). main_test.go:186-204 (panicOnRestoreSession.Restore), which this fix did not touch, still models the late panic with s.q.Request(screen.Reason{Kind: ReasonPanic,...}), so Panic() returns false in that test and it reaches the reason select. It never exercises the new slot. The new tests in main_panic_test.go (runWithQuitBeforePanic) have panicHook spin until q.Panic() reports ok before run continues, so the panic is always recorded before sess.Restore() and the wait order is irrelevant to them. Mutation reproduced in a detached review worktree at 9496788: swapping to `sess.Restore(); if p, ok := quit.Panic(); ok {...}; \u003c-sess.EventsDone()` gives `go test -count=1 ./...` all ok (lanternfall 1.505s, internal/screen 0.117s, others ok). The unmutated tree also passes. The mutation is a real loss path, not just a reordering: the event goroutine keeps polling and handling EventResize -\u003e Sync until Restore makes PollEvent return nil (the same window the prior report's Nit at session.go:105-110 described). A panic there after a key or signal quit won is recorded only in the slot, so reading Panic() before EventsDone closes misses it, and the code falls through to exitFor(ReasonKey)=0 or 128+signal with no trace. That is the exact case this fix exists for. The amended design.md (cycle 2, 'Unchanged behavior') requires that 'the restore, EventsDone wait, then report order is kept', and its test plan lists only panics recorded before restore. Production code at head is correct; this is a regression-guard gap the fix introduced by changing the forwarding mechanism without updating the restore-window test.",
+        "kind": "ISSUE"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 7434,
+  "Instance": "RoastCode#3/RoastCoreScouts[regression]"
+}

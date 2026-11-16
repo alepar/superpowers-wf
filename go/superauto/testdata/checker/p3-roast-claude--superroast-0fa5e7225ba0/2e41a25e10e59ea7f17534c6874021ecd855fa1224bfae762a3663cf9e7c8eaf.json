@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "REJECT: not a gap against the spec's stated requirements and accepted tradeoffs. (1) The spec explicitly considered and rejected 'skipping malformed files with a warning' ('silently missing events are harder to notice than a failed start') and states site.New fails so 'main exits non-zero rather than serving a half-broken site'; fail-fast is a reasoned, accepted tradeoff, so the blast radius is its cost, not an omission. (2) The spec rejects live editing ('no requirement for live editing'), so a restart after an edit is the expected workflow and the startup error names the offending file. (3) The slug allowlist is a deliberate policy stated in several places and in the events.Store contract; the Mac/Emacs metadata triggers are speculative per the finding itself, and uppercase/underscore names are author mistakes surfaced loudly. (4) A check-content command or zero-downtime reload is a stricter system than the spec asks for; nothing in B4, B5 or B6 is contradicted. The rejection rests on spec text, so no external citation is needed."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 550,
+  "Instance": "Roast#1/RoastJudges[f000000010]/RoastPanelSeats[reproduce]"
+}

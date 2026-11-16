@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Read the complete named design and searched rendition/attribute/SGR/reset/style/inherit/default/initial/color equivalents. B12 requires working monochrome playback. Lines 176 and 196 prohibit color-setting SGR, while line 180 enumerates initialization without rendition normalization and resets styling only during cleanup when used. Presenter owns cached style (258) but no initial known-state contract; no inherited-rendition test appears. Microsoft documents formatting as affecting \"all future writes\" and SGR 0 as \"Returns all attributes to the default state prior to modification\": https://learn.microsoft.com/en-us/windows/console/console-virtual-terminal-sequences#text-formatting (fetched). Its foreground/background SGR entries independently select those colors; thus identical inherited foreground/background can obscure monochrome glyphs unless rendition is normalized. Clearing and cursor placement are not rendition reset operations. This is a concrete missing setup invariant affecting B12, not a demand for extra terminal capabilities; define an initial neutral rendition and distinguish reset from forbidden color-setting sequences in acceptance."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 670,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000006]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,131 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "premortem",
+    "findings": [
+      {
+        "claim": "The Markdown converter HTML-escapes text before parsing links and then attribute-escapes the URL again, so a link whose URL contains '\u0026' (for example a query string 'a=1\u0026b=2') is double-escaped into '\u0026amp;amp;' and ships broken.",
+        "location": "Markdown converter: \"Inline, applied after HTML-escaping the text: `[text](url)` becomes a link ... The URL is attribute-escaped.\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "Order stated by the spec: escape all text first (turning '\u0026' into '\u0026amp;'), then extract the URL from the escaped text, then attribute-escape that URL (turning '\u0026amp;' into '\u0026amp;amp;'). Nothing says the URL is taken from the raw text or unescaped before re-escaping. Failure story: the first event that links to a ticket page with a query string has a dead link, and the tests only cover a plain URL and the javascript: rejection.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec does not order link parsing against emphasis parsing or rule out intraword '_'/'*' emphasis, so URLs and words with underscores or asterisks (e.g. https://example.com/harbor_notes_events, snake_case) can get \u003cem\u003e tags injected into the href or the text.",
+        "location": "Markdown converter: \"`[text](url)` becomes a link, `**x**` becomes `\u003cstrong\u003e`, `*x*` and `_x_` become `\u003cem\u003e`.\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The spec lists the inline rules without a precedence or a word-boundary rule. If emphasis runs over the whole escaped line (including link URLs), 'https://x.org/a_b_c' becomes 'https://x.org/a\u003cem\u003eb\u003c/em\u003ec', which breaks the link and may produce invalid markup inside an attribute. The test list covers 'each supported construct plus escaping' and does not cover interaction between constructs.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Front-matter parsing is specified only as '`key: value` lines', with no rule for values that contain ':' (titles like 'Poetry Night: Sea Shanties'), CRLF line endings, a UTF-8 BOM or unknown keys, so an ordinary event file can fail the strict start-up check and take the whole site down.",
+        "location": "Event files and front matter: \"starts with a `---` line, then `key: value` lines ... Missing `title` or `date`, or an unparsable date, is a startup error naming the file\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The spec deliberately makes any malformed file a fatal start-up error ('rejected: silently missing events...'), which raises the cost of parser ambiguity. A file saved with CRLF has a first line '---\\r', not '---'; a file with a BOM starts with '\\ufeff---'. A naive split on ':' truncates titles that contain colons. None of these cases is listed in the tests ('valid, missing title, bad date'). Failure story: the shop owner edits an event in a Windows editor, restarts, and the site no longer boots.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The tests use only t.TempDir() fixtures and httptest, so nothing checks that the shipped content/events/*.md samples parse or that cmd/harbor's flags and wiring work, and B18 ('go run ./cmd/harbor -addr :8080 serves all pages') can fail while 'go test ./...' passes.",
+        "location": "Testing: \"`content` from a `t.TempDir()` fixture ... Considered: end-to-end tests against `go run` (rejected: slow and port-dependent...)\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "site.New fails start-up on any malformed event file and on a missing content directory. The sample events in content/events are never loaded by a test, and cmd/harbor/main.go has no test. A typo in a sample file's date, or a wrong default flag, makes 'go run' exit non-zero while every test stays green. A cheap fix that avoids ports, such as a test that calls events.Load on the repo's ../../content/events, is not mentioned.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Tests are meant to mount 'a deliberately panicking route on the same middleware chain', but the Server is described as immutable with a private route table, so the spec does not say how a test injects the route; a test that wraps its own mux with a copy of the chain would pass even if Server.Handler() composed the middleware in the wrong order.",
+        "location": "Key decisions: \"Tests live in `package site` so they can mount a deliberately panicking route on the same middleware chain\"; Key abstractions: \"immutable after construction\"; \"the order there is the contract\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "B15 and B19 require proof that a panic in any handler yields the 500 page. The order 'access log -\u003e security headers -\u003e panic recovery -\u003e mux' is called 'the contract', but the panic test only checks it if the test goes through the same composition function that Handler() uses. The spec names no seam, such as a chain(h) helper used by both, that would guarantee this.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "When a handler panics after setting response headers, the recovered 500 page inherits them, for example 'Cache-Control: public, max-age=31536000, immutable' from the static handler, the CSRF Set-Cookie, or a handler-set Content-Type; the spec never says recoverPanics clears handler-set headers.",
+        "location": "Panic recovery: \"if the response has not been written yet ... renders the error template with status 500\"; Stylesheet: \"`Cache-Control ... immutable` set only once the checks below pass, just before delegating\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "'Not written yet' tracks only WriteHeader/Write, and the header map is shared. A panic inside the static path after Cache-Control is set gives an immutable, year-long cached 500, which is the very outcome the spec tries to avoid for 404s ('so no 404 is long-cached'). The security headers must survive while handler-specific headers are dropped, and the spec specifies neither.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The access log writes r.URL.Path verbatim, and that path is already percent-decoded, so a request to a path containing %0A writes a forged second line, breaking 'one access-log line per request' (B14).",
+        "location": "Access log middleware: \"writes one line ... `\u003cMETHOD\u003e \u003cpath\u003e \u003cstatus\u003e \u003cduration\u003e` ... where path is `r.URL.Path`\"",
+        "category": "premortem",
+        "external": true,
+        "evidence": "Go's net/url decodes percent-escapes into URL.Path, so '/x%0AGET%20/admin%20200%201ms' contains a real newline. log.Logger writes the message as given, adding only a trailing newline when one is missing. The spec does not quote the path or use EscapedPath(). The external part is Go's decoding behaviour, and a judge should confirm that %0A survives the server's request-line parsing into URL.Path.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The CSRF design is the naive (unsigned) double-submit cookie, and GET /contact reuses any 'well-formed' cookie value, which OWASP labels DISCOURAGED because anyone who can write cookies on the domain (a sibling subdomain, or a man in the middle on the plain HTTP the spec accepts) can plant a known token and forge a POST.",
+        "location": "CSRF protection: \"double-submit cookie. `GET /contact` reuses the `harbor_csrf` cookie if it holds a well-formed token ... `Secure` is not set because the server speaks plain HTTP ... HMAC-signed tokens (rejected...)\"",
+        "category": "premortem",
+        "external": true,
+        "evidence": "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html: 'The Naive Double-Submit Cookie pattern is bypassable by an attacker who can write cookies on the target domain' and it 'remains vulnerable to cookie injection attacks, especially when attackers control subdomains.' The spec rejects HMAC signing as giving 'no added protection at this scope' without weighing cookie injection. SameSite=Strict blocks plain cross-site POSTs but not a planted cookie combined with a same-site attacker. Speculative part: whether this deployment has an attacker-controlled sibling subdomain is unknown; the spec simply assumes it does not.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "A CSRF failure renders the generic 403 error page and drops everything the user typed, so a legitimate visitor whose cookie is missing (cookies blocked, the session cookie cleared by a browser restart while the tab stayed open, or a stale cached form) loses up to 2000 characters with no way to recover.",
+        "location": "CSRF protection: \"otherwise it renders the error page with status 403 and does not validate or store anything\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The cookie has a 'session lifetime', but the form page can outlive the browser session. On a mismatch the spec uses renderError(403), not a contact re-render with a fresh token and the input kept, which B9 requires for validation errors. Failure story: real customer messages vanish and the shop never learns they were sent.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The default -content and -data paths are relative to the working directory, so starting the built binary anywhere but the repo root fails (missing content dir is fatal) or writes data/messages.jsonl into an unexpected directory; this undercuts the 'single binary' framing.",
+        "location": "Configuration and startup: \"`-content` (default `content`), and `-data` (default `data`)\"; Key decisions: \"events are read from disk ... so the binary stays single but content stays editable\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "Templates and CSS are embedded, but events and data are resolved against the CWD. B18 only requires 'go run' from the repo root, so this is out of scope for B18. Still, running the binary from a service manager or another directory is exactly when the 'missing directory is a startup error' rule fires, and the spec does not acknowledge it.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "recoverPanics handles a failing error template only as a returned error ('falls back to http.Error'), not as a panic, so a panic raised while rendering the 500 page escapes to net/http and drops the connection, which B15 forbids.",
+        "location": "Panic recovery: \"if the error template itself fails, it falls back to `http.Error(w, \\\"Internal Server Error\\\", 500)`\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The 500 rendering runs inside the deferred recover handler, and a second panic there is not recovered by the same defer. The spec describes only the error-return path. This is low-probability (html/template execution errors are returns), but the spec claims a guarantee it does not structurally provide.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The server sets only ReadHeaderTimeout, so a client that sends POST /contact bodies slowly (up to the 64 KiB cap) or holds idle keep-alive connections can tie up goroutines and file descriptors without limit.",
+        "location": "Configuration and startup: \"serves `srv.Handler()` with `http.Server{ReadHeaderTimeout: 10s}`\"",
+        "category": "premortem",
+        "external": true,
+        "evidence": "In net/http, ReadHeaderTimeout covers only reading the headers; with ReadTimeout and IdleTimeout zero, body reads and idle keep-alives have no deadline (per net/http Server field docs, https://pkg.go.dev/net/http#Server). The spec lists rate limiting as out of scope but says nothing about these timeouts.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The message length rule counts runes after trimming, but browsers submit textarea line breaks as CRLF, so each line break counts as 2 runes and a multi-line message near 2000 visible characters is rejected unexpectedly.",
+        "location": "Contact form validation: \"its length in runes (after trimming) must be between 10 and 2000 inclusive\"",
+        "category": "premortem",
+        "external": true,
+        "evidence": "The HTML form-submission algorithm normalises textarea newlines to CRLF. The spec neither normalises '\\r\\n' to '\\n' before counting nor adds a matching client-side maxlength. The impact is limited to edge cases near the boundary.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec defines no empty state for the home page and events list when content/events holds fewer than three events or none, although it explicitly allows an empty directory to load zero events.",
+        "location": "Event files and front matter: \"an existing empty directory loads zero events\"; Testing lists only the four-or-more-events fixture",
+        "category": "premortem",
+        "external": false,
+        "evidence": "Newest(n) 'returns fewer when fewer exist', but the templates and tests cover only the populated case. An empty \u003cul\u003e or a dangling 'Upcoming events' heading is the likely outcome of the first deploy that clears out old events.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "messages.jsonl, which holds visitors' names, emails and messages, is created with mode 0644 (world-readable) on a server whose logs and data sit in a relative working directory.",
+        "location": "Contact persistence and redirect: \"opens `messages.jsonl` with `O_APPEND|O_CREATE|O_WRONLY` (mode 0644)\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "Contact-form PII becomes readable by every local user. 0600 would cost nothing. The spec gives no reason for 0644.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 366,
+  "Instance": "Design#1/DesignRoast#1/RoastCoreScouts[premortem]"
+}

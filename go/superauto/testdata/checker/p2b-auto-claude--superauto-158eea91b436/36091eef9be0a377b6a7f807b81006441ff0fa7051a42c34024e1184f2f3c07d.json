@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises hold against the spec (Opening crawl section, lines ~269-304). b(y)=clamp((zFar-z(y))/(zFar-1),0,1) takes only y (via z); there is no time term. L(y,t)=floor(s(t)-d(y)) with zFar derived so line N-1 crosses the cutoff at exactly 42 s, and rows with z\u003ezFar are blank. So from 42 s the crawl canvas is already empty. The spec still says 'From 42 s to 44 s ... the crawl fades to black' and tests 'from 42 s to 44 s brightness falls to 0', which is vacuously true (already 0) or implies an undefined time fade. Searched for synonyms (fade, brightness, 44 s, B4, easing) - no time-based crawl fade is defined; the generic 'fades inside a span from its own local time' (line 202) names only the title. Impact is low: B4's 'fade as they go' is met by the spatial b(y), and the crawl is black either way, so the issue is a misleading sentence and a vacuous test, not a missing behavior. Fix: drop the 42-44 s fade claim and assertion (say the crawl is black from 42 s to 44 s), or define an explicit time multiplier."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3920,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000005]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,24 @@
+{
+  "State": "StepBackAgent",
+  "Output": {
+    "decision": "local",
+    "triggers": [
+      "defect-type"
+    ],
+    "summary": "local \u2014 round 2 has 0 Blocking and 2 findings (1 Should-fix, 1 Nit), both in the panic-diagnostic path left by the r1 teardown-ownership fix; the architecture holds and one sweep (a panic slot printed after restore, pinned by a test) closes both",
+    "pattern": "No recurrence of any r1 finding (all 8 resolved, ledger triggers none). Both open findings sit on the panic-reporting contract introduced by the r1 teardown-ownership fix: r2 [Nit] internal/screen/session.go:105-110 loses a recovered panic because Quit is first-reason-wins, and r2 [Should-fix] main.go:191 lacks a test proving the trace is written only after Restore. They are distinct defects (behaviour vs. regression guard) but one fix covers both, so they are swept as one cluster. The decision itself (main as single owner of teardown) is sound and not the cause; no higher-level change is warranted.",
+    "clusters": [
+      {
+        "id": "panic-diagnostic-contract",
+        "members": [
+          "r2 [Should-fix] main.go:191",
+          "r2 [Nit] internal/screen/session.go:105-110"
+        ],
+        "rule": "A recovered panic from any goroutine must always be reported, on the restored terminal, regardless of which quit reason won: record panics in a dedicated slot (on Quit or Session) separate from the first-reason-wins Reason; after sess.Restore() and \u003c-sess.EventsDone(), main prints any recorded panic value and stack and exits non-zero, otherwise falls back to the winning reason. Add tests that (a) record sim.FiniCount()/a restored flag at stderr Write time and assert it was set when the trace was written, and (b) request a key (and a signal) quit first, then trigger an event-goroutine panic, and assert non-zero exit with the trace on stderr. Check every exitFor/panic path in main.go and session.go against this rule, not only the cited lines."
+      }
+    ],
+    "notes": "Unjudged suggested Nit at session.go:122 (Sync racing Fini on a late resize) is in the same teardown area; if the fixer touches events(), ignoring EventResize once Restore has begun would be a cheap guard, but it is not a confirmed finding and is not part of the cluster."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 5841
+}

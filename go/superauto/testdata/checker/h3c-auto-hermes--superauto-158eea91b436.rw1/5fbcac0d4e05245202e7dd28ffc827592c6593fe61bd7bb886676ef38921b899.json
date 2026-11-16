@@ -1,0 +1,21 @@
+{
+  "State": "super-design/design-local-s1/LocalPromoReview",
+  "Output": {
+    "status": "issues",
+    "split": false,
+    "promoted": [
+      "h3c-ju3.3.1",
+      "h3c-ju3.3.2",
+      "h3c-ju3.3.3",
+      "h3c-ju3.3.6",
+      "h3c-ju3.3.4",
+      "h3c-ju3.3.9"
+    ],
+    "issues": [
+      "File-ownership conflict in lanternfall/terminal.go: h3c-ju3.3.5 (detect_color), h3c-ju3.3.7 (init/size), and h3c-ju3.3.8 (restore) all own functions in the same file. The no-progress graph gate blocks concurrent promotion of tasks sharing a file. h3c-ju3.3.5 and h3c-ju3.3.8 explicitly flagged; h3c-ju3.3.7 dropped transitively since it depends on h3c-ju3.3.5. Decomposition needs repair: merge the terminal.go tasks (init, restore, colour detection, DEC 2026 probe) into a single task, or extract the seam abstractions (ColorMode, restore_guard) into their own file to avoid conflicts."
+    ]
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 160,
+  "Instance": "Design#1/Descend#1"
+}

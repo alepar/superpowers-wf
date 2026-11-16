@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The contradiction is internal to RenderFn / Constraints. The spec requires \"No mutable shared state\" and says \"the function is re-entrant and stateless\", but the next constraint expressly permits scratch buffers to be \"closure-static\". A concrete renderer can preallocate a captured scratch array, write scratch[0] = calculateGlyph(t_local, 0, 0), then copy scratch[0] into its supplied buf. For an overlapping invocation of the same RenderFn with a different t_local and a distinct output Buffer, the second call can replace scratch[0] between the first call's calculation and copy. The first output then depends on the other invocation instead of its own fixed inputs, contradicting \"Same (t_local, w, h) must produce the same cell grid\" and the express re-entrancy requirement. Even without overlap, writing closure-static scratch is mutable storage shared by invocations, which the preceding constraint directly prohibits. The player-loop example is sequential, but the spec never narrows or withdraws the RenderFn re-entrancy contract; the Key abstractions section repeats that requirement. The scratch-buffer permission therefore needs reconciliation, for example by requiring invocation-local scratch. This concerns the specified contract and permitted ownership, not any external Go implementation fact."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 630,
+  "Instance": "Roast#1/RoastJudges[f000000015]/RoastPanelSeats[reproduce]"
+}

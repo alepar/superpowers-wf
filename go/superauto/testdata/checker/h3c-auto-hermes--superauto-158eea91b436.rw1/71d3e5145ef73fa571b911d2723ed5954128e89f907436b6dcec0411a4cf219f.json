@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding is not real. The spec explicitly selects tcell (\u00a7Technology stack: 'Go (module lanternfall), stdlib + tcell') which provides a cross-platform Screen interface. tcell's Size() method (\u00a7tscreen.go, lines 921-927: 'func (t *tScreen) Size() (int, int) { t.Lock(); w, h := t.w, t.h; t.Unlock(); return w, h }') returns the cached terminal dimensions. tcell internally handles all platform-specific terminal size operations: on Unix via TIOCGWINSZ ioctl (tty_unix.go: unix.IoctlGetWinsize(tty.fd, unix.TIOCGWINSZ)), on Windows via GetConsoleScreenBufferInfo (tty_win.go: procGetConsoleScreenBufferInfo.Call). Resize events are delivered asynchronously \u2014 SIGWINCH on Unix, ReadConsoleInput API on Windows (README-windows.md: 'in order to receive resize notifications, the ReadConsoleInput API is used even while in VT input mode'). These platform-specific paths live inside tcell, not in the consuming application. The spec's terminal.go is a thin wrapper calling tcell's cross-platform API \u2014 no build tags or platform-conditional code are needed in the project. Requirement B2 ('Resizing the terminal mid-film re-lays out the current scene; it doesn't crash or garble') is fully satisfiable through tcell's existing cross-platform resize handling. The finding's bubbletea and fzf examples are from different libraries with different architectures \u2014 irrelevant to a tcell-based design."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 3011,
+  "Instance": "Design#1/DesignRoast#3/RoastJudges[f000000003]/RoastPanelSeats[reproduce]"
+}

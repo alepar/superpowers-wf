@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The fill method specifies inclusive/exclusive rectangle endpoints and empty/inverted no-ops, but does not explicitly say to intersect a nonempty rectangle with the canvas. However, the proposed demonstration does not complete against a stated requirement. For a 10\u00d710 buffer, fill(-1, 0, 2, 2, cell) could clip or silently ignore the out-of-range request; both remain bounds-safe, which is the stated guarantee in What Buffer owns and Key abstractions. The latter also expressly gives the general policy as 'silent-ignore out-of-range writes'. The spec does not require a partially off-canvas fill to preserve its in-range portion, and its walk-through only uses fill for a canvas background. A panic would violate bounds safety, but the omission does not require or establish one. Requiring clipping specifically adds an unstated output guarantee; the finding identifies possible clarification, not a demonstrated material contradiction of this spec."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 722,
+  "Instance": "Roast#1/RoastJudges[f000000019]/RoastPanelSeats[reproduce]"
+}

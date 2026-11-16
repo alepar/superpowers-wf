@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Fetched tcell v2.13.10 sources. screen.go NewScreen(): 'if s, e := NewTerminfoScreen(); s != nil { return s, nil } else if s, _ := NewConsoleScreen()...' (https://raw.githubusercontent.com/gdamore/tcell/v2.13.10/screen.go) and tscreen_win.go: init() { defaultTerm = \"xterm-truecolor\" }, initialize() opens NewDevTty (https://raw.githubusercontent.com/gdamore/tcell/v2.13.10/tscreen_win.go). tscreen.go: 'term := defaultTerm; if term == \"\" { term = os.Getenv(\"TERM\") }' (https://raw.githubusercontent.com/gdamore/tcell/v2.13.10/tscreen.go). So the spec's mechanism ('console backend') is inaccurate, but on Windows defaultTerm is non-empty, so TERM is never read for terminfo selection. The finding's first-variant claim that a set TERM (Git Bash TERM=xterm, TERM=vt100) selects the terminfo entry with padding/escape hazards is therefore false; the only TERM use on Windows is the win32-input-mode key-enable branch in prepareExtendedOSC, irrelevant to color. The spec's conclusion (Windows does not read TERM, plays in color; spec line ~447) holds, and the finding's own second variant concedes this. No stated requirement (B3, B10, B11, B12) is contradicted; the demonstration fails at the final step. The resize/buffer-height point is self-labelled speculative and unverified, and is a general Windows manual-test concern, not a spec gap. At most a Nit wording fix (say 'tcell's Windows build forces xterm-truecolor and ignores TERM')."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6500,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000008]/RoastPanelSeats[reproduce]"
+}

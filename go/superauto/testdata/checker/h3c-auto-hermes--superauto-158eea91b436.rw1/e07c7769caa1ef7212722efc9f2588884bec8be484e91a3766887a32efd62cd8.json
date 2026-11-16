@@ -1,0 +1,18 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "findings": [
+      {
+        "claim": "--duration-scale is a testing-internal concept (timeline scaling) promoted to user-facing CLI surface, duplicating --speed for all practical user purposes while adding a flag, a conflict-resolution rule, and startup-time timeline mutation mechanics that no user requirement justifies.",
+        "location": "\u00a7CLI interface (line 375): \"--duration-scale \u003cf\u003e  Scale the full film duration by factor (default 1.0)\"; \u00a7Flag conflict resolution (line 396): \"--duration-scale scales every span's End time at startup. It is multiplicative with --speed: speed changes the rate of playback, duration-scale changes the total runtime.\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "The spec defines --duration-scale as a CLI flag at line 375 and documents its interaction with --speed at line 396. The only described use is the CI smoke test (\u00a7Testing strategy \u00a75), which applies --duration-scale 0.01 via script(1) to accelerate test runs. For that purpose, --speed achieves the same wall-clock acceleration (--speed 100 at default fps reduces a 5-minute film to ~3 seconds). The spec's own distinction \u2014 'speed changes the rate of playback, duration-scale changes the total runtime' \u2014 is an internal implementation detail invisible to the user: both flags produce the same observable outcome (the film completes in less wall-clock time). No user-facing use case appears in the spec that --speed does not already serve. Exposing the testing-internal concept of timeline editing as a separate CLI flag adds speculative API surface, requires an extra parser entry, a conflict-resolution rule describing its multiplicative interaction with --speed, and a startup-time mechanism to rescale all span End values \u2014 all for a capability whose sole consumer is the CI test and which could remain an internal testing hook.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2482,
+  "Instance": "Design#1/DesignRoast#2/RoastCoreScouts[yagni]"
+}

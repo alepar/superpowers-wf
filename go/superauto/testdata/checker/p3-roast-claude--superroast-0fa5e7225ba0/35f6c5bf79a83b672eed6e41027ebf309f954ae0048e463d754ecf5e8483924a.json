@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The external fact is true (Go's ReadTimeout, WriteTimeout and IdleTimeout default to zero, meaning no deadline), but the finding fails the materiality check (d) and the scope check (c). (c) The spec is a small stdlib-only demo site for a fictional bookshop. Its Goal, Cross-cutting requirements and Done-means sections contain no availability, DoS or connection-hardening requirement, and Out of scope explicitly excludes rate limiting, HTTPS termination and deployment config. Slow-client resistance is the same hardening class. (d) The spec already sets ReadHeaderTimeout: 10s (Configuration and startup) and caps the contact body with http.MaxBytesReader at 64 KiB, so a trickled POST holds a goroutine and file descriptor only up to a small bounded amount. No stated outcome changes if the other timeouts stay zero. At most this is a Nit-level hardening suggestion, not a spec gap."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 905,
+  "Instance": "Roast#1/RoastJudges[f000000008]/RoastPanelRefute[refute]"
+}

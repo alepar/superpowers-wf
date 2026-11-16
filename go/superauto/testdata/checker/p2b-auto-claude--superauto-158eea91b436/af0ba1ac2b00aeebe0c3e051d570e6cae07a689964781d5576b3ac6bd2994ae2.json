@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Factually the finding is partly right (no explicit on-screen assertion test exists; resize test says 'without panics'; goldens use -update), but it fails checks (b) and (d). (b) Within contract: B14 (spec line 68) sets the test bar as timeline, scene selection, crawl math, and 'rendering of a frame at a fixed time into an in-memory screen (golden frames are fine)'; the spec's Testing section meets exactly that. Silent clipping and glyph-only goldens are deliberate, documented choices (Canvas section, lines 176-179), and 'resize without panics' is the stated purpose of clipping ('makes any w,h safe'). Goldens are committed text files reviewed in diff, so a clipped Kettle in a golden frame is visible to the reviewer; -update is standard golden practice, not a defect. (a) Partial counter-mechanism: the Murk layout invariant is specified as a clamp (every sprite last row \u003c= h - captionRows - 1, lines 363-366) and the compatibility section (line 682) ties the clamp to a golden-visible change; layout is fractions of w,h by design (line 348). (d) Immaterial to requirements: the stated requirements are a 5-minute timed film that ends on schedule and re-lays out on resize (B9, B10); a cosmetic off-by-a-row at a non-golden size does not violate any of them, and demanding per-element visibility invariants at arbitrary sizes is a stricter test system than the spec scopes. At most a nit-level suggestion to add a clamp test for the jink; that is a suggestion, not a confirmed gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 7122,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000027]/RoastPanelRefute[refute]"
+}

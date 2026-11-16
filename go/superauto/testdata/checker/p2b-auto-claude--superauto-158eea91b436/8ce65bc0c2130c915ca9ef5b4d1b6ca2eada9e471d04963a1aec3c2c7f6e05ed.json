@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Premises checked against the spec text. Canvas section: 'an RGB value with Set == false means \"terminal default\"', Fill(bg) is listed as a helper. Title card: 'Its color ramps from black to warm amber'. Crawl fade is scaled toward black and Close has '38-40 s: black'. Color and monochrome section: 'In mono the presenter writes every cell with the default style'. I grepped for black/background/bg/light/dark/theme/contrast/Fill/default and found no sentence saying any scene fills an opaque black background or that the film handles light themes (the only 'light' hits are lighthouse). Fades-to-black therefore only read as fades on a dark terminal; on a light one the far crawl rows and title fade-in are dark on white, which inverts the perspective cue. Internal premise only, no external fact needed. Impact is bounded: the film still plays and mono stays legible, and the fix is small (forcing an explicit black BG in color mode via Fill, or defining fades relative to the background), so Should-fix rather than Blocking."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 827,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000010]/RoastPanelSeats[ground]"
+}

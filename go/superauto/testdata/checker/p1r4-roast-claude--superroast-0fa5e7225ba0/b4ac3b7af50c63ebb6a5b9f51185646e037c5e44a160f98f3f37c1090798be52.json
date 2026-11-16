@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Spec Middleware 1 (accessLog) fixes the format '\u003cMETHOD\u003e \u003cpath\u003e \u003cstatus\u003e \u003cduration\u003e' with 'The path is r.URL.Path without the query'; Logging section writes via log.Logger to stderr; no quoting/escaping is specified anywhere (grep for escap/%q/sanitiz finds only markdown/HTML escaping). Requirement B14 (idea text): 'One access-log line per request on stderr'; Testing: 'Each request produces exactly one access-log line in the expected format'. Failure story: (1) client sends 'GET /x%0A2026/11/12%20GET%20/admin%20200%201ms HTTP/1.1'; (2) net/url stores Path decoded, so Path contains a literal newline (https://pkg.go.dev/net/url#URL: 'the Path field is stored in decoded form: /%47%6f%2f becomes /Go/.'; EscapedPath is the encoded form); (3) spec routes unknown paths to a site-owned catch-all 404 inside the chain, so the request reaches accessLog and is logged (and static/event routes likewise); (4) log.Logger writes the string raw, producing two lines for one request, the second forged and indistinguishable under LstdFlags. This contradicts B14 and the test's stated invariant, and the spec's test plan only uses benign paths. Fix is trivial (%q or EscapedPath()). Not blocking: the site is a small demo with no auth, and the harm is log integrity only."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 476,
+  "Instance": "Roast#1/RoastJudges[f000000007]/RoastPanelSeats[reproduce]"
+}

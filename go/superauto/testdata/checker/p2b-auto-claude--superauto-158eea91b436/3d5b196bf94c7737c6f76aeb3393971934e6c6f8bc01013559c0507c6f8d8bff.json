@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises hold against the spec text. Line 47/66 B12: 'Works without color (NO_COLOR or a dumb terminal) by degrading to monochrome.' Lines 430-431 redefine 'a dumb terminal' as a terminfo entry with Colors() \u003c 8, and lines 444-446 make literal TERM=dumb print 'cannot play here (TERM=dumb)' and exit 0. Lines 71-73 'Human scope changes' say 'none', so the departure from B12's literal wording is not recorded as a scope change. A search for plain/static/fallback/transcript found no non-animated fallback considered. The spec does justify the choice (no cursor addressing; lines 438-442), so this is a documented interpretation rather than a silent gap, which keeps it low-impact: the fix is to record the B12 reinterpretation under Human scope changes (or add a plain-text fallback). Internal claim, no external citation needed."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6341,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000002]/RoastPanelSeats[ground]"
+}

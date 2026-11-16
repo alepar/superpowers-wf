@@ -1,0 +1,116 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "feasibility",
+    "findings": [
+      {
+        "claim": "The crawl's scroll speed is tied to the zFar far cutoff, which at 80x24 lies about 95 text lines away against a roughly 17-line crawl text. As a result the story is readable for only about the first 10 s of the 44 s crawl, and the remaining ~30 s show only illegible far-row texture.",
+        "location": "The opening crawl and its perspective math: 'Scroll. s(t) = v * local with v chosen so the last text line passes the far cutoff by local time 42 s'; 'zFar = 6'; 'horizon row yh = h/5'",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "At 80x24: yh=4, yb=23, (yb-yh)=19. d at the far cutoff = (zFar-1)*(yb-yh) = 5*19 = 95 lines. The crawl text block is 17 lines (title, blank lines and 13 prose lines). For the last line to pass d=95 by 42 s, v is about (95+17)/42 \u2248 2.7 lines/s. Rows where k = 1/z \u2265 ~0.7 (roughly legible) cover d \u2264 about 8 (rows 17-23). The whole text passes through d\u2208[0,8] in about (17+8)/2.7 \u2248 9-10 s. From then until 42 s, every visible line sits at d\u003e8, which is rows 8-16 where k is between 0.21 and 0.6 and every second to fifth character is dropped. At 120x40, yh=8 and the far cutoff is 5*31 = 155 lines, which is worse. The tests only assert that 'the bottom four rows show full-width readable text at a mid-crawl t', and by this arithmetic that fails at mid-crawl (t\u224822 s), because the text has already scrolled past the bottom rows. So the design must assume one of two things: that a reader can take in about 85 words in about 10 s at about 2.7 lines/s, or that v, zFar or lead will be retuned. Neither is stated.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: with v pinned to the zFar cutoff, is the crawl readable and does the 'mid-crawl bottom four rows readable' test hold? Cheapest test: a 20-line Go loop that evaluates L(y,t) for rows 20-23 at t=5,10,22,35 s at 80x24 and prints the source lines. Kill criteria: if the bottom rows are blank at t=22 s, or if the full text is on legible rows for less than about 20 s, the scroll-speed rule must change (for example, a slower v with the text exiting through the cutoff later, or a larger 'lead')."
+      },
+      {
+        "claim": "The '80x24 bottom four rows show full-width readable text' property is not achievable with nearest-neighbour horizontal sampling. Rows 20-22 already have k between 0.84 and 0.95 and therefore drop characters from the line.",
+        "location": "Crawl: 'Horizontal scale. k(y) = 1/z(y). Output column x samples source column u = TW/2 + (x - w/2)/k(y) (nearest neighbor)'; 'Properties the tests assert: ... at 80x24 the bottom four rows show full-width readable text'",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "At 80x24, z(22)=19/18\u22481.056 (k\u22480.947), z(21)=19/17\u22481.118 (k\u22480.895), z(20)=19/16=1.1875 (k\u22480.842). Nearest-neighbour sampling with 1/k \u003e 1 skips about one source character in every 1/(1-k) columns: one in ~19 on row 22, one in ~9.5 on row 21 and one in ~6 on row 20. Words on those rows therefore lose letters. Only row 23 (k=1) is 1:1. 'Full-width readable' is not defined in a way a test can assert, and the math as specified makes three of the four rows lossy. In addition, d steps by more than 1 per row (row 22\u219221: 1.18; row 20\u219219: 1.5), so source lines are skipped between adjacent rows and the 'lower band reads at 1:1' only approximately.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The TERM=dumb \u2192 vt100 override assumes that a terminal advertising itself as 'dumb' will correctly interpret VT100 cursor-addressing escape sequences. A genuinely dumb terminal, such as an editor's shell buffer or a log-capturing console, will display the raw escape sequences as garbage instead of a monochrome film.",
+        "location": "Color and monochrome: 'For both cases the program sets TERM to vt100, a monochrome cursor-addressable entry in tcell's built-in terminfo, before creating the screen, and stays in mono.'",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "tcell requires absolute cursor addressing (cup), and its docs say lookup failure 'occurs most often with \"dumb\"' (https://sources.debian.org/src/golang-github-gdamore-tcell.v2/2.9.0-1/terminfo/terminfo.go; README: 'Terminals without absolute cursor addressability are not supported.'). vt100 is in tcell v2's built-in base set (https://raw.githubusercontent.com/gdamore/tcell/v2/terminfo/base/base.go imports terminfo/v/vt100), so tcell will accept the override. TERM=dumb, however, is the terminal's declaration that it lacks cup. Overriding it does not give the terminal that capability; it only stops tcell from refusing. The design reads B12's 'dumb terminal' requirement as satisfiable by lying about TERM, and has no plain-text or no-cursor fallback such as printing scene cards or credits linearly.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Under the TERM=vt100 fallback, tcell has no alternate-screen capability, so the film draws over the user's main screen. 'restores the terminal (cursor, alternate screen, modes)' cannot hold on that path.",
+        "location": "Color and monochrome (TERM dumb/empty \u2192 vt100) together with Lifecycle step 2: 'restore is a sync.Once wrapping screen.Fini(), which leaves the alternate screen'",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "tcell v2's vt100 terminfo entry (https://raw.githubusercontent.com/gdamore/tcell/v2/terminfo/v/vt100/term.go) defines Bold, reverse, cursor positioning and similar capabilities, but has no EnterCA/ExitCA (smcup/rmcup) fields. Fini cannot leave an alternate screen that was never entered. The pre-film screen contents are overwritten and not restored. The spec does not acknowledge or test this. The same applies to the 'ansi' fallback named in the spec if it also lacks smcup (not checked).",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Golden frames computed from float64 perspective, projection and noise math followed by floor or nearest-neighbour can differ by one cell between amd64 and arm64 (Apple Silicon macOS, Linux arm64), because Go permits fused multiply-add. Goldens generated on one architecture may then fail on another.",
+        "location": "Testing: 'Golden frames: Render(t, w, h).String() is compared with testdata/golden/...'; Key decisions: 'every frame is reproducible'; Determinism test",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "Go spec, Floating-point operators (https://go.dev/ref/spec#Arithmetic_operators): 'An implementation may combine multiple floating-point operations into a single fused operation, possibly across statements, and produce a result that differs from the value obtained by executing and rounding the instructions individually.' The gc compiler emits FMA on arm64, ppc64le and s390x, but not on baseline amd64. The crawl's floor(s(t) - d(y)), the column map u = TW/2 + (x-w/2)/k, the star projection sx = w/2 + x/z*w/2 and the value-noise thresholds are all a*b+c shapes truncated to integers, so a one-ulp difference at a boundary changes which glyph lands in a cell. The design claims 'cross-platform' and byte-identical determinism, but nothing (such as explicit float64() conversions to block fusion, or epsilon-safe rounding) prevents this. It is speculative whether any of the ~12 chosen golden instants actually lands on a boundary.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The TTY check via os.ModeCharDevice treats /dev/null (and other character devices) as a terminal, so for example `lanternfall \u003c /dev/null` or `lanternfall \u003e /dev/null` passes the check even though it is not interactive.",
+        "location": "Lifecycle, input and exit step 1: 'If stdout or stdin is not a terminal (standard library check: os.File.Stat() reports os.ModeCharDevice ...)'",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "On Unix, /dev/null is a character device (crw-rw-rw- 1,3), so Stat().Mode()\u0026os.ModeCharDevice is non-zero, and ModeCharDevice is not isatty. The design avoids x/term specifically to keep tcell as the only library, but tcell v2 on Unix opens /dev/tty itself rather than using stdout. The stdout/stdin check therefore does not reflect what tcell will actually draw to: it rejects `lanternfall | cat` (where tcell would work on /dev/tty) and accepts redirects to /dev/null. The research recommended isatty(stdout), and the stand-in is not equivalent.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The design assumes the terminal's default background is dark. Title and crawl fades ramp the foreground 'from black', and the close ends on '2 s of black', but cells use 'terminal default' BG unless a scene fills. On a light-themed terminal, fades show as dark text on white and 'black' is not black.",
+        "location": "Canvas: 'an RGB value with Set == false means \"terminal default\"'; Title card: 'Its color ramps from black to warm amber'; Crawl fade: 'Color is a yellow-white scaled by b'; Close: '38\u201340 s: black'",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "No scene is specified to Fill(bg) with black. The crawl fade multiplies a yellow-white by b \u2192 near-black foreground for far rows. On a white default background, the farthest (supposedly faded) rows become the highest-contrast ones, which inverts the perspective cue. A yellow-white near row on a white background is nearly invisible. Either every scene must Fill an explicit black BG, which the spec never states and which interacts with mono 'default style', or the fades break on light themes.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "In mono mode, the near-miss shot line drawn with '=' cannot be told apart from the nebula, whose density ramp also contains '='. The 0.25 s 'inverse background' flash is lost entirely because mono writes the default style and Cell has no reverse attribute. The claim that 'every scene stays legible' in mono is therefore unverified for the Murk.",
+        "location": "The Murk: 'mapped to the density ramp ` .:-=+*#`'; 'a hunter's shot, a line of `=` across the screen ... with a brief flash (inverse background for 0.25 s)'; Color and monochrome: 'In mono the presenter writes every cell with the default style, so only glyphs and bold are drawn ... every scene stays legible.'",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "Cell is {Ch, FG, BG, Bold}, with no reverse flag, so the flash can only be a BG color, which mono discards. The shot glyph '=' is a member of the nebula ramp, so in mono the shot is a row of '=' among '=' and '#' texture. Sprites treat space as transparent, so the Kettle sprite drawn over dense '+*#' nebula likewise loses figure/ground separation once the teal and magenta tints are gone. B12 requires degrading to monochrome while staying meaningful, and no mono golden or test checks distinguishability.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "In the Lanternfall scene, the beam wedge fills 'the whole screen' with '/', '-' and '\\' glyphs from 42 to 75 s while the hunters appear (44 s) and turn away (50\u201362 s). No draw order is specified, so in mono the hunters' turn-away, the key story beat, can be overwritten by beam glyphs or merged into them.",
+        "location": "Lanternfall (3:00\u20134:20) timeline: '42\u201375 s: the beam sweeps across the whole screen ... Cells inside the wedge get a /, - or \\ glyph'; '44 s: two hunters appear'; '50\u201362 s: the hunters' sprites flip'",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "The spec gives sprites a transparent-space rule but no layer order for the beam against the sprites, the disc or the captions. Pell's disc shading '@%#*+=-:.' also contains '-', which is a beam glyph, and the repair sparks use '*', which is also a disc-shading glyph. In color, the amber tint separates them; in mono only glyph shape remains, and the same glyphs are reused across layers.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The tower 'stands on its rim' but at 80x24 the disc radius min(h/2-2, w/6) = 10 rows leaves only about 2 rows above a vertically centred disc. If the tower stands on the top rim, a sprite taller than 2 rows is clipped. The disc also has no stated aspect correction, so it renders as a tall ellipse.",
+        "location": "Lanternfall: 'A filled ASCII disc ... radius min(h/2-2, w/6), left of center. A tower sprite stands on its rim'",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "h=24 gives h/2-2 = 10 and w/6 = 13, so r=10. A disc centred at row 12 spans rows 2-22. Which rim and which vertical position are not specified (this part is speculative). The starfield explicitly applies a 0.5 cell-aspect factor, but the disc formula gives a single radius in cells. If it is applied equally to x and y, the disc is 21 columns \u00d7 21 rows, which appears about twice as tall as it is wide in typical ~1:2 cells. The bottom of the disc at row 22 also collides with the caption '66\u201378 s' if that caption uses the bottom rows like the Murk captions.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "With stars spawned at (x,y) uniform in [-1,1]\u00b2 and depth capped at z=1, the farthest stars project across the whole frame, so stars appear everywhere rather than streaming 'from the center outward' as B5 asks.",
+        "location": "Starfield: '(x, y) \u2208 [-1,1]\u00b2 and z0 \u2208 (0,1] ... z ... mapped into (zNear, 1] ... sx = w/2 + x/z * w/2'",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "At the farthest depth, z=1, sx = w/2 + x*w/2 spans the full width and sy spans the middle half of the height. Stars never originate near the centre unless |x| happens to be small. A star respawning at z=1 pops in at a uniformly random on-screen spot, which can be near an edge. The 'stream from the center' look needs a far-to-near depth ratio in which far stars project close to the centre (for example z ranging over [zNear, zMax] with zMax \u003e\u003e 1, or x,y scaled down). Whether the uniform spawn reads as 'from the center' is a visual judgement; the projection arithmetic itself is not in doubt.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The design assumes tcell will initialise on 'any terminal of 80x24 or larger', but handles only TERM=dumb and empty TERM. A TERM value missing from tcell's compiled-in terminfo database (with no working fallback loader) makes Init fail, and the spec then exits non-zero without playing.",
+        "location": "Goal: 'plays ... in any terminal of 80x24 or larger'; Key abstractions, screen.Session Errors: 'screen creation or Init failure crosses to main, which prints it and exits non-zero'",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "tcell returns ErrTermNotFound when TERM has no usable terminfo (https://sources.debian.org/src/golang-github-gdamore-tcell.v2/2.9.0-1/terminfo/terminfo.go). Newer terminals (for example xterm-kitty, xterm-ghostty, foot, wezterm, alacritty) depend on tcell's extended table or a runtime infocmp lookup. I have not verified which TERMs the pinned tcell v2 release covers, or whether it still falls back via infocmp. The spec's only override is for dumb or empty TERM, and there is no 'unknown TERM \u2192 xterm-256color/ansi' fallback, so B3's 'any terminal' rests on tcell's coverage.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The spec names tcell v2 'per the research', but upstream tcell's main branch is now module github.com/gdamore/tcell/v3 (go 1.26.0), and the v2 branch requires go 1.24.0. 'Its current release' in the risk list is therefore ambiguous, and the v2 line may be maintenance-only.",
+        "location": "Terminal library: 'go.mod's go directive is raised to at least 1.23 ... or higher if the chosen tcell release requires it'; Risks: 'whether its current release emits DEC 2026'",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "https://raw.githubusercontent.com/gdamore/tcell/main/go.mod declares 'module github.com/gdamore/tcell/v3' with 'go 1.26.0'; https://raw.githubusercontent.com/gdamore/tcell/v2/go.mod declares 'go 1.24.0'. The design's API assumptions (SimulationScreen, PollEvent returning nil after Fini, EventResize, KeyCtrlC) are v2 API. If v3 changed any of them, picking 'current release' silently changes the API. The spec does not pin a major or minor version.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 379,
+  "Instance": "Design#1/DesignRoast#1/RoastCoreScouts[feasibility]"
+}

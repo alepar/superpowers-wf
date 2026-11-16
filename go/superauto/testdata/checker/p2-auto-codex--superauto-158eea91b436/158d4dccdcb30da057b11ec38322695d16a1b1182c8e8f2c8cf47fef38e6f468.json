@@ -1,0 +1,11 @@
+{
+  "State": "super-code/task/Review",
+  "Output": {
+    "verdict": "CLEAN",
+    "head": "1dd824ecd8a16f0798d6e8da5dcaec6503e27c2f",
+    "reason": "All CLI and documentation requirements are implemented; targeted injected and live redirected evidence covers this task. No Critical or Important findings."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1661,
+  "Instance": "Code#1/Round[lf3-eh7.11]"
+}

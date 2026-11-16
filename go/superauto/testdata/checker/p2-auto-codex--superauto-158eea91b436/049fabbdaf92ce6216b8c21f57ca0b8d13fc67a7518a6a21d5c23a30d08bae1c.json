@@ -1,0 +1,9 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "findings": []
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 401,
+  "Instance": "Design#1/DesignRoast#1/RoastCoreScouts[yagni]"
+}

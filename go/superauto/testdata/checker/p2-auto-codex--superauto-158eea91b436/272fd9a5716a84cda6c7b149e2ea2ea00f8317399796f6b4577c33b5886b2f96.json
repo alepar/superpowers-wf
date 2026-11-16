@@ -1,0 +1,19 @@
+{
+  "State": "super-design/super-roast/RoastReporter",
+  "Output": {
+    "verdict": "clean",
+    "qualifiers": [
+      "converged"
+    ],
+    "confirmed": [],
+    "rejected": [],
+    "nits": [],
+    "escalations": [],
+    "seatAgreement": "not available",
+    "delta": "0 new confirmed (0 Blocking) \u00b7 0 carried (0 Blocking) \u00b7 2 resolved \u00b7 0 regressed (0 Blocking) \u00b7 0 punch-listed (open)",
+    "notes": "Resolved from iteration 2: first-frame starvation caused by the 250 ms presentation cap. Resolved from iteration 2: premature playback termination from shared stdin/stdout nonblocking flags. Neither prior confirmed finding appears in the current packets, and neither was punch-listed. The engine reports complete review readiness and convergence."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1232,
+  "Instance": "Design#1/DesignRoast#3"
+}

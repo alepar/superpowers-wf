@@ -1,0 +1,13 @@
+{
+  "State": "super-design/Step1",
+  "Output": {
+    "decision": "local",
+    "triggers": [],
+    "summary": "local \u2014 no higher-level correction fits: the two findings are independent (contradictory spec text vs detection-cascade ambiguity), each with a targeted local fix, and no shared root decision exists",
+    "pattern": "The two open findings are independent. Finding 1 (r2 [Should-fix] \u00a7Half-block mode, line 321 vs \u00a7Flag conflict resolution, line 391) is a text contradiction introduced by the r1 fix pass: the flag conflict resolution section was added but the existing \u00a7Half-block mode description was not updated to match. Finding 2 (r2 [Nit] \u00a7Colour handling, lines 300-306) is an ambiguity in the colour detection cascade where step 1 (explicit --color flag) lacks a short-circuit note. Neither finding shares a root design decision with the other.",
+    "clusters": []
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2673,
+  "Instance": "Design#1"
+}

@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The demonstration does not reach a stated requirement. The only binding requirement (B5) is that an event body renders 'headings, paragraphs, links, emphasis only; a small converter is fine'. The spec's Markdown converter section says 'lines starting with 1-6 # and a space become \u003ch1\u003e..\u003ch6\u003e', which is a per-line rule, so a heading line directly above text is naturally a heading. 'Runs of non-blank lines become one \u003cp\u003e' is a sentence about the remaining lines, so the claimed conflict is a stretch. The spec's rule that 'Anything else ... renders as escaped paragraph text' and 'Unmatched markers stay literal' bounds every other failure to safe, escaped output with no XSS. Link-URL termination at ')' and nested emphasis such as ***x*** are fine-grained CommonMark edge cases. The spec explicitly rejects a full CommonMark parser ('rejected: scope'), and the request says a small converter is fine. The worst outcome is a cosmetically wrong link or a literal marker in an event page. That contradicts no B-requirement, security requirement or acceptance test. The shipped sample events are authored by the implementer, who will see any rendering defect, and the sample-load test only checks that they load. The finding is a legitimate underspecification at implementation level, at most a Nit, and not a material gap against the spec's stated requirements."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 709,
+  "Instance": "Roast#1/RoastJudges[f000000016]/RoastPanelSeats[reproduce]"
+}

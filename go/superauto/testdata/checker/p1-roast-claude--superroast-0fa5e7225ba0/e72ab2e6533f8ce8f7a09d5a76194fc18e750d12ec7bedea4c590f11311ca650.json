@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Internal premises hold: the spec (lines 335-340) says only that accessLog logs 'After the request' and never mentions a defer, and Testing (lines 395-397) has no ErrAbortHandler case. But the finding is not material. (1) The re-panic of http.ErrAbortHandler is a generic guard; nothing in the spec's handlers (static pages, events, contact form, no reverse proxy) ever raises it, so the abort path is unreachable in this site. net/http itself treats that panic as a silent connection abort, not a served request. (2) Every other panic, which is what B15 covers, is recovered by recoverPanic and reaches accessLog normally (spec: accessLog 'sees the final status, including the 500 from recovery'; test line 395-396 checks access log records 500). (3) A panic inside the 500 render is hypothetical: the error page renders through the same buffered helper, and the spec bounds the already-started case as practically unreachable. Using a defer for the log line is a trivial implementation detail, not a gap against the stated requirements."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 916,
+  "Instance": "Roast#1/RoastJudges[f17]/RoastPanelSeats[ground]"
+}

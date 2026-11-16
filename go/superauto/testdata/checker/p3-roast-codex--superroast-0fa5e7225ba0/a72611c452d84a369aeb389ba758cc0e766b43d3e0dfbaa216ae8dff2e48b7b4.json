@@ -1,0 +1,51 @@
+{
+  "State": "super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "failure-mode",
+    "findings": [
+      {
+        "claim": "Template buffering does not satisfy B15 for a handler that panics after committing its response; the specified recovery deliberately leaves that response unchanged.",
+        "location": "Panic recovery; Rendering and buffering; statusRecorder; requirement B15",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "B15 requires 'A panic in any handler yields the site's 500 page'. Panic recovery says 'If bytes were already written (cannot happen for our handlers, which buffer), it only logs.' But rendering buffers only template execution, then 'writes the status, and copies the buffer'; statusRecorder explicitly 'Must not: buffer bodies'. A handler that invokes render and then panics has already committed its status and body, so the stated recovery produces no 500. The assumption needed is that no handler or its deferred cleanup ever panics after render or another response write; the architecture does not enforce it, and the proposed panic test does not exercise this ordering.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Re-panicking http.ErrAbortHandler bypasses the access-log statement and violates the promised one access-log line per request.",
+        "location": "Panic recovery; Access log middleware; requirements B14 and B15",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "Recovery explicitly states 'http.ErrAbortHandler is re-panicked'. Access logging 'runs the chain, and then writes one line', with no deferred access-log operation. Thus a handler that panics with this value unwinds past the outer logging statement, producing no method/path/status/duration line. This also explicitly preserves abort behavior despite B15's unqualified requirement for a site 500. Logging the panic inside recovery does not replace the required access record.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The specified http.Server configuration lets OPTIONS * bypass the entire middleware chain, so that response lacks the required security headers and access-log record.",
+        "location": "Configuration and startup; Security headers middleware; Access log middleware; Testing",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "Configuration specifies http.Server{ReadHeaderTimeout: 10s}, with no DisableGeneralOptionsHandler setting. The design relies exclusively on middleware surrounding srv.Handler() to satisfy B13 and B14. Go 1.22 Server documentation says DisableGeneralOptionsHandler passes OPTIONS * to Handler when true; otherwise the server responds directly with an empty 200. Therefore this valid request never reaches the security or logging middleware. Handler-only httptest coverage will miss the production server's special handling. Source: https://pkg.go.dev/net/http@go1.22.0#Server .",
+        "kind": "GAP"
+      },
+      {
+        "claim": "A client that stops sending a contact POST body after completing its headers can retain a request goroutine and connection indefinitely because the design sets no body-read deadline.",
+        "location": "Configuration and startup; Contact form validation",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "The only configured deadline is ReadHeaderTimeout: 10s. POST /contact calls ParseForm before checking CSRF, with a 64 KiB byte cap but no read deadline. Go's Server documentation establishes that ReadHeaderTimeout resets the read deadline after headers, while a zero ReadTimeout imposes no timeout for the body. A client can finish valid headers, promise a nonempty body and stall without exceeding the size cap or needing a valid CSRF token. Repeating this accumulates unfinished requests; the cap does not bound their lifetime. Source: https://pkg.go.dev/net/http@go1.22.0#Server .",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The CSRF token-minting design omits the error path for failure to obtain all 32 random bytes on the supported Go 1.22 baseline.",
+        "location": "CSRF protection; contact package Errors; Testing",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "CSRF protection says GET /contact 'generates 32 random bytes (crypto/rand), base64url encodes them and sets the cookie', but defines no minting-error result, handler mapping, or failure test. The contact package error contract lists validation, a yes/no CSRF check and store errors only. Go 1.22 crypto/rand.Read returns an error and can return fewer bytes: 'n == len(b) if and only if err == nil.' A failed entropy read therefore needs an explicit fail-closed outcome before any cookie or hidden token is emitted; the existing contract leaves this dependency failure unspecified. Source: https://pkg.go.dev/crypto/rand@go1.22.0#Read .",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 89,
+  "Instance": "Roast#1/RoastCoreScouts[failure-mode]"
+}

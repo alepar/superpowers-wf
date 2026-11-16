@@ -1,0 +1,597 @@
+{
+  "State": "redesign-cycle/super-roast/RoastDedupe",
+  "Output": {
+    "groups": [
+      {
+        "ids": [
+          0,
+          36,
+          50,
+          82,
+          95
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 1,
+        "mergedClaim": "On Unix tcell opens /dev/tty rather than stdin/stdout, so stdin from /dev/null does not make tcell Init fail; the 'authoritative not-a-terminal signal' claim and the pty test expecting a not-a-terminal exit are wrong."
+      },
+      {
+        "ids": [
+          109
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 2
+      },
+      {
+        "ids": [
+          38,
+          49
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 3,
+        "mergedClaim": "With the chosen crawl parameters no story line is in the readable near band for roughly the second half of the crawl span, the same failure the spec cites to reject the fixed-zFar alternative."
+      },
+      {
+        "ids": [
+          25
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 4
+      },
+      {
+        "ids": [
+          8,
+          26,
+          93
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 5,
+        "mergedClaim": "With SIGINT/SIGTERM/SIGHUP captured by signal.Notify and no timeout or second-signal escalation, a Present/Show or restore blocked on a stalled terminal leaves the process running past 5:00 and unkillable short of SIGKILL."
+      },
+      {
+        "ids": [
+          27,
+          51
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 6,
+        "mergedClaim": "main waits on sess.EventsDone() after restore() with no timeout, so an event goroutine that does not return turns every exit into a hang."
+      },
+      {
+        "ids": [
+          3,
+          30
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 7,
+        "mergedClaim": "A main-goroutine panic bypasses the mandated restore/wait/panic-check exit sequence: the deferred recover restores and re-panics without waiting on EventsDone or checking quit.Panic()."
+      },
+      {
+        "ids": [
+          1,
+          37
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 8,
+        "mergedClaim": "The spec's description of the Windows backend is wrong for tcell v2.13, which uses the terminfo/VT screen (reading TERM, defaulting to xterm-truecolor) rather than a console backend."
+      },
+      {
+        "ids": [
+          2,
+          83,
+          104
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 9,
+        "mergedClaim": "mintty-based Windows shells (Git Bash, MSYS2, Cygwin) have pipe std handles, so the ModeCharDevice check reports not-a-terminal and the program refuses to play; the limitation is unstated."
+      },
+      {
+        "ids": [
+          94
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 10
+      },
+      {
+        "ids": [
+          79,
+          102
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 11,
+        "mergedClaim": "The panic-reporting test relies on sim.FiniCount(), which tcell v2's SimulationScreen is not verified to provide."
+      },
+      {
+        "ids": [
+          35,
+          100,
+          108
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 12,
+        "mergedClaim": "Sync() from the event goroutine runs concurrently with the player goroutine's Size/SetContent/Show; the concurrency contract and the resize-between-Size-and-Show case are unstated."
+      },
+      {
+        "ids": [
+          29
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 13
+      },
+      {
+        "ids": [
+          10,
+          40
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 14,
+        "mergedClaim": "The spec claims mono fades are expressed by glyphs thinning out, but every fade (title, crawl, closing card, fade to black) is specified as color-only, so in mono the fades do not exist."
+      },
+      {
+        "ids": [
+          11,
+          41,
+          56,
+          112
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 15,
+        "mergedClaim": "Effects expressed only through color or background (the near-miss inverse flash, the lamp lighting) have no representation in mono: Cell has no reverse attribute and mono drops FG/BG."
+      },
+      {
+        "ids": [
+          39,
+          47
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 16,
+        "mergedClaim": "The crawl reading-budget property is too weak to guarantee legibility: the near band extends to k = 0.5 and only 5 s of near-band occupancy is required, so each line is actually legible for far less than the 12 s budget."
+      },
+      {
+        "ids": [
+          48
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 17
+      },
+      {
+        "ids": [
+          22
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 18
+      },
+      {
+        "ids": [
+          12,
+          55,
+          99
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 19,
+        "mergedClaim": "The starfield's 'slow speed-up into the cut' is incompatible with the constant-speed closed form z = 1 - frac((1 - z0) + speed*tau) unless the phase is the integral of speed, and the motion parameters (zNear, per-frame displacement) are undefined."
+      },
+      {
+        "ids": [
+          23,
+          43,
+          58
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 20,
+        "mergedClaim": "At 80x24 the Pell disc leaves only two rows above its rim, and the tower sprite's size and rim position are unspecified, so the tower, lamp and docking point may clip at the minimum size."
+      },
+      {
+        "ids": [
+          14,
+          42
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 21,
+        "mergedClaim": "Lanternfall's caption row and the draw order among beam wedge, disc, tower, Kettle, hunters and caption are unspecified, so the caption can overwrite the disc or beam."
+      },
+      {
+        "ids": [
+          15,
+          54
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 22,
+        "mergedClaim": "Sprites treat space as transparent with no mask rule, so over the Murk nebula the Kettle's interior shows nebula glyphs and in mono the ship is indistinguishable from the cloud."
+      },
+      {
+        "ids": [
+          52,
+          110
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 23,
+        "mergedClaim": "On 8/16/256-color terminals tcell's RGB downsampling collapses the brightness ramps and fades to a few steps or to black on the black fill, making dim text and far stars invisible."
+      },
+      {
+        "ids": [
+          9,
+          32,
+          63,
+          87,
+          101,
+          105
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 24,
+        "mergedClaim": "Job control and SIGQUIT are unhandled: an external SIGTSTP/SIGSTOP/SIGQUIT leaves the terminal raw on the alternate screen, there is no repaint on SIGCONT, and the monotonic clock makes the film jump ahead after a stop."
+      },
+      {
+        "ids": [
+          53
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 25
+      },
+      {
+        "ids": [
+          90
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 26
+      },
+      {
+        "ids": [
+          57
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 27
+      },
+      {
+        "ids": [
+          33,
+          62,
+          91
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 28,
+        "mergedClaim": "A unit test that shells out to `git check-attr` makes `go test ./...` depend on a git binary and a git checkout, failing in exported trees, module caches or minimal CI images."
+      },
+      {
+        "ids": [
+          88
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 29
+      },
+      {
+        "ids": [
+          96,
+          106
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 30,
+        "mergedClaim": "The assumption that tcell's single buffered write per Show() prevents tearing at 24 fps on scenes that rewrite most cells is unverified, with DEC 2026 not required."
+      },
+      {
+        "ids": [
+          28
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 31
+      },
+      {
+        "ids": [
+          65
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 32
+      },
+      {
+        "ids": [
+          44
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 33
+      },
+      {
+        "ids": [
+          5
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 34
+      },
+      {
+        "ids": [
+          6
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 35
+      },
+      {
+        "ids": [
+          13
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 36
+      },
+      {
+        "ids": [
+          20,
+          97
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 37,
+        "mergedClaim": "No render-cost or output-bandwidth budget is stated for full-screen scenes at large sizes or over slow links, so frame rate and quit responsiveness there are unbounded and untested."
+      },
+      {
+        "ids": [
+          21,
+          60
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 38,
+        "mergedClaim": "The credits roll's speed and extent are not tied to terminal height, so whether it enters and clears the screen within 10-38 s at every size is unspecified."
+      },
+      {
+        "ids": [
+          4
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 39
+      },
+      {
+        "ids": [
+          7
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 40
+      },
+      {
+        "ids": [
+          19,
+          66
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 41,
+        "mergedClaim": "CLI behavior is undefined for -h/--help, positional arguments and --seek combined with --duration."
+      },
+      {
+        "ids": [
+          16
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 42
+      },
+      {
+        "ids": [
+          34
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 43
+      },
+      {
+        "ids": [
+          107
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 44
+      },
+      {
+        "ids": [
+          59,
+          85
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 45,
+        "mergedClaim": "The 'goldens cannot differ by a cell across architectures' guarantee is overstated: Go's math package has architecture-specific assembly for some functions, so identity depends on which math functions the scenes call, regardless of FMA control."
+      },
+      {
+        "ids": [
+          17
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 46
+      },
+      {
+        "ids": [
+          18
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 47
+      },
+      {
+        "ids": [
+          89,
+          103
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 48,
+        "mergedClaim": "The spec fixes tcell v2 without pinning a release, and v3 (the current major) removes SimulationScreen, which the presenter and panic tests depend on; the risk is unrecorded."
+      },
+      {
+        "ids": [
+          84,
+          114
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 49,
+        "mergedClaim": "The spec states no Windows version floor and does not say how legacy conhost or pre-1703 Windows behaves, though tcell's Windows support depends on it."
+      },
+      {
+        "ids": [
+          45,
+          92
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 50,
+        "mergedClaim": "Restore after a real SIGHUP writes to a hung-up tty; whether that can block or error is unaddressed, and the planned test never exercises a real hangup."
+      },
+      {
+        "ids": [
+          86
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 51
+      },
+      {
+        "ids": [
+          111
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 52
+      },
+      {
+        "ids": [
+          31
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 53
+      },
+      {
+        "ids": [
+          24
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 54
+      },
+      {
+        "ids": [
+          98
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 55
+      },
+      {
+        "ids": [
+          113
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 56
+      },
+      {
+        "ids": [
+          115
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 57
+      },
+      {
+        "ids": [
+          61
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 58
+      },
+      {
+        "ids": [
+          46
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 59
+      },
+      {
+        "ids": [
+          67
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 60
+      },
+      {
+        "ids": [
+          71
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 61
+      },
+      {
+        "ids": [
+          68
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 62
+      },
+      {
+        "ids": [
+          76
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 63
+      },
+      {
+        "ids": [
+          72
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 64
+      },
+      {
+        "ids": [
+          69
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 65
+      },
+      {
+        "ids": [
+          70
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 66
+      },
+      {
+        "ids": [
+          73
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 67
+      },
+      {
+        "ids": [
+          77
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 68
+      },
+      {
+        "ids": [
+          78
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 69
+      },
+      {
+        "ids": [
+          80
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 70
+      },
+      {
+        "ids": [
+          81
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 71
+      },
+      {
+        "ids": [
+          74
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 72
+      },
+      {
+        "ids": [
+          64
+        ],
+        "suggestedSeverity": "FYI",
+        "rank": 73
+      },
+      {
+        "ids": [
+          75
+        ],
+        "suggestedSeverity": "FYI",
+        "rank": 74
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6021,
+  "Instance": "RedesignCode#2/AmendRoast#1"
+}

@@ -1,0 +1,92 @@
+{
+  "State": "super-roast/RoastReporter",
+  "Output": {
+    "verdict": "Should-fix",
+    "qualifiers": [],
+    "confirmed": [
+      {
+        "severity": "Nit",
+        "location": "docs/superpowers/specs/harbor-notes-design.md:144-147, 285-287; Configuration and startup; Contact form validation",
+        "claim": "The contact request-body parser has no read deadline, allowing an incomplete body below the byte limit to retain a connection and handler indefinitely.",
+        "evidence": "Ground and refute verified that startup configures only ReadHeaderTimeout and contact parsing uses MaxBytesReader followed by ParseForm before CSRF, with no equivalent body deadline elsewhere.\nA URL-encoded POST with Content-Length: 100 and one delivered body byte can wait indefinitely without reaching the byte cap.\nGo documents that the header deadline resets after headers and zero ReadTimeout supplies no whole-request timeout: https://pkg.go.dev/net/http@go1.22.12#Server .\nReproduce rejects the availability requirement as unstated; refute addresses this distinction by identifying the missing individual request-lifetime bound, separate from excluded rate limiting or deployment features.\nDemoted: this is a small fictional single-process site with no established production availability target, so the resilience improvement is a Nit in this profile.",
+        "votes": "confirmed (ground CONFIRM / reproduce REJECT / refute CONFIRM; 2/3)",
+        "fixShape": "Specify a finite server read timeout or contact body-read deadline and verify that a stalled body releases the request."
+      },
+      {
+        "severity": "Should-fix",
+        "location": "CSRF protection: harbor_csrf cookie and rejection of HMAC-signed tokens",
+        "claim": "The unsigned double-submit CSRF scheme depends on a cookie-injection trust boundary that the design neither states nor enforces.",
+        "evidence": "Both seats identify B16's CSRF requirement and the specified acceptance of any well-formed harbor_csrf cookie whose value matches the submitted field.\nAn attacker-controlled same-scheme sibling can set an attacker-chosen parent-domain cookie before a host cookie exists, then submit a matching token and valid contact fields. GET explicitly reuses that planted cookie.\nThe same-site submission passes the specified equality check and appends a forged contact message; HttpOnly and SameSite=Strict do not establish an origin boundary.\nThe seats verified cookie-domain behavior at https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie and the naive double-submit weakness at https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html .\nThis is conditional on sibling control, not evidence of a compromised deployment. Its demonstrated effect is limited to the public contact form; no privilege escalation or access to otherwise inaccessible data is established.",
+        "votes": "confirmed (ground CONFIRM / reproduce CONFIRM; 2/2)",
+        "fixShape": "Enforce an appropriate origin boundary or explicitly constrain the deployment trust assumption and align the CSRF guarantee with it."
+      },
+      {
+        "severity": "Should-fix",
+        "location": "Contact persistence and redirect; Key abstractions, contact package Lifecycle and Errors",
+        "claim": "The persistence success contract does not require propagating file-close errors before acknowledging a contact submission.",
+        "evidence": "Both seats found that the store opens and closes per append, while the specified failure branch mentions Write errors and success proceeds to a 303 redirect. No contract requires successful Close before Append returns nil.\nThe seats verified that earlier write errors can be reported only by final close: https://man7.org/linux/man-pages/man2/close.2.html .\nA successful Write followed by a failed Close can therefore produce a thank-you response despite a detected storage failure, conflicting with B10's successful append requirement.\nThis concerns an error reported by an operation already required by the design; it does not demand crash durability or fsync.",
+        "votes": "confirmed (ground CONFIRM / reproduce CONFIRM; 2/2)",
+        "fixShape": "Complete Close before returning success and propagate its error when no earlier append operation failed."
+      },
+      {
+        "severity": "Should-fix",
+        "location": "docs/superpowers/specs/harbor-notes-design.md:80, 216-220, 266-273, 343-344, 375-379; Panic recovery; Rendering and buffering; statusRecorder; requirement B15",
+        "claim": "Buffering template execution does not fulfill B15 when a handler panics after rendering or otherwise committing its response.",
+        "evidence": "Both seats establish an internal contradiction: B15 promises the site 500 page for a handler panic, while recovery only logs after commitment and incorrectly declares that branch unreachable because handlers buffer.\nRendering writes its buffered status and body before returning; statusRecorder explicitly does not buffer bodies.\nA test handler that renders a 200 response and then panics reaches the specified log-only branch, retaining the earlier response instead of the site 500. Deferred cleanup can produce the same ordering.\nThe planned panic test does not require write-before-panic. No whole-handler buffer or pre-commit-only requirement restriction appears.\nThis finding does not depend on the separately rejected ErrAbortHandler exception claim.",
+        "votes": "confirmed (ground CONFIRM / reproduce CONFIRM; 2/2)",
+        "fixShape": "Reconcile B15 with response commitment; if its universal guarantee stands, buffer until the entire handler returns and test write-then-panic."
+      },
+      {
+        "severity": "Nit",
+        "location": "docs/superpowers/specs/harbor-notes-design.md:285-287, 339-340, 406; Contact form validation; contact package Errors; Testing",
+        "claim": "Unsupported request media types can bypass the specified oversized-body 400-before-CSRF path because ParseForm leaves their bodies unread.",
+        "evidence": "Both seats verified that ParseForm does not read non-form bodies, while MaxBytesReader reports its limit only when bytes are read: https://pkg.go.dev/net/http@go1.22.12#Request.ParseForm and https://pkg.go.dev/net/http@go1.22.12#MaxBytesReader .\nA text/plain POST containing 65,537 bytes and no CSRF token can therefore proceed to the missing-token 403 branch instead of the testing contract's oversized-body 400.\nGround distinguishes a malformed Content-Type from a valid but unsupported one; the unqualified oversized-body assertion supplies the demonstrated contradiction.\nThis is a rejection-status mismatch, not a CSRF bypass or evidence of unbounded application allocation.\nDemoted: on this small public contact form, the demonstrated consequence is an incorrect rejection status without unauthorized persistence, so it is a Nit in this profile.",
+        "votes": "confirmed (ground CONFIRM / reproduce CONFIRM; 2/2)",
+        "fixShape": "Define supported form media types and explicitly reject unsupported ones before CSRF; test an oversized unsupported-type request."
+      },
+      {
+        "severity": "Nit",
+        "location": "docs/superpowers/specs/harbor-notes-design.md:78-79, 144-147, 244-248, 349-350; Configuration and startup; Security headers middleware; Access log middleware; Testing",
+        "claim": "The default server handles OPTIONS * before application dispatch, bypassing the required security headers and access log.",
+        "evidence": "Both seats found that startup omits DisableGeneralOptionsHandler while B13 and B14 depend exclusively on the application middleware.\nGo documents that the default server responds directly to OPTIONS * with an empty 200: https://pkg.go.dev/net/http@go1.22.12#Server .\nA valid OPTIONS * HTTP/1.1 request therefore receives none of the three middleware headers and creates no application access record. Handler-only tests cannot expose this server-level branch.\nDemoted: this small fictional site's affected response is an empty protocol-level reply, with no sensitive content or production audit requirement established, so this bounded headers/logging gap is a Nit in this profile.",
+        "votes": "confirmed (ground CONFIRM / reproduce CONFIRM; 2/2)",
+        "fixShape": "Set DisableGeneralOptionsHandler and cover OPTIONS * through the configured HTTP server."
+      },
+      {
+        "severity": "Nit",
+        "location": "Requirement baseline B13/B14; Security headers middleware; Access log middleware; Testing",
+        "claim": "Handler middleware cannot satisfy the literal headers-on-every-response and access-line-per-request guarantees for requests rejected before dispatch.",
+        "evidence": "Both seats verified that B13/B14 contain no transport-rejection exception and that the design installs both guarantees solely around srv.Handler().\nThe fetched Go 1.22 server source rejects an HTTP/1.1 request without Host, writes its 400 directly to the connection, and returns before ServeHTTP; oversized headers similarly take a direct 431 path: https://raw.githubusercontent.com/golang/go/go1.22.0/src/net/http/server.go , lines 954-958 and 1841-1909.\nThose responses omit the middleware headers and access record. The design's handler-only tests do not establish the claimed universal boundary.\nDemoted: this small fictional site's demonstrated gap concerns transport error responses and observability, with no sensitive response content or production audit requirement established, so it is a Nit in this profile.",
+        "votes": "confirmed (ground CONFIRM / reproduce CONFIRM; 2/2)",
+        "fixShape": "Explicitly scope the guarantees to application-dispatched requests and document/test the server-generated rejection boundary."
+      },
+      {
+        "severity": "Nit",
+        "location": "Panic recovery; Access log middleware; requirement B14",
+        "claim": "Re-panicking http.ErrAbortHandler skips the non-deferred access-log statement, leaving the explicitly supported abort path without its required access record.",
+        "evidence": "Both seats identify the same control flow: accessLog wraps recovery and logs after running the chain; recovery explicitly re-panics http.ErrAbortHandler.\nThe panic unwinds past that post-chain statement, so a handler abort produces zero method/path/status/duration access records despite B14. Panic diagnostics are not a substitute.\nThe seats verified panic unwinding at https://go.dev/ref/spec#Handling_panics and the abort sentinel at https://pkg.go.dev/net/http#ErrAbortHandler .\nThe accepted abort-response behavior does not establish an exception to the independent access-log guarantee.\nDemoted: this is a missing observability record for an exceptional path in a small fictional site without an established production audit requirement, so it is a Nit in this profile.",
+        "votes": "confirmed (ground CONFIRM / reproduce CONFIRM; 2/2)",
+        "fixShape": "Defer access recording and define an aborted-request outcome, or explicitly reconcile B14 with that exception."
+      }
+    ],
+    "rejected": [
+      "Contact persistence and redirect; contact package lifecycle \u2014 A successful contact submission lacks a crash-durability boundary: ground and reproduce verify the buffered-write mechanism but find no requirement for survival of host crashes or power loss. B10 requires ordinary append then redirect, not a stable-storage commit. Requiring file and directory synchronization would add a guarantee absent from this design.",
+      "Contact persistence and redirect; Testing store cases \u2014 Torn-tail recovery preserves malformed lines without a reader recovery policy: ground and reproduce identify an explicit fragment-preservation tradeoff. B10 and the specified test require the next successful record to occupy its own parseable line, which the separator provides. No message reader, whole-file repair or consumer policy is in scope.",
+      "Contact persistence and redirect; Key abstractions, contact package Lifecycle \u2014 Torn-tail repair lacks interprocess writer coordination: ground and reproduce verify the possible two-process interleaving but reject its scope premise. The specified lifecycle creates one server and one shared store per process, with the mutex serializing its request goroutines. Concurrent independent servers sharing DataDir are not a promised deployment.",
+      "CSRF protection; contact package Errors; Testing \u2014 CSRF minting omits an explicit entropy-error branch: ground confirms the omission, but reproduce and refute show that the design already requires 32 random bytes before publication. Encoding a failed partial read would violate that requirement. An error-return helper mapped to 500 or a pre-output panic handled by existing recovery remains compatible; no fixed signature forces unsafe continuation. The missing implementation detail does not establish a material design contradiction.",
+      "Requirement B15; Panic recovery; Middleware Errors \u2014 Re-panicking http.ErrAbortHandler bypasses the site 500 page: reproduce cites B15 and the absence of recorded human scope changes. Ground and refute address the broad wording by identifying the explicit, repeated decision to preserve this sentinel's intended abort semantics. Under the panel's accepted-tradeoff rule, that specific response exception remains rejected; it does not excuse the separate confirmed access-log omission."
+    ],
+    "nits": [
+      "[suggested Nit] docs/superpowers/specs/harbor-notes-design.md:147-149, 155-166, 325-326 \u2014 The custom front-matter grammar does not define duplicate-key or malformed-header-line policy despite promising startup rejection of malformed event files. Two date keys can yield first-wins, last-wins or startup failure; the listed parser tests do not settle it. (unjudged)",
+      "[suggested Nit] docs/superpowers/specs/harbor-notes-design.md:74, 277-288; Requirement B9; Contact form validation; contact package Validate \u2014 Validation-error rendering uses trimmed values despite B9 promising preservation of user input. A name submitted as surrounding spaces plus Alice loses those spaces when an unrelated email error triggers redisplay; no raw-value model is specified. (unjudged)",
+      "[suggested Nit] Key abstractions \u2014 statusRecorder; Key decisions made \u2014 middleware order \u2014 Both accessLog and recoverPanics maintain separate response-status wrappers to permit independent use, although the only specified consumer always installs both in one fixed chain. One shared recorder could serve that stated chain. (unjudged)",
+      "[suggested Nit] Decision points, by section \u2014 Configuration and startup \u2014 The additional -content and -data CLI options introduce alternative-directory configuration without a stated user requirement. The requested invocation specifies only -addr, and configurable site.Config directories already supply test isolation. (unjudged)"
+    ],
+    "escalations": [],
+    "seatAgreement": "seat agreement: f1 2/3, f2 2/2, f3 0/2, f4 2/2, f5 0/2, f6 0/2, f7 2/2, f8 2/2, f9 2/2, f10 2/2, f11 1/3, f12 2/2, f13 1/3",
+    "profile": "Small fictional bookstore website served by one Go process, with public pages, an unauthenticated contact form and local JSONL storage; no payment flow, existing live dataset, production availability target or concurrent multi-process deployment is established by the reviewed design."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 626,
+  "Instance": "Roast#1"
+}

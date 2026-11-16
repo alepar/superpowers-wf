@@ -1,0 +1,18 @@
+{
+  "State": "super-design/CoverageUnion",
+  "Output": {
+    "valid": 2,
+    "findings": [
+      {
+        "type": "GAP",
+        "subject": "R22",
+        "evidence": "The root requirement promises monochrome support for a dumb terminal without a recorded human scope change. lf3-eh7.11 documents a minimal-VT TERM=dumb interpretation; lf3-eh7.9 still requires ANSI cursor runs and erase/redraw, and lf3-eh7.12 tests TERM=dumb through the same playback path. R22 and R81 condition support on cursor-addressable hardware, so these tasks can pass on a VT terminal with TERM=dumb set while hardware lacking cursor-addressing and erase support receives unrenderable control output.",
+        "proposedFix": "Assign production fallback presentation and acceptance evidence for terminals without cursor-addressing or erase support under lf3-eh7. If that cannot meet the film requirement, obtain and record an explicit human scope change rather than relying on an agent-selected VT prerequisite."
+      }
+    ],
+    "notes": "Both reviews map all 82 canonical IDs. Retained the sole reviewer finding without adjudication, normalizing its B12 subject to canonical R22. All 33 precheck citations end in blocker, with no flag-sweep or unstated findings. Recovered this unit's full engine-issued prompt from its own hand-out at journal sequence 270 after truncated command output."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 276,
+  "Instance": "Design#1"
+}

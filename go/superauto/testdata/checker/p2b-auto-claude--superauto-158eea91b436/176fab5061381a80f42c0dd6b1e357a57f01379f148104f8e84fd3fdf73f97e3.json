@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The gap exists in the text but the demonstration does not reach a stated requirement. Real part: design.md line 165 defines Sprite with 'space is transparent' and line 340 says ships are 'drawn on top of the stars'. The Murk scene draws the Kettle over a ' .:-=+*#' nebula field (line 353), so interior hull spaces would show background glyphs, and the spec has no opaque-interior or mask rule. Where it breaks: no requirement B1-B15 or spec promise is contradicted. B5/B6 require only that the Kettle flies by / weaves through nebula; B15 requires original art; the closest text (line 96, 'legible art in plain ASCII so the mono path loses color but not meaning'; line 436) is a general aspiration, not a testable contract. The ship art is not specified beyond 'about 14x3 cells', so choosing a transparency glyph or filling interior cells is an implementer-level art decision (about 3 rows, a few interior cells), cheap to fix in the sprite data or in a Sprite helper and not a design risk. Starfield glyphs are sparse; the nebula case is 'weaving through' clouds by B6's own wording. At most a Nit-level polish note, not a material design gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4643,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000034]/RoastPanelSeats[reproduce]"
+}

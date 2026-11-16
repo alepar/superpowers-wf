@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Premises grounded. Fetched https://raw.githubusercontent.com/gdamore/tcell/v2.7.4/terminfo/v/vt100/term.go: SetCursor \"\\x1b[%i%p1%d;%p2%dH$\u003c5\u003e\", Clear \"\\x1b[H\\x1b[J$\u003c50\u003e\", Bold \"\\x1b[1m$\u003c2\u003e\", AttrOff \"\\x1b[m\\x0f$\u003c2\u003e\", PadChar \"\\x00\". Fetched https://raw.githubusercontent.com/gdamore/tcell/v2.7.4/terminfo/terminfo.go: TPuts parses $\u003cn\u003e, and 'if len(t.PadChar) \u003e 0 {' calls time.Sleep(unit * time.Duration(padus)); comment 'we do not rely on padding but simply sleep a bit'. Fetched tscreen.go v2.7.4: cursor moves (t.TPuts(ti.TGoto(...)), line 736) and attribute changes (TPuts(ti.AttrOff/Bold), lines 747-751) go through TPuts, so the sleeps apply during Show(). Spec check: the spec (Color and monochrome, Risks) sends TERM=dumb and empty TERM to vt100 and says the first task verifies only that tcell accepts it, with fallback ansi; it never checks per-frame Show() cost or padding. Timing is wall-clock-based (B9), so the film still ends on schedule, but with several hundred cursor moves per starfield frame (5 ms each) the mono path would drop to well under 1 fps, defeating the stated claim that every scene stays legible in mono. Scope is a niche path (dumb/empty TERM only; NO_COLOR alone keeps the real TERM), and the fix is cheap (add a Show() timing check to the first task, or use an entry without PadChar / a custom terminfo), hence Should-fix not Blocking. Whether newer tcell releases changed this was not checked; the spec does not pin a version."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 963,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000014]/RoastPanelSeats[ground]"
+}

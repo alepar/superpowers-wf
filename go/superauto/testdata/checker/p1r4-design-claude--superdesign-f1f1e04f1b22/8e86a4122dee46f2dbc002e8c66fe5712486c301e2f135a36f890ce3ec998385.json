@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The mechanism is real (spec line ~323-324 says 'Also not built: rate limiting'; B10 requires append-only data/messages.jsonl; no size cap or rotation), but the demonstration cannot reach a stated requirement. B1-B17 contain nothing on disk bounds, abuse resistance, availability or rotation; the spec is for a 'fictional' bookshop (lines 7, 21), served by a local `go run` binary, and B17 plus the Out of scope section explicitly exclude deployment config and rate limiting, with the latter named as a conscious omission. Append-only growth with a 64 KiB body cap is exactly what B10 prescribes. Filling the disk contradicts no promised behavior (headers, logging, panic recovery, CSRF, validation all still hold). At most a follow-up note for a real deployment; not a gap against this spec's requirements and scope."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1331,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000028]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Fetched tcell v2.7.4 sources. terminfo/v/vt100/term.go has PadChar \"\\x00\", SetCursor \"\\x1b[%i%p1%d;%p2%dH$\u003c5\u003e\", Clear \"\\x1b[H\\x1b[J$\u003c50\u003e\". terminfo/terminfo.go Terminfo.TPuts parses '$\u003c' padding and does `if len(t.PadChar) \u003e 0 { time.Sleep(unit * time.Duration(padus)) }` (comment: 'we do not rely on padding but simply sleep a bit'). tscreen.go drawCell routes every cursor move/attr change through t.TPuts (TGoto, AttrOff, Bold), so the sleep happens inside Show() even when output is buffered. Spec (Color and monochrome, ~l.391-395) sends TERM=dumb/empty to the vt100 entry, never checks padding, and the only first-task check is 'tcell accepts this' with fallback ansi; Risks (l.462) likewise omit timing. Failure story: dumb/empty-TERM run -\u003e mono via vt100 -\u003e each Show() with a starfield/nebula/beam frame needs hundreds of non-contiguous cursor moves at 5 ms each (~seconds per frame, plus 50 ms per Sync on resize) vs the spec's 24 fps loop (l.105). Timing still holds (frames drop, B9) but the film degrades to a slideshow, undermining B12 'works without color by degrading to monochrome' and the stated claim that every scene stays legible in mono. Scope limit: NO_COLOR with a real TERM keeps its real terminfo, so only the dumb/empty-TERM path is hit; runtime stays 5:00. Newer tcell releases not checked. Fix: pick an entry without PadChar (e.g. ansi, or check PadChar) and add a Show()-timing check to the first task."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 967,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000014]/RoastPanelSeats[reproduce]"
+}

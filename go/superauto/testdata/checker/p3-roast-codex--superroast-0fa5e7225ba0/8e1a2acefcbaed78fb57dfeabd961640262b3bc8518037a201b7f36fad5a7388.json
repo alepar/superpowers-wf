@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Read the entire spec and searched for OPTIONS, DisableGeneralOptionsHandler, HTTP server configuration, equivalent server-level interception, and scope exceptions. B13 and B14 require headers on every response and one access line per request. Configuration and startup specifies srv.Handler() with http.Server{ReadHeaderTimeout: 10s}; the security and logging guarantees live solely inside that handler's middleware. No equivalent interception or exemption for OPTIONS * is specified. Go 1.22.12 Server documentation fetched at https://pkg.go.dev/net/http@go1.22.12#Server states DisableGeneralOptionsHandler sends OPTIONS * to Handler when true, and otherwise: 'otherwise responds with 200 OK and Content-Length: 0.' Thus the proposed default configuration responds before either middleware executes, violating both explicit requirements. The testing section exercises the application handler and contains no OPTIONS * test using the configured HTTP server, so the specified checks do not establish this production guarantee. Set DisableGeneralOptionsHandler and verify the server-level request path."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 477,
+  "Instance": "Roast#1/RoastJudges[f000000009]/RoastPanelSeats[ground]"
+}

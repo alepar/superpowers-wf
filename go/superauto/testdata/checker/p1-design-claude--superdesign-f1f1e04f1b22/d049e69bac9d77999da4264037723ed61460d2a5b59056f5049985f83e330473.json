@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Immaterial against the spec's own contract (check d) and the leak scenarios are not reachable as described. The spec (Middleware 3) scopes the deletion to the headers its own handlers set that conflict with an error page (Cache-Control from the static handler, Location from redirects). Handlers never set Content-Length: render (spec line ~256) executes into a bytes.Buffer, sets Content-Type, then writes, so there is no declared length to mismatch the 500 body. http.ServeContent only sets Content-Length/Content-Range immediately before WriteHeader, leaving no panic window where the response has not started yet carries them (not fetched; the conclusion rests on the spec, since the static handler is the only ServeContent caller and the spec says buffered rendering makes mid-handler panics practically unreachable). The Set-Cookie case (harbor_csrf on GET /contact) would leave a well-formed CSRF token on a 500 page, which is harmless: it is a valid token the next GET /contact reuses. Content-Type is overwritten by the 500 render. No stated requirement (B13 security headers, B19 500 recovery test) is affected. At most a hardening suggestion, not a confirmed gap."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1122,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f13]/RoastPanelSeats[refute]"
+}

@@ -1,0 +1,9 @@
+{
+  "State": "super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "findings": []
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1189,
+  "Instance": "Design#1/DesignRoast#3/RoastExtraScouts[domain:cross-platform-terminal-io]"
+}

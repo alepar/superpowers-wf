@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Spec section 'Markdown converter' (lines 168-178) lists inline rules in order '[text](url) -\u003e link, **x** -\u003e strong, *x* and _x_ -\u003e em', applied 'after HTML-escaping', with only 'Unmatched markers stay literal'. It states no precedence, no rule that emitted tags/URLs are opaque to emphasis, and no intraword rule for '_'. Walk: event body 'See [map](https://x.org/a_b_c)' -\u003e escaped -\u003e link emitted as \u003ca href=\"https://x.org/a_b_c\"\u003e -\u003e naive sequential _x_ pass rewrites to href=\"https://x.org/a\u003cem\u003eb\u003c/em\u003ec\", a broken link in template.HTML; likewise plain 'a_b_c' becomes a\u003cem\u003eb\u003c/em\u003ec. This contradicts B5 (links and emphasis rendered correctly) but not the security requirement: no quote is introduced, so no injection. Planned tests (line ~304, 'each supported construct plus escaping and javascript: link') do not cover construct interaction. Also the URL is checked on already-escaped text then 'attribute-escaped' again, risking \u0026amp;amp;. Real spec gap, but low impact: author-controlled files, a 'small converter is fine', and an implementer can trivially fix with a tokenizer or a one-line rule. Nit."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 938,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000002]/RoastPanelSeats[reproduce]"
+}

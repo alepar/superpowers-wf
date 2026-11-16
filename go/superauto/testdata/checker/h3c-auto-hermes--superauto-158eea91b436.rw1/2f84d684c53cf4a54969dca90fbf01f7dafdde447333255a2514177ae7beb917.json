@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Demonstration breaks down before reaching a stated requirement violation. Part 1 (xterm): CONFIRMED \u2014 xterm patch #411 does not list mode 2026 in its ctlseqs document; control-codes.page (source: https://control-codes.page/modes/sync/index.html.md) confirms 'A default xterm has no mode 2026. It ignores CSI ? 2026 h, and answers DECRQM for it with 0, as it does for any mode it does not know.' Part 2 (Windows Terminal): NOW OUTDATED \u2014 Windows Terminal v1.24 stable (January 2026) ships DEC 2026 support per its release notes (https://github.com/microsoft/terminal/releases \u2014 pull request #18826) and the Microsoft blog confirms it in the stable 1.24 release (https://devblogs.microsoft.com/commandline/windows-terminal-preview-1-25-release/, March 2026). Part 3 (no fallback): The spec at \u00a7Frame buffer step 1 annotates the sync envelope write with '(if supported)' (line 285), explicitly making it conditional on the probe result from \u00a7Startup step 7. While step 3 (the end sequence, line 287) lacks this same annotation \u2014 a minor documentation asymmetry \u2014 the intent is clear: the probe feeds a boolean that controls whether any sync wrapping is emitted. The spec also provides `--sync \u003con|off|auto\u003e` for manual override. The fallback behavior (no sync envelope \u2192 frame bytes arrive without atomic wrapping) is the same as pre-2026 behavior: frames may tear during rapid diff-churn but are otherwise functional. No stated requirement (B1-B6) promises tear-free rendering; requirement B1 mandates timed playback that 'drops frames instead of stretching the film' \u2014 this is unaffected. The finding's own evidence admits 'no visible degradation but also no benefit on affected terminals,' which is exactly what the conditional probe delivers. The demonstration cannot complete its final step against a stated requirement."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1619,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000016]/RoastPanelSeats[reproduce]"
+}

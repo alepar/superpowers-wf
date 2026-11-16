@@ -1,0 +1,11 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "All premises check against the spec. Background (l.171-174) says mono fades are 'expressed by glyphs thinning out, not by color'. But the title fade (l.235) is color only ('Its color ramps from black to warm amber'). The crawl fade (l.279-282) is color scaled by b, and says 'In monochrome the fade is lost'. The close (l.403) has 'with fades' and no mechanism. Color and monochrome (l.435) says the mono presenter 'writes every cell with the default style, so only glyphs and bold are drawn'. I searched for mono/thin/fade synonyms and found no per-scene glyph-thinning rule. The presenter test (l.542) only asserts default styles in mono. So the Background guarantee is unsupported, and the crawl section contradicts it. Impact is cosmetic: B12 only requires degrading to monochrome, and l.96/l.435 only require legibility. In mono the title and close pop in and out instead of fading. Fix: delete the Background clause and state 'mono fades are lost; scenes hard-appear', or specify a density rule."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6569,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000014]/RoastPanelSeats[ground]"
+}

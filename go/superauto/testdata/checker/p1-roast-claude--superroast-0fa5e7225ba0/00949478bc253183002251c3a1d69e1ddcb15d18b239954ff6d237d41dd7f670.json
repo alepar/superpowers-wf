@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The omission is real: grep of docs/superpowers/specs/harbor-notes-design.md finds no display format, FuncMap or formatted-date field. Date is time.Time (line 148), parsed from YYYY-MM-DD (lines 215-216), and Pages (lines 266-271) says only 'its date'. The demonstration breaks at the last step. Printing a time.Time with String() gives '2026-11-09 00:00:00 +0000 UTC', which still shows the event's date. That satisfies the stated requirements: the idea text's front matter 'title, date, summary' and the spec's 'Each event shows ... its date'. No stated requirement, test or acceptance criterion mandates a particular date format or forbids the time-of-day suffix. The result would be cosmetic roughness in an implementation detail that any implementer resolves with one .Format call. It is a nit at most, not a gap against the spec's contract. The finding rests on Go's default String() behaviour, but its materiality is judged on the spec text alone."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 742,
+  "Instance": "Roast#1/RoastJudges[f11]/RoastPanelSeats[reproduce]"
+}

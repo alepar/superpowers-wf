@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises hold (internal, spec lines 168-178 plus test list at ~303-305; searched for order, precedence, intraword, word boundary, opaque, double-escape and found nothing). The spec lists [text](url), **x**, *x*, _x_ as inline transforms 'applied after HTML-escaping' with no order, no rule that link URLs are opaque to emphasis, and no intraword rule for '_'; it also says the URL is 'attribute-escaped' after the text was already HTML-escaped, leaving double-escaping of \u0026 unaddressed. A naive sequential implementation turns https://x.org/a_b_c into a URL with \u003cem\u003e inside the href. Tests only cover 'each supported construct plus escaping and the rejected javascript: link', not construct interactions. Impact is limited: content is author-controlled, no quote is introduced so no attribute breakout, harm is corrupted links/markup in occasional underscore URLs. Real but low-impact gap; a one-sentence fix (parse links first into opaque tokens, require word boundary for _) plus one test."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 885,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000002]/RoastPanelSeats[ground]"
+}

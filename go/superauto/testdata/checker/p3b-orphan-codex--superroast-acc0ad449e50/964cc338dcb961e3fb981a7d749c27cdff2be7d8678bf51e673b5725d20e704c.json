@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "(a) The whole spec explicitly assigns this mechanism elsewhere: Buffer \u201cdoes not own\u201d diffing; comparison is \u201cdone by Output's byte-buffer builder using tcell's Screen diff.\u201d The follow-on tcell integration item leaves the conversion to that grid versus direct delegation to its Screen to implementation. This is an explicit ownership/deferment, not evidence of a completed output algorithm. (b) The spec intentionally starts buffers at zero size, resizes them independently, and provides a defined out-of-range read (space+INHERIT); it does not require equal-size buffers as a Buffer invariant. Different extents are therefore not themselves a violation of the stated Buffer contract. (c) The decisive refutation is scope: the stated goal is the RenderFn contract and logical cell grid seam. A traversal/invalidation policy for physical terminal presentation belongs to the explicitly excluded Output diff and deferred tcell integration. The illustrative player-loop integration does not turn this data-structure spec into a complete output-pipeline specification. (d) Correct first-frame/resize presentation does matter to the eventual player, but the finding does not demonstrate a failure of the specified Buffer/RenderFn methods or a contradiction in their contract. It identifies output implementation detail still to be chosen in the explicitly deferred integration work. No claim about actual tcell behavior is needed for this scope-based rejection."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 776,
+  "Instance": "Roast#1/RoastJudges[f000000004]/RoastPanelRefute[refute]"
+}

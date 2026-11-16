@@ -1,0 +1,131 @@
+{
+  "State": "super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "domain:file-backed-persistence",
+    "findings": [
+      {
+        "claim": "The store never calls fsync before the handler answers 303 and shows the thank-you notice, so the spec's 'success' only means the record reached the kernel page cache, and a power loss or kernel crash after the redirect can lose a message the user was told was sent.",
+        "location": "Contact persistence and redirect: \"writes one json.Marshal of {...} plus \\n in a single Write ... On success the handler responds 303 See Other to /contact?sent=1\"",
+        "category": "domain:file-backed-persistence",
+        "external": true,
+        "evidence": "The spec's Append sequence is MkdirAll -\u003e open -\u003e ReadAt -\u003e single Write. It never mentions Sync/fsync, and the handler treats a returned Write as success (B10 'On success ... redirect'). close(2): \"A successful close does not guarantee that the data has been successfully saved to disk ... If you need to be sure that the data is physically stored on the underlying disk, use fsync(2).\" https://man7.org/linux/man-pages/man2/close.2.html . The spec does not say whether skipping fsync is a deliberate trade at this volume. It just leaves it out.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "When the first append creates data/ and messages.jsonl, the new directory entries are never fsynced, so after a crash the whole file, and with it every message written so far, can be missing even if the file data itself was flushed.",
+        "location": "Contact persistence and redirect: \"Append creates the directory with os.MkdirAll, opens messages.jsonl with O_APPEND|O_CREATE|O_RDWR\"",
+        "category": "domain:file-backed-persistence",
+        "external": true,
+        "evidence": "fsync(2): \"Calling fsync() does not necessarily ensure that the entry in the directory containing the file has also reached disk. For that an explicit fsync() on a file descriptor for the directory is also needed.\" https://man7.org/linux/man-pages/man2/fsync.2.html . The spec creates both the directory and the file lazily on first Append and syncs neither the file nor its parent directory.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec never says whether an error from closing the file is checked and treated as a failed append, so a Close error that signals lost data (NFS, disk quota) could still produce a 303 success.",
+        "location": "Contact persistence and redirect / contact package Lifecycle: \"It opens and closes the file per append\"; \"A write failure is logged and rendered as the 500 page\"",
+        "category": "domain:file-backed-persistence",
+        "external": true,
+        "evidence": "The spec names only a 'write failure' as the 500 trigger. close(2): \"Failing to check the return value when closing a file may lead to silent loss of data. This can especially be observed with NFS and with disk quota.\" https://man7.org/linux/man-pages/man2/close.2.html . With the usual Go `defer f.Close()` idiom, that error is dropped.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Append-safety rests on the in-process sync.Mutex alone, so the design silently assumes exactly one server process writes data/messages.jsonl on a local filesystem. The torn-line check (ReadAt of the last byte, then Write) is a check-then-act sequence that the mutex does not protect across processes.",
+        "location": "Contact persistence and redirect: \"contact.Store holds the data directory path and a sync.Mutex\"; contact package Lifecycle: \"its mutex serialises appends within the process\"",
+        "category": "domain:file-backed-persistence",
+        "external": true,
+        "evidence": "The spec itself scopes the mutex to 'within the process' and states no single-writer assumption, no lock file and no flock. Two overlapping instances, for example an old process still draining during a restart or two `go run` instances pointed at the same -data, can run ReadAt/Write interleaved. One process can then read 'last byte is not \\n' while another completes its line, or the reverse. open(2) also warns: \"O_APPEND may lead to corrupted files on NFS filesystems if more than one process appends data to a file at once.\" https://man7.org/linux/man-pages/man2/open.2.html . Nothing in the spec rules out an NFS-backed -data path.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The torn-line repair only puts the next record on a fresh line. The fragment stays in the file permanently, and the spec defines no rule for readers of messages.jsonl, such as skipping unparseable lines, so any consumer that parses strictly line by line will fail on the file after a single failed write.",
+        "location": "Contact persistence and redirect: \"the fragment stays an unparseable line of its own instead of swallowing the new record\"",
+        "category": "domain:file-backed-persistence",
+        "external": false,
+        "evidence": "The design deliberately leaves an invalid JSON line in place, with no checksum, no truncation at recovery and no reader contract. Common append-log practice is a per-record checksum plus truncating the damaged tail on open, as the crash-consistency material found by search describes (e.g. https://build-your-own.org/database/01_files , https://www.cs.utexas.edu/~witchel/378AC/lectures/037_crash_consistent_applications-slides.pdf). The spec's own tests check only that the new record parses, not that the file as a whole stays consumable.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Two recovery outcomes are left undefined: a torn tail whose bytes happen to form valid JSON but are not a complete record, and a tail of NUL bytes from a filesystem crash. Both are detected only by 'last byte != \\n', and nothing tells a reader such a line is invalid.",
+        "location": "Contact persistence and redirect: \"if the file is non-empty and its last byte (read with ReadAt at size-1) is not \\n, a torn line from an earlier failed write is left behind\"",
+        "category": "domain:file-backed-persistence",
+        "external": true,
+        "evidence": "Crash-consistency literature reports that after a crash, appended regions can hold garbage or zeroed data and that persistence can be out of order (see https://www.cs.utexas.edu/~witchel/378AC/lectures/037_crash_consistent_applications-slides.pdf). The spec's only integrity signal is the trailing newline. A tail that ends in \\n but holds zeroed or stale data passes the check unnoticed, and records carry no length or checksum that would let a reader reject them. Whether a particular filesystem (ext4 data=ordered, XFS) can actually produce a newline-terminated garbage tail is speculative and not established here.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "A retried POST can store the same message twice: the record has no ID, the CSRF token is reused rather than single-use, and a failure that strikes after the bytes landed (a partial-then-error write, or a Close error if one is checked) returns 500 even though data reached the file, which invites the user to resubmit.",
+        "location": "Contact persistence and redirect; CSRF protection: \"Validation-error re-renders reuse the token\"; record shape {\"time\",\"name\",\"email\",\"message\"}",
+        "category": "domain:file-backed-persistence",
+        "external": false,
+        "evidence": "The record schema has no submission or idempotency ID. The double-submit token is long-lived (session cookie, reused on every GET), so it cannot dedupe. The 500 path is reported to the user whatever Write actually persisted. A browser resubmission or double-click before the 303 also writes two lines. The spec has no stated stance on duplicates.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "messages.jsonl, which holds visitors' names, emails and free-text messages, is created with mode 0644 (world-readable), and the directory mode for os.MkdirAll is not specified.",
+        "location": "Contact persistence and redirect: \"opens messages.jsonl with O_APPEND|O_CREATE|O_RDWR (mode 0644)\"; \"creates the directory with os.MkdirAll\"",
+        "category": "domain:file-backed-persistence",
+        "external": false,
+        "evidence": "Under a typical umask of 022, 0644 lets every local user read the file. The spec gives no MkdirAll permission (0755 vs 0700) and no reasoning for choosing a world-readable mode for personal data. 0600/0700 costs nothing.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The data directory is not checked at startup, which breaks the spec's own fail-fast principle: an unwritable or wrong -data path goes unnoticed until the first real visitor submits and gets a 500, and that message is lost.",
+        "location": "Configuration and startup: \"site.New loads templates and events once and returns an error on malformed event files or templates, so main exits non-zero rather than serving a half-broken site\"; Contact persistence: \"Append creates the directory with os.MkdirAll\"",
+        "category": "domain:file-backed-persistence",
+        "external": false,
+        "evidence": "A wrong -content path is called out as a loud startup error (\"so a wrong -content fails loudly\"), but persistence is fully lazy: MkdirAll and open run only inside Append. The spec's own test (\"a store failure (DataDir is a regular file) returns the 500 page\") shows that the misconfiguration is reachable and only shows up at request time.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The relative default -data path 'data' resolves against the process working directory, and because Append runs os.MkdirAll, starting the server from the wrong directory quietly creates a new data/ there and splits messages across two files, with no error.",
+        "location": "Configuration and startup: \"-data (default data)\"; Contact persistence: \"Append creates the directory with os.MkdirAll\"",
+        "category": "domain:file-backed-persistence",
+        "external": false,
+        "evidence": "For -content the spec ensures a wrong relative path fails at startup (missing directory is an error). For -data, auto-creation turns the same mistake into silent fragmentation of the message store: `go run ./cmd/harbor` from the repo root and the built binary run from elsewhere write to different files. The spec does not resolve the path to an absolute one or log it at startup.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "messages.jsonl grows without bound: no rotation, size cap or rate limit. Each accepted POST appends a record whose size is bounded only by the 64 KiB body cap, because name and email have no length limit, so an anonymous client can fill the disk.",
+        "location": "Contact form validation: \"The request body is capped with http.MaxBytesReader at 64 KiB\"; name/email rules have no max length; Out of scope: \"rate limiting\"",
+        "category": "domain:file-backed-persistence",
+        "external": false,
+        "evidence": "Validation limits only the message (10..2000 runes). Name and email are only 'required' (email: one '@'), so close to 64 KiB of name per request reaches disk. CSRF only needs a GET for a cookie, and any non-browser client can do that, so it is no throttle. The spec explicitly excludes rate limiting and says nothing about the file's growth or what happens to the host when the disk fills.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Persistence is not byte-faithful to the input: json.Marshal silently replaces invalid UTF-8 in name, email or message with U+FFFD and rewrites \u003c, \u003e, \u0026 as \\u003c-style escapes. The spec says 'the normalised message is what is stored' without acknowledging either transformation.",
+        "location": "Contact persistence and redirect: \"writes one json.Marshal of {...}\"; Contact form validation: \"the normalised message is what is stored\"",
+        "category": "domain:file-backed-persistence",
+        "external": true,
+        "evidence": "encoding/json docs: \"String values encode as JSON strings coerced to valid UTF-8, replacing invalid bytes with the Unicode replacement rune\", and strings are HTML-escaped (\u003c, \u003e, \u0026, U+2028, U+2029) unless an Encoder uses SetEscapeHTML(false). https://pkg.go.dev/encoding/json . Form values can carry arbitrary percent-encoded bytes. The HTML escapes are still valid JSON that decodes back to the same text, so that half is about on-disk size and readability rather than lost data. The UTF-8 replacement does lose data.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec does not say how Append handles failures of its own pre-write steps: Stat or ReadAt failing on the tail check, or a short Write that returns an error after some bytes landed. So it is unspecified whether a failed tail check aborts the append or writes without the repair prefix.",
+        "location": "Contact persistence and redirect: \"Before writing, if the file is non-empty and its last byte (read with ReadAt at size-1) is not \\n ...\"; \"A write failure is logged and rendered as the 500 page\"",
+        "category": "domain:file-backed-persistence",
+        "external": false,
+        "evidence": "Only 'a write failure' is mapped to 500. The size lookup that ReadAt at size-1 needs (Stat) and the ReadAt itself are unaccounted-for error sources. Treating them as non-fatal would bring back exactly the swallowed-record case the repair exists to prevent.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The testing plan has no concurrency test for the store: nothing checks that N simultaneous Appends, or N parallel POST /contact requests, produce exactly N parseable, non-interleaved lines. The mutex and the single-Write claim go unverified.",
+        "location": "Testing: \"store appends one parseable JSON line per call, and appending to a file whose last line lacks a newline leaves the new record on its own parseable line\"",
+        "category": "domain:file-backed-persistence",
+        "external": false,
+        "evidence": "Every store test listed is sequential. The concurrency guarantee (\"its mutex serialises appends within the process\") is a load-bearing claim for a handler that runs on many goroutines, and a parallel-append test under `go test -race` is the cheap way to catch an unlocked path, such as the ReadAt check happening outside the lock.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "One mutex is held across MkdirAll, open, Stat, ReadAt, Write and Close for every submission, with no timeout or context. A stalled filesystem (a hung NFS mount or a slow disk) therefore blocks every contact POST goroutine indefinitely and nothing bounds it.",
+        "location": "Contact persistence and redirect: \"contact.Store holds the data directory path and a sync.Mutex\"; contact package Lifecycle",
+        "category": "domain:file-backed-persistence",
+        "external": false,
+        "evidence": "Go file I/O does not observe request contexts, and the spec sets only ReadHeaderTimeout on the http.Server, with no write or handler timeout. Under a stalled filesystem, goroutines pile up behind the mutex. Whether this matters at the expected volume is a judgement call. The spec does not address it.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 117,
+  "Instance": "Roast#1/RoastExtraScouts[domain:file-backed-persistence]"
+}

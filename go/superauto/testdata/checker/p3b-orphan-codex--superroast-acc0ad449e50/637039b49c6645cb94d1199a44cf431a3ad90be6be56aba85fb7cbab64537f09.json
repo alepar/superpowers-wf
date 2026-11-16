@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The contradiction is internal to the rendering-time contract. RenderFn / Signature defines t_local as \"seconds elapsed within this scene\u2019s time span\" and requires Player via Timeline.scene_at(t) to convert film time before calling; What RenderFn owns explicitly maps that local time to visual state. The Constraints explicitly permit decreasing time during --seek. Concrete permitted case: scene B begins at film second 100; the previous frame belongs to scene A; seek to film second 105. Integration loop step 2 returns B and t_local=5. The scene-name comparison in Scene cut handling triggers because A differs from B, and its step 2 mandates calling B.RenderFn at t_local=0, despite the selected time being five seconds into B. For an allowed time-dependent renderer (the spec gives star position as an example), this computes the scene-start cell grid rather than the selected-time grid. No intervening step in the cut procedure restores t_local=5; its remaining step clears front_buffer and swaps. This contradicts the Signature requirement and the ordinary loop step 5 / final Walk-through requirement to call scene.RenderFn(t_local, w, h, \u0026back_buffer) with the timeline result. Even if its ambiguous swap/diff sequencing delays presentation, the cut path explicitly constructs the wrong-time frame. A first frame sampled slightly after a boundary has the same mismatch without a seek. No stated tradeoff authorizes restarting a scene when its name changes. Use the timeline-selected local time when rendering after clearing."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 561,
+  "Instance": "Roast#1/RoastJudges[f000000012]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,19 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "yagni",
+    "findings": [
+      {
+        "claim": "The spec defines --blitter=braille as a full terminal-output mode encoding all five scenes as monochrome braille dots, with no requirement (B1\u2013B6), user story, or design rationale driving it \u2014 the only interest in braille in the research or design is using braille characters within the starfield scene renderer, a separate concern from the full blitter mode.",
+        "location": "\u00a7CLI interface (line 378): `--blitter \u003cmode\u003e half, braille, ascii (default auto)`; \u00a7Half-block mode (line 321): `--blitter=braille uses braille for everything (monochrome dots)`",
+        "category": "yagni",
+        "external": false,
+        "evidence": "Requirement B1\u2013B6 contain no mention of braille, dot rendering, or any output mode beyond monochrome fallback (B4: \"Works without color \u2026 by degrading to monochrome\"). The idea.md (the sole requirements source) does not contain the word \"braille.\" The research report (docs/research/terminal-film/report.md) recommends using braille characters for starfield layers only (\"braille for starfield layers\"), which is a rendering technique within a scene, not a full blitter mode. Its mention of \"--blitter=braille as an escape hatch\" is for a CJK ambiguous-width workaround, not a general-use mode \u2014 and the spec does not cite this rationale. The spec's own mentions of braille in the half-block section (line 319) are about using braille characters within the starfield scene (\"Starfield still uses braille (U+2800) for dot patterns\"), a different mechanism from `--blitter=braille` which would monochrome-braille-encode every scene. Implementing `--blitter=braille` requires a complete third Blitter implementation encoding all five scenes (crawl perspective with text, starfield, nebula colour gradients, planet beam, credits) as monochrome braille dot patterns, for zero stated or implied user need.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2786,
+  "Instance": "Design#1/DesignRoast#3/RoastCoreScouts[yagni]"
+}

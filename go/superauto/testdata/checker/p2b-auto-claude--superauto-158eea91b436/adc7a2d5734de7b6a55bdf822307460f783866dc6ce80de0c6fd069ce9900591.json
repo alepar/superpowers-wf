@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The mechanism is real but the demonstration does not reach a stated requirement. Real: spec line 165 makes sprite spaces transparent with no knockout; line 353-355 maps the nebula to ramp ` .:-=+*#` with 'Thresholding keeps open lanes'; the Kettle weaves on y = h/2 + A*sin(wt) with A and omega unspecified (line 359); mono writes default style (line 435), so ship and cloud differ only by glyph. Where it breaks: (1) nothing in the spec states a requirement that the ship be unmistakable over dense nebula; the human requirements (B6, B12) only ask for nebula clouds with the Kettle weaving through them, and monochrome degradation. 'every scene stays legible' (line 436) is the spec's own rationale sentence, not a testable contract, and line 96 only aims for 'loses color but not meaning'. (2) The spec explicitly sets a mitigation (thresholding leaves open lanes) and leaves density, A and omega as tunable art parameters; with them unspecified, no concrete frame can be shown where the Kettle is indistinguishable, and ship outline glyphs still overwrite nebula cells (only interior spaces show through, which is normal transparency). (3) In color mode ship fg differs from teal/magenta nebula tints, so the failure is confined to mono inside dense cells. This is an art-tuning/implementation-time concern (add a knockout or tune threshold during golden review), not a spec gap against a stated requirement. At most a Nit suggestion to add a one-line sprite-backing rule for the Murk."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6828,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000022]/RoastPanelSeats[reproduce]"
+}

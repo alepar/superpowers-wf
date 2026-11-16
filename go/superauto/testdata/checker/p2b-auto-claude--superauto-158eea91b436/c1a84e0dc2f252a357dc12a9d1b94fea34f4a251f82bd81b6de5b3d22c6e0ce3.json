@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Load-bearing premise (unserialized Sync vs SetContent/Show risks race/crash) fails. Fetched https://raw.githubusercontent.com/gdamore/tcell/v2.7.4/tscreen.go: Show() does t.Lock(); resize(); draw(); t.Unlock(). Sync() holds t.Lock() for its whole body (resize, cells.Invalidate, draw). tcell's own mainLoop resizeQ case also takes t.Lock() and calls resize/Invalidate/draw from tcell's internal goroutine, so tcell itself runs repaint concurrently with app calls. Fetched screen.go: the unexported screenImpl Locker is described as 'locks the underlying data structures so that we can access them in a thread-safe way', and baseScreen Fill/SetContent/GetContent take that lock internally. The finding's 'CellBuffer is not thread safe' is about the standalone CellBuffer type, not Screen; no race/crash from the spec's design. Residual: a Sync landing between two SetContent calls could paint a partially written frame once, but the next Show (\u003c=42ms at 24fps) overwrites it; that is a transient one-frame artifact, not a crash or persistent garble, so B10 is not violated. The spec also does not state tcell's doc-level thread-safety guarantee, but a Nit-level hardening (post resize to the player) is optional, not a gap. Spec confirmed: Lifecycle step 5 and screen.Session do have the event goroutine call Sync()."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 874,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000009]/RoastPanelSeats[ground]"
+}

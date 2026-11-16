@@ -1,0 +1,12 @@
+{
+  "State": "super-code/task/Implement",
+  "Output": {
+    "status": "implemented",
+    "head": "a3f9d9c1a013236803361ae21fae0e36f97336bd",
+    "completionKind": "implementation",
+    "testPathspecs": "internal/player/playback_test.go internal/player/clock_test.go"
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1672,
+  "Instance": "Code#1/Round[lf2-648.10]"
+}

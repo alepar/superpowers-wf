@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Demonstration breaks at the final step. The spec states the converter's requirement as 'allow only safe link schemes' (spec line ~107-109, XSS concern) and the allowlist at ~173-176 (http://, https://, mailto:, /, #). It never states that '/' means same-site or that links must be internal. '//host' is a scheme-relative reference that resolves to http/https, which the allowlist already admits explicitly via 'https://'; so it yields no capability beyond the allowed set, and javascript:/data: remain blocked. Input is author-controlled Markdown files (spec ~107), and the URL is attribute-escaped. No stated requirement (baseline B5: 'headings, paragraphs, links, emphasis only') is contradicted. At most a clarity nit about intent, not a gap against the spec's contract."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1089,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000018]/RoastPanelSeats[reproduce]"
+}

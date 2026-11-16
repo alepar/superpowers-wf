@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "The finding identifies a real incompleteness: the spec's Startup sequence (\u00a7Terminal lifecycle line 321) places `isatty(stdout)` as step 1 with no carve-out for `--duration`. B5 (\u00a7CLI line 56) says `--duration` prints runtime and exits, making the program testable. But the spec's Startup (line 321-329) lists the isatty check before any flag-based branching, with no exception for informational flags that need no terminal output. `lanternfall --duration \u003e /tmp/out` would hit step 1 and exit 1 before printing runtime. The `--force-tty` escape hatch exists (line 86, line 373) but every invocation of `--duration` in a test context needs it \u2014 the spec doesn't call this out near B5 or the Startup section. The module structure (line 91-93) puts CLI parsing in main.go before terminal lifecycle in terminal.go, so a competent implementation would handle `--duration` before the isatty check, but the spec text itself doesn't say so \u2014 it lists the isatty check as the first startup step unconditionally. Severity is Nit because (a) `--force-tty` provides a documented workaround, (b) the module structure implies flags are parsed first anyway, (c) the CI test using `script(1)` is already documented, and (d) for `--seek` specifically the TTY check is appropriate since playback needs terminal output."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1367,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000006]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The demonstration does not reach a stated requirement. Spec lines 205-209 (When events are loaded) chose startup loading specifically so that malformed content becomes a startup error, and line 115 says 'bad content fails startup'. A CRLF/BOM/unterminated/no-': ' file failing load is therefore the accepted, intended fail-fast behavior, not a contradiction. The format paragraph (lines 212-221) does leave CRLF and BOM unspecified, but the content is author-controlled and go:embed'd (lines ~195-203), so the bad file ships with the binary and the Testing section's site tests (built from harbor.Files) and the goal 'go test ./... passes' surface it before any deploy; there is no runtime path where a visitor-supplied file takes down a running site. No requirement in the spec or the idea (B-list) promises tolerance of Windows line endings or BOMs, and the baseline only requires front matter title/date/summary. Missing-closing-delimiter and line-without-': ' cases are covered generically by 'malformed content -\u003e startup error' and are implementation detail. At most a Nit: one sentence ('delimiter lines compared after stripping a trailing CR; a BOM is a load error') would remove ambiguity, but it is not a gap against the spec's requirements."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 898,
+  "Instance": "Roast#1/RoastJudges[f13]/RoastPanelSeats[reproduce]"
+}

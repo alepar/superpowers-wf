@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The demonstration breaks at the last step: no stated requirement is contradicted. The spec's 'no false sent' sentence (Contact form \u003e Store) is scoped to synchronous write failure: 'If the write fails, the handler logs the error and renders the 500 page. It does not redirect, so the user never sees a false \"sent\".' That promise holds as written: a failed Write or Close returns an error and no 303 is sent. The finding stretches it into a durability guarantee against crash or power loss, which the spec never makes. The requirement baseline (B10) only asks to 'append one JSON line to data/messages.jsonl and redirect'. The site is a small site for a fictional bookshop; the Non-goals/B17 exclude database, auth, admin UI and deployment config, and the Out of scope list excludes graceful shutdown, TLS and rate limiting. The fsync/crash-durability premise (close(2) does not flush, per man7 close(2)) is true in general but immaterial against this spec's stated contract. At most a one-line optional hardening note (f.Sync before Close), not a spec gap."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1140,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f12]/RoastPanelSeats[reproduce]"
+}

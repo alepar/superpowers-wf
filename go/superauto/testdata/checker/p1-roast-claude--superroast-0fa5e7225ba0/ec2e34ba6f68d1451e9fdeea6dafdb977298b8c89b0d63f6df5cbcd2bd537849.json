@@ -1,0 +1,99 @@
+{
+  "State": "super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "feasibility",
+    "findings": [
+      {
+        "claim": "The design's guarantee that 'No http.Error, http.NotFound or mux default reaches the client' is false for the Go 1.22+ ServeMux: with `GET /static/` registered, a request for `/static` (and any non-canonical path such as `//visit` or `/events/../visit`) gets the mux's own 301 redirect, not a site-owned response.",
+        "location": "Key abstractions, Error-page catalog: \"Must not: be bypassed. No `http.Error`, `http.NotFound` or mux default reaches the client\"; Routes table (`GET /static/` plus `/` catch-all)",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "net/http ServeMux docs (https://pkg.go.dev/net/http#ServeMux, 'Trailing-slash redirection' and 'Request sanitizing'): \"Consider a ServeMux with a handler for a subtree, registered using a trailing slash or \\\"...\\\" wildcard. If the ServeMux receives a request for the subtree root without a trailing slash, it redirects the request by adding the trailing slash\" and \"The ServeMux also takes care of sanitizing the URL request path ... redirecting any request containing . or .. segments or repeated slashes to an equivalent, cleaner URL.\" In matchOrRedirect, the `/` catch-all is not an exact match for `/static` (its last segment is a multi wildcard and the path lacks a trailing slash), so the mux tries `/static/`, finds an exact match on `GET /static/`, and returns a 301 through its internal redirect handler. The security headers still apply because the mux sits inside the chain, but the response is a mux default with net/http's own body, which contradicts the stated invariant. Neither the Routes section nor the Testing section mentions these redirects.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The spec says the middleware covers 'every response', but net/http itself writes some responses before any handler runs (400 for a malformed request, 431 for oversized headers). Those carry no security headers and produce no access-log line, so B13 and B14 cannot be satisfied literally.",
+        "location": "Middleware: \"All three middlewares wrap the whole mux, so every response passes through them.\"",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "In net/http's conn.serve, when readRequest fails, the server writes a raw response straight to the connection, for example \"HTTP/1.1 431 Request Header Fields Too Large\" for errTooLarge, or \"HTTP/1.1 400 Bad Request\\r\\nContent-Type: text/plain; charset=utf-8\\r\\nConnection: close\\r\\n\\r\\n400 Bad Request\", without calling the Handler (source: https://go.dev/src/net/http/server.go, func (c *conn) serve). B13 says 'Security headers on every response' and B14 says 'One access-log line per request'. The spec claims full coverage and does not scope this exception. This is probably acceptable, but it is an unstated limit on the 'every response' claim.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The static handler uses http.ServeContent, which writes its own plain-text error responses (for example 416 Range Not Satisfiable and 412 Precondition Failed) that bypass the site error page. That contradicts the 'no plain-text 404s / no http.Error' invariant, and B12/B13 testing does not cover it.",
+        "location": "Static files and cache busting: \"served with `http.ServeContent`, which ... handles ranges and conditional requests\"; Error-page catalog \"Must not: be bypassed\"",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "ServeContent's range handling calls serveError(w, err.Error(), StatusRequestedRangeNotSatisfiable), and serveError uses http.Error, a plain-text body (https://go.dev/src/net/http/fs.go). The error catalog lists only 400, 403, 404, 413 and 500, and says no http.Error output reaches the client. A request like `GET /static/site.css` with `Range: bytes=999999-` therefore produces a non-layout 416. Security headers still apply, because they are set before the handler runs.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "With embedded files, http.ServeContent will in practice never answer a conditional request with 304, because embed.FS reports a zero ModTime and the design sets no ETag. The rationale 'handles ... conditional requests' does not hold for this asset source.",
+        "location": "Static files and cache busting: \"served with `http.ServeContent`, which sets the content type from the extension and handles ranges and conditional requests\"",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "ServeContent docs (https://pkg.go.dev/net/http#ServeContent): \"If modtime is not the zero time or Unix epoch, ServeContent includes it in a Last-Modified header in the response. If the request includes an If-Modified-Since header, ServeContent uses modtime to decide whether the content needs to be sent at all.\" and \"If the caller has set w's ETag header ..., ServeContent uses it to handle requests using If-Match, If-None-Match, or If-Range.\" Files in an embed.FS have a zero ModTime (embed file info ModTime returns time.Time{}). The spec sets no ETag (it could reuse the SHA-256 it already computes). The long immutable Cache-Control limits the practical impact, so the issue is the inaccurate rationale and a missing revalidation path, not broken caching.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The spec's link-scheme allow-list classifies URLs that are 'relative without a scheme' as safe, but it does not say how a scheme is detected. A naive check (looking for a `[a-z][a-z0-9+.-]*:` prefix, or calling url.Parse) can be bypassed with inputs such as `java\\tscript:alert(1)` or a leading control character, which browsers normalize into a javascript: URL.",
+        "location": "Markdown subset: \"Link URLs are allowed when they are `http:`, `https:`, `mailto:`, start with `/` or `#`, or are relative without a scheme. Any other scheme (for example `javascript:`) renders the link text alone\"",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "The WHATWG URL basic parser (https://url.spec.whatwg.org/#concept-basic-url-parser) says: \"Remove any leading and trailing C0 control or space from input\" and \"Remove all ASCII tab or newline from input.\" So the browser treats `java\u003cTAB\u003escript:alert(1)` as the scheme `javascript`, while a scheme regex fails to match `java\\tscript` and the input looks 'relative without a scheme'. Because Render returns template.HTML, html/template applies no URL sanitization of its own. Mitigations: the event content is repo-authored, and CSP `default-src 'self'` (no 'unsafe-inline') blocks javascript: navigation in compliant browsers. The defense-in-depth claim ('must not let a `javascript:` link through') holds only if scheme detection strips tab, newline and control characters and lowercases the scheme first. The spec does not require that, and the test list covers only a plain `javascript:` link.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The Markdown pipeline as specified double-escapes link URLs. Text is HTML-escaped first and then 'The URL is attribute-escaped', so any URL containing `\u0026` (for example a query string `?a=1\u0026b=2`) is rendered as `\u0026amp;amp;` and the browser follows a broken URL.",
+        "location": "Markdown subset: \"Inline syntax is processed after HTML-escaping the text with `html.EscapeString`\" ... \"The URL is attribute-escaped.\"",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "If the whole line is escaped with html.EscapeString before the `[text](url)` span is recognized, the captured URL already contains `\u0026amp;` (and `\u0026#34;` / `\u0026#39;` for quotes). Attribute-escaping it again turns `\u0026amp;` into `\u0026amp;amp;`, which the browser decodes to the literal `\u0026amp;` in the href. The spec does not say whether link URLs are extracted from the raw or the escaped text, or that unescaping happens before the scheme check and attribute escaping. The scheme check also runs on escaped text, which interacts with the previous finding. No test covers a URL containing `\u0026`.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec asserts one access-log line per request but does not require the log write to be deferred. Since recoverPanic re-panics http.ErrAbortHandler and the logging happens 'after the request', aborted requests get no access-log line, which breaks B14.",
+        "location": "Middleware 1 (accessLog): \"After the request it logs one line\"; Middleware 3: \"It treats `http.ErrAbortHandler` as a deliberate abort and re-panics it.\"",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "accessLog is outermost, and recoverPanic, which is innermost, re-panics ErrAbortHandler. The panic unwinds through securityHeaders and accessLog. Unless accessLog logs from a deferred function, its post-request log statement is skipped. B14 says 'One access-log line per request', and the Testing section only checks normal requests and the recovered-500 case.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "CSP `default-src 'self'` blocks inline `\u003cstyle\u003e` elements and `style=\"...\"` attributes. The design relies, without saying so, on every template (layout, error page, nav highlight) using only the external stylesheet, and no test would catch a violation.",
+        "location": "Templates and rendering / Middleware 2 (securityHeaders: \"Content-Security-Policy: default-src 'self'\")",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "With no style-src directive, style-src falls back to default-src. 'self' without 'unsafe-inline' blocks inline style elements and style attributes (MDN, https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy/style-src: inline styles are blocked unless 'unsafe-inline', a nonce or a hash is present). The spec gives no instruction that templates must avoid inline styles. The httptest-based tests check header presence and content but never evaluate CSP, so an inline style used for, say, the active nav item or the error page would silently stop working in a browser while `go test ./...` passes.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The static handler passes an fs.File to http.ServeContent, which needs an io.ReadSeeker. The spec assumes, without saying so, that every fs.FS it is given (the embedded FS through fs.Sub, and test fstest.MapFS) returns files that implement io.Seeker, and it does not say what happens if one does not.",
+        "location": "Static files and cache busting: \"looks the file up in `fs.Sub(Files, \\\"static\\\")` ... served with `http.ServeContent`\"; Units: \"`Config { Files fs.FS ... }`\"",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "The fs.File interface only guarantees Stat, Read and Close (https://pkg.go.dev/io/fs#File). ServeContent's signature takes `content io.ReadSeeker` (https://pkg.go.dev/net/http#ServeContent). embed.FS files and fstest.MapFS files do implement Seek, so this works for the two FS types the spec names. But Config.Files is typed as an arbitrary fs.FS, and the spec says the os.DirFS switch is 'one line'. os.DirFS returns *os.File, which also seeks, so the risk is low. The design does need a type assertion and a fallback (500 or reading into a bytes.Reader) that the spec does not mention.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Event front matter is matched against exact `---` delimiter lines and `: ` separators, so a content file with CRLF line endings (for example after a checkout with git core.autocrlf=true) would fail to parse and abort startup.",
+        "location": "Event file format: \"The file starts with a `---` line, then `key: value` lines, then a closing `---`\"; When events are loaded: \"bad content fails startup\"",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "If lines are split on \\n only, a CRLF file yields `---\\r`, which does not equal `---`. The spec does not say whether `\\r` is stripped, and it makes any load error fatal at startup. Since go:embed embeds bytes exactly as checked out, the content's line endings depend on the checkout environment. Whether this matters depends on where the repo is built, so the impact is speculative, but the parser rule as written makes that assumption.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Recovery deletes only Cache-Control and Location before rendering the 500 page. Other headers a handler may have set before panicking, such as the CSRF Set-Cookie from GET /contact, leak onto the 500 response.",
+        "location": "Middleware 3 (recoverPanic): \"it deletes any `Cache-Control` and `Location` header the handler may have set and renders the 500 error page\"",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "GET /contact sets the harbor_csrf cookie on w.Header() before render, as described in the CSRF section. If the handler panics after that but before writing, the 500 response still carries Set-Cookie (and any Content-Type or Content-Length a handler set). The spec names an explicit deny-list of two headers instead of resetting the header map to the security headers alone, so which headers survive depends on handler internals the middleware 'must not know about'.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 81,
+  "Instance": "Roast#1/RoastCoreScouts[feasibility]"
+}

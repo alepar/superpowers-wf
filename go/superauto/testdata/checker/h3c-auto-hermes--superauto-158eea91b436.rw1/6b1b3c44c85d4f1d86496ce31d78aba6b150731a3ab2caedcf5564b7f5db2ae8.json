@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Three load-bearing premises fail.\n\nPremise 1 \u2014 \"no mutex or atomic guards the buffer pointer swap\": Irrelevant. The spec's main loop (h3c-ju3.3-design.md lines 12-24) is a single goroutine executing sequentially: read size -\u003e resize() if changed -\u003e render(t, w, h) -\u003e present(). The same w, h values queried at the top of the iteration are passed to both resize and render. No concurrent readers or writers exist for the buffer pointers. The spec correctly uses atomics only where they matter: stop_requested (set by signal handlers, polled by main loop) and restore_guard (sync.Once for idempotent teardown). A mutex on buffer access would be dead code.\n\nPremise 2 \u2014 \"if a resize detection and a render call execute concurrently\": False. Every frame iteration queries size first, then conditionally reallocates, then renders with the same dimensions. They run sequentially in the same goroutine.\n\nPremise 3 \u2014 \"on consecutive frames where the render started before the resize was detected, the renderer writes into a stale-sized buffer\": The actual described edge case (rapid double-resize causing one frame with buffer dimensions that don't match the terminal's current size at present time) is an inherent limitation of any polling-based resize approach. Each frame allocates its buffer against the size queried at the start of that frame; the buffer always matches those queried dimensions. The terminal may have changed size between the query and the present, but this is true of every polling program and is not a gap \u2014 it affects one frame and self-corrects on the next query. The spec explicitly accepts this tradeoff: requirement B2 demands resize 'doesn't crash or garble', not frame-perfect instant correction, and the follow-on section (h3c-ju3.3-design.md line 275) names SIGWINCH-based immediate redraw as a deferred improvement."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1509,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000018]/RoastPanelSeats[ground]"
+}

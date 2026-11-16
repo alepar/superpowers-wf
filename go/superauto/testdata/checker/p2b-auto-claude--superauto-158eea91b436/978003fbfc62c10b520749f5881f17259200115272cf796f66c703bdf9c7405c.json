@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal premises hold at head dba8af5. Spec lines 248-253 mandate explicit float64(...) around every product/quotient feeding a floor/rounding/threshold, and name 'the Pell disc and beam geometry'. crawlmath.go follows the rule (e.g. float64(float64(y-yh)/float64(r))). Unwrapped fusable sites exist: lanternfall.go:97-99 (nz = sqrt(1-nx*nx-ny*ny); d = nx*L0+ny*L1+nz*L2; i = int((1-b)*float64(len(shadeRamp)-1)+0.5)) and helpers.go:70-71 int(float64(w)*fx+0.5). No .github/CI dir exists, and no test targets arm64/FMA. Scoping in the finding is also right: lanternfall.go:81 dx*dx+dy*dy\u003c=r*r uses half-integers, exact, so fusion cannot change it. External premise grounded: https://raw.githubusercontent.com/golang/go/master/doc/go_spec.html lines 5147-5151: 'An implementation may combine multiple floating-point operations into a single fused operation, possibly across statements, and produce a result that differs from the value obtained by executing and rounding the instructions individually. An explicit floating-point type conversion rounds to the precision of the target type, preventing fusion that would discard that rounding.' Not verified: that arm64 actually flips any golden cell (I did not run under qemu). Practical flip probability is very low (needs a continuous value within ~1 ulp of a .5 index boundary), so this is a spec-conformance gap with cheap fix (wrap the products in float64(...)), not a likely golden break. Not linter territory. Base (0b8a8db) has no such code, so not pre-existing."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3133,
+  "Instance": "RoastCode#1/RoastJudges[f000000006]/RoastPanelSeats[ground]"
+}

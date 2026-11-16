@@ -1,0 +1,27 @@
+{
+  "State": "super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "test-suite-cost",
+    "findings": [
+      {
+        "claim": "TestRealClockSeekRuntime pays a fixed 5 s of real wall-clock idle time on every default (non -short) test run, and that single test sets the wall time of `go test ./...` (5.36 s total, everything else finishes in well under 1 s), while a 1 s real-clock window would catch the same pacing defects.",
+        "location": "internal/player/run_test.go:168",
+        "category": "test-suite-cost",
+        "external": false,
+        "evidence": "Test body: `Run(NewRealClock(), h.p, h.render, 5*time.Minute, 4*time.Minute+55*time.Second, nil)` then requires `took` in [4.5 s, 5.5 s]. The loop in internal/player/run.go sleeps via RealClock.SleepUntil (time.NewTimer) to absolute deadlines `start+n*Period`, capped at `start+duration-seek`, so wall time is exactly duration-seek = 5 s, all of it spent asleep in timers on the passing path (a no-op presenter and a trivial render). Measured on head dba8af5 in a detached review worktree with `go test -count=1 -v ./...`: `--- PASS: TestRealClockSeekRuntime (5.00s)`; the next-slowest tests are TestBinaryDuration 0.17 s, TestLanternfallAnySizeAnyTime 0.15 s; whole run `real 0m5.361s` (packages run in parallel, so the player package's 5 s is the critical path). The only guard is `if testing.Short()`, so plain `go test ./...` always pays it. Cheaper equivalent: seek 4:59 (1 s window, same \u00b10.5 s tolerance) or 4:58 (2 s window). The defects this test exists to catch (the real clock not sleeping, so it returns in ~0 s; frame-count-driven time, which stretches or shrinks runtime by a multiple; sleeping past the end) all show up as a large proportional error that a 1 s window with \u00b10.5 s tolerance still detects, and the deadline arithmetic is identical per frame, so 24 frames exercise the same code as 120. That would save about 4 s of wall clock per run, i.e. roughly 75% of the suite's wall time. Caveat for judges: the design doc names this test exactly (docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:516, 'seek 4:55 returns after 5 s \u00b1 0.5 s'), so changing it means amending the spec; the 5 s value appears to be an arbitrary choice, not a property the test depends on.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "The three binary tests each run a separate `go build -o \u003cfresh TempDir\u003e/lanternfall .`, so one test run compiles and links the same binary three times when a single build shared across the package (sync.Once or TestMain) would give the same binary to all three.",
+        "location": "main_test.go:143",
+        "category": "test-suite-cost",
+        "external": false,
+        "evidence": "`func build(t *testing.T) string { bin := filepath.Join(t.TempDir(), \"lanternfall\"); exec.Command(\"go\", \"build\", \"-o\", bin, \".\") ... }` is called from TestBinaryDuration (main_test.go:153), TestBinaryStdoutPiped (main_test.go:166) and TestBinaryCannotPlay (main_unix_test.go:17). Each call launches the go tool and, because the output path is a new TempDir each time, writes a freshly linked binary. Measured with a warm build cache on head dba8af5: TestBinaryDuration 0.17 s, TestBinaryStdoutPiped 0.16 s, TestBinaryCannotPlay 0.16 s, almost all of it build and link, since the binary itself exits right away (--duration, piped stdout, no tty). These tests run serially in the main package (no t.Parallel), so about 0.3 s of that is repeated work on every run, and more on a cold cache or a slower CI machine. Cheaper equivalent: build once into a package-level temp dir (sync.Once in build(), or TestMain with os.MkdirTemp and cleanup) and return the same path. The tests only exec the binary with different args, env and stdio and never change it, so sharing it does not couple them and keeps every property (real flag parsing, the TTY fast path, the setsid/TERM=dumb failure path) unchanged. The amount saved is modest (about 0.3 s with a warm cache) and is not on the suite's critical path today, because the player package's 5 s test runs alongside it.",
+        "kind": "ISSUE"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 2753,
+  "Instance": "RoastCode#1/RoastExtraScouts[test-suite-cost]"
+}

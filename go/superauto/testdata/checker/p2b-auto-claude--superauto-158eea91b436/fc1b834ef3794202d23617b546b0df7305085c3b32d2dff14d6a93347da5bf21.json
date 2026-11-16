@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Geometry is right (80x24: cx=26, cy=12, r=10, disc rows 2..22, 2 rows above) and the spec does leave tower angle and sprite height unstated (Lanternfall/Pell, lines ~381-385). But the demonstration does not reach a stated requirement. (1) The finding's failure story assumes the tower sits on the top rim (2 rows clearance) or the right rim (collides with Kettle); the spec never says either. The Kettle approaches from the right and docks into the tower, and cx=w/3 puts the right rim at x~66 of 80, so a right/upper-right rim position is the natural reading and fits with room; the spec leaves that placement to the implementer, as it does for other sprite geometry. (2) The 2-row margin is deliberate (h/2-2), and the spec applies the same visibility discipline elsewhere (Murk caption clamp), so it is not blind to clipping. (3) B7 / B3 require the beam to relight and sweep and runtime to hold at 80x24; nothing in the spec forces the lamp off-screen, and the golden frames at 80x24 (two per scene, Testing section) plus Render-at-80x24 coverage would show a mis-placed lamp. Mechanism 'can happen' only if an implementer picks a poor rim angle; that is an implementation detail, not a contradiction of a spec requirement. At most a nit: add a one-line tower placement (e.g. upper-right rim) to the spec."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4256,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000018]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,10 @@
+{
+  "State": "super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "concurrency-async",
+    "findings": []
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 7430,
+  "Instance": "RoastCode#3/RoastCoreScouts[concurrency-async]"
+}

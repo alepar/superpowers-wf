@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Demonstration breaks at the last step. Fetched https://raw.githubusercontent.com/gdamore/tcell/v2.7.4/tscreen.go: Sync(), Show(), Size(), Fini() and SetContent each take the tScreen mutex (t.Lock()/t.Unlock(), e.g. 'func (t *tScreen) Sync() { t.Lock() ... t.Unlock() }'), so the data-race / Sync-vs-Fini concern is unfounded: calls are internally serialized, and the spec also has main call restore() then wait on EventsDone() (Lifecycle step 6) and forbids the event goroutine from calling restore(). The only residual is that a Sync can land between SetContent calls of one frame and paint a mixed old/new buffer. That is real but transient: the next Present's Show (\u003c= one period, ~42 ms) overwrites it, it only occurs on a resize event, and a resize already forces a relayout/repaint. The spec states no tear-free or atomic-frame requirement (its only stated promise is 'nothing garbles' after a resize, which holds once the next frame lands), and the film end/exit-on-time and clean-exit requirements are unaffected. No stated requirement is contradicted, so not material. Optional hardening (a needs-sync flag consumed on the player goroutine) is a nit at most."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4157,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000013]/RoastPanelSeats[reproduce]"
+}

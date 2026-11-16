@@ -1,0 +1,99 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "yagni",
+    "findings": [
+      {
+        "claim": "Serving exactly one embedded stylesheet through a generic http.FileServerFS + http.StripPrefix + fs.Stat pre-check + trailing-slash directory guard is machinery for a multi-file static tree the requirements never ask for; a single `GET /static/site.css` route writing the embedded bytes would satisfy B12/B13/B11 with no directory-listing or missing-file branches.",
+        "location": "Decision points \u003e Stylesheet and cache busting; Routing (`GET /static/`)",
+        "category": "yagni",
+        "external": false,
+        "evidence": "B12: \"One stylesheet `static/site.css` served under `/static/`\". Spec: \"`GET /static/` is served by `http.FileServerFS` over the embedded `static` sub-FS (wrapped with `http.StripPrefix`) ... Directory listings are disabled by returning the site 404 for paths ending in `/`, and a file missing from the embedded FS (checked with `fs.Stat` before delegating) also gets the site 404\". Two of these branches exist only because a generic file server was chosen; with one exact route, every other /static/* path falls to the catch-all 404 already designed.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The `-content` and `-data` command-line flags are configurability nobody asked for; the request specifies only `-addr`, and tests inject directories through `site.Config` directly, so the flags serve no stated requirement.",
+        "location": "Decision points \u003e Configuration and startup",
+        "category": "yagni",
+        "external": false,
+        "evidence": "B18: \"Running `go run ./cmd/harbor -addr :8080` serves all pages.\" Spec: \"`main` parses `-addr` (default `:8080`), `-content` (default `content`), and `-data` (default `data`)\". Testing section: \"`content` from a `t.TempDir()` fixture and `DataDir` in another temp dir\" via package-internal tests, i.e. through Config, not flags. The non-goal \"no deployment config\" also cuts against adding deploy-time knobs.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The 64 KiB MaxBytesReader cap with a dedicated 400 error path and `*http.MaxBytesError` discrimination adds an extra status, error branch and handler logic not required by any baseline item.",
+        "location": "Decision points \u003e Contact form validation; Key abstractions \u003e contact package (Errors)",
+        "category": "yagni",
+        "external": false,
+        "evidence": "Spec: \"The request body is capped with `http.MaxBytesReader` at 64 KiB; an oversized body gets a 400 rendered with the error template.\" and \"The handler must tell apart an oversized body (`*http.MaxBytesError`, rendered as 400) from other form-parse failures.\" No B-item mentions body limits or 400s; B8 already bounds message length at 2000 chars via validation. Note: net/http's ParseForm already caps url-encoded bodies at 10 MB by default, so the extra cap is defence-in-depth, not a requirement.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Re-panicking `http.ErrAbortHandler` in recoverPanics handles a case that no code in this design can trigger, since no handler (and no proxy/streaming code) panics with ErrAbortHandler.",
+        "location": "Decision points \u003e Panic recovery; Key abstractions \u003e Middleware (Errors)",
+        "category": "yagni",
+        "external": false,
+        "evidence": "Spec: \"`http.ErrAbortHandler` is re-panicked so `net/http` keeps its intended abort semantics.\" Nothing in the routes, handlers or stores aborts deliberately; the only panics contemplated are the test-only route and accidental bugs.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The panic-recovery path tracks an \"already written\" flag and a log-only branch for a condition the spec itself says \"cannot happen for our handlers\", adding a recorder responsibility justified only by a hypothetical.",
+        "location": "Decision points \u003e Panic recovery; Key abstractions \u003e statusRecorder",
+        "category": "yagni",
+        "external": false,
+        "evidence": "Spec: \"If bytes were already written (cannot happen for our handlers, which buffer), it only logs.\" and statusRecorder \"records the status ... and whether anything was written\" for recoverPanics. Speculative part, stated separately: the static file server does stream directly, so the flag may in fact be needed there \u2014 if so the spec's \"cannot happen\" justification is wrong rather than the flag being unneeded.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Splitting a four-page site into three internal packages plus cmd, with contact further split into form.go, csrf.go and store.go, is more structure than the scope warrants; one `internal/site` package with separate files would give the same testability.",
+        "location": "Decision points \u003e Repository layout; Key decisions made",
+        "category": "yagni",
+        "external": false,
+        "evidence": "Spec: \"`internal/site/` (...), `internal/events/` (`events.go`, `markdown.go`, tests); `internal/contact/` (`form.go`, `csrf.go`, `store.go`, tests)\". The rejected alternative is only \"a single `main` package\"; a single non-main internal package with pure functions (Validate, Markdown) is equally unit-testable and is not considered. The cross-package boundary forces exported types (Form, Event, Store) and the 'Must not' rules in Key abstractions that exist only to police those boundaries.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Returning 422 instead of the conventional 200 for a validation re-render is an unrequested behavioural choice whose justification (\"costs nothing\") ignores that it is one more status to test and document.",
+        "location": "Decision points \u003e Contact form validation",
+        "category": "yagni",
+        "external": false,
+        "evidence": "Spec: \"On errors, the contact template re-renders with status 422 ... status 200 on validation error (rejected: 422 is more accurate and costs nothing).\" B9 only says \"the form re-renders with per-field messages and the user's input preserved\"; no status is specified.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Enforcing a slug regex `^[a-z0-9-]+$` as a hard startup error adds a validation rule and failure mode not present in the requirements, which only say the slug addresses an event.",
+        "location": "Decision points \u003e Event files and front matter",
+        "category": "yagni",
+        "external": false,
+        "evidence": "Spec: \"only slugs matching `^[a-z0-9-]+$` are loaded (others are a startup error).\" B4/B5 define no slug format; slugs are looked up in an in-memory map, so arbitrary filenames pose no path-traversal risk at request time.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The Markdown converter supports `_x_` emphasis in addition to `*x*`, plus six heading levels, widening the hand-written parser beyond the minimum \"small converter\" B5 allows.",
+        "location": "Decision points \u003e Markdown converter",
+        "category": "yagni",
+        "external": false,
+        "evidence": "Spec: \"`*x*` and `_x_` become `\u003cem\u003e`\" and \"lines starting with 1-6 `#`\". B5: \"headings, paragraphs, links, emphasis only; a small converter is fine\". Each extra delimiter adds unmatched-marker and nesting edge cases to the only code that produces trusted template.HTML.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "contact.Store's sync.Mutex plus per-append os.MkdirAll is redundant ceremony: a single O_APPEND write of one short line is already atomic enough at this scope, and the directory could be created once at startup.",
+        "location": "Decision points \u003e Contact persistence and redirect; Key abstractions \u003e contact package (Lifecycle)",
+        "category": "yagni",
+        "external": true,
+        "evidence": "Spec: \"`contact.Store` holds the data directory path and a `sync.Mutex`. `Append` creates the directory with `os.MkdirAll`, opens `messages.jsonl` with `O_APPEND|O_CREATE|O_WRONLY` ... in a single `Write`.\" POSIX write(2) with O_APPEND positions at end-of-file atomically per call (https://man7.org/linux/man-pages/man2/write.2.html: \"the file offset is first set to the end of the file before writing ... performed as an atomic step\"); interleaving of the data itself for regular files is not strictly guaranteed by POSIX, so the mutex is cheap insurance rather than strictly unnecessary \u2014 that part is judgement, not established fact.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The Key abstractions section designs for speculative future change (an \"About\" page walk-through, \"new cross-cutting concern is one decorator\", \"new front-matter fields are added here\") rather than the fixed requirement set, inflating the spec with extension guidance no requirement calls for.",
+        "location": "Key abstractions \u003e Variation / Walk-through / Digest",
+        "category": "yagni",
+        "external": false,
+        "evidence": "Spec: \"Likely future change, a new static 'About' page: it touches one new template file plus one route...\" and Digest lines such as \"new cross-cutting concerns are added there\", \"new statuses go through renderError\", \"new syntax is added here only\". Non-goals and B-items describe a closed scope; no future pages are mentioned in the request.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 346,
+  "Instance": "Design#1/DesignRoast#1/RoastCoreScouts[yagni]"
+}

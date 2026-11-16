@@ -1,0 +1,83 @@
+{
+  "State": "super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "findings": [
+      {
+        "claim": "The starfield walk-through leaves old star positions in reused buffers, contradicting the deterministic full-frame rendering contract.",
+        "location": "RenderFn Signature line 17; Integration lines 173\u2013182; Walk-through line 234",
+        "category": "domain:realtime-graphics",
+        "external": false,
+        "evidence": "The signature says the renderer 'replaces its contents entirely', but the walk-through says the starfield 'calls set per star and lets the diff catch unchanged cells'. Player clears only on resize or scene change and swaps buffers each frame. When a star moves, its position in the reused buffer from two frames earlier remains unless explicitly erased; diffing detects differences but does not erase retained cells. The same t_local can therefore yield different grids depending on the incoming buffer.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Clearing front_buffer at a scene cut does not force a full repaint and can suppress erasing glyphs from the previous scene.",
+        "location": "Scene cut handling lines 191\u2013196",
+        "category": "domain:realtime-graphics",
+        "external": false,
+        "evidence": "Step 3 prescribes 'front_buffer.clear() and swap \u2014 so the diff of frame N+1 shows every cell as changed'. clear sets cells to spaces with INHERIT, a valid rendered value. At any coordinate where the new scene is also a default space, the buffers compare equal even if the actual terminal still displays an old scene glyph. Clearing the comparison baseline destroys the evidence that an erase is needed; no invalid/dirty state or explicit full-screen write is specified.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Resetting t_local to zero on every scene change renders the wrong time after a seek or a late frame crossing a scene boundary.",
+        "location": "RenderFn constraints line 33; Player loop lines 170\u2013176; Scene cut handling line 193",
+        "category": "domain:realtime-graphics",
+        "external": false,
+        "evidence": "The contract explicitly permits --seek and the normal loop obtains the correct local time from timeline.scene_at(t). Scene-cut step 2 instead calls the new renderer for 't_local = 0'. Seeking into the middle of another scene, or sampling just after its boundary, therefore renders that scene's beginning for the cut frame rather than the requested local time.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The resize path compares differently sized buffers without defining how the diff handles their unequal extents.",
+        "location": "Buffer new/resize lines 90\u201396; Player loop lines 173\u2013182",
+        "category": "domain:realtime-graphics",
+        "external": false,
+        "evidence": "new creates a zero-sized buffer, but only back_buffer is resized before diffing against front_buffer. Thus the first diff compares w\u00d7h against 0\u00d70, and the first diff after each resize compares the new dimensions against the previous dimensions. Swapping does not remove the mismatch until another iteration resizes the other buffer. The spec defines out-of-range get defaults but does not specify the diff's traversal extent, dimension-change invalidation, or whether new blank cells require repaint.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "A standard Go rune cannot represent the combining-mark sequence required by Cell.ch.",
+        "location": "Cell type lines 72\u201384",
+        "category": "domain:realtime-graphics",
+        "external": true,
+        "evidence": "The spec defines Rune as 'a single Unicode code point plus zero or more combining marks' and identifies it as the standard rune type. Go defines rune as an int32 alias representing one code point: https://go.dev/blog/strings . A base such as e followed by U+0301 needs two code points; the prescribed single-rune field cannot retain both, so this Cell representation cannot carry its promised glyph data.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The cell contract permits wide Unicode glyphs without defining ownership of their second terminal column or how overlapping writes are resolved.",
+        "location": "Cell type line 84; Buffer non-ownership line 127; Emission loop lines 178\u2013181",
+        "category": "domain:realtime-graphics",
+        "external": true,
+        "evidence": "The spec explicitly excludes width calculation and emits each changed Cell.ch independently, while allowing Unicode runes without a width-one restriction. tcell documents that wide runes occupy two cells and writing the following cell has undefined effects: https://pkg.go.dev/github.com/gdamore/tcell/v2#Screen . A wide rune at x and a distinct Cell at x+1 therefore cannot both be displayed as the independent logical cells described here; no continuation-cell, rejection, or replacement rule resolves this.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The design assumes tcell Screen exposes a reusable diff-to-changed-runs boundary for custom SGR emission without identifying an API that supplies it.",
+        "location": "Buffer non-ownership line 124; Player loop lines 177\u2013183; Follow-on work line 202",
+        "category": "domain:realtime-graphics",
+        "external": true,
+        "evidence": "The spec assigns diffing to 'tcell\u2019s Screen diff' yet requires changed runs to be fed into its own ColorMode.sgr and Output.flush. The public Screen interface documents Show/Sync as operations that update the physical display, not operations returning changed runs: https://pkg.go.dev/github.com/gdamore/tcell/v2#Screen . Conversion to a Screen grid alone does not establish the required extraction boundary. An implementation must identify a suitable lower-level API or choose who owns terminal emission.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: Can the selected tcell version provide changed runs without writing the terminal? Cheapest test: Build a two-frame adapter that changes one cell and obtains its coordinates/content for the custom byte builder using only public APIs. Kill criteria: The adapter requires invoking terminal-writing Show/Sync or relying on private implementation details; choose a different diff boundary."
+      },
+      {
+        "claim": "Color.INHERIT has ambiguous emission semantics because a no-op and a reset produce different colors after an explicitly colored cell.",
+        "location": "Cell Color definition line 85; Emission loop lines 178\u2013181",
+        "category": "domain:realtime-graphics",
+        "external": true,
+        "evidence": "The sentinel means 'take the terminal default' but is emitted as 'no-op / reset SGR in SGR delta mode'. XTerm defines distinct SGR 39 and 49 operations to select default foreground/background: https://invisible-island.net/xterm/ctlseqs/ctlseqs.html . After emitting a red cell, omitting a foreground change leaves red active for the next INHERIT cell; a reset restores the default. The spec must constrain when a no-op is valid and how the encoder tracks foreground/background state.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The changed-run emission algorithm omits cursor positioning, so disjoint changed runs have no specified route to their target coordinates.",
+        "location": "Integration with the player loop lines 177\u2013183; Walk-through line 234",
+        "category": "domain:realtime-graphics",
+        "external": true,
+        "evidence": "For each changed run the algorithm only computes SGR and emits cell.ch; it never emits the run's x/y location or states that another component does so. SGR changes rendition rather than cursor location; XTerm defines cursor-position control separately: https://invisible-island.net/xterm/ctlseqs/ctlseqs.html . If only two separated cells change, concatenating their SGR/glyph payloads cannot place both at their grid coordinates. The diff-to-output contract needs run coordinates and an owner for cursor movement.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 127,
+  "Instance": "Roast#1/RoastExtraScouts[domain:realtime-graphics]"
+}

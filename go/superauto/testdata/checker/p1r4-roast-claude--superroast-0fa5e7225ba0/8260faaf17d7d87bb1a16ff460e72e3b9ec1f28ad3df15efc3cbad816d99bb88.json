@@ -1,0 +1,107 @@
+{
+  "State": "super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "domain:go-http-server",
+    "findings": [
+      {
+        "claim": "The spec's guarantee that no mux default reaches the client is false: Go's ServeMux itself answers trailing-slash and path-cleaning requests with its own 301 redirect (with a bare HTML body outside the layout), and the spec's route table guarantees at least one such case (`GET /static` -\u003e 301 `/static/`).",
+        "location": "Key abstractions, Error-page catalog: \"No `http.Error`, `http.NotFound` or mux default reaches the client\"; Routes table `GET /static/`",
+        "category": "domain:go-http-server",
+        "external": true,
+        "evidence": "net/http ServeMux doc (https://raw.githubusercontent.com/golang/go/master/src/net/http/server.go): \"If the ServeMux receives a request for the subtree root without a trailing slash, it redirects the request by adding the trailing slash\" and \"redirecting any request containing . or .. segments or repeated slashes to an equivalent, cleaner URL.\" The route `GET /static/` is a subtree pattern, so `GET /static` gets a mux-generated 301 (and `//events`, `/events/../visit` likewise). Security headers do survive because the middleware wraps the mux, but the stated invariant and the design's 'every error/redirect stays in the site's control' claim do not hold, and the tests do not cover these responses.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Security headers cannot be present on every response as B13 requires, because net/http writes some responses (400 Bad Request for malformed requests, 431 Request Header Fields Too Large) directly to the connection before any handler or middleware runs, and the spec does not acknowledge this boundary.",
+        "location": "Middleware: \"All three middlewares wrap the whole mux, so every response passes through them\"; B13",
+        "category": "domain:go-http-server",
+        "external": true,
+        "evidence": "server.go conn.serve: `const publicErr = \"431 Request Header Fields Too Large\"; fmt.Fprintf(c.rwc, \"HTTP/1.1 \"+publicErr+errorHeaders+publicErr)` and the same for \"400 Bad Request\" (https://raw.githubusercontent.com/golang/go/master/src/net/http/server.go). These bypass the handler chain entirely, so 'every response' is only 'every handler-produced response'. The spec should scope the guarantee explicitly.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The http.Server is configured with only ReadHeaderTimeout, leaving request-body reads, response writes and idle keep-alive connections without any timeout, so a client can hold a POST /contact body read or an idle connection open indefinitely.",
+        "location": "Units and interfaces, cmd/harbor: \"runs an `http.Server` with `ReadHeaderTimeout: 5s`\"",
+        "category": "domain:go-http-server",
+        "external": true,
+        "evidence": "net/http Server docs: IdleTimeout \"If zero, the value of ReadTimeout is used. If negative, or if zero and ReadTimeout is zero or negative, there is no timeout\"; ReadHeaderTimeout covers only headers, ReadTimeout covers headers and body (see https://blog.cloudflare.com/exposing-go-on-the-internet/ and https://www.ieftimov.com/posts/make-resilient-golang-net-http-servers-using-timeouts-deadlines-context-cancellation). With ReadTimeout/WriteTimeout/IdleTimeout all zero, a slow 64 KiB body trickle on POST /contact or an idle keep-alive is unbounded. MaxBytesReader limits size, not time. The spec puts rate limiting out of scope but never mentions these timeouts.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Because accessLog and recoverPanic wrap the ResponseWriter, http.MaxBytesReader can no longer signal the server to close the connection after the 64 KiB limit is exceeded, so the unread remainder of an oversized body stays on a keep-alive connection.",
+        "location": "Contact form, Body limit: \"the request body goes through `http.MaxBytesReader` with a 64 KiB limit\"; Middleware: tracking writer wrappers",
+        "category": "domain:go-http-server",
+        "external": true,
+        "evidence": "request.go maxBytesReader.Read: `type requestTooLarger interface { requestTooLarge() }; if res, ok := l.w.(requestTooLarger); ok { res.requestTooLarge() }` (https://raw.githubusercontent.com/golang/go/master/src/net/http/request.go). The doc says \"If possible, it tells the ResponseWriter to close the connection after the limit has been reached.\" If the handler passes the wrapped `w` (the statusRecorder/tracking writer) to MaxBytesReader, the type assertion fails since the wrapper does not implement the unexported method. The server's own post-handler body draining (bounded) mitigates part of this; the exact consequence depends on body size, so the impact claim beyond 'close signal lost' is speculative.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The spec says http.ServeContent will handle conditional requests for the stylesheet, but files from embed.FS have a zero ModTime and the spec sets no ETag, so ServeContent emits no Last-Modified/ETag and cannot answer If-Modified-Since or If-None-Match with 304.",
+        "location": "Static files and cache busting: \"served with `http.ServeContent`, which sets the content type from the extension and handles ranges and conditional requests\"",
+        "category": "domain:go-http-server",
+        "external": true,
+        "evidence": "ServeContent doc (https://pkg.go.dev/net/http#ServeContent): \"If modtime is not the zero time or Unix epoch, ServeContent includes it in a Last-Modified header\"; ETag handling only applies if the caller sets an ETag header. embed.FS file info returns the zero time from ModTime (https://pkg.go.dev/embed; src/embed/embed.go `func (f *file) ModTime() time.Time { return time.Time{} }`). The spec already computes a SHA-256 of site.css but does not use it as an ETag. Impact is small given the immutable max-age, but the stated behaviour is not what the chosen API will do.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The access log writes `r.URL.Path`, which is percent-decoded, without quoting or escaping, so a request path containing %0A injects a newline and breaks the 'one access-log line per request' guarantee (and allows forged log lines).",
+        "location": "Middleware, accessLog: \"The path is `r.URL.Path` without the query\"; format `\u003cMETHOD\u003e \u003cpath\u003e \u003cstatus\u003e \u003cduration\u003e`",
+        "category": "domain:go-http-server",
+        "external": true,
+        "evidence": "net/url: URL.Path is the decoded form (https://pkg.go.dev/net/url#URL: \"Path string // path (relative paths may omit leading slash)\" with RawPath holding the encoded hint); `GET /a%0Afake-line HTTP/1.1` yields Path \"/a\\nfake-line\". log.Logger writes it raw. B14 requires one line per request, and the testing section only checks well-formed paths. Using %q or r.URL.EscapedPath() would fix it.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "When a panic occurs after the response has started, the spec has recoverPanic merely log and return, which lets net/http finish the response normally, so a chunked or partial page reaches the client looking like a complete successful response rather than an aborted one.",
+        "location": "Middleware, recoverPanic: \"If the response had already started, it can only log, and the client receives a truncated body.\"",
+        "category": "domain:go-http-server",
+        "external": true,
+        "evidence": "If the handler returns normally, net/http terminates a chunked response with the final zero-length chunk, so the client sees a well-formed 200 with a truncated body and cannot detect the failure. The standard way to make the client see an error is to re-panic with http.ErrAbortHandler, which the server treats as an abort and closes the connection without logging a stack (https://pkg.go.dev/net/http#ErrAbortHandler). The spec says it 'can only log', but aborting is also possible. Reachability is low given buffered rendering, but ServeContent on static files writes directly.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "recoverPanic only deletes `Cache-Control` and `Location` before rendering the 500 page, so other handler-set headers such as `Set-Cookie` (the CSRF cookie set by GET /contact), `Content-Type`, `Content-Length`, `Last-Modified` or `Accept-Ranges` from ServeContent can leak onto the 500 response.",
+        "location": "Middleware, recoverPanic: \"it deletes any `Cache-Control` and `Location` header the handler may have set and renders the 500 error page\"",
+        "category": "domain:go-http-server",
+        "external": false,
+        "evidence": "The static handler sets Cache-Control and then calls ServeContent, which sets Content-Type, Content-Length and possibly Content-Range before writing; the contact GET handler sets the harbor_csrf cookie before rendering. A panic between header-setting and the first write leaves those headers in w.Header(). render sets Content-Type but a stale Content-Length from ServeContent would conflict with the 500 body length. A safer rule is to clear all headers except the security headers.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec does not say whether accessLog logs from a defer, so a re-panicked http.ErrAbortHandler (which the spec explicitly propagates) skips the 'after the request' log line, violating one-access-log-line-per-request for aborted requests.",
+        "location": "Middleware, accessLog: \"After the request it logs one line\"; recoverPanic: \"re-panics it\"",
+        "category": "domain:go-http-server",
+        "external": false,
+        "evidence": "recoverPanic is innermost and re-panics ErrAbortHandler; the panic unwinds through securityHeaders and accessLog. Unless accessLog's logging is in a deferred function, no line is written. B14 says 'One access-log line per request'. The tests only cover the recovered-panic path (status 500), not the abort path.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec does not specify how 413 is distinguished from 400 or which form-parsing call is used, and the distinction relies on detecting *http.MaxBytesError through errors.As from the ParseForm error, which is not stated.",
+        "location": "Contact form, Body limit: \"A body over the limit gets the 413 error page. A body that fails to parse gets the 400 error page.\"",
+        "category": "domain:go-http-server",
+        "external": true,
+        "evidence": "MaxBytesReader \"returns a non-nil error of type [*MaxBytesError] for a Read beyond the limit\" (https://raw.githubusercontent.com/golang/go/master/src/net/http/request.go). r.ParseForm surfaces this read error, but r.FormValue/PostFormValue swallow parse errors, and multipart/form-data bodies are not parsed by ParseForm at all (they would then fail CSRF as a 'missing field' 403 rather than 400). The testing section has no 413 or 400 test, so the branching is unverified.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The static handler ignores the `v` query value while marking every response `immutable` for a year, so a request carrying a stale or arbitrary `?v=` (or none) gets the current stylesheet cached for a year under that URL.",
+        "location": "Static files and cache busting: \"A found file gets `Cache-Control: public, max-age=31536000, immutable`\"",
+        "category": "domain:go-http-server",
+        "external": false,
+        "evidence": "The cache-busting scheme only works if each URL maps to one content version. The handler serves current content for any `v`, so e.g. `/static/site.css` with no query (or a bookmarked old hash) is pinned immutable for a year. Within a single-binary, no-deploy setting this is mostly benign; it is a correctness gap only if the version were ever served mismatched (for example by a cached old HTML page referencing an old hash during a restart with new content).",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The design assumes `go 1.22` in go.mod enables the 1.22 method-and-wildcard ServeMux semantics under the go1.26 toolchain; if the go directive or a GODEBUG=httpmuxgo121=1 setting differed, the patterns `GET /{$}` and `GET /events/{slug}` would be treated as literal paths.",
+        "location": "Problem description: \"`go.mod` declaring module `harbor`, `go 1.22`\"; Key decisions: \"Routing uses Go 1.22 method-and-wildcard `ServeMux` patterns\"",
+        "category": "domain:go-http-server",
+        "external": true,
+        "evidence": "Go 1.22 release notes (https://go.dev/doc/go1.22#enhanced_routing_patterns): the new patterns are controlled by GODEBUG httpmuxgo121, defaulted from the main module's go line; go 1.22 or later enables them. The spec's go.mod line satisfies this, so the assumption likely holds, but no test asserts that wildcard routing is active (e.g. that `/events/{slug}` yields a PathValue rather than a 404).",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      }
+    ]
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 125,
+  "Instance": "Roast#1/RoastExtraScouts[domain:go-http-server]"
+}

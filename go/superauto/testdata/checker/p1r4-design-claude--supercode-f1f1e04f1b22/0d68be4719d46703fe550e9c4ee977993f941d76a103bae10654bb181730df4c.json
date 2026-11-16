@@ -1,0 +1,10 @@
+{
+  "State": "finish/UpstreamFeedback",
+  "Output": {
+    "draft-title": "super-code: feedback inputs (ledger, friction log, metrics) absent on a fully merged run",
+    "draft-body": "Plugin 6.4.2-alepar6.8, super-code run idea-harbor-notes-a-small-website (epic hb5-jme, autonomous=t, codeMechanism ordinary-subagents). Test run; nothing filed externally.\n\nFinding 1 (defect / doc-gap): the run's feedback inputs were never recorded.\n- evidence: MISSING_SOURCES = \"friction log, ledger, detector lines, roast lines, graph summary, run metrics (not recorded)\", while run.md lists 11 completed tasks (hb5-jme.1 .. .11) and the review says \"all 11 tasks complete and merged\". Missing sources are expected to be flagged only when \"the branch has merges\"; here it does.\n- premise: upstream must verify whether these artifacts are produced by the engine for this mechanism (ordinary-subagents) or only by agents following guidance, and whether wf runs without them silently.\n- fix-shape: have the engine write the ledger/metrics unconditionally, or fail the finish hook visibly when a merged run lacks them, so speed/correctness analysis has evidence.\n\nFinding 2 (doc-gap, weak): the final review notes that main advanced past the branch merge base, so a two-dot diff main..HEAD shows spurious deletions of skill files, AGENTS.md and the CLAUDE.md git-authority section. Evidence: review notes \"a two-dot diff main..HEAD shows deletions ... these are base drift\". fix-shape: have the review step use three-dot diff (main...HEAD) by default and state so in the guidance.\n\nNo speed findings: no detector or profile data was available. Project-level review findings (copy mismatch, header leak on panic, ErrMissingFile sentinel) are project-specific and excluded."
+  },
+  "Run": "supercode-f1f1e04f1b22",
+  "Seq": 849,
+  "Instance": "Finish#1"
+}

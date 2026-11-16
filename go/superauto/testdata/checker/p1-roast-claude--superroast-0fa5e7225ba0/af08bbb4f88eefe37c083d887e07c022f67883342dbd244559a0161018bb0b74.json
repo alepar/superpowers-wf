@@ -1,0 +1,123 @@
+{
+  "State": "super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "domain:http-middleware",
+    "findings": [
+      {
+        "claim": "net/http's server writes some responses itself, before any handler runs: a malformed request gets a 400 and oversized headers get a 431. These never pass through the middleware chain, so they carry no security headers and produce no access-log line, which contradicts the spec's claim that every response passes through the middlewares.",
+        "location": "Middleware: \"All three middlewares wrap the whole mux, so every response passes through them.\" (and B13/B14 \"every response\")",
+        "category": "domain:http-middleware",
+        "external": true,
+        "evidence": "Go 1.26 net/http server.go lines ~2013 and ~2038 write \"431 Request Header Fields Too Large\" and \"400 Bad Request\" straight to the connection. I probed this locally: a request with the header line \"Bad Header\" returned \"HTTP/1.1 400 Bad Request\\r\\nContent-Type: text/plain...\". A handler that set a test header was never called, and the response had no CSP and no nosniff. The spec does not say that responses produced at the server level are excluded from B13/B14.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "`OPTIONS *` is answered by net/http's globalOptionsHandler, which replaces the configured handler. That 200 response therefore carries no security headers and gets no access-log line. The spec does not set `http.Server.DisableGeneralOptionsHandler`.",
+        "location": "cmd/harbor: \"runs an http.Server with ReadHeaderTimeout: 5s\"; Middleware: \"every response passes through them\"",
+        "category": "domain:http-middleware",
+        "external": true,
+        "evidence": "In Go 1.26 server.go, serverHandler.ServeHTTP reads: `if !sh.srv.DisableGeneralOptionsHandler \u0026\u0026 req.RequestURI == \"*\" \u0026\u0026 req.Method == \"OPTIONS\" { handler = globalOptionsHandler{} }`. A local probe sent the raw line \"OPTIONS * HTTP/1.1\" and got \"HTTP/1.1 200 OK\\r\\nContent-Length: 0\\r\\nDate:...\" with no headers set by the wrapping handler, and the handler was not called.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Go 1.22+ ServeMux answers some requests with its own 307 redirects, built by RedirectHandler, that the site's handlers never see. One cleans the path (for example `/events/../visit` -\u003e `/visit`, or `//visit`). The other adds a trailing slash to a subtree (`GET /static` -\u003e `/static/`). This contradicts the rule that no mux default reaches the client, and the tests do not cover these redirects.",
+        "location": "Error-page catalog: \"No http.Error, http.NotFound or mux default reaches the client\"; Routes table (`GET /static/` and catch-all `/`)",
+        "category": "domain:http-middleware",
+        "external": true,
+        "evidence": "Go 1.26 server.go findHandler returns `RedirectHandler(u.String(), StatusTemporaryRedirect)` for both the trailing-slash case and the cleaned-path case, and it does this before the catch-all can match. I probed a mux with `GET /static/` and `/` registered: `/static` -\u003e 307 Location /static/, and `/events/../visit` -\u003e 307 Location /visit. The security headers still apply, because the mux sits inside the chain. But these redirects are mux-default responses with a mux-generated body, the spec's routing rules do not mention them, and the test list only checks headers on \"the 303 redirect\".",
+        "kind": "GAP"
+      },
+      {
+        "claim": "`http.ServeContent` writes some error responses itself, through its internal serveError/http.Error path, as plain text. Examples are 416 Range Not Satisfiable for a bad Range header and 412 Precondition Failed. These bypass the site error page and the error-page catalog, which only covers 400, 403, 404, 413 and 500.",
+        "location": "Static files: \"served with http.ServeContent, which ... handles ranges and conditional requests\"; Error-page catalog \"Must not: be bypassed\"",
+        "category": "domain:http-middleware",
+        "external": true,
+        "evidence": "Go 1.26 net/http fs.go: serveContent calls serveError(w, ..., StatusRequestedRangeNotSatisfiable) for unsatisfiable ranges, and checkPreconditions can return 412. serveError writes a plain-text body. The spec says the site emits only 400/403/404/413/500 through the layout, and that no http.Error reaches the client.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "go.mod declares `go 1.22`, so the GODEBUG default is httpservecontentkeepheaders=1. As a result, ServeContent error responses (416/412) keep the `Cache-Control: public, max-age=31536000, immutable` header that the static handler sets beforehand. An error response is then marked cacheable as immutable for a year.",
+        "location": "Problem description \"go.mod declaring module harbor, go 1.22\"; Static files: \"A found file gets Cache-Control: public, max-age=31536000, immutable and is served with http.ServeContent\"",
+        "category": "domain:http-middleware",
+        "external": true,
+        "evidence": "Go 1.26 src/internal/godebugs/table.go: `{Name: \"httpservecontentkeepheaders\", Package: \"net/http\", Changed: 23, Old: \"1\"}`. GODEBUG defaults follow the main module's go line, so a `go 1.22` module gets the old value \"1\". fs.go serveError then skips `h.Del(\"Cache-Control\")` when the setting is \"1\" (lines ~192-205). I have not tested whether a particular shared cache actually stores the 416. That part is inference from the explicit freshness.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec says ServeContent \"handles ... conditional requests\". With embed.FS, though, every file's ModTime is zero, so ServeContent sets no Last-Modified and ignores If-Modified-Since. The spec also sets no ETag, so revalidation never yields a 304.",
+        "location": "Static files: \"served with http.ServeContent, which sets the content type from the extension and handles ranges and conditional requests\"",
+        "category": "domain:http-middleware",
+        "external": true,
+        "evidence": "Go 1.26 src/embed/embed.go: `func (f *file) ModTime() time.Time { return time.Time{} }`. In net/http fs.go, checkIfModifiedSince and checkIfUnmodifiedSince return condNone when `isZeroTime(modtime)`, and setLastModified skips a zero time. If-None-Match works only when the caller sets an ETag header, and the spec does not set one. The immutable max-age reduces the practical impact, but the stated capability does not hold as written.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Recovery deletes only `Cache-Control` and `Location` before it renders the 500 page. Other headers the handler set before panicking still go out with the 500: Set-Cookie (the CSRF cookie), Content-Length, Content-Type, ETag/Last-Modified and Content-Range from ServeContent. A stale Content-Length in particular would not match the 500 body.",
+        "location": "Middleware 3 recoverPanic: \"it deletes any Cache-Control and Location header the handler may have set and renders the 500 error page\"",
+        "category": "domain:http-middleware",
+        "external": false,
+        "evidence": "The header map is shared across the chain. The spec removes headers selectively because it must keep the three security headers that securityHeaders set on the same map. But it names only two headers to clear. GET /contact sets the harbor_csrf Set-Cookie before render, and ServeContent sets Content-Length/Last-Modified/Accept-Ranges before WriteHeader, so any of these can leak onto the 500. The spec does not say whether render sets Content-Length. If a handler had set one, a mismatched Content-Length would make net/http reject the extra bytes (ErrContentLength) or truncate the body. The safer approach is to clear all headers and re-apply the security headers, and the spec does not specify this.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec does not say that accessLog emits its line in a `defer`. recoverPanic deliberately re-panics `http.ErrAbortHandler`, and that panic unwinds through accessLog. If the line is written after `next.ServeHTTP` returns rather than in a defer, the aborted request produces no access-log line, which violates \"one access-log line per request\" (B14).",
+        "location": "Middleware 1 accessLog: \"After the request it logs one line\"; Middleware 3: \"It treats http.ErrAbortHandler as a deliberate abort and re-panics it\"",
+        "category": "domain:http-middleware",
+        "external": false,
+        "evidence": "The chain order is accessLog -\u003e securityHeaders -\u003e recoverPanic. A panic re-raised inside recoverPanic propagates through the outer frames. Only a deferred log call runs during that unwind. Neither the spec nor the test list (\"Each request produces exactly one access-log line\") covers the abort path.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "When a panic happens after the response has started, the spec recovers it and only logs it. net/http then considers the handler to have returned normally and terminates the chunked response cleanly. The client receives what looks like a complete 200 with a truncated body and cannot detect the failure, and the access log records 200 for a request that panicked.",
+        "location": "Middleware 3: \"If the response had already started, it can only log, and the client receives a truncated body.\"",
+        "category": "domain:http-middleware",
+        "external": true,
+        "evidence": "When a handler returns normally, net/http finishes the response, writing the final chunk for a chunked body. When a handler panics, net/http aborts the connection, so the client sees an error. The common practice is to `panic(http.ErrAbortHandler)` after a mid-response panic so that the truncation is visible. The spec's statement that the client \"receives a truncated body\" leaves out that the truncation is undetectable to the client, and the spec does not consider aborting instead. B15's 'not a dropped connection' applies only when a 500 can still be sent.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The access-log line includes `r.URL.Path`, which is percent-decoded. A request for `/a%0Aforged%20200` therefore puts a raw newline into the log, splits one request across two lines, and lets a client forge access-log entries. This breaks \"one access-log line per request\".",
+        "location": "Middleware 1 accessLog: \"The format is \u003cMETHOD\u003e \u003cpath\u003e \u003cstatus\u003e \u003cduration\u003e ... The path is r.URL.Path without the query\"",
+        "category": "domain:http-middleware",
+        "external": true,
+        "evidence": "Local probe on go1.26: a GET for `/a%0Aforged%20200` reached the handler with r.URL.Path == \"/a\\nforged 200\". log.Logger writes the string verbatim and does not escape embedded newlines. The spec does not quote or escape the path (for example with %q or r.URL.EscapedPath()).",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec has one tracking-writer type that both accessLog and recoverPanic use, but it does not say whether that type implements `Unwrap() http.ResponseWriter`, Flusher or io.ReaderFrom. The wrapper therefore hides the underlying writer's optional interfaces from http.ResponseController and from ServeContent's io.Copy fast path.",
+        "location": "Key abstractions, Middleware chain: \"accessLog and recoverPanic each wrap the ResponseWriter in one shared small type, a tracking writer\"",
+        "category": "domain:http-middleware",
+        "external": true,
+        "evidence": "go.dev/src/net/http/responsecontroller.go: ResponseController looks for an `Unwrap() ResponseWriter` method to reach Flusher, deadlines and similar features, and returns ErrNotSupported otherwise. chi's wrap_writer.go (sources.debian.org/src/golang-github-go-chi-chi/5.2.0-1/middleware/wrap_writer.go) and httpsnoop exist to preserve these interfaces. Nothing in this site currently needs them, so the practical impact is low. The spec still leaves the wrapper's contract undefined.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The tracking writer is said to capture the status \"on WriteHeader\", but the spec does not say whether it keeps the first call or the last. net/http ignores a superfluous second WriteHeader. A recorder that overwrites on each call would log a status different from the one the client received.",
+        "location": "Middleware 1: \"The status defaults to 200 and is captured on WriteHeader or on the first Write.\"",
+        "category": "domain:http-middleware",
+        "external": true,
+        "evidence": "net/http logs \"http: superfluous response.WriteHeader call\" and keeps the first status. The recovery path is exactly where a second WriteHeader could arrive: a handler writes its status, then panics, then the 500 page is attempted. The spec avoids that case only through its separate started flag, and the accessLog recorder's rule for repeated calls is not stated.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The server sets only `ReadHeaderTimeout`. With no ReadTimeout, WriteTimeout or IdleTimeout, a client can drip-feed the 64 KiB POST body indefinitely, or hold idle keep-alive connections open. MaxBytesReader limits the body's size, not how long reading it takes.",
+        "location": "cmd/harbor: \"runs an http.Server with ReadHeaderTimeout: 5s\"; Body limit: \"http.MaxBytesReader with a 64 KiB limit\"",
+        "category": "domain:http-middleware",
+        "external": true,
+        "evidence": "net/http docs: ReadHeaderTimeout covers only reading the headers. ReadTimeout covers the whole request including the body. When IdleTimeout is zero, ReadTimeout is used for it, and here both are zero, so idle connections have no limit. The spec lists rate limiting as out of scope but does not mention body-read or idle timeouts.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec does not say whether the CSRF check reads the token with `r.PostFormValue` or `r.FormValue`. With FormValue, a token in the URL query string (`POST /contact?csrf=...`) would be accepted, and a body sent with a non-form Content-Type parses as empty and returns 403 instead of the 400 error page.",
+        "location": "CSRF: \"POST /contact requires both the cookie and the field\"; Body limit: \"A body that fails to parse gets the 400 error page\"",
+        "category": "domain:http-middleware",
+        "external": true,
+        "evidence": "net/http docs: Request.FormValue merges URL query parameters with the POST body, and PostFormValue reads only the body. ParseForm silently skips the body when the Content-Type is not application/x-www-form-urlencoded or multipart, and returns no error, so the 'fails to parse -\u003e 400' branch is not reached in that case.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 117,
+  "Instance": "Roast#1/RoastExtraScouts[domain:http-middleware]"
+}

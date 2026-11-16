@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The mechanism is real (site.New does not touch DataDir; Store does MkdirAll per Append, so a bad -data path surfaces only at first POST /contact). But the demonstration does not reach a stated requirement. (1) Spec 'Contact' section: 'If the write fails, the handler logs the error and renders the 500 page. It does not redirect, so the user never sees a false \"sent\".' and contact.Store Errors: 'every one becomes the 500 page and no redirect' - request-time write failure is the explicitly designed outcome, with the failure logged. (2) Spec line 141: 'data/ is created at runtime' and the idea (B10) requires only appending on success; lazy directory creation is part of the stated design, and eager creation at startup would be new scope. (3) The cited 'any directory' claim concerns go:embed of content/templates, not the data dir; the -data flag is an explicit operator-controlled default and the spec states no requirement that -data be validated at startup. (4) No data is silently lost or falsely acknowledged: the visitor sees an error, never a false success. The asymmetry with events fail-fast is a fair design-polish suggestion (cheap MkdirAll in site.New), but contradicts no requirement, so not a material gap."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 659,
+  "Instance": "Roast#1/RoastJudges[f000000017]/RoastPanelSeats[reproduce]"
+}

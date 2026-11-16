@@ -1,0 +1,66 @@
+{
+  "State": "super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "findings": [
+      {
+        "claim": "The permitted sparse starfield rendering retains old star positions in reused buffers, so animation accumulates stale glyphs and depends on rendering history.",
+        "location": "Integration with the player loop, steps 4\u20138; final Walk-through; RenderFn Signature and Constraints",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The walk-through says a starfield renderer \"calls set per star and lets the diff catch unchanged cells\". The loop clears the back buffer only on resize, and scene cuts clear it only between scenes. With the double-buffer swap, a frame writes into a buffer containing the image from two frames earlier. If a star moves from A to B, writing B leaves A intact; diffing cannot identify A as unintended. This directly conflicts with \"Same (t_local, w, h) must produce the same cell grid\" and \"the function replaces its contents entirely\". The spec needs a consistent full-frame initialization or erasure contract, including the sparse example.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Scene-cut clearing destroys the front-buffer history needed to erase old glyphs and does not force every cell to repaint.",
+        "location": "Scene cut handling, step 3",
+        "category": "premortem",
+        "external": false,
+        "evidence": "Step 3 says \"front_buffer.clear() and swap \u2014 so the diff of frame N+1 shows every cell as changed, forcing a full repaint.\" A normal cleared space+INHERIT cell is not an invalidation marker. At a coordinate occupied in the outgoing scene and blank in the incoming scene, clearing the front buffer makes both stored cells equal, so the diff emits no erasure. Swapping also records the newly rendered frame as front without specifying its output. No dirty-all flag or forced-emission path is defined. The claimed full repaint therefore does not follow from the prescribed operations.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Entering a scene through seek or a delayed frame renders its start instead of the timeline-selected local time.",
+        "location": "Scene cut handling, step 2; RenderFn Signature and Constraints",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The signature says Timeline.scene_at(t) computes local time, and constraints explicitly support --seek. Nevertheless, every scene change requires calling the new renderer \"for t_local = 0 (the scene\u2019s start)\". Seeking into the middle of a different scene, or reaching its boundary after a delayed frame, produces a nonzero local time. The unconditional zero call displays the wrong scene state for that frame and then jumps to the proper local time on the next frame.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The diff boundary receives buffers with different dimensions at startup and after resize without a defined comparison or invalidation policy.",
+        "location": "Buffer Methods new(); Integration with the player loop, steps 4 and 6; Buffer Lifecycle",
+        "category": "premortem",
+        "external": false,
+        "evidence": "new() creates a zero-sized buffer, and Player owns a double-buffer pair. Step 4 resizes only back_buffer; step 6 immediately diffs it against front_buffer. Thus the first diff compares w\u00d7h against 0\u00d70, and a later resize compares the new dimensions against the previous dimensions. The spec defines out-of-range get as space+INHERIT but does not define the diff iteration extent, treatment of missing cells, or full invalidation on resize. Treating missing cells as ordinary blank cells also cannot distinguish an uninitialized output cell from an already presented blank cell. A coherent policy is required before this loop can guarantee a valid initial frame or resized frame.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The player passes dimensions outside the renderer\u2019s promised range and can pass dimensions that no longer match the buffer.",
+        "location": "RenderFn Signature w/h and buf; Integration with the player loop, steps 3\u20135; Buffer Errors",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The renderer is required to handle sizes \"from 10\u00d710 to the terminal maximum\", while Player passes query_size values unchanged with no lower-bound policy. Buffer Errors also specifies that resize with zero or negative dimensions is a no-op. If such dimensions reach step 4, the old buffer is retained and step 5 still receives the new dimensions, violating the guarantee that buf is already the correct size for w\u00d7h. The design specifies neither a caller guard nor a renderer policy for these inputs; it relies solely on \"terminal-reported values\" to justify validity.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Color.INHERIT lacks a representation distinct from the full RGB color domain specified for Color.",
+        "location": "Cell type, Color description",
+        "category": "premortem",
+        "external": false,
+        "evidence": "Color is specified as a \"three-field RGB struct\" with three u8 components storing intended truecolor, and the same paragraph requires a Color.INHERIT sentinel. Every combination of three 8-bit components already names an RGB color. No discriminator or expanded component representation is provided. Reserving one RGB tuple silently makes that intended color unavailable; treating the same tuple as both RGB and INHERIT makes terminal-default intent ambiguous. The cell contract needs a distinct representation for inherited color.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Scene changes are detected by display name without requiring those names to be unique, so distinct same-named scenes can skip cut handling.",
+        "location": "Registration in Scene record; Scene cut handling",
+        "category": "premortem",
+        "external": false,
+        "evidence": "Scene carries Name, Start, End, and RenderFn, but no uniqueness requirement for Name is stated. Cut detection is explicitly defined as \"the Scene.Name returned by scene_at(t) differs from the previous frame\u2019s scene\". Two different timeline entries with the same Name and different renderers or time spans therefore do not trigger the required clearing when crossing between them. Either scene identity must be compared or uniqueness must be enforced as part of scene-table validity.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      }
+    ]
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 92,
+  "Instance": "Roast#1/RoastCoreScouts[premortem]"
+}

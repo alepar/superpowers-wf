@@ -1,0 +1,11 @@
+{
+  "State": "super-code/task/Review",
+  "Output": {
+    "verdict": "CLEAN",
+    "head": "f205a2218b2e47376c9efd0e25a5775a5dd662ce",
+    "reason": "Closing timing, exact ASCII credits, Film dispatch and deterministic fixtures satisfy the task. Source-bound passing film test evidence matches the reviewed tree. No Critical, Important or Minor findings."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1629,
+  "Instance": "Code#1/Round[lf3-eh7.7]"
+}

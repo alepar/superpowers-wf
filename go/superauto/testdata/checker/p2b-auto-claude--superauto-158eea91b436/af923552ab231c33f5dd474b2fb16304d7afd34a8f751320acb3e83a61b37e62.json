@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal inconsistency verified in the spec text. Canvas/Background (l.171-174) justifies ignoring colors in mono 'because mono fades are expressed by glyphs thinning out, not by color'. No scene specifies any such thinning: Title card (l.234-236) defines the fade purely as color ('ramps from black to warm amber over 0-1 s and back over 5-6 s'); Crawl Fade (l.279-282) is a brightness scaled color and explicitly says 'In monochrome the fade is lost'; Close (l.403) says only 'with fades'. Color and monochrome (l.435) states the presenter writes every cell with the default style, so a glyph at brightness 0 is drawn at full default foreground. Walk: t=0 title glyphs are black on black in color but full brightness in mono; the 42-44 s crawl fade and the close fades become hard cuts at span boundaries. The Presenter test (l.542) only checks default styles, nothing asserts mono fade behavior. Materiality is low: B12 only requires 'degrading to monochrome' and the spec itself accepts the lost crawl fade while keeping narrowing and far cutoff, and l.436 claims legibility is preserved; nothing legibility-critical breaks. The real defect is the unsupported Background claim contradicting the Crawl section. Fix: delete the 'glyphs thinning' rationale (say mono fades are simply absent), or add a density-threshold rule for fades."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6584,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000014]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Read the full named spec and searched for quick/select/mouse/stall/block/pause/raw/mode/Windows and equivalent protections. It explicitly targets VT-enabled conhost, prescribes raw input plus Windows VT output, and specifies synchronous presentation, but provides no Quick Edit policy or selection test. The ban on enabling mouse reporting is not a Quick Edit disable. External premises verified: https://raw.githubusercontent.com/golang/term/v0.28.0/term_windows.go implements MakeRaw as `raw := st \u0026^ (windows.ENABLE_ECHO_INPUT | windows.ENABLE_PROCESSED_INPUT | windows.ENABLE_LINE_INPUT | windows.ENABLE_PROCESSED_OUTPUT)` followed by enabling VT input; thus inherited Quick Edit is preserved. https://learn.microsoft.com/en-us/windows/console/setconsolemode states Quick Edit 'enables the user to use the mouse to select and edit text' and documents disabling it with ENABLE_EXTENDED_FLAGS and without ENABLE_QUICK_EDIT_MODE. https://github.com/microsoft/terminal/blob/main/doc/specs/%23980%20-%20SnapOnOutput.md states: 'In ConHost, a selection causes the active process to be completely paused.' Consequently, a user can hold a selection over the end deadline on a supported console and prevent timely return/restoration, violating the 300\u00b15 second requirement. The timing exclusion concerns a permanently stalled output descriptor/OS failure, whereas this is ordinary inherited console selection behavior that the session can disable and restore. The separate OS-suspension exclusion is stated for the clean-exit contract and does not establish an explicit inherited-selection timing tradeoff. This merits a session-local Quick Edit save/disable/restore policy and Windows selection smoke coverage; it is a significant platform-specific timing risk rather than a universal core failure."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 607,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000003]/RoastPanelSeats[ground]"
+}

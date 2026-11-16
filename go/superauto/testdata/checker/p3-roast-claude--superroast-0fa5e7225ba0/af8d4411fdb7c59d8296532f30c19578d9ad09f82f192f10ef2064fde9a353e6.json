@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The demonstration does not complete against a stated requirement. The spec does not say recovery clears handler-set headers, but the spec's own design leaves the security headers (B13) intact on recovered 500s, since securityHeaders sets them on the shared map and nothing deletes them; the spec explicitly claims 'recovered 500s' carry them. The only carriers named are (1) serveStatic, whose Stylesheet section says it sets Cache-Control then 'writes status 200 and the embedded bytes' with no intervening fallible step, so there is no panic window between the header set and the first write, and its error branches go to renderError without setting the header; and (2) GET /contact's harbor_csrf Set-Cookie on a 500, which contradicts no requirement: B12/B13/B15 only require a site 500 page with security headers and a logged panic, and a CSRF cookie on a 500 is harmless (B16 does not forbid it). The finding itself concedes the exposure is 'narrow', 'speculative' and 'about what the design guarantees to future handlers'. The 'no static error response ... carries the long-cache header' claim is scoped to serveStatic, and holds. Render failure: render buffers before setting Content-Type and the only pre-render header is the CSRF cookie. A rule like 'recovery resets handler headers except security headers' is a hardening nicety, not a gap against stated requirements."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 454,
+  "Instance": "Roast#1/RoastJudges[f000000006]/RoastPanelSeats[reproduce]"
+}

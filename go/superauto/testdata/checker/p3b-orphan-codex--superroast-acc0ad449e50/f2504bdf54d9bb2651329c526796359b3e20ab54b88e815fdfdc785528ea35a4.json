@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Blocking",
+    "evidence": "The spec contains no accepted tradeoff permitting history-dependent output: RenderFn / Signature requires that the function \"replaces its contents entirely\", and Constraints requires the same (t_local, w, h) to produce the same cell grid. Yet the final Key abstractions / Walk-through explicitly prescribes a starfield that \"calls set per star and lets the diff catch unchanged cells\". Reproduction at constant 10x10 dimensions within one scene: (1) Buffer.resize initially creates blank buffers, per Buffer / Methods. At frame 0 a single star occupies A; RenderFn sets A, and loop step 8 swaps buffers. (2) At frame 1 the star occupies B; the other initially blank buffer receives B, then buffers swap again. (3) At frame 2 the star occupies C; the reused back buffer still contains A from frame 0. Step 4 does not clear because dimensions are unchanged; Scene cut handling does not run because the scene is unchanged. The prescribed per-star set writes C only; Buffer.set overwrites one cell and cannot erase A. Step 6 therefore compares a back buffer containing A+C with a front buffer containing B. It emits A and C and erases B, leaving an unintended old star at A. Rendering frame-2 time into a freshly resized buffer instead yields C only. This contradicts both entire replacement and fixed-input deterministic-grid requirements. The gap is the inconsistent sparse-write example and missing frame initialization/erasure in Integration steps 4\u20135; diffing cannot reconstruct intended blank cells from retained values. Require each renderer to initialize the full background before sparse drawing (and correct the starfield walk-through), or clear the target on every frame."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 366,
+  "Instance": "Roast#1/RoastJudges[f000000003]/RoastPanelSeats[reproduce]"
+}

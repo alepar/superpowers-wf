@@ -1,0 +1,12 @@
+{
+  "State": "super-code/task/Implement",
+  "Output": {
+    "status": "implemented",
+    "head": "fa716d8df316881f2baf862134789ce77db68169",
+    "completionKind": "implementation",
+    "testPathspecs": "integration_test.go internal/film/testdata/composition/"
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 2383,
+  "Instance": "Code#1/Round[lf2-648.14]#3"
+}

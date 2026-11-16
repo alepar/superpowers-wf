@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises verified against docs/superpowers/specs/harbor-notes-design.md. Contact form \u003e Validation (lines ~280-285): only required checks, email Count('@')==1, and message 10..2000 runes; no max for name or email. Body limit (line ~290): http.MaxBytesReader 64 KiB, so a name/email near 62 KiB passes and is stored. No synonym (truncate, cap, max field size) found anywhere in the spec. Rate limiting is explicitly Out of scope (line ~362), so the 'unbounded appends from one client' part is an accepted tradeoff and not a gap. Control characters: Store uses encoding/json, which escapes them, so the JSONL line stays intact; that sub-claim is harmless. What remains is a small inconsistency: message is bounded at 2000 runes but name/email only by the 64 KiB body cap. The idea text only asks for required name/email, so this is not a baseline violation; a cheap per-field cap is optional hardening. Internal claim, no external facts."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 947,
+  "Instance": "Roast#1/RoastJudges[f19]/RoastPanelSeats[ground]"
+}

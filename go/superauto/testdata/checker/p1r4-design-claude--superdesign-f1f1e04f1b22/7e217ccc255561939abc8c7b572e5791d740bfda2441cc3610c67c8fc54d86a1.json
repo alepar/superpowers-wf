@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The external premise is accurate (CSP frame-ancestors, form-action and base-uri do not fall back to default-src, per MDN, which the finding cites), and the spec indeed sets only the three B13 headers with no anti-framing header and no note on framing. But the reproduction cannot be completed against a stated requirement. B13 fixes the exact header set the human asked for; B16 requires CSRF protection on the contact form, and the spec's CSRF section satisfies it (token verified, 403 on mismatch). Clickjacking is neither a stated requirement nor covered by B16, whose scope is forged cross-site POSTs. A framed form still carries a valid same-origin token, so B16 is met. The form collects only name, email and message, with no authentication (B17) and no privileged action. The failure story ends in 'a third party can frame the contact page', which contradicts no promise in the spec. The spec also bounds its security scope to the headers the human listed (Out of scope lists rate limiting, HTTPS termination and similar). Adding frame-ancestors 'none' or X-Frame-Options would be a reasonable hardening suggestion, but it is a nit-level improvement beyond the requirements, not a gap against them."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1112,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000017]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Refutation checks against the whole harbor-notes-design.md: (a) No equivalent mechanism exists: Configuration and startup specifies only ReadHeaderTimeout: 10s, and Contact form validation specifies MaxBytesReader plus ParseForm before CSRF; the remaining middleware, CSRF and lifecycle sections supply no body deadline. (b) The spec explicitly accepts several trades, including wrong-method 404s and ignored Range headers, but never accepts indefinitely retained body reads. (c) Rate limiting and deployment configuration are excluded, but a finite body-read deadline is a separate request-lifecycle bound in the already-specified http.Server configuration; this does not require a traffic-capacity or deployment feature. (d) An unauthenticated client can send Content-Type: application/x-www-form-urlencoded and a small nonzero Content-Length, then withhold the body. The parser cannot finish, no byte limit is exceeded, and repeated connections retain handlers and file descriptors indefinitely, threatening the standalone server serving the required pages (B18). This is material availability risk, not merely a missing explanatory note. External grounding: fetched https://pkg.go.dev/net/http@go1.22.0#Server, which documents ReadHeaderTimeout: \"The connection's read deadline is reset after reading the headers\" and ReadTimeout: \"A zero or negative value means there will be no timeout.\" Thus the header timeout does not bound the pending body read. No attempted refutation lands."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 568,
+  "Instance": "Roast#1/RoastJudges[f000000001]/RoastPanelRefute[refute]"
+}

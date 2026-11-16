@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Demonstration does not reach a stated requirement. External fact is true: fetched https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html, which says 'The Naive Double-Submit Cookie pattern is bypassable by an attacker who can write cookies on the target domain' (e.g. vulnerable sibling subdomain, DNS takeover, plaintext-HTTP cookie injection on a non-__Host- cookie) and recommends the signed variant. But the OWASP page also says 'Simply signing tokens without session binding provides minimal protection' and that the signed variant 'remains vulnerable to cookie injection attacks'. The spec has no sessions (B17, no authentication), and its session-state option is rejected. So the claim 'no added protection' for an unbound HMAC token is close to what OWASP itself says. Against the spec: B16 (spec line 81) quotes the human request 'a per-session or double-submit token is fine', and the spec implements a double-submit token (CSRF section, lines 310-321) with SameSite=Strict, HttpOnly, constant-time compare and 403 on mismatch. The human explicitly accepted the pattern, so the naive form meets B16's letter. Out-of-scope (line 352) excludes HTTPS termination and B17 excludes deployment config. That bounds away a TLS or __Host- (needs Secure) setup and a subdomain or network-attacker threat model, which only exist in a deployment the spec does not define. A fictional bookshop served at go run :8080 has no sibling-subdomain or MITM attacker in its stated scope. A network attacker on plain HTTP can already read and alter every page, so cookie injection adds nothing the design could prevent. The finding's own evidence concedes B16's letter is met and that the real gap is an unstated threat model; that is a documentation nit, not a contradiction of any stated requirement. Origin/Sec-Fetch-Site checking is an optional hardening idea, not a requirement. Breaks at the last step: no step ends in a violated spec requirement."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 527,
+  "Instance": "Roast#1/RoastJudges[f000000009]/RoastPanelSeats[reproduce]"
+}

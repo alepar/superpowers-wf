@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The crash-loss mechanism is grounded: fetched https://man7.org/linux/man-pages/man2/close.2.html states, 'A successful close does not guarantee that the data has been successfully saved to disk'; fetched https://man7.org/linux/man-pages/man2/fsync.2.html describes synchronization of file data and a separate directory sync for its entry. The spec's Contact persistence and redirect section does prescribe a single Write followed by 303, and the contact package lifecycle opens and closes per append without synchronization. Thus the strongest failure story is: a valid POST passes validation and CSRF; Append writes the JSON line; the handler returns the specified 303; a host crash before buffered data reaches storage loses that line. However, the final required contradiction cannot be established. B10 requires 'On success, append one JSON line ... and redirect', which this execution did before the crash. Neither B10, the human request, the testing acceptance criteria, nor any other part of the full spec promises survival of host crashes or defines success as stable-storage durability. The problem description's general 'persists to a JSONL file' does not establish such a crash contract. Requiring file/directory synchronization would impose a stronger durability guarantee than this small website's stated append-and-redirect requirement; the lack of an explicit acknowledged-loss acceptance does not itself create that guarantee."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 333,
+  "Instance": "Roast#1/RoastJudges[f000000003]/RoastPanelSeats[reproduce]"
+}

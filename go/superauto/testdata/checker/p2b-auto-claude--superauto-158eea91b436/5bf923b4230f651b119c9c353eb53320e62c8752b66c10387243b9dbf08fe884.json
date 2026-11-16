@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Read at head 5e698ce. internal/screen/session.go events(): recover() only calls s.quit.Request(Reason{Kind: ReasonPanic,...}). internal/screen/quit.go: Request is guarded by sync.Once ('The first Request wins; later ones are ignored'), so if a key or signal Request already won, the panic reason is dropped. The event goroutine keeps polling (and handling EventResize -\u003e s.scr.Sync()) until main's sess.Restore() makes PollEvent return nil. main.go then does \u003c-sess.EventsDone() and reads quit.Reason(); with ReasonKey the select returns exitFor(ReasonKey) -\u003e 0 and nothing is printed; the recovered panic value and stack are gone. The spec (design.md line 477) says main-as-single-teardown-owner means 'a forwarded panic cannot be lost', which this sequence contradicts. The sequence (quit key/signal, then resize/panic before Restore) is internally consistent with the code; no external-fact premise. Material only weakly: the window is narrow (after the viewer already chose to quit), the film is local single-user, and the effect is a lost diagnostic, not data loss or a wrong exit for the quit itself. Fix is small (separate panic slot in Quit/Session, main prints it regardless of winning reason). Not pre-existing: the panic-forwarding recovery is introduced by this change."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 5767,
+  "Instance": "RoastCode#2/RoastJudges[f000000001]/RoastPanelSeats[reproduce]"
+}

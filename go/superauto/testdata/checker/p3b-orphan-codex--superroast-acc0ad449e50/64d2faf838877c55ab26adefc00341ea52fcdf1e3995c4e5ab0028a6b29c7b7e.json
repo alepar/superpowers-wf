@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The whole spec contains no representation decision resolving this conflict. Buffer / Cell type defines Color as a 'three-field RGB struct (`16 u8` \u00d7 3)' and says 'the buffer always stores the truecolor intent', while the same paragraph requires Color.INHERIT for terminal default. Methods resize, get and clear explicitly produce INHERIT; Methods not provided also says callers always supply full Cell values with colour intent. Concrete failure: (1) implementing the specified three u8 fields gives 256^3 distinct states; (2) each RGB triplet already uses one state to retain its truecolor intent; (3) implementing INHERIT as any chosen triplet C therefore makes a cleared cell and a renderer's explicit colour C indistinguishable; (4) Integration steps 6\u20137 pass these cell values to diff and ColorMode.sgr, and Key abstractions explicitly says ColorMode reads fg/bg directly with no intervening method call; (5) ColorMode must interpret the identical state either as terminal default or as literal C, violating either the required inherited default or the stated preservation of intended truecolor. A discriminator, wider representation or explicit restriction of supported RGB colours would resolve it, but none is specified or listed as an accepted tradeoff. This is an internal state-counting contradiction, requiring no external API premise. The seam contract needs this small but consequential representation choice before implementation."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 513,
+  "Instance": "Roast#1/RoastJudges[f000000010]/RoastPanelSeats[reproduce]"
+}

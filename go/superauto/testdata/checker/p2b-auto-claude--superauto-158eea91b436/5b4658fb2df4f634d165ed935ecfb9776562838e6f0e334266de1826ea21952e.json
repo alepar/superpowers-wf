@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "External premise grounded: fetched https://raw.githubusercontent.com/gdamore/tcell/v2.13.10/terminfo/terminfo.go; LookupTerminfo has `if name == \"\" { return nil, ErrTermNotFound }` and the ErrTermNotFound doc says it 'can result from either not having TERM set' (loadDynamicTerminfo not in fetched text; same direction). Internal premise holds: spec Testing 'Terminal lifecycle (pty...)' (lines ~544-549) names TERM only for the TERM=dumb case and never pins TERM for the q/Ctrl-C/SIGINT/SIGTERM/SIGHUP runs; Color section (line ~447) says empty TERM goes to tcell as is and a failed Init takes the 'cannot play here' exit 0. So under CI with TERM unset/dumb the expected 130/143/129 and restore checks cannot be met. Correction to the claim: they would fail loudly (exit 0 instead of 130 etc.), not pass vacuously, unless the sweep only checks 'no garbage'. Real but small: fix is one clause, run the sweep with an explicit TERM=xterm-256color and assert the film actually started. Nit/low Should-fix."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4041,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000008]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The interleaving is real at head dba8af5 (internal/screen/session.go: Present does Clear, SetContent loop, Show on the main goroutine; events() calls scr.Sync() on EventResize from the goroutine started in start(); no Session-level lock). A Sync between Clear and Show can force-draw a cleared or partial buffer. The file is new in this change, so it is not pre-existing. But it is immaterial (check d): it is a single-frame glitch only while the terminal is being resized, and the next Present (at most about 42 ms later) repaints the full frame. Resize already reflows and clears the screen, so a one-frame blank is invisible next to that. No memory-safety race, because tcell locks each call. Nothing in the film's stated requirements (schedule, restore on exit, quit keys) is affected. At most a Nit; does not warrant a finding."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3235,
+  "Instance": "RoastCode#1/RoastJudges[f000000012]/RoastPanelRefute[refute]"
+}

@@ -1,0 +1,20 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "failure-mode",
+    "findings": [
+      {
+        "claim": "The revised not-a-terminal handling relies on tcell Init failing when stdin is /dev/null, but tcell on Unix opens /dev/tty rather than stdin/stdout, so whenever a controlling terminal exists (an interactive shell, the pty integration sweep, `go test` run from a developer's terminal) Init succeeds and the film plays; the specified 'stdin from /dev/null prints the not-a-terminal line and exits 0 with no escape sequences' behavior and both tests that assert it cannot hold in those environments.",
+        "location": "Lifecycle, input and exit step 1 ('/dev/null and Windows NUL are character devices and pass it, so the authoritative not-a-terminal signal is step 3's tcell failure, which exits 0 the same way'); Testing: CLI ('the not-a-terminal path with stdout piped and with stdin from /dev/null') and Terminal lifecycle pty sweep ('that TERM=dumb and stdin from /dev/null print the \"cannot play here\" or not-a-terminal line and exit 0 with no escape sequences')",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "tcell v2.7.4 tscreen.go: NewTerminfoScreen() calls NewTerminfoScreenFromTty(nil); tscreen_unix.go initialize(): 'if t.tty == nil { t.tty, err = NewDevTty() ... }' (https://raw.githubusercontent.com/gdamore/tcell/v2.7.4/tscreen_unix.go), i.e. it opens /dev/tty, the controlling terminal, and never looks at fd 0/1. Chain: `lanternfall \u003c /dev/null` passes the step-1 ModeCharDevice fast path (the spec itself says /dev/null passes); step 3 then succeeds whenever the process has a controlling tty, so the film plays (input is read from /dev/tty, so q even works) instead of the specified not-a-terminal exit. The pty sweep runs under `script`, which by construction gives the child a controlling tty, so its '/dev/null stdin ... exit 0 with no escape sequences' assertion fails (the run emits the alt-screen sequences and lasts 5:00). The CLI unit test of the same path is environment-dependent: in headless CI with no controlling tty, opening /dev/tty fails (ENXIO) and the test passes; run from a developer's terminal, the test process inherits that terminal as controlling tty, tcell takes over the developer's terminal and the test blocks for the full film. The fix pass introduced this: the prior confirmed finding's hint was 'use tcell's Init error (or an isatty check)', and the spec chose the Init error, which does not track stdin. Fix shape: either decide that a null stdin with a controlling tty is allowed to play (and drop both test cases), or detect not-a-terminal with an isatty-equivalent on fd 0/1 (e.g. an ioctl via syscall, or tcell's own term check) before Init.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: does `lanternfall \u003c /dev/null` play or exit when launched from an interactive shell? Cheapest test: 10-line Go program calling tcell.NewScreen()+Init() run as `prog \u003c /dev/null` in a terminal and as `setsid prog \u003c /dev/null`. Kill criteria: if Init fails in the interactive case, the finding is wrong."
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1428,
+  "Instance": "Design#1/DesignRoast#2/RoastCoreScouts[failure-mode]"
+}

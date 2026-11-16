@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The entire specified document was read, and a search for unique/distinct/identity/name and scene validation/index/key mechanisms found no uniqueness constraint or alternative identity comparison. Registration defines Scene with Name, Start, End, and RenderFn (lines 47\u201352) and describes a static array (line 55). Scene cut handling explicitly detects a change when Scene.Name differs (line 191), while Buffer.clear is required between scenes to avoid visual bleed (lines 110\u2013112), reinforced by self-review item 5 (line 212). Thus adjacent records {Name: \"Repeat\", Start: 0, End: 10, RenderFn: A} and {Name: \"Repeat\", Start: 10, End: 20, RenderFn: B} satisfy the stated record contract, but crossing t=10 does not execute the required cut clears. This is material to the stated caller responsibility to clear stale cells and the supported addition of scene registrations. Comparing scene entry identity or requiring unique names would close the gap."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 712,
+  "Instance": "Roast#1/RoastJudges[f000000017]/RoastPanelSeats[ground]"
+}

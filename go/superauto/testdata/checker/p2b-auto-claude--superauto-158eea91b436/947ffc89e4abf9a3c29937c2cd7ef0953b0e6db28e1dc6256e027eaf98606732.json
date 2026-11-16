@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal premises hold. Spec line 336 gives stars as z = 1 - frac((1 - z0) + speed*tau) with speed used as a constant, and line 346 says 'The remaining time is stars alone with a slow speed-up into the cut.' A grep for speed/integral/antiderivative/ramp/frac found no definition of speed(tau), the ramp shape, or a cumulative-distance term anywhere in the spec (line 90 and 'Considered: stateful particle system, rejected because it breaks seek and goldens' confirm the stateless seekable requirement). Substituting speed(tau)*tau gives effective velocity speed + tau*speed', so a literal reading yields overshoot or discontinuity; the correct form is S(tau)=integral of speed, which is unstated. Real but low impact: a one-line spec clarification (e.g. S(tau)=v0*tau + 0.5*a*(tau-t0)^2 for tau\u003et0) and a test that stars are continuous across t0 fixes it; any competent implementer deriving a stateless form would likely land on it. Not blocking."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4246,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000017]/RoastPanelSeats[ground]"
+}

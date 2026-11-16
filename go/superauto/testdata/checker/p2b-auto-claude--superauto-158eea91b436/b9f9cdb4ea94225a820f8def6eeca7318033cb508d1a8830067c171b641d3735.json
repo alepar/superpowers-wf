@@ -1,0 +1,15 @@
+{
+  "State": "super-design/super-roast/RoastTriage",
+  "Output": {
+    "lanes": [],
+    "domains": [
+      "realtime",
+      "terminal-ui",
+      "graphics-rendering"
+    ],
+    "notes": "Go TUI film: monotonic-clock frame scheduling, terminal raw mode/alt-screen restore, signal handling and resize, 3D starfield/perspective rendering to a cell grid, color degradation."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 331,
+  "Instance": "Design#1/DesignRoast#1"
+}

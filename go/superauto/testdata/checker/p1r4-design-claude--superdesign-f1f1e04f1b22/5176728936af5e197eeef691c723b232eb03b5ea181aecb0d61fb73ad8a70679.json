@@ -1,0 +1,19 @@
+{
+  "State": "super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "domain:http-middleware",
+    "findings": [
+      {
+        "claim": "The spec asserts that the middleware chain puts the three security headers on every response and logs one line per request, but net/http itself answers some requests (malformed request line or headers with 400, oversized headers with 431, unknown Transfer-Encoding with 501, a non-100-continue Expect with 417, and `OPTIONS *` with 200) without ever calling the handler, so those responses carry no CSP/nosniff/Referrer-Policy headers and produce no access-log line, and the spec neither acknowledges this limit of B13/B14 nor scopes the guarantee to handler-served responses.",
+        "location": "Decision points \u003e Security headers middleware: \"Since it runs before the router and before recovery, every response carries them\"; Key abstractions \u003e Middleware, Hides: \"these guarantees hold for every response ... without any handler doing anything\"; Access log middleware (B14 one line per request)",
+        "category": "domain:http-middleware",
+        "external": true,
+        "evidence": "Go net/http server.go (checked in the local GOROOT, conn.serve): when readRequest fails, the server writes the response directly to the connection with only `Content-Type: text/plain; charset=utf-8` and `Connection: close` (`const errorHeaders = \"\\r\\nContent-Type: text/plain; charset=utf-8\\r\\nConnection: close\\r\\n\\r\\n\"`), for `431 Request Header Fields Too Large`, `501 ... Unsupported transfer encoding`, statusError cases, and the default `400 Bad Request`; then it returns without calling the Handler. A request with an `Expect` value other than 100-continue gets `w.sendExpectationFailed()` (417), also before the handler runs. serverHandler.ServeHTTP routes `OPTIONS *` to globalOptionsHandler unless DisableGeneralOptionsHandler is set, so that 200 bypasses the handler too. Source: https://github.com/golang/go/blob/master/src/net/http/server.go. The spec's own text claims unconditional coverage (\"every response carries them\"), which B13 (\"Security headers on every response\") and B14 (\"One access-log line per request\") literally require. Scope of the claim: the page, static, 404, 403, 400-from-handler, redirect and recovered-500 cases B13 lists are covered; the gap is only the server-generated responses above, which no middleware can reach. What would have to be true for the spec's claim to hold: either those server-level responses are out of scope (and the spec says so), or the design adds the one available stdlib lever (`http.Server.DisableGeneralOptionsHandler: true` routes `OPTIONS *` through the chain); the parse-failure responses cannot be covered with net/http and should be stated as an accepted exception.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1597,
+  "Instance": "Design#1/DesignRoast#2/RoastExtraScouts[domain:http-middleware]"
+}

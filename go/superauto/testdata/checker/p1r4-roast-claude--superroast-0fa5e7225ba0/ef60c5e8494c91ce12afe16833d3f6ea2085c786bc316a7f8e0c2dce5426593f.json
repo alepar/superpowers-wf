@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises hold against the spec. Middleware item 3 says recoverPanic, if the response has not started, 'deletes any Cache-Control and Location header the handler may have set and renders the 500 error page'. Nothing else in the spec resets headers (searched: header, Set-Cookie, Content-Length, ServeContent, reset/clear). GET /contact does set the harbor_csrf cookie before render (CSRF section), and the static handler calls ServeContent. So a two-name denylist is real and no general rule is stated. Impact is minimal. render buffers the whole body and overwrites Content-Type, so panics before the first write are rare. ServeContent sets Content-Length immediately before WriteHeader, so a stale Content-Length is practically unreachable, and the spec itself calls the started-response case 'practically unreachable'. A leaked Set-Cookie carries the same valid CSRF token and is harmless. Not a requirement violation (B13/B15 are met: security headers stay and a 500 page is served). Real but low-impact hardening gap: nit."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 468,
+  "Instance": "Roast#1/RoastJudges[f000000010]/RoastPanelSeats[ground]"
+}

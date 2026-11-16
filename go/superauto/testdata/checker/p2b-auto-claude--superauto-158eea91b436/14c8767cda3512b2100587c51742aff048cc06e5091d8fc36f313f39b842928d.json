@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Premise is literally true but immaterial. (a) Quit is specified as close-once with the reason recorded (Quit abstraction, lines 611-615): a signal after film end simply wins or loses a race on the first-recorded reason; no double-close or corruption. (d) Both outcomes of the race are correct per the spec's own mapping: a process that is signalled during teardown exiting 0 (film completed) or 128+signal (it was signalled) are both legitimate; the spec lists 0 for film end and 129/143/130 for signals with no requirement on which wins when they coincide. For the cited trigger (SIGHUP when the terminal window closes), nobody observes the exit code, and the terminal is gone. Step 6's 'reason is final' is scoped to what EventsDone fences (the key goroutine and forwarded panic, the stated reason for the wait: no Present during/after Fini, panic not lost); it is a wording imprecision, a documentation suggestion, not a behavior gap. Restore is sync.Once and owned by main, so a late signal cannot cause a second Fini or terminal corruption. No external-fact claim involved."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4999,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000041]/RoastPanelRefute[refute]"
+}

@@ -153,6 +153,17 @@ func requireReceiptFile(t *testing.T, stateDir, workspace string) superauto.Suit
 	return requireGreenMeasurement(t, run)
 }
 
+// Whole CLI runs compete with other packages in the fork gate. Use the test's
+// remaining budget, reserving ten percent for diagnostics and cleanup. Without
+// a test deadline, the coordinator loop still enforces its own run limit.
+func suiteReceiptContext(t *testing.T) (context.Context, context.CancelFunc) {
+	t.Helper()
+	if deadline, ok := t.Deadline(); ok {
+		return context.WithDeadline(t.Context(), deadline.Add(-time.Until(deadline)/10))
+	}
+	return context.WithCancel(t.Context())
+}
+
 // Exercise the production caller: no workspace install or substituted argv. The
 // suite script measures, the site writes its result as the receipt, and later
 // steps read the receipt; no verb of the binary produces a measurement.
@@ -173,7 +184,7 @@ func TestSuiteReceiptExternalCLI(t *testing.T) {
 		t.Fatalf("relocated resume: %d %s", code, out)
 	}
 	c := newCoordinator(s, "measurement", "claude-code")
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	ctx, cancel := suiteReceiptContext(t)
 	defer cancel()
 	finished := c.loop(ctx)
 	c.wg.Wait()
@@ -256,7 +267,7 @@ func installedSuiteReceiptCLI(t *testing.T, bin string) {
 	}
 	s.run = wf.RunID(strings.TrimSpace(out))
 	c := newCoordinator(s, "installed-measurement", "claude-code")
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	ctx, cancel := suiteReceiptContext(t)
 	defer cancel()
 	finished := c.loop(ctx)
 	c.wg.Wait()

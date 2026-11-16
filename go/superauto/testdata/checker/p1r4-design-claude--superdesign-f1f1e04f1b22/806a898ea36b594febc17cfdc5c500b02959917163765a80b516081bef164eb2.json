@@ -1,0 +1,12 @@
+{
+  "State": "super-design/RootBrainstorm",
+  "Output": {
+    "spec": {
+      "path": "/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.worktrees/super-auto/idea-harbor-notes-a-small-website/docs/superpowers/specs/idea-harbor-notes-a-small-website/idea-harbor-notes-a-small-website-design.md",
+      "goal": "A small website for the fictional bookshop Harbor Notes, served by one standard-library Go binary (go run ./cmd/harbor -addr :8080): home, events (list and Markdown detail), visit and contact pages under one layout, with security headers, access logging, panic recovery and CSRF protection on every response, and a passing go test ./... suite."
+    }
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 33,
+  "Instance": "Design#1"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Spec text: B13 'Security headers on every response', B14 'One access-log line per request'; Main challenges 'headers and logging must sit in middleware outside the router'; Security headers middleware 'every response carries them'; Middleware abstraction 'these guarantees hold for every response'. Middleware chain is wrapped only around srv.Handler() (accessLog -\u003e securityHeaders -\u003e recoverPanics -\u003e mux) served by http.Server{ReadHeaderTimeout: 10s}; no mention of server-level responses, DisableGeneralOptionsHandler, or scoping. External fact, fetched https://raw.githubusercontent.com/golang/go/go1.22.0/src/net/http/server.go: conn.serve on readRequest failure does fmt.Fprintf(c.rwc, \"HTTP/1.1 \"+publicErr+errorHeaders+publicErr) with const errorHeaders = \"\\r\\nContent-Type: text/plain; charset=utf-8\\r\\nConnection: close\\r\\n\\r\\n\" for 431 'Request Header Fields Too Large' and 400 'Bad Request'; 501 via fmt.Fprintf(c.rwc, \"HTTP/1.1 %d %s%sUnsupported transfer encoding\", ...); a non-empty Expect header not handled as 100-continue calls w.sendExpectationFailed() before the handler; DisableGeneralOptionsHandler doc: 'if true, passes \"OPTIONS *\" requests to the Handler, otherwise responds with 200 OK and Content-Length: 0' (spec leaves it false). Failure story: a request with oversized headers or malformed request line gets a 431/400 with none of the three security headers and no access-log line, contradicting B13/B14 and the spec's stated guarantee. Tests listed (/, static, 404, 303) never exercise it. Impact is low (plain-text parser errors, no page content, handler-level cases the human enumerated are covered), and the fix is a one-line scoping note in B13/B14 (handler-produced responses) plus optionally DisableGeneralOptionsHandler: true; hence Nit, not a design flaw."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 366,
+  "Instance": "Roast#1/RoastJudges[f000000002]/RoastPanelSeats[reproduce]"
+}

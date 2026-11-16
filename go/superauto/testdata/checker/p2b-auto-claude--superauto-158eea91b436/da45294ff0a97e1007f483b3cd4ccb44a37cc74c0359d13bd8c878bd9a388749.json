@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Spec lines 248-253 assert that explicit float64() conversions mean 'goldens cannot differ by a cell across architectures', extended to starfield projection, value-noise thresholds, Pell disc and beam geometry. Spec also uses a transcendental (Murk y = h/2 + A*sin(wt), line 359) and eased/oscillating beam angle (line 395), and never restricts which math functions feed floor/threshold steps. Grounding: fetched https://raw.githubusercontent.com/golang/go/master/src/math/exp_asm.go -\u003e '//go:build amd64 || arm64 || loong64 || riscv64 || s390x ... const haveArchExp = true', so math.Exp runs arch-specific code per GOARCH; sin.go has a haveArchSin hook (s390x asm). Conversions at our call sites cannot reach inside stdlib, so the absolute claim is stronger than its mechanism. Failure walk: arm64 contributor runs go test -\u003e a value within an ulp of a floor/threshold boundary flips one glyph in one of ~12 goldens (line 509) -\u003e golden mismatch. Materiality is limited: spec states no multi-arch requirement (only B14 'golden frames are fine'; CI mentioned only for Windows non-coverage, line 561), and the per-frame probability is very low, and only sin/Exp-class calls are at issue (sin is pure Go on amd64/arm64). So it is an overclaim in prose, not a broken requirement. Fix: soften the sentence to 'reduces' risk, or keep transcendentals out of threshold paths / quantize before floor, and note non-amd64 goldens are unverified."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4018,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000007]/RoastPanelSeats[reproduce]"
+}

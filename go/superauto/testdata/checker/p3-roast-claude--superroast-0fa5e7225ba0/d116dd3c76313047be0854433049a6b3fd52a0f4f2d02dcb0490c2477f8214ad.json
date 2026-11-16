@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Quotes check out: the spec (Stylesheet and cache busting, lines 223-231) does say the query string is ignored and sets the immutable one-year header on every 200 for /static/site.css. The load-bearing premise fails, though: that this defeats B12. B12 (line 77) asks for exactly two things, long-cache headers and a content-hash or version query string in the layout so a changed stylesheet is not served stale. The spec does both: the layout always emits ?v=\u003c12 hex of SHA-256\u003e computed from the embedded bytes at startup, so a changed stylesheet yields a new URL. The CSS is embedded in the binary, so the hash and the served bytes come from the same build. The finding's own evidence admits that a single process restarted in place cannot mismatch. The mismatch scenarios (old and new instances overlapping, rollback with caches holding NEW bytes under the OLD URL, a stale upstream copy) all depend on multi-instance rollout or intermediary behaviour, which is deployment config and is explicitly out of scope (B17, line 82; Out of scope, line 354). The unversioned-URL variant (a hand-typed link or bookmark to /static/site.css) is a use the layout never produces, and one-year immutable caching of the stable path is the behaviour B12 requests. Rejecting mismatched v would break legitimate stale-HTML clients and adds machinery the spec explicitly keeps minimal. No external-fact premise, so no web research was needed."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 698,
+  "Instance": "Roast#1/RoastJudges[f000000017]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-design/RootBrainstorm",
+  "Output": {
+    "spec": {
+      "path": "/var/home/alepar/AleCode/super-workflow-e2e/runs/p2b-auto-claude/.worktrees/super-auto/idea-lanternfall-a-five-minute-space/docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md",
+      "goal": "Ship `lanternfall`, a Go command-line program (module `lanternfall`, standard library plus one terminal library) that plays an original five-minute animated space-opera short in any terminal of 80x24 or larger, ends on schedule, exits cleanly, and is covered by `go test ./...`."
+    }
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 45,
+  "Instance": "Design#1"
+}

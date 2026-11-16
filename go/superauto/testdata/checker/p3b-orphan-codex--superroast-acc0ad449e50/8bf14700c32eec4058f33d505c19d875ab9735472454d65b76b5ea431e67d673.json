@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The internal premises hold. The complete spec at lines 33\u201334 requires \u201cNo mutable shared state\u201d and says RenderFn \u201cis re-entrant and stateless\u201d, then explicitly permits scratch buffers to be \u201cstack-local or closure-static\u201d. A mutable scratch array retained by the same RenderFn is shared across its invocations: call A can write an intermediate value, call B can overwrite it, and call A can then consume B\u2019s value even when their output Buffers differ. Searching the entire spec for scratch, closure, shared, re-entrant, concurrency/parallel/serial execution, locks/mutexes, per-call ownership and statelessness found no ownership or invocation restriction resolving this conflict. The sequential Player walkthrough describes one caller but does not limit the explicitly promised RenderFn contract. Lines 228 and 230 repeat the re-entrant/no-shared-state guarantee. Removing closure-static mutable scratch or explicitly changing the invocation contract is needed to avoid conflicting implementation guidance; this is material to the seam contract, though stack-local scratch provides a straightforward compliant implementation."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 623,
+  "Instance": "Roast#1/RoastJudges[f000000015]/RoastPanelSeats[ground]"
+}

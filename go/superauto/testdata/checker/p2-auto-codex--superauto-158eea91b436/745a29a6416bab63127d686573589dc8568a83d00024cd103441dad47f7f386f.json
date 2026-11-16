@@ -1,0 +1,12 @@
+{
+  "State": "super-code/task/Implement",
+  "Output": {
+    "status": "implemented",
+    "head": "53c630f0861f324d5c86ab21d0bc5b7595ffe274",
+    "completionKind": "implementation",
+    "testPathspecs": "internal/terminal/presenter_test.go internal/player/contracts_test.go"
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1550,
+  "Instance": "Code#1/Round[lf3-eh7.9]"
+}

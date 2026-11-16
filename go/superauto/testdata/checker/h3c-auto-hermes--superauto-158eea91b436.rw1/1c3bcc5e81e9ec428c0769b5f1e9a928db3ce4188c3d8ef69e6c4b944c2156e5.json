@@ -1,0 +1,9 @@
+{
+  "State": "super-design/design-local-s1/LocalKeyAbs",
+  "Output": {
+    "keyAbstractions": "## Key abstractions\n\nNo new abstractions; extends Clock (FakeClock as a second implementation in the integration test; the real clock and fake clock share the Clock interface defined at the root level).\n\nThis bead is an integration sweep with no new modules. It adds a single `lanternfall/integration_test.go` file that tests the assembled whole through public APIs (CLI, Clock injection point). Three verification layers (unit, smoke, fake-clock run) are test-organization choices, not design abstractions \u2014 they share no interface and have no code-level variation point that would justify an abstraction.\n\nPer spec \u00a7Integration strategy: the shim or facade the integration test uses is the existing Clock interface (FakeClock from h3c-ju3.1), extended through a new implementation. No other new abstraction is warranted."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 292,
+  "Instance": "Design#1/Descend#3"
+}

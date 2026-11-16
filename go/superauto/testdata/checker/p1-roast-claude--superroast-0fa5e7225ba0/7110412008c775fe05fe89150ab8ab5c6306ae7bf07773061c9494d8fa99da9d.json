@@ -1,0 +1,195 @@
+{
+  "State": "super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "completeness",
+    "findings": [
+      {
+        "claim": "The design does not account for ServeMux's own path-cleaning and trailing-slash redirects, which emit a mux-default HTML body that bypasses the error-page catalog and the layout.",
+        "location": "\u00a7Key abstractions 'Error-page catalog': \"No `http.Error`, `http.NotFound` or mux default reaches the client\"; \u00a7Routes table",
+        "category": "completeness",
+        "external": true,
+        "evidence": "Verified with Go 1.26 ServeMux using the spec's patterns: GET /static -\u003e 307 with body '\u003ca href=\"/static/\"\u003eTemporary Redirect\u003c/a\u003e.'; GET /events//x -\u003e 307 to /events/x; GET /a/../visit -\u003e 307 to /visit; GET //events -\u003e 307 to /events. These are mux-generated responses outside the layout and outside the catalog (which lists only 400/403/404/413/500). The spec claims no mux default reaches the client but never addresses these redirects or whether they are acceptable.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec does not say how `GET /events/` (empty slug) is routed; with the given patterns it falls through to the `/` catch-all rather than the event handler, so the spec's statement that the event handler handles an empty slug is not how the routing actually behaves.",
+        "location": "\u00a7Pages: \"An unknown slug, an empty slug and a slug failing the pattern all render the site 404.\"",
+        "category": "completeness",
+        "external": true,
+        "evidence": "Verified with Go 1.26: with patterns `GET /events/{slug}`, `GET /events` and `/`, a request to /events/ is served by the catch-all (output 'catchall'), not by `/events/{slug}`. The outcome (404) is the same, but the spec attributes empty-slug handling to the event handler and lists no test for /events/.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The Markdown link scheme check does not specify handling of leading whitespace, ASCII tab/newline inside the URL or case, so a URL like `java\u003cTAB\u003escript:...` or ` javascript:...` can be classified as 'relative without a scheme' and emitted, while the browser's URL parser strips those characters and sees a javascript: URL.",
+        "location": "\u00a7Markdown subset: \"Link URLs are allowed when they are `http:`, `https:`, `mailto:`, start with `/` or `#`, or are relative without a scheme. Any other scheme (for example `javascript:`) renders the link text alone\"",
+        "category": "completeness",
+        "external": true,
+        "evidence": "WHATWG URL Standard (https://url.spec.whatwg.org/#concept-basic-url-parser): the parser removes leading/trailing C0 control or space and 'Remove all ASCII tab or newline from input'. A scheme detector that only looks for `[a-zA-Z][a-zA-Z0-9+.-]*:` treats `java\\tscript:alert(1)` as scheme-less. The spec's own challenge statement requires it 'must not let a `javascript:` link through'. CSP default-src 'self' would block execution of the javascript: URL, but the spec's stated guarantee for the converter is unmet and no test covers these variants (\u00a7Testing lists only a plain `javascript:` link).",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Inline processing runs on already-HTML-escaped text and then the URL is 'attribute-escaped' again, so the spec as written double-escapes link URLs containing `\u0026` (e.g. `?a=1\u0026b=2` becomes `\u0026amp;amp;`), producing broken hrefs; the spec does not define the order to avoid this.",
+        "location": "\u00a7Markdown subset: \"Inline syntax is processed after HTML-escaping the text with `html.EscapeString`\" and \"The URL is attribute-escaped.\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "If the whole text is escaped first, the URL captured from `[text](url)` already contains `\u0026amp;`; escaping it again for the attribute yields `\u0026amp;amp;`, which the browser decodes to the literal `\u0026amp;` in the URL. The scheme check also runs on escaped text. The spec does not say whether the URL is unescaped before attribute-escaping, and \u00a7Testing has no case for a URL with `\u0026` or quotes.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The Markdown block grammar leaves several cases undefined: a heading line inside a run of non-blank lines, whether inline spans apply inside headings, `#` without trailing space, 7+ hashes, link text containing emphasis, and URLs containing `)` or spaces.",
+        "location": "\u00a7Markdown subset: \"A line matching `^#{1,6} ` is an ATX heading `\u003chN\u003e`. Any other run of non-blank lines is one `\u003cp\u003e`\"; \"Emphasis spans do not nest across link boundaries.\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "'Any other run of non-blank lines' does not say what happens when a heading line sits inside a paragraph run without a blank line before it. Headings' inner text processing is not stated. 'Do not nest across link boundaries' does not say whether `[*x*](u)` renders em inside the anchor. Link URL termination (first `)`? balanced parens? spaces?) is undefined. Implementers will pick differently and tests (\u00a7Testing) do not pin these.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The front-matter format leaves error cases undefined: a line without `: ` (e.g. `title:` or `title:x`), a missing closing `---`, CRLF line endings, a UTF-8 BOM, and an empty body.",
+        "location": "\u00a7Event file format: \"The file starts with a `---` line, then `key: value` lines, then a closing `---`... The value is everything after the first `: `\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The spec lists unknown keys, duplicates, bad date, bad slug and missing required keys as load errors, but not a malformed line, an unterminated block, or a file not starting with `---`. CRLF files (common on Windows editors) make `---\\r` not equal `---`; `title:` with empty value contains no `: ` so it is neither 'empty' nor parseable. Tests in \u00a7Testing do not cover these.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The access-log line logs the decoded `r.URL.Path` without specifying quoting/escaping, so a path containing `%0A` produces a newline in the log and breaks the 'one access-log line per request' requirement (B14) and enables log forging.",
+        "location": "\u00a7Middleware 1: \"The format is `\u003cMETHOD\u003e \u003cpath\u003e \u003cstatus\u003e \u003cduration\u003e`... The path is `r.URL.Path` without the query\"",
+        "category": "completeness",
+        "external": true,
+        "evidence": "net/http decodes percent-escapes into URL.Path (https://pkg.go.dev/net/url#URL: 'Path string // path (relative paths may omit leading slash)', with RawPath holding the encoded form), so GET /a%0Afoo yields Path \"/a\\nfoo\". Printing it raw splits the record into two lines. The spec does not require %q or EscapedPath().",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec does not require `accessLog` to log from a `defer`, so a re-panicked `http.ErrAbortHandler` (which the spec explicitly propagates) would skip the access-log line, violating 'one access-log line per request'.",
+        "location": "\u00a7Middleware 1: \"After the request it logs one line\"; \u00a7Middleware 3: \"It treats `http.ErrAbortHandler` as a deliberate abort and re-panics it.\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "recoverPanic is innermost and re-panics ErrAbortHandler; the panic unwinds through securityHeaders and accessLog. If accessLog logs after `next.ServeHTTP` returns rather than in a deferred call, no line is written. The spec's description ('after the request') does not settle this and \u00a7Testing has no ErrAbortHandler case.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Panic recovery deletes only `Cache-Control` and `Location`; any other header a handler set before panicking (Content-Length, Set-Cookie, ETag, Last-Modified, Content-Range, Content-Disposition) leaks onto the 500 page.",
+        "location": "\u00a7Middleware 3: \"it deletes any `Cache-Control` and `Location` header the handler may have set and renders the 500 error page\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "A stale Content-Length from a handler would mismatch the 500 body; a Set-Cookie (e.g. the CSRF cookie set by GET /contact before a panic) would still be sent; static-file validators would be attached to an error page. The spec gives no rationale for why only those two headers are cleared and does not say 'reset all non-security headers'.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The order of checks in `POST /contact` (body size/parse, CSRF, validation) is unspecified, so the outcome for combinations (bad token + invalid fields, oversized body without cookie, non-urlencoded Content-Type) is undefined.",
+        "location": "\u00a7Contact form 'Body limit' and \u00a7CSRF: \"If either is missing or they differ, the response is the 403 error page\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The spec defines 413, 400, 403 and 422 outcomes independently but never sequences them. A multipart/form-data or JSON POST is not parsed by ParseForm, so fields are empty: is that 400 or 403? An invalid form with a bad token: 403 or 422? Tests in \u00a7Testing check each in isolation only.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The form's wire interface is not specified: the input names for name/email/message are not given, and it is not stated whether the CSRF token and fields are read only from the POST body (`PostFormValue`) or also from the query string (`FormValue`).",
+        "location": "\u00a7CSRF: \"The token goes into a hidden `csrf` field\"; \u00a7Contact form (no field names given)",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Only `csrf` is named. If the handler uses `r.FormValue`, a token or field values could be supplied via the URL query, which weakens the double-submit scheme's 'field in body' assumption and makes tests ambiguous about where values come from.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The 2000-character message limit is counted server-side in runes on the submitted value, but browsers submit textarea newlines as CRLF, so a message within a client-side limit can be rejected; the spec neither normalizes CRLF nor says whether the textarea carries `maxlength`/`required` attributes.",
+        "location": "\u00a7Contact form 'Validation': \"The message length must be 10 to 2000 inclusive, counted in runes (`utf8.RuneCountInString`)\"",
+        "category": "completeness",
+        "external": true,
+        "evidence": "HTML Standard form submission normalizes textarea line breaks to CRLF (https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#converting-an-entry-list-to-a-list-of-name-value-pairs), while `maxlength` counts each line break as one code unit in the API value. A 1990-char message with 15 line breaks is 2005 runes on the server. The spec does not address normalization or client-side attributes.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "There is no maximum length on name or email (only a 64 KiB body cap), and no handling of control characters or newlines in name/email.",
+        "location": "\u00a7Contact form 'Validation': only \"required\", email \"exactly one `@`\" and message length rules",
+        "category": "completeness",
+        "external": false,
+        "evidence": "A ~64 KiB name passes validation and is stored. Not a stated requirement, but the spec does not mention this as a deliberate choice either.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The CSRF cookie's lifetime (Max-Age/Expires) is unspecified, and there is no defined user path when the cookie is absent (cookies disabled, or first POST from a stale page after browser restart): the user just gets a 403 page with no way to recover the form input.",
+        "location": "\u00a7CSRF: \"sets the cookie with `Path=/contact`, `HttpOnly` and `SameSite=Strict`\"; \"If either is missing or they differ, the response is the 403 error page\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "With no Max-Age the cookie is a session cookie; a tab left open across a browser restart submits a field with no matching cookie and loses the user's message to a generic 403. The spec defines neither the lifetime nor whether the 403 re-renders the form.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The `http.Server` sets only `ReadHeaderTimeout`; read, write and idle timeouts are unspecified, so a slow client can hold a connection open while sending the body.",
+        "location": "\u00a7Units and interfaces `cmd/harbor`: \"runs an `http.Server` with `ReadHeaderTimeout: 5s`\"",
+        "category": "completeness",
+        "external": true,
+        "evidence": "net/http docs (https://pkg.go.dev/net/http#Server): ReadHeaderTimeout covers headers only; ReadTimeout/WriteTimeout/IdleTimeout default to zero (no timeout). MaxBytesReader caps size, not time. The spec puts graceful shutdown out of scope but says nothing about these timeouts.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The claim that `http.ServeContent` 'handles conditional requests' rests on an assumption that does not hold for embedded files: `embed.FS` reports a zero ModTime and the spec sets no ETag, so no validators are emitted.",
+        "location": "\u00a7Static files: \"served with `http.ServeContent`, which sets the content type from the extension and handles ranges and conditional requests\"",
+        "category": "completeness",
+        "external": true,
+        "evidence": "embed docs (https://pkg.go.dev/embed): embedded files' ModTime is the zero time. ServeContent (https://pkg.go.dev/net/http#ServeContent): 'If modtime is not the zero time or Unix epoch, ServeContent includes it in a Last-Modified header'; conditional handling uses If-Match/If-None-Match only 'if the ETag header is set'. So no Last-Modified and no ETag: conditional GETs never get a 304.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "`http.ServeContent` writes its own plain-text error responses (e.g. 416 for an unsatisfiable Range, and errors on seek failure) via `http.Error`, which bypasses the site error page that the spec says is never bypassed.",
+        "location": "\u00a7Key abstractions 'Error-page catalog': \"No `http.Error`, `http.NotFound` or mux default reaches the client\"; \u00a7Static files uses `http.ServeContent`",
+        "category": "completeness",
+        "external": true,
+        "evidence": "net/http fs.go serveContent calls `Error(w, err.Error(), StatusRequestedRangeNotSatisfiable)` for a bad Range (https://cs.opensource.google/go/go/+/refs/tags/go1.22.0:src/net/http/fs.go). The catalog has no 416 and the spec does not acknowledge this exception.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec does not state that templates must avoid inline `\u003cstyle\u003e`, `style=` attributes and inline event handlers, which `Content-Security-Policy: default-src 'self'` blocks; no test checks the rendered pages are CSP-clean.",
+        "location": "\u00a7Middleware 2 sets `default-src 'self'`; \u00a7Templates and rendering describes the layout without any CSP constraint on markup",
+        "category": "completeness",
+        "external": true,
+        "evidence": "CSP Level 3 (https://www.w3.org/TR/CSP3/#directive-style-src): with no style-src, default-src governs styles and inline styles require 'unsafe-inline'. An inline style in a template would silently not apply.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The layout description leaves out `\u003ctitle\u003e`, `\u003cmeta charset\u003e` and `lang`, even though `page.Title` is defined; per-page title values and the error page title are not specified.",
+        "location": "\u00a7Templates and rendering: \"`layout.html` defines the document: a `\u003chead\u003e` with `\u003clink rel=\"stylesheet\" ...\u003e`, a header..., a nav..., `{{block \"content\" .}}` and a footer\"; page struct `{Title, Section, CSSVersion string; Data any}`",
+        "category": "completeness",
+        "external": false,
+        "evidence": "`Title` appears in the view model but the layout spec does not use it, and no page lists its Title value.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The data directory is not checked at startup, so an unwritable or invalid `-data` path is discovered only on the first contact submission (as a 500); and the relative default `data` resolves against the process CWD, so the `.gitignore` entry only helps when run from the repo root.",
+        "location": "\u00a7Units and interfaces `cmd/harbor`: \"`-data` (default `data`)\"; \u00a7Layout: \"`data/` is created at runtime and added to `.gitignore`\"; \u00a7Contact form Store: \"`os.MkdirAll(dataDir, 0o755)`\" per append",
+        "category": "completeness",
+        "external": false,
+        "evidence": "`site.New` validates templates, events and the stylesheet but not DataDir. The spec stresses that embedding makes the binary work 'from any directory', but data writes stay CWD-relative.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Tests do not cover the 400 (unparseable body) and 413 (body over 64 KiB) contact paths, the HEAD behaviour the spec relies on, or concurrent appends to the store, although all of these are specified behaviours.",
+        "location": "\u00a7Testing 'internal/site' and 'internal/contact' bullets; \u00a7Contact form 'Body limit'; \u00a7Routes \"`GET` patterns also match `HEAD`\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The \u00a7Testing list covers 200/303/403/404/422/500 but not 400 or 413, has no HEAD request, and Store tests check only two sequential appends, not that the mutex keeps lines whole under concurrency.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The display format for event dates on home, list and detail pages is not specified.",
+        "location": "\u00a7Pages: \"Each event shows its title..., its date and its summary\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "`Event.Date` is a `time.Time`; templates would print Go's default `2006-01-02 00:00:00 +0000 UTC` unless a format is chosen. No format is stated and no test asserts one.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "`go:embed` silently leaves out files whose names begin with `.` or `_` when given a directory, and fails the build if a directory has no embeddable files; the spec's 'bad content fails startup' guarantee does not cover these cases.",
+        "location": "\u00a7Layout: \"//go:embed templates static content\"; \u00a7Key decisions: \"bad content fails startup\"",
+        "category": "completeness",
+        "external": true,
+        "evidence": "embed docs (https://pkg.go.dev/embed): 'If a pattern names a directory, all files in the subtree rooted at that directory are embedded (recursively), except that files with names beginning with \u2018.\u2019 or \u2018_\u2019 are excluded.' A `_draft.md` event would vanish without an error. An empty `content/events` would break the build, so the spec's 'no events' empty state cannot be reached with the embedded FS.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 71,
+  "Instance": "Roast#1/RoastCoreScouts[completeness]"
+}

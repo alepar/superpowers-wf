@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The contradiction is internal to the complete spec and requires no external terminal-behavior assumption. In Resize and output budget, output must keep 'the final physical column unused'; the Presenter contract separately says it 'Must not ... use the final physical column'. That section also requires polling before every frame, but says 'Zero dimensions and transient size-query errors reuse the last valid size'; Terminal and Session repeat that unconditional fallback. Concrete sequence: (1) a successful observation establishes 120x40 and permits a 119-column safe drawing area; (2) the physical terminal shrinks to 80x24, still within the supported minimum; (3) the next size query fails transiently; (4) Session supplies 120x40 again and Presenter retains the old physical geometry because no changed dimensions were observed; (5) ordinary changed row runs are still allowed to address/write column 80 and columns through 119, although column 80 is now the expressly forbidden final physical column and the actual safe width is 79. Thus the prescribed fallback does not enforce the stated physical-output invariant. This does not require proving a particular emulator's wrap behavior. Although stale-size reuse is an explicit design choice, the spec never accepts unsafe last-column output as its tradeoff: it simultaneously forbids that output, and the Resize acceptance row explicitly requires 'no ... unsafe last-column output'. No uncertain-geometry presentation rule reconciles the two, and the resize tests cover successful size transitions only. Withhold geometry-dependent presentation while size is uncertain, or explicitly reconcile the safety contract with this failure case."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 654,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000005]/RoastPanelSeats[reproduce]"
+}

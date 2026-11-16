@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Premise holds literally: spec section 'CSRF protection' (lines 310-318) says 'reuses the harbor_csrf cookie if it holds a well-formed token' and never defines it. But the conclusion is not material. (1) Token encoding is explicitly hidden inside the single contact package (line 402 'Hides: ... token encoding and cookie attributes'; line 400 mint/read-or-reuse/verify helpers live together in csrf.go), so a mint/check encoding mismatch would be an implementation bug caught by the specified tests (line 337 'contact form fields and token'; tab-reuse is a one-line test), not a spec ambiguity. (2) The security claim fails: in a double-submit scheme POST only requires cookie == field (ConstantTimeCompare); an attacker who can inject a cookie can choose any well-formed value, so a stricter predicate adds no protection. HMAC signing, which would, is explicitly considered and rejected (lines 319-321). (3) Internal consistency: mint is stated as 32 random bytes base64url; the natural predicate follows, with a safe fallback of minting a fresh token. No requirement B16 ('per-session or double-submit token is fine') is endangered."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 663,
+  "Instance": "Roast#1/RoastJudges[f000000015]/RoastPanelSeats[ground]"
+}

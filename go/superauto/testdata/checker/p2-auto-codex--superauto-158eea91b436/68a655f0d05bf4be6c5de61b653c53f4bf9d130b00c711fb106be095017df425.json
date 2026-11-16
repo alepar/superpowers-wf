@@ -1,0 +1,43 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "findings": [
+      {
+        "claim": "The scheduler does not guarantee the required 300\u00b15-second exit on a slow functioning terminal because a finite synchronous presentation or cleanup can exceed the remaining five-second tolerance.",
+        "location": "Film clock, first frame, and seek; Resize and output budget; Monochrome and terminal modes",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The baseline requires runtime '5:00 (\u00b15 s), measured from the first frame to exit'. The design requires synchronous full writes and admits that 'A bounded slow presentation can cause at most that call's delay', but supplies no upper bound on that delay. Its exception covers a 'permanently stalled output descriptor', leaving finite slow writes inside the stated guarantee. A presentation starting at 299 seconds and returning at 310 seconds already violates acceptance before restoration begins. The separate end deadline cannot be observed while that call is running, and cleanup output adds further time. Delayed-presentation acceptance needs to distinguish this finite-delay counterexample from cumulative clock drift.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Reusing the previous terminal dimensions after a failed size query can cause wrapping and stale output when that failure coincides with a shrink.",
+        "location": "Resize and output budget",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The spec says 'Zero dimensions and transient size-query errors reuse the last valid size', while safety depends on keeping 'the final physical column unused' and resizing invalidating the cache. After shrinking from 120x40 to 80x24, a failed query leaves the presenter using 120x40: its 119-column safe area is no longer safe for the physical 80-column display, and it does not yet know to invalidate geometry or erase remnants. The prescribed resize tests do not include a size-query failure during shrink. Skipping uncertain-size presentation while film time advances is a possible policy that the design does not consider.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The completed-step-only initialization rollback does not cover a terminal-control write that mutates terminal state and then fails partway through.",
+        "location": "Monochrome and terminal modes; Session lifecycle; Presenter errors",
+        "category": "premortem",
+        "external": false,
+        "evidence": "Initialization enters the alternate screen, clears, and hides the cursor, but 'partial initialization unwinds only completed steps'. Elsewhere the design explicitly acknowledges short writes and partially written frames. If a setup write containing multiple control operations completes alternate-screen entry and then fails during a later operation, the setup step as a whole has not completed although the terminal has changed. The spec does not require separate mutation bookkeeping at each operation or conservative restoration of attempted control operations. Its lifecycle test requirement covers setup failure generally but does not require failure at byte boundaries inside setup output.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The claim that every crawl line remains readable before 48 seconds is unverified by the specified early, middle, and late frame inspections.",
+        "location": "Crawl perspective and legibility; Validation and acceptance",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The spec requires projected width to shrink with 1/(1+speed*a), discards characters through deterministic sampling at sub-cell spacing, allows rows to collide, and chooses entry spacing from the wrapped line count. It then asserts 'every line spends a readable interval near the bottom before 48 seconds' without a readable-width or dwell-time constraint on speed and spacing. Checking three representative frames can miss lines that enter late, are immediately overwritten by the next strip, or lose letters before viewers can read them. This is load-bearing because the crawl carries the premise, characters, and objective, and monochrome additionally removes glyphs for fading.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: Can every phrase of the supplied crawl be read in order at the minimum safe width in both profiles? Cheapest test: Render the full 7\u201348-second crawl at 79 usable columns by 24 rows using the proposed projection and entry spacing, then watch it at actual speed and inspect each line's readable dwell interval. Kill criteria: Any phrase never appears intact long enough to read before compression, overlap, or the 48-second cutoff; revise projection/entry spacing before implementing the remaining scenes."
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 413,
+  "Instance": "Design#1/DesignRoast#1/RoastCoreScouts[premortem]"
+}

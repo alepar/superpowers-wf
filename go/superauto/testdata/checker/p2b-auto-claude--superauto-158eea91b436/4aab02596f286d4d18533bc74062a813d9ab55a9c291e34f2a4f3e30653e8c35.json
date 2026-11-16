@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The Once semantics are real (https://raw.githubusercontent.com/golang/go/go1.22.0/src/sync/once.go: \"If f panics, Do considers it to have returned; future calls of Do return without calling f\"), and the spec (Lifecycle steps 3/4, lines ~467-470) does not address a panicking Fini. But the demonstration breaks at its first step: nothing shows Fini can panic. tcell's teardown (fetched tscreen.go v2.7.4: finish() -\u003e finalize() -\u003e disengage(); `_ = t.tty.Close()`) discards write/close errors, so a hung-up tty yields no panic, and terminfo capabilities are plain strings (empty = nothing written), not nil-dereferenced. The finding offers only hypotheticals. Even granting a panic, a retried Fini would hit the same fault (a second attempt does not make a broken tty writable), so replacing Once would not restore the terminal; the stated requirement B11 (restore on exit) is not made achievable-vs-unachievable by the Once choice. The spec's idempotence rationale (no double Fini from two paths, tested in Restore test) is a deliberate tradeoff. At most a nit-level hardening idea (recover inside restore), not a gap against a stated requirement."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4891,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000042]/RoastPanelSeats[reproduce]"
+}

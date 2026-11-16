@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Spec Middleware 1 (accessLog) mandates format `\u003cMETHOD\u003e \u003cpath\u003e \u003cstatus\u003e \u003cduration\u003e` with path = r.URL.Path, logged via log.Logger; no quoting/escaping anywhere (grep for %q/escape finds only HTML escaping). Requirement B14 (spec line 79): 'One access-log line per request'; test list (line 397) only checks one line for ordinary requests. Reproduced locally with Go httptest + log.Logger using the spec's exact format: GET /a%0Afake%20GET%20/x%20200 produced buffer \"GET /a\\nfake GET /x 200 404 1ms\\n\" - two physical lines, the second a forged entry, so one request yields two lines, contradicting B14. External grounding: https://pkg.go.dev/net/url - 'Path ... is stored in decoded form: /%47%6f%2f becomes /Go/'; EscapedPath preserves encoding (fix: %q or EscapedPath). Catch-all/404 route accepts any path, so it is reachable by any client. Impact limited to log integrity (no auth, no data loss), hence Should-fix; fix is a one-token change."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 707,
+  "Instance": "Roast#1/RoastJudges[f10]/RoastPanelSeats[reproduce]"
+}

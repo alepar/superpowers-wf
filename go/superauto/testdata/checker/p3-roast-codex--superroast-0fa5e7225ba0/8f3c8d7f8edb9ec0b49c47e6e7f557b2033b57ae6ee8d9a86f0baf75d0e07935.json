@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The failure story reaches an intentionally preserved malformed line but cannot complete the final step against a stated requirement. B10 promises that a successful submission appends one JSON line and redirects; Contact persistence and redirect explicitly says an earlier torn fragment stays an unparseable line of its own, while prefixing a newline prevents it from swallowing the new record. Thus for the proposed tail {\"name\":\"Al, the next successful write appends a separator and a complete JSON record on its own line, satisfying that stated success contract. Testing expressly checks this same boundary. No requirement specifies a reader, ingestion consumer, whole-file JSON validation after a failed write, or skip-corruption policy; the spec also excludes an admin UI and email delivery. A sequential consumer that stops at malformed JSON is an additional, unstated component. Demanding truncation/quarantine or reader behavior rejects the explicitly accepted fragment-preservation tradeoff rather than demonstrating a material gap in this spec."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 384,
+  "Instance": "Roast#1/RoastJudges[f000000005]/RoastPanelSeats[reproduce]"
+}

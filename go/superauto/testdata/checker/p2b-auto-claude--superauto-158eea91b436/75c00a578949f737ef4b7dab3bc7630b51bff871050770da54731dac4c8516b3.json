@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal premises hold: spec 'Color and monochrome' says 'TERM=dumb has no cursor addressing, and tcell refuses it ... the program sets TERM to vt100 ... before creating the screen'; the only check is 'The first implementation task verifies that tcell accepts this' (fallback ansi); Risks section repeats it as acceptance by tcell only. Searched spec for dumb/fallback/plain/line-oriented: no non-addressing path exists. The only non-tty guard (Lifecycle step 1) exits on pipes/non-char devices, but Emacs M-x shell and IDE consoles are ptys with TERM=dumb, so they pass it and receive raw CSI cursor sequences. External premise grounded: fetched https://raw.githubusercontent.com/gdamore/tcell/v2/terminfo/terminfo.go - ErrTermNotFound comment: 'in particular absolute cursor addressability (the cup capability) is required' and the failure 'occurs most often with \"dumb\"'. Overriding the env var does not give the real terminal cup, so output will be escape garbage there. Severity Nit: B12 itself equates 'dumb terminal' with 'degrade to monochrome', so the spec follows the requirement's wording; a genuinely non-addressable terminal cannot play an animated film anyway; the real, cheap gap is that the spec never states a refuse-with-message or linear fallback for TERM=dumb and verifies only library acceptance, not legibility. Suggest: for TERM=dumb print a one-line 'terminal cannot address the cursor' message and exit 0 (like the non-tty path), keeping the vt100 override only for empty TERM or real vt100-class terminals."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 705,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000002]/RoastPanelSeats[ground]"
+}

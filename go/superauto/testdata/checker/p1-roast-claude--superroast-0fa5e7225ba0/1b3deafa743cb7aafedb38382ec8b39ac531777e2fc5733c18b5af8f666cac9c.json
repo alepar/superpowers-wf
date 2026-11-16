@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Spec lines 232-234 (Markdown subset): links allowed if http:, https:, mailto:, start with / or #, 'or are relative without a scheme'; any other scheme renders text alone. 'Scheme' detection is never defined (no case-folding, no stripping of tab/newline/leading control or space). Line 106 states the requirement: 'must not let a javascript: link through'; lines 236-237 say the escaping 'is what makes [template.HTML] safe'; Testing (lines 372-374) covers only a plain javascript: link. Failure walk: author writes [x](java\u003cTAB\u003escript:alert(1)) or (JavaScript:...) or ( javascript:...); a scheme detector like ^[A-Za-z][A-Za-z0-9+.-]*: (or case-sensitive prefix list) does not see a scheme, so it falls in the spec-allowed 'relative without a scheme' bucket; html.EscapeString/attribute escaping does not alter tab or letters; href is emitted verbatim inside template.HTML, which html/template does not re-sanitize. Browser side verified by fetching https://url.spec.whatwg.org/ : basic URL parser steps 'Remove any leading and trailing C0 control or space from input.' and 'Remove all ASCII tab or newline from input.' (schemes are lowercased), so the browser resolves it as javascript:. That contradicts the stated requirement at line 106. Mitigations that cap severity: CSP default-src 'self' without unsafe-inline (B13; W3C CSP3 https://www.w3.org/TR/CSP3/ has javascript: navigations pass through the inline-script check and are blocked), and event content is repo-authored. Hence defense-in-depth gap in an underspecified allow-list, not an exploitable hole today: Should-fix (specify: strip C0/space/tab/newline, lowercase, then compare the scheme against the allow-list, or allow-list-by-positive-form only; add test cases)."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 689,
+  "Instance": "Roast#1/RoastJudges[f1]/RoastPanelSeats[reproduce]"
+}

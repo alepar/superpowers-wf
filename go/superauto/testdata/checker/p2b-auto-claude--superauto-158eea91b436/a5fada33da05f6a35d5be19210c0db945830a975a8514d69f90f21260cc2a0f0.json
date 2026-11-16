@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The arithmetic is accurate (sy scale = h/2*0.5 = 6 rows at 80x24, sx scale 40 cols), but it is immaterial against the spec. (d) The spec states no requirement on starfield isotropy or row coverage; B5 only asks for a moving 3D starfield with stars streaming from the center outward. Stars at z=1 are the far, wrapping-in layer; as z falls (the closed-form z maps into (zNear,1]) projected offsets grow as 1/z, so nearer stars sweep across all rows and the field fills the screen during the motion. A slightly vertically compressed far field is an aesthetic choice, not a defect in any stated outcome. (b/c) The spec's own tests are goldens/determinism/resize-safety; none depend on isotropic projection. The 're-lays out' claim (B10) is satisfied: positions are fractions of w,h, so scene recomputes on resize without crash or garble; aspect proportions varying with w/h is not what B10 demands. Calling the 0.5 'double compensation' is at most a wording nit ('the cell aspect ratio' comment), a documentation suggestion, not a confirmed gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4982,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000033]/RoastPanelRefute[refute]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Mechanism is real: pkg.go.dev/net/http#Server (fetched) says ReadHeaderTimeout 'is the amount of time allowed to read request headers... the Handler can decide what is considered too slow for the body'; IdleTimeout 'If zero, the value of ReadTimeout is used. If negative, or if zero and ReadTimeout is zero or negative, there is no timeout'; WriteTimeout zero = no timeout (also confirmed in local GOROOT server.go). Spec line 168 sets only ReadHeaderTimeout: 5s, and MaxBytesReader (line 290) bounds size not time. But the demonstration does not reach a stated requirement: the spec's requirements (goal, cross-cutting requirements on headers, access log, panic-\u003e500, CSRF, pages, go test passes) contain no availability, slow-client or connection-hardening requirement. The target is plain-HTTP :8080 via go run (line 310), deployment config is an explicit non-goal (B17), and the spec already scopes out rate limiting, TLS and graceful shutdown, i.e. internet-facing hardening is bounded away. ReadHeaderTimeout was a deliberate partial choice. A slowloris-style hold on connections contradicts nothing the spec promises, so this is a demand for stricter hardening than the spec's scope, not a gap against its contract. At most a hardening suggestion (add ReadTimeout/IdleTimeout, one line) if ever deployed."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 807,
+  "Instance": "Roast#1/RoastJudges[f000000013]/RoastPanelSeats[reproduce]"
+}

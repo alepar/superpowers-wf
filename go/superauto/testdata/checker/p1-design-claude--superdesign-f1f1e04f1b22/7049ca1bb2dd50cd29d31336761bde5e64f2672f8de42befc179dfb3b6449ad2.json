@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Refutation (b) and (c) land. The spec's CSRF section names cookie injection from sibling subdomains and rejects HMAC signing as needing a server secret and key management 'for no gain in this setting'. It states the cookie is not Secure because the target is plain-HTTP :8080, calls that a deployment concern, and ties it to non-goal B17. 'Out of scope' lists TLS and Secure cookies. B16 explicitly allows 'a per-session or double-submit token'. The finding's claim that the plain-HTTP vector is omitted is thin: an on-path attacker on plain HTTP can already read and rewrite the page and the form, so this cookie-planting vector adds nothing beyond the explicitly bounded-away TLS non-goal. The sibling-subdomain vector is explicitly discussed and accepted. (d) The spec is a stdlib demo site with no authenticated session; the form only appends a message line. A forged POST gains the attacker nothing a direct POST would not. The OWASP point about naive double-submit is a documented tradeoff the spec accepted, not a gap against its requirements. No external-fact premise is needed for the rejection."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1089,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f1]/RoastPanelSeats[refute]"
+}

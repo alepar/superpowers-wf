@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises hold. Spec Lanternfall/Pell: cy=h/2, r=min(h/2-2,w/8), so at 80x24 cy=12, r=10, disc spans rows 2..22 (21 rows, matching the spec's own figure); only rows 0-1 remain above. 'A tower sprite stands on its rim with a dark lamp' and 'the tower's place on the rim' (spec ~L384-385) give no angle, sprite height or row budget; docking (25 s), sparks around the lamp and lamp relight (40 s) likewise have no fit statement. Canvas clips silently (L162, L571), and I found no tower/lamp fit property or assertion; goldens (L510) cover about two 80x24 frames per scene, so a Lanternfall golden would show a clipped lamp only if the implementer looks. Materiality is low: the Kettle approaches from the right, the right rim at row ~12 has ample room, and only a top-rim placement would clip. This is implementation-level underspecification that the 80x24 goldens would surface, not a design flaw, so Nit (a one-line spec note fixing the rim angle, e.g. right-of-center, and requiring the lamp on-screen at 80x24 would close it)."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4250,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000018]/RoastPanelSeats[ground]"
+}

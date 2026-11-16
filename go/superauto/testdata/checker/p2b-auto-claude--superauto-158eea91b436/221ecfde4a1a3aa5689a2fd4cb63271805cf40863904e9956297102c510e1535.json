@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Recomputed from the spec's own formulas (crawl section, lines ~238-292). 80x24: yh=24/5=4, yb=23, R=19, v=19/12, N=16, dFar=42v-15=51.5, zFar=3.71. Row y has z=R/(y-yh): row 9 z=3.8 \u003e zFar so blank ('Rows with z \u003e zFar ... blank'); topmost drawn row is y=10, z=3.167, d=41.17. Line 15 occupies row 10 while s-d in [15,16), i.e. s in [56.17,57.17), local t in [35.5,36.1). Line 15 only moves to larger d as s grows, and the next row up (9, d=53.2) is blanked, so no row can show any line after 36.1 s. The screen is therefore empty from 36.1 s to 44 s (film 0:42-0:50), about 7.9 s, and the specified 'fades to black from 42 to 44 s' has nothing to fade. 120x40: yh=8, R=31, zFar=4.016; topmost drawn row y=16, z=3.875, d=89.1; line 15 leaves at s=105.1, t=40.7 s, so about 3.3 s blank. The derivation 'last line passes the cutoff at 42 s' assumes a continuous plane; the screen samples d only at discrete rows whose spacing near the top is ~z^2 plane lines (10+ lines at 80x24), so the claim is false as specified. The spec's own tests ('last source line on no row from 42 s onward', 'b is 0 for rows with z\u003e=zFar') pass trivially and do not catch it. This contradicts the spec's stated intent (text recedes until 42 s, then fades 42-44 s; B4 'recedes toward a vanishing point') and varies with terminal size. Not catastrophic (crawl is read in the near band earlier, and the far rows are dim: b at row 10 is ~0.2), hence Should-fix. Fix: derive zFar/v from the topmost drawn row, and add a test that some row is non-blank at local ~41 s at both sizes."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1626,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000002]/RoastPanelSeats[reproduce]"
+}

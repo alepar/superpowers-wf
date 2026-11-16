@@ -2093,7 +2093,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 				return fmt.Errorf("resolved:false: merge aborted; retry from the clean worktree, preserving the prior submitted/abort evidence in the run journal")
 			}
 			return nil
-		}))
+		}).Accepts(topConflictOut{Resolved: true}).Refuses(topConflictOut{Resolved: false}, "resolved:false: merge aborted; retry from the clean worktree, preserving the prior submitted/abort evidence in the run journal"))
 	// False is a refused attempt: the engine journals its output and consumes
 	// the same retry budget as malformed output. Only true reaches this table.
 	// The false row is a defensive, effect-free fallback, never a success path.

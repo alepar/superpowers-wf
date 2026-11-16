@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The spec (idea-lanternfall-a-five-minute-space-design.md line 303) says: '16-colour: map via a fixed nearest-colour table with scene-aware remapping.' The term 'scene-aware remapping' appears exactly once in the entire spec with no definition: what scenes have what remapping tables, how the remapping is chosen per scene, what the colour targets are, or how the remapping degrades when a scene uses colours outside the 16-colour ANSI set. The spec elsewhere defines algorithms at a comparable level of detail (crawl perspective projection with formulae, starfield projection, screen diff engine), so the omission is not a level-of-detail tradeoff \u2014 it is a genuine gap. Without this definition, an implementer cannot produce deterministic --color=16 output from the spec alone. This is material because --color=16 is a supported mode with a named approach that is left undefined; fixing it requires either defining the remapping or acknowledging it as an implementation detail."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2125,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000041]/RoastPanelSeats[ground]"
+}

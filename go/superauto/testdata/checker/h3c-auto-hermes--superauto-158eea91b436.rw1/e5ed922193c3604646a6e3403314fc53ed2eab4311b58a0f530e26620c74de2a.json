@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding's core premise \u2014 that the Blitter \"encodes cell glyphs as-is without transforming them\" \u2014 is contradicted by the spec's own Blitter definition. The Blitter \"Hides: whether each terminal cell uses half-block sub-pixels (two colours per cell via U+2584), braille dots, or plain ASCII glyphs\" (line 481). \"Hides\" means this decision is the Blitter's internal responsibility, not the scene renderers'. Moreover, in half-block mode the Blitter already transforms: it maps a 2\u00d7h sub-row framebuffer into per-cell U+2584 (line 318), proving the Blitter does not pass glyphs through unchanged. The spec explicitly lists \"braille\" as one of three Blitter implementations alongside half-block and ascii (line 488: \"Variation: output style \u2192 Blitter interface, three implementations (half-block, braille, ascii)\"). The scene renderers produce a CellBuffer with content (glyphs, colors, positions); which output glyph representation each cell receives in the terminal is the Blitter's job. The starfield's depth-class glyphs (`.`, `+`, `*` at line 199) describe the scene renderer's internal representation, not what the braille Blitter must output \u2014 just as in half-block mode those depth classes become U+2584 with fg/bg color pairs even though scene renderers never explicitly emit U+2584 themselves. And the finding's concern that dialogue text would be \"unreadable if transformed to braille dot patterns\" is a user-accepted tradeoff of that blitter mode \u2014 the spec does not promise readable text under `--blitter=braille`. The spec's level of detail (a single line stating the flag's effect plus the Blitter abstraction to house the implementation) is appropriate for a design spec: the exact braille dot mapping algorithm (e.g., mapping each 4-column \u00d7 2-row cell neighborhood to one U+28XX character based on sub-row brightness) fits cleanly inside the braille Blitter implementation without requiring spec-level elaboration."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 3026,
+  "Instance": "Design#1/DesignRoast#3/RoastJudges[f000000002]/RoastPanelSeats[reproduce]"
+}

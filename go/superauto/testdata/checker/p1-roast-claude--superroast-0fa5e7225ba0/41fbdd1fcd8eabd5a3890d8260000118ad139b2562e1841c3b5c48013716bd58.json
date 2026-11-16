@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Checks (b), (c) and (d) each land. (b) Within contract: the idea text (B9, spec lines 33-35) requires input preservation only for validation errors, which the spec delivers via 422 ('the trimmed input is preserved', line 287). Nothing requires re-rendering the form on a CSRF 403 or a store 500. The spec deliberately chose the 500 page on write failure so 'the user never sees a false sent' (line 300), and states that a missing or mismatched token returns the 403 error page with nothing stored (lines 308-309). Those are explicit, accepted semantics. B16 asks only for CSRF protection, with a double-submit token explicitly allowed. (c) Scope: a tiny fictional bookshop site on plain-HTTP :8080 with no auth or sessions (B17). Cookie-lifetime tuning, a recover-form-on-403 flow and cookies-disabled UX are unrequested hardening; the spec lists unrequested items as out of scope (lines 360-364). (a)/(d) Mitigation and narrowness: GET /contact reuses an existing well-formed harbor_csrf cookie (lines 304-305), so the two-tab case only races if both first loads happen before either cookie is stored. The remaining cases (cookies blocked, a stale tab surviving a browser restart) are the intended CSRF rejection or a rare edge, and a retry via fresh GET works. Cookie lifetime being unspecified is a documentation nit (session cookie by default), not a gap against the stated requirements. No external fact is in play."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 880,
+  "Instance": "Roast#1/RoastJudges[f16]/RoastPanelSeats[refute]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "All internal premises check out against the spec. Canvas: Put is 'clipped silently at the edges' and 'Every helper clips silently'. Testing: goldens are 'compared with testdata/golden/...', 'A -update flag regenerates the files', and String() dumps glyphs only. Goldens are about 12 frames, two per scene at 80x24, a few at 120x40 and one too-small frame. Resize safety renders at 1x1, 79x23, 80x24, 200x60 and odd sizes 'without panics'. The Murk caption-band clamp is stated as a requirement (sprite last row \u003c= h - captionRows - 1), with the 80x24 Kettle bottom-row loss recorded as a past escape, but no listed test asserts it, nor any on-screen or non-overlap check at sizes other than 80x24 and 120x40. The gap is real. It is bounded: B14 explicitly accepts golden frames, B10 only requires surviving resizes, and a reviewer reading the 80x24 goldens would see a clipped sprite there. The cheap fix is one or two property tests (for example, the Murk sprite's last row is \u003c= h-3 at several sizes, or a non-blank-glyph count for the Kettle at a few (t,w,h)). Low impact, so Nit."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6935,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000027]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,19 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "yagni",
+    "findings": [
+      {
+        "claim": "The revised not-a-terminal design makes tcell's failure the 'authoritative' signal for a /dev/null stdin, but tcell v2 on Unix opens /dev/tty rather than stdin or stdout. A run with stdin from /dev/null under a controlling terminal therefore initializes successfully and plays the film, so the specified CLI and pty-sweep tests for that case cannot pass as written.",
+        "location": "Lifecycle, input and exit, step 1 ('the authoritative not-a-terminal signal is step 3's tcell failure, which exits 0 the same way'); Testing, CLI ('the not-a-terminal path ... with stdin from /dev/null'); Testing, Terminal lifecycle (pty) ('that TERM=dumb and stdin from /dev/null print the \"cannot play here\" or not-a-terminal line and exit 0 with no escape sequences')",
+        "category": "yagni",
+        "external": true,
+        "evidence": "This finding falls outside the yagni lens. It is reported because it arises from the fix-pass text and would force rework. Step 1 concedes that /dev/null passes the os.ModeCharDevice check and hands detection to tcell: 'the authoritative not-a-terminal signal is step 3's tcell failure'. On Unix, tcell v2 does not use the process's stdin or stdout. NewTerminfoScreen opens the controlling terminal through tty_unix.go NewDevTtyFromDev(\"/dev/tty\") (the prior report's Lifecycle step 1 evidence cites this). The pty integration sweep runs under a pseudo-terminal (for example `script`), which is the child's controlling tty. There, /dev/tty opens, Init succeeds, and the film plays on the pty, reading keys from /dev/tty. The test's assertion that the run prints the not-a-terminal or cannot-play line and exits 0 'with no escape sequences' fails. The CLI-level test of 'stdin from /dev/null' passes only when the test process has no controlling tty (for example in CI), so the result depends on the environment. The spec's premise that tcell fails whenever stdin is not a terminal is false. Either the fast-path check must use a real isatty test, which the spec avoids in order to keep x/term out, or the spec must accept that a /dev/null stdin plays and drop those test expectations.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1416,
+  "Instance": "Design#1/DesignRoast#2/RoastCoreScouts[yagni]"
+}

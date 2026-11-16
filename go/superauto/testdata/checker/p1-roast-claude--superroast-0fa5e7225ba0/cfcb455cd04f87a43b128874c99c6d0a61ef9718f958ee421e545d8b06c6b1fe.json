@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises check out against docs/superpowers/specs/harbor-notes-design.md section 'Markdown subset' (lines 223-240). Quotes are accurate. 'Blocks are separated by blank lines. A line matching ^#{1,6} is an ATX heading. Any other run of non-blank lines is one \u003cp\u003e' does not say what happens to a heading line inside a non-blank run (heading followed directly by text). It is genuinely ambiguous: read literally the whole run is one block, so it is a heading, or a paragraph with a literal '#'. Searched the spec for synonyms (heading, ATX, block, split, nest, link, URL, paren) and found nothing further. Inline processing inside headings, 'Emphasis spans do not nest across link boundaries' (does [*x*](u) emit em inside the anchor?) and link-URL termination (')' or spaces) are also unstated. Testing section (line 372) lists only 'headings h1 to h6, paragraph joining, strong and em, links...' and does not pin these. Not higher than Nit: content is embedded and author-controlled, the spec states unsupported syntax degrades to escaped text with no errors, the escaping and scheme allow-list safety guarantees are unaffected, and each ambiguity is a one-line clarification. Ask for: a rule that a heading line ends its block, plus one test case for it."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 829,
+  "Instance": "Roast#1/RoastJudges[f14]/RoastPanelSeats[ground]"
+}

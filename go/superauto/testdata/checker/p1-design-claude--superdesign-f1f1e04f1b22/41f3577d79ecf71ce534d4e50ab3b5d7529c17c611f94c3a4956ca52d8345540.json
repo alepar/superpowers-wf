@@ -1,0 +1,123 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "yagni",
+    "findings": [
+      {
+        "claim": "The duplicate-slug load error is dead code: the slug is the filename of a file in one directory, so two events cannot have the same slug.",
+        "location": "Decision points \u003e Event file format: \"Each file is `content/events/\u003cslug\u003e.md` ... Unknown keys and a duplicate slug are load errors.\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "The spec derives the slug from the filename `content/events/\u003cslug\u003e.md`, and `Load` reads only `dir/*.md` (Units and interfaces). Filenames in one directory are unique and the slug regex allows only lowercase, so no two files can produce the same slug. The check and any test for it guard a case that cannot occur.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The 64 KiB MaxBytesReader limit with its own 413 error page, and the separate 400 parse-failure page, add error statuses and code paths that no requirement asks for, and the Testing section never tests them.",
+        "location": "Contact form \u003e Body limit; Templates and rendering: \"The site uses it for 400, 403, 404, 413 and 500 responses.\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "B8 to B10 and B16 call for validation, a redirect and CSRF only. The spec adds a 413 path and a 400 path, plus their entries in the error-page catalog. The Testing section's internal/site bullets cover 200, 303, 403, 404, 422 and 500, but not 400 or 413. That leaves two branches that were never requested and are never verified.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The custom static handler's own `path.Clean` and `..` rejection repeat a check that `fs.FS` lookups already make, because `fs.Sub(...).Open` rejects any name that fails `fs.ValidPath`, `..` segments included.",
+        "location": "Static files and cache busting: \"The static handler strips `/static/` and cleans the path with `path.Clean`, rejecting `..`. It looks the file up in `fs.Sub(Files, \"static\")`.\"",
+        "category": "yagni",
+        "external": true,
+        "evidence": "https://pkg.go.dev/io/fs#ValidPath says path names passed to Open \"must not contain an element that is '.' or '..' or the empty string\", and fs.FS implementations reject invalid paths with ErrInvalid. embed.FS and fs.Sub enforce this. So the handler's hand-written traversal guard duplicates protection that already exists. The handler only needs to treat an Open error, or a directory, as the site 404.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The event handler checks the request slug against the regex before calling `Catalog.Get`. This is redundant, since an invalid slug can never be in the catalog and already yields the same 404 as a miss.",
+        "location": "Pages \u003e Event detail: \"An unknown slug, an empty slug and a slug failing the pattern all render the site 404.\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "Load already rejects filenames that do not match `^[a-z0-9]+(-[a-z0-9]+)*$`, so every catalog key is valid. `Get(slug)` returns false for any other string, and that already produces a 404. If the pattern check and the empty-slug case are spelled out as separate handler behaviour, they add a branch and tests that change nothing observable. An empty slug also cannot reach `GET /events/{slug}`, because a ServeMux wildcard does not match an empty segment, so `/events/` falls through to the catch-all.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Treating a non-matching event filename as a fatal startup error adds a slug grammar and validation step that no requirement asks for.",
+        "location": "Decision points \u003e Event file format: \"The slug must match `^[a-z0-9]+(-[a-z0-9]+)*$`, and a non-matching filename is a load error.\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "B4 and B5 only say that events come from `content/events/*.md` and are reachable at `/events/{slug}`. The content is embedded, ships with the repo and is written by the same author. The strict regex and its load-error test cases (Testing: \"a bad slug\") are policy for content authors who do not exist in this scope.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Rejecting unknown front-matter keys at load time is unrequested strictness, and it makes adding any optional field (for example a location) a breaking content change.",
+        "location": "Decision points \u003e Event file format: \"Unknown keys and a duplicate slug are load errors.\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "B4 lists the keys title, date and summary but gives no rule for extra keys. Ignoring unknown keys is simpler, needs no extra test case (Testing lists \"required and unknown keys\") and fails nothing at runtime.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The Markdown subset supports both `*em*` and `_em_`, a second emphasis syntax beyond the requirement's minimum, with its own matching rules and tests.",
+        "location": "Markdown subset: \"The spans are `**strong**`, `*em*`, `_em_` and `[text](url)`.\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "B5 asks for \"headings, paragraphs, links, emphasis only; a small converter is fine\". One emphasis marker meets that. A second delimiter adds tokenizer states and interacts with words that contain underscores (for example snake_case or URLs inside text), which is extra surface for a converter meant to stay small.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The design requires a dedicated \"response started\" tracking writer inside recoverPanic, and admits that buffered rendering makes the started case practically unreachable. The spec specifies two wrapper instances where the accessLog recorder alone would do.",
+        "location": "Middleware \u003e recoverPanic: \"If the response has not started (tracked by its own small writer wrapper) ... Buffered rendering makes this case practically unreachable for our handlers.\"; Key abstractions \u003e Middleware chain: \"Use one type with two instances\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "accessLog already wraps the writer in a statusRecorder that knows whether WriteHeader or Write has happened. Wrapping the writer a second time, per request, for a case the spec calls practically unreachable is extra mechanism. A single wrapper reachable from recovery, or simply always attempting the 500 render, would cover the requirement (B15).",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The special handling that re-panics `http.ErrAbortHandler` is speculative, because no handler in the design ever panics with it.",
+        "location": "Middleware \u003e recoverPanic: \"It treats `http.ErrAbortHandler` as a deliberate abort and re-panics it.\"; Key abstractions \u003e Middleware chain \u003e Errors",
+        "category": "yagni",
+        "external": false,
+        "evidence": "None of the handlers described (home, events, event, visit, contact, static, catch-all) uses ErrAbortHandler, and the static handler uses ServeContent, which does not. The branch exists for code that is not in scope and is not in the test list.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "recoverPanic deletes `Cache-Control` and `Location` headers before rendering the 500 page, which guards against handler states this design's handlers never produce before a panic.",
+        "location": "Middleware \u003e recoverPanic: \"it deletes any `Cache-Control` and `Location` header the handler may have set and renders the 500 error page\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "The only handlers that set Cache-Control (static) or Location (contact success, through http.Redirect) do so immediately before writing. A panic after those header sets but before the write is not a path the spec describes, and the Testing section does not cover it. It is defensive code for a hypothetical handler.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The CSRF cookie-reuse logic, which validates an existing cookie as exactly 43 base64url characters before reusing it, adds a token-format parser where unconditionally issuing a fresh token on each GET would satisfy B16.",
+        "location": "CSRF: \"`GET /contact` reuses the `harbor_csrf` cookie when it holds a well-formed token, meaning 43 base64url characters. Otherwise it generates 32 bytes...\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "Double-submit only needs the POSTed field to equal the cookie (spec: \"compares them with `subtle.ConstantTimeCompare`\"). Reuse matters only when several tabs are open, which no requirement mentions. The format check is then needed only because reuse exists. Speculative: reuse may still be wanted for multi-tab UX, but the spec gives no reason for it.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The Key abstractions section documents ten named abstractions with Owns, Hides, Must not, Lifecycle and Errors contracts, plus a digest, for a four-page site. It justifies parts of this by speculative future changes such as a \"Books\" section and a 429 status.",
+        "location": "Key abstractions, including \"Future change: adding a \\\"Books\\\" section ... A new error status (say 429) is one catalog entry.\" and \"The `fs.FS` seam keeps that switch to one line if anyone ever wants it.\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "No requirement mentions a Books section, rate limiting (429 is outside scope: \"rate limiting\" is listed as out of scope) or switching to os.DirFS. The \"Error-page catalog\" is elevated to a named, must-not-be-bypassed abstraction for five static strings. Presenting extension points for unplanned changes as design drivers is speculative generality, even though the code itself adds no interfaces.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Splitting this small site into four internal packages (markdown, events, contact, site) plus a root embed package adds cross-package API surface (exported Form, Normalize, Validate, Store, NewStore, Catalog, Load and Render) that a single `internal/site` package with unexported helpers would not need.",
+        "location": "Architecture \u003e Layout and Units and interfaces",
+        "category": "yagni",
+        "external": false,
+        "evidence": "Each of events, contact and markdown has exactly one consumer, `site`. Exporting `Normalize` separately from `Validate` and giving `Store` a constructor and exported methods creates public contracts that nothing else uses. This is a judgement call: the split does make each piece easy to test on its own, which the Testing section relies on, so the cost is modest.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The `-data` flag is unrequested configurability. Only `-addr` is named in the requirements.",
+        "location": "Units and interfaces \u003e cmd/harbor: \"the flags are `-addr` (default `:8080`) and `-data` (default `data`)\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "B10 fixes the path as `data/messages.jsonl` and B18 names only `-addr`. Tests inject `Config.DataDir` directly, so they do not need the flag. The flag is a small but speculative knob.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 285,
+  "Instance": "Design#1/DesignRoast#1/RoastCoreScouts[yagni]"
+}

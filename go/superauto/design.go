@@ -1057,7 +1057,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 				return fmt.Errorf("the answer does not start with the %q heading", keyAbsHeading)
 			}
 			return nil
-		}))
+		}).Accepts(keyAbsOut{Section: keyAbsHeading + "\nA single responsibility."}).Refuses(keyAbsOut{}, `the answer does not start with the "## Key abstractions" heading`))
 	// A failed commit or bd call on a design edge stops the edge, and the
 	// definition's Blocked default stops the design rather than letting the next
 	// state work over a tree that is not there.
@@ -1089,11 +1089,11 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 				return fmt.Errorf("epicId is empty: report the id of the root epic (the one you filed, or the handed-in root) and resubmit")
 			}
 			return nil
-		}),
+		}).Accepts(designPlan{EpicID: "example-root"}).Refuses(designPlan{}, "epicId is empty: report the id of the root epic (the one you filed, or the handed-in root) and resubmit"),
 		// The epic is the reported one: an empty id is refused above, and the
 		// gate reads nothing for it (a "{epicId}" fallback would halt the run
 		// binding it, before any check could refuse the answer).
-		graphGateCheck(func(p designPlan) string { return strings.TrimSpace(p.EpicID) }, func(p designPlan, _ wf.Ctx) []WorkItem { return p.Items }))
+		graphGateCheck(func(p designPlan) string { return strings.TrimSpace(p.EpicID) }, func(p designPlan, _ wf.Ctx) []WorkItem { return p.Items }, designPlan{EpicID: "example-root"}))
 	// The agent files the tree through bd (the prompt says how), so the edge that
 	// runs carries no per-item effects. The declared candidate keeps the typed
 	// per-bead shape for render, hash and the invariants: a Route closure's
@@ -1126,7 +1126,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		// The gate reads the whole tree, so a repair that reports only the
 		// beads it changed is checked over every bead; its own items must
 		// match their beads.
-		graphGateCheck(boundEpic[designPlan], func(p designPlan, _ wf.Ctx) []WorkItem { return p.Items }))
+		graphGateCheck(boundEpic[designPlan], func(p designPlan, _ wf.Ctx) []WorkItem { return p.Items }, designPlan{EpicID: "example-root"}))
 	toApply := promo.To(apply, "verdicts settled")
 	toRepair := promo.To(promoRepair, "ISSUES: repair before fresh review")
 	// The status is a typed enum: the case table below has no Otherwise, so an
@@ -1347,7 +1347,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.Bound("COVERAGE_LEDGER", inRecords(coverageLedgerPath)), wf.Bound("ROOT_EPIC_ID", "{epicId}"),
 		wf.Bound("DUMP_PATH", inRecords(treeDumpPath)), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)),
 		wf.Bound("EDGE_RULES_PATH", "{assets}/super-design/edge-rules.md")),
-		wf.Retry[CoverageApply](wf.Const(2), covApply.To(tStopped, "coverage apply failed twice")), graphGateCheck(boundEpic[coverageApplied], nil))
+		wf.Retry[CoverageApply](wf.Const(2), covApply.To(tStopped, "coverage apply failed twice")), graphGateCheck(boundEpic[coverageApplied], nil, coverageApplied{}))
 	covApplyNext := covApply.To(covScope, "ordinary fixes verified: process scope requests")
 	covApply.Then(covApplyNext)
 	scopeDone := covScope.To(covSettled, "scope requests disposed")
@@ -1585,7 +1585,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.Bound("OVERRIDES_PATH", inRecords(designOverridesPath)), wf.Bound("STEP_BACK_PATH", inRecords(designStepBackPath)),
 		wf.Bound("REPORT_PATHS", "{reports}"), wf.Bound("ROOT_EPIC_ID", "{epicId}"),
 		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("LEDGER_WORK_ITEMS", inRecords(LedgerWorkItemsPath))),
-		wf.Retry[Fix](wf.Const(2), fix.To(tStopped, "fix failed twice")), graphGateCheck(boundEpic[fixOut], nil))
+		wf.Retry[Fix](wf.Const(2), fix.To(tStopped, "fix failed twice")), graphGateCheck(boundEpic[fixOut], nil, fixOut{}))
 	// The agent files the fix tasks itself (the prompt says so; fixOut carries no
 	// finding data to expand). DesignFixClaims records its claims in the ledger
 	// on the edge into the re-roast, which raises the round. The declared

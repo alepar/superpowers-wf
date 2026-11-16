@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Spec 'Color and monochrome' (lines 381-396) says: mono if NO_COLOR is set and non-empty, or TERM is dumb or empty; color otherwise; and for dumb/empty TERM the program sets TERM=vt100 and stays mono. No GOOS guard anywhere. Walk: (1) B1 requires a cross-platform program and the spec relies on tcell Windows support (Risks, line 465). (2) Native Windows cmd/PowerShell do not set TERM by convention (widely known; not independently sourced here), so TERM is empty. (3) The spec's own rule forces mono mode: presenter writes default style for every cell, so Windows users get a colorless film by default. (4) B12 (idea) scopes mono degradation to 'NO_COLOR or a dumb terminal'; a Windows console is neither, so the default Windows path silently violates the intended color/mono split, and Windows is not tested in CI so nothing catches it. External check on the other half of the claim: the tcell console backend (https://raw.githubusercontent.com/gdamore/tcell/v2.7.4/console_win.go) does NOT read TERM; Colors() returns 1\u003c\u003c24 when VT output is enabled, else 16. And NewScreen tries the console screen first on Windows ('Windows is happier if we try for a console screen first', https://raw.githubusercontent.com/gdamore/tcell/v2.7.4/screen.go). So the claim that vt100 override routes tcell to a mono terminfo screen on Windows is likely FALSE (override is harmless to tcell there); the real defect is the spec's own mono decision keyed on empty TERM, which downgrades Windows to mono regardless of tcell's capability. Not a crash; film remains legible in ASCII, hence Should-fix not Blocking. Fix: make the empty-TERM rule Unix-only (skip on GOOS==windows) and drop the vt100 override there."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 723,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000004]/RoastPanelSeats[reproduce]"
+}

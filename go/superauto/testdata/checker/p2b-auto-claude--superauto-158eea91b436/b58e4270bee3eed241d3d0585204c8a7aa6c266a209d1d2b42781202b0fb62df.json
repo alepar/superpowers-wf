@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Internal/structural, verified against the spec text. Quit (Key abstractions) 'Owns: closing the quit channel exactly once ... and recording why: key or signal'; nothing gives ReasonPanic precedence or says a later Request can overwrite the reason. Lifecycle step 5: the event goroutine keeps running after a q/Esc/Ctrl-C closes the channel (it only stops when Fini makes PollEvent return nil, step 6), and its panic recovery 'calls quit.Request(ReasonPanic)' and claims 'a forwarded panic cannot be lost'. Walk: (1) user presses q, event goroutine calls Request(Key), channel closed, reason=Key; (2) before main reaches restore() (up to one 24fps period, since player.Run only returns on its next check) the event goroutine handles another event (e.g. EventResize -\u003e Sync()) and panics; (3) the recover calls Request(ReasonPanic), a no-op on the already-closed Quit; (4) step 6: main restores, waits on EventsDone (closed by the recovered panic), reads reason=Key, 'final', and exits 0 with no value or stack printed. Same for a signal quit: exits 128+sig with the panic swallowed. This contradicts the explicit step-5 guarantee that a forwarded panic cannot be lost. Testing only covers the panic-only path ('test-only panic hook prints its trace after restore'), so nothing would catch it. Window is narrow and the process is already exiting, hence not Blocking; fix is small (record the panic value/stack separately from the quit reason, or let ReasonPanic override, and have main print it whenever one was captured)."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4144,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000012]/RoastPanelSeats[reproduce]"
+}

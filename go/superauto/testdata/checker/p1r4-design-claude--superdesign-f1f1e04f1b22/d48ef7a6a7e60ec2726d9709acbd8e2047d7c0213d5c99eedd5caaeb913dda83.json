@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises verified in the spec (Contact persistence and redirect, ~lines 279-284): it states 'opens messages.jsonl with O_APPEND|O_CREATE|O_WRONLY (mode 0644)' and 'creates the directory with os.MkdirAll' with no directory mode given. A search for 0600/0700/perm/umask/chmod/PII/privacy found nothing else, so no rationale or mitigation exists (only data/ in .gitignore). The file holds name, email and message of visitors, so group/other-readable is a real if small gap; 0600 file and 0700 dir cost nothing. Impact is bounded: fictional single-host demo, no deployment config in scope, and the requirements baseline says nothing about file permissions. Hence Nit, not Should-fix."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 877,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000010]/RoastPanelSeats[ground]"
+}

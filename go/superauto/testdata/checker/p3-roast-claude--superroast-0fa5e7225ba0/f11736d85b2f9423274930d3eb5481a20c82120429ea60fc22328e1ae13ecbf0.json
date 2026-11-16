@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "External premise holds: pkg.go.dev/crypto/subtle#ConstantTimeCompare says it 'returns 1 if the two slices, x and y, have equal contents', so two empty slices compare equal. Internal premise holds too: the spec's CSRF section says POST requires the cookie and field 'present and equal' and states 'well-formed' only for the GET reuse path. But the finding is not material. The finding itself concedes that exploiting an empty token needs the attacker to set a cookie. An attacker who can inject a cookie can set any value, because the spec's unsigned double-submit design accepts any matching pair, so the empty value gives them nothing extra. The spec explicitly considers and rejects HMAC-signed tokens as 'no added protection at this scope', and it sets HttpOnly and SameSite=Strict with Path=/contact. Also 'present' can reasonably be read as non-empty, so this is an implementation detail rather than a spec gap. A one-line 'non-empty' check is cheap hardening, but it is not a requirement-level defect."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 668,
+  "Instance": "Roast#1/RoastJudges[f000000014]/RoastPanelSeats[ground]"
+}

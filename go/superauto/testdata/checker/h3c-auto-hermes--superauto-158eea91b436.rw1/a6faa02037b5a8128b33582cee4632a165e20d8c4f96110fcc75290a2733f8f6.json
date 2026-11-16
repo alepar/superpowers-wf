@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "The spec defines `--color \u003cmode\u003e` (line 367) as forcing colour mode and `--ascii` (line 368) as forcing ASCII-only glyphs, but never defines precedence between them. The `--blitter=ascii` description (line 313) states 'no colour' in the half-block section, but `--ascii`'s own CLI-flag description at line 368 only mentions glyph restriction ('no half-block, no braille') without mentioning colour. A user passing `--ascii --color truecolor` has no spec-defined expectation of which flag dominates \u2014 either `--color truecolor` overrides to produce colour ANSI sequences with ASCII glyphs, or `--ascii` (via ascii blitter's implied 'no colour') overrides to monochrome. Searched the spec for 'precedence', 'override', 'conflict', 'wins', and any mention of the `--ascii` + `--color` combination \u2014 none found. This is a real but low-impact documentation gap; the behaviour is easy to infer (contradictory flags), but the spec should name the winner explicitly."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1974,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000037]/RoastPanelSeats[ground]"
+}

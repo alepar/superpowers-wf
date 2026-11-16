@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Premises mostly hold but the finding is not material against the spec's requirements and scope. Grounded (fetched https://raw.githubusercontent.com/gdamore/tcell/v2.13.10/tscreen.go): Show() does `t.Lock(); if !t.fini { t.resize(); t.draw() }; t.Unlock()` and draw() ends with `t.buf.WriteTo(t.tty)`, so a blocked tty write holds the screen lock. disengage() begins with `t.Lock()`, so Fini behind a stuck Show would also block (Fini itself takes no lock but calls disengage via finish). Spec internal premises hold: quit is checked only at loop top and in SleepUntil (Timing loop, lines ~209-224); signal.Notify at Lifecycle step 2; step 6 says player.Run returns within one period; no watchdog, timeout or second-signal hard exit appears anywhere in the spec (grep for watchdog/timeout/stall/hang/os.Exit/deadline found only the presenter-stall test at ~527, which uses a slow-but-returning presenter). Why rejected: the only trigger is a tty whose reader has stopped consuming (stalled SSH, frozen emulator). In that state the user's q/Ctrl-C cannot reach the process either (they arrive via the same tty), a dead SSH/pty yields EIO or SIGHUP rather than an indefinite block, and a 'clean' restore (escape sequences written to that same tty) is impossible by definition. B11 'exits cleanly at any time' and B3 are stated for a working terminal; the spec explicitly bounds slow terminals as 'drops frames' (slow, not wedged). A hard-exit watchdog would also contradict the single-owner clean-teardown design. Residual: the 'within one period' wording presumes Present returns, and an external SIGTERM to a wedged process needs kill -9; that is the norm for Go/tcell programs and at most a Nit, not a spec gap worth action."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4073,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000010]/RoastPanelSeats[ground]"
+}

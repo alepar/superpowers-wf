@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The whole spec provides no minimum-size guard or suspended-rendering path in either Integration with the player loop or its repeated Key abstractions walk-through. Concrete contract trace: begin with an 80\u00d724 back buffer; step 3 receives 0\u00d70; step 4 detects a size difference and calls resize(0,0), but Buffer / Errors explicitly makes that call a no-op; clear() changes cell contents, not dimensions; step 5 unconditionally calls RenderFn(t_local,0,0,\u0026back_buffer). Its 80\u00d724 buffer contradicts Signature's explicit promise that 'The buffer is already the correct size for w\u00d7h'. This does not depend on a renderer panicking. The interface premise is grounded in fetched upstream tcell v2.8.1 sources: https://raw.githubusercontent.com/gdamore/tcell/v2.8.1/tscreen.go lines 1141\u20131155 directly obtain tty.WindowSize(), then assign 't.h = ws.Height' and 't.w = ws.Width' without minimum-size checks; Size() returns those fields (1134\u20131138). A concrete API-level test input is also supported by https://raw.githubusercontent.com/gdamore/tcell/v2.8.1/simulation.go: SetSize(w,h) calls 's.back.Resize(w, h)' (386\u2013398), and Size() returns 's.back.Size()' (292\u2013296); the simulation can supply zero or 5\u00d75 sizes. For 5\u00d75, Player likewise dispatches unchanged outside the explicitly supported renderer range starting at 10\u00d710. The spec may deliberately bound renderer support to 10\u00d710, but its caller must enforce that precondition; it currently does not. Negative terminal reports are unnecessary to demonstrate the gap. Severity is Should-fix because ordinary size handling needs a small caller policy to preserve the seam contract; this does not invalidate the overall rendering design."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 612,
+  "Instance": "Roast#1/RoastJudges[f000000013]/RoastPanelSeats[reproduce]"
+}

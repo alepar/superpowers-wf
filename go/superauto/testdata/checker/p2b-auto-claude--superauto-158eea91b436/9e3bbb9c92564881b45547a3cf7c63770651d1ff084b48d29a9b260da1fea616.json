@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Mechanism is real but the demonstration does not reach a stated requirement. Verified (fetched raw.githubusercontent.com/gdamore/tcell/v2.13.10): tscreen.go Init(): `if enc := GetEncoding(t.charset); enc != nil {...} else { return ErrNoCharset }`; encoding.go init() registers only utf-8, utf8, us-ascii, ascii, iso646; GetEncoding returns nil for others unless SetEncodingFallback was called; charset_unix.go takes the part after '.' of LC_ALL/LC_CTYPE/LANG (C/POSIX -\u003e US-ASCII, no '.' -\u003e UTF-8). So LANG=en_US.ISO-8859-1 would indeed make Init fail. Break point: the spec explicitly designs for this path: Color and monochrome section says 'Any other NewScreen or Init failure takes that same exit' (\"lanternfall: cannot play here (\u003creason\u003e)\" on stderr, exit 0) and 'if tcell cannot create or Init a screen, main takes the same cannot play here exit with tcell's error as the reason'. B1 'cross-platform' means Linux/macOS/Windows OS coverage (spec lines 93, 18), not every locale charset; no requirement B1-B15 promises playback under legacy non-UTF-8 locales. The outcome is a clean, accepted, diagnosable degradation (stderr names ErrNoCharset), not a crash or terminal corruption (B11 unaffected). Legacy single-byte/EUC locales are rare on current Linux/macOS/Windows. At most an optional one-line hardening (tcell.SetEncodingFallback(tcell.EncodingFallbackASCII) in screen) fits all-ASCII art, but that is a Nit-level improvement, not a spec gap against stated contract."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4171,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000014]/RoastPanelSeats[reproduce]"
+}

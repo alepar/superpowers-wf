@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "External premise grounded: fetched https://raw.githubusercontent.com/gdamore/tcell/v2.13.10/tscreen.go. When not truecolor the code does `v = FindColor(fg, t.palette)` (line 468; bg at 478) with the palette sized `min(t.nColors(),256)` (lines 223-226), so on 8/16-color terminals a dim yellow scaled by b snaps to the nearest few palette entries (black at low b), i.e. nearest-color stepping, no gradual fade. Internal premise holds: the spec's 'Color and monochrome' section says only 'tcell downsamples our RGB to whatever the terminfo supports', mono triggers only when Colors()\u003c8, and 'Considered: our own 256-color quantizer. tcell already does it.' Colors are tested only by unit tests on canvas RGB, so 8/16-color output is neither handled nor tested. Low impact: no requirement (B4, B12) mandates smooth fades on 8/16-color terminals; crawl narrowing and far cutoff remain geometry-driven, and 256-color/truecolor is the common case. Real gap, but at most a documentation or manual-check note."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4290,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000019]/RoastPanelSeats[ground]"
+}

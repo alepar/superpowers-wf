@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal premises hold: spec step 2 notifies only SIGINT, SIGTERM, SIGHUP; step 5 says 'No other input is acted on'; a grep of the whole spec finds no SIGTSTP, SIGQUIT, SIGCONT, suspend or job-control handling and no non-goal statement; resize only calls Sync(). Clock is time.Since(processStart) with absolute deadlines (B9), so after a stop the film jumps ahead and ends on schedule, which is consistent with B9 and not itself a defect. External premise grounded: fetched https://pkg.go.dev/os/signal, which says 'A SIGQUIT, SIGILL, SIGTRAP, SIGABRT, SIGSTKFLT, SIGEMT, or SIGSYS signal causes the program to exit with a stack dump' and 'A SIGTSTP, SIGTTIN, or SIGTTOU signal gets the system default behavior'. So an externally sent SIGQUIT exits without running restore(), leaving raw mode and the alternate screen, and an external SIGTSTP stops the process the same way. Limits on the claim: SIGSTOP cannot be caught at all (docs: 'SIGKILL and SIGSTOP may not be caught'), so that part is not a spec gap; keyboard Ctrl-Z and Ctrl-backslash are not an issue in raw mode (arrive as ignored keys). B11's stated requirement is Ctrl-C or q, so this is robustness beyond the stated contract. Real but low impact: suggest adding SIGQUIT to the Notify list (exit 131) and either handling SIGTSTP/SIGCONT via tcell Suspend/Resume or stating it as a non-goal."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6864,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000024]/RoastPanelSeats[ground]"
+}

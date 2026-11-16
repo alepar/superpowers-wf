@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "REPRODUCE",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Demonstration attempted: (1) The spec at \u00a7Scene renderers (line 169) gives two alternatives for the title card: 'FIGlet-style or built from 8x8 bitmap font characters.' (2) The crawl text rasterisation (line 172) uses the embedded 8x8 bitmap font. (3) If the implementer chooses 'built from 8x8 bitmap font characters' for the title card, each 8\u00d78 glyph must be mapped to multiple terminal cells for 'large' rendering \u2014 a different process from FIGlet-style ASCII art. (4) The two approaches could produce visually different title cards. BREAKS HERE: the spec's stated requirements (B1\u2013B6, lines 52-57) and the original human request contain no requirement about the title card's visual quality, legibility, rendering technique consistency with the crawl text, or any specific reference appearance. The 'or' is an explicit design tradeoff offering flexibility. Per the prompt's instructions: 'A behavior the spec explicitly accepts as a tradeoff (with or without mitigation) is not a gap' and 'A mechanism that can happen but never contradicts anything the spec promises is not a completed demonstration.' The demonstration cannot reach a contradiction with a stated requirement."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1711,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000022]/RoastPanelSeats[reproduce]"
+}

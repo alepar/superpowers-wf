@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Internal/structural, verified against spec text (crawl section, lines ~224-300). At 80x24: yh=h/5=4, yb=23, yb-yh=19. Far cutoff z=zFar=6 gives d=(6-1)*19=95 plane lines. Crawl text block is ~17 lines. 'v chosen so the last text line passes the far cutoff by local 42 s' therefore needs s to reach ~95+17+lead, so v ~ 2.7 lines/s. Bottom rows 23..20 have f=1,18/19,17/19,16/19, so z=1,1.06,1.12,1.19 and d=0,1.1,2.3,3.6. Text enters at the bottom at local 0 and the 17-line block clears the bottom row after ~6.3 s. At mid-crawl (local ~22 s) s~59, L=floor(s-d)-lead is far past the end of the text for rows 20-23, so those four rows are BLANK; the text sits near d~42-59 (z~3.2-4.1, rows ~9-10, k~0.25-0.3, i.e. 3-4 of every 4 source columns skipped). The spec's own test 'at 80x24 the bottom four rows show full-width readable text at a mid-crawl t' is thus unsatisfiable with the spec's own constants for any t near mid-crawl (only passes for t \u003c ~6 s, which is not mid-crawl). Also k\u003c1 on every row but the bottom, so 'full-width' cannot hold for four rows. Readability: rows with k\u003e=0.7 cover d\u003c=~8, so each line spends ~3 s and the whole story ~10 s in a legible band, then ~32 s as texture; ~85 words in ~10 s at 2.7 lines/s undermines B4's narrative intent. At larger terminals d_far grows (155 at 120x40), so v rises and it worsens. The spec has no reading-time budget and does not state that v/zFar/lead will be retuned. Impact: a stated test contradicts the stated math, and the crawl's story is largely unreadable; fix is a small retune (e.g. decouple v from the cutoff, slower v, larger lead/lower zFar, or redefine the test time/rows), hence Should-fix rather than Blocking."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 695,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000001]/RoastPanelSeats[reproduce]"
+}

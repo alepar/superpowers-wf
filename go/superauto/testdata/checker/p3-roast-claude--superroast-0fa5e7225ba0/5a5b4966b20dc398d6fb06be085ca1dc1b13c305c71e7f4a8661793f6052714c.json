@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "External premise grounded. Fetched https://raw.githubusercontent.com/golang/go/go1.22.0/src/net/http/request.go: parsePostForm does `ct, _, err = mime.ParseMediaType(ct)` then `switch { case ct == \"application/x-www-form-urlencoded\": ... case ct == \"multipart/form-data\": // handled by ParseMultipartForm ... }` with no default; an empty Content-Type becomes application/octet-stream. So a well-formed non-urlencoded type (text/plain, application/json, multipart/form-data, missing header) returns err == nil, reads no body (MaxBytesReader never fires) and leaves PostForm empty. Internal premise grounded: spec lines 285-287 and 406 say a 'bad Content-Type' is a parse error rendered as 400 before the CSRF check; line 339 requires 'an oversized body and a malformed body return 400'; walk-through (line 409) then runs the CSRF check, which fails on the missing csrf_token and gives 403. No spec text adds a rule mapping a wrong Content-Type to 400. Real but low impact: the outcome is a safe 403 and the spec says the handler need not tell failures apart; the harm is a spec claim that does not match Go behavior, so a test written to the wording with a wrong-but-valid type fails. Fix: reword to 'malformed encoding or unparseable Content-Type', or add an explicit check that Content-Type is application/x-www-form-urlencoded (400 otherwise)."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 339,
+  "Instance": "Roast#1/RoastJudges[f000000001]/RoastPanelSeats[ground]"
+}

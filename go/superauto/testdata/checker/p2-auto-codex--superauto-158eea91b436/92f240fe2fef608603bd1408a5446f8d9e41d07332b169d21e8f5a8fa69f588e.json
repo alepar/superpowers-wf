@@ -1,0 +1,11 @@
+{
+  "State": "super-code/task/Rebase",
+  "Output": {
+    "status": "rebased",
+    "head": "4164940fb1aade7edb5699542662fba73cf2a2f1",
+    "onto": "66688615e4ffa52adf55f9e18a7914c20daf0998"
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1743,
+  "Instance": "Code#1/Round[lf3-eh7.3]"
+}

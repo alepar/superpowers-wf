@@ -1,0 +1,26 @@
+{
+  "State": "super-design/super-roast/RoastDedupe",
+  "Output": {
+    "groups": [
+      {
+        "ids": [
+          0,
+          1
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 1,
+        "mergedClaim": "The fixed 250 ms presentation cap repeatedly cancels and restarts the first full redraw on a functioning slower terminal, exhausting the startup budget without ever beginning playback."
+      },
+      {
+        "ids": [
+          2
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 2
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 951,
+  "Instance": "Design#1/DesignRoast#2"
+}

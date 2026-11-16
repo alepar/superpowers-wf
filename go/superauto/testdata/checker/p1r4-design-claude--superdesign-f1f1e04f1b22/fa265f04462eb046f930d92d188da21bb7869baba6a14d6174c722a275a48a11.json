@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Mechanism is literally true (spec Panic recovery checks only the recorder's 'written' flag; Stylesheet section sets the immutable Cache-Control on w.Header() just before delegating; no header reset is specified), but the demonstration does not reach any stated requirement. (1) No requirement (B1-B19) says a 500 must not be cacheable or that handler headers be cleared on recovery; B12 only demands long-cache headers and a version query so a changed stylesheet is not stale, B13 demands the three security headers, which securityHeaders sets earlier and which survive. The 'no 404 is long-cached' remark is a design nicety for a reachable path, not a stated contract extended to 500s. (2) The failure story has no reachable trigger: the static handler sets Cache-Control only after the fs.Stat and trailing-slash checks pass, then delegates to http.FileServerFS over an immutable embedded FS; a panic there is not a realistic path, and the spec itself says already-written/handler-panic cases 'cannot happen for our handlers, which buffer'. The only panic test route is test-only and sets no such headers. (3) The Set-Cookie case: a 500 from GET /contact carrying a freshly minted valid harbor_csrf cookie is harmless and consistent with the double-submit design; no requirement is contradicted. Result: a hardening nit at most (clear Cache-Control in recovery), not a spec gap against its stated requirements."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 759,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000004]/RoastPanelSeats[reproduce]"
+}

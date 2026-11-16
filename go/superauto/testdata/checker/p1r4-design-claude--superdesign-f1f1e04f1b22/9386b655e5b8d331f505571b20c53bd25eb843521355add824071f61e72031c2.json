@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Spec (Markdown converter, lines ~173-181) says links are split out first, the link URL is opaque, link text goes through step 2 'like any other text segment', and emphasis is 'applied only to text segments (never to URLs or tags already emitted)'; 'Unmatched markers stay literal'. Read literally, `**[Book tickets](https://x.example/t)**` yields segments `**`, link, `**`, which cannot pair, so asterisks render literally around the link. I searched the spec for 'emphasis', 'span', 'wrap', 'nest', 'link': nothing states emphasis may or may not span a link. Testing (lines ~325-329) covers each construct alone, a link URL with \u0026 and _, and intraword a_b_c; no test combines emphasis with a link. Premises hold. Impact is low: B5 is satisfied by each construct working independently, `[**bold**](url)` works, and the converter is explicitly 'small'; fix is either one sentence stating the limit plus a test, or pairing emphasis across link tokens."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1699,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000002]/RoastPanelSeats[ground]"
+}

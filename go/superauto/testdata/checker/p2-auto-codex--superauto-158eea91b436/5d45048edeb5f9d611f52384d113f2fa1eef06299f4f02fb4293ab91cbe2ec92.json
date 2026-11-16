@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Read the entire named spec and searched for latency, throughput, bounded/slow/stalled output, deadlines, cancellation/timeouts, cleanup/restoration, budgets, and tolerance. B3 requires 300\u00b15 seconds from first frame to exit, and B9 requires slow terminals to drop frames rather than stretch playback; Human scope changes says none. Line 110 resamples time only after rendering/presentation and admits a bounded presentation can add that call's delay, excluding permanently stalled output only. Lines 172 and 261 require complete synchronous frame writes; lines 180 and 254 require cleanup before exit on the playback goroutine. No numeric finite-call limit, supported throughput envelope including restoration, deadline-aware cancellation, or equivalent bound appears. An allowed fake presentation starting at elapsed 299 s and advancing the clock by a finite 10 s returns at 309 s, already beyond the 305 s upper bound before cleanup. This is an internal contract counterexample, not a claim about measured terminal performance. Frame-size caps bound cells, not elapsed call time. Line 108's ordinary-throughput qualification concerns first-write versus physical display, not final in-flight work or cleanup. Line 192 tests missed-frame skipping without a maximum final overrun; line 199 requires an ordinary full-duration observation without a slow-sink deadline criterion. The bounded-delay acknowledgement does not explicitly waive the five-second requirement or supply its needed bound. Significant design/acceptance gap: establish a supported finite-latency envelope including cleanup and test the end-straddling case, or reconcile the runtime requirement explicitly."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 560,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000001]/RoastPanelSeats[ground]"
+}

@@ -92,7 +92,9 @@ func (s FinalReviewSubmission) Review() FinalReview {
 
 // FinalReviewCheck is the submission Check of the final-review step.
 func FinalReviewCheck() wf.Check[FinalReviewSubmission] {
-	return wf.Checkf("final-review-schema", func(s FinalReviewSubmission, _ wf.Ctx) error { return CheckFinalReview(s) })
+	return wf.Checkf("final-review-schema", func(s FinalReviewSubmission, _ wf.Ctx) error { return CheckFinalReview(s) }).
+		Accepts(FinalReviewSubmission{Checks: []ReviewCheck{{Name: "suite", Result: "pass"}}, Findings: []ReviewFinding{}}).
+		Refuses(FinalReviewSubmission{}, "checks is required (use [] for none)")
 }
 
 // CheckFinalReview refuses a submission with a missing required field, a value

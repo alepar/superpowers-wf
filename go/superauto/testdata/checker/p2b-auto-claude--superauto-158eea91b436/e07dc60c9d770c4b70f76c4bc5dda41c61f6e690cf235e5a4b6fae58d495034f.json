@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Demonstration does not complete against B5. B5 asks for a moving 3D starfield where stars 'stream from the center outward'. The spec projects sx = w/2 + x/z*w/2, sy = h/2 + y/z*h/2*0.5 about the screen centre (w/2,h/2), and z falls monotonically (z = 1 - frac(...)), so every star moves radially away from the centre: this is the standard vanishing-point starfield and satisfies 'stream outward from the center'. The finding's claim that stars 'only move outward from wherever they spawn' is the very property B5 describes. Its objection is about spawn distribution: at z=1 a star appears at a uniform screen position (sx spans the full width, sy the middle half), not clustered at the centre. The spec does not claim a centre-clustered spawn, and the spec makes glyph and brightness depend on depth ('.' far, dim), so far/new stars are faint and pop-in is low-contrast; stars with small |x|,|y| do start near the centre and fan out. The finding itself concedes 'whether the uniform spawn reads as from the center is a visual judgement'. No spec text is contradicted, so this is at most a tunable visual-polish choice (e.g. a larger far depth) fixable in an afternoon during implementation, not a spec gap against a stated requirement."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 927,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000012]/RoastPanelSeats[reproduce]"
+}

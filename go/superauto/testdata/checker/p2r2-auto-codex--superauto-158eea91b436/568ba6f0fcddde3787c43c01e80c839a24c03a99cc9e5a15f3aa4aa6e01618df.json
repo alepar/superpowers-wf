@@ -1,0 +1,11 @@
+{
+  "State": "super-code/task/Review",
+  "Output": {
+    "verdict": "CLEAN",
+    "head": "31a6173f540a82c016d8ae8fa51daac75f9c7e0e",
+    "reason": "Exact boundary regressions cover tick, resize, equality, seek-relative deadlines and pre-deadline submission; inherited production guard satisfies admission requirements. Targeted passing evidence matches reviewed tree."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 2296,
+  "Instance": "Code#1/Round[lf2-648.17]#3"
+}

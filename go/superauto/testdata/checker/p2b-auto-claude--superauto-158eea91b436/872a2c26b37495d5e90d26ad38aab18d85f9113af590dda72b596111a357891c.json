@@ -1,0 +1,312 @@
+{
+  "State": "super-design/CoverageReview2",
+  "Output": {
+    "requirements": [
+      {
+        "id": "R1",
+        "tasks": [
+          "lf2-eoe.1",
+          "lf2-eoe.9",
+          "lf2-eoe.12"
+        ]
+      },
+      {
+        "id": "R2",
+        "tasks": []
+      },
+      {
+        "id": "R3",
+        "tasks": [
+          "lf2-eoe.8",
+          "lf2-eoe.10",
+          "lf2-eoe.12"
+        ]
+      },
+      {
+        "id": "R4",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.3",
+          "lf2-eoe.4",
+          "lf2-eoe.5",
+          "lf2-eoe.6",
+          "lf2-eoe.7"
+        ]
+      },
+      {
+        "id": "R5",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.8",
+          "lf2-eoe.10",
+          "lf2-eoe.12"
+        ]
+      },
+      {
+        "id": "R6",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.3",
+          "lf2-eoe.4",
+          "lf2-eoe.5",
+          "lf2-eoe.6",
+          "lf2-eoe.7"
+        ]
+      },
+      {
+        "id": "R7",
+        "tasks": [
+          "lf2-eoe.3"
+        ]
+      },
+      {
+        "id": "R8",
+        "tasks": [
+          "lf2-eoe.3"
+        ]
+      },
+      {
+        "id": "R9",
+        "tasks": [
+          "lf2-eoe.3"
+        ]
+      },
+      {
+        "id": "R10",
+        "tasks": [
+          "lf2-eoe.3"
+        ]
+      },
+      {
+        "id": "R11",
+        "tasks": [
+          "lf2-eoe.4"
+        ]
+      },
+      {
+        "id": "R12",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.4"
+        ]
+      },
+      {
+        "id": "R13",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.5"
+        ]
+      },
+      {
+        "id": "R14",
+        "tasks": [
+          "lf2-eoe.5"
+        ]
+      },
+      {
+        "id": "R15",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.6"
+        ]
+      },
+      {
+        "id": "R16",
+        "tasks": [
+          "lf2-eoe.6"
+        ]
+      },
+      {
+        "id": "R17",
+        "tasks": [
+          "lf2-eoe.7",
+          "lf2-eoe.8",
+          "lf2-eoe.10",
+          "lf2-eoe.12"
+        ]
+      },
+      {
+        "id": "R18",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.4",
+          "lf2-eoe.5",
+          "lf2-eoe.6",
+          "lf2-eoe.8"
+        ]
+      },
+      {
+        "id": "R19",
+        "tasks": [
+          "lf2-eoe.8"
+        ]
+      },
+      {
+        "id": "R20",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.4",
+          "lf2-eoe.8",
+          "lf2-eoe.9",
+          "lf2-eoe.11"
+        ]
+      },
+      {
+        "id": "R21",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.8",
+          "lf2-eoe.11"
+        ]
+      },
+      {
+        "id": "R22",
+        "tasks": [
+          "lf2-eoe.8",
+          "lf2-eoe.9",
+          "lf2-eoe.10",
+          "lf2-eoe.12"
+        ]
+      },
+      {
+        "id": "R23",
+        "tasks": [
+          "lf2-eoe.9",
+          "lf2-eoe.10",
+          "lf2-eoe.12"
+        ]
+      },
+      {
+        "id": "R24",
+        "tasks": [
+          "lf2-eoe.9",
+          "lf2-eoe.11"
+        ]
+      },
+      {
+        "id": "R25",
+        "tasks": [
+          "lf2-eoe.9",
+          "lf2-eoe.11"
+        ]
+      },
+      {
+        "id": "R26",
+        "tasks": [
+          "lf2-eoe.8",
+          "lf2-eoe.10"
+        ]
+      },
+      {
+        "id": "R27",
+        "tasks": [
+          "lf2-eoe.10",
+          "lf2-eoe.12"
+        ]
+      },
+      {
+        "id": "R28",
+        "tasks": [
+          "lf2-eoe.10"
+        ]
+      },
+      {
+        "id": "R29",
+        "tasks": [
+          "lf2-eoe.2"
+        ]
+      },
+      {
+        "id": "R30",
+        "tasks": [
+          "lf2-eoe.2"
+        ]
+      },
+      {
+        "id": "R31",
+        "tasks": [
+          "lf2-eoe.3"
+        ]
+      },
+      {
+        "id": "R32",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.3",
+          "lf2-eoe.4",
+          "lf2-eoe.5",
+          "lf2-eoe.6",
+          "lf2-eoe.7"
+        ]
+      },
+      {
+        "id": "R33",
+        "tasks": [
+          "lf2-eoe.8"
+        ]
+      },
+      {
+        "id": "R34",
+        "tasks": [
+          "lf2-eoe.9",
+          "lf2-eoe.10"
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "type": "GAP",
+        "subject": "R2",
+        "evidence": "R2 requires the program to build for Linux, macOS and Windows (baseline B1: 'a cross-platform command-line program'). No task's acceptance line checks a cross-compile: lf2-eoe.10 and lf2-eoe.12 only require 'go build ./...' and 'go test ./...' on the host. lf2-eoe.10 wires SIGINT/SIGTERM/SIGHUP handling and a TTY check, which are exactly the parts most likely to be platform-specific (e.g. a unix-only syscall or ioctl TTY probe would compile on Linux and break Windows), and nothing would catch it.",
+        "proposedFix": "Add to lf2-eoe.12 (or lf2-eoe.10): 'GOOS=linux, GOOS=darwin and GOOS=windows go build ./... and go vet ./... all succeed', and require the signal list and TTY check in main.go to use only identifiers defined on all three GOOS values."
+      },
+      {
+        "type": "GAP",
+        "subject": "R28",
+        "evidence": "R28: 'When stdin or stdout is not a terminal, plain lanternfall prints ... and exits 0'. lf2-eoe.10's acceptance only says 'Without a TTY (e.g. stdout piped)'; stdin-not-a-TTY (e.g. `lanternfall \u003c /dev/null`) is not required or tested, and tcell would then fail to open or hang. The TTY detection method is also unowned: R1 forbids golang.org/x/term as a direct dependency and lf2-eoe.9 says 'no other non-stdlib dependency', so the check must be stdlib-only (os.File.Stat ModeCharDevice), yet no task states that, and an implementer reaching for x/term.IsTerminal would violate R1.",
+        "proposedFix": "Amend lf2-eoe.10: the TTY check covers both stdin and stdout, uses only the standard library (os.File.Stat and ModeCharDevice), and is tested for stdout piped and stdin redirected; prints exactly 'lanternfall: not a terminal, nothing to play' to stderr and exits 0."
+      },
+      {
+        "type": "GAP",
+        "subject": "R6",
+        "evidence": "R6: 'every scene laid out to fit (nothing essential clipped at 80x24)'. Canvas clips silently (lf2-eoe.1), so overlong text is lost without error. No acceptance line bounds the width of the Murk captions (lf2-eoe.5 'six captions ... centered on the bottom two rows'), the Lanternfall caption (lf2-eoe.6 'The caption is on screen during 66-78 s') or the credit lines (lf2-eoe.7) to 80 columns, and the 80x24 goldens assert whatever was rendered, including a clipped line. Only the title banner has an explicit '\u003c=66 columns' bound.",
+        "proposedFix": "Add to lf2-eoe.5, lf2-eoe.6 and lf2-eoe.7 an acceptance line: every caption/credit string fits within 76 columns (unit test over the string tables), or is wrapped to the canvas width with a test at 80x24."
+      },
+      {
+        "type": "GAP",
+        "subject": "R24",
+        "evidence": "R24: in NO_COLOR mode 'every scene stays legible from glyphs alone'. Several scenes express visibility only through color: lf2-eoe.3 'color ramps black-\u003eamber over 0-1 s', the crawl's fade b-\u003e0 near the horizon and 'the last 2 s fade to black', lf2-eoe.7 'Closing card ... fades in and out'. Mono mode (lf2-eoe.9) maps every cell to the default style, so glyphs drawn at zero brightness appear at full strength: the crawl's far rows become a dense smear at the horizon instead of fading, and fades become hard cuts. No task requires scenes to omit (or thin) glyphs whose brightness is near zero, and lf2-eoe.11 only checks that mono cells have default styles, not legibility.",
+        "proposedFix": "Add a shared rule to lf2-eoe.2's helpers (owned there): cells whose fade brightness is below a threshold are not drawn (glyph omitted), so fades read in mono; add acceptance to lf2-eoe.3 that at 80x24 mid-crawl the rows just below the horizon with b below the threshold are blank in the glyph dump (golden)."
+      },
+      {
+        "type": "GAP",
+        "subject": "R23",
+        "evidence": "R23: 'a panic during playback also restore[s] the terminal ... and a panic's trace prints on the restored terminal'. lf2-eoe.10 requires 'restore() runs on every path including panic recovery' but nothing requires re-panicking or printing the trace after restore (a recover that swallows the panic satisfies the acceptance line and loses the trace). Also lf2-eoe.9 owns an 'event goroutine'; a panic there is not caught by main's deferred recover, so the terminal is left in raw/alternate mode. No task covers panics outside the main goroutine.",
+        "proposedFix": "Amend lf2-eoe.10: after restore, the recovered panic value and stack are printed to stderr (or re-panicked) and the process exits non-zero; amend lf2-eoe.9: the event goroutine recovers, restores, and forwards the panic to main (or requests quit with a panic reason)."
+      },
+      {
+        "type": "UNOWNED-SEAM",
+        "subject": "R3",
+        "evidence": "lf2-eoe.2 states the per-scene draw signature two incompatible ways: its owns line says 'each with signature func(c canvas.Canvas, local, length time.Duration)' while its acceptance line says 'with the signature func(c *canvas.Canvas, local, length time.Duration)'. Scene beads lf2-eoe.3 through lf2-eoe.7 'replace their own file's body' and the Span.Draw field type must match; similarly lf2-eoe.8 owns 'Presenter.Present(canvas.Canvas)' and 'Run(clock, presenter, render, ...)' without stating the render function's type, while lf2-eoe.2 owns 'Render(t,w,h)' returning 'a fresh w x h canvas' (value or pointer unstated) and lf2-eoe.10 must pass film.Render as Run's render argument. Five parallel scene beads and the main wiring depend on one signature that the contract does not pin down.",
+        "proposedFix": "Fix lf2-eoe.2's contract to a single Draw signature (pointer or value) and its Render return type, and state in lf2-eoe.8's owns line the exact render parameter type (e.g. func(t time.Duration, w, h int) canvas.Canvas) so film.Render is assignable to it without an adapter."
+      },
+      {
+        "type": "GAP",
+        "subject": "R5",
+        "evidence": "R5: wall-clock runtime from first frame to exit is 5:00 +-5 s when played from the start. Only lf2-eoe.8's fake-clock test and lf2-eoe.12's pty run from '--seek 4:50' (about 10 s) touch it; nothing checks the real clock's origin relative to the first frame or that seek offsets are added once (lf2-eoe.8 real clock is 'time.Since a process-start time', so a seek plus slow tcell init, or a seek applied to both clock and Run, could shift the end). The 10 s pty run cannot distinguish a 5 s error from correct behavior well, and no check covers the full run.",
+        "proposedFix": "Add to lf2-eoe.12: the --seek 4:50 pty run exits between 8 s and 12 s of wall time (asserted), and add to lf2-eoe.8 a unit test that with seek s and a fake clock the first presented t is s and the run ends after Duration-s of clock time."
+      },
+      {
+        "type": "GAP",
+        "subject": "R14",
+        "evidence": "R14: the near miss is 'a hunter's shot passing close to the Kettle'. lf2-eoe.5 consumes only the 'Kettle sprite' (not the hunter sprites) and its acceptance mentions only a 'near-miss shot line, flash and jink'; no hunter is required on screen or as the shot's origin in the Murk, so the near miss can satisfy every acceptance line without any reference to the pursuers, weakening B6's chase.",
+        "proposedFix": "Amend lf2-eoe.5: the shot line originates at a hunter sprite (or from the frame edge the hunters occupy) and a test at the near-miss time asserts a hunter sprite or its shot origin is in frame."
+      }
+    ],
+    "needsSpec": [],
+    "notes": "Coverage ledger file does not exist; treated as round 1 with no changed tasks. Every canonical requirement except R2 maps to at least one task; the thin end-to-end path canvas -\u003e film -\u003e player -\u003e screen -\u003e main -\u003e integration sweep is present. No orphans: all tasks serve scene, playback, terminal or CLI outcomes, or are exempt seam/smoke/sweep tasks."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 131,
+  "Instance": "Design#1"
+}

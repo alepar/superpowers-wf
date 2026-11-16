@@ -826,7 +826,9 @@ func scoutChild(name string) wf.Child[RoastLane, RoastScoutResult] {
 	run.Spec(tieredPromptFor(stateOf(d, "RoastScoutRun"), laneRef, roastScoutRefs(), wf.ChildInput()),
 		wf.Retry[RoastScoutRun](wf.Const(1), run.To(dead, "scout dead: counted, lane lost")).
 			OnClass(wf.Blocked, run.To(dead, "scout blocked: counted, lane lost")),
-		wf.Checkf("findings-schema", func(r RoastScoutResult, _ wf.Ctx) error { return checkScoutFindings(r.Findings) }))
+		wf.Checkf("findings-schema", func(r RoastScoutResult, _ wf.Ctx) error { return checkScoutFindings(r.Findings) }).
+			Accepts(RoastScoutResult{Findings: []RoastScoutFinding{{Claim: "missing guard", Location: "worker.go:12", Evidence: "nil reaches dereference"}}}).
+			Refuses(RoastScoutResult{Findings: []RoastScoutFinding{{}}}, "finding 0 has no claim"))
 	run.Then(ok)
 	wf.Yield(done, func(c wf.Ctx) RoastScoutResult {
 		res := wf.OutputOf(c, run)
@@ -851,12 +853,16 @@ func seatChild() wf.Child[RoastSeat, RoastSeatVote] {
 	refuted := wf.NewTerminal[RoastSeatRefuted](d, wf.Stopped)
 	unverified := wf.NewTerminal[RoastSeatUnverified](d, wf.Stopped)
 	dead := wf.NewTerminal[RoastSeatDead](d, wf.Stopped)
-	toConfirmed, toRefuted, toUnverified := judge.To(confirmed, "confirm"), judge.To(refuted, "refute"), judge.To(unverified, "unverified")
+	toConfirmed := judge.To(confirmed, "confirm")
+	toRefuted := judge.To(refuted, "refute").Ends("seat refuted the finding; the yielded REJECT vote carries its evidence")
+	toUnverified := judge.To(unverified, "unverified")
 	judge.Dispatch(wf.ModelTier(wf.TierStandard))
 	judge.Spec(tieredPromptFor(stateOf(d, "RoastSeatJudge"), seatRef, roastSeatRefs(), wf.As("FINDING_JSON", wf.ChildInput())),
 		wf.Retry[RoastSeatJudge](wf.Const(2), judge.To(dead, "seat dead twice: judge lost")).
 			OnClass(wf.Blocked, judge.To(dead, "seat blocked: judge lost")),
-		wf.Checkf("vote-schema", func(v RoastSeatVote, _ wf.Ctx) error { return checkSeatVote(v) }))
+		wf.Checkf("vote-schema", func(v RoastSeatVote, _ wf.Ctx) error { return checkSeatVote(v) }).
+			Accepts(RoastSeatVote{Verdict: "CONFIRM", Severity: "Blocking", Evidence: "nil reaches dereference"}).
+			Refuses(RoastSeatVote{Verdict: "CONFIRM", Severity: "Blocking"}, "vote has no evidence"))
 	judge.Route(func(v RoastSeatVote, _ wf.Ctx) wf.Edge[RoastSeatJudge] {
 		switch v.Verdict {
 		case "CONFIRM":
@@ -1597,7 +1603,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 				return fmt.Errorf("the assembly result names no dir")
 			}
 			return nil
-		}))
+		}).Accepts(RoastAssembled{Dir: "/records/assembly"}).Refuses(RoastAssembled{}, "the assembly result names no dir"))
 	assembledNext := assembler.To(readiness, "assembly relayed").With(assembled.Inc())
 	failedNext := assembler.To(readiness, "assembly failed: readiness unavailable").With(assemblyFailedRelay.Inc(), assemblerLost.Inc())
 	assembler.Route(func(r RoastAssembled, _ wf.Ctx) wf.Edge[RoastAssembler] {
@@ -1654,7 +1660,8 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 				}
 			}
 			return nil
-		}))
+		}).Accepts(RoastTriageResult{Lanes: []string{"security"}, Domains: []string{}}, wf.ExampleComputedOf(facts, RoastFacts{Scouts: []string{"security"}})).
+			Refuses(RoastTriageResult{Lanes: []string{}, Domains: []string{"queueing"}}, `activated lane "domain:queueing": this round's args have no domain template (PR mode)`, wf.ExampleComputedOf(facts, RoastFacts{Scouts: []string{"security"}})))
 	triageNext := triage.To(core, "lanes activated")
 	triage.Then(triageNext)
 	core.OnSiblingFailure(wf.ContinueSiblings).
@@ -1681,7 +1688,8 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		RoastDedupeGroupsCheck,
 		wf.Checkf("groups-nonempty", func(o RoastDedupeGroups, c wf.Ctx) error {
 			return checkDedupeGroups(o.Groups, len(wf.ComputedOf(c, raw)))
-		}))
+		}).Accepts(RoastDedupeGroups{Groups: []RoastDedupeGroup{}}, wf.ExampleComputedOf(raw, []RoastRawFinding{})).
+			Refuses(RoastDedupeGroups{Groups: []RoastDedupeGroup{}}, "dedupe returned no groups for 1 raw findings", wf.ExampleComputedOf(raw, []RoastRawFinding{{ID: 0, RoastScoutFinding: RoastScoutFinding{Claim: "missing guard", Location: "worker.go:12", Evidence: "nil reaches dereference"}}})))
 	dedupeNext := dedupe.To(judgeItems, "findings deduped")
 	dedupe.Then(dedupeNext)
 	fallbackNext0 := dedupeFallback.To(judgeItems, "raw findings stand in for the groups")

@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Spec section 'Event files and front matter' (lines 153-166) does leave CRLF/BOM, colon-in-value, unknown/duplicate keys and no-front-matter unstated, so the gap is literal. But the demonstration does not reach a stated requirement. 'key: value' already implies a key/value split; first-colon split is the ordinary reading and a colon in a summary is not contradicted by anything. The CRLF/BOM story needs a Windows-edited event file, yet the spec states no requirement about editor/line-ending tolerance, no operator-authored content workflow, and no live-editing (events are read once at startup; live reload is rejected, line ~150). The fail-loud-on-malformed-file behaviour is an explicitly accepted tradeoff ('skipping malformed files ... rejected: silently missing events are harder to notice than a failed start'), and the error names the file, so the failure is diagnosable. Event files in scope are the repo's own sample events (\u003e=4, line 134), authored with the code and covered by go test. Remaining ambiguities (unknown/duplicate keys, missing front matter) are implementation details an implementer resolves within the stated grammar and cover in the parser table tests; none contradicts the requirement baseline (B4 etc.). At most a nit-level spec polish, not a material gap."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 750,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000006]/RoastPanelSeats[reproduce]"
+}

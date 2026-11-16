@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises hold. Spec lifecycle step 1 uses os.File.Stat() ModeCharDevice as the 'not a terminal' test, with no x/term. Local check: `ls -l /dev/null` gives `crw-rw-rw- 1, 3`, so ModeCharDevice is set and /dev/null passes as a 'terminal'. tcell v2 on Unix opens /dev/tty, not stdio (https://raw.githubusercontent.com/gdamore/tcell/v2.7.4/tty_unix.go: `return NewDevTtyFromDev(\"/dev/tty\")`; tscreen_unix.go: `t.tty, err = NewDevTty()`). So a `\u003e /dev/null` run with no controlling tty skips the friendly exit-0 path and reaches Init failure, which the spec says prints the error and exits non-zero; with a controlling tty it plays to /dev/tty. Low materiality: no stated requirement (B1-B14) covers the not-a-terminal path, the failure is clean (error plus non-zero exit, no hang or terminal damage), and pipes/files (the usual CI case) are correctly caught. The self-imposed 'no x/term' claim is not needed to meet B1 but that is a design preference. Fix is cheap: use tcell's own Init error as the non-terminal signal, or add isatty."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 719,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000005]/RoastPanelSeats[ground]"
+}

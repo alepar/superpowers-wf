@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "B13 explicitly requires security headers on every response and B14 one access line per request. Configuration serves srv.Handler() through http.Server; the security and access decorators exist exclusively in that handler chain. Reading the whole spec and searching for protocol, dispatch, boundary, listener, malformed, headers and request scope found no exclusion for pre-dispatch rejections: the malformed/oversized cases described are form-body parsing inside the contact handler. Official Go 1.22 source, fetched at https://raw.githubusercontent.com/golang/go/go1.22.0/src/net/http/server.go, lines 1841\u20131879 calls readRequest, and on error writes 431 or 400 directly to c.rwc and returns; quote: `fmt.Fprintf(c.rwc, \"HTTP/1.1 \"+publicErr+errorHeaders+publicErr)`. Its errorHeaders contains only Content-Type and Connection. ServeHTTP is reached only later at line 1909. Thus these actual HTTP responses cannot receive the three middleware headers or produce the middleware access line. This is a contract-boundary gap against the stated universal requirements, rather than a need to replace net/http: explicitly scope the guarantee to requests dispatched to the application and document/test the transport rejection boundary. The proposed handler-only httptest checks cannot expose this pre-dispatch behavior."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 506,
+  "Instance": "Roast#1/RoastJudges[f000000010]/RoastPanelSeats[ground]"
+}

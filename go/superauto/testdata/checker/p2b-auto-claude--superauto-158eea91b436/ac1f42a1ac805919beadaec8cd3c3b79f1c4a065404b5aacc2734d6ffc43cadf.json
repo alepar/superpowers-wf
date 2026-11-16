@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The arithmetic is accurate (spec line 337: sx = w/2 + x/z*w/2, sy = h/2 + y/z*h/2*0.5; at 80x24 the y scale is 6 rows vs 40 columns, so the projection is wider than tall, and far stars sit in rows ~6..18). But the demonstration cannot reach a stated requirement. The spec states no requirement on starfield proportions, coverage or isotropy; the only constraints on this scene are B3 (runtime), B10 (resize re-lays out, no crash or garble), and readability at 80x24. Positions are still fractions of w,h (line 348), so resize re-layout holds; a changing w/h ratio only changes density, which is not garbling. Near stars (z\u003c1) project beyond the screen and sweep all rows, so top and bottom rows are not permanently empty. A wide-aspect starfield is an artistic choice, arguably an acceptable wide field of view, and the spec calls out the 0.5 as the cell aspect ratio, so the intent is stated. Cosmetic tuning at most (Nit), not a gap against the spec's requirements, and it is a pure-function render with no test or contract depending on this proportion."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4589,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000033]/RoastPanelSeats[reproduce]"
+}

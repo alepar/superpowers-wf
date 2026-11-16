@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Spec 'Contact persistence and redirect' (lines ~277-285): Append opens O_APPEND|O_CREATE|O_WRONLY and does one Write of json.Marshal+'\\n'; 'A write failure is logged and rendered as the 500 page.' Nothing checks the tail, truncates, or rolls back; Out of scope and Non-goals do not exclude this. Failure story: (1) disk fills or write is interrupted, Write returns n\u003clen(b) with error; n bytes stay on disk (Go docs, fetched https://pkg.go.dev/os#File.Write: 'Write returns a non-nil error when n != len(b)'), handler renders 500 per spec; (2) file now ends in a torn fragment without '\\n'; (3) next valid POST /contact passes validation and Append writes its line at EOF, so it is concatenated onto the fragment; (4) Append succeeds, handler returns 303 to /contact?sent=1 and the visitor sees the thank-you notice; (5) the stored line is unparseable, so that message is silently lost, contradicting B10 ('append one JSON line') and the store test contract ('appends one parseable JSON line per call'). Mitigation is tiny (prefix '\\n' if the tail lacks one, or Truncate to pre-write size on error). Likelihood is low (short writes of ~2KB mostly via ENOSPC/EIO), and nothing in the spec reads the file back, so impact is a silently lost visitor message rather than a crash: Should-fix, not Blocking."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1138,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000019]/RoastPanelSeats[reproduce]"
+}

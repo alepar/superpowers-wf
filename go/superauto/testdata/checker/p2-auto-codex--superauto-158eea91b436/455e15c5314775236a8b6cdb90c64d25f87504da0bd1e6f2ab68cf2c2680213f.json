@@ -1,0 +1,18 @@
+{
+  "State": "super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "findings": [
+      {
+        "claim": "The Windows session contract leaves Quick Edit enabled when inherited from conhost, allowing text selection to stall playback beyond the runtime tolerance.",
+        "location": "Decision points / Stack and ownership; Monochrome and terminal modes; Film clock, first frame, and seek",
+        "category": "domain:cross-platform-systems",
+        "external": true,
+        "evidence": "The spec explicitly supports \"Windows Terminal or VT-enabled conhost\" and prescribes \"Enter raw input, enable VT output on Windows while saving its original flags\" but never disables or tests Quick Edit. The chosen x/term raw-input operation does not clear ENABLE_QUICK_EDIT_MODE: the official implementation at https://raw.githubusercontent.com/golang/term/v0.28.0/term_windows.go clears echo/processed/line flags and enables virtual terminal input while preserving Quick Edit. Microsoft documents that flag as enabling mouse text selection and gives the session-local way to disable it at https://learn.microsoft.com/en-us/windows/console/setconsolemode. Microsoft's console design document https://github.com/microsoft/terminal/blob/main/doc/specs/%23980%20-%20SnapOnOutput.md states: \"In ConHost, a selection causes the active process to be completely paused.\" A selection held across the film-end deadline therefore prevents the synchronous presenter from returning and the scheduler from ending on time. This can happen on a functioning supported console and is not limited to the spec's permanently stalled or disconnected device exclusions. The session needs an explicit inherited-Quick-Edit policy with save/restore and a Windows selection smoke test.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 458,
+  "Instance": "Design#1/DesignRoast#1/RoastExtraScouts[domain:cross-platform-systems]"
+}

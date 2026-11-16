@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal premises checked against the spec (section Event files and front matter, lines 153-167). (1) Fail-fast is real but is an explicitly accepted tradeoff: the spec says missing title/date or unparsable date is a startup error naming the file, and records 'skipping malformed files with a warning' as Considered and rejected because silently missing events are harder to notice. That half of the finding is not a gap. (2) The 'spec does not say' premise holds: grep for CRLF, \\r, BOM, line ending and normalise finds nothing; front matter is only described as starting with a '---' line and 'key: value' lines. So CRLF and BOM handling is genuinely unspecified, and a naive parser would hit a startup error (BOM or '---\\r' opener) or keep a trailing \\r in title. Impact is low: the error names the file, failure is loud at startup, authors are developers of a small fictional site, and the fix is a one-line spec note (strip a leading BOM, treat \\r\\n as \\n). No external facts involved."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1093,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000020]/RoastPanelSeats[ground]"
+}

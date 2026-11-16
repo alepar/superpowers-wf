@@ -1,0 +1,11 @@
+{
+  "State": "super-code/task/Review",
+  "Output": {
+    "verdict": "CLEAN",
+    "head": "a3f9d9c1a013236803361ae21fae0e36f97336bd",
+    "reason": "Scoped acceptance is implemented with plausible targeted passing evidence. Explicit downstream transport/admission gates retained in review."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1767,
+  "Instance": "Code#1/Round[lf2-648.10]"
+}

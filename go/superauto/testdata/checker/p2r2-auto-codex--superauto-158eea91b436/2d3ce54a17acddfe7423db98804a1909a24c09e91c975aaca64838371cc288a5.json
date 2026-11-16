@@ -1,0 +1,34 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "findings": [
+      {
+        "claim": "Synchronous presentation cannot preserve the five-second runtime tolerance when a finite presentation delay crosses the end deadline by more than five seconds.",
+        "location": "Timeline and scheduling: synchronous presentation, finite slow delays, and the 295\u2013305-second exit requirement",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The design requires 'Use synchronous presentation with at most one frame in flight' and re-reading time 'after presenting', while requiring default playback to exit 295\u2013305 seconds after the first frame. Its exclusion covers 'A completely stalled OS terminal write or a suspended process', and its risk section explicitly preserves 'normal slow-terminal acceptance'. A presentation starting at elapsed 299 seconds and returning after a finite 12-second delay already prevents exit before 311 seconds, even if every missed frame is skipped and cleanup costs nothing. No maximum finite presentation cost or interruptible presentation mechanism is supplied; checking time after the call cannot repair the overrun. The scheduling acceptance test must exercise a long finite delay immediately before completion, rather than only delays greater than a frame period.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Quit and interrupt handling have no bounded response path while synchronous presentation is blocked.",
+        "location": "Lifecycle and input; Playback lifecycle; Timeline and scheduling",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The baseline requires 'Ctrl-C or q exits cleanly at any time and restores the terminal'. The implementation design puts rendering/presentation on the calling goroutine, supplies events through the Screen boundary, and handles quit/interrupt as playback outcomes before Session cleanup. It specifies no way for an event or signal to cancel an outstanding synchronous presentation. If the presentation call remains blocked, receiving a quit event in the event pump does not let Playback return or its deferred cleanup run. The documented stalled-write exception only addresses a hard wall-clock guarantee, leaving interruption behavior under that same failure unspecified. Define the supported interruption behavior and verify interruption during a delayed presentation, not only while the player is waiting for its next frame.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The event-pump contract omits how shutdown releases a pump blocked handing an event to a player that has stopped receiving.",
+        "location": "Lifecycle and input: 'Stop and join the pump using tcell\u2019s supported shutdown path'; Session lifecycle and event handoff",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "Session owns the event pump and cleanup 'stops and joins the pump', while Playback receives events through the Screen boundary and returns on completion, quit, or panic. The design says 'Only its documented event handoff crosses goroutines' but does not define handoff buffering, backpressure, or cancellation. Stopping the underlying event source alone cannot release an adapter goroutine already blocked sending a resize/input event to a consumer that has returned. Without a cancellation-aware handoff, cleanup can wait indefinitely before terminal restoration; a buffered channel only moves the failure to the full-buffer case. Specify shutdown behavior for both the source wait and the handoff wait, and exercise cleanup with a pending event and no active consumer.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 456,
+  "Instance": "Design#1/DesignRoast#1/RoastCoreScouts[failure-mode]"
+}

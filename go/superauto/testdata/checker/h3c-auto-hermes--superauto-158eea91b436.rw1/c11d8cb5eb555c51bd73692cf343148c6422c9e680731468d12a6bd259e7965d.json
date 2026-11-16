@@ -1,0 +1,79 @@
+{
+  "State": "super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "domain:terminal-graphics",
+    "findings": [
+      {
+        "claim": "Braille character (U+2800) width is inconsistent across terminals \u2014 several render it as 2 cells wide, which would break the starfield layout that assumes 1 cell per braille dot.",
+        "location": "\u00a7Starfield and flyby \u2014 starfield.go, sprite.go: \"--blitter=braille uses braille for everything (monochrome dots).\" Also \u00a7Half-block mode: \"Starfield still uses braille (U+2800) for dot patterns.\"",
+        "category": "domain:terminal-graphics",
+        "external": true,
+        "evidence": "U+2800 has East Asian Width \"N\" (neutral) in Unicode, giving terminals implementation freedom. The emacs-libvterm bug tracker reports \"each braille character is of slightly less horizontal width than the rest of the text, resulting in the text to the right being horizontally misaligned\" (https://github.com/akermu/emacs-libvterm/issues/563). Alacritty initially rendered all Unicode as 1 cell, ignoring wcwidth entirely (https://github.com/alacritty/alacritty/issues/265). Ghostty explicitly says \"some fonts define a glyph larger than the cell width\" for private-use symbols adjacent to braille (https://github.com/ghostty-org/ghostty/issues/1071). Mitchell Hashimoto's grapheme-cluster writeup confirms that wcwidth disagreement between terminal and app is a well-known source of cursor-desync bugs (https://mitchellh.com/writing/grapheme-clusters-in-terminals). The starfield projection math (cx + f*x/z, cy + f*y/z * aspect) and the cell-grid layout both assume strict 1-cell width for every character, so a terminal that renders braille as 2 cells would shift every star right of a braille dot by one column, compounding each row.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: On how many target terminals (GNOME Terminal, kitty, Alacritty, Windows Terminal, iTerm2) does U+2800 render as exactly 1 cell wide? Cheapest test: Print a line of 80 braille blanks and a line of 80 'X' characters, then compare the measured screen width in each terminal. Kill criterion: If any target terminal renders braille at 2 cells, the starfield layout is broken for that terminal and the --blitter=braille mode cannot be used as described."
+      },
+      {
+        "claim": "tcell's PollEvent() blocks until an event arrives, so the per-frame 'Read input non-blockingly each frame iteration' loop cannot call PollEvent() directly without stalling the 24fps render schedule.",
+        "location": "\u00a7Main loop (clock.go, main.go): \"Read input non-blockingly each frame iteration. On q, Ctrl-C (byte 0x03) or Esc: set running=false, break.\"",
+        "category": "domain:terminal-graphics",
+        "external": true,
+        "evidence": "tcell's own TUTORIAL.md shows the event loop as `ev := \u003c-s.EventQ()` or `ev := s.PollEvent()`, which blocks until an event is available (https://github.com/gdamore/tcell/blob/main/TUTORIAL.md). The Japanese blog at noborus.github.io states explicitly: \"PollEvent() \u3067\u30a4\u30d9\u30f3\u30c8\u304c\u8d77\u3053\u308b\u307e\u3067\u30dd\u30fc\u30ea\u30f3\u30b0\uff08polling\uff09\u3057\u3066\u5f85\u3064\u306e\u3067\u3001\u8d77\u3053\u3089\u306a\u3044\u9650\u308a\u6b62\u307e\u3063\u305f\u307e\u307e\u306b\u306a\u308a\u307e\u3059\" \u2014 it waits until an event occurs. The spec describes reading input \"non-blockingly each frame iteration\" but tcell does not expose a non-blocking PollEvent API in standard usage; the common workaround is to run the event loop in a separate goroutine and communicate via a channel. The spec's architecture diagram shows a single-threaded loop (render \u2192 present \u2192 sleep), not a goroutine-per-event pattern.",
+        "kind": "GAP",
+        "spike": "Question: Does tcell provide a non-blocking TryPollEvent or equivalent, or must input be read in a separate goroutine? Cheapest test: Call s.PollEvent() in a loop with a 1ms timeout and measure whether it returns promptly when no key is pressed. Kill criterion: If PollEvent() blocks indefinitely with no input pending, the main loop stalls at the first idle frame."
+      },
+      {
+        "claim": "DEC 2026 synchronized-output is buggy on VTE-based terminals (GNOME Terminal, xfce4-terminal) \u2014 the probe detects support but output still flickers, making the spec's auto-detection insufficient to guarantee smooth playback.",
+        "location": "\u00a7Startup: \"Probe DEC 2026: send ESC[?2026$p and read reply with 200 ms timeout.\" Also \u00a7Frame buffer: \"Write ESC[?2026h (synchronized output begin \u2014 if supported).\"",
+        "category": "domain:terminal-graphics",
+        "external": true,
+        "evidence": "The oh-my-pi bug tracker documents that \"VTE-based terminals including xfce4-terminal and GNOME Terminal\" report DEC 2026 support but show \"visible flicker as partial frames are painted before the \\x1b[?2026l flush\" (https://github.com/can1357/oh-my-pi/issues/1765). Ghostty's synchronized-output help page confirms that terminals with buggy implementations render too quickly, producing tearing (https://ghostty.org/docs/help/synchronized-output). The spec's 200ms DECRPM probe only tests whether the terminal recognises the query, not whether the implementation actually synchronises output correctly. An auto mode that detects support by DECRPM alone will enable sync on terminals where it makes flicker worse.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: Does any target terminal's DEC 2026 implementation actually prevent flicker during full-frame repaints at 24fps? Cheapest test: Render alternating full-screen frames of red and blue at 24fps on each target terminal and record whether visible tearing occurs. Kill criterion: If any target terminal flickers with DEC 2026 enabled, the auto-detection logic must be augmented with a terminal-allowlist or a --sync=off fallback."
+      },
+      {
+        "claim": "The spec's 'scene-aware remapping' for 16-color mode is undefined \u2014 the algorithm is not described, so it cannot be implemented from the spec alone.",
+        "location": "\u00a7Colour handling: \"16-colour: map via a fixed nearest-colour table with scene-aware remapping.\"",
+        "category": "domain:terminal-graphics",
+        "external": false,
+        "evidence": "The spec names 'scene-aware remapping' as the 16-colour approach but provides no definition: what scenes have what remapping tables, how the remapping is chosen per scene, what the colour targets are, or how the remapping degrades when a scene uses colours outside the 16-colour ANSI set. Without this definition, an implementer cannot produce deterministic colour output for the --color=16 mode.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The opening crawl's perspective math depends on a fixed-width 8x8 bitmap font, but bitmap font selection and licensing are deferrals, so the font data is not specified \u2014 the renderer cannot produce consistent output across terminals.",
+        "location": "\u00a71. Opening crawl \u2014 crawl.go: \"The story text is rasterised once at startup into a tall bitmap (8 px per glyph row, 8x8 bitmap font embedded in the binary).\" Also \u00a7Follow-on and deferred items: \"Bitmap font licensing: Verify licence of embedded 8x8 bitmap font before distribution.\"",
+        "category": "domain:terminal-graphics",
+        "external": false,
+        "evidence": "The spec describes rasterising text at 8x8 per glyph for the perspective scroll, and the math (lam = camera_height / d, source row v = scroll(t) - lam*k, horizontal coordinate u shrinks by 1/lam) all assume a fixed glyph grid. If no font is actually selected and embedded, the rasterisation step produces different source data on different build configurations, and the crawl frames will not match golden-file tests across environments. The deferral text acknowledges the font is not yet chosen.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The main loop architecture (single goroutine render-then-event) cannot use tcell's EventQ channel without either blocking renders or losing keyboard events, because the spec's synchronous timing loop and tcell's blocking event channel occupy the same goroutine.",
+        "location": "\u00a7Main loop (clock.go, main.go): The pseudocode shows a synchronous loop: \"render(t,w,h); present(); n = floor((now-start)/period)+1; sleep_until(start+n*period)\". Also \u00a7Frame loop: \"Read input non-blockingly each frame iteration.\"",
+        "category": "domain:terminal-graphics",
+        "external": false,
+        "evidence": "The loop pseudocode has no goroutine or select statement: it renders, presents, adjusts frame count, and sleeps in linear order. tcell's event queue is read via \u003c-s.EventQ() which blocks. Inserting a blocking event read into the per-frame loop would stall the 24fps schedule whenever no key is pressed. Splitting input into a goroutine requires channel synchronisation that the spec does not describe. The loop's sleep_until(deadline) also blocks the goroutine, which means a goroutine reading events concurrently would need to share the stop_requested atomically \u2014 the spec includes an atomic stop_requested for signals but does not connect it to the input event path.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The monotonic clock pauses during system suspend, so a laptop that sleeps during playback resumes with the correct film-time position but the total wall-clock duration exceeds 5 minutes \u2014 the spec does not address this.",
+        "location": "\u00a7Main loop: \"monotonic_now() wraps Go's time.Now() which reads the monotonic clock.\" Also Requirement B1: \"Timed playback: what is on screen is a function of elapsed monotonic time, so a slow terminal drops frames instead of stretching the film. The film ends on schedule.\"",
+        "category": "domain:terminal-graphics",
+        "external": true,
+        "evidence": "Go's monotonic clock (time.Now().Sub(start)) on Linux uses CLOCK_MONOTONIC, which by definition does not advance while the system is suspended (CLOCK_BOOTTIME would advance). The requirement says 'the film ends on schedule' \u2014 monotonic time from process start pauses during suspend, so the film resumes where it left off, extending the wall-clock duration. The user who opens a laptop mid-scene sees a film that lasts \u003e5 minutes from invocation. The spec does not mention suspend handling or use CLOCK_BOOTTIME.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: Is the 'on schedule' requirement measured in monotonic (suspend-paused) or wall-clock time? Cheapest test: Add a comment to the spec stating which clock is intended and whether suspend extends playback. Kill criterion: If the requirement means wall-clock \u22645:05 and the implementation uses CLOCK_MONOTONIC, a suspend event violates the duration bound."
+      },
+      {
+        "claim": "For --ascii and --blitter=ascii modes the nebula scene (parallax cloud layers rendered as coloured half-block patches) has no specified degradation path \u2014 adjacent spec clauses describe ASCII fallback for the crawl and starfield but not for the Murk scene.",
+        "location": "\u00a73. The Murk \u2014 nebula.go, sprite.go: \"Each layer is a pre-generated cloud pattern (perlin-like noise) rendered as coloured half-block patches on an alpha mask.\" Also \u00a7Half-block mode: \"--blitter=ascii uses only ASCII characters (. # O @ etc.), no colour.\" Also \u00a71. Opening crawl: \"On --ascii, the text renders in ASCII characters only (half-block sampling replaced by # density).\" Also \u00a72. Starfield: \"On --ascii, all star glyphs become . o O.\"",
+        "category": "domain:terminal-graphics",
+        "external": false,
+        "evidence": "The crawl and starfield have explicit ASCII fallback descriptions. The nebula scene only describes 'coloured half-block patches' \u2014 in --blitter=ascii there are no half-block characters and no colour. The spec says ASCII uses '. # O @' but does not say how nebula cloud patterns are mapped to these glyphs or how the two drifting parallax layers are visually distinguished without colour or half-block. An implementer must invent this fallback without spec guidance.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 681,
+  "Instance": "Design#1/DesignRoast#1/RoastExtraScouts[domain:terminal-graphics]"
+}

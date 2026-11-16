@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "External premise is TRUE: fetched https://raw.githubusercontent.com/gdamore/tcell/v2.13.10/tscreen.go (Init: `if enc := GetEncoding(t.charset); enc != nil {...} else { return ErrNoCharset }`) and encoding.go (init registers only utf-8, utf8, us-ascii, ascii, iso646; GetEncoding returns nil unless encodingFallback set via SetEncodingFallback). Refuted on materiality and contract: (b) spec lines 444-450, 465-466, 609 explicitly define 'Any other NewScreen or Init failure takes that same exit' (stderr 'lanternfall: cannot play here (\u003creason\u003e)', exit 0), so the ErrNoCharset case is a graceful, documented, reasoned outcome, not a crash or garble; the reason string would name the charset error. (d) It only affects non-UTF-8/non-ASCII legacy locales (ISO-8859-x, eucJP) on Unix, a vanishing configuration; B1's 'cross-platform' means Linux/macOS/Windows, not every legacy locale, and no requirement (B1-B15) covers legacy charsets. The fix (one SetEncodingFallback(EncodingFallbackASCII) call) is a trivial implementation detail, at most a documentation suggestion, which this seat does not treat as a confirmed gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4901,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000014]/RoastPanelRefute[refute]"
+}

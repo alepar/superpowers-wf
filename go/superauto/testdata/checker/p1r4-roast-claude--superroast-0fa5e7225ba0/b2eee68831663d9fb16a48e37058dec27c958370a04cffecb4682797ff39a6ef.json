@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal finding, checked against docs/superpowers/specs/harbor-notes-design.md. Premises hold. Searched for 413/400/403/422, precedence, order, before, first, parse, limit and MaxBytes. The spec states each outcome in a separate place: Body limit (line 290-291: over limit -\u003e 413, parse failure -\u003e 400), CSRF (line 309: missing or differing -\u003e 403), On error (line 286: 422). It never states their sequence. The 'Hides: the order' mentions at lines 419 and 449 concern validation-rule order and middleware order, not these handler checks. Testing (lines 387-390) covers 422 and 403 but has no 413 or 400 case, although both are in the error-page catalog (line 262, 443). The ambiguity is real only for combined cases, mainly a request with a missing token and also invalid fields (403 or 422?). The body-limit and parse checks necessarily come first, because the csrf field can't be read before parsing. Impact is low: the natural order (limit, parse, CSRF, validate) is obvious and 'nothing is stored' holds under any order. So it is a small completeness gap in the spec and tests, not a design flaw. Nit."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 864,
+  "Instance": "Roast#1/RoastJudges[f000000021]/RoastPanelSeats[ground]"
+}

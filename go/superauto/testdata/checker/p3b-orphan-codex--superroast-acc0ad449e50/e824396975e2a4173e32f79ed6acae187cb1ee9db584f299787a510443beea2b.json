@@ -1,0 +1,34 @@
+{
+  "State": "super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "findings": [
+      {
+        "claim": "The standard Go rune chosen for Cell.ch cannot represent the base character plus combining marks that the Cell contract promises.",
+        "location": "docs/superpowers/specs/render-buffer-design.md:72\u201384, Buffer / Cell type",
+        "category": "domain:unicode-text",
+        "external": true,
+        "evidence": "The spec defines Rune as 'a single Unicode code point plus zero or more combining marks' and says it is 'the standard rune type'. The Go specification defines a rune constant as one integer identifying one code point (https://go.dev/ref/spec#Rune_literals). Thus e followed by U+0301 requires two code points and cannot be stored in this field; neither the other Cell fields nor a side table stores the marks. tcell exposes separate primary and combining arguments (https://pkg.go.dev/github.com/gdamore/tcell/v2#Screen). The representation must change or the promised supported glyph domain must narrow.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The cell contract leaves two-column glyph occupancy, overlapping writes, and right-edge clipping undefined even though it accepts Unicode runes and emits one glyph per logical cell.",
+        "location": "docs/superpowers/specs/render-buffer-design.md:84, 102\u2013108, 127, 177\u2013181, 202",
+        "category": "domain:unicode-text",
+        "external": true,
+        "evidence": "The render module performs 'no decomposition or width calculation'; Buffer excludes 'Unicode width'; set overwrites one cell and fill repeats one Cell. No component is assigned a continuation-cell invariant or a restriction to width-one glyphs. In the emission loop every changed cell emits cell.ch. A wide glyph at x therefore occupies x and x+1 while x+1 remains independently writable. tcell's Screen.SetContent documentation says wide runes occupy two cells and writing the following cell has undefined effects; it substitutes a space for wide runes in the final column (https://pkg.go.dev/github.com/gdamore/tcell/v2#Screen). Deferring conversion to tcell does not establish consistent logical-grid behavior for overlap, clipping, or replacing a wide glyph with a narrow one.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The raw glyph emission path has no defined treatment of terminal control code points stored in Cell.ch.",
+        "location": "docs/superpowers/specs/render-buffer-design.md:78\u201384, 102\u2013104, 177\u2013187",
+        "category": "domain:unicode-text",
+        "external": true,
+        "evidence": "Cell.ch uses the standard rune type, set only specifies bounds checks, and the player emits 'emit(sgr, cell.ch)' while 'never interpret[ing] the buffer contents'. Calling ch 'one visible glyph' does not define which values are valid or what a renderer must do with a newline, tab, or escape embedded in its source text. XTerm documents that C0 codes are controls and that escape enters terminal control parsing, rather than painting a cell (https://invisible-island.net/xterm/ctlseqs/ctlseqs.html). The contract needs an explicit printable-glyph precondition or an owner for replacement/rejection before this byte-emission path; otherwise these values have no specified grid-preserving behavior.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 118,
+  "Instance": "Roast#1/RoastExtraScouts[domain:unicode-text]"
+}

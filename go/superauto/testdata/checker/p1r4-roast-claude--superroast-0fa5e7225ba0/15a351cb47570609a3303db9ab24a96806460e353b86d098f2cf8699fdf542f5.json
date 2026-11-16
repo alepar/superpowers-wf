@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "(b) Within stated contract: the spec explicitly specifies the runtime behavior. Store section (~l.297-300): Append does os.MkdirAll per call; 'If the write fails, the handler logs the error and renders the 500 page. It does not redirect, so the user never sees a false sent.' Store Errors (l.429): any I/O failure becomes the 500 page and no redirect. Line 141: 'data/ is created at runtime'. So lazy directory creation and a logged 500 on an unwritable path is the designed, accepted outcome, and data loss is avoided by not showing a false success. (a)/(c) The only startup-fail-fast rationale (l.207-209) is about embedded content that cannot change at runtime; the data dir is deliberately runtime state. 'Work from any directory' (l.113-114) concerns go:embed of templates/CSS/events and tests, not the writable data path; the finding stretches it. B17 and the goal bound the scope to a small demo with no deployment config, so operator-misconfiguration hardening is outside it. (d) Immaterial: a wrong -data path is logged on first submit; no requirement (B1-B19) concerns startup validation of -data. At most a one-line optional improvement (MkdirAll in NewStore/site.New), a documentation/nit suggestion, not a gap."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 999,
+  "Instance": "Roast#1/RoastJudges[f000000017]/RoastPanelRefute[refute]"
+}

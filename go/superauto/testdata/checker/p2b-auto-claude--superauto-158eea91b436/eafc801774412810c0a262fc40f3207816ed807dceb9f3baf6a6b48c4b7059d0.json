@@ -1,0 +1,196 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "completeness",
+    "findings": [
+      {
+        "claim": "The color-mode rule treats an empty TERM as monochrome and overrides it to vt100, which on native Windows consoles (cmd.exe/PowerShell, where TERM is normally unset) would force the whole film into mono and route tcell through a vt100 terminfo screen instead of its console screen.",
+        "location": "Color and monochrome: \"mono if NO_COLOR is set and non-empty, or TERM is dumb or empty\" and \"For both cases the program sets TERM to vt100\"",
+        "category": "completeness",
+        "external": true,
+        "evidence": "Spec: mono when TERM is empty; empty TERM is overridden to vt100 before screen creation. tcell's NewScreen tries NewTerminfoScreen first and falls back to NewConsoleScreen only if terminfo fails (https://raw.githubusercontent.com/gdamore/tcell/v2/screen.go: `if s, e := NewTerminfoScreen(); s != nil { return s, nil } else if s, _ := NewConsoleScreen(); s != nil`). With TERM unset on Windows, terminfo would fail and the color-capable console screen would be used; the override defeats that. The spec names cross-platform (B1) and Windows resize via console input as goals, but never says how TERM-empty-on-Windows is distinguished from TERM-empty-on-Unix. Uncertain part: I did not find an authoritative source confirming Windows Terminal/cmd.exe leave TERM unset in every configuration; Cygwin's list notes Cygwin sets it to xterm-256color when unset (https://sourceware.org/pipermail/cygwin/2021-April/248408.html), which applies only to Cygwin shells.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: on a stock Windows 11 cmd.exe/PowerShell in Windows Terminal, is TERM unset, and does setting TERM=vt100 make tcell pick a mono terminfo screen? Cheapest test: build a 20-line tcell probe on Windows that prints os.Getenv(\"TERM\") and the screen's Colors() with and without the override. Kill criteria: if TERM is empty there and Colors()==0 after override, the empty-TERM rule must be made Unix-only."
+      },
+      {
+        "claim": "Forcing TERM=vt100 for a genuinely dumb terminal assumes the terminal actually interprets VT100 cursor-addressing sequences; a real dumb terminal (e.g. one that sets TERM=dumb precisely because it cannot) would receive raw escape sequences and display garbage, which contradicts B12's \"Works without color (... a dumb terminal)\".",
+        "location": "Color and monochrome: \"TERM=dumb has no cursor addressing, and tcell refuses it ... the program sets TERM to vt100\"",
+        "category": "completeness",
+        "external": true,
+        "evidence": "The spec itself states TERM=dumb means no cursor addressing, then sends vt100 cursor addressing anyway. The only check planned is \"The first implementation task verifies that tcell accepts this\" \u2014 i.e. that tcell constructs a screen, not that output is legible on the terminal that advertised dumb. No fallback (e.g. plain line-oriented output or a refusal message) is specified for a terminal that cannot address the cursor.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The vt100 fallback's effect on the alternate screen and terminal restore is not specified; if the vt100 terminfo entry lacks alternate-screen capabilities, the film draws over the user's primary screen and B11's \"restores the terminal (cursor, alternate screen, modes)\" cannot be met in that mode.",
+        "location": "Color and monochrome (vt100 override) and Lifecycle step 2 (\"screen.Fini(), which leaves the alternate screen\")",
+        "category": "completeness",
+        "external": true,
+        "evidence": "The design relies on Fini leaving the alternate screen, but on the TERM=dumb/empty path the screen is built from vt100 terminfo. Whether that entry carries smcup/rmcup is not stated or checked; the planned verification only covers whether tcell accepts vt100. Speculative part: I did not inspect tcell's vt100 entry, so absence of alt-screen support is unconfirmed.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The TTY check via os.ModeCharDevice does not detect a terminal: /dev/null (and NUL on Windows) is also a character device, so `lanternfall \u003c/dev/null \u003e/dev/null` (e.g. from cron) passes the check and then fails in tcell Init with a non-zero exit instead of the specified friendly exit 0.",
+        "location": "Lifecycle step 1: \"If stdout or stdin is not a terminal (standard library check: os.File.Stat() reports os.ModeCharDevice ...)\"",
+        "category": "completeness",
+        "external": true,
+        "evidence": "/dev/null is a character device on Unix (`ls -l /dev/null` shows `c`), so ModeCharDevice is true for it. The spec equates ModeCharDevice with 'is a terminal' and defines exit 0 with `lanternfall: not a terminal, nothing to play` for the non-terminal case; the char-device-but-not-tty case falls through to the Init-failure path (\"prints it and exits non-zero\"), an unspecified outcome for the case the check was meant to catch.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Terminals where stdin/stdout are pipes rather than console handles (e.g. Git Bash/mintty on Windows without winpty) will hit the 'not a terminal' branch and exit 0 without playing; the spec neither lists such environments as unsupported nor handles them, despite B1 'cross-platform'.",
+        "location": "Lifecycle step 1; Risks: \"Windows is not exercised in CI here\"",
+        "category": "completeness",
+        "external": true,
+        "evidence": "mintty-based shells present console programs with pipes, not a console (well-known winpty motivation). Combined with the ModeCharDevice check, the program silently declines to play there. The spec has no supported-terminals list or note on this.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "signal.Notify is registered (step 4) only after the tcell screen is Init'ed (step 2), so a SIGINT/SIGTERM/SIGHUP arriving in that window kills the process with the default handler and leaves the terminal in raw mode on the alternate screen.",
+        "location": "Lifecycle, input and exit: steps 2 and 4 ordering",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Step 2: \"Create and Init() the tcell screen\"; step 4: \"signal.Notify for SIGINT, SIGTERM and SIGHUP\". B11 requires clean exit 'at any time'. The spec does not require Notify before Init, and its walk-through repeats the order: \"creates screen.Session and Quit, starts signal handling\".",
+        "kind": "GAP"
+      },
+      {
+        "claim": "There is no defined mechanism for forwarding a panic from the event goroutine to main: Quit carries only key or signal reasons, and player.Run returns only film-end or quit, so the promised \"forwarded to main, which prints the value and stack and exits non-zero\" has no interface.",
+        "location": "Lifecycle step 5 (\"A panic in this goroutine is recovered there ... and is forwarded to main\") vs Key abstractions: Quit (\"recording why: key or signal\") and player.Run (\"reports whether it ended by film end or by quit\")",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Quit's reasons are 'key or signal (with which signal)'; Run's results are film end or quit. Neither carries a panic value/stack, and main is blocked inside Run. The exit-code mapping (0 for film end/key, 128+signal) has no entry for a forwarded panic.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "If Present blocks (terminal output stalled, e.g. a hung SSH session or a paused pty), the loop cannot observe quit or the 5:00 deadline, so neither Ctrl-C/signal exit nor on-schedule end is guaranteed; the spec defines no behavior for a blocked write.",
+        "location": "Timing and the player loop pseudocode; player.Run: \"Must not: touch signals ... It only observes the quit channel.\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The loop checks quit only between iterations and in SleepUntil; Present is a synchronous call into tcell's Show(). The spec states 'a slow Present just lowers the frame rate' but does not address an indefinitely blocked one. A signal closes the quit channel, but nothing then forces exit or restore while Present is stuck. B9 'film ends on schedule' and B11 'at any time' assume Present returns.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "No non-functional performance budget (CPU per frame, max terminal size, allocation rate) is specified, although every frame allocates a fresh full canvas and the Murk scene evaluates two-octave value noise per cell at 24 fps on arbitrarily large terminals; there is no benchmark test.",
+        "location": "absent (cf. Canvas lifecycle \"film.Render creates a fresh one per frame\"; The Murk \"value-noise field n(x, y, \u03c4) ... two octaves\"; Testing section)",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Resize is supported up to any size ('wastes large terminals' is the stated reason against letterboxing), so a 300x100 terminal means 30k cells x 24 fps of noise evaluation plus a fresh []Cell allocation per frame. The spec defines frame dropping as the fallback but sets no target frame rate floor, CPU ceiling or benchmark; 'drops frames' could silently degrade to a slideshow without any test catching it.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The crawl's scroll speed v is defined relative to the far cutoff distance d_far = (zFar-1)*(yb-yh), which grows with terminal height, so the near-band reading speed scales with h; readability is only asserted at 80x24 and no reading-time requirement exists.",
+        "location": "The opening crawl: \"s(t) = v * local with v chosen so the last text line passes the far cutoff by local time 42 s\"; tests: \"at 80x24 the bottom four rows show full-width readable text\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "With yh=h/5, yb=h-1, zFar=6: d_far = 5*(yb-yh). At 80x24 that is 95 lines; at 200x60 (a size tested for resize) it is 5*47=235 lines. Text is ~17 lines, so v \u2248 (lead+17+d_far)/42 rises from roughly 3 to roughly 7 lines/s (lead unspecified, so exact values are approximate). At the 1:1 bottom band, lines therefore pass ~2x faster on a 60-row terminal. The spec states no minimum on-screen reading time per line. Also, because v depends on h, a mid-crawl resize jumps the text position; the spec does not say whether that is acceptable.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The test property \"at 80x24 the bottom four rows show full-width readable text\" is not achievable under the stated math: only the bottom row has k=1; the next three rows have k\u22480.95, 0.89, 0.84, so nearest-neighbor sampling drops characters, and 'readable' has no defined check.",
+        "location": "The opening crawl, \"Properties the tests assert\", last bullet; \"Horizontal scale. k(y) = 1/z(y)\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "At 80x24: yh=4, yb=23, f(y)=(y-4)/19. Rows 22,21,20 give f=18/19,17/19,16/19, so k=0.947, 0.895, 0.842; u advances 1/k \u22481.06\u20131.19 source columns per output column, skipping roughly every 6th\u201319th character. The spec itself says 'Far rows skip characters'. The test lacks an operational definition of 'readable' and 'full-width', so the acceptance criterion is undefined.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The canvas background policy is unspecified: cells default to 'terminal default' BG, yet scenes describe fades 'from black', '2 s of black' and a space backdrop, which on a light-background terminal would render as dark text on white and 'black' end cards that are white.",
+        "location": "Canvas: \"an RGB value with Set == false means terminal default\"; Title card \"ramps from black to warm amber\"; Close \"38\u201340 s: black\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "No scene is specified to Fill a black background, and the mono path writes 'every cell with the default style', which by definition uses the terminal's background. Fades toward black become fades toward invisibility only on dark-background terminals. The spec never states whether the film forces a black BG in color mode or what it does on light themes.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The near-miss 'inverse background' flash is not representable in the Cell model (no reverse attribute) and is dropped entirely in mono, where the presenter emits default style; the spec does not say how this beat degrades under B12.",
+        "location": "The Murk: \"a brief flash (inverse background for 0.25 s)\"; Canvas: \"Cell{Ch rune; FG, BG RGB; Bold bool}\"; Color and monochrome: \"only glyphs and bold are drawn\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Cell has only FG, BG and Bold, so 'inverse' must be faked via BG color, which mono discards. Similarly the Lanternfall beam's amber tint and 'stars behind it brighten' are color-only effects with no stated mono substitute, while the spec claims 'every scene stays legible' without listing per-effect mono fallbacks.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Murk captions are drawn on the bottom two rows over the nebula field, but the spec does not say whether caption rows are cleared or backed, so caption legibility over ` .:-=+*#` density glyphs is unaddressed.",
+        "location": "The Murk: \"Captions run on the bottom two rows, centered\"; Nebula density ramp",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Canvas Text writes glyphs into cells; nebula glyphs in neighbouring cells of the same row(s) remain. Neither a cleared band nor a reserved row is specified, and no golden/assertion targets caption readability. The same applies to the Lanternfall caption over the sweeping beam's `/ - \\` glyphs.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Pell's disc is sized by a single radius `min(h/2-2, w/6)` with no aspect-ratio correction, unlike the starfield which applies 0.5; a disc with equal radius in rows and columns renders as a tall ellipse on ~2:1 cells.",
+        "location": "Lanternfall: \"A filled ASCII disc ... radius min(h/2-2, w/6)\"; cf. Starfield \"* h/2 * 0.5 (the cell aspect ratio)\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The starfield explicitly corrects for cell aspect; the Pell disc spec gives one radius in unspecified units. If interpreted in cells for both axes, at 80x24 radius 10 gives 21 columns by 21 rows-equivalent height, visually ~2x taller than wide. The intended horizontal extent is not stated.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The Lanternfall scene references 'the stars behind it brighten' but never specifies a starfield or star layer for that scene.",
+        "location": "Lanternfall timeline 42\u201375 s: \"the stars behind it brighten\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Stars are specified only for the starfield span (300 seeded stars with closed-form motion). The Lanternfall section lists Pell, tower, Kettle, sparks, beam and hunters but no background stars, so the brightening effect has no defined subject.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Color fades (title ramp, crawl brightness b(y), closing-card fades) assume enough color depth to ramp; on 8/16-color terminals tcell's nearest-color downsampling will collapse ramps into one or two steps and may map dim amber/yellow to unexpected hues, and no test or acceptance criterion covers low-color output.",
+        "location": "Color and monochrome: \"color otherwise. tcell downsamples our RGB to whatever the terminfo supports\"; Testing: colors asserted only by 'targeted unit tests'",
+        "category": "completeness",
+        "external": true,
+        "evidence": "The spec delegates all palette reduction to tcell and its color tests operate on Canvas RGB, before downsampling. The precise downsampling results are not verified here; the gap is that the design states no expected appearance or test for 8/16-color terminals.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Unknown or unsupported TERM values (neither dumb nor empty, but absent from tcell's built-in terminfo and from infocmp) are unhandled: screen creation fails and the program exits non-zero, with no fallback despite the vt100/ansi fallback existing for other cases.",
+        "location": "Color and monochrome; screen.Session Errors: \"screen creation or Init failure crosses to main, which prints it and exits non-zero\"",
+        "category": "completeness",
+        "external": true,
+        "evidence": "The fallback chain (vt100, then ansi) applies only to TERM=dumb or empty. A newer terminal name (e.g. a TERM not in tcell's compiled database on a host without the terminfo entry) gets a hard failure instead of degraded playback; the spec doesn't decide whether that is acceptable.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The testing plan claims `go test ./...` runs with no network, but the spec also says fetching tcell needs network or a module proxy and makes no vendoring/module-cache decision, so the no-network claim holds only on a pre-warmed cache.",
+        "location": "Testing: \"go test ./... with no TTY and no network\"; Risks: \"Fetching the tcell module needs network access or a module proxy at build time.\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The two statements conflict unless dependencies are vendored or pre-downloaded; neither `go mod vendor` nor a cache-priming step is specified.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Terminal lifecycle requirements (B11 restore on Ctrl-C/q/signal/panic, exit codes 0/130/128+n) and the real-clock 5:00 \u00b15 s runtime (B3) have no automated test or manual verification step; the test plan covers only fake-clock loop timing, CLI parsing and SimulationScreen copy.",
+        "location": "Testing section (bullets list Timeline, Crawl math, Golden, Determinism, Resize safety, Player with fake clock, Presenter, CLI)",
+        "category": "completeness",
+        "external": false,
+        "evidence": "None of the listed tests exercise restore(), the sync.Once path, signal-to-exit-code mapping, panic recovery or a real-time run. B3 is measured 'from the first frame to exit' in wall time, which a fake clock cannot attest. No smoke test (e.g. running under a pty and checking alt-screen exit sequences and exit status) is specified.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "No cross-platform build verification is specified: Windows is acknowledged as untested, but even a compile check (GOOS=windows/darwin go build/vet) is absent, so platform-specific code such as syscall.SIGHUP use and signal exit codes are unchecked for B1.",
+        "location": "Risks: \"Windows is not exercised in CI here; the design relies on tcell's documented Windows support.\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "B1 requires cross-platform; the spec defines no CI or cross-compile step. The 128+signal exit-code scheme and SIGHUP handling are Unix concepts whose Windows behavior is not described.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "CLI edge cases are unspecified: `--duration` combined with `--seek`, positional arguments, and `-h/--help` output and exit code.",
+        "location": "CLI section",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The CLI section defines each flag in isolation and says invalid seek prints usage and exits 2, but does not state precedence when `--duration` and `--seek` are both given, whether stray positional args are an error, or what `-h` does (the standard flag package prints usage; exit code behavior not stated).",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Behavior for the too-small card when only one dimension is short, and its text width at narrow widths, is unspecified beyond clipping; at widths under ~42 columns the 'needs at least 80x24 (now WxH)' message is truncated by clipping and the reported size becomes unreadable.",
+        "location": "Resize and small terminals: \"Below 80x24 the frame is a centered \\\"Lanternfall needs at least 80x24 (now WxH)\\\" card\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "CenterText clips silently; the message is ~42+ characters. No wrapping or shortened form is specified for very narrow terminals, and 'below 80x24' is ambiguous for e.g. 120x20 (presumably w\u003c80 OR h\u003c24, but not stated).",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 383,
+  "Instance": "Design#1/DesignRoast#1/RoastCoreScouts[completeness]"
+}

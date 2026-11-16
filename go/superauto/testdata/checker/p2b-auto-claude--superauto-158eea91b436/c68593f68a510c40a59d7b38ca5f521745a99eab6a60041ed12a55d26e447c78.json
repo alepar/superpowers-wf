@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Spec lines 544-549 (Testing, Terminal lifecycle pty sweep) run q/Ctrl-C/SIGINT/SIGTERM/SIGHUP cases under `script` and expect exit 0/0/130/143/129 with 'main screen, cursor visible'. The only TERM it names is TERM=dumb for the refusal case; no TERM is pinned for the lifecycle cases. Spec lines 447-449 say empty TERM is passed to tcell as is and, on Unix, an Init/create failure takes the 'cannot play here' exit 0 (also 465-466, 609). External fact verified: tcell terminfo.go (https://raw.githubusercontent.com/gdamore/tcell/v2.13.10/terminfo/terminfo.go) has in LookupTerminfo `if name == \"\" { ... return nil, ErrTermNotFound }`, with ErrTermNotFound documented as occurring when TERM is unset. `script` inherits TERM from its parent. Failure story: CI/agent shell with TERM unset -\u003e lifecycle runs hit the refusal path, exit 0 with no screen; the 130/143/129 checks fail (or the signal tests wait on a process that already exited), and any 'exit code + no garbage' check passes vacuously, so the restore guarantees (spec lines 110, 544-547) go unexercised. Result depends on the caller's environment. Fix is one line: pin TERM=xterm-256color for the lifecycle cases (and assert the playback actually started). Not blocking: failure is mostly loud, test-plan precision only. Note: I fetched v2.13.10 raw file; the cited function name loadDynamicTerminfo did not appear in the fetch, but the empty-name ErrTermNotFound behavior did."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4023,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000008]/RoastPanelSeats[reproduce]"
+}

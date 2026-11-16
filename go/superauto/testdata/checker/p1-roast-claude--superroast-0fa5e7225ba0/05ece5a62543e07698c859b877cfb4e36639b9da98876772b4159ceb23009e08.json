@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "(a)/(b) Spec section 'When events are loaded' states startup loading 'turns malformed content into a startup error', and 'Errors: Load returns one error naming the offending file ... any load error fails startup'. A missing closing ---, a line without ': ', or a file not starting with --- is malformed content, so the failure behavior is specified; the enumerated errors are examples, not an exhaustive list. (c)/(d) Content is embedded via go:embed from files authored in this repo (a fixed, small set of fictional events), not user-uploaded or runtime-edited. A CRLF/BOM file would fail deterministically at go test (site tests build from the embedded files) or first startup, before release, which is exactly the fail-fast tradeoff the spec chose over request-time 500s. It is a one-file fix in the repo, not a production outage vector. CR/BOM tolerance is a parser implementation detail, not a requirement or contract the spec or idea text sets; the finding itself concedes the impact is speculative. At most a documentation suggestion."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 788,
+  "Instance": "Roast#1/RoastJudges[f13]/RoastPanelSeats[refute]"
+}

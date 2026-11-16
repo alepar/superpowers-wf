@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Spec lines 335-340 (Middleware 1): accessLog is outermost and 'After the request it logs one line'; nothing says the log is deferred. Lines 345-346 (Middleware 3): recoverPanic 'treats http.ErrAbortHandler as a deliberate abort and re-panics it'. Chain order (line 191): accessLog -\u003e securityHeaders -\u003e recoverPanic. Walk-through: a handler panics http.ErrAbortHandler; recoverPanic re-panics; the panic unwinds through securityHeaders and accessLog; a straight-line log call after next.ServeHTTP (the natural reading of 'after the request') never runs; no line is written. That contradicts B14 (line 79) 'One access-log line per request'. The spec neither exempts aborts from B14 nor mandates a defer; the test list (line 395-396) covers only the recovered-panic 500 path. Mechanism is real but narrow: no page handler in this site aborts, and 500 rendering goes through a buffer (spec calls the post-start case practically unreachable), so impact is low. Fix is one sentence: log from a defer, status as recorded."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 711,
+  "Instance": "Roast#1/RoastJudges[f000000012]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "External fact verified by fetching https://raw.githubusercontent.com/golang/go/master/src/net/http/fs.go: serveContent's invalid-range path (errNoOverlap, default branch) calls serveError(w, err.Error(), StatusRequestedRangeNotSatisfiable), and serveError calls Error(w, text, code), i.e. a plain-text 416. serveFile/serveContent also emit plain-text 500s (seek failure, sizeFunc failure, negative size) and 403/500 via toHTTPError. Spec side: section 'Stylesheet and cache busting' pre-checks only a trailing '/' and fs.Stat missing-file, then delegates to http.FileServerFS; nothing handles errors raised after delegation. Walk: (1) request GET /static/site.css with 'Range: bytes=99999999-' ; (2) both pre-checks pass; (3) FileServerFS answers plain-text '416 ...' with no site layout; (4) this contradicts the spec's own Key abstractions line 'no static error response bypasses the renderer' (and renderError being 'the only producer' of error pages for 400/403/404/500 is not at issue since 416 is outside that set). Security headers (B13) and access log still apply because they are middleware, so no stated human requirement is violated: B11 mandates the layout only for 404 and 500 pages, and every 404 does use it. The defect is an overclaim in the spec's invariant sentence, not a missing requirement. Fix is a wording change (say 'no static 404 bypasses the renderer') or accept plain-text 416 explicitly."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1368,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000026]/RoastPanelSeats[reproduce]"
+}

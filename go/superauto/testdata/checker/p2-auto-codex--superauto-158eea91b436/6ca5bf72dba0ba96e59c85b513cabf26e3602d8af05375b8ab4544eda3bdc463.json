@@ -1,0 +1,26 @@
+{
+  "State": "super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "findings": [
+      {
+        "claim": "The synchronous presentation contract permits a finite slow write to exceed the film's five-second runtime tolerance and defer quit handling until that write returns.",
+        "location": "Film clock, first frame, and seek (lines 110); Resize and output budget (line 172); Presenter lifecycle",
+        "category": "domain:terminal-ui",
+        "external": false,
+        "evidence": "The baseline requires 5:00 \u00b15 seconds from first frame to exit and clean q/Ctrl-C exit at any time. The design says to 'fully write' each frame synchronously, re-read time only 'after each rendering and presentation', and accepts 'at most that call's delay' while excluding only a 'permanently stalled output descriptor'. A finite write beginning at film time 299 seconds and returning 10 seconds later already exits beyond 305 seconds before restoration costs; a queued quit cannot be acted on by that same playback goroutine during the write. There is no bound on the accepted finite delay, no cancellation contract for writes, and no throughput threshold defining supported slow terminals. A fake test that advances time inside a finite presentation can demonstrate this without a permanently stalled descriptor.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Monochrome playback assumes inherited terminal text attributes are usable, but initialization never establishes a known rendition state.",
+        "location": "Monochrome and terminal modes (lines 176 and 180); Presenter cached style",
+        "category": "domain:terminal-ui",
+        "external": true,
+        "evidence": "Initialization is specified as raw input, Windows VT enable, alternate screen, clear, and cursor hide; styling is reset only during cleanup 'when used'. Monochrome emits no color SGR, and there is no initial attribute normalization or inherited-style acceptance test. Microsoft's VT documentation states that formatting affects 'all future writes' and defines SGR 0 as returning attributes to defaults: https://learn.microsoft.com/en-us/windows/console/console-virtual-terminal-sequences#text-formatting . Thus a caller that launches the program with identical foreground/background attributes can leave monochrome glyphs unreadable; suppressing new colors alone does not establish visible default text. Specify initialization of text attributes and its compatibility with the no-color-byte assertion, then exercise an inherited nondefault rendition.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 450,
+  "Instance": "Design#1/DesignRoast#1/RoastExtraScouts[domain:terminal-ui]"
+}

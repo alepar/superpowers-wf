@@ -1,0 +1,115 @@
+{
+  "State": "super-code/FinalRev",
+  "Output": {
+    "checks": [
+      {
+        "name": "go vet ./... (linux, windows, darwin amd64)",
+        "result": "pass"
+      },
+      {
+        "name": "gofmt -l . (no unformatted files)",
+        "result": "pass"
+      },
+      {
+        "name": "go mod tidy -diff (no drift); tcell v2.13.10 is the only direct non-stdlib dependency, imported only in internal/screen (B1)",
+        "result": "pass"
+      },
+      {
+        "name": "cross-compile main for windows and darwin, film test binary for arm64 (B1)",
+        "result": "pass"
+      },
+      {
+        "name": "go test ./... at reviewed head dba8af5 (reviewer-local run, not the caller's sweep)",
+        "result": "pass"
+      },
+      {
+        "name": "B2/B3/B9 player.Run deadline loop: t from monotonic clock, missed deadlines skipped, never sleeps past film end, last frame at Duration-1ns; evidence pty run --seek 4:50 exits in 10.0 s rc 0 restored",
+        "result": "pass"
+      },
+      {
+        "name": "B4-B8, B15 scene content traced from film.Render timeline table through drawTitle, drawCrawl, drawStarfield, drawMurk, drawLanternfall, drawClose; every scene non-blank at 80x24 at a mid-scene time",
+        "result": "pass"
+      },
+      {
+        "name": "B10 resize: Session.events calls Sync on EventResize, Run asks Size every frame, Present clips; Render deterministic and panic-free for all scenes every 250 ms at 1x1, 79x23, 80x24, 81x25, 133x41, 200x60, 300x100, 80x200, 400x24 (virtual overlay test, no repo write)",
+        "result": "pass"
+      },
+      {
+        "name": "B11 q / Esc / raw Ctrl-C / SIGINT / SIGTERM / SIGHUP: single Quit reason reaches exitFor; Restore is sync.Once and runs before exit or re-panic; evidence/lf2-eoe.12/pty-sweep.log 0/0/130/143/129 restored",
+        "result": "pass"
+      },
+      {
+        "name": "B12 NO_COLOR and \u003c8-color terminfo degrade to monochrome (chooseMode, cellStyle; pty NO_COLOR run has no color SGR)",
+        "result": "pass"
+      },
+      {
+        "name": "B12 literal TERM=dumb degrades to monochrome",
+        "result": "fail"
+      },
+      {
+        "name": "B13 --seek m:ss/mm:ss parsing and --duration prints 5:00 (TestParseSeek, TestBinaryDuration)",
+        "result": "pass"
+      },
+      {
+        "name": "B14 tests cover timeline, SceneAt, crawl perspective math properties and golden frames rendered into canvas.Canvas",
+        "result": "pass"
+      },
+      {
+        "name": "Golden stability across architectures: FMA-sensitive margins in Pell shading (min 7.8e-4) and beam wedge edges (min 4.5e-5 rad) at the golden frames far exceed float rounding",
+        "result": "pass"
+      },
+      {
+        "name": ".gitattributes keeps internal/film/testdata goldens byte-exact (git check-attr text reports 'unspecified')",
+        "result": "fail"
+      },
+      {
+        "name": "Ledger triage (minor deferred, parked, Recurring, BLOCKED-AUTH lines)",
+        "result": "pass"
+      },
+      {
+        "name": "Full-suite sweep of the integration branch",
+        "result": "not checked: sweep deferred to the caller (ledger 'SWEEP DEFERRED (caller-owned)', no sweep input)"
+      },
+      {
+        "name": "Windows runtime behavior (console resize, signals, Ctrl-C)",
+        "result": "not checked: no Windows host; cross-compilation and GOOS=windows vet only"
+      }
+    ],
+    "findings": [
+      {
+        "severity": "Blocking",
+        "path": "internal/screen/session.go",
+        "title": "B12: TERM=dumb refuses to play instead of degrading to monochrome",
+        "detail": "Baseline row B12: \"Works without color (NO_COLOR or a dumb terminal) by degrading to monochrome.\" Human scope changes: none. At head dba8af5 (unchanged since round 1), screen.New returns \u0026CannotPlayError{Reason: \"TERM=dumb\"} before creating any tcell screen when TERM == \"dumb\"; main prints `lanternfall: cannot play here (TERM=dumb)` and exits 0 (evidence/lf2-eoe.12/pty-sweep.log 'TERM=dumb' line, and TestBinaryCannotPlay/TestNewTermDumbIsCannotPlay assert it). The row pairs NO_COLOR with 'a dumb terminal' as the two ways the film must still play in monochrome; the spec's narrowing of 'dumb terminal' to 'terminfo with \u003c8 colors' cannot lower a baseline row. Expected fix: when TERM=dumb and stdin/stdout are terminals, play in monochrome by driving tcell with a minimal cursor-addressable entry (for example vt100 or ansi, which round 1 measured playing 4:55-\u003e5:00 in 5.1 s) with the color mode forced to mono; update TestNewTermDumbIsCannotPlay, TestBinaryCannotPlay's 'dumb' case and the pty sweep to expect a monochrome run with no color SGR. If the design's concern about non-addressable consoles (Emacs M-x shell) should win, that needs a human scope change row, not a code-side reinterpretation."
+      },
+      {
+        "severity": "Should-fix",
+        "path": ".gitattributes",
+        "title": "testdata -text pattern does not cover internal/film/testdata goldens",
+        "detail": ".gitattributes is `testdata/** -text`. A pattern with a slash is anchored to the .gitattributes directory, so it matches only a root-level testdata/. `git check-attr text -- internal/film/testdata/golden/close-card.txt` reports `text: unspecified` (vs `unset` for testdata/x.txt). On a Windows checkout with core.autocrlf=true the goldens get CRLF and every assertGolden comparison in internal/film fails byte for byte, breaking the spec's 'line endings never change' guarantee and `go test ./...` on a supported platform (B1, B14). Fix: `**/testdata/** -text` (or `internal/film/testdata/** -text`), confirmed with git check-attr."
+      },
+      {
+        "severity": "Nit",
+        "path": "internal/film/lanternfall.go",
+        "title": "Hollow Fleet hunters and Kettle change color between scenes",
+        "detail": "Hunters are cold violet (150,110,230) in starfield.go (hunterTint) and murk.go (murkHunterInk) but red (190,90,90) as hunterInk in lanternfall.go; the Kettle is amber (kettleTint), cream (murkKettleInk) and grey-white (kettleInk) across the three scenes. These are per-task palettes kept apart by the integration fix 52423ff. Consider one shared hunter ink and Kettle ink in sprites.go."
+      },
+      {
+        "severity": "Nit",
+        "path": "internal/film/lanternfall.go",
+        "title": "Pell and beam geometry skip the spec's explicit float64 rounding rule",
+        "detail": "The spec requires wrapping every product feeding a floor, rounding or threshold in an explicit float64(...) 'the same rule applies to ... the Pell disc and beam geometry'. lanternfall.go does not: shade() computes `nx*lightDir[0]+ny*lightDir[1]+nz*lightDir[2]`, `0.06 + 0.94*d` and `int((1-b)*float64(len(shadeRamp)-1) + 0.5)`, and beamCenter computes `beamLo + (beamHi-beamLo)*(...)`, all fusable into FMA on arm64. Measured margins at the golden frames (shade 7.8e-4, beam edge 4.5e-5 rad) make a golden flip practically impossible today, so this is conformance only; wrap those expressions as crawlmath.go and noise.go do."
+      },
+      {
+        "severity": "Nit",
+        "path": "internal/film/timeline_test.go",
+        "title": "No film-level determinism, seek-independence and all-scene resize-safety test",
+        "detail": "The spec's Testing section asks for: rendering the same t twice is byte-identical, rendering t directly equals rendering it after other frames, and every scene rendered at 1x1, 79x23, 80x24, 200x60 and odd sizes without panics. TestRenderFillsBlackAndAnySize only samples t in {-1s, 0, 3:00, 5:00, 10:00} at sizes up to 120x40 (title, lanternfall, close); only lanternfall and starfield have their own large-size tests. A reviewer-run overlay test over the whole film every 250 ms at nine sizes passed, so behavior is correct; add that sweep to timeline_test.go to guard against hidden state or index math in crawl, murk and close."
+      }
+    ],
+    "notes": "Sweep deferred: the ledger records `Sweep: SWEEP DEFERRED (caller-owned)` and no sweep input was supplied, so no full-suite measurement of this branch exists yet; the caller runs it after this review. My own `go test ./...` at head dba8af5 passed (lanternfall, canvas, film, player, screen), but that is reviewer-local evidence, not the sweep. Head is unchanged since FinalRev#1, so both of its must-fix findings (B12 TERM=dumb, .gitattributes anchoring) are re-reported with the same titles and re-verified independently (code path in screen.New; git check-attr). Ledger: 14 tasks complete and merged, no minor (deferred), parked, Recurring or BLOCKED-AUTH lines, so nothing to triage. Own review traced every baseline row from main.run through player.Run, film.Render and screen.Session; integration seams are sound (one Quit reason from keys, signals and event-goroutine panic; sync.Once Restore before exit or re-panic; Run never sleeps past film end; Render clamps local time and handles any size). The B3 full 0:00-\u003e5:00 wall-time run was measured by round 1 at 300.04 s under a pty; I did not repeat it. FYI, not a finding: with stdin redirected from /dev/null but a controlling tty present, tcell opens /dev/tty and the film plays; the spec treats the stdin check as a fast path only, so this is consistent with the design."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 2558,
+  "Instance": "Code#1"
+}

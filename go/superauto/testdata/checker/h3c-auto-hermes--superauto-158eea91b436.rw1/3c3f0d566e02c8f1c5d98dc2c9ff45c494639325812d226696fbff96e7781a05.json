@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Finding f31 claims exit codes for invalid CLI arguments are unspecified, hurting scriptability. Refuted via check (d) \u2014 immaterial. The spec defines exit codes for the scenarios its stated requirements care about: exit 1 for non-TTY (startup guard), exit 0 for normal end, exit 130 for Ctrl-C. No requirement (B1-B6) or acceptance criterion demands documented error exit codes for argument-parsing failures. A script passing bad arguments receives a non-zero exit code (Go's flag/stdlib convention), fulfilling the expected 'failure' signal. Distinguishing 'bad argument' from 'crash' at the exit-code level is not needed by any stated requirement. A belief the spec 'should document this' is a documentation suggestion, not a confirmed gap. Checks (b) and (c) also support: the spec's contract is about film-playback features, not a comprehensive error-code taxonomy, and documenting per-flag error exit codes is beyond the spec's scope of a 5-minute terminal film player."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2269,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000031]/RoastPanelRefute[refute]"
+}

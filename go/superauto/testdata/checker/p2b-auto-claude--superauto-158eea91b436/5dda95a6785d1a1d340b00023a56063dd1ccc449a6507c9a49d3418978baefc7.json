@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Spec Testing 'Terminal lifecycle (pty, integration sweep)' says scripted pty runs check that q, raw Ctrl-C (byte 0x03), SIGINT, SIGTERM, SIGHUP exit 0, 0, 130, 143, 129. Startup order (Startup steps 2-3) installs signal.Notify for SIGINT before tcell Init() (raw mode); the 0x03-as-key path (step 5, KeyCtrlC -\u003e quit, exit 0) exists only after Init and the event goroutine start. The spec states no readiness handshake (e.g. waiting for the alternate-screen sequence on the pty) before the test writes 0x03 (grep for pty/alternate/readiness finds none in Testing). If the byte lands while ISIG is still set, the line discipline raises SIGINT, the handler closes quit with a signal reason, and the run exits 130 instead of the asserted 0. External grounding: man7 termios(3) fetched: 'VINTR ... Send a SIGINT signal. Recognized when ISIG is set, and then not passed as input.' and ISIG: 'When any of the characters INTR, QUIT, SUSP, or DSUSP are received, generate the corresponding signal.' So the test is timing-dependent as claimed. Materiality is limited: it is a test-plan underspecification (an implementer would plausibly wait for output), and the real-user startup case is harmless and still satisfies B11 (clean exit, terminal restored). Hence Nit: add a one-line sync point to the pty test."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4431,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000024]/RoastPanelSeats[reproduce]"
+}

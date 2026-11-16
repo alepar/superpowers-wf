@@ -1,0 +1,321 @@
+{
+  "State": "super-design/CoverageReview",
+  "Output": {
+    "requirements": [
+      {
+        "id": "R1",
+        "tasks": [
+          "hb5-jme.10",
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R2",
+        "tasks": [
+          "hb5-jme.4",
+          "hb5-jme.7",
+          "hb5-jme.8",
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R3",
+        "tasks": [
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R4",
+        "tasks": [
+          "hb5-jme.8"
+        ]
+      },
+      {
+        "id": "R5",
+        "tasks": [
+          "hb5-jme.2",
+          "hb5-jme.8"
+        ]
+      },
+      {
+        "id": "R6",
+        "tasks": [
+          "hb5-jme.2",
+          "hb5-jme.8"
+        ]
+      },
+      {
+        "id": "R7",
+        "tasks": [
+          "hb5-jme.2",
+          "hb5-jme.8"
+        ]
+      },
+      {
+        "id": "R8",
+        "tasks": [
+          "hb5-jme.1",
+          "hb5-jme.2",
+          "hb5-jme.8"
+        ]
+      },
+      {
+        "id": "R9",
+        "tasks": [
+          "hb5-jme.1"
+        ]
+      },
+      {
+        "id": "R10",
+        "tasks": [
+          "hb5-jme.4",
+          "hb5-jme.8"
+        ]
+      },
+      {
+        "id": "R11",
+        "tasks": [
+          "hb5-jme.4"
+        ]
+      },
+      {
+        "id": "R12",
+        "tasks": [
+          "hb5-jme.7"
+        ]
+      },
+      {
+        "id": "R13",
+        "tasks": [
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R14",
+        "tasks": [
+          "hb5-jme.3",
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R15",
+        "tasks": [
+          "hb5-jme.3",
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R16",
+        "tasks": [
+          "hb5-jme.3",
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R17",
+        "tasks": [
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R18",
+        "tasks": [
+          "hb5-jme.3",
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R19",
+        "tasks": [
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R20",
+        "tasks": [
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R21",
+        "tasks": [
+          "hb5-jme.4",
+          "hb5-jme.5",
+          "hb5-jme.6",
+          "hb5-jme.7",
+          "hb5-jme.8",
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R22",
+        "tasks": [
+          "hb5-jme.4",
+          "hb5-jme.6",
+          "hb5-jme.7",
+          "hb5-jme.8",
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R23",
+        "tasks": [
+          "hb5-jme.6"
+        ]
+      },
+      {
+        "id": "R24",
+        "tasks": [
+          "hb5-jme.6"
+        ]
+      },
+      {
+        "id": "R25",
+        "tasks": [
+          "hb5-jme.4"
+        ]
+      },
+      {
+        "id": "R26",
+        "tasks": [
+          "hb5-jme.5",
+          "hb5-jme.6",
+          "hb5-jme.9",
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R27",
+        "tasks": [
+          "hb5-jme.4",
+          "hb5-jme.7",
+          "hb5-jme.8",
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R28",
+        "tasks": [
+          "hb5-jme.5",
+          "hb5-jme.10",
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R29",
+        "tasks": [
+          "hb5-jme.4",
+          "hb5-jme.5"
+        ]
+      },
+      {
+        "id": "R30",
+        "tasks": [
+          "hb5-jme.3",
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R31",
+        "tasks": [
+          "hb5-jme.3",
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R32",
+        "tasks": [
+          "hb5-jme.10",
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R33",
+        "tasks": [
+          "hb5-jme.10",
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R34",
+        "tasks": [
+          "hb5-jme.7",
+          "hb5-jme.8",
+          "hb5-jme.9",
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R35",
+        "tasks": [
+          "hb5-jme.9",
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R36",
+        "tasks": [
+          "hb5-jme.4",
+          "hb5-jme.5",
+          "hb5-jme.8",
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R37",
+        "tasks": [
+          "hb5-jme.5",
+          "hb5-jme.6",
+          "hb5-jme.9",
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R38",
+        "tasks": [
+          "hb5-jme.2",
+          "hb5-jme.8",
+          "hb5-jme.10"
+        ]
+      },
+      {
+        "id": "R39",
+        "tasks": [
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R40",
+        "tasks": [
+          "hb5-jme.3",
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R41",
+        "tasks": [
+          "hb5-jme.2"
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "type": "UNOWNED-SEAM",
+        "subject": "events.Load behavior on a missing or empty events directory vs. newTestServer(t, nil/empty map) and site.New",
+        "evidence": "hb5-jme.4 owns `newTestServer(t, eventFiles map[string]string)` (\"temp content dir with the given events/.md\"); hb5-jme.8 makes site.New load `Config.ContentDir + \"/events\"` and \"New returns the load error\"; hb5-jme.2 specifies Load errors for bad files but never states what Load does when the directory is absent or contains no .md files. Tests in hb5-jme.5, .6, .7 and .9 call newTestServer with no events of their own interest; once hb5-jme.8 merges, if newTestServer does not create events/ for an empty map, or if Load (e.g. via os.ReadDir) errors on a missing dir, every one of those suites fails at construction, and nobody's acceptance line catches it until the integration sweep. The empty-store home page (zero events) is likewise unspecified.",
+        "proposedFix": "Contract it in hb5-jme.2 and hb5-jme.4: Load on an existing empty directory returns an empty Store and no error (test); newTestServer always creates \u003ctmp\u003e/events even for a nil/empty map. Optionally hb5-jme.8: GET / with zero events still returns 200 with the welcome text (test)."
+      },
+      {
+        "type": "GAP",
+        "subject": "R25",
+        "evidence": "R25 requires the stylesheet query string to change when site.css content changes. hb5-jme.4's only test is \"Layout references `/static/site.css?v=` followed by 12 hex chars\", which a hard-coded constant would pass; no acceptance line asserts the value is derived from the embedded site.css bytes, and hb5-jme.6 (which rewrites site.css) consumes CSSURL without checking it tracks the new content.",
+        "proposedFix": "Add to hb5-jme.4: test asserts the v= value equals the first 12 hex chars of sha256 of the embedded static/site.css bytes (so any content change by hb5-jme.6 changes the URL)."
+      }
+    ],
+    "needsSpec": [],
+    "notes": "Round 2 check of ledger C1-C10: each applied fix is reflected in the task lines (go.mod consumes lines; page ownership moved to .7/.8/.9 with boundary contract hb5-jme.4; section constants owned by .4; nav-highlight 'and no other' lines; 422/400 no-write assertions; cap-\u003eparse-\u003e400-\u003eCSRF order with oversized-body test; repo-root sample load test; 422 token resubmit test; method/action assertion; static 404 via renderError with headers). None opened a new gap that I could find. End-to-end thin path (cmd/harbor -\u003e site.New -\u003e chain -\u003e mux -\u003e handlers -\u003e render/layout) is covered by .10 + .4 + .5 + pages, verified by .11. No orphans: every leaf maps to baseline rows; .4 and .11 are seam/sweep tasks. R32 is a non-goal with no producer needed; .10 'flags and wiring only' and .11 baseline sweep are the nearest checks. No R-new proposed."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 197,
+  "Instance": "Design#1"
+}

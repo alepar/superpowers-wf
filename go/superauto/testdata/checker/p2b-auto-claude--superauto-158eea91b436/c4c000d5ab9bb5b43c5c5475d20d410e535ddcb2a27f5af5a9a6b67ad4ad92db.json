@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "All premises are internal and check against the spec. yh=h/5, yb=h-1, R=yb-yh, v=R/12, dFar=42v-(N-1), zFar=1+dFar/R, N=16, row z=R/(y-yh), d=(z-1)R, and blank where z\u003ezFar. I recomputed them. At 80x24 R=19, zFar=3.711, and the topmost drawn row is y=10 (row 9 has z=3.8\u003ezFar), with d=41.17. Line 15 leaves it at t=(16+41.17)/1.583=36.1 s local. At 120x40 R=31, zFar=4.016, top row y=16, d=89.1, and the last line is gone at 40.7 s. Lower rows have smaller d, so they show line 15 earlier and nothing can show it after that. The crawl text ends in non-blank 'fly....'. So the screen is blank from about 36.1 to 44 s local (film 0:42-0:50, about 8 s at the 80-col minimum). The spec's own stated intent is that text recedes until 42 s and then fades over 42-44 s. The listed tests ('on no row from 42 s', 'b=0 for z\u003e=zFar') pass trivially and would not catch this. The derivation is discretization-blind, so it misses its own stated goal and the dead time depends on terminal size. This is a spec defect against stated intent, not an accepted tradeoff. Fix: derive zFar or v from the topmost drawn row, and assert a non-blank row at local 41 s at 80x24 and 120x40."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1590,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000002]/RoastPanelSeats[ground]"
+}

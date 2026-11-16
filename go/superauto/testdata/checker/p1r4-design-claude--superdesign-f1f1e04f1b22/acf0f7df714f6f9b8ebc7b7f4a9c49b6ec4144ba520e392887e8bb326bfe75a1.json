@@ -1,0 +1,44 @@
+{
+  "State": "super-design/super-roast/RoastDedupe",
+  "Output": {
+    "groups": [
+      {
+        "ids": [
+          0,
+          2
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 1,
+        "mergedClaim": "The spec says a bad Content-Type (and an oversized body under any Content-Type) makes r.ParseForm() fail and yields a 400, but net/http's ParseForm returns no error for a well-formed non-urlencoded Content-Type (text/plain, multipart/form-data or a missing header) and never reads the body in those cases, so such POSTs fall through to the CSRF check and get 403, making the stated 400 outcome and any test built on it wrong."
+      },
+      {
+        "ids": [
+          1,
+          3,
+          6
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 2,
+        "mergedClaim": "Because the revised inline pipeline splits links out first and applies emphasis only within each text segment, emphasis that wraps or spans a link (e.g. `**[Book tickets](https://...)**`) can never match and renders as literal asterisks around the link, and no test covers the combination."
+      },
+      {
+        "ids": [
+          5
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 3
+      },
+      {
+        "ids": [
+          4
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 4
+      }
+    ],
+    "notes": "7 findings into 4 groups. 0+2 share the ParseForm/Content-Type root claim; 1+3+6 share the emphasis-around-link root claim. 5 is at the same Markdown converter location but a different root claim (unsupported constructs vs stated algorithm), so it stays separate. 4 is a scoping gap in the every-response guarantee for server-generated responses."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1620,
+  "Instance": "Design#1/DesignRoast#2"
+}

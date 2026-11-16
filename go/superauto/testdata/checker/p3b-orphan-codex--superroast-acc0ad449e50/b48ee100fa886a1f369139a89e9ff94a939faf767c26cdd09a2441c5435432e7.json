@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The external terminal premise is grounded: fetched https://invisible-island.net/xterm/ctlseqs/ctlseqs.html, which states \"LF        Line Feed or New Line\" and \"TAB       Horizontal Tab\" and documents ESC control sequences. However, the load-bearing internal premise that the contract admits these values as Cell.ch fails. After reading the entire spec and searching control/printable/valid/glyph/rune/opaque/reject/replacement/escape/newline/text equivalents, the Cell contract at line 78 explicitly requires \"one visible glyph with zero-width diacritics\"; lines 21 and 72 assign scene renderers glyph selection and describe cells as glyph values. A newline, tab, or escape is not a visible glyph. The standard rune storage type does not broaden that semantic contract to all representable integers. Buffer explicitly stores caller-selected runes without glyph interpretation (line 127), consistent with this precondition. The spec defines no arbitrary source-text ingestion requirement or promise to preserve the grid for invalid glyph inputs. Requiring rejection/replacement for values outside this contract adds robustness beyond its stated scope; the finding does not demonstrate a material gap for valid cells."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 687,
+  "Instance": "Roast#1/RoastJudges[f000000018]/RoastPanelSeats[ground]"
+}

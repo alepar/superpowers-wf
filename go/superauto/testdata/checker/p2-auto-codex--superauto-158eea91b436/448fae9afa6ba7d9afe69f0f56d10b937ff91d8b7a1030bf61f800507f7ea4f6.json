@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Read the complete named spec and searched size/dimension/resize, transient errors, clipping, bounds, and skipping mechanisms. Line 170 explicitly reuses the last valid dimensions after zero-size or failed queries; lines 247 and 255 repeat that policy. The same line requires the final physical column remain unused, line 260 forbids Presenter from using it, and line 195 requires resize tests to exclude unsafe last-column output. With cached width 120 and actual width 80, cached usable columns 1..119 include actual final column 80 and columns beyond it; cached height 40 likewise exceeds actual height 24. Frame clipping (102, 215) only clips to the supplied cached geometry, and resize cache invalidation (172, 262) supplies no mechanism to detect the unobserved shrink. The acceptance row at 195 contains successful size transitions but no failed query during shrink. This is an internal conflict with physical-output bounds and B10 resize correctness, rather than a demand for extra scale or an excluded OS-stall guarantee. Reuse is prescribed but its violation of those bounds is not acknowledged as an accepted exception. A later successful query repairs future frames, not the intervening output."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 646,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000005]/RoastPanelSeats[ground]"
+}

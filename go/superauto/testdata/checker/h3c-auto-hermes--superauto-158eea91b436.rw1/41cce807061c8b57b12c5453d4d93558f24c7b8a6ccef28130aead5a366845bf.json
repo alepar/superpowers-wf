@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding claims the spec does not define how sprite ASCII-art data is represented or embedded. The REPRODUCE demonstration breaks down at the final step against stated requirements.\n\n**Strongest demonstration attempted:**\n1. The spec describes Sprite as holding \"glyph grid, per-cell colour palette key, and transparency key character\" (\u00a7Key abstractions, Sprite, lines 453\u2013458) and says ships are \"ASCII art grids with a colour mask and a transparency key\" (\u00a72 Ship flyby, line 197).\n2. Sprites are \"composited by the scene renderer onto the cell buffer using the transparency key\" (\u00a7Key abstractions, Sprite, line 457).\n3. The spec says \"loaded at startup from embedded data\" (\u00a7Key abstractions, Sprite, lifecycle, line 458) and names the module \"sprite.go \u2014 ship sprite loader, compositor\" (\u00a7Module structure, line 103).\n4. To implement the loader, a developer needs to decide the actual Go representation: e.g. `[][]rune` + a parallel colour map + a `rune` transparency key; the data stored as `//go:embed` files, raw string literals in source, or const arrays. The spec doesn't mandate any one format.\n5. The spec explicitly says Sprite \"hides: the sprite data format\" (line 456) \u2014 this is an intentional abstraction boundary, not an omission.\n\n**Breakdown at the final step:** No stated requirement (B1\u2013B6, lines 52\u201357) is contradicted by an underspecified sprite data format. Requirement B1 requires timed playback; B6 requires tests. The sprite format is an implementation detail behind an intentionally hidden abstraction boundary. Different implementers can choose different representations without any stated requirement being violated. The design spec describes what the Sprite holds and how it integrates into the scene pipeline, which is the appropriate level for a design specification. The finding's \"completeness\" concern is not material \u2014 the spec has enough information for implementation."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1277,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000003]/RoastPanelSeats[reproduce]"
+}

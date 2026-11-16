@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The complete spec contains no exception for protocol/parser rejections: B13 says security headers on \"every response\" and B14 says \"One access-log line per request\"; Human scope changes is \"none\", and Out of scope excludes other features, not malformed requests. Concrete failure: (1) Configuration and startup serves srv.Handler() using http.Server with ReadHeaderTimeout; Key decisions and Middleware place accessLog/securityHeaders only in that handler. (2) A client sends GET / HTTP/1.1 followed by an empty header block, with no Host. (3) Official Go 1.22 source fetched at https://raw.githubusercontent.com/golang/go/go1.22.0/src/net/http/server.go, lines 954-958, rejects it with `return nil, badRequestError(\"missing required Host header\")`. Lines 1841-1879 write the error directly on c.rwc and return, before `serverHandler{c.server}.ServeHTTP(w, w.req)` at line 1909. The source's errorHeaders contains only Content-Type and Connection, so none of B13's three headers is sent; accessLog is never called, so B14's line is absent. Oversized headers likewise take the direct 431 branch at lines 1849-1858. (4) Security headers middleware claims its pre-router placement makes every response carry the headers, which does not cover this path. Testing exercises the handler and explicitly rejects end-to-end tests because httptest exercises the same handler main serves, leaving this boundary untested. This completes a contradiction against the literal stated requirements, rather than imposing additional guarantees. Clarify the requirements to cover requests dispatched to the application and explicitly record server-generated rejection behavior; a raw-connection listener test can establish that boundary without launching go run. The site itself remains usable, so this is Should-fix rather than Blocking."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 516,
+  "Instance": "Roast#1/RoastJudges[f000000010]/RoastPanelSeats[reproduce]"
+}

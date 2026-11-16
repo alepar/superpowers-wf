@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding claims 'tcell's PollEvent() blocks until input arrives, conflicting with the spec's non-blocking per-frame input read requirement.' This is based on tcell v2's PollEvent() API, which was REMOVED in tcell v3. The spec uses 'github.com/gdamore/tcell/v3' (Go module path, latest v3.4.0). In tcell v3, the event channel is exposed via EventQ() \u2014 a buffered Go channel (cap 128, from tscreen.go: `t.eventQ = make(chan Event, 128)`). Non-blocking reads are standard Go: `select { case ev := \u003c-s.EventQ(): ... default: ... }`. The tcell v3 CHANGESv3.md explicitly documents this: 'The event channel is now directly exposed via EventQ, and events may be read from or written directly to the channel in the standard Go fashion. This should help applications that want to integrate into select statements (e.g. for timed key presses).' (https://github.com/gdamore/tcell/blob/main/CHANGESv3.md#events-postevent-pollevent-channelevents). PollEvent was removed: 'The ChannelEvents, PollEvent, PostEvent, and PostEventWait functions are removed' (ibid). For Screen.Size(): it returns cached `t.w, t.h` values (tscreen.go: `func (t *tScreen) Size() (int, int) { t.Lock(); w, h := t.w, t.h; t.Unlock(); return w, h }`). These are updated by the resize() method which calls `t.tty.WindowSize()` (a real OS ioctl) on SIGWINCH. This is functionally equivalent to the spec's 'Re-query terminal size each frame' \u2014 the Size() call returns the most recent OS ioctl result, updated asynchronously by the terminal driver. The finding's core claim rests on a removed API (PollEvent in tcell v2) and overlooks tcell v3's EventQ() channel, which directly supports non-blocking reads via Go's select/default pattern. The spec's requirement is entirely achievable. The finding is not material."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1345,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000008]/RoastPanelSeats[reproduce]"
+}

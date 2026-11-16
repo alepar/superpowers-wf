@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Embed facts are accurate (fetched https://pkg.go.dev/embed: 'each pattern in a //go:embed line must match at least one file or non-empty directory'; 'files with names beginning with . or _ are excluded' unless all: prefix). But the finding is immaterial against the spec. (1) Spec Layout mandates 'at least four sample events (so three newest is observable)', so content/events is never empty in the shipped binary; a build break on emptying it is a loud, immediate compile error, which is consistent with 'bad content fails startup'. (2) Spec Testing and Embedded-vs-disk sections explicitly say narrow cases use fstest.MapFS via the Config.Files fs.FS seam, which is exactly how the empty-state line is exercised; the empty state is defensive for the Catalog/handler logic, not a shipped scenario the spec promises. (3) The _/. skip is a negligible edge: a '_draft.md' is dropped (arguably desirable, a de facto draft convention) and would otherwise be a slug-regex load error anyway. At most a one-line documentation note; not a gap in requirements, contract or scope."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 841,
+  "Instance": "Roast#1/RoastJudges[f15]/RoastPanelSeats[refute]"
+}

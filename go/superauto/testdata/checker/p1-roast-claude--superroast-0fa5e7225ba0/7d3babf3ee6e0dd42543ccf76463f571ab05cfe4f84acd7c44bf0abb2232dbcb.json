@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Load-bearing premise fails. The spec (Templates and rendering) prescribes template.Must(layout.Clone()).ParseFS(...). Must wraps only the call inside its parentheses, layout.Clone(), whose signature is (*Template, error) (checked with `go doc html/template Template.Clone` and `go doc html/template Must`, go1.26.0). Clone errors only if the layout was already executed, which cannot happen during New. ParseFS is called on the result of Must, outside it, and returns (*Template, error) as an ordinary error. So a broken page template or a missing template name makes ParseFS return an error, which New can wrap and return as the spec requires. It does not panic. The finding misreads where Must's parentheses close. The spec is consistent: New returns an error and main logs it and exits 1. At worst the spec is slightly ambiguous about whether the ParseFS error is checked, but it does not prescribe a panic path. Evidence came from the local Go toolchain docs, not the web, and the signatures are stable stdlib API."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 762,
+  "Instance": "Roast#1/RoastJudges[f12]/RoastPanelSeats[ground]"
+}

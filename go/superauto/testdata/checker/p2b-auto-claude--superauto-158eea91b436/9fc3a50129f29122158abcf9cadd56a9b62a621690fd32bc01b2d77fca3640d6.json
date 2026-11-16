@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Internal premises hold: spec Lifecycle step 1 (lines ~456-460) says /dev/null and NUL pass the ModeCharDevice fast path so 'the authoritative not-a-terminal signal is step 3's tcell failure'; Testing 'Terminal lifecycle' (~line 563) expects stdin from /dev/null to print the cannot-play/not-a-terminal line, exit 0, with no escape sequences. Spec nowhere adds another tty check or passes a tty to tcell (searched isatty, x/term, NewTerminfoScreenFromTty, Tty: only the forbidden-x/term note). External premise grounded in the pinned source, tcell v2.13.10 read locally at ~/go/pkg/mod/github.com/gdamore/tcell/v2@v2.13.10: tscreen_unix.go initialize() does `if t.tty == nil { t.tty, err = NewDevTty() }`, and tty_unix.go:174-176 `func NewDevTty() (Tty, error) { return NewDevTtyFromDev(\"/dev/tty\") }`. So tcell never looks at fd 0/1 on Unix; with a controlling terminal (including under `script`), Init succeeds for stdin=/dev/null and the film plays with escape sequences, contradicting the spec's stated authoritative signal and the pty sweep expectation. The same holds for stdout redirected to /dev/null. Windows part (CONIN$/CONOUT$) not independently checked but the Unix case suffices. Material because a stated behavior and a stated test cannot be met as designed; fix is small (use a real isatty check, pass a tty from std fds, or restate the test as no-controlling-tty/setsid)."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6331,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000001]/RoastPanelSeats[ground]"
+}

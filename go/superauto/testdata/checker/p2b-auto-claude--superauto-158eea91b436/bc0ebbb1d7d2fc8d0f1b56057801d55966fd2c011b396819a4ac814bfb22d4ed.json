@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises hold against the spec (lines 266-270, 304). L(y,t)=floor(s-d), so source line N-1 is shown while s-d is in [N-1,N). With dFar=42v-(N-1), at t=42 s-dFar=N-1, so any row with d in (dFar-1,dFar] (z\u003c=zFar, so not blanked) still shows line N-1. The correct bound is dFar=42v-N. Checked 80x24 (R=19, v=19/12, dFar=51.5, N=16): y=10 d=41.2, y=9 d=53.2, so no row falls in (50.5,51.5] and the tested sizes pass by grid luck, as claimed. I simulated heights 24..79 with N=16, sampling t=42.0..44.9 at 0.1 s: heights 29 and 30 violate 'last source line is on no row from local 42 s onward' (line 15 visible on y=11 / y=12 for 42.0-42.3 s). So the derivation does not guarantee the asserted property. Impact is small: at most ~0.6 s of one dim far-row line lingering at odd heights, and the tests are only at 80x24 and 120x40, so it does not fail there. Fix: dFar=42*v-N (zFar=4.5-N/R) or restate the property for the tested sizes."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4009,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000006]/RoastPanelSeats[ground]"
+}

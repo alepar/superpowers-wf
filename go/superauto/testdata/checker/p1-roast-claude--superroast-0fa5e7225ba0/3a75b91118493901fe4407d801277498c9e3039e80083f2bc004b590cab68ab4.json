@@ -1,0 +1,91 @@
+{
+  "State": "super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "domain:web-app-templating",
+    "findings": [
+      {
+        "claim": "The Markdown converter escapes the whole text with html.EscapeString before parsing inline spans, then says the link URL is attribute-escaped too. Taken literally, that double-escapes link URLs: a URL with '\u0026' becomes '\u0026amp;amp;', so query-string links break.",
+        "location": "Decision points \u003e Markdown subset: 'Inline syntax is processed after HTML-escaping the text with html.EscapeString' and 'The URL is attribute-escaped.'",
+        "category": "domain:web-app-templating",
+        "external": false,
+        "evidence": "The text is escaped first and the [text](url) spans are then found in that escaped text, so the extracted URL is already HTML-escaped. Escaping it again for the attribute turns '?a=1\u0026b=2' into 'href=\"?a=1\u0026amp;amp;b=2\"', which the browser reads as the literal 'a=1\u0026amp;b=2'. The spec does not say whether the URL is extracted from the raw source or the escaped text. The test list ('links') has no case with '\u0026' in the URL to catch this.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The link-scheme allow-list does not say how the scheme is detected: case, leading whitespace, embedded tab or newline, or entity-encoded colons. Under html/template this check is the only XSS guard for href, because template.HTML output is not URL-filtered.",
+        "location": "Decision points \u003e Markdown subset: 'Link URLs are allowed when they are http:, https:, mailto:, start with / or #, or are relative without a scheme. Any other scheme (for example javascript:) renders the link text alone'",
+        "category": "domain:web-app-templating",
+        "external": true,
+        "evidence": "html/template sanitises URL schemes only for values it interpolates. Content passed as template.HTML is emitted verbatim (see https://leapcell.io/blog/understanding-xss-protection-in-go-s-html-template and https://sourcery.ai/vulnerabilities/go-template-html-vulnerable: template.HTML bypasses escaping; the scheme check is the protection). The WHATWG URL parser lower-cases schemes and strips tabs and newlines inside URLs, so 'JavaScript:alert(1)' and 'java\u003cTAB\u003escript:alert(1)' both run as javascript:. The spec's 'relative without a scheme' test is not defined: is it 'contains no colon', url.Parse, or a case-sensitive prefix check? The planned tests list only a plain 'javascript:' link.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec claims that no mux default reaches the client, but Go's ServeMux sends its own redirects before any site handler runs. A request for '/static' (no trailing slash), or for an uncleaned path such as '//visit' or '/events/../visit', gets a mux-generated redirect with the stock 'Temporary Redirect' HTML body, not a site-owned response.",
+        "location": "Key abstractions \u003e Error-page catalog: 'No http.Error, http.NotFound or mux default reaches the client'; Routes table 'GET /static/' plus the catch-all '/'",
+        "category": "domain:web-app-templating",
+        "external": true,
+        "evidence": "In the Go 1.26 net/http source, ServeMux.findHandler calls cleanPath and, 'if path != escapedPath', returns RedirectHandler(..., StatusTemporaryRedirect). matchOrRedirect retries with a trailing '/' when there is no exact match. exactMatch is false for the multi-segment catch-all '/', so '/static' is redirected to '/static/' even though '/' would match it. Doc: https://pkg.go.dev/net/http#ServeMux ('If the ServeMux receives a request for the subtree root without a trailing slash, it redirects'). Security headers still apply, because the middleware wraps the mux. But these responses come from the mux, not the site, which contradicts the stated invariant, and no test covers them.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The static handler relies on http.ServeContent, which writes its own plain-text error responses through http.Error (for example 416 for an unsatisfiable Range and 412 for failed preconditions). Those bypass the site's error page and the error-page catalog, contrary to the spec's 'must not be bypassed' rule.",
+        "location": "Static files and cache busting: 'is served with http.ServeContent, which ... handles ranges and conditional requests'; Error-page catalog: 'No http.Error ... reaches the client'",
+        "category": "domain:web-app-templating",
+        "external": true,
+        "evidence": "net/http/fs.go: serveContent calls serveError(w, err.Error(), StatusRequestedRangeNotSatisfiable), and serveError ends with Error(w, text, code). The pkg.go.dev docs say that on errors 'such as when handling an invalid range request' ServeContent 'responds with an error message', and that it 'strips the Cache-Control, Content-Encoding, ETag, and Last-Modified headers from error responses' (https://pkg.go.dev/net/http#ServeContent). A request for '/static/site.css' with 'Range: bytes=999999-' therefore gets a plain-text 416 outside the layout. The catalog lists only 400, 403, 404, 413 and 500.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Panic recovery deletes only Cache-Control and Location before rendering the 500 page. Any other header the handler set before panicking leaks onto the 500 response, including a stale Content-Length that would truncate or corrupt the 500 body.",
+        "location": "Middleware \u003e recoverPanic: 'it deletes any Cache-Control and Location header the handler may have set and renders the 500 error page'",
+        "category": "domain:web-app-templating",
+        "external": false,
+        "evidence": "Handlers in this design set headers before writing. GET /contact sets the harbor_csrf Set-Cookie before rendering, and the static path sets Cache-Control and then calls ServeContent, which sets Content-Length, Last-Modified and Accept-Ranges. A panic after those headers are set but before the first Write leaves them in w.Header(). render sets Content-Type but no Content-Length, so a leftover Content-Length from a partial ServeContent would describe the wrong body. The concrete risk is speculative for the handlers as written, but the reset list is ad hoc rather than 'clear every handler-set header except the three security headers'.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec does not say that templates must avoid inline style attributes, \u003cstyle\u003e blocks and inline scripts. Under the mandated 'Content-Security-Policy: default-src 'self'' the browser silently blocks such markup, and the planned tests (header presence and key text) would not catch it.",
+        "location": "absent (Templates and rendering; Middleware \u003e securityHeaders)",
+        "category": "domain:web-app-templating",
+        "external": true,
+        "evidence": "With only default-src 'self', style-src and script-src fall back to 'self', which excludes 'unsafe-inline'. Inline style= attributes and \u003cstyle\u003e elements are blocked (MDN, CSP default-src fallback: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy/default-src). The templates (layout, contact with per-field error styling, thank-you notice) are likely places for an inline style. The spec gives no template authoring rule that all styling lives in static/site.css, and the tests assert headers and text with httptest, which never runs CSP.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The display format for event dates is not specified. Event.Date is a time.Time, so a template that prints '{{.Date}}' as written renders '2026-11-09 00:00:00 +0000 UTC' on the home, events and detail pages.",
+        "location": "Pages: 'Each event shows its title ..., its date and its summary'; Units: 'type Event struct { ...; Date time.Time; ... }'",
+        "category": "domain:web-app-templating",
+        "external": false,
+        "evidence": "The spec defines no FuncMap, no formatted-date field on Event and no format string for templates. html/template prints a time.Time with its String() method. The 'key content' tests list does not assert the date text, so any format, including the raw String() form, would pass.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec says the layout uses {{block \"content\" .}} and each page is parsed into a layout clone, but it never says which template name render executes. ParseFS also adds a template per file basename to each clone, so executing the file's own name instead of the layout's would render the page without the shared layout.",
+        "location": "Templates and rendering: 'Each page template is parsed into a clone of the layout (template.Must(layout.Clone()).ParseFS(...))' and 'render(w, status, name, page)'",
+        "category": "domain:web-app-templating",
+        "external": true,
+        "evidence": "html/template ParseFS names each parsed file by its base name (https://pkg.go.dev/html/template#Template.ParseFS). After cloning, each set contains 'layout.html', 'content' (redefined by the page) and e.g. 'home.html'. render takes a 'name', and the spec does not say whether that name selects the template set (and then always runs ExecuteTemplate(\"layout.html\")) or is the template to execute. If it is the latter, 'home.html', which holds only a define, renders an empty or bare body. The rule that page files contain only {{define \"content\"}} is also unstated.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The intraword underscore rule is unspecified. Under the stated rule, '_em_' spans fire inside words such as snake_case_names or URLs written as plain text, which differs from CommonMark, where intraword '_' is not emphasis.",
+        "location": "Decision points \u003e Markdown subset: 'The spans are **strong**, *em*, _em_ and [text](url) ... An unmatched marker stays as literal text.'",
+        "category": "domain:web-app-templating",
+        "external": true,
+        "evidence": "The CommonMark spec (https://spec.commonmark.org/0.31.2/#emphasis-and-strong-emphasis) requires a left-flanking delimiter run for '_' that is not preceded by an alphanumeric, so 'foo_bar_baz' is not emphasis. The spec defines no flanking rule, so 'a_b_c' in event text would plausibly render as 'a\u003cem\u003eb\u003c/em\u003ec'. The test list ('strong and em', 'unmatched markers') has no intraword case.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "No test covers the 400 and 413 error pages, though the error-page catalog says the site emits them. The body-limit and parse-failure paths of the contact handler, and their rendering through error.html, are never exercised.",
+        "location": "Testing \u003e internal/site (lists 404, 403, 422, 500 and 303) versus 'error.html ... The site uses it for 400, 403, 404, 413 and 500 responses' and 'Body limit: ... A body over the limit gets the 413 error page. A body that fails to parse gets the 400 error page.'",
+        "category": "domain:web-app-templating",
+        "external": false,
+        "evidence": "The Testing section's contact-flow bullets cover valid, invalid and CSRF-failure POSTs only. Telling a MaxBytesReader overflow (413) apart from other ParseForm errors (400) requires distinguishing *http.MaxBytesError. A wrong mapping, for example every parse error becoming 400, would pass every listed test.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 113,
+  "Instance": "Roast#1/RoastExtraScouts[domain:web-app-templating]"
+}

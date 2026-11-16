@@ -1,0 +1,34 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "findings": [
+      {
+        "claim": "A finite presentation delay exceeding five seconds near the end can violate the runtime tolerance, despite being inside the stated timing guarantee.",
+        "location": "Film clock, first frame, and seek, lines 108\u2013110; Presenter, line 261; requirement B3 / human request line 23",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The requirement is 300 seconds \u00b15 seconds measured from first frame to exit. The design calls the presenter synchronously and explicitly says a bounded slow presentation can cause that call's delay; only a permanently stalled descriptor is excluded. A presentation started at elapsed 299 seconds that takes ten seconds returns at 309 seconds, before cleanup is even performed. Skipping subsequent frame slots cannot recover this deadline. No bound on finite presentation or cleanup latency, or corresponding failure policy, is specified. The fake-clock delayed-presentation acceptance case should include a call straddling the end by more than the allowed tolerance.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Cleanup tracks completed setup steps without defining compensation for a setup write that applies terminal mutations before returning an error.",
+        "location": "Monochrome and terminal modes, line 180; Session lifecycle, lines 250\u2013254; Lifecycle acceptance, line 197",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The session enters the alternate screen, clears, and hides the cursor, but partial initialization is required to unwind only completed steps and restoration uses completed mutations. The design separately recognizes short writes and partially written output, yet does not define setup-step granularity or state ownership when a prefix of a setup write was accepted before failure. If alternate-screen entry or cursor hiding has been emitted in such a prefix while the encompassing step is recorded as failed, completed-step-only cleanup can omit its inverse. The setup contract needs an explicit rule for attempted or potentially applied mutations, with a failure injected after an accepted setup prefix.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Reusing stale dimensions after a size-query failure does not preserve the safe-output bounds when the terminal has shrunk.",
+        "location": "Resize and output budget, lines 170\u2013172; Terminal errors, line 247; Resize acceptance, line 195",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The design promises never to use the final physical column and to bound row/column positions, but mandates reuse of the last valid size on zero dimensions or transient size-query errors. After a 120x40 terminal shrinks to 80x24, a failed query still authorizes a 119-column by 40-row composition and leaves the old geometry cache valid. Those coordinates are outside the current safe physical area. The stated resize tests cover successful dimension changes but omit shrink-plus-query-failure; the design needs a policy for withholding geometry-dependent output until a valid size returns, or another explicit treatment of this failure case.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 422,
+  "Instance": "Design#1/DesignRoast#1/RoastCoreScouts[failure-mode]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "External premise grounded. Fetched https://raw.githubusercontent.com/golang/go/master/src/net/http/fs.go: serveContent on an unsatisfiable Range does w.Header().Set(\"Content-Range\", fmt.Sprintf(\"bytes */%d\", size)) then serveError(w, err.Error(), StatusRequestedRangeNotSatisfiable); serveError calls Error(w, text, code), so a plain-text 416. serveFile errors also go through toHTTPError/serveError (plain text 404/403/500). FileServerFS delegates to FileServer(FS(fsys)). Internal premise holds: spec section 'Stylesheet and cache busting' pre-checks only a trailing '/' and fs.Stat on the embedded FS, and the Key abstractions line says 'no static error response bypasses the renderer', which is overbroad: GET /static/site.css with an unsatisfiable Range header (e.g. 'Range: bytes=99999999-') yields a plain-text 416 outside renderError. Materiality is low: B11 requires the layout only for the 404 and 500 pages, B13 security headers still apply (middleware sets them first), and the 416 needs a deliberately malformed client Range request. Fix is one clause: narrow the claim to 404s/directory listings, or accept the file server's 416 as a stated tradeoff."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1363,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000026]/RoastPanelSeats[ground]"
+}

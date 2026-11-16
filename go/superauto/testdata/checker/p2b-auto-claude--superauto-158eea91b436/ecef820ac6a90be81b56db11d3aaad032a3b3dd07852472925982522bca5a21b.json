@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises check against the spec. (1) Nebula ramp ` .:-=+*#` with teal/magenta tints; shot is 'a line of `=`'; Kettle weaves on y = h/2 + A*sin(wt) (Murk section) - all quoted correctly. (2) Sprite() treats space as transparent (canvas helpers), so nebula glyphs show through sprite gaps; in mono (Color and monochrome: 'only glyphs and bold are drawn') the tints, the BG and the inverse-background flash are all lost. (3) 'Thresholding keeps open lanes' is the only lane statement; nothing ties the sine weave to the noise field, defines a clear zone/halo around sprites, reserves glyphs, or sets Bold for foreground in mono. Searched for opaque/transparent/Bold/clear/lane: none found. So the unqualified claim 'every scene stays legible' rests on no stated mechanism for the Murk. Materiality is limited: mono is an accepted degraded path (B12), sprites are drawn on top and are multi-row shapes, and fix is cheap (clamp nebula density near the Kettle/shot rows, or Bold sprites in mono). Nit/low should-fix; no core requirement fails."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4410,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000021]/RoastPanelSeats[ground]"
+}

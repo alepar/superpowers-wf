@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Fact check: sim.FiniCount() does not exist. Fetched https://raw.githubusercontent.com/gdamore/tcell/v2.13.10/simulation.go: simscreen holds only a private 'fini bool' (line 88) and 'func (s *simscreen) Fini()' (line 144) sets it (line 150); no counter and no exported accessor. pkg.go.dev (fetched) lists no FiniCount either. So the spec cites a nonexistent API (Testing \u003e Panic reporting, spec line ~549). Refutation attempts: (a) the spec does give an alternative, '(or a restored flag)', and Session.restore() is a sync.Once owned by screen.Session (spec lines 467, 677), so a test-only flag or wrapper is trivially available; (b)/(c) no tradeoff or scope bound covers it; (d) outcome impact is small, because the restore-before-trace ordering test is still implementable and the spec hedges. Finding survives only as a minor spec inaccuracy: the named mechanism is invented and the real seam (a counting Screen wrapper or restored flag in Session) is not specified. Nit, not blocking."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 7090,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000011]/RoastPanelRefute[refute]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Factual premise verified: tcell v2.13.10 terminfo.go TPuts sleeps on $\u003cn\u003e padding when PadChar is set (https://raw.githubusercontent.com/gdamore/tcell/v2.13.10/terminfo/terminfo.go: 'if len(t.PadChar) \u003e 0 {' ... 'time.Sleep(unit * time.Duration(padus))'; comment 'we do not rely on padding but simply sleep a bit'), and the vt100 entry (https://raw.githubusercontent.com/gdamore/tcell/v2.13.10/terminfo/v/vt100/term.go) has no Colors, SetCursor '...H$\u003c5\u003e', Clear '$\u003c50\u003e', PadChar '\\x00'. So a real TERM=vt100/vt102 reaches mono mode and plays slowly. Rejected on materiality (check d) and contract (check b): the spec's B9 timed-playback design (elapsed-monotonic-time driven, late frames skipped, film ends on schedule) bounds the effect to a low frame rate, not a hang, crash, garble, wrong runtime or unrestored terminal. B12 only requires working without color via mono, which still holds. The affected population (genuine vt100/vt102/vt420 TERM, serial consoles) is far outside the spec's goals of any terminal from 80x24 up; the spec's padding sentence only justifies not forcing TERM, and rewording the Colors()\u003c8 rationale is a documentation tweak, not a confirmed gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1682,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000006]/RoastPanelRefute[refute]"
+}

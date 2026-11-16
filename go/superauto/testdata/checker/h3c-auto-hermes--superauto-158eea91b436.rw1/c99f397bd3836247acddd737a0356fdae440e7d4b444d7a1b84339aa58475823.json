@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding's load-bearing premise \u2014 that a single-SceneSpan model cannot overlay caption renderers on an ongoing scene \u2014 is false. The spec's SceneFn (lines 115-116, 445-449) receives a CellBuffer and draws into it; it can composite multiple visual layers (background + sprites + captions) in a single call. The spec explicitly describes this compositing mechanism at line 457: sprites are 'composited by the scene renderer onto the cell buffer using the transparency key.' The Murk scene (\u00a73, lines 200-221) groups both the nebula/Kettle background AND near-miss dialogue captions under one SceneFn (module `nebula.go`, line 104). The scene renderer checks t_local and, when in the 2:30-2:50 window, draws the appropriate caption overlay onto the buffer after the background layers \u2014 standard single-renderer layering. The spec's phrase 'scheduled transitions in the timeline' (line 221) means caption timing is a deterministic function of elapsed time (consistent with the 'pure function of time' design), not that each caption requires a separate SceneSpan. No architectural gap exists: one SceneFn handles both the continuous scene and periodic overlays via local-time branching."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1312,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000002]/RoastPanelSeats[ground]"
+}

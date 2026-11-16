@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The external premise holds. Web search results say Git for Windows' mintty gives native console programs pipes unless ConPTY/winpty is used (https://blog.shukebeta.com/2026/06/11/native-tui-hangs-in-tmux-on-git-bash-its-winpty-pcon-and-fork-vs-exec, https://cli.github.com/manual/gh_help_mintty), and tcell's maintainer says mintty implements only POSIX tty semantics and not the Windows console API (https://github.com/gdamore/tcell/issues/133). I did not fetch these pages and the current Git for Windows default is unconfirmed. The finding still fails, for three reasons. (a) The causal claim is wrong. Spec Lifecycle step 1 says the Stat check is 'only a fast path' and that 'the authoritative not-a-terminal signal is step 3's tcell failure, which exits 0 the same way'. Without the fast path, tcell would also fail to Init in mintty-with-pipes, so the outcome is identical: 'lanternfall: not a terminal, nothing to play' or 'cannot play here', exit 0, no crash and no garbled terminal. Removing or changing the fast path would not make the film play. Any tcell-based design, including the one B1 permits, has the same limit. (b) Within contract. B1 only requires a cross-platform Go program using at most one terminal library. The design supports Windows through tcell's console backend, which covers cmd, PowerShell and Windows Terminal, and it degrades gracefully where no console exists. Risks states 'Windows is not exercised in CI here; the design relies on tcell's documented Windows support', which accepts the Windows uncertainty explicitly. (c) Immaterial and out of scope. Making mintty-with-pipes work would need a non-tcell VT backend or raw VT output on pipes, which the spec rejects in 'Terminal library' (owning the Windows VT and resize handling). A one-line note in Risks that mintty without ConPTY needs winpty or a different host would be a documentation suggestion, not a spec gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 5007,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000037]/RoastPanelRefute[refute]"
+}

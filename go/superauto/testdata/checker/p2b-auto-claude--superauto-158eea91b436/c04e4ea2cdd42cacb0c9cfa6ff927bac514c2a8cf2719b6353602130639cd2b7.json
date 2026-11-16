@@ -1,0 +1,20 @@
+{
+  "State": "super-roast/RoastTriage",
+  "Output": {
+    "lanes": [
+      "testing",
+      "test-causality-lifecycle",
+      "test-isolation-environment",
+      "test-suite-cost",
+      "dependency",
+      "hygiene-docs",
+      "api-contract",
+      "observability"
+    ],
+    "domains": [],
+    "notes": "Go terminal animation (TUI): player clock/timers, screen session, golden-file tests, go.mod/go.sum changes, spec doc added. No migrations or CI/deploy files."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 5547,
+  "Instance": "RoastCode#2"
+}

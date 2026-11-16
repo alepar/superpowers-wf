@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Spec 'Timing and the player loop' (lines ~213-222): after present, n = max(n+1, floor((t-seek)/period)+1), SleepUntil(start+n*period), period = 1s/24; 'Unchanged behavior' (line ~667) forbids changing it. Testing bullet (lines ~534-539) requires after a 1 s stall that 'no two consecutive frames are closer than one period apart'. Walk: frame k at t=k*p stalls 1 s in Present; n=k+1, deadline already past, so frame k+1 is sampled at t=k*p+1s (off-grid, since 1s/p=24.0000004 with p=41666666ns). Frame k+1 presents instantly; n=max(k+2, floor((kp+1s)/p)+1)=k+25; next frame at (k+25)p = kp+1s+p-16ns. Gap = p-16ns \u003c p. In general any off-grid post-stall sample t gives a next gap of p-(t mod p) \u003c p, so the assertion fails for essentially every stall length (e.g. 1.01 s gives ~31.7 ms). The spec's own test therefore fails against the loop it declares fixed; the author must weaken the assertion (e.g. gap \u003e 0 / distinct grid slots / next frame on next grid deadline) or change the loop. Internal spec inconsistency, verified against spec text only; no external facts. Not blocking: product behavior is correct, only the test contract is wrong."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6486,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000010]/RoastPanelSeats[reproduce]"
+}

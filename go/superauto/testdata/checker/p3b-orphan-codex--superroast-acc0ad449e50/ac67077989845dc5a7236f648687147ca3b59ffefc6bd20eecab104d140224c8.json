@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Read the whole named spec and searched size/dimension, minimum/small, valid/positive/zero/negative, skip/suspend/clamp/normalize/reject and equivalent handling. Signature lines 16\u201317 require support starting at 10\u00d710, pass queried dimensions unchanged, and promise buf already matches w\u00d7h. Integration steps 3\u20135 and the final walk-through have no dimension guard. Buffer Errors line 225 explicitly makes nonpositive resize a no-op. Thus a reported 5\u00d75 reaches a renderer outside its specified domain; a reported 0\u00d70 after an 80\u00d724 frame leaves the old grid while dispatching with 0\u00d70. The Never fails assumption is not a caller validation mechanism; bounds-safe cell operations do not establish matching dimensions. No explicit acceptance of small-terminal behavior or minimum terminal precondition was found. External grounding for why terminal-reported alone supplies no 10-cell lower-bound guarantee: fetched https://man7.org/linux/man-pages/man2/TIOCSWINSZ.2const.html, which defines the dimensions as \"unsigned short ws_row;\" and \"unsigned short ws_col;\" and describes TIOCSWINSZ as \"Set window size.\" This interface does not encode a ten-cell minimum. Negative reports are not needed to establish the finding. Define a lower-bound/zero-size policy at the caller boundary so renderer implementations can rely on their declared domain and buffer-size precondition."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 590,
+  "Instance": "Roast#1/RoastJudges[f000000013]/RoastPanelSeats[ground]"
+}

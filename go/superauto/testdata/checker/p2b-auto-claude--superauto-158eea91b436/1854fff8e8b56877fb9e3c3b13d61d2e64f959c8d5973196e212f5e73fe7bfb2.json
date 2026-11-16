@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The failure story does not reach a stated requirement. B11 (spec line 65) is scoped to 'Ctrl-C or q exits cleanly at any time and restores the terminal'. It covers the quit paths, and the spec handles those (Lifecycle steps 2-5: SIGINT/SIGTERM/SIGHUP, key quit, panic recover, sync.Once restore). Suspension via an external kill -TSTP is not a quit, so a terminal left raw while stopped contradicts nothing B11 promises. kill -QUIT is also not Ctrl-C or q, and nothing in the spec claims coverage of it. The time-jump step is B9 (line 63) working as written: the picture is 'a function of elapsed monotonic time' and the film 'ends on schedule'. The finding itself concedes 'consistent with B9'. The remaining claim, no full repaint on SIGCONT, is a polish gap with no requirement behind it. In raw mode Ctrl-Z arrives as a key and is ignored, so the only trigger is an out-of-band signal from another process. The idea text has no job-control requirement, and the spec already bounds the signal set explicitly. Verdict rests on spec text only: the demonstration breaks at the final step because no requirement is contradicted, so the external tcell SIGTSTP question is moot."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4381,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000023]/RoastPanelSeats[reproduce]"
+}

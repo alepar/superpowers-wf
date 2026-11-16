@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Read the entire named spec and searched fill, clipping/intersection, rectangle, bounds, out-of-range, and off-canvas rules. Lines 106\u2013108 define rectangle endpoints and empty/inverted no-ops but no partially outside case; line 225 repeats only those fill errors. Line 221 supplies a general silent-ignore out-of-range writes policy, but does not define whether a rectangular fill is rejected as one out-of-range write or applies individual in-range cell writes. Thus on a 3\u00d73 buffer fill(-1,0,2,2,cell) can either paint four cells or paint none under the stated bounds-safety rules. This matters to the specified seam contract: line 220 includes fill in bounds-safe writes, and line 237 says callers never manage bounds-checks manually. A clipping or whole-operation rejection rule is needed for callers and implementers to agree on visible output."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 708,
+  "Instance": "Roast#1/RoastJudges[f000000019]/RoastPanelSeats[ground]"
+}

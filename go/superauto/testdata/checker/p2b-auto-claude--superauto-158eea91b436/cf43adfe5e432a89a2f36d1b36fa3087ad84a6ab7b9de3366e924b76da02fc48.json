@@ -1,0 +1,32 @@
+{
+  "State": "super-roast/RoastDedupe",
+  "Output": {
+    "groups": [
+      {
+        "ids": [
+          1
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 1
+      },
+      {
+        "ids": [
+          2
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 2
+      },
+      {
+        "ids": [
+          0
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 3
+      }
+    ],
+    "notes": "Three distinct root claims at three locations; no duplicates. 1: reproduced loss of a panic trace, contradicting the amended spec's guarantee. 2: reproduced test gap for an ordering the spec promises a check for. 0: source-read only, rare trigger, cosmetic residue."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 5720,
+  "Instance": "RoastCode#2"
+}

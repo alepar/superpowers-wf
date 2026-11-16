@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Reproduced at head dba8af5: root .gitattributes contains only `testdata/** -text`; `git check-attr -a internal/film/testdata/golden/close-card.txt testdata/x.txt` prints only `testdata/x.txt: text: unset`, nothing for the golden file. All 19 goldens live under internal/film/testdata/golden/ (git ls-tree), and there is no other .gitattributes in the tree. External grounding (fetched https://git-scm.com/docs/gitattributes): 'The rules by which the pattern matches paths are the same as in .gitignore files' (a mid-pattern slash anchors to the .gitattributes dir, confirmed empirically by check-attr), 'Unsetting the text attribute on a path tells Git not to attempt any end-of-line conversion upon checkin or checkout', and with text unspecified Git falls back to core.autocrlf. So on a core.autocrlf=true checkout (Git for Windows default) goldens become CRLF; assertGolden compares byte-for-byte, so golden tests fail. This contradicts the spec's stated requirement (design line ~498: '.gitattributes pins testdata/** -text so line endings never change') and its cross-platform/Windows target. Not observed failing on Linux; latent but the stated guard is a no-op. Fix: `**/testdata/** -text`. Not pre-existing: .gitattributes absent on base 0b8a8db."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3171,
+  "Instance": "RoastCode#1/RoastJudges[f000000013]/RoastPanelSeats[reproduce]"
+}

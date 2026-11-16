@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The technical premise is well known (frame-ancestors and form-action do not fall back to default-src), but I did not re-fetch it because the rejection does not depend on it. The demonstration breaks at the last step, which must contradict a stated requirement. (1) The spec sets exactly the three headers the human listed in B13 and the quoted request (Security headers middleware, line 244). It states no framing, clickjacking or frame-ancestors requirement, and its Non-goals say no authentication. (2) The only security requirement the framed form could touch is 'CSRF protection on the contact form'. A framed form that the victim submits by clicking is not a cross-site forged request. The design's double-submit token plus Path=/contact, HttpOnly, SameSite=Strict cookie (CSRF protection section) satisfies that requirement as stated, so nothing in the spec is contradicted. (3) The impact is bounded by the spec: the form only appends a message to data/messages.jsonl, with no account, session privilege or state change worth hijacking. The finding itself concedes it 'does not claim a concrete exploit'. At most this is an optional hardening suggestion, with the human's fixed header value as the only friction. It does not break any B-requirement."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 777,
+  "Instance": "Roast#1/RoastJudges[f000000019]/RoastPanelSeats[reproduce]"
+}

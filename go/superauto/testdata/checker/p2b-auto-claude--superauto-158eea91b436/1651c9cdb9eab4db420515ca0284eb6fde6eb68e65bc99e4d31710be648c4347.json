@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Premises checked against the spec (grep for star/layer/paint/draw order/composit and read of lines 332-396). Stars are defined only in 'Starfield and flyby' (lines 334-338: 300 seeded stars, closed-form z/projection in that span's local time). The 'Lanternfall (3:00-4:20)' section (lines ~380-400) defines Pell disc, tower, sparks, beam, hunters and caption, and says only 'and the stars behind it brighten' (line 396). No star layer, density, reuse of the star table, projection/speed for this span, or brightening rule is stated. Draw order is given elsewhere (Starfield: 'Ships ... drawn on top of the stars'; The Murk clamps sprites above captions) but not for Lanternfall, so it is unstated whether the beam glyphs/tint overwrite the hunters, disc or caption; hunters appear at 44 s inside the 42-75 s sweep, so visibility depends on it. Material because film.Render is a pure function checked by golden files (lines 574-578, 523), so an implementer's guess changes pixels, though the fix is small (one sentence: reuse the 300-star table at a stated speed, brighten by a stated amount in-wedge, and list layer order)."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4593,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000035]/RoastPanelSeats[ground]"
+}

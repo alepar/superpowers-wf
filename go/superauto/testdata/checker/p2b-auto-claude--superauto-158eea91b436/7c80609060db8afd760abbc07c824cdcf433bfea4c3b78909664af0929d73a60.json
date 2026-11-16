@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal premises verified at head dba8af5e: internal/screen/session.go:62 starts `go s.events()`; line 115-116 `case *tcell.EventResize: s.scr.Sync()` runs on that goroutine; Present (78-92) on the main goroutine does scr.Clear(), a SetContent loop, then scr.Show(), with no Session-level mutex (Session only has restoreOnce). The file is new in this change (absent at base 0b8a8db), so not pre-existing. The tcell per-call-lock behaviour was taken from the finding and not independently re-fetched; it is not load-bearing, since the finding itself concedes there is no memory race. The interleaving is real: a Sync landing between Clear and Show invalidates and redraws the partial back buffer, giving at most a one-frame blank or torn flash during a terminal resize. The next Present repairs it (finding says \u003c=42 ms). Impact is cosmetic and confined to resize events, so it is a nit, not should-fix."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3166,
+  "Instance": "RoastCode#1/RoastJudges[f000000012]/RoastPanelSeats[ground]"
+}

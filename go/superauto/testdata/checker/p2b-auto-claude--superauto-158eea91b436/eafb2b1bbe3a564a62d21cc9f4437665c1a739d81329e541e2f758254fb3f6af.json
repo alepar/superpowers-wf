@@ -1,0 +1,320 @@
+{
+  "State": "super-design/CoverageReview",
+  "Output": {
+    "requirements": [
+      {
+        "id": "R1",
+        "tasks": [
+          "lf2-eoe.9",
+          "lf2-eoe.12"
+        ]
+      },
+      {
+        "id": "R2",
+        "tasks": []
+      },
+      {
+        "id": "R3",
+        "tasks": [
+          "lf2-eoe.8",
+          "lf2-eoe.10",
+          "lf2-eoe.12"
+        ]
+      },
+      {
+        "id": "R4",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.3",
+          "lf2-eoe.5",
+          "lf2-eoe.6",
+          "lf2-eoe.7"
+        ]
+      },
+      {
+        "id": "R5",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.8",
+          "lf2-eoe.10",
+          "lf2-eoe.12"
+        ]
+      },
+      {
+        "id": "R6",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.3",
+          "lf2-eoe.4",
+          "lf2-eoe.5",
+          "lf2-eoe.6",
+          "lf2-eoe.7"
+        ]
+      },
+      {
+        "id": "R7",
+        "tasks": [
+          "lf2-eoe.3"
+        ]
+      },
+      {
+        "id": "R8",
+        "tasks": [
+          "lf2-eoe.3"
+        ]
+      },
+      {
+        "id": "R9",
+        "tasks": [
+          "lf2-eoe.3"
+        ]
+      },
+      {
+        "id": "R10",
+        "tasks": [
+          "lf2-eoe.3"
+        ]
+      },
+      {
+        "id": "R11",
+        "tasks": [
+          "lf2-eoe.4"
+        ]
+      },
+      {
+        "id": "R12",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.4"
+        ]
+      },
+      {
+        "id": "R13",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.5"
+        ]
+      },
+      {
+        "id": "R14",
+        "tasks": [
+          "lf2-eoe.5"
+        ]
+      },
+      {
+        "id": "R15",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.6"
+        ]
+      },
+      {
+        "id": "R16",
+        "tasks": [
+          "lf2-eoe.6"
+        ]
+      },
+      {
+        "id": "R17",
+        "tasks": [
+          "lf2-eoe.7",
+          "lf2-eoe.8",
+          "lf2-eoe.10",
+          "lf2-eoe.12"
+        ]
+      },
+      {
+        "id": "R18",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.4",
+          "lf2-eoe.8"
+        ]
+      },
+      {
+        "id": "R19",
+        "tasks": [
+          "lf2-eoe.8"
+        ]
+      },
+      {
+        "id": "R20",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.8",
+          "lf2-eoe.9",
+          "lf2-eoe.11"
+        ]
+      },
+      {
+        "id": "R21",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.8",
+          "lf2-eoe.11"
+        ]
+      },
+      {
+        "id": "R22",
+        "tasks": [
+          "lf2-eoe.8",
+          "lf2-eoe.9",
+          "lf2-eoe.10",
+          "lf2-eoe.12"
+        ]
+      },
+      {
+        "id": "R23",
+        "tasks": [
+          "lf2-eoe.9",
+          "lf2-eoe.10",
+          "lf2-eoe.12"
+        ]
+      },
+      {
+        "id": "R24",
+        "tasks": [
+          "lf2-eoe.9",
+          "lf2-eoe.11"
+        ]
+      },
+      {
+        "id": "R25",
+        "tasks": [
+          "lf2-eoe.9",
+          "lf2-eoe.11"
+        ]
+      },
+      {
+        "id": "R26",
+        "tasks": [
+          "lf2-eoe.8",
+          "lf2-eoe.10",
+          "lf2-eoe.12"
+        ]
+      },
+      {
+        "id": "R27",
+        "tasks": [
+          "lf2-eoe.10",
+          "lf2-eoe.12"
+        ]
+      },
+      {
+        "id": "R28",
+        "tasks": [
+          "lf2-eoe.10"
+        ]
+      },
+      {
+        "id": "R29",
+        "tasks": [
+          "lf2-eoe.2"
+        ]
+      },
+      {
+        "id": "R30",
+        "tasks": [
+          "lf2-eoe.2"
+        ]
+      },
+      {
+        "id": "R31",
+        "tasks": [
+          "lf2-eoe.3"
+        ]
+      },
+      {
+        "id": "R32",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.3",
+          "lf2-eoe.4",
+          "lf2-eoe.5",
+          "lf2-eoe.6",
+          "lf2-eoe.7"
+        ]
+      },
+      {
+        "id": "R33",
+        "tasks": [
+          "lf2-eoe.8"
+        ]
+      },
+      {
+        "id": "R34",
+        "tasks": [
+          "lf2-eoe.9",
+          "lf2-eoe.10"
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "type": "GAP",
+        "subject": "R2",
+        "evidence": "R2 requires the program to build for Linux, macOS and Windows (B1 'cross-platform'). No task has an acceptance line that cross-compiles (GOOS=windows/darwin go build ./...). lf2-eoe.12 checks only go test/vet and Unix pty runs. Signal handling in lf2-eoe.10 (SIGINT/SIGTERM/SIGHUP, 128+signal) and the TTY check are the code most likely to pull in OS-specific APIs that break one GOOS. Separately, lf2-eoe.9 maps 'TERM empty -\u003e mono'; on Windows TERM is normally unset, so as written Windows always plays in monochrome even when its console supports color, which is a silent cross-platform degradation.",
+        "proposedFix": "Add to lf2-eoe.12 (or a new leaf under lf2-eoe) the acceptance 'GOOS=linux, darwin and windows go build ./... all succeed', and in lf2-eoe.9 scope the 'TERM empty -\u003e mono' rule to non-Windows (on Windows, color unless NO_COLOR), with a unit test."
+      },
+      {
+        "type": "GAP",
+        "subject": "R25",
+        "evidence": "R25: 'With TERM=dumb (or empty TERM) the program does not fail; it plays in monochrome.' lf2-eoe.9 overrides TERM to vt100 only for TERM=dumb; for TERM empty it only selects mono, with no override, so tcell's terminfo lookup on Unix will fail to construct the screen ('terminal entry not found') and the program errors out. The only coverage is a unit test of the mode-selection function (lf2-eoe.9) and lf2-eoe.11's smoke test on tcell SimulationScreen, which bypasses terminfo entirely, so the real production construction path under TERM=dumb or empty TERM is never exercised; lf2-eoe.12's pty runs use the default TERM.",
+        "proposedFix": "In lf2-eoe.9, apply the vt100 (or ansi) TERM override for empty TERM as well as dumb, and add an acceptance that the real tcell screen constructor succeeds under TERM=dumb and TERM unset (in a pty). Add to lf2-eoe.12 a pty run with TERM=dumb and with TERM unset that plays from --seek 4:55 and exits 0."
+      },
+      {
+        "type": "GAP",
+        "subject": "B12",
+        "evidence": "Human: 'Works without color (NO_COLOR or a dumb terminal) by degrading to monochrome.' The tasks verify the mode decision and SimulationScreen output only; no task demonstrates that a real session starts on a dumb terminal (TERM=dumb or unset), where tcell's terminfo-based screen typically refuses a non-cursor-addressable or unknown terminal. If every task succeeds as written, the TERM-empty case can still fail at startup (see R25).",
+        "proposedFix": "Same as R25: override TERM for both dumb and empty in lf2-eoe.9, and add an end-to-end pty check under TERM=dumb and TERM unset to lf2-eoe.12."
+      },
+      {
+        "type": "GAP",
+        "subject": "R23",
+        "evidence": "R23 requires SIGTERM and SIGHUP as well as SIGINT to restore the terminal with exit 128+signal, and a panic during playback to restore the terminal and print its trace on the restored terminal. lf2-eoe.10 covers this by 'code review plus a unit test of the exit-code mapping'; lf2-eoe.12 runs only SIGINT. Nothing tests SIGTERM/SIGHUP end to end, nothing checks the panic trace appears after restore, and a panic in lf2-eoe.9's Session event goroutine would not be caught by main's deferred recover at all (recover only works in the panicking goroutine), so the terminal is left in raw/alt-screen mode.",
+        "proposedFix": "Add to lf2-eoe.9 an acceptance that the event goroutine recovers panics, restores, and re-raises (or forwards) them; add to lf2-eoe.12 pty runs for SIGTERM (exit 143) and SIGHUP (exit 129) with terminal restored, and a test-only panic hook run showing the trace printed after the alternate screen is left."
+      },
+      {
+        "type": "GAP",
+        "subject": "R6",
+        "evidence": "R6: 'every scene laid out to fit (nothing essential clipped at 80x24)'. Canvas primitives clip silently (lf2-eoe.1), and goldens are generated with -update (lf2-eoe.2), so a golden will faithfully record a clipped caption or credit line. Only the title banner has a width bound (\u003c=66 columns, lf2-eoe.3). No acceptance bounds Murk captions (lf2-eoe.5), the Lanternfall caption (lf2-eoe.6) or credit lines (lf2-eoe.7) to fit within 80 columns, or asserts the Kettle and hunters are fully on screen at their key moments at 80x24.",
+        "proposedFix": "Add to lf2-eoe.5, lf2-eoe.6 and lf2-eoe.7 an acceptance that every caption/credit string is at most 78 columns and appears unclipped at 80x24 (test asserting the full string is found in c.String())."
+      },
+      {
+        "type": "GAP",
+        "subject": "R1",
+        "evidence": "R1 requires Go module `lanternfall`. lf2-eoe.9 owns only 'go.mod tcell require and go directive'; no task's owns or acceptance line creates go.mod or asserts `module lanternfall`. If the skeleton commit does not already contain it, lf2-eoe.1 (the first task, which creates internal/canvas) has nothing to build inside, and the module path the internal imports depend on is unowned.",
+        "proposedFix": "Add to lf2-eoe.1 an acceptance 'go.mod exists with module lanternfall (create it if the skeleton lacks it)', or confirm the skeleton provides it and note that in lf2-eoe.1."
+      },
+      {
+        "type": "GAP",
+        "subject": "R14",
+        "evidence": "R14 says the near miss is 'a hunter's shot passing close to the Kettle'. lf2-eoe.5 consumes only the 'Kettle sprite' and its acceptance mentions a 'near-miss shot line, flash and jink'; no hunter appears in the Murk scene and nothing ties the shot to the Hollow Fleet, so the near miss may read as an unexplained line rather than a pursuit beat.",
+        "proposedFix": "In lf2-eoe.5, consume the hunter sprite (or state the shot enters from the hunter's off-screen side) and add an acceptance that the shot originates from a hunter's position or the frame edge the hunters were last seen."
+      },
+      {
+        "type": "UNOWNED-SEAM",
+        "subject": "scene draw-function signature (lf2-eoe.2 vs lf2-eoe.3/.4/.5/.6/.7)",
+        "evidence": "lf2-eoe.2's owns line gives the stub signature as 'func(c canvas.Canvas, local, length time.Duration)' (value), but its acceptance line says 'func(c *canvas.Canvas, local, length time.Duration)' (pointer). Scene beads lf2-eoe.3-.7 'replace their own file's body' and must match whichever lf2-eoe.2 ships; player.Presenter in lf2-eoe.8 takes 'Present(canvas.Canvas)' by value. The contract that every scene bead consumes is self-contradictory.",
+        "proposedFix": "Fix lf2-eoe.2 to state one signature (pointer, matching the acceptance) in both its owns and acceptance lines, and state the Render return type (canvas.Canvas vs *canvas.Canvas) that lf2-eoe.8's render parameter and Presenter.Present must accept."
+      },
+      {
+        "type": "UNOWNED-SEAM",
+        "subject": "OS signal handler installation (lf2-eoe.9 Quit vs lf2-eoe.10 main)",
+        "evidence": "lf2-eoe.9 owns 'Quit (close-once quit channel with reason: key, or signal with which signal; Request(reason) ...)'; lf2-eoe.10 is titled 'CLI main: flags, seek, TTY check, signals and exit codes' but its owns line is only 'CLI surface (--seek parsing, --duration output, exit codes)'. Neither owns line names who calls signal.Notify for SIGINT/SIGTERM/SIGHUP and forwards the signal into Quit.Request, so both may assume the other does it.",
+        "proposedFix": "Add to lf2-eoe.10's owns line 'signal.Notify for SIGINT, SIGTERM, SIGHUP forwarding to Quit.Request(signal reason)' (or to lf2-eoe.9 if the Session installs it), with an acceptance test."
+      },
+      {
+        "type": "UNOWNED-SEAM",
+        "subject": "player.Run render parameter type (lf2-eoe.8 vs lf2-eoe.2 film.Render)",
+        "evidence": "lf2-eoe.8 owns 'player.Run(clock, presenter, render, duration, seek, quit)' and must not import internal/film; lf2-eoe.2 owns 'Render(t,w,h)'; lf2-eoe.10 'wires player.Run with ... film.Render'. No owns line pins the render function type (argument order, time.Duration vs float, return value vs pointer), so the two packages are built in parallel against an unstated type and meet only in lf2-eoe.10.",
+        "proposedFix": "State in lf2-eoe.8's owns line the exact type, e.g. 'render func(t time.Duration, w, h int) canvas.Canvas', and in lf2-eoe.2 that film.Render has exactly that signature (a compile-time assignment test in lf2-eoe.10)."
+      }
+    ],
+    "needsSpec": [],
+    "notes": "Round 1. No orphans: every task serves a goal outcome or is a seam/smoke/integration task. Thin end-to-end path exists (canvas -\u003e film -\u003e player -\u003e screen -\u003e main -\u003e integration pty run). Full 5:00 wall-clock run from start is never executed for real (only fake clock plus a 10 s seek run); acceptable given closed-form timing, noted only."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 123,
+  "Instance": "Design#1"
+}

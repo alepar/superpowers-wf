@@ -1,0 +1,15 @@
+{
+  "State": "super-design/super-roast/RoastTriage",
+  "Output": {
+    "lanes": [],
+    "domains": [
+      "web-security",
+      "http-middleware",
+      "markdown-rendering"
+    ],
+    "notes": "Go stdlib web server: security headers/CSRF/CSP, middleware ordering and panic recovery, hand-written Markdown to template.HTML (XSS)."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1508,
+  "Instance": "Design#1/DesignRoast#2"
+}

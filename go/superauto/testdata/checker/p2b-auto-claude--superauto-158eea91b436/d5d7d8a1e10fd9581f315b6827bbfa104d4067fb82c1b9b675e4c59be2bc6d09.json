@@ -1,0 +1,10 @@
+{
+  "State": "super-code/task/Fix",
+  "Output": {
+    "status": "fixed",
+    "reason": "Compile error already fixed by bb4ab5f; re-ran go test ./... at HEAD bb4ab5f (tree f535daa), all pass."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 2356,
+  "Instance": "Code#1/Round[lf2-eoe.5]"
+}

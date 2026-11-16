@@ -1,0 +1,140 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "premortem",
+    "findings": [
+      {
+        "claim": "With the specified constants the crawl must scroll at roughly 2.6 text lines per second at 80x24 (and faster on taller terminals), so each story line is near full width for only about 1-2 seconds and the narrative crawl is effectively unreadable.",
+        "location": "The opening crawl and its perspective math: 'Scroll. s(t) = v * local with v chosen so the last text line passes the far cutoff by local time 42 s'; 'Fade ... zFar = 6'; 'd(y) = (z(y) - 1) * (yb - yh)'",
+        "category": "premortem",
+        "external": false,
+        "evidence": "At the far cutoff z = zFar = 6, so the plane distance there is d = (6-1)*(yb-yh). At 80x24, yh = 24/5 = 4 and yb = 23, so d_far = 5*19 = 95 lines. The crawl text is about 15 lines. For the last line to pass d_far by local 42 s, s must reach about 95 + 15 + lead, so v is about 110/42 = 2.6 lines/s. Near the bottom one row is about one line, so text moves about 2.6 rows/s there. Only rows with k = 1/z close to 1 are full width: k is 0.95, 0.89 and 0.84 for the 2nd, 3rd and 4th rows up. So a line stays in a near-full-width band for about 1-1.5 s. At 120x40 (yh=8, yb=39) d_far = 155 and v is about 4 lines/s. At 200x60, d_far = 235 and v is about 6 lines/s. Readability gets worse as the terminal gets bigger.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Under the specified mapping the whole story text has left the bottom band within about 6 s of crawl start, and for most of the 44 s crawl it is squeezed into one to three rows near the horizon. The planned test 'at 80x24 the bottom four rows show full-width readable text at a mid-crawl t' therefore contradicts the spec's own parameters.",
+        "location": "Crawl section, 'Properties the tests assert: ... at 80x24 the bottom four rows show full-width readable text at a mid-crawl t'",
+        "category": "premortem",
+        "external": false,
+        "evidence": "Using v of about 2.6 lines/s (see the previous finding), the bottom row shows text only while s is between lead and lead+N, that is local 0 to about 5.7 s. At mid-crawl (local ~22 s) s is about 57, so the text lies at d of about 42-57. That is z = 1 + d/19, about 3.2-4.0, so f = 1/z is about 0.31-0.25, which puts it at rows y = 4 + 19f, about 9-10. The bottom four rows are blank at mid-crawl. The text is also only full width on the bottom row (k\u003c1 elsewhere, so source columns are skipped), so 'full-width readable' cannot hold for four rows at any t. The test can't pass as written, and an implementer will retune constants without guidance or weaken the test.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The starfield's depth range z in (zNear, 1] with projection x/z means stars first appear at their full-field position all over the screen, not near the center, so the 'stars stream from the center outward' look required by B5 is not produced.",
+        "location": "Starfield and flyby: 'z = 1 - frac((1 - z0) + speed*\u03c4) mapped into (zNear, 1]'; 'sx = w/2 + x/z * w/2'",
+        "category": "premortem",
+        "external": false,
+        "evidence": "With x, y in [-1,1] and maximum depth z = 1, a newly respawned star (z=1) projects to sx = w/2 + x*w/2, which is uniform across the whole screen width. The projection scale 1/z is always \u003e= 1, so stars only move outward from wherever they spawn and never appear clustered at the vanishing point. A center-outward stream needs a far depth much greater than 1 (e.g. z in (zNear, zMax] with zMax \u003e\u003e 1) so that far stars project near (w/2, h/2). The result would read as random pop-in plus outward drift, not a warp stream.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Mono mode is chosen whenever TERM is empty, and TERM is normally unset in Windows cmd, PowerShell and Windows Terminal. Every native Windows user would therefore get monochrome, and the program would also set TERM=vt100 there.",
+        "location": "Color and monochrome: 'mono if NO_COLOR is set and non-empty, or TERM is dumb or empty'; 'For both cases the program sets TERM to vt100'",
+        "category": "premortem",
+        "external": true,
+        "evidence": "B1 requires a cross-platform program, and the spec relies on tcell's Windows console support. Windows consoles do not set TERM by convention, while tcell's Windows screen uses the console API and does not need TERM for color. The rule is written with Unix terminfo in mind and has no platform guard. The Risks section admits Windows is not exercised in CI, so nothing would catch this.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Rewriting TERM=dumb to vt100 makes the program send cursor-addressing escape sequences to terminals that really cannot interpret them, such as Emacs M-x shell or other TERM=dumb consumers. The result is escape-code garbage, not B12's 'degrading to monochrome'.",
+        "location": "Color and monochrome: 'TERM=dumb has no cursor addressing, and tcell refuses it ... the program sets TERM to vt100'",
+        "category": "premortem",
+        "external": true,
+        "evidence": "The spec itself acknowledges that TERM=dumb means 'no cursor addressing'. Overriding TERM does not add that capability to the terminal; it only makes tcell believe it is there. The design has no fallback for a non-addressable terminal, such as a plain-text caption or line-mode output, or refusing to play with a message.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The vt100 terminfo entry that the dumb/empty-TERM path switches to probably lacks alternate-screen (smcup/rmcup) and cursor-visibility (civis/cnorm) capabilities. On that path the film would draw over the user's primary screen with a visible cursor and leave the last frame behind, failing B11's alternate-screen restore.",
+        "location": "Color and monochrome (vt100 override); Lifecycle step 2: 'screen.Fini(), which leaves the alternate screen, shows the cursor and resets modes'",
+        "category": "premortem",
+        "external": true,
+        "evidence": "The classic DEC vt100 terminfo entry has no smcup/rmcup or civis/cnorm. The spec only plans to verify that tcell 'accepts' vt100, not that its capabilities cover B11. Which capabilities tcell's built-in vt100 entry includes needs checking.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: does tcell's built-in vt100 terminfo define alternate screen and cursor hide/show? Cheapest test: TERM=vt100 run a 10-line tcell Init/Fini program under a recorder (script) and grep the output for \\e[?1049h / \\e[?25l. Kill criteria: if either is missing, the dumb/empty-TERM path violates B11 and needs a different design."
+      },
+      {
+        "claim": "Golden frames built from float64 math with floor() and nearest-neighbour sampling can differ between amd64 and arm64 (Apple Silicon, Linux arm64 CI), because the Go compiler may fuse multiply-add into FMA on some architectures. Goldens regenerated on one machine would then fail on another.",
+        "location": "Testing: 'Golden frames: Render(t, w, h).String() is compared with testdata/golden/...'; crawl math 'all in float64'; 'u = TW/2 + (x - w/2)/k(y) (nearest neighbor)'; L(y,t) = floor(...)",
+        "category": "premortem",
+        "external": true,
+        "evidence": "The Go spec (https://go.dev/ref/spec#Floating_point_operators) says: 'An implementation may combine multiple floating-point operations into a single fused operation, possibly across statements, and produce a result that differs from the value obtained by executing and rounding the instructions individually.' gc does this on arm64, ppc64 and s390x but not amd64. The crawl's floor(s - d) and nearest-neighbour column picks, the starfield projection and the value-noise thresholds all have discontinuities, so a 1-ulp difference flips a glyph. The spec does not require explicit float64() conversions to prevent fusion, and does not quantize before thresholding.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The event goroutine's panic path runs restore() while the player loop on the main goroutine keeps rendering and calling Present on a finalized tcell screen. The spec also gives no mechanism for 'forwarding' the panic to main, because player.Run only watches the quit channel and Quit carries only key or signal reasons.",
+        "location": "Lifecycle step 5: 'A panic in this goroutine is recovered there, runs restore(), and is forwarded to main, which prints the value and stack and exits non-zero'; Key abstractions, Quit: 'recording why: key or signal'",
+        "category": "premortem",
+        "external": false,
+        "evidence": "player.Run 'only observes the quit channel' and returns 'film end or quit'. Main is blocked inside Run, so a forwarded panic value has no path to it unless it closes quit. Quit's reason set {key, signal} has no panic variant, so main would map the exit to 0 or 128+sig instead of non-zero with a stack. In the gap between restore() and the loop noticing, the loop calls Present/Show after Fini, which could re-enter raw mode or write escape sequences to the restored terminal, garbling the trace the design wants to print on a sane terminal.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The player loop has no bound on how long Present can block. If terminal output stalls (a stalled SSH session or a paused console), the loop sits inside Present, so the film neither ends on schedule (B9) nor reacts to q/Ctrl-C or signals (B11).",
+        "location": "Timing and the player loop: 'present(Render(t, w, h))' then 'SleepUntil(... or wake early on quit)'; 'a slow Present just lowers the frame rate'",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The loop checks quit and the Duration deadline only between Present calls, and the quit channel can only interrupt SleepUntil. A Present that blocks in a write() to the tty never returns, so neither the 5:00 deadline nor quit is honoured. The fake-clock 'slow presenter' test only covers a presenter that returns slowly (200 ms), not one that blocks. The design is silent on this mode, for example a signal path that restores and exits without waiting for the loop.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The TTY check (os.ModeCharDevice on stdin/stdout) is not a terminal check: /dev/null and other character devices pass it. Runs from cron, systemd or CI with \u003c/dev/null \u003e/dev/null would go on to tcell Init and fail non-zero, instead of taking the designed 'not a terminal' exit-0 path.",
+        "location": "Lifecycle step 1: 'standard library check: os.File.Stat() reports os.ModeCharDevice'",
+        "category": "premortem",
+        "external": true,
+        "evidence": "/dev/null is a character device on Unix, so its Stat mode includes ModeCharDevice. Proper isatty uses an ioctl (what x/term.IsTerminal does), which the spec deliberately avoids. tcell on Unix opens /dev/tty, which a daemon has no access to. Under mintty/Git Bash without winpty, the stdio handles are pipes, so the check reports 'not a terminal' and exits 0 even though the user is looking at a terminal.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The spec never says that scenes paint a black background, and its fades go toward black. On a light-themed terminal with the default background, the title fade-in, the crawl's far-row fade and the 'black' tail would be dark text on white: most visible exactly when meant to be invisible, with the space scenes on white.",
+        "location": "Canvas: 'RGB value with Set == false means \"terminal default\"', 'Fill(bg)'; Title card: 'color ramps from black to warm amber'; Crawl Fade: 'Color is a yellow-white scaled by b'; Close: '38\u201340 s: black'",
+        "category": "premortem",
+        "external": false,
+        "evidence": "No scene is specified to call Fill with an explicit black background. The fades scale FG toward RGB(0,0,0), which only reads as 'fade out' over a dark background. Also, in mono the presenter 'writes every cell with the default style', so even an explicit black fill is dropped on light themes. Light-background terminals are common (macOS Terminal's default profile, for example), so this would show up for many users.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The near-miss flash is specified as 'inverse background for 0.25 s', but Cell has no reverse attribute and mono mode drops all colors. In monochrome the near-miss beat loses its flash, which undercuts the claim that every scene stays legible without color.",
+        "location": "The Murk choreography: 'a brief flash (inverse background for 0.25 s)'; Canvas: 'Cell{Ch rune; FG, BG RGB; Bold bool}'; Color and monochrome: 'only glyphs and bold are drawn'",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The flash can only be expressed through BG RGB, which the mono presenter discards. The spec's claim 'Because all art is ASCII glyphs chosen by density and shape, every scene stays legible' does not cover effects carried only by background color.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Fades and tints are specified as continuous RGB ramps (amber title fade, crawl brightness b(y), violet hunters, teal/magenta nebula) and depend on tcell's nearest-palette downsampling. On 8- and 16-color terminals the ramps would collapse into a few abrupt steps, or into wrong hues and black.",
+        "location": "Terminal library: 'truecolor with automatic downsampling to 256/16/8 colors'; Color and monochrome: 'color otherwise. tcell downsamples our RGB'",
+        "category": "premortem",
+        "external": true,
+        "evidence": "A dim amber like RGB(60,50,20) mapped to the nearest of 8 ANSI colors is likely black or dark red/yellow depending on the palette metric, so a smooth fade becomes a visible pop. The spec tests colors only via 'targeted unit tests' on the canvas, never through downsampling. Whether the low-color paths look acceptable is assumed, not checked.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Treating a bare KeyEscape as quit risks ending the film by accident: over high-latency links (SSH), escape sequences from arrow keys or terminal reports can be split across reads and parsed as a lone Esc.",
+        "location": "Lifecycle step 5: 'KeyCtrlC, KeyEscape, and rune q or Q close the quit channel'",
+        "category": "premortem",
+        "external": true,
+        "evidence": "Lone-Esc detection in terminal libraries relies on a short inter-byte timeout. If a sequence like ESC [ A arrives split beyond that timeout, the first byte is reported as Escape. The human's requirement (B11) asks only for Ctrl-C and q. Esc is an addition the spec makes without weighing this risk. Whether tcell's timeout makes this realistic is unverified.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "In the Murk, value noise drifts and tints every cell in every frame, so the cell diff saves almost nothing and each frame is close to a full-screen repaint with color escapes. On slower terminal emulators or over SSH the scene could fall to a few fps and look choppy. The spec has no throughput budget.",
+        "location": "The Murk: 'A deterministic value-noise field n(x, y, \u03c4) ... drifting with \u03c4 ... with teal and magenta tints'; Terminal library: 'cell diffing with a single buffered write per Show()'; 'renders at 24 fps'",
+        "category": "premortem",
+        "external": true,
+        "evidence": "At 200x60 = 12,000 cells, with most changing glyph or color each frame and roughly 10-20 bytes of SGR per changed cell, output is on the order of hundreds of KB per frame, i.e. several MB/s at 24 fps. Frame dropping keeps the timeline correct (B9), but nothing in the design measures or caps output volume (e.g. a lower nebula update rate or quantized drift). The visual quality on common terminals is assumed.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Pell's radius 'min(h/2-2, w/6)' mixes rows and columns and the spec gives no cell aspect correction for the disc, so the planet risks rendering as a tall ellipse or overflowing the space left of center.",
+        "location": "Lanternfall: 'A filled ASCII disc ..., radius min(h/2-2, w/6), left of center'",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The starfield explicitly applies a 0.5 cell-aspect factor, but the disc spec does not. At 80x24 the radius is min(10, 13.3) = 10. In rows that is 20 rows tall, and an aspect-correct disc would be about 40 columns wide; uncorrected it is 20 columns, a narrow ellipse. The spec does not say which unit the radius is in, so two implementers could produce very different planets, and goldens would freeze whichever came first.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 375,
+  "Instance": "Design#1/DesignRoast#1/RoastCoreScouts[premortem]"
+}

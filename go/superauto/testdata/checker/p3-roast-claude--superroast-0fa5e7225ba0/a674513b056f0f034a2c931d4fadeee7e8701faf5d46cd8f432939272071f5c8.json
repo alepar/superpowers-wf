@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Internal premise holds: the spec (Contact persistence and redirect, lines ~296-308; contact Lifecycle line 405-406) specifies MkdirAll, open flags, single Write, torn-line repair, and never mentions Sync/fsync or Close-error handling. But the finding is not material against the spec's stated requirements and scope. The only persistence requirement (B-list, Pages 4) is 'append one JSON line to data/messages.jsonl and redirect'. The spec is for a small fictional bookshop demo; it explicitly bounds away heavier machinery (Non-goals/Out of scope: no database, rate limiting, email delivery, deployment config) and already records the volume tradeoff ('more state for no gain at this volume'). Machine-crash/power-loss durability, directory-entry fsync, and NFS/quota deferred write errors are guarantees nobody asked for here; the spec's failure contract (Write error -\u003e logged, 500) covers the process-level failure it cares about, and its torn-line handling already tolerates a partial write. Close-error semantics on a local filesystem after a successful O_APPEND write is an implementation detail the implementer decides (and the 'duplicate on resubmit' scenario is speculative). This is a demand for a stricter system than the spec defines; at most an implementation nit, not a spec gap. No external-fact claim is relied on for the rejection, so no citation needed."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 622,
+  "Instance": "Roast#1/RoastJudges[f000000012]/RoastPanelSeats[ground]"
+}

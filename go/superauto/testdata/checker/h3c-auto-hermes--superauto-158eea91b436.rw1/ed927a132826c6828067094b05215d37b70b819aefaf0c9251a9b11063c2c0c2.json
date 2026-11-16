@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "All four refutation checks land: (a) The timeline data model (lines 113-131) already provides the mechanism \u2014 the 2-second black can be a separate SceneSpan or handled within the credits SceneFn by partitioning t_local. Transitions-as-scenes are defined at lines 127-129. (b) The contract (B1) requires timed playback as a pure function of t. The credits have a fixed 25-second span (4:35-5:00). Scroll rate is not an external parameter \u2014 it is `content_height / available_scroll_time`, derivable from fixed content and fixed time budget. The main loop exits at DURATION (line 146), which aligns with the span's End=5:00. (c) The finding demands the spec externally define scroll rate, sub-row mapping etc. as independent parameters, but in this architecture those are internal implementation details of the SceneFn \u2014 no more specified than the exact pixel pitch of every star. (d) Even taken literally, the mechanism works: `if t_local \u003e= (span_duration - 2): render_black()` resolves the timing gap \u2014 the 2-second black is a scheduled portion of the SceneFn, not a content-driven event fighting the timeline. The prose description of what the viewer sees does not contradict the architectural contract."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 3205,
+  "Instance": "Design#1/DesignRoast#3/RoastJudges[f000000001]/RoastPanelRefute[refute]"
+}

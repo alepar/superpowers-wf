@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The wording is loosely ambiguous (statusRecorder: 'whether anything was written'; Panic recovery: 'if bytes were already written (cannot happen for our handlers, which buffer)' vs 'not been written yet'), but the failure story does not complete against a stated requirement. B15 requires a panic in any handler to yield the site 500 page. Every page handler renders into a bytes.Buffer and calls WriteHeader and Write only on success (Rendering and buffering), so a panic cannot occur between a bare WriteHeader and the body. The one panic route is the test-only buffered one. The redirect (http.Redirect after Append) and http.FileServerFS paths are stdlib code; the spec does not rely on them panicking after WriteHeader, and the finding names no concrete panic source there. The scenario needs a panic after WriteHeader in stdlib code, which the spec's design does not produce and no requirement (B13/B15/B19) contradicts. At most a Nit: pin the flag to 'WriteHeader or Write called' in the statusRecorder contract. No external-fact claim needing citation is load-bearing."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 910,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000013]/RoastPanelSeats[reproduce]"
+}

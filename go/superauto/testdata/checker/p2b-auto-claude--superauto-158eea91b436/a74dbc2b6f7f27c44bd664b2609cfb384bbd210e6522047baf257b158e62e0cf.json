@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Mechanism is real: session.go:115-116 calls scr.Sync() on the events goroutine while Present (session.go:78-91) does Clear, SetContent loop, Show on main with no Session-level lock; tcell v2.13.10 tscreen.go:1072-1083 Sync takes the lock, resize(), Invalidate(), draw(), so a Sync landing between Clear and Show can paint a blank/partial buffer. But the demonstration does not complete against a stated requirement. The only resize requirement (docs/idea.md:30) is 'Resizing mid-film re-lays out the current scene; it doesn't crash or garble.' No crash or memory-unsafe race occurs (per-call tcell locks, as the finding concedes). The window is the in-memory Clear+SetContent loop (microseconds, no I/O) against one resize event, and the next Present (\u003c=42 ms) overwrites it, so any glitch is a single self-healing frame during an active drag-resize, when the terminal is already reflowing. That is not a persistent garble and no spec/test/acceptance criterion promises atomic frames across resize. Not worth a mutex; at most a Nit."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3218,
+  "Instance": "RoastCode#1/RoastJudges[f000000012]/RoastPanelSeats[reproduce]"
+}

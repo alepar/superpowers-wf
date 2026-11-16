@@ -1,0 +1,18 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "findings": [
+      {
+        "claim": "The fixed 250 ms presentation deadline can prevent a functioning slow terminal from ever completing its first frame, causing setup failure instead of playback with dropped frames.",
+        "location": "Film clock, first frame, and seek, lines 110\u2013116; requirements B3 and B9, lines 54 and 60",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "Line 110 caps every presentation at the earlier of now+250 ms and film end, declares canceled frames unsuccessful, requires recovery with CAN/reset/full redraw, and allows first-frame retries only for 2 seconds before setup fails. Consider a finite slow adapter that accepts a frame prefix but requires 300 ms to complete each full redraw. Every attempt is canceled at 250 ms, and each retry restarts a full redraw rather than completing the preceding one, so none can establish the playback origin and setup fails after the retry budget. This counterexample requires neither a permanent stall nor refusal of cancellation, both explicitly excluded device failures. Lines 40\u201341 require a slow terminal to drop frames rather than stretch the film; no minimum output throughput or \u003c=250 ms first-frame requirement appears in the supported-terminal contract. This is a new starvation path introduced by the per-frame timeout, distinct from the prior report\u2019s uncanceled final-write overrun. An acceptance case with a consistently 300 ms full-frame adapter would expose it; startup needs a bounded completion policy that can actually finish such a frame.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 903,
+  "Instance": "Design#1/DesignRoast#2/RoastCoreScouts[failure-mode]"
+}

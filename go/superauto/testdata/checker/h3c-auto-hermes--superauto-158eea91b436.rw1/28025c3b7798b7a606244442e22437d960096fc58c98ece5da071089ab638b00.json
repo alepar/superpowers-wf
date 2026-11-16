@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "RoastSeatJudge#1",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Finding f11 claims the docking animation frame cycling mechanism is undefined \u2014 that the spec describes '2-3 pre-drawn frames cycled' (\u00a74, Kettle docks) but the Sprite abstraction provides no mechanism for frame selection. The demonstration breaks down at the first premise: the spec explicitly delegates this. Sprite (\u00a7Key abstractions, lines 453-457) 'Hides: ... per-frame animation frame selection' \u2014 the design deliberately puts frame selection inside the Sprite's internal implementation, not in the scene renderer's contract. A concrete Go struct with methods can internally store multiple grids and select one by time; 'holds a masked ASCII-art grid' describes the externally visible current frame, not the internal storage. The scene renderer composes the sprite (line 457: 'composited by the scene renderer onto the cell buffer using the transparency key') and can pass local time to the composition \u2014 Sprite's internal mechanism then selects the right frame. No stated requirement is contradicted: B1 (timed playback) governs the film schedule, not sprite internals. The spec treats frame selection as a hidden implementation detail, which is standard design delegation, not a completeness gap."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1515,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000011]/RoastPanelSeats[reproduce]"
+}

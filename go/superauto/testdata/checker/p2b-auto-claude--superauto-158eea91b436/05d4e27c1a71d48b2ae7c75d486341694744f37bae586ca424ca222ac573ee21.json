@@ -1,0 +1,61 @@
+{
+  "State": "super-design/super-roast/RoastDedupe",
+  "Output": {
+    "groups": [
+      {
+        "ids": [
+          0,
+          1,
+          4,
+          6,
+          7,
+          10
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 1,
+        "mergedClaim": "The not-a-terminal handling treats tcell's Init failure as the authoritative signal for stdin from /dev/null, but tcell on Unix opens /dev/tty rather than stdin, so a run with a controlling terminal (including the pty sweep) plays the film, and the CLI and pty tests that expect the not-a-terminal line and exit 0 cannot pass as written."
+      },
+      {
+        "ids": [
+          9
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 2
+      },
+      {
+        "ids": [
+          2
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 3
+      },
+      {
+        "ids": [
+          3,
+          5
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 4,
+        "mergedClaim": "The light-theme fix depends on drawing helpers keeping the black background that Fill wrote, but Put, Text, CenterText and Sprite take only fg and the spec never says whether they keep or reset a cell's BG; no planned test checks BG, so an implementation that writes Cell{Ch, FG} brings the light-terminal defect back and still passes."
+      },
+      {
+        "ids": [
+          8
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 5
+      },
+      {
+        "ids": [
+          11
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 6
+      }
+    ],
+    "notes": "12 findings in 6 groups. Findings 2 and 9 both concern the crawl's far cutoff and empty screen time but have different root claims (near-band reading constants versus discrete row sampling of the derived cutoff), so they stay separate."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1484,
+  "Instance": "Design#1/DesignRoast#2"
+}

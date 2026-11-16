@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal premises hold (spec lines 334-346, Starfield and flyby). The Stars paragraph gives z = 1 - frac((1 - z0) + speed*tau) mapped into (zNear, 1], and the spec never gives a value for speed or zNear (grep for zNear/speed finds nothing else relevant). The Ships list separately says 'The remaining time is stars alone with a slow speed-up into the cut' without reconciling it with the constant-speed formula; the mapping into (zNear,1] (affine vs clamp) is also unspecified. The math point is right: a time-varying speed must enter as an integrated phase, not speed(tau)*tau. Materiality is low: it is an implementer-resolvable detail in a pure closed-form function, goldens would pin the chosen behavior, and the spec does not claim per-frame displacement bounds. The finding's 'tens of cells per frame' claim is speculative since zNear is unspecified. Real but minor spec gap: state phase = integral of speed and give zNear/speed values."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6702,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000019]/RoastPanelSeats[ground]"
+}

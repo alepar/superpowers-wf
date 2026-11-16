@@ -1,0 +1,84 @@
+{
+  "State": "super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "testing",
+    "findings": [
+      {
+        "claim": "The missed-deadline skip logic in player.Run is not covered by any test: replacing `n = max(n+1, (t-seek)/Period+1)` with `n = n + 1` leaves every player test (including TestSlowPresenterSkipsFrames and the real-clock test) passing.",
+        "location": "internal/player/run_test.go:72",
+        "category": "testing",
+        "external": false,
+        "evidence": "Verified by mutation in a scratch copy of internal/player + internal/canvas: with run.go:60 changed to `n = n + 1`, `go test -count=1 ./internal/player/` reports ok (5.06s, full and -short). Reason: TestSlowPresenterSkipsFrames advances the fake clock 200ms on every Present, so every frame is slow; whether or not n is resynced, wake = start+n*Period is already in the past, FakeClock.SleepUntil does nothing, and the frame count and t sequence are identical. The skip logic only matters after a transient stall followed by fast frames (without it the loop would present a burst of back-to-back frames at the same t until n catches up). A presenter that is slow once (e.g. 1s on frame 1) then fast, asserting strictly increasing t and no burst, would kill the mutant. The test name claims to verify skipping; it does not.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "TestRunPanicRestoresAndRepanics cannot fail if main's recover-and-repanic defer is deleted, because the plain `defer sess.Restore()` registered after it already restores on panic and the panic value propagates unchanged.",
+        "location": "main_test.go:108",
+        "category": "testing",
+        "external": false,
+        "evidence": "main.go:170-176 registers `defer func(){ if r := recover(); r != nil { sess.Restore(); panic(r) } }()` and then `defer sess.Restore()`. Defers run LIFO, so on a panicHook panic `sess.Restore()` (line 176) runs first and increments fakeSession.restored, then the recover block re-panics the same value. Without the recover block the panic propagates naturally with value \"hook boom\" after line 176's Restore runs. The test asserts only `r == \"hook boom\"` and `fs.restored != 0`, both of which hold either way. Either the recover block is redundant production code or the test is not checking the behavior it exists for (e.g. Restore-before-trace ordering).",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "TestRealClockSeekRuntime asserts a 5s +/- 0.5s wall-clock window in the default (non -short) unit test run, a flakiness risk on loaded CI machines, and it costs 5s of every `go test ./...`.",
+        "location": "internal/player/run_test.go:168",
+        "category": "testing",
+        "external": false,
+        "evidence": "`if took \u003c 4500*time.Millisecond || took \u003e 5500*time.Millisecond { t.Fatalf(...) }` with NewRealClock and film.Render-free harness; only skipped under -short. Package time observed: `ok lanternfall/internal/player 5.062s`. The upper bound depends on scheduler latency of ~120 timer wakeups plus the goroutine; under CPU contention (parallel package tests, -race) overshoot is plausible. The design (spec Testing section) chose this test deliberately, so the finding is about the flake budget, not its existence; a generous upper bound or a build tag would keep the signal.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "TestRunMainReportsEventGoroutinePanic drives the real run() with a real clock, a real 100ms time.Sleep before injecting the panic, and a 3s wall-clock assertion, making it timing-dependent rather than synchronized.",
+        "location": "main_panic_test.go:98",
+        "category": "testing",
+        "external": false,
+        "evidence": "`panicHook = func() { go func() { time.Sleep(100 * time.Millisecond); _ = sim.InjectResize() }() }` then `if d := time.Since(start); d \u003e 3*time.Second { t.Fatalf(...) }`. run() uses player.NewRealClock() (main.go:181), so playback renders full film.Render frames at 24 fps on the wall clock while waiting. It also calls signal.Notify for SIGINT/SIGTERM/SIGHUP inside the test process. If InjectResize fails (error ignored with `_ =`) the run would play for 5 minutes before the 3s check fires, hanging the test instead of failing fast. The sibling TestEventGoroutinePanicStopsRunAndExitsNonZero already covers the same path deterministically with a fake clock.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "Main's signal wiring (which signals are registered with signal.Notify and that a delivered signal restores the terminal and yields 128+signal) has no test in this diff; tests only call exitFor directly or inject a ReasonSignal via quit.Request.",
+        "location": "main.go:156",
+        "category": "testing",
+        "external": false,
+        "evidence": "TestExitForSignals tests the mapping function only; TestRunQuitBeforePlaybackExitsZero calls `q.Request(screen.Reason{Kind: screen.ReasonSignal, Signal: os.Interrupt})` from panicHook, bypassing signal.Notify and the forwarding goroutine (main.go:156-163). Deleting syscall.SIGTERM or SIGHUP from the Notify call, or the forwarding goroutine, passes all tests. No pty/process-signal test exists (grep for pty/Process.Signal/syscall.Kill finds none). The design's 'Terminal lifecycle (pty, integration sweep)' bullet promises exits 130/143/129 with a restored terminal; if that sweep is planned as a separate task it is not in this diff, so terminal restore on SIGTERM/SIGHUP is currently unverified.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "TestRunQuitBeforePlaybackExitsZero is misnamed: it asserts exit code 130, not zero.",
+        "location": "main_test.go:127",
+        "category": "testing",
+        "external": false,
+        "evidence": "`func TestRunQuitBeforePlaybackExitsZero` ... `if code := run(nil, tty, tty, \u0026bytes.Buffer{}); code != 130 { t.Fatalf(\"code %d, want 130\", code) }`. The name misdirects anyone reading a failure; the key-quit-exits-0 path through run() is not tested by this or any other test (exitFor(ReasonKey)==0 is only checked as a unit).",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "Test-only scaffolding (screen.Simulated, NewSimulated, InjectResize, FiniCount, and a panicking Sync screen) ships in a non-_test production file of package screen.",
+        "location": "internal/screen/simulated.go:1",
+        "category": "testing",
+        "external": false,
+        "evidence": "simulated.go is not a _test.go file; its doc says 'Production code never uses it' and it exists so main_panic_test.go can reach the unexported start(). Its type panicScreen's Sync unconditionally panics. This compiles test fixtures into the binary's package API and duplicates countingScreen in session_test.go. Alternatives: an export_test.go is not usable cross-package, but an internal/screen/screentest package or injecting via the existing newSession seam with a fake would keep it out of production. Low runtime risk (unreferenced code is dead-stripped); the cost is API surface and a panicking type reachable from production imports.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "Several fusable multiply-add expressions feed int truncation or threshold comparisons without the explicit float64() rounding the spec mandates for cross-architecture golden stability, and no test runs goldens on an FMA architecture to catch drift.",
+        "location": "internal/film/helpers.go:70",
+        "category": "testing",
+        "external": true,
+        "evidence": "Spec (Testing/crawl section): 'Every product or quotient whose result feeds a floor, a rounding or a threshold comparison is wrapped in an explicit float64(...) conversion ... The Go spec lets an implementation fuse multiply-add operations (arm64 does) ... The same rule applies to ... the Pell disc and beam geometry.' Unwrapped instances: helpers.go:70-71 `int(float64(w)*fx+0.5)` (placeFrac, used by murk/starfield/lanternfall sprite placement); lanternfall.go:99 `int((1-b)*float64(len(shadeRamp)-1) + 0.5)` (Pell shading glyph, in goldens); lanternfall.go:97-98 `nx*lightDir[0]+ny*lightDir[1]+nz*lightDir[2]` and `1-nx*nx-ny*ny` feeding that index. Scoping: lanternfall.go:81 `dx*dx+dy*dy \u003c= r*r` operates on half-integers whose squares and sums are exact, so fusion cannot change it; and placeFrac's current inputs are far from .5 boundaries, so a flip is unlikely today. The real flip risk is the shade-ramp index, which varies continuously per cell. Goldens are only exercised on the developer's amd64 host, so arm64 drift would surface as a golden mismatch in someone else's CI. External fact: Go spec 'Arithmetic operators' allows fused operations across statements; explicit conversion forces rounding.",
+        "kind": "ISSUE",
+        "spike": "Question: do any goldens change under FMA? Cheapest test: `GOARCH=arm64 go test -c ./internal/film` and run under qemu-user (or on an arm64 runner) with -count=1. Kill criteria: all goldens pass on arm64 -\u003e downgrade to a spec-conformance note."
+      },
+      {
+        "claim": "The spec's film-wide determinism and seek-independence tests (render same t twice byte-identical; render t directly equals render t after other frames) are only implemented for the lanternfall and starfield scenes, not as a Render-level test across all six spans.",
+        "location": "internal/film/timeline_test.go:63",
+        "category": "testing",
+        "external": false,
+        "evidence": "Spec Testing: '- **Determinism:** rendering the same t twice is byte-identical. Seek independence: rendering t directly equals rendering it after other frames ... guards against hidden state.' Determinism checks found: lanternfall_test.go:254 (TestLanternfallAnySizeAnyTime), starfield_test.go:104 (star table), lanternfall_test.go:137 (sparks), murk_test.go:32 (noise function only). No test renders title/crawl/murk/close twice, and no test renders frame t after a different frame sequence. Goldens catch run-to-run nondeterminism only at the ~17 sampled frames. Risk is low today because the package has no mutable package state (only init-time tables), which is why this is a coverage gap against the stated plan rather than a known bug.",
+        "kind": "ISSUE"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 2773,
+  "Instance": "RoastCode#1/RoastExtraScouts[testing]"
+}

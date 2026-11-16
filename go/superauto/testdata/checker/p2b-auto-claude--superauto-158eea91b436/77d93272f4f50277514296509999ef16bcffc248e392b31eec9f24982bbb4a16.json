@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Facts are accurate (fetched https://raw.githubusercontent.com/gdamore/tcell/main/go.mod: 'module github.com/gdamore/tcell/v3 / go 1.26.0'; https://raw.githubusercontent.com/gdamore/tcell/v2/go.mod: 'module github.com/gdamore/tcell/v2 / go 1.24.0'), but the demonstration does not complete against a stated requirement. The spec pins the major version by import path: 'Go with github.com/gdamore/tcell/v2' and 'Recommended: tcell v2'. A /v2 import path cannot resolve to v3 under Go modules, so 'current release' means the latest v2.x and the API cannot silently change to v3. The spec already anticipates the go-directive bump: 'go directive is raised to at least 1.23 ... or higher if the chosen tcell release requires it' (v2 needing 1.24 is covered). The DEC 2026 uncertainty is explicitly listed as a risk and not a requirement. v2 possibly being maintenance-only contradicts no stated requirement. At most a nit: spec could name 1.24 explicitly."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1104,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000017]/RoastPanelSeats[reproduce]"
+}

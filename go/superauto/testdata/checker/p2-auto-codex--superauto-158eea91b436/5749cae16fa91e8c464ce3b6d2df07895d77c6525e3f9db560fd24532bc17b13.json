@@ -1,0 +1,27 @@
+{
+  "State": "super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "findings": [
+      {
+        "claim": "The synchronous presentation and cleanup design does not establish the five-second runtime tolerance for a slow output call that eventually completes.",
+        "location": "Film clock, first frame, and seek; Resize and output budget; Session and Presenter lifecycle",
+        "category": "domain:realtime-animation",
+        "external": false,
+        "evidence": "The baseline requires 'Runtime 5:00 (\u00b15 s), measured from the first frame to exit' and says a slow terminal must drop frames rather than stretch the film. The scheduler instead admits 'A bounded slow presentation can cause at most that call\u2019s delay' and excludes only a 'permanently stalled output descriptor.' No upper bound on a finite presentation or restoration call is established. A presentation starting at film time 299 s and returning successfully at 309 s already violates the requirement before cleanup starts; skipping missed slots afterward cannot recover that deadline. Session cleanup also performs output before process exit, so merely bounding the final frame delay is insufficient. The design must specify and validate a supported finite-output latency envelope that includes restoration, or explicitly resolve the requirement limitation; permanently stalled-output documentation does not cover this case.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The crawl's claim that every line remains readable near the bottom is unverified for the specified character-sampling projection at 80\u00d724.",
+        "location": "Crawl perspective and legibility",
+        "category": "domain:realtime-animation",
+        "external": false,
+        "evidence": "The design wraps lines up to 64 characters, then applies projected width approximately baseWidth/(1+speed*a), sampling character positions into the narrower strip when spacing becomes sub-cell. A full-width line immediately starts losing available character cells as its age increases; changing entry spacing alone does not establish how long its complete words remain readable. 'Near lines retain readable ASCII letters' does not establish that their full phrases survive sampling. The design promises that 'every line spends a readable interval near the bottom before 48 seconds,' but supplies neither a readable-band policy nor measurements demonstrating that the projection and complete prose satisfy it. Its proposed early/middle/late frame inspection could miss individual lines whose complete words appear only briefly.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: Can viewers read every complete crawl phrase at 80\u00d724, including monochrome, before projection removes letters? Cheapest test: render only the complete 7\u201350 s crawl at its intended cadence and inspect each line\u2019s contiguous readable duration as well as watch it in a terminal. Kill criteria: any line never exposes its complete words for a usable reading interval, or line collisions obscure a phrase before it can be read; then hold intact text in a defined near band or revise the projection/timing before building the other scenes."
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 454,
+  "Instance": "Design#1/DesignRoast#1/RoastExtraScouts[domain:realtime-animation]"
+}

@@ -1,0 +1,51 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "feasibility",
+    "findings": [
+      {
+        "claim": "Main loop pseudocode does not pass prevCells to SceneFn, making transition spans unimplementable as described.",
+        "location": "\u00a7Main loop (clock.go, main.go) pseudocode lines 137-155 and \u00a7Timeline data model lines 116-129",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "SceneFn signature line 116: `type SceneFn func(t float64, w, h int, buf *CellBuffer, prevCells *CellBuffer)`. Timeline data model lines 129-130: \"For transition spans, prevCells holds the previous scene's last rendered frame (nil for non-transition spans). The transition SceneFn reads the adjacent scene's output from prevCells to produce overlays, fades, or wipes.\" But the main loop pseudocode (lines 137-155) calls `render(t, w, h)` with no prevCells parameter and has no code path to capture, hold, or decide whether to pass the previous frame's buffer. The loop also never tracks which span was active last frame, so it cannot know when to save prevCells. An implementer following the pseudocode produces a loop that cannot render transitions.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The Half-block mode section says --blitter=ascii means 'no colour' but the Flag conflict resolution section says --blitter=ascii can carry colour via SGR sequences \u2014 a direct contradiction.",
+        "location": "\u00a7Half-block mode line 321 vs \u00a7Flag conflict resolution lines 391-392",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "\u00a7Half-block mode line 321: \"`--blitter=ascii` uses only ASCII characters (`.` `#` `O` `@` etc.), no colour.\" \u00a7Flag conflict resolution lines 391-392: \"`--blitter=ascii` forces `--color=mono` unless `--color` was explicitly set to a non-mono value, in which case the explicit `--color` wins and ASCII glyphs carry colour via SGR sequences.\" These two statements specify opposite behaviour for the `--blitter=ascii --color=truecolor` combination, making it impossible to implement the correct behaviour from the spec alone.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The Clock interface is defined for test injection but the main loop pseudocode calls monotonic_now() directly, making the fake-clock test strategy unimplementable as specified.",
+        "location": "\u00a7Key abstractions \u2014 Clock (lines 456-462), \u00a7Testing strategy \u00a73 (lines 419-425), \u00a7Main loop lines 137-158",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "\u00a7Key abstractions line 456-462 defines a Clock interface with \"two implementations (real clock, fake clock), chosen once at startup\" specifically for test injection. \u00a7Testing strategy \u00a73 (lines 420-425) says \"Inject a Clock implementation that advances time without sleeping\" and \"Use the Clock interface (which the architecture already defines with a real and fake implementation) to advance time deterministically in tests.\" But the main loop pseudocode (lines 137-155) calls `monotonic_now()` \u2014 a concrete function, not the Clock interface \u2014 and key behaviour line 158 says \"monotonic_now() wraps Go's time.Now().\" The pseudocode never receives a Clock dependency, has no Clock parameter or receiver, and the startup pseudo-code (lines 138-141) shows no Clock selection step. An implementer following the pseudocode produces a loop hardcoded to the real clock, making the fake-clock test impossible without reworking the loop.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Main loop pseudocode references DURATION as a constant with no scaling mechanism, but --duration-scale is a committed CLI flag that requires DURATION to be computed from scaled span End times.",
+        "location": "\u00a7Main loop pseudocode lines 137-155, \u00a7CLI interface line 375, \u00a7Flag conflict resolution line 396",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "\u00a7CLI interface line 375 lists `--duration-scale \u003cf\u003e` as a committed flag. \u00a7Flag conflict resolution line 396: \"`--duration-scale` scales every span's End time at startup.\" But the main loop pseudocode (lines 137-155) uses `DURATION` as an opaque constant: line 146 `if t \u003e= DURATION:`, line 147 `render(DURATION, w, h)`, and line 149 `break`. There is no startup step shown that multiplies span End times by the scale factor, no re-computation of DURATION from scaled spans, and the architecture overview line 70 and walk-through line 489 also treat DURATION as a constant. The test assertion at line 406 (\"Assert spans are contiguous and cover exactly DURATION (300 s \u00b1 0)\") further hardcodes 300 s, confirming DURATION is treated as literal. An implementer following the pseudocode produces a binary that ignores --duration-scale entirely.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The Kettle sprite in The Murk is described as z-driven but the motion equations provide no z coordinate, making sprite scaling by distance impossible to implement.",
+        "location": "\u00a7Scene renderers / 3. The Murk lines 215-217",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "Lines 215-216: \"Sprite scales with distance (z-driven).\" But the Kettle weaving path is defined at line 214 as `x(t) = centre_x + amp_x * sin(freq_x * t)` and `y(t) = centre_y + amp_y * sin(freq_y * t + phase)` \u2014 these are pure 2D sinusoidal equations in x and y only, with no z coordinate, no depth function, and no distance parameter. Line 217 says \"The two hunters are in pursuit at a different z, smaller and offset\" but provides no z function or mapping for any sprite. The z variable that scaling depends on has no definition, computation, or source in this scene \u2014 an implementer cannot implement z-driven scaling from the spec alone.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2470,
+  "Instance": "Design#1/DesignRoast#2/RoastCoreScouts[feasibility]"
+}

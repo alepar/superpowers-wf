@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Read the entire named spec and searched entry/prior/original/previous/visible/hidden/main screen/alternate/cursor/restore/preserve/restrict/nested/save. B11 (lines 43 and 62) requires restoring cursor, alternate screen and modes. Line 180 explicitly saves input and Windows output flags, but describes screen/cursor ownership as activation and hiding; cleanup unconditionally shows the cursor and leaves alternate screen. Session lines 250\u2013254 mention cursor/screen state and restoring completed mutations without specifying prior-value capture or an entry-state restriction. Thus a previously hidden cursor is explicitly restored to a different value; tracking successful mutations alone does not resolve the mismatch. This is an internal contract omission, requiring no external API premise. Impact is narrow: ordinary visible-cursor/main-screen launches have the intended cleanup; clarifying that supported entry contract would close the gap without demanding general nested-terminal guarantees."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 712,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000008]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Read the complete named spec and searched readability/legibility, dwell, speed, spacing, band, interval, inspection, crawl, and density equivalents. The internal premises hold: lines 158\u2013160 specify shrinking width baseWidth/(1+speed*a), sub-cell character sampling, nearer-strip overwrite on row collision, monochrome density masking, and entry spacing computed from wrapped line count. They require every line to spend a readable interval near the bottom before 48 seconds, but give no intact-text band, minimum readable duration, or constraint relating speed, spacing, and the final entry time. The readable lower band mentioned at line 139 names an intent without supplying that mechanism. Required acceptance at lines 160 and 193 samples early/middle/late frames and near-text legibility; lines 194 and 196 add fixed fixtures and visibility, not a per-line temporal check. Thus those checks can pass while an unsampled line has too little intact exposure or is overwritten. The formulas alone do not prove actual unreadability, and implementation may tune them successfully, but the finding identifies a real unvalidated assumption in delivering the required watchable story crawl at 80x24 in both profiles. An all-line readable-exposure check or explicit near-band/timing policy would close it. No external premise is needed."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 583,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000002]/RoastPanelSeats[ground]"
+}

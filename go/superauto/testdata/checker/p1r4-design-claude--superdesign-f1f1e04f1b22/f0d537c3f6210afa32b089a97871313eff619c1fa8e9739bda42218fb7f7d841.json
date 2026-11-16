@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Spec premise verified: design.md lines 285-287 say r.ParseForm() errors (oversized body, malformed encoding, bad Content-Type) give 400 before CSRF; line 406 repeats it; line 339 tests 'oversized body and malformed body return 400'. External premise verified by fetching https://raw.githubusercontent.com/golang/go/master/src/net/http/request.go (parsePostForm): 'if ct == \"\" { ct = \"application/octet-stream\" }; ct, _, err = mime.ParseMediaType(ct); switch { case ct == \"application/x-www-form-urlencoded\": ...ReadAll(reader)... case ct == \"multipart/form-data\": // handled by ParseMultipartForm }' with no default case. So only urlencoded bodies are read (and trip the MaxBytesReader) and only an unparseable media type errors; text/plain, missing or multipart Content-Type returns nil error and falls to the CSRF check (403). The spec's 'bad Content-Type -\u003e 400' claim and 'oversized body under any type -\u003e 400' are wrong as written. Impact is low: the request is still rejected, nothing stored; the oversized/malformed tests pass if sent as application/x-www-form-urlencoded. Worth a one-line spec correction (400 only for urlencoded parse errors or unparseable Content-Type; other types reach CSRF 403, or add an explicit Content-Type check)."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1682,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000001]/RoastPanelSeats[ground]"
+}

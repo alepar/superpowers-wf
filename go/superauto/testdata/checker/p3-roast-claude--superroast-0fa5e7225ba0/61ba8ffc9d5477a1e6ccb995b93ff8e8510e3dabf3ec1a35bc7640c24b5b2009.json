@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The technical premise (frame-ancestors does not fall back to default-src) is accepted as true, but the finding fails check (d) and partly (b)/(c). B13 (spec line ~78) fixes the exact header set as a human requirement; the spec implements exactly that. B17 and Non-goals: no authentication, no database, no admin UI, so there is no authenticated session or privileged action to clickjack. The only framed target is a public contact form for a fictional bookshop that stores a message; the finding itself concedes it 'does not claim a concrete exploit' and that SameSite=Strict limits framed submissions. Out of scope also bounds away hardening beyond the stated requirements. No stated requirement or outcome (B13-B15, Done means) changes if framing stays unrestricted. What remains is a suggestion to document or add X-Frame-Options/frame-ancestors, which is a documentation/hardening suggestion rather than a gap against the spec's contract."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 892,
+  "Instance": "Roast#1/RoastJudges[f000000019]/RoastPanelRefute[refute]"
+}

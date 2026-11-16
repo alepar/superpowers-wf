@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal: searched the whole spec for close/sync/fsync. Store (line ~298) says 'writes the line plus \\n in a single Write call, then closes the file' and the contact.Store Errors line says 'any I/O or marshal failure is returned as an error'. Nothing states that Close's error is checked, and there is no durability or fsync statement. The general phrase arguably covers Close, but it is ambiguous and the spec spells out the Write path only. External, fetched https://man7.org/linux/man-pages/man2/close.2.html: 'On NFS, these errors are not normally reported against the first write which exceeds the available storage space... instead against a subsequent write(2), fsync(2), or close()'. Also: 'Failing to check the return value when closing a file may lead to silent loss of data... can especially be observed with NFS and with disk quota.' Both premises hold. Materiality is low: single local data dir for a small bookshop site, NFS not in scope, and the spec's 'any I/O failure is returned' makes the fix a one-line clarification (return Close error, avoid bare defer f.Close()). Hence Nit, not a blocking gap."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 749,
+  "Instance": "Roast#1/RoastJudges[f000000016]/RoastPanelSeats[ground]"
+}

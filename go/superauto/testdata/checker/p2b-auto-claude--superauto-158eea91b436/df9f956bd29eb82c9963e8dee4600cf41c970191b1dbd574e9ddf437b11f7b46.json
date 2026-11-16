@@ -1,0 +1,10 @@
+{
+  "State": "super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "hot-path-perf",
+    "findings": []
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 7415,
+  "Instance": "RoastCode#3/RoastCoreScouts[hot-path-perf]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "External premise grounded: fetched https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-ancestors, which says frame-ancestors 'does not fall back to the default-src setting. A policy that declares default-src 'none' still allows the resource to be embedded by anyone.' Internal premise holds: grep of the spec finds no frame-ancestors, X-Frame-Options or clickjacking mention; B13 and Middleware 2 set only the three mandated headers, and Out of scope does not list framing. Material only weakly: B13 mandates the exact header values from the idea text, so the spec is faithful to its requirement, and the form is CSRF-protected. Worth a one-line note (or a reviewed extension of the CSP value) rather than a blocker."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 912,
+  "Instance": "Roast#1/RoastJudges[f000000022]/RoastPanelSeats[ground]"
+}

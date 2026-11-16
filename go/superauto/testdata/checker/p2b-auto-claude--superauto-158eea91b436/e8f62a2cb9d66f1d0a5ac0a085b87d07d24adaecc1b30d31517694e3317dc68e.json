@@ -1,0 +1,139 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "domain:graphics-rendering",
+    "findings": [
+      {
+        "claim": "The starfield projection puts the far plane at z = 1, where sx = w/2 + x*w/2 spans the full screen width, so newly spawned (farthest) stars appear scattered over the whole frame instead of near the center; stars do not 'stream from the center outward' as B5 requires.",
+        "location": "Starfield and flyby (0:50-1:50), Stars: \"(x, y) in [-1,1]^2 and z0 in (0,1] ... mapped into (zNear, 1] ... sx = w/2 + x/z * w/2\"",
+        "category": "domain:graphics-rendering",
+        "external": false,
+        "evidence": "With x uniform in [-1,1] and z at its maximum of 1, sx = w/2 + x*w/2 is uniform over [0, w]. A star respawns at z = 1, i.e. anywhere across the width, and then accelerates outward toward the edge. Only stars that happen to have small |x| start near the center. The usual tunnel look needs a far plane deep enough (zmax \u003e\u003e 1 relative to the x spread, or a projection scale of w/2 divided by zmax) that far stars cluster around the vanishing point. As written, the max-depth projection scale equals the screen half-width.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The starfield's vertical projection scale (h/2 * 0.5) is not tied to the horizontal scale (w/2), so the field is anisotropic and at far depth the stars fill only the middle half of the rows; the '0.5 cell aspect' correction is applied to the wrong base.",
+        "location": "Starfield and flyby, Stars: \"sx = w/2 + x/z * w/2, sy = h/2 + y/z * h/2 * 0.5 (the cell aspect ratio)\"",
+        "category": "domain:graphics-rendering",
+        "external": false,
+        "evidence": "At 80x24 the x scale is 40 columns (about 20 row-heights on roughly 1:2 cells) and the y scale is 24/2*0.5 = 6 rows. Equal angular offsets therefore travel about 3x farther horizontally than vertically, and at z = 1 the stars are confined to rows 6..18, leaving the top and bottom quarters empty except for near stars. Aspect correction should derive the y scale from the x scale (for example (w/2)*0.5 rows), or else scale by h without the extra 0.5; using h/2 and also 0.5 compensates twice. The proportions also change with the terminal's w/h ratio, which conflicts with the 're-lays out' claim for very wide or tall terminals.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Sprites use 'space is transparent', so a ship hull's interior spaces show stars or nebula glyphs through it, and nothing in the spec gives an opaque interior or a mask.",
+        "location": "Canvas helpers: \"Sprite(x, y, lines []string, fg), where space is transparent\"; Ships: \"drawn on top of the stars\"",
+        "category": "domain:graphics-rendering",
+        "external": false,
+        "evidence": "ASCII ship outlines such as the 14x3 Kettle have interior spaces. With space treated as transparent, every background glyph (starfield `.`, `+`, `*`; nebula ` .:-=+*#`) under the interior is left as is, so the hull reads as hollow and noisy. The usual fix is a separate transparency character, or a mask that distinguishes interior space (opaque) from exterior space (transparent). The spec defines only the one rule.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "In the Murk the nebula density ramp ` .:-=+*#` shares glyphs with the ship sprites and with the shot (`=`), and the Kettle's weave path ignores the noise lanes, so in monochrome nothing separates figure from ground; this contradicts the claim that every scene stays legible in mono.",
+        "location": "The Murk: \"density ramp ` .:-=+*#` with teal and magenta tints. Thresholding keeps open lanes.\"; \"a line of `=` across the screen\"; \"weaves on y = h/2 + A*sin(wt)\"; Color and monochrome: \"Because all art is ASCII glyphs chosen by density and shape, every scene stays legible.\"",
+        "category": "domain:graphics-rendering",
+        "external": false,
+        "evidence": "In color mode the teal and magenta tints separate the nebula from the ship. In mono the presenter drops color ('only glyphs and bold are drawn'), so dense nebula cells (`=+*#`) are drawn with the same glyph classes as the sprites and the shot. The shot is literally a row of `=`, a value on the nebula ramp. The Kettle follows a fixed sine path that is computed independently of the noise field, so nothing guarantees it sits in an 'open lane'. The spec defines no clear zone around sprites, no glyph exclusivity and no mono-specific Bold for foreground elements.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The near-miss flash ('inverse background for 0.25 s') cannot be shown in monochrome, because Cell has no reverse attribute and the mono presenter discards background colors.",
+        "location": "The Murk: \"with a brief flash (inverse background for 0.25 s)\"; Canvas: \"Cell{Ch rune; FG, BG RGB; Bold bool}\"; Color and monochrome: \"In mono the presenter writes every cell with the default style, so only glyphs and bold are drawn.\"",
+        "category": "domain:graphics-rendering",
+        "external": false,
+        "evidence": "The only way to express 'inverse background' in this Cell model is a BG color, and mono ignores colors. The flash beat vanishes in mono. The spec could add a Reverse bit honored in mono, which tcell supports as a style attribute. Similarly the beam's amber tint, the 'stars behind it brighten' and the hunters' violet tint are color-only. The beam keeps its `/-\\` glyphs, but the brightening has no glyph fallback.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The crawl's 'near band' (k \u003e= 0.5), which the reading-budget test treats as readable, includes rows where nearest-neighbor sampling drops up to half of each line's characters, so the 12 s / 5 s reading guarantees overstate how long text is actually legible.",
+        "location": "Crawl: \"The near band is the rows with k(y) \u003e= 0.5 ... Each source line must stay in the near band for Tread = 12 s\"; property: \"drops at most TW - floor(k * TW) + 1 characters\"",
+        "category": "domain:graphics-rendering",
+        "external": false,
+        "evidence": "At k = 0.5 a 60-column line is shown in about 30 cells, and nearest-neighbor sampling omits roughly every other character, so words are no longer readable. Rows that keep at least 80% of characters need k \u003e= 0.8, i.e. d \u003c= R*(1/0.8 - 1) = 0.25R, about 4.75 plane lines at 80x24 (rows 19..23). At v = 19/12 lines/s each line stays there only about 3 s. The test asserts occupancy of k \u003e= 0.5 rows, which is a geometric property, not legibility.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The crawl's vertical motion is quantized to whole rows. On the bottom rows text jumps one row about every 0.63 s at 80x24, and on far rows (where adjacent rows are more than one plane line apart) lines pop in and out rather than move, giving temporal aliasing or shimmer that the spec neither acknowledges nor tests.",
+        "location": "Crawl: \"L(y,t) = floor(s(t) - d(y))\"; \"v = R / Tread ... about 1.58 at 80x24\"",
+        "category": "domain:graphics-rendering",
+        "external": false,
+        "evidence": "Each row shows exactly one source line chosen by floor(), so a line advances a whole row when s(t) crosses an integer. At the bottom that happens every 1/v = 0.63 s, a stepped crawl rather than a smooth one, regardless of the 24 fps render rate. Near the cutoff (z about 3.7) d changes by several plane lines per row, so at any instant some plane lines appear on no row, and as s grows a given row cycles through different lines. The rows flicker between lines rather than showing a receding line. The spec mentions far rows skipping plane lines only as an occupancy concern ('occupancy is not continuous') and not as a visual artifact. Sub-row techniques (half-block glyphs, interleaving) are not considered.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The cross-architecture golden-stability argument covers only FMA fusion. Go's math functions (Exp and trig, for example) use architecture-specific assembly on some platforms that is not guaranteed to be bit-identical to the pure-Go path, so values that feed floor or threshold steps (sin weave, eased paths, beam angle, noise interpolation) can still differ by a cell across architectures.",
+        "location": "Crawl math paragraph: \"an explicit conversion forces rounding, so goldens cannot differ by a cell across architectures. The same rule applies to the starfield projection, the value-noise thresholds and the Pell disc and beam geometry.\"; Murk: \"y = h/2 + A*sin(wt)\"; Lanternfall: beam angle \"oscillates with eased motion\"",
+        "category": "domain:graphics-rendering",
+        "external": true,
+        "evidence": "Go issue 20319 (https://golang.org/issue/20319): amd64 and s390x have assembly implementations while other architectures use pure Go, with different algorithms, and the maintainers do not guarantee last-bit correctness. Go issue 18354 (https://golang.org/issue/18354): Sin/Tan output differed on PPC and s390x, and the language does not guarantee identical floating-point results across architectures. exp_asm.go enables archExp on amd64, arm64, loong64 and s390x. Explicit float64() conversions prevent fusion but do nothing about ULP differences inside math.Sin, math.Exp, math.Pow or math.Atan2. Whether this ever flips a golden cell depends on how close values land to floor boundaries, which is speculative per frame, but the absolute claim 'cannot differ by a cell' is not supported.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The 'black on light-themed terminals too' guarantee holds only in truecolor mode. tcell enables 24-bit color only when COLORTERM=truecolor or a -truecolor/-direct TERM is present (always on Windows); otherwise it maps RGB onto an assumed xterm palette, whose low entries the user's theme may redefine. So the explicit-black fill and the dark fade ramps may render as theme colors, not black.",
+        "location": "Canvas, Background: \"Render calls Fill(black) ... Fades 'from black' and the closing black are therefore black on light-themed terminals too.\"; Color: \"tcell downsamples our RGB to whatever the terminfo supports\"",
+        "category": "domain:graphics-rendering",
+        "external": true,
+        "evidence": "tcell README (https://github.com/gdamore/tcell/blob/main/README.md): 'You can force this one by setting the COLORTERM environment variable to truecolor', 'If you set your TERM ... with the suffix -truecolor or -direct, then 24-bit color ... will be assumed', 'Tcell assumes the ANSI/XTerm color palette for up to 256 colors'. Over SSH, tmux or screen, COLORTERM is often not propagated, so the 256-color path is common. If (0,0,0) is quantized to palette index 0 (a theme slot that themes such as Solarized redefine), the 'black' background follows the theme. In 8- or 16-color mode, dim amber or yellow-white fade steps snap to a few palette entries, so fades become abrupt steps or hue shifts. The spec has no test or fallback for the quantized-fade appearance.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The spec relies on tcell's 'one write per Show()' as its anti-tearing measure, but a single write() does not make the terminal render the frame atomically: large frames are split by the pty and terminals repaint mid-stream. Without DEC 2026, near-full-screen updates every frame (drifting nebula, sweeping beam, streaming stars) can tear.",
+        "location": "Terminal library: \"DEC 2026 synchronized output is not a requirement. We rely on tcell's one-write-per-Show() and add 2026 only if the tcell version in use supports it natively.\"",
+        "category": "domain:graphics-rendering",
+        "external": true,
+        "evidence": "Synchronized output (mode 2026) exists because terminals may render partially received output. A single write syscall of tens to hundreds of KB (a 200x60 frame with per-cell color changes) is delivered through the pty in chunks, and the emulator can paint between chunks. The Murk nebula drifts every cell each frame and the beam sweep changes large regions, so the frame diff is close to full screen. The risk is acknowledged only as a check on whether tcell emits 2026; no mitigation (such as limiting per-frame churn or a lower frame rate for full-screen scenes) is designed. The extent of visible tearing depends on the emulator.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Per-frame output volume is unbounded by design. The nebula changes glyph and color in nearly every cell every frame, which on large terminals or slow links (SSH, Windows console) can make each Show() take longer than the 41.7 ms period. The film still ends on time, but the Murk may degrade to a few frames per second, and nothing in the design or tests bounds or measures it.",
+        "location": "The Murk, Nebula: \"value-noise field n(x, y, tau) ... drifting with tau ... teal and magenta tints\"; Timing: \"a slow Present just lowers the frame rate\"",
+        "category": "domain:graphics-rendering",
+        "external": false,
+        "evidence": "Rough estimate: 200x60 = 12,000 cells, many with an SGR color change (about 10-20 bytes) plus the glyph, so about 120-240 KB per frame, or 3-6 MB/s at 24 fps. The deadline loop correctly drops frames, but the spec's acceptance is only 'ends on schedule'. No minimum effective frame rate, drift-speed limit, or output-size benchmark is defined for the heaviest scene. This is a back-of-envelope estimate, not a measurement.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The Lanternfall scene references stars ('the stars behind it brighten') but never specifies a star layer for that scene, and the draw order between the beam wedge, Pell disc, tower, docked Kettle, hunters and caption is unspecified.",
+        "location": "Lanternfall (3:00-4:20), Timeline: \"Cells inside the wedge get a /, - or \\ glyph chosen by angle, plus an amber tint, and the stars behind it brighten.\"",
+        "category": "domain:graphics-rendering",
+        "external": false,
+        "evidence": "The Pell section describes only the disc, the tower sprite, sparks, the beam and the hunters; no background starfield is defined for this span (the starfield scene's star table is described only for 0:50-1:50). 'Cells inside the wedge get a glyph' would also overwrite the hunter sprites, the disc and the caption unless layering is specified. The hunters 'turn away' while inside the sweep, so whether the beam paints over them decides whether they are visible.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The beam glyph set `/`, `-`, `\\` has no `|`, so a beam segment near vertical (likely for a lamp on the top rim sweeping 'across the whole screen') gets a misleading diagonal glyph; the sweep's angular range is also unspecified.",
+        "location": "Lanternfall: \"a wedge from the lamp whose angle oscillates with eased motion. Cells inside the wedge get a /, - or \\ glyph chosen by angle\"",
+        "category": "domain:graphics-rendering",
+        "external": false,
+        "evidence": "Angle-to-glyph mapping on a character grid usually uses four bins (`-`, `/`, `|`, `\\`). With three bins, angles around 90 degrees must snap to `/` or `\\`, so the beam visibly leans the wrong way as it passes vertical. The spec leaves both the oscillation range and the tower's position on the rim open, so whether near-vertical angles occur cannot be checked from the text.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "At 80x24 Pell's disc (radius 10, rows 2..22 centered on row 12) leaves only rows 0-1 above the top rim for the tower, lamp, sparks and docked Kettle, and row 23 for the caption, but the spec does not say where on the rim the tower sits or check that the tower sprite fits.",
+        "location": "Lanternfall, Pell: \"r = min(h/2 - 2, w/8) ... (21 rows by 41 columns at 80x24) ... A tower sprite stands on its rim\"",
+        "category": "domain:graphics-rendering",
+        "external": false,
+        "evidence": "cy = 12 and r = 10 give rows 2..22. A tower on the top rim has at most 2 rows of clearance before clipping at row 0. A tower on the right rim would collide with the Kettle's approach from the right. Clipping makes it safe from panics but not legible; the spec gives no fit property and no golden assertion for the tower and lamp at 80x24.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Near stars move many cells per frame and are drawn as isolated points, with no streaks or trails, so at 24 fps the 'streaming' motion near the edges reads as stars teleporting (temporal aliasing). The spec gives no speed cap or streak rendering.",
+        "location": "Starfield: \"z = 1 - frac((1 - z0) + speed*tau) mapped into (zNear, 1]\"; \"The glyph goes by depth ('.' far, '+' mid, '*' near)\"",
+        "category": "domain:graphics-rendering",
+        "external": false,
+        "evidence": "Screen velocity of a projected star grows as 1/z^2. With zNear unspecified and a 'slow speed-up into the cut', near stars at the edges can move tens of columns between frames 41.7 ms apart. Point rendering with no line or trail from the previous position shows discrete jumps. zNear is never given a value, so the maximum per-frame displacement cannot be bounded from the spec.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The crawl's integer-versus-float semantics for `yh = h/5`, `w/2` and `TW/2` are unspecified, yet the golden frames and the 'local 10 s bottom row holds source line 15' assertion depend on them (for example yh = 4 vs 4.8 at h = 24, or an odd w).",
+        "location": "Crawl: \"horizon row yh = h/5\"; \"u = TW/2 + (x - w/2)/k(y) (nearest neighbor)\"",
+        "category": "domain:graphics-rendering",
+        "external": false,
+        "evidence": "At h = 24, h/5 is 4 as an int and 4.8 as a float. This changes R (19 vs 18.2), and with it v, zFar, which rows form the near band (stated as y = 14..23) and the scroll timing. For odd w (79 or 81 columns), integer w/2 shifts the vanishing point half a cell, and 'nearest neighbor' rounding of u (round vs floor) shifts sampled columns. The spec's precision rules cover only FMA, not these rounding choices, so two implementations satisfying the spec can produce different goldens.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3478,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastExtraScouts[domain:graphics-rendering]"
+}

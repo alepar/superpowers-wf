@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal premises checked against the spec. Holds: B1 (line 55) says cross-platform; the lifecycle sweep (line 544) is only 'scripted runs under a pseudo-terminal (for example `script`)' with no platform named; the manual full-runtime run (line 550) is 'in a real terminal' with no OS named; Risks (line 561) acknowledges only 'Windows is not exercised in CI here'; there is no acceptance criterion naming which platforms must pass the lifecycle checks. Partly overstated: macOS is not 'never mentioned' - line 93 names Linux/macOS/Windows lifecycle as a challenge - but no macOS check or risk follows. Mitigating, so only a Nit: macOS shares tcell's Unix path with Linux (same SIGWINCH/termios handling), 'for example' makes script illustrative, and the spec explicitly accepts reliance on tcell's documented support. Fix is cheap: state the platforms the pty sweep and manual run must cover, or add macOS to the Risks line."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4711,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000038]/RoastPanelSeats[ground]"
+}

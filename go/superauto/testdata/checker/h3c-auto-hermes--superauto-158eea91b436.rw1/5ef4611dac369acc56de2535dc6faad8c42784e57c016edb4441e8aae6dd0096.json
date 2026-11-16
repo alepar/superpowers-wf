@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Internal premises verified against spec: (1) --sync defaults to 'auto' \u2014 spec line 370: '--sync \u003con|off|auto\u003e  DEC 2026 synchronized output (default auto)'. (2) tmux detection is deferred \u2014 spec lines 429-430 under 'Follow-on and deferred items': 'tmux detection: Detect TMUX environment variable and disable DEC 2026 by default inside tmux...'. (3) Spec itself acknowledges tmux answers DECRQM from own state \u2014 spec line 429: 'since tmux answers DECRQM from its own state, not the outer terminal's'. External premises confirmed via web research: tmux issue #5470 (https://github.com/tmux/tmux/issues/5470) documents that tmux 3.7b+ answers DECRQM for mode 2026 from tmux's own MODE_SYNC flag (never 0/'not recognised'), causing apps to enable DEC 2026 brackets inside tmux even when the outer terminal doesn't support it, resulting in continuous cursor flicker. tmux issue #5340 (https://github.com/tmux/tmux/issues/5340) documents a real corruption bug: content written after ED (Erase Display) inside a DEC 2026 sync block is not flushed to the client \u2014 only the last line renders, requiring a manual refresh-client to show the rest. The FrankenTUI project's terminal capabilities policy (https://docs.frankentui.com/render/synchronized-output#why-muxes-are-disqualified) unconditionally disables DEC 2026 inside any multiplexer, documenting that muxes cause 'sequence splitting, pane boundaries confuse state, version drift'. Material: the spec does NOT explicitly accept this as a tradeoff \u2014 tmux detection is listed among deferred improvements alongside additive features (sextant blitter, audio, asciicast recording) that don't carry the same regression risk. Failing to detect tmux before enabling DEC 2026 introduces a known-bad default for tmux users. Severity Should-fix because the fix is straightforward (check $TMUX, disable by default), users can work around with --sync=off/--no-sync, and the impact varies by tmux version (spectrum: cursor flicker \u2192 content loss)."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2014,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000036]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,107 @@
+{
+  "State": "super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "domain:web-security",
+    "findings": [
+      {
+        "claim": "The CSRF design is the naive (unsigned) double-submit cookie pattern, which OWASP marks as bypassable by anyone who can write cookies for the domain, and the spec actively adopts attacker-planted cookies by reusing any well-formed existing cookie value.",
+        "location": "Decision points \u003e CSRF protection: \"GET /contact reuses the harbor_csrf cookie if it holds a well-formed token ... **Considered:** ... HMAC-signed tokens (rejected: needs a secret key and its management for no added protection at this scope)\"",
+        "category": "domain:web-security",
+        "external": true,
+        "evidence": "OWASP CSRF Prevention Cheat Sheet (https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html): \"The Naive Double-Submit Cookie pattern is bypassable by an attacker who can write cookies on the target domain\"; it \"remains vulnerable to cookie injection attacks, especially when attackers control subdomains\"; \"For new code, use the Signed Double-Submit Cookie pattern.\" The spec's rejection of HMAC signing claims \"no added protection\", which contradicts this. Because the cookie has no Secure flag and the site is plain HTTP (spec: \"Secure is not set because the server speaks plain HTTP\"), a network attacker can also inject the cookie. SameSite=Strict does not stop a same-site (sibling subdomain) cookie writer. The assumption that holds the design up is that no party can ever write a harbor_csrf cookie for this host.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The CSRF cookie uses neither the __Host- prefix nor Secure, so it can be overwritten from a sibling subdomain or over plain HTTP; this is the mitigation OWASP recommends alongside SameSite.",
+        "location": "Decision points \u003e CSRF protection: \"sets the cookie (Path=/contact, HttpOnly, SameSite=Strict, session lifetime; Secure is not set because the server speaks plain HTTP)\"",
+        "category": "domain:web-security",
+        "external": true,
+        "evidence": "OWASP CSRF cheat sheet (URL above): __Host- cookies \"Cannot be (over)written from another subdomain\" and it recommends \"using the __Host- prefix in addition to the SameSite attribute\". __Host- requires Secure and Path=/, both of which the spec rules out (plain HTTP, Path=/contact). The spec does not acknowledge the trade-off; it only says Secure is omitted because of plain HTTP.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The mandated CSP `default-src 'self'` leaves frame-ancestors, form-action and base-uri unrestricted, and the spec adds no other anti-framing header, so the contact form can be framed by any site (clickjacking) while the spec's text implies the CSP covers the security surface.",
+        "location": "Decision points \u003e Security headers middleware (sets only the three headers); Main challenges: \"The CSP default-src 'self' forbids inline styles and scripts\"",
+        "category": "domain:web-security",
+        "external": true,
+        "evidence": "MDN default-src (https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/default-src) lists the fallback directives; frame-ancestors, form-action and base-uri are not among them, so default-src does not restrict them. The spec sets exactly CSP default-src 'self', nosniff and Referrer-Policy; no X-Frame-Options or frame-ancestors. B13 says \"including\", which does not forbid additional directives/headers, yet the spec neither adds them nor records the decision.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The access log writes the decoded `r.URL.Path` verbatim, so a request path containing an encoded newline (%0A) or other control characters can forge or split access-log lines on stderr.",
+        "location": "Decision points \u003e Access log middleware: \"`\u003cMETHOD\u003e \u003cpath\u003e \u003cstatus\u003e \u003cduration\u003e` ... where path is `r.URL.Path`\"",
+        "category": "domain:web-security",
+        "external": true,
+        "evidence": "Go's net/url stores the percent-decoded path in URL.Path (RawPath/EscapedPath keep the encoded form), so %0A becomes a literal newline; log.Logger does not escape its arguments. The spec does not quote/escape the path (for example with %q or r.URL.EscapedPath()), and its log-line tests only check method, path and status for normal paths. Every unmatched path reaches the logger because the catch-all `/` serves all paths.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Only ReadHeaderTimeout is set on http.Server; with no ReadTimeout, WriteTimeout or IdleTimeout, a client can trickle the up-to-64 KiB contact body (or hold idle keep-alive connections) indefinitely, tying up goroutines and file descriptors.",
+        "location": "Decision points \u003e Configuration and startup: \"serves srv.Handler() with http.Server{ReadHeaderTimeout: 10s}\"",
+        "category": "domain:web-security",
+        "external": true,
+        "evidence": "net/http docs (https://pkg.go.dev/net/http#Server): ReadHeaderTimeout covers only the headers; ReadTimeout covers the entire request including body, and a zero value means no timeout; IdleTimeout falls back to ReadTimeout and is unlimited if both are zero. http.MaxBytesReader caps size, not time. The spec chooses only ReadHeaderTimeout without stating why the body/idle phases are left unbounded.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Contact submissions are unbounded in count, so any client (which can trivially fetch a valid CSRF token with a GET) can append up to ~64 KiB per POST to data/messages.jsonl and fill the disk; the spec puts rate limiting out of scope but does not consider any size bound on the file.",
+        "location": "Decision points \u003e Contact persistence and redirect; Out of scope: \"Also not built: rate limiting\"",
+        "category": "domain:web-security",
+        "external": false,
+        "evidence": "Store.Append always opens with O_APPEND|O_CREATE and writes; the body cap is 64 KiB per request; message length is capped at 2000 runes but name and email have no length cap, so a single record can approach the 64 KiB body limit. Double-submit CSRF gives no throttling since tokens are self-issued on GET /contact. Nothing caps the file size. The spec's out-of-scope note acknowledges rate limiting but not the disk-exhaustion consequence.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Personal data (name, email, message) is stored in a world-readable file (mode 0644) in a directory created with an unspecified mode, which exposes submissions to other local users on a shared host.",
+        "location": "Decision points \u003e Contact persistence and redirect: \"Append creates the directory with os.MkdirAll, opens messages.jsonl with O_APPEND|O_CREATE|O_WRONLY (mode 0644)\"",
+        "category": "domain:web-security",
+        "external": false,
+        "evidence": "0644 grants read to group and others. The file holds visitor PII. 0600 (and 0700 for the directory) would cost nothing; the spec gives no reason for 0644.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The link allowlist accepts any URL starting with `/`, which also admits protocol-relative URLs like `//evil.example` (and `/\\evil.example`, which browsers normalise the same way), so an author-supplied link that looks site-relative can point off-site.",
+        "location": "Decision points \u003e Markdown converter: \"Link URLs are accepted only if they start with http://, https://, mailto:, / or #\"",
+        "category": "domain:web-security",
+        "external": true,
+        "evidence": "A `//host/path` reference is a network-path reference per RFC 3986 section 4.2, and browsers resolve it to another origin; WHATWG URL parsing treats `\\` as `/` for special schemes. This is not script execution (javascript: stays blocked), and links to http(s) external sites are already allowed, so the impact is limited to the allowlist not meaning what the '/'-means-local reading suggests. Input is author-controlled, which further limits it.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The Markdown converter's inline pass does not specify the order of link and emphasis substitution or that emphasis must not be applied inside generated href attributes, so `_`/`*` in URLs (for example `https://x/a_b_c`) can be rewritten into `\u003cem\u003e` markup inside the href attribute of the one function that produces trusted template.HTML.",
+        "location": "Decision points \u003e Markdown converter: \"Inline, applied after HTML-escaping the text: [text](url) becomes a link, **x** becomes \u003cstrong\u003e, *x* and _x_ become \u003cem\u003e ... The URL is attribute-escaped.\"",
+        "category": "domain:web-security",
+        "external": false,
+        "evidence": "The spec lists the substitutions but no order and no rule protecting already-emitted tags. If links are emitted first and emphasis runs over the whole string, `\u003ca href=\"https://x/a_b_c\"\u003e` becomes `\u003ca href=\"https://x/a\u003cem\u003eb\u003c/em\u003ec\"\u003e`. That produces broken URLs and malformed markup in output marked as trusted template.HTML. It does not break out of the attribute by itself (no quote is introduced), so the established harm is corrupted trusted HTML; turning it into injection would need another transform to emit a quote, which is speculative. Also, URL checking happens on already-HTML-escaped text and is then \"attribute-escaped\" again, risking double-escaping (`\u0026amp;amp;`) of `\u0026` in URLs. The order is unspecified.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Panic recovery renders the 500 page onto whatever response headers the handler had already set before panicking (for example the CSRF Set-Cookie or the static handler's `Cache-Control: public, max-age=31536000, immutable`), so a recovered 500 can carry a year-long immutable cache directive or an unintended cookie.",
+        "location": "Decision points \u003e Panic recovery; Stylesheet and cache busting: \"Cache-Control: public, max-age=31536000, immutable set only once the checks below pass, just before delegating\"",
+        "category": "domain:web-security",
+        "external": false,
+        "evidence": "recoverPanics checks only whether bytes were written, not whether headers were mutated; nothing says it clears handler-set headers (other than the three security headers) before renderError(500). The static path sets the immutable Cache-Control then delegates to http.FileServerFS; any panic after that point gives a 500 with the immutable header, which shared caches/browsers may keep. Likewise the contact GET sets the CSRF cookie before rendering. The probability is low for these handlers; the gap is that the spec does not define header hygiene on the recovered path.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec does not say whether the contact handler reads fields with PostFormValue or FormValue; with r.FormValue, csrf_token and the form fields can also be supplied in the URL query string of the POST, which puts the token into URLs (history, proxy logs, Referer).",
+        "location": "Decision points \u003e CSRF protection / Contact form validation (field source unspecified)",
+        "category": "domain:web-security",
+        "external": true,
+        "evidence": "net/http docs (https://pkg.go.dev/net/http#Request.FormValue): FormValue returns the first value from r.Form, which merges POST body and URL query parameters (body takes precedence); PostFormValue ignores the query. The spec only says the token is in a hidden field and must equal the cookie. Exploitability is limited because the cookie must still match; the issue is token exposure and an unintended input channel.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Contact PII is accepted over plain HTTP with no transport protection, and the spec puts HTTPS termination out of scope without stating that a TLS-terminating proxy is assumed in front.",
+        "location": "Out of scope: \"HTTPS termination\"; CSRF protection: \"the server speaks plain HTTP\"",
+        "category": "domain:web-security",
+        "external": false,
+        "evidence": "The form collects name, email and free-text message. With no TLS and no proxy assumption written down, the CSRF cookie and submissions travel in cleartext, and the cookie-injection weakness of the naive double-submit design becomes reachable by any on-path attacker. Whether this matters depends on an unstated deployment assumption, which the spec should name (B17 forbids deployment config but not stating the assumption).",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 401,
+  "Instance": "Design#1/DesignRoast#1/RoastExtraScouts[domain:web-security]"
+}

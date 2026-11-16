@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Demonstration breaks at the final step. (1) Windows: Risks explicitly accepts 'Windows is not exercised in CI here; the design relies on tcell's documented Windows support', with mitigation (tcell backend, step 2 SIGTERM mapping), so it is an accepted tradeoff, not a gap. (2) macOS: the spec never says the pty sweep is Linux-only; Testing \u003e Terminal lifecycle says 'a pseudo-terminal (for example `script`)', so the tool is illustrative and the util-linux vs BSD `script` syntax difference is an implementation detail the spec does not commit to (a Go pty helper or per-OS invocation satisfies it). No stated requirement (B1 'cross-platform', B3 runtime, exit codes) mandates verification on macOS or in CI; the spec's tests cover exit-code mapping and restore via SimulationScreen unit tests independent of OS. The claim that the sweep 'runs only under a Linux-style script invocation' is the reviewer's inference, not spec text. At most a Nit-level omission in the test plan; no completed failure story against a stated requirement. The script syntax difference was not web-verified, but the rejection does not depend on it."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6930,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000029]/RoastPanelSeats[reproduce]"
+}

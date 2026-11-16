@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "(a) The spec does state the requirement: Testing says the panicking route is 'mounted on the same middleware chain', and Key decisions says tests live in package site for exactly that reason. It also says the chain is 'composed in one place, Server.Handler()' and that 'the order there is the contract and is commented'. The requirement is that the test goes through the production chain. Which unexported seam does that (a chain(h) helper, or a mux field) is a package-internal implementation choice. (b) 'Immutable after construction' is about sharing Server across request goroutines without locking (Lifecycle line). It does not forbid an unexported composition helper or a test-only route registered at construction. The spec's own extension story ('a new decorator is one line in the chain in Server.Handler()') shows the chain is a single code location. (c)/(d) The spec is a design, not a code listing, and it fixes the behaviour the test must show: 500, site layout, logged panic. Choosing the seam is a small implementation decision with no effect on any B15/B19 outcome. Asking the spec to name the helper is a documentation suggestion, not a gap. At most a Nit."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 852,
+  "Instance": "Roast#1/RoastJudges[f000000007]/RoastPanelRefute[refute]"
+}

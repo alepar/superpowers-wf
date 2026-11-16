@@ -1,0 +1,159 @@
+{
+  "State": "super-design/CoverageCanon",
+  "Output": {
+    "requirements": [
+      {
+        "id": "R1",
+        "text": "(B1) The repository is a Go module named `lanternfall` whose root builds a `lanternfall` binary; go.mod requires only the standard library plus exactly one terminal library (github.com/gdamore/tcell/v2)."
+      },
+      {
+        "id": "R2",
+        "text": "(B1) The program builds and runs on Linux, macOS and Windows (no OS-specific code that fails to compile on any of them)."
+      },
+      {
+        "id": "R3",
+        "text": "(B2) Running `lanternfall` in a terminal plays the animated film and the process exits on its own with status 0 when the film ends, without user input."
+      },
+      {
+        "id": "R4",
+        "text": "(B2) All story text, names, captions, credits and ASCII art are original (Pell, Murk Nebula, Hollow Fleet, Ines Varro, Tock, the Kettle); no text, names or imagery from an existing film appear anywhere."
+      },
+      {
+        "id": "R5",
+        "text": "(B3) A real run lasts 300 s (+/-5 s) from the first frame shown to process exit; `film.Duration` is exactly 300 s and the timeline's five contiguous spans sum to exactly 300 s."
+      },
+      {
+        "id": "R6",
+        "text": "(B3) At any terminal size of 80x24 or larger every scene renders fully inside the screen; large terminals are filled (starfield, nebula full-screen, text centred, positions scaled)."
+      },
+      {
+        "id": "R7",
+        "text": "(B4) From 0:00 to about 0:06 a title card \"LANTERNFALL\" is shown centred (block-letter font, or spaced plain letters when too narrow), fading in and out."
+      },
+      {
+        "id": "R8",
+        "text": "(B4) From about 0:06 to 0:49 the story text (Pell is the last beacon guiding freighters through the Murk Nebula; the Hollow Fleet means to put out its lantern; Ines Varro and her repair drone Tock carry the spare lens across the nebula) scrolls upward and recedes toward a vanishing point, with lines narrowing and dimming as they rise; the first line enters at 0:06 and the last leaves by 0:48, and the crawl scene ends at 0:50."
+      },
+      {
+        "id": "R9",
+        "text": "(B4) At 80x24 the crawl has a readable band of several near-full-width text lines near the bottom of the screen."
+      },
+      {
+        "id": "R10",
+        "text": "(B5) From 0:50 to 1:50 a starfield streams from the screen centre outward, with stars changing glyph/brightness by depth (., +, *)."
+      },
+      {
+        "id": "R11",
+        "text": "(B5) During the flyby scene the Kettle sprite crosses the frame (about 0:58-1:10) and two Hollow Fleet hunter sprites follow it across (about 1:08-1:24), with a second closer pass of Kettle and hunters (about 1:30-1:45); ships show flickering flame trails."
+      },
+      {
+        "id": "R12",
+        "text": "(B6) At 1:50 there is a hard cut to the Murk scene: drifting nebula clouds (density glyph ramp, violet/teal colouring) move with time and the Kettle weaves through them until 3:00."
+      },
+      {
+        "id": "R13",
+        "text": "(B6) Around 2:22 a near miss is visible: a tumbling rock passes close to the Kettle's nose while the Kettle dips, with a `!` indicator above the ship (and a border flash in colour mode)."
+      },
+      {
+        "id": "R14",
+        "text": "(B6) Between about 2:30 and 2:56 dialogue captions between Ines and Tock appear one at a time, centred in the bottom band, speaker name first, wrapping to two lines when wider than W-4."
+      },
+      {
+        "id": "R15",
+        "text": "(B7) At 3:00 there is a hard cut to the planet Pell with a tower whose lantern is dark; the Kettle approaches and docks at the tower base (about 3:20-3:38)."
+      },
+      {
+        "id": "R16",
+        "text": "(B7) At about 3:40 the lantern relights and a beam wedge sweeps back and forth across the screen; the two hunters, loitering top-left, turn around (sprites flipped) around 3:48 and 3:52 and leave off the left edge by about 4:10; the scene fades to black by 4:20."
+      },
+      {
+        "id": "R17",
+        "text": "(B8) From 4:20 a closing card (\"The lantern of Pell burns again. / The freighters are coming home.\") fades in and out, then credits roll upward (about 4:31-4:57), then black until 5:00 and a clean exit."
+      },
+      {
+        "id": "R18",
+        "text": "(B9) Frame content is a pure function of elapsed monotonic film time (and screen size): scenes keep no state between frames and never read a clock."
+      },
+      {
+        "id": "R19",
+        "text": "(B9) The player schedules frames at absolute deadlines (~30 fps) and skips missed deadlines, so a slow render (e.g. 100 ms per frame) drops frames while the film still ends at 300 s of elapsed time."
+      },
+      {
+        "id": "R20",
+        "text": "(B10) Resizing the terminal mid-film re-lays out the current scene on the next frame at the new size with a forced full repaint; no crash and no leftover garbage."
+      },
+      {
+        "id": "R21",
+        "text": "(B10) When the terminal is smaller than 80x24 the frame shows a centred 'Enlarge the terminal to at least 80x24' card (truncated to fit, nothing drawn for zero size) while film time keeps running; growing back resumes at the correct time."
+      },
+      {
+        "id": "R22",
+        "text": "(B11) Pressing q, Q, Esc or Ctrl-C at any time stops playback, restores the terminal (cursor visible, normal screen, cooked mode, attributes reset) and exits 0."
+      },
+      {
+        "id": "R23",
+        "text": "(B11) SIGINT, SIGTERM and SIGHUP restore the terminal and exit with 130, 143 and 129 respectively; a panic during playback restores the terminal before re-panicking; restore runs exactly once on every path."
+      },
+      {
+        "id": "R24",
+        "text": "(B11) When stdout is not a terminal the program prints `lanternfall: stdout is not a terminal; nothing to play` to stderr and exits 0 without touching the tty."
+      },
+      {
+        "id": "R25",
+        "text": "(B12) With NO_COLOR set non-empty, or a terminal with fewer than 8 colours, the film plays in monochrome: no cell carries a colour and brightness maps to bold/normal/dim/blank."
+      },
+      {
+        "id": "R26",
+        "text": "(B12) With TERM=dumb the program still plays in monochrome (falling back to vt100 terminfo); if no screen can be created it prints `lanternfall: this terminal cannot display the film: \u003cerr\u003e` to stderr and exits 1."
+      },
+      {
+        "id": "R27",
+        "text": "(B12) All drawn glyphs are ASCII, so rendering is width-safe on every terminal."
+      },
+      {
+        "id": "R28",
+        "text": "(B13) `lanternfall --seek mm:ss` (m:ss or mm:ss, 0:00 to 4:59) starts playback at that film time and plays the remaining 300-s seconds; e.g. `--seek 3:40` opens at the relight."
+      },
+      {
+        "id": "R29",
+        "text": "(B13) Invalid `--seek` values (including 5:00, out-of-range seconds, malformed text) and unknown flags print a usage error to stderr and exit 2."
+      },
+      {
+        "id": "R30",
+        "text": "(B13) `lanternfall --duration` prints `5:00` and a newline to stdout and exits 0 without needing a terminal, regardless of --seek."
+      },
+      {
+        "id": "R31",
+        "text": "(B14) `go test ./...` passes with no tty and no real waiting, in well under a minute; `go build ./...` and `go vet ./...` are clean."
+      },
+      {
+        "id": "R32",
+        "text": "(B14) Tests verify the timeline: Validate passes, spans are contiguous from 0, total exactly 300 s, and act boundaries fall at 0:50, 1:50, 3:00 and 4:20."
+      },
+      {
+        "id": "R33",
+        "text": "(B14) Tests verify scene selection by time via a table over boundary times (0, 49.999 s, 50 s, 1:50, 2:59.999, 3:00, 4:20, 4:59.999, 5:00, beyond, negative), checking span name and local time with clamping."
+      },
+      {
+        "id": "R34",
+        "text": "(B14) Tests verify the crawl's perspective math: scale is 1 at the bottom row and strictly decreasing toward the horizon, dist 0 at bottom and increasing upward, lum non-increasing and 0 past Dfar, srcLine increasing with t, first line entering at 0:06 and last leaving by 0:48."
+      },
+      {
+        "id": "R35",
+        "text": "(B14) Golden-frame tests render the film at about 12 fixed times covering every scene (title, mid-crawl, flyby, near miss, caption, beam sweep, credits) at 80x24 and 120x40, plus the too-small card at 60x20, compared against testdata/golden files that `-update` regenerates and that are protected from line-ending conversion."
+      },
+      {
+        "id": "R36",
+        "text": "(B14) A test blits a fixed-time frame onto an in-memory tcell simulation screen at 80x24 and asserts its contents match the canvas runes in both colour and mono modes (mono with no colours)."
+      },
+      {
+        "id": "R37",
+        "text": "(B9, B10, B11, B13) Fake-clock loop tests show the run ends at 300 s (300-seek with seek) of virtual time, drops frames under render delay without moving the end time, produces a frame at the new size after a mid-run resize, and that q/Esc/Ctrl-C/signal/panic paths call restore exactly once; CLI tests cover parseSeek and --duration through a testable run(args, stdout, stderr) entry."
+      }
+    ],
+    "notes": "Round 1. R1-R30 decompose baseline rows B1-B13; R31-R37 decompose B14 and the spec's testing/acceptance sections. Spec-specific details (exit codes, error strings, TERM=dumb fallback, too-small card) are folded into the baseline row they serve."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 113,
+  "Instance": "Design#1"
+}

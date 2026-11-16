@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The concrete failure is a request `OPTIONS * HTTP/1.1\\r\\nHost: localhost:8080\\r\\n\\r\\n` to the specified binary. Configuration and startup serves srv.Handler() with http.Server{ReadHeaderTimeout: 10s}; it never sets DisableGeneralOptionsHandler. The Go 1.22.12 Server documentation, fetched at https://pkg.go.dev/net/http@go1.22.12#Server, states: \"DisableGeneralOptionsHandler, if true, passes \\\"OPTIONS *\\\" requests to the Handler, otherwise responds with 200 OK and Content-Length: 0.\" Thus the zero-valued flag makes net/http return an empty 200 before srv.Handler() executes. Key decisions and Key abstractions/Middleware place accessLog and securityHeaders exclusively in Server.Handler(); Security headers middleware adds the three headers only when invoked, and Access log middleware emits the request record only after running that chain. For this request neither executes: the response lacks all three required headers, and no method/path/status/duration access record reaches stderr. This directly violates B13 (security headers on every response) and B14 (one access-log line per request), also reiterated by Goal and Problem description. No scope exclusion or accepted tradeoff exempts OPTIONS *; the accepted wrong-method 404 tradeoff is unrelated. Testing exercises the handler main serves and explicitly rejects end-to-end tests; it specifies no server-level OPTIONS * case. The gap belongs in Configuration and startup (enable DisableGeneralOptionsHandler) with a real-server regression test. Impact is bounded to this unusual but valid request, so Should-fix rather than Blocking."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 481,
+  "Instance": "Roast#1/RoastJudges[f000000009]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Verified at head 5e698ce. main.go:187-197 does sess.Restore(); \u003c-sess.EventsDone(); then exitFor(quit.Reason()), which writes the panic trace to stderr (main.go:105-107). The spec (design.md:480-485) requires the trace on the restored terminal, and design.md:549 promises a check that the trace prints after restore. Neither test orders the two events: TestRunMainReportsEventGoroutinePanic (main_panic_test.go:91-122) asserts only code != 0, run time under 3s, FiniCount()==1 after run returns, and the stderr content; the stderr buffer records nothing about restore state at Write time. TestRunWaitsForEventsDoneAndReportsLatePanic (main_test.go:206-227) covers only the late post-Restore panic. The deferred sess.Restore() at main.go:~179 would still restore after a premature print, so every assertion holds under the mutation (I did not rerun the mutation myself; this is read from the code and agrees with the finding's reported run). The PTY sweep (evidence/lf2-eoe.12/pty_sweep.py) has no panic case and nothing else uses panicHook, so the design.md:549 check is not implemented. The gap is real and the ordering is now owned solely by run(). Impact is low: it is a regression-guard gap on a rare path, and the current code is correct."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 5782,
+  "Instance": "RoastCode#2/RoastJudges[f000000002]/RoastPanelSeats[reproduce]"
+}

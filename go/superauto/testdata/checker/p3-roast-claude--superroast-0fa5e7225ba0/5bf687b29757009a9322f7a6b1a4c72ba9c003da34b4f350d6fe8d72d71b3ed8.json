@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The mechanism is real (CSRF section: session-lifetime cookie, GET mints a token only when no well-formed cookie arrives, POST mismatch gives renderError(403) with the generic error template; a second tab or cookie loss yields a 403 and the typed input is lost). But the demonstration does not complete against a stated requirement. B16 only asks for 'CSRF protection on the contact form (a per-session or double-submit token is fine)'; the spec delivers exactly that and the test list covers 'CSRF missing or mismatched returns 403'. B9 ('On error the form re-renders with per-field messages and the user's input preserved') is scoped by the human request to validation of name/email/message (Pages 4: 'validates it ... On error the form re-renders with per-field messages'); a CSRF rejection is not a validation error, and rejecting without validating or storing is the standard, intended CSRF behaviour. No requirement, contract or scope item demands recovery from a token mismatch, and the spec explicitly weighed and rejected heavier token schemes (server-side session map, HMAC) as out of scope for this small site. The 403 page shows status plus a short message and the nav layout, so the visitor can navigate back to /contact and get a fresh form. The failure cases (browser restart with restored tab, concurrent first-visit tabs, cross-site arrival) are edge cases that cost the visitor one retry, with no data loss beyond an unsent draft and no security impact. At most a UX polish follow-up (friendlier 403 message with link to /contact); it is not a spec gap against stated requirements. External-fact premise (SameSite=Strict omits cookies on cross-site navigation) was not needed to decide and was not independently fetched."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 409,
+  "Instance": "Roast#1/RoastJudges[f000000003]/RoastPanelSeats[reproduce]"
+}

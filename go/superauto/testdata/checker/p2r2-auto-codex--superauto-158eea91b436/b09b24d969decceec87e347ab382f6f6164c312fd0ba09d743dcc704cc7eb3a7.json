@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The concrete story reaches delayed quit handling but cannot complete a contradiction within the stated operating scope. Playback explicitly keeps rendering/presentation on its calling goroutine, Screen supplies synchronous presentation and events, and Session defers cleanup until Playback returns; thus q arriving during presentation may wait for that call to return. For a finite delay, however, the spec promises no numerical quit-response deadline and this arrangement still permits quitting and restoration after presentation returns. Making the delay permanent invokes an explicitly accepted limit: Timeline and scheduling says a completely stalled OS terminal write cannot provide a hard wall-clock guarantee; Risks and follow-on work says a permanently unresponsive terminal cannot guarantee both visible restoration and an exact exit deadline; the final architecture note reiterates synchronous presentation despite a permanently stalled write. B10 requires q/Ctrl-C to exit cleanly at any time, but does not supply the bounded cancellation guarantee asserted by the finding. No independently specified response bound is contradicted by the finite-delay scenario, and the permanent-stall scenario relies on the documented limitation. The proposed delayed-presentation interruption test could improve coverage, but missing that particular test does not establish the claimed material design defect."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 624,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000003]/RoastPanelSeats[reproduce]"
+}

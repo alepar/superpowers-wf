@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Arithmetic premises hold against the spec: v=R/12=19/12 at 80x24, line 15 reaches the bottom row at s=15 (9.5 s), leaves the near band (d\u003eR) at s=34 (21.5 s), and the far cutoff is at 42 s, so from ~21.5 s to 42 s only far rows (2\u003cz\u003c=zFar, rows ~10..13 at 80x24) are drawn. But the conclusion fails on materiality. The spec's stated requirement is per-line (Tread=12 s in the near band; the reading-budget property test asserts every source line gets \u003e= Tread-1 s and \u003e= 5 s of near-band occupancy), and the chosen parameters satisfy it. The derived zFar exists only so the last line is not cut off before it recedes (test: last line on no row from 42 s), not to keep text readable for the whole span. The spec accepts a receding tail as the requested 'recedes in perspective ... lines narrow and fade' (B4). The rejected zFar=6 alternative was rejected because individual lines crossed the readable band in ~10 s (below the 12 s reading budget), not because aggregate readable time was short; the chosen design does not repeat that failure. The finding measures an aggregate 'readable text on screen' metric that the spec never states as a requirement. At most a pacing/aesthetic observation (the Star Wars-style recession tail), not a gap against the spec's requirements."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6369,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000003]/RoastPanelSeats[ground]"
+}

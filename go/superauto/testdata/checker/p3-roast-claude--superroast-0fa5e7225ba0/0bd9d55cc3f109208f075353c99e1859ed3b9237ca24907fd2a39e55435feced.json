@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Internal premise holds: grep of the spec finds no shutdown, signal, ListenAndServe or fsync text; the only exit rule is site.New failing (Configuration and startup; site.Server Errors). But the finding is not material against the spec's requirements and scope. Go's defined default (https://pkg.go.dev/os/signal, 'A SIGHUP, SIGINT, or SIGTERM signal causes the program to exit.') already gives Ctrl-C/SIGTERM termination, so the demanded behaviour exists without any spec text. The requirement baseline (Done means: go run ./cmd/harbor -addr :8080 serves all pages; tests pass) and Out of scope/B17 (no deployment config) do not ask for graceful shutdown, and a failed bind returning an error from ListenAndServe is ordinary implementation detail of a one-binary demo site, not a design decision. Torn writes from interruption are explicitly handled by the Contact persistence repair, and the lack of fsync is a volume-bounded tradeoff the spec accepts ('more state for no gain at this volume'). At most a Nit; not a gap."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 820,
+  "Instance": "Roast#1/RoastJudges[f000000020]/RoastPanelSeats[ground]"
+}

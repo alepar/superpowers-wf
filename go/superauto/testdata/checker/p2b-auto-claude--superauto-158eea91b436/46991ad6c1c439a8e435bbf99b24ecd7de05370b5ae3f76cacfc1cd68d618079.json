@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The arithmetic is right: spec Starfield section gives x in [-1,1], z max 1, sx = w/2 + x/z*w/2, so at z=1 sx spans [0,w] and respawned stars can appear anywhere across the width (and pop in at the respawn point, since at zNear they are off-screen). But the demonstration does not reach a stated requirement. B5 says only 'stars stream from the center outward'. The projection x/z is radial about (w/2,h/2) and |x/z| grows as z falls, so every star moves directly away from the center and outward; that is the stated behaviour. B5 does not say stars originate near the center or form a tunnel/vanishing-point cluster. Far-plane spread is an aesthetic tuning parameter (a larger zmax or smaller far scale is a one-constant change), not a contract violation. At most a Nit on visual polish (spawn pop-in); not a material gap against the spec's requirements."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3887,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000004]/RoastPanelSeats[reproduce]"
+}

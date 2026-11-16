@@ -1,0 +1,82 @@
+{
+  "State": "super-design/super-roast/RoastDedupe",
+  "Output": {
+    "groups": [
+      {
+        "ids": [
+          0,
+          3,
+          6,
+          8,
+          13,
+          15
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 1
+      },
+      {
+        "ids": [
+          11,
+          14
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 2
+      },
+      {
+        "ids": [
+          12
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 3
+      },
+      {
+        "ids": [
+          4,
+          10
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 4
+      },
+      {
+        "ids": [
+          5,
+          9
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 5
+      },
+      {
+        "ids": [
+          16
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 6
+      },
+      {
+        "ids": [
+          7
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 7
+      },
+      {
+        "ids": [
+          1
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 8
+      },
+      {
+        "ids": [
+          2
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 9
+      }
+    ],
+    "notes": "Grouped by shared root claim and location, without judging truth. Kept Windows Quick Edit separate from finite synchronous-output latency because it concerns an inherited input-mode policy and process suspension. Kept size-query failure separate from the in-flight resize race because their triggers and required policies differ. Recovered this unit's exact Data.Prompt from its own hand-out at journal sequence 465 after wf prompt output was truncated."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 470,
+  "Instance": "Design#1/DesignRoast#1"
+}

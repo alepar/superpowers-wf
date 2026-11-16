@@ -1,0 +1,92 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "failure-mode",
+    "findings": [
+      {
+        "claim": "The design treats a tcell init failure as the authoritative not-a-terminal signal, but on Unix tcell opens /dev/tty rather than stdin/stdout, so with stdin from /dev/null (or stdout to /dev/null) inside a terminal session both the fast-path check and tcell succeed and the film plays; that contradicts the pty sweep's expected not-a-terminal exit.",
+        "location": "Lifecycle, input and exit, step 1 (\"the authoritative not-a-terminal signal is step 3's tcell failure\"); Testing, Terminal lifecycle (\"stdin from /dev/null print the 'cannot play here' or not-a-terminal line and exit 0\")",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "Spec step 1: \"/dev/null and Windows NUL are character devices and pass it, so the authoritative not-a-terminal signal is step 3's tcell failure\". tcell v2.13.10 (the version in the module cache) tscreen_unix.go:31 `t.tty, err = NewDevTty()` and tty_unix.go:173 \"NewDevTty opens a /dev/tty based Tty\"; tscreen.go:102 \"If the passed in tty is nil, then a reasonable default (typically /dev/tty) is presumed\". So tcell's success depends on whether a controlling tty exists, not on what stdin or stdout point to. Under `script` (a pty with a controlling tty), `lanternfall \u003c/dev/null` passes the ModeCharDevice check because /dev/null is a char device, and Init then succeeds on /dev/tty, so the film plays for 5 minutes and the sweep's expectation fails. The piped-stdout case is caught only because a pipe is not a char device.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: under a pty, does `lanternfall \u003c/dev/null` exit 0 with the not-a-terminal line or play the film? Cheapest test: `script -qc './lanternfall \u003c/dev/null; echo rc=$?' /dev/null` with a 3 s timeout. Kill criteria: if the film starts, step 1 needs a real isatty check, for example comparing stdin's device against /dev/tty or using tcell's own tty probing, not 'tcell failure is authoritative'."
+      },
+      {
+        "claim": "Quit is close-once and records only the first reason, so a panic in the event goroutine after a key or signal quit has already closed the channel is silently dropped and the process exits 0 or 128+sig; this contradicts the stated guarantee that a forwarded panic cannot be lost.",
+        "location": "Lifecycle step 5 (\"calls quit.Request(ReasonPanic)\" ... \"a forwarded panic cannot be lost\"); Key abstractions, Quit (\"closing the quit channel exactly once ... recording why\")",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "Quit \"Owns: closing the quit channel exactly once ... and recording why: key or signal\". Step 6 reads \"the quit reason; at that point the reason is final\" and maps it to exit codes. Nothing says that ReasonPanic overrides an earlier reason. Sequence: the user presses q, so Request(Key) closes the channel; the event goroutine then panics while handling a later event (or during the PollEvent drain after Fini) and calls Request(ReasonPanic), which is a no-op on an already-closed Quit. main waits on EventsDone, reads reason=Key and exits 0, with no stack printed. The Testing section checks only the panic-only path (\"a test-only panic hook prints its trace after restore\"), not panic-after-quit.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Once signal.Notify captures SIGINT/SIGTERM/SIGHUP, the only way a signal ends the process is the player loop noticing the quit channel; if Present/Show or Fini blocks on a terminal write, the process ignores Ctrl-C, SIGTERM and SIGHUP and can be stopped only with SIGKILL, leaving the terminal in raw mode on the alternate screen.",
+        "location": "Lifecycle step 2 (\"signal.Notify for SIGINT, SIGTERM and SIGHUP ... A signal closes the quit channel\"); step 6 (\"player.Run returns within one period\"); Timing loop",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "The loop checks quit only between frames and while sleeping (\"SleepUntil ... or wake early on quit\"). A Present blocked inside tcell Show, which writes to the tty, never returns to that check. Causes include a stalled SSH connection, a terminal or tmux pane that stops reading, or a full pty buffer. In tcell v2.13.10, tscreen.go disengage() starts with `t.Lock()`, and Show holds the screen lock while writing, so restore()/Fini also blocks behind the stuck write. Because signal.Notify replaces the default terminate disposition, SIGTERM and SIGHUP no longer kill the process. The design has no watchdog or timeout, no second-signal hard exit and no signal.Stop/Reset after the first signal. The claim that a signal exits \"within one period\" assumes Present always returns promptly, which is not stated or tested.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "After restore(), main waits on sess.EventsDone() with no timeout, so any tcell path in which PollEvent does not return nil after Fini (for example Fini itself blocking while it drains or waits for its input goroutine) hangs the process after the film has ended.",
+        "location": "Lifecycle step 6 (\"main then calls restore(), which makes PollEvent return nil, waits on sess.EventsDone(), and only then reads the quit reason\")",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "Exit correctness depends on Fini returning and then unblocking PollEvent. In tcell v2.13.10, tscreen.go finish() runs `close(t.quit)` and then finalize(); disengage() calls `t.tty.Drain()` and `t.wg.Wait()` (\"wait for everything to shut down\") before restoring modes. On the SIGHUP path the tty is already hung up, and on a stalled output path the writes block, so any of these steps can stall. The wait is unbounded, and B3 (\"ends on schedule\") and the 129 exit code both depend on it. The pty sweep tests SIGHUP while a pty master is still attached, not with the master closed (a real hangup).",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "SIGTSTP/SIGCONT (job-control suspend and resume) are not handled: a stop delivered by signal leaves the shell on the alternate screen in raw mode, and on resume the screen is not resynced while film time has jumped ahead.",
+        "location": "absent (Lifecycle step 2 lists only SIGINT, SIGTERM, SIGHUP; Resize section's Sync() is triggered only by EventResize)",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "In raw mode a Ctrl-Z keypress arrives as a key and is ignored (\"No other input is acted on\"), but `kill -TSTP` or a shell's job-control stop still stops the process, and the spec neither restores the terminal before the stop nor runs Sync() on SIGCONT. Because t is wall-clock-bound (\"t = clock.Now() - start + seek\"), resuming after N seconds jumps the film N seconds ahead, or ends it at once if N exceeds what is left. This is consistent with B9, but the terminal state while stopped and the first frame after resume (no full repaint) are unaddressed.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The pty test expecting raw Ctrl-C (byte 0x03) to exit 0 races terminal setup: if the byte arrives before tcell has put the tty into raw mode, the line discipline turns it into SIGINT and the run exits 130.",
+        "location": "Testing, Terminal lifecycle (\"runs ended by q, raw Ctrl-C (byte 0x03) ... exit 0, 0, 130 ...\")",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The key-versus-signal exit code depends on whether ISIG is still enabled when 0x03 is written. Step 2 installs signal.Notify before terminal setup, so an early 0x03 becomes SIGINT and exits 130, not 0. The spec gives no synchronization point, such as waiting for the alternate-screen escape sequence on the pty before sending the byte, so the test is timing-dependent. The same race exists for a real user who presses Ctrl-C during startup; that outcome is harmless but differs from the documented exit 0.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Golden-frame stability across architectures assumes that explicit float64 conversions are enough, but scenes also feed results of math package functions (sin for the weave and beam oscillation, easing, possibly exp/pow) into floor/threshold steps, and those functions are not guaranteed bit-identical across GOARCH.",
+        "location": "Crawl section (\"an explicit conversion forces rounding, so goldens cannot differ by a cell across architectures. The same rule applies to the starfield projection, the value-noise thresholds and the Pell disc and beam geometry\"); Murk (\"y = h/2 + A\u00b7sin(\u03c9\u03c4)\")",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "The FMA argument (Go spec: \"An explicit floating-point type conversion rounds to the precision of the target type\") covers only fused multiply-add. Several Go math functions have per-architecture assembly implementations (for example on amd64 and s390x) alongside pure-Go fallbacks, and the package documents no cross-architecture bit-exactness guarantee for transcendental functions. A one-ulp difference that lands on a floor() or density-threshold boundary changes a glyph, so a golden fails on another arch (for example an arm64 Mac contributor or CI). Which specific functions differ on amd64 versus arm64 is not verified here and is the speculative part of this finding.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The real-clock runtime test (5 s +/- 0.5 s for seek 4:55) and the pty sweep timing (10 s +/- 2 s) are wall-clock assertions in `go test ./...`, which fail spuriously on a loaded or throttled CI machine.",
+        "location": "Testing, Real-clock runtime (\"returns after 5 s \u00b1 0.5 s of wall time\")",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "This test runs in the default `go test ./...` with no build tag or -short skip. A scheduler stall over 500 ms, common with parallel package tests (`go test` runs packages in parallel by default) or on shared CI runners, fails the build without any product defect. The spec gives no mitigation (skip under -short, a build tag, or a lower bound only).",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Errors from tcell's event stream (EventError, for example after the tty read side fails) are ignored, so if the terminal goes away without a SIGHUP reaching the process, the film keeps rendering into a dead terminal for up to 5 minutes.",
+        "location": "Lifecycle step 5 (\"No other input is acted on\")",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "The event goroutine reacts only to quit keys and EventResize. The design does not say what happens when PollEvent delivers an error event, or when Show's writes fail (tcell does not expose write errors from Show). The spec relies on SIGHUP for terminal loss, but SIGHUP is delivered only to the controlling session's foreground process group on hangup. A process whose output tty fails some other way (for example a pty master closed by a supervising program that does not send SIGHUP) gets no quit signal.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "A panic inside restore()/Fini during main's deferred recover path, or during the forwarded-panic path, leaves the terminal unrestored, because restore is a sync.Once and a panicking Once counts as done.",
+        "location": "Lifecycle step 3/4 (\"restore is a sync.Once wrapping screen.Fini()\"; \"defer a recover() in main that runs restore() and then re-panics\")",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "The sync.Once docs say: \"if f panics, Do considers it to have returned; future calls of Do return without calling f\". If Fini panics partway (for example writing to a hung-up tty, or a nil terminfo capability on an unusual TERM), no later restore() call retries it, and the deferred recover re-panics on a terminal still in raw mode on the alternate screen. That is the 'insane terminal' outcome step 4 exists to prevent. The Restore test covers only the double-call case, not a failing Fini.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3429,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastCoreScouts[failure-mode]"
+}

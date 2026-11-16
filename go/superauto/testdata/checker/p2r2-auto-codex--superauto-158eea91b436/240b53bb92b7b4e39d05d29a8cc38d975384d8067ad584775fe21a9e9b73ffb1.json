@@ -1,0 +1,61 @@
+{
+  "State": "super-design/super-roast/RoastDedupe",
+  "Output": {
+    "groups": [
+      {
+        "ids": [
+          0,
+          3,
+          6,
+          9
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 1,
+        "mergedClaim": "The five-second exit tolerance lacks a supporting bound on finite synchronous presentation and cleanup latency, so an eventually returning presentation can already exceed the latest permitted exit."
+      },
+      {
+        "ids": [
+          5
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 2
+      },
+      {
+        "ids": [
+          4
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 3
+      },
+      {
+        "ids": [
+          8
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 4
+      },
+      {
+        "ids": [
+          2,
+          11
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 5,
+        "mergedClaim": "Interruption during partial terminal acquisition has no specified restoration path before cleanup and interrupt handling are installed."
+      },
+      {
+        "ids": [
+          1,
+          7,
+          10
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 6,
+        "mergedClaim": "The scheduling sequence omits a post-render, pre-presentation deadline check, allowing rendering that crosses completion to submit a frame after the end deadline."
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 504,
+  "Instance": "Design#1/DesignRoast#1"
+}

@@ -1,0 +1,10 @@
+{
+  "State": "super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "api-contract",
+    "findings": []
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 5687,
+  "Instance": "RoastCode#2/RoastExtraScouts[api-contract]"
+}

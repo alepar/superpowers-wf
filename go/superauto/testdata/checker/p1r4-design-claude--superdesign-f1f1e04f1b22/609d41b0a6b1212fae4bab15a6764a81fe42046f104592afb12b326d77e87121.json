@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Check (d) immaterial and (b) within contract. The only header the finding can make harmful is the immutable Cache-Control, which the spec sets on the static path only after the checks pass (spec 'Stylesheet and cache busting': fs.Stat precheck, trailing-slash rejection, then set and delegate to http.FileServerFS over an embedded fs.FS). A panic there needs a stdlib FileServerFS over an in-memory embed FS to panic after a successful Stat, which is not a realistic path; the spec explicitly bounds 'cannot happen for our handlers' for post-write cases and the static route has no handler code of ours after the header is set. The CSRF Set-Cookie leaking onto a 500 from GET /contact is harmless: the cookie is a valid, reusable random token (Path=/contact, HttpOnly, SameSite=Strict) and 'reuses the harbor_csrf cookie if well-formed', so a retained cookie changes no outcome. No requirement (B15: panic yields the site 500 page and is logged; B19 tests) cares about handler-set headers on the recovered response; the three security headers are set by the outer middleware and survive, as specified. Whether recovery resets handler headers is an implementation hygiene suggestion, not a spec gap against stated requirements."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1318,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000004]/RoastPanelRefute[refute]"
+}

@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The omission is in \u00a7Contact persistence and redirect and \u00a7Key abstractions/contact package: the former specifies a single Write and maps a \"write failure\" to 500; the latter requires open/close per append and an error-returning Append, but neither says Close must complete successfully before Append returns nil. Concrete failure: (1) a valid, CSRF-authorized POST reaches Append, per the stated walk-through; (2) Append opens messages.jsonl and its single Write returns success, per the prescribed algorithm; (3) closing that append reports a deferred storage failure; (4) an implementation that defers Close and returns the Write result still satisfies the explicitly described write-error handling, returns nil, and follows the specified 303/thank-you path despite failed storage. Step 3 is documented at https://man7.org/linux/man-pages/man2/close.2.html: \"errors on a previous write(2) operation are reported only on the final close()\" (the page also documents NFS ENOSPC/EDQUOT at close). Thus the success path can acknowledge a failed append, contradicting B10, which couples successful submission to appending one JSON line. This does not require crash durability or fsync; it requires propagating an error already reported during the required per-append close. The specification does not bound away these filesystem errors. Require Append to return a close error when no earlier operation failed, before choosing the redirect. The risk is conditional on the filesystem/error path, so Should-fix rather than Blocking."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 371,
+  "Instance": "Roast#1/RoastJudges[f000000004]/RoastPanelSeats[reproduce]"
+}

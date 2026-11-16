@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Spec 'Starfield and flyby' (lines ~334-349) states the Stars contract: closed-form, stateless position of local time tau, 300 seeded stars, chosen to keep seek and goldens working (a stateful particle system was explicitly rejected). The speed-up is one qualitative phrase ('a slow speed-up into the cut') on a purely aesthetic motion. The formula's phase is a function of tau only, so any implementer replaces speed*tau with a monotone integral S(tau) (e.g. a quadratic ramp); determinism and seek hold either way. The spec says nothing that would force the buggy speed(tau)*tau reading, and the goldens are glyph-only fixed-time frames, so exact values are pinned by the implementer's golden files, not by the spec. Unspecified speed, zNear, ramp shape and per-frame displacement are tuning constants of an animation, which the spec leaves to implementation and the manual full-runtime check; no stated requirement (B-list, B14 tests, determinism, seek) depends on them. At most a documentation nit about the constant-speed formula vs the speed-up sentence; 'the spec should still call this out' is not a confirmed gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 7060,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000019]/RoastPanelRefute[refute]"
+}

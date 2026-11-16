@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "(a) The whole spec supplies no explicit flush recovery mechanism; scene-cut repaint is unrelated. (b) Nor does it explicitly accept continued operation after a failed flush. (c) The scope refutation lands: the Goal is to define RenderFn and the logical Buffer, forming the seam between the player and scene rendering. Buffer explicitly does not own diffing, colour emission, or terminal output; those belong to Output and ColorMode. RenderFn must not access file descriptors or manage terminal state. The integration sketch references Output.flush but defines neither its result contract nor whether it returns after an incomplete write. The finding imports an additional requirement that this seam spec define Output/Player I/O-failure continuation and recovery. The swap order is unsafe only under that extra, unspecified continuation assumption; a flush that completes fully or terminates on failure satisfies everything stated here. (d) Lost terminal updates would matter to a playback/output contract, but no Buffer or RenderFn guarantee is shown violated. Thus this is a suggested Output/Player error-policy clarification, not a material gap in the stated rendering-seam deliverable."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 790,
+  "Instance": "Roast#1/RoastJudges[f000000014]/RoastPanelRefute[refute]"
+}

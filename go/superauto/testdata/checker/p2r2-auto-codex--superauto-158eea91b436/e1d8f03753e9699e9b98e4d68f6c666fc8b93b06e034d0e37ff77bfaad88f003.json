@@ -1,0 +1,12 @@
+{
+  "State": "super-code/task/Implement",
+  "Output": {
+    "status": "implemented",
+    "head": "c14fc564708aad9d0fcf39d8d6d09e85b7e35358",
+    "completionKind": "implementation",
+    "testPathspecs": "internal/film/pell_test.go internal/film/testdata/pell"
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1655,
+  "Instance": "Code#1/Round[lf2-648.6]"
+}

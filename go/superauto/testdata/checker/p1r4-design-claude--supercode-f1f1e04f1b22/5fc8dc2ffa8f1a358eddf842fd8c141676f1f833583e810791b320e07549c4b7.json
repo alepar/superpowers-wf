@@ -1,0 +1,119 @@
+{
+  "State": "super-code/FinalRev",
+  "Output": {
+    "checks": [
+      {
+        "name": "B1 stdlib only (go.mod has no requires; imports net/http, html/template, embed, crypto/*)",
+        "result": "pass"
+      },
+      {
+        "name": "B2 go test -count=1 ./... at 95c48fd",
+        "result": "pass"
+      },
+      {
+        "name": "go vet ./... and gofmt -l",
+        "result": "pass"
+      },
+      {
+        "name": "B3 GET / welcome + three newest (live binary: Winter, Autumn, Summer; Spring omitted)",
+        "result": "pass"
+      },
+      {
+        "name": "B4 GET /events from content/events/*.md, front matter title/date/summary, date desc then slug",
+        "result": "pass"
+      },
+      {
+        "name": "B5 GET /events/{slug} Markdown subset with escaping and link-scheme allowlist",
+        "result": "pass"
+      },
+      {
+        "name": "B6 unknown slug -\u003e 404 via renderError with layout (live: /events/nope 404 text/html)",
+        "result": "pass"
+      },
+      {
+        "name": "B7 GET /visit hours and address",
+        "result": "pass"
+      },
+      {
+        "name": "B8/B9 POST /contact validation (required, one @, 10..2000 runes after CRLF normalisation), 422 re-render with per-field messages and preserved input",
+        "result": "pass"
+      },
+      {
+        "name": "B10 success appends one JSONL line to data/messages.jsonl and 303 to /contact?sent=1 with thank-you notice (live binary verified)",
+        "result": "pass"
+      },
+      {
+        "name": "B11 single layout with nav to four sections, current highlighted, footer, used by 404/403/400/500",
+        "result": "pass"
+      },
+      {
+        "name": "B12 /static/site.css long-cache header, ?v=\u003csha256 prefix\u003e in layout, other /static paths site 404 without long-cache",
+        "result": "pass"
+      },
+      {
+        "name": "B13 security headers on page, static, 404, 405-as-404, 303 redirect, recovered 500 (middleware outside mux; live curl verified)",
+        "result": "pass"
+      },
+      {
+        "name": "B14 one access-log line per request on stderr with method, escaped path, status, duration (live stderr verified)",
+        "result": "pass"
+      },
+      {
+        "name": "B15 panic -\u003e site 500 page, logged with stack, ErrAbortHandler re-panicked",
+        "result": "pass"
+      },
+      {
+        "name": "B16 double-submit CSRF (cookie + hidden field, constant-time compare), 403 on missing/mismatch (live verified)",
+        "result": "pass"
+      },
+      {
+        "name": "B17 no DB/auth/admin/deploy config/JS; no inline style or script (CSP-safe)",
+        "result": "pass"
+      },
+      {
+        "name": "B18 go build ./cmd/harbor and serve -addr: all pages respond (live smoke test on 127.0.0.1)",
+        "result": "pass"
+      },
+      {
+        "name": "B19 tests cover each page status/content, form validation and success, 404, 500 recovery, headers on page/static/404/redirect",
+        "result": "pass"
+      },
+      {
+        "name": "Cross-task seams: Server composes events.Store and contact.Store; render/renderError sole template executors; middleware composed only in Server.chain",
+        "result": "pass"
+      },
+      {
+        "name": "Ledger triage (minor deferred / parked / recurring / BLOCKED-AUTH)",
+        "result": "pass"
+      },
+      {
+        "name": "Sweep input",
+        "result": "pass"
+      }
+    ],
+    "findings": [
+      {
+        "severity": "Nit",
+        "path": "internal/site/home.go",
+        "title": "Welcome text does not describe a bookshop",
+        "detail": "The human request is a site for a fictional harbor-side bookshop, but the home welcome reads 'a small harbor-side venue for talks, music and evenings by the water', and the sample events are chowder nights and boat days. B3 only asks for 'a short welcome text', so this is delivered; a one-line copy change (mention the bookshop) would align the site with the brief."
+      },
+      {
+        "severity": "FYI",
+        "path": "internal/site/middleware.go",
+        "title": "Headers set by a panicking handler leak into the 500 page",
+        "detail": "recoverPanics renders the 500 page on the same header map, so any header a handler set before panicking (e.g. Set-Cookie from handleContactGet, or Cache-Control if serveStatic ever panicked after setting it) is sent with the error page. No current handler can panic after setting such headers, so this is latent; clearing non-security headers before onPanic would close it."
+      },
+      {
+        "severity": "FYI",
+        "path": "internal/site/render.go",
+        "title": "renderErrorPage uses http.ErrMissingFile as a missing-template sentinel",
+        "detail": "Deferred minor from a task review: the sentinel is misleading (it is a multipart-form error). Unreachable in practice because 'error' is always parsed in New; a local errors.New would read better."
+      }
+    ],
+    "notes": "Own-view review of git diff main...HEAD (38 files, +3066) against the spec and its Requirement baseline B1-B19: every row traced from the production entry point (cmd/harbor -\u003e site.New -\u003e Server.Handler) and also exercised against a live built binary with curl (all pages, 404s, DELETE /visit as site 404, 422/303/403 contact paths, JSONL append, security headers on 404 and 303, one stderr access-log line per request). No Blocking or Should-fix defects found. Ledger: all 11 tasks complete and merged; no minor (deferred), parked, recurring or BLOCKED-AUTH lines. Task reviews' minors were checked: the [deferred-wiring] minor from the skeleton task is resolved at head (Server holds both stores and loads events); protocol-relative '//' links are spec-literal; the rest are cosmetic. Sweep: input line '95c48fd6e6315a612dd52ef78460cb9520d04368 - PASS - command: go test ./...' matches the reviewed head, and I reran go test -count=1 ./... green with Go 1.26. Note for the integrator: main has advanced (b757ca4) past the branch's merge base (9eab6ce), so a two-dot diff main..HEAD shows deletions of skill files, AGENTS.md and the CLAUDE.md git-authority section; these are base drift, not branch changes, and a normal merge keeps main's versions."
+  },
+  "Run": "supercode-f1f1e04f1b22",
+  "Seq": 749,
+  "Instance": "Code#1"
+}

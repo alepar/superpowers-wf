@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The demonstration cannot reach a contradiction of a stated requirement. The spec states the escaping requirement without scoping it to paragraphs. Problem description (line ~107): the converter 'must escape everything and allow only safe link schemes'. The module contract (line ~396) says the converter owns 'HTML-escaping of all text', and line ~397 says it is the only place author text becomes template.HTML. Heading text is text. A converter that emitted '# \u003cscript\u003e' raw would violate those clauses, so the spec does not leave a hole there. At worst the spec is imprecise about whether links and emphasis also apply inside headings. That is a formatting question, not a security gap. The inline pipeline paragraph (line ~172) is introduced right after the block rules as the converter's inline stage, and step 3 says 'every remaining text run is HTML-escaped exactly once', with no paragraph-only qualifier. The testing section does not list a heading-specific escaping case, but it requires Markdown output tests 'for each supported construct plus escaping'. Headings are a supported construct, so the escaping check covers them. At most this is a Nit-level test-case wording suggestion, not a material gap."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 641,
+  "Instance": "Roast#1/RoastJudges[f000000013]/RoastPanelSeats[reproduce]"
+}

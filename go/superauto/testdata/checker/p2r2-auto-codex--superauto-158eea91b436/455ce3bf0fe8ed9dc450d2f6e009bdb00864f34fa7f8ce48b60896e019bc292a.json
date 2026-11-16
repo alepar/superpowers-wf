@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The full spec and a search for deadline, completion, submit, discard, render and presentation mechanisms support the internal premises. Timeline and scheduling (lines 94\u201396) requires finishing at 300 seconds and says \"No extra frame should be submitted once the end deadline has passed\", but its stated clock checks occur \"before rendering and after presenting\". No other section adds a post-render completion check or equivalent discard mechanism; Playback lifecycle (line 196) only serializes rendering/presentation. A clock value of 299.990 seconds before a 0.030-second render becomes 300.020 seconds before presentation: following the stated checks submits after completion even if presentation is instantaneous. This contradicts the explicit submission contract independently of the accepted stalled-terminal limitation. Acceptance line 164 tests variable render costs and end timing within five seconds, but does not explicitly assert discarding a frame whose rendering crosses the end. Add a completion check after render and before submission plus that boundary assertion. No external factual premise is needed."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 687,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000006]/RoastPanelSeats[ground]"
+}

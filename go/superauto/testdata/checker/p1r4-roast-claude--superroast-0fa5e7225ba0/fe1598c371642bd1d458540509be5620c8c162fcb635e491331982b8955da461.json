@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "External premise grounded: fetched https://raw.githubusercontent.com/golang/go/master/src/net/http/fs.go. serveError ends with `Error(w, text, code)`; serveContent calls `serveError(w, err.Error(), StatusRequestedRangeNotSatisfiable)` when parseRange fails (malformed or non-overlapping Range) and when seeking to a single range fails. It calls `serveError(..., StatusInternalServerError)` for 'seeker can't seek', sizeFunc error and 'negative content size computed'. serveError also deletes Cache-Control/Etag/Last-Modified/Content-Encoding before writing. So a Range request such as `bytes=999999-` against /static/site.css gets a plain-text 416 from http.Error. Finding says 412 too; the fetched source did not list 412 in serveContent (it is a precondition result written without http.Error), so that detail is wrong, but it is not load-bearing. Internal premises verified in docs/superpowers/specs/harbor-notes-design.md: line 322-323 says found files are 'served with http.ServeContent, which ... handles ranges and conditional requests'; line 443 catalog lists only 400/403/404/413/500; line 445 says 'No http.Error, http.NotFound or mux default reaches the client'; line 486 repeats it. I searched the spec for 416, Range, or any wrapper that intercepts ServeContent errors and found none. The security headers are set earlier by middleware, so only the error-page invariant breaks. Real contradiction of an absolute stated invariant, but impact is small: it needs a client to send a malformed or unsatisfiable Range, and the 500 paths are unreachable for an embed.FS file. Fix is cheap: drop range support (io.Copy after setting headers, or ServeContent only when no Range header) or wrap the writer to render the site error on 416."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 568,
+  "Instance": "Roast#1/RoastJudges[f000000009]/RoastPanelSeats[ground]"
+}

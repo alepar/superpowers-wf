@@ -1,0 +1,10 @@
+{
+  "State": "super-code/FinalRev",
+  "Output": {
+    "path": "/var/home/alepar/AleCode/super-workflow-e2e/runs/p1-code-claude/.worktrees/super-auto/tkc-xv4/.superpowers/sdd/tkc-xv4-plan/final-review-code.md",
+    "verdict": "ready"
+  },
+  "Run": "supercode-36c52a0af864",
+  "Seq": 340,
+  "Instance": "Code#1"
+}

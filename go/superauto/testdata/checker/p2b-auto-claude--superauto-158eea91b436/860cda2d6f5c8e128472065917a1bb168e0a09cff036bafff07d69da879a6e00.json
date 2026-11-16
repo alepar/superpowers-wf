@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Premises fail or are explicitly accepted. (1) Spec line 465 states under Risks that Windows is not exercised in CI and relies on tcell's Windows support: an acknowledged, accepted tradeoff, not a gap. (2) Spec does describe Windows signal behavior: line 408 'On Windows, Go maps console close to SIGTERM', and lines 93-95/145-147 cover Windows resize and VT handling. So 'Windows behavior is not described' is false. (3) 128+signal exit codes are a main-level convention (lines 416, 519) chosen by main; syscall.SIGHUP is defined on Windows in Go's syscall package so it compiles cross-platform (from general Go knowledge; not load-bearing since the finding is rejected on the spec's own text). (4) A cross-compile check is a CI/implementation-plan detail; the spec scope is design and it bounds CI away. Not material against B1."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1149,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000023]/RoastPanelSeats[ground]"
+}

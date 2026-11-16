@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Internal/structural claim, checked against the spec text. (a) No separate mask is specified, but the transparency rule is only a rule for the space character. The spec says only 'Original ASCII sprites' for ships and does not fix their art, so a sprite can use any non-space glyph for its interior (for example a fill character). Authoring the sprite data is how opacity is handled, and that is implementation detail. The spec states no requirement that hulls be opaque. (b)/(d) Sprite(x,y,lines,fg) with transparent space is a deliberate, stated contract. Stars are sparse, with glyphs chosen by depth. A 14x3 Kettle or a hunter is tiny, so a few background glyphs showing through gaps would be a cosmetic effect at most. The Murk nebula is denser, but the finding does not show any stated requirement, acceptance criterion or golden that depends on hull opacity. Goldens compare glyphs and are generated from the implementation. At worst this is a nit and a suggestion to document sprite authoring; it is not a spec gap that blocks implementation."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4940,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000034]/RoastPanelRefute[refute]"
+}

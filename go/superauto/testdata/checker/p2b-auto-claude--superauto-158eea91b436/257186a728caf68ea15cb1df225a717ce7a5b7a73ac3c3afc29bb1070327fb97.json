@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Internal premises hold: the spec has no per-frame byte budget or reduced-detail mode, uses a full-screen drifting noise nebula (Murk, ~line 316), and says DEC 2026 is not a requirement (lines 150-151). External premise: a web search found no native DEC 2026 support in upstream gdamore/tcell (only a third-party wrapper, fluffyui, adds it), so the 'tcell may not emit 2026' point is plausibly right. But the conclusion is not material against the spec's requirements. B9 (line 63) explicitly makes slow output drop frames while the film ends on schedule, and the player skips late frames (lines 104-105, 502); the finding itself concedes this lowers frame rate rather than breaking correctness. The spec no requirement of smooth 24 fps or tear-free output on huge terminals or SSH; 24 fps is a target ceiling. The DEC 2026 question is already listed as an open item to check in the first task and 'doesn't block the design' (lines 462-463). Residual tearing/low fps on a 200x60 terminal is an accepted, bounded cosmetic tradeoff, not a gap. A byte-count spike is optional polish, not a design defect."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1216,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000021]/RoastPanelSeats[ground]"
+}

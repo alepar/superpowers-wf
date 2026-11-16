@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The assumption is internal and unguarded. Registration in Scene record defines only Name, Start, End, and RenderFn and permits a static array of Scene entries; neither that section nor any other section requires Name uniqueness. Consider adjacent entries {Name:\"Space\", Start:0, End:10, RenderFn:A} and {Name:\"Space\", Start:10, End:20, RenderFn:B}, at an unchanged canvas size. Timeline dispatch changes from A to B at the boundary because these are different time spans. Scene cut handling explicitly detects a change only when \"the Scene.Name returned by scene_at(t) differs from the previous frame\u2019s scene\"; both names are Space, so its three cut steps are skipped. The ordinary loop therefore calls B without the required boundary clear or the special t_local=0 call, and without the specified front-buffer clear/full repaint. This directly violates Buffer.clear\u2019s stated caller responsibility (\"Called by Player between scenes to avoid visual bleed\") and Buffer\u2019s lifecycle (\"Cleared between scene cuts via clear()\"). The RenderFn signature also expressly assigns \"clearing stale cells from the previous scene\" to the caller, and the walkthrough permits renderers that set individual stars rather than explicitly clearing every cell. Thus a residual cell painted by A and untouched by B can survive a same-name cut, contrary to Scene cut handling\u2019s promise that it \"clears any leftover glyphs from the previous scene\". Even taking the earlier phrase that RenderFn replaces contents entirely as requiring full coverage, the mandatory boundary handling and full-repaint contract are still skipped. Comparing entry identity or explicitly validating unique names would close this gap."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 679,
+  "Instance": "Roast#1/RoastJudges[f000000017]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Internal premises checked against the spec. Lifecycle step 5 says an event-goroutine panic 'is recovered there, runs restore(), and is forwarded to main, which prints the value and stack and exits non-zero'. Searched for panic/recover/forward/restore/Quit/exit: the Quit abstraction records only 'key or signal (with which signal)'. player.Run 'only observes the quit channel' and 'reports whether it ended by film end or by quit'. Step 6 and the Quit Errors line map exit codes only for film end, key (0) and signal (128+sig). Main is blocked inside Run, so a forwarded panic has no defined path to main. No synonym mechanism exists (no panic channel, no panic reason, no ordering of stop-loop then Fini). The spec also never says the loop stops before restore() runs from the event goroutine. Presenter.Present and Fini are not sequenced, so the loop can keep presenting after Fini, which risks B11 (clean terminal) and the sane-terminal trace goal in step 3. Not relied on: the external claim about tcell behavior after Fini; I did not research it. The confirmation stands on the internal gap alone: a stated requirement (non-zero exit with stack) with no mechanism. Severity is Should-fix rather than Blocking because the event goroutine only does key matching and Sync(), so a panic is unlikely, and the fix is small (add a panic reason to Quit or a panic channel, close quit first, then restore, and have main re-panic or exit non-zero)."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 823,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000007]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Premises partly hold, conclusion not material. Internal: spec L426-433 does choose mono only for NO_COLOR or Colors()\u003c8 and says tcell downsamples; L172-179 say Render fills explicit black and colors are checked by unit tests not goldens; true. External: fetched https://raw.githubusercontent.com/gdamore/tcell/v2.13.10/tscreen.go: 'nColors := min(t.nColors(), 256)', 't.palette[i] = Color(i) | ColorValid', 'v = FindColor(fg, t.palette)' - nearest-palette fitting, so 8/16-color terminals get coarse steps. But 'invisible' is overstated: tcell 8-color palette has olive (128,128,0) and silver, so a yellow-white at b~0.3 (about 77,77,60) is nearer olive than black; only the lowest-b rows collapse to black, which is the intended fade-out end of the crawl (rows beyond zFar are blank by design). Glyph also encodes depth ('.' far, '+' mid, '*' near, L338) and the crawl narrows, so meaning survives, as the spec argues for mono. Spec requirement B12 only demands monochrome for NO_COLOR/dumb terminals; an 8-color terminal is a rare edge, the spec explicitly delegates quantization to tcell ('Considered: our own 256-color quantizer. tcell already does it'), and a coarse fade on 8-color terminals is an accepted tradeoff, not a stated-requirement gap. At most a Nit (no test of the downsampled mapping)."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6844,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000023]/RoastPanelSeats[ground]"
+}

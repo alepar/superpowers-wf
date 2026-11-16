@@ -1,0 +1,35 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "findings": [
+      {
+        "claim": "The five-second runtime tolerance depends on a bound for synchronous rendering, presentation, and restoration latency that the design neither establishes nor makes an acceptance condition.",
+        "location": "Requirement baseline line 23; Film clock, first frame, and seek lines 108\u2013110; Resize and output budget line 172; Validation and acceptance lines 192, 199",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The request measures runtime from first frame to exit as 5:00 \u00b15 s. The design says \"A bounded slow presentation can cause at most that call's delay, not cumulative drift\" and excludes only a \"permanently stalled output descriptor\" from the timing guarantee. Presenter writes synchronously until the complete frame is written, and restoration must finish before exit. A finite presentation beginning just before the deadline and taking ten seconds violates the tolerance even though it is neither a permanent stall nor cumulative drift. Delayed-presentation tests require skipped frames but specify no maximum deadline overshoot, and the real full-length smoke test supplies no slow-output criterion. The guarantee requires an explicit supported latency envelope including cleanup or a mechanism that establishes the bound.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: Can supported slow but functioning terminals keep final in-flight work plus cleanup within the five-second budget? Cheapest test: Make the terminal fake start a finite ten-second presentation just before the end deadline, then measure exit including cleanup; supplement with throttled terminal output at the largest viewport. Kill criteria: A supported nonstalled sink exits after 305 seconds and no supported throughput/latency boundary is stated."
+      },
+      {
+        "claim": "Terminal cleanup assumes the entry cursor was visible and the entry screen was the main screen, without stating that entry-state restriction or preserving those prior states.",
+        "location": "Monochrome and terminal modes line 180; Session ownership/lifecycle lines 250\u2013254",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The baseline requires restoration of \"cursor, alternate screen, modes\". The design saves input mode and Windows output flags, but tracks only its own \"alternate-screen activation, and cursor hiding\" and mandates cleanup that \"shows the cursor, leaves alternate screen\". It provides neither an entry-state contract requiring a visible cursor/main screen nor a rule for restoring an already-hidden cursor or an already-active alternate screen. Tracking mutations made by this process does not establish the prior values of those terminal states.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The exit status and playback outcome for handled termination and hangup signals are undefined.",
+        "location": "Monochrome and terminal modes line 182; Player outcome and error contract lines 234, 239; Session errors line 255",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The session subscribes to \"termination/hangup where supported through build-tagged signal lists\", but the explicit mapping only says normal end/q exit 0, Ctrl-C/SIGINT exit 130, and failures exit 1. Player outcomes distinguish normal completion, q, interrupt, and failure, and Session errors explicitly name Ctrl-C/SIGINT rather than a generic signal carrying its identity. The spec does not say whether SIGTERM/SIGHUP map to interrupt, failure, another status, or signal re-raising after cleanup; callers and tests therefore lack an agreed result for these deliberately handled stop paths.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 418,
+  "Instance": "Design#1/DesignRoast#1/RoastCoreScouts[completeness]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Internal premises hold: Cell{Ch rune; FG, BG RGB; Bold bool} (spec line 159) has no reverse attribute, and mono 'writes every cell with the default style, so only glyphs and bold are drawn' (line 435), so the 0.25 s inverse-background flash (lines 360-362) is color-only and disappears in mono. But the finding is not material against the spec's requirements. B6 only requires 'a near miss'; in mono the near miss is still fully expressed by the line of '=' passing one row above the Kettle and the Kettle jinking down (both glyph/position based). B12 only requires degrading to monochrome; the spec's stated goal (line 96) is that mono 'loses color but not meaning', and it explicitly accepts color-only loss elsewhere (crawl fade, line 281; background, lines 172-174). The flash is a 0.25 s accent on an event already carried by glyphs and motion, so no meaning is lost. At most a nit-level polish suggestion (add a Reverse bit), not a gap in the spec's contract."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4124,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000015]/RoastPanelSeats[ground]"
+}

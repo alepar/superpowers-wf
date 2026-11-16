@@ -1,0 +1,27 @@
+{
+  "State": "super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "dependency",
+    "findings": [
+      {
+        "claim": "go.mod pins golang.org/x/text at v0.31.0 (indirect, via tcell v2.13.10), a version covered by two published Go advisories, GO-2026-5970 (infinite loop on invalid input, fixed in v0.39.0) and GO-2026-6629 (panic parsing crafted input in x/text/secure/precis, fixed in v0.41.0); govulncheck's symbol analysis reports neither is reachable from this module's code.",
+        "location": "go.mod:13",
+        "category": "dependency",
+        "external": true,
+        "evidence": "go.mod:13 `golang.org/x/text v0.31.0 // indirect`. Running `go run golang.org/x/vuln/cmd/govulncheck@latest -show verbose ./...` (x/vuln v1.9.0) in a detached worktree at dba8af5e lists under module-level results: `GO-2026-5970 Infinite loop on invalid input in golang.org/x/text ... Found in: golang.org/x/text@v0.31.0 Fixed in: golang.org/x/text@v0.39.0` and `GO-2026-6629 Panic parsing crafted input in x/text/secure/precis ... Fixed in: golang.org/x/text@v0.41.0`. Symbol results: `Your code is affected by 0 vulnerabilities`. x/text is pulled in transitively: `go list -deps .` shows golang.org/x/text/encoding and /transform, imported by github.com/gdamore/encoding, which tcell uses. The version is the floor that tcell v2.13.10's own go.mod sets (`golang.org/x/text v0.31.0`). `go list -m -u all` shows v0.44.0 is available. The deciding fact for a judge: the program is a local, non-interactive terminal film with no untrusted text input, and govulncheck finds no vulnerable call path. The cost of the fix is one `go get golang.org/x/text@v0.41.0` (or later) plus `go mod tidy`.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "go.mod pins golang.org/x/sys at v0.38.0 (indirect, via tcell), which falls in the range of Windows-only advisory GO-2026-5024 (integer overflow in NewNTUnicodeString in x/sys/windows, fixed in v0.44.0); govulncheck reports the vulnerable symbol is not called.",
+        "location": "go.mod:11",
+        "category": "dependency",
+        "external": true,
+        "evidence": "go.mod:11 `golang.org/x/sys v0.38.0 // indirect`. govulncheck -show verbose: `GO-2026-5024 Invoking integer overflow in NewNTUnicodeString in golang.org/x/sys/windows ... Found in: golang.org/x/sys@v0.38.0 Fixed in: golang.org/x/sys@v0.44.0 Platforms: windows`. This is relevant because the design (spec, Terminal library section, and 'Windows ... relies on tcell's documented Windows support') targets Windows, where tcell's console backend links x/sys/windows. govulncheck ran on linux/amd64, so its 'not called' symbol result covers the Linux build only; the Windows build was not scanned. `go list -m -u all` shows v0.50.0 is available. The fix is a one-line `go get golang.org/x/sys@v0.44.0` (or later).",
+        "kind": "ISSUE"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 2761,
+  "Instance": "RoastCode#1/RoastExtraScouts[dependency]"
+}

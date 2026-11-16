@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "External premise verified: https://pkg.go.dev/crypto/rand@go1.22.0#Read states \u201cOn return, n == len(b) if and only if err == nil.\u201d (a) The whole spec has no explicit mint-error return, but already supplies logged, site-layout 500 handling for panics before output; this can support a fail-closed mint helper without changing the design. (b) No entropy-failure tradeoff is accepted: CSRF protection requires generating 32 random bytes before encoding and setting the cookie. Continuing with a failed/partial read would violate that existing requirement, rather than be a behavior the design prescribes. (c) Handling this failure is within scope, but enumerating every standard-library error branch and adding a specific fault-injection test is not an express acceptance criterion. (d) The finding identifies an unspecified implementation detail, not a demonstrated conflicting outcome: a normal error-return helper mapped to 500, or a panic recovered by the existing middleware before setting the cookie, both satisfy the current design. No specified signature forbids a minting error (the yes/no result is expressly for the CSRF check). Thus the omission does not establish a material design gap; an explicit mint-error paragraph is a documentation suggestion."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 597,
+  "Instance": "Roast#1/RoastJudges[f000000011]/RoastPanelRefute[refute]"
+}

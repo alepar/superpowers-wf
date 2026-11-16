@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The exact numeric status for termination/hangup is not explicitly enumerated, but the required end-to-end failure demonstration does not complete. In Monochrome and terminal modes, the spec explicitly states that signals feed the same stop path, includes termination/hangup in that subscription, forbids os.Exit within the active session, and requires cleanup before diagnostics. Player defines an interrupt outcome, Terminal defines typed stop events, and the closing walk-through says end, q, interrupt, and failures converge on restoration before exit. A concrete termination event therefore has a specified cleanup route; choosing its final outcome/status does not contradict the goal of restoring terminal state or B11, which specifically requires clean Ctrl-C/q exits. The listed numeric contracts cover normal end/q, Ctrl-C/SIGINT, and failures; the spec promises no particular numeric exit status for other signals. The demonstration stops at an unspecified secondary status policy, without showing a violation of a stated requirement or a significant implementation risk. This is not material under the supplied review standard."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 735,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000009]/RoastPanelSeats[reproduce]"
+}

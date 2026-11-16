@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "(a) Spec step 5 says an event-goroutine panic is recovered, runs restore(), and is 'forwarded to main, which prints the value and stack and exits non-zero'. Step 3 has main's deferred recover run restore() and re-panic. The Quit type is a close-once channel 'carrying the reason' whose purpose is to let main pick the exit code, so adding a panic reason is the evident reading of 'forwarded to main'. The omission of 'panic' from the Quit sentence 'key or signal' is wording, not a missing mechanism. (b/d) The event goroutine only does PollEvent, Sync() and close(quit), so a panic there is a remote path. Restore() is idempotent and the loop checks quit every tick (and SleepUntil wakes on quit), so a one-frame window of Present after Fini is bounded by one period at worst. The spec says nothing about tcell's behavior after Fini, and the finding's external claim ('behavior after Fini not specified as safe') was not sourced; it only speculates ('could'). B11 concerns Ctrl-C/q exit, not panic-path output ordering. At most a documentation nit: name a 'panic' Quit reason and say close(quit) precedes restore(). Not a confirmed gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1258,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000007]/RoastPanelRefute[refute]"
+}

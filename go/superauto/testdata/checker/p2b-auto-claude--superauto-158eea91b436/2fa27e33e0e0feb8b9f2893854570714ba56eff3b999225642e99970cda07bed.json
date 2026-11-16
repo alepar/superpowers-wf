@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Spec premises hold: step 5 has the event goroutine call Sync() on EventResize and recover any panic there (recording it via quit.RecordPanic, never calling restore()); step 6 has main call restore() (Fini) after player.Run returns. External premise grounded: fetched https://raw.githubusercontent.com/gdamore/tcell/v2.13.10/tscreen.go (go.mod pins v2.13.10; also read the module cache copy). Sync() is `t.Lock(); t.cx=-1; t.cy=-1; if !t.fini { t.resize(); t.clear=true; t.cells.Invalidate(); t.draw() }; t.Unlock()` and Show() is `t.Lock(); if !t.fini { t.resize(); t.draw() }; t.Unlock()`; neither defers Unlock, and disengage() (reached from Fini) also starts with t.Lock(). So a panic escaping resize/draw inside Sync leaves the mutex held and a recovered goroutine would deadlock the next Show/Fini. Severity is Nit, not higher: the panic must originate inside tcell's own resize/draw (a third-party bug), not in lanternfall code; the spec's recovery is aimed at its own code and no requirement demands surviving a library panic that corrupts library state. Cheap fix if wanted: have main's restore wait with a bounded timeout, or os.Exit after printing the trace if Fini does not return within a short deadline."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6393,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000004]/RoastPanelSeats[ground]"
+}

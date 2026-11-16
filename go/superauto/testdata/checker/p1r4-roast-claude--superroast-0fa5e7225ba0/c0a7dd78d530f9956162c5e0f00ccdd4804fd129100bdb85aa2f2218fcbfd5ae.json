@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "External fact is true: fetched https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html -\u003e 'Naive Double-Submit Cookie Pattern (DISCOURAGED)', 'bypassable by an attacker who can write cookies on the target domain ... via a vulnerable sibling subdomain, DNS takeover, or plaintext-HTTP cookie injection on a non-__Host- cookie'. But the demonstration cannot reach a stated requirement. B16 (spec line 81, idea text line 52) says 'CSRF protection on the contact form (a per-session or double-submit token is fine)'; the spec's CSRF section ends 'The requirement explicitly allows double-submit.' The contract accepts the scheme. The spec also explicitly bounds away the premise: TLS and Secure cookies are listed under 'Out of scope' (deployment config is non-goal B17), and the CSRF section states the non-Secure cookie tradeoff and why. The attack needs a network attacker on plain HTTP; such an attacker can already read/alter every response and the form itself, so no spec requirement (CSRF protection against cross-site forgery, 403 on mismatch, nothing stored) is newly broken by cookie injection that a stricter system would not also be demanding TLS to fix. The cookie is also HttpOnly, SameSite=Strict, Path=/contact, limiting cross-site and subdomain injection. Residual true point: the 'no gain' rationale in the spec is slightly overstated (only mentions sibling subdomains), a documentation nit at most, not a gap against stated requirements."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 558,
+  "Instance": "Roast#1/RoastJudges[f000000006]/RoastPanelSeats[reproduce]"
+}

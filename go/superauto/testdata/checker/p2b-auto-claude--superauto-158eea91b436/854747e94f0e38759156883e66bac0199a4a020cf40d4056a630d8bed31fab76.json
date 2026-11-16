@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Refuted by check (b) and (d). The spec's 'Color and monochrome' section (lines 426-452) explicitly addresses this: it maps B12's 'a dumb terminal' to a terminfo entry without color (Colors() \u003c 8), which degrades to monochrome and keeps playing, and it states the reasoning for refusing literal TERM=dumb (no cursor addressing, cannot show an animation; rewriting TERM would emit uninterpretable escapes in Emacs/IDE consoles; vt100 padding delays make frames take seconds). The refusal is a documented, reasoned design decision, reiterated in the screen module Errors line (625) and the test plan (563), not an omission. The finding itself concedes the terminal-UI reasoning is sound. The proposed plain-text fallback (print crawl and credits over 5:00) would be a different product that is not a 'degraded monochrome' of the film, and B12 requires degrading to monochrome, which the spec delivers for NO_COLOR and for color-less terminfo entries. At most a documentation nit that the interpretation could be flagged under Human scope changes; that is a suggestion, not a confirmed gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 7044,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000002]/RoastPanelRefute[refute]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Spec text conflict is real but narrow. Step 4 (line 469): main's deferred recover() 'runs restore() and then re-panics' - no Quit.Panic() check. Step 6 (lines 490-492): 'Every exit path in run after the session is created goes through this one sequence (restore, wait, panic check, reason)'; step 5 (line 481): 'A forwarded panic therefore cannot be lost, whichever reason won'; Unchanged-behavior (line 676): 'restore, EventsDone wait, then report order is kept'. Walk-through: film.Render/Present panics on main goroutine after session creation -\u003e step 4 path -\u003e restore() (which per step 6 itself makes PollEvent return nil and waits on EventsDone, so the wait is arguably covered) -\u003e re-panic with main's value, never consulting quit.Panic(). If the event goroutine had also recorded a panic via RecordPanic, it is silently dropped, contradicting 'cannot be lost'. Impact is limited: the process still restores the terminal and exits non-zero with the main-goroutine trace; only a second concurrent panic's trace is lost, and the spec never states a both-panic requirement. The fix is one sentence (step 4 path also prints a recorded event panic, or step 6 'every exit path' is narrowed to non-panicking exits). Real internal inconsistency, low materiality."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6466,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000007]/RoastPanelSeats[reproduce]"
+}

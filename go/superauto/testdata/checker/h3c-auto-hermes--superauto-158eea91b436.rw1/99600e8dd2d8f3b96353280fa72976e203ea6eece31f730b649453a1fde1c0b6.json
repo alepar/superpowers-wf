@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The spec (line 119) defines Start as absolute \"seconds from film start\"; a developer naturally reads End the same way since it shares the struct and the same unit. Line 129 then says \"Film duration is the sum of all span End values\" \u2014 if End is an absolute timestamp, summing all Ends produces a number larger than the actual runtime (each non-terminal scene's End equals the next scene's Start; sum would be DURATION + sum of all earlier scene Start-values, a meaningless figure). If End were intended as a per-span duration (so sum-of-Ends works), then Start is absolute but End is relative \u2014 an inconsistent pair. The spec never states which interpretation holds, and a developer implementing DURATION per the literal formula with absolute Ends gets the wrong total, violating B1 (film ends on schedule) and B5 (--duration prints correct runtime). Concurrently, scene_at(t) binary-searches spans and works with absolute timestamps regardless, so the ambiguity is specifically in DURATION derivation, not in scene lookup."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1715,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000028]/RoastPanelSeats[ground]"
+}

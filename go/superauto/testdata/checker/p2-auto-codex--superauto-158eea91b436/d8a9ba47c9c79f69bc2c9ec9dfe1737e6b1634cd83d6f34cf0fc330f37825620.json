@@ -1,0 +1,11 @@
+{
+  "State": "super-code/task/Review",
+  "Output": {
+    "verdict": "CLEAN",
+    "head": "248866d3b31416e7222622f7735e56d9d837ec90",
+    "reason": "Scoped primitives satisfy the seam and acceptance criteria; source-bound targeted evidence passes. No Critical, Important, Minor, or warning findings."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1565,
+  "Instance": "Code#1/Round[lf3-eh7.2]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Demonstration does not reach a stated requirement. Spec Middleware 3 (recoverPanic) deletes Cache-Control and Location, renders the 500 page, and runs inside securityHeaders, so B15 (panic yields the site 500 page, logged) and B13 (security headers on the 500) are met. Leaked headers: (a) Set-Cookie harbor_csrf from GET /contact is a valid double-submit token (CSRF section), harmless on a 500 and it is a well-formed reusable token; no requirement is violated. (b) Content-Length/Content-Range/Accept-Ranges from http.ServeContent are set immediately before ServeContent itself writes the body from an in-memory/embedded reader; a panic in that window is essentially unreachable, and the spec explicitly notes buffered rendering makes the started/in-window case practically unreachable. Handlers render into a buffer before touching headers (Templates and rendering), so Content-Length is never set by handlers; render sets none. The Cache-Control/Location list targets the two headers the spec's own handlers (static long-cache, redirects) actually set before a possible panic. A stricter reset-all-but-security-headers rule would be a reasonable hardening, but the spec's blocklist covers its real handlers and no spec-stated requirement (B13, B15, B19) is contradicted; at most a nit. Claim of Go net/http behaviour on mismatched Content-Length is not needed since the precondition (panic after ServeContent sets length but before write) is not reachable in this design."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1131,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f13]/RoastPanelSeats[reproduce]"
+}

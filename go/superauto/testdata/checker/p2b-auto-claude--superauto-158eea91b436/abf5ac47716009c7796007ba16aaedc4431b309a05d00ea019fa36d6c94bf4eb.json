@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal finding; premises checked against the spec text (Crawl section, lines ~260-300). Quotes are accurate: near band is k\u003e=0.5 (z\u003c=2, d\u003c=R); the spec's own property says nearest-neighbor 'drops at most TW - floor(k*TW) + 1 characters', which at TW=60, k=0.5 is 31 of 60. The arithmetic also holds: k\u003e=0.8 means d\u003c=0.25R, 4.75 plane lines at R=19, and at v=19/12 lines/s that is about 3 s per line. The 5 s occupancy test and the drop-bound test measure geometry, not legibility, and no test covers a stricter k threshold. The spec calls this the 'readable band' without defending 0.5 as a legibility threshold, and does not accept half-dropped characters as an explicit tradeoff. It does state that far rows 'skip characters and turn into texture', and it makes the bottom row 1:1 with k falling off smoothly, so the real impact is that the 12 s reading budget overstates fully-legible time. That is a design-quality overstatement, not a functional break, so Nit."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4509,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000030]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Mechanism is real: murk.go:190-194 sets only BG/FG for 250 ms and screen/color.go cellStyle ignores FG/BG in mono. But the demonstration does not reach a stated requirement. The spec's Color and monochrome section explicitly says 'In mono the presenter writes every cell with the default style, so only glyphs and bold are drawn', accepting this as the mono contract; it specifies no Reverse attribute. The flash is a color-only decoration; the near-miss meaning (the '=' shot line one row above the Kettle, and the Kettle jinking down) is glyph/position based and still shows in mono, so 'loses color but not meaning' (B12) holds. The spec's 'inverse background' flash is described as a color effect, with no mono requirement. Degraded embellishment, explicitly accepted tradeoff; not a gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3094,
+  "Instance": "RoastCode#1/RoastJudges[f000000009]/RoastPanelSeats[reproduce]"
+}

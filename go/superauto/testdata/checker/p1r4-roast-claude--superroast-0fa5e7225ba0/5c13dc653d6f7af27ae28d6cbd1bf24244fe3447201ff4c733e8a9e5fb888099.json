@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Refutation (b)/(c)/(d) land. The non-fallback of frame-ancestors is a true, well-documented CSP fact, so the technical premise is not disputed; the finding fails on materiality against the spec's contract. (b) B13 (spec line 78) and the quoted idea text (lines 47-49) fix the exact header set: CSP default-src 'self', X-Content-Type-Options nosniff, Referrer-Policy same-origin. Middleware 2 (line 341) implements exactly that set, which is the stated requirement; adding frame-ancestors or X-Frame-Options would be a demand for a stricter system than the human asked for. (c) The requirement spells out the header values verbatim, so the spec has no latitude to add framing policy. (d) The only framable state-changing page is a contact form that appends a message to a JSONL file, with a CSRF token and no authentication, no session privileges and no money or account actions, so clickjacking changes no outcome the requirements care about. At most this is a documentation or follow-up suggestion (consider adding frame-ancestors 'self'), which does not qualify as a confirmed gap."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 1007,
+  "Instance": "Roast#1/RoastJudges[f000000022]/RoastPanelRefute[refute]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Premises checked against the spec text. (1) Canvas section: 'Sprite(x, y, lines []string, fg), where space is transparent' - true; searched mask/knockout/opaque/clear/backdrop and found no sprite mask rule (the only clearing is the caption band). (2) Murk nebula: 'mapped to the density ramp ` .:-=+*#`' with 'Thresholding keeps open lanes' - true; the ramp glyphs overlap ship/shot/spark shapes ('=' shot, '*' near stars/sparks). (3) The Kettle weaves on 'y = h/2 + A*sin(wt)' with A, w and lane positions unspecified, so nothing ties the ship to an open lane - true. (4) Mono: 'presenter writes every cell with the default style' and 'every scene stays legible' because 'all art is ASCII glyphs chosen by density and shape' - so in mono the only ship/cloud separation is glyph shape, which is the thing the nebula ramp collides with. Internal premises all hold. Material but modest: the mono-legibility claim for the hero scene is asserted rather than designed, and goldens (self-generated, glyph-only) would not catch it. Fix is small: specify that sprites clear/mask their bounding box (or interior) over the nebula, or that the nebula density is suppressed near ship rows; add a mono golden for the Murk with the Kettle."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6797,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000022]/RoastPanelSeats[ground]"
+}

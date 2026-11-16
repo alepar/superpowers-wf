@@ -1,0 +1,12 @@
+{
+  "State": "super-design/RootBrainstorm",
+  "Output": {
+    "spec": {
+      "path": "/var/home/alepar/AleCode/super-workflow-e2e/runs/p2r2-auto-codex/.worktrees/super-auto/idea-lanternfall-a-five-minute-space/docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md",
+      "goal": "Build lanternfall, a cross-platform Go command-line program that presents an original five-minute animated space-opera film in a terminal and restores the terminal on completion or interruption. Playback, seeking, resizing and monochrome rendering preserve the same story and elapsed-time timeline."
+    }
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 52,
+  "Instance": "Design#1"
+}

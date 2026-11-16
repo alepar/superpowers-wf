@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "All internal premises hold: the spec defines `--speed` (line 366, \u00a7CLI interface), defines `--duration-scale` as a deferred item (line 433, \u00a7Follow-on and deferred items), and nowhere documents their interaction or priority \u2014 confirmed by reading the full 477-line spec. However, `--duration-scale` is explicitly a deferred/follow-on item, not a current flag. The spec's own organization accepts deferred items as incomplete \u2014 they are future work, not current scope. Per the review instructions: 'A behavior the spec explicitly accepts as a tradeoff (with or without mitigation) is not a gap; a demand for guarantees or scale the spec explicitly bounds away is not a gap.' The lack of interaction documentation between a current flag and a deferred future flag is not a material gap against the spec's stated scope. Rejected as not material."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1461,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000020]/RoastPanelSeats[ground]"
+}

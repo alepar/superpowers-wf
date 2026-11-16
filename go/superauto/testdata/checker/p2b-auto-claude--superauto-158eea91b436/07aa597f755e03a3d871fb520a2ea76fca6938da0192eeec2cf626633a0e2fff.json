@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Internal premise holds: grep of the spec finds no SIGTSTP/SIGCONT/SIGSTOP/suspend/job-control text; Lifecycle step 4 registers only SIGINT/SIGTERM/SIGHUP. But the conclusion is not material against the spec's requirements. (1) The wall-clock jump is the specified behavior: B9 requires 'what is on screen is a function of elapsed monotonic time ... The film ends on schedule', and Timing defines t from the clock, so skipping ahead or exiting after a long stop is exactly B9, not a gap. (2) Interactive Ctrl-Z is not a path: in tcell raw mode ISIG is off, so Ctrl-Z arrives as a key and step 5 ('No other input is acted on') ignores it. Only an external kill -STOP/-TSTP reaches the process, a non-requirement scenario for a 5-minute film; SIGSTOP cannot be handled by any program, and neither the idea's requirements nor B1-B9 mention suspend. (3) The platform-dependent claim about monotonic clock during system sleep is a speculative cross-OS aside that the spec's timed-playback contract already bounds. At most a one-line 'suspend unsupported' note, i.e. Nit/FYI, not a design gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1044,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000020]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,299 @@
+{
+  "State": "super-design/CoverageCanon",
+  "Output": {
+    "requirements": [
+      {
+        "id": "R1",
+        "text": "[B1] Running lanternfall plays an original animated space-opera film with original story, names and art, and exits automatically at completion."
+      },
+      {
+        "id": "R2",
+        "text": "[B1] The program builds as Go module lanternfall for Linux, macOS and Windows, with the standard library and at most one directly imported terminal library."
+      },
+      {
+        "id": "R3",
+        "text": "[B2] Default playback lasts 295\u2013305 seconds from its first visible frame to exit on supported terminals sized 80x24 or larger."
+      },
+      {
+        "id": "R4",
+        "text": "[B3] The opening scene occupies 0:00\u20130:50 and begins with the centered LANTERNFALL title before the crawl."
+      },
+      {
+        "id": "R5",
+        "text": "[B3] Crawl lines move upward, visibly narrow toward a centered vanishing point and fade with distance while remaining readable in the lower band at 80x24."
+      },
+      {
+        "id": "R6",
+        "text": "[B3] The crawl conveys that Pell is the last lighthouse-world guiding freighters through the Murk Nebula, the Hollow Fleet threatens its lantern, and salvage pilot Ines Varro and repair drone Tock carry a spare lens aboard Kettle."
+      },
+      {
+        "id": "R7",
+        "text": "[B4] During 0:50\u20131:50 a moving 3D starfield streams outward from the center."
+      },
+      {
+        "id": "R8",
+        "text": "[B4] Kettle visibly flies across the starfield followed by two separately visible Hollow Fleet hunters."
+      },
+      {
+        "id": "R9",
+        "text": "[B5] At 1:50 a scene cut reveals drifting nebula clouds through which Kettle weaves until 3:00."
+      },
+      {
+        "id": "R10",
+        "text": "[B5] The Murk scene visibly depicts a near miss without a collision."
+      },
+      {
+        "id": "R11",
+        "text": "[B5] Readable dialogue captions exchange lines between Ines and Tock during the Murk scene."
+      },
+      {
+        "id": "R12",
+        "text": "[B6] At 3:00 a scene cut shows Pell with its lighthouse beam initially dark."
+      },
+      {
+        "id": "R13",
+        "text": "[B6] Kettle visibly approaches and docks beside Pell's lighthouse."
+      },
+      {
+        "id": "R14",
+        "text": "[B6] Before 4:20 Pell's beam relights and visibly sweeps across the frame."
+      },
+      {
+        "id": "R15",
+        "text": "[B6] Both pursuing hunters visibly turn away after the beam relights."
+      },
+      {
+        "id": "R16",
+        "text": "[B7] During 4:20\u20135:00 a closing card and upward credits roll lead to a clean exit."
+      },
+      {
+        "id": "R17",
+        "text": "[B8] Displayed film position derives from elapsed monotonic time rather than frame count, including after rendering or presentation delays."
+      },
+      {
+        "id": "R18",
+        "text": "[B8] Finite slow presentation drops missed frames without queuing catch-up frames or extending the scheduled film duration beyond its tolerance."
+      },
+      {
+        "id": "R19",
+        "text": "[B9] Mid-film resize recomposes the current scene at the current film time without resetting playback, crashing or leaving stale screen content."
+      },
+      {
+        "id": "R20",
+        "text": "[B10] q exits playback cleanly at any point and returns success."
+      },
+      {
+        "id": "R21",
+        "text": "[B10] Raw Ctrl-C and process interrupt signals exit playback cleanly at any point."
+      },
+      {
+        "id": "R22",
+        "text": "[B10] Completion and interruption restore cursor visibility, alternate-screen state, colors and input modes before exit."
+      },
+      {
+        "id": "R23",
+        "text": "[B11] Presence of NO_COLOR, including an empty value, selects monochrome playback."
+      },
+      {
+        "id": "R24",
+        "text": "[B11] TERM=dumb selects usable monochrome animation rather than failing because ordinary terminal capabilities are unavailable."
+      },
+      {
+        "id": "R25",
+        "text": "[B12] --seek mm:ss begins with the frame at that offset and plays only the remaining duration."
+      },
+      {
+        "id": "R26",
+        "text": "[B12] --duration prints the full runtime and exits without starting playback."
+      },
+      {
+        "id": "R27",
+        "text": "[B13] go test ./... includes passing tests for timeline duration and scene selection by time."
+      },
+      {
+        "id": "R28",
+        "text": "[B13] go test ./... includes passing tests for crawl perspective geometry."
+      },
+      {
+        "id": "R29",
+        "text": "[B13] go test ./... includes passing fixed-time frame rendering tests against an in-memory screen."
+      },
+      {
+        "id": "R30",
+        "text": "[Spec: dependency decision] The module uses Go 1.24 or later and tcell v2.13.10 as its sole directly imported terminal library, with normal transitive modules and no additional image dependency or required asset downloads."
+      },
+      {
+        "id": "R31",
+        "text": "[Spec: architecture] Film rendering is a terminal-independent function of film time, dimensions and monochrome selection, with no clocks, sleeps, terminal calls, mutable global state or history-dependent random sequence."
+      },
+      {
+        "id": "R32",
+        "text": "[Spec: architecture] Cell frames contain single-width ASCII art and logical appearance independent of tcell, and centralized clipped drawing safely handles every off-screen write."
+      },
+      {
+        "id": "R33",
+        "text": "[Spec: architecture] Timeline/scene composition, playback scheduling, terminal ownership and CLI argument policy have the separate Film, Playback, Session and CLI responsibilities described by the spec; only the narrow injected Clock and Screen interfaces vary production and test transports."
+      },
+      {
+        "id": "R34",
+        "text": "[Spec: timeline] Scene spans are exactly [0,50), [50,110), [110,180), [180,260) and [260,300) seconds, with correct local time at each boundary and no scene at or after 300 seconds."
+      },
+      {
+        "id": "R35",
+        "text": "[Spec: scheduling] Playback establishes its epoch at the first presentation of the seek frame, excludes initialization time, and preserves that epoch across resize."
+      },
+      {
+        "id": "R36",
+        "text": "[Spec: scheduling] A 24-fps target uses absolute frame/end deadlines, recalculates current time before rendering and after presentation, and submits no new frame after the end deadline or extra final-frame sleep."
+      },
+      {
+        "id": "R37",
+        "text": "[Spec: scheduling] Presentation is synchronous with at most one frame in flight and no buffer mutation until presentation completes."
+      },
+      {
+        "id": "R38",
+        "text": "[Spec: layout] Rendering centers a viewport using the available area up to 160x48 cells, applies cell-aspect correction, and keeps presentation volume bounded on larger terminals."
+      },
+      {
+        "id": "R39",
+        "text": "[Spec: layout] A bottom caption band wraps at word boundaries and keeps captions readable at 80 columns without obscuring the near miss or lighthouse."
+      },
+      {
+        "id": "R40",
+        "text": "[Spec: resize] Resize clears/reallocates logical buffers as needed, invalidates the physical screen once, and triggers immediate recomposition at the current time; subsequent frames use ordinary diffs and the current dimensions."
+      },
+      {
+        "id": "R41",
+        "text": "[Spec: small layouts] Below 80x24 playback shows a centered clipped enlargement request while time continues; enlargement resumes the correct scene and empty dimensions produce a safe empty frame."
+      },
+      {
+        "id": "R42",
+        "text": "[Spec: opening] The title holds from 0\u20138 seconds and the 8\u201350 second crawl displays the spec's original uppercase five-sentence story text over sparse stars."
+      },
+      {
+        "id": "R43",
+        "text": "[Spec: crawl geometry] A compact original bitmap alphabet forms a wrapped text strip projected onto a receding plane with bounded horizon/near/far sampling; farther rows are narrower and dimmer, source samples stay in range, and perspective is not simulated solely by truncating text."
+      },
+      {
+        "id": "R44",
+        "text": "[Spec: star geometry] Stable star indices and analytic depth wrapping yield deterministic direct-seek frames, outward perspective motion with aspect-corrected y, and depth-dependent density with sparse points and short near-star streaks."
+      },
+      {
+        "id": "R45",
+        "text": "[Spec: visual identity] Kettle has an original asymmetrical cargo silhouette with a square lens pod and paired exhaust, the two hunters have fork-like silhouettes on distinct tracks, clouds are deterministic drifting density fields, and Pell is a shaded circular world with a tower silhouette."
+      },
+      {
+        "id": "R46",
+        "text": "[Spec: flyby timing] Stars establish movement at 0:50\u20131:08, Kettle crosses at 1:08\u20131:32, and two hunters enter separated pursuit tracks at 1:22\u20131:50."
+      },
+      {
+        "id": "R47",
+        "text": "[Spec: Murk timing] Kettle weaves through cloud gaps at 1:50\u20132:08, banks clear of a near miss at 2:36\u20132:48, and the clouds thin at 2:48\u20133:00."
+      },
+      {
+        "id": "R48",
+        "text": "[Spec: dialogue script] Stable captions show INES: 'Tock, tell me that is a gap.' at 2:08\u20132:22; TOCK: 'It will be. If we stop being this wide.' at 2:22\u20132:36; and INES: 'Hold the lens. I will hold the course.' at 2:48\u20133:00."
+      },
+      {
+        "id": "R49",
+        "text": "[Spec: relighting timing] Kettle approaches dark Pell at 3:00\u20133:20, docks at 3:20\u20133:43 and remains attached; the lens/tower brightens with TOCK: 'One last light. Ready.' at 3:43\u20133:50; the beam sweeps and both hunters curve away and recede at 3:50\u20134:20."
+      },
+      {
+        "id": "R50",
+        "text": "[Spec: closing script] The closing card reads 'THE LONG WAY HOME IS LIT AGAIN.' at 4:20\u20134:32, credits scroll at 4:32\u20134:56 with actual character names and original story/art credits without invented human authorship, and LANTERNFALL / END holds and fades at 4:56\u20135:00."
+      },
+      {
+        "id": "R51",
+        "text": "[Spec: cuts] Hard cuts at 1:50, 3:00 and 4:20 remove the preceding scene's sprites, and motion within a shot depends continuously on local scene time."
+      },
+      {
+        "id": "R52",
+        "text": "[Spec: capabilities] Zero reported color capacity also selects monochrome; monochrome uses default foreground/background with no colored styles while glyph density and geometry preserve depth, fading, hull distinctions and the sweeping beam."
+      },
+      {
+        "id": "R53",
+        "text": "[Spec: color palette] Color-capable playback distinguishes the gold beacon, white stars, blue/cyan Kettle, muted magenta clouds and desaturated red hunters through tcell capability mapping."
+      },
+      {
+        "id": "R54",
+        "text": "[Spec: dumb fallback] TERM=dumb uses a minimal monochrome VT cursor-addressing profile selected through tcell's terminfo constructor without mutating global TERM, and its session restores terminal modes on exit."
+      },
+      {
+        "id": "R55",
+        "text": "[Spec: CLI acquisition] All arguments are validated before terminal acquisition; redirected stdout rejects animation with a concise diagnostic and nonzero status while help and duration remain pipe-compatible."
+      },
+      {
+        "id": "R56",
+        "text": "[Spec: seek grammar] Seek accepts unsigned decimal minutes and exactly two second digits in 00\u201359, totals 0:00\u20135:00 inclusive, and rejects signs, fractions, malformed separators, seconds 60+, overflow and later offsets."
+      },
+      {
+        "id": "R57",
+        "text": "[Spec: CLI validation] Unknown flags and positional arguments produce concise usage and status 2; the CLI adds no speed, duration override, recording or frame-rate controls."
+      },
+      {
+        "id": "R58",
+        "text": "[Spec: informational paths] --duration outputs exactly 5:00 followed by a newline, --help prints usage, and --seek 5:00 succeeds immediately; none of these paths acquires a terminal."
+      },
+      {
+        "id": "R59",
+        "text": "[Spec: CLI precedence] --duration with a valid seek still prints the full runtime, and invalid arguments are rejected before duration reporting."
+      },
+      {
+        "id": "R60",
+        "text": "[Spec: terminal ownership] A single Session owns acquisition, cursor hiding, event delivery and idempotent cleanup; partial initialization rolls back before returning an error, and tcell exclusively owns screen escape sequences and diff output."
+      },
+      {
+        "id": "R61",
+        "text": "[Spec: lifecycle shutdown] Cleanup stops and joins the event pump through supported tcell shutdown, unregisters signal subscriptions and releases waits/timers without leaving blocked goroutines."
+      },
+      {
+        "id": "R62",
+        "text": "[Spec: failure exits] Initialization/runtime errors return status 1 after restoration, interruption remains distinguishable, and panic unwinding restores the terminal before diagnostics; main calls os.Exit only after the CLI's cleanup scope has returned."
+      },
+      {
+        "id": "R63",
+        "text": "[Spec: signals] Platform-appropriate process interrupt, termination and hangup handling reaches the same restoration path where those signals are available."
+      },
+      {
+        "id": "R64",
+        "text": "[Spec: verification\u2014CLI] Parser tests cover zero, every scene boundary, 4:59, 5:00 and malformed/out-of-range values; CLI tests prove exact duration output, validation precedence and terminal-free informational/end-seek paths."
+      },
+      {
+        "id": "R65",
+        "text": "[Spec: verification\u2014visuals] Reviewed fixed-time frames and semantic assertions cover title/crawl, both pursuers, nebula dialogue/near miss, docking, dark and relit Pell, departing hunters and credits at 80x24 and a larger size, including monochrome and rendering the same time after other times to detect hidden state."
+      },
+      {
+        "id": "R66",
+        "text": "[Spec: verification\u2014scheduler] An injected clock/screen exercises the complete 300-second timeline rapidly with variable rendering/presentation delays longer than the frame period and verifies skipped frames, no catch-up queue, scene boundaries, first-presentation-based runtime tolerance and seek-shortened runtime."
+      },
+      {
+        "id": "R67",
+        "text": "[Spec: verification\u2014resize] Simulated resize covers 80x24, 120x40, a larger viewport, below-minimum and restored sizes, asserting unchanged scene time, safe clipping, stale-cell clearing and readable dialogue."
+      },
+      {
+        "id": "R68",
+        "text": "[Spec: verification\u2014lifecycle] Lifecycle tests cover normal finish, q, Ctrl-C, initialization failure and rendering failure/panic, verifying restoration exactly once and event-pump completion."
+      },
+      {
+        "id": "R69",
+        "text": "[Spec: verification\u2014terminal smoke] Verification evidence records a real pseudo-terminal 4:58 playback with visible output and clean return, q/Ctrl-C restoration, and animated NO_COLOR and TERM=dumb monochrome sessions, or explicitly records any environment-unavailable interactive checks."
+      },
+      {
+        "id": "R70",
+        "text": "[Spec: verification\u2014platform and review] Verification records Linux, macOS and Windows cross-builds separately from actual interactive platforms, and reviews representative frames plus one complete normal-speed playback for readability, all five story beats, timing, credits and originality, explicitly recording unavailable interactive verification."
+      },
+      {
+        "id": "R71",
+        "text": "[Spec: documentation limits] User documentation accurately states the positioning-capable Linux/macOS terminal and Windows 10+ console targets and the inability to guarantee a hard wall-clock deadline/restoration for a permanently stalled terminal or suspended process, without weakening finite slow-terminal acceptance."
+      },
+      {
+        "id": "R72",
+        "text": "[Spec: implementation notes] Any implementation divergence from design assumptions is recorded as a dated post-implementation note in the spec."
+      }
+    ],
+    "notes": "Round 1 requirements copied unchanged. Neither round 1 review proposed an R-new requirement."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 254,
+  "Instance": "Design#1"
+}

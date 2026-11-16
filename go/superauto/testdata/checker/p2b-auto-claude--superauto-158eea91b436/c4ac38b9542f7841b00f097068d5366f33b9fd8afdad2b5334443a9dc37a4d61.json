@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "External premise holds: tmux manual (https://man.openbsd.org/tmux.1) says 'By default, the status line is enabled and one line in height', so a 24-row terminal gives a 23-row pane. But the conclusion is not material against the spec. The 80x24 minimum comes straight from the requirement (B3 'on any terminal size from 80x24 up'; goal line 7), and the spec deliberately handles smaller sizes with a centered card that states the current size ('Lanternfall needs at least 80x24 (now WxH)'), so a tmux user sees 80x23 and the fix (resize or hide status) at once. The spec also weighed and rejected a fixed 80x24 letterboxed canvas (Resize and small terminals section). The finding itself concedes it is outside the requirement. This is an accepted tradeoff, not a spec gap; at most a Nit-level usability note."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6854,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000025]/RoastPanelSeats[ground]"
+}

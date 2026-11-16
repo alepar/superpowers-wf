@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal premises hold. The spec (Contact persistence and redirect, ~lines 296-298) says Append 'creates the directory with os.MkdirAll' with no permission given, and opens messages.jsonl 'O_APPEND|O_CREATE|O_RDWR (mode 0644)'. Searching the spec for 0600/0700/0755, permission, umask, chmod, retention, privacy, PII, personal, rotation found nothing; the Out of scope section (rate limiting, email, HTTPS, live reload) does not mention data handling, and B17 only rules out database/auth/admin UI/deployment config. External premise grounded: pkg.go.dev/os#OpenFile: 'If the file does not exist, and the O_CREATE flag is passed, it is created with mode perm (before umask)', so under a typical umask 022 the file is 0644, readable by every local user. Materiality is low: the human request sets no privacy or permission requirement, this is a fictional-shop demo with no deployment config, and the file is not served over HTTP. But the spec makes an explicit, avoidable choice (0644 for name/email/message) and leaves the MkdirAll mode undefined, and 0600/0700 costs nothing, so it is a real, small spec gap. Fix: specify 0600 for the file and 0700 for the directory. Retention and rotation are not worth adding at this scale."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 749,
+  "Instance": "Roast#1/RoastJudges[f000000018]/RoastPanelSeats[ground]"
+}

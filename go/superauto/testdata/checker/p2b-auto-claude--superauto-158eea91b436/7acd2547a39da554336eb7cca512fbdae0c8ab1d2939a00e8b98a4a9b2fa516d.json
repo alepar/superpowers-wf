@@ -1,0 +1,11 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Premises checked against the spec text and hold. B12 (spec line 66; docs/idea.md line 32) reads 'Works without color (NO_COLOR or a dumb terminal) by degrading to monochrome.' Spec 'Color and monochrome' (lines 426-447) redefines 'a dumb terminal' as 'Colors() \u003c 8, a terminfo entry without color, which is what B12's \"a dumb terminal\" means for a terminal that can still play an animation', and says literal 'TERM=dumb: screen returns a \"cannot play here\" error ... prints lanternfall: cannot play here (TERM=dumb) to stderr and exits 0'. Lines 547, 609 repeat this. 'Human scope changes' (lines 71-73) is '- none'. I searched the spec for dumb/B12/scope change/monochrome and found no recorded sign-off or deviation entry elsewhere. The design rationale (no cursor addressing, no animation possible) is stated openly and is plausible, so the design choice itself is defensible, but it narrows a named human requirement: the most literal B12 check, TERM=dumb lanternfall, is refused rather than degraded to monochrome, while the scope-change list claims no change. Fix is cheap: record it under Human scope changes (B12 narrowed: literal TERM=dumb refuses with exit 0) for human sign-off, or support a degraded mono path. Not Blocking since the behaviour is deliberate, explained and safe (clean exit 0)."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3952,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000002]/RoastPanelSeats[ground]"
+}

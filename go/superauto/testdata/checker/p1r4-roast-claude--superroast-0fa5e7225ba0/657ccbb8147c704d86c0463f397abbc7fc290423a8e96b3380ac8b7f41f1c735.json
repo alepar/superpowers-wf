@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Internal premise holds: spec section 'Markdown subset' (lines ~232-234) says links are allowed if http:, https:, mailto:, start with / or #, or 'relative without a scheme', with no rule for how a scheme is detected (case, leading whitespace/control chars, embedded tab/newline). Searched the spec for scheme/case/whitespace/control/entity: nothing defines it. The markdown test list (line ~372) names only a plain javascript: link. The spec's own challenge statement (line ~106) says Render 'must not let a javascript: link through', and Render returns template.HTML (only trusted-conversion point). External premise grounded: fetched https://url.spec.whatwg.org/#concept-basic-url-parser - 'Remove any leading and trailing C0 control or space from input.'; 'Remove all ASCII tab or newline from input.'; scheme state appends 'c, lowercased', so ' javascript:', 'java\u003cTAB\u003escript:' and 'JavaScript:' parse as javascript: URLs, and would fall into 'relative' under a naive prefix/url.Parse/regex check. Mitigation: B13 requires CSP default-src 'self' (no unsafe-inline), which blocks javascript: navigation, and sources are author-embedded content, so impact is defense-in-depth; but the finding's claim that CSP is unmentioned is slightly off (it is a requirement, just not cited as a defence for this). The gap is a real underspecification of an explicitly stated guarantee, cheap to fix (reject control chars/whitespace, case-insensitive scheme, allow only if no ':' before first / ? #). Should-fix, not Blocking."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 521,
+  "Instance": "Roast#1/RoastJudges[f000000002]/RoastPanelSeats[ground]"
+}

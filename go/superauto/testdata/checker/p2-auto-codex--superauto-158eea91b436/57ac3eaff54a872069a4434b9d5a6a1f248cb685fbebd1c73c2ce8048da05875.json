@@ -1,0 +1,20 @@
+{
+  "State": "super-design/Fix",
+  "Output": {
+    "fixed": true,
+    "applied": [
+      "[Blocking] docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:23; Film clock lines 108\u2013110; output budget line 172; lifecycle lines 180, 254, 261",
+      "[Should-fix] docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:139; Crawl perspective and legibility lines 158\u2013160; acceptance lines 193\u2013196",
+      "[Blocking] docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:90; Stack and ownership; Film clock; Monochrome and terminal modes",
+      "[Blocking] docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:180; Session lifecycle lines 250\u2013254; lifecycle acceptance line 197",
+      "[Should-fix] docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:170; Resize acceptance line 195; Terminal errors line 247; Session errors line 255",
+      "[Blocking] docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:176; initialization line 180; monochrome acceptance line 196; Presenter lines 258\u2013260",
+      "[Nit] docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:170\u2013172; Presenter responsibilities lines 260\u2013262",
+      "[Nit] docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:180; Session ownership and lifecycle lines 250\u2013254",
+      "[Nit] docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:182; Player outcome lines 234\u2013239; Session errors line 255"
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 821,
+  "Instance": "Design#1"
+}

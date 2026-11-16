@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "External premise holds: util-linux script is 'script [options] [file] [-- command]' with -c/--command (https://man7.org/linux/man-pages/man1/script.1.html), while BSD/macOS is 'script [-aeFfkqrw] [-t time] [file [command ...]]' with no -c (https://man.freebsd.org/cgi/man.cgi?query=script\u0026sektion=1). Internal premises fail. (1) The spec's Terminal lifecycle bullet says only 'a pseudo-terminal (for example `script`)'; it commits to no tool, syntax or OS, so 'every lifecycle check runs only under a Linux-style script invocation' is the reviewer's assumption, not spec text. Harness choice is an implementation detail. (2) Windows being unexercised is an explicit, accepted tradeoff in Risks ('Windows is not exercised in CI here; the design relies on tcell's documented Windows support'), and the spec defines no CI matrix, so it is not a gap. (3) The only true residue is that macOS is not named in the test plan; that is a minor omission with no stated requirement it breaks, since the lifecycle logic is portable Go/tcell and macOS shares the Unix signal/pty path. Not material against the spec's stated scope."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6984,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000029]/RoastPanelSeats[ground]"
+}

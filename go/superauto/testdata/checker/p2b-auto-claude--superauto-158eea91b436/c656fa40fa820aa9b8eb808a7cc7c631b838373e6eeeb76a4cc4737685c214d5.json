@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Internal premises hold: spec lines 248-253 justify 'goldens cannot differ by a cell across architectures' solely by wrapping products in float64(...) to defeat FMA fusion; the Murk uses y = h/2 + A*sin(wt) (line 359), Lanternfall beam angle 'oscillates with eased motion' (line 395), and value noise/thresholds feed glyph choice. The spec nowhere restricts which math functions feed floor/threshold steps, and the only CI mention (line 561) is non-Windows/Linux, no non-amd64 check. External premise grounded: Go issue 18354 (https://github.com/golang/go/issues/18354) - math.Tan(20) differed between amd64 (asm) and PPC/s390x (pure Go); maintainer Ian Lance Taylor said Go should not promise identical math results on all platforms, and a note was added to the math package docs. The Go spec text (go.dev/ref/spec, Operators) permits fusion 'possibly across statements', and float64() conversions at our call sites cannot reach inside stdlib functions. So the absolute 'cannot differ' claim is stronger than the mechanism supports. Actual flip probability per golden is low (needs a value within an ulp of a floor/threshold boundary) and which functions differ on amd64 vs arm64 was not verified, hence Should-fix not Blocking. Cheap remedy: soften the claim, or pin goldens to amd64 / note regeneration policy, and/or choose thresholds with margin or use only sqrt/+,-,*,/ and table-based or hand-written sin."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4063,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000007]/RoastPanelSeats[ground]"
+}

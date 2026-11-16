@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Premises check out against the spec: Cell is {Ch, FG, BG RGB, Bold} (line 159) with no reverse flag; the Murk near miss has 'a brief flash (inverse background for 0.25 s)' (line 361); mono writes default style and ignores colors (lines 172-174, 435), so the 0.25 s flash and the amber tint do not appear in mono. But the conclusion is not material. B12 only requires 'degrading to monochrome'. The spec states the mono contract as 'loses color but not meaning' and says legibility comes from glyphs chosen by density and shape (lines 95-96, 436). The near-miss beat is carried by glyphs and motion that survive in mono: a line of '=' crossing one row above the Kettle and the Kettle jinking down (lines 360-362). The lamp lighting is o -\u003e O, a glyph change that survives, and the beam keeps its '/', '-', '\\' glyphs chosen by angle (lines 393-396). The only things lost are a 0.25 s decorative flash and brightness/tint, which is exactly the color loss the spec accepts. The finding's own evidence concedes it is minor. At most a Nit (optional Reverse attribute); not a spec gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6565,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000015]/RoastPanelSeats[ground]"
+}

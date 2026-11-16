@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises verified at head dba8af5 (main.go ~181-189, internal/screen/session.go events/Restore). main calls sess.Restore() then a non-blocking select on quit.Done() with default return 0. events() recovery does debug.Stack(); s.Restore(); s.quit.Request(ReasonPanic). Restore is restoreOnce.Do(scr.Fini), so a goroutine panic landing while main is inside the Once blocks until Fini completes, then main (released first or concurrently) can reach the select before Request closes Done, returning 0 and dropping the panic trace. The ordering gap is real, though the window is very narrow and the panic source in PollEvent/Sync at the instant of final Fini is speculative; end-of-film exit with a dropped trace is low impact. Not a style/linter matter. Not pre-existing: the base commit is the skeleton without this code."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 2949,
+  "Instance": "RoastCode#1/RoastJudges[f000000005]/RoastPanelSeats[ground]"
+}

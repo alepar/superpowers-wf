@@ -1,0 +1,210 @@
+{
+  "State": "super-roast/RoastDedupe",
+  "Output": {
+    "groups": [
+      {
+        "ids": [
+          38,
+          45,
+          57
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 1,
+        "mergedClaim": "The design does not establish how tcell's diff ownership and public APIs integrate with the custom changed-run, SGR, and terminal-output pipeline."
+      },
+      {
+        "ids": [
+          2,
+          11,
+          23,
+          30,
+          40,
+          53
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 2,
+        "mergedClaim": "Clearing the front buffer at a scene cut destroys the displayed-frame baseline without forcing all cells to repaint, so outgoing glyphs can remain visible."
+      },
+      {
+        "ids": [
+          0,
+          12,
+          22,
+          29,
+          39,
+          52
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 3,
+        "mergedClaim": "The permitted sparse starfield rendering leaves stale glyphs in reused buffers, contradicting deterministic complete-frame rendering."
+      },
+      {
+        "ids": [
+          1,
+          15,
+          32,
+          42,
+          55
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 4,
+        "mergedClaim": "Startup and resize compare front and back buffers with different dimensions without a defined comparison extent or physical-screen invalidation policy."
+      },
+      {
+        "ids": [
+          9,
+          47,
+          56
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 5,
+        "mergedClaim": "The changed-run output contract omits run coordinates and cursor-positioning ownership needed to place discontiguous changes."
+      },
+      {
+        "ids": [
+          18
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 6
+      },
+      {
+        "ids": [
+          19
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 7
+      },
+      {
+        "ids": [
+          20,
+          43,
+          48,
+          58
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 8,
+        "mergedClaim": "The standard Go rune representation cannot retain the base code point plus combining marks promised by Cell.ch."
+      },
+      {
+        "ids": [
+          7,
+          26,
+          44,
+          49,
+          59
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 9,
+        "mergedClaim": "The Unicode glyph contract leaves column occupancy, overlapping writes, and clipping undefined without assigning width handling to a component or restricting glyphs to one column."
+      },
+      {
+        "ids": [
+          5,
+          21,
+          34,
+          50
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 10,
+        "mergedClaim": "The three-byte RGB representation cannot distinguish Color.INHERIT from every supported truecolor value without an additional representation decision."
+      },
+      {
+        "ids": [
+          6,
+          46,
+          51
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 11,
+        "mergedClaim": "Color.INHERIT does not define when each color channel must reset to terminal default instead of preserving an earlier explicit color through a no-op."
+      },
+      {
+        "ids": [
+          3,
+          17,
+          24,
+          31,
+          41,
+          54
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 12,
+        "mergedClaim": "Scene-cut rendering replaces the timeline-selected local time with zero, producing an incorrect first frame after seeking or crossing a boundary late."
+      },
+      {
+        "ids": [
+          4,
+          14,
+          25,
+          33
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 13,
+        "mergedClaim": "The dimension contract lacks a path for terminal sizes below the renderer's minimum or nonpositive sizes that leave the buffer inconsistent with the rendering arguments."
+      },
+      {
+        "ids": [
+          13
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 14
+      },
+      {
+        "ids": [
+          27
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 15
+      },
+      {
+        "ids": [
+          10,
+          16
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 16,
+        "mergedClaim": "The internal-error contract contradicts itself about continuing or returning after drawing a fallback and does not ensure the fallback remains visible."
+      },
+      {
+        "ids": [
+          28,
+          35
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 17,
+        "mergedClaim": "Scene-cut detection compares display names without requiring uniqueness, so distinct same-named scenes can skip cut handling."
+      },
+      {
+        "ids": [
+          60
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 18
+      },
+      {
+        "ids": [
+          8
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 19
+      },
+      {
+        "ids": [
+          36
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 20
+      },
+      {
+        "ids": [
+          37
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 21
+      }
+    ]
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 140,
+  "Instance": "Roast#1"
+}

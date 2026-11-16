@@ -1,0 +1,12 @@
+{
+  "State": "super-code/task/Implement",
+  "Output": {
+    "status": "implemented",
+    "head": "58a3ea5b3a64662f8fe8e2e65df650f08dc4afb2",
+    "completionKind": "implementation",
+    "testPathspecs": "wrap_test.go"
+  },
+  "Run": "supercode-36c52a0af864",
+  "Seq": 201,
+  "Instance": "Code#1/Round[tkc-xv4.3]"
+}

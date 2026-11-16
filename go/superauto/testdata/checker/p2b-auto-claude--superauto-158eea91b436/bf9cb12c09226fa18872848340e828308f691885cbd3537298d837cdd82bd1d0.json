@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Internal premise holds: spec Lifecycle step 6 (lines 481-483) waits on sess.EventsDone() with no timeout, and a grep of the spec finds no watchdog/timeout. External premise fails: the claim that tcell may not unblock PollEvent after Fini is speculation, and fetched source contradicts it. https://raw.githubusercontent.com/gdamore/tcell/v2.13.10/screen.go PollEvent doc: 'this will return nil if the Screen is finalized.' tscreen.go v2.13.10: finish() does close(t.quit) then finalize(); inputLoop/mainLoop select on t.quit/stopQ and return. tty_unix.go Drain() and Stop() call tty.f.SetReadDeadline(time.Now()), which is the mechanism that wakes the blocked tty read so wg.Wait() completes; Stop does not rely on the read returning data. The finding offers no evidence of an actual stall: on a hung-up tty, reads/writes return EIO/EOF rather than block, so the SIGHUP concern is unsupported. The 'wait for everything to shut down' wg.Wait is the documented design, not a known hang. The spec depends on documented tcell behavior and bounding a library's documented teardown is outside the stated requirements; at most a nit-level hardening idea."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4175,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000011]/RoastPanelSeats[ground]"
+}

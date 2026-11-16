@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The mechanical premise is real, but the required final contradiction cannot be demonstrated. Configuration and startup specifies only ReadHeaderTimeout: 10s; Contact form validation specifies a 64 KiB MaxBytesReader followed by ParseForm before CSRF. Official Go 1.22.12 documentation fetched at https://pkg.go.dev/net/http@go1.22.12#Server says of ReadTimeout: 'A zero or negative value means there will be no timeout.' It also documents that the header deadline resets after headers; its ParseForm documentation confirms reading URL-encoded POST bodies. Thus a POST /contact with Content-Type: application/x-www-form-urlencoded, Content-Length: 100, and only one delivered body byte can leave parsing awaiting further bytes while remaining under the cap. However, no baseline requirement B1\u2013B19 or subsequent design contract promises a maximum body-reading duration, bounded concurrent connections, or availability under clients withholding request bodies. B18's ordinary serving requirement supplies no such adversarial-load guarantee. B14 does not provide a deadline either: Access log middleware explicitly logs after the handler chain returns. The specified security headers, CSRF validation before persistence, and byte cap still apply as written. Resource exhaustion would require adding an unstated service-resilience requirement. The reproduction therefore stops at a genuine hardening opportunity, not a material violation of this spec's stated contract."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 299,
+  "Instance": "Roast#1/RoastJudges[f000000001]/RoastPanelSeats[reproduce]"
+}

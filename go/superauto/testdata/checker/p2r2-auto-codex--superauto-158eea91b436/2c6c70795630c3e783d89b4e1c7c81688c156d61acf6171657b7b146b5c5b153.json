@@ -1,0 +1,14 @@
+{
+  "State": "super-design/Fix",
+  "Output": {
+    "fixed": true,
+    "applied": [
+      "[Blocking] docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:94\u201396,164,171,196",
+      "[Blocking] docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:150\u2013152,166,216,220\u2013221",
+      "[Should-fix] docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:96,164,196"
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 765,
+  "Instance": "Design#1"
+}

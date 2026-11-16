@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The external premise holds: the Git for Windows FAQ (https://gitforwindows.org/faq) says Git Bash defaults to mintty, which 'does not present itself as console to native applications', with winpty or a non-mintty console as workarounds; ConPTY is an opt-in installer option (release notes v2.42.0). So a native Go binary in default Git Bash sees pipes and the spec's Lifecycle step 1 would print 'not a terminal' and exit 0. But the demonstration does not reach a stated requirement. (1) The fast path is not the cause: tcell's Windows backend needs a Win32 console, so without winpty/ConPTY tcell Init would fail too and take the spec's identical 'cannot play here' exit 0 path; removing the fast path changes nothing. (2) B1 ('cross-platform command-line program in Go') is met by Windows consoles (cmd, PowerShell, Windows Terminal), which the spec delegates to tcell's documented support and openly says is not CI-tested (Risks). No B-requirement (B1-B15) promises playback inside mintty/Git Bash or any non-console pipe-based host; B3's 'any terminal size' concerns dimensions, not terminal emulator type. (3) The failure is graceful and specified (clear stderr message, exit 0, terminal untouched), consistent with the spec's treatment of non-TTY. At most a README/docs note ('use winpty in Git Bash'); not a spec gap against its stated contract."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4774,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000037]/RoastPanelSeats[reproduce]"
+}

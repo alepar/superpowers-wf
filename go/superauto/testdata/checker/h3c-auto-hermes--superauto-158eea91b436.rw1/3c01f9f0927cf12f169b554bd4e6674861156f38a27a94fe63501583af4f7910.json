@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "REPRODUCE",
+    "verdict": "CONFIRM",
+    "severity": "Blocking",
+    "evidence": "The colour detection cascade at spec \u00a7Colour handling (lines 300-306) lists NO_COLOR as step 6, after COLORTERM (step 2) and TERM-based detection (steps 3-4). The cascade is introduced as \"in order; step 1, when set, is the final authority and short-circuits the cascade\" \u2014 the explicit short-circuit note on step 1 implies that steps 2-6 are a first-match-wins cascade where each step yields a result and stops. Under this natural reading: (1) `--color` flag not set \u2192 continue. (2) `COLORTERM=truecolor` (set by virtually every modern terminal emulator) \u2192 truecolor \u2192 cascade stops. (6) `NO_COLOR` is never reached. The result: colour output despite `NO_COLOR` being set. This directly contradicts stated requirement B4: \"Works without color (NO_COLOR or a dumb terminal) by degrading to monochrome\" (spec \u00a7Requirements, source `docs/idea.md` line 32). The industry-standard detection stack (terminfo.dev/fundamentals/color-detection) ranks `NO_COLOR` at priority 2, directly below explicit flags and above `COLORTERM` (priority 5), precisely to prevent this failure mode. The no-color.org specification (https://no-color.org/) states: \"Command-line software which adds ANSI color to its output by default should check for a NO_COLOR environment variable that, when present and not an empty string (regardless of its value), prevents the addition of ANSI color.\" The fix: move the NO_COLOR check to step 2 (immediately after `--color`), or make it a post-cascade override evaluated after all detection, matching industry consensus.\n\nResolved citations:\n- no-color.org: https://no-color.org/ \u2014 \"Command-line software which adds ANSI color to its output by default should check for a NO_COLOR environment variable that, when present and not an empty string (regardless of its value), prevents the addition of ANSI color.\"\n- terminfo.dev color detection: https://terminfo.dev/fundamentals/color-detection \u2014 ranks NO_COLOR at priority 2 (just below explicit flags), ahead of COLORTERM at priority 5 and TERM at priorities 6-8."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 3056,
+  "Instance": "Design#1/DesignRoast#3/RoastJudges[f000000005]/RoastPanelSeats[reproduce]"
+}

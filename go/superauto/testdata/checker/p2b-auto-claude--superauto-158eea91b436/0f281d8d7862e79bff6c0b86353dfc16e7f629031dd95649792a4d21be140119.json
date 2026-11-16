@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The demonstration does not complete against a stated requirement. (1) The mid-film premise fails: spec 'Timing and the player loop' computes t = clock.Now() - start + seek from the monotonic clock and never counts frames, and the skip rule n = max(n+1, floor((t-seek)/period)+1) resyncs after any stall. A Present that blocks for 5+ s mid-film therefore does not stretch the film. The next frame is rendered at the then-current t, which is exactly B9 (what is on screen is a function of elapsed time). The spec's own test, 'presenter that stalls once ... resync to the next future deadline', covers this. (2) The only path to overrun is a Present that is still blocked when film time reaches 5:00, or a quit check delayed by a blocked write. The spec states this cost explicitly: 'wall runtime ... is 300 s - seek plus the last frame's presentation time'. That is a documented, accepted bound, not an omission. (3) A write blocked for more than 5 s means the terminal or tty is paused, flow-controlled (XOFF) or the link is dead. That is a failure of the output device, not the 'slow terminal' B9 addresses. B3 is measured on a working terminal ('time lanternfall at 80x24 reports 300 s +/- 5 s'). (4) The suggested remedy, a write timeout, has no safe form here. tcell Show is a blocking tty write, and abandoning it mid-escape-sequence would corrupt the terminal state that restore() must repair, or would call Fini concurrently with Present, which the spec forbids by design (main is the single owner of teardown). Bounding it would need a goroutine-per-Present architecture the spec's scope does not call for. At most this is a Nit-level note to state 'a wedged tty can delay exit' under Risks; it contradicts no requirement."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 7102,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000031]/RoastPanelSeats[reproduce]"
+}

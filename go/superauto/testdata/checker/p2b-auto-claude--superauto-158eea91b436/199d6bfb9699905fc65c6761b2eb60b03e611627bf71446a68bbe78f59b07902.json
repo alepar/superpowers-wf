@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Spec lines 334-336 define stars as z = 1 - frac((1 - z0) + speed*tau), 'closed-form ... without state', and line 346 says 'The remaining time is stars alone with a slow speed-up into the cut.' 'speed' is never given a value, a symbol type (constant vs function of tau) or a ramp shape, and no antiderivative/phase term is defined anywhere (grep for speed/accelerat finds nothing else). Failure story: the formula as written is constant-speed; the speed-up sentence forces speed to vary; the only literal reading, speed(tau)*tau, gives effective velocity speed + tau*speed' (overshoots the intended ramp, and a stepped ramp makes frac() phase jump so stars teleport/reverse between frames). That would contradict B5 (stars stream outward) and the spec's own seek/determinism requirement (golden frames at fixed t are pinned to whatever the implementer chose). It is a real spec gap but low impact: the correct fix (phase S(tau)=integral of speed, e.g. speed0*tau + a*tau^2/2) is a one-line, standard resolution any implementer of a 'pure function of t' design would reach, and no numeric requirement is violated by the spec itself. Internal/structural finding, no external facts needed."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4279,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000017]/RoastPanelSeats[reproduce]"
+}

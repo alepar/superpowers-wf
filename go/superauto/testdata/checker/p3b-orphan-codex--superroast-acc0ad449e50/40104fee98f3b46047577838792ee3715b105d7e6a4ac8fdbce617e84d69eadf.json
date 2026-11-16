@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The missing contract is material to the stated seam, rather than a demand that Buffer itself implement Unicode width. RenderFn / What RenderFn owns explicitly assigns the glyph and position of every on-screen cell to the renderer; Buffer / Methods allows set to overwrite each in-bounds cell independently. Concrete legal input: in a 10x10 buffer, the renderer sets (0,0) to a full-width East Asian glyph and (1,0) to ASCII A. Cell type accepts a Unicode code point, places no width-one restriction on it, and explicitly performs no width calculation. What Buffer does not own excludes Unicode width without assigning the occupancy invariant elsewhere. The integration loop then emits each cell independently, while Follow-on work requires conversion to tcell's grid for diffing. The actual tcell Screen.SetContent documentation, fetched at https://pkg.go.dev/github.com/gdamore/tcell/v2#Screen, states: 'wide (East Asian full width and emoji) runes occupy two cells' and adjacent writes 'will have undefined effects.' Thus this permitted pair of independent logical writes cannot reliably deliver the renderer's specified glyph positions through the named boundary. The same omission affects final-column wide writes and replacement of wide glyphs, but the adjacent-write example alone completes the contradiction. Deferring the choice of tcell storage/copy strategy does not choose which logical write wins or restrict valid input. A width-one input restriction or an explicit width-aware component and occupancy policy would resolve the seam; Buffer need not calculate width itself."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 483,
+  "Instance": "Roast#1/RoastJudges[f000000009]/RoastPanelSeats[reproduce]"
+}

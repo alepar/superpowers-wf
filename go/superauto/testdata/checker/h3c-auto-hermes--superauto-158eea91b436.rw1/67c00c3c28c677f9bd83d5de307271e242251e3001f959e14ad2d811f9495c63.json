@@ -1,0 +1,12 @@
+{
+  "State": "super-design/design-local-s1/LocalBrainstorm",
+  "Output": {
+    "spec": {
+      "path": "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/h3c-ju3.13-design.md",
+      "goal": "Integration sweep: assemble and verify the complete Lanternfall 5-min terminal film."
+    }
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 282,
+  "Instance": "Design#1/Descend#3"
+}

@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Read the entire specified design. (a) The strongest equivalent mechanism is \u201cSignals feed the same stop path\u201d in Monochrome and terminal modes, together with Player\u2019s generic interrupt outcome. These establish cancellation and cleanup, but not an unambiguous outcome/status mapping for termination/hangup: the numerical mapping expressly names only Ctrl-C/SIGINT (130), normal end/q (0), and failures (1), and Session\u2019s error taxonomy again names Ctrl-C/SIGINT specifically. (b) The explicit exceptions concern hard kill, suspension, disconnected devices, and stalled output; none accepts unspecified results for subscribed termination/hangup signals. (c) Although the human baseline requires only q/Ctrl-C, the design deliberately adds supported termination/hangup subscriptions, so defining their result is within its own chosen contract. (d) This changes an observable exit status and the typed stop event/outcome classification, so it is actionable, though low impact: restoration is already specified and the film\u2019s core requirements remain covered. The finding survives, narrowly; clarify whether all subscribed signals use interrupt/130 or specify a separate policy. This is an internal contract gap and needs no external factual premise."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 751,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000009]/RoastPanelRefute[refute]"
+}

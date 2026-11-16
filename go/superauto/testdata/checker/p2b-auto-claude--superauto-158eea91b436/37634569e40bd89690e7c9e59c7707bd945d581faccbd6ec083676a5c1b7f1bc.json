@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Premise is true but the demonstration does not reach a stated requirement. Spec line 611 says Quit is 'new small type in main (or screen)', and step 5 (lines 475) has the screen event goroutine call quit.Request(ReasonPanic); Go cannot import package main, so 'in main' alone would not compile for internal/screen. However the spec itself hedges '(or screen)', and the walkthrough (line 620) has main create Quit before screen.Session, so the wiring is an implementer-level choice (put the type in screen, or inject a func/interface) that any Go implementer resolves at first compile. No spec requirement (runtime, clean exit, exit codes, restore ownership, tests) is contradicted: the Quit contract (close-once, reason, no restore) is fully specified and independent of package location. At most a Nit-level wording ambiguity, not a material gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4479,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000026]/RoastPanelSeats[reproduce]"
+}

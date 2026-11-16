@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The spec is silent on CRLF and BOM (grep for crlf, BOM, line ending, normalise finds nothing; section Event files and front matter says only 'starts with a --- line'), so the GAP half is true. The demonstration breaks at the last step, the link to a stated requirement. (1) Whole-site-down on a bad event file is an explicit, reasoned tradeoff: 'Considered: skipping malformed files with a warning (rejected: silently missing events are harder to notice than a failed start)', and Configuration and startup says main 'exits non-zero rather than serving a half-broken site'. The finding concedes this. (2) A CRLF or BOM file would fail loudly at startup with an error naming the file (spec: 'startup error naming the file'), which is the specified failure mode, not a silent breakage; the author fixes the file and restarts. Alternatively the file loads with a trailing CR in a title, which renders harmlessly in html/template and breaks no stated page behavior. (3) No requirement in the spec or the human request (B-list: events from content/events/*.md, front matter title/date/summary, newest first) promises tolerance of Windows-encoded files; the shipped sample events are authored by the implementer and the spec's own fixtures are LF. Whether the parser trims a trailing CR is an implementation detail with a one-line fix, not a design contract gap. At most a Nit-level hardening suggestion; no spec requirement is contradicted."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1204,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000020]/RoastPanelSeats[reproduce]"
+}

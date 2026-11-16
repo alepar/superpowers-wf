@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "(a) The spec's 'key: value' line form conventionally means split on the first colon; the finding's own example works under it. Failures are loud by design: Event files and front matter makes malformed files a startup error naming the file, and 'startup error' for non-conforming slugs and missing title/date, so a CRLF or BOM file fails with a clear message rather than silently. (b) The spec explicitly chose fail-loud over skip-with-warning ('silently missing events are harder to notice than a failed start'); an outage on a bad file is the accepted tradeoff, not a gap. (c) The content is a small set of repo-authored files in content/events/ (no upload path, no non-goal of editor interop is stated, no Windows requirement); the human request only asks for title/date/summary front matter and a small converter. Exact tolerance of CRLF/BOM/duplicate keys is parser implementation detail below design granularity, and the test list ('front matter parsing (valid, missing title, bad date)') is a floor, not a cap. (d) The failure story is a restart-time error naming the file, fixable in seconds; no data loss, no silent misbehavior. At most a documentation suggestion (trim line endings, split on first colon), not a confirmed gap."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1294,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000006]/RoastPanelRefute[refute]"
+}

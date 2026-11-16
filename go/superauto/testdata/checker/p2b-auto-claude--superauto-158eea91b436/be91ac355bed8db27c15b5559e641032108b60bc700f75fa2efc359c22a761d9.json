@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Demonstration breaks at the final step (no stated requirement is contradicted). The mechanism is plausible: the spec's color mode is 'color otherwise. tcell downsamples our RGB' (Color and monochrome), mono is chosen only for NO_COLOR or Colors()\u003c8, and low-b crawl rows or the 0-1 s title ramp would land on palette black on the explicit black fill. But the spec's requirements only demand: crawl lines 'narrow and fade as they go' (B4), timed playback, resize, clean exit, and B12 'works without color (NO_COLOR or a dumb terminal) by degrading to monochrome', which the spec covers via NO_COLOR and Colors()\u003c8. No requirement promises smooth brightness ramps or legibility on 8/16-color terminals. Fading to black at low b is the intended fade (far rows are blank anyway beyond zFar); coarse steps on a low-color palette is still a fade. The spec explicitly accepts delegating quantization ('Considered: our own 256-color quantizer. tcell already does it.') and asserts colors by RGB unit tests by design. At worst this is a quality caveat for rare low-color terminals, not a gap against stated requirements. The exact palette outcome for mid-b values was not empirically verified; it does not change the verdict because the requirement step fails regardless."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6824,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000023]/RoastPanelSeats[reproduce]"
+}

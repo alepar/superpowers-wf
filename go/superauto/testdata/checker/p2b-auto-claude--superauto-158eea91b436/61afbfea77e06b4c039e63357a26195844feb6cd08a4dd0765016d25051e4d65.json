@@ -1,0 +1,131 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "premortem",
+    "findings": [
+      {
+        "claim": "The spec's claim that tcell Init failure is the authoritative not-a-terminal signal is false on Unix: tcell opens /dev/tty itself, so `lanternfall \u003c /dev/null` (which passes the ModeCharDevice fast path) plays the full film on the controlling terminal instead of exiting 0, and the specified unit and pty tests for that path would hang or take over the developer's terminal.",
+        "location": "Lifecycle, input and exit, step 1 (\"`/dev/null` and Windows `NUL` are character devices and pass it, so the authoritative not-a-terminal signal is step 3's tcell failure\"); Testing, CLI bullet (\"the not-a-terminal path ... with stdin from `/dev/null`\") and pty bullet (\"stdin from `/dev/null` print the 'cannot play here' or not-a-terminal line and exit 0\")",
+        "category": "premortem",
+        "external": true,
+        "evidence": "tcell v2.13.10 (the version in this repo's go.mod) tscreen_unix.go initialize(): `if t.tty == nil { t.tty, err = NewDevTty() }`, and tty_unix.go:174-175 `func NewDevTty() (Tty, error) { return NewDevTtyFromDev(\"/dev/tty\") }` (https://github.com/gdamore/tcell/blob/v2.13.10/tty_unix.go). Opening /dev/tty succeeds whenever the process has a controlling terminal, independent of stdin/stdout. So with stdin=/dev/null under `script` or under `go test` launched from a terminal, step 1 passes (/dev/null is a char device, as the spec itself says), step 3 succeeds, and the film plays for 5 minutes on the controlling tty. The expected 'not-a-terminal line and exit 0' never happens. The same applies to `lanternfall \u003e /dev/null`. On Windows the console backend opens CONIN$/CONOUT$ directly, so NUL redirection behaves the same way.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: does tcell Init fail when stdin is /dev/null and a controlling tty exists? Cheapest test: `script -qc 'lanternfall \u003c /dev/null' /dev/null` with a 10 s timeout. Kill criteria: if the film starts, the fast-path/authoritative-signal design is wrong and needs a real isatty check (e.g. tcgetattr via x/sys, already an indirect dependency) or tcell's NewStdIoTty."
+      },
+      {
+        "claim": "The player stall test as specified contradicts the specified loop: with the skip rule computed from the pre-Present `t`, the frame after a stall lands off the 24 fps grid and the following frame is on the next grid deadline, less than one period later, so the assertion 'no two consecutive frames are closer than one period apart' fails, and 'Unchanged behavior' forbids changing the loop.",
+        "location": "Timing and the player loop pseudocode (`n = max(n+1, floor((t-seek)/period) + 1)` using `t` read before `present`); Testing, 'Player with a fake clock', stall bullet; Unchanged behavior ('player.Run's deadline loop and skip rule ... only its test coverage grows')",
+        "category": "premortem",
+        "external": false,
+        "evidence": "Trace with the fake clock and period = time.Second/24 = 41,666,666 ns (integer truncation). Frame k is presented at t_k = n*p. Present stalls 1 s. n is computed from t_k (pre-present), so n = n+1 and that deadline is already past, and SleepUntil returns immediately. The next iteration reads t = n*p + 1e9 = (n+24)*p + 16 ns and presents at once. The skip rule then gives deadline (n+25)*p, which is p - 16 ns after the previous frame, less than one period. For any stall length that is not an exact multiple of p, the gap is p minus the fractional offset. The 'no two consecutive frames closer than one period' assertion therefore fails against the literal loop, and the 'Unchanged behavior' section pins that loop."
+      },
+      {
+        "claim": "B12 asks for the film to degrade to monochrome on 'a dumb terminal', but the spec refuses to play under TERM=dumb and exits with 'cannot play here'. A requirement check that runs `TERM=dumb lanternfall` sees no film.",
+        "location": "Color and monochrome ('`TERM=dumb`: `screen` returns a \"cannot play here\" error ... exits 0'); mono definition ('which is what B12's \"a dumb terminal\" means')",
+        "category": "premortem",
+        "external": false,
+        "evidence": "B12: \"Works without color (NO_COLOR or a dumb terminal) by degrading to monochrome.\" The spec redefines 'a dumb terminal' as 'a terminfo entry without color' and turns the literal TERM=dumb case into a non-playing exit. 'Human scope changes: none' records no approval for that reinterpretation. The most literal acceptance test of B12, `TERM=dumb lanternfall`, gets a one-line refusal, so the requirement can be judged unmet."
+      },
+      {
+        "claim": "The pty lifecycle sweep does not pin TERM. In a CI or agent shell where TERM is unset or dumb, every scripted run takes the 'cannot play here' exit, so the q/Ctrl-C/SIGINT/SIGTERM/SIGHUP restore and exit-code checks either fail or pass without exercising the terminal at all.",
+        "location": "Testing, 'Terminal lifecycle (pty, integration sweep)'; Color and monochrome ('Empty `TERM` is passed to tcell as is ... if tcell cannot create or `Init` a screen, `main` takes the same \"cannot play here\" exit')",
+        "category": "premortem",
+        "external": true,
+        "evidence": "tcell v2.13.10 loadDynamicTerminfo: `if term == \"\" { return nil, fmt.Errorf(\"%w: term not set\", ErrTermNotFound) }`, and ErrTermNotFound 'occurs most often with \"dumb\"' (terminfo/terminfo.go). `script` inherits TERM from its parent. The sweep expects exit codes 0/0/130/143/129 and 'main screen, cursor visible', none of which can happen if Init fails. With no explicit TERM (e.g. xterm-256color) in the sweep, the result depends on whoever runs it. Also, a check that only looks for 'exit code and no garbage' would pass vacuously on the refusal path."
+      },
+      {
+        "claim": "The crawl's fade test 'from 42 s to 44 s brightness falls to 0' has no defined time-dependent quantity behind it: `b(y)` depends only on row, and the spec makes every line pass the cutoff by 42 s, so nothing is drawn to fade. The test is either vacuous or needs an unspecified fade function.",
+        "location": "The opening crawl, 'Far cutoff, derived' ('From 42 s to 44 s (the span's end) the crawl fades to black') and 'Fade' (`b(y) = clamp((zFar - z(y)) / (zFar - 1), 0, 1)`); test bullet 'the last source line is on no row from local 42 s onward, and from 42 s to 44 s brightness falls to 0'",
+        "category": "premortem",
+        "external": false,
+        "evidence": "b(y) is a function of y and h only, not of local time. zFar is derived so that line N-1 crosses the cutoff at exactly 42 s, and the adjacent test asserts the last line 'is on no row from local 42 s onward'. From 42 s to 44 s the crawl canvas is therefore already all black. 'Brightness falls to 0' between 42 and 44 s can't be expressed with the given functions, so an implementer either writes a vacuous test or invents a time fade the spec doesn't define. Either way the test doesn't protect B4's 'fade as they go'."
+      },
+      {
+        "claim": "At 80x24 the perspective sampling skips plane lines, so crawl lines visibly blink out for up to about 2 s at a time as they climb the near band. The spec's reading-budget bar (at least 5 s total occupancy out of a 12 s window) accepts a crawl that reads as strobing fragments rather than continuous prose.",
+        "location": "The opening crawl: 'Plane coordinate' `d(y) = (z(y) - 1) * (yb - yh)`, 'Scroll' `v = R / Tread`; reading-budget test ('on some near-band row for at least 5 s in total (perspective spacing means far band rows skip plane lines, so occupancy is not continuous)')",
+        "category": "premortem",
+        "external": false,
+        "evidence": "At 80x24: yh=4, yb=23, R=19, v=19/12\u22481.58 lines/s. The near-band rows y=23..14 sample d \u2248 0, 1.06, 2.24, 3.56, 5.07, 6.79, 8.77, 11.08, 13.82, 17.1, so gaps between sampled plane positions grow to about 3.3 lines near the band's top. A line sitting in a 3.3-line gap is on no row for about 3.3/1.58 \u2248 2.1 s. Worked example at local 10 s: rows show source lines 15,14,13,(12 blank),10,(9 blank),7,4,2,(-2). Lines 3, 5, 6, 8 and 11 are on screen nowhere ('guiding freighters through the MURK NEBULA.' is missing), so a reader sees non-adjacent fragments of the story. The spec's own test tolerates more than half of each line's 12 s window being invisible."
+      },
+      {
+        "claim": "At 80x24 the derived far cutoff blanks rows 0\u20139 for the whole crawl: text disappears at row 10 while the vanishing point is row 4, so the 'recedes toward a vanishing point' effect is cut off at about 40% of screen height and the top of the screen is empty.",
+        "location": "The opening crawl: horizon `yh = h/5`; 'Far cutoff, derived' `zFar = 4.5 - (N-1)/R` (about 3.71 at 80x24); 'Rows with z \u003e zFar and all rows above the horizon are blank'",
+        "category": "premortem",
+        "external": false,
+        "evidence": "z(y) \u003c= zFar requires f(y) \u003e= 1/3.71 \u2248 0.270, i.e. y - 4 \u003e= 0.27*19 \u2248 5.1, so y \u003e= 10. Rows 5..9 between the horizon and the cutoff are never drawn, and rows 0..4 are above the horizon. The narrowest drawn row is k \u2248 0.27 (about 16 sampled columns of a 60-column text), at about 0 brightness. Visually the crawl dissolves into nothing in the middle of the screen instead of converging on a point, which a reviewer of B4 ('recedes in perspective toward a vanishing point') can reasonably flag."
+      },
+      {
+        "claim": "On 8- and 16-colour terminals, tcell maps each RGB value to the nearest palette entry. The continuous fades (title amber ramp, crawl brightness `b`, beam tint) collapse into one or two steps, and low-brightness text may map to black on the black fill and vanish early. The spec tests colours only as RGB and never after quantization.",
+        "location": "Color and monochrome ('**color** otherwise. tcell downsamples our RGB to whatever the terminfo supports'); Canvas 'Background' (`Fill(black)`); crawl 'Fade' ('Color is a yellow-white scaled by `b`'); title card ramp",
+        "category": "premortem",
+        "external": true,
+        "evidence": "tcell v2.13.10 tscreen.go sendFgBg: when not truecolor, `v = FindColor(fg, t.palette)` with the palette clipped to `t.nColors()` (8 for TERM=linux, 16 for many xterm entries). truecolor is set only if the terminfo has RGB capabilities (tscreen.go:214). A dim yellow such as b*(255,230,150) at b\u22480.2 has no nearby palette entry other than black or dark grey, so text that should fade gradually turns to black-on-black or steps abruptly. The mono path is the spec's only accounted-for degradation, and 'Colors are asserted by targeted unit tests' covers RGB values, not what a 16-colour terminal shows. Whether a given dim colour maps exactly to black is not verified here.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The spec sets no output-bandwidth budget. Full-screen colour changes (nebula drift, beam sweep) at 24 fps can produce enough escape-sequence traffic that over SSH the program's writes are buffered rather than blocked, so the remote screen lags the film clock, the visible end and the reaction to q arrive late, and the 'drops frames instead of stretching' guarantee holds only on the server side.",
+        "location": "Timing and the player loop ('a slow `Present` just lowers the frame rate'); The Murk 'Nebula' (value noise 'drifting with \u03c4' with teal and magenta tints); Lanternfall beam 'sweeps across the whole screen'; absent (no bandwidth or bytes-per-frame budget)",
+        "category": "premortem",
+        "external": true,
+        "evidence": "The loop detects slowness only when Show() blocks. Over SSH, the pty is drained by sshd into the channel window (OpenSSH's default session window is 2 MB: CHAN_SES_WINDOW_DEFAULT = 64 * 32 KB in channels.h, https://github.com/openssh/openssh-portable/blob/master/channels.h), so up to megabytes can be queued before writes block. A frame where most cells change colour costs roughly tens of bytes per cell in truecolor SGR sequences (1920 cells at 80x24, 12000 at 200x60). On a slow link that queue takes seconds to drain, during which the user sees old frames, and the closing frames and post-q restore show up late. Per-frame byte volume is an estimate. That the spec has no budget and no test for it is a verifiable gap.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The deterministic-golden argument covers only expressions in our code, but the stdlib math functions the scenes use (sin for the Murk weave and beam oscillation, and likely easing) are themselves compiled with fused multiply-add on arm64. Goldens generated on amd64 can still differ by a cell on Apple Silicon or arm64 CI when a value lands near a rounding boundary.",
+        "location": "The opening crawl ('Every product or quotient whose result feeds a floor ... is wrapped in an explicit float64(...) conversion ... so goldens cannot differ by a cell across architectures. The same rule applies to the starfield projection, the value-noise thresholds and the Pell disc and beam geometry'); Murk `y = h/2 + A\u00b7sin(\u03c9\u03c4)`",
+        "category": "premortem",
+        "external": true,
+        "evidence": "The Go spec permits fusion 'possibly across statements'. The arm64 backend fuses FMUL+FADD into FMADD by default, and math.Sin/Cos/Exp are pure-Go polynomial evaluations on arm64, so their last-ulp results may differ from amd64 (where FMA is not used at the default GOAMD64=v1). Explicit conversions at our call sites can't reach inside the stdlib. The spec's claim that goldens 'cannot differ by a cell across architectures' is therefore stronger than its mechanism supports. A difference needs a value within an ulp of a rounding or threshold boundary, which is rare per frame but not excluded across about 12 goldens.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "On 80x24 the Pell disc fills rows 2\u201322 (r = h/2 \u2212 2), leaving only two rows above it. The spec puts a tower sprite 'on its rim' with the lamp, has the 3-row *Kettle* dock 'merging into the tower', and starts the beam at the lamp, but never says where on the rim the tower stands or how tall it is. A top-of-rim tower gets clipped off the top edge at the minimum size.",
+        "location": "Lanternfall 'Pell' (`r = min(h/2 - 2, w/8)`, 'A tower sprite stands on its rim with a dark lamp'); Timeline (local) '25 s: it docks, merging into the tower'",
+        "category": "premortem",
+        "external": false,
+        "evidence": "At 80x24, cy=12 and r=min(10,10)=10, so the disc spans rows 2..22. The *Kettle* is 'about 14x3 cells'. Rows 0\u20131 are all that remain above the disc, and canvas clipping is silent ('Out-of-range writes are clipped, not reported'), so a clipped lamp or tower fails no test. The beam origin, the visual climax of B7 ('the beam relights and sweeps across the screen'), depends on the lamp being on screen. The spec says the rim position comes from the corrected space but gives no angle and no sprite height.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The Lanternfall beam says 'the stars behind it brighten', but the Lanternfall scene never specifies a starfield or any stars to brighten. The implementer either invents one or drops the effect, and neither choice is checked.",
+        "location": "Lanternfall, Timeline (local) '42\u201375 s: ... and the stars behind it brighten'",
+        "category": "premortem",
+        "external": false,
+        "evidence": "Stars are defined only in 'Starfield and flyby' (300 seeded stars, closed-form motion, local time of that span). The Lanternfall section describes Pell, the tower, sparks, the beam, the hunters and the caption, but no background stars, density or reuse of the star table.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Monochrome mode loses the Murk near-miss flash completely. The flash is an 'inverse background', the Cell has no reverse attribute, and mono writes default styles keeping only glyphs and bold, so the spec's claim that every scene stays legible in mono doesn't cover this beat.",
+        "location": "The Murk, Choreography ('with a brief flash (inverse background for 0.25 s)'); Canvas `Cell{Ch rune; FG, BG RGB; Bold bool}`; Color and monochrome ('In mono the presenter writes every cell with the default style, so only glyphs and bold are drawn ... every scene stays legible')",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The Cell type has no Reverse field, so 'inverse background' must be expressed as a BG colour, and the mono presenter ignores colours. The flash is the visual cue of B6's 'near miss'. In mono only the `=` line remains. The title amber ramp and the crawl brightness fade are also lost in mono. The spec accepts that for the crawl but doesn't mention it for the flash."
+      },
+      {
+        "claim": "Signal exits use exit(128+signo) instead of re-raising the signal, so a parent shell script sees a normal exit with status 130 rather than death by SIGINT. Under bash's 'wait and cooperative exit' handling, a script looping over `lanternfall` keeps going after `kill -INT` or a terminal-generated SIGINT instead of aborting.",
+        "location": "Lifecycle, input and exit, step 6 ('The process exits ... 128+signal for a signal (130 for SIGINT)'); Unchanged behavior (exit codes 130/143/129)",
+        "category": "premortem",
+        "external": true,
+        "evidence": "https://www.cons.org/cracauer/sigint.html: a program that catches SIGINT should, after cleanup, reset the handler to default and kill itself with SIGINT so the caller's WIFSIGNALED check works. Exiting with status 130 is not the same thing to a parent that uses WIFSIGNALED. Raw-mode Ctrl-C is a key and is unaffected; this concerns real SIGINT, SIGTERM and SIGHUP delivery."
+      },
+      {
+        "claim": "The spec says the quit reason is final once `EventsDone` closes, but that only fences the key goroutine. The signal path (`signal.Notify` in `main`) can still record a reason after `main` reads it, so a SIGHUP or SIGTERM arriving during teardown after a natural film end can race the exit-code decision.",
+        "location": "Lifecycle, input and exit, step 6 ('waits on `sess.EventsDone()`, and only then reads the quit reason; at that point the reason is final'); Quit abstraction ('from either the key path (`screen`) or the signal path (`signal.Notify` in `main`)')",
+        "category": "premortem",
+        "external": false,
+        "evidence": "EventsDone closes when the PollEvent goroutine exits. The signal-forwarding path is separate and is never stopped (no `signal.Stop` is specified), so 'final' holds only for key quits. Typical trigger: the user closes the terminal window right as the film ends (SIGHUP during Fini). The exit code then depends on whether the read happens before or after the late signal is recorded."
+      },
+      {
+        "claim": "Windows 'cross-platform' support relies only on tcell's console backend, which needs a real console. Under Git Bash/MSYS2 mintty, where stdin and stdout are pipes, the ModeCharDevice check prints 'not a terminal' and the film never plays, and the spec says Windows isn't exercised at all.",
+        "location": "Lifecycle step 1 (`os.File.Stat()` lacks `os.ModeCharDevice`); Risks ('Windows is not exercised in CI here; the design relies on tcell's documented Windows support')",
+        "category": "premortem",
+        "external": true,
+        "evidence": "mintty (Git for Windows' default terminal) gives console programs named pipes rather than a console unless winpty or the optional ConPTY mode is used, so Go's Stat reports ModeNamedPipe and step 1 exits 'not a terminal'. tcell's Windows screen (console_win.go) opens the Win32 console, which mintty doesn't provide. B1 says 'cross-platform', and with no Windows run planned, the first report comes from a user. Whether current Git for Windows defaults to ConPTY is not verified here.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3443,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastCoreScouts[premortem]"
+}

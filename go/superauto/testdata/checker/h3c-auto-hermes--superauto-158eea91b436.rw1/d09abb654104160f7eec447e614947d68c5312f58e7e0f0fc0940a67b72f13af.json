@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding's premises are factually accurate: the spec has no per-scene LOD mechanism (confirmed by searching the spec for LOD, adaptive quality, complexity scaling, dynamic detail, render budget, scene-specific fps, quality reduction, downgrade, and simplify \u2014 none exist), scene costs are asymmetric per the spec's renderer descriptions (crawl = bitmap sampling of ~50 perspective rows, starfield = per-star 3D projection with division + sprite compositing, nebula = dual parallax layers + sinusoidal path sprites), and the main loop's only adaptive response is global frame-dropping ('Late deadlines skip the sleep and render the next frame'). However, the finding is NOT material against the spec's stated requirements. Requirement B1 explicitly accepts frame dropping as the design tradeoff for slow terminals: 'a slow terminal drops frames instead of stretching the film.' The spec's contract is that the film ends on schedule \u2014 not that it maintains smooth 24 fps across all scenes. Frame dropping during expensive scenes is a consequence of this accepted tradeoff, not a gap. Adding per-scene LOD would be a refinement beyond the spec's stated scope."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1995,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000040]/RoastPanelSeats[ground]"
+}

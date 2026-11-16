@@ -1,0 +1,12 @@
+{
+  "State": "super-code/task/Implement",
+  "Output": {
+    "status": "implemented",
+    "head": "7cc750c513970392fa0b7de307bc603a19829f60",
+    "completionKind": "implementation",
+    "testPathspecs": "go build ./lanternfall/"
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 3502,
+  "Instance": "Code#1/Round[h3c-ju3.3.1]"
+}

@@ -1,0 +1,81 @@
+{
+  "State": "super-code/FinalRev",
+  "Output": {
+    "checks": [
+      {
+        "name": "go test ./... at 9d271ae",
+        "result": "pass"
+      },
+      {
+        "name": "go vet ./...",
+        "result": "pass"
+      },
+      {
+        "name": "gofmt -l .",
+        "result": "pass"
+      },
+      {
+        "name": "DisplayWidth acceptance (abc=3, \u65e5\u672c=4, \u00e9=1, empty=0) and the 7 wide ranges plus unicode.Mn=0",
+        "result": "pass"
+      },
+      {
+        "name": "Slugify acceptance (Hello, World! / '  --A__b--  ' / empty)",
+        "result": "pass"
+      },
+      {
+        "name": "Wrap acceptance (the quick brown fox @10, \u65e5\u672c\u8a9e \u30c6\u30ad\u30b9\u30c8 @6, width\u003c=0 returns {s}, overlong word alone)",
+        "result": "pass"
+      },
+      {
+        "name": "Wrap preserves all input words",
+        "result": "fail"
+      },
+      {
+        "name": "Truncate acceptance (hello world @8, \u65e5\u672c\u8a9e @4, hi @5, width\u003c1 returns empty)",
+        "result": "pass"
+      },
+      {
+        "name": "CLI: go run ./cmd/textkit slug \"Hello World\" prints hello-world",
+        "result": "pass"
+      },
+      {
+        "name": "CLI: go run ./cmd/textkit wrap -w 10 \"the quick brown fox\" prints two lines",
+        "result": "pass"
+      },
+      {
+        "name": "CLI: built textkit binary, unknown subcommand 'nope' exits 2 with usage on stderr",
+        "result": "pass"
+      },
+      {
+        "name": "Cross-task seams: Wrap/Truncate consume DisplayWidth/runeWidth consistently; CLI wires Slugify/Wrap/Truncate",
+        "result": "pass"
+      },
+      {
+        "name": "Ledger triage (minor/parked/recurring/BLOCKED-AUTH lines)",
+        "result": "pass"
+      },
+      {
+        "name": "Requirement baseline section in root spec",
+        "result": "not checked: docs/superpowers/specs/textkit.md has no ## Requirement baseline section; acceptance taken from task beads and epic criteria"
+      }
+    ],
+    "findings": [
+      {
+        "severity": "Should-fix",
+        "path": "wrap.go",
+        "title": "Wrap drops zero-width words via curW==0 empty-line sentinel",
+        "detail": "Wrap uses curW == 0 to mean 'current line is empty'. A word whose DisplayWidth is 0 (e.g. a lone combining mark U+0301, which DisplayWidth counts as 0 per tk5-9h9.1) leaves curW at 0, so the next word overwrites cur and the zero-width word is silently lost; if it is the only/last pending content, the final `if curW \u003e 0` also drops it. Reproduced with the built CLI: `textkit wrap -w 10 $'\\u0301 abc'` prints `abc` (input word lost); Wrap(\"\\u0301\", 5) returns [\"\"]. This is a data-loss path in a library function, so the task-3 review's 'minor (negligible)' grading was too low. Fix: track line emptiness separately from width (e.g. test `cur == \"\"` or a `have bool`) in both the switch and the final append, and add a wrap_test.go case with a zero-width word in leading and mid-line positions."
+      },
+      {
+        "severity": "Nit",
+        "path": "wrap.go",
+        "title": "Wrap splits on all whitespace, not just spaces",
+        "detail": "The bead says 'greedy word wrap on spaces'; strings.Fields also splits on tabs and newlines, so embedded newlines/tabs are collapsed into single spaces (`textkit wrap -w 10 $'a\\tb\\nc'` prints `a b c`). Arguably the more useful behavior, but undocumented; either document it in the doc comment or split on ' ' only."
+      }
+    ],
+    "notes": "Sweep input present: `9d271aeba2d92eddb4f59412f3dd050283f0f0ff \u2014 PASS \u2014 command: go test ./...`, matching the reviewed head (clean tree); it covers all five merged tasks. I also reran go test/vet/gofmt and the bead's CLI acceptance commands myself. Note `go run` reports exit 1 for the unknown-subcommand case because go run wraps the child's status; the built binary exits 2 as required. Ledger has no minor (deferred), parked, recurring or BLOCKED-AUTH lines; per-task review files list only minors, of which the task-3 Wrap 'zero-width word' minor was misgraded (it is a data-loss path) and is raised above as Should-fix. No requirement-baseline section exists in the root spec."
+  },
+  "Run": "supercode-d06f71492814",
+  "Seq": 371,
+  "Instance": "Code#1"
+}

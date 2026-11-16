@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The absence is real: grep of docs/superpowers/specs/harbor-notes-design.md finds no shutdown, signal, graceful, ListenAndServe-error, fsync or durability text. Configuration and startup (lines ~143-152) covers only construction and serving, and the site.Server Errors line (366) covers only site.New. But the demonstration cannot reach a stated requirement. B18 (line 83) requires that `go run ./cmd/harbor -addr :8080` serves all pages, and the stated Goal and Done-means list (pages, headers, logging, recovery, CSRF, tests passing) is met without any shutdown rule. The spec makes no promise of graceful drain, in-flight completion, or fsync-durable-before-303, so no promise is contradicted. The torn-line repair in Contact persistence (lines ~296-301) is explicitly a defence against failed writes. It does not claim durability, and the single-Write-under-mutex append is the stated mitigation. The bind-failure case is an ordinary main concern: main already exits non-zero on startup errors (line 148), and logging ListenAndServe's error and exiting is the obvious stdlib idiom. It is not a design decision. The request's Non-goals (no deployment config) and the spec's Out of scope further bound away operational lifecycle concerns. At most this is a Nit-level implementation detail, not a material gap against the spec's requirements."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 799,
+  "Instance": "Roast#1/RoastJudges[f000000020]/RoastPanelSeats[reproduce]"
+}

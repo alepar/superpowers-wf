@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Spec (design.md:499-501) lists Determinism (same t twice byte-identical) and Seek independence (t directly == t after other frames) as film-wide tests. At head dba8af5, the only same-t-twice checks are TestLanternfallAnySizeAnyTime (lanternfall_test.go:254-263, lfFrame twice), TestStarsAreSeededAndDeterministic (starfield_test.go:104), lanternfall sparks (:137), and the murk noise function. timeline_test.go has no test that renders title, crawl, murk or close twice. grep of every Render( call in internal/film tests shows only golden comparisons and size/fill checks, so no test renders frame t after a different frame sequence: seek independence is not tested for any scene, including lanternfall (whose test calls the same t back to back with no intervening frames). Goldens cover about 17 sampled frames only. The package has no mutable state today, so this is a coverage gap against the spec's stated test plan, not a live bug. Internal claim, no external facts. Not pre-existing (the film package is new in this change). Low impact and cheap to fix with a Render-level loop over the six spans."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3119,
+  "Instance": "RoastCode#1/RoastJudges[f000000010]/RoastPanelSeats[reproduce]"
+}

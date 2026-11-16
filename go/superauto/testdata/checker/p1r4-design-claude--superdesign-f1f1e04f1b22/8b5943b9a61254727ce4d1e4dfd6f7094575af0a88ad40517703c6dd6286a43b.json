@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Quotes check out: Configuration and startup says site.New loads templates and events and fails on malformed ones, the events section says a missing events path is a startup error ('so a wrong -content fails loudly'), and Contact persistence says Append calls os.MkdirAll and 'A write failure is logged and rendered as the 500 page'. Nothing in the spec checks -data at startup. But the finding is not material. Lazy creation is the design: the default data/ dir does not exist on first run, is gitignored, and is created on first write, so a startup check would have to create it, which is a different design. The spec handles the failure case explicitly (logged, site 500 page, handler maps Store.Append error to 500), and no requirement (B10, B15, B17 and the rest) asks for startup validation of the data dir. The asymmetry has a reason: content is required input, data is output created on demand. Losing a user's message on a 500 is the standard cost of a failed write at this scale, and the spec lists no PRG/redisplay requirement for store failures. At most a Nit-level hardening idea, not a spec gap."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1190,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000021]/RoastPanelSeats[ground]"
+}

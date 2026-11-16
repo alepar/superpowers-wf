@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal premises checked against the spec Testing section (lines ~541-551). The real-clock test (player.Run, real clock, no-op presenter, seek 4:55, returns after 5 s +/- 0.5 s) is specified with no -short skip, build tag, or retry; searched for short/tag/flak/tolerance/retry/skip and found none. Upper bound is the only exposed side since deadlines are absolute. Correction: the 10 s +/- 2 s pty run is described as an 'integration sweep' of scripted runs (e.g. `script`), not stated to be part of `go test ./...`, so that half of the claim is overstated. Impact is low: a 500 ms scheduler stall on a 5 s test is uncommon and only flakes a single test; a one-line mitigation (skip under -short or widen the upper bound) suffices."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4369,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000025]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "External fact holds: MDN (https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-ancestors, fetched) says frame-ancestors 'does not fall back to the default-src setting. A policy that declares default-src 'none' still allows the resource to be embedded by anyone.' The spec (B13, Middleware 2) sets exactly three headers, none of which restrict framing, so framing is indeed unprotected. But the demonstration does not reach a stated requirement. B13 is quoted verbatim from the human's idea text and prescribes exactly these three headers; the spec follows it. Cross-cutting CSRF requirement concerns forged cross-site POSTs, which the token handles; clickjacking is a different threat that the spec never promises to cover. Non-goals say no authentication, no admin UI, no database; the only state change is appending a contact message, so a framed form has no privileged action to hijack. Nothing the spec promises is contradicted. It is a reasonable hardening suggestion (add frame-ancestors 'self' or X-Frame-Options) at most a nit, but not a gap against the spec's stated requirements."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 908,
+  "Instance": "Roast#1/RoastJudges[f000000022]/RoastPanelSeats[reproduce]"
+}

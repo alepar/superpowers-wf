@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "REFUTE",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding fails all four refute checks. (a) Present under another name: line 394 already handles tmux via --sync=auto, defaulting to off when $TMUX is set. (b) Within the stated contract: line 395's 'harmless' claim is explicitly qualified \u2014 'on a terminal that does not support DEC 2026.' Tmux 3.7+ supports DEC 2026, so the clause does not apply there; the spec never claims --sync=on is harmless inside tmux. (c) Out of stated scope: --sync=on is an explicit user override of the safe default. All cited issues are tmux bugs (#5340: ED+sync flush bug, #5470: DECRQM answering from tmux state \u2014 closed as designed by nicm at github.com/tmux/tmux/issues/5470, #5303: mouse mode collateral zeroing \u2014 a tmux redraw bug) or documented tmux behaviors. A spec for a 5-minute terminal film cannot be responsible for multiplexer bugs. (d) Immaterial: the default flow (--sync=auto) works correctly inside tmux; the spec's restore() also emits ESC[?2026l on cleanup. No stated requirement is affected. The finding is not material."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 3196,
+  "Instance": "Design#1/DesignRoast#3/RoastJudges[f000000004]/RoastPanelRefute[refute]"
+}

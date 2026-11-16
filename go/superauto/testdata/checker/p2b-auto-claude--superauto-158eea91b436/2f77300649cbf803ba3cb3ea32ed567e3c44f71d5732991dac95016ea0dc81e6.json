@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Factual premises hold: murk.go drawMurk sets only Cells[i].BG/FG for the flash, and screen/color.go cellStyle applies FG/BG only in modeColor (mono keeps just Bold). But the spec explicitly accepts this: 'In mono the presenter writes every cell with the default style, so only glyphs and bold are drawn. Because all art is ASCII glyphs chosen by density and shape, every scene stays legible.' (Color and monochrome section). The near-miss event is carried by the '=' shot line and the Kettle jink, both glyph-based and still visible in mono; the 0.25 s flash is a decorative accent, so mono 'loses color but not meaning'. Losing a decorative flash is a spec-accepted tradeoff, not a gap against stated requirements (B12 only requires degrading to monochrome). At most a nit; not material."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3098,
+  "Instance": "RoastCode#1/RoastJudges[f000000009]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises hold. Spec line 447 says 'On Windows tcell uses its console backend, which does not read TERM, and plays in color' and line 561 relies on 'tcell's documented Windows support'. Fetched https://raw.githubusercontent.com/gdamore/tcell/v2.13.10/screen.go: NewScreen() = `if s, e := NewTerminfoScreen(); s != nil { return s, nil } else if s, _ := NewConsoleScreen(); s != nil { return s, nil }` so the console backend is only a fallback. Fetched .../tscreen_win.go: `func init() { defaultTerm = \"xterm-truecolor\" }` and initialize() calls NewDevTty(). Fetched .../tty_win.go: opens CONIN$ and sets modeVtInput/modeVtOutput (lines ~242-244). So the spec's mechanism statement is factually wrong. Materiality is low: the practical outcome the spec states (plays in color on Windows) still holds; the TERM=dumb path is handled before tcell is created; mono on Windows is reachable via NO_COLOR as the spec already provides. Correct the sentence (terminfo screen over VT-mode console, default xterm-truecolor) and note Windows depends on console VT support; not exercised in CI per spec."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4013,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000009]/RoastPanelSeats[ground]"
+}

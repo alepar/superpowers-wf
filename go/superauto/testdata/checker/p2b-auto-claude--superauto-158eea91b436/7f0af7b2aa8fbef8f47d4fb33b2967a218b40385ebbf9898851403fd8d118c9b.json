@@ -1,0 +1,20 @@
+{
+  "State": "super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "concurrency-async",
+    "findings": [
+      {
+        "claim": "On every exit path (end of film, q/Ctrl-C, signal) main's sess.Restore() runs tcell Fini while the still-live event goroutine can process a pending EventResize and call scr.Sync(); because tcell's disengage writes its teardown sequences and resizes the CellBuffer outside the screen lock and never sets t.fini, a resize in that window races Sync's locked draw against Fini's unlocked teardown, so a full frame can be painted after or interleaved with the alternate-screen exit.",
+        "location": "internal/screen/session.go:122",
+        "category": "concurrency-async",
+        "external": true,
+        "evidence": "Head 5e698ce. main.go:190-191: `sess.Restore()` then `\u003c-sess.EventsDone()`. The fix pass (be3ee9b) made main the single owner of Fini and deliberately lets the event goroutine keep running through Fini, since PollEvent only unblocks once Fini closes StopQ. session.go events(): `case *tcell.EventResize: s.scr.Sync()`. In pinned tcell v2.13.10, baseScreen.PollEvent (screen.go:510-516) is `select { case \u003c-b.StopQ(): return nil; case ev := \u003c-b.EventQ(): return ev }`. Go picks at random among ready cases, so a queued resize can still be returned after StopQ closes. tScreen.Sync (tscreen.go:1072-1083) is `t.Lock(); ...; if !t.fini { t.resize(); t.clear = true; t.cells.Invalidate(); t.draw() }; t.Unlock()`. `fini` is declared at tscreen.go:121 but never assigned anywhere in tscreen.go (grep shows reads only at 380, 712 and 1076), so the guard does nothing. tScreen.disengage (tscreen.go:1220-1272) holds t.Lock only to set running=false, close stopQ and Drain. After unlocking it runs `t.cells.Resize(0, 0)` and the TPuts of ShowCursor, ResetFgBg, AttrOff, Clear and ExitCA without the lock, then tty.Stop. A Sync that takes the lock between disengage's Unlock and tty.Stop therefore (a) reads and writes t.cells in resize/draw while disengage mutates it unlocked, which is a data race on CellBuffer, and (b) writes a cleared and redrawn full frame to a tty that is still open and raw, either interleaved with the teardown sequences or after ExitCA, which leaves frame garbage on the user's primary screen. This is distinct from the prior report's confirmed Present-vs-Fini panic-path Nit, which the fix pass resolved by moving Present and Fini onto the main goroutine. It is also distinct from the rejected Sync-vs-Present finding (session.go:116), which concerned a self-healing mid-film frame. This race is on the teardown that the spec says restores the terminal, and there is no later Present to repaint over it. Trigger: a SIGWINCH/resize delivered in the milliseconds around exit, for example a user who quits while dragging the window or a tiling WM resizing the pane on close. The trigger is rare and the effect is cosmetic terminal residue. Established by reading the source; not reproduced on a real tty and not run under -race, because the simulation screen's Fini differs from tScreen's.",
+        "kind": "ISSUE",
+        "spike": "Question: does a resize posted just before Restore produce output after ExitCA or a -race report? Cheapest test: in a pty harness, start the binary, send SIGWINCH and 'q' back to back in a loop, capture the pty output and check for any bytes after the rmcup/ExitCA sequence; separately, build with -race and repeat. Kill criteria: 1000 iterations with no post-ExitCA output and no race report."
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 5611,
+  "Instance": "RoastCode#2/RoastCoreScouts[concurrency-async]"
+}

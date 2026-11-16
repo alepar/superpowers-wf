@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Check (a)/(b): the spec does not commit to 'in main'. The Quit abstraction reads 'new small type in `main` (or `screen`)' and says it is closed 'from either the key path (`screen`) or the signal path (`signal.Notify` in `main`)'. The package-main limitation is real but the spec already names the alternative (screen) that satisfies it, so the placement is an explicit open choice, not an impossible commitment. Check (d): the finding itself concedes the fix is trivial (concrete type in screen, small package, or injected func/interface). Whichever is picked, behavior is identical: close-once channel plus reason, main maps reason to exit code. player only takes a read-only quit channel, and main owns teardown. No requirement, outcome or testable behavior changes. At most a doc-wording nit ('main' listed as an option), not a material gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4932,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000026]/RoastPanelRefute[refute]"
+}

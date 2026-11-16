@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal premises checked against the spec. Spec line 339-340 says only: 'A filled ASCII disc (...), radius min(h/2-2, w/6), left of center'. Searched for aspect, ellipse, 0.5, 1:2, cell ratio, units: the only aspect handling is the Starfield projection (line 300, 'h/2 * 0.5 (the cell aspect ratio)'). Nothing for Pell. The radius mixes a row-based term (h/2-2) and a column-based term (w/6) in one min() with no stated unit or x scale, so the horizontal extent is genuinely unspecified: at 80x24 it is 10 rows and 13.3 columns, and a literal x^2+y^2\u003c=r^2 in cells gives a ~20x20-cell disc that looks about twice as tall as wide on ~1:2 cells. The beam glyph choice ('/', '-' or '\\' chosen by angle', line 350) is likewise silent on the aspect space, and has no '|'. Premises hold; this is not external. Impact is limited to visual shape and which shape the goldens freeze, so Nit: a one-line fix (state radius in rows, x scale 2x, angles in corrected space)."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1174,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000024]/RoastPanelSeats[ground]"
+}

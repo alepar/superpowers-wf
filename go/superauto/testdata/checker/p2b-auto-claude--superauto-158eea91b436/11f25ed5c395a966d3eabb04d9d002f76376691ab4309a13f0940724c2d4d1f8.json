@@ -1,0 +1,99 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "domain:realtime",
+    "findings": [
+      {
+        "claim": "The stall-resync test asserts 'no two consecutive frames are closer than one period apart', but the specified loop puts the post-stall frame off the deadline grid and the next frame on it, so that frame pair is generally less than one period apart and the test as specified fails against the specified algorithm.",
+        "location": "Testing \u003e Player with a fake clock, third bullet ('no two consecutive frames are closer than one period apart') vs Timing and the player loop pseudo-code",
+        "category": "domain:realtime",
+        "external": false,
+        "evidence": "Loop: t is read at loop top, Present runs, then n = max(n+1, floor((t-seek)/period)+1) using the pre-Present t, then SleepUntil(start + n*period). If Present of frame k stalls 1 s, deadline start+(k+1)*period is already past, so the next frame is presented immediately at the stall end S, which is off-grid in general. The frame after that sleeps until start + (floor((S-start)/period)+1)*period, the next grid point, which is less than one period after S unless S lands exactly on the grid. With period = 1s/24 = 41,666,666 ns, 24 periods = 999,999,984 ns, so a 1 s fake stall puts S 16 ns past a grid point and the next frame comes 16 ns sooner than one period. Either the assertion needs a tolerance or 'off-grid' frames must be allowed; as written the spec's test and loop contradict each other.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The skip rule uses t sampled before Render and Present, so it never accounts for the time Present itself took: after any slow Present the loop presents one extra frame immediately with no sleep, and only the following iteration resyncs.",
+        "location": "Timing and the player loop: 't = clock.Now() - start + seek ... present(Render(t, w, h)); n = max(n+1, floor((t-seek)/period) + 1)'",
+        "category": "domain:realtime",
+        "external": false,
+        "evidence": "The deadline index is computed from t read at loop top, not from clock.Now() after Present. A Present that overruns the period leaves start+n*period in the past, so SleepUntil returns at once and a back-to-back frame is emitted. Under a persistently slow terminal this means the loop never sleeps and renders/presents continuously (consistent with 'drops frames'), but it also means the 'skip missed deadlines' claim only holds with a one-frame lag. Spec also states this rule is frozen ('Unchanged behavior: player.Run's deadline loop and skip rule'), so the lag cannot be fixed under this amendment.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Quit is only observed between frames, and nothing bounds how long Present (tcell Show, a blocking write to the tty) can take, so a stalled terminal write makes q, Ctrl-C and SIGINT/SIGTERM/SIGHUP unable to end the program or restore the terminal until the write returns.",
+        "location": "Timing and the player loop ('if quit requested: break' only at loop top; 'wake early on quit' only in SleepUntil); Lifecycle step 6 ('The loop exits on film end or quit ... main then calls restore()')",
+        "category": "domain:realtime",
+        "external": true,
+        "evidence": "The loop is single-goroutine: Render then Present then SleepUntil. The quit channel is checked only at the top and during SleepUntil. restore() is called only by main after player.Run returns. tcell's Show() writes the frame to the terminal file descriptor synchronously (pkg.go.dev/github.com/gdamore/tcell/v2: 'Show makes all the content changes made using SetContent() visible on the display'); a tty write blocks when the pty buffer is full and the reader (terminal emulator, SSH session, tmux client) is not consuming. During such a block, a signal closes the quit channel but nothing acts on it, and the 'Ctrl-C exits cleanly at any time' requirement (B11) and the 300 s \u00b1 5 s runtime (B3, 'plus the last frame's presentation time') both depend on writes completing promptly. The spec states no timeout, watchdog, or second exit path for a signal that arrives during a blocked Present.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The design assumes a slow terminal manifests as slow Present calls (so frames drop), but a terminal emulator that accepts bytes faster than it paints will instead buffer output, making the displayed picture lag film time and the final frames appear after the film-time end; the spec has no output-bandwidth budget per frame.",
+        "location": "Timing and the player loop: 'Frames are never counted to compute t, so a slow Present just lowers the frame rate'; B9 'a slow terminal drops frames instead of stretching the film'",
+        "category": "domain:realtime",
+        "external": true,
+        "evidence": "Frame-drop only works if write() backpressure tracks the terminal's paint rate. Write blocking is governed by pty/socket buffer occupancy, not by the emulator's render rate; emulators and multiplexers read and queue data independently of painting. Speculative part: the magnitude of lag on real emulators is not established here. Spec-side part (verifiable): scenes such as the Murk nebula ('drifting with \u03c4', every cell recomputed each frame with teal/magenta tints) and the crawl's per-row brightness fade change many cells' colors every frame; at 200x60 that is up to 12,000 cells with SGR changes per frame at 24 fps, and the spec sets no cap on bytes per frame or adaptive frame rate. Related guidance: Textualize notes smooth terminal animation depends on overwriting rather than clearing and on synchronized output (https://www.textualize.io/blog/7-things-ive-learned-building-a-modern-tui-framework); the spec makes DEC 2026 optional.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "EventResize calls screen.Sync() on the event goroutine while the player goroutine may be mid-way through copying a canvas cell by cell into tcell, so a resize can repaint a half-old, half-new back buffer (a torn frame), which is the 'garble' B10 forbids, if only transiently.",
+        "location": "Lifecycle step 5 ('EventResize calls Sync()') and Resize and small terminals ('A tcell EventResize triggers screen.Sync() (a full repaint) so nothing garbles'); Presenter copies 'cell for cell' then 'one Show()'",
+        "category": "domain:realtime",
+        "external": true,
+        "evidence": "Two goroutines drive one tcell screen: the player (SetContent for every cell, then Show) and the event goroutine (Sync on resize). tcell serializes individual calls, but a frame is many SetContent calls, so Sync can land between them and push a mixed buffer to the display (pkg.go.dev tcell v2: 'Sync works like Show(), but it updates every visible cell on the physical display'). The spec does not serialize Sync with Present (e.g., by setting a 'needs sync' flag consumed by the presenter on the player goroutine). Whether the torn frame is visible for one period (~42 ms) or longer depends on the next Show.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "A window drag produces a burst of resize events, and the design does a full-screen Sync() repaint for each one on the event goroutine with no coalescing, which competes with Present for the screen and the tty and can stall playback and key handling during the drag.",
+        "location": "Resize and small terminals; Lifecycle step 5",
+        "category": "domain:realtime",
+        "external": true,
+        "evidence": "Spec: 'A tcell EventResize triggers screen.Sync() (a full repaint)'. Each Sync rewrites every visible cell regardless of change (tcell doc quoted above). Interactive resizing typically emits many SIGWINCH / console resize events per second; the spec neither debounces them nor folds the repaint into the next frame's Present, so N events cost N full repaints plus the regular frames. Also, the event goroutine is the only reader of keys, so while it is blocked in a Sync write, q/Esc/Ctrl-C are not read. Speculative part: actual event rates per emulator are not measured here.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Presenter.Size() is read before Render, but tcell documents that Size changes only in response to Clear or Flush, so the size used for a frame can be stale relative to the event that just arrived, and the spec never states which size wins or that a frame rendered at the old size is acceptable.",
+        "location": "Data flow: 'w,h = presenter.Size() this frame'; Resize and small terminals: 'Each frame asks the presenter for its current size ... the next Render uses the new w,h'",
+        "category": "domain:realtime",
+        "external": true,
+        "evidence": "pkg.go.dev/github.com/gdamore/tcell/v2, Screen.Size: 'Size returns the screen size as width, height. This changes in response to a call to Clear or Flush.' The spec's resize story assumes Size() reflects the new geometry on the next frame. If it lags, the next Render is laid out for the old size and copied into the resized screen (clipped by tcell), leaving stale content in newly exposed area until a later frame; the test 'a Present after a size change does not panic' checks only absence of a panic, not that the next frame uses the new size.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Job control is not handled: SIGTSTP/SIGSTOP and SIGCONT are absent, so a stopped lanternfall leaves the shell on the alternate screen in raw mode, and on resume the monotonic clock has kept running so the film jumps ahead (or ends) without a repaint of the terminal state.",
+        "location": "Lifecycle, input and exit step 2 ('signal.Notify for SIGINT, SIGTERM and SIGHUP'); Timing ('Now() ... from time.Since(processStart)')",
+        "category": "domain:realtime",
+        "external": true,
+        "evidence": "Only SIGINT/SIGTERM/SIGHUP are handled. Raw mode delivers Ctrl-Z as a key (ignored per 'No other input is acted on'), but `kill -STOP`/`kill -TSTP` from another shell or a job-control wrapper still stops the process. Go's monotonic clock advances while the process is stopped (CLOCK_MONOTONIC counts wall time excluding system suspend only), so after SIGCONT t = now - start + seek has jumped; there is no SIGCONT handler to re-enter raw mode/alt screen or Sync. Whether this is in scope is a judgment call, but the spec does not mention it.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The wall-clock tests ('player.Run with the real clock ... seek 4:55 returns after 5 s \u00b1 0.5 s' and the pty run 'from --seek 4:50 exits on its own in 10 s \u00b1 2 s') are timing assertions under go test with no stated handling for loaded CI or -race, and are prone to flakiness.",
+        "location": "Testing \u003e Real-clock runtime; Testing \u003e Terminal lifecycle (pty, integration sweep)",
+        "category": "domain:realtime",
+        "external": false,
+        "evidence": "The real-clock test runs inside `go test ./...`, which runs packages in parallel by default; scheduler delay on a loaded runner can push a 5 s sleep chain past 5.5 s. The lower bound is safe (deadlines are absolute), so only the upper bound is at risk; the spec gives no skip under -short, no CI-specific tolerance, and no retry policy.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The 300 s \u00b1 5 s runtime requirement is verified only manually once ('time lanternfall' in a real terminal), while the automated tests use either a fake clock or a no-op presenter, so nothing automated checks the full-length run with real tcell output where Present cost and startup/teardown are included.",
+        "location": "Testing \u003e Full runtime (manual, once before release); Testing \u003e Real-clock runtime ('a no-op presenter')",
+        "category": "domain:realtime",
+        "external": false,
+        "evidence": "B3 is measured 'from the first frame to exit'. Automated coverage: fake clock (no real time), real clock with no-op presenter (no output cost), pty run from --seek 4:50 (10 s, not 300 s). Any drift source that appears only over 300 s with real output (e.g., a final Present that blocks, Fini teardown time, a Present-time-dependent bug) is caught only by a single manual run recorded in a close note.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The Go 1.23 Windows timer improvement the design cites is real, but 24 fps scheduling on Windows still depends on the console host's own output throughput (conhost vs Windows Terminal), which the design does not assess and does not test (Windows is not exercised in CI).",
+        "location": "Terminal library ('go.mod's go directive is raised to at least 1.23, which brings high-resolution timers on Windows'); Risks ('Windows is not exercised in CI here')",
+        "category": "domain:realtime",
+        "external": true,
+        "evidence": "Microsoft's Go team confirms Go 1.23 added high-resolution timers on Windows, ~15.6 ms to ~0.5 ms (https://devblogs.microsoft.com/go/high-resolution-timers-windows/). That fixes sleep precision only; frame delivery on Windows also depends on how fast the console consumes VT output, which the spec does not discuss. Speculative part: whether legacy conhost sustains 24 fps full-screen color updates is not established here.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3469,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastExtraScouts[domain:realtime]"
+}

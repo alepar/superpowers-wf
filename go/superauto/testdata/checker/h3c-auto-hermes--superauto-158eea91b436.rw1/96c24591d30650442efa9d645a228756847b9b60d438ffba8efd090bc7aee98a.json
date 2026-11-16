@@ -1,0 +1,35 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "completeness",
+    "findings": [
+      {
+        "claim": "The colour detection cascade (steps 1-6, lines 300-306) lists --color flag override as step 1 in an 'in order' cascade, meaning a TERM- or environment-driven detection step later in the order can override the user's explicit --color flag, contradicting standard CLI semantics where an explicit flag is the final authority.",
+        "location": "\u00a7Colour handling, lines 300-306: 'Detection (in order): 1. `--color \u003cmode\u003e` flag override... 2. `COLORTERM` containing truecolor or 24bit \u2192 truecolor. 3. Terminfo `RGB` capability or `*-direct` TERM \u2192 truecolor. 4. `*-256color` TERM \u2192 256 colours. 5. Default \u2192 16 colours. 6. `NO_COLOR` set or `TERM=dumb` \u2192 monochrome.'",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Lines 300-306 enumerate six detection steps 'in order', with --color listed as step 1. If --color=truecolor is set but TERM=xterm (step 4, 16-colour) or the terminal lacks RGB capability (step 3), a strict reading of 'in order' allows the later step to override the explicit flag. No statement anywhere clarifies that step 1 short-circuits the cascade or that the flag wins unconditionally. No prior report finding covers this contradiction.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec directly contradicts itself on whether --blitter=ascii supports colour: \u00a7Half-block mode (line 321) says 'no colour' but the flag conflict resolution (line 391) says ASCII glyphs carry colour via SGR sequences when --color is explicitly set to a non-mono value.",
+        "location": "\u00a7Half-block mode, line 321: '--blitter=ascii uses only ASCII characters (`.` `#` `O` `@` etc.), no colour.' vs \u00a7Flag conflict resolution, line 391: '--blitter=ascii forces --color=mono unless --color was explicitly set to a non-mono value, in which case the explicit --color wins and ASCII glyphs carry colour via SGR sequences.'",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Two adjacent spec sections give mutually exclusive requirements for the same flag combination. Line 321 asserts --blitter=ascii means 'no colour.' Line 391 asserts --blitter=ascii can produce colour via SGR if --color was explicitly set. An implementer cannot satisfy both. This contradiction was introduced by the fix pass and is absent from the prior report.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec says --duration-scale 'scales every span's End time at startup' but the contiguity assertion requires 'each span's Start equals the previous span's End' \u2014 scaling only End times (not Start times) breaks contiguity and the assertion, while the spec does not specify whether Start times are also scaled.",
+        "location": "\u00a7Flag conflict resolution, line 396: '--duration-scale scales every span's End time at startup.' vs \u00a7Timeline data model, line 131: 'A contiguity assertion in tests verifies that spans are adjacent (each span's Start equals the previous span's End).'",
+        "category": "completeness",
+        "external": false,
+        "evidence": "If --duration-scale=2.0 doubles every End but leaves Start at original values, span[1].Start (0.0) no longer equals previous span's End (which is now scaled). The contiguity assertion fails. If both Start and End are scaled proportionally, contiguity is preserved \u2014 but the spec says only 'End time'. The implementer must guess whether Start is also scaled. This ambiguity was introduced by adding --duration-scale to the CLI and is not addressed in the prior report.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2465,
+  "Instance": "Design#1/DesignRoast#2/RoastCoreScouts[completeness]"
+}

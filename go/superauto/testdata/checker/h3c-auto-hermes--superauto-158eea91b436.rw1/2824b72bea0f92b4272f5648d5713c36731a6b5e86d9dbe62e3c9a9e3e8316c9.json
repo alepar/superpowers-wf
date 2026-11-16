@@ -1,0 +1,21 @@
+{
+  "State": "super-design/design-local-s1/LocalDecompose",
+  "Output": {
+    "epic": {
+      "id": "h3c-ju3.12"
+    },
+    "epicId": "h3c-ju3.12",
+    "items": [
+      {
+        "title": "Smoke test harness: CLI flags and modes",
+        "description": "Smoke test harness and CI workflow for all CLI flags.\n\nOwns: scripts/smoke.sh, .github/workflows/smoke.yml, Makefile (smoke target)\nConsumes: compiled binary build/lanternfall\n\nCreates a POSIX shell script (scripts/smoke.sh) that runs each CLI flag with one invocation, asserting exit 0 and no crash. Adds a `make smoke` target to the project Makefile. Adds a CI workflow (`.github/workflows/smoke.yml`) that runs make smoke after build and includes the synthetic TTY test.\n\nExercises each runtime configuration with one invocation:\n- --color truecolor: verify colour output\n- --color 256: verify 256-colour output\n- --color 16: verify 16-colour output\n- --color mono: verify monochrome output (also NO_COLOR env)\n- --blitter half: default mode\n- --blitter braille: braille mode\n- --blitter ascii: ASCII-only mode\n- --ascii: alias for --blitter=ascii\n- --sync on/off/auto: sync output modes\n- --seek 0:10: seek to 10s mark\n- --fps 1: single-digit frame rate\n- --speed 2.0: double-speed playback\n- --force-tty: non-TTY override\n- --debug: debug output\n- --help: usage print\n\nEach: one command invocation, assert exit 0 and no crash.\n\n- [ ] --help prints usage to stdout and exits 0\n- [ ] --duration prints runtime to stdout and exits 0\n- [ ] --color truecolor exits 0 with no crash\n- [ ] --color 256 exits 0 with no crash\n- [ ] --color 16 exits 0 with no crash\n- [ ] --color mono exits 0 with no crash\n- [ ] NO_COLOR=1 exits 0 with no crash\n- [ ] --blitter half exits 0 with no crash\n- [ ] --blitter braille exits 0 with no crash\n- [ ] --blitter ascii exits 0 with no crash\n- [ ] --ascii (alias) exits 0 with no crash\n- [ ] --sync on exits 0 with no crash\n- [ ] --sync off exits 0 with no crash\n- [ ] --sync auto exits 0 with no crash\n- [ ] --seek 0:10 exits 0 with seek working\n- [ ] --fps 1 exits 0 with no crash\n- [ ] --speed 2.0 exits 0 with no crash\n- [ ] --force-tty exits 0 when stdout is not a TTY\n- [ ] --debug prints frame stats to stderr and exits 0\n- [ ] CI synthetic TTY: script -q -c 'lanternfall --seek 0:10 --fps 1 --speed 0.01' exits 0\n- [ ] make smoke passes all smoke tests\n- [ ] Any failing smoke test causes make smoke to exit non-zero and reports the failed flag\n\nblocked-by h3c-ju3.11: consumes compiled binary build/lanternfall",
+        "blockedBy": [
+          "Main loop and CLI"
+        ]
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 240,
+  "Instance": "Design#1/Descend#2"
+}

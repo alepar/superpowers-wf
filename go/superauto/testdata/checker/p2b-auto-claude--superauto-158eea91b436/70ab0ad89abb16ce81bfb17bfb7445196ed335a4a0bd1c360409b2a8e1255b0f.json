@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Demonstration breaks at its first premise. The spec waits on EventsDone only after restore() (Fini) returns, and EventsDone closes when PollEvent returns nil. In the pinned tcell v2.13.10 source (module cache, tscreen.go line 373-376) finish() does close(t.quit) as its FIRST statement, before finalize()/disengage()/t.wg.Wait()/tty.Drain(). baseScreen.PollEvent (screen.go line 510-517) is select{case \u003c-b.StopQ(): return nil; case ev := \u003c-b.EventQ()}, so PollEvent returns nil as soon as quit is closed, independent of tty state, SIGHUP, or output stalls. Official docs also state PollEvent returns nil if the Screen is finalized (https://pkg.go.dev/github.com/gdamore/tcell/v2). So 'PollEvent does not return after Fini' does not hold on the unix path; the EventsDone wait cannot be the stall point. Any stall in disengage (wg.Wait, tty writes) would hang Fini inside restore() itself, before EventsDone is reached, so a timeout on EventsDone (the finding's implied fix) would not help; that is a different, speculative tcell-internal hazard the spec does not claim to bound, and the spec's Risks section and scope (tcell as the single terminal library, restore as sync.Once around Fini) accept reliance on tcell teardown. No stated requirement (B3, 129 exit) is contradicted by a concrete mechanism. Windows/macOS not separately fetched, but the same baseScreen.PollEvent is shared across platforms."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4179,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000011]/RoastPanelSeats[reproduce]"
+}

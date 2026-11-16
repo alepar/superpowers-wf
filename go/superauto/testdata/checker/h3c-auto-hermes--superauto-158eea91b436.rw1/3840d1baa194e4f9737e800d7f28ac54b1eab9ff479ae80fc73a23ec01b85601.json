@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding's internal premises are correct: the named spec (line 335) says 'Probe DEC 2026: send ESC[?2026$p and read reply with 200 ms timeout' and does not specify which fd to read from. The external premise is also correct: terminal query responses arrive on the bidirectional pty channel (per POSIX terminal semantics confirmed at https://unix.stackexchange.com/questions/797991/why-is-the-output-of-device-status-report-sent-to-the-standard-input-instead-of), so reading from stdin when it is not the terminal would miss the DECRPM response.\n\nHowever, the finding is not material against the spec's stated requirements. AC-8 (line 198 of h3c-ju3.3-design.md) says: 'DEC 2026 probe succeeds or fails within 200 ms and does not block startup.' The spec already designs for a 200ms timeout \u2014 the probe timing out is the intended fallback. The consequence of a failed probe is merely that DEC 2026 synchronized output is not detected, which is harmless: the spec (line 395) states that '--sync=on on a terminal that does not support DEC 2026 is harmless (the sequences are silently ignored),' and in auto mode the film plays identically without BSU/ESU wrapping. Additionally, the detailed sub-spec (h3c-ju3.3-design.md line 44) explicitly says 'reads stdin with a 200 ms timeout,' confirming the intended fd. The `--force-tty` scenario (line 86) is an override mode for non-standard TTY setups, and the probe degrades gracefully within the design's own timeout budget. The 'blocks startup' framing overstates the impact \u2014 at worst a negligible 200ms delay in an already-designed timeout, and with stdin=/dev/null the read returns EOF immediately with no delay."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 3150,
+  "Instance": "Design#1/DesignRoast#3/RoastJudges[f000000006]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal premises verified against the spec. Canvas section (lines 159-167) lists Put/Text/CenterText/Sprite with only fg, Fill(bg) as the only BG-taking helper, and Set==false = terminal default. The Background paragraph (169-174) says Render calls Fill(black) and 'scenes write cells with that black background' but no sentence states helpers preserve the cell's existing BG (Sprite 'space is transparent' hints at preservation only for spaces). Searched for BG/background/preserve synonyms: none. Testing section (lines ~488-530) lists no color/BG test; Presenter test only checks cell-for-cell copy and mono default styles. Mitigation the finding concedes but which is weak: spec lines 178 and 596 promise 'targeted unit tests' for colors per scene, yet none is listed or specified to assert BG.Set==true. Real but low impact: color mode only, light-themed terminals, one-sentence spec fix ('helpers set Ch/FG and leave BG unchanged') plus one BG.Set test."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1611,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000004]/RoastPanelSeats[ground]"
+}

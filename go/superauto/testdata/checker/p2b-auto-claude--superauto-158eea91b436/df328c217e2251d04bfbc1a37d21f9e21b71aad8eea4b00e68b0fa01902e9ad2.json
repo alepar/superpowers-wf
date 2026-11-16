@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The failure story does not complete. (1) The spec explicitly accepts the Windows gap as a named risk (Risks and follow-ups: 'Windows is not exercised in CI here; the design relies on tcell's documented Windows support'), so it is an accepted tradeoff, not an unaddressed gap. (2) The concrete mechanism cited does not fail: syscall.SIGHUP is defined on Windows (https://raw.githubusercontent.com/golang/go/go1.22.0/src/syscall/types_windows.go line 52: 'SIGHUP  = Signal(0x1)' under 'More invented values for signals'), so signal.Notify with SIGHUP compiles and runs there; the spec also already states Windows console close maps to SIGTERM (Lifecycle step 4), and 128+signal is plain integer arithmetic on a Signal value that compiles on all platforms. (3) No stated requirement is contradicted: B1 asks for cross-platform, and the design addresses it via tcell, with no claim of CI or verification; a missing cross-compile step is a process nicety, not a spec-promised guarantee, and B14 scopes tests to go test ./... only. At most a Nit-level suggestion (add GOOS=windows go vet to the build step), not a material gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1162,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000023]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,117 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "yagni",
+    "findings": [
+      {
+        "claim": "The panic-forwarding machinery (dedicated panic slot in Quit, RecordPanic, Panic(), ReasonPanic, EventsDone channel, panic-precedence-over-every-reason rule, and two dedicated test groups) is disproportionate to an event goroutine whose only work is matching four keys and calling Sync().",
+        "location": "Lifecycle, input and exit, step 5-6; Testing, 'Panic reporting (unit, SimulationScreen, no pty)'; Unchanged behavior, 'The panic slot is additive'",
+        "category": "yagni",
+        "external": false,
+        "evidence": "Step 5: 'No other input is acted on. A panic in this goroutine is recovered there; ... records them with quit.RecordPanic(value, stack) ... Quit keeps the panic in a dedicated slot, separate from the first-reason-wins quit reason: RecordPanic stores the first panic even when a key or signal quit already won ... Quit.Panic() (Reason, bool)'. Step 6: 'A recorded panic takes precedence over every other outcome ... even when film end, a key or a signal ended the run first.' The goroutine body is a PollEvent loop with a key switch and Sync(). A simpler design (no recover in the goroutine, or recover that restores-then-repanics via the same Once) would cover the realistic failure; the spec adds a second state slot, a done channel and an ordering protocol specifically for the case 'panic recorded after another reason won', which the Unchanged-behavior section admits is the only thing cycle 2 changes."
+      },
+      {
+        "claim": "The standard-library ModeCharDevice TTY check is admitted by the spec to be non-authoritative and redundant with the tcell Init failure path, yet it is kept as separate code with its own CLI tests.",
+        "location": "Lifecycle, input and exit, step 1; Testing, CLI bullet 'the not-a-terminal path with stdout piped and with stdin from /dev/null'",
+        "category": "yagni",
+        "external": false,
+        "evidence": "'The check is only a fast path: /dev/null and Windows NUL are character devices and pass it, so the authoritative not-a-terminal signal is step 3's tcell failure, which exits 0 the same way.' Both paths exit 0 with a stderr line; the fast path exists only to print a different message, and it forces two messages, two code paths and two test cases for one behavior. Note the stdin-from-/dev/null test case cannot even exercise the fast path, since /dev/null passes it."
+      },
+      {
+        "claim": "RGB's 'Set == false means terminal default' state appears to have no user in color mode, because Render fills every canvas with explicit black and scenes write cells with that black background.",
+        "location": "Canvas (the in-memory screen): 'an RGB value with Set == false means \"terminal default\"'; Background paragraph; Key abstractions, canvas.Canvas 'including \"unset = terminal default\"'",
+        "category": "yagni",
+        "external": false,
+        "evidence": "'Render calls Fill(black) (an RGB with Set == true) on every fresh canvas before drawing, and scenes write cells with that black background.' In mono 'the presenter writes default styles and ignores colors', so mono does not need the unset state either. Every drawing helper takes an explicit fg. No scene in the spec draws with an unset color, so the tri-state color type is carried for no described use."
+      },
+      {
+        "claim": "Cell.Bold is defined, and mono is said to preserve bold, but no scene in the spec ever specifies bold text, and no helper signature takes a bold argument.",
+        "location": "Canvas: 'Cell{Ch rune; FG, BG RGB; Bold bool}'; Color and monochrome: 'only glyphs and bold are drawn'",
+        "category": "yagni",
+        "external": false,
+        "evidence": "Helpers are Put(x, y, ch, fg), Text(x, y, s, fg), CenterText(y, s, fg), Sprite(x, y, lines, fg), Fill(bg): none sets Bold. Title, crawl, starfield, Murk, Pell and credits descriptions use glyph and color only. The field is unspecified in use."
+      },
+      {
+        "claim": "A 'test-only panic hook' that the pty integration sweep triggers must be compiled into the shipped binary (or require a build tag the spec does not mention), adding production surface solely to test a path that the unit-level SimulationScreen panic tests already cover.",
+        "location": "Testing, 'Terminal lifecycle (pty, integration sweep)': 'and that a test-only panic hook prints its trace after restore'",
+        "category": "yagni",
+        "external": false,
+        "evidence": "The 'Panic reporting (unit, SimulationScreen, no pty)' bullet already asserts 'Restore before trace' and 'Panic after another reason' via run(). The pty sweep repeats this, which needs some trigger reachable from the real binary; the spec names neither the trigger mechanism nor how it is kept out of the release build, and the CLI section says 'No other flags are added'."
+      },
+      {
+        "claim": "The blanket rule wrapping every float product/quotient feeding a floor, rounding or threshold in explicit float64(...) conversions is justified only by cross-architecture golden identity, which no requirement asks for, and is applied to all geometry rather than to the observed divergences.",
+        "location": "The opening crawl and its perspective math: 'Every product or quotient whose result feeds a floor, a rounding or a threshold comparison is wrapped in an explicit float64(...) conversion ... The same rule applies to the starfield projection, the value-noise thresholds and the Pell disc and beam geometry.'; Unchanged behavior: 'the float64 rounding sweep changes none'",
+        "category": "yagni",
+        "external": true,
+        "evidence": "B14 asks only that go test ./... cover rendering into an in-memory screen; it does not require byte-identical goldens across CPU architectures. The Go spec does permit fused operations and explicit conversions do force rounding (https://go.dev/ref/spec#Floating_point_operators: 'An implementation may combine multiple floating-point operations into a single fused operation ... An explicit floating-point type conversion rounds to the precision of the target type'), so the hazard is real, but the spec's own Unchanged-behavior note says the sweep 'changes none' of the goldens, i.e. no divergence was observed. The rule is a codebase-wide coding discipline adopted speculatively."
+      },
+      {
+        "claim": "Runtime is verified three times at three levels (real-clock player test at seek 4:55, pty run from --seek 4:50, manual full `time lanternfall`), in addition to the fake-clock end-at-5:00 tests, which is more runtime verification than B3/B9 need.",
+        "location": "Testing: 'Real-clock runtime', 'Terminal lifecycle (pty, integration sweep)' ('a run from --seek 4:50 exits on its own in 10 s \u00b1 2 s'), 'Full runtime (manual, once before release)'",
+        "category": "yagni",
+        "external": false,
+        "evidence": "The fake-clock tests already prove film-time termination; the real-clock test at seek 4:55 proves the real clock and loop against wall time; the pty --seek 4:50 run re-checks the same property through the binary; and a manual 5-minute timing is added on top. The pty seek run adds only wiring coverage already exercised by the q/Ctrl-C/signal pty runs."
+      },
+      {
+        "claim": "The Determinism test's 'seek independence' case (render t directly vs after a frame from a different span) is acknowledged by the spec as trivial for pure functions and overlaps the golden and same-t checks.",
+        "location": "Testing, 'Determinism'",
+        "category": "yagni",
+        "external": false,
+        "evidence": "'This is trivial for pure functions but guards against hidden state.' film.Span's contract already says Draw 'Must not: hold mutable state', and goldens render each t independently. The test loops all six spans at two sizes and several t, plus a cross-span pre-render, to guard a property the architecture already forbids."
+      },
+      {
+        "claim": "The Variation/Walk-through rationale justifies abstractions with speculative futures (an '--record asciicast output', 'adding an epilogue scene or splitting lanternfall in two', 'a possible future recorder') that are not requirements of a fixed five-minute film.",
+        "location": "Key abstractions, 'Variation:' and 'Walk-through:' paragraphs",
+        "category": "yagni",
+        "external": false,
+        "evidence": "'Outputs vary (tcell, test fakes, a possible future recorder) \u2192 Presenter' and 'Future change, an --record asciicast output: one new Presenter implementation and one wiring line in main.' The CLI section itself rules out new flags as YAGNI. The Presenter and table-of-spans designs are independently justified by testability, so citing hypothetical recorder/epilogue changes is speculative generality in the rationale; it invites extension points no one asked for."
+      },
+      {
+        "claim": "Distinct signal exit codes (130/143/129) with SIGHUP handling and per-signal pty and unit tests go beyond B11, which asks only that Ctrl-C or q exit cleanly and restore the terminal.",
+        "location": "Lifecycle step 2 and 6; Testing, CLI 'end-reason to exit-code mapping (... 130/143/129 for SIGINT/SIGTERM/SIGHUP ...)'; Terminal lifecycle pty bullet",
+        "category": "yagni",
+        "external": false,
+        "evidence": "B11: 'Ctrl-C or q exits cleanly at any time and restores the terminal (cursor, alternate screen, modes).' Restoring on SIGTERM/SIGHUP is reasonable hygiene, but recording which signal in Quit, mapping each to 128+signal, and testing five distinct exit paths under a pty is requirement surface the human did not request. Esc as a quit key is likewise unrequested (harmless, but listed and tested)."
+      },
+      {
+        "claim": "The design commits the first task to investigating DEC 2026 synchronized output while simultaneously declaring it 'not a requirement', which is speculative work.",
+        "location": "Terminal library: 'DEC 2026 synchronized output is not a requirement ... add 2026 only if the tcell version in use supports it natively'; Risks: 'Whether tcell's current release emits DEC 2026, checked in the first task'",
+        "category": "yagni",
+        "external": false,
+        "evidence": "If tcell supports it natively, nothing needs doing; if it doesn't, the design says not to add it. Either outcome produces no code change, so the 'checked in the first task' item is a task with no decision attached."
+      },
+      {
+        "claim": "Raising the go directive to 1.23 is justified by Windows high-resolution timers, but the absolute-deadline loop already makes timer granularity irrelevant to the \u00b15 s runtime requirement, so that justification does not support the change.",
+        "location": "Terminal library: 'go.mod's go directive is raised to at least 1.23, which brings high-resolution timers on Windows (about 0.5 ms instead of 15.6 ms)'",
+        "category": "yagni",
+        "external": true,
+        "evidence": "The loop computes t from clock.Now() each frame and sleeps until absolute deadlines start + n*period, so a 15.6 ms wake jitter on a 41.7 ms period only jitters frame timing and cannot accumulate into runtime drift; B3 tolerates \u00b15 s. The claim that Go 1.23 specifically brought high-resolution Windows timers is an external fact the spec does not cite. The 'or higher if the chosen tcell release requires it' clause is the only load-bearing reason for a bump."
+      },
+      {
+        "claim": "The restore-before-trace test leans on `sim.FiniCount()`, which the spec treats as available on tcell's SimulationScreen without verification.",
+        "location": "Testing, 'Panic reporting': 'a writer that records sim.FiniCount() (or a restored flag) at each Write'",
+        "category": "yagni",
+        "external": true,
+        "evidence": "tcell v2's SimulationScreen interface (https://pkg.go.dev/github.com/gdamore/tcell/v2#SimulationScreen) exposes injection and content methods (InjectKey, InjectKeyBytes, SetSize, GetContents, GetCursor, ...); a FiniCount method is not something the spec cites. If absent, the test needs a wrapping Screen or a restored flag inside Session, i.e. additional test-only plumbing in the production type. The parenthetical 'or a restored flag' suggests the author was unsure.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The crawl reading-budget property test (0.1 s sampling at two sizes, 'at least Tread - 1 s' window and 'at least 5 s in total' near-band occupancy per source line) plus the fixed-scenario assertions duplicates what the closed-form v = R/Tread and dFar derivation already guarantee, adding a simulation harness beyond B14's 'covers ... the crawl's perspective math'.",
+        "location": "The opening crawl, 'Properties the tests assert' \u2014 reading budget bullet and 'at 80x24, local 10 s' bullet",
+        "category": "yagni",
+        "external": false,
+        "evidence": "B14 asks for coverage of the perspective math; the spec already unit-tests z, k, b monotonicity, bottom-row 1:1, column-drop bounds and the far cutoff. The reading-budget check re-derives scroll timing by brute-force sampling, and the exact-scenario bullet ('bottom row holds source line 15, at least 5 of the 10 near-band rows non-blank') pins tuning constants, so any retune of Tread or horizon breaks tests that the goldens already would catch."
+      },
+      {
+        "claim": "Exporting every crawl math function from internal/film solely for tests widens the package API with no consumer outside the package.",
+        "location": "The opening crawl: 'each an exported pure function with unit tests'; Key abstractions, 'film crawl perspective math \u2014 new set of exported pure functions in internal/film (z, d, k, b, ...)'",
+        "category": "yagni",
+        "external": false,
+        "evidence": "The only caller is the crawl span's Draw ('The crawl span's Draw is the only caller that writes cells'), and Go in-package tests (package film) can test unexported functions directly. Note also the listed names z, d, k, b are lowercase, i.e. unexported in Go, contradicting 'exported'."
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 5954,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastCoreScouts[yagni]"
+}

@@ -1,0 +1,18 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "findings": [
+      {
+        "claim": "The spec requires `--blitter=braille` to use \"braille for everything\" (line 321) but neither the scene renderers nor the Blitter are specified to produce braille characters: scene renderers define fixed ASCII glyphs for visual elements (star depth classes `.`, `+`, `*` \u2014 line 199) with a defined ascii fallback (`.`, `o`, `O` \u2014 line 203) but no braille-equivalent mapping, and the Blitter is described as encoding cell glyphs as-is without transforming them (lines 479-485), leaving the \"braille for everything\" requirement unimplementable as specified.",
+        "location": "\u00a7Half-block mode (line 321); \u00a72. Starfield and flyby (lines 199-203); \u00a7Key abstractions / Blitter (lines 479-485)",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "Line 321: \"`--blitter=braille` uses braille for everything (monochrome dots).\" Lines 199-203: Starfield depth classes defined as `.` (far), `+` (mid), `*` (near) with ascii fallback `.`, `o`, `O` \u2014 no braille-equivalent mapping is defined for any depth class. Lines 479-485: The Blitter \"encodes a full CellBuffer into terminal-ready ANSI sequences: SGR colour codes, cursor positioning, cell glyphs\" and \"Hides: whether each terminal cell uses ... braille dots, or plain ASCII glyphs\" \u2014 it encodes the glyphs in the cell buffer as-is, not transforming them. Scene renderers produce ASCII glyphs; the Blitter emits them unchanged. The \"braille for everything\" directive in the Half-block section has no implementation path through the defined pipeline: if the Blitter transforms glyphs, it must invent a mapping not in the spec; if scene renderers should produce braille glyphs, none of them do. Dialogue captions (lines 218-229) use readable ASCII text that would be unreadable if transformed to braille dot patterns, further demonstrating the requirement was written without considering what it means for text content.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2796,
+  "Instance": "Design#1/DesignRoast#3/RoastCoreScouts[failure-mode]"
+}

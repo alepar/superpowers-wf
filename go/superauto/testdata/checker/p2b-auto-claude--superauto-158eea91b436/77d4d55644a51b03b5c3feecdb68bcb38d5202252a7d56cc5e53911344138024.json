@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "External fact verified by fetching https://go.dev/ref/spec: 'An implementation may combine multiple floating-point operations into a single fused operation, possibly across statements, and produce a result that differs from the value obtained by executing and rounding the instructions individually. An explicit floating-point type conversion rounds to [the precision of the target type]'. gc emits FMA on arm64/ppc64le/s390x, not baseline amd64 (well-known compiler behavior; the spec sentence is the grounded part). Spec text: crawl math is 'all in float64' with d(y)=(z(y)-1)*(yb-yh), L(y,t)=floor(s(t)-d(y))-lead, nearest-neighbor u=TW/2+(x-w/2)/k(y) (a*b+c shapes truncated to integers, so fusable); nebula 'Thresholding keeps open lanes' on value-noise; Testing: 'Golden frames: Render(t,w,h).String() is compared with testdata/golden/...' for ~12 frames, and Key decisions claims 'every frame is reproducible'. Determinism test only renders twice on the same machine, so it cannot catch cross-arch drift. Risks section lists tcell, network, and Windows CI but not float fusion; no float64() conversions, integer math or quantization is mandated. Failure story: goldens generated on amd64 are committed; a developer or CI on Apple Silicon (arm64) runs go test ./...; one floor/threshold flips a glyph at a boundary; golden test fails, contradicting the goal 'covered by go test ./...' (B14) and the cross-platform requirement (B1). Caveat: whether any of the ~12 golden instants lands within an ulp of a boundary is speculative, and the spec accepts no tradeoff here, so it is a latent portability risk rather than a certain break. Cheap fix: require explicit float64() around products before add/floor, or round to a fixed precision before floor/threshold, and/or run goldens on arm64 in CI."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 977,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000013]/RoastPanelSeats[reproduce]"
+}

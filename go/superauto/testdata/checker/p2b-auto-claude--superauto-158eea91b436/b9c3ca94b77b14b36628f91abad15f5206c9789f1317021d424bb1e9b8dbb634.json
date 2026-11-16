@@ -1,0 +1,12 @@
+{
+  "State": "super-code/task/Implement",
+  "Output": {
+    "status": "implemented",
+    "head": "2963a4a882e890527aaa68df8e797918b2fa888f",
+    "completionKind": "implementation",
+    "testPathspecs": "main_panic_test.go internal/screen/simulated.go"
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 2415,
+  "Instance": "Code#1/Round[lf2-eoe.14]"
+}

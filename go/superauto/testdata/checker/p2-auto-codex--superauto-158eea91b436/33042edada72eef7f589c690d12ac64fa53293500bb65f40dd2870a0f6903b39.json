@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The complete spec contains no visible-cursor/main-buffer entry precondition. B11 explicitly requires restoring the terminal (cursor, alternate screen, modes). The supported-target section admits VT-compatible terminal emulators, and Monochrome and terminal modes checks only that stdin/stdout are terminals; it then requires entering the alternate screen and hiding the cursor, followed by cleanup that shows the cursor and leaves the alternate screen. Concrete counterexample: start with an interactive 80x24 VT terminal already in its alternate buffer (or with a hidden cursor), launch playback, then press q. Those entry states pass the stated checks and are not excluded by the hard-kill/disconnected-device exceptions. The mandated cleanup selects the normal buffer (or makes the previously hidden cursor visible), rather than restoring the entry state, contradicting B11. Session lifecycle only says restores completed mutations; it specifies no saved prior buffer/visibility values, so that sentence does not supply the missing mechanism. External state-transition grounding: fetched https://xtermjs.org/docs/api/vtfeatures/ documents DECSET 25 as \"Show Cursor (DECTCEM)\", DECRST 25 as \"Hide Cursor (DECTCEM)\", DECSET 1049 as \"Save cursor and switch to alternate buffer clearing it\", and DECRST 1049 as \"Use Normal Screen Buffer and restore cursor\". Thus enter/leave are state selections rather than a nested buffer stack. The design should preserve these states where supported or explicitly resolve the entry-state contract; this is a restoration gap, not a claim that normal shell launches fail."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 718,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000008]/RoastPanelSeats[reproduce]"
+}

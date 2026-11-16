@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The cited text is real (spec line ~297: os.MkdirAll(dataDir, 0o755), file mode 0o644), and the spec never discusses permissions. But the demonstration cannot reach a stated requirement. Requirements B1-B19 contain no confidentiality, privacy, or file-permission requirement; B10 only says append one JSON line to data/messages.jsonl. B17 makes deployment config a non-goal, the site is a fictional bookshop run via go run on :8080, and the spec's out-of-scope list addresses hosting concerns the same way (Secure cookies are dismissed as a deployment concern). The growth/rate-limit/disk-full points in the evidence are explicitly out of scope (rate limiting) or covered (write failure -\u003e 500, no false 'sent'). Failure story: local user reads messages.jsonl -\u003e breaks no spec promise. It is a reasonable hardening suggestion (0o600/0o700 is free), but at most a nit against an imagined stricter system, not a material gap against the spec's contract."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 667,
+  "Instance": "Roast#1/RoastJudges[f000000018]/RoastPanelSeats[reproduce]"
+}

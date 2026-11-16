@@ -1,0 +1,13 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Finding f34 claims `--ascii` and `--blitter ascii` duplicate the same control axis with no conflict resolution. This is not fully accurate: the two flags operate at different layers. `--ascii` (spec line 368) is a scene-rendering directive: it tells scene renderers to use ASCII-only glyphs instead of half-blocks or braille (explicitly used at lines 185 and 195 for crawl text and starfield). `--blitter` (spec line 369) selects the output encoding implementation \u2014 how the final cell buffer is encoded to ANSI bytes (spec lines 465-469: 'chosen by --blitter flag in main.go'). They share a narrow visual outcome but control distinct architectural layers (content vs encoding). Even accepting the premise that some overlap exists: none of the spec's six stated requirements (B1-B6, lines 52-57) are violated. B1 (timed playback), B2 (resize), B3 (clean exit), B4 (NO_COLOR), B5 (seek/duration), and B6 (tests) are all unaffected by whatever precedence rule one imagines between these flags. Per the REPRODUCE seat's rules: 'CONFIRM only if the demonstration completes end-to-end, including the final step against a stated requirement.' The demonstration breaks down at that final step \u2014 no stated requirement is contradicted. The finding does not rise to materiality against the spec's contract and scope.",
+    "preExisting": true
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2052,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000034]/RoastPanelSeats[reproduce]"
+}

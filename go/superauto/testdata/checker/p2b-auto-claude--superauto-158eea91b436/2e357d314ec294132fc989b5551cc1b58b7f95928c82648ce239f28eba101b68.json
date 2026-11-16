@@ -1,0 +1,27 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "regression",
+    "findings": [
+      {
+        "claim": "The /dev/null fix rests on a false premise. It names tcell's Init failure as the authoritative not-a-terminal signal, but tcell on Unix opens /dev/tty and not stdin. A run with stdin from /dev/null that still has a controlling terminal therefore passes both checks and plays the film. The new pty lifecycle test and the CLI test that expect the not-a-terminal exit for stdin from /dev/null cannot pass as written.",
+        "location": "Lifecycle, input and exit step 1 ('The check is only a fast path: /dev/null and Windows NUL are character devices and pass it, so the authoritative not-a-terminal signal is step 3's tcell failure, which exits 0 the same way'); Testing, CLI bullet ('the not-a-terminal path with stdout piped and with stdin from /dev/null'); Testing, Terminal lifecycle (pty) bullet ('that TERM=dumb and stdin from /dev/null print the \"cannot play here\" or not-a-terminal line and exit 0 with no escape sequences')",
+        "category": "regression",
+        "external": true,
+        "evidence": "The prior report's own evidence for the /dev/null finding says tcell v2 on Unix opens /dev/tty (tty_unix.go: NewDevTtyFromDev(\"/dev/tty\")) and that Init fails only when there is no controlling tty. Under the spec's pty harness ('scripted runs under a pseudo-terminal (for example script)') the pty is the controlling terminal. With stdin redirected from /dev/null, step 1 passes because /dev/null is a character device, and step 3's tcell Init succeeds on /dev/tty. The film then plays for up to 5:00 and emits escape sequences, the opposite of what the test asserts. The CLI unit test has the same mechanism. When go test runs from an interactive shell, /dev/tty exists, so the 'stdin from /dev/null' case opens the developer's terminal and plays instead of exiting. In headless CI it fails Init and passes. The test is therefore environment-dependent. The previous wording, which made Init failure exit non-zero, made no such claim, so the fix introduced this. A real stdin-is-not-a-tty check is needed (for example comparing stdin with /dev/tty, or an isatty ioctl), or the test expectation must change to 'plays'.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The light-theme fix states that 'scenes write cells with that black background', but every drawing helper takes only fg. The spec never says that Put, Text, CenterText and Sprite keep the cell's existing BG. A natural implementation that writes Cell{Ch, FG} resets BG to unset ('terminal default') on every drawn glyph, which brings back the light-theme defect the fix is marked as resolving, and nothing in the planned tests would catch it.",
+        "location": "Canvas: helpers 'Put(x, y, ch, fg)', 'Text(x, y, s, fg)', 'CenterText(y, s, fg)', 'Sprite(x, y, lines []string, fg)'; new Background paragraph ('Render calls Fill(black) ... on every fresh canvas before drawing, and scenes write cells with that black background')",
+        "category": "regression",
+        "external": false,
+        "evidence": "Cell is {Ch rune; FG, BG RGB; Bold bool} and 'an RGB value with Set == false means \"terminal default\"'. The fix adds Fill(black) in Render but leaves the helper signatures without a bg argument. It also gives no rule that a helper keeps the BG already in the cell. Only the cells left untouched keep the black fill. On a light terminal every glyph cell would then show the light default background behind dark-faded text, a speckled version of the confirmed defect. Goldens compare glyphs only ('String() dumps glyphs only'), and the Testing section lists no color or background assertion, so the regression would ship unseen. A single sentence would close it, for example 'helpers set Ch and FG and leave BG unchanged', plus one test asserting that every cell of a rendered color frame has BG.Set == true.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1437,
+  "Instance": "Design#1/DesignRoast#2/RoastCoreScouts[regression]"
+}

@@ -1,0 +1,27 @@
+{
+  "State": "super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "domain:terminal-tui",
+    "findings": [
+      {
+        "claim": "The spec's not-a-terminal handling is keyed on stdin/stdout, but tcell on Unix draws to /dev/tty, so a run with stdin from /dev/null in a session that has a controlling terminal passes both the fast-path check and tcell Init and plays the film. The specified pty test ('stdin from /dev/null print[s] ... the not-a-terminal line and exit 0 with no escape sequences') and the CLI test ('the not-a-terminal path ... with stdin from /dev/null') therefore cannot pass as written. Run from a developer's interactive shell, the CLI test would take over that terminal.",
+        "location": "Lifecycle, input and exit, step 1 ('The check is only a fast path: /dev/null and Windows NUL are character devices and pass it, so the authoritative not-a-terminal signal is step 3's tcell failure, which exits 0 the same way'); Testing, CLI bullet ('the not-a-terminal path with stdout piped and with stdin from /dev/null'); Testing, Terminal lifecycle bullet ('that TERM=dumb and stdin from /dev/null print the \"cannot play here\" or not-a-terminal line and exit 0 with no escape sequences')",
+        "category": "domain:terminal-tui",
+        "external": true,
+        "evidence": "tcell v2.13.10 (current v2, proxy.golang.org @latest) tscreen_unix.go initialize(): 'if t.tty == nil { t.tty, err = NewDevTty() }', and tty_unix.go: 'func NewDevTty() (Tty, error) { return NewDevTtyFromDev(\"/dev/tty\") }'. tcell never reads stdin or writes stdout on Unix, so redirecting stdin to /dev/null does not make Init fail while /dev/tty is openable. Step 1 concedes that /dev/null passes the ModeCharDevice check. The lifecycle test runs 'under a pseudo-terminal (for example script)', and script makes the pty the child's controlling terminal, so /dev/tty opens and the film plays with escape sequences, which contradicts the asserted outcome. In `go test` from an interactive shell /dev/tty is the developer's terminal, so the CLI-level stdin=/dev/null case reaches Init and draws there. Only in CI with no controlling tty does it fail, and then it prints the 'cannot play here' message, not the 'not a terminal' message the CLI test names. A fix needs a real isatty-equivalent on stdin, or a dropped stdin test case, or a test that injects the screen factory; the spec states none of these.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The new mono rule ('the initialized tcell screen reports fewer than 8 colors') routes playback to exactly the built-in terminfo entries the spec itself says are unplayable because of padding delays. With a real TERM of vt100, vt102 or vt420, the B12 mono path still plays as a multi-second-per-frame slideshow. The fix pass removed only the TERM override, not this path.",
+        "location": "Color and monochrome: '**mono** if ... the initialized tcell screen reports fewer than 8 colors (Colors() \u003c 8, a terminfo entry without color, which is what B12's \"a dumb terminal\" means for a terminal that can still play an animation)' together with 'Built-in entries such as vt100 also carry padding delays that tcell honors by sleeping, which would make every frame take seconds.'",
+        "category": "domain:terminal-tui",
+        "external": true,
+        "evidence": "In tcell v2.13.10 the only built-in terminfo entries with no Colors field (so Colors() == 0 \u003c 8) are vt100, vt102, vt220, vt320, vt400 and vt420 (grep -L 'Colors:' terminfo/*/*/term.go). Of these, vt100 and vt102 pad every cursor move (SetCursor '\\x1b[%i%p1%d;%p2%dH$\u003c5\u003e', Clear '$\u003c50\u003e') and vt420 pads cursor moves by $\u003c10\u003e. terminfo.go TPuts sleeps for padding whenever PadChar is set ('we do not rely on padding but simply sleep a bit. if len(t.PadChar) \u003e 0 { time.Sleep(...) }'), and all of these entries set PadChar '\\x00'. So the terminals the spec now classifies as 'a dumb terminal that can still play an animation' are the same padded entries its next paragraph rules out. Star, beam and credit frames with hundreds of non-contiguous cursor moves would take seconds each. NO_COLOR with a colour TERM is unaffected, and so are vt220, vt320 and vt400, which pad only ACS or Clear. This is distinct from the prior confirmed finding, which concerned the program forcing TERM=vt100. That override is gone, but a user whose TERM really is vt100 or vt102 (serial consoles, some minimal ssh clients) now reaches the same sleep path through the Colors() rule, and no test exercises it (the pty sweep covers only TERM=dumb).",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1472,
+  "Instance": "Design#1/DesignRoast#2/RoastExtraScouts[domain:terminal-tui]"
+}

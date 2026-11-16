@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "The spec caps the request body at 64 KiB then calls ParseForm (lines 285\u2013287), and its testing contract requires an oversized body to return 400 (339\u2013340). Reading the whole spec and searching Content-Type, media, encoding, ParseForm/PostForm, body limits, acceptance and rejection found no explicit request-media-type check or equivalent mechanism. Fetched Go 1.22.12 documentation at https://pkg.go.dev/net/http@go1.22.12#Request.ParseForm states that for non-form Content-Type, \u201cthe request Body is not read\u201d; the same fetched page documents MaxBytesReader errors \u201cfor a Read beyond the limit\u201d (https://pkg.go.dev/net/http@go1.22.12#MaxBytesReader). Thus a POST with text/plain, an empty query and a body over 64 KiB need not produce any parse error or trigger MaxBytesError, and proceeds to the CSRF check rather than the promised oversized-body 400. The unsupported-media-type policy is undefined; strictly, malformed Content-Type and syntactically valid unsupported Content-Type differ, so the words bad Content-Type alone do not prove all unsupported types must be rejected. The unqualified oversized-body response contract still establishes a real gap. Low impact: this demonstrates a parsing/status-contract mismatch, not a CSRF bypass or proof that unread bodies allocate unbounded application memory."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 456,
+  "Instance": "Roast#1/RoastJudges[f000000008]/RoastPanelSeats[ground]"
+}

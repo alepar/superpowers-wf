@@ -1,0 +1,12 @@
+{
+  "State": "super-code/task/Implement",
+  "Output": {
+    "status": "implemented",
+    "head": "d4433649affa143ebaf8c8bfc29c222a1b66f7d5",
+    "completionKind": "implementation",
+    "testPathspecs": "./signaller.go"
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 3538,
+  "Instance": "Code#1/Round[h3c-ju3.3.3]"
+}

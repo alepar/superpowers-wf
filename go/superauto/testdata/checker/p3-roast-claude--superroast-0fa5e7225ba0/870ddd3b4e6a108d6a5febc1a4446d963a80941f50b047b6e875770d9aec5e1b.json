@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Spec text: Access log middleware says it 'runs the chain, and then writes one line' (no defer). Panic recovery says 'http.ErrAbortHandler is re-panicked'. Order (line ~120) is access log -\u003e security headers -\u003e panic recovery -\u003e mux, so the re-panic unwinds through accessLog; a post-call log statement never runs and that request has no line, contradicting B14 ('One access-log line per request'). Testing section only covers one-line-per-request on normal paths, the recovered 500 and /x%0Afake; no aborted-request test. Failure story completes against B14 on that branch. Materiality is low: no planned handler raises ErrAbortHandler, the re-panic is an explicit deliberate exception to B15, the template-failure fallback is already covered by http.Error, and the fix is one line (write the log in a defer, recording an aborted status). Latent gap, so Nit."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 425,
+  "Instance": "Roast#1/RoastJudges[f000000005]/RoastPanelSeats[reproduce]"
+}

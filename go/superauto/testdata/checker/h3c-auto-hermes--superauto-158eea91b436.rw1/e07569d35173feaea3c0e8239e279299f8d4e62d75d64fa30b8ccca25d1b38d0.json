@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding claims the one-active-SceneSpan model cannot overlay caption renderers on an ongoing scene. This is not a material gap against the spec's stated design.\n\nConcrete failure demonstration attempted (REPRODUCE seat):\n- Step 1: The Murk scene (lines 199-221) needs continuous nebula clouds + ship chase (1:50-3:00) with time-scheduled caption cards (2:30-2:50).\n- Step 2: The timeline data model (lines 113-129) assigns one SceneFn per SceneSpan. scene_at(t) returns exactly one active span.\n- Step 3 (breaks here): The finding asserts this means \"two simultaneous renderers\" are needed. But the spec's renderer model (line 165: \"Each scene renderer writes into a CellBuffer\") shows a single SceneFn draws everything for its scene. The Murk SceneFn sequentially: (a) draws parallax cloud layers, (b) composites ship sprites, (c) conditionally draws a caption card when t_local falls within 2:30-2:50. All three are time-driven from a single t_local value within one function \u2014 no second renderer needed.\n- Final step: The demonstration cannot reach a contradiction of a stated requirement. The spec states no requirement about layering distinct renderers; it defines each scene as one SceneFn that paints a CellBuffer, which naturally supports multiple visual layers per frame.\n\nThe finding's claim rests on a misinterpretation: the phrase \"scheduled transitions in the timeline\" (line 221) is taken to mean separate SceneSpan entries per caption. Read in context, it means the caption fade-in/hold/fade-out timing is computed from elapsed time t, exactly like every other time-driven effect in the spec (starfield speed, ship position, beam sweep). No separate timeline span is required or described.\n\nResult: REJECT \u2014 the one-SceneFn-per-scene model can implement caption overlays on an ongoing scene without modification."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1290,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000002]/RoastPanelSeats[reproduce]"
+}

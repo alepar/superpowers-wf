@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The demonstration cannot reach a stated requirement. Spec requirements (idea text, Requirements, quoted as B3/B9/B10): runtime 5:00 +/-5 s on any size from 80x24 up; timed playback where 'a slow terminal drops frames instead of stretching the film. The film ends on schedule'; resize re-layout; clean exit; mono fallback. Walking the story: (1) nebula is a drifting noise field (The Murk, 'Nebula') and the beam sweeps full-screen, so large frames at 200x60 plausibly emit hundreds of KB; (2) output is slow on SSH or a slow emulator; (3) Present() takes longer than 41 ms; (4) per the Player ('skipping missed deadlines', absolute 24 fps deadlines) and the tested slow-presenter case (200 ms/Present still ends at 5:00 with fewer frames), frames are dropped and the film still ends on schedule. That is exactly the behavior B9 promises and the spec explicitly accepts. The finding itself concedes 'B9 lets frames drop, so this lowers the frame rate rather than breaking correctness.' No requirement sets an fps floor, a visual-quality bar, a bandwidth ceiling, or a no-tearing guarantee. The tearing leg is likewise explicitly scoped out: 'DEC 2026 synchronized output is not a requirement. We rely on tcell's one-write-per-Show() and add 2026 only if the tcell version in use supports it natively', and Risks and follow-ups lists 'whether its current release emits DEC 2026' as a first-task check. So the assumption is acknowledged with a mitigation and a scheduled check, not hidden. Also the byte estimates overstate churn: the Murk nebula is thresholded to 'keep open lanes' and uses a density ramp including space, so many cells are blank and unchanged; the starfield is sparse. The spike (measure bytes/frame) is reasonable engineering hygiene and could be a follow-up note, but it is not a spec gap against stated requirements. No external-fact CONFIRM is therefore needed or made; the rejection rests on spec text alone."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1153,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000021]/RoastPanelSeats[reproduce]"
+}

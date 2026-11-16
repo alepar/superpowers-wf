@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises verified at 5e698ce. internal/screen/session.go events() recovery only calls s.quit.Request(Reason{Kind: ReasonPanic,...}); internal/screen/quit.go Request uses sync.Once ('The first Request wins; later ones are ignored'), so a panic after a key/signal quit is dropped. main.go (end of run) does sess.Restore(); \u003c-sess.EventsDone(); exitFor(quit.Reason()), which sees only the first reason (ReasonKey -\u003e exit 0, no trace). The event goroutine keeps polling (EventResize -\u003e scr.Sync()) until Fini, so the window exists. Spec design.md step 5 says 'a forwarded panic cannot be lost', which this contradicts for the post-quit case. Not pre-existing (the recovery path is new in this diff; base has no such code) and not linter territory. Impact is narrow: requires a panic in the event goroutine after the viewer already chose to quit, and only the diagnostic is lost, so severity is Nit."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 5763,
+  "Instance": "RoastCode#2/RoastJudges[f000000001]/RoastPanelSeats[ground]"
+}

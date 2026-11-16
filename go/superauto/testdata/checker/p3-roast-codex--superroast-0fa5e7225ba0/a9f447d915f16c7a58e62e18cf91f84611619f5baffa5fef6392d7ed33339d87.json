@@ -1,0 +1,43 @@
+{
+  "State": "super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "feasibility",
+    "findings": [
+      {
+        "claim": "The design assumes ParseForm rejects unsupported Content-Type values, so its specified 400 response and oversized-body rejection do not hold for bodies ParseForm never reads.",
+        "location": "Contact form validation; contact package Errors; Testing",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "The spec caps the body with MaxBytesReader, calls r.ParseForm(), and says any parse error including a bad Content-Type gets 400 before CSRF. It also expects an oversized body to return 400. Go documents that for Content-Type other than application/x-www-form-urlencoded, ParseForm does not read the body: https://pkg.go.dev/net/http#Request.ParseForm . A syntactically valid unsupported type such as application/json does not itself produce the assumed parse error, and an unread oversized body cannot trigger the read limit. An explicit media-type policy/check is missing.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Template buffering does not establish the claimed guarantee that a panic in any handler becomes the site 500 page after response output has begun.",
+        "location": "Requirement B15; Rendering and buffering; Stylesheet and cache busting; Panic recovery; statusRecorder",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "B15 requires a panic in any handler to yield the site 500 page. Recovery explicitly only logs after bytes were written, justified by \u201ccannot happen for our handlers, which buffer.\u201d But render itself writes status and copies its buffer to the actual writer, serveStatic writes status 200 and embedded bytes directly, and statusRecorder \u201cMust not: buffer bodies.\u201d Buffering template execution only protects the pre-commit phase; a handler that writes and then panics remains a counterexample to B15. The planned panic test does not specify a write-before-panic case.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Re-panicking http.ErrAbortHandler explicitly bypasses the required site 500 response for that panic value.",
+        "location": "Requirement B15; Panic recovery; Middleware Errors",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "B15 promises a site 500 for a panic in any handler, with no sentinel exception. Recovery instead specifies \u201chttp.ErrAbortHandler is re-panicked so net/http keeps its intended abort semantics.\u201d Go documents ErrAbortHandler as a sentinel for aborting a response: https://pkg.go.dev/net/http#ErrAbortHandler . A handler calling panic(http.ErrAbortHandler) therefore reaches net/http without the promised site error page; the requirement baseline has no approved exception.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Validation discards surrounding whitespace before an error re-render, so it cannot preserve the user input required by B9.",
+        "location": "Requirement B9; Contact form validation; contact package Validate",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "B9 requires \u201cthe user's input preserved.\u201d Validate trims all three fields and returns only the trimmed Form; on validation errors the template uses \u201cthe trimmed input values.\u201d If name is \u201c  Alice  \u201d and email is invalid, the redisplayed name loses both surrounding spaces even though that field was not erroneous. No raw input representation is specified for rendering; validation/storage normalization and error-display preservation are conflated.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 85,
+  "Instance": "Roast#1/RoastCoreScouts[feasibility]"
+}

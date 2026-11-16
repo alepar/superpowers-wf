@@ -1,0 +1,171 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "completeness",
+    "findings": [
+      {
+        "claim": "The Markdown converter extracts link URLs from text that has already been HTML-escaped and then attribute-escapes the URL again, which double-escapes characters such as `\u0026` and breaks links with query strings (e.g. `?a=1\u0026b=2` becomes `\u0026amp;amp;`).",
+        "location": "Decision points \u003e Markdown converter: \"Inline, applied after HTML-escaping the text: `[text](url)` becomes a link ... The URL is attribute-escaped.\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The spec orders escaping first, then inline matching on the escaped string, then attribute-escaping the captured URL. A URL captured from escaped text already contains `\u0026amp;`; escaping it again yields `\u0026amp;amp;`, so the browser sees a literal `\u0026amp;` in the href. The spec does not say to unescape before the scheme check and re-escape, nor to parse links before escaping. The test plan (\"Markdown output for each supported construct plus escaping and the rejected `javascript:` link\") does not include a URL containing `\u0026`, so the defect would not be caught.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The link-scheme allowlist accepts any URL starting with `/`, which also admits protocol-relative URLs like `//evil.example/path` that point at arbitrary external hosts.",
+        "location": "Decision points \u003e Markdown converter: \"Link URLs are accepted only if they start with `http://`, `https://`, `mailto:`, `/` or `#`\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "`//host/...` starts with `/`, so it passes the prefix check, and browsers resolve it as a URL on another host using the current scheme. The spec presents the `/` prefix as a same-site path allowance but does not exclude `//` (or `/\\`). This is not script execution (it is no worse than an explicit `https://` link, which is also allowed), so the impact is that the allowlist's apparent intent is not what the rule enforces; the spec should say whether that is intended.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The front-matter format leaves key parsing rules undefined: how a value containing `:` is split, whether unknown or duplicate keys are errors, whether CRLF line endings or a UTF-8 BOM are accepted, and what happens when the opening or closing `---` is missing.",
+        "location": "Decision points \u003e Event files and front matter: \"starts with a `---` line, then `key: value` lines (`title`, `date` as `YYYY-MM-DD`, `summary`), then a closing `---`, then the Markdown body.\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Only missing title/date, bad date and bad slug are listed as errors. A summary like `summary: Note: doors open at 6` needs split-on-first-colon semantics; a file saved with CRLF would leave `\\r` on values and fail `YYYY-MM-DD` parsing or a `---` match; a file without front matter is not addressed (is it a startup error, or a body with a missing title error?). Because malformed files are startup errors (\"so `main` exits non-zero\"), these unspecified cases decide whether the site starts at all.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "No test loads the shipped `content/events/*.md` sample files, so a malformed sample event passes `go test ./...` yet makes `go run ./cmd/harbor -addr :8080` exit at startup, which breaks B18.",
+        "location": "Decision points \u003e Testing: \"`internal/site` (package-internal tests, `content` from a `t.TempDir()` fixture ...)\"; Configuration and startup: \"`site.New` ... returns an error on malformed event files\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "All site tests use a temp-dir fixture and events tests use inline cases; nothing parses the repository's real `content/events` directory or exercises `cmd/harbor`. B18 (\"Running `go run ./cmd/harbor -addr :8080` serves all pages\") is therefore only verified by hand. The spec also rejects end-to-end tests, but it does not add a cheap substitute such as a test that loads `../../content/events` through `events.Load`.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec does not define how the package-internal panic test mounts a panicking route on \"the same middleware chain\", even though `Server.Handler()` builds both the route table and the chain internally.",
+        "location": "Key decisions made: \"Tests live in `package site` so they can mount a deliberately panicking route on the same middleware chain.\"; Key abstractions \u003e Middleware: \"decorators composed in one place, `Server.Handler()`\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "`Server.Handler()` is described as returning the full chain around a mux it builds itself. For a test to add a route, there has to be a seam (for example an unexported `chain(h http.Handler)` used by `Handler()`, or a way to add routes to the mux before wrapping). Without one, the test either rebuilds the chain by hand, so it no longer tests \"the same\" composition, or adds a test-only route to production code. The interface is left for the implementer to invent.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "As written, the access-log middleware writes its line after the chain returns, so a request whose chain panics past recovery (the re-panicked `http.ErrAbortHandler`, or a panic in `securityHeaders` or `recoverPanics` itself) gets no log line, which contradicts B14's \"one access-log line per request\".",
+        "location": "Decision points \u003e Access log middleware: \"runs the chain, and then writes one line\"; Panic recovery: \"`http.ErrAbortHandler` is re-panicked\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The spec deliberately re-panics `http.ErrAbortHandler` out of `recoverPanics`, and the panic then passes through `accessLog`. Unless the logging is done in a `defer`, which the spec does not require, that request is not logged. The spec should state that the log line is written in a defer (and what status it reports for an aborted request).",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The access log writes `r.URL.Path` verbatim, and the decoded path can contain newline or control characters (e.g. `%0A`), so one request can produce several log lines or forged log entries, which breaks B14's \"one access-log line per request\".",
+        "location": "Decision points \u003e Access log middleware: \"`\u003cMETHOD\u003e \u003cpath\u003e \u003cstatus\u003e \u003cduration\u003e` ... where path is `r.URL.Path`\"",
+        "category": "completeness",
+        "external": true,
+        "evidence": "Go's `url.URL.Path` holds the decoded path (https://pkg.go.dev/net/url#URL: \"Path string // path (relative paths may omit leading slash)\" alongside RawPath for the encoded form; `url.PathUnescape` decodes `%0A` to a newline). The spec specifies no quoting or escaping (e.g. `%q` or `r.URL.EscapedPath()`), so a request for `/x%0AGET%20/admin%20200%201ms` writes a forged second line.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The test plan does not check the duration field of the access-log line, although B14 requires method, path, status and duration.",
+        "location": "Decision points \u003e Testing: \"one access-log line per request with method, path and status.\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "B14: \"One access-log line per request on stderr: method, path, status, duration.\" The listed assertion leaves out duration, so a regression that drops or misformats it would pass `go test`.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The test plan has no test for the 400 response to an oversized contact body, for distinguishing it from other form-parse failures, or for the store-failure 500 path, even though the spec designs all three.",
+        "location": "Decision points \u003e Contact form validation: \"capped with `http.MaxBytesReader` at 64 KiB; an oversized body gets a 400\"; Key abstractions \u003e contact package: \"The handler must tell apart an oversized body (`*http.MaxBytesError`, rendered as 400) from other form-parse failures.\"; Testing section",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The Testing section lists 403, 422, 303, 404 and panic-500 cases but no oversized-body 400 case and no `Store.Append` failure (e.g. unwritable `DataDir`) case. These are the branches the spec calls out as needing care. It also does not say what status other parse failures (malformed body) get.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "A data directory that cannot be written is not detected at startup; it shows up only as a 500 on the first successful contact submission, after the user's message has been validated and then lost.",
+        "location": "Decision points \u003e Configuration and startup (fail-fast only for templates and events); Contact persistence: \"`Append` creates the directory with `os.MkdirAll` ... A write failure is logged and rendered as the 500 page.\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The spec chooses fail-fast for a wrong `-content` path (\"so a wrong `-content` fails loudly\") but checks nothing about `-data` at startup. The 500 page does not preserve the user's input, so the message is gone. The two flags are handled inconsistently, and the spec does not say why.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Message length is counted in runes after trimming, but browsers normalise textarea line breaks to CRLF on submission, so each newline counts as two runes; the spec does not say whether to normalise line endings before checking the 10..2000 bounds.",
+        "location": "Decision points \u003e Contact form validation: \"its length in runes (after trimming) must be between 10 and 2000 inclusive\"",
+        "category": "completeness",
+        "external": true,
+        "evidence": "HTML Living Standard, form submission, 'converting to a list of name-value pairs': line breaks in textarea values are normalised to CRLF (https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#converting-an-entry-list-to-a-list-of-name-value-pairs). A message that shows as 2000 characters with line breaks in the browser can therefore exceed 2000 runes on the server. The boundary tests (9/10/2000/2001 runes) would not reveal this.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "When a panic is recovered, the spec does not clear headers the handler had already set (for example `Set-Cookie` for the CSRF token, or the static handler's `Cache-Control: public, max-age=31536000, immutable`), so they can leak into the 500 response.",
+        "location": "Decision points \u003e Panic recovery: \"if the response has not been written yet ... renders the error template with status 500\"; Stylesheet and cache busting: \"`Cache-Control: ... immutable` set ... just before delegating\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "\"Not written yet\" only means `WriteHeader`/`Write` have not been called; `w.Header()` may already hold values. The static handler sets the immutable `Cache-Control` before delegating to `FileServerFS`, so a panic inside it would produce a 500 that a cache may keep for a year. The spec takes care that no 404 is long-cached but does not apply the same care to the recovered 500, and it does not say which headers recovery resets (while the three security headers have to stay).",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The double-submit CSRF design uses a plain (unsigned) random cookie on plain HTTP, and the spec's claim that HMAC signing adds no protection is not verified; OWASP treats the naive double-submit pattern as weaker than the signed variant because an attacker who can set cookies can plant a matching cookie and field.",
+        "location": "Decision points \u003e CSRF protection: \"HMAC-signed tokens (rejected: needs a secret key and its management for no added protection at this scope)\"",
+        "category": "completeness",
+        "external": true,
+        "evidence": "OWASP CSRF Prevention Cheat Sheet (https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html), Double Submit Cookie: recommends the 'Signed Double-Submit Cookie' and discourages the naive pattern, which is vulnerable when an attacker can write cookies (sibling subdomain, or a network attacker on plain HTTP). The spec explicitly runs without `Secure` over plain HTTP. B16 does allow 'a per-session or double-submit token', so the design meets the letter of the requirement; what is unverified is the claim that signing adds nothing. Whether cookie injection is realistic depends on deployment, which is out of scope.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The spec does not address clickjacking of the contact form: the required CSP `default-src 'self'` does not cover `frame-ancestors`, and no `X-Frame-Options` or `frame-ancestors` directive is planned.",
+        "location": "absent (Security headers middleware lists only the three B13 headers)",
+        "category": "completeness",
+        "external": true,
+        "evidence": "CSP Level 3 / MDN: `frame-ancestors` does not fall back to `default-src` (https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy/frame-ancestors: \"This directive does not fallback to default-src\"). The site can therefore be framed by any origin. Adding a header beyond B13 is optional, but the spec does not say whether this exposure is accepted.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Server non-functional settings are incomplete: only `ReadHeaderTimeout` is set, with no `ReadTimeout`/`WriteTimeout`/`IdleTimeout` and no graceful shutdown on SIGINT/SIGTERM, which leaves the shutdown behaviour of an in-flight JSONL append undefined.",
+        "location": "Decision points \u003e Configuration and startup: \"serves `srv.Handler()` with `http.Server{ReadHeaderTimeout: 10s}`\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "A slow client can trickle the 64 KiB body without limit, because `ReadHeaderTimeout` covers only headers. The spec says nothing about shutdown, so Ctrl-C kills the process even mid-`Append`. These are small decisions, but the spec does not make them.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The events list and event detail page contents (which fields are shown, date display format, whether the list items link to `/events/{slug}`, whether the detail page shows the title and date apart from the body) are not specified, although tests are to assert \"key content\" of each page.",
+        "location": "Decision points \u003e Templates and layout and Testing (\"events list order; event detail HTML\")",
+        "category": "completeness",
+        "external": false,
+        "evidence": "B4 gives front matter (title, date, summary) and B19 requires tests for each page's key content, but the spec never says what the `events`, `event` and `home` templates render from `Event` or how `date` is formatted. The welcome text and the visit-page hours/address wording are likewise unset, so \"key content\" assertions have no spec to check against.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Markdown inline edge cases are unspecified: intraword underscores (`snake_case_name` would become `\u003cem\u003e`), nesting of emphasis inside link text, `**` against `*` precedence, URLs containing `)`, and whether a heading line inside a run of non-blank lines ends the paragraph.",
+        "location": "Decision points \u003e Markdown converter: \"runs of non-blank lines become one `\u003cp\u003e` ... `*x*` and `_x_` become `\u003cem\u003e` ... Unmatched markers stay literal.\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The block rule says only that lines starting with `#` become headings and non-blank runs become paragraphs, without saying which rule wins for a `#` line directly after text. The inline rules give no order of application or intraword rule, so two implementations of this spec would render the same event file differently, and the tests (\"each supported construct\") would not pin it down.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Event loading relies on `*.md` matching only real event files; editor artefacts such as Emacs lock files (`.#spring-fair.md`) or hidden `.draft.md` files match the glob, fail the slug regex, and are treated as startup errors.",
+        "location": "Decision points \u003e Event files and front matter: \"only slugs matching `^[a-z0-9-]+$` are loaded (others are a startup error)\"",
+        "category": "completeness",
+        "external": true,
+        "evidence": "Go's `filepath.Match`/`Glob` `*` matches any sequence of non-separator characters, leading dots included (https://pkg.go.dev/path/filepath#Match), so `.#x.md` is selected. The spec turns any non-conforming name into a fatal startup error rather than skipping dotfiles. The spec also does not say whether subdirectories or non-`.md` files in the directory are ignored.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The default `-content` and `-data` paths are relative, so the binary only works when started from the repository root; the spec assumes `go run` is always invoked from there.",
+        "location": "Decision points \u003e Configuration and startup: \"`-content` (default `content`), and `-data` (default `data`)\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "B18 names the command `go run ./cmd/harbor -addr :8080`, whose `./cmd/harbor` argument implies the repo root, so the assumption holds for the stated command. A built binary run from elsewhere fails on content (loudly, by design) and silently creates `data/` in whatever the working directory is. The spec does not state this working-directory dependency.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The 403 CSRF failure page gives the user no way to recover (no re-rendered form or link back), and the spec does not cover a user whose session cookie expired between GET and POST, for whom the typed message is lost.",
+        "location": "Decision points \u003e CSRF protection: \"otherwise it renders the error page with status 403 and does not validate or store anything.\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The cookie has session lifetime, so a browser restart with a restored tab produces a form whose token no longer has a matching cookie, and the submission goes to a generic error page. The error template shows only \"the status code and a short message\". Whether this is acceptable is not discussed.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 353,
+  "Instance": "Design#1/DesignRoast#1/RoastCoreScouts[completeness]"
+}

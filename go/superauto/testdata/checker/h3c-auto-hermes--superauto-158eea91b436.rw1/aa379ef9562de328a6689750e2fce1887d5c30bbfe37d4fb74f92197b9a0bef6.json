@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "The spec defines `--ascii` (line 368: 'Force ASCII-only output (no half-block, no braille)') and `--blitter \u003cmode\u003e` (line 369: 'half, braille, ascii') where `--blitter ascii` produces ASCII-only output without colour (line 313: '--blitter=ascii uses only ASCII characters (. # O @ etc.), no colour'). Both control the same output axis with no conflict resolution when both are specified (e.g. `--blitter braille --ascii`). No precedence rule exists anywhere in the spec. This is a real design inconsistency but low-impact \u2014 the implementer can resolve it trivially (e.g. document `--ascii` as shorthand for `--blitter ascii`, or define precedence)."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1980,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000034]/RoastPanelSeats[ground]"
+}

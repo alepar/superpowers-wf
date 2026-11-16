@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "The control-flow ambiguity is directly reproducible from this spec alone. RenderFn / Constraints / Never fails says an internal error writes a visible fallback into the buffer \"at the point of failure, then continues\". Key abstractions / RenderFn instead defines the never-fails constraint as \"internal errors write a fallback pattern into buf and return\", then quotes the continues rule again. Consider a render call with an internal error before its remaining drawing operations: an implementation that follows the abstraction summary writes the warning row and returns, so the remaining operations do not execute, contradicting the explicit continues constraint. Conversely, executing the remaining operations follows the constraint but does not perform the summary's immediate error return. This is a real ambiguity in the seam contract. Severity is low because the same Key abstractions section expressly calls the fallback a debugging aid, not a control-flow mechanism, and the renderer remains void-returning in either interpretation. The additional assertion that the marker must survive every subsequent write is weaker: the spec requires writing a visible fallback at the failure point but never separately promises permanent marker preservation; I do not rely on that assertion or hypothetical stale-frame consequences to confirm the wording inconsistency."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 666,
+  "Instance": "Roast#1/RoastJudges[f000000016]/RoastPanelSeats[reproduce]"
+}

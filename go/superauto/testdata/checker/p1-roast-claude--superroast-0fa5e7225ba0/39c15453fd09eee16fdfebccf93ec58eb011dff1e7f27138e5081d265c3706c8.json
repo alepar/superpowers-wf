@@ -1,0 +1,91 @@
+{
+  "State": "super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "yagni",
+    "findings": [
+      {
+        "claim": "The design builds a general static-file handler (prefix stripping, path.Clean, '..' rejection, fs.Sub, directory detection, http.ServeContent with ranges and conditional requests) even though the site has exactly one static asset, static/site.css.",
+        "location": "Decision points \u003e Static files and cache busting; Key abstractions \u003e static handler",
+        "category": "yagni",
+        "external": false,
+        "evidence": "Layout lists only `static/site.css`; B12 asks for 'One stylesheet `static/site.css` served under `/static/`'. The spec still designs path cleaning, traversal rejection, directory-to-404 rules and range/conditional support (\"handles ranges and conditional requests\"). A single exact route `GET /static/site.css` serving the embedded bytes with the cache header, with all other /static/ paths falling to the catch-all 404, would meet B12/B13/B19, and the traversal and directory-listing concerns would not arise.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The duplicate-slug load error can never fire, because the slug is the filename and filenames in one directory are unique (the slug regex is lowercase-only, so even case-insensitive filesystems cannot produce two equal slugs).",
+        "location": "Decision points \u003e Event file format: \"Unknown keys and a duplicate slug are load errors.\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "\"Each file is `content/events/\u003cslug\u003e.md`. The slug must match `^[a-z0-9]+(-[a-z0-9]+)*$`\" and Load parses \"every `dir/*.md` file\" in a single directory. Two entries in one directory cannot have the same name, so a duplicate-slug check (and any test for it) is dead code.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The `-data` command-line flag is not requested and is not needed by the tests, which inject `Config.DataDir` directly.",
+        "location": "Units and interfaces \u003e cmd/harbor: \"the flags are `-addr` (default `:8080`) and `-data` (default `data`)\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "B10 fixes the location as `data/messages.jsonl` and B18 names only `-addr`. Testing says all tests use `t.TempDir()` through `Config.DataDir` and `cmd/harbor` is 'a manual check only'. The flag is configurability nobody asked for. Keeping `Config.DataDir` as a field is justified by the tests; exposing it as a CLI flag is not.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The dedicated 400 and 413 error pages, along with their catalog entries and handling paths, go beyond the requirements, which mention only the 404 and 500 pages.",
+        "location": "Contact form \u003e Body limit; Templates and rendering: \"The site uses it for 400, 403, 404, 413 and 500 responses\"; Key abstractions \u003e Error-page catalog",
+        "category": "yagni",
+        "external": false,
+        "evidence": "B6/B11/B15 mention only the 404 and 500 pages. The spec adds a 64 KiB MaxBytesReader with a separate 413 page, plus a separate 400 page for parse failures. A size cap is reasonable hygiene, but it needs its own status, catalog entry and branch to tell 'too large' apart from 'unparseable'. Mapping both to one 400 page would be simpler. Note that the spec's Testing section has no test for either path, which suggests they are unrequired surface.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "recoverPanic's 'response already started' branch and its header scrubbing (deleting `Cache-Control` and `Location`) are code for cases the spec itself says are practically unreachable.",
+        "location": "Middleware \u003e 3. recoverPanic",
+        "category": "yagni",
+        "external": false,
+        "evidence": "\"If the response had already started, it can only log ... Buffered rendering makes this case practically unreachable for our handlers.\" The spec also requires handlers to never write to `w` except through `render` (site.Server Must not). With buffering, no handler sets `Location` and then panics: the redirect path is `Store.Append` followed by `http.Redirect`, and the static handler's `Cache-Control` is set right before `ServeContent`. The scrubbing guards against hypothetical handlers. Recovery does need some guard against double-writing, but the 'started' tracking writer (a second wrapper instance per request) and the selective header deletion are speculative.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The plain-text fallback for when the 500 error template itself fails to execute is a defensive path for a failure that startup parsing makes very unlikely.",
+        "location": "Templates and rendering: \"If the 500 page itself fails, it writes a plain-text `500 Internal Server Error`.\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "Templates are parsed at startup in `site.New`, and a parse failure fails startup. `error.html` receives a fixed, site-built `{Status, Heading, Message}` payload from the error catalog, so a runtime execution error in it would be a programming bug that tests catch. The fallback adds a third output path to `render`, and no test listed in Testing exercises it.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Supporting `_em_` as a second emphasis syntax alongside `*em*` widens the hand-written Markdown parser and its test surface beyond what 'emphasis only; a small converter is fine' needs.",
+        "location": "Markdown subset: \"The spans are `**strong**`, `*em*`, `_em_` and `[text](url)`.\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "B5 asks for 'headings, paragraphs, links, emphasis only; a small converter is fine'. The content is site-authored (`content/events/*.md`), so one emphasis syntax is enough. `_` markers also collide with underscores inside words and URLs, which a minimal converter then has to handle or misrender. This adds parser complexity for an alternate syntax nobody requested.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The justification for the fs.FS seam rests partly on speculative future use ('if anyone ever wants it'), and its test justification is vague: the spec never names which tests use fstest.MapFS.",
+        "location": "Decision points \u003e Embedded files vs. reading from disk; Testing: \"Narrow cases use an `fstest.MapFS`.\"; Key abstractions \u003e Restraint",
+        "category": "yagni",
+        "external": false,
+        "evidence": "\"The `fs.FS` seam keeps that switch to one line if anyone ever wants it\" is speculative generality by its own wording. The Restraint section says the seam is 'already justified by the embedded-versus-`MapFS` split in tests', but Testing says site tests are 'built from `harbor.Files`' and only that 'narrow cases' use MapFS, without naming any. For the seam to be justified, at least one named test (for example events Load error cases with bad front matter, or a malformed template) must need a MapFS. That is plausible for `events.Load`, but the spec does not state it.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Rejecting unknown front-matter keys as a hard startup error is strictness the requirement does not ask for, and it adds a load-error path plus tests.",
+        "location": "Decision points \u003e Event file format: \"Unknown keys ... are load errors.\"; Testing \u003e internal/events: \"required and unknown keys\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "B4 specifies front matter of 'title, date, summary' and says nothing about other keys. Ignoring extra keys would be simpler and could not cause an outage. The spec adds an error branch and a test for it. This is minor and arguably useful as typo detection, but it is unrequested behaviour.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Splitting `contact.Normalize` out as a separate exported function from `Validate`, and putting form logic in its own package, adds public API for a three-field form whose only caller is one handler.",
+        "location": "Units and interfaces \u003e internal/contact; Key abstractions \u003e contact (module: Form, Normalize, Validate)",
+        "category": "yagni",
+        "external": false,
+        "evidence": "`Normalize(Form) Form` only 'trims surrounding whitespace from all three fields' and is always called right before `Validate` and `Store.Append` by the single contact handler. The layout creates four internal packages (markdown, events, contact, site) for about four pages. Package boundaries for markdown and events are defensible because they are pure and testable. The contact split into Form, Normalize, Validate and Store is more ceremony than a single handler-side parse-and-validate function would need.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 66,
+  "Instance": "Roast#1/RoastCoreScouts[yagni]"
+}

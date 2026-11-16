@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The demonstration does not complete. Lifecycle step 5 limits the event goroutine to PollEvent plus Sync() on resize, and step 6 / the screen module (Lifecycle line 624) say Fini makes PollEvent return nil and ends the goroutine. For the unbounded wait to hang, tcell would have to fail to release PollEvent after Fini, or Sync would have to block after Fini. The finding itself concedes 'That PollEvent will in fact block is speculative'. No step gives a spec-grounded path to a hang, and no stated requirement is contradicted. B11 (Ctrl-C exits cleanly and restores) holds as long as the library's Fini/PollEvent contract holds, and the spec deliberately orders restore, wait, then report so no Present or trace runs on a live terminal. A watchdog against a third-party library not honoring its own shutdown contract is hardening the spec does not require, and the spec scopes itself to one idempotent restore with a single teardown owner. At most an optional hardening follow-up; not a gap against the spec's requirements."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6456,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000006]/RoastPanelSeats[reproduce]"
+}

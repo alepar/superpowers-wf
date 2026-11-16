@@ -1,0 +1,59 @@
+{
+  "State": "super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "test-causality-lifecycle",
+    "findings": [
+      {
+        "claim": "TestEventGoroutinePanicRestoresThenForwards does not detect the 'restore before forward' ordering its failure message names: with Request moved before Restore in events(), the test still passes 300/300 runs, because waitDone only observes Done and the goroutine finishes Fini before the test reads the counter.",
+        "location": "internal/screen/session_test.go:226",
+        "category": "test-causality-lifecycle",
+        "external": false,
+        "evidence": "Property: the event goroutine must restore the terminal (Fini) before closing Quit.Done, so main never prints the panic trace onto a raw terminal (session.go:97-103; failure text at session_test.go:236 says 'want 1 (restore before forward)'). The test waits on q.Done() (waitDone, line 226) and then reads scr.fini (line 235). Nothing orders the Fini call relative to close(done): if Request runs first, the test goroutine wakes while the event goroutine goes on to call s.Restore(), and in practice Fini wins the race before the test's fini.Load(). Reproduced: in a detached worktree at dba8af5, I swapped session.go lines 101/102 (Request before Restore). `go test ./internal/screen -run TestEventGoroutinePanicRestoresThenForwards -count=300` returned ok, so the mutated ordering passed every run. Repair that keeps the assertion: have countingScreen.Fini record whether q.Done() was already closed when Fini ran (e.g. a non-blocking select on the Quit captured in the fixture) and assert it was not; that tests the happens-before edge directly instead of the counter's final value.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "TestEventGoroutinePanicStopsRunAndExitsNonZero (FiniCount==1 checked after Run returns) also passes when the event goroutine forwards the panic before restoring, so it does not establish the restore-before-report ordering its comment says main relies on.",
+        "location": "main_panic_test.go:58",
+        "category": "test-causality-lifecycle",
+        "external": false,
+        "evidence": "injectingPresenter.Present waits only for q.Done() (main_panic_test.go:33-37), Run then returns EndQuit, and the test reads sim.FiniCount() (line 58). With session.go's Restore/Request order reversed (same mutation as above), `go test . -run TestEventGoroutinePanicStopsRunAndExitsNonZero -count=100` returned ok, so it was reproduced. main.go:183-186 calls sess.Restore() and then exitFor, which prints the stack. That restore is a no-op under restoreOnce if the event goroutine is already inside Fini, and sync.Once.Do blocks until that call finishes, so production main is ordered either way. The gap is that the test as written cannot fail on the ordering it describes ('main restores before reporting', line 73). Repair: same as the session test: record, inside panicScreen.Fini, whether Quit.Done was already closed, and assert it was not.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "TestOtherKeysDoNotQuit's 'q' sentinel satisfies its wait whether or not the earlier 'x'/Enter keys quit, so it passes even when any rune key quits (reproduced 100/100).",
+        "location": "internal/screen/session_test.go:196",
+        "category": "test-causality-lifecycle",
+        "external": false,
+        "evidence": "Property: non-quit keys ('x', Enter) must not request quit. The test injects x, Enter, then q, waits for Done (line 197), and asserts only Reason().Kind == ReasonKey (line 198). A quit caused by 'x' also has Kind ReasonKey, and Quit keeps the first reason, so the wait and the assertion are both satisfied by the wrong event. The sentinel proves the earlier keys were consumed, as its comment says, but not that consuming them left Done open. Reproduced: in a detached worktree I changed isQuitKey's rune case to `return r != 0` (any rune quits). `go test ./internal/screen -run TestOtherKeysDoNotQuit -count=100` returned ok. Repair that keeps the assertion: use a sentinel that does not itself quit and can be observed. For example, post an EventResize after the keys and wait for countingScreen.syncs \u003e 0, which proves x and Enter were processed in order. Then assert Done is still open. Alternatively, record the key that caused the quit and assert it was 'q'.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "TestRestoreRunsFiniOnce never joins the `go s.Restore()` goroutine, so the fini==1 assertion can run before that concurrent call executes, and the 'safe from any goroutine' property is not checked for that call.",
+        "location": "internal/screen/session_test.go:208",
+        "category": "test-causality-lifecycle",
+        "external": false,
+        "evidence": "Property: Restore is idempotent and safe from any goroutine (session.go:66-67), so Fini runs exactly once even with concurrent callers. Lines 206-210: s.Restore(); s.Restore(); go s.Restore(); s.Restore(); then scr.fini.Load() is checked. No WaitGroup or channel orders the spawned goroutine before the Load. The goroutine may not have been scheduled yet, and it can even run after the test returns. The test therefore passes regardless of what a concurrent Restore does after Fini already ran. This is a proved missing prerequisite (no happens-before edge), not a reproduced failure: the current sync.Once implementation is correct. Also, the concurrent call always starts after Fini has completed synchronously, so the test never exercises two Restore calls racing to be first. Repair: start N goroutines behind a shared start barrier, have all of them call Restore, wait on a WaitGroup, then assert fini == 1.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "TestRunMainReportsEventGoroutinePanic uses a fixed 100 ms sleep in place of 'the real-clock player has started', so on a slow or loaded runner the panic can land before player.Run begins and the test passes through Run's pre-start quit check rather than the mid-playback wake it describes.",
+        "location": "main_panic_test.go:100",
+        "category": "test-causality-lifecycle",
+        "external": false,
+        "evidence": "The comment at lines 96-97 states the intent: 'panic the event goroutine shortly after the real-clock player has started'. panicHook runs at main.go:178-179, before player.Run at line 181. The injector goroutine then does time.Sleep(100ms) and InjectResize (lines 99-102). Nothing orders InjectResize after Run's first Present or after Run blocks in RealClock.SleepUntil. If the injection wins, Run returns EndQuit through its select at run.go:51-55 (or SleepUntil's pre-check), and the assertions (code != 0, \u003c 3 s, FiniCount 1, stderr) still hold. The test would then not cover a quit waking a sleeping real-clock Run, which is its distinguishing purpose next to TestEventGoroutinePanicStopsRunAndExitsNonZero (fake clock). This is source risk only: on an unloaded machine 100 ms is ample, and I did not reproduce the early path. Repair: wrap the session returned from newSession in a presenter that triggers InjectResize from its first (or Nth) Present, as injectingPresenter does. That guarantees playback started, with no sleep.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "TestRealClockQuitWakesSleep relies on a fixed 20 ms sleep to close quit after SleepUntil is blocked; if the closer runs first, SleepUntil returns through its pre-check and the test passes without exercising the blocked-select wake path.",
+        "location": "internal/player/run_test.go:188",
+        "category": "test-causality-lifecycle",
+        "external": false,
+        "evidence": "Property: a quit that closes while RealClock.SleepUntil is waiting on its timer wakes it promptly (clock.go:48-53). The test starts a goroutine that sleeps 20 ms and closes quit (lines 187-190), then calls SleepUntil(now+1h) (line 192). SleepUntil first does a non-blocking quit check (clock.go:37-41). If the test goroutine is descheduled for more than 20 ms before reaching that check, the pre-check returns false and the test passes without the timer/quit select ever running. This is source risk only, unlikely on an idle machine and not reproduced. The test does fail (hang, then timeout) when the select ignores quit and the ordering is as intended, so it detects the defect only when the scheduling falls the intended way. Repair: make the ordering explicit. For example, close quit from a goroutine that waits on a hook signalling SleepUntil has entered the select, or test the pre-check and the in-select paths as two separately-ordered cases. Do not lengthen the sleep.",
+        "kind": "ISSUE"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 2769,
+  "Instance": "RoastCode#1/RoastExtraScouts[test-causality-lifecycle]"
+}

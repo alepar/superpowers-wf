@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "GROUND: All premises verified against spec text.\n\n1. SceneFn signature (spec line 116): `type SceneFn func(t float64, w, h int, buf *CellBuffer)` \u2014 confirmed. No parameter for adjacent scene's renderer, cached frame, or any cross-scene state.\n\n2. Transition description (spec line 127): \"a 0.5 s FadeOut span that renders the outbound scene over a black overlay, then a 0.5 s FadeIn span that renders the inbound scene from black\" \u2014 confirmed. The spec says these transitions ARE SceneFns.\n\n3. scene_at(t) (spec line 125): \"returns the active span plus local time t - span.Start\" \u2014 confirmed. Returns only ONE span; no mechanism to access the adjacent span's renderer or output.\n\n4. No caching/compositing mechanism exists in the spec: \"Every frame is a pure function render(t, width, height) -\u003e Grid\" (line 74). present() swaps back/front buffers for diffing only (line 155, 266). No frame cache, no cross-scene composition, no mechanism to pass a preceding scene's rendered state.\n\n5. SceneFn \"Must not: read input, manage terminal state, call restore, or track its own clock\" (line 448) \u2014 no mention of a mechanism that would relax this for transitions.\n\nFinding's conclusion is material: the spec describes transitions (FadeOut/FadeIn) that require knowledge of an adjacent scene's content, but the SceneFn API and the architecture provide no way to deliver that knowledge. A FadeOut SceneFn cannot render \"the outbound scene over a black overlay\" because it has no reference to that scene's renderer or last frame; a FadeIn SceneFn similarly has no handle to the inbound scene's renderer for the \"from black\" reveal.\n\nSeverity: Should-fix \u2014 the core film plays correctly via instantaneous scene cuts (no formal transition requirement in B1-B6), but transitions as specified are architecturally unimplementable. Fix options: extend SceneFn signature with a prev-frame buffer reference, add frame caching in the main loop, or handle transition compositing outside SceneFn."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1350,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000001]/RoastPanelSeats[ground]"
+}

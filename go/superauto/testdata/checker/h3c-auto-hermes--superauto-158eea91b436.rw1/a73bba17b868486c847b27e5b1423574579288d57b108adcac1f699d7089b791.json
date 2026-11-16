@@ -1,0 +1,9 @@
+{
+  "State": "super-code/task/Triage",
+  "Output": {
+    "verdict": "RESOLVE"
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 4033,
+  "Instance": "Code#1/Round[h3c-ju3.17]"
+}

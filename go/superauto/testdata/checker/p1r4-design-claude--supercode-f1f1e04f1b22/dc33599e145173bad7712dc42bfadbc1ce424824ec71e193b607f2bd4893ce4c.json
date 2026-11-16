@@ -1,0 +1,10 @@
+{
+  "State": "super-code/task/Review",
+  "Output": {
+    "verdict": "CLEAN",
+    "head": "a87bdd7fdba6585feed068cdf528b909075fd223"
+  },
+  "Run": "supercode-f1f1e04f1b22",
+  "Seq": 156,
+  "Instance": "Code#1/Round[hb5-jme.1]"
+}

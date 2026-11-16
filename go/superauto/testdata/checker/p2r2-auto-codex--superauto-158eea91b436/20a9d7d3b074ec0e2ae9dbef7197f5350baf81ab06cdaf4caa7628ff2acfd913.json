@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/RoastAssembler",
+  "Output": {
+    "dir": "/var/home/alepar/AleCode/super-workflow-e2e/runs/p2r2-auto-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/records/sdd/lf2-648-plan/assembled/roast-code-idea-lanternfall-a-five-minute-space-20261114T050816-r1",
+    "exit": 2,
+    "fits": "unavailable",
+    "cause": "review input selection: dispatch-text reported 'review-inputs cannot verify captured commit e22c0b7c8084199fcda906ba4d2cc0d202b812ca'; captured commits verify in the worktree, but helper could not verify base. Selection authority unavailable."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 2520,
+  "Instance": "RoastCode#1"
+}

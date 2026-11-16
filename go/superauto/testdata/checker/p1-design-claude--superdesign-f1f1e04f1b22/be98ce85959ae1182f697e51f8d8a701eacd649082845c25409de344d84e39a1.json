@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "(b) Within contract: the spec deliberately chooses fail-fast ('Startup loading also turns malformed content into a startup error instead of a request-time 500'; 'any load error fails startup'). Content is embedded (harbor.Files) and the test plan loads the real embedded FS, so a CRLF/BOM/malformed event file is caught by go test before it can ship; this is the stated, accepted tradeoff. (d) Immaterial: the corpus is a small, author-controlled set of in-repo files, not user input; the failure is loud, names the file ('Load errors name the file'), and is a trivial fix. CRLF/BOM tolerance (trim \\r, strip BOM) is an implementation detail of a line parser, not a contract gap; the spec fixes what is valid (file starts with a --- line, key: value lines, closing ---) and says nothing permitting other shapes, so rejecting them as load errors is consistent with it. Finding itself concedes go test limits the blast radius. At most a documentation or test-case suggestion, not a confirmed gap."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1056,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f10]/RoastPanelSeats[refute]"
+}

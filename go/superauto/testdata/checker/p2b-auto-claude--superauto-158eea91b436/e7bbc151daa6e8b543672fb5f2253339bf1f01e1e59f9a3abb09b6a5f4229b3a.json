@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal premises checked against the spec. Canvas (line 159) defines Cell{Ch rune; FG, BG RGB; Bold bool} with no reverse attribute. The Murk (line 324) specifies 'a brief flash (inverse background for 0.25 s)'. Color and monochrome (lines 388-389) says mono writes every cell with the default style, so the flash can only be a BG change that mono discards. The sentence 'only glyphs and bold are drawn' is also slightly self-contradictory, since the default style carries no bold. A reverse flag would be a small addition (vt100 supports it), but the spec has none and gives no per-effect mono fallback. Materiality is low: B12 only requires degrading to mono, and the spec states mono 'loses color but not meaning' (line 96). The shot is still conveyed by a full-width '=' line moving past the Kettle, the Kettle's jink and the 'warning shot' caption. The nebula 'keeps open lanes', so the line is unlikely to be fully lost. The claims about the beam tint and the Kettle against dense nebula are speculative. Real but cosmetic: either add a Reverse cell attribute or state that the flash is color-only."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1055,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000019]/RoastPanelSeats[ground]"
+}

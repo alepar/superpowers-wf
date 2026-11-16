@@ -1,0 +1,27 @@
+{
+  "State": "super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "Design/DesignRoast.3/RoastExtraScouts/domain:terminal-rendering/RoastScoutRun#1",
+    "findings": [
+      {
+        "claim": "The color detection cascade checks NO_COLOR as step 6 after COLORTERM (step 2) and TERM-based detection (steps 3-4), so COLORTERM=truecolor or a *-256color TERN matches first and the cascade short-circuits before ever reaching the NO_COLOR check, producing color output despite NO_COLOR being set.",
+        "location": "\u00a7Colour handling, lines 300-306",
+        "category": "domain:terminal-rendering",
+        "external": true,
+        "evidence": "Spec lines 300-306 list the color detection cascade as: (1) --color flag, (2) COLORTERM truecolor/24bit, (3) Terminfo RGB or *-direct TERM, (4) *-256color TERM, (5) default 16-colour, (6) NO_COLOR or TERM=dumb. Step 1 short-circuits when set; steps 2-6 are sequential (\"in order\"). The no-color.org specification (https://no-color.org/) states: \"Command-line software which adds ANSI color to its output by default should check for a NO_COLOR environment variable that, when present and not an empty string, prevents the addition of ANSI color.\" The terminfo.dev color-detection guide (https://terminfo.dev/fundamentals/color-detection) ranks NO_COLOR as priority 2 (just below explicit flags), ahead of COLORTERM (priority 5) and TERM (priorities 6-8). Even tcell itself (tscreen.go) checks NO_COLOR as a post-cascade override after all other detection: `if os.Getenv(\"NO_COLOR\") != \"\" { t.truecolor = false; t.ncolor = 0 }`, not as a sequential step in the cascade. An implementer following the spec's cascade literally will skip the NO_COLOR check whenever COLORTERM=truecolor (set by virtually every modern terminal emulator) or a *-256color TERM is present.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The DEC 2026 probe at startup specifies a 200ms blocking read to receive the terminal's DECRPM response but does not specify which file descriptor to read from, so when stdin is not connected to the terminal (e.g., inherited from a non-terminal parent, or with --force-tty when only stdout is the terminal), the response sent to stdout is never received on stdin and the 200ms timeout blocks startup.",
+        "location": "\u00a7Terminal lifecycle, Startup step 7 \u2014 \"Probe DEC 2026: send ESC[?2026$p and read reply with 200 ms timeout.\"",
+        "category": "domain:terminal-rendering",
+        "external": true,
+        "evidence": "Spec line 335 says \"Probe DEC 2026: send ESC[?2026$p and read reply with 200 ms timeout.\" The query is sent on stdout (the terminal-facing fd) but the reply must be read from the same terminal device. The spec does not say which fd to read from. When run with --force-tty and stdout redirected to a terminal but stdin inherited from a pipe or /dev/null (e.g., `lanternfall --force-tty \u003c /dev/null`, or script-based wrappers that redirect stdin), the terminal sends the DECRPM reply on the stdout side but the probe reads from stdin which is not the terminal. The spec's own CI test (line 434) wraps the binary in `script(1)` which creates a PTY with both ends connected, but the general case is unaddressed. The DECRPM specification (https://terminalguide.namepad.de/seq/csi_sp__p_t_dollar) confirms the reply arrives on the same bidirectional channel \u2014 not on a specific inherited fd. On POSIX, reading the TTY response requires opening /dev/tty (or the TTY fd stdout is connected to), not reading from os.Stdin when it may be a pipe.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2840,
+  "Instance": "Design#1/DesignRoast#3/RoastExtraScouts[domain:terminal-rendering]"
+}

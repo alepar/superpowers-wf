@@ -1,0 +1,43 @@
+{
+  "State": "super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "concurrency-async",
+    "findings": [
+      {
+        "claim": "The event goroutine calls scr.Sync() on resize concurrently with the main goroutine's multi-call Present (Clear, many SetContent, Show), so a Sync landing mid-Present flushes a cleared or half-drawn back buffer to the terminal, producing a blank or torn frame on resize.",
+        "location": "internal/screen/session.go:116",
+        "category": "concurrency-async",
+        "external": false,
+        "evidence": "session.go:115-116 `case *tcell.EventResize: s.scr.Sync()` runs on the goroutine started at session.go:62 (`go s.events()`), while Present (session.go:78-91) runs on main's goroutine via player.Run and does `s.scr.Clear()` then a SetContent loop then `s.scr.Show()`. Nothing in Session serialises the two. tcell v2.13.10 locks each call individually (screen.go:444-448 Fill/Clear take b.Lock; tscreen.go:1072-1083 Sync takes t.Lock, then `t.cells.Invalidate(); t.draw()`), but Present's sequence is not atomic: if Sync takes the lock after Clear and before the loop finishes, it draws the blank/partial buffer with a forced full repaint. Not a memory-safety data race (tcell's per-call locks prevent that); the defect is a visible interleaving glitch confined to resize events, and the next frame (\u003c=42 ms later) repairs it. A Session-level mutex around Present and the Sync call, or posting a resize flag for the main loop to handle, would remove it.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "The signal-forwarding goroutine in run() blocks forever on `\u003c-sigs` when no signal arrives, because signal.Stop never closes the channel, so every run() invocation that reaches playback leaks one goroutine.",
+        "location": "main.go:159",
+        "category": "concurrency-async",
+        "external": false,
+        "evidence": "main.go:156-163: `sigs := make(chan os.Signal, 1); signal.Notify(...); defer signal.Stop(sigs); go func() { if s, ok := \u003c-sigs; ok { ... } }()`. signal.Stop only stops delivery; it does not close sigs, so the `ok` check is never false and the goroutine never exits on the normal/key/panic paths. In production this is harmless because main calls os.Exit right after run returns (main.go:112). The leak is real for in-process callers: main_test.go:111-134 and main_panic_test.go:86-121 call run() repeatedly in one test binary, each leaving a parked goroutine (and a captured *screen.Quit) behind. Fix: also select on a done channel closed by a defer, or close over quit.Done().",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "After the first SIGINT/SIGTERM/SIGHUP, subsequent signals are captured by signal.Notify into an already-full, no-longer-drained buffer and silently dropped, while player.Run only observes quit between frames; if the main goroutine is blocked inside Present/Show (e.g. a blocking tty write), the process can no longer be terminated by SIGTERM or SIGINT, only SIGKILL.",
+        "location": "main.go:156",
+        "category": "concurrency-async",
+        "external": false,
+        "evidence": "main.go:156-163: the forwarder goroutine reads exactly one signal and exits; Notify stays registered until the deferred signal.Stop at run's return, so the default (terminating) disposition is suppressed for the whole teardown and further signals land in the cap-1 buffer or are dropped. player.Run (internal/player/run.go:51-57) checks quit only before render/Present and inside SleepUntil; Present (session.go:78-91) ends in tcell Show(), a synchronous write to the tty that takes no cancellation. The hazard is conditional: it requires Present/Show to block (stalled pty consumer, wedged terminal emulator); under normal operation the first signal stops playback within one frame. Speculative on trigger frequency, but the 'second Ctrl-C/SIGTERM kills it' escape hatch users expect is definitely absent: a second signal is swallowed. Consider calling signal.Stop (or signal.Reset) inside the forwarder right after the first signal so a repeat signal gets default disposition.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "On the event-goroutine panic path the terminal is finalized (Restore -\u003e Fini) before quit is requested, so the main goroutine keeps calling Present on a finalized screen for up to one frame; this is safe only because tcell v2.13.10 internally no-ops Show/Sync after fini, an undocumented reliance.",
+        "location": "internal/screen/session.go:101",
+        "category": "concurrency-async",
+        "external": false,
+        "evidence": "session.go:98-103: `stack := debug.Stack(); s.Restore(); s.quit.Request(...)`. Between Restore and Request, player.Run on main (run.go:51-57) has not seen quit and may call Present -\u003e Clear/SetContent/Show. tcell tscreen.go:710-712 `func (t *tScreen) Show() { t.Lock(); if !t.fini {` guards the write, so nothing reaches the restored terminal today. The ordering itself (Fini before signalling the presenter) invites output-after-restore if the screen implementation or a future Present addition (e.g. direct escape output) does not guard on fini. Lower-impact; included for recall.",
+        "kind": "ISSUE"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 2675,
+  "Instance": "RoastCode#1/RoastCoreScouts[concurrency-async]"
+}

@@ -1,0 +1,213 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "completeness",
+    "findings": [
+      {
+        "claim": "The spec's claim that tcell Init failure is the authoritative not-a-terminal signal for stdin from /dev/null (or stdout to /dev/null) is false on Unix: tcell opens /dev/tty, not stdin/stdout, so with a controlling terminal Init succeeds and the film plays.",
+        "location": "Lifecycle, input and exit, step 1: \"/dev/null and Windows NUL are character devices and pass it, so the authoritative not-a-terminal signal is step 3's tcell failure\"; Testing, Terminal lifecycle: \"stdin from /dev/null print the ... not-a-terminal line and exit 0\"",
+        "category": "completeness",
+        "external": true,
+        "evidence": "tcell v2.13.10 (the version in go.mod) tty_unix.go:173-175: `// NewDevTty opens a /dev/tty based Tty. func NewDevTty() (Tty, error) { return NewDevTtyFromDev(\"/dev/tty\") }`, and tscreen.go NewTerminfoScreenFromTtyTerminfo: \"If the passed in tty is nil, then a reasonable default (typically /dev/tty) is presumed\". On Windows tty_win.go:273-280 opens CONIN$/CONOUT$, not the std handles. So in a normal shell, `lanternfall \u003c/dev/null` or `lanternfall \u003e/dev/null` passes the ModeCharDevice fast path (spec concedes) and tcell Init then succeeds against /dev/tty; nothing in the design yields the promised not-a-terminal exit, and the pty sweep test for stdin=/dev/null as specified cannot pass unless some other check is added. The spec needs a real tty check on the std fds (e.g. via an ioctl/GetConsoleMode, which it forbids importing x/term for) or must change the stated behavior.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: does `lanternfall \u003c/dev/null` in a real terminal exit 0 with the not-a-terminal line, or play? Cheapest test: run it under `script` with stdin redirected from /dev/null. Kill criteria: if it plays, step 1/3's not-a-terminal story and the sweep test are wrong."
+      },
+      {
+        "claim": "The spec's statement that on Windows tcell uses a console backend that does not read TERM is not true of tcell v2.13: NewScreen tries the terminfo/VT screen first on Windows, which reads TERM (defaulting to xterm-truecolor when empty).",
+        "location": "Color and monochrome: \"Empty `TERM` is passed to tcell as is. On Windows tcell uses its console backend, which does not read `TERM`, and plays in color.\"",
+        "category": "completeness",
+        "external": true,
+        "evidence": "tcell v2.13.10 screen.go:312-319: `func NewScreen() ... if s, e := NewTerminfoScreen(); s != nil { return s, nil } else if s, _ := NewConsoleScreen(); ...`; tscreen_win.go (//go:build windows) init sets `defaultTerm = \"xterm-truecolor\"` and initialize opens the tty via NewDevTty (CONIN$/CONOUT$); tscreen.go:78 `term = os.Getenv(\"TERM\")`; tscreen.go:323 branches on `runtime.GOOS == \"windows\" \u0026\u0026 os.Getenv(\"TERM\") == \"\"`. So on Windows a set TERM (e.g. Git Bash/MSYS sets TERM=xterm, or a user's TERM=vt100) selects the terminfo entry, including the padding-delay and wrong-escape hazards the spec cites as reasons never to force a TERM on Unix. The Windows color/mono and TERM behavior is therefore unspecified for the backend actually used.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The spec does not address Windows terminals whose std handles are pipes (mintty/Git Bash/MSYS2 without winpty): the ModeCharDevice fast path will report not-a-terminal there, so the 'cross-platform' program silently refuses to play in a common Windows terminal, and this limitation is not stated.",
+        "location": "Lifecycle step 1 (\"If stdout or stdin is not a terminal (... `os.File.Stat()` lacks `os.ModeCharDevice` ...)\"); Risks: \"Windows is not exercised in CI here\"",
+        "category": "completeness",
+        "external": true,
+        "evidence": "mintty (Git for Windows' default terminal) connects console programs through named pipes rather than a Windows console, which is why native console programs there report stdin is not a tty unless wrapped by winpty. A pipe handle is not FILE_TYPE_CHAR, so the stat check fails and `main` prints `not a terminal, nothing to play`. B1 asks for cross-platform; the spec neither supports nor documents this case.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "A main-goroutine panic (e.g. in film.Render or Present) bypasses the single exit sequence the spec mandates: the deferred recover restores and re-panics without waiting on EventsDone or checking quit.Panic(), so a concurrently recorded event-goroutine panic is never reported.",
+        "location": "Lifecycle step 4 (\"`defer` a `recover()` in `main` that runs `restore()` and then re-panics\") vs step 6 (\"Every exit path in `run` after the session is created goes through this one sequence (restore, wait, panic check, reason)\")",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Step 6 claims every exit path after session creation goes through restore -\u003e EventsDone wait -\u003e panic check -\u003e reason, and that a forwarded panic 'cannot be lost'. Step 4's path is an exit path after session creation that does only restore -\u003e re-panic. If both goroutines panic (e.g. a shared helper bug), the event-goroutine panic recorded via RecordPanic is dropped; the spec also doesn't say whether step 4 waits for the event goroutine before re-panicking. The two statements contradict each other.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Exit-code precedence between a completed film and a signal that arrives after player.Run returned film-end but before main reads the quit state is undefined.",
+        "location": "Lifecycle step 6: \"`main` then calls `restore()` ... waits on `sess.EventsDone()`, and only then reads the quit state ... Otherwise the process exits 0 for film end or a key quit and 128+signal for a signal\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The spec explicitly resolves the panic-after-film-end race (panic wins 'even when film end ... ended the run first') but not the signal-after-film-end race. signal.Notify stays active through restore and the EventsDone wait, so a SIGINT/SIGHUP (e.g. the terminal closing right at 5:00) can set a quit reason after Run returned film-end. Whether that exits 0 or 130/129 depends on unspecified ordering (Run's return value vs Quit.Reason()). The exit-code mapping test lists codes per reason but no precedence rule.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Quit's home is left undecided as 'in main (or screen)', but screen's event goroutine must call quit.Request and quit.RecordPanic, and Go does not allow internal/screen to import package main, so the 'in main' option is not implementable as described.",
+        "location": "Key abstractions, Quit: \"new small type in `main` (or `screen`)\"; Lifecycle step 5: \"records them with `quit.RecordPanic(value, stack)`\"",
+        "category": "completeness",
+        "external": true,
+        "evidence": "Go spec/toolchain: package main cannot be imported by other packages. The screen package's event goroutine calls Quit methods, so Quit must live in screen or a third package (or screen must take an interface/func). The package layout lists only main, canvas, film, player, screen, and the interface screen depends on is not defined.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The Quit panic interface is under-specified: RecordPanic takes (value, stack) but `Quit.Panic() (Reason, bool)` is said to return 'the recorded panic', and Reason is otherwise a key/signal enum, so how main gets the value and stack to print is undefined.",
+        "location": "Lifecycle step 5: \"`Quit.Panic() (Reason, bool)` returns the recorded panic\"; step 6: \"`main` prints its value and stack to stderr\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Reason is described as key, signal (with which signal), ReasonPanic. A Reason return cannot carry an arbitrary panic value and a []byte stack unless Reason is a struct, which the spec never defines. The tests ('exits non-zero with the panic value and stack on stderr') depend on this interface.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The exit code for a forwarded panic is specified only as 'non-zero', so the concrete value (and whether it matches the Go runtime's 2 for a main-goroutine re-panic) is undefined.",
+        "location": "Lifecycle step 6 (\"exits non-zero\"); Testing, CLI (\"non-zero for a forwarded panic\"); Unchanged behavior",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Every other end reason has an exact code (0, 130/143/129, 2 for usage). A main-goroutine panic re-panics and exits 2 via the runtime, while an event-goroutine panic exits via main with an unstated code; usage errors also exit 2, so callers cannot distinguish usage from crash if the panic code is 2.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "There is no escalation or bound on exit time once SIGINT/SIGTERM/SIGHUP are caught: if the main goroutine is blocked inside Present/Show (a write to a stalled terminal), the quit channel is closed but nothing forces exit, and repeated signals are also swallowed.",
+        "location": "Lifecycle step 2 (\"`signal.Notify` for SIGINT, SIGTERM and SIGHUP ... A signal closes the quit channel\"); Testing (\"Closing the quit channel stops the loop promptly\")",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Catching all three signals removes their default kill disposition. The loop observes quit only between frames and during SleepUntil; a blocking write in Show is not interruptible by the quit channel. The spec defines no second-signal hard exit, timeout, or the meaning of 'promptly' under a blocked Present. Only SIGKILL then ends the process, leaving the terminal unrestored.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Job control is not addressed: SIGTSTP/SIGSTOP and SIGCONT are not handled, and the monotonic clock keeps running while stopped, so on resume the film jumps ahead (or ends) with no repaint/re-raw-mode step specified.",
+        "location": "Lifecycle, input and exit (signals list: SIGINT, SIGTERM, SIGHUP only); Resize and small terminals",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The only signals handled are SIGINT/SIGTERM/SIGHUP; Ctrl-Z arrives as a key in raw mode and is ignored ('No other input is acted on'), but `kill -STOP`/`kill -TSTP` from another shell still stops the process with the terminal in raw mode and alternate screen. On SIGCONT no Sync/full repaint or terminal-mode re-assertion is specified. Whether this is an accepted non-goal is not stated.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec claims mono fades are expressed by glyphs thinning out, but no scene specifies any glyph-based fade; the title, crawl, closing-card and 'fade to black' fades are all color-only, so in mono they are simply absent (text pops in/out at full intensity).",
+        "location": "Canvas, Background: \"mono fades are expressed by glyphs thinning out, not by color\"; Title card: \"Its color ramps from black to warm amber\"; Close: \"closing card ... with fades\"; Crawl: \"In monochrome the fade is lost\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The presenter in mono 'writes every cell with the default style, so only glyphs and bold are drawn'. A cell faded to black FG on the explicit black BG is invisible in color but is drawn at default foreground in mono. Title card glyphs at t=0 (fully black in color) therefore appear at full brightness in mono; the crawl's 42-44 s fade and close's fades likewise. No per-scene glyph-thinning rule exists to back the Background section's claim, and no test asserts mono fade behavior.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The near-miss 'inverse background' flash has no representation in the Cell model and is lost in mono: Cell has only Ch, FG, BG and Bold (no Reverse attribute), and mono ignores BG.",
+        "location": "Canvas: \"`Cell{Ch rune; FG, BG RGB; Bold bool}`\"; The Murk: \"a brief flash (inverse background for 0.25 s)\"; Color and monochrome: \"only glyphs and bold are drawn\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "In color the flash can be done by BG color, but in mono the presenter writes default style ignoring colors, so the flash disappears entirely, contradicting 'the monochrome path loses color but not meaning' (Main challenges). A Reverse attribute (supported by tcell styles) is not in the Cell type.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Starfield motion parameters are undefined and the stated 'slow speed-up into the cut' is incompatible with the given closed form z = 1 - frac((1 - z0) + speed*\u03c4), which assumes constant speed.",
+        "location": "Starfield and flyby, Stars: \"`z = 1 - frac((1 - z0) + speed*\u03c4)` mapped into `(zNear, 1]`\"; Ships: \"The remaining time is stars alone with a slow speed-up into the cut.\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "`speed` and `zNear` are never given values. A time-varying speed must enter as its integral (phase = \u222bspeed d\u03c4), not speed*\u03c4; substituting speed(\u03c4)*\u03c4 makes stars jump or reverse. The mapping of z into (zNear,1] is also unspecified (affine? clamp?), and it matters because sx = w/2 + x/z*w/2 divides by z.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The Lanternfall scene's content is unspecified for parts of its 80 s span: the beam sweep ends at 75 s and the hunters exit by 62 s, with no state given for the beam after 75 s or for 78-80 s, and 'the stars behind it brighten' references a star background the scene never defines.",
+        "location": "Lanternfall (3:00-4:20), Timeline (local): \"42\u201375 s: the beam sweeps\"; \"66\u201378 s: the caption ...\"; \"the stars behind it brighten\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The span is 80 s (3:00-4:20). After 75 s the beam's state (steady, off, held at last angle) is not stated; 78-80 s has no listed content. No starfield/background is listed for this scene (only Pell, tower, Kettle, sparks, beam, hunters, caption), so which stars brighten is undefined.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Draw order and overlap rules are unspecified for the Lanternfall scene: the beam wedge 'across the whole screen' versus Pell's disc, tower, Kettle, hunters and the caption, and the caption's row is not given (no caption band is reserved, unlike the Murk).",
+        "location": "Lanternfall: \"Cells inside the wedge get a `/`, `-` or `\\` glyph\"; \"66\u201378 s: the caption 'The lantern of Pell burns again.' is shown.\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The Murk received an explicit caption-band and sprite-clamp rule after a bug (Kettle bottom row lost at 80x24); the Lanternfall scene, which also overlays a caption on moving geometry (beam sweeping 42-75 s overlapping caption 66-75 s), has no comparable rule. Whether the beam overwrites the caption, hunters or disc glyphs determines goldens and legibility, especially in mono where tint is lost.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Sprites use 'space is transparent', so over the Murk's dense nebula field the background glyphs show through every interior space of the Kettle sprite; the spec gives no mask/backing rule, which in mono (no color to separate layers) risks an illegible ship.",
+        "location": "Canvas: \"`Sprite(x, y, lines []string, fg)`, where space is transparent\"; The Murk, Nebula: \"mapped to the density ramp ` .:-=+*#`\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The nebula fills cells with ramp glyphs including `-`, `=`, `+`, `*`, `#`, which are also the shapes used for ships, the shot (`=`) and sparks (`*`). 'Thresholding keeps open lanes' does not guarantee the Kettle's weave y = h/2 + A\u00b7sin(\u03c9\u03c4) stays inside a lane (A, \u03c9 and lane positions are unspecified). Legibility in mono is asserted ('every scene stays legible') but not designed for.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "A resize during the crawl changes the scroll speed v = R/Tread (R depends on h), so s(t) = v*local jumps discontinuously and the crawl skips forward or back by many text lines; the spec doesn't acknowledge or specify this behavior.",
+        "location": "Crawl: \"`v = R / Tread`\"; \"`s(t) = v * local`\"; Resize: \"the next `Render` uses the new `w,h`\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "At local 10 s, 80x24 (R=19) gives s = 15.8 lines; 120x40 (R=31) gives s = 25.8 lines. Resizing mid-crawl therefore jumps the visible text by ~10 lines (or rewinds when shrinking), and the derived zFar also changes. The reading-budget guarantee (each line \u226512 s in the near band) is only stated for a fixed size.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The cross-architecture determinism rule lists the computations it covers (crawl, starfield projection, value-noise thresholds, Pell disc and beam) but omits other float paths that feed cell rounding: eased sprite paths, the Murk weave A\u00b7sin(\u03c9\u03c4), the credits roll position, and the title/close fade ramps.",
+        "location": "Crawl section: \"The same rule applies to the starfield projection, the value-noise thresholds and the Pell disc and beam geometry.\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The rule exists because the Go spec permits fused multiply-add and arm64 fuses. Sprite positions on 'an eased path', the weave `y = h/2 + A\u00b7sin(\u03c9\u03c4)`, and constant-speed credits all compute float products that are then rounded to a row/column and appear in goldens. Whether FMA would actually flip any of these cells is speculative; the gap is that the spec's enumerated scope doesn't include them.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The claim that the float64 rounding sweep changes no existing golden is asserted, not verified, and the spec does not say goldens are checked on a fusing architecture (arm64) at all.",
+        "location": "Unchanged behavior: \"Existing golden frame contents stay byte-identical; the float64 rounding sweep changes none\"",
+        "category": "completeness",
+        "external": true,
+        "evidence": "Go spec (Arithmetic operators): 'An implementation may combine multiple floating-point operations into a single fused operation ... An explicit floating-point type conversion rounds to the precision of the target type.' Goldens generated on amd64 (default GOAMD64=v1, no FMA) are unaffected by adding conversions there, but the point of the sweep is arm64, where unconverted code could already have differed; the spec's Testing section names no arm64 run, so cross-arch golden equality remains unverified. Separately, math library functions used for easing/oscillation (math.Sin etc.) are not covered by the conversion rule.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: do all goldens match when tests run as GOARCH=arm64? Cheapest test: `GOARCH=arm64 go test ./internal/film/...` under qemu-user or on an arm64 runner. Kill criteria: any golden differs."
+      },
+      {
+        "claim": "The CLI spec doesn't define behavior for -h/--help, positional arguments, or `--seek` combined with `--duration`.",
+        "location": "CLI: \"`lanternfall --seek mm:ss` ...\"; \"`lanternfall --duration` prints `5:00` ...\"; \"Flags use the standard `flag` package.\"",
+        "category": "completeness",
+        "external": true,
+        "evidence": "With the standard flag package, -h/-help is handled implicitly (ErrHelp; with ExitOnError it exits 0 after printing usage, with ContinueOnError the caller decides), and trailing non-flag arguments are left in fs.Args() and silently ignored unless checked. The spec says invalid seek 'prints usage to stderr and exits 2' but is silent on these cases; `--duration --seek 4:00` precedence (print 5:00? remaining time? reject?) is also unstated.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "No non-functional budget is stated for render cost or output bandwidth at large sizes or over slow links (SSH), even though several scenes change most cells every frame, defeating tcell's diffing.",
+        "location": "Key decisions: \"renders at 24 fps\"; Terminal library: \"cell diffing with a single buffered write per `Show()`\"; The Murk nebula (drifting every frame); Lanternfall beam (whole-screen wedge)",
+        "category": "completeness",
+        "external": false,
+        "evidence": "A drifting value-noise field and a full-screen sweeping beam rewrite most cells each frame; with truecolor SGR per cell (~15-20 bytes) a 200x60 frame is on the order of 200 KB, ~5 MB/s at 24 fps. The design tolerates slowness by dropping frames, but no maximum size, per-frame CPU budget or bandwidth target is given, and a slow write also delays quit handling (see blocked-Present finding). Resize test covers 200x60 for panics only.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The credits roll's speed and extent are undefined relative to terminal height: lines 'roll upward at constant speed' over 10\u201338 s, but whether they enter from the bottom and fully clear the top by 38 s at every h is not specified.",
+        "location": "Close (4:20\u20135:00): \"10\u201338 s: credits roll upward at constant speed, centered\"; \"38\u201340 s: black.\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "To traverse h + (number of credit lines) rows in 28 s the speed must depend on h; a fixed speed either leaves credits on screen at 38 s on tall terminals (then a hard cut to black) or finishes early on short ones. Spacing between the 7 credit lines is also unspecified.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The crawl's 42\u201344 s 'fades to black' has no defined subject or formula: by construction the last line passes the far cutoff at 42 s, so nothing is drawn after 42 s, and b(y) is purely depth-based with no time term.",
+        "location": "Crawl, Far cutoff: \"The last line (index N-1) must pass the cutoff at local 42 s ... From 42 s to 44 s (the span's end) the crawl fades to black.\"; tests: \"from 42 s to 44 s brightness falls to 0\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "If all lines are beyond zFar at 42 s, every row is blank and there is nothing to fade; the test 'brightness falls to 0' is then vacuous. Either a global time fade multiplier is intended (not specified) or the sentence is redundant; implementers cannot tell which.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "At 80x24 the Pell disc spans rows 2\u201322, leaving two rows above the rim, but the tower sprite's size and rim position are unspecified, so whether the tower (and the docked Kettle 'merging into the tower') fits without clipping at the minimum size is undetermined.",
+        "location": "Lanternfall, Pell: \"`r = min(h/2 - 2, w/8)` ... 21 rows by 41 columns at 80x24\"; \"A tower sprite stands on its rim\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "cy = h/2 = 12, r = min(10, 10) = 10, so the disc occupies rows 2..22. If the tower stands at the top of the rim, it has rows 0\u20131 only; the spec gives neither the tower's height nor its angle on the rim ('the tower's place on the rim' in corrected space). Clipping is silent, so a cut-off tower would pass resize-safety tests unnoticed.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "In the Murk, the source of the 'hunter's shot' is undefined: the scene's choreography never places the hunters on screen, and the shot line's row, extent and direction are only loosely given.",
+        "location": "The Murk, Choreography: \"Near miss, local 26\u201332 s: a hunter's shot, a line of `=` across the screen, passes one row above the Kettle\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The Murk lists only the nebula, the Kettle and captions; hunters appear in the starfield (gone by 38 s) and Lanternfall (from 44 s). Whether the hunters appear in the Murk, and where the shot originates, is unspecified; with the Kettle clamped near the caption band, 'one row above' is the only placement rule.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 5968,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastCoreScouts[completeness]"
+}

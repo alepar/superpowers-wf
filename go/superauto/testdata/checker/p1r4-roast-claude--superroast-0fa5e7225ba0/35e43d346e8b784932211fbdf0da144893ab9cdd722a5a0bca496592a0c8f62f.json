@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "External fact verified by fetching https://raw.githubusercontent.com/golang/go/master/src/net/http/fs.go: serveContent's default branch after parseRange does `serveError(w, err.Error(), StatusRequestedRangeNotSatisfiable)`; serveError deletes Cache-Control/Etag/Last-Modified etc. and ends with `Error(w, text, code)` (http.Error, text/plain). Seek/size failures also call serveError with 500/416. Spec walk-through: (1) Static files section (l.315-323) serves found files with http.ServeContent 'which ... handles ranges and conditional requests' and justifies a custom handler because FileServerFS 'bypass the site's error page' and 'no plain-text 404s'. (2) Error-page catalog (l.443-445) lists only 400/403/404/413/500 and says 'Must not: be bypassed. No http.Error, http.NotFound or mux default reaches the client; ... the static handler ... call the helper'; l.486 repeats 'code never calls http.Error'; l.186 says 'every error response stays inside the layout'. (3) Request GET /static/site.css with Range: bytes=999999- passes the middleware, the static handler finds the file, ServeContent returns a plain-text 416 outside the layout, and the 416 is not in the catalog. Spec never mentions wrapping the ResponseWriter or stripping Range, so the gap is real and contradicts the spec's own stated error-page invariant. Impact is small: security headers still apply (middleware wraps all), the idea text only requires layout for 404/500 and unknown slugs, and it needs a crafted Range request. Fix: drop Range (or use http.ServeContent only without Range header) / add a 416 catalog entry via an interposed writer, or soften the invariant."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 515,
+  "Instance": "Roast#1/RoastJudges[f000000009]/RoastPanelSeats[reproduce]"
+}

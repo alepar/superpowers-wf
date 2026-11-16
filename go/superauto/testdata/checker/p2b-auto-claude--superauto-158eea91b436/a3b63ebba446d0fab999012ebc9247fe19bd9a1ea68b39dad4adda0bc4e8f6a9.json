@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The demonstration cannot reach a stated requirement. The spec does delegate palette reduction to tcell ('Color and monochrome': 'tcell downsamples our RGB'; 'Considered: our own 256-color quantizer. tcell already does it.') and tests color only on canvas RGB (Testing: 'Colors are asserted by targeted unit tests rather than in goldens'). But the requirement baseline (B1-B15) contains no requirement on the appearance of fades or tints at 8/16/256 colors. The only color requirement is B12: work without color by degrading to monochrome, which the spec handles with an explicit mono mode. B4's 'lines narrow and fade' is satisfied on the canvas; the spec states that even in mono 'the fade is lost but the narrowing and the far cutoff remain, which is enough to read' the scene, and that 'all art is ASCII glyphs chosen by density and shape, every scene stays legible.' Legibility is carried by glyphs, so a low-color step function or a dim tint snapping to black or grey only degrades decoration, and the spec already accepts the equivalent loss in mono. The finding's own evidence admits the downsampling result is unverified ('how a given tcell version quantizes isn't verified'), and the story ends at 'looks less smooth', not at any B-requirement or contract. This is a polish and test-coverage preference against a stricter imagined system, not a gap against the spec's stated scope. Optional follow-up: eyeball the film once under TERM=xterm (8 colors) and TERM=xterm-256color."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1050,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000018]/RoastPanelSeats[reproduce]"
+}

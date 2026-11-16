@@ -1,0 +1,10 @@
+{
+  "State": "super-design/CoverageDisposition",
+  "Output": {
+    "treeChanged": false,
+    "degraded": false
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 190,
+  "Instance": "Design#1"
+}

@@ -1,0 +1,85 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "domain:realtime",
+    "findings": [
+      {
+        "claim": "Every exit path (film end at 5:00, q/Esc/Ctrl-C, SIGINT/SIGTERM/SIGHUP) depends on player.Run getting back to its loop check, but Present calls tcell Show(), which does a blocking terminal write with no timeout. If the terminal stops reading, the process can stay up past 5:00, and because signal.Notify has taken over SIGINT/SIGTERM, those signals no longer terminate it.",
+        "location": "Lifecycle, input and exit steps 2 and 6; Timing and the player loop; Data flow ('presenter.Present(canvas) (copy cells to tcell, one Show())')",
+        "category": "domain:realtime",
+        "external": true,
+        "evidence": "The spec says 'A signal closes the quit channel' and 'The loop exits on film end or quit'. The loop checks quit only between frames, and SleepUntil wakes early on quit only while it is sleeping, not while it is inside Present. tcell v2.9.0 tscreen.go Show() takes t.Lock() and calls draw(), which ends with `_, _ = t.buf.WriteTo(t.tty)`. The file has no write deadline or timeout (https://raw.githubusercontent.com/gdamore/tcell/v2.9.0/tscreen.go). Writes to a tty block when the reader stalls, for example an SSH connection stalling, or a tmux/screen client that is not draining output. In that case Present never returns, so quit is never observed and the 5:00 deadline is never checked. Because SIGINT/SIGTERM/SIGHUP are captured by signal.Notify, their default terminate action is gone. restore()/Fini also writes to the same tty, so teardown can block in the same way. The spec has no watchdog, write deadline, or 'second signal forces exit' fallback, and B9's 'The film ends on schedule' depends on the write path never stalling.",
+        "kind": "GAP",
+        "spike": "Question: does a blocked tty write keep lanternfall alive past 5:00 and past SIGTERM? Cheapest test: run it under a pty whose master side stops reading (a small Go/Python harness that opens a pty and never reads after the first KB), then send SIGTERM after 5 s and check whether the process exits. Kill criteria: if the process is still alive 5 s after SIGTERM, a write timeout or forced-exit fallback (a second signal, or a timer after the quit request, calls os.Exit after a best-effort restore) is required."
+      },
+      {
+        "claim": "As written, the stall test's assertion that 'no two consecutive frames are closer than one period apart' contradicts the deadline loop. The loop resyncs to the absolute grid start+n*period, so the frame after a stall lands on the next grid point, which is less than one period after the post-stall frame unless the stall is an exact multiple of period. With period = 1s/24 truncated to 41666666 ns, the spec's own 1 s example is 24 periods plus 16 ns, so the gap comes out 16 ns short.",
+        "location": "Testing, 'Player with a fake clock', third bullet; Timing and the player loop pseudo-code ('n = max(n+1, floor((t-seek)/period) + 1)', 'period = 1s/24')",
+        "category": "domain:realtime",
+        "external": false,
+        "evidence": "Take the fake clock at grid point t_k = k*p with p = time.Second/24 = 41666666 ns (integer Duration division). Present stalls 1 s, so the next sleep target (k+1)p is already past and frame k+1 is sampled immediately at t = k*p + 1 s. Then n = max(k+2, floor((k*p+1s)/p)+1) = k+25, because 1 s/p = 24.0000004. The next frame is at (k+25)p = k*p + 1 s + p - 16 ns, so the gap between frames k+1 and k+2 is p - 16 ns, which is less than one period. For a stall that is not near a multiple of p, such as 1.01 s, the gap is about 31.7 ms against p = 41.7 ms. The test as specified therefore fails against the loop the spec says must not change ('Unchanged behavior: player.Run's deadline loop and skip rule'). Either the assertion has to become 'consecutive presented t values lie on distinct grid slots / gap \u003e= 0 and the post-stall frame is followed by the next grid deadline', or the loop has to change.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "On Unix, stdin redirected from /dev/null does not make tcell fail, because tcell opens /dev/tty rather than stdin. Under a pty, the 'stdin from /dev/null' run passes the step-1 fast path (/dev/null is a character device, as the spec itself notes) and then initialises and plays the film. That contradicts both the spec's claim that 'the authoritative not-a-terminal signal is step 3's tcell failure' and its pty test expecting a not-a-terminal line, exit 0 and no escape sequences.",
+        "location": "Lifecycle, input and exit step 1 ('/dev/null and Windows NUL are character devices and pass it, so the authoritative not-a-terminal signal is step 3's tcell failure'); Testing, 'Terminal lifecycle (pty, integration sweep)' and 'CLI ... stdin from /dev/null'",
+        "category": "domain:realtime",
+        "external": true,
+        "evidence": "tcell's Unix initialisation uses NewDevTty() when no tty is supplied, and `func NewDevTty() (Tty, error) { return NewDevTtyFromDev(\"/dev/tty\") }` (Debian source of tcell v2.9.0 tty_unix.go / tscreen_unix.go: https://sources.debian.org/src/golang-github-gdamore-tcell.v2/2.9.0-1/tty_unix.go, https://sources.debian.org/src/golang-github-gdamore-tcell.v2/2.9.0-1/tscreen_unix.go). /dev/tty resolves to the controlling terminal regardless of fd 0, so under `script` or a real terminal, Init succeeds with stdin=/dev/null. The spec's step 1 uses os.ModeCharDevice, which /dev/null satisfies. Nothing in the spec then rejects this case, so the expected 'not-a-terminal' outcome does not hold unless the check uses an isatty-equivalent, or a tty built from stdin/stdout is passed to tcell.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: does `lanternfall \u003c/dev/null` under `script -qc` play or exit? Cheapest test: a 20-line tcell program calling NewScreen()+Init() with stdin=/dev/null inside `script`. Kill criteria: if Init succeeds, step 1 and the pty/CLI test expectations must be redesigned."
+      },
+      {
+        "claim": "The design assumes tcell's single buffered write per Show() prevents tearing. tcell v2 does not emit DEC 2026 synchronized output, and a buffered WriteTo does not make the terminal render the frame atomically, so the scenes that change most cells every frame (nebula, starfield, beam sweep, crawl) can show partial frames or flicker, especially over SSH or tmux.",
+        "location": "Terminal library ('DEC 2026 synchronized output is not a requirement. We rely on tcell's one-write-per-Show()'); Risks and follow-ups first bullet",
+        "category": "domain:realtime",
+        "external": true,
+        "evidence": "tcell v2.9.0 tscreen.go does not contain '2026'. draw() buffers into t.buf and calls t.buf.WriteTo(t.tty), which is not guaranteed to be a single syscall (https://raw.githubusercontent.com/gdamore/tcell/v2.9.0/tscreen.go). Contour's synchronized-output spec and Ghostty's docs describe mode 2026 as the mechanism that stops terminals from rendering partially-received updates, which otherwise show as tearing or flicker (https://github.com/contour-terminal/vt-extensions/blob/master/synchronized-output.md, https://ghostty.org/docs/help/synchronized-output). B10 forbids garbling on resize, and the film's look depends on full-screen motion. The spec treats tear-free output as given rather than verified, and the risk entry only asks whether tcell 'emits DEC 2026'. It has no fallback, such as emitting 2026 around Show itself when DECRQM reports support.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The spec has no output-bandwidth or per-frame byte budget for the full-screen color scenes at large terminal sizes. Frame rate and quit responsiveness on slow links (SSH, Windows console, tmux) are therefore unbounded and untested.",
+        "location": "absent (Timing and the player loop; Color and monochrome; Testing)",
+        "category": "domain:realtime",
+        "external": false,
+        "evidence": "The nebula ('value-noise field ... drifting with \u03c4', teal and magenta tints), the starfield (300 moving stars with depth brightness) and the beam sweep ('the stars behind it brighten') change a large fraction of cells every frame, each with a truecolor or downsampled style. tcell diffing does not help when most cells change. The spec does not say how many bytes per frame a 200x60 nebula frame produces, what frame rate is expected over a typical SSH link, or how slow Present may get before quit latency (bounded below by Present duration, since quit is checked only between frames) becomes noticeable. The only slow-presenter test is a fake 200 ms one that checks the end time, not the bytes emitted. This is an unquantified risk; the actual magnitude is speculative until measured.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Because frames are point samples of film time, short-lived visual events can be skipped entirely when the terminal drops frames, and the spec defines no minimum on-screen guarantee for them. Examples are the 0.25 s inverse flash, the flickering repair sparks and the brief near-miss shot.",
+        "location": "The Murk, 'Near miss, local 26\u201332 s ... a brief flash (inverse background for 0.25 s)'; Lanternfall, '25\u201338 s: repair sparks, flickering'; Timing ('a slow Present just lowers the frame rate')",
+        "category": "domain:realtime",
+        "external": false,
+        "evidence": "The loop renders Render(t) at whatever t it samples and skips missed deadlines. The spec's own slow-presenter test uses 200 ms per Present, which is about 5 fps. At that rate a 0.25 s flash overlaps at most one or two samples and can fall between them, and the near-miss shot line, if it is a short-lived element, can be missed the same way. B6 asks for 'a near miss', and the spec relies on these events to carry story beats. It does not latch events (for example 'show the flash on the first frame at or after 26 s for at least one frame'), and no test checks visibility under frame drops.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The starfield's closed-form position `z = 1 - frac((1 - z0) + speed*\u03c4)` combined with 'a slow speed-up into the cut' only works if the phase is the time integral of speed. The spec does not say so. It also leaves zNear and the per-frame screen displacement unbounded, so near stars can jump many cells per frame (temporal aliasing or strobing), and they teleport when frac wraps.",
+        "location": "Starfield and flyby, 'Stars' paragraph and 'The remaining time is stars alone with a slow speed-up into the cut'",
+        "category": "domain:realtime",
+        "external": false,
+        "evidence": "If speed becomes speed(\u03c4) and is substituted directly into speed*\u03c4, the apparent velocity is speed(\u03c4) + speed'(\u03c4)\u00b7\u03c4. At \u03c4 around 40\u201360 s even a small ramp multiplies the effective velocity by a large factor, and any non-monotonic easing can make stars reverse. With projection sx = w/2 + x/z\u00b7w/2, screen velocity grows as 1/z\u00b2, so for a small or unspecified zNear the near stars move tens of cells between 24 fps samples, and more at reduced frame rates. The spec says zNear only appears as '(zNear, 1]' without a value and sets no cap on per-frame displacement or streak rendering. Determinism tests compare equality, so they would not catch either issue.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec does not state the concurrency contract between the event goroutine's Sync() on EventResize and the player goroutine's Size()/Present()/Show(). A resize that lands between Size() and Show() presents a canvas laid out for the old size, and a drag-resize storm triggers one full Sync() repaint per event with no coalescing.",
+        "location": "Resize and small terminals ('A tcell EventResize triggers screen.Sync() ... the next Render uses the new w,h'); Lifecycle step 5",
+        "category": "domain:realtime",
+        "external": true,
+        "evidence": "In tcell v2.9.0 both Show() and Sync() take t.Lock(), so individual calls are serialised (https://raw.githubusercontent.com/gdamore/tcell/v2.9.0/tscreen.go). Present, however, is a sequence of SetContent calls plus Show(), so it is not atomic against a Sync() issued from the other goroutine. Show() also calls t.resize() itself. The spec reads w,h once per frame ('w,h = presenter.Size() this frame'). A resize mid-frame therefore yields one frame clipped to, or misplaced in, the new size, and Sync() repaints the stale back buffer at the new geometry. Whether that counts as 'garble' under B10 is not argued. The presenter test covers only 'a Present after a size change does not panic', not a resize during Present, and not a burst of resize events.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The spec does not handle SIGTSTP/SIGCONT or host suspend. An external stop (kill -TSTP or -STOP) leaves the terminal in raw mode on the alternate screen, and after resume the monotonic-clock film jumps ahead. Host sleep may or may not count toward film time depending on the OS's monotonic clock, so B3's 'measured from first frame to exit' can be exceeded.",
+        "location": "Lifecycle, input and exit step 2 (only SIGINT, SIGTERM, SIGHUP); Timing ('Now() ... monotonic, from time.Since(processStart)')",
+        "category": "domain:realtime",
+        "external": true,
+        "evidence": "In raw mode Ctrl-Z arrives as a key and is ignored, so only external job-control signals apply. The spec does not install a SIGTSTP handler that restores the terminal before stopping and re-initialises it on SIGCONT, which tcell exposes as Suspend/Resume. If a shell regains the terminal while the program is stopped, the user is left with a raw, alternate-screen tty. Separately, whether Go's monotonic clock advances during system suspend differs by platform (Linux CLOCK_MONOTONIC excludes suspend time). A laptop sleeping mid-film therefore makes wall runtime exceed 300 s with no stated behaviour. The resume side of this is partly speculative and unverified here; the absence of any SIGTSTP/SIGCONT handling is verifiable from the spec text.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 5998,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastExtraScouts[domain:realtime]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The demonstration does not reach a stated requirement. (1) Interactive Ctrl-Z: the spec runs tcell in raw mode where the Ctrl-Z key is delivered as a key event, not SIGTSTP; Lifecycle step 5 says no other input is acted on, so it is ignored and no suspend occurs. Only an external kill -STOP/SIGTSTP stops the process, which no requirement (B1-B14) covers; B11 only demands clean restore on exit and the spec's exit paths (q/Esc/Ctrl-C, SIGINT/SIGTERM/SIGHUP, panic, film end) all do. (2) Wall-clock jump after resume: B9 (spec line 63) explicitly mandates 'what is on screen is a function of elapsed monotonic time ... The film ends on schedule', and the Timing section defines t = now - start + seek. Skipping ahead or ending early after a stop is the specified behavior, not a contradiction; B3's runtime is stated for an uninterrupted run. The finding itself concedes 'may be acceptable under B9' and that shell tty-mode behavior is unverified. (3) Platform clock difference (sleep suspend) is likewise a consequence of B9 and outside the requirements. At most an unstated non-goal; no stated requirement is violated, so not material."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1067,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000020]/RoastPanelSeats[reproduce]"
+}

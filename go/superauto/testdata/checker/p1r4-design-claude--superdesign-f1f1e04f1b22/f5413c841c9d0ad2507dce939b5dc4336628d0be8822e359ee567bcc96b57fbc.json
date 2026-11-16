@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal/structural, verified against the spec text. Failure story: (1) Repository layout requires at least four sample files in content/events/*.md. (2) Configuration and startup says site.New returns an error on a malformed event file (missing title/date or unparsable date), and a missing -content dir is a startup error, so main exits non-zero. (3) Testing lists events tests on inline cases, site tests on a t.TempDir() fixture, and no test for cmd/harbor. It rejects go-run end-to-end tests and names no substitute. So nothing in the Testing section loads the shipped samples or the default -content/-addr wiring. (4) A typo in one shipped sample's date, or a wrong default content path, makes `go run ./cmd/harbor -addr :8080` exit non-zero, contradicting B18 (serves all pages), while every listed test stays green and Done-means is satisfied on paper. The gap is real. It is low impact: it needs a defect in spec-mandated shipped data or the flag default, a manual run catches it, and a test that calls events.Load on ../../content/events costs a few lines and no port. Hence Nit, not Should-fix."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1003,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000015]/RoastPanelSeats[reproduce]"
+}

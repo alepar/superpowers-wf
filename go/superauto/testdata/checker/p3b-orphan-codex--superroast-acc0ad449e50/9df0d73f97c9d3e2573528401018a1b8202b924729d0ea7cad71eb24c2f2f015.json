@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The entire named spec was read. Buffer/Methods defines only lowercase new, resize, get, set, fill and clear; Cell type defines lowercase ch, fg and bg. File layout places their definitions and implementation under lanternfall/render and describes render.t as an imported seam contract used by Player. Key abstractions/Buffer requires creation by Player via new(), resizing via resize(), clearing via clear(), and direct ColorMode reads of cell.fg/cell.bg with no accessor. Integration with the player loop concretely requires back_buffer.resize(w,h) at step 4 and emission using cell.fg, cell.bg and cell.ch at step 7. Failure story: implement the named Go methods/fields in the render package; an importing Player cannot invoke resize/clear/get, and its output builder cannot read those Cell fields, so it cannot execute the specified resize, scene-cut clearing and emission contract. The spec supplies neither exported equivalents nor accessors; Methods not provided even insists get/set are the single pair. The pub annotations express intended visibility but do not define any Go translation that makes these lowercase names accessible. This is a small but material interface correction rather than an accepted tradeoff: exported New/Resize/Get/Set/Fill/Clear and exported Cell fields (or explicit accessors) must be specified. External grounding fetched https://go.dev/ref/spec#Exported_identifiers: an export condition is that \u201cthe first character of the identifier's name is a Unicode uppercase letter\u201d; it also states \u201cAll other identifiers are not exported.\u201d This applies to the documented method and field names. Severity Should-fix because correcting visibility is straightforward, but the published seam cannot be implemented across the stated import boundary as written."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 463,
+  "Instance": "Roast#1/RoastJudges[f000000007]/RoastPanelSeats[reproduce]"
+}

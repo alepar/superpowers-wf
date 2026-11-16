@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal premises hold: spec 'CSRF protection' section (lines ~310-322) uses a naive double-submit cookie (Path=/contact, HttpOnly, SameSite=Strict, no Secure because plain HTTP) and rejects HMAC 'for no added protection at this scope'; the spec states no threat model for cookie injection (grep for threat/subdomain/attacker/Origin/Sec-Fetch found nothing). External premise grounded: fetched https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html - 'The Naive Double-Submit Cookie pattern is bypassable by an attacker who can write cookies on the target domain'; lists 'plaintext-HTTP cookie injection on a non-__Host- cookie' as a bypass; __Host- must be Secure. But the same sheet says 'Simply signing tokens without session binding provides minimal protection', and this site has no sessions, so the spec's 'no added protection' claim is largely right for HMAC. B16 explicitly permits 'a double-submit token', SameSite=Strict mitigates, and a plain-HTTP network attacker is out of scope for a fictional bookshop contact form. Residual real gap is only that the assumption (no cookie-writing attacker) and the option of an Origin/Sec-Fetch-Site check are unstated: a one-line documentation fix, not a design defect."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 517,
+  "Instance": "Roast#1/RoastJudges[f000000009]/RoastPanelSeats[ground]"
+}

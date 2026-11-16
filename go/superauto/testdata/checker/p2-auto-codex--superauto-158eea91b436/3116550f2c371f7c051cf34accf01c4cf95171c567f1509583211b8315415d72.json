@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Read the entire named spec and searched for partial/completed/attempted mutations, restoration, initialization, short writes, cursor and alternate-screen mechanisms. Line 180 explicitly says partial initialization unwinds only completed steps; Session owns completed setup steps (250) and restores completed mutations (254). Lines 172 and 263 explicitly recognize short writes and partially written output. Nothing defines whether setup control operations are separate tracked steps, whether accepted prefixes update ownership before an error, or whether possibly applied operations receive conservative inverses. The lifecycle acceptance at 197 requires partial setup restoration generally, but does not resolve this bookkeeping boundary. A setup buffer whose accepted prefix enters the alternate screen, followed by a reported error, can leave the enclosing setup step uncompleted; completed-step-only restoration can then omit leaving it. This is an internal contract ambiguity, not a claim about a particular terminal library. The broad cleanup wording at 180 states the desired outcome but does not reconcile it with the explicit completed-only restriction. Material to the specified terminal-restoration and setup-failure contract; it requires tracking potentially applied mutations or defined per-operation accounting plus an accepted-prefix failure test. A permanently unavailable device remains outside the guarantee, but that exclusion does not address an injected setup failure with subsequent cleanup writes available."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 625,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000004]/RoastPanelSeats[ground]"
+}

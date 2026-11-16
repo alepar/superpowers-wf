@@ -1,0 +1,13 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Premise failure: the claim that 'the spec provides no design for generation, storage, or scaling' does not hold. The spec (\u00a73 The Murk) explicitly says the cloud pattern is 'pre-generated cloud pattern (perlin-like noise)' \u2014 providing the generation strategy (pre-computed), the generation algorithm family (Perlin-like noise), and storage as a cloud-pattern grid rendered onto an alpha mask. It further specifies two parallax layers scrolling at different rates, an 8-colour palette ('deep purple, teal, dark blue'), and half-block rendering via alpha mask compositing. This is sufficient design direction for a developer working within the stdlib+tcell constraint. The external premise \u2014 that Go's stdlib does not include a Perlin noise implementation \u2014 is factually correct (verified against pkg.go.dev/std, which lists no noise package), but it is not a completeness gap: the constraint 'stdlib + tcell' is a deliberate scoping choice the spec states explicitly (\u00a7Technology stack), and implementing a well-documented ~50-line noise algorithm from stdlib primitives (math/rand for permutation table, math for interpolation) is routine for a project of this scope. The finding conflates 'the spec does not include an implementation' with 'the spec provides no design' \u2014 the former is true of every algorithm in a design spec; the latter is false here.",
+    "preExisting": true
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1468,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000013]/RoastPanelSeats[ground]"
+}

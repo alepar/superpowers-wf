@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Mechanism is real but the demonstration does not reach any stated requirement. Verified from Go source (https://raw.githubusercontent.com/golang/go/master/src/net/http/request.go): maxBytesReader.Read does `if res, ok := l.w.(requestTooLarger); ok { res.requestTooLarge() }` with a plain type assertion and no Unwrap/ResponseController handling, so a statusRecorder passed as w would not forward the hook. But the spec (lines 268, 352, 375) only requires that an oversized body yield a 400 rendered via renderError and that *http.MaxBytesError be distinguished from other parse failures; both still work with a wrapped writer, as the finding itself concedes ('The 400 still renders'). The spec makes no promise about closing the connection after an oversized body, and no keep-alive/DoS guarantee. The 64 KiB cap itself is still enforced by the reader regardless of wrapper, and net/http's server independently closes the connection when a handler leaves an unread body larger than its post-handler read allowance. Net: a minor hardening nuance (could pass the underlying writer to MaxBytesReader or add Unwrap), not a contradiction of any spec requirement."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 970,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000014]/RoastPanelSeats[reproduce]"
+}

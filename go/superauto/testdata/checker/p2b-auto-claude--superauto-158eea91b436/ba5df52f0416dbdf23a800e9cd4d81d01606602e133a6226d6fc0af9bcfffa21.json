@@ -1,0 +1,10 @@
+{
+  "State": "super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "simplicity-design",
+    "findings": []
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 5605,
+  "Instance": "RoastCode#2/RoastCoreScouts[simplicity-design]"
+}

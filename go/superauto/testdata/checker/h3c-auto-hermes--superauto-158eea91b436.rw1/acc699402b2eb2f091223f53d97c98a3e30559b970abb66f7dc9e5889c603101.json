@@ -1,0 +1,15 @@
+{
+  "State": "super-design/PromoReview",
+  "Output": {
+    "status": "complete",
+    "split": false,
+    "promoted": [
+      "h3c-ju3.3",
+      "h3c-ju3.12",
+      "h3c-ju3.13"
+    ]
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 88,
+  "Instance": "Design#1"
+}

@@ -1,0 +1,11 @@
+{
+  "State": "super-code/task/Review",
+  "Output": {
+    "verdict": "CLEAN",
+    "head": "a88f0945cc1bccbee19728237300a34d120a0cbb",
+    "reason": "All foundation acceptance criteria met; focused live test evidence matches the reviewed tree. No blocking findings."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1243,
+  "Instance": "Code#1/Round[lf2-648.1]"
+}

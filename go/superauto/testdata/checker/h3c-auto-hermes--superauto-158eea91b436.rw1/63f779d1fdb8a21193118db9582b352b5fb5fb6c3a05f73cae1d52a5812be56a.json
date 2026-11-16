@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding claims the spec 'does not define how sprite ASCII-art data is represented or embedded.' This is not a gap \u2014 the Sprite abstraction intentionally encapsulates the data format (listed under 'Hides: the sprite data format' at line 455). The spec defines what a Sprite holds \u2014 a glyph grid, per-cell colour palette key, and transparency key character (line 454) \u2014 and its lifecycle ('loaded at startup from embedded data,' line 458), at the same abstraction level the spec uses elsewhere (e.g. the bitmap font described identically as 'embedded in the binary,' line 171, with the follow-on section naming embed operations, line 427). A Go design spec at this level has no obligation to prescribe the byte-level encoding of the data file; the abstraction boundary is correctly drawn. The premise that the sprite module 'has no implementable interface' fails: the interface is the Sprite struct's contract (glyph grid + color key + transparency char), and the Go ecosystem provides `//go:embed` as the obvious mechanism for 'embedded data'. The finding is not material against the spec's stated requirements or scope."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1267,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000003]/RoastPanelSeats[ground]"
+}

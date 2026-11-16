@@ -1,0 +1,19 @@
+{
+  "State": "super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "hygiene-docs",
+    "findings": [
+      {
+        "claim": "The fix pass (89183bb) moved event-goroutine panics into a separate Quit panic slot, but the doc comments on screen.Session.EventsDone and Session.events still say the panic is 'forwarded through the quit reason' and that main 'then reads the final reason', which now misdescribes the invariant: a panic that loses to a key or signal quit is NOT in Reason() and is only reachable via Quit.Panic().",
+        "location": "internal/screen/session.go:73",
+        "category": "hygiene-docs",
+        "external": false,
+        "evidence": "Head 9496788, internal/screen/session.go:73-75: '// EventsDone is closed when the event goroutine has exited, after any panic it recovered has been forwarded through the quit reason. main waits on it after Restore, then reads the final reason.' and :102-103: '// events reads input until Fini makes PollEvent return nil. A panic is recovered here and forwarded through the quit reason; ...'. The same commit changed the recovery at :109 to s.quit.RecordPanic(r, debug.Stack()), and internal/screen/quit.go RecordPanic stores the panic in panicked/panicR and calls Request, which is first-reason-wins (Quit doc: 'The first Request wins; later ones are ignored'), so after a key/signal quit the panic never reaches Reason(). main.go:187-195 was updated to read quit.Panic() before quit.Reason(), and design.md:474-492 was amended to describe the panic slot, but session.go's comments were not. These comments sit on the exact API (EventsDone) that main's teardown contract is built around; a maintainer following them ('then reads the final reason') would check only Reason() and silently reintroduce the iteration-2 lost-panic bug. Not a restatement of the prior report: that report's findings concerned missing tests and the first-reason-wins loss in code, both since fixed; this is the comment drift left by that fix. Only comments are wrong; runtime behavior at head is correct.",
+        "kind": "ISSUE"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 7502,
+  "Instance": "RoastCode#3/RoastExtraScouts[hygiene-docs]"
+}

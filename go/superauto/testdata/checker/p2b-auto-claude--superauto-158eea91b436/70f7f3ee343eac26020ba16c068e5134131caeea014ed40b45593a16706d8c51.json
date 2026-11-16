@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Demonstration breaks at the final step. Spec step 2 does list only SIGINT, SIGTERM, SIGHUP, so externally sent SIGTSTP/SIGQUIT keep default disposition (internal fact, confirmed from spec lines 461-463; Go behavior is documented at pkg.go.dev/os/signal, not needed for the verdict). But B11 (spec line 65 / 46) promises only that 'Ctrl-C or q exits cleanly at any time and restores the terminal'. Ctrl-C and q are handled (raw-mode key, plus SIGINT) and restore. Externally sent SIGQUIT/SIGTSTP/SIGSTOP are not Ctrl-C or q, and SIGSTOP/SIGKILL cannot be caught by any design. The clock claim contradicts nothing: B9 explicitly says the film is a function of elapsed monotonic time and 'ends on schedule', so jumping ahead after a stop is the stated behavior. No stated requirement covers suspend/resume or repaint on SIGCONT. Only a minor wording overclaim remains in step 2 ('so no signal can arrive with default disposition'), which is a nit-level imprecision, not a failed requirement. Reported as a robustness follow-up at most."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6807,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000024]/RoastPanelSeats[reproduce]"
+}

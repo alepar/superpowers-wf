@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Internal premise holds: the spec has no bytes-per-frame budget or adaptive fps (searched bandwidth, bytes, budget, ssh, tmux, pty, remote, lag, 256-color). But the finding is not material against the spec's stated requirements and scope. (1) B9 requires that what is shown is a function of elapsed monotonic time and that the film ends on schedule. The spec meets this on the program side: t comes from the clock, missed deadlines are skipped, the last frame is rendered at Duration-1ns, and tests cover slow and stalled presenters. Latency in downstream ssh/tmux/emulator buffers is outside any in-process player's control and is not a requirement here. (2) B3 is verified as a manual run in a real terminal at 80x24, not over ssh or multiplexers. The spec makes no remote-link or high-latency-link claim and never lists ssh, tmux or throttled links as supported targets. (3) The spec already mitigates volume: tcell cell-diffs with one buffered write per Show(), downsamples to 256/16/8 colors by terminfo, and has a mono mode. The finding's byte estimates (about 20 B/cell, 5.7 MB/s) assume every cell changes and are admitted to be unmeasured back-of-envelope figures; the external claims (OpenSSH 2 MB window, lag magnitude) were not grounded and the finding says they are speculative. Any terminal animation has this property. At most a Risks-section FYI about remote terminals; no spec change required."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4716,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000039]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Spec read in full. Design text: 'Contact form validation' says the body is capped with http.MaxBytesReader at 64 KiB and an oversized body gets a 400 via the error template. 'Contact persistence' says a write failure is logged and rendered as the 500 page. Key abstractions \u003e contact package says 'The handler must tell apart an oversized body (*http.MaxBytesError, rendered as 400) from other form-parse failures' and that Store.Append errors render as 500. The Testing section (lines ~301-319) lists 403 (CSRF), 422, 303, 404 and a panic-500 via a test-only route. It lists no oversized-body 400 case and no Store.Append failure case (e.g. unwritable DataDir). The panic-500 test does not cover the Append-error branch, because that branch is a separate renderError(500) call in the handler. It also never states a status for other form-parse failures such as a malformed body, so the 'tell apart' requirement has no defined second outcome and no test. Failure story: an implementer treats every ParseForm error as 422 or 500, or swallows the Append error and still redirects 303. Every listed test stays green, and the spec's own stated contract (400 for oversized, 500 for store failure; the latter sits inside human requirement B10's append-on-success path) is violated undetected. Limits: B19 itself does not list these two cases, so this is a gap in the spec's own contract coverage rather than a human-requirement violation, and the missing malformed-body status is an under-specification on an edge path. Hence Nit, not higher."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1307,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000025]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding's load-bearing premise fails: the spec DOES provide an architecture for cross-platform terminal size query \u2014 tcell. The root spec explicitly states tcell provides 'Windows resize via console input, cross-platform single binary' (line 82) and says terminal.go wraps tcell's Screen (h3c-ju3.3-design.md lines 179-185). Tcell's Screen.Size() is a cross-platform method that internally uses build-tag-separated files (tty/tty_win.go with //go:build windows uses GetConsoleScreenBufferInfo; tty/tty_unix.go with //go:build aix|darwin|...|linux uses TIOCGWINSZ via unix.IoctlGetWinsize). The spec's single terminal.go calls screen.Size() \u2014 no build tags needed in the spec's own code because tcell provides the abstraction. The finding's cited 'evidence' about bubbletea/bubbletea#1601 is about a different library with a different architecture and does not apply to tcell. The 'guaranteeing an implementation gap on at least one platform' conclusion ignores the explicit tcell integration and its confirmed cross-platform support for both Unix (TIOCGWINSZ via tscreen.go resize() -\u003e tty.WindowSize()) and Windows (console input buffer WINDOW_BUFFER_SIZE_EVENT handling in tty_win.go). Sources: https://github.com/gdamore/tcell/blob/main/tty/tty_win.go (Windows GetConsoleScreenBufferInfo, resizeEvent handling), https://github.com/gdamore/tcell/blob/main/tty/tty_unix.go (Unix TIOCGWINSZ via unix package), https://github.com/gdamore/tcell/blob/main/tty/tty.go (Tty interface), https://github.com/gdamore/tcell/blob/main/screen.go (Screen.Size() cross-platform method)."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 3115,
+  "Instance": "Design#1/DesignRoast#3/RoastJudges[f000000003]/RoastPanelSeats[ground]"
+}

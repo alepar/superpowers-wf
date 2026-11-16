@@ -1,0 +1,145 @@
+{
+  "State": "super-roast/RoastReporter",
+  "Output": {
+    "verdict": "Blocking",
+    "qualifiers": [],
+    "confirmed": [
+      {
+        "severity": "Blocking",
+        "location": "docs/superpowers/specs/render-buffer-design.md:110\u2013113, 177\u2013181, 191\u2013196 \u2014 Buffer.clear; Scene cut handling",
+        "claim": "Clearing the front buffer at a scene cut destroys the displayed-frame baseline without forcing all cells to repaint, so outgoing glyphs can remain visible.",
+        "evidence": "Both seats traced an outgoing X at (0,0) followed by a blank incoming scene.\nclear() replaces both logical cells with space+INHERIT; swapping preserves their equality.\nThe changed-run diff emits no erasure, so the physical X remains through subsequent blank frames.\nThe prescribed cut has no output flush before swapping and no independent invalidation or forced-emission mechanism.\nThis violates the explicit promise to remove outgoing glyphs on a scene cut.",
+        "votes": "confirmed (ground \u2713 / reproduce \u2713)",
+        "fixShape": "Keep the displayed front buffer until the cut frame is emitted, or invalidate and emit every physical cell independently of cell equality."
+      },
+      {
+        "severity": "Blocking",
+        "location": "docs/superpowers/specs/render-buffer-design.md:17, 35, 173\u2013182, 234 \u2014 RenderFn; Player loop; Starfield walk-through",
+        "claim": "The permitted sparse starfield rendering leaves stale glyphs in reused buffers, contradicting deterministic complete-frame rendering.",
+        "evidence": "Both seats found that RenderFn must replace the entire grid and produce the same grid for fixed time and dimensions.\nThe walk-through instead permits per-star writes while the loop clears only on resize or scene change.\nFrames drawing a star at A, B, then C reuse the first buffer on the third frame, leaving A+C instead of C.\nRendering that same third-frame input into a fresh buffer yields only C.\nDiffing cannot infer that the retained A should be absent.",
+        "votes": "confirmed (ground \u2713 / reproduce \u2713)",
+        "fixShape": "Require complete background initialization before sparse drawing, or clear the target every frame; make the starfield example follow that rule."
+      },
+      {
+        "severity": "Should-fix",
+        "location": "docs/superpowers/specs/render-buffer-design.md:124, 177\u2013183, 202, 222 \u2014 Diff ownership and tcell integration",
+        "claim": "The design does not establish how tcell's diff ownership and public APIs integrate with the custom changed-run, SGR, and terminal-output pipeline.",
+        "evidence": "Both seats found a requirement to use tcell Screen diff while independently extracting changed runs, encoding ColorMode SGR, and flushing application-owned bytes.\nThe verified public Screen API exposes Show/Sync as physical-display operations without a changed-run return value: https://pkg.go.dev/github.com/gdamore/tcell/v2#Screen .\nThe seats also verified public CellBuffer dirty-state APIs, so this is an unresolved boundary rather than proof that integration is impossible.\nConversion to a Screen grid alone does not select the emission owner or displayed-state lifecycle.",
+        "votes": "confirmed (ground \u2713 / reproduce \u2713)",
+        "fixShape": "Choose Screen-owned emission, or specify an application-owned CellBuffer/custom diff adapter with explicit dirty-state advancement."
+      },
+      {
+        "severity": "Should-fix",
+        "location": "docs/superpowers/specs/render-buffer-design.md:177\u2013183, 234 \u2014 Changed-run emission",
+        "claim": "The changed-run output contract omits run coordinates and cursor-positioning ownership needed to place discontiguous changes.",
+        "evidence": "Both seats traced distinct dirty cells at (1,1) and (7,4).\nThe specified builder emits SGR and glyph bytes, then passes only that byte buffer to Output.flush.\nNo run origin or positioning operation survives into those bytes; moving the dirty cells therefore leaves the described payload unchanged.\nThe seats verified that SGR and cursor positioning are separate terminal operations: https://invisible-island.net/xterm/ctlseqs/ctlseqs.html .",
+        "votes": "confirmed (ground \u2713 / reproduce \u2713)",
+        "fixShape": "Give each changed run a start coordinate and assign cursor positioning to its byte builder, or delegate the complete positioned emission operation."
+      },
+      {
+        "severity": "Should-fix",
+        "location": "docs/superpowers/specs/render-buffer-design.md \u2014 File layout; RenderFn signature; Scene-table registration syntax",
+        "claim": "The specified Go module layout relies on an unspecified translation step: render.t and pub/Territory declarations are not native Go source contracts.",
+        "evidence": "Both seats found core seam definitions assigned to render.t, with pub type, pub static, and Territory.export prescriptions.\nThey found no generator, alternate compiler, or explicit mapping to native Go.\nThe verified Go 1.22 package tool compiles .go source files: https://pkg.go.dev/cmd/go@go1.22.0 .\nThe verified language grammar and export rules provide no pub/static declaration syntax: https://raw.githubusercontent.com/golang/go/go1.22.0/doc/go_spec.html .\nThe rendering architecture remains implementable, but its concrete module contract requires correction.",
+        "votes": "confirmed (ground \u2713 / reproduce \u2713)",
+        "fixShape": "Define the seam in native .go files using Go declarations and registration syntax, or name the actual translation toolchain."
+      },
+      {
+        "severity": "Should-fix",
+        "location": "docs/superpowers/specs/render-buffer-design.md \u2014 Cell fields; Buffer methods; Cross-package relationships",
+        "claim": "The lowercase Buffer methods and Cell fields do not expose the cross-package interface that Player and ColorMode need in Go.",
+        "evidence": "Both seats found Buffer in lanternfall/render with lowercase new/resize/get/set/fill/clear and Cell.ch/fg/bg.\nThe importing Player must invoke those methods, and the byte builder must read the fields directly.\nGo exports identifiers through an uppercase initial letter; the specified lowercase members are inaccessible across that package boundary: https://go.dev/ref/spec#Exported_identifiers .\nNo exported equivalents, accessors, or translation rule are specified.",
+        "votes": "confirmed (ground \u2713 / reproduce \u2713)",
+        "fixShape": "Specify exported constructors, methods, and Cell fields or accessors for the documented consumers."
+      },
+      {
+        "severity": "Should-fix",
+        "location": "docs/superpowers/specs/render-buffer-design.md:72\u201384 \u2014 Cell.ch and Rune representation",
+        "claim": "The standard Go rune representation cannot retain the base code point plus combining marks promised by Cell.ch.",
+        "evidence": "Both seats found an explicit promise to store a base code point plus combining marks in a standard Go rune.\nGo rune aliases int32 and represents one code point: https://go.dev/ref/spec#Numeric_types .\nThe permitted sequence U+0065 followed by U+0301 needs two code points, but Cell has only one ch scalar and no combining-mark payload.\nA second Buffer.set replaces the first Cell, and emitting cell.ch cannot recover the missing code point.",
+        "votes": "confirmed (ground \u2713 / reproduce \u2713)",
+        "fixShape": "Represent the base and combining sequence explicitly, or narrow the supported glyph contract to one code point."
+      },
+      {
+        "severity": "Should-fix",
+        "location": "docs/superpowers/specs/render-buffer-design.md:84, 102\u2013108, 127, 177\u2013181, 202 \u2014 Unicode occupancy",
+        "claim": "The Unicode glyph contract leaves column occupancy, overlapping writes, and clipping undefined without assigning width handling to a component or restricting glyphs to one column.",
+        "evidence": "Both seats traced a permitted full-width glyph at (0,0) followed by ASCII A at (1,0).\nBuffer allows independent writes and excludes width handling without imposing a one-column restriction or assigning occupancy rules elsewhere.\nThe verified tcell contract makes a wide rune occupy two cells and leaves writes to its following cell undefined: https://pkg.go.dev/github.com/gdamore/tcell/v2#Screen .\nThe selected storage/conversion strategy does not decide which logical write wins or how final-column and wide-to-narrow changes behave.",
+        "votes": "confirmed (ground \u2713 / reproduce \u2713)",
+        "fixShape": "Restrict accepted glyphs to one column, or assign a width-aware adapter explicit overlap, continuation, clipping, and replacement rules."
+      },
+      {
+        "severity": "Should-fix",
+        "location": "docs/superpowers/specs/render-buffer-design.md:85, 94\u2013111, 223 \u2014 Color and INHERIT representation",
+        "claim": "The three-byte RGB representation cannot distinguish Color.INHERIT from every supported truecolor value without an additional representation decision.",
+        "evidence": "Both seats verified three u8 RGB fields plus a distinct terminal-default INHERIT state.\nAll 256^3 available field combinations already encode RGB values.\nUsing any RGB tuple as INHERIT makes that explicit color indistinguishable from the default generated by clear, resize, and out-of-range get.\nNo tag, widened representation, or supported-color restriction resolves the conflict before ColorMode reads the value.",
+        "votes": "confirmed (ground \u2713 / reproduce \u2713)",
+        "fixShape": "Add a discriminator or a wider representation so terminal-default intent remains distinct from every literal RGB value."
+      },
+      {
+        "severity": "Should-fix",
+        "location": "docs/superpowers/specs/render-buffer-design.md:15, 33, 171, 176, 191\u2013193 \u2014 Scene-cut local time",
+        "claim": "Scene-cut rendering replaces the timeline-selected local time with zero, producing an incorrect first frame after seeking or crossing a boundary late.",
+        "evidence": "Both seats verified that Timeline.scene_at(t) supplies elapsed scene-local time and that seeking is supported.\nFor a scene beginning at film second 100, seeking from another scene to second 105 selects local time 5.\nThe scene-change path nevertheless calls its renderer at local time 0 and supplies no later correction before completing the cut.\nA first sampled frame just after an ordinary boundary has the same mismatch.",
+        "votes": "confirmed (ground \u2713 / reproduce \u2713)",
+        "fixShape": "Render a changed scene with the local time already selected by Timeline.scene_at(t)."
+      },
+      {
+        "severity": "Should-fix",
+        "location": "docs/superpowers/specs/render-buffer-design.md:16\u201317, 173\u2013176, 225 \u2014 Dimension preconditions",
+        "claim": "The dimension contract lacks a path for terminal sizes below the renderer's minimum or zero sizes that leave the buffer inconsistent with the rendering arguments.",
+        "evidence": "Both seats found renderer support beginning at 10\u00d710, dimensions passed through unchanged, and a promise that the supplied buffer already matches those dimensions.\nA 0\u00d70 size after an 80\u00d724 frame makes resize a documented no-op, but the loop still calls RenderFn with 0\u00d70 and the 80\u00d724 buffer.\nA 5\u00d75 report is dispatched outside the declared renderer domain.\nThe reproduce seat verified that tcell passes through window dimensions and permits such simulation sizes: https://raw.githubusercontent.com/gdamore/tcell/v2.8.1/tscreen.go and https://raw.githubusercontent.com/gdamore/tcell/v2.8.1/simulation.go .\nNegative dimensions are unnecessary to establish the gap.",
+        "votes": "confirmed (ground \u2713 / reproduce \u2713)",
+        "fixShape": "Define and enforce a minimum-size and zero-size policy before resizing and invoking RenderFn."
+      },
+      {
+        "severity": "Should-fix",
+        "location": "docs/superpowers/specs/render-buffer-design.md:33\u201334, 228, 230 \u2014 RenderFn scratch ownership",
+        "claim": "Permitting closure-static scratch buffers conflicts with the requirement that render functions have no mutable shared state and remain re-entrant.",
+        "evidence": "Both seats verified a no-mutable-shared-state and re-entrancy requirement beside permission to use closure-static scratch.\nOne call can write a captured scratch entry, a second overlapping call can replace it, and the first can then copy the second call's value into its distinct output buffer.\nThat output depends on another invocation instead of only its own time and dimensions.\nThe sequential player example does not withdraw the explicitly repeated re-entrancy contract.",
+        "votes": "confirmed (ground \u2713 / reproduce \u2713)",
+        "fixShape": "Require invocation-local mutable scratch, or explicitly revise the invocation and ownership contract."
+      },
+      {
+        "severity": "Should-fix",
+        "location": "docs/superpowers/specs/render-buffer-design.md:47\u201355, 110\u2013112, 191, 212 \u2014 Scene identity",
+        "claim": "Scene-cut detection compares display names without requiring uniqueness, so distinct same-named scenes can skip cut handling.",
+        "evidence": "Both seats found Scene records with Name, Start, End, and RenderFn, but no unique-name invariant.\nTwo adjacent records named Space with different time spans and renderers are therefore permitted.\nAt their boundary, Timeline selects the second record while the Name comparison remains equal, skipping the required cut handling.\nThe complete-frame requirement does not make this name-based detection satisfy the separately stated boundary-handling contract.",
+        "votes": "confirmed (ground \u2713 / reproduce \u2713)",
+        "fixShape": "Compare scene-entry identity or explicitly enforce unique names as a scene-table invariant."
+      },
+      {
+        "severity": "Nit",
+        "location": "docs/superpowers/specs/render-buffer-design.md:36, 227\u2013229 \u2014 Internal-error fallback control flow",
+        "claim": "The internal-error contract contradicts itself about continuing or returning after drawing a fallback.",
+        "evidence": "Both seats verified that the primary constraint says to draw a fallback and continue, while the abstraction summary says to draw it and return.\nThe reproduce seat confirms this wording contradiction without relying on an additional guarantee that every later write preserves the marker.\nThe same summary calls the fallback a debugging aid.\nDemoted: this local terminal-film CLI has no service or persistent-data responsibility indicated, so inconsistency in its debugging fallback is a Nit.",
+        "votes": "confirmed (ground \u2713 / reproduce \u2713)",
+        "fixShape": "Choose one fallback control-flow rule and make the constraint and summary agree."
+      },
+      {
+        "severity": "Nit",
+        "location": "docs/superpowers/specs/render-buffer-design.md \u2014 Bounds checking vs performance; Digest",
+        "claim": "The spec mandates bypassing per-cell bounds checks without evidence that their cost warrants an additional access path.",
+        "evidence": "Both seats found a prescribed renderer-side bounds check and zero-check write loop despite a bounds-checked set API and a Digest forbidding manual caller bounds checks or additional access paths.\nThe justification is only that checking 4,800 cells may matter; no measurement or performance budget is supplied.\nBoth seats rate this Nit because the contradictory instruction is confined to explicitly nonblocking follow-on work.",
+        "votes": "confirmed (ground \u2713 / reproduce \u2713)",
+        "fixShape": "Remove the unchecked-path prescription until measurements justify revising the bounds-safe API."
+      }
+    ],
+    "rejected": [
+      "docs/superpowers/specs/render-buffer-design.md \u2014 Startup/resize diff extents (f4): Different front/back dimensions are real, but the reproduce and refute seats show that bounds-safe get can support comparison over the new canvas. Equal dimensions are not a Buffer invariant. Physical-screen traversal and invalidation belong to the explicitly deferred Output/tcell integration; no violated Buffer/RenderFn requirement was demonstrated.",
+      "docs/superpowers/specs/render-buffer-design.md \u2014 Color.INHERIT SGR reset semantics (f11): Both seats found that INHERIT already means terminal default and fg/bg are independent fields. Retaining an earlier explicit color would violate that stated meaning. ColorMode owns emission and can issue channel-specific default selectors without a specified state machine; the no-op/reset wording does not authorize a different color intent.",
+      "docs/superpowers/specs/render-buffer-design.md \u2014 Swap before output.flush (f14): The reproduce and refute seats found that the failure requires an unsuccessful flush to return and playback to continue, neither of which this rendering-seam spec promises. A flush that completes or terminates on failure satisfies the stated contract. Output recovery policy is outside this deliverable; no Buffer or RenderFn guarantee was shown violated.",
+      "docs/superpowers/specs/render-buffer-design.md:78\u201384, 102\u2013104, 177\u2013187 \u2014 Control code points in Cell.ch (f18): Both seats found that Cell.ch is semantically restricted to a visible glyph with zero-width diacritics. Newline, tab, and escape violate that precondition despite fitting the backing rune type. No arbitrary-text ingestion or invalid-glyph sanitization guarantee is stated.",
+      "docs/superpowers/specs/render-buffer-design.md \u2014 Buffer.fill clipping (f19): The deciding refute seat cites the global bounds-safe get/set/fill contract and its silent-ignore policy for out-of-range writes. Combined with the instruction to fill the rectangular region, that supplies in-range writes with out-of-range cell writes ignored. The method comment need not repeat the global policy."
+    ],
+    "nits": [
+      "[suggested Nit] docs/superpowers/specs/render-buffer-design.md \u2014 resize; Player loop step 4; Walk-through (f21): The player clears the full grid immediately after resize already sets every cell to space+INHERIT, with no intervening drawing. The second clear adds no specified behavior (unjudged)."
+    ],
+    "escalations": [],
+    "seatAgreement": "seat agreement: f1 2/2, f2 2/2, f3 2/2, f4 1/3, f5 2/2, f6 2/2, f7 2/2, f8 2/2, f9 2/2, f10 2/2, f11 0/2, f12 2/2, f13 2/2, f14 1/3, f15 2/2, f16 2/2, f17 2/2, f18 0/2, f19 1/3, f20 2/2",
+    "profile": "Local Go CLI that plays a five-minute terminal film for an interactive user; defects affect playback and can be recovered by restarting, with no persistent user data, financial operations, or privileged service indicated."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 879,
+  "Instance": "Roast#1"
+}

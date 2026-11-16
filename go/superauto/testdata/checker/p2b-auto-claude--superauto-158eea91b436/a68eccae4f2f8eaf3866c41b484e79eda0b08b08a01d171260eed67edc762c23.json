@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The mechanism is real: the spec's d(y)=(z-1)*R gives dd/dy=1/f^2, so upper near-band rows skip plane lines and L(y,t)=floor(s-d(y)) leaves some lines on no row at a given instant. But the demonstration does not reach a stated requirement. The spec states this tradeoff itself in the reading-budget bullet ('perspective spacing means far band rows skip plane lines, so occupancy is not continuous') and in the horizontal-scale bullet ('Far rows skip characters and turn into texture, which is the expected look'). Requirements it must contradict are B4 ('scrolls upward and recedes in perspective ... lines narrow and fade') and B14 (tests on perspective math and fixed-time frames). The crawl still scrolls, recedes, narrows and fades, and the bottom row is 1:1 exactly. The spec has no smooth-motion, no-flicker or per-line-continuity requirement; 'strobing' is a subjective perceptual claim the spec does not promise against, and the spec rejects the alternatives (flat scroll fails B4; bitmap font unreadable at 80x24). The 5 s occupancy test is an explicit readability floor, not a flicker guard, and is not claimed to be one. Skipping lines is inherent to the chosen Mode 7 per-row mapping, so this is an accepted consequence, not a gap. At most a nit-level polish note for visual tuning during implementation."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6706,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000017]/RoastPanelSeats[reproduce]"
+}

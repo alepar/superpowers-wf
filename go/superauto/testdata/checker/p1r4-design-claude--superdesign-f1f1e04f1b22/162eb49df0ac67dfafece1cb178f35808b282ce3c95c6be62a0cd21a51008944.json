@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Textually accurate but the demonstration does not reach a stated requirement. The spec does handle the failure: Contact persistence says a write failure is logged and rendered as the 500 page (Store.Append returns an error that the handler logs and renders as 500). The only baseline requirements touching this are B10 (append a JSON line on success) and B15/B11 (500 page on failure uses the site layout), and both are met on an unwritable -data. No requirement (B1-B19) demands startup validation of -data, and the spec's fail-fast contrast is justified for events because the home and events pages cannot function without content; contact is a single path with an explicit error branch. Lazy MkdirAll in Append is a deliberate choice (Considered: avoid held state; data/ is created on demand, so a nonexistent -data dir is normal on first run, which a startup check would have to special-case). Lost user input on a 500 is inherent to any server-side write failure and is not contradicted by B7 (input preserved is stated only for validation errors). At most a nit-level hardening idea (probe -data at startup), not a spec gap."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1179,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000021]/RoastPanelSeats[reproduce]"
+}

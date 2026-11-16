@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The textual premise holds: spec 'Access log middleware' says it 'runs the chain, and then writes one line' with no defer, and 'Panic recovery' says 'http.ErrAbortHandler is re-panicked', so an escaping panic would skip the post-chain log line. The demonstration breaks at the trigger and at the requirement. (1) Trigger: ErrAbortHandler is panicked only by a handler that deliberately aborts (e.g. a reverse proxy). The spec's handlers are the six pages, static files, the catch-all and the contact form; they buffer through render, use no proxy, and never panic with it. The only test panic route panics with an ordinary value, which recoverPanics turns into a logged 500, and the spec's own text says accessLog logs 'the final status of recovered panics (500)'. A panic inside renderError is also handled by the http.Error fallback, which does not panic. So no path in the specified site produces an escaping panic. (2) Requirement: B14 is 'One access-log line per request'. The spec pairs it with B15 (panic yields the 500 page and is logged), and that is satisfied. An aborted-connection request is a net/http-defined case with no response status to log; the spec's re-panic is a deliberate choice to keep those semantics. A request that cannot occur in this binary does not contradict B14 in any reachable way. At most this is a defensive-coding nit (write the line in a defer), not a gap against the stated contract."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 777,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000007]/RoastPanelSeats[reproduce]"
+}

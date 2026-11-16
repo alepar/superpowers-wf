@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Verified against spec at docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md. Internal premises: (a) spec defines exit 1 for non-TTY (line 321), exit 0 for normal end (line 346), exit 130 for Ctrl-C (line 346) \u2014 CONFIRMED. (b) spec 'lists zero error-exit codes for ... CLI argument parsing' \u2014 CONFIRMED by reading the full spec and searching for 'exit|Exit|exit code|os.Exit' across all 477 lines: only the three codes above appear, none for parsing failures of --seek format, --color value, --blitter value, unknown flags, or any other CLI validation error. (c) --duration and --help 'exit' without specifying an exit code (lines 129, 364, 374). Material: the spec defines exit codes for some paths (0, 1, 130) showing intentionality, but leaves CLI argument validation exit codes entirely unspecified. For a CLI tool, this means scripts cannot distinguish 'user passed bad args' from 'tool crashed' \u2014 a real integration gap. Not blocking since the core playback use case is unaffected, but should-fix as a straightforward addition (e.g. exit 2 for flag parsing errors, following Go flag conventions or TS-16/clig.dev guidance)."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1985,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000031]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,187 @@
+{
+  "State": "super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "completeness",
+    "findings": [
+      {
+        "claim": "The access log writes r.URL.Path verbatim, and since Go decodes percent-escapes into URL.Path, a request for /x%0Afake-line produces a log entry spanning two lines, breaking the 'one access-log line per request' guarantee (B14) and allowing forged log lines; the spec defines no escaping/quoting of the path.",
+        "location": "Middleware \u00a71 accessLog: 'The path is `r.URL.Path` without the query'",
+        "category": "completeness",
+        "external": true,
+        "evidence": "Spec: 'The format is `\u003cMETHOD\u003e \u003cpath\u003e \u003cstatus\u003e \u003cduration\u003e` ... The path is `r.URL.Path`'. net/url documents URL.Path as the decoded form (RawPath holds the encoded form), so %0A becomes a literal newline. No sanitization (e.g. %q or EscapedPath()) is specified, and the test plan only checks the 'expected format' on benign paths.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec does not require accessLog to log from a defer, so when recoverPanic re-panics http.ErrAbortHandler (or any panic escapes), the 'after the request' log line is skipped and that request produces zero access-log lines, contradicting B14.",
+        "location": "Middleware \u00a71 'After the request it logs one line' and \u00a73 'It treats `http.ErrAbortHandler` as a deliberate abort and re-panics it'",
+        "category": "completeness",
+        "external": false,
+        "evidence": "accessLog is outermost; recoverPanic re-panics ErrAbortHandler, which unwinds through securityHeaders and accessLog. A log statement placed after next.ServeHTTP (the natural reading of 'after the request') never runs. The spec neither mandates a deferred log nor states that aborted requests are exempt from B14; no test covers it.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "recoverPanic resets only Cache-Control and Location before rendering the 500 page, leaving any other handler-set headers (Set-Cookie, Content-Length, Content-Type, ETag, Last-Modified, Content-Range, Accept-Ranges) attached to the 500 response.",
+        "location": "Middleware \u00a73: 'it deletes any `Cache-Control` and `Location` header the handler may have set and renders the 500 error page'",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The contact GET handler sets a CSRF Set-Cookie and render/ServeContent set Content-Type/Content-Length/range headers before writing. A panic after such headers are set but before the first write leaves them on the 500 page; a stale Content-Length in particular mismatches the 500 body. The spec chooses a two-header denylist rather than defining the full header state of a recovered response (e.g. clear all, then re-apply security headers).",
+        "kind": "GAP"
+      },
+      {
+        "claim": "http.ServeContent emits its own plain-text error responses via http.Error (416 Range Not Satisfiable, and 500 on seek/size failures), which bypass the site's error page, contradicting the spec's rule that no http.Error reaches the client.",
+        "location": "Static files: 'served with `http.ServeContent`, which ... handles ranges'; Error-page catalog: 'Must not: be bypassed. No `http.Error` ... reaches the client'",
+        "category": "completeness",
+        "external": true,
+        "evidence": "Go source net/http/fs.go (go1.26) serveContent calls serveError(w, err.Error(), StatusRequestedRangeNotSatisfiable) at lines 334/360 and serveError(..., StatusInternalServerError) at 296/307, and serveError ends in Error(w, text, code). A request `GET /static/site.css` with `Range: bytes=999999-` therefore yields a plain-text 416 outside the layout. The error-page catalog lists only 400/403/404/413/500, so 416 is not even modelled.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec claims ServeContent 'handles ... conditional requests' for the stylesheet, but files from embed.FS report a zero ModTime and the spec sets no ETag, so ServeContent emits no Last-Modified and If-Modified-Since/If-None-Match revalidation never yields 304.",
+        "location": "Static files and cache busting: '`http.ServeContent`, which sets the content type from the extension and handles ranges and conditional requests'",
+        "category": "completeness",
+        "external": true,
+        "evidence": "Go source embed/embed.go line 221: `func (f *file) ModTime() time.Time { return time.Time{} }`. net/http/fs.go: `if ims == \"\" || isZeroTime(modtime)` skips the If-Modified-Since check and Last-Modified is only set `if !isZeroTime(modtime)`. ETag-based checks need an ETag header, which the spec never sets (although the SHA-256 it already computes could serve as one). Conditional requests are therefore effectively unsupported; long-cache mostly hides this, but the stated capability is unverified.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The CSRF check does not require the token to be non-empty or well-formed on POST, and subtle.ConstantTimeCompare returns 1 for two empty slices, so a POST with an empty `harbor_csrf=` cookie and an empty `csrf=` field passes if 'present' is implemented as key presence.",
+        "location": "CSRF: '`POST /contact` requires both the cookie and the field and compares them with `subtle.ConstantTimeCompare`. If either is missing or they differ, the response is the 403'",
+        "category": "completeness",
+        "external": true,
+        "evidence": "The 43-character well-formedness check is specified only for cookie reuse on GET, not for POST verification. crypto/subtle docs: ConstantTimeCompare 'returns 1 if the two slices, x and y, have equal contents' and returns 0 immediately only on length mismatch, so two zero-length inputs compare equal. 'Missing' is undefined (absent vs empty). Practical exploitability cross-site is limited (SameSite=Strict, no cross-site cookie write), so this is an underspecified validation rule rather than an established exploit.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The order of checks in POST /contact (body-size/parse -\u003e CSRF -\u003e validation) is not specified, so whether an oversized or unparseable cross-site post gets 413/400 or 403, and whether a tokenless invalid form gets 403 or 422, is left to the implementer.",
+        "location": "Contact form \u00a7Body limit / \u00a7On error and \u00a7CSRF",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The spec defines 400, 403, 413 and 422 outcomes for POST /contact in separate sections but never states their precedence. Reading the `csrf` form field requires parsing the body first, so 413/400 must precede 403, but that is implied rather than stated, and the tests ('A missing or mismatched token returns 403') do not pin combined cases.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "A CSRF failure (403) discards the user's typed message with no recovery path, and the spec defines no cookie lifetime (Max-Age/Expires), so ordinary situations such as cookies cleared or a browser restart between GET and POST lose the submission.",
+        "location": "CSRF: 'sets the cookie with `Path=/contact`, `HttpOnly` and `SameSite=Strict`' ... 'the response is the 403 error page and nothing is stored'",
+        "category": "completeness",
+        "external": false,
+        "evidence": "No Max-Age/Expires is specified, making it an implicit session cookie. On mismatch the generic 403 error page is rendered rather than re-rendering the form with input preserved and a fresh token, unlike the 422 path which preserves input. Users with blocked/cleared cookies cannot submit at all, and the spec states no expected UX for that.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Message length is counted in runes on the trimmed raw value, but browsers submit textarea line breaks as CRLF, so each newline counts as two characters; the spec does not normalize line endings, making the 10..2000 boundary depend on how many line breaks the user typed.",
+        "location": "Contact form \u00a7Validation: 'The message length must be 10 to 2000 inclusive, counted in runes (`utf8.RuneCountInString`)'",
+        "category": "completeness",
+        "external": true,
+        "evidence": "WHATWG HTML form submission normalizes textarea newlines to CRLF in the submitted value (https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#converting-an-entry-list-to-a-list-of-names-and-values), while a client-side maxlength counts a line break as one code unit. A 1990-character message with 15 line breaks is 2005 runes server-side. The spec also leaves unstated whether CRLF is stored as-is in messages.jsonl and whether the form uses HTML required/maxlength attributes at all.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Name and email have no maximum length, so each may be up to roughly the 64 KiB body limit and is stored verbatim in messages.jsonl.",
+        "location": "Contact form \u00a7Validation (only the message has a length bound) and \u00a7Body limit",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Validation rules: 'each of the three fields is required. The email must contain exactly one `@` ... The message length must be 10 to 2000'. Nothing bounds name or email beyond the 64 KiB request cap, and nothing addresses control characters or invalid UTF-8 in these fields.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The default data directory `data` is resolved against the process working directory, which contradicts the spec's own rationale for embedding (`go run ./cmd/harbor` works from any directory): messages land in a different `data/messages.jsonl` depending on where the binary is started.",
+        "location": "cmd/harbor: 'the flags are `-addr` (default `:8080`) and `-data` (default `data`)'; Embedded files: 'makes `go run ./cmd/harbor` work from any directory'",
+        "category": "completeness",
+        "external": false,
+        "evidence": "B10 names `data/messages.jsonl` and the spec says `data/` is added to .gitignore, implying a repo-root location, but a relative default only gives that when started from the repo root. Running from another directory silently creates a stray data/ there. The spec does not state that this is intended or resolve the path.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "messages.jsonl holds personal data (names, emails, free-text messages) but is created world-readable (0o644 file, 0o755 directory), and no retention, size cap or rotation is specified for this unbounded-growth file.",
+        "location": "Contact form \u00a7Store: '`os.MkdirAll(dataDir, 0o755)`, opens the file ... mode `0o644`'",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The spec picks permissive modes without discussing that the contents are PII. Rate limiting is declared out of scope, so nothing bounds file growth: each accepted POST can append up to ~64 KiB. No disk-full behavior beyond 'write fails -\u003e 500' is described.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The http.Server configuration sets only ReadHeaderTimeout, leaving ReadTimeout, WriteTimeout and IdleTimeout unset, so a client can trickle a POST body (up to 64 KiB) or hold idle keep-alive connections indefinitely; the spec does not state this as an accepted risk.",
+        "location": "cmd/harbor: 'runs an `http.Server` with `ReadHeaderTimeout: 5s`'",
+        "category": "completeness",
+        "external": true,
+        "evidence": "net/http docs: ReadHeaderTimeout covers only reading request headers; with ReadTimeout zero there is no deadline on reading the body, and IdleTimeout falls back to ReadTimeout (zero = no timeout). MaxBytesReader bounds body size, not time. The Out-of-scope list names rate limiting and graceful shutdown but not connection timeouts.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The Markdown converter HTML-escapes text before parsing inline spans, so link URLs are extracted from already-escaped text and then 'attribute-escaped' again; the spec does not define the unescape step, so a URL like `?a=1\u0026b=2` would be double-escaped to `\u0026amp;amp;` and the href broken.",
+        "location": "Markdown subset: 'Inline syntax is processed after HTML-escaping the text with `html.EscapeString`' and 'The URL is attribute-escaped.'",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Under escape-first ordering, the captured URL text already contains `\u0026amp;`, `\u0026#39;` and `\u0026#34;`. Escaping it again for the attribute yields `\u0026amp;amp;`. Scheme detection also runs on escaped text. The spec needs to say whether URLs are unescaped before validation/re-escaping or escaped exactly once. The test list (headings, emphasis, links, `\u003cscript\u003e`, `javascript:`, unmatched markers) has no URL containing `\u0026` or quotes.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The link-scheme allow-list does not define how a scheme is detected (case-insensitivity, leading whitespace, embedded tab/newline, entity-encoded colons), which is exactly where `javascript:` filters are usually bypassed.",
+        "location": "Markdown subset: 'Link URLs are allowed when they are `http:`, `https:`, `mailto:`, start with `/` or `#`, or are relative without a scheme. Any other scheme (for example `javascript:`) renders the link text alone'",
+        "category": "completeness",
+        "external": true,
+        "evidence": "WHATWG URL parsing strips ASCII tab and newline from URLs and lowercases schemes (https://url.spec.whatwg.org/#concept-basic-url-parser), so `JavaScript:` or `java\\tscript:` execute as javascript: in browsers. 'Relative without a scheme' is defined by no rule (url.Parse? first colon before first slash?). The only listed test is a plain `javascript:` link. The spec does note that CSP `default-src 'self'` blocks inline script, which mitigates execution, but the converter's own guarantee is underspecified.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Markdown block grammar leaves common cases undefined: a heading line directly followed by text with no blank line, inline spans inside headings, intra-word underscores (`snake_case_name`), link text containing `]` and URLs containing `)`, and CRLF line endings in content files.",
+        "location": "Markdown subset: 'Blocks are separated by blank lines. A line matching `^#{1,6} ` is an ATX heading `\u003chN\u003e`. Any other run of non-blank lines is one `\u003cp\u003e`'",
+        "category": "completeness",
+        "external": false,
+        "evidence": "It is ambiguous whether a `# Title` line inside a multi-line block is a heading or paragraph text, and whether `_em_` matching applies inside words. With `\\r\\n` files the heading regex still matches but `\\r` leaks into the output. None of these cases appear in the markdown test list.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Front-matter parsing does not define handling for CRLF line endings, a UTF-8 BOM, a missing closing `---`, quoted values, or an empty body, and does not say whether a zero-event directory is a load error.",
+        "location": "Event file format: 'The file starts with a `---` line, then `key: value` lines, then a closing `---`, then the Markdown body.'",
+        "category": "completeness",
+        "external": false,
+        "evidence": "A file saved with CRLF or a BOM fails a literal `---` first-line match and becomes a startup failure whose cause is non-obvious. `title: \"Foo\"` keeps the quotes literally (YAML habit). The Pages section specifies an empty-state line for zero events, implying an empty catalog is valid, but Load's behavior for no matching files is not stated.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The template wiring uses `template.Must(...)` inside construction while `New` promises to return every failure as an error, so a malformed page template panics at startup instead of following the specified 'logged, exit 1' path.",
+        "location": "Templates and rendering: '`template.Must(layout.Clone()).ParseFS(...)`'; Units: '`New(Config) (*Server, error)` ... Any failure is returned as an error.'",
+        "category": "completeness",
+        "external": false,
+        "evidence": "template.Must panics on a non-nil error. As written, Must wraps only Clone (which practically never fails), while the ParseFS error must still be checked. The spec is ambiguous about which call is wrapped, and if Must is applied to the parse result, New panics rather than returning an error, contradicting the cmd/harbor contract 'A startup error is logged and the process exits with status 1'.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The CSP `default-src 'self'` forbids inline `style` attributes and `\u003cstyle\u003e` blocks, but the spec never states that templates must keep all styling in static/site.css; an inline style in the layout or the error/thank-you notice would be silently dropped by browsers while every test still passes.",
+        "location": "Templates and rendering; Middleware \u00a72 securityHeaders",
+        "category": "completeness",
+        "external": true,
+        "evidence": "Per CSP Level 3, style-src falls back to default-src, and 'self' without 'unsafe-inline' blocks inline styles and style attributes (https://www.w3.org/TR/CSP3/#directive-default-src). The spec's tests only assert header presence and HTML content, so no automated check would catch styling that the policy blocks.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Several behaviors the spec defines have no corresponding test: the 413 and 400 paths, CSRF cookie reuse versus regeneration, static path traversal and directory requests returning 404, HEAD requests, the 422 'same CSRF token is reused' rule, and the Store-failure 500 with no redirect.",
+        "location": "Testing \u00a7internal/site versus Contact form \u00a7Body limit, \u00a7CSRF, \u00a7Static files, \u00a7Routes ('`GET` patterns also match `HEAD`'), \u00a7Store",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The site tests list pages, 404s (unknown slug, unknown path, missing static file), the contact flow (303, 422, 403), static caching, security headers, recovery and the access log. None exercises 413/400, a directory such as /static/ or a `..` path, HEAD, token reuse, or a failing Store. These are specified behaviors that `go test ./...` would not guard.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The cache-busting query is never checked by the static handler, so with `immutable` caching any `?v=` value (including a stale one requested after a deploy, or an arbitrary one) receives the current file and caches it for a year under that URL.",
+        "location": "Static files and cache busting: 'The static handler strips `/static/` and cleans the path' plus `Cache-Control: public, max-age=31536000, immutable`",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The spec defines the hash in the layout but not how the server treats a mismatched or missing `v`. With one stylesheet and one layout this is low impact, but the content behind a versioned URL is not guaranteed to match its version, and an unversioned `/static/site.css` also gets a one-year immutable cache, which a later change would leave stale for anyone who fetched it directly.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Accessibility and basic page metadata are not specified: per-page `\u003ctitle\u003e` text, `lang` attribute, form labels, and association of per-field error messages with their inputs (e.g. aria-describedby / aria-invalid).",
+        "location": "absent (Templates and rendering; Contact form \u00a7On error)",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The page struct carries `Title` but the spec does not say what each page's title is. B9 asks for per-field messages 'next to' fields, but nothing ties them to inputs programmatically. Only `aria-current` on the nav is specified.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 81,
+  "Instance": "Roast#1/RoastCoreScouts[completeness]"
+}

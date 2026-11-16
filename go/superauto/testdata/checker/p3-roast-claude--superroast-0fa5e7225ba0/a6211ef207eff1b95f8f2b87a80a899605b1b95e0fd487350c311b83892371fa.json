@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Internal premises hold. I read the whole spec and grepped for front matter, CRLF, BOM, unknown/duplicate key, colon, delimiter, trim and closing. Section 'Event files and front matter' (about line 153) gives only 'a `---` line, then `key: value` lines (`title`, `date` as `YYYY-MM-DD`, `summary`), then a closing `---`', plus the startup errors for missing title or date, unparsable date, bad slug and bad events path. It does not say how a line is split (first ':' or every ':'), what happens with unknown or duplicate keys, whether keys and values are trimmed, what a missing closing `---` does, or how CRLF and a UTF-8 BOM are handled. The only CRLF handling is for the contact message (lines 278-279, 332). The listed events tests (line 325) are 'valid, missing title, bad date' and cover none of these cases. Material: the spec chose a hand-rolled parser over YAML and made every malformed file a startup error, so these gaps decide whether the site starts. Natural-language titles with ':' are common, and a CRLF-saved file gives '---\\r' and a date of '2026-11-20\\r', which the spec's own date rule would reject. Impact is bounded: the failure is loud and the author can fix the file, and the fix is a few sentences plus 3-4 test cases, so Should-fix rather than Blocking. No external-fact premise, so no citation needed."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 567,
+  "Instance": "Roast#1/RoastJudges[f000000011]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,74 @@
+{
+  "State": "super-design/super-roast/RoastDedupe",
+  "Output": {
+    "groups": [
+      {
+        "ids": [
+          1
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 1
+      },
+      {
+        "ids": [
+          0
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 2
+      },
+      {
+        "ids": [
+          6
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 3
+      },
+      {
+        "ids": [
+          2
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 4
+      },
+      {
+        "ids": [
+          7
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 5
+      },
+      {
+        "ids": [
+          8
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 6
+      },
+      {
+        "ids": [
+          5
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 7
+      },
+      {
+        "ids": [
+          3
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 8
+      },
+      {
+        "ids": [
+          4
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 9
+      }
+    ],
+    "notes": "All 9 findings are distinct issues \u2014 no two share the same location AND root claim, so each forms its own group. Blocking groups (3): F1 credits scroll timing undefined (film ending can't work), F0 braille unimplementable (feature can't be implemented as specified), F6 cross-platform terminal.go (can't compile on both platforms). Should-fix groups (6): F2 tmux corruption, F7 NO_COLOR cascade order, F8 DEC 2026 probe fd ambiguity, F5 Windows codepage, F3 CI test gap, F4 YAGNI braille mode."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2853,
+  "Instance": "Design#1/DesignRoast#3"
+}

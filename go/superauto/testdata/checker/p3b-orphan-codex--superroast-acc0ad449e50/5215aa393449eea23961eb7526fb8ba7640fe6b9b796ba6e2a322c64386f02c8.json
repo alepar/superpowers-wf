@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The external premise is correct: fetched https://invisible-island.net/xterm/ctlseqs/ctlseqs.html, which documents SGR 39 as 'Set foreground color to default' and SGR 49 as 'Set background color to default'. However, the load-bearing premise that the Cell has ambiguous intended meaning fails. The whole spec, searched for inherit/default/reset/delta/SGR/state and ownership equivalents, explicitly defines INHERIT as terminal default (line 85), gives fg and bg independent Color fields (79\u201380), and delegates SGR emission to ColorMode (125, 222). Consequently an explicit-red-to-INHERIT foreground transition must produce default foreground; retaining red would violate the stated meaning, rather than constitute a second permitted meaning. The no-op/reset parenthesis is terse about an encoder optimization, but does not override terminal-default intent. State tracking and reset selection belong to the explicitly separate ColorMode implementation; the RenderFn/Buffer seam need not prescribe its state machine. A stateless implementation emitting channel-specific default selections is also sufficient. The finding establishes no material gap in this spec's stated rendering-contract and logical-grid scope."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 536,
+  "Instance": "Roast#1/RoastJudges[f000000011]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,187 @@
+{
+  "State": "super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "failure-mode",
+    "findings": [
+      {
+        "claim": "The access-log middleware writes its line only after the chain returns normally, so any panic that escapes recoverPanics (the deliberately re-panicked http.ErrAbortHandler, or a panic inside the recovery path itself) produces no access-log line, breaking B14's one-line-per-request guarantee.",
+        "location": "\u00a7Access log middleware: \"runs the chain, and then writes one line\"; \u00a7Panic recovery: \"`http.ErrAbortHandler` is re-panicked\"",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "Access log: \"wraps the ResponseWriter in a recorder ..., runs the chain, and then writes one line via the configured *log.Logger\". Nothing says the write is deferred. Panic recovery: \"`http.ErrAbortHandler` is re-panicked so net/http keeps its intended abort semantics.\" A re-panic unwinds through securityHeaders and accessLog; a non-deferred log statement after next.ServeHTTP never runs. B14: \"One access-log line per request on stderr\". The testing section checks one line per request only on normal paths and the recovered-500 path, never on a path where a panic escapes recovery.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "When a panic happens after bytes have been written, recoverPanics 'only logs' and swallows the panic, so net/http ends the response normally and the client receives a truncated body that looks like a complete, successful response; re-panicking http.ErrAbortHandler would abort the connection so the truncation can be detected.",
+        "location": "\u00a7Panic recovery: \"If bytes were already written (cannot happen for our handlers, which buffer), it only logs.\"",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "Once recover() returns in the deferred function, the handler returns normally, and net/http finishes the response (ends the chunked encoding or closes per Content-Length), so a partial 200 body is delivered as a whole. The parenthetical 'cannot happen for our handlers, which buffer' is also not literally true: serveStatic 'writes status 200 and the embedded bytes' directly, and the 303 is written by http.Redirect, neither through render's buffer. The spec makes this branch the stated behavior (Key abstractions, Middleware: 'only logs if bytes were already written') without considering the abort alternative.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "recoverPanics renders the 500 into the same header map the panicking handler already modified, and the spec never says handler-set headers are discarded, so a recovered 500 can carry headers meant for the aborted response (Set-Cookie from the CSRF mint, Cache-Control, Content-Type or a Content-Length set before the panic).",
+        "location": "\u00a7Panic recovery; \u00a7Security headers middleware (\"sets ... on w.Header() before calling next\")",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "securityHeaders writes to w.Header() before next, and recoverPanics wraps 'the writer it receives', so the handler and the recovery path share one header map. The spec says recovery 'renders the error template with status 500' but says nothing about removing headers the handler set. Clearing the map wholesale would also drop the three security headers, so the fix is not obvious and is unspecified. Concrete carriers: GET /contact sets the harbor_csrf cookie; serveStatic sets Cache-Control: public, max-age=31536000, immutable. Speculative part: whether a panic can actually occur between those Header().Set calls and the first write depends on the implementation. If it did happen in serveStatic, a 500 with explicit max-age is storable by caches (RFC 9111 \u00a73 lets any final status with explicit freshness be stored), which is the exact long-cache-on-error outcome \u00a7Stylesheet and cache busting tries to rule out.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Every request writes an access-log line to stderr, and a Go program that does not Notify for SIGPIPE exits when it writes to a broken pipe on fd 2, so if stderr is a pipe whose reader dies (a log shipper, `| tee`, a closed terminal pipeline), the next request kills the whole server.",
+        "location": "\u00a7Configuration and startup: \"builds site.Config{... Log *log.Logger} with the logger writing to os.Stderr\"; \u00a7Access log middleware",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "https://pkg.go.dev/os/signal (section SIGPIPE): \"If the program has not called Notify to receive SIGPIPE signals, then the behavior depends on the file descriptor number. A write to a broken pipe on file descriptors 1 or 2 (standard output or standard error) will cause the program to exit with a SIGPIPE signal.\" The spec puts a stderr write on every request path (B14) and the panic stack on the recovery path, and does not mention SIGPIPE handling, so stderr becomes a dependency whose failure takes down the whole site.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The access log is written synchronously in the request path through a single *log.Logger that serialises writes, so a stalled stderr consumer (a full pipe buffer, a suspended terminal) blocks every in-flight request goroutine after its handler finishes, stalling the whole site.",
+        "location": "\u00a7Access log middleware: \"runs the chain, and then writes one line via the configured *log.Logger\"",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "https://pkg.go.dev/log : \"A Logger can be used simultaneously from multiple goroutines; it guarantees to serialize access to the Writer.\" In Go's log.go the output path holds `l.outMu` across the Write. A blocking write to os.Stderr therefore holds the mutex and every other request queues on it. The spec puts no buffering, timeout or drop policy between request handling and stderr.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The server sets only ReadHeaderTimeout, leaving ReadTimeout, WriteTimeout and IdleTimeout at zero, so idle keep-alive connections never time out and slow request bodies or slow-reading clients hold goroutines and file descriptors without limit; running out of descriptors takes the whole site down.",
+        "location": "\u00a7Configuration and startup: \"serves srv.Handler() with http.Server{ReadHeaderTimeout: 10s}\"",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "https://pkg.go.dev/net/http#Server : \"IdleTimeout is the maximum amount of time to wait for the next request when keep-alives are enabled. If zero, the value of ReadTimeout is used. If negative, or if zero and ReadTimeout is zero or negative, there is no timeout.\" With ReadTimeout also zero there is no idle timeout. ReadHeaderTimeout does not cover the body, so a POST /contact can trickle up to its 64 KiB cap with no deadline. The spec gives no rationale for leaving these timeouts out.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec does not define what happens when the process is stopped (SIGINT/SIGTERM) or when serving fails (address in use): there is no graceful shutdown, so in-flight requests, including a contact Append mid-write, are cut off, and the handling of the ListenAndServe error is unspecified.",
+        "location": "absent (\u00a7Configuration and startup covers only construction errors)",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "\u00a7Configuration and startup: \"calls site.New(cfg) and serves srv.Handler() with http.Server{ReadHeaderTimeout: 10s}\". \u00a7Key abstractions, site.Server: \"Errors: site.New returns an error ... nothing else crosses to main.\" Nothing covers Shutdown, signal handling, or what main does when Serve/ListenAndServe returns (for example, port 8080 already bound). A kill during Append is the torn-line case that \u00a7Contact persistence then has to repair after the fact.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Because any malformed event file is a startup error and events are deliberately editable on disk outside the binary, one bad edit to one Markdown file (a typo in a date, a missing title) turns the next restart into a total outage of every page, including visit and contact, which do not depend on events at all.",
+        "location": "\u00a7Event files and front matter: \"Missing title or date, or an unparsable date, is a startup error naming the file\"; \u00a7Key decisions: \"events are read from disk ... so the binary stays single but content stays editable\"",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "\u00a7Configuration and startup: \"site.New ... returns an error on malformed event files ..., so main exits non-zero rather than serving a half-broken site.\" The only guard is the test that loads the shipped content/events, which protects CI-time content, not edits made on disk after build (the stated reason for keeping content outside the binary). Visit, contact and static do not use events.Store, yet they go down with it. The spec rejected 'skipping malformed files with a warning' but never weighed a whole-site outage against losing one event, and it offers no check-content command short of restarting the server.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Loading `content/events/*.md` combined with 'other slugs are a startup error' means OS- or editor-generated files that match the glob, such as macOS AppleDouble `._summer-fair.md` or an Emacs lock symlink `.#summer-fair.md`, abort startup and take the site down.",
+        "location": "\u00a7Event files and front matter: \"only slugs matching ^[a-z0-9-]+$ are loaded (others are a startup error)\"; \u00a7Key abstractions events.Store: \"loading content/events/*.md\"",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "Go's filepath.Match/Glob treats `*` as 'any sequence of non-Separator characters' with no dotfile exception (https://pkg.go.dev/path/filepath#Match), so `._x.md` and `.#x.md` match `*.md`. Their slugs `._x` and `.#x` fail ^[a-z0-9-]+$, which is a startup error by spec. An Emacs lock file is a dangling symlink, so reading it fails as well. Copying content from a Mac to a non-HFS volume, or editing a file in Emacs while the server restarts, is enough to trigger it. Upper-case file names (`Summer-Fair.md`) fail the same way.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The front-matter format does not say how CRLF line endings or a UTF-8 BOM are handled, so an event file saved by a Windows editor either fails the '---' delimiter match or leaves a trailing \\r on values such as the date; either way that is a startup error (total outage) or corrupted titles.",
+        "location": "\u00a7Event files and front matter: \"each content/events/\u003cslug\u003e.md starts with a --- line, then key: value lines ... then a closing ---\"",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The spec does normalise CRLF for the contact message (\"browsers submit textarea line breaks as CRLF\") but says nothing equivalent for content files. A line \"---\\r\" or \"\\ufeff---\" is not \"---\", and \"date: 2026-11-20\\r\" does not parse as YYYY-MM-DD. Since an unparsable date or a missing front matter is a startup error by spec, the blast radius is the whole site. The tests listed for internal/events (valid, missing title, bad date) include no CRLF or BOM case.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The `key: value` front-matter rule does not say how a value that itself contains a colon is split (a title like \"Poetry: an evening\"), or whether unknown or duplicate keys are errors, so ordinary titles may be truncated or rejected at startup depending on implementation choices the spec leaves open.",
+        "location": "\u00a7Event files and front matter: \"then key: value lines (title, date as YYYY-MM-DD, summary)\"",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "No split rule is given (first ': ' only, or every ':'), and nothing says whether an unrecognised key (for example a typo `tittle:`) is ignored, which would then surface as a 'missing title' startup error, or rejected directly. Titles and summaries in natural language often contain colons. Since load errors take the whole site down (see \u00a7Configuration and startup), the ambiguity sits on an outage path.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The Markdown converter runs at load time outside any panic recovery, so a converter bug triggered by unusual input (for example an index-out-of-range on an unmatched '[' or '](' at end of line) crashes the process with a stack trace instead of the promised 'one error naming the offending file'.",
+        "location": "\u00a7Key abstractions events.Store: \"Errors: load returns one error naming the offending file\"; \u00a7Markdown converter; \u00a7Key abstractions: \"Markdown is converted once at load\"",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "recoverPanics only wraps request handling; site.New runs before the server exists. The converter is a hand-written tokenizer over arbitrary author text (unmatched markers, nested brackets, a lone '*' or '_' at the end of a line), which is exactly where slicing bugs live. The spec promises a file-naming error for malformed input but specifies no containment, such as recovering per file and wrapping the panic with the file name. Speculative part: whether the implementation will have such a bug; the missing containment is not speculative.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "A contact-store failure renders the generic 500 page and throws away the visitor's typed message (input is preserved only on the 422 path), and because the data directory is not checked at startup, a misconfigured or unwritable -data path is first found by a real visitor, whose message is lost.",
+        "location": "\u00a7Contact persistence and redirect: \"A write failure is logged and rendered as the 500 page.\"; \u00a7Configuration and startup: \"-data (default data)\"",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "\u00a7Contact form validation preserves input only for validation errors (\"re-renders with status 422, the trimmed input values\"); the store-failure path goes to renderError(500), whose template shows 'the status code and a short message'. The spec fails loudly at startup for a bad -content path (\"so a wrong -content fails loudly\") but checks nothing for -data: Append creates the directory lazily with os.MkdirAll per request. The default `data` is relative to the working directory, so starting the binary from another directory silently writes messages to an unexpected place or fails only when someone submits the form.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Every CSRF failure (403) discards the visitor's message, and the double-submit design fails for ordinary visitors whenever the cookie is absent at POST time: cookies blocked, the session cookie cleared or expired while the form tab stays open, or two tabs loaded before any cookie existed (each mints its own token, so the tab whose cookie lost the race always gets 403).",
+        "location": "\u00a7CSRF protection: \"POST /contact requires the cookie and field to be present and equal ...; otherwise it renders the error page with status 403 and does not validate or store anything.\"",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "GET /contact mints a token only when the request carries no well-formed cookie. Two concurrent first-visit GETs both carry no cookie, so they mint T1 and T2; the cookie jar keeps whichever Set-Cookie arrives last, and the other tab's hidden field no longer matches, giving a permanent 403 for that tab. The cookie is a session cookie (\"session lifetime\") with Path=/contact, so closing the browser or clearing cookies while a form is open has the same effect. The 403 page is the generic error template, so the user gets neither an explanation nor their text back. No re-render with a fresh token is specified, and no test covers a legitimate user's recovery path.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The torn-line repair can create a ghost duplicate: if a failed write persisted everything except the trailing \\n, the fragment is a complete valid JSON record; the handler has returned 500, the user resubmits, and the repair's leading \\n turns that 'failed' record into a valid line, so the message is stored twice, contradicting 'the fragment stays an unparseable line of its own'.",
+        "location": "\u00a7Contact persistence and redirect: \"the record is prefixed with \\n in the same Write; the fragment stays an unparseable line of its own instead of swallowing the new record\"",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The record is json.Marshal(...) + \"\\n\" in a single Write. os.File.Write can return n \u003c len(b) with an error (for example ENOSPC), so a short write that stopped exactly before the final byte leaves a complete JSON object without its newline. The handler treats any Append error as failure and renders 500, so the user is told the message was not sent. On the next append the last byte is '}', not '\\n', so a newline is prepended and the earlier object becomes a parseable record. The spec's claim that the fragment is always unparseable holds only for writes torn inside the JSON. More generally, the spec has no idempotency or dedup for a 500 the user retries.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Append neither syncs the file nor (per the spec) checks Close's error before the handler replies 303, so a message acknowledged as sent can be lost on crash or power loss, and on filesystems that report write errors only at close (for example NFS) a failed write is reported to the user as success.",
+        "location": "\u00a7Contact persistence and redirect: \"opens messages.jsonl with O_APPEND|O_CREATE|O_RDWR ..., and writes one json.Marshal ... in a single Write\"; \"On success the handler responds 303 See Other\"",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "close(2) man page (https://man7.org/linux/man-pages/man2/close.2.html): \"A careful programmer will check the return value of close(), since it is quite possible that errors on a previous write(2) operation are reported only on the final close() that releases the open file description.\" and \"A successful close does not guarantee that the data has been successfully saved to disk ... (use fsync(2) ...)\". The spec lists open flags, mode, the single Write and the torn-line check, but no Sync and no Close-error handling, and the 303 that tells the user 'sent' depends only on Write succeeding.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "messages.jsonl grows without bound: the CSRF token can be obtained by any client with one GET, there is no rate limit, and each record can carry roughly 8 KB, so a scripted flood can fill the disk; the default data dir is relative to the working directory, so that is probably the same filesystem as everything else on the host, and once it is full every contact submission returns 500.",
+        "location": "\u00a7Contact persistence and redirect; \u00a7Out of scope: \"Also not built: rate limiting\"",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "Double-submit CSRF is not an anti-automation control: a client that keeps cookies GETs /contact, reads the hidden token and POSTs repeatedly. The message limit is 2000 runes, up to 8000 bytes of UTF-8 plus name and email, inside a 64 KiB body cap. The spec scopes out rate limiting but never acknowledges the resulting failure mode: disk exhaustion whose blast radius reaches past this site (logs, other services on the host), with no size cap, no rotation and no low-space refusal. The 'same filesystem as everything else' part is an inference from the relative default, not established.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The append path's correctness (the in-process mutex plus the ReadAt last-byte check followed by an O_APPEND write) assumes one server process on a local filesystem, an assumption the spec never states; two instances sharing the data dir, or a data dir on NFS, can interleave or corrupt records.",
+        "location": "\u00a7Key abstractions contact package: \"its mutex serialises appends within the process\"; \u00a7Contact persistence: \"opens messages.jsonl with O_APPEND\"",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "open(2) man page (https://man7.org/linux/man-pages/man2/open.2.html), O_APPEND: \"O_APPEND may lead to corrupted files on NFS filesystems if more than one process appends data to a file at once. This is because NFS does not support appending to a file, so the client kernel has to simulate it, which can't be done without a race condition.\" The last-byte check (ReadAt at size-1) and the following Write are two separate syscalls, atomic only under the in-process mutex. Nothing in the spec forbids running a second instance (another -addr) against the same -data.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The spec says a bad Content-Type gets a 400 before the CSRF check, but r.ParseForm returns an error only for an unparsable media type; a well-formed but wrong type (text/plain, application/json, multipart/form-data) or a missing Content-Type parses with no error and an empty PostForm, so those requests reach the CSRF check and get 403, not 400.",
+        "location": "\u00a7Contact form validation: \"any parse error (an oversized body, malformed encoding, a bad Content-Type) gets a 400 rendered with the error template, before the CSRF check\"; \u00a7Key abstractions contact package Errors",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "Go net/http request.go parsePostForm (https://cs.opensource.google/go/go/+/refs/tags/go1.22.0:src/net/http/request.go): an empty Content-Type becomes \"application/octet-stream\"; `ct, _, err = mime.ParseMediaType(ct)` sets err only when the header cannot be parsed; the switch reads the body only for \"application/x-www-form-urlencoded\", and \"multipart/form-data\" is a no-op (\"handled by ParseMultipartForm\"); any other type falls through with err == nil and empty values. So only a syntactically broken header (for example `Content-Type: foo`) yields the promised 400. A test written to the spec's wording ('a malformed body return 400') using a plain wrong type would fail, or would pin the wrong behavior.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "A panic raised while recoverPanics is handling a panic (inside renderError's template execution or the logger) is not covered: the fallback is defined only for the error template returning an error, and text/template re-panics runtime errors instead of returning them, so such a second panic reaches net/http, which drops the connection that B15 forbids dropping (and, per the access-log finding, no access line is written).",
+        "location": "\u00a7Panic recovery: \"if the error template itself fails, it falls back to http.Error(w, \\\"Internal Server Error\\\", 500)\"",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "Go text/template exec.go errRecover (https://cs.opensource.google/go/go/+/refs/tags/go1.22.0:src/text/template/exec.go): `case runtime.Error: panic(e)` and `default: panic(e)`, so only template-internal errors become returned errors, while runtime panics (from a method or func called on the data) propagate as panics. A panic inside a deferred recover handler is not itself recovered. Speculative part: the error template's data is a simple Page, so a runtime panic there is unlikely; the gap is that the fallback is specified for 'fails' (an error return) only.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "serveStatic ignores the ?v= query and marks any response for /static/site.css immutable for a year, so wherever the HTML and the CSS can come from different builds (two instances during a restart overlap, or a caching proxy in front), the stale stylesheet gets pinned for a year under the new hash URL, which is exactly the staleness B12 is meant to prevent.",
+        "location": "\u00a7Stylesheet and cache busting: \"writes status 200 and the embedded bytes (the query string is ignored)\" with \"Cache-Control: public, max-age=31536000, immutable\"",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "Cache busting works only if the URL that carries hash H is never answered with bytes whose hash is not H. Because the server answers every v value with its own current bytes and an immutable header, a request for site.css?v=NEW that reaches an old process (or is answered from a stale upstream copy) caches OLD bytes under NEW for a year with no way to purge it. Returning a 404, or a non-immutable response, when v does not match the server's hash would close this. Speculative part: the spec scopes out deployment config, so a multi-instance overlap is not a stated scenario; for a single process restarted in place this cannot happen.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Routing depends on Go 1.22 ServeMux pattern semantics, which an inherited GODEBUG=httpmuxgo121=1 silently reverts; under the legacy mux, patterns like \"GET /events\" are registered as host-qualified patterns that never match, so every request falls through to the catch-all \"/\" and the site serves its 404 for every page, while startup succeeds.",
+        "location": "\u00a7Key decisions: \"Go 1.22 method-and-wildcard ServeMux patterns route requests, with a catch-all / that renders the site 404\"",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "Go 1.22 release notes (https://go.dev/doc/go1.22#enhanced_routing_patterns): the new behavior \"can be reverted by setting GODEBUG=httpmuxgo121=1\" (the go 1.22 line in go.mod sets the default, but the environment variable overrides it). Go's servemux121.go handle(): `if pattern[0] != '/' { mux.hosts = true }`, so \"GET /events\" is treated as host \"GET \" plus a path. Blast radius: every route except \"/\" goes unmatched. go test under the same environment would catch it, but nothing in the spec or main asserts the new mux is active.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      }
+    ]
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 82,
+  "Instance": "Roast#1/RoastCoreScouts[failure-mode]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding claims the spec's signal handler calls restore() which does terminal I/O (escape sequences, terminal attribute restoration) and that this is not async-signal-safe in Go. This misreads the spec.\n\nThe spec explicitly says under Exit path coverage: \"SIGINT, SIGTERM, SIGHUP: signal handler sets atomic stop_requested flag. Main loop checks this flag on every iteration. If the flag was the one that stopped playback, call restore from main thread, not handler.\"\n\nThis is the standard Go-safe signal handling pattern: the handler does only one thing \u2014 sets an atomic flag (async-signal-safe). The actual terminal restoration (restore()) is called from the main thread, not from the signal handler. The spec's restore() function does contain a defensive check \"If restore was called from a signal handler, re-raise the signal for default handling\", but this is a belt-and-suspenders safety guard within restore() itself, not a call site.\n\nUnder the hood: Go's signal.Notify delivers signals through a lock-free runtime queue to a dedicated goroutine (signal_recv \u2192 process), which then writes to user channels via non-blocking channel send. By the time user code reads from the channel and sets the atomic flag, it is in an ordinary goroutine context with no async-signal-safety constraints. The runtime's SIGURG preemption mechanism (gsignal stack, sigPreempt) is orthogonal \u2014 it handles runtime-internal preemption, not user signal.Notify delivery.\n\nBoth the under-the-hood analysis (https://golang.design/under-the-hood/en/part3concurrency/ch09sched/signal/#964-sigsend-a-lock-free-queue-and-a-dedicated-receiver-goroutine) and the Go standard library documentation (https://pkg.go.dev/os/signal) confirm that signal.Notify transforms OS signals into ordinary channel receives, safe for arbitrary Go code including terminal I/O.\n\nThe demonstration breaks at step 1: the finding claims the signal handler calls restore(), but the spec text shows it only sets an atomic flag. The spec does not do what the finding alleges, so there is no gap to walk through to a stated requirement."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1769,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000025]/RoastPanelSeats[reproduce]"
+}

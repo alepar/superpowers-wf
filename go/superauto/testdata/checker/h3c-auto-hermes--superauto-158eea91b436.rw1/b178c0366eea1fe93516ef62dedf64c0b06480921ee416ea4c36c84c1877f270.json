@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "GROUND",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Load-bearing premise fails: 'the spec does not verify this property' is false. The spec explicitly verifies seek behavior: timeline tests 'assert that seeking to an arbitrary t renders the expected scene' (\u00a7Testing 1), integration seek_test runs --seek 0:00 and --seek 4:50 asserting 'first-frame caption matches expected scene', deterministic rendering tests compare golden buffers at 10 uniformly-spaced t values across the timeline, and transition boundary tests render at every span boundary. The pure-function architecture ('Every frame is a pure function render(t, width, height) -\u003e Grid', 'All derive state from the elapsed local time t_local') means seek works by direct computation \u2014 no simulation from t=0 is needed. The specific evidence premises are also flawed: (a) starfield premise is inverted \u2014 stars move toward the observer (z_far\u2192z_near), so at later seek times more stars are visible, not fewer, and positions are computed directly from t, not simulated; (b) nebula cloud horizontal scrolling has no 'correct' initial offset \u2014 any phase is visually valid as the clouds drift continuously; (c) sprite animation frames are selected by f(t_local) as a pure function, so the correct animation frame for that time is always shown. The finding's concerns are not material against the spec's architecture and verified test coverage."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1748,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000029]/RoastPanelSeats[ground]"
+}

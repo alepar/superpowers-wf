@@ -1,0 +1,12 @@
+{
+  "State": "super-code/task/Implement",
+  "Output": {
+    "status": "implemented",
+    "head": "742452d6ea18c036543b4a27bd78fd4579c23e3f",
+    "completionKind": "implementation",
+    "testPathspecs": "internal/events/"
+  },
+  "Run": "supercode-f1f1e04f1b22",
+  "Seq": 291,
+  "Instance": "Code#1/Round[hb5-jme.2]"
+}

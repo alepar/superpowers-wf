@@ -1,0 +1,51 @@
+{
+  "State": "super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "hot-path-perf",
+    "findings": [
+      {
+        "claim": "Session.Present calls s.scr.Clear() before overwriting every cell of the canvas, so each frame does a redundant full-screen Fill plus a blank-then-restore churn of every cell in tcell's CellBuffer.",
+        "location": "internal/screen/session.go:80",
+        "category": "hot-path-perf",
+        "external": true,
+        "evidence": "Hot path: player.Run (internal/player/run.go:56-57) calls Present once per frame at Period = time.Second/24, for the whole 5-minute film. Present does `s.scr.Clear()` and then loops over every cell with `s.scr.SetContent(...)` (session.go:81-90). Render always returns a canvas of exactly p.Size() (run.go:56, render.go:24), so Clear only matters for the cells outside the canvas after a mid-frame resize. In the pinned tcell v2.13.10, baseScreen.Clear -\u003e Fill (screen.go:440-449) rewrites currStr/currStyle of every cell (cell.go:250-267), and then SetContent rewrites them again. Measured in a review-owned worktree at dba8af5e (i9-13900K, SimulationScreen, 240x70, 200 iterations): Render+Present takes 2.29 ms / 698 KB / 46,460 allocs per frame on the lanternfall beam frame with Clear, and 1.81 ms / 347 KB / 17,139 allocs with the Clear line commented out. Murk: 2.44 ms / 56,019 allocs with Clear, 1.96 ms / 17,138 without. Caveat: the benchmark renders the same t each iteration, so without Clear every cell matches the previous frame. That overstates the saving for frames that really change, but it is representative of the static blank background, which is most of the screen. Both figures are well inside the 41.7 ms frame budget, so this is waste rather than a dropped-frame risk on this CPU. A cheaper fix is to clear only the region outside c.W x c.H.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "A fresh w*h Cell slice is allocated and initialised for every frame (NewCanvas in Render), about 270 KB per frame at 240x70, roughly 6.5 MB/s of garbage at 24 fps, where one buffer reused per size would do.",
+        "location": "internal/film/render.go:24",
+        "category": "hot-path-perf",
+        "external": false,
+        "evidence": "Render does `c := canvas.NewCanvas(w, h)` and `c.Fill(black)` on every call. NewCanvas (internal/canvas/canvas.go:47-51) does `make([]Cell, w*h)` and then loops to set Ch = ' '. canvas.go:31-32 documents this as intended ('created fresh per frame and is never shared ... or reused between frames'). Render is called once per frame at 24 fps (player/run.go:57). The size is knowable, since it is the presenter's w x h, which rarely changes. Measured BenchmarkRenderOnly at 240x70 (lanternfall frame): 275,816 B/op, 3 allocs/op, 0.42 ms/op. Cell holds no pointers, so GC scanning cost is negligible, and the total cost is small relative to the 41.7 ms budget. The pure-function, no-reuse design is deliberate, so this is reported for completeness at its measured size.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "drawLanternfall builds a new math/rand source with the same constant seed on every frame (rand.New(rand.NewSource(0x1a47))), re-seeding a 607-word generator and regenerating the same star positions each frame, where the positions could be computed once per canvas size.",
+        "location": "internal/film/lanternfall.go:188",
+        "category": "hot-path-perf",
+        "external": true,
+        "evidence": "`rng := rand.New(rand.NewSource(0x1a47))` and then `for i := 0; i \u003c w*h/50; i++ { x, y := int(rng.Float64()*float64(w)), ... }` run on every frame of the 80 s lanternfall scene at 24 fps (about 1,920 frames). Because the seed is constant, every frame produces the same (x, y) set for a given w x h. Only the lit/dim choice (inBeam) varies with time. math/rand's NewSource allocates an rngSource holding a [607]int64 array (about 4.9 KB) and runs its seeding loop on every call. That is an external stdlib fact, consistent with the 3 allocs and the roughly 5 KB above the canvas size in BenchmarkRenderOnly (275,816 B vs the 268,800 B canvas). The cost is small in absolute terms (microseconds, about 5 KB per frame), but it is pure redundant recomputation on a per-frame path.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "The lanternfall beam pass scans every cell of the canvas and, for each cell, recomputes frame-constant values (beamCenter's cosine and beamHalfWidth's fade) inside p.inBeam, on top of a per-cell Hypot and Atan2.",
+        "location": "internal/film/lanternfall.go:180-186",
+        "category": "hot-path-perf",
+        "external": false,
+        "evidence": "drawLanternfall loops `for y := 0; y \u003c h; y++ { for x := 0; x \u003c w; x++ { if d, ok := p.inBeam(local, x, y); ok {...}}}` throughout the 33 s beam window (lfBeamStart 42 s to lfBeamEnd 75 s, about 790 frames). inBeam (lanternfall.go:138-157) calls beamCenter(local) (one math.Cos) and beamHalfWidth(local) (fadeBrightness -\u003e smoothstep) on every cell, although both depend only on local. It also computes math.Hypot and math.Atan2 per cell. drawLanternfall already calls beamCenter twice at lines 177-178 before the loop. The star loop at 188-199 calls inBeam again for each of w*h/50 stars. At 240x70 that is 16,800 cells x (Cos + Hypot + Atan2 + fade) per frame. The measured whole lanternfall Render is 0.42 ms at 240x70, so this is well inside the frame budget. The angle test could also be bounded to the wedge's bounding region, but the measured cost does not make that necessary.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "Present pushes every canvas cell through tcell's SetContent each frame, and in tcell v2.13.10 that allocates a string and runs uniseg grapheme segmentation per cell, giving about 17k allocations per frame at 240x70 even when nothing changed.",
+        "location": "internal/screen/session.go:81-90",
+        "category": "hot-path-perf",
+        "external": true,
+        "evidence": "In the pinned tcell v2.13.10, baseScreen.SetContent is `b.Put(x, y, string(append([]rune{mainc}, combc...)), style)` (screen.go:451-452), and CellBuffer.Put runs uniseg.FirstGraphemeClusterInString per call (cell.go:68-81). Present calls it for all c.W*c.H cells every frame (24 fps). Measured with Clear removed at 240x70: 17,138 to 17,139 allocs and about 340 KB per frame, about 1.3 ms beyond Render's 0.42 ms. That is one allocation per cell (240*70 = 16,800) plus overhead. The bulk of the cells are the constant black background with a ' ' glyph. tcell's diffing still avoids emitting unchanged cells to the terminal, so this is CPU and GC cost, not I/O. The cost lies in tcell's API, and per-cell SetContent is the standard usage, so an in-diff fix is limited to skipping cells known unchanged. This is reported for context alongside the Clear finding. Total frame time stays far below the 41.7 ms budget on the measured CPU.",
+        "kind": "ISSUE"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 2682,
+  "Instance": "RoastCode#1/RoastCoreScouts[hot-path-perf]"
+}

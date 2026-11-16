@@ -1,0 +1,9 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "findings": []
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2779,
+  "Instance": "Design#1/DesignRoast#3/RoastCoreScouts[completeness]"
+}

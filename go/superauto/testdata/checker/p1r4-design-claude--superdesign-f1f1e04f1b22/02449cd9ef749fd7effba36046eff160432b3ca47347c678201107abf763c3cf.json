@@ -1,0 +1,10 @@
+{
+  "State": "super-design/CoverageApply",
+  "Output": {
+    "treeChanged": true,
+    "degraded": false
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 153,
+  "Instance": "Design#1"
+}

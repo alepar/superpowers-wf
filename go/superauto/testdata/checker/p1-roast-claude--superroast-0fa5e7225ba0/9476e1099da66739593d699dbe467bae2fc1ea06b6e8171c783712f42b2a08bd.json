@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Spec text (lines 227-234) does say inline spans are parsed after html.EscapeString and the URL is then attribute-escaped, so a literal implementation would turn '\u0026' in a URL into '\u0026amp;amp;'. But (d) immaterial: html.EscapeString only emits \u0026amp; \u0026lt; \u0026gt; \u0026#34; \u0026#39;, so the scheme allow-list (http/https/mailto, '/', '#', relative) sees the same scheme text the browser would; no quote can survive, so there is no security consequence, and the allow-list/escaping guarantee the spec cares about holds either way. The only effect is a functional glitch for links with '\u0026' in query strings; the corpus is author-controlled embedded content (content/events/*.md) and no requirement (B5: headings, paragraphs, links, emphasis) or acceptance criterion needs query-string URLs. (a)/(c): the double-escape is an implementation detail an implementer hits on the first '\u0026' link test and fixes; it is a documentation suggestion, not a spec gap against stated requirements."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 951,
+  "Instance": "Roast#1/RoastJudges[f2]/RoastPanelSeats[refute]"
+}

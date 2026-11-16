@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "External premises grounded by fetching tcell v2.13.10 source. (1) https://raw.githubusercontent.com/gdamore/tcell/v2.13.10/tscreen.go Init(): `t.charset = getCharset(); if enc := GetEncoding(t.charset); enc != nil {...} else { return ErrNoCharset }`. (2) https://raw.githubusercontent.com/gdamore/tcell/v2.13.10/encoding.go: init() registers only utf-8, utf8, us-ascii, ascii, iso646; GetEncoding returns nil unless encodingFallback is ASCII/UTF8; default is `EncodingFallbackFail` ('The default is EncodingFallbackFail, which causes GetEncoding to simply return nil'); SetEncodingFallback exists. (3) charset_unix.go getCharset(): first of LC_ALL/LC_CTYPE/LANG; POSIX/C -\u003e US-ASCII; text after first '.' otherwise; no '.' -\u003e UTF-8; unset -\u003e UTF-8. So only locales with an explicit non-UTF-8/ASCII charset (en_US.ISO-8859-1, ja_JP.eucJP) fail; unset, C and POSIX locales are fine. Internal premise: grep of the spec for charset/encoding/locale/LANG/LC_/UTF/Fallback finds nothing on this; 'All art is ASCII' is cited only for Unicode width and mono legibility, and no SetEncodingFallback or encoding import is designed. Mitigating: the spec does route any Init failure (including ErrNoCharset) to a clean 'cannot play here (\u003creason\u003e)' stderr message with exit 0, so it is a graceful degradation, not a crash, and affects only legacy-charset locales. Real gap, trivially fixed with one tcell.SetEncodingFallback(tcell.EncodingFallbackASCII) call in internal/screen; low impact."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4189,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000014]/RoastPanelSeats[ground]"
+}

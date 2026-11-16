@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Premises hold but the finding is not material. External premise grounded: MDN frame-ancestors page (https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-ancestors) says it 'does not fall back to the default-src setting'. Internal premise holds: grep of the spec finds no X-Frame-Options, frame-ancestors or clickjacking text; the middleware sets exactly the three B13 headers. However, B13 prescribes the exact CSP value 'default-src 'self'' from the human request, and the spec's non-goals are no auth, no admin, no database. The contact form is a public, unauthenticated, CSRF-token-protected message form, so a framed form lets an attacker at most trick a visitor into sending their own message; no privileged action or session exists to hijack. Stricter anti-framing is hardening beyond the stated requirements and scope, not a gap against them. At most a Nit follow-up (add X-Frame-Options: DENY)."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1107,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000017]/RoastPanelSeats[ground]"
+}

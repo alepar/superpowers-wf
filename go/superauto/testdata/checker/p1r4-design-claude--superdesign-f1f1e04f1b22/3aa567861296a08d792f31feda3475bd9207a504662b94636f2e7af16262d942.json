@@ -1,0 +1,10 @@
+{
+  "State": "super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "domain:web-security",
+    "findings": []
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1603,
+  "Instance": "Design#1/DesignRoast#2/RoastExtraScouts[domain:web-security]"
+}

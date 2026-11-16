@@ -1,0 +1,13 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "GROUND",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal premise verified: spec lines 394-395 match the finding's quote \u2014 `--sync=auto` resolves via tmux detection (off when $TMUX is set) and `--sync=on` on a terminal that does not support DEC 2026 is harmless (the sequences are silently ignored). The spec acknowledges tmux DEC 2026 corruption at line 394, which is why --sync=auto defaults to off inside tmux.\n\nExternal premises verified with resolved citations:\n1. tmux#5340 (confirmed): 'screen content written after ED inside a sync block is not flushed to the client' \u2014 https://github.com/tmux/tmux/issues/5340. DEC 2026 block containing ED (clear screen) causes content to be lost until redraw.\n2. tmux#5470 (confirmed): 'DECRQM for mode 2026 is answered from tmux's own state, not the client terminal's capability' \u2014 https://github.com/tmux/tmux/issues/5470. tmux 3.7+ replies 'supported' even when the outer terminal doesn't support DEC 2026, causing applications to enable sync and produce continuous cursor flicker.\n3. tmux#5303 (confirmed): 'Mouse mode re-asserted (off\u2192on) on every redraw even when unchanged, with re-enable outside DEC 2026 sync brackets' \u2014 https://github.com/tmux/tmux/issues/5303. tmux emits mouse disable inside sync and re-enable outside it on every redraw.\n\nMateriality: The spec's claim at line 395 is scoped to 'a terminal that does not support DEC 2026' \u2014 about the bare final output device. tmux is an intermediary that does process DEC 2026 (PR #4744), so inside tmux the 'harmless' assertion does not hold as stated. The spec already knows about tmux corruption (line 394) but only protects the auto path; --sync=on bypasses that guard. However, the impact is low (Nit) because (a) the safe auto default already handles tmux, (b) a user must explicitly force --sync=on inside tmux, and (c) the bugs are in tmux's implementation, not in lanternfall's code. Worth adding a note on line 395 that 'harmless' applies to bare terminals only, or a cross-reference that --sync=on inside tmux may encounter tmux implementation issues.",
+    "preExisting": true
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 3033,
+  "Instance": "Design#1/DesignRoast#3/RoastJudges[f000000004]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-design/design-local-s1/LocalBrainstorm",
+  "Output": {
+    "spec": {
+      "path": "/var/home/alepar/AleCode/super-workflow-e2e/runs/h3c-auto-hermes/.worktrees/super-auto/idea-lanternfall-a-five-minute-space/docs/superpowers/specs/idea-lanternfall-a-five-minute-space/h3c-ju3.3-design.md",
+      "goal": "Terminal lifecycle management: init, restore, signal handling \u2014 terminal init (alternate screen, raw mode, cursor hide, VT processing), idempotent restore() guarded by sync.Once for every exit path, signal handlers (SIGINT/SIGTERM/SIGHUP) that set a shared stop_requested flag polled by the main loop, colour depth detection via --color/COLORTERM/TERM/NO_COLOR chain, DEC 2026 probe, per-frame size re-query, and input handling for Ctrl-C/q/Esc with escape-sequence disambiguation \u2014 in lanternfall/terminal.go and lanternfall/signaller.go."
+    }
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 118,
+  "Instance": "Design#1/Descend#1"
+}

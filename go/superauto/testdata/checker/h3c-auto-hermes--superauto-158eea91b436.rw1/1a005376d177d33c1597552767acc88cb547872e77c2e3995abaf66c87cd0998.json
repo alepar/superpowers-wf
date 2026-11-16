@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The finding is real and material. The spec defaults --sync to 'auto' (\u00a7CLI interface) and probes DEC 2026 via DECRQM at startup (\u00a7Startup step 7). Inside tmux \u22653.7, DECRQM for mode 2026 is answered from tmux's own state with `ESC[?2026;2$y` (recognized, reset), regardless of whether the attached client terminal supports it \u2014 confirmed by tmux issue #5470 (https://github.com/tmux/tmux/issues/5470): \"When an application inside tmux queries DECRQM for mode 2026, tmux replies that the mode is supported based on its own screen state, without regard to whether the attached client terminal supports mode 2026.\" The same issue shows the symptom: \"On a client terminal that does not implement mode 2026, the result is continuous cursor flicker while such an application renders\" with ~21 cursor hide/show pairs per second. Additionally, tmux issue #5303 (https://github.com/tmux/tmux/issues/5303) confirms that wrapping frames in DEC 2026 on tmux 3.7 causes mouse mode to be re-asserted on every redraw, with the re-enable falling *outside* the sync brackets. The spec itself acknowledges the root cause in its deferred items (\u00a7Follow-on: \"tmux answers DECRQM from its own state, not the outer terminal's\") but defers implementing detection. Result: every user running lanternfall inside tmux \u22653.7 gets DEC 2026 enabled by the misleading probe, producing cursor flicker at 24 fps for the full 5-minute runtime. The spec should gate the probe on TMUX detection or default to off inside tmux. --sync=off is a manual workaround but the default is broken for the substantial tmux user base."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1954,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000036]/RoastPanelSeats[reproduce]"
+}

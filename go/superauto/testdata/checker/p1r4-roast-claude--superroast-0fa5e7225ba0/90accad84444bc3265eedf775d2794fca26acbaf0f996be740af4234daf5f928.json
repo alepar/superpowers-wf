@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Spec Store paragraph (Contact form \u003e Store, ~l.295-300): O_APPEND, single Write per line under a mutex, 'If the write fails, the handler logs the error and renders the 500 page.' No truncate-back, no newline check, no recovery, and Testing (~l.379) covers only 'two appends produce two parseable JSON lines' and 'missing directory is created', not a failed write. External fact grounded: https://pkg.go.dev/os#File.Write fetched: 'It returns the number of bytes written and an error, if any. Write returns a non-nil error when n != len(b).' so a short write (ENOSPC/quota, per write(2)) can leave a fragment on disk. Story: (1) append N hits ENOSPC after k bytes, fragment with no '\\n' stays, user gets 500 (spec-consistent, no false 'sent'); (2) space frees; append N+1 opens O_APPEND, writes at EOF directly after the fragment; (3) line is '\u003cfragment\u003e{full record}\\n', unparseable; handler returns 303 and the user sees the thank-you notice. Contradicts B10 'append one JSON line to data/messages.jsonl' for the successful message N+1, and the spec's own stated intent that the user never sees a false 'sent'. Real, but it requires disk-full or quota, on a fictional-bookshop site where the spec bounds away database/admin/deployment (B17) and durability guarantees are never stated; severity is low. Cheap fix: on write error, Truncate back to the pre-write size (or prefix a newline when file does not end in one) and add a failed-write test."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 735,
+  "Instance": "Roast#1/RoastJudges[f000000014]/RoastPanelSeats[reproduce]"
+}

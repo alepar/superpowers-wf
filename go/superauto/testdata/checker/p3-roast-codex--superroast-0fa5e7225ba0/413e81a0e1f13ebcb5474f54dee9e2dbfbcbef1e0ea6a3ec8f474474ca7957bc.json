@@ -1,0 +1,154 @@
+{
+  "State": "super-roast/RoastDedupe",
+  "Output": {
+    "groups": [
+      {
+        "ids": [
+          4,
+          9,
+          18,
+          28,
+          33
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 1,
+        "mergedClaim": "The contact request-body parser has no read deadline, allowing a client to retain a connection and handler indefinitely with an incomplete body below the byte limit."
+      },
+      {
+        "ids": [
+          32
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 2
+      },
+      {
+        "ids": [
+          23
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 3
+      },
+      {
+        "ids": [
+          25
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 4
+      },
+      {
+        "ids": [
+          24
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 5
+      },
+      {
+        "ids": [
+          26
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 6
+      },
+      {
+        "ids": [
+          1,
+          6,
+          12,
+          15,
+          30
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 7,
+        "mergedClaim": "Template-only buffering does not satisfy B15 for a handler that panics after committing its response, because recovery then only logs instead of returning the site's 500 page."
+      },
+      {
+        "ids": [
+          2,
+          11,
+          19,
+          29,
+          34
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 8,
+        "mergedClaim": "The contact parsing contract relies on ParseForm to reject unsupported Content-Type values, but those bodies can remain unread without an error, bypassing the promised 400-before-CSRF path and byte-limit enforcement."
+      },
+      {
+        "ids": [
+          3,
+          8,
+          17
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 9,
+        "mergedClaim": "The default HTTP server handles OPTIONS * outside the configured application handler, bypassing the security-header and access-log middleware."
+      },
+      {
+        "ids": [
+          27
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 10
+      },
+      {
+        "ids": [
+          10
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 11
+      },
+      {
+        "ids": [
+          7,
+          16,
+          31
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 12,
+        "mergedClaim": "Re-panicking http.ErrAbortHandler unwinds past the non-deferred access-log statement, leaving that request without the access record required by B14."
+      },
+      {
+        "ids": [
+          13
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 13
+      },
+      {
+        "ids": [
+          5
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 14
+      },
+      {
+        "ids": [
+          0,
+          14,
+          20
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 15,
+        "mergedClaim": "Validation-error rendering uses trimmed field values and discards submitted surrounding whitespace, contrary to B9's requirement to preserve the user's input."
+      },
+      {
+        "ids": [
+          21
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 16
+      },
+      {
+        "ids": [
+          22
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 17
+      }
+    ],
+    "notes": "Grouped all 35 findings into 17 distinct issues. The ErrAbortHandler access-log omission and its 500-response exception remain separate root claims. OPTIONS * handling and malformed-request handling remain separate server bypasses. Persistence durability, close-error propagation, malformed-line consumption, and cross-process tail races remain distinct issues. Severity suggestions describe the claimed impact without deciding validity."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 142,
+  "Instance": "Roast#1"
+}

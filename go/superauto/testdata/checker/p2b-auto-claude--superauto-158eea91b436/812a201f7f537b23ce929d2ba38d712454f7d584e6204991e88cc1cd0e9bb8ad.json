@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Read at head 9496788. main.go:190-195 is Restore(); \u003c-EventsDone(); if p,ok := quit.Panic(); ok {return exitFor(p)}; then select on quit.Done(). session.go events() forwards panics via s.quit.RecordPanic (slot only; Request first-wins would be lost). Tests: main_panic_test.go runWithQuitBeforePanic panicHook requests the quit, injects a resize and spins until q.Panic() is ok BEFORE player.Run/Restore/EventsDone wait, so the panic slot is already set and the wait order is not on the asserted path. main_test.go panicOnRestoreSession.Restore (the only post-Restore panic test) still uses s.q.Request(ReasonPanic), not RecordPanic, with no earlier winning reason; under a mutated order (Panic() check before \u003c-EventsDone()) Panic() is false, EventsDone closes, the select sees Done and Reason()==ReasonPanic, exit 2 with trace - test still passes. So no test covers key/signal quit won, then panic recorded after Restore; moving the check above the wait would drop that trace and exit 0/128+sig, contradicting the fix's intent (89183bb) and design 'restore, wait, panic check, reason'. Logical walk-through of the tests supports the mutation passing (I did not re-run the mutation myself; the claim follows directly from the code). Production code is correct; this is a test-only regression-guard gap, hence Nit. Not pre-existing: the slot/RecordPanic mechanism and the stale restore-window test are introduced/left stale by this change."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 7566,
+  "Instance": "RoastCode#3/RoastJudges[f000000001]/RoastPanelSeats[reproduce]"
+}

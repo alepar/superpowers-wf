@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Factual premises hold: the spec (Configuration and startup) sets -content default `content` and -data default `data`, both cwd-relative; a missing events dir is a startup error; Contact persistence uses os.MkdirAll; no text mentions working directory, cwd, absolute paths or repo root (searched). But it is not material against the stated requirements and scope. B18 only requires `go run ./cmd/harbor -addr :8080` serving all pages, which is a repo-root command; the human request itself fixes the relative paths `content/events/*.md` and `data/messages.jsonl`. Override flags -content and -data exist for other directories, a wrong -content fails loudly by design, and the spec lists deployment config / service management as a non-goal. At most a Nit-level documentation remark; no requirement or contract is unmet."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 881,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000016]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Spec quotes verified (design.md lines 456-460: '/dev/null and Windows NUL are character devices and pass it, so the authoritative not-a-terminal signal is step 3's tcell failure'; lines 539 and 547-549: tests expect stdin from /dev/null to print the not-a-terminal line and exit 0). External premise grounded in tcell v2.13.10 source (the version in go.mod), read from the module cache: tscreen_unix.go initialize(): `if t.tty == nil { t.tty, err = NewDevTty() }`; tty_unix.go:173-175 `// NewDevTty opens a /dev/tty based Tty. func NewDevTty() (Tty, error) { return NewDevTtyFromDev(\"/dev/tty\") }`; NewDevTtyFromDev opens /dev/tty and only checks term.IsTerminal on that fd, never on stdin/stdout. So with a controlling terminal (script pty, interactive shell), stdin=/dev/null passes the ModeCharDevice fast path and Init succeeds on /dev/tty; the film plays. Step 3 failure is not an authoritative signal for redirected-from-/dev/null, and the specified pty and CLI /dev/null tests would fail. Only no-controlling-tty cases (CI, cron, ssh without tty) make Init fail. Material: it contradicts the spec's own not-a-terminal contract and acceptance tests. Fix is small: real isatty-equivalent on fd 0/1, or drop /dev/null from the tests/contract. I did not run the pty spike; conclusion rests on source reading."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3895,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000001]/RoastPanelSeats[ground]"
+}

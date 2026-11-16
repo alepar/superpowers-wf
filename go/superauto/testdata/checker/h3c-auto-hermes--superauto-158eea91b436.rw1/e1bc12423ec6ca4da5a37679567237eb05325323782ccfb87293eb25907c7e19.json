@@ -1,0 +1,12 @@
+{
+  "State": "super-design/RootBrainstorm",
+  "Output": {
+    "spec": {
+      "path": "/var/home/alepar/AleCode/super-workflow-e2e/runs/h3c-auto-hermes/.worktrees/super-auto/idea-lanternfall-a-five-minute-space/docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md",
+      "goal": "Build lanternfall, a cross-platform Go CLI program that plays an original five-minute space-opera animated short film in the terminal, using the standard library plus one terminal library (tcell), exiting cleanly on schedule. The film has five timed scenes (opening crawl, starfield flyby, nebula chase, lantern relighting, credits), each rendered as a pure function of elapsed monotonic time, with frame-dropping on slow terminals and terminal restoration on every exit path."
+    }
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 48,
+  "Instance": "Design#1"
+}

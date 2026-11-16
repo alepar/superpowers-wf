@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Internal premise holds: the spec nowhere mentions SIGTSTP, SIGCONT, job control or SIGQUIT (grep of the whole spec; step 2 lists only SIGINT/SIGTERM/SIGHUP; Sync() only on EventResize). But it is not material against the stated requirements. B11 requires that Ctrl-C or q exit cleanly and restore the terminal; suspend is not an exit path, and the spec's signal list covers every signal that terminates the process on the requirement's paths (SIGINT/TERM/HUP, key, panic). B9 explicitly binds the film to elapsed monotonic time, so a time jump after a stop/continue is the specified behavior, as the finding itself concedes. In raw mode Ctrl-Z arrives as a key and is ignored, so the only trigger is an out-of-band kill -TSTP/-QUIT, an edge case no requirement or scope item asks for. The external tcell-handles-SIGTSTP question was left unresearched and is not load-bearing for this rejection. At most a follow-up nit."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4388,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000023]/RoastPanelSeats[ground]"
+}

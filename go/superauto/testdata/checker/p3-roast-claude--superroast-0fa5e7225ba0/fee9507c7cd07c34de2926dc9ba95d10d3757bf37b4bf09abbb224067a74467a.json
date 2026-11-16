@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Spec section 'Event files and front matter' (lines 153-165) defines the grammar only as '---', 'key: value' lines (title, date YYYY-MM-DD, summary), '---'. It gives no split rule, no unknown/duplicate-key rule, no missing-closing-delimiter rule, and no CRLF/BOM rule. CRLF is normalised only for the contact message (line 278). The Testing section (line 325) lists only 'valid, missing title, bad date' for front matter. Failure story: (1) an author writes 'title: Poetry Night: Autumn' or saves the file with CRLF; (2) the spec fixes no behaviour, so a conforming loader may split on every ':' or compare '---\\r' to '---', and the date check sees '2026-12-01\\r'; (3) spec says an unparsable date or missing title is a startup error and site.New returns an error so main exits non-zero (lines 146-150, 158), so one hand-edited file stops the whole site; (4) no listed test catches it. This bears on requirement B4 (events read from content/events/*.md with title/date/summary front matter) and the 'content stays editable' intent. Limits: the failure is loud and is the policy the spec chose on purpose (rejects skip-with-warning), and 'first colon' is the natural reading of key: value. So this is a missing pin-down of edge cases, not a contradiction of a core requirement. Cheap fix: state split on first ':' with trimmed value, strip a leading BOM, tolerate CRLF, reject unknown keys, and add tests for each."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 546,
+  "Instance": "Roast#1/RoastJudges[f000000011]/RoastPanelSeats[reproduce]"
+}

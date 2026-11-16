@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Immaterial (check d) and weakly scoped (b). Spec lines 363-366 make the caption-band reservation and sprite clamp a Murk fix for a sprite that MOVES (jink) and was clipped by the cleared caption rows. In Lanternfall the Pell disc is static: cy = h/2, r = min(h/2-2, w/8), so the disc is 2r+1 rows tall and at 80x24 spans rows 2..22 (lines 380-385). Row 22 is the disc's single bottom-pole cell (dy=10 leaves only dx=0 inside r^2=100), at column ~26, so the worst-case overlap with a caption drawn on rows 22-23 is one cell. Row 23 is always free. The caption (line 399) is a transient 12 s overlay on a scene where the beam wedge already paints across the whole screen from 42-75 s (line 396), so overlay of text on scene art is the normal condition, and the Murk rule only forbids the caption band erasing things (it clears rows only while a caption is active); no requirement says captions must not touch the disc. The tower sprite is placed by the same disc geometry (line 385), so top-edge clipping is not a real risk: r \u003c= h/2-2 keeps the rim at row \u003e= 2. The absence of an explicit caption row for Lanternfall is at most a documentation suggestion, not a gap against the stated requirements (B7 asks only for docking, relight, sweep, hunters turning away)."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4991,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000036]/RoastPanelRefute[refute]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises hold against the spec. Spec line 611 says Quit is a 'new small type in `main` (or `screen`)'. Line 612 says it is closed from the key path in `screen`, and lifecycle step 5 (line 475) has the screen event goroutine call `quit.Request(ReasonPanic)`. A Go package cannot import package main, so the 'in main' option cannot work as written. The spec also never says how `screen.Session` gets hold of Quit; I searched for Quit wiring, NewSession, screen.New and Request( and found no constructor or injected func/interface. Materiality is low: the spec hedges with '(or screen)', Session is created by main (line 620) so passing a Quit pointer or a func into the constructor is trivial, and player already takes the quit channel as a plain argument. The fix is to pick one placement, either the type in `screen` or a tiny shared package, or have main inject a request func."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4483,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000026]/RoastPanelSeats[ground]"
+}

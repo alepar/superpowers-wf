@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Literal claim is true: spec lines 296-298 specify MkdirAll 0o755 and file mode 0o644 (before umask), and no rationale is given. But (a) no equivalent protection exists elsewhere; (b) the requirements (B1-B19, idea text) say nothing about file permissions or confidentiality, and the spec's Goal/B17 bound it to a fictional bookshop run via `go run ./cmd/harbor -addr :8080`, with 'no deployment config' and no authentication as non-goals, so a multi-user hosting threat model is outside the stated scope (c/d). The data is fictional demo submissions on a dev machine; the real-world mode is further narrowed by umask, and 0o644/0o755 are the conventional Go defaults. The 'rate limiting out of scope' and disk-growth points are explicitly bounded away (Out of scope section, line 362). Tightening to 0o600/0o700 is a cheap hardening suggestion at most (Nit-level documentation/implementation choice), not a gap against the spec's contract."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 975,
+  "Instance": "Roast#1/RoastJudges[f000000018]/RoastPanelRefute[refute]"
+}

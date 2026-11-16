@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding claims caption durations computed from text length require 'dynamic span insertion' inconsistent with the fixed-Start/End SceneSpan model. This is not material.\n\n1. The dialogue text is fully hardcoded in the spec (lines 214\u2013219: 5 known strings with lengths 49, 43, 39, 42, 16). Every caption duration is a compile-time computable constant: len(text) * 0.15 + 0.5 seconds hold, plus 0.5 s fade-in + 0.5 s fade-out. No runtime insertion is needed \u2014 the developer populates the 15 caption sub-spans (5 \u00d7 fade-in/hold/fade-out) alongside the Murk nebula spans at startup before playback begins.\n\n2. The SceneSpan data model (line 113\u2013123: 'a sorted slice of SceneSpan records, each holding a label, start time, and render function') places no restriction on the number of spans. Adding caption-level spans within the Murk scene's time window is a straightforward use of the model \u2014 no structural inconsistency.\n\n3. The spec's claim that captions 'are scheduled transitions in the timeline' (line 221) is a design direction, not a contradiction. It means the deterministic caption timings fit the timeline model, which they do.\n\n4. No stated requirement (B1\u2013B6) is contradicted by any implementation approach (caption sub-spans in the timeline, or sub-timer logic inside the Murk SceneFn). Both preserve pure-function-of-time semantics (B1), testability (B6), and every other requirement.\n\n5. The finding's claim that the spec 'says both things' (timeline transitions AND sub-timer logic) misreads the spec. The spec states only one approach: timeline transitions. The sub-timer alternative is constructed by the finding, not present in the spec text.\n\nThe demonstration breaks down: caption durations are compile-time constants from hardcoded text, the SceneSpan model supports arbitrary spans, and no requirement is contradicted."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1814,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000027]/RoastPanelSeats[reproduce]"
+}

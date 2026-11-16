@@ -1,6 +1,7 @@
 package superauto
 
 import (
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -394,6 +395,15 @@ func (files codeSnapshotFiles) apply(e wf.ExternalEffect) {
 	var argv []string
 	raw, _ := json.Marshal(e.Args["argv"])
 	_ = json.Unmarshal(raw, &argv)
+	if len(argv) == 5 && argv[2] == receiptWriteScript && argv[3] == "final-review" {
+		data, err := base64.StdEncoding.DecodeString(e.Args["stdin"].(string))
+		if err != nil {
+			panic(err)
+		}
+		dir, _ := e.Args["dir"].(string)
+		files[snapshotFixturePath(dir, argv[4])] = data
+		return
+	}
 	if len(argv) == 5 && argv[3] == "coverage-file" && strings.HasSuffix(argv[4], "/"+FindingsPath) {
 		// A ledger write (ledgerWriteEffect): base64 stdin lands at the path.
 		data, err := base64.StdEncoding.DecodeString(e.Args["stdin"].(string))
@@ -500,6 +510,7 @@ func (files codeSnapshotFiles) read(d wf.ObservationDesc) (json.RawMessage, bool
 	var argv []string
 	raw, _ := json.Marshal(d.Args["argv"])
 	_ = json.Unmarshal(raw, &argv)
+
 	if len(argv) == 5 && argv[3] == "findings" {
 		// The ledger observation: a missing file reads as empty output.
 		dir, _ := d.Args["dir"].(string)
@@ -522,9 +533,10 @@ func (files codeSnapshotFiles) read(d wf.ObservationDesc) (json.RawMessage, bool
 // open beads whose blockers are closed and nobody claimed, close-eligible
 // lists the epic once nothing is open, and applying bd.close closes a bead.
 type tracker struct {
-	beads  []trackedBead
-	closed map[string]bool
-	files  codeSnapshotFiles
+	beads        []trackedBead
+	closed       map[string]bool
+	files        codeSnapshotFiles
+	reviewWrites map[string]int
 	// claimed beads are in_progress (an agent ran bd update --claim): out of
 	// ready. claimOnRead claims every listed bead once the run's source has
 	// been read, as an implementer that claims its bead.
@@ -542,7 +554,7 @@ type trackedBead struct {
 }
 
 func newTracker(w *wftest.World, beads ...trackedBead) *tracker {
-	tr := &tracker{beads: beads, closed: map[string]bool{}, claimed: map[string]bool{}, files: make(codeSnapshotFiles),
+	tr := &tracker{beads: beads, closed: map[string]bool{}, claimed: map[string]bool{}, files: make(codeSnapshotFiles), reviewWrites: map[string]int{},
 		closedElsewhere: map[string]bool{}, shows: map[string]int{}}
 	wftest.Set(w, bd.Show("E1"), bd.Issue{ID: "E1", Status: bd.Open})
 	wftest.Set(w, git.RevParse("/wt", "HEAD"), "tip0")
@@ -553,7 +565,7 @@ func newTracker(w *wftest.World, beads ...trackedBead) *tracker {
 		if raw, ok := tr.files.read(d); ok {
 			return raw, true
 		}
-		if raw, ok := stampRead(d); ok {
+		if raw, ok := tr.stampRead(d); ok {
 			return raw, true
 		}
 		if raw, ok := fakeHeadRead(d); ok {
@@ -598,11 +610,38 @@ func newTracker(w *wftest.World, beads ...trackedBead) *tracker {
 	})
 	wftest.OnApply(w, func(e wf.ExternalEffect) {
 		tr.files.apply(e)
+		var argv []string
+		raw, _ := json.Marshal(e.Args["argv"])
+		_ = json.Unmarshal(raw, &argv)
+		if e.Adapter == "shell" && e.Op == "run" && len(argv) == 5 && argv[2] == receiptWriteScript && argv[3] == "final-review" {
+			dir, _ := e.Args["dir"].(string)
+			tr.reviewWrites[snapshotFixturePath(dir, argv[4])]++
+		}
 		if e.Adapter == "bd" && e.Op == "close" {
 			tr.closed[e.Args["id"].(string)] = true
 		}
 	})
 	return tr
+}
+
+// stampRead models both content and write metadata; an identical rewrite is
+// observable, while repeated reads without a write remain stable.
+func (tr *tracker) stampRead(d wf.ObservationDesc) (json.RawMessage, bool) {
+	var argv []string
+	raw, _ := json.Marshal(d.Args["argv"])
+	_ = json.Unmarshal(raw, &argv)
+	path, ok := reviewStampPath(argv)
+	if !ok {
+		return nil, false
+	}
+	dir, _ := d.Args["dir"].(string)
+	key := snapshotFixturePath(dir, path)
+	stamp := path + "\n"
+	if data, exists := tr.files[key]; exists {
+		stamp += fmt.Sprintf("write-%d/%d\n%x\n", tr.reviewWrites[key], len(data), sha256.Sum256(data))
+	}
+	raw, _ = json.Marshal(wf.RunResult{Stdout: stamp})
+	return raw, true
 }
 
 // Task heads of the fake-world scripts: full commit SHAs, the only form the

@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The spec does not address a Present blocked on a tty write: quit is checked at the loop top and in SleepUntil (lines 216-219), and restore() runs only after player.Run returns (line 480-481). So the gap in text is real. But the demonstration does not reach a stated requirement. The only trigger is a terminal that stops consuming output (stalled SSH, hung emulator or tmux client). In that state a q or Ctrl-C keypress never reaches the program either, and the restore escape sequences cannot be delivered, so the B11 promise ('exits cleanly and restores the terminal') cannot be kept by any design, including one with a watchdog. A real hangup (closed SSH or pty) makes the write fail with EIO or deliver SIGHUP-driven teardown rather than block. The spec bounds the stall behavior it cares about: a Present that is slow or stalls once (test at lines 527-531), with the loop resyncing; an indefinitely wedged terminal is outside the idea's 'at any time' wording, which means any point in the film, not any terminal failure. B3's 300 s runtime is likewise stated for a working terminal. A hard-exit-on-second-signal or write-deadline is a reasonable hardening follow-up, but absent it nothing the spec promises is contradicted. I did not web-verify the tcell v2.13.10 locking detail because the conclusion does not depend on it."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4003,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000010]/RoastPanelSeats[reproduce]"
+}

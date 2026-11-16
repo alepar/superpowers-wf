@@ -1,0 +1,67 @@
+{
+  "State": "super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "domain:realtime-media",
+    "findings": [
+      {
+        "claim": "Dialogue caption timing overflows the 20-second scene window when fade-in and fade-out are included.",
+        "location": "\u00a7The Murk \u2014 \"captions appear one at a time with a fade-in, hold for len(text)*0.15+0.5 seconds, then fade out\" with timeline window 2:30-2:50 (20 s)",
+        "category": "domain:realtime-media",
+        "external": false,
+        "evidence": "Five dialogue lines (character counts: ~37, ~33, ~41, ~30, ~5) each need fade-in (0.5s typical) + hold (len*0.15+0.5s) + fade-out (0.5s typical) = len*0.15+1.5s per caption. Using the longest line of 41 chars: 41*0.15+1.5 = 7.65 s. Sum over 5 lines with no overlap: ~33 s required in a 20 s window. Even with tighter fade assumptions (0.25 s each direction) the sum exceeds 20 s.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "A blocking stdout write when the pty buffer fills stalls the main loop, breaking the absolute-deadline duration guarantee.",
+        "location": "\u00a7Main loop pseudocode \u2014 present() / one write() call; \u00a7Screen output \u2014 \"Write everything with one stdout.write() call\"",
+        "category": "domain:realtime-media",
+        "external": true,
+        "evidence": "Spec allows up to 256 KB per frame (\u00a7Byte-stream test). Linux pty kernel buffer is ~19 KB on modern kernels (Stack Exchange, debian 9: 19456 bytes) and ~131 KB on older kernels. A worst-case 256 KB frame write will block until the terminal drains its buffer. A blocked write prevents the main loop from computing n = floor((now-start)/period) and advancing the timeline, stalling the output. The film cannot end on schedule while write() blocks, regardless of the spec's frame-dropping mechanism. https://superuser.com/questions/1195103/ptys-pseudo-terminals-internal-buffer-size \u2014 pty capacity ~19 KB on modern Linux. https://unix.stackexchange.com/questions/544646/detect-pty-buffer-capacity \u2014 write() to a full pty blocks the caller until the slave reads.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Transition SceneFn cannot render the outbound scene because it has no mechanism to reference or re-render the preceding scene.",
+        "location": "\u00a7Timeline data model \u2014 \"Transitions between scenes (fade to black, crossfade, wipe) are themselves scenes: a 0.5 s FadeOut span that renders the outbound scene over a black overlay\"",
+        "category": "domain:realtime-media",
+        "external": false,
+        "evidence": "SceneFn signature: func(t float64, w, h int, buf *CellBuffer). The FadeOut SceneFn receives only local time, dimensions, and a buffer \u2014 it has no handle to the preceding scene's SceneFn. scene_at(t) returns only the active span. The FadeOut renderer does not know whether it is fading out the crawl, the starfield, or the nebula. To \"render the outbound scene over a black overlay\" the transition must either (a) cache the last non-transition rendered frame, (b) pass a reference to the preceding scene, or (c) render both the outbound and inbound scenes and cross-blend \u2014 none of which the SceneFn interface supports.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Starfield star respawn at z_far creates a visual pop when stars instantly transition from bright near-plane glyph to distant re-entry.",
+        "location": "\u00a7Starfield and flyby \u2014 \"Stars respawn at z_far when they pass the near plane or leave the screen.\"",
+        "category": "domain:realtime-media",
+        "external": false,
+        "evidence": "A star approaching z_near is rendered as a bright * character near the center. On the next frame after crossing z_near, it is re-initialized at z_far, appearing as a dim . at the screen edge. Over 60 seconds (0:50-1:50) with hundreds of active stars, each star passes the near plane and respawns once per transit, producing a continuous stream of single-frame intensity-and-position discontinuities. These are visible at 24 fps as bright punctate pops at the center of the field. The spec does not describe any smoothing, fade-out at near plane, or z-recycle buffer (e.g., respawning at a random intermediate depth).",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec has no per-scene LOD (level-of-detail) mechanism, so a terminal that just sustains 24 fps on the crawl will drop multiple consecutive frames during the more expensive starfield scene.",
+        "location": "\u00a7Main loop \u2014 \"Late deadlines skip the sleep and render the next frame\"; there is no scene-specific complexity scaling in any scene renderer description",
+        "category": "domain:realtime-media",
+        "external": false,
+        "evidence": "Scene costs are asymmetric: the crawl renders ~50 lines of perspective text (bitmap sampling); the starfield projects 100s of stars (3D division per star per frame) and composites ASCII ship sprites; the nebula renders two parallax cloud layers plus sinusoidal path sprites. The spec's only response to a terminal that consistently misses deadlines during a complex scene is to drop entire frames \u2014 not to reduce star count, simplify cloud layers, or degrade sprite resolution. A terminal running at the 24 fps margin on simple scenes will exhibit visible judder during complex ones, with frame gaps of 2-3 frames rather than single-frame drops.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Ctrl-C or q during the sleep_until interval incurs up to one full frame period of latency because time.Sleep is not interruptible by signal.Notify channel sends.",
+        "location": "\u00a7Main loop \u2014 sleep_until pseudocode: \"sleep_time = deadline - now()\" then \"time.Sleep(d)\"; \u00a7Frame loop \u2014 \"Read input non-blockingly each frame iteration\"",
+        "category": "domain:realtime-media",
+        "external": true,
+        "evidence": "Go's signal.Notify routes OS signals to a channel. Go's time.Sleep blocks the goroutine; it is not interrupted by a signal.Notify channel receiving a value. If the main loop sleeps for 41.67 ms (24 fps deadline) and the user presses Ctrl-C 1 ms after the sleep begins, the main loop does not observe the stop_requested flag until the sleep completes 40 ms later, then renders the next frame (up to ~20ms), then checks input and exits. This yields worst-case exit latency of ~60 ms from keypress. The spec's frame loop pseudocode does not show a select between sleep and signal channel, and the architecture does not describe breaking the sleep into shorter intervals for polling. https://pkg.go.dev/os/signal \u2014 Notify disables default signal handling; time.Sleep resumes only on timer expiry.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec claims the CI smoke test with script(1) validates exit code and terminal restoration, but does not account for script(1)'s pty layer which may alter write timing and blocking behavior relative to a real terminal.",
+        "location": "\u00a7Testing strategy \u2014 \"Smoke test using script -q -c 'lanternfall --seek 0:10 --fps 1 --duration-scale 0.01' /dev/null\"",
+        "category": "domain:realtime-media",
+        "external": true,
+        "evidence": "script(1) creates a pty with the same 19 KB kernel buffer as any other pty. The test runs at --fps 1 (1 s frame period) and --duration-scale 0.01 (3 s total at seek 0:10), so writes are infrequent and tiny \u2014 the pty buffer will not be stressed. But the test is the only CI check for signal handling and terminal restoration; script's pty layer processes signals (SIGINT/SIGTERM) differently than a native terminal (script's child is in its own process group). If signal delivery or terminal mode setting behaves differently under script than a real tty, the CI test may pass while the real-terminal behavior is broken. The spec does not validate that the test exercises any of these failure modes.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 692,
+  "Instance": "Design#1/DesignRoast#1/RoastExtraScouts[domain:realtime-media]"
+}

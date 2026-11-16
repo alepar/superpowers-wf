@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Mechanism is real but the demonstration does not reach a stated requirement. Verified in tcell v2.13.10 source (module cache, tscreen.go:1041-1066): inputLoop on any tty.Read error posts NewEventError(e) (only if t.running) and returns; tscreen.go:787 discards the Show write error. internal/screen/session.go events() (dba8af5) switches only on *tcell.EventKey and *tcell.EventResize, so EventError is ignored. However the spec (docs/superpowers/specs/idea-lanternfall-a-five-minute-space/...-design.md, lines ~110, 137, 457, 513, 521) enumerates the quit paths as film end, q/Esc/Ctrl-C, SIGINT/SIGTERM/SIGHUP and panic, with SIGHUP explicitly handled (main.go:157, tested with exit 129). Terminal loss is delivered as SIGHUP by the kernel/emulator/sshd in normal cases; the finding itself concedes it only matters when no SIGHUP arrives. The spec has no requirement on reacting to input read errors, and 'every exit path must hand the terminal back' is moot when the terminal is gone. Worst case is a self-terminating process that lingers at most the remaining film time (\u003c=5 min) and wastes CPU; no data loss, no core-purpose failure. Hardening (treat EventError as quit) is a cheap optional follow-up, not a spec gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 2986,
+  "Instance": "RoastCode#1/RoastJudges[f000000003]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Internal quotes check out (Lifecycle step 6 waits on sess.EventsDone() unbounded; step 2 signals only close the already-closed quit channel; no timeout or escape hatch anywhere in the spec: searched timeout, watchdog, deadline, force, second signal, SIGKILL). But the load-bearing premise for materiality fails: the finding itself concedes 'That PollEvent will in fact block is speculative'. Per step 5 the event goroutine does only PollEvent and Sync() on resize, with a recovered panic path that also closes eventsDone; the spec's stated mechanism (Fini makes PollEvent return nil) is the documented tcell contract, and nothing in the spec's requirements or scope calls for hardening against a hung terminal teardown. A hypothetical hang in a third-party library, answered by SIGKILL, is a demand for a stricter system than the spec scopes (single-binary 5-minute film player). No hang scenario was demonstrated; at most a nit-level defensive suggestion."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6452,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000006]/RoastPanelSeats[ground]"
+}

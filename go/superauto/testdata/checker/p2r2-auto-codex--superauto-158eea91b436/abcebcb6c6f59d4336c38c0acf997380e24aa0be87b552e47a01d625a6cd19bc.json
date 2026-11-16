@@ -1,0 +1,48 @@
+{
+  "State": "super-design/super-roast/RoastReporter",
+  "Output": {
+    "verdict": "Blocking",
+    "qualifiers": [
+      "low coverage"
+    ],
+    "confirmed": [
+      {
+        "severity": "Blocking",
+        "location": "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:94\u201396,164,171,196",
+        "claim": "The five-second exit tolerance has no supporting bound on finite synchronous presentation and cleanup latency.",
+        "evidence": "Ground and reproduce both confirm the counterexample using the specified Screen and Clock contracts.\nLines 94\u201396 require exit by elapsed 305 seconds and synchronous presentation with the next time check after presentation.\nA presentation admitted at elapsed 299 seconds that returns seven seconds later prevents exit before 306 seconds, even with zero-cost cleanup.\nThe stalled-write exception does not cover this finite delay, and neither presentation nor cleanup has a supported latency budget.\nLine 164 explicitly requires finite-delay testing to preserve the runtime tolerance.\nThis violates the stated core purpose of a five-minute film that ends on schedule, so the Blocking floor applies.",
+        "votes": "confirmed (ground \u2713 / reproduce \u2713)",
+        "fixShape": "Define and justify a finite presentation and cleanup latency budget with deadline-aware admission, or revise the transport and acceptance contract; test a seven-second presentation at elapsed 299 seconds."
+      },
+      {
+        "severity": "Blocking",
+        "location": "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:150\u2013152,166,216,220\u2013221",
+        "claim": "Interruption during partial terminal acquisition has no specified path to restoration before cleanup and interrupt handling are installed.",
+        "evidence": "Ground and reproduce both confirm the missing startup transition.\nLines 150 and 220 install the caller's deferred cleanup only after successful acquisition.\nPartial setup rollback has an owner, but line 221 specifies rollback for initialization failure without routing an interruption during acquisition through it.\nNo contract requires interrupt capture before the first terminal mutation.\nLine 166 tests initialization failure and Ctrl-C separately, leaving interruption after partial acquisition uncovered.\nThis leaves the stated core purpose of terminal restoration on interruption unfulfilled for a startup interval, so the Blocking floor applies.",
+        "votes": "confirmed (ground \u2713 / reproduce \u2713)",
+        "fixShape": "Require interrupt capture and partial-resource cleanup ownership before terminal mutation, route acquisition interruption through rollback, and test interruption after partial setup."
+      },
+      {
+        "severity": "Should-fix",
+        "location": "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:96,164,196",
+        "claim": "The scheduling sequence omits a post-render deadline check and can submit a frame after the film ends.",
+        "evidence": "Ground and reproduce both confirm the timing sequence.\nLine 96 requires clock checks before rendering and after presentation while forbidding frame submission after the end deadline.\nA render starting at elapsed 299.990 seconds and taking 30 milliseconds reaches presentation at 300.020 seconds.\nThe next prescribed clock check occurs after the forbidden submission, even when presentation takes no time.\nNo other contract supplies a post-render check or discard rule.\nThe five-second exit tolerance does not waive the separate submission requirement.",
+        "votes": "confirmed (ground \u2713 / reproduce \u2713)",
+        "fixShape": "Re-read time after rendering and before presentation, discard a completed frame at or beyond the end deadline, and test a render that crosses that boundary."
+      }
+    ],
+    "rejected": [
+      "Lifecycle and input; Session lifecycle and event handoff \u2014 The event-pump contract omits how shutdown releases a pump blocked handing an event to a player that has stopped receiving: both seats reject the assumed uncancellable channel send. The design requires stopping and joining the pump, forbids a blocked event goroutine after shutdown, and tests pump completion after playback returns. An adapter stranded in handoff would violate those existing contracts; no such adapter algorithm is selected.",
+      "Lifecycle and input; Playback lifecycle; Timeline and scheduling \u2014 Quit and interrupt handling have no bounded response path while synchronous presentation is blocked: both seats reject the claimed response-time requirement. Finite presentation delays may defer handling without contradicting any numerical quit-response bound. Permanent terminal stalls are explicitly documented as limiting restoration and exit guarantees. A delayed-presentation interruption test is useful coverage, but does not establish the asserted design defect.",
+      "Opening and crawl projection, lines 104\u2013112; Risks and follow-on work, line 171 \u2014 The design commits to a bitmap perspective crawl without evidence that the complete premise is readable at 80x24 during its 42-second window: both seats reject treating the unbuilt prototype as a material design defect. The design permits font, wrapping and projection tuning, requires readable lower-band text and representative minimum-size frames, and gates acceptance on complete normal-speed legibility review. No evidence shows those allowed adjustments cannot meet the requirement."
+    ],
+    "nits": [],
+    "escalations": [],
+    "seatAgreement": "seat agreement: f1 2/2, f2 0/2, f3 0/2, f4 0/2, f5 2/2, f6 2/2",
+    "notes": "All mechanical routes are retained. Final severities apply the core-purpose floor to runtime and interruption restoration; the remaining confirmed submission-order defect retains the agreeing seats' Should-fix severity. No profile-driven demotions were applied.",
+    "profile": "Local user-invoked Go terminal entertainment application, currently a module and design/research documents; no specified network service, privileged operations or persistent user data, with defects primarily affecting playback and the invoking terminal."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 713,
+  "Instance": "Design#1/DesignRoast#1"
+}

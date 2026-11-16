@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Internal premises verified against the entire named spec and a search for latency, bounds, deadlines, stalls, slow presentation, cancellation, interruption, budgets, cleanup and synchronous execution. Line 94 requires exit 295\u2013305 seconds after first frame. Line 96 requires synchronous presentation and clock rereading after presentation; lines 188 and 196 further require serialization and presentation on the calling goroutine. A call admitted at elapsed 299 seconds and returning seven seconds later returns at 306 seconds, already exceeding the maximum before cleanup. No specified latency bound, presentation cancellation, deadline-aware admission budget or equivalent mechanism prevents that case. The Clock interruptibility at lines 199\u2013205 covers deadline waits, not synchronous Screen presentation. The 160x48 cap bounds output cells rather than elapsed presentation duration. Lines 96, 171 and 235 exempt completely/permanently stalled writes or suspended processes, whereas this counterexample returns finitely. Line 171 explicitly retains normal slow-terminal acceptance. Line 164 requires finite-delay tests and end scheduling within five seconds, but does not establish an admissible latency envelope, and lifecycle cleanup occurs before exit (lines 150\u2013152, 220\u2013221). The gap is material to B2/B8 and the explicit runtime acceptance contract; a supported finite presentation/cleanup budget or revised transport/contract is needed. This conclusion depends on the specified synchronous contract and arithmetic, not an external assertion about tcell behavior."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 574,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000001]/RoastPanelSeats[ground]"
+}

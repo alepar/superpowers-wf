@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Check (b) lands: exit 0 for every 'cannot play here' failure is the spec's explicit, repeated contract, not an oversight. It is stated in Color and monochrome (TERM=dumb and 'Any other NewScreen or Init failure takes that same exit'), Lifecycle steps 1 and 3, the screen module Errors line ('main prints it and exits 0 ... the same path as not-a-terminal'), and the Unchanged behavior list ('exit 0 on not-a-terminal and cannot play here'), which locks it against change. Step 1 also notes the authoritative not-a-terminal signal on /dev/null and NUL is tcell's Init failure, so splitting exit codes would break the deliberate equivalence with not-a-terminal. The spec's requirements (B2, B3, B11) only demand a clean exit, restored terminal and a 5:00 runtime on a capable terminal; none requires a non-zero code for an unplayable terminal, and the idea scopes the CLI to --seek and --duration. A stderr diagnostic line is specified for every case. Wrapper/CI distinguishability is a preference about a bigger system, not a gap against the stated contract. Check (a): no alternate signal exists beyond the stderr message. Not an external-fact claim."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 7114,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000026]/RoastPanelRefute[refute]"
+}

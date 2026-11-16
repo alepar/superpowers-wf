@@ -1,0 +1,12 @@
+{
+  "State": "super-code/task/Implement",
+  "Output": {
+    "status": "implemented",
+    "head": "241282ef42efbb5f9e74384cda70791f36404541",
+    "completionKind": "implementation",
+    "testPathspecs": "internal/film/murk_test.go"
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 5156,
+  "Instance": "ReenterCode#1/Round[lf2-eoe.19]"
+}

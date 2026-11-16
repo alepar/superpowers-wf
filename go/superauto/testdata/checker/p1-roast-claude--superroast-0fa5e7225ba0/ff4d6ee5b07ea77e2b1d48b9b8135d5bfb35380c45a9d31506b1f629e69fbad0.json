@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Demonstration breaks at the final step. The mechanisms are real per spec text: CSRF cookie is set with Path=/contact, HttpOnly, SameSite=Strict and no stated Max-Age (session cookie); a missing or mismatched cookie/field yields the 403 error page (error.html, data {Status, Heading, Message}); Store failure renders the 500 page; input is preserved only on the 422 path. So a typed message can be lost on 403/500. But no stated requirement is contradicted. B9 says 'On error the form re-renders with ... the user's input preserved', and the spec and idea scope 'error' to validation errors (B8 rules), which the spec honours via 422. B16 only requires CSRF protection (double-submit explicitly allowed), and the spec deliberately rejects on mismatch with 403 and nothing stored, which is what B16 and the test list ('A missing or mismatched token returns 403 and writes nothing') call for. The Store-failure path is explicitly designed to render 500 so the user never sees a false 'sent'. The spec bounds scope to a small fictional-bookshop site (B17, out-of-scope list); cookie-blocked clients and cross-restart tab reuse are honest-user UX polish the spec does not promise to handle. The two-tab race is also overstated: GET /contact reuses a well-formed existing cookie, so only tabs opened before any cookie landed can collide. At most a Nit-level UX improvement (re-render form on 403 with fresh token, mention cookies in message), not a gap against the spec's requirements."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 862,
+  "Instance": "Roast#1/RoastJudges[f16]/RoastPanelSeats[reproduce]"
+}

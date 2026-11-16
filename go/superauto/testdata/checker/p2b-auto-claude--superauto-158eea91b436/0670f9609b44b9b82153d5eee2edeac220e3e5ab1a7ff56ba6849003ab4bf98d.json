@@ -1,0 +1,307 @@
+{
+  "State": "super-design/CoverageReview2",
+  "Output": {
+    "requirements": [
+      {
+        "id": "R1",
+        "tasks": [
+          "lf2-eoe.1",
+          "lf2-eoe.9",
+          "lf2-eoe.10",
+          "lf2-eoe.12"
+        ]
+      },
+      {
+        "id": "R2",
+        "tasks": [
+          "lf2-eoe.10",
+          "lf2-eoe.12"
+        ]
+      },
+      {
+        "id": "R3",
+        "tasks": [
+          "lf2-eoe.8",
+          "lf2-eoe.10",
+          "lf2-eoe.12"
+        ]
+      },
+      {
+        "id": "R4",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.3",
+          "lf2-eoe.5",
+          "lf2-eoe.6",
+          "lf2-eoe.7"
+        ]
+      },
+      {
+        "id": "R5",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.8",
+          "lf2-eoe.12"
+        ]
+      },
+      {
+        "id": "R6",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.3",
+          "lf2-eoe.4",
+          "lf2-eoe.5",
+          "lf2-eoe.6",
+          "lf2-eoe.7",
+          "lf2-eoe.11"
+        ]
+      },
+      {
+        "id": "R7",
+        "tasks": [
+          "lf2-eoe.3"
+        ]
+      },
+      {
+        "id": "R8",
+        "tasks": [
+          "lf2-eoe.3"
+        ]
+      },
+      {
+        "id": "R9",
+        "tasks": [
+          "lf2-eoe.3"
+        ]
+      },
+      {
+        "id": "R10",
+        "tasks": [
+          "lf2-eoe.3"
+        ]
+      },
+      {
+        "id": "R11",
+        "tasks": [
+          "lf2-eoe.4"
+        ]
+      },
+      {
+        "id": "R12",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.4"
+        ]
+      },
+      {
+        "id": "R13",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.5"
+        ]
+      },
+      {
+        "id": "R14",
+        "tasks": [
+          "lf2-eoe.5"
+        ]
+      },
+      {
+        "id": "R15",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.6"
+        ]
+      },
+      {
+        "id": "R16",
+        "tasks": [
+          "lf2-eoe.6"
+        ]
+      },
+      {
+        "id": "R17",
+        "tasks": [
+          "lf2-eoe.7",
+          "lf2-eoe.8",
+          "lf2-eoe.12"
+        ]
+      },
+      {
+        "id": "R18",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.8"
+        ]
+      },
+      {
+        "id": "R19",
+        "tasks": [
+          "lf2-eoe.8"
+        ]
+      },
+      {
+        "id": "R20",
+        "tasks": [
+          "lf2-eoe.8",
+          "lf2-eoe.9",
+          "lf2-eoe.11"
+        ]
+      },
+      {
+        "id": "R21",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.11"
+        ]
+      },
+      {
+        "id": "R22",
+        "tasks": [
+          "lf2-eoe.9",
+          "lf2-eoe.10",
+          "lf2-eoe.12"
+        ]
+      },
+      {
+        "id": "R23",
+        "tasks": [
+          "lf2-eoe.9",
+          "lf2-eoe.10",
+          "lf2-eoe.12"
+        ]
+      },
+      {
+        "id": "R24",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.3",
+          "lf2-eoe.7",
+          "lf2-eoe.9",
+          "lf2-eoe.11"
+        ]
+      },
+      {
+        "id": "R25",
+        "tasks": [
+          "lf2-eoe.9",
+          "lf2-eoe.11",
+          "lf2-eoe.12"
+        ]
+      },
+      {
+        "id": "R26",
+        "tasks": [
+          "lf2-eoe.8",
+          "lf2-eoe.10",
+          "lf2-eoe.12"
+        ]
+      },
+      {
+        "id": "R27",
+        "tasks": [
+          "lf2-eoe.10",
+          "lf2-eoe.12"
+        ]
+      },
+      {
+        "id": "R28",
+        "tasks": [
+          "lf2-eoe.10"
+        ]
+      },
+      {
+        "id": "R29",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.12"
+        ]
+      },
+      {
+        "id": "R30",
+        "tasks": [
+          "lf2-eoe.2"
+        ]
+      },
+      {
+        "id": "R31",
+        "tasks": [
+          "lf2-eoe.3"
+        ]
+      },
+      {
+        "id": "R32",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.3",
+          "lf2-eoe.4",
+          "lf2-eoe.5",
+          "lf2-eoe.6",
+          "lf2-eoe.7"
+        ]
+      },
+      {
+        "id": "R33",
+        "tasks": [
+          "lf2-eoe.8"
+        ]
+      },
+      {
+        "id": "R34",
+        "tasks": [
+          "lf2-eoe.9",
+          "lf2-eoe.10"
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "type": "UNOWNED-SEAM",
+        "subject": "R23",
+        "evidence": "Boundary: event-goroutine panic forwarding from screen.Session (lf2-eoe.9) to main (lf2-eoe.10). lf2-eoe.9 acceptance: 'A panic in the event goroutine is recovered there, runs restore(), and is forwarded to main'. lf2-eoe.10 acceptance: 'After restore on a panic (in main's goroutine or forwarded from the Session event goroutine) the panic value and stack are printed to stderr (re-panic) and the exit is non-zero'. lf2-eoe.9's owns line lists only 'screen.Session (constructor, Size, Present, Restore, event goroutine)' and Quit (Request/Done/Reason with reasons key or signal); no task owns the forwarding mechanism (a Panics() channel, a Quit reason carrying the panic value and stack, or similar). main blocks in player.Run, which only watches the quit channel, so unless the forwarded panic also closes Quit and carries the value+stack, main never observes it and the film keeps playing on a restored terminal. Mechanism is undefined at the seam.",
+        "proposedFix": "Add to lf2-eoe.9's owns line a named forwarding contract, e.g. Quit reason 'panic' carrying the recovered value and the goroutine's stack (Request(panicReason{v, stack})), so Run stops via quit and main re-panics with the original stack; mirror it in lf2-eoe.10's consumes line."
+      },
+      {
+        "type": "UNOWNED-SEAM",
+        "subject": "R18",
+        "evidence": "ledger: L10, L11. The owns lines as rendered in this round's tree still state value-typed canvases: lf2-eoe.2 owns 'each with signature func(c canvas.Canvas, local, length time.Duration)' while its own acceptance line says 'func(c *canvas.Canvas, local, length time.Duration)'; lf2-eoe.8 owns 'player.Presenter (Size() (w,h int); Present(canvas.Canvas))' and lf2-eoe.9 consumes 'Session satisfies player.Presenter structurally (Size() (int,int), Present(canvas.Canvas))', while lf2-eoe.10 wires film.Render (Render(t,w,h) -\u003e *canvas.Canvas per L11) into Run. L10 was rejected on the claim that the owns line already says *canvas.Canvas; the input text shows it does not (possibly a markdown-stripped asterisk, but the bead text is what implementers read). A value-vs-pointer mismatch between Render, Run's render func, Presenter.Present and Session.Present breaks the structural-interface wiring in lf2-eoe.10 or forces ad-hoc conversions.",
+        "proposedFix": "Fix the owns lines of lf2-eoe.2, lf2-eoe.8 and lf2-eoe.9 to one spelling (*canvas.Canvas for draw funcs, Render's return, Run's render func and Present), verified against the raw bead text rather than the rendered summary."
+      },
+      {
+        "type": "GAP",
+        "subject": "R20",
+        "evidence": "Requirement: resize re-lays out 'without ... garbled/leftover output'. lf2-eoe.8 renders at presenter Size() each frame; lf2-eoe.9 only requires 'EventResize calls Sync()' and 'Present after a size change does not panic'. Sync() repaints tcell's back buffer, which still holds the previous frame; if the screen grew between Size() and Present (or a canvas smaller than the screen is presented), cells outside the canvas keep stale content. No acceptance line requires Present to clear or overwrite cells outside the canvas bounds, nor any test that after a grow resize no stale glyphs remain.",
+        "proposedFix": "Add to lf2-eoe.9: Present clears the screen (or fills every cell outside the canvas with default blank) before copying; SimulationScreen test: present a 120x40 frame, resize to 80x24 and back to 140x45, present a smaller canvas, assert no cell outside it holds a glyph from the earlier frame."
+      },
+      {
+        "type": "GAP",
+        "subject": "B11",
+        "evidence": "Human: 'Ctrl-C or q exits cleanly at any time and restores the terminal'. In raw mode Ctrl-C arrives as a key byte (0x03), not SIGINT; lf2-eoe.9 unit-tests the KeyCtrlC event via SimulationScreen and lf2-eoe.12's pty runs cover 'q, SIGINT, SIGTERM and SIGHUP' only. No end-to-end run sends the actual Ctrl-C keystroke through a pty, so the production path for the most common quit gesture (tty in raw mode, ISIG disabled or not by tcell, exit code 0 vs 130 per R22/R23) is never verified.",
+        "proposedFix": "Add to lf2-eoe.12: a pty run that writes byte 0x03 mid-film and asserts exit 0 (key path) with terminal restored."
+      },
+      {
+        "type": "GAP",
+        "subject": "B1",
+        "evidence": "Human: 'a cross-platform command-line program'. Windows is covered only by cross-compile (lf2-eoe.12 GOOS=windows build+vet; lf2-eoe.10 identifier portability). Runtime-relevant decisions are unverified on Windows: lf2-eoe.9 forces mono and overrides TERM to vt100 whenever TERM is empty, and Windows consoles (cmd, PowerShell, Windows Terminal) normally have no TERM, so every Windows run is mono with TERM=vt100, which may also change which tcell backend NewScreen picks (console API vs terminfo); lf2-eoe.10's TTY check relies on os.ModeCharDevice, which on Windows is also set for the NUL device, so 'lanternfall \u003c NUL' would not hit the not-a-terminal path. Ledger L1 noted the TERM-empty scoping and declined it, but no task verifies that the Windows production path actually plays.",
+        "proposedFix": "Either scope the empty-TERM override and mono fallback to non-Windows (Windows uses tcell's console screen and color detection) and document it, or add an acceptance line in lf2-eoe.9 asserting which tcell backend is selected on GOOS=windows with TERM unset; note the NUL-device TTY limitation in lf2-eoe.10."
+      },
+      {
+        "type": "GAP",
+        "subject": "R8",
+        "evidence": "R8 requires crawl lines to 'fade (in color mode)'. lf2-eoe.3 asserts b (brightness) falls monotonically and that sub-threshold rows are blank in the glyph golden, and asserts color only for the title ramp ('color asserted by a targeted unit test'). No test asserts the crawl's rendered cells actually carry a dimming FG color toward the horizon; goldens compare c.String() (glyphs only), so a crawl drawn at constant full color passes every acceptance line.",
+        "proposedFix": "Add to lf2-eoe.3: a targeted unit test at 80x24 mid-crawl asserting FG brightness of crawl cells is non-increasing with row upward (color mode)."
+      },
+      {
+        "type": "GAP",
+        "subject": "R29",
+        "evidence": "R29: 'go test ./... passes with no TTY and no network'. lf2-eoe.9 adds the tcell module dependency; no task requires go.sum to be committed and complete, or verifies a test run with GOFLAGS=-mod=mod disabled / GOPROXY=off against a populated cache. A missing go.sum entry fails go test in a no-network environment.",
+        "proposedFix": "Add to lf2-eoe.12: go.sum committed and 'GOPROXY=off go test ./...' passes (after go mod download), proving no network is needed at test time."
+      }
+    ],
+    "needsSpec": [],
+    "notes": "Round 2. Checked ledger L1-L12 against changed tasks .1,.2,.3,.5,.6,.7,.8,.9,.10,.12; L2-L9 fixes appear present in the acceptance lines. L1's Windows TERM-empty decision re-raised under B1 with new evidence (Windows has no TERM by default). L10 re-raised because the rendered owns lines still show value-typed canvas.Canvas. No orphans: every leaf serves a scene, a seam, the CLI/player/screen path, or is a smoke/sweep task."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 217,
+  "Instance": "Design#1"
+}

@@ -1,0 +1,180 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "completeness",
+    "findings": [
+      {
+        "claim": "The stall test's assertion that 'no two consecutive frames are closer than one period apart' cannot hold under the specified skip rule, because the first frame after a resync lands off the deadline grid and the next on-grid deadline can be less than one period after it.",
+        "location": "Testing \u003e Player with a fake clock, third bullet; Timing and the player loop pseudocode",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Loop: present at t, then n = max(n+1, floor((t-seek)/period)+1), SleepUntil(start+n*period). Trace with period = time.Second/24 = 41666666 ns (Duration integer division) and the spec's example stall of 1 s: frame A at k*p stalls; after it n = k+1, whose deadline is already past, so frame B presents immediately at k*p + 1e9 ns. Then n = floor((k*p+1e9)/p)+1 = k+25 and frame C is at k*p + 25*41666666 = k*p + 1041666650 ns, i.e. 41666650 ns after B, 16 ns less than one period. Any stall that is not an exact grid multiple makes the gap smaller still (e.g. a 1.02 s stall gives a gap of about 21 ms). The spec states the assertion holds and that the case 'fails if n = max(n+1, ...) is replaced by n = n+1', but does not define the grid-alignment or tolerance that would make it pass.",
+        "kind": "GAP",
+        "spike": "Question: does the specified loop satisfy 'no two consecutive frames closer than one period' after a 1 s stall? Cheapest test: implement the 6-line loop with a fake clock and a presenter that stalls 1 s once; print frame gaps. Kill criteria: any gap \u003c period means the test assertion (or the loop) must be redefined, e.g. 'no closer than one period except the first frame after a resync'."
+      },
+      {
+        "claim": "The crawl's 'fades to black from 42 s to 44 s' has no defined mechanism: brightness b depends only on row y, not time, and the derivation makes every line already past the far cutoff at 42 s, so nothing remains to fade.",
+        "location": "The opening crawl \u003e 'Far cutoff, derived' and 'Fade'; tested property 'from 42 s to 44 s brightness falls to 0'",
+        "category": "completeness",
+        "external": false,
+        "evidence": "'The last line (index N-1) must pass the cutoff at local 42 s ... From 42 s to 44 s (the span's end) the crawl fades to black.' Fade is defined as 'b(y) = clamp((zFar - z(y)) / (zFar - 1), 0, 1)' -- a function of y only. Rows with z \u003e zFar are blank, and the last line passes zFar at 42 s, so the canvas is already empty of text from 42 s. The test 'from 42 s to 44 s brightness falls to 0' asserts a time-dependent property of a function that has no time input.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "With the derived scroll speed, the crawl spends roughly the second half of its span with no source line in the readable near band, which the spec does not acknowledge despite rejecting the fixed-zFar alternative for exactly that reason.",
+        "location": "The opening crawl \u003e 'Near band and reading budget', 'Far cutoff, derived' and the 'Considered: a fixed zFar = 6' sentence",
+        "category": "completeness",
+        "external": false,
+        "evidence": "At 80x24, v = 19/12 lines/s, N = 16, lead = 0: line 15 reaches the bottom row at s = 15, i.e. local ~9.5 s, and leaves the near band Tread = 12 s later at ~21.5 s. From ~21.5 s to 42 s (about 20 s of the 44 s span) only far rows (k \u003c 0.5, 'Far rows skip characters and turn into texture') carry text. At 120x40, v = 31/12, line 15 enters at ~5.8 s and leaves the near band at ~17.8 s, leaving ~24 s of texture only. The spec rejects fixed zFar = 6 because it made the text 'spend most of the crawl as unreadable far rows', but sets no requirement or test bounding how long the chosen design shows no readable line.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "B12's 'a dumb terminal ... degrading to monochrome' is not met for TERM=dumb, which the design refuses to play, yet 'Human scope changes' records none.",
+        "location": "Color and monochrome ('TERM=dumb: screen returns a \"cannot play here\" error'); Requirement baseline \u003e Human scope changes: 'none'",
+        "category": "completeness",
+        "external": false,
+        "evidence": "B12: 'Works without color (NO_COLOR or a dumb terminal) by degrading to monochrome.' The design redefines 'dumb terminal' as 'Colors() \u003c 8' and makes literal TERM=dumb exit with 'lanternfall: cannot play here (TERM=dumb)'. The rationale may be sound, but it is a reinterpretation of a human requirement with no recorded human sign-off; the scope-change list says 'none'.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The Quit type's placement 'in main (or screen)' is not implementable as 'in main', because screen's event goroutine must call it and Go packages cannot import package main.",
+        "location": "Key abstractions \u003e Quit: 'new small type in main (or screen)'; Lifecycle step 5 'calls quit.Request(ReasonPanic)'",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Step 5: the event goroutine in internal/screen closes the quit channel on keys and calls 'quit.Request(ReasonPanic)'. If Quit lives in package main, internal/screen cannot reference it; the interface by which screen receives Quit (concrete type in screen, a separate package, or an injected func/interface) is left undefined.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The Quit abstraction's recorded reasons omit the panic reason that the lifecycle depends on, and nothing defines where the forwarded panic value and stack are stored.",
+        "location": "Key abstractions \u003e Quit ('recording why: key or signal (with which signal)'); Lifecycle step 5-6",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Quit 'Owns: ... recording why: key or signal'. Step 5: 'the recovery only captures the value and debug.Stack(), calls quit.Request(ReasonPanic)'; step 6: main 'for a forwarded panic prints the value and stack'. Neither Quit nor screen.Session's listed interface (only EventsDone()) exposes the captured value and stack to main.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The exit code for a forwarded panic is unspecified ('non-zero'), so the CLI end-reason-to-exit-code test has no defined expected value for that case.",
+        "location": "Lifecycle step 6; Testing \u003e CLI ('non-zero for a forwarded panic'); Unchanged behavior",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Every other end reason has an exact code (0, 130/143/129), but the forwarded panic is only 'exits non-zero'. A main-goroutine panic re-panics (Go runtime exits 2), so the two panic paths may also exit with different codes without the spec saying whether that is intended.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Teardown waits on EventsDone with no timeout and SIGINT stays captured by signal.Notify, so if PollEvent does not return after Fini the process hangs and cannot be stopped with Ctrl-C.",
+        "location": "Lifecycle step 6 ('calls restore(), which makes PollEvent return nil, waits on sess.EventsDone()'); step 2 signal.Notify",
+        "category": "completeness",
+        "external": true,
+        "evidence": "The design assumes tcell's Fini always unblocks PollEvent on every platform and in every exit path, including SIGHUP where the controlling tty is already gone. No bound on the wait is specified. After quit has already closed, a further SIGINT is delivered to the Notify channel and ignored, so the user's only recourse for a hang is SIGKILL. What would have to be true: tcell's PollEvent returns nil promptly after Fini on Linux, macOS and Windows, including after hangup.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The cross-architecture golden-stability guarantee covers FMA fusion only; it does not address Go math functions that have architecture-specific assembly implementations, so 'goldens cannot differ by a cell across architectures' is broader than the stated mechanism supports.",
+        "location": "The opening crawl \u003e math paragraph ('so goldens cannot differ by a cell across architectures. The same rule applies to the starfield projection, the value-noise thresholds and the Pell disc and beam geometry')",
+        "category": "completeness",
+        "external": true,
+        "evidence": "The spec's remedy is explicit float64() conversions to defeat fused multiply-add. The Go standard library's math package has per-architecture assembly for some functions (e.g. math.Exp has amd64/arm64/s390x implementations in src/math/exp_asm.go and exp_amd64.go) that are not required to be bit-identical with the pure-Go fallback. The design uses sin for the Murk weave and eased/oscillating motion for the beam and ships, and does not restrict which math functions may feed thresholds. Whether any used function actually differs is unverified; the claim of zero cell differences is not established by the rounding rule alone. Also, no CI runs on a non-amd64 architecture to check it (only Linux is mentioned).",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The Lanternfall scene says 'the stars behind it brighten' but defines no star background for that scene.",
+        "location": "Lanternfall (3:00-4:20) \u003e Timeline, 42-75 s bullet",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Stars are specified only under 'Starfield and flyby' (300 seeded stars with a 3D streaming projection). The Lanternfall section describes Pell, the tower, sparks, beam and hunters, then says 'and the stars behind it brighten' without saying whether a star layer exists, whether it is the streaming field or a static one, or how 'brighten' is computed.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The Lanternfall caption has no caption-band reservation or sprite clamp, although the Pell disc reaches the second-to-last row at 80x24, so the overlap the Murk amendment fixed can recur there.",
+        "location": "Lanternfall \u003e Pell (r = min(h/2 - 2, w/8), cy = h/2) and Timeline '66-78 s: the caption ... is shown'; contrast The Murk caption-band bullet",
+        "category": "completeness",
+        "external": false,
+        "evidence": "At 80x24: r = min(10, 10) = 10, cy = 12, so the disc spans rows 2..22. The Murk section reserves 'the bottom two rows' and clamps sprites to 'h - captionRows - 1'; the Lanternfall section gives no row for its caption and no clamp, so a two-row bottom caption band (rows 22-23) would overlap the disc's bottom row. The tower's position on the rim is also unspecified ('A tower sprite stands on its rim'), so whether it clips at the top edge cannot be checked.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Several scene parameters needed for implementation and goldens are undefined: starfield zNear and the speed function (including the 'slow speed-up'), Murk weave amplitude A and frequency w, the beam wedge's width, angle range and period, the credits roll speed, and the hunters' motion from 44 s to 50 s in Lanternfall.",
+        "location": "Starfield and flyby \u003e Stars/Ships; The Murk \u003e Choreography; Lanternfall \u003e Timeline; Close",
+        "category": "completeness",
+        "external": false,
+        "evidence": "'z = 1 - frac((1 - z0) + speed*t) mapped into (zNear, 1]' -- zNear and speed are never given, and a constant speed*t cannot express 'a slow speed-up into the cut' without an integrated speed function. 'y = h/2 + A*sin(wt)' -- A and w unspecified. 'a wedge ... whose angle oscillates with eased motion' -- no width/range/period. 'credits roll upward at constant speed' -- speed and whether the roll finishes by 38 s unspecified. '44 s: two hunters appear at the right edge. 50-62 s: ... flip to face away and exit right' -- nothing defines their motion 44-50 s.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The Murk near-miss 'inverse background' flash has no representation in the Cell model and is silently dropped in mono.",
+        "location": "Canvas: 'Cell{Ch rune; FG, BG RGB; Bold bool}'; The Murk \u003e near miss 'brief flash (inverse background for 0.25 s)'; Color and monochrome",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Cell has no Reverse attribute, so 'inverse' must be faked with BG colors; in mono 'the presenter writes every cell with the default style, so only glyphs and bold are drawn', which erases the flash. The spec claims 'every scene stays legible' in mono but does not say whether losing the near-miss flash is acceptable or how it is expressed in glyphs.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "CLI behavior for flag combinations and extra input is undefined: --duration together with --seek (valid or invalid), positional arguments, and -h/--help.",
+        "location": "CLI",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The CLI section defines --seek validation (exit 2) and --duration (print 5:00, exit 0) independently. It does not say whether 'lanternfall --duration --seek 9:99' exits 2 or prints 5:00, whether stray positional args (left in flag.Args()) are rejected, or what -h/--help does (the standard flag package returns flag.ErrHelp, whose exit code depends on the error-handling mode the spec does not choose). The usage text itself is also unspecified.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Resize-safety tests start at 1x1 and do not cover a zero-width or zero-height size, which a terminal can report transiently.",
+        "location": "Testing \u003e Resize safety ('sizes 1x1, 79x23, 80x24, 200x60 and odd sizes'); film.Span Errors ('Any t and any w,h (including 1x1) produce a valid canvas')",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The loop uses 'w,h = presenter.Size() this frame' straight into Render. Nothing defines Render's or the too-small card's behavior for w == 0 or h == 0 (e.g. TW = min(60, w-8) goes negative for small w in the crawl if the too-small branch were bypassed; CenterText with w = 0), and no test covers it.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Job-control suspend (SIGTSTP/SIGCONT) and SIGQUIT are not handled, so the terminal can be left in raw mode and alternate screen while the process is stopped or after a SIGQUIT dump.",
+        "location": "Lifecycle step 2 ('signal.Notify for SIGINT, SIGTERM and SIGHUP'); step 5 ('No other input is acted on')",
+        "category": "completeness",
+        "external": true,
+        "evidence": "B11 requires the terminal be restored on exit 'at any time'. In raw mode Ctrl-Z/Ctrl-\\ arrive as keys and are ignored, but an external 'kill -TSTP' stops the process with the terminal in raw mode/alt screen, and 'kill -QUIT' makes the Go runtime dump goroutines and exit (status 2) without running restore(). The spec does not list these signals or state they are out of scope. Whether the chosen tcell version handles SIGTSTP itself is unverified.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Concurrent use of the tcell screen from two goroutines (Sync() in the event goroutine, Size()/Show() in the player loop, and Fini() from main) is assumed safe without stating or verifying tcell's concurrency guarantees.",
+        "location": "Lifecycle step 5 ('EventResize calls Sync()'); Resize and small terminals; step 6 restore()",
+        "category": "completeness",
+        "external": true,
+        "evidence": "The event goroutine calls Sync() whenever a resize arrives, while the loop concurrently reads Size() and copies cells and calls Show(); after the loop ends, main calls Fini() while the event goroutine may still be inside Sync(). The spec claims 'no Present can run during or after Fini' but says nothing about Sync racing Fini or Show. What would have to be true: the tcell Screen implementation serializes these calls internally on all backends (terminfo and Windows console).",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "No performance or bandwidth requirement bounds per-frame render cost or output volume, so large terminals or slow links (SSH) have no acceptance criterion beyond 'drops frames'.",
+        "location": "absent (Timing and the player loop; Testing)",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Render allocates a fresh canvas per frame and the Murk evaluates two-octave value noise per cell; the beam and Fill(black) touch every cell, and with an explicit black background every cell carries color. The spec fixes 24 fps and relies on frame skipping, but sets no render-time budget (e.g. at 200x60 or larger), no CPU target and no test that Render stays under one period, so a scene that is too slow everywhere would pass all listed tests while playing at a few fps.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The .gitattributes check via 'git check-attr' inside go test makes the unit suite depend on a git binary and a git checkout, contradicting the 'go test ./... with no TTY and no network' environment assumption for builds from a source archive or module cache.",
+        "location": "Testing \u003e Golden frames ('A test (or the integration sweep) checks it with git check-attr text on a golden file')",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The spec leaves the choice between 'a test' and 'the integration sweep' open. If it is a Go test, go test ./... fails or must skip outside a git work tree or without git installed; the spec defines neither the skip behavior nor which option is chosen.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Cross-platform support (B1) has no verification step for macOS or Windows; the only lifecycle checks are a Linux pty sweep, and the Risks section acknowledges only Windows.",
+        "location": "Testing \u003e Terminal lifecycle (pty, integration sweep); Risks and follow-ups",
+        "category": "completeness",
+        "external": false,
+        "evidence": "B1: 'a cross-platform command-line program'. The pty sweep uses 'for example script' (whose flags differ between util-linux and BSD/macOS) and the full-runtime check is one manual run 'in a real terminal'. Risks: 'Windows is not exercised in CI here'. macOS signal/resize/restore behavior is never mentioned, and no acceptance criterion states which platforms must pass the lifecycle checks.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Nothing enforces the 'all art is ASCII' invariant that the design relies on to avoid Unicode width hazards and keep mono legible.",
+        "location": "Key decisions made ('All art is ASCII, which removes Unicode width hazards'); Testing",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Goldens compare glyphs but would happily record a non-ASCII rune; no test asserts every rendered Cell.Ch is in printable ASCII across the timeline, so a future sprite or caption edit (e.g. a typographic apostrophe or ellipsis in story text) would silently reintroduce width hazards the design claims are removed.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3439,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastCoreScouts[completeness]"
+}

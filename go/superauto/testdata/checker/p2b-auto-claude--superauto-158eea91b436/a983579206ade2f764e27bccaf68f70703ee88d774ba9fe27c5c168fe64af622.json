@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Checks (b)/(c)/(d). The spec's stated contract for slow terminals is B9: a slow terminal drops frames and the film ends on schedule; spec line ~218 says a slow Present just lowers the frame rate and the slow-presenter test covers a Present that returns late. The finding's scenario is a Present that never returns (stalled ssh, paused mux pane). That is a wedged-output environment failure, not a slow terminal, and the spec does not claim to survive it. B11 'exits cleanly at any time' is about a user at a working terminal pressing q/Ctrl-C; in a stalled-output state the user sees nothing, restore could not write anyway (Fini also writes to the same tty), and SIGKILL/closing the terminal remains available. Raw mode in tcell disables XON/XOFF so Ctrl-S pauses are not a normal trigger. Building a write watchdog/forced exit is a robustness feature for a 5-minute cosmetic toy that the spec's scope does not demand; at most a documentation or hardening note. No external-fact premise is needed to reach this since the internal mechanism (loop only checks quit between Present calls) is acknowledged true but immaterial against stated requirements."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1238,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000006]/RoastPanelRefute[refute]"
+}

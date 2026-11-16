@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Found: the finding's load-bearing premise that the Blitter 'encodes cell glyphs as-is without transforming them (lines 479-485)' is not supported by the spec. The Blitter's Owns clause (line 480) says it 'encodes' a CellBuffer into ANSI sequences \u2014 encoding is inherently a transformation. Its Hides clause (line 481) explicitly states it abstracts whether each cell uses 'half-block sub-pixels (two colours per cell via U+2584), braille dots, or plain ASCII glyphs' \u2014 meaning the Blitter IS the layer that handles glyph format. Line 488 lists three implementations: 'half-block, braille, ascii'. The spec's architecture clearly puts the braille/ASCII distinction inside the Blitter implementation, not the scene renderers. Scene renderers produce canonical CellBuffer glyphs ('.', '+', '*' for star depth); the braille Blitter encodes those into braille dot patterns \u2014 the same pattern already demonstrated at line 319 ('Starfield still uses braille (U+2800) for dot patterns') in half-block mode. The companion smoke-test spec (h3c-ju3.12-design.md) has AC-9 requiring '--blitter braille' to exit 0 with no crash, farther confirming the spec contemplates the braille Blitter as an implementable, testable feature. The dialogue-readability concern is the explicitly stated tradeoff at line 321: '--blitter=braille uses braille for everything (monochrome dots)' \u2014 that IS the intended behavior, not a specification gap."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 3088,
+  "Instance": "Design#1/DesignRoast#3/RoastJudges[f000000002]/RoastPanelSeats[ground]"
+}

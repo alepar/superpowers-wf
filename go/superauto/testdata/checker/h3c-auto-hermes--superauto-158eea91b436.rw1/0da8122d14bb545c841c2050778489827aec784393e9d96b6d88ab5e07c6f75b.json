@@ -1,0 +1,68 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "yagni",
+    "findings": [
+      {
+        "claim": "Delta merge threshold (4-cell heuristic) adds speculative micro-optimization for a 2 KB frame where full writes are trivially within terminal throughput.",
+        "location": "\u00a7Screen output \u2192 Diff and emit: 'Runs closer than 4 unchanged cells are merged into one run to avoid cursor-position churn.'",
+        "category": "yagni",
+        "external": false,
+        "evidence": "The spec states 'Runs closer than 4 unchanged cells are merged into one run to avoid cursor-position churn.' At 80\u00d724 the worst-case full-frame byte cost is ~2 KB. Writing 2 KB per frame at 24 fps is trivially within every modern terminal's throughput. The merge heuristic and its edge cases (row boundaries, merged-run correctness) add test surface and implementation complexity for a benefit the spec never measures or motivates.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Blitter interface with three implementations plus a planned fourth is speculative abstraction: only half-block colour is used for the intended viewing experience, and no requirement mandates alternative output modes.",
+        "location": "\u00a7Screen output \u2192 Half-block mode: '--blitter=braille uses braille for everything', '--blitter=ascii uses only ASCII characters', and \u00a7Key abstractions \u2192 Blitter interface.",
+        "category": "yagni",
+        "external": false,
+        "evidence": "The spec defines a Blitter interface, three implementations (half-block, braille, ascii), a CLI flag to select among them, and a planned fourth (sextant in follow-on items). The film's scenes \u2014 perspective crawl, starfield, nebula clouds, planet beam, credits \u2014 are all designed around half-block colour rendering. Braille and ascii degrade the intended artwork and are never referenced in any scene's description as the default path. The interface exists to support futures (--blitter=sextant, asciicast recording) that the spec itself labels deferred. No user story requires more than one output mode.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Clock interface (two implementations, separate file, singleton lifecycle) adds indirection where Go already supports injecting a func() time.Time for test isolation.",
+        "location": "\u00a7Key abstractions \u2192 Clock: 'new interface, abstracts the monotonic time source' and 'two implementations (real clock, fake clock)'.",
+        "category": "yagni",
+        "external": false,
+        "evidence": "The spec defines a Clock interface with two implementations solely to allow test injection. Go supports injecting time sources via a simple func() time.Time parameter or a timeSource struct field. The full interface, two structs, separate file, and 'singleton, lives for the process lifetime' constraint add 40+ lines of boilerplate and an abstraction barrier callers must navigate. The concrete fake clock could live as a closure at the call site without any exported interface.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "DEC 2026 probe with 200 ms timeout adds startup delay and terminal I/O complexity for a feature absent from the majority of terminals, whose presence improves nothing visible.",
+        "location": "\u00a7Terminal lifecycle \u2192 Startup: 'Probe DEC 2026: send ESC[?2026$p and read reply with 200 ms timeout.' and \u00a7Screen output \u2192 Frame buffer: 'Write ESC[?2026h ... if supported'",
+        "category": "yagni",
+        "external": true,
+        "evidence": "DEC 2026 (Synchronized Output) is supported by kitty \u2265 0.39, foot, WezTerm, and a handful of niche terminals. It is not supported by gnome-terminal, Konsole, Windows Terminal, iTerm2, or any terminal multiplexer (tmux, screen) without explicit passthrough. The probe requires a non-blocking read with a 200 ms timeout, reply parsing, and a conditional execution path. Without DEC 2026 the film renders correctly \u2014 no section of the spec describes visual corruption that occurs without it. The feature adds measurable startup delay for a cosmetic improvement on a minority of terminals.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: What proportion of target users run terminals that support DEC 2026? / Cheapest test: Measure the actual visual improvement with DEC 2026 on vs off on a supporting terminal at 24 fps \u2014 is the difference perceptible? / Kill criteria: If the visual difference is imperceptible to a blind comparison on the most common DEC 2026-supporting terminal (kitty), the probe should be deferred until a terminal that materially needs it becomes the common case."
+      },
+      {
+        "claim": "Binary search on a timeline of at most 10 spans is more complex than needed: linear scan would be simpler and equally fast at this size.",
+        "location": "\u00a7Timeline data model: 'scene_at(t) binary-searches the span list and returns the active span plus local time.'",
+        "category": "yagni",
+        "external": false,
+        "evidence": "The timeline has at most 10 spans (5 named scenes plus up to 5 transition/fade spans). Linear scan through 10 items costs ~5 comparisons on average; binary search costs ~3-4 but requires the slice to be sorted, the search to handle insertion-point edge cases, and the span list to remain sorted after any modification. For a fixed, small, compile-time-known set of 5 scenes, a simple slice iteration is less error-prone with identical real-world performance.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "--fps \u003cn\u003e is speculative API surface for a fixed-duration film where changing frame rate selects different frames with no documented use case, and the testing section already proposes --duration-scale for test acceleration.",
+        "location": "\u00a7CLI interface: '--fps \u003cn\u003e  Target frames per second (default 24)' and \u00a7Follow-on items: '--duration-scale'.",
+        "category": "yagni",
+        "external": false,
+        "evidence": "The film has fixed 5-minute runtime with timed scenes. Changing fps changes which discrete frames are shown (fewer or more samples of the same continuous scene functions) but does not change playback speed or duration. The spec's own testing strategy section proposes --duration-scale (a deferred item) for accelerated test playback. No use case for a user-adjustable fps is described in the spec beyond hypothetical testing \u2014 and testing already has a planned, superior mechanism.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "--sync on|off|auto and --no-sync are redundant: the three-valued flag already covers all cases.",
+        "location": "\u00a7CLI interface: '--sync \u003con|off|auto\u003e  DEC 2026 synchronized output (default auto)' and '--no-sync  Shorthand for --sync=off'.",
+        "category": "yagni",
+        "external": false,
+        "evidence": "--sync=off already expresses 'disable synchronized output'. Adding --no-sync as a separate flag duplicates the API surface with no functional difference. The spec multiplies CLI flags for the same setting.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 632,
+  "Instance": "Design#1/DesignRoast#1/RoastCoreScouts[yagni]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Quote is accurate (spec lines 174-175) and //host does pass a prefix check, but the load-bearing premise that the allowlist intends '/' to mean same-site fails. The spec frames the rule as a link-scheme allowlist (line 109: 'allow only safe link schemes'; line 365: 'link-scheme allowlist'), whose purpose is blocking javascript:/data: XSS. Nowhere does it claim '/' means same-site. Protocol-relative //host resolves to an external http(s) link, which the same allowlist already admits, so no safety goal is violated. Input is author-controlled content files (line 108), and the finding itself concedes no script execution. Not material against the spec's stated requirements."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1124,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000018]/RoastPanelSeats[ground]"
+}

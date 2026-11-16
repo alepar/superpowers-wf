@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Load-bearing premise fails. Spec line 247 writes `template.Must(layout.Clone()).ParseFS(...)`. Must(t, err) takes Clone's two return values, so Must wraps only Clone (which fails only if the layout was already executed). ParseFS is chained outside Must and returns (t, err) normally, so a malformed page template yields an ordinary error, not a panic. The claim that a malformed page template panics at startup is therefore false for the text as written; the finding's own evidence concedes this ('As written, Must wraps only Clone') and then rests on a hypothetical alternative wrapping the spec does not state. The spec also says New returns any failure as an error (line 162) and cmd/harbor logs it and exits 1 (lines 168-169), which is consistent with the snippet. At most an illustrative-snippet wording nit; not a gap against stated requirements."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 789,
+  "Instance": "Roast#1/RoastJudges[f000000020]/RoastPanelSeats[ground]"
+}

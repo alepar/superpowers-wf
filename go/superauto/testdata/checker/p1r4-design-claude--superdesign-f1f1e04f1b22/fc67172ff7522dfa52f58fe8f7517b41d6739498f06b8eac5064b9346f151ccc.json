@@ -1,0 +1,338 @@
+{
+  "State": "super-design/CoverageReview2",
+  "Output": {
+    "requirements": [
+      {
+        "id": "R1",
+        "tasks": [
+          "hb5-jme.10",
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R2",
+        "tasks": [
+          "hb5-jme.4",
+          "hb5-jme.7",
+          "hb5-jme.8",
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R3",
+        "tasks": [
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R4",
+        "tasks": [
+          "hb5-jme.8"
+        ]
+      },
+      {
+        "id": "R5",
+        "tasks": [
+          "hb5-jme.2",
+          "hb5-jme.8"
+        ]
+      },
+      {
+        "id": "R6",
+        "tasks": [
+          "hb5-jme.2",
+          "hb5-jme.8"
+        ]
+      },
+      {
+        "id": "R7",
+        "tasks": [
+          "hb5-jme.2",
+          "hb5-jme.8"
+        ]
+      },
+      {
+        "id": "R8",
+        "tasks": [
+          "hb5-jme.1",
+          "hb5-jme.8"
+        ]
+      },
+      {
+        "id": "R9",
+        "tasks": [
+          "hb5-jme.1"
+        ]
+      },
+      {
+        "id": "R10",
+        "tasks": [
+          "hb5-jme.4",
+          "hb5-jme.8"
+        ]
+      },
+      {
+        "id": "R11",
+        "tasks": [
+          "hb5-jme.4"
+        ]
+      },
+      {
+        "id": "R12",
+        "tasks": [
+          "hb5-jme.7"
+        ]
+      },
+      {
+        "id": "R13",
+        "tasks": [
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R14",
+        "tasks": [
+          "hb5-jme.3",
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R15",
+        "tasks": [
+          "hb5-jme.3"
+        ]
+      },
+      {
+        "id": "R16",
+        "tasks": [
+          "hb5-jme.3"
+        ]
+      },
+      {
+        "id": "R17",
+        "tasks": [
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R18",
+        "tasks": [
+          "hb5-jme.3",
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R19",
+        "tasks": [
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R20",
+        "tasks": [
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R21",
+        "tasks": [
+          "hb5-jme.4",
+          "hb5-jme.5",
+          "hb5-jme.7",
+          "hb5-jme.8",
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R22",
+        "tasks": [
+          "hb5-jme.4",
+          "hb5-jme.7",
+          "hb5-jme.8"
+        ]
+      },
+      {
+        "id": "R23",
+        "tasks": [
+          "hb5-jme.6"
+        ]
+      },
+      {
+        "id": "R24",
+        "tasks": [
+          "hb5-jme.6"
+        ]
+      },
+      {
+        "id": "R25",
+        "tasks": [
+          "hb5-jme.4"
+        ]
+      },
+      {
+        "id": "R26",
+        "tasks": [
+          "hb5-jme.5",
+          "hb5-jme.6",
+          "hb5-jme.9",
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R27",
+        "tasks": [
+          "hb5-jme.4",
+          "hb5-jme.7",
+          "hb5-jme.8",
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R28",
+        "tasks": [
+          "hb5-jme.5",
+          "hb5-jme.10",
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R29",
+        "tasks": [
+          "hb5-jme.5"
+        ]
+      },
+      {
+        "id": "R30",
+        "tasks": [
+          "hb5-jme.3",
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R31",
+        "tasks": [
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R32",
+        "tasks": [
+          "hb5-jme.10",
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R33",
+        "tasks": [
+          "hb5-jme.10",
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R34",
+        "tasks": [
+          "hb5-jme.7",
+          "hb5-jme.8",
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R35",
+        "tasks": [
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R36",
+        "tasks": [
+          "hb5-jme.4",
+          "hb5-jme.5",
+          "hb5-jme.8"
+        ]
+      },
+      {
+        "id": "R37",
+        "tasks": [
+          "hb5-jme.5",
+          "hb5-jme.6",
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R38",
+        "tasks": [
+          "hb5-jme.2",
+          "hb5-jme.8",
+          "hb5-jme.10"
+        ]
+      },
+      {
+        "id": "R39",
+        "tasks": [
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R40",
+        "tasks": [
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R41",
+        "tasks": [
+          "hb5-jme.2"
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "type": "GAP",
+        "subject": "B11 / R21 (404 page uses the base layout)",
+        "evidence": "Human: 'One base layout template ... used by every page, including the 404 and 500 pages.' hb5-jme.6 acceptance: 'an unknown static file returns 404 (file server's own body is acceptable per spec)'. So GET /static/no-such.css returns Go's plain-text '404 page not found' outside the layout, while only the directory case gets the site 404. Every task succeeding as written leaves one class of 404 not rendered with the site's error page.",
+        "proposedFix": "Amend hb5-jme.6: serveStatic checks fs.Stat on the embedded sub-FS (or wraps the file server's 404) and calls renderError(404) for missing files; add a test that GET /static/missing.css returns 404 with the site layout and the three security headers."
+      },
+      {
+        "type": "GAP",
+        "subject": "R22 (current-section highlight on every section, and only that one)",
+        "evidence": "R22: 'the nav link for the current section is visibly marked ... no other nav item is marked.' Highlight tests exist for Visit (hb5-jme.7) and Events list/detail (hb5-jme.8). No acceptance line asserts Home is marked on GET / (hb5-jme.8 home bullet only checks welcome text and titles) or Contact is marked on GET /contact (hb5-jme.9 has no nav bullet), and no task asserts exactly one item is marked or that error pages mark none.",
+        "proposedFix": "Add to hb5-jme.8 'GET / marks Home current' and to hb5-jme.9 'GET /contact (incl. 422 re-render and ?sent=1) marks Contact current'; add to hb5-jme.4 a test that the layout marks exactly one nav item for a given Section and none for error pages."
+      },
+      {
+        "type": "UNOWNED-SEAM",
+        "subject": "Page.Section value vocabulary (layout \u003c-\u003e page handlers)",
+        "evidence": "hb5-jme.4 owns 'Page{Title, Section, CSSURL, Data}' and layout.html where 'nav item matching .Section has class=\"current\"'; hb5-jme.7 sets 'Page (Section visit)', hb5-jme.8 and hb5-jme.9 set the Events/Home/Contact sections. The exact string values the layout compares against (e.g. 'home'/'events'/'visit'/'contact' vs 'Home'/'/events') are exchanged between hb5-jme.4 and hb5-jme.7/.8/.9 but no owns: line names them; a mismatch silently yields no highlight.",
+        "proposedFix": "Contract in hb5-jme.4: declare named constants (e.g. sectionHome, sectionEvents, sectionVisit, sectionContact) next to Page and have layout.html and all page handlers use them; state that error pages use the empty section."
+      },
+      {
+        "type": "GAP",
+        "subject": "R14 (invalid submission stores nothing)",
+        "evidence": "R14: '... rejected with a per-field message for each missing field and nothing is appended to data/messages.jsonl.' hb5-jme.9 asserts 'writes nothing' only for the CSRF-failure case; the 422 bullet ('Invalid POST returns 422, re-renders the form ...') does not assert messages.jsonl is absent/unchanged after a validation failure.",
+        "proposedFix": "Add to hb5-jme.9's 422 bullet: test asserts \u003cDataDir\u003e/messages.jsonl does not exist (or is unchanged) after an invalid POST; same for the 400 oversized-body case."
+      },
+      {
+        "type": "GAP",
+        "subject": "R31 (corrected resubmit after validation error succeeds)",
+        "evidence": "R31: 'a validation-error re-render keeps a usable token so a corrected resubmit succeeds.' hb5-jme.9 says the 422 re-render is 'reusing the token' but no acceptance test submits the token taken from the 422 page with corrected input and checks the 303.",
+        "proposedFix": "Add a hb5-jme.9 test: invalid POST -\u003e parse csrf_token from the 422 body, resubmit with the same cookie and valid fields -\u003e 303 Location /contact?sent=1 and one JSONL line."
+      },
+      {
+        "type": "GAP",
+        "subject": "R13 (form posts to /contact)",
+        "evidence": "R13: 'a form containing name, email and message fields that POSTs to /contact.' hb5-jme.9's GET bullet checks the three fields and the hidden csrf_token but not method=\"post\" action=\"/contact\"; a form with a missing or wrong action/method would pass every listed test while the browser path to POST /contact is broken.",
+        "proposedFix": "Extend hb5-jme.9's GET /contact bullet: the form element has method=\"post\" and action=\"/contact\" (test)."
+      },
+      {
+        "type": "GAP",
+        "subject": "B12 (stylesheet location spelled as static/site.css)",
+        "evidence": "Human: 'One stylesheet `static/site.css` served under `/static/`'. hb5-jme.6 owns 'the content of internal/site/static/site.css' (embedded). The served URL /static/site.css matches, but the repository file is not at the requested `static/site.css` path. Likely an acceptable reading (the path names the served asset), but it is a spelling difference from the request with no human scope change row.",
+        "proposedFix": "Either record in the spec/hb5-jme.6 that `static/site.css` names the served path and the source lives at internal/site/static/site.css for go:embed, or place the file at repo-root static/site.css and embed from a root-level package."
+      }
+    ],
+    "needsSpec": [],
+    "notes": "No coverage ledger file exists, so treated as round 1 (no previous-round fixes to verify). Checked the worktree skeleton: go.mod already declares `go 1.22`, so method/wildcard mux patterns and http.FileServerFS are available; no gap there. Thin end-to-end path exists: .1 -\u003e .2 -\u003e .8 and .3 -\u003e .9 over .4/.5, wired by .10, verified by .11. No orphans: every leaf maps to at least one requirement; .4 and .11 are seam/integration tasks. R32 (no DB/auth/admin/deploy config) is satisfied by absence; only .10 ('flags and wiring only') and .11 bound it. Minor: who fills Page.CSSURL (render vs each handler) is not stated; if render fills it the seam is internal to .4."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 119,
+  "Instance": "Design#1"
+}

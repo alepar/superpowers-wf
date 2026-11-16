@@ -1,0 +1,109 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "domain:terminal-tui",
+    "findings": [
+      {
+        "claim": "The spec says tcell failure is the reliable not-a-terminal signal and expects stdin from /dev/null to exit 0 with no escape sequences. On Unix, tcell's default screen opens /dev/tty, not stdin or stdout, so whenever a controlling terminal exists (including under the pty integration harness), Init succeeds and the film plays.",
+        "location": "Lifecycle, input and exit, step 1 (\"the authoritative not-a-terminal signal is step 3's tcell failure\"); Testing, Terminal lifecycle (\"stdin from /dev/null print the ... not-a-terminal line and exit 0 with no escape sequences\") and CLI tests (\"not-a-terminal path ... with stdin from /dev/null\")",
+        "category": "domain:terminal-tui",
+        "external": true,
+        "evidence": "Spec: \"/dev/null and Windows NUL are character devices and pass it, so the authoritative not-a-terminal signal is step 3's tcell failure, which exits 0 the same way.\" tcell v2.13.10 source: tscreen_unix.go:31 `t.tty, err = NewDevTty()`; tty_unix.go:174-175 `func NewDevTty() (Tty, error) { return NewDevTtyFromDev(\"/dev/tty\") }` (https://github.com/gdamore/tcell/blob/main/tty_unix.go). With stdin=/dev/null or stdout=/dev/null in an interactive shell or a `script` pty, /dev/tty opens fine, Init succeeds, and the program writes escape sequences to the terminal and plays. The pty test as written would fail, and the documented behavior is wrong. Windows behaves the same way: tscreen_win.go:31 also calls NewDevTty, which uses the console and ignores redirection.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: does tcell.NewScreen()+Init() succeed with stdin=/dev/null inside a pty? Cheapest test: a 10-line Go program calling NewScreen/Init/Fini, run as `script -qc 'prog \u003c/dev/null'`. Kill criteria: if Init succeeds, the not-a-terminal story has to rely on the stdlib check (for example, require isatty-equivalent on both fds or reject /dev/null by comparing device IDs), or the test expectation has to change."
+      },
+      {
+        "claim": "The Canvas cell model has no reverse-video attribute, and mono mode drops all colors, so the Murk near-miss \"flash (inverse background for 0.25 s)\" disappears entirely in monochrome, even though terminals without color generally still support reverse video.",
+        "location": "Canvas: `Cell{Ch rune; FG, BG RGB; Bold bool}`; The Murk: \"a brief flash (inverse background for 0.25 s)\"; Color and monochrome: \"In mono the presenter writes every cell with the default style, so only glyphs and bold are drawn.\"",
+        "category": "domain:terminal-tui",
+        "external": false,
+        "evidence": "In color the flash is presumably a BG change. Mono ignores BG, and Cell carries no Reverse flag the presenter could map to tcell's AttrReverse. The spec claims mono keeps meaning (\"loses color but not meaning\", \"every scene stays legible\"), but the near-miss beat loses its flash in mono.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec says mono fades are expressed by glyphs thinning out, but every fade it actually specifies is a color ramp. In mono the title card snaps in and out at full intensity, the crawl's 42\u201344 s fade-to-black does nothing, and the closing card's fades are lost.",
+        "location": "Canvas, Background: \"mono fades are expressed by glyphs thinning out, not by color\"; Title card: \"Its color ramps from black to warm amber over 0\u20131 s and back over 5\u20136 s\"; Crawl Fade: \"Color is a yellow-white scaled by b. In monochrome the fade is lost\"; Close: \"closing card ... with fades\"",
+        "category": "domain:terminal-tui",
+        "external": false,
+        "evidence": "No scene section defines a glyph-density fade. The title ramp and crawl brightness `b` are color-only, and the crawl section admits \"In monochrome the fade is lost\". The Background section's claim that mono fades use glyph thinning is backed by no mechanism, and nothing tests mono fades.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec's own monochrome decision partly duplicates tcell: tcell's Colors() already returns 0 whenever NO_COLOR is non-empty, and tcell suppresses color output itself, so the spec's NO_COLOR check is redundant. The spec's text does not acknowledge that tcell does this.",
+        "location": "Color and monochrome: \"mono if NO_COLOR is set and non-empty, or the initialized tcell screen reports fewer than 8 colors\"",
+        "category": "domain:terminal-tui",
+        "external": true,
+        "evidence": "tcell v2.13.10 tscreen.go:914-917: `func (t *tScreen) Colors() int { if os.Getenv(\"NO_COLOR\") != \"\" { return 0 } ...` and nColors() does the same. The behavior is harmless, but presenter tests that set NO_COLOR and assert on tcell output may be testing tcell rather than the spec's mono branch. The spec's claim about who owns the NO_COLOR decision is inaccurate.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The claim that fades are black on light-themed terminals too assumes that explicit RGB black renders as black. When tcell does not use truecolor (no COLORTERM=truecolor/24bit, no RGB terminfo cap, common under tmux/ssh or with TCELL_TRUECOLOR=disable), RGB black is downsampled to a palette index whose actual color comes from the user's theme and need not be black.",
+        "location": "Canvas, Background: \"Fades 'from black' and the closing black are therefore black on light-themed terminals too.\"; Terminal library: \"truecolor with automatic downsampling to 256/16/8 colors\"",
+        "category": "domain:terminal-tui",
+        "external": true,
+        "evidence": "tcell docs (https://pkg.go.dev/github.com/gdamore/tcell/v2) say 24-bit color is used only when COLORTERM is truecolor/24bit/24-bit or terminfo indicates RGB, and TCELL_TRUECOLOR=disable turns it off. Otherwise colors map to the terminfo palette, where entries 0/16 are theme-defined (for example, Solarized maps color 0 to base02, not #000000). The guarantee holds only in truecolor mode.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Smooth brightness ramps (title black-to-amber, crawl brightness b, beam tint, star brightness by depth) are assumed to come through tcell's downsampling. On 8/16-color terminals, nearest-palette mapping collapses each ramp into a few hard steps, which may jump from invisible to full yellow, and nothing in the design specifies or tests this.",
+        "location": "Terminal library: \"tcell downsamples our RGB to whatever the terminfo supports\"; title card ramp; crawl Fade",
+        "category": "domain:terminal-tui",
+        "external": true,
+        "evidence": "tcell's FindColor picks the nearest palette entry. With 8 or 16 entries, a dim-amber ramp maps to black, then red/yellow, then bright yellow. Color is asserted only by \"targeted unit tests\" on the canvas RGB, not on downsampled output, so the 16-color look is untested. This finding is reasoning from tcell's documented nearest-color behavior; the exact visual result has not been verified.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "On most near-band rows the crawl's nearest-neighbor horizontal sampling drops a large share of characters (up to half at k = 0.5), yet the reading-budget proof counts any near-band occupancy as readable time. The \"stays readable at 80x24\" claim rests mainly on the bottom few rows, where k is close to 1.",
+        "location": "Crawl: \"Near band and reading budget ... rows with k(y) \u003e= 0.5\"; test \"within that window it is on some near-band row for at least 5 s in total\"; test \"drops at most TW - floor(k * TW) + 1 characters\"",
+        "category": "domain:terminal-tui",
+        "external": false,
+        "evidence": "At k = 0.5 the mapping samples every second source column, so about 30 of 60 characters are dropped mid-word; at k = 0.7 about 30% are dropped. Because d'(y) = 1/f^2 lines per row, a line advances about 4 plane lines per row near f = 0.5, so it spends very little time on rows where k is close to 1. The 5 s occupancy test counts time on rows where words are visibly missing letters, so it does not show that text can be read. No test measures time on rows with, say, k \u003e= 0.85.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The pty test that sends raw Ctrl-C (byte 0x03) and expects exit 0 races terminal setup: if the byte arrives before tcell has put the tty into raw mode (ISIG cleared), the line discipline turns it into SIGINT and the run exits 130.",
+        "location": "Testing, Terminal lifecycle: \"runs ended by q, raw Ctrl-C (byte 0x03), SIGINT ... exit 0, 0, 130\"",
+        "category": "domain:terminal-tui",
+        "external": true,
+        "evidence": "In cooked mode the POSIX termios ISIG flag makes VINTR (0x03) generate SIGINT; only after raw mode is entered does 0x03 reach the program as a key. The spec defines no readiness handshake, such as waiting for the alternate-screen sequence before sending the byte, so the test's expected code depends on timing.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Restoring the terminal covers panics and SIGINT/SIGTERM/SIGHUP, but not exit paths that skip deferred functions: Go runtime fatal errors (for example, concurrent map writes or out of memory, which recover() cannot catch), SIGQUIT, SIGKILL, or SIGTSTP from outside. Each of these leaves the user in the alternate screen, in raw mode, with the cursor hidden, and the spec does not mention them.",
+        "location": "Key decisions: \"One idempotent restore() ... is reached from film end, the q/Esc/Ctrl-C keys, SIGINT/SIGTERM/SIGHUP and panic recovery\"; Lifecycle steps 2 and 4",
+        "category": "domain:terminal-tui",
+        "external": true,
+        "evidence": "Go runtime fatal errors (throw) are not panics and bypass deferred recover (https://go.dev/ref/spec#Run_time_panics; runtime throw semantics). SIGQUIT is not in the Notify list, so Go's default handling dumps goroutines and exits without running defers. tcell v2.13.10 subscribes only to SIGWINCH (tty_unix.go:108) and has a Suspend() API (tscreen.go:1145) that the spec never uses, so an external SIGTSTP stops the process with the terminal still in raw/alt-screen state, and a later SIGCONT gets no repaint. The spec should either name these as accepted residual risks or handle SIGTSTP/SIGCONT.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The \"drops frames instead of stretching\" guarantee assumes that Present/Show blocks until output reaches the display. Show returns once the bytes are written to the pty, so pty, ssh and tmux buffers can queue frames; on slow links the visible picture can trail film time, and the final frames can still be draining after the 5:00 exit decision.",
+        "location": "Timing and the player loop: \"Frames are never counted to compute t, so a slow Present just lowers the frame rate\"; B3 \"measured from the first frame to exit\"",
+        "category": "domain:terminal-tui",
+        "external": true,
+        "evidence": "write(2) to a pty master returns once the kernel buffer accepts the data, and ssh and tmux add their own buffers between the program and the display. The Murk's drifting two-octave noise field and the beam sweep change most cells every frame; at 200x60 with truecolor SGR (about 20 bytes per changed cell) that is roughly 240 KB per frame, or about 5.7 MB/s at 24 fps. Backpressure, and therefore frame dropping, only starts once every buffer is full, and then visible lag equals the buffered amount. The spec has no output budget and no frame-size cap. The bandwidth figures are a back-of-envelope estimate, not a measurement.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: how far does the visible film lag film time over ssh at 200x60? Cheapest test: render the Murk span at 200x60 through tcell over a throttled ssh connection (tc netem) with an on-screen film-time stamp, then compare that stamp against a wall clock. Kill criteria: lag above about 1 s means the design needs an output budget (fewer changed cells per frame, adaptive fps, or 256-color downsampling to shrink SGR)."
+      },
+      {
+        "claim": "The spec treats DEC 2026 synchronized output as an open question for the first task, but tcell v2.13 already emits it unconditionally for every terminfo entry marked XTermLike. This risk is effectively resolved, and its side effects on terminals that mishandle the mode are not discussed.",
+        "location": "Terminal library: \"add 2026 only if the tcell version in use supports it natively\"; Risks: \"Whether tcell's current release emits DEC 2026, checked in the first task\"",
+        "category": "domain:terminal-tui",
+        "external": true,
+        "evidence": "tcell v2.13.10 tscreen.go:314-319: `if t.startSyncOut == \"\" \u0026\u0026 t.ti.XTermLike { // ... we just assume it will be ok ... t.startSyncOut = \"\\x1b[?2026h\"; t.endSyncOut = \"\\x1b[?2026l\" }`. The same version also sets enableCsiU (an extended keyboard protocol) on xterm-like terminals. The spec's key handling (KeyCtrlC, rune q) depends on tcell decoding these protocols correctly, which the spec does not mention.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Users whose real TERM is a built-in entry with padding (for example vt100 or vt220) get the same per-frame padding sleeps that the spec uses to justify not rewriting TERM, and no branch handles them. Those entries also report fewer than 8 colors, so they take the mono path and play slowly.",
+        "location": "Color and monochrome: \"Built-in entries such as vt100 also carry padding delays that tcell honors by sleeping, which would make every frame take seconds.\"",
+        "category": "domain:terminal-tui",
+        "external": true,
+        "evidence": "tcell terminfo.go:474-478 sleeps for padding (`time.Sleep(unit * time.Duration(padus))`). The spec rejects only TERM=dumb; a genuine TERM=vt100 reaches tcell, which by the spec's own argument makes every frame take seconds. The deadline loop then drops almost every frame, which keeps the runtime but shows a near-static film. The spec states this hazard as a reason not to rewrite TERM, but it does not handle the case where the user's own TERM is vt100.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3473,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastExtraScouts[domain:terminal-tui]"
+}

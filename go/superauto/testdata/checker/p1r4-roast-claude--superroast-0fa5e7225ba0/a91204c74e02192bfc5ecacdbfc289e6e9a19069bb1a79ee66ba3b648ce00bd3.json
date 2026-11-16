@@ -1,0 +1,139 @@
+{
+  "State": "super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "feasibility",
+    "findings": [
+      {
+        "claim": "The design's import wiring assumes the module path is `harbor` (root package imported as `harbor`, `cmd/harbor` depends on `harbor`), but this assumption is stated, not verified; the repository's go.mod actually declares `module harbornotes`, so `harbor.Files` imports as written would not resolve.",
+        "location": "Problem description: \"`go.mod` declaring module `harbor`, `go 1.22`\"; Layout: \"harbor/ module root, package harbor\"; Units: \"builds `site.New` with `harbor.Files`\"; site.Server Relationships: \"`cmd/harbor` depends only on `site` and `harbor`\"",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "The spec states the module is `harbor` and builds every cross-package import (`harbor.Files`, `harbor/internal/site`) on that. Reading go.mod only to check this stated premise: it contains `module harbornotes`. Either go.mod must be changed or every import path in the design is `harbornotes/...`; the spec does not acknowledge either.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "With `go 1.22` in go.mod, the GODEBUG default `httpservecontentkeepheaders=1` applies, so when `http.ServeContent` emits an error (e.g. 416 for an unsatisfiable Range) it keeps the static handler's `Cache-Control: public, max-age=31536000, immutable` on a plain-text error response.",
+        "location": "Static files and cache busting: \"A found file gets `Cache-Control: public, max-age=31536000, immutable` and is served with `http.ServeContent`, which ... handles ranges and conditional requests.\"",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "Go source net/http/fs.go serveError: for Cache-Control/Content-Encoding/Etag/Last-Modified, `if httpservecontentkeepheaders.Value() == \"1\" { nonDefault = true } else { h.Del(k) }`; internal/godebugs/table.go: `{Name: \"httpservecontentkeepheaders\", Package: \"net/http\", Changed: 23, Old: \"1\"}` \u2014 modules declaring go \u003c 1.23 get the old (keep) behaviour (https://go.dev/doc/godebug). The spec sets Cache-Control before calling ServeContent and pins `go 1.22`, so a 416 is cacheable as immutable for a year.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "`http.ServeContent` writes its own plain-text error responses via `http.Error` (416 Range Not Satisfiable, 412 Precondition Failed), which contradicts the spec's invariant that no `http.Error` output reaches the client and every error response stays inside the layout.",
+        "location": "Error-page catalog: \"Must not: be bypassed. No `http.Error`, `http.NotFound` or mux default reaches the client\"; Static files: \"served with `http.ServeContent`, which ... handles ranges and conditional requests\"",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "Go net/http/fs.go: serveContent calls `serveError(w, err.Error(), StatusRequestedRangeNotSatisfiable)` on bad ranges, and serveError ends with `Error(w, text, code)`, which sets `Content-Type: text/plain`. The spec chose ServeContent precisely for range handling but its error-page catalog only lists 400/403/404/413/500 and claims no http.Error reaches the client.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Conditional-request handling claimed for the static handler is effectively inert: embedded files have a zero ModTime and the spec sets no ETag, so ServeContent emits no Last-Modified/ETag and can never answer 304.",
+        "location": "Static files and cache busting: \"served with `http.ServeContent`, which sets the content type from the extension and handles ranges and conditional requests.\"",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "Go embed/embed.go: `func (f *file) ModTime() time.Time { return time.Time{} }`. ServeContent docs (https://pkg.go.dev/net/http#ServeContent): Last-Modified is only sent if modtime is not zero/epoch, and If-None-Match handling uses an ETag the caller sets. The spec sets neither. Not harmful given the immutable cache header, but the stated capability does not exist as designed.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The spec does not say how the static handler obtains the `io.ReadSeeker` that `http.ServeContent` requires from an arbitrary `fs.FS`; `fs.File` does not guarantee `io.Seeker`.",
+        "location": "Static files: \"It looks the file up in `fs.Sub(Files, \\\"static\\\")` ... served with `http.ServeContent`\"; Units: \"`Config struct { Files fs.FS ...}`\"",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "ServeContent signature takes `content io.ReadSeeker`. embed.FS's openFile and fstest.MapFS's openMapFile both implement Seek (verified in Go 1.26 source), so the two FS types the spec names work via type assertion, but `Config.Files fs.FS` is advertised as a general seam (\"switch to one line\" for os.DirFS etc.). Either a type assertion with a fallback or fs.ReadFile + bytes.Reader must be chosen; the spec is silent.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The claim that every response passes through the middleware chain is false for responses generated by `http.Server` itself: `OPTIONS *` is answered by the server's globalOptionsHandler and malformed requests get server-written 400/431 responses, none of which carry the three security headers.",
+        "location": "Middleware: \"All three middlewares wrap the whole mux, so every response passes through them.\"; B13 \"Security headers on every response\"",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "Go net/http/server.go serverHandler.ServeHTTP: `if !sh.srv.DisableGeneralOptionsHandler \u0026\u0026 req.RequestURI == \"*\" \u0026\u0026 req.Method == \"OPTIONS\" { handler = globalOptionsHandler{} }` \u2014 the user handler is bypassed. Header-parse failures (400, 431 Request Header Fields Too Large) are written by conn.serve before any handler runs. The spec's `http.Server` config sets only `ReadHeaderTimeout`, not `DisableGeneralOptionsHandler`. Strict B13 compliance for these is not achievable at handler level and the spec does not scope it out.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "ServeMux itself writes a bare 400 (no body, no layout) for non-OPTIONS requests with RequestURI `*`, which is a mux default reaching the client despite the catch-all route.",
+        "location": "Error-page catalog: \"No `http.Error`, `http.NotFound` or mux default reaches the client; the catch-all route and the static handler both call the helper.\"",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "Go net/http/server.go ServeMux.ServeHTTP: `if r.RequestURI == \"*\" { ... w.WriteHeader(StatusBadRequest); return }` before any pattern matching, so the `/` catch-all never sees it. Security headers are present (it is inside the chain), but the 'site error page only' invariant does not hold.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Escaping the whole text with `html.EscapeString` before extracting link URLs and then attribute-escaping the URL again double-escapes characters like `\u0026`, so `?a=1\u0026b=2` would render as `\u0026amp;amp;` and produce a broken href.",
+        "location": "Markdown subset: \"Inline syntax is processed after HTML-escaping the text with `html.EscapeString`\" and \"The URL is attribute-escaped.\"",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "html.EscapeString escapes `\u003c`, `\u003e`, `\u0026`, `'` and `\"` (https://pkg.go.dev/html#EscapeString). A URL captured from the already-escaped text contains `\u0026amp;`/`\u0026#39;`; escaping it again yields `\u0026amp;amp;`. The spec does not say the URL is unescaped before the scheme check and attribute-escaping, nor that the scheme check runs on escaped text.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The link-scheme allow-list's notion of \"relative without a scheme\" is undefined (case sensitivity, leading whitespace, embedded tab/newline, entity-encoded colon), and the security guarantee rests on that definition.",
+        "location": "Markdown subset: \"Link URLs are allowed when they are `http:`, `https:`, `mailto:`, start with `/` or `#`, or are relative without a scheme. Any other scheme (for example `javascript:`) renders the link text alone\"",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "The WHATWG URL parser strips ASCII tab/newline and leading C0/space and lowercases the scheme (https://url.spec.whatwg.org/#concept-basic-url-parser), so `JavaScript:`, ` javascript:` or `java\\tscript:` are javascript URLs to a browser. A naive prefix or url.Parse-based check could classify them as 'relative'. The test list only names a plain `javascript:` link. CSP `default-src 'self'` mitigates execution, but the spec presents the converter's escaping as the safety argument.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "If recoverPanic recovers a panic after the response has started and simply returns, net/http completes the response normally, so the client sees a clean (if short) 200 rather than an aborted connection; the spec's 'truncated body' description assumes behaviour the design does not produce.",
+        "location": "Middleware 3: \"If the response had already started, it can only log, and the client receives a truncated body.\"",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "When a handler returns without panicking, the server finishes the response (terminating chunked encoding), so the client has no signal of failure. The standard way to signal failure mid-response is to re-panic `http.ErrAbortHandler` (https://pkg.go.dev/net/http#ErrAbortHandler), which the spec only re-panics when it is the original value.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The spec does not require accessLog to log in a `defer`, so a re-panicked `http.ErrAbortHandler` (which the spec deliberately propagates) unwinds past accessLog and produces no access-log line, violating 'one access-log line per request'.",
+        "location": "Middleware 1: \"After the request it logs one line through the injected logger.\"; Middleware 3: \"It treats `http.ErrAbortHandler` as a deliberate abort and re-panics it.\"",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "accessLog is outermost and logs 'after the request'; a panic propagating out of recoverPanic skips any non-deferred code in accessLog. B14 requires one line per request.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "On the 500-after-panic path, recoverPanic only deletes `Cache-Control` and `Location`; other headers a handler may have set before panicking (e.g. the CSRF `Set-Cookie`, `Content-Length`, `Content-Type`) leak onto the 500 page.",
+        "location": "Middleware 3: \"it deletes any `Cache-Control` and `Location` header the handler may have set and renders the 500 error page\"",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "The GET /contact handler sets the `harbor_csrf` cookie, and the static handler (via ServeContent) sets Content-Length/Content-Type before writing; render overwrites Content-Type but nothing removes a stale Content-Length or Set-Cookie. A stale Content-Length larger/smaller than the 500 body would corrupt the response.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The front-matter parser is specified on exact `---` lines and `: ` separators with no mention of CRLF line endings or a UTF-8 BOM, so content checked out with CRLF conversion would fail startup.",
+        "location": "Event file format: \"The file starts with a `---` line, then `key: value` lines, then a closing `---`\"",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "Since 'bad content fails startup', a `---\\r` line that does not equal `---` makes the whole binary refuse to start. The spec does not state line-ending normalization.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The heading rule is ambiguous when a `#` line appears inside a run of non-blank lines: the spec says blocks are separated by blank lines and 'any other run of non-blank lines is one \u003cp\u003e', but also that a matching line is a heading.",
+        "location": "Markdown subset: \"Blocks are separated by blank lines. A line matching `^#{1,6} ` is an ATX heading `\u003chN\u003e`. Any other run of non-blank lines is one `\u003cp\u003e`\"",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "A body like `# Title\\nSome text` (common in Markdown) has no blank line between heading and paragraph; the spec does not say whether the heading splits the run or the whole run becomes a paragraph. Tests listed do not cover it.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The data directory defaults to a CWD-relative `data`, which undercuts the stated benefit that embedding makes `go run ./cmd/harbor` 'work from any directory' and the `.gitignore` entry only covers the repo-root case.",
+        "location": "Units: \"`-data` (default `data`)\"; Embedded files: \"makes `go run ./cmd/harbor` work from any directory\"; Layout: \"`data/` is created at runtime and added to `.gitignore`.\"",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "Running from a subdirectory writes `messages.jsonl` under that subdirectory's `data/`, outside the ignored path; B10 names `data/messages.jsonl`, which the design only satisfies when run from the repo root.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "'A duplicate slug is a load error' is unreachable as designed, because the slug is the filename within a single directory and the slug regex forbids case variants, so the stated validation and its implied test have nothing to detect.",
+        "location": "Event file format: \"Each file is `content/events/\u003cslug\u003e.md` ... Unknown keys and a duplicate slug are load errors.\"",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "Filenames within one directory are unique and the slug pattern `^[a-z0-9]+(-[a-z0-9]+)*$` excludes uppercase, so two files cannot share a slug; the rule is dead code unless slugs come from front matter, which the spec does not allow.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 75,
+  "Instance": "Roast#1/RoastCoreScouts[feasibility]"
+}

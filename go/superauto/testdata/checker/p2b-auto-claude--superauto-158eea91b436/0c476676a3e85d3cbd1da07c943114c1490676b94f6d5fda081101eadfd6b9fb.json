@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Internal-only finding, checked against the spec text. The pseudocode (spec lines 213-220) reads t before present and sets n = max(n+1, floor((t-seek)/period)+1); period = 1s/24 (line 222), which is 41,666,666 ns under integer division, and 24 periods = 999,999,984 ns. The stall test (lines 527-531) says a 1 s stall must leave 'no two consecutive frames closer than one period apart'. Trace with seek=0: frame A is presented at t=k*p and stalls 1 s; n becomes k+1, whose deadline is past, so B presents at k*p+1e9 = (k+24)*p+16 ns. Then n = floor(t/p)+1 = k+25, so C is at (k+25)*p, a gap of p-16 ns after B. The same happens for any stall that is not a multiple of p, with a gap as small as a few ms. The assertion fails against the literal loop. The spec pins that loop in 'Unchanged behavior' (line 651), so the test statement is what has to change. Nothing in the spec defines a tolerance or grid alignment, and I found no synonym for one. The fix is cheap (pick a stall of a whole number of periods, or exempt the first frame after resync), so it is not Blocking, but an implementer would hit a red test on first run."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3941,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000003]/RoastPanelSeats[ground]"
+}

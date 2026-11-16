@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding correctly observes that the spec does not define the internal mechanism for storing multiple animation frames or selecting among them by time. However, this is by design: the Sprite abstraction (\u00a7Key abstractions) explicitly lists 'per-frame animation frame selection' in its 'Hides' clause \u2014 the spec intentionally delegates this to the Sprite's internal implementation. A concrete struct can internally hold multiple pre-loaded frames and select by elapsed local time (which the scene renderer already receives). The spec's abstraction level is module boundaries and responsibilities, not internal data structures; every other component is described at the same granularity. The docking flash is also specified separately ('bright white block drawn for 0.25 s'), so frame-completion signaling is moot \u2014 the flash replaces the cycling animation at a fixed time. The finding is not material because the spec explicitly accepts this as an implementation detail hidden inside Sprite."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1451,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000011]/RoastPanelSeats[ground]"
+}

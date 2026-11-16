@@ -1,0 +1,163 @@
+{
+  "State": "super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "premortem",
+    "findings": [
+      {
+        "claim": "The template-parsing approach prescribed in the spec (`template.Must(layout.Clone()).ParseFS(...)`) panics on a template error instead of returning it, contradicting the stated contract that `site.New` returns any failure as an error and that main logs it and exits 1.",
+        "location": "Templates and rendering: \"template.Must(layout.Clone()).ParseFS(...)\"; Units and interfaces: \"New(Config) (*Server, error) parses the templates ... Any failure is returned as an error\"; cmd/harbor: \"A startup error is logged and the process exits with status 1\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "template.Must panics on a non-nil error. Used as written inside site.New, a broken template (or a template name missing from the parse list) crashes with a goroutine dump and exit status 2 rather than a returned, wrapped error. Tests that assert New returns an error for a bad MapFS template would panic the test binary instead. The spec names both behaviours and does not reconcile them.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "With go.mod at `go 1.22`, ServeContent error responses (416 for a bad Range, for example) keep the `Cache-Control: public, max-age=31536000, immutable` header the static handler sets beforehand, so an error response is marked cacheable for a year.",
+        "location": "Static files and cache busting: \"A found file gets Cache-Control: public, max-age=31536000, immutable and is served with http.ServeContent, which ... handles ranges and conditional requests\"; Problem description: \"go.mod declaring module harbor, go 1.22\"",
+        "category": "premortem",
+        "external": true,
+        "evidence": "Go 1.23 made ServeContent's serveError delete Cache-Control/Etag/Last-Modified on error, but gates it behind GODEBUG httpservecontentkeepheaders, whose old value \"1\" applies to modules declaring go \u003c 1.23 (go1.26 src/internal/godebugs/table.go: {Name: \"httpservecontentkeepheaders\", Changed: 23, Old: \"1\"}; src/net/http/fs.go serveError: `if httpservecontentkeepheaders.Value() == \"1\" { nonDefault = true } else { h.Del(k) }`). Because go.mod says go 1.22, the default is keep-headers, so `GET /static/site.css` with `Range: bytes=999999-` returns a 416 that still carries the immutable year-long Cache-Control. See https://go.dev/doc/godebug. Whether a given cache stores a 416 is a separate question and not established here.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "ServeContent's own error responses (416, and 400/500 paths) are plain-text `http.Error` bodies, which contradicts the spec's invariant that no `http.Error` reaches the client and that every error response renders inside the layout.",
+        "location": "Key abstractions, Error-page catalog: \"Must not: be bypassed. No http.Error, http.NotFound or mux default reaches the client\"; Static files: \"served with http.ServeContent, which ... handles ranges\"",
+        "category": "premortem",
+        "external": true,
+        "evidence": "In go1.26 src/net/http/fs.go, ServeContent calls serveError(w, err.Error(), StatusRequestedRangeNotSatisfiable) for an unsatisfiable Range, and serveError ends in Error(w, text, code), which sets text/plain. The 416 is not in the spec's error catalog (400, 403, 404, 413, 500), so a range request produces a bare text response with no layout. An implementer following the invariant literally has no prescribed way to stop this.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "ServeMux generates its own 301 redirects with a mux-default body (path cleaning such as `/events/../visit` or `//visit`, and the trailing-slash redirect from `/static` to `/static/`), which the spec's \"no mux default reaches the client\" invariant does not account for.",
+        "location": "Key abstractions, Error-page catalog: \"No http.Error, http.NotFound or mux default reaches the client\"; Routes: \"GET /static/ | static files\"",
+        "category": "premortem",
+        "external": true,
+        "evidence": "go1.26 src/net/http/server.go: ServeMux.findHandler does `path = cleanPath(path)` and redirects when the path changes, and returns `\u0026url.URL{Path: cleanPath(u.Path) + \"/\"...}` for a subtree pattern, which redirects with StatusMovedPermanently. These responses still get the security headers because the middleware wraps the mux, but they are mux-generated and outside the site's control, and the spec says they are impossible. Tests check only the 303 redirect, so this would go unnoticed.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "If accessLog writes its line after `next.ServeHTTP` returns rather than in a defer, it emits no line for requests whose panic propagates out of recoverPanic (the re-panicked `http.ErrAbortHandler`), which breaks \"one access-log line per request\".",
+        "location": "Middleware 1: \"After the request it logs one line\"; Middleware 3: \"It treats http.ErrAbortHandler as a deliberate abort and re-panics it\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "recoverPanic sits innermost and re-panics ErrAbortHandler, so the panic unwinds through securityHeaders and accessLog. The spec says only that accessLog logs \"after the request\" and does not require a deferred log, so the natural implementation (`next.ServeHTTP(rec, r); logger.Printf(...)`) skips the line. B14 requires one line per request.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The access log prints the decoded `r.URL.Path` verbatim, so a request path with `%0A` or other control characters lets a client inject forged lines into the stderr access log.",
+        "location": "Middleware 1: \"The format is \u003cMETHOD\u003e \u003cpath\u003e \u003cstatus\u003e \u003cduration\u003e ... The path is r.URL.Path without the query\"",
+        "category": "premortem",
+        "external": true,
+        "evidence": "net/url decodes percent-escapes into URL.Path, so `GET /x%0AGET%20/admin%20200%201ms` yields a Path containing a newline. log.Logger writes it unchanged, which produces two apparent access-log lines. The spec prescribes no quoting or escaping (for example %q or using RawPath/EscapedPath).",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The Markdown spec leaves the order of HTML-escaping and link-URL extraction unspecified: links with `\u0026` in the URL get double-escaped (`\u0026amp;amp;`) if the URL is taken from already-escaped text and then attribute-escaped, and the scheme check runs on escaped text.",
+        "location": "Markdown subset: \"Inline syntax is processed after HTML-escaping the text with html.EscapeString ... The spans are ... [text](url) ... The URL is attribute-escaped.\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "If the whole line is escaped first and `[text](url)` is then matched on the escaped string, the URL already contains `\u0026amp;`, and attribute-escaping it again gives `href=\"...?a=1\u0026amp;amp;b=2\"`, which is a broken link. If the implementer unescapes before checking the scheme, that is a second, unstated decoding step. The tests listed (links, `\u003cscript\u003e`, javascript:) contain no URL with `\u0026` or quotes, so this would ship unnoticed.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The link-scheme allow-list does not say how a scheme is detected, so obfuscated forms such as mixed case (`JavaScript:`), an embedded tab (`java\\tscript:`) or leading whitespace can be classed as \"relative without a scheme\" and emitted as an href that browsers treat as javascript:.",
+        "location": "Markdown subset: \"Link URLs are allowed when they are http:, https:, mailto:, start with / or #, or are relative without a scheme. Any other scheme (for example javascript:) renders the link text alone\"; Main challenges: \"must not let a javascript: link through\"",
+        "category": "premortem",
+        "external": true,
+        "evidence": "The WHATWG URL parser strips ASCII tab and newline from anywhere in the input and leading/trailing C0 control or space (https://url.spec.whatwg.org/#concept-basic-url-parser), and schemes are case-insensitive. A naive check (strings.HasPrefix for known schemes, or url.Parse, which errors on control characters and may then be taken as 'relative') can let `java\\tscript:alert(1)` through. The only planned test is a plain `javascript:` link. CSP `default-src 'self'` would likely block execution of a javascript: URL, which limits the impact, but the design's own guarantee would still be broken.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "A 403 CSRF failure throws away the user's typed message instead of re-rendering the form with a fresh token, so users whose cookie is missing or replaced (cookies blocked, two tabs that each minted a token, a cleared cookie) lose their input with no way to recover.",
+        "location": "CSRF: \"If either is missing or they differ, the response is the 403 error page and nothing is stored\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The 403 goes to error.html, not contact.html. GET /contact mints a new token when no well-formed cookie is present, so two tabs opened before either cookie landed can end up with different tokens; the last Set-Cookie wins and the other tab's submit gets a 403. With cookies blocked, every submit gets a 403 and the error-page wording does not mention cookies. The spec treats every mismatch as an attack and does not consider the honest-user cases.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The `-data` default is the relative path `data`, so messages land in whatever directory the process is started from, which contradicts the rationale that the binary works the same from any directory.",
+        "location": "cmd/harbor: \"-data (default data)\"; Embedded files: \"makes go run ./cmd/harbor work from any directory\"; Layout: \"data/ is created at runtime and added to .gitignore\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "Store.Append does os.MkdirAll(dataDir) relative to the CWD. Started from the home directory or from cmd/harbor, it silently creates a new data/ there and writes messages outside the repo's gitignored data/, so an operator reading the repo's data/messages.jsonl sees no messages.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The message-length rule counts runes on the submitted value, but browsers submit textarea newlines as CRLF, so a multi-line message that looks like 2000 characters or fewer in the browser can be rejected as too long (and, near the lower bound, accepted with fewer visible characters).",
+        "location": "Contact form, Validation: \"The message length must be 10 to 2000 inclusive, counted in runes (utf8.RuneCountInString)\"",
+        "category": "premortem",
+        "external": true,
+        "evidence": "The HTML form-submission algorithm normalises line breaks in textarea values to CRLF (https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#converting-an-entry-list-to-a-list-of-name-value-pairs). Each visible newline therefore counts as 2 runes. The spec does not normalise newlines before counting, and its boundary tests use single-line inputs.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The event front-matter parser is specified on exact `---` lines and `: ` separators, with no handling for CRLF line endings or a UTF-8 BOM, so a content file saved with Windows line endings (or checked out with git autocrlf) makes every startup fail.",
+        "location": "Event file format: \"The file starts with a --- line, then key: value lines, then a closing ---\"; When events are loaded: \"turns malformed content into a startup error\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "`---\\r` does not equal `---`, so Load returns an error naming the file and site.New fails, and the whole site refuses to start over one file. Trimming would fix the values but not the delimiter check unless it is specified. The spec says nothing about CRLF or a BOM.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec does not say how event dates are formatted for display, so the default `time.Time` formatting in templates would show `2026-11-09 00:00:00 +0000 UTC` on the home, events and detail pages.",
+        "location": "Pages: \"Each event shows its title ..., its date and its summary\"; Event struct: \"Date time.Time\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "html/template prints a time.Time with its String() method unless the template calls .Format or a helper. No display format or template function is specified, and the content tests check titles and order, not the date text.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Wrapping the ResponseWriter in the tracking writer hides net/http's internal `requestTooLarge` hook, so when `http.MaxBytesReader` trips on a POST over 64 KiB the server is never told to close the connection.",
+        "location": "Middleware: \"accessLog and recoverPanic each wrap the ResponseWriter in one shared small type, a tracking writer\"; Contact form: \"the request body goes through http.MaxBytesReader with a 64 KiB limit\"",
+        "category": "premortem",
+        "external": true,
+        "evidence": "go1.26 src/net/http/request.go maxBytesReader.Read: `if res, ok := l.w.(requestTooLarger); ok { res.requestTooLarge() }`. That interface is unexported and only the server's *response implements it. A wrapper that does not embed or forward it defeats the type assertion, so the 413 path does not set the close-after-reply signal the stdlib intends. The practical impact (keep-alive with unread body; the server still discards or closes beyond its own limits) is speculative and is stated here as such.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The recovery path deletes only `Cache-Control` and `Location` before rendering the 500 page, so other headers a handler set before panicking (`Set-Cookie` for the CSRF token, `Content-Length` and `Content-Type` from ServeContent, `Etag`) leak onto the 500 response.",
+        "location": "Middleware 3: \"it deletes any Cache-Control and Location header the handler may have set and renders the 500 error page\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "render sets Content-Type, but a stale Content-Length that the static handler or ServeContent set before a panic would not match the 500 body, and the net/http server rejects or truncates writes past a declared Content-Length. A Set-Cookie from the contact GET would also ride on the error. The spec's two-header deny-list is ad hoc. Clearing the whole header map apart from the security headers (or re-applying them) would be the complete version.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The `http.Server` sets only `ReadHeaderTimeout: 5s`, with no ReadTimeout, WriteTimeout or IdleTimeout, so slow-body POSTs (up to 64 KiB, dripped slowly) and idle keep-alive connections hold goroutines and file descriptors indefinitely.",
+        "location": "cmd/harbor: \"runs an http.Server with ReadHeaderTimeout: 5s\"",
+        "category": "premortem",
+        "external": true,
+        "evidence": "Go's http.Server has no default ReadTimeout, WriteTimeout or IdleTimeout (zero means no timeout; https://pkg.go.dev/net/http#Server). ReadHeaderTimeout covers only the headers. Deployment hardening is a non-goal (B17), but the server config is in scope here and the spec picks one timeout deliberately without explaining why it leaves out the others.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The static handler sends the immutable year-long cache header for any request to `/static/site.css` whatever its `?v=` value (or with none), so a stale or missing version still gets cached as immutable, and the cache-busting guarantee depends entirely on the layout URL.",
+        "location": "Static files and cache busting: \"A found file gets Cache-Control: public, max-age=31536000, immutable\"; \"the layout is the only source of the URL\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The handler ignores the query string. A bare `/static/site.css` (bookmarked, linked from an error fallback, or fetched by a tool) is cached as immutable for a year and will never refresh at that URL. The spec's claim that the layout is the only source of the URL is an assumption, not something the handler enforces.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The CSP `default-src 'self'` rules out inline `style` attributes and `\u003cstyle\u003e` blocks, but the spec gives templates no rule against them, and no test renders a page under the CSP, so an inline style added to a template would be silently blocked in browsers while all tests still pass.",
+        "location": "Templates and rendering (no styling constraint stated); B13 CSP `default-src 'self'`; Testing: headers are checked only for presence",
+        "category": "premortem",
+        "external": true,
+        "evidence": "Under CSP3, style-src falls back to default-src, and 'self' without 'unsafe-inline' blocks inline style attributes and \u003cstyle\u003e elements (https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy/style-src). httptest tests check for the header but cannot see a browser blocking styles, so the failure would surface only in manual browser use.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The Markdown block rule is ambiguous for a heading line directly followed by text with no blank line in between (the usual way authors write), so `# Title\\nSome text` can render as one paragraph containing a literal `#`.",
+        "location": "Markdown subset: \"Blocks are separated by blank lines. A line matching ^#{1,6}  is an ATX heading \u003chN\u003e. Any other run of non-blank lines is one \u003cp\u003e\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "Read literally, blocks split only on blank lines, so a two-line block whose first line is a heading is either one block (and then is it a heading or a paragraph?) or the heading must end the block. The spec doesn't say. The listed tests (\"headings h1 to h6, paragraph joining\") don't pin down this case, so sample content written in the usual style may render wrongly.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 85,
+  "Instance": "Roast#1/RoastCoreScouts[premortem]"
+}

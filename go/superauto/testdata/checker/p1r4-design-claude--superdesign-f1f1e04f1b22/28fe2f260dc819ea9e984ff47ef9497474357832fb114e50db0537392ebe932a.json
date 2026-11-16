@@ -1,0 +1,175 @@
+{
+  "State": "super-design/CoverageCanon",
+  "Output": {
+    "requirements": [
+      {
+        "id": "R1",
+        "text": "(B1) The site is built as a single Go binary whose go.mod has no third-party module requirements; server code imports only the standard library (net/http, html/template and other std packages)."
+      },
+      {
+        "id": "R2",
+        "text": "(B1, B17) No page, template or static asset includes JavaScript (no \u003cscript\u003e elements, no .js files served, no JS framework)."
+      },
+      {
+        "id": "R3",
+        "text": "(B2) `go test ./...` exits 0 on the finished repository."
+      },
+      {
+        "id": "R4",
+        "text": "(B3) GET / returns 200 with a short welcome text on the page."
+      },
+      {
+        "id": "R5",
+        "text": "(B3) GET / lists exactly the three newest events by date (with four or more events present, the fourth-newest is not shown)."
+      },
+      {
+        "id": "R6",
+        "text": "(B4) GET /events returns 200 and lists every event loaded from content/events/*.md, showing each event's title, date and summary taken from its front matter."
+      },
+      {
+        "id": "R7",
+        "text": "(B4) Events on GET /events appear newest first by date (ties in a deterministic order)."
+      },
+      {
+        "id": "R8",
+        "text": "(B5) GET /events/{slug} for an existing event returns 200 and shows that event's Markdown body rendered as HTML: # headings become \u003ch1\u003e..\u003ch6\u003e, text blocks become \u003cp\u003e, [text](url) becomes a link, and *x*/_x_/**x** become emphasis/strong."
+      },
+      {
+        "id": "R9",
+        "text": "(B5) Markdown constructs outside headings, paragraphs, links and emphasis (including raw HTML) are not rendered as markup: their text appears HTML-escaped, and links with unsafe schemes such as javascript: are not emitted as links."
+      },
+      {
+        "id": "R10",
+        "text": "(B6) GET /events/{slug} for an unknown slug returns status 404 with the site's own error page inside the base layout, not Go's plain-text 404."
+      },
+      {
+        "id": "R11",
+        "text": "(B6, B11) A request to an unrouted path (e.g. GET /no-such-page) returns status 404 with the site's error page inside the base layout."
+      },
+      {
+        "id": "R12",
+        "text": "(B7) GET /visit returns 200 with the shop's opening hours and street address on the page."
+      },
+      {
+        "id": "R13",
+        "text": "(B8) GET /contact returns 200 with a form containing name, email and message fields that POSTs to /contact."
+      },
+      {
+        "id": "R14",
+        "text": "(B8) POST /contact with any of name, email or message empty (or whitespace only) is rejected with a per-field message for each missing field and nothing is appended to data/messages.jsonl."
+      },
+      {
+        "id": "R15",
+        "text": "(B8) POST /contact with an email containing zero or two-or-more '@' is rejected with an email field message; an email with exactly one '@' passes the email check."
+      },
+      {
+        "id": "R16",
+        "text": "(B8) POST /contact with a message of 9 or 2001 characters is rejected with a message field message; messages of 10 and 2000 characters are accepted."
+      },
+      {
+        "id": "R17",
+        "text": "(B9) When validation fails, the response re-renders the contact form (in the layout) with a message next to each failing field and the submitted name, email and message values pre-filled in the fields."
+      },
+      {
+        "id": "R18",
+        "text": "(B10) A valid POST /contact appends exactly one line to data/messages.jsonl that parses as a JSON object containing the submitted name, email and message; earlier lines are preserved and the file/directory is created if absent."
+      },
+      {
+        "id": "R19",
+        "text": "(B10) A valid POST /contact responds with a redirect (3xx, Location /contact?sent=1)."
+      },
+      {
+        "id": "R20",
+        "text": "(B10) GET /contact?sent=1 returns 200 and shows a thank-you notice."
+      },
+      {
+        "id": "R21",
+        "text": "(B11) Every HTML page (home, events list, event detail, visit, contact, 404 and 500) is rendered inside one shared base layout with a header showing the site name, a nav with links to /, /events, /visit and /contact, and a footer."
+      },
+      {
+        "id": "R22",
+        "text": "(B11) On each section's pages the nav link for the current section is visibly marked (e.g. class=\"current\"/aria-current), including /events/{slug} marking Events; no other nav item is marked."
+      },
+      {
+        "id": "R23",
+        "text": "(B12) GET /static/site.css returns 200 with a CSS content type and the stylesheet content."
+      },
+      {
+        "id": "R24",
+        "text": "(B12) Responses under /static/ carry a long-lived Cache-Control header (e.g. public, max-age=31536000, immutable)."
+      },
+      {
+        "id": "R25",
+        "text": "(B12) The layout references the stylesheet as /static/site.css with a content-hash or version query string that changes when site.css content changes."
+      },
+      {
+        "id": "R26",
+        "text": "(B13) Every response, including pages, static files, 404s, 403s, redirects and recovered 500s, carries Content-Security-Policy: default-src 'self', X-Content-Type-Options: nosniff and Referrer-Policy: same-origin."
+      },
+      {
+        "id": "R27",
+        "text": "(B13) Rendered pages work under the CSP: no inline style attributes, inline \u003cstyle\u003e or inline scripts appear in templates."
+      },
+      {
+        "id": "R28",
+        "text": "(B14) Each HTTP request produces exactly one access-log line on stderr containing the method, path, final response status and duration (including for 404s, static files, redirects and recovered 500s)."
+      },
+      {
+        "id": "R29",
+        "text": "(B15) A panic in any handler results in a status-500 response showing the site's 500 page inside the base layout (connection not dropped), and the panic is logged."
+      },
+      {
+        "id": "R30",
+        "text": "(B16) GET /contact sets a CSRF token (cookie and matching hidden form field); POST /contact with a missing or mismatched token is rejected (403 site error page) and nothing is validated or stored."
+      },
+      {
+        "id": "R31",
+        "text": "(B16) POST /contact with a matching CSRF token proceeds to validation; a validation-error re-render keeps a usable token so a corrected resubmit succeeds."
+      },
+      {
+        "id": "R32",
+        "text": "(B17) The deliverable contains no database, no authentication, no admin UI and no deployment configuration."
+      },
+      {
+        "id": "R33",
+        "text": "(B18) `go run ./cmd/harbor -addr :8080` starts a server listening on :8080 that serves all pages (/, /events, /events/{slug}, /visit, /contact, /static/site.css)."
+      },
+      {
+        "id": "R34",
+        "text": "(B19) The test suite contains tests asserting status and key content for /, /events, /events/{slug}, /visit and /contact."
+      },
+      {
+        "id": "R35",
+        "text": "(B19) The test suite contains tests for the contact form's validation-error path(s) and success path (redirect plus appended JSON line plus thank-you notice)."
+      },
+      {
+        "id": "R36",
+        "text": "(B19) The test suite contains tests for the 404 page and for panic recovery producing the 500 page."
+      },
+      {
+        "id": "R37",
+        "text": "(B19) The test suite asserts the three security headers on a page, a static file, a 404 and a redirect response."
+      },
+      {
+        "id": "R38",
+        "text": "(Spec) The server fails to start with a non-zero exit and an error naming the file when an event file has missing title/date, an unparsable date or an invalid slug."
+      },
+      {
+        "id": "R39",
+        "text": "(Spec) An oversized POST /contact body (over the cap, 64 KiB) is rejected with a 400 site error page and nothing is stored; validation-error re-renders return status 422."
+      },
+      {
+        "id": "R40",
+        "text": "(Spec) A failure to append to data/messages.jsonl yields the 500 site error page and is logged, not a redirect."
+      },
+      {
+        "id": "R41",
+        "text": "(Spec) The repository includes at least four sample events under content/events/ so the home page's three-newest selection is observable when running the binary."
+      }
+    ],
+    "notes": "Round 1: derived from Requirement baseline B1-B19 first, then the goal and spec-specific decisions (R38-R41)."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 101,
+  "Instance": "Design#1"
+}

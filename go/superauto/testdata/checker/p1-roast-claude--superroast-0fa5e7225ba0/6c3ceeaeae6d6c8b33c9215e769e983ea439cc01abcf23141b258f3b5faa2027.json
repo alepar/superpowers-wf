@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "(a)/(b) Most listed cases are defined by the spec's own rules. Spec lines 226-227: 'A line matching ^#{1,6} (hash, space) is an ATX heading. Any other run of non-blank lines is one \u003cp\u003e.' Read as a per-line classification, 'any other' means non-heading lines. A heading line directly followed by text is therefore a heading plus a paragraph, not a paragraph with a literal #. The finding's 'as written becomes one paragraph' reading is one possible interpretation, not what the text says. '#' without a space and 7+ hashes do not match the regex, so they fall to 'Anything else ... renders as escaped paragraph text' (line 235). Unmatched markers stay literal (line 230). (c)/(d) The input is author-controlled embedded content/events/*.md, which the spec ships (at least four sample events). Neither unsafe output nor a security hole is possible: everything is HTML-escaped first, and link schemes are allow-listed. The remaining undefined corners are emphasis inside link text and URLs containing ')' or spaces. They only affect cosmetic rendering of rare edge cases, not a stated requirement. The requirement (B5) is 'a small converter is fine', and the unmatched-marker fallback degrades to literal text. The tests are not claimed to be exhaustive. At most this is a documentation nit, not a gap against the stated contract."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 815,
+  "Instance": "Roast#1/RoastJudges[f14]/RoastPanelSeats[refute]"
+}

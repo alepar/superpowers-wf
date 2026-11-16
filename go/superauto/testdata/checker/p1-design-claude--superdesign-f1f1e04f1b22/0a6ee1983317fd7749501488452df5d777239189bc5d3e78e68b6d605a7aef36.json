@@ -1,0 +1,14 @@
+{
+  "State": "super-design/super-roast/RoastTriage",
+  "Output": {
+    "lanes": [],
+    "domains": [
+      "go-web-server",
+      "web-security",
+      "file-persistence"
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 259,
+  "Instance": "Design#1/DesignRoast#1"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Internal/structural check against the spec text. (1) Baseline: B12 (spec line 66, quoting the idea) says 'Works without color (NO_COLOR or a dumb terminal) by degrading to monochrome.' (2) Human scope changes (line 71-73) lists only '- none'. (3) 'Color and monochrome' (lines 426-447) redefines the dumb-terminal case: mono triggers on NO_COLOR or 'Colors() \u003c 8, a terminfo entry without color, which is what B12's \"a dumb terminal\" means for a terminal that can still play an animation'. (4) The same section then says a literal TERM=dumb makes screen return a 'cannot play here' error before any tcell screen is created, and main prints 'lanternfall: cannot play here (TERM=dumb)' and exits 0 (lines 444-446; also 609). (5) Walk: run `TERM=dumb lanternfall` (the most literal B12 acceptance test) -\u003e one-line refusal, no film, no monochrome rendering. The spec's own test plan (line 547) asserts exactly this refusal, so the shipped behavior is deliberately contrary to the literal text of B12. (6) The spec's rationale (no cursor addressing, padding delays) is reasoned, but it is a narrowing of a human requirement, recorded as a reinterpretation inside the design rather than as a scope change needing sign-off; the ledger says 'none', so the requirement-to-design traceability is inaccurate and a reviewer holding B12 literally would judge it unmet. Not Blocking: the tradeoff is explicit and technically argued, and the fix is cheap (record it under Human scope changes for approval, or support TERM=dumb as a best-effort mono path)."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3933,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000002]/RoastPanelSeats[reproduce]"
+}

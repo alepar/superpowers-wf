@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Factual premise holds but is not material. Verified in local Go 1.26.0 source (/var/home/alepar/sdk/go1.26.0/src/net/http/request.go ~L1243-1247): maxBytesReader does `if res, ok := l.w.(requestTooLarger); ok { res.requestTooLarge() }` on the writer it was given, with no Unwrap; server.go L564 requestTooLarge sets closeAfterReply and 'Connection: close'. A statusRecorder wrapper therefore does not trigger it, so the claim is correct. However: (1) the spec states no requirement about connection closing on oversized bodies; it requires only a 64 KiB cap and a 400 error page, which still happen. (2) net/http's server already handles unread request bodies after the handler returns (server.go ~L1425-1445 closes the connection when the remainder is too large or errors), so the practical loss is small and bounded. (3) The implied fix (Unwrap/ResponseController) would not work, since MaxBytesReader uses a direct type assertion, not Unwrap; the unexported method cannot be forwarded by a wrapper. A hardening nuance at most, not a spec gap."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 960,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000014]/RoastPanelSeats[ground]"
+}

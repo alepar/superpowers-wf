@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Factual premise is true but immaterial. Fetched https://raw.githubusercontent.com/gdamore/tcell/v2.7.4/terminfo/v/vt100/term.go: struct sets Clear, SetCursor, Bold, Reverse, EnterKeypad/ExitKeypad etc. but no EnterCA, ExitCA, HideCursor or ShowCursor. Fetched tscreen.go (v2.7.4): hideCursor() falls back to parking the cursor at bottom-right when HideCursor is empty; disengage() sends ShowCursor/ExitKeypad/EnableAutoMargin and Clear (and ExitCA if altscreen enabled); empty strings are simply emitted as nothing. So on the TERM=dumb/empty path the cursor is never hidden (nothing to restore), no alternate screen is entered (nothing to leave), keypad/margin modes are reset, and the screen is cleared on Fini. B11's parenthetical (cursor, alternate screen, modes) is satisfied vacuously: the terminal ends in a clean, usable state. The only residue is that pre-film visible contents on the primary screen are overwritten, an inherent property of a terminal with no alternate screen, on a degenerate fallback path (B12 dumb terminal) that the spec already treats as a best-effort degradation (spec 'Color and monochrome' and Risks list the vt100 override as a first-task verification). Check (d) immaterial lands; at most a one-line documentation note, which is not a confirmed gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1275,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000003]/RoastPanelRefute[refute]"
+}

@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal/structural claim, checked against docs/superpowers/specs/harbor-notes-design.md. Contact form section: 'Body limit' (lines 290-291) says over-limit -\u003e 413, unparsable -\u003e 400; 'On error' (286) says validation failure -\u003e 422; CSRF section (307-309) says missing/mismatched token -\u003e 403. No sentence orders these checks. Testing (386-390) pins only 'invalid POST returns 422' and 'missing or mismatched token returns 403 and writes nothing', each in isolation; no 413 or 400 test exists although both are in the error-page catalog (lines 262-263, 443). Failure story: (1) a POST with a bad/missing token AND an empty name is covered by both statements (403 per CSRF text, 422 per validation text, each phrased unconditionally); (2) an implementer who validates first (the 422 test needs no token handling, and the form field csrf is read from the same parsed form) returns 422 to a forged request, contradicting 'If either is missing or they differ, the response is the 403 error page'; (3) oversized body: MaxBytesReader surfaces as a read/parse error, so whether it becomes 413 or 400 depends on an unstated error classification, and the 400 vs 413 boundary is untested. Parse-before-CSRF is implied by the double-submit field, and nothing is stored in any ordering, so security/data requirements hold; the gap is status-code ambiguity only. Real but low impact: one sentence ('limit/parse, then CSRF, then validation') and two tests would close it."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 888,
+  "Instance": "Roast#1/RoastJudges[f000000021]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "External premise grounded. Fetched https://raw.githubusercontent.com/golang/go/master/src/net/http/server.go (Server struct docs): ReadTimeout \"is the maximum duration for reading the entire request, including the body. A zero or negative value means there will be no timeout.\"; ReadHeaderTimeout \"is the amount of time allowed to read request headers. The connection's read deadline is reset after reading the headers and the Handler can decide what is considered too slow for the body.\"; WriteTimeout \"A zero or negative value means there will be no timeout.\"; IdleTimeout \"If zero, the value of ReadTimeout is used. If negative, or if zero and ReadTimeout is zero or negative, there is no timeout.\" So with only ReadHeaderTimeout: 5s, body reads, response writes and idle keep-alives are unbounded. Internal premises checked against docs/superpowers/specs/harbor-notes-design.md: line 168 sets only ReadHeaderTimeout: 5s; the Out of scope list (line 362) names graceful shutdown, TLS, Secure cookies, rate limiting, 405s, hot reload, JS and no timeouts; B17 non-goals (no DB/auth/admin/deployment config/JS) do not cover timeouts. Materiality is low: the target is a local fictional-bookshop site on plain-HTTP :8080 with deployment a non-goal and rate limiting out of scope, and no requirement asks for slow-client resilience. The gap is real, the spec itself chose a partial timeout set, and the fix is a one-line IdleTimeout/ReadTimeout addition, but it is not a defect against stated requirements."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 811,
+  "Instance": "Roast#1/RoastJudges[f000000013]/RoastPanelSeats[ground]"
+}

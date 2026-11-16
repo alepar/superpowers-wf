@@ -1,0 +1,107 @@
+{
+  "State": "super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "domain:go-http-server",
+    "findings": [
+      {
+        "claim": "The http.Server is configured with only ReadHeaderTimeout; ReadTimeout, WriteTimeout and IdleTimeout are left at zero (no limit), so a client that sends headers promptly and then trickles the POST /contact body (up to the 64 KiB cap) or holds keep-alive connections open can tie up goroutines and file descriptors indefinitely.",
+        "location": "Configuration and startup: \"serves `srv.Handler()` with `http.Server{ReadHeaderTimeout: 10s}`\"; Contact form validation: \"capped with `http.MaxBytesReader` at 64 KiB\"",
+        "category": "domain:go-http-server",
+        "external": true,
+        "evidence": "Spec sets only ReadHeaderTimeout. net/http zero values mean no timeout for ReadTimeout/WriteTimeout, and IdleTimeout falls back to ReadTimeout (also zero). MaxBytesReader caps size, not time. Sources: https://blog.cloudflare.com/exposing-go-on-the-internet/ , https://precli.readthedocs.io/latest/rules/go/stdlib/net-http-no-timeout/ (\"Always set ReadTimeout, WriteTimeout, and IdleTimeout, since the defaults are zero\").",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The access log line is written only after the chain returns normally, so a panic that escapes recoverPanics (the deliberately re-panicked http.ErrAbortHandler, or a panic inside securityHeaders) unwinds through accessLog without producing any log line, contradicting B14's one-line-per-request.",
+        "location": "Access log middleware: \"runs the chain, and then writes one line\"; Panic recovery: \"`http.ErrAbortHandler` is re-panicked\"",
+        "category": "domain:go-http-server",
+        "external": false,
+        "evidence": "Order is accessLog -\u003e securityHeaders -\u003e recoverPanics -\u003e mux. recoverPanics re-panics ErrAbortHandler, which propagates up through accessLog. The spec describes accessLog as 'runs the chain, and then writes one line', not a deferred write, so the line is skipped on that path. B14: 'One access-log line per request on stderr'.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The access log writes the decoded r.URL.Path verbatim, so a request path with percent-encoded CR/LF (e.g. /x%0AGET%20/admin%20200%201ms) produces a multi-line, forgeable log entry, breaking B14's one line per request.",
+        "location": "Access log middleware: \"`\u003cMETHOD\u003e \u003cpath\u003e \u003cstatus\u003e \u003cduration\u003e` ... where path is `r.URL.Path`\"",
+        "category": "domain:go-http-server",
+        "external": true,
+        "evidence": "net/url decodes percent-escapes into URL.Path (RawPath/EscapedPath hold the encoded form); a %0A becomes a literal newline in r.URL.Path. The spec specifies no quoting/escaping (e.g. %q or EscapedPath()) for the logged path. The catch-all '/' route accepts any such path and returns 404, so it reaches the logger.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec's rejection of signed tokens ('no added protection at this scope') is overstated: OWASP states the naive (unsigned, unbound) double-submit cookie is bypassable by anyone who can write a cookie for the domain, and the cookie is not given a __Host- prefix, which is the standard mitigation against such overwrites.",
+        "location": "CSRF protection: \"double-submit cookie ... `harbor_csrf` cookie ... HMAC-signed tokens (rejected: needs a secret key and its management for no added protection at this scope)\"",
+        "category": "domain:go-http-server",
+        "external": true,
+        "evidence": "OWASP CSRF cheat sheet (https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html): 'Naive Double-Submit Cookie pattern is bypassable by an attacker who can write cookies on the target domain' and 'an attacker-controlled subdomain ... could inject a matching cookie'; '__Host- cookies cannot be (over)written from another subdomain'. Over plain HTTP (the spec omits Secure) a network attacker can also inject cookies. Whether this matters depends on deployment (sibling subdomains, HTTP-only), which the spec does not address; B16 itself accepts double-submit, so the gap is the unqualified 'no added protection' claim and absence of cookie-injection hardening.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The spec does not consider Fetch Metadata / Origin checking (Sec-Fetch-Site), which OWASP now calls the primary CSRF signal and which the Go standard library ships as http.CrossOriginProtection since Go 1.25, while the module pins go 1.22.",
+        "location": "CSRF protection (Considered list); Problem description: \"`module harbornotes`, `go 1.22`\"",
+        "category": "domain:go-http-server",
+        "external": true,
+        "evidence": "OWASP cheat sheet: Fetch Metadata is 'the primary signal for CSRF protection'. Go 1.25 added net/http.CrossOriginProtection (https://www.alexedwards.net/blog/preventing-csrf-in-go , https://tip.golang.org/src/net/http/csrf.go). The spec's Considered list names only a session-token map and HMAC tokens. Caveat: Sec-Fetch-Site is only sent for trustworthy (HTTPS/localhost) origins and the design is plain HTTP, so it would be a complement, not a replacement; using it would also require raising the go directive.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "recoverPanics renders the 500 page into the same ResponseWriter without clearing headers the handler set before panicking, so handler-set headers (e.g. the static handler's `Cache-Control: public, max-age=31536000, immutable`, or a CSRF Set-Cookie) can leak onto the recovered 500 response.",
+        "location": "Panic recovery: \"if the response has not been written yet ... renders the error template with status 500\"; Stylesheet and cache busting: Cache-Control set \"just before delegating\"",
+        "category": "domain:go-http-server",
+        "external": false,
+        "evidence": "w.Header() is a shared map; headers set by a handler persist until WriteHeader. The spec's 'not written yet' check only tracks WriteHeader/Write, not header mutations, and it states no header reset (other than the security headers, which must be kept) before renderError(500). The static path sets Cache-Control before calling http.FileServerFS, so a panic within delegation would yield a year-long immutable-cached 500.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "statusRecorder as described wraps the ResponseWriter without an Unwrap method or pass-through of optional interfaces (http.Flusher, io.ReaderFrom), so http.ResponseController and the file server's sendfile path cannot reach the underlying writer.",
+        "location": "Key abstractions, statusRecorder: \"Hides: `WriteHeader`/`Write` interception\"",
+        "category": "domain:go-http-server",
+        "external": true,
+        "evidence": "Since Go 1.20, http.ResponseController looks for an `Unwrap() http.ResponseWriter` method on wrappers (https://pkg.go.dev/net/http#NewResponseController); net/http's response uses io.ReaderFrom for sendfile. The spec lists only WriteHeader/Write interception. Impact here is small (embedded single CSS file, no streaming), so this is a robustness gap rather than a functional failure.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Tests are to mount 'a test-only route that panics, mounted on the same middleware chain', but Server is 'immutable after construction' and the chain is built only inside Server.Handler() over the private mux, so the spec defines no seam through which a test can add that route.",
+        "location": "Testing: \"a test-only route that panics, mounted on the same middleware chain\"; Key abstractions, site.Server: \"immutable after construction\"; Middleware: \"decorators composed in one place, `Server.Handler()`\"",
+        "category": "domain:go-http-server",
+        "external": false,
+        "evidence": "B19 requires a test of 500 recovery. Being in `package site` gives access to unexported names, but the spec does not say whether the test re-composes the chain itself (which would then not be 'the same' chain as Server.Handler()) or whether Handler() accepts an extra route/mux hook. Either choice is a design decision left unstated.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "No graceful shutdown is specified: main serves with http.Server but does not handle SIGINT/SIGTERM via Shutdown, so in-flight requests (including a POST mid-append to messages.jsonl) are cut off on stop, and the spec also does not state what main does when ListenAndServe returns (e.g. port in use).",
+        "location": "Configuration and startup",
+        "category": "domain:go-http-server",
+        "external": false,
+        "evidence": "The section covers flag parsing, site.New errors and http.Server{ReadHeaderTimeout}; it says nothing about signal handling, Server.Shutdown, or exit behaviour on a listen error. Risk to the JSONL file is limited because each append is a single Write with O_APPEND.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The fixed CSP `default-src 'self'` does not cover `frame-ancestors` or `form-action` (these directives do not fall back to default-src), and the spec adds no X-Frame-Options, so the contact form can be framed by another site (clickjacking).",
+        "location": "Security headers middleware: sets exactly the three headers of B13",
+        "category": "domain:go-http-server",
+        "external": true,
+        "evidence": "Per CSP Level 3, frame-ancestors and form-action are not fetch directives and do not inherit from default-src (https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy/default-src). B13 says 'including' the three headers, so adding X-Frame-Options: DENY would not contradict the requirement; the spec doesn't consider it.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The static handler's pre-delegation `fs.Stat` check is specified against the stripped request path without saying how it is validated, but io/fs requires paths satisfying fs.ValidPath (no leading slash, no empty or '.'/'..' elements), so an unvalidated mapping can misclassify requests such as `/static/` subpaths or encoded segments.",
+        "location": "Stylesheet and cache busting: \"a file missing from the embedded FS (checked with `fs.Stat` before delegating) also gets the site 404\"",
+        "category": "domain:go-http-server",
+        "external": true,
+        "evidence": "After http.StripPrefix(\"/static/\") the remaining path may be \"\" or contain segments that FileServerFS would itself clean differently; fs.Stat on an embed.FS returns an error for invalid paths (https://pkg.go.dev/io/fs#ValidPath). The spec assumes its Stat check and FileServerFS agree on what exists; if they disagree, either a valid file gets a 404 or a request reaches FileServerFS with the year-long Cache-Control already set and gets FileServer's own plain-text error or redirect.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Cache-Control immutable for a year is applied to every /static/site.css response regardless of whether the `?v=` query matches the current hash, so a request with a missing or stale version string caches whatever content is current under that URL for a year.",
+        "location": "Stylesheet and cache busting: \"`Cache-Control: public, max-age=31536000, immutable` set only once the checks below pass\"",
+        "category": "domain:go-http-server",
+        "external": false,
+        "evidence": "The checks listed are trailing-slash and fs.Stat only; the `v` query parameter is never compared to the computed hash. The layout always emits the current hash, so in practice impact is limited to old cached HTML or hand-typed URLs, but the cache-busting guarantee of B12 depends on that.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 396,
+  "Instance": "Design#1/DesignRoast#1/RoastExtraScouts[domain:go-http-server]"
+}

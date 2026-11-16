@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Spec lines 334-348 (Starfield and flyby) do state a constant-speed closed form and, in a separate sentence, 'a slow speed-up into the cut', with speed and zNear unvalued. That is a real wording gap: an implementer substituting speed(tau)*tau would get velocity speed+speed'*tau. But the demonstration does not reach any stated requirement. The spec's binding requirements are B3 (runtime), B9 (output a function of elapsed time), B10 (resize re-layout), B14 (tests: timeline, scene selection, crawl perspective math, golden frames) and the determinism/seek contract (lines 105-108, 523-525). A naive speed(tau)*tau is still a pure closed-form function of tau, so seek and byte-identical determinism hold. No requirement specifies star smoothness, per-frame displacement caps or zNear. The stars are a background visual with no pass/fail criterion, and z is bounded to (zNear,1] by the formula itself so division by z in projection is safe for any zNear\u003e0. The natural reading (phase = integral of speed, a trivial ramp) is a one-line implementation choice, not a design hole; 'jump or reverse' is an implementer-error hypothetical, not a spec contradiction. Worth at most a nit-level clarification, not a material finding."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6723,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000019]/RoastPanelSeats[reproduce]"
+}

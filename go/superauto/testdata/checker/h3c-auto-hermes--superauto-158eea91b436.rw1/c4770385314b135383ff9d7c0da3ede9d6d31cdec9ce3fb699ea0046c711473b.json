@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding claims a feasibility conflict between tcell's blocking PollEvent() and the spec's non-blocking input requirement. This is not material for three reasons.\n\n1. tcell v3 (current version as of 2026) has removed PollEvent entirely. The event channel is directly exposed via EventQ(), which the v3 changelog explicitly says \"should help applications that want to integrate into select statements (e.g. for timed key presses)\" (source: https://github.com/gdamore/tcell/blob/main/CHANGESv3.md, section \"Events (PostEvent, PollEvent, ChannelEvents)\").\n\n2. The v3 TUTORIAL.md shows `ev := \u003c-s.EventQ()` and notes it \"can be in a select statement as well\" (source: https://github.com/gdamore/tcell/blob/main/TUTORIAL.md). Using `select { case ev := \u003c-screen.EventQ(): ...; default: ... }` is the canonical Go pattern for non-blocking channel reads \u2014 this is Go 101, not an undocumented workaround.\n\n3. The spec's requirement (line 333: \"Read input non-blockingly each frame iteration\") states what the frame loop must do, not how. Non-blocking input via EventQ() + select/default is straightforward and follows documented tcell v3 patterns. The finding's own wording acknowledges the channel-select approach as viable, dismissing it as not \"documented\" \u2014 but the v3 changelog and tutorial both document it.\n\nThe finding also claims tcell's Size() returns stale data without processing events. Since the non-blocking poll already processes EventResize events each frame, size changes are detected through the event loop. The spec's \"Re-query terminal size each frame\" is naturally served by this same event poll.\n\nIn tcell v2 (where PollEvent existed), `HasPendingEvent() bool` provided a non-blocking check before calling PollEvent, and EventQ() channel was also available for select-based patterns. Even there, non-blocking input was achievable."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1356,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000008]/RoastPanelSeats[ground]"
+}

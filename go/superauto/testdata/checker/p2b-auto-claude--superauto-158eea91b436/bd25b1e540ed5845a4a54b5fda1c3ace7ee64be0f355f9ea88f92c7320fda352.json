@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Demonstration does not reach a stated requirement. External facts check out: tcell v2.9.0 tscreen.go has no '2026' and draw() does t.buf.WriteTo(t.tty) (one Write call at that layer; https://raw.githubusercontent.com/gdamore/tcell/v2.9.0/tscreen.go); Ghostty docs say programs redrawing large areas 'might show screen tearing on fast terminals like Ghostty, when synchronized output is not enabled' (https://ghostty.org/docs/help/synchronized-output). But the spec (Terminal library, lines ~143-152) explicitly accepts reliance on one-write-per-Show() and adds 2026 only if tcell supports it natively, and the Risks section lists the 2026 check as a first-task item that 'doesn't block the design' - an acknowledged tradeoff, not a gap. The only requirement cited, B10 ('Resizing ... re-lays out the current scene; it doesn't crash or garble'), concerns resize, which the spec handles via EventResize -\u003e Sync() full repaint; transient mid-frame tearing is not garbling on resize. No spec requirement (B1-B10) promises tear-free output, an output-size budget, or terminal-specific rendering fidelity, so the failure story ends at a visual-quality concern outside stated scope. The 200 KB/frame estimate is also the finding's own unsourced guess (tcell diffs cells and emits only changed ones; downsampling shrinks SGR). At most a nit-level polish suggestion (optionally bracket Show with 2026), not a spec defect."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6974,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000030]/RoastPanelSeats[reproduce]"
+}

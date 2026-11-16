@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Demonstration breaks at the final step. The modes are real (design spec line ~297: MkdirAll(dataDir, 0o755), O_APPEND|O_CREATE|O_WRONLY, mode 0o644; data/ is gitignored at line 141). But no stated requirement (B1-B10, Goal, Non-goals) addresses confidentiality, PII handling, file permissions or multi-user hosts. B10 only requires appending one JSON line to data/messages.jsonl. The Non-goals exclude authentication, admin UI and deployment config, so a local reader of the file contradicts nothing the spec promises. The site is a fictional bookshop run via go run, with no shared-host deployment stated. The modes are Go-conventional defaults, and the finding itself concedes that no requirement mandates either choice. At most this is a hardening suggestion (0o600/0o700 is a one-line change) for implementation, not a spec gap against stated requirements."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1071,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f11]/RoastPanelSeats[reproduce]"
+}

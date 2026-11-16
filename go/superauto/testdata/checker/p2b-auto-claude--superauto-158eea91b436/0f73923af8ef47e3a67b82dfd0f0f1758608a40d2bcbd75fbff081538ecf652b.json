@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Premise is true but the demonstration does not reach a stated requirement. Fetched https://raw.githubusercontent.com/gdamore/tcell/v2.7.4/terminfo/v/vt100/term.go: the vt100 Terminfo literal has Clear, AttrOff, Bold, Reverse, EnterKeypad/ExitKeypad, EnableAutoMargin, SetCursor etc. but no EnterCA, ExitCA, HideCursor or ShowCursor. So on the TERM=dumb/empty path no alt screen is entered and the cursor is not hidden. However tscreen.go v2.7.4 finish() (https://raw.githubusercontent.com/gdamore/tcell/v2.7.4/tscreen.go, ~L1866-1880) does: TPuts(ShowCursor), ResetFgBg, AttrOff, ExitKeypad, EnableAutoMargin, then 'TPuts(ti.Clear) // only needed if ExitCA is empty' then ExitCA. So on exit the terminal is cleared, attributes/keypad/margin modes reset and the cursor is in its normal state. B11 ('restores the terminal (cursor, alternate screen, modes)', spec L65) is met in substance: a terminal with no alternate screen has none to restore, the cursor was never hidden, modes are reset. The only residue is that pre-film screen contents are wiped rather than restored, on a dumb/empty-TERM terminal the spec explicitly degrades (B12, L385-395); the spec never promises preserved scrollback. Real but minor: spec L404-405 wording 'leaves the alternate screen' is inaccurate for the vt100 path; at most a Nit-level wording/doc fix (state that on vt100 Fini clears the screen instead), not a B11 violation."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 743,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000003]/RoastPanelSeats[reproduce]"
+}

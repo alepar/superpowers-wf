@@ -1,0 +1,11 @@
+{
+  "State": "super-code/task/Review",
+  "Output": {
+    "verdict": "CLEAN",
+    "head": "c14fc564708aad9d0fcf39d8d6d09e85b7e35358",
+    "reason": "All Pell task acceptance is covered by the captured implementation, semantic tests, reviewed fixtures and matching source-bound targeted test evidence."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1741,
+  "Instance": "Code#1/Round[lf2-648.6]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The demonstration breaks before it reaches a stated requirement. (1) The spec names `script` only as an example ('under a pseudo-terminal (for example `script`)'), so it does not commit to util-linux flags. Choosing a pty driver is implementation detail inside a clearly separate 'integration sweep' bullet. It is not part of the 'go test ./... with no TTY' list, so there is no contradiction with the no-TTY intro. (2) Windows is explicitly accepted as a tradeoff: 'Windows is not exercised in CI here; the design relies on tcell's documented Windows support.' So 'B11 stays unverified on Windows' is a stated, bounded risk, not a gap. (3) The macOS/BSD vs util-linux script flag differences, the stdin hang, and the creack/pty-vs-B1 point are harness-authoring concerns an implementer resolves when writing the sweep, e.g. a Linux-only sweep, or a pty helper in test code. B11 itself (exit codes 0/0/130/143/129 and restore) is fully specified as behaviour, and the behaviour is independently covered by unit tests (CLI end-reason-to-exit-code mapping, restore() runs Fini once). No spec requirement is contradicted by leaving the sweep's platform unnamed. At most a Nit: name Linux as the sweep platform. I did not web-verify the man-page claims, since the finding fails on spec text alone."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1598,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000005]/RoastPanelSeats[reproduce]"
+}

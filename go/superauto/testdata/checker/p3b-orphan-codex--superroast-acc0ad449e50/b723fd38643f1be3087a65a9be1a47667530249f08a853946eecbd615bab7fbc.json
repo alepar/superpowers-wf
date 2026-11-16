@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The dimensional mismatch is real: Methods new() starts at zero size, player-loop step 4 resizes only back_buffer, and step 6 compares it with front_buffer before step 8 swaps. However the requested end-to-end failure cannot be established from this spec. Methods get() explicitly returns a space+INHERIT cell outside either buffer; comparing the current back-buffer canvas through that API can represent every nondefault cell on startup or growth without requiring equal dimensions. No specified algorithm instead iterates only the old extent, indexes either backing array unsafely, or omits those changed cells. A failure demonstration using any such choice adds an implementation assumption. The remaining blank-cell/physical-screen argument requires an initial or resized physical-screen state and invalidation contract that this spec does not promise: its Goal is the RenderFn contract and logical cell grid, Buffer explicitly does not own diffing, and Follow-on work leaves the tcell diff-boundary integration for implementation. The stated resize behavior is that resize reallocates and clears the resized logical buffer, which the given loop does. Thus the demonstration reaches an unspecified Output implementation detail, but does not complete the required final step to a violated stated requirement. Unequal dimensions alone do not demonstrate a material defect in this scoped contract."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 392,
+  "Instance": "Roast#1/RoastJudges[f000000004]/RoastPanelSeats[reproduce]"
+}

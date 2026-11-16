@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Internal premises verified against spec. Line 369: '--blitter \u003cmode\u003e  half, braille, ascii (default auto)' \u2014 confirmed. Line 308: 'When colour is available and `--blitter=half` (default with colour)' \u2014 confirmed. Searched spec for any definition of 'auto' in blitter context: zero results (only two occurrences of 'auto' exist, both in the CLI flags table \u2014 one for --blitter, one for --sync). The word 'auto' is never defined for --blitter: the spec nowhere explains whether it resolves to half/braille/ascii based on colour depth, terminal capability, or some other heuristic. The half-block section's '(default with colour)' parenthetical implies 'half' is the default under colour, which is consistent with an auto=half-when-colour heuristic, but that heuristic is never stated. A developer implementing from this spec must guess. Material: the blitter is the core output encoder (see Blitter interface, lines 460\u2013470; Variation line 469). An undefined default mode means different developers will pick different defaults and the resulting binary won't match the design intent. Should-fix because the fix is small (define 'auto' or pick a literal default) and the gap is real, but the spec's colour-detection logic (lines 292\u2013298) and blitter descriptions (lines 306\u2013314) give enough context that a careful reader can infer the likely intent."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1939,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000033]/RoastPanelSeats[ground]"
+}

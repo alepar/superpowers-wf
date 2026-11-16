@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Spec lines 394-399 (Lanternfall): beam 'sweeps across the whole screen' 42-75 s with '/', '-', '\\' glyphs in the wedge; caption 'The lantern of Pell burns again.' shown 66-78 s. Nothing says where the caption goes, whether a caption band is reserved, or draw order among wedge, disc, tower, Kettle and caption. The Murk section (lines 363-367) does specify this (bottom two rows reserved, sprite clamp, rows cleared only while a caption is active), and records that the omission once lost the Kettle's bottom row at 80x24; Lanternfall has no equivalent. Failure story: beam and caption overlap for 9 s (66-75 s); the wedge covers the whole screen, so an implementation that paints the caption before the wedge, or one that clears caption rows, has the beam overwrite or the caption erase beam cells, while the reverse order has the caption punch a hole in the beam. Two conforming implementations render different frames, and the golden for the 66-75 s frame (spec lines 520-521, ~2 frames per scene) pins whichever the implementer picks with no spec basis. In mono (line 436: 'every scene stays legible'), tint is absent, so a caption overdrawn by '/-\\' glyphs loses its only distinguishing cue; the film's payoff line could be unreadable for most of its window. Limits: determinism, seek independence and resize-safety are unaffected, hunters exit by 62 s so they do not collide with the caption, and the fix is a one-line rule (caption band on top, reserved bottom rows), so impact is low. Real gap, internal, low severity."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6802,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000021]/RoastPanelSeats[reproduce]"
+}

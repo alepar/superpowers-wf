@@ -1,0 +1,36 @@
+{
+  "State": "super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "premortem",
+    "findings": [
+      {
+        "claim": "Because SIGINT/SIGTERM/SIGHUP are trapped and turned into a cooperative quit that only player.Run observes between frames, a process whose main goroutine is blocked in a terminal write (stalled pty output) cannot be stopped by any of those signals, and every signal after the first is silently swallowed, leaving only SIGKILL.",
+        "location": "main.go:156-163",
+        "category": "premortem",
+        "external": true,
+        "evidence": "main.go:157 `signal.Notify(sigs, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)` removes the default terminate disposition; the goroutine at 159-163 reads exactly one signal (`if s, ok := \u003c-sigs; ok { quit.Request(...) }`) and exits, so later signals fill the 1-slot buffer and are dropped while Notify keeps them from killing the process. quit is only checked at player/run.go:51-55 and inside SleepUntil; the frame write path is Session.Present -\u003e scr.Show() (session.go:91) -\u003e tcell tscreen.draw `_, _ = t.buf.WriteTo(t.tty)` -\u003e devTty.Write `tty.f.Write(b)` (tcell v2.13.10 tty_unix.go:52), which has no deadline. When pty output stalls (e.g. SSH session whose network stalls and the pty buffer fills), Present blocks indefinitely; the SIGTERM sent by logind/systemd/an operator only sets quit, Run never gets back to the select, and the process survives repeated SIGTERM. Restore (Fini) also writes reset sequences unbounded, so even the exit path blocks. External: depends on pty write-blocking behavior of the kernel/sshd. Process lifetime: an interactive CLI that runs up to 5 minutes per invocation, so impact is a stuck/orphan process rather than a service outage. Design doc line 457-459 explicitly chose to trap SIGTERM/SIGHUP, but no escalation (e.g. second signal -\u003e os.Exit after best-effort restore) was designed.",
+        "kind": "ISSUE",
+        "spike": "Question: does a stalled pty write keep the process alive past SIGTERM? / Cheapest test: run under `ssh -tt`, SIGSTOP the local ssh client so the remote pty fills, then `kill -TERM` the remote lanternfall twice and check it is still alive after 10 s / Kill criteria: process exits within a second of the first or second SIGTERM."
+      },
+      {
+        "claim": "A read error or EOF on the terminal input (tcell EventError) is ignored by the event loop, so losing the terminal without a SIGHUP leaves playback running against a dead tty for the remaining film time (up to 5 minutes at 24 fps) instead of quitting.",
+        "location": "internal/screen/session.go:105-118",
+        "category": "premortem",
+        "external": true,
+        "evidence": "events() switches only on *tcell.EventKey and *tcell.EventResize; there is no case for *tcell.EventError and no quit.Request on it. In tcell v2.13.10 tscreen.inputLoop, on any tty.Read error it posts `t.eventQ \u003c- NewEventError(e)` and returns, so input is dead from that point but session.events keeps calling PollEvent and nothing requests quit. Every subsequent frame's Show writes to the dead tty with errors discarded (`_, _ = t.buf.WriteTo(t.tty)`), so the loop keeps rendering full frames until film.Duration. This matters only when the tty goes away without a SIGHUP reaching the process (SIGHUP is normally delivered on hangup, which the code handles), hence external. Process lifetime: at most 5 minutes, so the cost is wasted CPU and a lingering process, not unbounded growth.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "On the event-goroutine panic path, Restore (tcell Fini) runs concurrently with the main goroutine's Present, and tcell's disengage writes its terminal-reset sequences without holding the screen lock, so a frame (or its hide-cursor/sync-output sequences) can be interleaved with or written after the alternate-screen exit, leaving garbage or a hidden cursor on the user's primary screen.",
+        "location": "internal/screen/session.go:97-104",
+        "category": "premortem",
+        "external": true,
+        "evidence": "events() recover calls `s.Restore()` (Fini) and only afterwards `s.quit.Request(...)`, so for the whole duration of Fini the main goroutine is still free to call Present -\u003e scr.Show(). In tcell v2.13.10, Show is `t.Lock(); if !t.fini { t.resize(); t.draw() }; t.Unlock()` and `t.fini` is never set to true anywhere in tscreen.go (grep shows only the reads at lines 380/712/1076), so the guard is inert. disengage() takes the lock only to set running=false/close stopQ/Drain, then unlocks and does `t.wg.Wait()` followed by unlocked TPuts of ShowCursor, ResetFgBg, Clear, ExitCA and finally tty.Stop (term.Restore + close). A Show that acquires the lock in that window writes a full frame plus hide-cursor (draw -\u003e hideCursor) to the tty after or interleaved with ExitCA. The main-goroutine paths (film end, key, signal) are sequential and unaffected; this is specific to the panic path, which is itself rare. Requesting quit before Restore would not fully close the window either, since Present may already be in flight.",
+        "kind": "ISSUE"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 2686,
+  "Instance": "RoastCode#1/RoastCoreScouts[premortem]"
+}

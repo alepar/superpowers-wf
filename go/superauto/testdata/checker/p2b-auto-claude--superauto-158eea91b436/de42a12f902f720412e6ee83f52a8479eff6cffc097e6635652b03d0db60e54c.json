@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Internal premises fail or are immaterial. (1) The spec does not mandate `script`: Testing says 'a pseudo-terminal (for example `script`)', so the tool is an illustrative choice and the implementer may use any pty harness. (2) The spec does separate the sweep from `go test ./...`: the 'no TTY and no network' header covers the bullets above it, while the pty item is labelled 'Terminal lifecycle (pty, integration sweep)' and the manual runtime check refers to 'the integration sweep's close note', so it is a distinct task, not part of the no-TTY run. (3) Platform scope is bounded: Risks says 'Windows is not exercised in CI here; the design relies on tcell's documented Windows support', and the sweep's signal and exit-code checks (130/143/129, raw 0x03) are POSIX-shaped by nature. A demand that the harness port to Windows or macOS asks for more than the spec bounds. (4) Choosing a pty mechanism and getting signals to the child process is ordinary implementation detail, not a design gap that endangers B11. The external man-page claims about util-linux/BSD script differences were not needed to reach this verdict and were not independently fetched; even if true, they only affect harness mechanics that the spec explicitly leaves open with 'for example'."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1582,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000005]/RoastPanelSeats[ground]"
+}

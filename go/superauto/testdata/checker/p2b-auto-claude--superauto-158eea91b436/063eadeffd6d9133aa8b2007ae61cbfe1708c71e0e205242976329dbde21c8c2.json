@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "External premise grounded. Fetched https://raw.githubusercontent.com/gdamore/tcell/v2.7.4/terminfo/v/vt100/term.go: the entry sets Clear, AttrOff, Bold, Reverse, Underline, Blink, EnterKeypad/ExitKeypad, ACS, AutoMargin, SetCursor, CursorBack1/Up1 and key sequences, and no EnterCA, ExitCA, HideCursor or ShowCursor (grep for those four names returns 0 matches). tcell's ansi entry (terminfo/a/ansi/term.go, v2.7.4) also has none, so the spec's stated fallback does not help. Internal premises checked in the spec: Lifecycle step 2 says Fini 'leaves the alternate screen, shows the cursor and resets modes' with no vt100 caveat. Color and monochrome sends TERM=dumb/empty to vt100, and the only planned check is that tcell 'accepts' vt100 (Color and monochrome; Risks and follow-ups). Capabilities are not examined. So on the dumb/empty-TERM TTY path the film draws on the primary screen, the cursor is not hidden, and prior contents are not restored. Materiality is low: that path is a degraded mono mode (B12), a terminal with no alt-screen has nothing to restore, and the residue is cosmetic. Fix is a spec wording caveat or a first-task capability check; no redesign needed."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 709,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000003]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Load-bearing premise fails: the finding says PollEvent returns nil on a tty read error/EOF. In tcell v2.13.10 (module cache, tscreen.go inputLoop ~L1041-1070 and screen.go baseScreen.PollEvent L510-517) a tty.Read error posts NewEventError(e) to the event queue and the input loop returns; PollEvent returns nil only when StopQ is closed, i.e. after Fini (screen.go L121-123: 'this will return nil if the Screen is finalized'). So the early-nil-before-restore() path does not occur from input failure; the spec's step 5/6 wording (eventsDone on nil) only describes the post-restore() exit. The spec's panic path is handled (RecordPanic also requests ReasonPanic quit, so the film stops, contradicting the 'film keeps playing' claim for that branch). The residual scenario (tty read error yields an ignored EventError, input dead, film plays to end in 5 min) is an unspecced environmental failure of the terminal itself, not a B11 violation under normal operation; at worst a Nit-level hardening idea (treat EventError as quit). Not material against the spec's requirements. Note: grounded from local library source rather than a fetched URL."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6608,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000013]/RoastPanelSeats[ground]"
+}

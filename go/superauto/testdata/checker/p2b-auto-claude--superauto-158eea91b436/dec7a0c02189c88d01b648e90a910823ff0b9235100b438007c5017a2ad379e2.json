@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Spec (design.md ~line 247-253) mandates explicit float64(...) wrapping of every product feeding a floor/rounding/threshold, and says the same rule applies to the Pell disc and beam geometry. Head code violates it: helpers.go:70-71 `int(float64(w)*fx+0.5)` and lanternfall.go:97-99 (`1-nx*nx-ny*ny`, `nx*lightDir[0]+ny*lightDir[1]+nz*lightDir[2]`, `0.06+0.94*d`, `int((1-b)*float64(len(shadeRamp)-1)+0.5)`) are all fusable on arm64 per the Go spec (explicit float conversion prevents fusion). The conformance gap is real and the golden test only runs on the host arch. However I could not run arm64 (no qemu). I emulated full FMA fusion of the shade() chain with math.FMA over every disc cell for r=3..19 (15379 cells): 0 shade-ramp index differences vs the unfused path. So no demonstrated golden drift; risk is latent (placeFrac inputs also not near .5). Real spec-conformance deviation with trivial fix (wrap products in float64()), low impact. Go-spec fusion fact is already stated in the spec itself; not independently web-fetched. Not pre-existing (code introduced in this diff)."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3129,
+  "Instance": "RoastCode#1/RoastJudges[f000000006]/RoastPanelSeats[reproduce]"
+}

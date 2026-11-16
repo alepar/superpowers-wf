@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "External fact is true: pkg.go.dev/net/http#Server says ReadTimeout covers 'the entire request, including the body' and 'A zero or negative value means there will be no timeout'; IdleTimeout 'If zero, the value of ReadTimeout is used' (no timeout if both zero); ReadHeaderTimeout covers headers only. So body-trickle and idle keep-alive are unbounded under the spec's config. But it is not material against the spec: (b/c) the spec is a small fictional-bookshop demo run via `go run ./cmd/harbor -addr :8080`; its Out of scope section explicitly excludes rate limiting, HTTPS termination and deployment config (B17), which is where connection-exhaustion hardening of an internet-facing server belongs. (d) The stated requirements (pages, validation, JSONL append, headers, logging, recovery, CSRF, passing go test) are unaffected; body size is already bounded by the 64 KiB MaxBytesReader, and Go goroutines per idle conn are cheap. The shutdown remark in the evidence is likewise not a stated requirement. At most a documentation nit; the spec did make the ReadHeaderTimeout choice deliberately and the finding demands production-grade guarantees the spec bounds away."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1406,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000012]/RoastPanelRefute[refute]"
+}

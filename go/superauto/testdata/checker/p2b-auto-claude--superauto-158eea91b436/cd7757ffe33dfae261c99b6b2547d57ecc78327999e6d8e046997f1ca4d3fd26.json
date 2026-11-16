@@ -1,0 +1,95 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "yagni",
+    "findings": [
+      {
+        "claim": "The event-goroutine panic-forwarding machinery (in-goroutine recover, debug.Stack capture, quit.Request(ReasonPanic), a dedicated eventsDone channel exposed as Session.EventsDone(), and main waiting on it before reading a 'final' reason) is substantial lifecycle plumbing guarding a goroutine whose only work is a PollEvent loop that closes a channel or calls Sync().",
+        "location": "Lifecycle, input and exit, step 5 and step 6",
+        "category": "yagni",
+        "external": false,
+        "evidence": "Step 5: the event goroutine only maps KeyCtrlC/KeyEscape/q/Q to closing the quit channel and EventResize to Sync(); 'No other input is acted on.' Yet: 'A panic in this goroutine is recovered there; the recovery only captures the value and debug.Stack(), calls quit.Request(ReasonPanic) and returns ... The event goroutine closes an eventsDone channel (exposed by screen.Session as EventsDone() \u003c-chan struct{}) when it exits'. Step 6: 'main then calls restore() ... waits on sess.EventsDone(), and only then reads the quit reason; at that point the reason is final.' This adds a third quit reason, a new exported channel, an ordering protocol and a test-only panic hook in the pty sweep ('a test-only panic hook prints its trace after restore') for a panic source with almost no code in it."
+      },
+      {
+        "claim": "Distinct per-signal exit codes (130/143/129) and their end-reason-to-exit-code mapping go beyond the requirement, which only asks that Ctrl-C or q exit cleanly and restore the terminal, and they drag in a reason-carrying Quit type plus unit and pty tests for each code.",
+        "location": "Lifecycle step 6; Key abstractions 'Quit'; Testing 'CLI' and 'Terminal lifecycle (pty, integration sweep)'",
+        "category": "yagni",
+        "external": false,
+        "evidence": "B11: 'Ctrl-C or q exits cleanly at any time and restores the terminal (cursor, alternate screen, modes).' No exit-code requirement exists. Spec: 'The process exits 0 for film end or a key quit, 128+signal for a signal (130 for SIGINT)'; Quit 'Owns ... recording why: key or signal (with which signal)'; tests: 'the end-reason to exit-code mapping (0 film end and key, 130/143/129 for SIGINT/SIGTERM/SIGHUP ...)' and pty runs ending by 'SIGINT, SIGTERM and SIGHUP exit 0, 0, 130, 143 and 129'. Without per-signal codes, Quit collapses to a close-once channel."
+      },
+      {
+        "claim": "The real-clock runtime unit test (seek 4:55, 5 s \u00b1 0.5 s wall) adds a multi-second wall-clock, timing-tolerance test to every `go test ./...` run while duplicating coverage already provided by the fake-clock player tests, the pty sweep's `--seek 4:50` run, and the manual full-runtime check.",
+        "location": "Testing, 'Real-clock runtime' bullet",
+        "category": "yagni",
+        "external": false,
+        "evidence": "'player.Run with the real clock, a no-op presenter and seek 4:55 returns after 5 s \u00b1 0.5 s of wall time'. The same section already has: fake-clock tests ('It ends with the last presented t within one period of 5:00', slow and stalling presenters), the pty sweep ('a run from --seek 4:50 exits on its own in 10 s \u00b1 2 s') and 'Full runtime (manual, once before release): time lanternfall ... reports 300 s \u00b1 5 s'. Three layers check wall-time ending; the in-suite one is the only one that costs every developer 5 s per test run and is subject to loaded-CI timing variance."
+      },
+      {
+        "claim": "Testing that `.gitattributes` applies (`git check-attr text` on a golden file expecting `unset`) is a test of repository configuration, not of the program, and makes the test suite depend on a git checkout and the git binary.",
+        "location": "Testing, 'Golden frames' sub-bullet on .gitattributes",
+        "category": "yagni",
+        "external": false,
+        "evidence": "'A test (or the integration sweep) checks it with git check-attr text on a golden file, expecting unset.' The stated test environment is '`go test ./...` with no TTY and no network'; a test that shells out to git fails in a source tarball or module-cache build. The attribute line itself is a one-time config entry; asserting it in tests guards a file that, once correct, has no code path that changes it."
+      },
+      {
+        "claim": "The cross-span 'seek independence' determinism test is admitted by the spec itself to be trivial for the pure-function design, and the timeline/golden/player tests already exercise the same property.",
+        "location": "Testing, 'Determinism' bullet",
+        "category": "yagni",
+        "external": false,
+        "evidence": "'one Render-level test ... loops over all six timeline spans (several t per span, at 80x24 and 120x40) ... asserts that rendering t twice is byte-identical, and that rendering t directly equals rendering it right after a frame from a different span (seek independence). Per-scene same-t checks don't replace it. This is trivial for pure functions but guards against hidden state.' The spec already forbids state ('Must not: hold mutable state'), the only package-level data is 'read-only after package init', and goldens rendered in arbitrary test order would already diverge if hidden state existed."
+      },
+      {
+        "claim": "The crawl's reading-budget property test (0.1 s sampling, 'first appearance on bottom row to last appearance on a near-band row \u003e= Tread - 1 s', 'on some near-band row for at least 5 s in total' at two sizes) plus a hard-coded 'bottom row holds source line 15 at local 10 s' assertion over-specifies a tunable visual effect in tests, so any retune of Tread, the horizon or the text breaks multiple tests that do not correspond to B14's 'the crawl's perspective math'.",
+        "location": "The opening crawl, 'Properties the tests assert' (reading budget and 80x24 local 10 s bullets)",
+        "category": "yagni",
+        "external": false,
+        "evidence": "B14 asks only that tests cover 'the crawl's perspective math'. The spec adds ten property assertions including a time-sampled occupancy simulation and 'at 80x24, local 10 s (film 0:16): the bottom row holds source line 15, and at least 5 of the 10 near-band rows (y = 14..23) are non-blank'. The latter pins the current crawl text length (N=16) and v=19/12 into a test; the Digest says 'tuning goes here', i.e. the values are expected to change."
+      },
+      {
+        "claim": "The Key abstractions justify the Presenter interface and table design partly by speculative futures that no requirement names: a 'possible future recorder', an `--record` asciicast output, and 'adding an epilogue scene or splitting lanternfall in two'.",
+        "location": "Key abstractions, 'Variation' and 'Walk-through' paragraphs",
+        "category": "yagni",
+        "external": false,
+        "evidence": "'Outputs vary (tcell, test fakes, a possible future recorder) \u2192 Presenter'; 'Future change, an --record asciicast output: one new Presenter implementation and one wiring line in main.'; 'Future change, adding an epilogue scene or splitting lanternfall in two'. The CLI section itself rules additional flags 'YAGNI here'. The Presenter seam is independently justified by tests, so the speculative rationale is unnecessary and invites designing for a recorder that is out of scope."
+      },
+      {
+        "claim": "Raising the go directive to 1.23 is justified by Windows high-resolution timers, but the absolute-deadline loop does not accumulate timer error, so 15.6 ms timer granularity would only add per-frame jitter at a 41.7 ms period, not affect the B3 runtime; the stated reason does not carry the decision.",
+        "location": "Terminal library, last sentences ('go.mod's go directive is raised to at least 1.23 ...')",
+        "category": "yagni",
+        "external": true,
+        "evidence": "Spec: 'go.mod's go directive is raised to at least 1.23, which brings high-resolution timers on Windows (about 0.5 ms instead of 15.6 ms), or higher if the chosen tcell release requires it.' The loop computes 't = clock.Now() - start + seek' and sleeps to 'start + n*period', so late wakeups never stretch the film. Whether Go 1.23 is what changed Windows timer resolution is an external fact the spec does not cite; the only load-bearing reason for a version bump is the 'if tcell requires it' clause."
+      },
+      {
+        "claim": "Checking whether tcell emits DEC 2026 synchronized output is scheduled as first-task work and listed as a risk although the spec states it is not a requirement and the design does not depend on it.",
+        "location": "Terminal library ('DEC 2026 synchronized output is not a requirement ... add 2026 only if ...'); Risks and follow-ups first bullet",
+        "category": "yagni",
+        "external": false,
+        "evidence": "'DEC 2026 synchronized output is not a requirement. We rely on tcell's one-write-per-Show() and add 2026 only if the tcell version in use supports it natively.' and 'Whether tcell's current release emits DEC 2026, checked in the first task; it doesn't block the design.' A non-requirement with no action attached to either outcome still consumes an investigation task."
+      },
+      {
+        "claim": "The pty integration sweep covering five exit paths, TERM=dumb, /dev/null stdin, a self-ending seek run and a test-only panic hook is a sizable harness (scripted `script` runs, signal delivery, escape-sequence inspection) whose panic case requires shipping a test-only hook in the binary.",
+        "location": "Testing, 'Terminal lifecycle (pty, integration sweep)'",
+        "category": "yagni",
+        "external": false,
+        "evidence": "'scripted runs under a pseudo-terminal (for example script) check that runs ended by q, raw Ctrl-C (byte 0x03), SIGINT, SIGTERM and SIGHUP exit 0, 0, 130, 143 and 129 and leave the terminal restored ...; that TERM=dumb and stdin from /dev/null print ... with no escape sequences; and that a test-only panic hook prints its trace after restore.' The SimulationScreen restore test ('restore() called from two paths runs Fini once') and CLI exit-mapping unit tests already cover the logic; the spec does not say how the 'test-only panic hook' is kept out of the release binary."
+      },
+      {
+        "claim": "The `--seek` 'given-ness' rule using `fs.Visit` so that `--seek \"\"` and `--seek=` exit 2 is extra CLI specification and test surface for an edge case no requirement mentions.",
+        "location": "CLI, second bullet",
+        "category": "yagni",
+        "external": false,
+        "evidence": "'\"Given\" means the flag appears on the command line (detected with fs.Visit), not that its value is non-empty: --seek \"\" and --seek= are given and invalid, so they exit 2.' B13 only requires that '--seek \u003cmm:ss\u003e starts from that point'. Parsing the string value with a plain flag and rejecting anything that does not match m:ss already yields exit 2 for an empty value unless empty is special-cased as 'absent'; the fs.Visit mechanism exists only to distinguish those two."
+      },
+      {
+        "claim": "Treating SIGHUP and Windows console-close as separate handled quit sources with their own exit code and pty test extends scope beyond B11's Ctrl-C/q requirement.",
+        "location": "Lifecycle step 2; Testing 'Terminal lifecycle'",
+        "category": "yagni",
+        "external": false,
+        "evidence": "'signal.Notify for SIGINT, SIGTERM and SIGHUP ... On Windows, Go maps console close to SIGTERM.' and pty expectation 'SIGHUP exit ... 129'. B11 names only 'Ctrl-C or q'. Restoring on SIGTERM/SIGHUP is cheap via the same Notify call, but committing to and testing a distinct SIGHUP exit code is unrequested."
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3424,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastCoreScouts[yagni]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal premises hold. Spec CSRF section: GET /contact reuses the cookie only if well-formed, else mints a new token and sets harbor_csrf (Path=/contact, HttpOnly, SameSite=Strict, session lifetime); POST requires cookie==field, 'otherwise it renders the error page with status 403 and does not validate or store anything'. Templates: 'The error template shows the status code and a short message'. B9 (input preserved) is only specified for validation errors (422). A search for recovery/retry/back-link/re-render-on-403 found nothing; no test covers multi-tab or cross-site arrival. External premises: MDN Set-Cookie (https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie) says Strict sends the cookie 'only for requests originating from the same site that set the cookie' (the top-level-navigation exception is documented only for Lax), so an external-link GET /contact arrives cookieless, mints a new token and overwrites the jar cookie, breaking a form open in another tab. Concurrent first-visit tabs have the same effect. One sub-claim is overstated: the restart scenario is weakened because MDN warns 'Many web browsers have a session restore feature ... Session cookies will also be restored, as if the browser was never closed.' Material but low: the spec meets B16 and the 403 is the intended failure behavior for a small site; the gap is an unspecified recovery path (no link back to /contact, no re-render with kept input/fresh token), losing typed input for a legitimate user in edge cases. A one-line fix (403 page links to /contact, or re-render form with fresh token) would close it."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 413,
+  "Instance": "Roast#1/RoastJudges[f000000003]/RoastPanelSeats[ground]"
+}

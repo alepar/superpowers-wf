@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Arithmetic checks out (80x24: yh=4, R=19, d(21)=2.24 lines ~1.4 s, d(19)=5.07 lines ~3.2 s; near band = rows 14..23 at k\u003e=0.5). But the demonstration does not complete against a stated requirement. B4 (spec line 58) only requires a block of text that scrolls up and recedes in perspective with lines narrowing and fading; no requirement states that a line must be fully legible for any duration, nor that k\u003e=0.5 text be intact. The spec deliberately defines the near band as k\u003e=0.5 and Tread as time in that band (lines 260-263), bounds the character loss there explicitly (lines 294-296), accepts non-continuous occupancy with a 5 s floor (lines 297-300), and states that far rows 'turn into texture, which is the expected look' (lines 277-279). The 1:1 bottom row is asserted exactly. The finding's 1.4-3.2 s 'effective legibility' uses thresholds (k\u003e=0.75/0.85) the spec never adopts, and 'viewers report it rushes past' is an unsupported failure story. This is a tunable design parameter (band cutoff / Tread / 5 s floor) the spec already made a documented tradeoff on, not a contradiction of a stated requirement. At most a Nit-level suggestion to tighten the band threshold."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6749,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000016]/RoastPanelSeats[reproduce]"
+}

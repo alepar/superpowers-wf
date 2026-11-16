@@ -1,0 +1,34 @@
+{
+  "State": "super-design/super-roast/RoastReporter",
+  "Output": {
+    "verdict": "Blocking",
+    "qualifiers": [],
+    "confirmed": [
+      {
+        "severity": "Blocking",
+        "location": "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:110; Film clock lines 108\u2013116; requirements B2/B9 lines 53/60; Presenter errors line 277",
+        "claim": "[fix-regression] The fixed 250 ms presentation cap repeatedly cancels and restarts the first full redraw on a functioning slower terminal, exhausting the startup budget without ever beginning playback.",
+        "evidence": "Both seats confirm the same internal counterexample.\nLine 108 establishes the film origin only after the first successful presentation.\nLine 110 cancels each presentation at 250 ms, treats canceled prefixes as unsuccessful, and permits startup retries for only 2 seconds.\nLines 110 and 277 require each retry to start a full redraw.\nA supported adapter needing 300 ms for a full redraw and joining promptly on cancellation therefore never starts playback.\nThe seats found no throughput minimum or first-frame exception.\nLines 40\u201341 and 114 retain functioning slow terminals within scope.\nThis defeats the core purpose of playing the film and triggers the Blocking floor.\nIt is a new startup-starvation defect introduced by the fix, distinct from the prior final-write runtime overrun.",
+        "votes": "confirmed (ground \u2713 / reproduce \u2713)",
+        "fixShape": "Give the first frame a completion deadline compatible with the separate startup budget, retain film-end cancellation for playback, and test a consistently 300 ms full-redraw adapter."
+      },
+      {
+        "severity": "Blocking",
+        "location": "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:114; Monochrome and terminal modes line 192",
+        "claim": "The Unix nonblocking-output plan omits handling for stdin sharing stdout\u2019s open-file description, allowing an idle input read to become the cancellation/error that prematurely ends playback.",
+        "evidence": "Both seats confirm that line 114 requires nonblocking Unix output while line 192 turns input errors into cancellation or terminal failure.\nNeither policy coordinates shared descriptor flags, isolates the output open-file description, or handles input EAGAIN.\nThe [F_SETFL manual](https://man7.org/linux/man-pages/man2/F_SETFL.2const.html) says duplicated descriptors share the same file status flags, including O_NONBLOCK.\nThe reproduce seat independently ran a Go subprocess with stdin and stdout attached to the same initially blocking PTY slave.\nAfter syscall.SetNonblock(1,true), output succeeded but idle os.Stdin.Read returned resource temporarily unavailable in 16.344 microseconds.\nThe [Go reader](https://go.dev/src/internal/poll/fd_unix.go) retries EAGAIN only for a pollable descriptor; [File construction](https://go.dev/src/os/file_unix.go) establishes that registration before stdout later changes shared flags.\nThe supported TTY and entry contracts do not exclude this launch.\nThe specified error policy can end a healthy film immediately after its first frame, violating its core playback purpose and triggering the Blocking floor.\nThis is a design omission supported by a reproduced permissible implementation, not a claim that every implementation must fail.",
+        "votes": "confirmed (ground \u2713 / reproduce \u2713)",
+        "fixShape": "Specify coordinated input readiness and EAGAIN handling or an independent output open-file description, and add a quiet shared-descriptor PTY acceptance case."
+      }
+    ],
+    "rejected": [],
+    "nits": [],
+    "escalations": [],
+    "seatAgreement": "seat agreement: f1 2/2, f2 2/2",
+    "delta": "2 new confirmed (2 Blocking) \u00b7 0 carried (0 Blocking) \u00b7 9 resolved \u00b7 0 regressed (0 Blocking) \u00b7 0 punch-listed (open)",
+    "notes": "Prior iteration accounting follows the current packets; no prior finding is punch-listed or resurfaced.\nResolved: iteration 1 runtime overrun from synchronous rendering, output, and restoration (spec line 23; Film clock lines 108\u2013110; output line 172; lifecycle lines 180/254/261).\nResolved: iteration 1 missing complete-phrase crawl exposure verification (line 139; legibility lines 158\u2013160; acceptance lines 193\u2013196).\nResolved: iteration 1 inherited conhost Quick Edit pause (line 90; Stack and ownership; Film clock; terminal modes).\nResolved: iteration 1 completed-step-only cleanup after partial setup output (line 180; lifecycle lines 250\u2013254; acceptance line 197).\nResolved: iteration 1 stale dimensions after shrink plus query failure (line 170; acceptance line 195; errors lines 247/255).\nResolved: iteration 1 missing initial monochrome rendition normalization (line 176; initialization line 180; acceptance line 196; Presenter lines 258\u2013260).\nResolved: iteration 1 absolute last-column safety claim during concurrent resize (lines 170\u2013172; Presenter lines 260\u2013262).\nResolved: iteration 1 unstated main-screen and visible-cursor entry contract (line 180; lifecycle lines 250\u2013254).\nResolved: iteration 1 missing handled-signal outcome and exit-status mapping (line 182; outcomes lines 234\u2013239; errors line 255).\nThe two current findings are new defects caused by the timing fix, rather than restatements of the prior unbounded-final-write defect. The regression-lane tag on startup starvation does not change that substance-based delta classification.\nPrompt recovery: read only this unit\u2019s Data.Prompt from journal hand-out sequence 1027 after tool output truncation."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1032,
+  "Instance": "Design#1/DesignRoast#2"
+}

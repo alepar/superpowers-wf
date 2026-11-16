@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Checks (b)/(d). Spec Middleware 3 says recoverPanic only acts if the response has not started, and that 'Buffered rendering makes this case practically unreachable for our handlers' (render executes into a buffer, then writes). So Content-Length/Content-Type/ETag/Content-Range are only set at write time by render or ServeContent; a panic before the first write leaves none of them stale. The only pre-render header is the harbor_csrf Set-Cookie on GET /contact; surviving on a 500 it is a valid double-submit token, harmless, and no requirement (B13 security headers, B16 CSRF, B19 500 recovery test) is affected. The two-header scrub targets the headers handlers set early (static Cache-Control immutable, redirect Location) which would be wrong on a 500; the three security headers are retained by design. The 'rule for future handlers' complaint asks for hardening beyond the stated contract and is a documentation suggestion, not a gap. The finding's own evidence concedes the window is narrow."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 958,
+  "Instance": "Roast#1/RoastJudges[f000000010]/RoastPanelRefute[refute]"
+}

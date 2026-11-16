@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Demonstration breaks at the final step: no stated requirement is contradicted. B3/B4/B7 define page content at the level the human gave (welcome text, three newest events, list newest first, hours and address). The Testing section names the key-content assertions per page (welcome text and three newest titles but not the fourth; events list order; event detail HTML; visit hours and address; form fields and token). Those are checkable against a t.TempDir() fixture and the Event fields (slug, title, date, summary, body) the spec defines. Date display format, whether list items link to /events/{slug}, and exact copy for welcome/hours/address are template-level implementation details; the spec fixes the route and front-matter date as YYYY-MM-DD, and any reasonable choice satisfies B3-B7 and B19. The unset copy is a free authoring choice, not a gap that makes the tests unwritable. At most a Nit."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1220,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000024]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Internal premises hold: spec step 5 has the event goroutine call Sync() on EventResize, step 6 has main call restore()/Fini and then wait on EventsDone(), and nothing serializes Sync with Present. External premise fails to support materiality. Fetched https://raw.githubusercontent.com/gdamore/tcell/v2.7.4/tscreen.go: Sync() does t.Lock() ... t.draw() ... t.Unlock(); Show() does t.Lock(); if !t.fini {resize(); draw()}; t.Unlock(); Size() takes t.Lock(); Fini goes through finiOnce.Do(finish) and disengage() which takes the lock. So tcell serializes these calls internally and it is safe against Fini/Show races (no data race, no use after Fini panic), which is the finding's 'what would have to be true'. The residual risk is that Sync lands between SetContent calls of one frame and repaints a partially-written buffer, visible for at most one frame period (~42 ms) until the next Show; this only occurs on a resize event, when the screen is being redrawn and re-laid out anyway. That is a transient cosmetic glitch on an explicitly accepted 'Sync on resize' design (the standard tcell pattern), not a correctness, data or contract failure against the spec's requirements. Not material. (SetContent locking not confirmed from this file, but the finding does not rely on it.)"
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4161,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000013]/RoastPanelSeats[ground]"
+}

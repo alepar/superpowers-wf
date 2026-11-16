@@ -1,0 +1,38 @@
+{
+  "State": "super-design/super-roast/RoastReporter",
+  "Output": {
+    "verdict": "Should-fix",
+    "qualifiers": [
+      "review readiness incomplete"
+    ],
+    "confirmed": [
+      {
+        "severity": "Should-fix",
+        "location": "\u00a7Colour handling, lines 300-306",
+        "claim": "The colour detection cascade checks NO_COLOR as step 6 after COLORTERM (step 2) and TERM-based detection (steps 3-4), so COLORTERM=truecolor or a *-256color TERM matches first and the cascade short-circuits before ever reaching the NO_COLOR check, producing colour output despite NO_COLOR being set.",
+        "evidence": "Spec lines 300-306 list NO_COLOR at step 6 in a first-match-wins cascade. The no-color.org specification (https://no-color.org/) requires that NO_COLOR prevents colour output. terminfo.dev colour detection (https://terminfo.dev/fundamentals/color-detection) ranks NO_COLOR at priority 2 (below explicit flags), above COLORTERM at priority 5. Even tcell checks NO_COLOR as a post-cascade override. An implementer following the spec's cascade literally will produce colour output when COLORTERM=truecolor is set (virtually every modern terminal emulator) despite NO_COLOR=1, directly contradicting requirement B4. Demoted from Blocking: single-operator CLI tool with no network surface, low blast radius; end user can use --color=mono as explicit workaround.",
+        "votes": "confirmed (reproduce \u2713 / refute \u2713 / ground \u2717)",
+        "fixShape": "Move the NO_COLOR check to step 2 (immediately after the explicit --color flag), or make it a post-cascade override evaluated after all detection steps, matching the industry consensus."
+      }
+    ],
+    "rejected": [
+      "\u00a75. Close \u2014 credits.go (lines 261-263) \u2014 The credits scene's '2 seconds of black' before exit depends on undefined scroll parameters, making it impossible to align with the fixed 5:00 timeline boundary: Rejected by panel \u2014 ground: REJECT; reproduce: CONFIRM; refute: REJECT. Ground and refute evidence show the spec already provides the mechanism: sub-row-to-cell-row mapping is 1:1, credit content height is given (the 12 visible lines at lines 247-260), and the 2-second black can be a separate SceneSpan in the timeline data model.",
+      "\u00a7CLI / \u00a7Half-block mode, lines 321, 378 \u2014 The spec requires --blitter=braille to use \"braille for everything\" but neither the scene renderers nor the Blitter are specified to produce braille characters: Rejected by panel \u2014 ground: REJECT; reproduce: REJECT. The Blitter's Owns clause (line 480) says it 'encodes' a CellBuffer into ANSI sequences \u2014 encoding is inherently a transformation, and the Blitter Hides clause confirms the Blitter is responsible for translating cells to braille dot patterns.",
+      "\u00a7Frame loop / \u00a7Terminal lifecycle \u2014 The spec's per-frame terminal size re-query requires platform-specific system calls but provides no architecture for platform-conditional code: Rejected by panel \u2014 ground: REJECT; reproduce: REJECT. The spec selects tcell which provides a cross-platform Screen interface with Size() method, making the platform-conditional code unnecessary.",
+      "\u00a7CLI / \u00a7Flag conflict resolution, lines 394-395 \u2014 The --sync=on flag produces corrupt output inside tmux, contradicting the spec's claim that unsupported sequences are 'harmless': Rejected by panel \u2014 ground: CONFIRM; reproduce: REJECT; refute: REJECT. The spec's 'harmless' claim is scoped to terminals that do not support DEC 2026 (line 395). Tmux is already handled by --sync=auto which defaults to off when $TMUX is set (line 394).",
+      "\u00a7Terminal lifecycle / Startup, line 335 \u2014 The DEC 2026 probe at startup specifies a 200ms blocking read to receive the DECRPM response but does not specify which file descriptor to read from: Rejected by panel \u2014 ground: REJECT; reproduce: REJECT. Both seats confirm the finding identifies a real technical subtlety, but it is immaterial because the bidirectional pty channel means reading from stdin is the POSIX-correct approach and every terminal emulator sends responses on the same fd the query was written to.",
+      "\u00a7Terminal lifecycle / Startup \u2014 The terminal startup sequence omits setting the Windows console output codepage to UTF-8 (CP 65001), causing Unicode characters to render as '?' on Windows consoles: Rejected by panel \u2014 ground: REJECT; reproduce: REJECT. Go's runtime already calls SetConsoleOutputCP(CP_UTF8) when writing to a Windows console handle, and writing os.Stdout from Go on Windows auto-detects the console and enables UTF-8 output.",
+      "\u00a7Testing strategy / CI, lines 427-434 \u2014 The CI smoke test renders only the final frame and exits without exercising the frame loop, scene_at, scene rendering pipeline, or frame-scheduling logic: Rejected by panel \u2014 ground: REJECT; reproduce: REJECT. Both seats confirm the finding's loop analysis is accurate but deem it a deliberate design tradeoff rather than a defect: the CI test validates the output pipeline, not the scheduling logic, and the test strategy explicitly separates these in section 2 (unit tests for scheduling).",
+      "\u00a7Half-block mode, line 321 / \u00a7CLI, line 378 \u2014 The spec defines --blitter=braille as a full terminal-output mode with no requirement (B1-B6), user story, or design rationale driving it: Rejected by panel \u2014 ground: CONFIRM; reproduce: REJECT; refute: REJECT. The research report's output dossier explicitly recommends offering --blitter=braille as an escape hatch. Requirements B1-B6 do not need to enumerate every blitter mode; the feature is derived from research, not user-stated requirements."
+    ],
+    "nits": [],
+    "escalations": [],
+    "seatAgreement": "seat agreement: f1 1/3, f2 0/2, f3 0/2, f4 1/3, f5 2/3, f6 0/2, f7 0/2, f8 0/2, f9 1/3",
+    "delta": "1 new confirmed (0 Blocking) \u00b7 0 carried \u00b7 2 resolved \u00b7 0 regressed (0 Blocking) \u00b7 0 punch-listed (open)",
+    "notes": "Prior confirmed findings resolved: (1) \u00a7Half-block mode, line 321 vs \u00a7Flag conflict resolution, line 391 \u2014 the contradiction between 'no colour' and 'colour via SGR' was fixed: line 321 now says 'monochrome by default \u2014 see \u00a7Flag conflict resolution' with cross-reference. (2) \u00a7Colour handling, lines 300-306 \u2014 the missing short-circuit note for step 1 (--color flag) was added: line 300 now says 'step 1, when set, is the final authority and short-circuits the cascade'.",
+    "profile": "Single-operator local CLI tool (lanternfall terminal-film player) with no network surface, no persistent data, no external users; single terminal session per run, recoverable by re-running; low blast radius."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 3243,
+  "Instance": "Design#1/DesignRoast#3"
+}

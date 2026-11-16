@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises hold against the spec. Arithmetic: at 80x24, r=min(24/2-2, 80/8)=10, cy=12, so the disc spans rows 2..22; row 22 is the second-to-last row (spec line 380-384 gives 21 rows tall). The Murk section (lines 363-367) reserves the bottom two rows and clamps sprites to h-captionRows-1. The Lanternfall section (lines 378-402) says only 'the caption ... is shown' for 66-78 s, with no row, band or clamp; searching for caption/band/bottom/clamp/row found no equivalent mechanism for this scene. The tower position on the rim is stated only as 'A tower sprite stands on its rim' (line 385), so top-edge clipping is unspecified. Impact is small: at row 22 the disc has a single cell at x=cx=26 (((x-cx)/2)^2 + 100 \u003c= 100), and the 32-char caption centered in 80 columns covers cols 24..55, so at most one disc cell and the row-22 edge pixels would be overwritten; the beam already spans the whole screen under the caption (42-75 s), so overlap is inherent. Worth one sentence pinning the caption rows and draw order, but no requirement is at risk."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4757,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000036]/RoastPanelSeats[ground]"
+}

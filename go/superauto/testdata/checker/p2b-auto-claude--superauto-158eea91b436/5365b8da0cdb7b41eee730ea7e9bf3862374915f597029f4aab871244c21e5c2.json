@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Arithmetic premises hold: with yh=4, yb=23, R=19, d(y)=(R/(y-4)-1)*R, dd/dy=1/f^2, and at s=19/12*10 rows 23..14 give lines 15,14,13,12,10,9,7,4,2,-2 (recomputed). But the conclusion is not a gap against the spec: the spec explicitly states the tradeoff ('perspective spacing means far band rows skip plane lines, so occupancy is not continuous'; far rows 'skip characters and turn into texture, which is the expected look'), which is inherent to the per-row inverse (Mode 7) mapping it recommends and which B4 requires (recedes in perspective). The 5 s occupancy test is a deliberate bound, and the spec considered and rejected alternatives (flat scroll fails B4). Strobing/flicker is a speculative visual prediction, not shown to violate any stated requirement; the lines that must be readable (bottom 1:1 band, source line 15 exact) are asserted. At most a nit-level aesthetic risk; the unaddressed alternative (e.g. temporal smoothing) is scope the spec does not require."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6735,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000017]/RoastPanelSeats[ground]"
+}

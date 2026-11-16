@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The concrete reproduction stops at its first step: putting a terminal control into Cell.ch violates the stated Cell contract, which defines ch as \"one visible glyph with zero-width diacritics\" (Cell type), and repeatedly describes Buffer contents as glyphs at cell positions. A standard rune backing type permits representing additional values, but does not require the rendering contract to accept every representable rune as a valid glyph. The spec defines no arbitrary-source-text ingestion API or promise to sanitize invalid renderer output. I fetched https://invisible-island.net/xterm/ctlseqs/ctlseqs.html: its Single-character functions section identifies \"LF Line Feed or New Line (NL).\" The control-code discussion distinguishes controls from graphic characters. Consequently a raw LF would indeed affect terminal layout if emitted by step 7, but establishing that consequence requires a renderer to first violate the visible-glyph contract. The never-interprets statement is consistent with relying on that contract. No failure story using conforming Cell values was established, and requiring runtime validation/replacement or a separate explicit printable precondition would strengthen the contract beyond its stated scope."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 695,
+  "Instance": "Roast#1/RoastJudges[f000000018]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Internal premises hold: spec lines 228-234 say inline syntax is processed after html.EscapeString of the whole text and that the link URL is attribute-escaped; nowhere (searched escape/scheme/unescape/url, and the test list at ~line 372) does it say the URL is taken from raw source or unescaped, and no test covers \u0026 or quotes in a URL. External premise grounded: https://pkg.go.dev/html#EscapeString - 'escapes only five such characters: \u003c, \u003e, \u0026, ' and \"' with \u0026 -\u003e \u0026amp;, ' -\u003e \u0026#39;, \" -\u003e \u0026#34;. So a URL captured from escaped text already holds \u0026amp; and a second attribute escape yields \u0026amp;amp;, breaking query-string links; the scheme check order is also unspecified. Real spec ambiguity, but low blast radius: escape-first is fail-safe (entity-encoded schemes stay inert), so it is a correctness gap, not a security hole; fix is one sentence (extract from raw, check scheme, escape once) plus a test."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 531,
+  "Instance": "Roast#1/RoastJudges[f000000003]/RoastPanelSeats[ground]"
+}

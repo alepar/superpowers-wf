@@ -1,0 +1,15 @@
+{
+  "State": "redesign-cycle/super-roast/RoastTriage",
+  "Output": {
+    "lanes": [],
+    "domains": [
+      "terminal-ui",
+      "realtime",
+      "cross-platform-cli"
+    ],
+    "notes": "Go TUI film: tcell presenter, deadline-scheduled monotonic-clock player loop, terminal lifecycle/restore, resize and signals across Linux/macOS/Windows, procedural time-pure rendering."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 5920,
+  "Instance": "RedesignCode#2/AmendRoast#1"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Demonstration does not complete against a stated requirement. (1) Panic half of the claim is wrong: step 5 says a recovered event-goroutine panic calls quit.RecordPanic, which 'also requests a quit (ReasonPanic...) so player.Run stops'; main then restores and exits non-zero. So the panic path does quit. (2) Spec text on nil: PollEvent returning nil is tied to restore()/Fini ('restore(), which makes PollEvent return nil', Session lifecycle: 'event goroutine ends when Fini makes PollEvent return nil'). Spec never says nil occurs spontaneously before restore; the finding's premise (tty read error/EOF yields nil mid-film) is an unsourced tcell behavior claim, and the spec scopes B11 to normal operation on a terminal, not to a dead input device. (3) Even granting a dead input loop, the failure story ends with the film playing to its fixed 5:00 Duration and then going through the normal restore sequence (step 6); the terminal is restored and exit is 0. That is a degraded-but-bounded outcome for a hardware/tty fault, not a contradiction of the spec's contract. At most a Nit-level hardening idea (close quit when eventsDone fires before restore), not a material gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6595,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000013]/RoastPanelSeats[reproduce]"
+}

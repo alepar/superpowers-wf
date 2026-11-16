@@ -1,0 +1,13 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Grounded premise holds: pkg.go.dev/sync#Once.Do (fetched) says \"If f panics, Do considers it to have returned; future calls of Do return without calling f.\" Spec quotes also hold (lines 109-111, 467-469, 656-657: restore is a sync.Once around Fini; main's deferred recover runs restore then re-panics). But the conclusion fails on materiality. (1) The Once is not the cause: if Fini panics deterministically (the finding's own examples, a nil capability or a bad tty), a retry would panic again, so a non-Once restore would not leave the terminal restored either; the Once exists to stop double Fini and Present-after-Fini. (2) The trigger is speculative: Fini failing by panic (rather than ignoring write errors on a hung-up tty) is asserted, not sourced, and the finding's evidence cites only the Once docs, not any tcell Fini panic behavior. (3) The spec's requirement B11 is clean exit and restore on q/Ctrl-C/signals/film end; a panicking teardown inside the library's own Fini is outside its stated scope, and the spec already treats the restore path as the single owner, with the original panic still printed. Also the 'Unchanged behavior' section pins restore() as a sync.Once, so this is pre-existing and not a regression of the amendment. Not a spec gap.",
+    "preExisting": true
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4869,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000042]/RoastPanelSeats[ground]"
+}

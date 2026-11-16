@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The external mechanics are grounded: https://man7.org/linux/man-pages/man2/write.2.html says \"The number of bytes written may be less than count\" and describes O_APPEND offset adjustment plus the write as atomic. Thus the proposed cross-process interleaving is technically possible. I read the full spec and searched process/instance/writer/exclusive/lock/single/ownership/concurrency/deployment/DataDir and equivalent lifecycle language: no interprocess lock or exclusive-directory requirement exists. However, the finding is not material to this spec's stated scope. It describes a small site launched by one go run command, site.Server created once and living for the process, and one contact.Store created once by site.New and shared across request goroutines; its explicitly bounded mutex guarantee is within the process. Neither the human baseline nor the design promises concurrent independently running servers sharing a data directory. The specified torn-tail handling works across sequential failed appends/restarts and concurrent requests through that single store. Requiring coordination or enforced directory ownership for multiple writer processes adds an unsupported deployment/concurrency requirement; absence of that enforcement does not establish failure of B10 in the described lifecycle."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 418,
+  "Instance": "Roast#1/RoastJudges[f000000006]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Spec text premises hold (spec lines 333-338: x,y in [-1,1], z maps into (zNear,1], sx = w/2 + x/z*w/2, so at z=1 far stars span the full width). But the conclusion does not follow. This is the standard x/z starfield: every star's offset from screen center is proportional to 1/z, so each star moves along a ray directly away from the center and accelerates outward, which is what B5 ('stars stream from the center outward') describes. B5 does not require far stars to cluster at the vanishing point, and the spec never claims a tunnel look. Stars appearing at far depth are rendered with the far glyph '.' and depth-based low brightness, so respawn pop-in is dim and minor. Stars with |x/z|\u003e1 leave the frame as they approach, a normal property. At most a cosmetic tuning choice (zmax or spawn-radius) left to implementation; not a gap against the stated requirements."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3899,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000004]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Read the entire render-buffer-design.md and searched cursor, position, coordinate, run, diff, output, screen, movement and flush equivalents. The only cursor mention forbids RenderFn from managing terminal state; grid coordinates are specified for Buffer access, but no changed-run location or cursor operation is specified. Integration steps 6\u20139 yield changed runs, emit only sgr and cell.ch, and flush bytes; the walk-through repeats SGR+glyph bytes. Buffer ownership delegates diffing to Output\u2019s byte-builder using tcell\u2019s Screen diff, but neither that delegation nor the follow-on conversion discussion assigns positioning or carries coordinates into byte emission. External premise verified by fetching https://invisible-island.net/xterm/ctlseqs/ctlseqs.html: it separately specifies \u201cCursor Position [row;column]\u201d for CSI Ps ; Ps H and \u201cCharacter Attributes (SGR)\u201d for CSI Pm m. Consequently two changed cells at (1,1) and (8,3) require placement information beyond their glyph/color payload. This is a material integration-contract omission in the expressly described Buffer-to-output seam, although the Buffer API itself remains implementable. Define changed runs with start coordinates and make Output position before emitting each run, or explicitly delegate the complete positioning/emission operation."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 407,
+  "Instance": "Roast#1/RoastJudges[f000000005]/RoastPanelSeats[ground]"
+}

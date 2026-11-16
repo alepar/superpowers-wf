@@ -1,0 +1,36 @@
+{
+  "State": "super-design/Step1",
+  "Output": {
+    "decision": "local",
+    "triggers": [
+      "shared-cause",
+      "defect-type"
+    ],
+    "summary": "local \u2014 existing Player, Session and Presenter ownership supports two contract sweeps; independent timing and crawl defects do not justify replacing the architecture.",
+    "pattern": "First round, with no mechanical recurrence or no-progress trigger. Inherited terminal-state assumptions connect r1 [Blocking] docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:90; Stack and ownership; Film clock; Monochrome and terminal modes, r1 [Blocking] docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:180; Session lifecycle lines 250\u2013254; lifecycle acceptance line 197, r1 [Blocking] docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:176; initialization line 180; monochrome acceptance line 196; Presenter lines 258\u2013260, r1 [Nit] docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:180; Session ownership and lifecycle lines 250\u2013254. Treating a size sample as a continuing physical guarantee connects r1 [Should-fix] docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:170; Resize acceptance line 195; Terminal errors line 247; Session errors line 255, r1 [Nit] docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:170\u2013172; Presenter responsibilities lines 260\u2013262. The elapsed-time renderer, centralized cleanup and task decomposition remain appropriate; these omissions need consistent contract corrections across their existing owners.",
+    "clusters": [
+      {
+        "id": "session-state-contract",
+        "members": [
+          "r1 [Blocking] docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:90; Stack and ownership; Film clock; Monochrome and terminal modes",
+          "r1 [Blocking] docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:180; Session lifecycle lines 250\u2013254; lifecycle acceptance line 197",
+          "r1 [Blocking] docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:176; initialization line 180; monochrome acceptance line 196; Presenter lines 258\u2013260",
+          "r1 [Nit] docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:180; Session ownership and lifecycle lines 250\u2013254"
+        ],
+        "rule": "For every terminal state the session depends on, define its supported entry state, how playback establishes it, when restoration ownership begins, and the cleanup action. Normalize initial rendition for both profiles; save, disable and restore inherited Windows Quick Edit; register compensation before possibly partially accepted control writes; define the main-screen/visible-cursor entry contract or preserve prior states where supported. Apply this inventory consistently to the spec, seam lf3-eh7.1, session lf3-eh7.10, presenter/CLI documentation and lifecycle/configuration acceptance, including partial-prefix failures and inherited nondefault states. Reset SGR is distinct from color-setting SGR."
+      },
+      {
+        "id": "observed-geometry-contract",
+        "members": [
+          "r1 [Should-fix] docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:170; Resize acceptance line 195; Terminal errors line 247; Session errors line 255",
+          "r1 [Nit] docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:170\u2013172; Presenter responsibilities lines 260\u2013262"
+        ],
+        "rule": "Treat dimensions as a per-presentation observation, not a continuing physical guarantee: suspend geometry-dependent output on failed or zero size observations while film time advances, invalidate retained geometry, and force a clean redraw on recovery. Explicitly specify transient recovery when resizing races an already-started write rather than claiming atomic safety. Sweep Session, Terminal, Frame/Presenter geometry promises and their beads; test shrink plus query failure and shrink during output, including resumed rendering without resetting time."
+      }
+    ],
+    "notes": "No redesign is recommended merely because several findings touch terminal code. Session already owns the state inventory and Presenter already owns geometry invalidation; replacing x/term with a framework would not itself establish finite output latency or readable crawl exposure. Keep the runtime finding open until the finite-latency contract includes rendering, size queries, presentation, cleanup and process exit, with an end-straddling slow-call test; frame skipping and a successful ordinary PTY run do not prove a bound on arbitrary finite blocking. Do not silently exempt all slow finite writes or abandon cleanup through a timeout goroutine. If the required bound cannot be implemented on the supported output path, report that requirement conflict explicitly rather than asserting closure. Separately give every authored crawl phrase a defined intact readable dwell before recession/fade and validate its full temporal exposure at 80x24 in both profiles. Define outcomes/statuses for every subscribed signal across the seam, player, session and CLI beads. Update the spec and task acceptance together before implementation. Reviewed the root spec, complete task-tree descriptions, research report, ledger and round-one report; no artifact edits, tests or Beads mutations were performed."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 803,
+  "Instance": "Design#1"
+}

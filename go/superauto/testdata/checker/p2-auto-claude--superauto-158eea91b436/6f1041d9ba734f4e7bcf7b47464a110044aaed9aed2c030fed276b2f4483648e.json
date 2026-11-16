@@ -1,0 +1,143 @@
+{
+  "State": "super-design/Decompose",
+  "Output": {
+    "epic": {
+      "id": "lf1-140"
+    },
+    "epicId": "lf1-140",
+    "items": [
+      {
+        "title": "Seam contract: internal/canvas Canvas and drawing primitives",
+        "parent": "lf1-140",
+        "description": "Create the library-free frame grid every scene draws into and the player blits (spec sections 1, 4 and Key abstractions).\n\nowns: canvas.Canvas (W x H grid of Cell{Ch rune; FG, BG RGB; Lum float64}) and its primitives Set, Text (centred), Sprite (space transparent), Fill, Fade(k), String() rune dump.\n\nKey abstraction entry (canvas.Canvas): new type (module internal/canvas), a library-free W x H grid of Cell{Ch, FG, BG, Lum}.\n- Owns: the frame's cells and the drawing primitives every scene shares (set, centred text, transparent sprite, fill, fade toward black, rune dump for goldens); clipping of anything drawn outside W x H.\n- Hides: cell storage and bounds checking, so scenes draw at any coordinate without guarding.\n- Must not: know about tcell, colour mode, time or scenes. Terminal output is the blitter's job; mono mapping is the blitter's job.\n- Relationships: leaf package; film and player depend on it, it depends on nothing.\n- Lifecycle: created by the player loop at the screen size (reused while the size is unchanged, reallocated on resize); one per loop, single goroutine. Tests create their own.\n- Errors: none; out-of-range writes are clipped silently.\n\nBottleneck bead: lands only the type, primitives and their own unit tests.\n\nFiles: internal/canvas/canvas.go, internal/canvas/canvas_test.go",
+        "blockedBy": []
+      },
+      {
+        "title": "Seam contract: film Timeline, Scene, Render and golden harness",
+        "parent": "lf1-140",
+        "description": "Land the film package skeleton that every scene and the player build on (spec sections 2, 5, 13.1, 13.2, 13.4 harness).\n\nowns: film.Duration (300 s); film.Scene (func(c *canvas.Canvas, local time.Duration)); film.Timeline / Span{Name, Start, End, Scene} with At(t) and Validate(); film.Render(c, t) including the below-80x24 \"Enlarge the terminal to at least 80x24\" gate; the five Span rows with stub Scene functions in crawl.go, flyby.go, murk.go, lanternfall.go, close.go (each draws nothing); palette.go with every named RGB colour (deep space, star white, crawl gold, nebula violet, nebula teal, Kettle amber, hunter grey-red, Pell blue, beam pale yellow); the golden test helper (checkGolden(t, name, w, h, at) comparing canvas.String() to testdata/golden/\u003cname\u003e.txt, with the -update flag) and .gitattributes marking goldens -text.\nconsumes: canvas.Canvas.\n\nScene beads replace the body of their own stub file and add their own \u003cscene\u003e_golden_test.go calling the helper; nobody edits timeline.go except to change Span rows.\n\nKey abstraction entries:\n- film.Scene: closure that draws one act at a given local scene time into a canvas. Owns all art, layout and motion for its act, closed-form from local time and (c.W, c.H). Must not keep state between calls, read a clock, know film-global time or other scenes. Five implementations, one file each, referenced only from the timeline table. Package-level stateless functions; seeded tables are immutable package data built at init.\n- film.Timeline: ordered table of Span{Name, Start, End, Scene}; the one registry choosing which scene plays. Owns act boundaries, Duration, film-time-to-(span, local) mapping with clamping, Validate. Must not draw or own per-scene timing. Single immutable package-level value; Validate failure is a programmer error (panic before the screen opens).\n- film.Render: the film's one entry point. Owns the below-80x24 gate, then timeline lookup and dispatch. Must not depend on tcell or colour mode; the player never calls a Scene directly.\n\nSpans: crawl 0:00-0:50, flyby 0:50-1:50, murk 1:50-3:00, lanternfall 3:00-4:20, close 4:20-5:00. At(t) clamps to [0, Duration); t \u003e= Duration returns the last span at its end; negative t returns the first span at 0.\n\nFiles: internal/film/film.go, timeline.go, palette.go, crawl.go, flyby.go, murk.go, lanternfall.go, close.go (stubs), timeline_test.go, golden_test.go, testdata/golden/too_small_60x20.txt, .gitattributes\n\nblocked-by lf1-140.1: consumes canvas.Canvas type and primitives",
+        "blockedBy": [
+          "Seam contract: internal/canvas Canvas and drawing primitives"
+        ]
+      },
+      {
+        "title": "film.Path keyframed motion and shared ship sprites",
+        "parent": "lf1-140",
+        "description": "Build the motion type and ship art shared by flyby, murk and lanternfall (spec sections 9-11, Key abstractions).\n\nowns: film.Path ([]Key{T, X, Y} in screen fractions, smoothstep-eased linear interpolation, At(local, W, H) returning cell position and on-screen flag); shared sprites in ships.go: Kettle (~16x3), Hunter (~13x3), horizontally flipped hunter, and a DrawShip helper that draws a sprite plus its flickering flame trail (-, = by floor(t*12) parity) in a caller-supplied colour.\nconsumes: canvas.Canvas (Sprite).\n\nShip colours are passed in by scenes from palette.go, so this bead does not touch palette.go.\n\nKey abstraction entry (film.Path): new type, a keyframed motion path in screen fractions with smoothstep interpolation, evaluated at local time and scaled to (W, H). Owns interpolation, easing, holding the first/last key outside the keyed range, and returning \"not on screen\" for times outside it. Hides easing and fraction-to-cell scaling. Must not draw; scenes pair a Path with a sprite via canvas sprite drawing. Used by flyby, murk and lanternfall; immutable values declared per scene. Errors: none.\n\nFiles: internal/film/path.go, internal/film/path_test.go, internal/film/ships.go\n\nblocked-by lf1-140.1: consumes canvas.Canvas Sprite primitive",
+        "blockedBy": [
+          "Seam contract: internal/canvas Canvas and drawing primitives"
+        ]
+      },
+      {
+        "title": "Scene 1: title card and perspective crawl",
+        "parent": "lf1-140",
+        "description": "Implement the crawl Scene, 0:00-0:50 (spec section 8, tests 13.3 and 13.4).\n\nconsumes: film.Scene stub in crawl.go, palette (crawl gold), golden helper, canvas.Canvas.\n\nTitle card 0:00-0:06: LANTERNFALL in a 5-row '#' block font (fade in 1 s, hold, fade out 1 s), falling back to spaced plain letters when too narrow. Crawl 0:06-0:49 with the original text of section 8; 0:49-0:50 fade to black. Pure perspective math crawlRow(y, H int, t time.Duration) (src, scale, lum float64, visible bool): horizon yh = round(0.18*H), yb = H-2, scale = (y-yh)/L, dist = K*(z-1) with K=3, srcLine = scroll(t) - dist, scroll speed computed so the last line passes the far cut-off at 0:48, nearest-neighbour horizontal sampling, lum = clamp01(1 - dist/24), nothing drawn past Dfar or scale \u003c 0.12.\n\nFiles: internal/film/crawl.go, internal/film/crawl_test.go, internal/film/crawl_golden_test.go, internal/film/testdata/golden/crawl_*.txt\n\nblocked-by lf1-140.2: consumes crawl.go stub, Span row, palette and golden helper",
+        "blockedBy": [
+          "Seam contract: film Timeline, Scene, Render and golden harness"
+        ]
+      },
+      {
+        "title": "Scene 2: starfield and Kettle/hunter flyby",
+        "parent": "lf1-140",
+        "description": "Implement the flyby Scene, 0:50-1:50 (spec section 9).\n\nconsumes: film.Scene stub in flyby.go, palette, golden helper, film.Path, ship sprites/DrawShip, canvas.Canvas.\n\n400 seeded stars (x, y, phase) in a package-level table; depth z = 1 - frac(phase + t*0.18); projection sx = cx + x*f/z, sy = cy + y*f*0.5/z with f proportional to width; glyph/Lum by depth (. + *); off-screen stars skipped. Kettle crosses 0:58-1:10 in the upper third; two hunters follow 1:08-1:24 offset in time and height; second, lower, faster pass with hunters 1:30-1:45 (times relative to the span start inside the scene).\n\nFiles: internal/film/flyby.go, internal/film/flyby_test.go, internal/film/flyby_golden_test.go, internal/film/testdata/golden/flyby_*.txt\n\nblocked-by lf1-140.2: consumes flyby.go stub, Span row, palette and golden helper\nblocked-by lf1-140.3: consumes film.Path and shared ship sprites",
+        "blockedBy": [
+          "Seam contract: film Timeline, Scene, Render and golden harness",
+          "film.Path keyframed motion and shared ship sprites"
+        ]
+      },
+      {
+        "title": "Scene 3: The Murk nebula, near miss and captions",
+        "parent": "lf1-140",
+        "description": "Implement the murk Scene, 1:50-3:00 (spec section 10).\n\nconsumes: film.Scene stub in murk.go, palette (nebula violet/teal), golden helper, film.Path, ship sprites/DrawShip, canvas.Canvas.\n\nSeeded value-noise field (bilinear, two octaves) sampled at (x*sx + t*drift, y*sy) mapped through the ramp ' .:-=+*%#', coloured violet-to-teal by a second sample, Lum by density; sparse static stars where density is low. Kettle weaves on a sine-plus-keyframe path. Near miss at 2:22: tumbling rock sprite (frame floor(t*6) mod 3) crosses the Kettle's nose while it dips; for 0.4 s around closest approach the border gets a Lum boost and a '!' sprite shows above the ship. Captions (original, section 10) at 2:30, 2:35, 2:40, 2:45, 2:50, held ~4 s with 0.5 s gaps, bottom band, centred, wrapping to two lines if wider than W-4.\n\nFiles: internal/film/murk.go, internal/film/noise.go, internal/film/murk_test.go, internal/film/murk_golden_test.go, internal/film/testdata/golden/murk_*.txt\n\nblocked-by lf1-140.2: consumes murk.go stub, Span row, palette and golden helper\nblocked-by lf1-140.3: consumes film.Path and shared ship sprites",
+        "blockedBy": [
+          "Seam contract: film Timeline, Scene, Render and golden harness",
+          "film.Path keyframed motion and shared ship sprites"
+        ]
+      },
+      {
+        "title": "Scene 4: Lanternfall docking, relight and beam sweep",
+        "parent": "lf1-140",
+        "description": "Implement the lanternfall Scene, 3:00-4:20 (spec section 11).\n\nconsumes: film.Scene stub in lanternfall.go, palette (Pell blue, beam pale yellow), golden helper, film.Path, ship sprites/DrawShip (including flipped hunter), canvas.Canvas.\n\nPell: shaded disc centred (0.68W, 0.62H), radius 0.30H rows (x radius doubled), light from upper left, tower with lantern at the tip; lantern 'o' at low Lum until 3:40. Kettle approaches 3:05-3:20, docks at the tower base 3:20-3:38 and holds. At 3:40 lantern flares to '@' over 1 s and the beam turns on: wedge half-angle 7 degrees, direction theta(t) = theta0 + A*sin(2*pi*t/12 s), aspect-corrected per-cell angle test, Lum falloff with distance, haze glyphs in empty beam cells. Hunters loiter top-left from 3:00, turn (flipped sprite) at 3:48 and 3:52, leave off the left edge by 4:10. Fade to black 4:18-4:20.\n\nFiles: internal/film/lanternfall.go, internal/film/lanternfall_test.go, internal/film/lanternfall_golden_test.go, internal/film/testdata/golden/lanternfall_*.txt\n\nblocked-by lf1-140.2: consumes lanternfall.go stub, Span row, palette and golden helper\nblocked-by lf1-140.3: consumes film.Path and shared ship sprites",
+        "blockedBy": [
+          "Seam contract: film Timeline, Scene, Render and golden harness",
+          "film.Path keyframed motion and shared ship sprites"
+        ]
+      },
+      {
+        "title": "Scene 5: closing card and credits roll",
+        "parent": "lf1-140",
+        "description": "Implement the close Scene, 4:20-5:00 (spec section 12).\n\nconsumes: film.Scene stub in close.go, palette, golden helper, canvas.Canvas.\n\nFade from black; closing card (fade in, hold, fade out) 4:21-4:30 with the two-line text of section 12; credits (original, section 12) roll upward at constant speed from 4:31 to 4:57, centred; black 4:57-5:00.\n\nFiles: internal/film/close.go, internal/film/close_test.go, internal/film/close_golden_test.go, internal/film/testdata/golden/close_*.txt\n\nblocked-by lf1-140.2: consumes close.go stub, Span row, palette and golden helper",
+        "blockedBy": [
+          "Seam contract: film Timeline, Scene, Render and golden harness"
+        ]
+      },
+      {
+        "title": "Seam contract: player API (Clock, ColorMode, StopReason, Run, Blit) and tcell dependency",
+        "parent": "lf1-140",
+        "description": "Declare the player package's interfaces as compilable, inert stubs so the blitter, the loop and main can be built in parallel (spec sections 3, 4, 6, Key abstractions).\n\nowns: player.Clock interface (Now() time.Duration; Wait(until time.Duration) \u003c-chan struct{}); player.ColorMode closed enum {Colour, Mono} and the signature of DecideColorMode(env lookup, screen colours); player.StopReason closed enum {Ended, QuitKey, SIGINT, SIGTERM, SIGHUP}; player.Run(screen tcell.Screen, opts Options) StopReason signature with Options{Clock, Seek, Mode, Render func(*canvas.Canvas, time.Duration), signal channel injectable for tests}; Blit(screen, *canvas.Canvas, ColorMode) signature; go.mod/go.sum require github.com/gdamore/tcell/v2 (latest v2, go directive raised as needed). This bead is the only one that edits go.mod.\nconsumes: canvas.Canvas.\n\nKey abstraction entries:\n- player.Clock: consumer-defined interface, monotonic now plus a wait-until-deadline channel. Owns the source of time for the loop; hides real vs virtual time. Must not compute frame deadlines or film time.\n- player.ColorMode: closed enum {Colour, Mono} decided once at start-up from NO_COLOR, TERM and screen.Colors() (plus forced mono on the TERM=vt100 retry). Owns the blit-time style policy. Must not be consulted by film; the only switch on it is in Blit.\n- player.Run: owns a playback session: the screen, absolute-deadline loop, seek offset, resize/Sync, input goroutine, signal.Notify, the sync.OnceFunc restore, panic recover-restore-repanic, and the stop reason. Must not parse flags, decide TTY-ness, build the screen or draw art. Returns the StopReason enum; main maps it to exit codes.\n\nStubs: Run returns Ended immediately after calling screen.Fini once; Blit and DecideColorMode are no-ops returning zero values.\n\nFiles: go.mod, go.sum, internal/player/player.go (types, comments, stubs)\n\nblocked-by lf1-140.1: consumes canvas.Canvas type for the Blit signature",
+        "blockedBy": [
+          "Seam contract: internal/canvas Canvas and drawing primitives"
+        ]
+      },
+      {
+        "title": "player: Blit and colour/mono decision with simulation-screen tests",
+        "parent": "lf1-140",
+        "description": "Implement the blit-time style policy (spec section 4, test 13.5).\n\nconsumes: player.ColorMode, Blit and DecideColorMode signatures, canvas.Canvas.\n\nBlit copies each cell via screen.SetContent(x, y, Ch, nil, style). Colour mode: tcell.NewRGBColor FG/BG. Mono: no colours; Lum \u003e= 0.75 bold, 0.35..0.75 normal, 0.12..0.35 dim, below 0.12 drawn as a space. DecideColorMode returns Colour only when NO_COLOR is unset or empty, TERM is not dumb and screen.Colors() \u003e= 8; otherwise Mono.\n\nFiles: internal/player/blit.go, internal/player/colormode.go, internal/player/blit_test.go\n\nblocked-by lf1-140.9: consumes Blit/ColorMode/DecideColorMode signatures and tcell in go.mod",
+        "blockedBy": [
+          "Seam contract: player API (Clock, ColorMode, StopReason, Run, Blit) and tcell dependency"
+        ]
+      },
+      {
+        "title": "player: Run frame loop, real clock, input/signals and terminal restore",
+        "parent": "lf1-140",
+        "description": "Implement the playback session (spec sections 3, 5, 6, tests 13.6 and 13.7).\n\nconsumes: player.Clock, StopReason, Options, Run signature, Blit (calls it; the stub suffices for tests), film.Render, film.Duration, canvas.Canvas.\n\nReal clock wraps time.Now()/time.Since(origin) and time.NewTimer. Loop: t = seek + (now - start); stop at t \u003e= Duration; on size change reallocate canvas and screen.Sync(); render, Blit, Show; n = max(n+1, floor((now-start)/period)+1) at period 1/30 s; select on Wait(start + n*period), quit events, signals. Input goroutine forwards screen.PollEvent(); q, Q, Esc and Ctrl-C (tcell.KeyCtrlC) stop with QuitKey; SIGINT/SIGTERM/SIGHUP via signal.Notify stop with the matching reason. One restore := sync.OnceFunc(screen.Fini) on every path, including a deferred recover that restores then re-panics.\n\nFiles: internal/player/run.go, internal/player/clock.go, internal/player/run_test.go\n\nblocked-by lf1-140.9: consumes Clock, StopReason, Options and Run signatures\nblocked-by lf1-140.2: consumes film.Render and film.Duration",
+        "blockedBy": [
+          "Seam contract: player API (Clock, ColorMode, StopReason, Run, Blit) and tcell dependency",
+          "Seam contract: film Timeline, Scene, Render and golden harness"
+        ]
+      },
+      {
+        "title": "main.run: flags, tty check, screen construction and exit codes",
+        "parent": "lf1-140",
+        "description": "Implement the root command (spec sections 1, 4, 6, 7, test 13.8).\n\nowns: main.run(args []string, stdout, stderr io.Writer) int; parseSeek(string) (time.Duration, error); StopReason-to-exit-code mapping (Ended 0, QuitKey 0, SIGINT 130, SIGTERM 143, SIGHUP 129).\nconsumes: player.Run, Options, StopReason, DecideColorMode, film.Duration, film.Render, Timeline.Validate.\n\n--seek accepts m:ss or mm:ss, minutes 0-4, seconds 00-59; anything else (including 5:00) is a usage error, exit 2. --duration prints \"5:00\\n\" to stdout and exits 0 regardless of --seek, no tty needed. Unknown flags: flag default (exit 2). Validate the timeline before opening the screen (panic on failure). If stdout is not a character device print \"lanternfall: stdout is not a terminal; nothing to play\" to stderr, exit 0. Build the tcell screen; on init failure (TERM=dumb or not cursor-addressable) retry with TERM=vt100 for this process and force Mono; if that fails print \"lanternfall: this terminal cannot display the film: \u003cerr\u003e\" and exit 1. main() calls os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)).\n\nKey abstraction entry (main.run): owns flag parsing, --duration, the tty check, screen construction with the vt100 fallback, colour-mode decision input and stop-reason-to-exit-code mapping. Errors: usage 2; untouchable terminal message and 1; not a tty message and 0. Player code never calls os.Exit or reads flags.\n\nFiles: main.go, main_test.go\n\nblocked-by lf1-140.9: consumes player.Run, StopReason, DecideColorMode signatures\nblocked-by lf1-140.2: consumes film.Duration, film.Render and Timeline.Validate",
+        "blockedBy": [
+          "Seam contract: player API (Clock, ColorMode, StopReason, Run, Blit) and tcell dependency",
+          "Seam contract: film Timeline, Scene, Render and golden harness"
+        ]
+      },
+      {
+        "title": "Configuration smoke: colour, NO_COLOR mono, TERM=dumb vt100 fallback, --seek, --duration, non-tty stdout, 80x24 and resize",
+        "parent": "lf1-140",
+        "description": "Exercise each runtime configuration the spec enumerates against the built binary, early, with stub-or-real scenes (spec sections 4, 6, 7, 14).\n\nconsumes: lanternfall binary (main.run), player.Run, Blit/DecideColorMode.\n\nBuild with go build -o lanternfall . then run, one invocation per configuration, in a pty via script(1) (e.g. script -qec \"\u003ccmd\u003e\" /dev/null) with an 80x24 size:\n1. Colour: TERM=xterm-256color ./lanternfall --seek 4:50 (ends ~10 s, exit 0, terminal restored).\n2. NO_COLOR: NO_COLOR=1 ./lanternfall --seek 4:50 (mono).\n3. Dumb terminal: TERM=dumb ./lanternfall --seek 4:50 (vt100 retry, mono, or the documented exit-1 message).\n4. --duration: ./lanternfall --duration prints 5:00 with no tty.\n5. Non-tty stdout: ./lanternfall | cat prints the not-a-terminal message, exit 0.\n6. Quit paths: q keypress and kill -TERM during --seek 4:30 restore the terminal; exit codes 0 and 143.\n7. Bad seek: ./lanternfall --seek 5:00 exits 2.\nRecord the TERM=dumb outcome and any divergence as a dated entry in the spec's Post-Implementation Notes.\n\nFallback if no pty is available (script(1) missing or refused): run configurations 4, 5 and 7 directly, cover 1-3 and 6 with a go test that drives player.Run on tcell.NewSimulationScreen with each ColorMode and an injected key/signal, and record in Post-Implementation Notes that the pty checks were not run.\n\nFiles: docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md (Post-Implementation Notes only), optionally main_smoke_test.go\n\nblocked-by lf1-140.10: consumes real Blit and DecideColorMode\nblocked-by lf1-140.11: consumes real Run loop and restore\nblocked-by lf1-140.12: consumes lanternfall binary entry point main.run",
+        "blockedBy": [
+          "player: Blit and colour/mono decision with simulation-screen tests",
+          "player: Run frame loop, real clock, input/signals and terminal restore",
+          "main.run: flags, tty check, screen construction and exit codes"
+        ]
+      },
+      {
+        "title": "Integration sweep: Lanternfall terminal short film",
+        "parent": "lf1-140",
+        "description": "Final integration pass over all leaves: build the whole module, run the full suite, and play the real film end to end (spec section 14).\n\nRun go build ./..., go vet ./... and go test ./... (well under a minute). Play ./lanternfall in an 80x24 terminal and time it: 300 s (+/-5 s) from first frame to prompt, terminal restored. Check each act in its window with hard cuts at 1:50 and 3:00, resize in each scene (including shrinking below 80x24 and back), ./lanternfall --seek 3:40 starts at the relight. Grep the repo for any text, names or imagery from existing films. Fix integration seams found or file beads for them.\n\nFiles: any (fixes only)\n\nblocked-by lf1-140.1: consumes all leaves (integration sweep)\nblocked-by lf1-140.2: consumes all leaves (integration sweep)\nblocked-by lf1-140.3: consumes all leaves (integration sweep)\nblocked-by lf1-140.4: consumes all leaves (integration sweep)\nblocked-by lf1-140.5: consumes all leaves (integration sweep)\nblocked-by lf1-140.6: consumes all leaves (integration sweep)\nblocked-by lf1-140.7: consumes all leaves (integration sweep)\nblocked-by lf1-140.8: consumes all leaves (integration sweep)\nblocked-by lf1-140.9: consumes all leaves (integration sweep)\nblocked-by lf1-140.10: consumes all leaves (integration sweep)\nblocked-by lf1-140.11: consumes all leaves (integration sweep)\nblocked-by lf1-140.12: consumes all leaves (integration sweep)\nblocked-by lf1-140.13: consumes all leaves (integration sweep)",
+        "blockedBy": [
+          "Seam contract: internal/canvas Canvas and drawing primitives",
+          "Seam contract: film Timeline, Scene, Render and golden harness",
+          "film.Path keyframed motion and shared ship sprites",
+          "Scene 1: title card and perspective crawl",
+          "Scene 2: starfield and Kettle/hunter flyby",
+          "Scene 3: The Murk nebula, near miss and captions",
+          "Scene 4: Lanternfall docking, relight and beam sweep",
+          "Scene 5: closing card and credits roll",
+          "Seam contract: player API (Clock, ColorMode, StopReason, Run, Blit) and tcell dependency",
+          "player: Blit and colour/mono decision with simulation-screen tests",
+          "player: Run frame loop, real clock, input/signals and terminal restore",
+          "main.run: flags, tty check, screen construction and exit codes",
+          "Configuration smoke: colour, NO_COLOR mono, TERM=dumb vt100 fallback, --seek, --duration, non-tty stdout, 80x24 and resize"
+        ]
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 69,
+  "Instance": "Design#1"
+}

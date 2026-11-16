@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding (\u00a7Colour handling: '16-colour: map via a fixed nearest-colour table with scene-aware remapping') identifies that the phrase 'scene-aware remapping' is not explicitly defined \u2014 no algorithm, per-scene tables, or selection criteria are given. This is true. However, the spec provides a concrete mechanism in the same sentence: 'fixed nearest-colour table,' which is a well-defined construct (a precomputed lookup table mapping each RGB colour to the closest ANSI 16-color counterpart). The 'scene-aware remapping' qualifier describes the table's design intent \u2014 it was designed with these five scenes' particular palettes in mind \u2014 not a separate undefined algorithm. An implementer can produce deterministic `--color=16` output from the 'fixed nearest-colour table' alone; the scene-aware aspect is an optimization note, not a prerequisite for implementation. No stated requirement (B1\u2013B6, or the architecture's pure-function principle) is contradicted: B4 addresses only NO_COLOR/monochrome degradation, and the pure-function guarantee covers render(t,w,h)-\u003eGrid stage, not the blitter's colour quantization. The ambiguity is real but nominal \u2014 it does not prevent implementation or violate any requirement the spec promises."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2154,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000041]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Quotes are accurate (spec 'Timing and the player loop': 'wall runtime from the first frame is 300 s - seek plus the last frame's presentation time'; 'a slow Present just lowers the frame rate'; no write timeout exists, and a search for stall/timeout/flow/pause/ssh found nothing). But the load-bearing step fails: B9 and the idea text require that a SLOW terminal drops frames, which the deadline loop with missed-deadline skipping and the 'stalls once' test (spec lines ~534-538) does satisfy. A Present that blocks for more than 5 s is a stopped output (paused terminal, flow control, dead ssh link), not a slow terminal. No in-process loop can drop frames while a blocking tty write is in progress, and the spec already states that the last frame's presentation time adds to wall runtime, so the behavior is acknowledged rather than missed. Bounding it would need an async writer or write deadlines on the tty, a guarantee beyond the spec's stated scope (B3 is measured on a terminal that is actually consuming output). Not material against the spec's requirements."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 7078,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000031]/RoastPanelSeats[ground]"
+}

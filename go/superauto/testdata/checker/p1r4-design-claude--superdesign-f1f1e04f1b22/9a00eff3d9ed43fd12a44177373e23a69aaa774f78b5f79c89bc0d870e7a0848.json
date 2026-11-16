@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Spec section 'Markdown converter' says inline order is (1) links, (2) emphasis (* and _; word-boundary rule only for _), (3) escape, and block rule turns lines starting with 1-6 '#'+space into headings; then says 'Anything else (lists, code, images, raw HTML) renders as escaped paragraph text.' Walk: '![Poster](/static/p.png)' -\u003e step 1 matches '[Poster](/static/p.png)' ('/' allowed) -\u003e '!\u003ca href=\"/static/p.png\"\u003ePoster\u003c/a\u003e'. '* A\\n* B' -\u003e one paragraph '* A * B' -\u003e step 2 pairs the stars -\u003e '\u003cem\u003e A \u003c/em\u003e B'. A fenced block with '# comment' lines -\u003e \u003ch1\u003e; inline code `a*b*c` -\u003e \u003cem\u003e. None is escaped text, so the sentence contradicts the algorithm, and Testing lists no 'anything else' case to catch it. Impact is low: all output stays within the permitted set (headings, paragraphs, links, emphasis; B5), text is escaped and URLs allowlisted, so no stated requirement or security property is violated; only the prose overpromises. Fix: reword to 'unsupported constructs are not given special rendering; the inline rules still apply to their text', or add exclusions plus tests. Claim is internal to the spec; CommonMark references are context only."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1694,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000003]/RoastPanelSeats[reproduce]"
+}

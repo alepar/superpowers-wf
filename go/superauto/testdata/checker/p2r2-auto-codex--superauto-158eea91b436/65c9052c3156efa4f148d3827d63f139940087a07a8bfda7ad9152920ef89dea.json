@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The gap is internal lifecycle ordering. B10 promises Ctrl-C exits cleanly \"at any time\" and restores cursor, alternate screen and modes. Concrete startup sequence permitted by the detailed contracts: (1) CLI validates arguments and calls Session acquisition (Session Lifecycle and walkthrough). (2) Acquisition has performed its first terminal mutation but has not returned success; partial setup is explicitly recognized in Main challenges and Lifecycle and input. (3) An interruption is requested at this point. Lifecycle and input installs the caller cleanup only \"Once initialized\"; Session Lifecycle likewise defers cleanup only \"after successful acquisition\". Its signal subscriptions have an owner but no installation ordering relative to acquisition, and its event pump starts after initialization. Thus neither an active interruption receiver nor a cleanup scope covering this interval is required by the detailed lifecycle. (4) The specified rollback path applies to an initialization failure returning from construction; no rule makes an interruption during construction cancel initialization and enter that path. Consequently the design does not establish restoration for this interruption interval, although B10 includes it. This is not a claim about an undocumented tcell or Go default: it is the missing startup-interruption transition and cleanup ownership in the specified state machine. The lifecycle tests separately cover Ctrl-C and initialization failure, so they need not exercise that transition. Close the gap by requiring interrupt capture and partial-resource cleanup ownership before the first terminal mutation, plus a partial-acquisition interruption test. Existing partial rollback ownership is useful but does not specify how the interruption reaches it."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 671,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000005]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,99 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "domain:cross-platform-cli",
+    "findings": [
+      {
+        "claim": "The spec's expectation that a run with stdin from /dev/null exits 0 with the not-a-terminal or \"cannot play here\" line is wrong on Unix, because tcell v2 does its terminal I/O on /dev/tty, not stdin, so Init succeeds under an interactive terminal or pty and the film plays.",
+        "location": "Lifecycle, input and exit, step 1 (\"/dev/null and Windows NUL are character devices and pass it, so the authoritative not-a-terminal signal is step 3's tcell failure\"); Testing \u003e CLI (\"the not-a-terminal path ... with stdin from /dev/null\"); Testing \u003e Terminal lifecycle (\"stdin from /dev/null print the 'cannot play here' or not-a-terminal line and exit 0 with no escape sequences\")",
+        "category": "domain:cross-platform-cli",
+        "external": true,
+        "evidence": "The spec admits that /dev/null passes the ModeCharDevice pre-check and relies on tcell failing. In tcell v2, tty_unix.go has `func NewDevTty() (Tty, error) { return NewDevTtyFromDev(\"/dev/tty\") }`, and the NewTerminfoScreenFromTty docs say \"If the passed in tty is nil, then a reasonable default (typically /dev/tty) is presumed\" (https://raw.githubusercontent.com/gdamore/tcell/v2.7.4/tty_unix.go, https://raw.githubusercontent.com/gdamore/tcell/v2.7.4/tscreen.go). Inside the `script` pty sweep, /dev/tty is the pty, so NewScreen/Init succeed whatever stdin is. The program then enters the alternate screen and plays, which breaks the stated \"exit 0 with no escape sequences\" expectation. On Windows, tcell's console backend opens the console device rather than stdin, so `\u003c NUL` probably plays too. That Windows part is likely but I have not verified it in source.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: with stdin=/dev/null in a real pty, does tcell v2 NewScreen+Init fail? Cheapest test: a 10-line Go program that calls tcell.NewScreen() and Init() and prints the error, run as `script -qec './probe \u003c /dev/null' /dev/null`. Kill criteria: if Init succeeds, either make the stdin ModeCharDevice check authoritative by using a real isatty check through tcell or the standard library, or drop the stdin-from-/dev/null expectation."
+      },
+      {
+        "claim": "The spec targets Windows but never addresses mintty-based shells (Git Bash, MSYS2, Cygwin). There stdin and stdout are pipes, so the step-1 ModeCharDevice check prints \"not a terminal\" and exits 0, and tcell does not support mintty anyway.",
+        "location": "Main challenges (\"the terminal lifecycle across Linux, macOS and Windows\"); Lifecycle step 1; Risks (\"Windows is not exercised in CI here; the design relies on tcell's documented Windows support\")",
+        "category": "domain:cross-platform-cli",
+        "external": true,
+        "evidence": "tcell's README says \"Windows console mode applications are supported. Unfortunately mintty and other cygwin style applications are not supported\" (https://github.com/gdamore/tcell/issues/133 and the README cited there). tcell's README-windows says \"we cannot recommend ConEmu or mintty\" (https://gdamore.github.io/tcell/README-windows.html). The GitHub CLI documents the same mintty problem, with workarounds of winpty, ConPTY or Windows Terminal (https://cli.github.com/manual/gh_help_mintty). Git Bash is a very common Windows shell for Go developers. The spec has no message or documented workaround, so these users get a silent \"not a terminal\" exit 0."
+      },
+      {
+        "claim": "The spec states no Windows version floor, yet tcell supports Windows only from Windows 10 version 1703, so the requirement baseline's \"cross-platform\" does not hold for older Windows.",
+        "location": "absent (Terminal library; Risks)",
+        "category": "domain:cross-platform-cli",
+        "external": true,
+        "evidence": "From https://gdamore.github.io/tcell/README-windows.html: \"Windows is supported starting from either Windows 10 version 1703 ... Windows 8 and earlier are not supported!\" The spec only says it \"relies on tcell's documented Windows support\" and never says what that support excludes.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec's guarantee that goldens \"cannot differ by a cell across architectures\" rests only on forcing float64 rounding against FMA fusion. Go's math package also has architecture-specific assembly for some functions, so cross-architecture identity depends on which math functions the scenes call.",
+        "location": "The opening crawl and its perspective math (\"an explicit conversion forces rounding, so goldens cannot differ by a cell across architectures. The same rule applies to the starfield projection, the value-noise thresholds and the Pell disc and beam geometry.\")",
+        "category": "domain:cross-platform-cli",
+        "external": true,
+        "evidence": "src/math has exp_amd64.s, exp_arm64.s, log_amd64.s (no arm64 counterpart), hypot_amd64.s, and many s390x-only assembly files (atan2_s390x.s, pow_s390x.s and others) (https://github.com/golang/go/tree/master/src/math). Assembly and pure-Go implementations are not guaranteed to round identically, so a value near a floor or threshold boundary could flip one cell between amd64 and arm64. The spec does not list the math functions used; it mentions sin weaving, angle-based beam glyphs and easing. Which of those, if any, are affected is unverified. The overclaim is the word \"cannot\".",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "On Unix the spec never deals with locale or charset: tcell v2 Init fails with ErrNoCharset for any locale charset it has no encoder for, and the spec routes that failure to \"cannot play here\" exit 0, even though the film is pure ASCII and could play.",
+        "location": "absent (Color and monochrome: \"Any other NewScreen or Init failure takes that same exit\")",
+        "category": "domain:cross-platform-cli",
+        "external": true,
+        "evidence": "tcell v2's getCharset reads LC_ALL, then LC_CTYPE, then LANG, and returns the suffix after the '.' (or US-ASCII for C/POSIX). Init then runs `if enc := GetEncoding(t.charset); enc != nil {...} ... return ErrNoCharset` (https://raw.githubusercontent.com/gdamore/tcell/v2.7.4/charset_unix.go, https://raw.githubusercontent.com/gdamore/tcell/v2.7.4/tscreen.go). Extra encodings such as ISO-8859-x only become available after the application registers the tcell encoding package. The spec does not say whether it calls encoding.Register(), so a user with a legacy 8-bit locale is told \"cannot play here\".",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec handles SIGINT, SIGTERM and SIGHUP but not SIGQUIT or job-control signals. An external SIGQUIT kills the process with a Go stack dump and no restore, and an external SIGTSTP stops it while the terminal is in raw mode on the alternate screen, with no re-init on SIGCONT.",
+        "location": "Lifecycle, input and exit, step 2 (\"signal.Notify for SIGINT, SIGTERM and SIGHUP\"); step 5 (\"No other input is acted on\")",
+        "category": "domain:cross-platform-cli",
+        "external": true,
+        "evidence": "From https://pkg.go.dev/os/signal: \"A SIGQUIT ... signal causes the program to exit with a stack dump\" and \"A SIGTSTP, SIGTTIN, or SIGTTOU signal gets the system default behavior\". In raw mode Ctrl-\\ and Ctrl-Z arrive as keys and are ignored per the spec, so the user cannot suspend. A `kill -QUIT` or `kill -TSTP` from another shell still leaves the terminal unrestored, which contradicts B11's \"restores the terminal\" intent for signal exits. After SIGCONT the wall-clock design jumps the film forward. That is consistent with B9, but nothing redraws or restores raw mode.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Lifecycle verification covers Linux only: the pty sweep relies on `script`, whose syntax differs between util-linux and BSD/macOS, Windows is explicitly unexercised, and macOS, a named target, appears nowhere in the test plan.",
+        "location": "Testing \u003e Terminal lifecycle (\"scripted runs under a pseudo-terminal (for example `script`)\"); Risks (\"Windows is not exercised in CI here\")",
+        "category": "domain:cross-platform-cli",
+        "external": true,
+        "evidence": "Main challenges names \"the terminal lifecycle across Linux, macOS and Windows\" as one of the three hard problems, yet every lifecycle check (exit codes 130/143/129, restore, TERM=dumb, panic-after-restore) runs only under a Linux-style `script` invocation. util-linux takes `script -qec CMD FILE`, while BSD/macOS takes `script -q FILE CMD`, so a sweep written for one fails on the other. The Windows paths (console-input resize, CTRL_CLOSE_EVENT mapped to SIGTERM, Ctrl-Break) have no verification at all.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec fixes tcell v2 and builds presenter and panic tests on `SimulationScreen`, but v3 is now tcell's current major version and removes SimulationScreen, and the spec neither pins a v2 release nor addresses v2's maintenance status.",
+        "location": "Terminal library (\"Recommended: tcell v2 ... It also ships SimulationScreen for presenter tests\"); Testing \u003e Presenter, Panic reporting, Restore",
+        "category": "domain:cross-platform-cli",
+        "external": true,
+        "evidence": "tcell's main go.mod is now `module github.com/gdamore/tcell/v3` with `go 1.26.0` (https://raw.githubusercontent.com/gdamore/tcell/main/go.mod). CHANGESv3 says SimulationScreen \"was never part of the public Tcell API\" and is replaced by non-public MockScreen/MockTerm, and that PollEvent was removed (https://gdamore.github.io/tcell/CHANGESv3.html). Choosing v2 is coherent, but whether v2 still receives fixes (Windows console, terminfo) is unverified, and the spec gives no version pin. The test plan also leans on `sim.FiniCount()`, an API whose existence in v2 SimulationScreen the spec does not establish (it hedges with \"or a restored flag\").",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Every terminal-setup failure (unknown terminfo, ErrNoCharset, mintty, TERM=dumb, any NewScreen/Init error) exits 0, so wrappers and scripts cannot tell \"played\" from \"could not play\".",
+        "location": "Color and monochrome (\"exits 0, the same path as not-a-terminal\"; \"Any other NewScreen or Init failure takes that same exit\"); Lifecycle step 3",
+        "category": "domain:cross-platform-cli",
+        "external": false,
+        "evidence": "Per the spec, exit 0 means film end, key quit, not-a-terminal, and every tcell creation or Init failure, with only a stderr line to tell them apart. Neither the human request nor B11 asks for exit 0 on failure, and it hides platform-specific breakage (see the mintty and charset findings) from CI and scripts.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The `.gitattributes` check is described as possibly a unit test that shells out to `git check-attr`, which makes `go test ./...` depend on a git binary and a git checkout, so it fails in exported source trees, module-cache builds or minimal Windows CI images.",
+        "location": "Testing \u003e Golden frames (\"A test (or the integration sweep) checks it with `git check-attr text` on a golden file, expecting `unset`.\")",
+        "category": "domain:cross-platform-cli",
+        "external": false,
+        "evidence": "The Testing section opens with \"`go test ./...` with no TTY and no network\", but if the check lives in `go test` it also needs git on PATH and a .git directory. The spec leaves the choice open (\"A test (or the integration sweep)\"), so this hazard exists only if the unit-test option is chosen.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Terminal restore after a real SIGHUP (terminal window closed) is assumed to work and to be safe, but the planned test sends SIGHUP to a process whose pty is still alive, so the real hangup path is never exercised.",
+        "location": "Lifecycle step 6 (restore, then print to stderr, then exit 129); Testing \u003e Terminal lifecycle (\"SIGHUP exit ... 129 and leave the terminal restored\")",
+        "category": "domain:cross-platform-cli",
+        "external": true,
+        "evidence": "From https://pkg.go.dev/os/signal: \"the SIGHUP signal is sent when a program loses its controlling terminal.\" On a real hangup, Fini's writes and any stderr output go to a dead tty. The spec does not say whether tcell Fini returns promptly or whether output errors there are ignored. This part is speculative: I found no evidence that tcell v2 Fini hangs, only that the path is untested and unspecified.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6008,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastExtraScouts[domain:cross-platform-cli]"
+}

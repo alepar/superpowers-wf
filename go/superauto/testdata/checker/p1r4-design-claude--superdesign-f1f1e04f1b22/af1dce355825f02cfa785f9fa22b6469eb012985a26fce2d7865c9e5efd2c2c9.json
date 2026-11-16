@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Premises about the spec hold (double-submit cookie, no Secure, Path=/contact, HMAC rejected, B16 allows 'a per-session or double-submit token'). OWASP page fetched (https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html) does say the naive pattern is 'bypassable by an attacker who can write cookies on the target domain'. But the finding is not material: the spec's own 'no added protection' claim holds here, since OWASP itself says 'Simply signing tokens without session binding provides minimal protection', and this site has no sessions or authentication (out of scope per B17). The only thing CSRF protects is an anonymous contact form that any attacker can POST to directly; a cookie-injection bypass gains nothing beyond what a direct POST already allows. Cookie injection needs a sibling subdomain or network attacker, a deployment matter the finding concedes is out of scope. The spec meets B16 as written; this is an imagined stricter threat model."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1012,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000009]/RoastPanelSeats[ground]"
+}

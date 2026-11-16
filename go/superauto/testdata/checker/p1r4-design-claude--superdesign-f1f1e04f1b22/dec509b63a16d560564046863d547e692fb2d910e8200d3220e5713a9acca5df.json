@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises verified. Spec line 92 states go.mod is `go 1.22`; lines 221-223 say Cache-Control public,max-age=31536000,immutable is set just before delegating to http.FileServerFS after only the fs.Stat/trailing-slash checks, and nothing clears it on delegate error paths (searched spec for Range, 416, godebug, ServeContent: no hits). External: fetched https://go.dev/doc/go1.23 : 'ServeContent, ServeFile, and ServeFileFS now remove the Cache-Control, Content-Encoding, Etag, and Last-Modified headers when serving an error ... may be restored by setting GODEBUG=httpservecontentkeepheaders=1.' Local go1.26 GOROOT: internal/godebugs/table.go has {Name: \"httpservecontentkeepheaders\", Package: \"net/http\", Changed: 23, Old: \"1\"}, so a main module at go 1.22 gets the old keep-headers behaviour. net/http/fs.go serveContent calls serveError(..., StatusRequestedRangeNotSatisfiable) at lines 334 and 360, and FileServerFS reaches serveContent, so a bad Range request on /static/site.css returns 416 still carrying the one-year immutable header. Real but low impact: needs a malformed Range request and a cache willing to store the 416; contradicts the spec's 'no error is long-cached' intent only narrowly. Cheap fix: bump go.mod to 1.23+ or set the header via a wrapper that deletes it on non-200/206/304 status."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 795,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000005]/RoastPanelSeats[ground]"
+}

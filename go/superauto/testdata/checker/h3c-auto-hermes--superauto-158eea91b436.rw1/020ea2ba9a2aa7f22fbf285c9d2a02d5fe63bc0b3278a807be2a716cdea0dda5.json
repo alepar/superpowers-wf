@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "All premises of the finding are factually correct \u2014 the CI smoke test (--seek 0:10 --fps 1 --duration-scale 0.01) does immediately hit t=10 \u2265 DURATION=3 on the first iteration, render the final frame, and exit, never reaching the normal frame loop's render(t,w,h), present(), sleep_until, n computation, input checking, resize polling, or frame-dropping logic. The test only asserts exit code 0 and terminal restoration per spec line 436. However, the finding is NOT material against the spec's stated requirements and scope. The spec's Testing strategy (\u00a7Testing strategy) has five layers: (1) timeline unit tests exercise scene_at logic, (2) golden-frame tests exercise scene rendering at 10-20 fixed times across all scenes, (3) the fake-clock run exercises the full frame loop including frame-dropping logic, (4) byte-stream tests exercise ANSI output. These four layers (spec lines 404-431) already comprehensively cover scene_at, the rendering pipeline, and frame scheduling \u2014 meeting requirement B6. The CI test (\u00a75, line 432-437) is explicitly a 'Smoke test' whose stated purpose is to verify the binary builds, parses flags, and exits cleanly in a TTY-less CI environment; the spec never claims it exercises the core pipeline. An implementer reading the spec would expect CI rendering regression coverage from the golden-frame and fake-clock tests (which run via `go test ./...` in CI), not from the smoke test. A behavior the spec explicitly structures as a minimal sanity check while providing deeper coverage elsewhere is not a gap requiring remedy."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 3039,
+  "Instance": "Design#1/DesignRoast#3/RoastJudges[f000000008]/RoastPanelSeats[ground]"
+}

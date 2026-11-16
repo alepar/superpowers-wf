@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Internal/structural, verified against the spec text. (1) Canvas section lists helpers Put/Text/CenterText/Sprite taking only fg; only Fill(bg) takes a background. Cell is {Ch; FG, BG RGB; Bold} and 'Set == false means terminal default'. (2) The Background paragraph says 'scenes write cells with that black background' and 'Fades from black and the closing black are therefore black on light-themed terminals too', but no helper can take a BG and the spec never states helpers preserve the cell's existing BG (vs. building Cell{Ch,FG}, which resets BG to unset/terminal default). Scenes' flash 'inverse background' (crawl/chase) also has no stated API. (3) Tests: String() dumps glyphs only; Canvas section (and the design-notes line near the end) promise 'colors are asserted by targeted unit tests', yet the Testing section bullets (Timeline, Crawl math, Golden, Determinism, Resize, Player, Presenter, CLI, Restore, Real-clock, Terminal lifecycle, Full runtime) contain no color/BG assertion; Presenter test only checks cell-for-cell copy and mono default styles. Failure story: implementer writes Put as Cell{Ch:ch,FG:fg}; every glyph cell has BG unset; on a light-themed terminal in color mode each glyph shows a light block on the black field, contradicting the stated requirement that the film never relies on terminal default background; all listed tests pass. Impact limited to color mode on non-black-default terminals; fix is one sentence ('helpers set Ch/FG and leave BG unchanged') plus one test asserting BG.Set==true on every cell of a rendered color frame."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1586,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000004]/RoastPanelSeats[reproduce]"
+}

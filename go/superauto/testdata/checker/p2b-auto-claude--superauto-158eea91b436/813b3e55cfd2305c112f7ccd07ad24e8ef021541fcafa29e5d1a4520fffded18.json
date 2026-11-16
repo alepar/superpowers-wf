@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal premises hold: searching the spec for mintty, Git Bash, MSYS, Cygwin, winpty, ConPTY and Windows finds no mention of the mintty case. Lifecycle step 1 (os.File.Stat lacks ModeCharDevice -\u003e 'lanternfall: not a terminal, nothing to play', exit 0) and Risks ('Windows is not exercised in CI here; the design relies on tcell's documented Windows support') are quoted accurately. External premises grounded: https://github.com/gdamore/tcell/issues/133 - maintainer gdamore declined mintty support ('I'm distinctly not interested in building a substantial amount of code just for mintty'), said 'You can work around this with winpty, which adds the missing semantics to mintty', and in Jan 2021 added 'Latest mintty seems to Just Work. It doesn't support mouse interaction'. https://github.com/gdamore/tcell/blob/main/README-windows.md - 'we cannot recommend ConEmu or mintty'. Web search (pino-pretty #305, orhun.nl, willi.am) confirms Git Bash mintty gives native Windows programs pipes unless winpty or Git for Windows pseudo-console (MSYS=enable_pcon) is used, so a Go FileInfo.Mode() there is a named pipe, not ModeCharDevice, and the fast-path check rejects it. Caveats that cut severity: the exit is not silent (a stderr message is printed); newer Git for Windows/mintty with pcon may pass; the real Windows console path (cmd, PowerShell, Windows Terminal) is supported; the spec already concedes Windows is untested in CI. The gap is an undocumented limitation against the cross-platform requirement, fixable with a README/usage note (use Windows Terminal/PowerShell/cmd or winpty) and a hint in the not-a-terminal message. Not a design flaw."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6514,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000009]/RoastPanelSeats[ground]"
+}

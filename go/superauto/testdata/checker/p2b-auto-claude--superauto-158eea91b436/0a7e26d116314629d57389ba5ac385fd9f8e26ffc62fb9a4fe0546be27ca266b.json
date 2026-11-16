@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Premises verified at head 5e698ce. main.go run() ends with sess.Restore(); \u003c-sess.EventsDone(); select{case \u003c-quit.Done(): return exitFor(quit.Reason())}, and exitFor writes 'panic: %v\\n\\n%s' to stderr. design.md:480-485 says the forwarded panic is printed 'to stderr on the restored terminal'; design.md:547-549 promises 'a test-only panic hook prints its trace after restore'. TestRunMainReportsEventGoroutinePanic (main_panic_test.go:91-122) asserts only code!=0, elapsed\u003c3s, FiniCount()==1 after run returns, and stderr content (stderr is a plain bytes.Buffer with no restore-state snapshot at write time). TestRunWaitsForEventsDoneAndReportsLatePanic (main_test.go:206-227) only covers a panic raised during Restore and logs no print time. So neither orders restore before print; a defer-based restore after the print would still pass. The gap is real and tied to a spec-promised check; impact is test-only (regression guard), hence Should-fix rather than Blocking. Not pre-existing (the ordering and tests are new in this change). Not linter territory. I did not re-run the mutation but the test code read confirms the finding's account."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 5778,
+  "Instance": "RoastCode#2/RoastJudges[f000000002]/RoastPanelSeats[ground]"
+}

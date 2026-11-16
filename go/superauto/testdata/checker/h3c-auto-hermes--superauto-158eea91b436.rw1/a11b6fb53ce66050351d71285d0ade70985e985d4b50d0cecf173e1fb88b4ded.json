@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Premises verified: (1) The spec indeed does not specify the --duration output format \u2014 line 45 says '--duration prints the runtime and exits', line 129 says 'prints this and exits', line 361 says 'Print total runtime and exit'. None specify the exact format (plain number, human-readable string, etc.). Searched entire spec for synonyms (format, output, seconds, stdout, parse). (2) B5 indeed claims 'these make it testable' (line 46). However, the finding is not material against the spec's stated requirements and scope. The spec's testing strategy (lines 383-421) achieves testability through Go-level tests \u2014 timeline unit tests, golden frames, fake-clock injection, byte-stream tests, and a CI smoke test using --seek/--fps/--duration-scale \u2014 none of which parse --duration output. The design-level description 'prints the runtime' is appropriate for this spec phase; specifying the exact machine-readable format is an implementation detail for the dev phase. A reasonable implementation will naturally print a simple value (e.g., just the float). The cited clig.dev quote 'Keep stdout clean enough to pipe into another program' was not found as verbatim text on clig.dev \u2014 the closest principles are 'Human-readable output is paramount' and 'Have machine-readable output where it does not impact usability.' The tool's testability is not compromised."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2027,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000032]/RoastPanelSeats[ground]"
+}

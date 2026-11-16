@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The whole spec assigns RenderFn ownership of \"what appears on screen ... the colour, glyph, and position of every cell\" and defines Buffer coordinates via get/set(x,y). Concrete case: a valid 10x10 frame changes only (1,1) to A and (7,4) to B, with identical colours. Integration step 6 produces changed runs, but step 7 serializes only colormode.sgr(cell.fg,cell.bg) and cell.ch; step 9 accepts only byte_buf. The walk-through repeats \"builds SGR+glyph bytes per changed run\" then Output.flush(bytes). No run origin is specified, no positioning is serialized, and no component is assigned cursor placement. Thus moving those two changed cells to other coordinates produces the same specified byte stream despite requiring different output positions: Output cannot recover the positions discarded before flush. This contradicts the stated ownership of on-screen position, rather than requiring a stricter rendering guarantee. External premise verified by fetching https://invisible-island.net/xterm/ctlseqs/ctlseqs.html: \"CSI Pm m Character Attributes (SGR)\" versus \"Cursor Position [row;column]\" for CSI Ps ; Ps H. SGR does not supply the missing positioning operation. The tcell follow-on discusses conversion/storage decisions, not an accepted omission of cursor placement or an alternative position-bearing flush contract. This is a material integration omission, although Buffer and RenderFn can still be implemented independently; specify run origins and the output builder responsibility to position each run (or delegate the entire positioned output operation)."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 415,
+  "Instance": "Roast#1/RoastJudges[f000000005]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Load-bearing premise fails. The spec pins tcell v2 (github.com/gdamore/tcell/v2). Fetched https://raw.githubusercontent.com/gdamore/tcell/v2.8.1/terminfo/terminfo.go: LookupTerminfo returns ErrTermNotFound immediately for an empty name (`if name == \"\" { // else on windows: index out of bounds`), and v2.8.1 tscreen.go NewTerminfoScreenFromTtyTerminfo calls LookupTerminfo(os.Getenv(\"TERM\")) with no xterm fallback for empty/unset TERM, returning the error. So the spec's claim (empty TERM has no terminfo entry, tcell fails) holds for v2. The 'assume XTerm-like' package-doc sentence is stale or applies to the newer main branch, which I also fetched (tscreen.go on main has no ErrTermNotFound and falls back to env-based color guess); that is not the pinned v2 line. Also the spec already hedges: the first implementation task verifies tcell accepts the vt100 override, with ansi as fallback, and forcing mono on empty TERM is harmless even if tcell would have coped. Not material."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1089,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000016]/RoastPanelSeats[ground]"
+}

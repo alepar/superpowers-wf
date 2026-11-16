@@ -1,0 +1,34 @@
+{
+  "State": "super-roast/RoastDedupe",
+  "Output": {
+    "groups": [
+      {
+        "ids": [
+          0,
+          2
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 1,
+        "mergedClaim": "No test depends on main reading quit.Panic() only after \u003c-sess.EventsDone(): the new panic-slot tests record the panic before Restore, and the only restore-window test still forwards the panic with quit.Request(ReasonPanic) instead of RecordPanic, so moving the panic-slot check above the EventsDone wait passes the whole suite although it loses a panic recorded during the restore window after a key or signal quit already won."
+      },
+      {
+        "ids": [
+          1
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 2
+      },
+      {
+        "ids": [
+          3
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 3
+      }
+    ],
+    "notes": "Findings 0 and 2 cite different files (main.go:191-195 and main_panic_test.go:150-176) but state the same root claim, the same mutation and the same missing regression guard, so they are merged. Finding 1 is comment drift only. Finding 3 is Windows-only source risk, not observed."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 7534,
+  "Instance": "RoastCode#3"
+}

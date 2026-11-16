@@ -1,0 +1,15 @@
+{
+  "State": "super-design/super-roast/RoastTriage",
+  "Output": {
+    "lanes": [],
+    "domains": [
+      "terminal-rendering",
+      "realtime",
+      "cross-platform"
+    ],
+    "notes": "Design mode: spec for lanternfall Go CLI terminal film. Terminal-rendering for tcell/ANSI/resize/color failure modes. Realtime for 24fps deadline-scheduled frame loop with frame-dropping. Cross-platform for Windows vs Linux/macOS terminal and signal handling differences."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2733,
+  "Instance": "Design#1/DesignRoast#3"
+}

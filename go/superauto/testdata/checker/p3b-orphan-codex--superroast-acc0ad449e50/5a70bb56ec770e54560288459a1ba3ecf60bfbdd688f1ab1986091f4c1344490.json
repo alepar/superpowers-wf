@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Read the whole spec. Buffer/Cell are assigned to lanternfall/render; its stated seam serves Player, and the output pipeline reads Cell.fg/bg directly (Key abstractions explicitly says no intervening method call). The documented methods new/resize/get/set/fill/clear and fields ch/fg/bg are lowercase throughout. Searching export/public/accessor/package/visibility reveals pub and Territory.export suggestions, but no Go export mapping or exported accessors. The fetched official Go specification (https://go.dev/ref/spec#Exported_identifiers) requires that 'the first character of the identifier\u2019s name is a Unicode uppercase letter' for export, including fields and methods; its keyword list contains no pub. Consequently the documented Go API cannot serve its external consumers as named. This is a significant seam-contract correction before implementation: define exported constructors/methods and fields or accessors (and dimensions for Player's size check). The sketches' broader pseudocode syntax does not specify how this public/private contract is translated."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 438,
+  "Instance": "Roast#1/RoastJudges[f000000007]/RoastPanelSeats[ground]"
+}

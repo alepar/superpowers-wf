@@ -1,0 +1,112 @@
+{
+  "State": "super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "yagni",
+    "findings": [
+      {
+        "claim": "The duplicate-slug load error is dead code: the slug is the filename, the slug regex admits only lowercase, and one directory cannot hold two identical filenames, so no input can trigger it.",
+        "location": "Decision points \u003e Event file format: \"Unknown keys and a duplicate slug are load errors.\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "\"Each file is `content/events/\u003cslug\u003e.md`. The slug must match `^[a-z0-9]+(-[a-z0-9]+)*$`, and a non-matching filename is a load error.\" Load reads `dir/*.md` from a single directory. Filenames in one directory are unique, and the regex rules out case-variant collisions such as Foo.md and foo.md. The duplicate check therefore guards a state that cannot be reached, yet the spec still lists it as a load rule.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The event-detail handler's separate slug-pattern check is redundant, because Catalog.Get already misses for any slug that fails the pattern; Load rejects such files, so none is ever in the catalog.",
+        "location": "Pages: \"An unknown slug, an empty slug and a slug failing the pattern all render the site 404.\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "Event file format: a non-matching filename is a load error, so every catalog key matches the pattern. The handler calls `Catalog.Get` (walk-through), and a miss already renders the 404. Listing the pattern failure as its own case adds a second validation path with no change in behaviour. The empty slug also cannot reach this handler, because `GET /events/{slug}` does not match an empty segment and the request falls to the catch-all 404.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The static handler's explicit `..` rejection duplicates checks that fs.FS already performs: `fs.Sub`/`Open` reject any name that is not a valid path, and that rejection already lands on the 404 branch.",
+        "location": "Static files and cache busting: \"cleans the path with `path.Clean`, rejecting `..`. It looks the file up in `fs.Sub(Files, \"static\")`.\"",
+        "category": "yagni",
+        "external": true,
+        "evidence": "https://pkg.go.dev/io/fs#ValidPath says path names passed to Open must not contain `.` or `..` elements and Open must reject them with ErrInvalid; https://pkg.go.dev/net/http#ServeMux says the mux already cleans `..` elements and redirects. A failed Open already maps to the site 404 in the spec, so a hand-written `..` rejection adds code and a test surface with no new protection."
+      },
+      {
+        "claim": "The 64 KiB MaxBytesReader together with dedicated 400 and 413 error pages is unrequested scope, and it adds two error statuses, two catalog entries and two untested response paths.",
+        "location": "Contact form \u003e Body limit; error.html \"used for 400, 403, 404, 413 and 500\"; Error-page catalog",
+        "category": "yagni",
+        "external": false,
+        "evidence": "B8-B10 and B19 mention only validation, success, 404 and 500. Nothing asks for 400 or 413. The spec's Testing section has no test for the 413 or 400 paths, so the extra branches are designed but never verified. A plain body limit that falls through to the existing validation or error path would cover the same risk with fewer special cases.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The `-data` flag is configurability nobody asked for; the requirement names only `-addr`.",
+        "location": "Units and interfaces \u003e cmd/harbor: \"the flags are `-addr` (default `:8080`) and `-data` (default `data`)\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "B10 fixes the path as `data/messages.jsonl`, and B18 names only `-addr`. Tests inject `Config.DataDir` directly through `site.New`, so the flag serves no test either. It is a user-facing knob with no requirement behind it.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Panic recovery deletes `Cache-Control` and `Location` headers to handle a hypothetical handler that sets them and then panics; no handler in the design does that, and the same section calls the unbuffered case \"practically unreachable\".",
+        "location": "Middleware \u003e recoverPanic: \"deletes any `Cache-Control` and `Location` header the handler may have set\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "Only the static handler sets Cache-Control, and only `http.Redirect` on contact success sets Location. Both do so just before writing, with nothing that can panic in between. The header scrubbing defends a scenario the design itself does not produce, and the cleanup list is open-ended (why not Content-Type, Set-Cookie or Content-Length?). It is speculative hardening with no requirement or test behind it.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Two instances of the same tracking writer in one chain (one in accessLog, one in recoverPanic) is extra machinery: the outer recorder already knows whether the response started, and the inner one exists only to avoid passing that state down.",
+        "location": "Key abstractions \u003e Middleware chain: \"`accessLog` and `recoverPanic` each wrap the `ResponseWriter` in one shared small type ... Use one type with two instances\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "Each request gets two nested wrapper allocations and two layers to keep correct (for example Flush or Unwrap passthrough). Recovery could check the outer writer through a type assertion, or the two middlewares could be merged, since the spec fixes their order in exactly one place (`wrap`). The spec gives no reason for keeping them separate beyond the separate decorators.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Four internal packages plus a root embed package, each with a Key-abstractions charter, is a heavy decomposition for a four-page site whose spec says \"The page handlers are simple\".",
+        "location": "Architecture \u003e Layout (internal/markdown, internal/events, internal/contact, internal/site, root harbor); Key abstractions; Digest",
+        "category": "yagni",
+        "external": false,
+        "evidence": "Main challenges: \"The page handlers are simple.\" Even so, the design defines eleven named abstractions, each with Owns/Hides/Must-not/Relationships/Lifecycle/Errors, plus a Digest that repeats them. `contact` alone splits into Form, Normalize, Validate and Store for a three-field form. The only package that clearly earns isolation is `markdown`, the trust boundary. The other boundaries add exported surface (for example `Normalize` as its own exported function, used only right before `Validate`) without a stated second consumer.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Part of the design is justified by speculative future changes (a \"Books\" section, a 429 status, swapping to os.DirFS) that no requirement mentions.",
+        "location": "Key abstractions \u003e Walk-through \"Future change: adding a 'Books' section ... A new error status (say 429) is one catalog entry\"; Embedded files: \"The `fs.FS` seam keeps that switch to one line if anyone ever wants it.\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "B17 rules out admin UI and deployment config, and nothing anticipates new sections or rate limiting (the spec itself lists rate limiting as out of scope, yet uses a 429 status as its example of extensibility). Using hypothetical extensions as the yardstick for the error-page catalog table and the route and template structure is speculative generality. Those structures should be justified by present needs alone.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The CSRF token-format check (reuse the cookie only if it is exactly 43 base64url characters) is extra validation with no security payoff, because the POST check compares cookie and field in constant time whatever their format.",
+        "location": "CSRF: \"reuses the `harbor_csrf` cookie when it holds a well-formed token, meaning 43 base64url characters\"; Key abstractions \u003e csrf \"Owns: ... token format validation\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "In double-submit, the security property comes only from the attacker being unable to read or set the victim's cookie, not from the token's shape. A malformed cookie fails or passes the equality check the same way under either policy. The format rule adds a code path and a test case that do not change what an attacker can do. The one marginal benefit, regenerating a cookie that was corrupted, is not argued in the spec.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Supporting both `*em*` and `_em_`, plus h1 to h6, goes beyond the minimal subset the requirement allows (\"headings, paragraphs, links, emphasis only; a small converter is fine\") and adds parser cases and tests.",
+        "location": "Markdown subset: \"The spans are `**strong**`, `*em*`, `_em_` and `[text](url)`\"; \"A line matching `^#{1,6} ` is an ATX heading\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "B5 asks for emphasis and headings, with a small converter. Two emphasis delimiters double the marker-matching logic (each has its own unmatched-marker and nesting cases) for sample content that the project writes itself. The spec does not show that any sample event needs `_em_` or headings beyond h2 or h3. This part is speculative: it depends on the sample content not yet written."
+      },
+      {
+        "claim": "A content-hash stylesheet version (SHA-256 at startup, with a test asserting it) is more machinery than B12 needs, since B12 explicitly accepts a version query string and the stylesheet is embedded at build time.",
+        "location": "Static files and cache busting: \"computes its SHA-256 and keeps the first 12 hex characters as `CSSVersion`\"; Testing: \"the layout's `?v=` value equals the hash of the stylesheet\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "B12: \"a content-hash or version query string\". The hash is cheap and self-maintaining. A constant version does need a manual bump on every CSS change, so this is a tradeoff rather than pure excess. The finding is limited to this: the spec does not weigh the simpler option the requirement offers, and it adds a startup failure mode (\"hashes the stylesheet ... Any failure is returned as an error\") plus a dedicated test."
+      },
+      {
+        "claim": "The spec repeats its own decisions in several places (Key decisions, Decision points, Key abstractions, the Digest, and \"Per spec \u00a7...\" restatements), which costs maintenance: each change has to be applied in three or four places or the copies drift.",
+        "location": "Key abstractions through Digest; \"Per spec \u00a7Routes ...\" and \"Per spec \u00a7Units and interfaces ...\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "The 405-to-404 trade appears in Routes and again under \"Per spec \u00a7Routes\". The purpose of `wrap` appears in Units and again under \"Per spec \u00a7Units\". Each abstraction's rules appear in its section, in Key abstractions and again in the Digest. For a design of this size, the repetition is documentation ceremony rather than added information.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 71,
+  "Instance": "Roast#1/RoastCoreScouts[yagni]"
+}

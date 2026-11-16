@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The textual observation is correct: spec lines 269-272 define zFar so the last line N-1 crosses the cutoff at local 42 s, line 279 defines b(y) as a function of row only, and line 304 tests 'from 42 s to 44 s brightness falls to 0'. From 42 s every source line is at z\u003ezFar and blank, so the canvas is already black and the 'fade' sentence in 271 has no time-dependent mechanism. But the demonstration does not reach a stated requirement. B4 (line 58) requires lines to 'narrow and fade as they go', which b(y) fully delivers per row (1 at bottom, 0 at zFar, tested at line 290). The 42-44 s window is simply black either way, which is the intended end state; an implementer cannot produce a wrong film from this, and the test is trivially true rather than unimplementable. Result: a wording inconsistency/vacuous test clause, at most a Nit, not a gap against any requirement, contract or scope."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3891,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000005]/RoastPanelSeats[reproduce]"
+}

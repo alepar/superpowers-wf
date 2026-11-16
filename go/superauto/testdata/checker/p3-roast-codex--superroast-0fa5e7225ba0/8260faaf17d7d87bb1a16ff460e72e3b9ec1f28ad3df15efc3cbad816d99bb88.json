@@ -1,0 +1,50 @@
+{
+  "State": "super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "findings": [
+      {
+        "claim": "The middleware cannot meet the literal security-header and access-log guarantees for HTTP requests rejected by net/http before handler dispatch.",
+        "location": "Requirement baseline B13/B14; Security headers middleware; Access log middleware; Testing",
+        "category": "domain:http-server",
+        "external": true,
+        "evidence": "B13 requires headers on 'every response'; B14 requires one access-log line per request. The design puts both exclusively around srv.Handler(), and tests handlers through httptest. Go's server parses requests before invoking that handler; malformed requests and oversized headers can receive server-generated 400/431 responses directly on the connection, bypassing these middleware. Official implementation: https://go.dev/src/net/http/server.go (readRequest error handling writes 400/431 directly before serverHandler.ServeHTTP). The spec needs an explicit boundary for these guarantees and a real-listener test of that boundary.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The server leaves contact request-body reads without a deadline, so a client can retain a connection and parsing goroutine indefinitely by stopping mid-body.",
+        "location": "Configuration and startup; Contact form validation",
+        "category": "domain:http-server",
+        "external": true,
+        "evidence": "Startup specifies only 'http.Server{ReadHeaderTimeout: 10s}'; contact parsing uses MaxBytesReader then ParseForm, with no body deadline. Go documents that the header deadline resets after headers and zero ReadTimeout means no body timeout: https://pkg.go.dev/net/http#Server. A declared small body that never finishes remains below 64 KiB while blocking parsing; a byte cap does not bound elapsed time.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "ParseForm does not reject unsupported Content-Types, so the specified 400 response for a bad Content-Type is not implemented by the proposed parsing rule.",
+        "location": "Contact form validation; contact package Errors",
+        "category": "domain:http-server",
+        "external": true,
+        "evidence": "The spec relies on r.ParseForm() errors to render 'a bad Content-Type' as 400 before CSRF. Go documents that for non-application/x-www-form-urlencoded content, ParseForm leaves the body unread and PostForm empty; a syntactically valid unsupported type such as text/plain need not error: https://pkg.go.dev/net/http#Request.ParseForm. Without an explicit media-type check, such requests proceed to CSRF/validation instead of the promised 400.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Template-only buffering cannot satisfy the requirement that a panic in any handler returns the site's 500 page after that handler has committed a response.",
+        "location": "Requirement baseline B15; Rendering and buffering; Panic recovery; statusRecorder",
+        "category": "domain:http-server",
+        "external": false,
+        "evidence": "B15 promises 'A panic in any handler yields the site's 500 page'. Recovery explicitly 'only logs' after bytes were written, while statusRecorder 'Must not: buffer bodies'. render buffers template execution only, then writes status and body before returning to its caller; serveStatic and redirects also write directly. A handler that writes or calls render and then panics follows the documented no-500 branch. The sole panic test does not specify a panic after a write, leaving the universal guarantee untested.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Re-panicking http.ErrAbortHandler skips the access-log statement and therefore violates the one-access-line-per-request contract on that path.",
+        "location": "Panic recovery; Access log middleware",
+        "category": "domain:http-server",
+        "external": false,
+        "evidence": "Recovery explicitly re-panics http.ErrAbortHandler. Access logging is specified as 'runs the chain, and then writes one line', without deferred logging. Unwinding through accessLog skips the statement following next.ServeHTTP, so this documented exception produces no application access line despite B14. The spec needs either deferred recording with an explicit aborted-request outcome or a stated exception to the access-log contract.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 125,
+  "Instance": "Roast#1/RoastExtraScouts[domain:http-server]"
+}

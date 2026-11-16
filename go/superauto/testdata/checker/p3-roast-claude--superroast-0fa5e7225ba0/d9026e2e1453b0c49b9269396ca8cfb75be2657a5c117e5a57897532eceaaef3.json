@@ -1,0 +1,123 @@
+{
+  "State": "super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "feasibility",
+    "findings": [
+      {
+        "claim": "The spec says every response carries the security headers and every request gets an access-log line, but net/http writes some error responses itself before any Handler runs, so those responses carry no CSP/nosniff/Referrer-Policy headers and produce no access-log line. The middleware design cannot meet B13/B14 for them.",
+        "location": "Security headers middleware (\"Since it runs before the router and before recovery, every response carries them\"); Main challenges (\"'Every response' includes ... so headers and logging must sit in middleware outside the router\"); B13, B14",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "The spec claims middleware outside the router covers 'every response'. In Go's net/http (checked in go1.26.0 src/net/http/server.go, conn.serve, around lines 2004-2039), when readRequest fails the server writes the response straight to the connection: fmt.Fprintf(c.rwc, \"HTTP/1.1 \"+publicErr+errorHeaders+publicErr) for '431 Request Header Fields Too Large', '400 Bad Request' and statusError responses, and it writes a 501 for an unsupported Transfer-Encoding. errorHeaders is only \"Content-Type: text/plain; charset=utf-8\\r\\nConnection: close\". Handler.ServeHTTP is never called on these paths, so neither securityHeaders nor accessLog runs. Upstream source: https://github.com/golang/go/blob/master/src/net/http/server.go. Either the spec scopes B13/B14 to handler-produced responses or it says plainly that this is a residual gap. The tests (headers on /, a static file, a 404 and the 303) never exercise these paths.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The access-log middleware is described as running the chain and then writing the line, and recoverPanics re-panics http.ErrAbortHandler. Unless the log line is written in a defer, a request that aborts with ErrAbortHandler (or panics in any way outside recoverPanics) produces no access-log line, which breaks the 'one access-log line per request' guarantee.",
+        "location": "Access log middleware (\"runs the chain, and then writes one line\"); Panic recovery (\"http.ErrAbortHandler is re-panicked\")",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "Access log: 'wraps the ResponseWriter in a recorder ..., runs the chain, and then writes one line'. Panic recovery: '`http.ErrAbortHandler` is re-panicked so `net/http` keeps its intended abort semantics.' The re-panic unwinds through accessLog. Code that writes the line after next.ServeHTTP returns never reaches that point. The spec does not require a deferred log write, and no test covers this path. Also, re-panicking drops the connection, which is an exception to B15's 'not a dropped connection' that the spec does not mark as a deliberate trade.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec says 'a bad Content-Type' on POST /contact gets a 400 from r.ParseForm, but ParseForm returns an error only for an unparsable media type. A missing Content-Type, text/plain or multipart/form-data parses with no error and empty PostForm, so those requests fall through to the CSRF check and get 403, not 400.",
+        "location": "Contact form validation (\"any parse error (an oversized body, malformed encoding, a bad Content-Type) gets a 400\"); contact package Errors (\"a bad Content-Type ... is rendered by the handler as 400\")",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "go1.26.0 src/net/http/request.go parsePostForm: an empty ct becomes \"application/octet-stream\"; err comes only from mime.ParseMediaType(ct) or from reading/ParseQuery inside the 'application/x-www-form-urlencoded' case. The 'multipart/form-data' case is a no-op ('handled by ParseMultipartForm'), and every other well-formed type matches no case, so no error is returned. A syntactically valid but wrong Content-Type therefore does not hit the 400 branch. The design still behaves safely (403), but a test or implementer relying on the stated 400 mapping for 'a bad Content-Type' will fail. Source: https://github.com/golang/go/blob/master/src/net/http/request.go",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The panic-recovery test needs a test-only panicking route mounted on the same middleware chain, but the spec gives no seam for adding a route: the mux and chain are built inside site.New/Server.Handler(), and Server is declared immutable after construction.",
+        "location": "Key decisions (\"Tests live in `package site` so they can mount a deliberately panicking route on the same middleware chain\"); Key abstractions site.Server (\"immutable after construction\"; route patterns and middleware order are hidden); Testing",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "Being in package site gives access to unexported fields, but the spec never says where the mux lives (a Server field? local to Handler()?) or whether Handler() wraps a mux the test can still register on. 'Lifecycle: created once by site.New ...; immutable after construction' and 'decorators composed in one place, Server.Handler()' together suggest the chain is closed by the time a test holds a Server. For B19's '500 recovery' test to exercise the real chain, the design has to expose something like an unexported chain(h http.Handler) http.Handler, or a mux field registered before Handler() is called. Without it, the test either rebuilds the chain itself (and no longer tests the real order) or mutates the 'immutable' Server.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "B18 holds only when the binary runs from the repository root, because events are read from the relative default paths `content` and `data`. `go run ./cmd/harbor` from any other directory fails at startup (missing content dir) or writes messages to an unexpected place.",
+        "location": "Configuration and startup (\"`-content` (default `content`), and `-data` (default `data`)\"); Key decisions (\"events are read from disk (`content/events`) at startup\"); B18",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "The defaults resolve against the process working directory, not the module or binary location. B18 says 'Running `go run ./cmd/harbor -addr :8080` serves all pages', and `go run ./cmd/harbor` already presumes cwd is the module root, so the assumption is consistent but unstated. Since 'A missing or non-directory events path is a startup error', running from elsewhere fails loudly for content. For data, MkdirAll silently creates `data/` wherever the process runs.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "A wrong or unwritable `-data` directory is not detected at startup, unlike `-content`. It surfaces only as a 500 on the first successful contact submission, so the user's message is lost.",
+        "location": "Configuration and startup (\"`site.New` loads templates and events once and returns an error on malformed event files or templates\"); Contact persistence (\"`Append` creates the directory with `os.MkdirAll`\"); contact package Lifecycle",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "The spec rejects silent failure for content ('so a wrong `-content` fails loudly') but checks `-data` only lazily in Append ('A write failure is logged and rendered as the 500 page'). site.New's error list covers only event files and templates. The asymmetry is not discussed. A message that passes validation and CSRF is then dropped with a 500, and the test suite deliberately exercises this as a runtime path ('`DataDir` is a regular file' returns 500).",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The CSRF design assumes no attacker can write cookies for the site's host. The spec rejects signed tokens as giving 'no added protection at this scope', but OWASP lists the naive double-submit pattern as discouraged because an attacker who can write cookies (subdomain or plaintext-HTTP injection) can bypass it. Here the cookie is plain HTTP, not __Host-prefixed, and any well-formed cookie value is adopted as the token.",
+        "location": "CSRF protection (\"reuses the `harbor_csrf` cookie if it holds a well-formed token\"; \"`Secure` is not set because the server speaks plain HTTP\"; \"HMAC-signed tokens (rejected: ... for no added protection at this scope)\")",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "OWASP CSRF Prevention Cheat Sheet (https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html): 'Naive Double-Submit Cookie Pattern (DISCOURAGED)'; 'The Naive Double-Submit Cookie pattern is bypassable by an attacker who can write cookies on the target domain'; it 'remains vulnerable to cookie injection attacks, especially when attackers control subdomains or network environments allowing them to plant or overwrite cookies', and it lists 'plaintext-HTTP cookie injection on a non-`__Host-` cookie' as a bypass. The human allows 'a per-session or double-submit token', so the naive pattern meets B16's letter. What is unverified is the spec's 'no added protection' claim, which holds only under the unstated assumption that cookie injection is impossible. (OWASP also says signing without session binding gives 'minimal protection', so the size of the gain from HMAC alone is debatable. The unstated threat-model assumption is the finding.)",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "statusRecorder wraps the ResponseWriter that the contact handler passes to http.MaxBytesReader, so when the 64 KiB limit is hit, MaxBytesReader's type assertion for requestTooLarge() fails and it cannot tell the server to close the connection.",
+        "location": "Contact form validation (\"The request body is capped with `http.MaxBytesReader` at 64 KiB\"); statusRecorder (\"a `ResponseWriter` wrapper that records the status\"; Hides: \"`WriteHeader`/`Write` interception\")",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "go1.26.0 src/net/http/request.go maxBytesReader.Read: `type requestTooLarger interface { requestTooLarge() }; if res, ok := l.w.(requestTooLarger); ok { res.requestTooLarge() }`. requestTooLarge is an unexported method on *http.response, so a wrapper struct cannot implement it, and the assertion fails for any wrapped writer. The 400 still comes from ParseForm's MaxBytesError, so correctness holds. The consequence is limited to connection handling: the server is not told to close the connection, so it falls back to its normal post-handler body draining instead of closing immediately. The spec's design leans on MaxBytesReader's full documented behaviour without noting that the wrapper defeats part of it.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The Markdown block grammar does not say what happens when a `#` heading line is directly adjacent to non-blank paragraph lines with no blank line between them. 'Runs of non-blank lines become one \u003cp\u003e' and 'lines starting with 1-6 # and a space become \u003ch1\u003e..\u003ch6\u003e' conflict for that input.",
+        "location": "Markdown converter (\"lines starting with 1-6 `#` and a space become `\u003ch1\u003e`..`\u003ch6\u003e`; runs of non-blank lines become one `\u003cp\u003e`\")",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "For the input '## When\\nSaturday 10am', one reading gives \u003ch2\u003eWhen\u003c/h2\u003e\u003cp\u003eSaturday 10am\u003c/p\u003e; the other folds both lines into one paragraph ('## When Saturday 10am'). The spec does not say which rule wins, and the tests list only 'Markdown output for each supported construct' without this case. Event files written by hand commonly put a heading directly above its text, so the shipped samples may render differently from what the author intended.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The front-matter format leaves undefined how a `key: value` line is split when the value itself contains a colon (e.g. a title like 'Poetry night: sea shanties'), what happens with unknown keys, and whether CRLF line endings or a UTF-8 BOM are accepted. Each choice changes whether a plausible event file loads or makes startup fail.",
+        "location": "Event files and front matter (\"starts with a `---` line, then `key: value` lines (`title`, `date` as `YYYY-MM-DD`, `summary`), then a closing `---`\")",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "Because 'Missing `title` or `date`, or an unparsable date, is a startup error naming the file', parsing details decide whether the site starts at all. Splitting on every ':' instead of the first breaks colon-bearing titles. A file saved with CRLF endings has '---\\r' as its first line, which is not equal to '---'. Treatment of an unknown key (ignore vs error) is not stated. The spec's only safeguard is the test that loads the shipped samples, which covers only what the implementer happens to write.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "A 'well-formed token' for cookie reuse is never defined: the spec says 32 bytes base64url-encoded but not whether padding is used (RawURLEncoding gives 43 chars, URLEncoding 44), so the reuse check and the mint path can disagree.",
+        "location": "CSRF protection (\"reuses the `harbor_csrf` cookie if it holds a well-formed token, otherwise generates 32 random bytes (`crypto/rand`), base64url encodes them\")",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "If the mint uses one encoding and the well-formedness check decodes with the other, every GET /contact treats the existing cookie as malformed and mints a new one. A form open in one tab is then invalidated by loading /contact in another tab, and the POST from the first tab gets 403. The spec relies on the reuse behaviour ('Validation-error re-renders reuse the token') but never pins the predicate down.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Panic recovery renders the 500 page on the same header map the panicking handler was using and never clears headers the handler had already set (Set-Cookie, Cache-Control, Content-Type and the like), so a recovered 500 can carry headers meant for the aborted response.",
+        "location": "Panic recovery (\"if the response has not been written yet ..., renders the error template with status 500\"); Stylesheet and cache busting (the long-cache header must not appear on error responses)",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "The spec cares that error responses do not carry the long-cache header ('gets the site 404 via `renderError`, without the long-cache header'; 'no static error response ... carries the long-cache header'), but recovery only checks 'written yet' and does not reset handler-set headers. render overwrites Content-Type but nothing else. With the current handlers the exposure is narrow (GET /contact sets the CSRF Set-Cookie before render), so the risk is in what the design guarantees to future handlers, not a bug that exists today.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The link allowlist accepts any URL starting with `/`, which includes protocol-relative `//other.example/...` URLs, so the '/' entry does not restrict links to same-site paths, even though a reader may take it as a local-path rule.",
+        "location": "Markdown converter (\"Link URLs are accepted only if they start with `http://`, `https://`, `mailto:`, `/` or `#`\")",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "A URL beginning with '//' satisfies the '/' prefix test and is resolved by browsers as an off-site link with the page's scheme. This is not an XSS hole (the scheme is still http/https), and http(s) links to other hosts are already allowed, so the security effect is nil. The point is only that the spec's stated intent ('allow only safe link schemes') is met, while any reading of '/' as 'local path' is not.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The Markdown link syntax `[text](url)` does not say how the URL ends, so URLs containing ')' (common in Wikipedia-style links) are cut at the first ')', and the leftover text is rendered as literal text.",
+        "location": "Markdown converter (\"links: `[text](url)` is found first and split out\")",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "The tokenizer rule is described only by its outcome. For '[x](https://en.wikipedia.org/wiki/Harbor_(disambiguation))', a first-')' scan yields href '.../Harbor_(disambiguation' followed by a literal ')'. Whether nested brackets or parentheses balance is unspecified, and the tests cover only '\u0026' and '_' inside URLs.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 91,
+  "Instance": "Roast#1/RoastCoreScouts[feasibility]"
+}

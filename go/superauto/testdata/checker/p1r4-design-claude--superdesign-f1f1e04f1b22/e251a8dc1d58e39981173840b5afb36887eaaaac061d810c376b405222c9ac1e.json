@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Spec lines 286-287 (Contact form validation), 339 (Testing) and 406 (contact Errors) say any ParseForm error, explicitly including 'a bad Content-Type', yields 400 before the CSRF check. Verified in the local Go 1.26.0 source ($GOROOT/src/net/http/request.go parsePostForm, ~lines 1263-1307; same function on https://github.com/golang/go/blob/master/src/net/http/request.go): empty Content-Type becomes application/octet-stream; err comes only from mime.ParseMediaType; only the 'application/x-www-form-urlencoded' case reads the body (so the MaxBytesReader overflow surfaces only there); the 'multipart/form-data' case is a no-op; every other well-formed type (text/plain, octet-stream, missing header) returns err == nil with empty PostForm. Consequence: a text/plain or header-less POST, or an oversized body under a non-urlencoded type, passes the parse step, then fails the CSRF check and renders 403, not the 400 the spec promises; a test written from the spec's 'bad Content-Type' wording would fail. Real spec inaccuracy, but low impact: the request is still rejected, nothing is written, the 400 holds for urlencoded oversized/malformed bodies and syntactically broken media types, and the spec states the handler need not distinguish causes. Fix is a wording change (drop 'bad Content-Type' or specify 403) or an explicit Content-Type check."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1678,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000001]/RoastPanelSeats[reproduce]"
+}

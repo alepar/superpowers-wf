@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Premise failure: the finding says 'The spec does not pin a major or minor version', but the spec pins the major explicitly by import path: 'Go with `github.com/gdamore/tcell/v2`' (spec line 100) and 'Recommended: tcell v2' (line 143). In Go the /v2 path is the major pin, so 'current release' (risk list, line 462) means the latest v2.x, not v3. Fetched facts are true but immaterial: raw.githubusercontent.com/gdamore/tcell/main/go.mod = 'module github.com/gdamore/tcell/v3 / go 1.26.0'; .../v2/go.mod = 'go 1.24.0'; https://proxy.golang.org/github.com/gdamore/tcell/v2/@latest = v2.13.10 (2026-05-06), so v2 is still actively released, not evidently maintenance-only. The go.mod concern is already covered by the spec ('raised to at least 1.23 ... or higher if the chosen tcell release requires it', lines 152-153); a v2 requirement of go 1.24 falls under that clause. No gap against the spec's stated scope."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1036,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000017]/RoastPanelSeats[ground]"
+}

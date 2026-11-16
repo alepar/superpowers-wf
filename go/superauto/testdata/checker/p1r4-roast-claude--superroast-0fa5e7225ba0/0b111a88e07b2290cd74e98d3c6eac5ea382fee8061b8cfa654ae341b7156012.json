@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The mechanism is real but the demonstration cannot reach a stated requirement. Step 1 holds: spec section Contact form \u003e Validation bounds only the message (10..2000 runes); name and email are only required, email needs exactly one @. Step 2 holds: Body limit is a 64 KiB http.MaxBytesReader, so a name or email of tens of KiB passes and Store.Append writes it verbatim. Step 3 fails: no spec requirement is contradicted. The baseline B8 (idea text) requires only 'all required, email must contain one @, message 10..2000 chars'; the spec implements exactly that, and a name/email cap would be an addition beyond the request. The per-record size is explicitly bounded by the spec's own 64 KiB cap (about 64 KiB per record at worst, not unbounded), and unbounded file growth from repeated submissions is the rate-limiting/abuse concern the Out of scope section deliberately excludes ('rate limiting' is out of scope as a non-goal/unrequested). The spec promises no file-size, storage-quota or abuse-resistance property, and the Goal (pages, headers, logging, recovery, CSRF form, go test passes) is not affected. A per-field cap is a reasonable hardening suggestion, but it is a nit-level improvement, not a gap against stated requirements."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 795,
+  "Instance": "Roast#1/RoastJudges[f000000019]/RoastPanelSeats[reproduce]"
+}

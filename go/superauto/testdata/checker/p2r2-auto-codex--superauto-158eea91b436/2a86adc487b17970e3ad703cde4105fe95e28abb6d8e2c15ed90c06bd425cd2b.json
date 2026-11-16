@@ -1,0 +1,14 @@
+{
+  "State": "super-design/super-roast/RoastTriage",
+  "Output": {
+    "lanes": [],
+    "domains": [
+      "cross-platform-terminal-io",
+      "realtime-animation",
+      "computer-graphics"
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1005,
+  "Instance": "Design#1/DesignRoast#3"
+}

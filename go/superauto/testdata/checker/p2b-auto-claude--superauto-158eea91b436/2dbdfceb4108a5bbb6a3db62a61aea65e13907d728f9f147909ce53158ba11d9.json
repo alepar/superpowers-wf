@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises hold. Spec line 165 defines only 'Sprite(x, y, lines []string, fg), where space is transparent'; line 340 says ships are 'drawn on top of the stars'; the Murk uses a dense nebula ramp ' .:-=+*#' (line ~351). Searched the spec for opaque/mask/interior/hull/solid/fill/erase and synonyms: nothing provides an opaque interior or transparency character (Fill is whole-canvas only; caption-row clearing is unrelated). So interior spaces of the 14x3 Kettle show stars/nebula glyphs. Impact is cosmetic and bounded: the spec does not fix the sprite art, so an implementer can fill hull interiors with non-space glyphs, and goldens/seek are unaffected. Real but low-impact; one-line spec clarification (e.g. interior fill glyph or a distinct transparency rune) suffices. No external facts involved."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4585,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000034]/RoastPanelSeats[ground]"
+}

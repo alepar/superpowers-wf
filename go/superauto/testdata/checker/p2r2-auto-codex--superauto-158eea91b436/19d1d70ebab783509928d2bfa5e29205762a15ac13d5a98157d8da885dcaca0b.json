@@ -1,0 +1,18 @@
+{
+  "State": "super-design/CoverageApply",
+  "Output": {
+    "treeChanged": false,
+    "degraded": false,
+    "requests": [
+      {
+        "kind": "GAP",
+        "subject": "B8",
+        "evidence": "Both reviews identify the same timing gap: lf2-648.11 requires synchronous presentation, while lf2-648.10 requires skipped frames and no new submission after the end deadline, but neither requires bounding or interrupting an in-flight presentation and restoration. A frame submitted at 299 seconds with a finite 10-second presentation delay prevents exit before 309 seconds despite satisfying the submission rules. This exceeds B2's 295\u2013305-second tolerance and R18/B8's finite-slow-terminal requirement; lf2-648.13 excludes permanent stalls only. The stated tests can pass without covering this case.",
+        "proposal": "No safe production task is established by the reviewed inputs: Screen and Session require synchronous tcell presentation, joined event-pump shutdown and complete restoration before exit, but provide no supported cancellation or finite upper bound for output and restoration. An arbitrary finite write spanning the end deadline can exceed the five-second tolerance; prescribing a timeout without a supported backend mechanism would invent evidence or weaken cleanup guarantees. Obtain an explicit scope decision for unmet B8. Round-one ledger L4 parked this same limitation without changing the tree or spec; this round is a new, non-ledger-tagged B8 finding and requires the engine disposition rather than silently changing that decision."
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 306,
+  "Instance": "Design#1"
+}

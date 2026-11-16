@@ -1,0 +1,19 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "failure-mode",
+    "findings": [
+      {
+        "claim": "The spec states that a bad Content-Type (and, implicitly, an oversized body under any Content-Type) makes r.ParseForm() fail and yields a 400, but net/http's ParseForm returns no error for a well-formed non-form Content-Type such as text/plain, multipart/form-data or a missing header, and never reads the body in those cases, so such POSTs (including oversized ones) fall through to the CSRF check and get 403, not 400.",
+        "location": "Decision points \u003e Contact form validation: \"The request body is capped with `http.MaxBytesReader` at 64 KiB and then parsed with `r.ParseForm()`; any parse error (an oversized body, malformed encoding, a bad Content-Type) gets a 400 rendered with the error template, before the CSRF check.\"; Key abstractions \u003e contact package (Errors): \"Any form-parse failure (an oversized body as `*http.MaxBytesError`, malformed encoding, a bad Content-Type) is rendered by the handler as 400\"",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "Go source net/http/request.go parsePostForm (checked in go1.26.0 at $GOROOT/src/net/http/request.go:1263-1307; also https://github.com/golang/go/blob/master/src/net/http/request.go): an empty Content-Type is treated as \"application/octet-stream\"; `ct, _, err = mime.ParseMediaType(ct)`; the body is read (and a MaxBytesReader overflow surfaces) only in `case ct == \"application/x-www-form-urlencoded\"`; `case ct == \"multipart/form-data\"` does nothing; any other parsed type hits no case and returns err == nil. So only a syntactically malformed media type (mime.ParseMediaType error) or a url-encoded body produces a parse error. Consequences against the spec text: (1) a POST with Content-Type text/plain or no Content-Type gets no 400; with empty r.PostForm the csrf_token field is missing, so it renders 403; (2) a 1 MB body sent as text/plain or multipart is never read and never trips the 64 KiB cap, so it also gets 403, not the 400 the spec promises for an oversized body. The Testing section's \"an oversized body and a malformed body return 400\" only holds when the test sends application/x-www-form-urlencoded; an implementer who writes the \"bad Content-Type\" case the spec names (e.g. text/plain) will get a failing test or will have to discover this and change either code or spec. No security impact: the request is still rejected by CSRF and nothing is stored.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1567,
+  "Instance": "Design#1/DesignRoast#2/RoastCoreScouts[failure-mode]"
+}

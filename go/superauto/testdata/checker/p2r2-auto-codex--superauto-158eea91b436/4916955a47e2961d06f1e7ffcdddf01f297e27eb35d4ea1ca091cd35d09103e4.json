@@ -1,0 +1,312 @@
+{
+  "State": "super-design/Decompose",
+  "Output": {
+    "epic": {
+      "id": "lf2-648"
+    },
+    "epicId": "lf2-648",
+    "items": [
+      {
+        "title": "Seam contract: deterministic Film timeline and Frame surface",
+        "description": "Land only the shared pure film foundation: duration and closed scene identities/selection; the clipped ASCII cell surface, appearance values, centered capped viewport and caption region. Define the common private scene-function calling convention in package documentation so separate scene files compose without stubs or registries. Scene drawing and the top-level Render dispatcher are owned by later leaves. Provide bounds-safe drawing primitives and text placement that all effects reuse; no tcell import.\n\nSpec: docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md\nFiles touched: internal/film/doc.go, internal/film/timeline.go, internal/film/frame.go, internal/film/layout.go, internal/film/timeline_test.go, internal/film/frame_test.go, internal/film/layout_test.go.\n\nowns: Film; Frame; film.Duration; film.Scene; film.SceneAt; film.Cell; film.Appearance; film.Viewport; film.NewFrame; film.Layout; internal/film/doc.go; internal/film/timeline.go; internal/film/frame.go; internal/film/layout.go; internal/film/timeline_test.go; internal/film/frame_test.go; internal/film/layout_test.go\n\nKey abstractions (verbatim):\n**Film (`internal/film`)** \u2014 new module, the deterministic timeline and original scene composition.\n- Owns: the 300-second duration, contiguous half-open spans, scene/local-time selection, script and assets, viewport/caption layout, projection helpers, density palette, and five scene renderers. Keep scene identity a closed Go constant set and choose its renderer in one dispatch point within this module.\n- Hides: which scene and shot beat applies at a given time, analytic motion, crawl sampling, and how size and monochrome affect composition.\n- Must not: read clocks or environment, integrate previous frames, consume a mutable random sequence, access a terminal, or sleep; player supplies time and terminal supplies capabilities.\n- Relationships: composes Frame and pure private drawing/projection functions; player depends on film, never the reverse. Shared effects such as stars, ships and captions are functions/data, not an entity hierarchy.\n- Lifecycle: immutable content lives for the process; temporary render state belongs to a single frame. No mutable global state. Any cached asset must be immutable and must not change results with render order.\n- Errors: completion at 300 seconds is ordinary timeline state, not a sixth scene or an error. Tiny and empty dimensions are supported layouts; clipping and horizon guards handle out-of-range samples without failing playback.\n\n**Frame (`internal/film`)** \u2014 new Go struct, the terminal-independent cell image and clipped drawing surface.\n- Owns: dimensions, single-width ASCII cells and logical appearance, bounds-safe writes and clearing. Centralize cell storage and clipping so every effect uses the same coordinate rules.\n- Hides: buffer indexing and safe primitive rasterization.\n- Must not: own terminal escape sequences, physical-screen diff state or film timing; terminal and player own those respectively.\n- Relationships: Film builds it; terminal reads its completed cells. Cell appearance remains independent of tcell's API.\n- Lifecycle: render-owned mutable buffer becomes read-only during synchronous presentation; it may be reused only after presentation returns. Resize reallocates as needed; no frame queue or concurrent mutation.\n- Errors: off-screen writes are clipped, empty dimensions are safe; allocation bugs are not converted into artificial recoverable rendering errors.\n\nAcceptance criteria:\n- [ ] Timeline spans are exactly [0,50), [50,110), [110,180), [180,260), [260,300) seconds; tests cover each boundary/local time and ordinary completion at 300 seconds.\n- [ ] Frame centrally owns dimensions, indexing, clearing and clipped ASCII writes; empty dimensions and off-screen primitives are safe and tested.\n- [ ] Layout centers a viewport capped at 160x48 and reserves a wrapping caption band; tests cover 80x24, 120x40, oversized, tiny and empty dimensions.\n- [ ] Film package and Frame type comments state full responsibilities, exclusions, extension points and roles from Key abstractions; no clocks, environment, terminal, sleep or mutable global rendering state is introduced.\n- [ ] Only the unblocking contracts, primitives and their own acceptance tests land here; five scene functions and Render remain for their named owner leaves.",
+        "blockedBy": [],
+        "owns": [
+          "Film",
+          "Frame",
+          "film.Duration",
+          "film.Scene",
+          "film.SceneAt",
+          "film.Cell",
+          "film.Appearance",
+          "film.Viewport",
+          "film.NewFrame",
+          "film.Layout",
+          "internal/film/doc.go",
+          "internal/film/timeline.go",
+          "internal/film/frame.go",
+          "internal/film/layout.go",
+          "internal/film/timeline_test.go",
+          "internal/film/frame_test.go",
+          "internal/film/layout_test.go"
+        ]
+      },
+      {
+        "title": "Reusable deterministic starfield, ships and caption drawing",
+        "description": "Build the shared private stars, ship silhouettes, density/color palette helpers and word-wrapped captions consumed by several scenes. Stars derive analytic depth and wrap-cycle coordinates from a fixed seed and stable index; no random sequence or previous frame. Kettle includes asymmetrical cargo hull, square lens pod and rear exhaust; hunters are original fork silhouettes. This leaf contains only reusable primitives and their own tests, not scene sequencing.\n\nSpec: docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md\nFiles touched: internal/film/effects.go, internal/film/effects_test.go.\n\nowns: film shared effects; internal/film/effects.go; internal/film/effects_test.go\nconsumes: Film; Frame; film.Viewport\n\nAcceptance criteria:\n- [ ] Star projection tests demonstrate center-outward motion, aspect-correct y, depth density, periodic wrapping and identical results under direct seek or different render order.\n- [ ] Kettle and hunter primitives are distinct original ASCII art, clipped through Frame, and usable at arbitrary normalized positions.\n- [ ] Caption primitive wraps at word boundaries inside the reserved band at 80 columns; density and geometry preserve distinctions in monochrome.\n- [ ] Fixed inputs produce identical cells and all new source stays free of terminal, clock and environment access.\n- [ ] Consume the completed Seam contract: deterministic Film timeline and Frame surface deliverable through its documented contract (needs: lf2-648.1).\n\nblocked-by lf2-648.1: consumes Film, Frame, film.Viewport",
+        "blockedBy": [
+          "Seam contract: deterministic Film timeline and Frame surface"
+        ],
+        "owns": [
+          "film shared effects",
+          "internal/film/effects.go",
+          "internal/film/effects_test.go"
+        ],
+        "consumes": [
+          "Film",
+          "Frame",
+          "film.Viewport"
+        ]
+      },
+      {
+        "title": "Opening title and receding perspective crawl",
+        "description": "Implement the private opening renderer for [0,50): centered original LANTERNFALL title from 0\u20138 seconds, then the exact five-paragraph premise from the spec as a 42-second perspective crawl over sparse stars. Own the original compact 3x5-style uppercase bitmap alphabet, text strip, guarded inverse projection and crawl sampling. Wrap before rasterization, preserve lower-band legibility, and fade with ASCII density in monochrome.\n\nSpec: docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md\nFiles touched: internal/film/opening.go, internal/film/crawl.go, internal/film/font.go, internal/film/opening_test.go, internal/film/crawl_test.go, internal/film/testdata/opening/.\n\nowns: opening scene; internal/film/opening.go; internal/film/crawl.go; internal/film/font.go; internal/film/opening_test.go; internal/film/crawl_test.go; internal/film/testdata/opening/\nconsumes: Film; Frame; film.Viewport; film shared effects\n\nAcceptance criteria:\n- [ ] The title occupies 0\u20138 seconds and the crawl 8\u201350 seconds; the exact Pell/Murk/Hollow Fleet/Ines Varro/Tock/Kettle premise and final light-home sentence appear in the source text.\n- [ ] Geometry tests prove farther rows narrow and dim, text moves upward toward the centered vanishing point, and horizon/near/far/sample boundaries are safe.\n- [ ] Representative reviewed 80x24 and larger fixed-time frames demonstrate readable lower text and actual perspective rather than truncation or flat scrolling.\n- [ ] Color and monochrome output, tiny/empty layouts, clipping and render-order independence are exercised by focused tests.\n- [ ] Consume the completed Reusable deterministic starfield, ships and caption drawing deliverable through its documented contract (needs: lf2-648.2).\n\nblocked-by lf2-648.2: consumes film shared effects",
+        "blockedBy": [
+          "Reusable deterministic starfield, ships and caption drawing"
+        ],
+        "owns": [
+          "opening scene",
+          "internal/film/opening.go",
+          "internal/film/crawl.go",
+          "internal/film/font.go",
+          "internal/film/opening_test.go",
+          "internal/film/crawl_test.go",
+          "internal/film/testdata/opening/"
+        ],
+        "consumes": [
+          "Film",
+          "Frame",
+          "film.Viewport",
+          "film shared effects"
+        ]
+      },
+      {
+        "title": "Starfield flyby with Kettle and two pursuing hunters",
+        "description": "Implement the private flyby renderer for [50,110): outward streaming stars establish travel, Kettle crosses from 1:08\u20131:32, and two distinguishable hunters follow on separate tracks from 1:22\u20131:50. Compose the shared analytic starfield and ship art without adding mutable scene state.\n\nSpec: docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md\nFiles touched: internal/film/flyby.go, internal/film/flyby_test.go, internal/film/testdata/flyby/.\n\nowns: flyby scene; internal/film/flyby.go; internal/film/flyby_test.go; internal/film/testdata/flyby/\nconsumes: Film; Frame; film.Viewport; film shared effects\n\nAcceptance criteria:\n- [ ] Fixed-time tests cover stars before ship entry, Kettle with visible lens pod/exhaust, and two hunters behind it on separate pursuit tracks.\n- [ ] Scene-local interpolation respects every specified entry/exit time and renders reproducibly after direct seek.\n- [ ] Reviewed 80x24 and larger frames show motion and pursuit in both color and monochrome without clipped crucial action.\n- [ ] Consume the completed Reusable deterministic starfield, ships and caption drawing deliverable through its documented contract (needs: lf2-648.2).\n\nblocked-by lf2-648.2: consumes film shared effects",
+        "blockedBy": [
+          "Reusable deterministic starfield, ships and caption drawing"
+        ],
+        "owns": [
+          "flyby scene",
+          "internal/film/flyby.go",
+          "internal/film/flyby_test.go",
+          "internal/film/testdata/flyby/"
+        ],
+        "consumes": [
+          "Film",
+          "Frame",
+          "film.Viewport",
+          "film shared effects"
+        ]
+      },
+      {
+        "title": "Murk clouds, weaving flight and dialogue near miss",
+        "description": "Implement the private Murk renderer for [110,180), with deterministic drifting overlapping cloud density, Kettle weaving, the three exact dialogue captions and a clear near miss/bank without collision at 2:36\u20132:48. Clouds thin at the end. Own all nebula-only density functions and art.\n\nSpec: docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md\nFiles touched: internal/film/murk.go, internal/film/murk_test.go, internal/film/testdata/murk/.\n\nowns: Murk scene; internal/film/murk.go; internal/film/murk_test.go; internal/film/testdata/murk/\nconsumes: Film; Frame; film.Viewport; film shared effects\n\nAcceptance criteria:\n- [ ] Tests sample the 1:50 cut, cloud drift and Kettle movement, caption holds at 2:08\u20132:22, 2:22\u20132:36 and 2:48\u20133:00, and visible near-miss separation at 2:36\u20132:48.\n- [ ] The exact Ines/Tock dialogue from the spec wraps legibly at 80 columns and never masks the near miss.\n- [ ] Reviewed 80x24 and larger color/monochrome frames show clouds, weaving and safe near miss; repeated out-of-order rendering is identical.\n- [ ] Consume the completed Reusable deterministic starfield, ships and caption drawing deliverable through its documented contract (needs: lf2-648.2).\n\nblocked-by lf2-648.2: consumes film shared effects",
+        "blockedBy": [
+          "Reusable deterministic starfield, ships and caption drawing"
+        ],
+        "owns": [
+          "Murk scene",
+          "internal/film/murk.go",
+          "internal/film/murk_test.go",
+          "internal/film/testdata/murk/"
+        ],
+        "consumes": [
+          "Film",
+          "Frame",
+          "film.Viewport",
+          "film shared effects"
+        ]
+      },
+      {
+        "title": "Pell docking, lantern relighting and hunters retreat",
+        "description": "Implement the private relighting renderer for [180,260): shaded aspect-correct Pell with dark tower at 3:00, approach then docking at 3:20\u20133:43, attached Kettle and brightening lens with Tock's exact caption at 3:43\u20133:50, and sweeping lit beam with two retreating/receding hunters from 3:50\u20134:20. Own Pell/tower/dock/beam geometry.\n\nSpec: docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md\nFiles touched: internal/film/pell.go, internal/film/pell_test.go, internal/film/testdata/pell/.\n\nowns: Pell scene; internal/film/pell.go; internal/film/pell_test.go; internal/film/testdata/pell/\nconsumes: Film; Frame; film.Viewport; film shared effects\n\nAcceptance criteria:\n- [ ] Semantic frame tests distinguish dark versus lit lighthouse, Kettle approaching versus attached to a visible dock, and both hunters turning away after ignition.\n- [ ] The caption is exactly TOCK: \"One last light. Ready.\" at 3:43\u20133:50; sweeping beam is visibly time-varying through 4:20.\n- [ ] Reviewed 80x24 and larger frames preserve docking, round world aspect and beam/hunter motion using geometry/density in monochrome as well as color.\n- [ ] Scene output is seek-stable, clipped, and free of earlier-scene state.\n- [ ] Consume the completed Reusable deterministic starfield, ships and caption drawing deliverable through its documented contract (needs: lf2-648.2).\n\nblocked-by lf2-648.2: consumes film shared effects",
+        "blockedBy": [
+          "Reusable deterministic starfield, ships and caption drawing"
+        ],
+        "owns": [
+          "Pell scene",
+          "internal/film/pell.go",
+          "internal/film/pell_test.go",
+          "internal/film/testdata/pell/"
+        ],
+        "consumes": [
+          "Film",
+          "Frame",
+          "film.Viewport",
+          "film shared effects"
+        ]
+      },
+      {
+        "title": "Closing card, original credits roll and end hold",
+        "description": "Implement the private closing renderer for [260,300): THE LONG WAY HOME IS LIT AGAIN. at 4:20\u20134:32; upward credits from 4:32\u20134:56 crediting original story/art and the actual character names without invented human authorship; LANTERNFALL / END hold and fade from 4:56\u20135:00. Use the shared Frame surface directly; keep this scene independent of ship effects.\n\nSpec: docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md\nFiles touched: internal/film/close.go, internal/film/close_test.go, internal/film/testdata/close/.\n\nowns: closing scene; internal/film/close.go; internal/film/close_test.go; internal/film/testdata/close/\nconsumes: Film; Frame; film.Viewport\n\nAcceptance criteria:\n- [ ] Fixed-time tests and reviewed 80x24/larger frames cover closing card, upward-moving credits and end hold/fade at the specified intervals.\n- [ ] Credits name Ines Varro, Tock, Kettle and Pell appropriately and make no fabricated human-author claim.\n- [ ] Color/monochrome and direct-seek rendering are deterministic; renderer introduces no sleep or extra terminal frame after 300 seconds.\n- [ ] Consume the completed Seam contract: deterministic Film timeline and Frame surface deliverable through its documented contract (needs: lf2-648.1).\n\nblocked-by lf2-648.1: consumes Film, Frame, film.Viewport",
+        "blockedBy": [
+          "Seam contract: deterministic Film timeline and Frame surface"
+        ],
+        "owns": [
+          "closing scene",
+          "internal/film/close.go",
+          "internal/film/close_test.go",
+          "internal/film/testdata/close/"
+        ],
+        "consumes": [
+          "Film",
+          "Frame",
+          "film.Viewport"
+        ]
+      },
+      {
+        "title": "Compose the five scenes into deterministic Film.Render",
+        "description": "Own the single closed renderer dispatch in film.Render(t,width,height,monochrome), composing the five completed private scene functions using SceneAt and Layout. Allocate/clear the logical frame per render as needed, center the capped viewport and implement the below-80x24 enlargement message with continuing time; empty dimensions are safe. This is the only cross-scene composition owner.\n\nSpec: docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md\nFiles touched: internal/film/render.go, internal/film/render_test.go, internal/film/testdata/composition/.\n\nowns: film.Render; internal/film/render.go; internal/film/render_test.go; internal/film/testdata/composition/\nconsumes: Film; Frame; film.Viewport; opening scene; flyby scene; Murk scene; Pell scene; closing scene\n\nAcceptance criteria:\n- [ ] Render selects each owner scene at its half-open boundary and has no sixth scene or leaked sprite/caption at cuts 1:50, 3:00 and 4:20.\n- [ ] Fixed-time in-memory semantic and small reviewed golden-frame tests cover title/crawl, two pursuers, nebula dialogue/near miss, dark Pell/docking/relit beam/retreat and credits at 80x24 and larger sizes.\n- [ ] Color versus monochrome composition uses the same story and timing; render(t) after unrelated renders equals a fresh render(t).\n- [ ] Resize sequences 80x24\u2192120x40\u2192oversized\u2192tiny\u219280x24 clear stale logical cells, keep captions readable, cap the viewport to 160x48 and support empty dimensions.\n- [ ] Consume the completed Opening title and receding perspective crawl deliverable through its documented contract (needs: lf2-648.3).\n- [ ] Consume the completed Starfield flyby with Kettle and two pursuing hunters deliverable through its documented contract (needs: lf2-648.4).\n- [ ] Consume the completed Murk clouds, weaving flight and dialogue near miss deliverable through its documented contract (needs: lf2-648.5).\n- [ ] Consume the completed Pell docking, lantern relighting and hunters retreat deliverable through its documented contract (needs: lf2-648.6).\n- [ ] Consume the completed Closing card, original credits roll and end hold deliverable through its documented contract (needs: lf2-648.7).\n\nblocked-by lf2-648.3: consumes opening scene\nblocked-by lf2-648.4: consumes flyby scene\nblocked-by lf2-648.5: consumes Murk scene\nblocked-by lf2-648.6: consumes Pell scene\nblocked-by lf2-648.7: consumes closing scene",
+        "blockedBy": [
+          "Opening title and receding perspective crawl",
+          "Starfield flyby with Kettle and two pursuing hunters",
+          "Murk clouds, weaving flight and dialogue near miss",
+          "Pell docking, lantern relighting and hunters retreat",
+          "Closing card, original credits roll and end hold"
+        ],
+        "owns": [
+          "film.Render",
+          "internal/film/render.go",
+          "internal/film/render_test.go",
+          "internal/film/testdata/composition/"
+        ],
+        "consumes": [
+          "Film",
+          "Frame",
+          "film.Viewport",
+          "opening scene",
+          "flyby scene",
+          "Murk scene",
+          "Pell scene",
+          "closing scene"
+        ]
+      },
+      {
+        "title": "Seam contract: player Clock and Screen boundaries",
+        "description": "Land only the two narrow consumer-owned interfaces and normalized quit/interrupt/resize/shutdown/failure event types. Clock exposes monotonic Now and interruptible deadline waiting, Screen exposes current dimensions/capabilities, serialized Frame presentation, resize invalidation and events. Define concrete signatures sufficient for the spec; no renderer interface, playback loop, timer policy or terminal acquisition. Add compile-time small fake implementations to prove contracts usable.\n\nSpec: docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md\nFiles touched: internal/player/contracts.go, internal/player/contracts_test.go.\n\nowns: Clock; Screen; player.Event; internal/player/contracts.go; internal/player/contracts_test.go\nconsumes: Frame\n\nKey abstractions (verbatim):\n**Clock (`internal/player`)** \u2014 new consumer-owned Go interface, monotonic time and interruptible deadline waits.\n- Owns: the narrow time/wakeup contract the loop needs.\n- Hides: real timers versus the advancing fake clock required for complete-film and slow-presentation tests.\n- Must not: store film position, select scenes or implement playback policy.\n- Relationships: Playback consumes it; production time and test fake implementations satisfy it. CLI/test setup selects the implementation in one place per invocation.\n- Lifecycle: invocation-scoped; production timers are stopped on exit. Tests own fake mutable time and explicitly advance simulated render/presentation costs.\n- Errors: cancellation/wakeup is control flow, separate from terminal failure.\n\n**Screen (`internal/player`)** \u2014 new consumer-owned Go interface, the loop's terminal-independent presentation and event contract.\n- Owns: access to current dimensions/capabilities, synchronous frame presentation, resize invalidation and relevant events, limited to operations actually used by Playback.\n- Hides: real tcell transport versus the recording/delayed screen needed by scheduling and resize tests. Normalize the fixed quit, interrupt and resize event kinds once at the adapter boundary.\n- Must not: expose raw escape output, story scene kinds, timing policy or the full tcell interface to callers.\n- Relationships: terminal Session implements it; test screens implement it directly. The CLI/test composition root chooses the implementation; player never switches on concrete screen type. Separate acquisition/cleanup remains Session's responsibility.\n- Lifecycle: borrowed by Playback for one session, with presentation serialized; its owner controls lifetime and event shutdown.\n- Errors: distinguish usable events, shutdown and reported operational failure; ordinary resize and q are not errors.\n\nAcceptance criteria:\n- [ ] Clock and Screen interface comments state their full Key abstractions ownership, exclusions, extension/composition points and lifecycle/error contracts.\n- [ ] Screen uses film.Frame rather than tcell and normalizes event kinds once; usable event, shutdown and operational failure are distinguishable.\n- [ ] Clock supports a deterministic advancing fake and real interruptible absolute-deadline waits without owning film position.\n- [ ] The contract package and minimal implementing fixtures compile; no terminal dependency or speculative abstraction is added.\n- [ ] Consume the completed Seam contract: deterministic Film timeline and Frame surface deliverable through its documented contract (needs: lf2-648.1).\n\nblocked-by lf2-648.1: consumes Frame",
+        "blockedBy": [
+          "Seam contract: deterministic Film timeline and Frame surface"
+        ],
+        "owns": [
+          "Clock",
+          "Screen",
+          "player.Event",
+          "internal/player/contracts.go",
+          "internal/player/contracts_test.go"
+        ],
+        "consumes": [
+          "Frame"
+        ]
+      },
+      {
+        "title": "Deadline-driven Playback with real clock and timing tests",
+        "description": "Implement one playback invocation and real clock against the stable contracts. Take the pure render function at invocation as the spec's function seam, so tests inject deterministic frames/costs/faults and the CLI supplies film.Render. Target 24fps using absolute deadlines, set epoch at first presentation, maintain at most one synchronous frame in flight, wake at end deadline, skip missed frames, redraw immediately on resize at current time, and distinguish finish/quit/interruption/failure outcomes. Own fake clocks and recording/delayed test screens local to playback tests.\n\nSpec: docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md\nFiles touched: internal/player/doc.go, internal/player/playback.go, internal/player/clock.go, internal/player/playback_test.go, internal/player/clock_test.go.\n\nowns: Playback; player.Run; player.Outcome; player.RealClock; internal/player/doc.go; internal/player/playback.go; internal/player/clock.go; internal/player/playback_test.go; internal/player/clock_test.go\nconsumes: Film; Frame; Clock; Screen; player.Event\n\nKey abstractions (verbatim):\n**Playback (`internal/player`)** \u2014 new module, the single deadline-driven playback session.\n- Owns: seek offset, epoch at first presentation, current film time, absolute frame/end deadlines, missed-frame skipping, immediate resize redraws, and termination outcomes.\n- Hides: how elapsed monotonic time and event wakeups select the next frame without extending the film.\n- Must not: choose story beats, detect terminal capabilities, initialize terminal modes, or accumulate stale frames.\n- Relationships: composes a Clock and Screen supplied by the CLI and invokes Film; a function seam may inject rendering faults in lifecycle tests without a single-implementation renderer interface.\n- Lifecycle: one invocation owns mutable scheduling state and at most one presented frame. Rendering/presentation stays on its calling goroutine; events arrive through the Screen boundary. Release waits/timers on every return.\n- Errors: distinguish normal finish/quit, interruption, and operational failure so CLI can select exit status after cleanup. Propagate available terminal failures; do not pretend an API that reports no write error can detect one. Panic unwinding still reaches terminal restoration.\n\nAcceptance criteria:\n- [ ] Full 300-second fake-clock tests measure from first presentation and finish within 295\u2013305 seconds; seek shortens remaining duration and initialization time is excluded.\n- [ ] Variable finite render/presentation costs exceeding a frame period produce skipped frames, no catch-up queue, no submission after end deadline and unchanged scene-boundary time calculation.\n- [ ] Resize wakes immediately with latest size/invalidation without resetting epoch; tests include dialogue-time resize, shrink below minimum and enlargement.\n- [ ] q/finish, raw interruption, shutdown and available operational errors produce distinct outcomes as appropriate; timers/waits are released on every return and panic can unwind to the resource owner.\n- [ ] Playback responsibility comment covers policy ownership, exclusions, extension point, single-goroutine presentation and one-frame lifecycle; real timers implement Clock without concrete-type branches.\n- [ ] Consume the completed Seam contract: player Clock and Screen boundaries deliverable through its documented contract (needs: lf2-648.9).\n\nblocked-by lf2-648.9: consumes Clock, Screen, player.Event",
+        "blockedBy": [
+          "Seam contract: player Clock and Screen boundaries"
+        ],
+        "owns": [
+          "Playback",
+          "player.Run",
+          "player.Outcome",
+          "player.RealClock",
+          "internal/player/doc.go",
+          "internal/player/playback.go",
+          "internal/player/clock.go",
+          "internal/player/playback_test.go",
+          "internal/player/clock_test.go"
+        ],
+        "consumes": [
+          "Film",
+          "Frame",
+          "Clock",
+          "Screen",
+          "player.Event"
+        ]
+      },
+      {
+        "title": "Session terminal acquisition, tcell adaptation and restoration",
+        "description": "Implement the sole terminal resource owner and Screen adapter. Pin locally present tcell v2.13.10 as the only direct terminal library, retain module lanternfall and update Go directive to its required 1.24+. Own stdout eligibility checks, tcell construction/Init and partial rollback, cell/style mapping, normal/minimal dumb cursor-addressing profile, capability selection, physical invalidation, event pump and platform signal subscriptions, joined shutdown and idempotent restore. Expose only test seams needed to inject screen creation/init/failure and inspect cleanup. Do not import Clock unnecessarily: it is available in the same contracts package but Session has no timing policy.\n\nSpec: docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md\nFiles touched: internal/terminal/session.go, internal/terminal/signals_unix.go, internal/terminal/signals_windows.go, internal/terminal/session_test.go, go.mod, go.sum.\n\nowns: Session; terminal.Open; internal/terminal/session.go; internal/terminal/signals_unix.go; internal/terminal/signals_windows.go; internal/terminal/session_test.go; go.mod; go.sum\nconsumes: Frame; Screen; player.Event\n\nKey abstractions (verbatim):\n**Session (`internal/terminal`)** \u2014 new Go struct and adapter, the sole terminal resource owner.\n- Owns: tcell construction/initialization, stdout eligibility, normal versus minimal dumb-terminal profile, monochrome selection, cell/style conversion, physical invalidation, event pump and platform signal subscriptions, partial-setup rollback, and idempotent restoration.\n- Hides: platform/tcell details and capability differences. tcell owns escape sequences and physical diffing; Session does not build a competing output engine.\n- Must not: choose scenes, alter film time, mutate global TERM, print diagnostics while modes remain active, or leave a blocked event goroutine after shutdown.\n- Relationships: implements player's Screen contract and reads film Frame cells. Profile choice happens only in terminal construction; NO_COLOR presence, TERM=dumb and zero color capacity converge on the same monochrome decision.\n- Lifecycle: CLI creates one session after argument validation, immediately defers cleanup after successful acquisition, and calls Playback. Session owns mutable tcell/event state; cleanup stops and joins the pump, unregisters signals and restores modes once, including panic unwinding. Only its documented event handoff crosses goroutines.\n- Errors: initialization failure includes rollback before returning; runtime failures return through Playback. Cleanup precedes CLI diagnostics and process exit.\n\nAcceptance criteria:\n- [ ] go.mod/go.sum use module lanternfall, Go 1.24+, tcell v2.13.10 plus its normal production transitive dependencies and no second direct terminal library or optional demo packages.\n- [ ] Session implements Screen with synchronous presentation, current dimensions, resize invalidation and normalized q/raw Ctrl-C/process-interrupt/resize/shutdown/failure events.\n- [ ] NO_COLOR presence including empty, TERM=dumb and zero colors select default foreground/background monochrome; dumb uses an explicit minimal cursor-addressing terminfo profile without mutating global TERM.\n- [ ] Redirected stdout fails acquisition concisely; partial Init failures roll back resources before returning.\n- [ ] Tests cover successful cleanup, duplicate cleanup, partial init failure, event-pump shutdown/join and platform signal unsubscription; cursor, alternate screen, colors and input modes restore once.\n- [ ] Session responsibility comment includes complete Key abstractions ownership/exclusions, profile selection and lifecycle/error guarantees; no diagnostic output occurs while modes remain active.\n- [ ] Consume the completed Seam contract: player Clock and Screen boundaries deliverable through its documented contract (needs: lf2-648.9).\n\nblocked-by lf2-648.9: consumes Screen, player.Event",
+        "blockedBy": [
+          "Seam contract: player Clock and Screen boundaries"
+        ],
+        "owns": [
+          "Session",
+          "terminal.Open",
+          "internal/terminal/session.go",
+          "internal/terminal/signals_unix.go",
+          "internal/terminal/signals_windows.go",
+          "internal/terminal/session_test.go",
+          "go.mod",
+          "go.sum"
+        ],
+        "consumes": [
+          "Frame",
+          "Screen",
+          "player.Event"
+        ]
+      },
+      {
+        "title": "Configuration smoke: color, NO_COLOR, TERM=dumb, zero colors; Linux, macOS, Windows",
+        "description": "Exercise configuration choices early through terminal.Session with injected tcell simulation/recording transports, independent of completed scenes/CLI. Entry point: go test ./internal/terminal -run TestConfigurationSmoke; table subtests run color, NO_COLOR nonempty, NO_COLOR empty, TERM=dumb and zero reported colors once each, present changing frames, resize and close. Compile the existing packages for GOOS=linux, darwin and windows with go build ./internal/... before the full CLI is ready. Record commands/results separately from real interactive verification; this is not the terminal readiness gate.\n\nSpec: docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md\nFiles touched: internal/terminal/configuration_test.go, docs/verification/configurations.md.\n\nowns: terminal configuration smoke; internal/terminal/configuration_test.go; docs/verification/configurations.md\nconsumes: Frame; Screen; Session\n\nAcceptance criteria:\n- [ ] Each listed capability configuration is exercised by a named test invocation/subtest that acquires the appropriate profile, presents at least two changing frames and restores once.\n- [ ] Monochrome variants have default styles with geometry preserved; dumb selects and initializes the minimal profile path and never mutates TERM; normal color still uses colored styles.\n- [ ] Test each configuration at 80x24 and 120x40 with safe resize/shutdown; exercise 160x48 cap, oversized, below-minimum and empty Frame cases through the shared surface where appropriate.\n- [ ] GOOS=linux, GOOS=darwin and GOOS=windows package builds pass, and docs/verification/configurations.md distinguishes compile/simulation evidence from actual interactive platforms.\n- [ ] Consume the completed Session terminal acquisition, tcell adaptation and restoration deliverable through its documented contract (needs: lf2-648.11).\n\nblocked-by lf2-648.11: consumes Session",
+        "blockedBy": [
+          "Session terminal acquisition, tcell adaptation and restoration"
+        ],
+        "owns": [
+          "terminal configuration smoke",
+          "internal/terminal/configuration_test.go",
+          "docs/verification/configurations.md"
+        ],
+        "consumes": [
+          "Frame",
+          "Screen",
+          "Session"
+        ]
+      },
+      {
+        "title": "CLI validation, composition and documented playback",
+        "description": "Implement the root testable CLI and tiny main. Strictly parse/validate all arguments before construction; support only help, --duration and --seek mm:ss. Compose terminal.Open, real Clock, player.Run and film.Render with one deferred Session cleanup before mapping errors/statuses. Injectable terminal constructor proves non-acquiring paths. README explains build/run/quit/seek/color behavior, supported positioned terminals and runtime limits; distinguish actual interactive platforms from cross-build evidence.\n\nSpec: docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md\nFiles touched: main.go, cli.go, cli_test.go, README.md.\n\nowns: CLI; main.go; cli.go; cli_test.go; README.md\nconsumes: Film; film.Render; Playback; player.Run; player.Outcome; player.RealClock; Clock; Screen; Session; terminal.Open\n\nKey abstractions (verbatim):\n**CLI (root command functions)** \u2014 new module, argument policy and application composition.\n- Owns: strict seek parsing and validation, help/duration output, terminal-free seek-at-end, dependency construction and final exit-status mapping.\n- Hides: command-line precedence and the decision whether playback is required.\n- Must not: call os.Exit while cleanup is in scope, inspect scene kinds or implement terminal setup itself; the tiny main exits only after the CLI returns.\n- Relationships: composes terminal Session, real Clock and Playback; uses Film's duration instead of duplicating it. Tests inject terminal construction to prove informational paths never acquire it.\n- Lifecycle: invocation-local options; no mutable global flag or playback state.\n- Errors: malformed arguments map to status 2; terminal/runtime failures to 1 after restoration; normal completion and q succeed; interruption remains distinguishable.\n\nAcceptance criteria:\n- [ ] --duration prints exactly 5:00 plus newline; --help and --seek 5:00 return successfully without terminal acquisition; duration with valid seek prints full runtime after argument validation.\n- [ ] Seek accepts unsigned decimal minutes with exactly two 00\u201359 second digits and total 0:00\u20135:00; table tests include every scene boundary, 4:59, signs, fractions, malformed separators, seconds 60+, overflow, out-of-range, unknown flags and positional arguments.\n- [ ] Invalid CLI input maps to 2, terminal/runtime failure to 1 after restoration, normal end/q to success and interruption distinctly; main calls os.Exit only after CLI cleanup scope has returned.\n- [ ] Integration-style injected CLI tests cover finish, q, Ctrl-C, init failure, render failure and panic, asserting cleanup exactly once and event-pump completion before diagnostics/process exit.\n- [ ] Default invocation composes real terminal, clock, loop and complete film; README documents 5:00 timing, supported sizes/resize/monochrome, strict seek, no extra controls and permanent-stall/suspension limitations accurately.\n- [ ] Consume the completed Compose the five scenes into deterministic Film.Render deliverable through its documented contract (needs: lf2-648.8).\n- [ ] Consume the completed Deadline-driven Playback with real clock and timing tests deliverable through its documented contract (needs: lf2-648.10).\n- [ ] Consume the completed Session terminal acquisition, tcell adaptation and restoration deliverable through its documented contract (needs: lf2-648.11).\n\nblocked-by lf2-648.8: consumes film.Render\nblocked-by lf2-648.10: consumes Playback, player.Run, player.Outcome, player.RealClock\nblocked-by lf2-648.11: consumes Session, terminal.Open",
+        "blockedBy": [
+          "Compose the five scenes into deterministic Film.Render",
+          "Deadline-driven Playback with real clock and timing tests",
+          "Session terminal acquisition, tcell adaptation and restoration"
+        ],
+        "owns": [
+          "CLI",
+          "main.go",
+          "cli.go",
+          "cli_test.go",
+          "README.md"
+        ],
+        "consumes": [
+          "Film",
+          "film.Render",
+          "Playback",
+          "player.Run",
+          "player.Outcome",
+          "player.RealClock",
+          "Clock",
+          "Screen",
+          "Session",
+          "terminal.Open"
+        ]
+      },
+      {
+        "title": "Integration sweep: Lanternfall terminal film",
+        "description": "Verify the assembled film and application as one delivered program. Own only cross-component integration regressions and the final verification record; fixes to feature logic remain with its owning bead. Run all Go tests and cross-build the finished CLI for Linux/macOS/Windows. Exercise real pseudo-terminal completion from 4:58, q and Ctrl-C, resizing, NO_COLOR and TERM=dumb where interactive facilities exist. Review representative frames and one complete normal-speed playback for original readable story beats and timing; record interactive checks that cannot be performed rather than claiming success. This is merge-ready verification, not deployment.\n\nSpec: docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md\nFiles touched: integration_test.go, docs/verification/lanternfall.md.\n\nowns: integration verification; integration_test.go; docs/verification/lanternfall.md\n\nAcceptance criteria:\n- [ ] go test ./... passes, including timeline, scene boundaries, crawl geometry, deterministic in-memory frames, scheduling, CLI and lifecycle coverage; Linux/macOS/Windows full CLI builds pass.\n- [ ] Cross-component regression checks cover 80x24 and larger size, shrink/enlarge without epoch reset, all five story beats and strict --duration/--seek behavior.\n- [ ] Pseudo-terminal smoke from --seek 4:58 produces visible output and returns cleanly; q and Ctrl-C runs restore terminal modes and finish the pump. NO_COLOR and TERM=dumb runs animate monochromatically; document any unavailable interactive check explicitly.\n- [ ] Review representative 80x24/color/monochrome frames and one normal-speed complete playback for legibility, original art/story, correct captions/credits and 295\u2013305 second first-frame-to-exit duration; record actual measurements or precise unavailable-check limitations.\n- [ ] docs/verification/lanternfall.md records commands, results, interactive platforms versus cross-compilation, and remaining verified limits without asserting evidence that was not collected.\n- [ ] Consume the completed Seam contract: deterministic Film timeline and Frame surface deliverable through its documented contract (needs: lf2-648.1).\n- [ ] Consume the completed Reusable deterministic starfield, ships and caption drawing deliverable through its documented contract (needs: lf2-648.2).\n- [ ] Consume the completed Opening title and receding perspective crawl deliverable through its documented contract (needs: lf2-648.3).\n- [ ] Consume the completed Starfield flyby with Kettle and two pursuing hunters deliverable through its documented contract (needs: lf2-648.4).\n- [ ] Consume the completed Murk clouds, weaving flight and dialogue near miss deliverable through its documented contract (needs: lf2-648.5).\n- [ ] Consume the completed Pell docking, lantern relighting and hunters retreat deliverable through its documented contract (needs: lf2-648.6).\n- [ ] Consume the completed Closing card, original credits roll and end hold deliverable through its documented contract (needs: lf2-648.7).\n- [ ] Consume the completed Compose the five scenes into deterministic Film.Render deliverable through its documented contract (needs: lf2-648.8).\n- [ ] Consume the completed Seam contract: player Clock and Screen boundaries deliverable through its documented contract (needs: lf2-648.9).\n- [ ] Consume the completed Deadline-driven Playback with real clock and timing tests deliverable through its documented contract (needs: lf2-648.10).\n- [ ] Consume the completed Session terminal acquisition, tcell adaptation and restoration deliverable through its documented contract (needs: lf2-648.11).\n- [ ] Consume the completed Configuration smoke: color, NO_COLOR, TERM=dumb, zero colors; Linux, macOS, Windows deliverable through its documented contract (needs: lf2-648.12).\n- [ ] Consume the completed CLI validation, composition and documented playback deliverable through its documented contract (needs: lf2-648.13).\n\nblocked-by lf2-648.1: consumes all leaves (integration sweep)\nblocked-by lf2-648.2: consumes all leaves (integration sweep)\nblocked-by lf2-648.3: consumes all leaves (integration sweep)\nblocked-by lf2-648.4: consumes all leaves (integration sweep)\nblocked-by lf2-648.5: consumes all leaves (integration sweep)\nblocked-by lf2-648.6: consumes all leaves (integration sweep)\nblocked-by lf2-648.7: consumes all leaves (integration sweep)\nblocked-by lf2-648.8: consumes all leaves (integration sweep)\nblocked-by lf2-648.9: consumes all leaves (integration sweep)\nblocked-by lf2-648.10: consumes all leaves (integration sweep)\nblocked-by lf2-648.11: consumes all leaves (integration sweep)\nblocked-by lf2-648.12: consumes all leaves (integration sweep)\nblocked-by lf2-648.13: consumes all leaves (integration sweep)",
+        "blockedBy": [
+          "Seam contract: deterministic Film timeline and Frame surface",
+          "Reusable deterministic starfield, ships and caption drawing",
+          "Opening title and receding perspective crawl",
+          "Starfield flyby with Kettle and two pursuing hunters",
+          "Murk clouds, weaving flight and dialogue near miss",
+          "Pell docking, lantern relighting and hunters retreat",
+          "Closing card, original credits roll and end hold",
+          "Compose the five scenes into deterministic Film.Render",
+          "Seam contract: player Clock and Screen boundaries",
+          "Deadline-driven Playback with real clock and timing tests",
+          "Session terminal acquisition, tcell adaptation and restoration",
+          "Configuration smoke: color, NO_COLOR, TERM=dumb, zero colors; Linux, macOS, Windows",
+          "CLI validation, composition and documented playback"
+        ],
+        "owns": [
+          "integration verification",
+          "integration_test.go",
+          "docs/verification/lanternfall.md"
+        ]
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 76,
+  "Instance": "Design#1"
+}

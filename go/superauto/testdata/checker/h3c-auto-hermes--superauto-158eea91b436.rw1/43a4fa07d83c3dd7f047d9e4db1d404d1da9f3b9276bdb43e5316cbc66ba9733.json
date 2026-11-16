@@ -1,0 +1,505 @@
+{
+  "State": "super-design/super-roast/RoastDedupe",
+  "Output": {
+    "groups": [
+      {
+        "ids": [
+          0,
+          65
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 1,
+        "mergedClaim": "Transition SceneFn has no mechanism to access or render the adjacent scene's output"
+      },
+      {
+        "ids": [
+          4,
+          31
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 2,
+        "mergedClaim": "The timeline's one-active-SceneSpan model cannot overlay caption renderers on an ongoing scene, making scheduled dialogue unimplementable"
+      },
+      {
+        "ids": [
+          2
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 3
+      },
+      {
+        "ids": [
+          3,
+          32,
+          74
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 4,
+        "mergedClaim": "The 8x8 bitmap font required for the crawl is not identified, sourced, embedded, or licensed; its format and embedding mechanism are unspecified"
+      },
+      {
+        "ids": [
+          1,
+          14,
+          28
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 5,
+        "mergedClaim": "The CI smoke test uses --duration-scale which is listed in the follow-on/deferred section, not in the CLI interface"
+      },
+      {
+        "ids": [
+          6
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 6
+      },
+      {
+        "ids": [
+          12
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 7
+      },
+      {
+        "ids": [
+          29,
+          71
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 8,
+        "mergedClaim": "tcell's PollEvent() blocks until input arrives, conflicting with the spec's non-blocking per-frame input read requirement"
+      },
+      {
+        "ids": [
+          5
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 9
+      },
+      {
+        "ids": [
+          7
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 10
+      },
+      {
+        "ids": [
+          10
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 11
+      },
+      {
+        "ids": [
+          11
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 12
+      },
+      {
+        "ids": [
+          8,
+          37
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 13,
+        "mergedClaim": "Perlin-like noise for nebula cloud patterns has no Go stdlib implementation and the spec provides no design for generation, storage, or scaling"
+      },
+      {
+        "ids": [
+          13
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 14
+      },
+      {
+        "ids": [
+          15,
+          35
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 15,
+        "mergedClaim": "The custom cell-buffer-and-diff engine (screen.go) duplicates tcell's built-in Screen, splitting the output pipeline into tested and untested code paths"
+      },
+      {
+        "ids": [
+          16
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 16
+      },
+      {
+        "ids": [
+          17
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 17
+      },
+      {
+        "ids": [
+          18
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 18
+      },
+      {
+        "ids": [
+          19
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 19
+      },
+      {
+        "ids": [
+          20,
+          56
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 20,
+        "mergedClaim": "--speed and the deferred --duration-scale both affect timeline timing with no documented interaction or priority rule"
+      },
+      {
+        "ids": [
+          21
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 21
+      },
+      {
+        "ids": [
+          22
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 22
+      },
+      {
+        "ids": [
+          24
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 23
+      },
+      {
+        "ids": [
+          33
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 24
+      },
+      {
+        "ids": [
+          34
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 25
+      },
+      {
+        "ids": [
+          36
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 26
+      },
+      {
+        "ids": [
+          39
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 27
+      },
+      {
+        "ids": [
+          40
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 28
+      },
+      {
+        "ids": [
+          41
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 29
+      },
+      {
+        "ids": [
+          43
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 30
+      },
+      {
+        "ids": [
+          51
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 31
+      },
+      {
+        "ids": [
+          52
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 32
+      },
+      {
+        "ids": [
+          53
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 33
+      },
+      {
+        "ids": [
+          54
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 34
+      },
+      {
+        "ids": [
+          55
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 35
+      },
+      {
+        "ids": [
+          57
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 36
+      },
+      {
+        "ids": [
+          61
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 37
+      },
+      {
+        "ids": [
+          63
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 38
+      },
+      {
+        "ids": [
+          64
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 39
+      },
+      {
+        "ids": [
+          67
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 40
+      },
+      {
+        "ids": [
+          73
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 41
+      },
+      {
+        "ids": [
+          75
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 42
+      },
+      {
+        "ids": [
+          77
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 43
+      },
+      {
+        "ids": [
+          9
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 44
+      },
+      {
+        "ids": [
+          23
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 45
+      },
+      {
+        "ids": [
+          26
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 46
+      },
+      {
+        "ids": [
+          27
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 47
+      },
+      {
+        "ids": [
+          38
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 48
+      },
+      {
+        "ids": [
+          42
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 49
+      },
+      {
+        "ids": [
+          44
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 50
+      },
+      {
+        "ids": [
+          45
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 51
+      },
+      {
+        "ids": [
+          46
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 52
+      },
+      {
+        "ids": [
+          48
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 53
+      },
+      {
+        "ids": [
+          49
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 54
+      },
+      {
+        "ids": [
+          50
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 55
+      },
+      {
+        "ids": [
+          58
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 56
+      },
+      {
+        "ids": [
+          59
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 57
+      },
+      {
+        "ids": [
+          60
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 58
+      },
+      {
+        "ids": [
+          62
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 59
+      },
+      {
+        "ids": [
+          66
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 60
+      },
+      {
+        "ids": [
+          68
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 61
+      },
+      {
+        "ids": [
+          69
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 62
+      },
+      {
+        "ids": [
+          70
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 63
+      },
+      {
+        "ids": [
+          72
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 64
+      },
+      {
+        "ids": [
+          30
+        ],
+        "suggestedSeverity": "FYI",
+        "rank": 65
+      },
+      {
+        "ids": [
+          76
+        ],
+        "suggestedSeverity": "FYI",
+        "rank": 66
+      },
+      {
+        "ids": [
+          25
+        ],
+        "suggestedSeverity": "FYI",
+        "rank": 67
+      },
+      {
+        "ids": [
+          47
+        ],
+        "suggestedSeverity": "FYI",
+        "rank": 68
+      }
+    ],
+    "notes": "78 raw findings deduplicated into 68 groups. 8 groups are Blocking (core architecture or testability gaps that prevent implementation), 35 Should-fix (significant risk, rework, or missing design decisions), 20 Nit (minor but real), 5 FYI (observations with no action required). Key duplicates: transitions [0,65], --duration-scale CI test [1,14,28], font issues [3,32,74], caption overlay [4,31], Perlin noise [8,37], custom diff [15,35], PollEvent blocking [29,71], speed/scale overlap [20,56]."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 706,
+  "Instance": "Design#1/DesignRoast#1"
+}

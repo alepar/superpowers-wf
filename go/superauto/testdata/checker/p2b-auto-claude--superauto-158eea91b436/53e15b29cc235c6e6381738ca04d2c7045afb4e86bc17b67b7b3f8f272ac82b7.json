@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Spec 'Color and monochrome' (lines ~385-395) says 'TERM=dumb has no cursor addressing, and tcell refuses it' and then sets TERM=vt100 so tcell will draw anyway; the only planned check (Risks, line ~462) is that tcell accepts the override, i.e. that the library constructs a screen, not that output is legible on the declaring terminal. Grounded: https://pkg.go.dev/github.com/gdamore/tcell/v2 says ErrTermNotFound 'occurs most often with \"dumb\"' and that absolute cursor addressability (the cup capability) is 'required'. Overriding the env var does not add cup to the real terminal, so a genuinely non-addressable consumer (e.g. an editor shell buffer) with TERM=dumb would receive raw CSI cursor/clear sequences at ~24 fps for 5 minutes, which contradicts B12 ('Works ... a dumb terminal') and B10's no-garble spirit. The spec already has a 'not a terminal' stderr-and-exit path (TTY check, line ~401) that could take a one-line 'dumb: refuse with message' branch, and no such fallback is specified. Severity limited to Nit: B12's stated requirement is color degradation, a full-screen animation cannot meaningfully run on a no-cursor terminal anyway, ptys are char devices so the TTY check will not catch it, and the fix is a few lines."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 733,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000002]/RoastPanelSeats[reproduce]"
+}

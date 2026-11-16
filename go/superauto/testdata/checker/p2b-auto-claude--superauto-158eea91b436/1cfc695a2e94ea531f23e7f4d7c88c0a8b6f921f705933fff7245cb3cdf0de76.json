@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "External premise grounded. Fetched https://raw.githubusercontent.com/gdamore/tcell/v2.7.4/tty_unix.go: 'func NewDevTty() (Tty, error) { return NewDevTtyFromDev(\"/dev/tty\") }' and tscreen_unix.go line 26 'initialize(): ... t.tty, err = NewDevTty()'. So tcell on Unix opens /dev/tty and never inspects fd 0/1. Internal premises hold: spec lines 451-456 say /dev/null passes the os.ModeCharDevice fast path and 'the authoritative not-a-terminal signal is step 3's tcell failure'; line 514 (CLI test) and lines 522-524 (pty sweep under `script`) expect stdin from /dev/null to print the cannot-play/not-a-terminal line and exit 0 with no escape sequences. Chain: under `script` the pty is the controlling tty and stdout, so step 1 passes (char devices), tcell Init on /dev/tty succeeds, and the film plays with escape sequences; the pty assertion cannot pass as written. The CLI test is environment-dependent if it drives the real screen (plays from a developer terminal; fails Init only in headless CI). Material: it is a self-contradiction between lifecycle design and two specified tests, forcing rework, but fixable by a small spec edit (real isatty-style check on fd 0 via syscall/ioctl, or compare against /dev/tty, or restate the expectation as 'plays' / inject the screen factory). Not Blocking since stdout-piped and TERM=dumb paths are unaffected."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1636,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000001]/RoastPanelSeats[ground]"
+}

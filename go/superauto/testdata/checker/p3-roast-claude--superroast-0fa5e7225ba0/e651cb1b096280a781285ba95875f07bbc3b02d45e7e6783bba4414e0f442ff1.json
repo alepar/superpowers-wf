@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Spec lines 285-287 and 406 say any parse error, including 'a bad Content-Type', gives 400 before the CSRF check, and line 339 requires tests for 400 on oversized and malformed bodies. Go's parsePostForm (fetched https://raw.githubusercontent.com/golang/go/master/src/net/http/request.go; also read local go1.26.0 source) sets ct to 'application/octet-stream' when empty, then `ct, _, err = mime.ParseMediaType(ct)`. Only `application/x-www-form-urlencoded` reads the body. The `multipart/form-data` case does nothing (comment: 'handled by ParseMultipartForm'). Every other well-formed type falls through with err == nil. So a missing, text/plain, json or multipart Content-Type returns no error, MaxBytesReader never fires, PostForm is empty, and the walk-through (line 409) reaches the CSRF check and returns 403, not 400. Only an unparseable header such as 'foo' errors. The spec's stated mapping is therefore wrong for 'a bad Content-Type', and a test written to it fails. The design stays safe (403), so impact is a spec/test mismatch: Should-fix, not Blocking."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 344,
+  "Instance": "Roast#1/RoastJudges[f000000001]/RoastPanelSeats[reproduce]"
+}

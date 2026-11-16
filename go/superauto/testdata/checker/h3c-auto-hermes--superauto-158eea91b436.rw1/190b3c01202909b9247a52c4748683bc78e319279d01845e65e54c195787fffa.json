@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding's internal premise that the isatty check blocks --duration/--seek when stdout is piped is accurate per spec (Startup step 1: 'exit 1 (unless --force-tty)'). However, the spec explicitly provides --force-tty as the mitigation for this exact scenario \u2014 it is listed as a CLI option (--force-tty \"Allow playback when stdout is not a TTY\"), noted in the startup step itself (line 321: 'unless --force-tty'), and documented in the CI section (line 86: 'with --force-tty to override'). The B6 tests test timeline logic, rendering, and scene selection via Go's test framework with SimulationScreen and a fake clock \u2014 they don't invoke the binary. The CI test (line 413) uses script(1) for integration testing. Per the spec's own acceptance: 'A behavior the spec explicitly accepts as a tradeoff (with or without mitigation) is not a gap.' The spec explicitly accepts the TTY gating with --force-tty as the documented override. Not material."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1256,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000006]/RoastPanelSeats[ground]"
+}

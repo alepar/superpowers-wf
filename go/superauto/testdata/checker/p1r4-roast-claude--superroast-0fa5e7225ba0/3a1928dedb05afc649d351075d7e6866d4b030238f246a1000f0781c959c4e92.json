@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises checked against docs/superpowers/specs/harbor-notes-design.md. site.New (line ~161) parses templates, loads events, hashes the stylesheet and builds the mux, and never touches DataDir. Config.DataDir only reaches the contact Store, which calls os.MkdirAll(dataDir, 0o755) inside Append (line ~297). cmd/harbor takes -data default 'data', which is relative to the CWD. The spec argues for startup loading of events because it 'turns malformed content into a startup error instead of a request-time 500' (line ~208), and says go:embed makes the binary 'work from any directory' (line ~200). So a bad or unwritable -data path surfaces only at the first POST, as the 500 page, with the input lost. That is real. It is low impact, though. The spec explicitly designs the write-failure path (log, 500 page, no false redirect; lines ~299-300, 429), and there is no requirement for a startup writability check. The fix is cheap, e.g. MkdirAll in site.New or main. External: none."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 672,
+  "Instance": "Roast#1/RoastJudges[f000000017]/RoastPanelSeats[ground]"
+}

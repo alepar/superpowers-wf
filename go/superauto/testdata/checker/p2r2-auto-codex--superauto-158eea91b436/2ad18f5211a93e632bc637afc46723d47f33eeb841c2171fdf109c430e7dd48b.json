@@ -1,0 +1,35 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "findings": [
+      {
+        "claim": "Synchronous presentation has no finite latency bound, so a slow but eventually returning presentation can violate the promised 305-second maximum runtime.",
+        "location": "Timeline and scheduling: synchronous presentation and default playback runtime",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The spec requires 'Default playback must exit 295\u2013305 seconds after the first frame' and selects 'synchronous presentation with at most one frame in flight'. Its exception covers a 'completely stalled OS terminal write or a suspended process', but it supplies no upper bound on finite presentation time. A presentation admitted at film time 299 seconds that returns 7 seconds later exits no earlier than 306 seconds, even before restoration. Skipping subsequent frames cannot recover that deadline. The verification section tests finite presentation delays larger than a frame period but does not specify testing finite delays crossing the five-second tolerance. The requirement therefore relies on finite presentation and cleanup latency fitting the remaining runtime tolerance, which has not been established.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: Can the chosen synchronous transport satisfy the runtime tolerance for the intended slow-terminal envelope? Cheapest test: inject a seven-second presentation delay beginning at film time 299 seconds and measure first-frame-to-cleanup completion. Kill criteria: exit after 305 seconds disproves the unconditional finite-slow-terminal guarantee; require a feasible bounded-latency contract or revise the transport decision and acceptance claim."
+      },
+      {
+        "claim": "The specified clock checks allow a frame whose rendering crosses the end deadline to be submitted after playback has already finished.",
+        "location": "Timeline and scheduling: clock checks before rendering and after presenting",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The design says to 're-read the clock before rendering and after presenting' and separately requires 'No extra frame should be submitted once the end deadline has passed.' If rendering starts at 299.99 seconds and consumes 30 milliseconds, those prescribed checks permit presentation at 300.02 seconds; the next clock check happens only after the forbidden submission. A deadline check between rendering and presentation, with discarding of the completed frame, is missing. This remains a failure even with an instantaneous presentation operation.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Interruption during terminal acquisition lacks a specified restoration path before the post-initialization cleanup and event handling are installed.",
+        "location": "Lifecycle and input: acquisition, cleanup registration, and interrupt handling",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The requirement is 'Ctrl-C or q exits cleanly at any time and restores the terminal'. The lifecycle orders acquisition first, then 'Once initialized, register one idempotent cleanup immediately, hide the cursor, and start the event pump.' It assigns partial-setup rollback to construction/initialization, but specifies rollback only as an initialization failure path and does not say when interrupt subscriptions become active or how an interrupt cancels acquisition and reaches rollback. An interruption after the first terminal mutation but before successful acquisition therefore has no defined owner-controlled exit path. The acceptance tests include initialization failure and Ctrl-C, but do not require injecting an interrupt during partially completed initialization.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 434,
+  "Instance": "Design#1/DesignRoast#1/RoastCoreScouts[premortem]"
+}

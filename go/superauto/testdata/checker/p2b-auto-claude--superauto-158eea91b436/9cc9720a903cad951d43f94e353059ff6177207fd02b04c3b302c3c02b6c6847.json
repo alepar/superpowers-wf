@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises hold (internal, spec text only). Spec lines 445, 449-450, 457-460, 466, 625, 669-670 and the test at 563-564 all state that TERM=dumb, unknown terminfo/NewScreen/Init failures and not-a-terminal print a stderr line and exit 0; only film end/key quit are also 0, so a wrapper cannot tell played from could-not-play. No synonym mechanism (distinct code, flag) exists. B11 and the idea text ask for clean exit and restore, not exit 0 on failure. It is a deliberate, repeated choice but with no stated rationale or accepted-tradeoff note. Low impact: a toy film player with no CI/scripting requirement, and a stderr message exists; a distinct nonzero code (e.g. 1 or 69) would be a trivial change. Nit."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6940,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000026]/RoastPanelSeats[ground]"
+}

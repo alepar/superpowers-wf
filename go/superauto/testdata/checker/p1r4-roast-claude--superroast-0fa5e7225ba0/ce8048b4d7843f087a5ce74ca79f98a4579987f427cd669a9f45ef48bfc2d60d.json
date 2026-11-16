@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "(d) Immaterial: the same allow-list already admits [x](https://evil.example) and http:, so a link to //evil.example grants no capability beyond what the spec deliberately permits (external links are in scope: the idea requires 'links'). Off-site navigation is not a harm the spec guards against. (b) Stated contract: the spec's declared security goal (line ~106, Markdown subset) is escaping untrusted text and blocking javascript: links, i.e. script execution/XSS. A protocol-relative URL yields neither; the URL is attribute-escaped and no script runs. Event content is go:embed'ed, repo-authored files (content/events/*.md), not user input; the finding itself concedes low impact. The 'untrusted text' framing in the spec concerns escaping, which is specified. (c) No open-redirect or same-origin trust surface exists in the spec that //host would breach. Literal reading ('start with /') is a minor wording imprecision at most, a documentation nit, not a confirmed gap."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 966,
+  "Instance": "Roast#1/RoastJudges[f000000004]/RoastPanelRefute[refute]"
+}

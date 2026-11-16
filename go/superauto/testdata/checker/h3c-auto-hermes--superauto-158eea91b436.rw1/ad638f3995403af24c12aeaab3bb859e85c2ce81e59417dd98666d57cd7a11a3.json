@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding's premises are individually true (the spec describes a single-rune transparency key, does not define which character it is, and compositing uses that key as a mask), but the conclusion is not material. The spec defines Sprite as an abstraction that 'holds' a transparency key character \u2014 a per-sprite property, not a fixed global constant. Choosing a sentinel character that does not appear in the sprite art is a standard, trivially handled implementation detail (e.g. U+0000 NUL, or a dedicated sentinel rune). The spec describes a 'masked ASCII-art grid' where the key is part of the sprite data, exactly the right level of abstraction for a design specification. The risk the finding describes \u2014 that a carelessly chosen key could collide with art \u2014 is a basic programming concern, not a design gap against the spec's stated requirements or scope."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1476,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000019]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Internal premises hold: the spec (Timing and the player loop, Lifecycle steps 4-6, player.Run) has the loop observe quit only between Present calls and in SleepUntil, signals only close the quit channel, restore() runs after the loop returns, and nothing addresses a Present that never returns. But the finding is not material against the spec's stated requirements. B9 and B11 concern a slow terminal (frames dropped, film ends on schedule) and Ctrl-C/q exiting cleanly during normal playback. A tty write blocked indefinitely (stalled ssh, XOFF flow control, paused tmux pane) means the terminal is not consuming output at all. No frame can be shown, so there is no film for the 5:00 deadline to govern and no clean terminal to restore, since restore() writes to the same stalled tty. Demanding a watchdog, forced exit or write timeout is a stricter system than the spec's scope: it states no robustness guarantee against a wedged terminal, and the 'slow Present just lowers the frame rate' line addresses the slow-but-completing case the requirement actually names. The output-volume sub-claim (megabytes/sec at 200x60) is unsupported speculation, and the slow-presenter test already covers the stated B9 behavior. At most a one-line follow-up note (e.g. a second signal forces os.Exit) and not a spec gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 819,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000006]/RoastPanelSeats[ground]"
+}

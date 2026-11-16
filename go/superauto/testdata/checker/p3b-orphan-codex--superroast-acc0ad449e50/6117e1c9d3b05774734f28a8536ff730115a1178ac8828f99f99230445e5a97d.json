@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Read the entire named spec and searched for diff, tcell, screen, dirty, output, conversion, integration and equivalent ownership mechanisms. Lines 124 and 222 require Output to use tcell Screen diff; steps 6\u20139 and the walk-through require changed runs, application ColorMode.sgr encoding and Output.flush(bytes). The follow-on section permits choosing conversion versus embedded Screen during implementation, but neither option defines how a Screen exposes changes to that byte builder or who advances displayed state. This is a boundary feasibility gap, beyond the explicitly deferred conversion-cost decision. Fetched official API documentation at https://pkg.go.dev/github.com/gdamore/tcell/v2#Screen: \"Show makes all the content changes made using SetContent() visible on the display.\" Show/Sync have no changed-run return value; Sync redraws the physical display. The same fetched documentation at https://pkg.go.dev/github.com/gdamore/tcell/v2#CellBuffer documents public Dirty, Get, SetDirty and Invalidate methods, so a lower-level adapter may be feasible; this finding does not establish impossibility. It establishes that the specified Screen-based boundary is not the specified changed-run extraction contract. Significant integration rework is plausible unless the spec chooses Screen-owned emission or documents a CellBuffer/custom diff adapter and its displayed-state ownership. Should-fix, rather than Blocking: the pure Buffer/RenderFn contract can still be implemented independently."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 824,
+  "Instance": "Roast#1/RoastJudges[f000000001]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises hold. Spec lines 153-165 define the grammar only as a '---' line, 'key: value' lines, a closing '---', then the body. A search for colon, CRLF, BOM, duplicate, unknown key and trim found nothing in the event-file section (the only trimming mentioned is for contact form fields, line 264). The listed startup errors are missing title/date, unparsable date, bad slug and a bad events dir. The front-matter tests are only 'valid, missing title, bad date' (line 303). A file with no front matter, a summary containing a colon, CRLF line endings, unknown keys and duplicate keys are all unspecified. The spec also rejects skipping malformed files, so any parser ambiguity becomes a failed start. Impact is limited: the content is a small set of files the implementer authors, any competent parser splits on the first colon and trims, and this is a fictional shop. The fix is one sentence (split on first colon, trim values and strip a trailing CR, define the no-front-matter and unknown/duplicate-key behaviour) plus a test case, so it is a nit rather than a blocker."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 763,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000006]/RoastPanelSeats[ground]"
+}

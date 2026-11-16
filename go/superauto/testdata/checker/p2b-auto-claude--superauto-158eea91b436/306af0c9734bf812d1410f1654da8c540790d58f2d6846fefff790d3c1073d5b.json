@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Arithmetic is right (cy=12, r=10, disc rows 2..22 at 80x24) but the finding does not survive. (a) Mechanism present: the spec places the tower 'on its rim' in the corrected space (dx/2, dy) and the Kettle 'approaches from the right' and 'docks, merging into the tower', so the tower is naturally on the side rim facing the approach. Pell's center is x=w/3 (26), so the right rim (x~46) has ~34 columns free and the sprite has the full height budget of the disc; only a top-rim placement would have 2 rows, and nothing in the spec implies that. 'Collides with the Kettle approach' is the intended docking, not a defect. (b)/(c) Exact angle and sprite height are implementation detail within the spec's stated scope (a design spec, not a pixel layout); the spec already bounds clipping as safe ('Put ... clipped silently', 'no scene can index out of range'). (d) Immaterial against contract: the testing section requires golden frames, two per scene at 80x24 (Lanternfall included), plus an 80x24 render-safety sweep, so a lamp that is off-screen would be visible in the lanternfall 80x24 goldens during implementation. B3/B7 are satisfied by any on-screen placement; at worst this is a documentation suggestion, not a confirmed gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4830,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000018]/RoastPanelRefute[refute]"
+}

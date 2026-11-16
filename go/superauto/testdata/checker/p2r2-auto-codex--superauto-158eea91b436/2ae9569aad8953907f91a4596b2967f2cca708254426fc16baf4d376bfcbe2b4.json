@@ -1,0 +1,11 @@
+{
+  "State": "super-code/task/Review",
+  "Output": {
+    "verdict": "CLEAN",
+    "head": "2268a74b6f155b43904270a7cbe77aea28c26d47",
+    "reason": "Brief satisfied; no Critical or Important findings. Targeted retained evidence covers the new primitives, preserving its simulated classification. No explicitly required live checks."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1377,
+  "Instance": "Code#1/Round[lf2-648.2]"
+}

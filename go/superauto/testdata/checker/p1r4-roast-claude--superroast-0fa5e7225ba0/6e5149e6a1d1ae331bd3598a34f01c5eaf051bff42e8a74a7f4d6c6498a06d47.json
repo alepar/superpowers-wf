@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Premises check out. Spec line 92 states the skeleton has `go.mod` declaring module `harbor`; line 128 lays out `harbor/` as module root, and units import `harbor.Files` and `harbor/internal/site`. The committed /go.mod (only go.mod in repo, from commit b75e594) reads `module harbornotes` / `go 1.22`. Searching the spec for harbornotes, go.mod, module found no acknowledgement or plan to change the module line. Imports written as `harbor/...` would fail to resolve. Internal fact only, so no web citation needed. Impact is a quick, loud compile failure with a one-line fix (rename module or use harbornotes/ paths), hence Should-fix not Blocking, but the spec misstates the repo state it builds on."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 430,
+  "Instance": "Roast#1/RoastJudges[f000000001]/RoastPanelSeats[ground]"
+}

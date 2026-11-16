@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises check out against the spec text. Quit (Key abstractions) 'Owns: closing the quit channel exactly once ... and recording why: key or signal'; step 6 says main 'only then reads the quit reason; at that point the reason is final' and maps key-\u003e0, signal-\u003e128+sig. Searched for panic/override/priority/first/final/ReasonPanic: nothing says ReasonPanic wins over an earlier reason, and step 5 asserts 'a forwarded panic cannot be lost'. With close-once semantics, a Request(ReasonPanic) after an earlier Request(Key) is a no-op, so a panic in the event goroutine after q (e.g. in Sync() on a late resize event, before Fini unblocks PollEvent) is dropped and the process exits 0 with no trace. The Testing section only covers the panic-only path. Internal claim, no external facts needed. Real contradiction of the stated guarantee, but the window is narrow (the goroutine's handler is a tiny key switch plus Sync, and only between quit and Fini) and the fix is one sentence: panic overrides any prior reason, or the recovery stores the panic in a separate slot main checks first."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4138,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000012]/RoastPanelSeats[ground]"
+}

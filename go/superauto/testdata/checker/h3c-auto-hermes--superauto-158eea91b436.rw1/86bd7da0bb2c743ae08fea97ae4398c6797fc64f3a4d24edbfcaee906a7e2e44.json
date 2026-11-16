@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding claims the 8x8 bitmap font is 'not identified, sourced, embedded, or licensed; its format and embedding mechanism are unspecified.' Multiple load-bearing premises fail against the spec text:\n\n1. 'Format is unspecified' \u2014 The spec explicitly says '8x8 bitmap font' (lines 169, 171, 427), which IS the format specification: a bitmap font with 8\u00d78-pixel glyphs. The exact file encoding (BDF, PCF, raw) is an implementation detail below the design-spec level.\n2. 'Embedding mechanism is unspecified' \u2014 The spec repeatedly says 'embedded in the binary' (lines 171, 427). That IS the embedding mechanism at design level. The exact Go mechanism (go:embed vs generated .go file) is an implementation detail.\n3. 'Not embedded' \u2014 The spec explicitly states the font IS embedded in the binary.\n4. 'Font-to-bitmap pipeline is undefined' \u2014 Lines 171-185 define it: rasterised at startup into a tall bitmap, then sampled by the perspective text algorithm with per-row zoom, scroll, brightness fade and minimum-size threshold.\n5. 'Fallback behavior when a licensed font is not yet selected' \u2014 The follow-on (\u00a7Line 427) provides exactly this: 'Fallback: generate font data from the OS font or embed a public-domain font like Unifont.'\n6. 'Not licensed' \u2014 The follow-on explicitly flags licensing as a known deferred item to resolve before distribution. A design spec calling out licensing as a follow-on task is not a gap; it's appropriate scoping.\n\nEven if the premises were taken at face value, the finding fails the materiality test: the spec's stated requirements (B1-B6) do not demand identification of a specific font by name, a particular vendor format, or a precise go:embed invocation. These are implementation-phase decisions. A design spec calling out '8x8 bitmap font embedded in the binary' with a follow-on for license verification is at the right level of detail."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1323,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000004]/RoastPanelSeats[ground]"
+}

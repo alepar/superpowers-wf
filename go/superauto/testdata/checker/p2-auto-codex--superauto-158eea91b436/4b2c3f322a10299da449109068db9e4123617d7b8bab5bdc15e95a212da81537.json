@@ -1,0 +1,339 @@
+{
+  "State": "super-design/CoverageCanon",
+  "Output": {
+    "requirements": [
+      {
+        "id": "R1",
+        "text": "[B1] The executable is named lanternfall, uses Go module lanternfall, and builds for Linux, macOS, and Windows."
+      },
+      {
+        "id": "R2",
+        "text": "[B2] Application dependencies comprise the Go standard library and at most one direct terminal library."
+      },
+      {
+        "id": "R3",
+        "text": "[B2] Running the executable plays an original animated space-opera short using original writing, names, and art, then exits automatically."
+      },
+      {
+        "id": "R4",
+        "text": "[B3] Uninterrupted playback lasts 300 seconds within a five-second wall-clock tolerance measured from the first displayed-frame proxy to exit on supported terminals of at least 80x24."
+      },
+      {
+        "id": "R5",
+        "text": "[B4] The opening scene occupies film time [0,50) and begins with a readable LANTERNFALL title card."
+      },
+      {
+        "id": "R6",
+        "text": "[B4] Opening story text scrolls upward toward a common vanishing point, with farther lines visibly narrower and fainter."
+      },
+      {
+        "id": "R7",
+        "text": "[B4] The crawl communicates Pell as the last freighter beacon through the Murk Nebula, the Hollow Fleet threat, and Ines Varro and Tock carrying the spare lens aboard the Kettle."
+      },
+      {
+        "id": "R8",
+        "text": "[B5] Film time [50,110) shows a moving perspective starfield streaming outward from the center."
+      },
+      {
+        "id": "R9",
+        "text": "[B5] The Kettle crosses the flyby frame and two distinguishable Hollow Fleet hunters follow it."
+      },
+      {
+        "id": "R10",
+        "text": "[B6] A cut at 110 seconds begins drifting nebula clouds with the Kettle visibly weaving through them until 180 seconds."
+      },
+      {
+        "id": "R11",
+        "text": "[B6] The Murk sequence contains an unmistakable near miss."
+      },
+      {
+        "id": "R12",
+        "text": "[B6] The Murk sequence displays a short, legible caption exchange between Ines and Tock."
+      },
+      {
+        "id": "R13",
+        "text": "[B7] A cut at 180 seconds shows lighthouse-world Pell with its beam initially dark."
+      },
+      {
+        "id": "R14",
+        "text": "[B7] The Kettle visibly docks before Pell relights."
+      },
+      {
+        "id": "R15",
+        "text": "[B7] The relit beacon sweeps across the screen and both hunters visibly turn away before the 260-second closing scene."
+      },
+      {
+        "id": "R16",
+        "text": "[B8] Film time [260,300) contains a closing card, upward-scrolling credits, and a clean automatic exit."
+      },
+      {
+        "id": "R17",
+        "text": "[B9] Screen contents depend on elapsed monotonic film time; delayed frames are skipped rather than replayed or allowed to accumulate timing drift."
+      },
+      {
+        "id": "R18",
+        "text": "[B10] Resizing during playback recomposes the current scene without crashing, stale cells, garbling, or resetting film time."
+      },
+      {
+        "id": "R19",
+        "text": "[B11] Lowercase q exits without Enter at any playback time and restores cursor visibility, alternate screen, and terminal modes."
+      },
+      {
+        "id": "R20",
+        "text": "[B11] Ctrl-C exits without Enter at any playback time and restores cursor visibility, alternate screen, and terminal modes."
+      },
+      {
+        "id": "R21",
+        "text": "[B12] Nonempty NO_COLOR selects watchable monochrome animation with no color-setting SGR output."
+      },
+      {
+        "id": "R22",
+        "text": "[B12] TERM=dumb selects watchable monochrome animation on supported cursor-addressable terminals without failing initialization."
+      },
+      {
+        "id": "R23",
+        "text": "[B13] --seek mm:ss starts with the frame at the specified absolute offset and plays only the remaining film duration."
+      },
+      {
+        "id": "R24",
+        "text": "[B13] --duration prints exactly 5:00 followed by a newline and exits without terminal access."
+      },
+      {
+        "id": "R25",
+        "text": "[B14] go test ./... covers timeline duration and contiguity plus scene selection around every boundary."
+      },
+      {
+        "id": "R26",
+        "text": "[B14] go test ./... covers crawl perspective math, finite limits, clipping, and foreground readability."
+      },
+      {
+        "id": "R27",
+        "text": "[B14] go test ./... covers deterministic fixed-time rendering into an in-memory screen."
+      },
+      {
+        "id": "R28",
+        "text": "The implementation retains the Go 1.22 minimum and pins a compatible golang.org/x/term release as its sole direct third-party dependency, with transitive requirements recorded in go.sum and no direct x/sys imports."
+      },
+      {
+        "id": "R29",
+        "text": "The silent runtime is self-contained and requires no network, asset downloads, audio engine, external player, fonts, or GUI."
+      },
+      {
+        "id": "R30",
+        "text": "The five scene intervals are exactly [0,50), [50,110), [110,180), [180,260), and [260,300); the new scene wins at each cut, invalid times are distinguished, and time 300 means completion without an extra frame."
+      },
+      {
+        "id": "R31",
+        "text": "Terminal initialization and first-frame preparation do not consume film time: the monotonic playback origin is captured immediately after the requested first frame is successfully presented."
+      },
+      {
+        "id": "R32",
+        "text": "The scheduler targets 24 fps using future deadlines anchored to the playback origin, rechecks time after rendering and presentation, and stops at the separate end deadline rather than sleeping a fixed period after each frame."
+      },
+      {
+        "id": "R33",
+        "text": "Quit and interrupt events can interrupt scheduler waits; a bounded slow presentation causes at most its own delay rather than cumulative drift or an unbounded frame backlog."
+      },
+      {
+        "id": "R34",
+        "text": "Seeking and out-of-order rendering reproduce the same stars, clouds, ships, captions, fades, and credits without simulating earlier frames or mutating shared random state."
+      },
+      {
+        "id": "R35",
+        "text": "Seek syntax accepts one or more decimal minute digits and exactly two second digits in 00..59; signs, whitespace, fractions, additional colons, and offsets beyond 05:00 are rejected."
+      },
+      {
+        "id": "R36",
+        "text": "--seek 05:00 succeeds immediately without entering terminal modes or requiring a TTY."
+      },
+      {
+        "id": "R37",
+        "text": "Unknown flags, extra arguments, and invalid seeks produce usage and exit status 2 before terminal initialization, including when --duration is present."
+      },
+      {
+        "id": "R38",
+        "text": "--help provides standard flag help without terminal access, and the public CLI adds no speed, fps, color, duration-override, or recording flags."
+      },
+      {
+        "id": "R39",
+        "text": "The title appears during 0-7 seconds, the crawl advances during 7-48 seconds, and its final lines fade during 48-50 seconds."
+      },
+      {
+        "id": "R40",
+        "text": "The authored crawl prose is word-wrapped into short readable foreground phrases, capped at 64 characters, and every line has a readable interval near the bottom before 48 seconds."
+      },
+      {
+        "id": "R41",
+        "text": "Crawl projection uses increasing depth, inverse-depth scale, a shared horizontal vanishing point, and movement toward the horizon; future strips remain hidden and colliding rows render the nearer strip last."
+      },
+      {
+        "id": "R42",
+        "text": "Distant crawl text deterministically samples into narrower strips and fades with sparse glyphs or density masks in monochrome rather than overflowing or wrapping."
+      },
+      {
+        "id": "R43",
+        "text": "The flyby establishes accelerating stars at 50-70 seconds, crosses the asymmetric lens-carrying Kettle at 70-88 seconds, introduces staggered forked hunters at 88-108 seconds, and dims toward the 110-second cut."
+      },
+      {
+        "id": "R44",
+        "text": "The Murk uses layered drifting clouds, a rock avoidance at 133-145 seconds with a visibly tight one-ship-width clearance, continued motion during dialogue, and a cloud opening revealing unlit Pell at 171-180 seconds."
+      },
+      {
+        "id": "R45",
+        "text": "The authored INES and TOCK captions appear in their specified 145-151, 152-158, 159-165, and 166-171 second windows, wrapped into at most two lines in a reserved lower band; Tock also has a moving repair-light representation."
+      },
+      {
+        "id": "R46",
+        "text": "Pell is an aspect-correct world with tower and docking arm; approach occurs at 180-205 seconds, docking and visible lens transfer at 205-225 seconds, beacon growth and retreat at 225-245 seconds, and returning freighter lights at 245-260 seconds."
+      },
+      {
+        "id": "R47",
+        "text": "The ending shows A WAY HOME, AGAIN. at 260-270 seconds, the authored original credits at 270-297 seconds, and a fading THE END at 297-300 seconds, with ASCII hyphens replacing typographic dashes."
+      },
+      {
+        "id": "R48",
+        "text": "Star depth and positions derive deterministically from fixed seeds and absolute-time travel cycles, avoid zero depth, clip safely, and suppress streaks across wrap discontinuities."
+      },
+      {
+        "id": "R49",
+        "text": "Clouds and normalized ship paths derive from absolute time; the angular beacon wedge remains recognizable through edges and sparse interior glyphs in monochrome."
+      },
+      {
+        "id": "R50",
+        "text": "Composition places stars, clouds or world, ships, light, and captions in that order; original shapes and text convey the story without depending on palette colors."
+      },
+      {
+        "id": "R51",
+        "text": "All rendered glyphs are ASCII, every frame starts from blank cells, and off-screen glyph and text placement clips harmlessly."
+      },
+      {
+        "id": "R52",
+        "text": "The film uses a centered viewport capped at 160x48, reflows supported smaller sizes, letterboxes larger terminals, and leaves the final physical column unused, including a 79-column safe area at 80x24."
+      },
+      {
+        "id": "R53",
+        "text": "Below 80x24 a clipped Resize to at least 80x24 notice appears while time continues; returning to supported size resumes the current scene."
+      },
+      {
+        "id": "R54",
+        "text": "Terminal size is measured before every frame; zero sizes and transient query failures reuse the last valid dimensions, while failure before any valid size is an initialization error."
+      },
+      {
+        "id": "R55",
+        "text": "Initial presentation and resize perform a full erase/redraw with cache invalidation and cleared letterbox remnants; ordinary frames update changed contiguous row runs without full-screen clears."
+      },
+      {
+        "id": "R56",
+        "text": "The presenter batches bounded cursor movements and necessary style changes into a reusable byte buffer, completes short writes, fails zero-progress writes, and reports output errors."
+      },
+      {
+        "id": "R57",
+        "text": "The presenter retains an independent snapshot only after a complete successful write; failed partial output ends the session instead of continuing with a falsely successful cache."
+      },
+      {
+        "id": "R58",
+        "text": "The default rendering uses a small 16-color palette; an empty TERM or a capability profile with no colors also selects monochrome, without truecolor probing, terminfo initialization, or synchronized-output escape requirements."
+      },
+      {
+        "id": "R59",
+        "text": "Playback rejects redirected stdin or stdout with lanternfall requires an interactive terminal on stderr and exit 1, without escape sequences, terminal changes, or silently opening /dev/tty."
+      },
+      {
+        "id": "R60",
+        "text": "A single session owner registers cleanup before the first mutation, saves raw input and Windows output modes, enables Windows VT output, enters alternate screen, clears once, and hides the cursor without persistent-setting changes or mouse reporting."
+      },
+      {
+        "id": "R61",
+        "text": "Partial initialization unwinds only completed mutations; idempotent cleanup restores styling when used, cursor, alternate screen, and saved input/output modes while continuing after individual restore failures."
+      },
+      {
+        "id": "R62",
+        "text": "Normal completion, q, Ctrl-C, setup failure, presentation failure, and playback-goroutine panic all converge on cleanup before diagnostics or process exit; no active-session path calls os.Exit."
+      },
+      {
+        "id": "R63",
+        "text": "The input reader recognizes q and byte 3, delivers bounded shutdown-safe events, reports read errors as cancellation or terminal error, and never mutates terminal state after cleanup."
+      },
+      {
+        "id": "R64",
+        "text": "os.Interrupt on all targets and termination/hangup signals on supported systems use the same shutdown path; cleanup stops signal notification and releases session presentation resources."
+      },
+      {
+        "id": "R65",
+        "text": "Normal completion and q return 0, Ctrl-C/SIGINT returns 130, failures return 1, and cleanup failures convert otherwise successful playback to an error without concealing an earlier failure."
+      },
+      {
+        "id": "R66",
+        "text": "Code ownership keeps CLI parsing and exit mapping in root main, deterministic scenes and bounded frames in internal/film, injected clock/terminal scheduling in internal/player, and modes, signals, input, size, and ANSI presentation in internal/terminal."
+      },
+      {
+        "id": "R67",
+        "text": "The film renderer accepts explicit time, dimensions, and a closed color profile and performs no clock reads, environment reads, I/O, sleeping, or mutable animation simulation; film encoding never contains terminal escape sequences."
+      },
+      {
+        "id": "R68",
+        "text": "The five fixed scene kinds and two rendering profiles use closed dispatch; the only new behavioral interfaces are the consumer-owned clock and terminal test seams, with OS-specific terminal glue behind build tags."
+      },
+      {
+        "id": "R69",
+        "text": "Frame drawing is confined to construction, presentation sees read-only cells, and scheduler, session mutations, and presenter caches remain confined to the playback goroutine."
+      },
+      {
+        "id": "R70",
+        "text": "The automated suite runs without a real terminal, external programs, or a five-minute wait, using in-memory fakes rather than additional libraries or test-only production flags."
+      },
+      {
+        "id": "R71",
+        "text": "Fake-clock tests verify full-length completion, skipped delayed frames, sampled timestamps against elapsed time, remaining duration after seek, and quit during waits."
+      },
+      {
+        "id": "R72",
+        "text": "Deterministic frame fixtures at 80x24 and 120x40 cover title, crawl, flyby, Murk dialogue and near miss, docking, lit beam and retreat, and credits; checks include nonblank content, critical labels, and shuffled rendering order."
+      },
+      {
+        "id": "R73",
+        "text": "Resize tests exercise 80x24 to 120x40 to undersized and back, compare same-time fresh and resized rendering, and verify no bounds violations, stale cells, unsafe last-column output, or timer reset."
+      },
+      {
+        "id": "R74",
+        "text": "Monochrome tests verify NO_COLOR and TERM=dumb selection, absence of color-setting SGR bytes, and visible density-based crawl and beacon effects."
+      },
+      {
+        "id": "R75",
+        "text": "Lifecycle and presenter tests verify cleanup once across normal and failure paths, partial-setup rollback, panic unwind, short writes, and zero-progress write rejection."
+      },
+      {
+        "id": "R76",
+        "text": "Validation includes passing go test ./..., go vet ./..., Linux/macOS/Windows builds, and race detection for input/quit interaction where supported."
+      },
+      {
+        "id": "R77",
+        "text": "Available real-terminal or PTY smoke evidence verifies q and Ctrl-C without Enter, restored raw/echo/cursor/alternate-screen state, resize, TERM=dumb and NO_COLOR playback, and --seek 04:58 lasting approximately two seconds."
+      },
+      {
+        "id": "R78",
+        "text": "Full runtime acceptance is backed by an observed uninterrupted 300-plus-or-minus-5-second run, not inferred solely from fake-clock tests."
+      },
+      {
+        "id": "R79",
+        "text": "Visual acceptance inspects actual early, middle, and late 80x24 crawl frames and scene motion, establishing readable text, countable hunters, unmistakable rock avoidance, docking before relighting, and visible hunter retreat."
+      },
+      {
+        "id": "R80",
+        "text": "Documentation identifies the actually exercised interactive platforms, separates cross-compilation from visual platform verification, and states the supported Linux/macOS VT terminals and Windows 10+ VT-console targets."
+      },
+      {
+        "id": "R81",
+        "text": "Documentation explicitly explains that TERM=dumb assumes cursor-addressable hardware and that permanently stalled/disconnected output, hard kills, and OS suspension are outside guaranteed timing or restoration."
+      },
+      {
+        "id": "R82",
+        "text": "Implementation deviations and corrected design assumptions are recorded as dated Post-Implementation Notes in the root spec."
+      }
+    ],
+    "notes": "Copied round 1 requirements unchanged. Neither round 1 review proposed an R-new requirement."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 252,
+  "Instance": "Design#1"
+}

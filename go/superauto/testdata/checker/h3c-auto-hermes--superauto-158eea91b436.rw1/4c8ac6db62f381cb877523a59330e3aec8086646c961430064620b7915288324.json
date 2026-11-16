@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "GROUND",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The finding is correct: testing/synctest is experimental in Go 1.24 (the spec's minimum compatible version is Go 1.23+), not visible by default, and requires GOEXPERIMENT=synctest to compile. Source: go.dev/blog/synctest \u2014 'In Go 1.24, the testing/synctest package is experimental and not subject to the Go compatibility promise. It is not visible by default. To use it, compile your code with GOEXPERIMENT=synctest set in your environment.' The spec's testing strategy \u00a73 says 'Use Go's testing/synctest for deterministic time jumps' without mentioning this requirement, and requirement B6 expects `go test ./...` to cover these tests. Without GOEXPERIMENT in the default build or CI config, the fake-clock test is silently excluded. Should-fix: add a GOEXPERIMENT note to the CI section or the fake-clock subsection so the requirement is explicit."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1245,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000007]/RoastPanelSeats[ground]"
+}

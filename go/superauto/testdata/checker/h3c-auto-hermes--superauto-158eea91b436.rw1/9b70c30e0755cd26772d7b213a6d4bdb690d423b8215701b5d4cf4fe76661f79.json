@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding's core claim \u2014 that signal.Notify does not deliver SIGTERM for CTRL_CLOSE_EVENT on Windows \u2014 is false for Go 1.23+, which the spec requires (\u00a7Technology stack: 'Go 1.23+ required for high-resolution timers on Windows').\n\nThe Go runtime's ctrlHandler function (go.dev/src/runtime/os_windows.go, lines 1047-1070) explicitly maps CTRL_CLOSE_EVENT to SIGTERM:\n  case windows.CTRL_CLOSE_EVENT, windows.CTRL_LOGOFF_EVENT, windows.CTRL_SHUTDOWN_EVENT:\n      s = windows.SIGTERM\nAfter sending the signal via sigsend(s), it blocks in the handler (block()) to give Go goroutines time to clean up before Windows forcibly terminates the process:\n  if s == windows.SIGTERM {\n      // Windows terminates the process after this handler returns.\n      // Block indefinitely to give signal handlers a chance to clean up,\n      block()\n  }\nThis was implemented in PR #33311 (merged Aug 2019, github.com/golang/go/pull/33311) and the blocking fix was added in CL 261057 (Go 1.16, github.com/golang/go/issues/41884). The official Go os/signal documentation for Windows confirms: 'if Notify is called, and Windows sends CTRL_CLOSE_EVENT... Notify will return syscall.SIGTERM' (pkg.go.dev/os/signal?GOOS=windows#hdr-Windows).\n\nThe spec's exit-path design for Windows works correctly: (1) signal.Notify delivers syscall.SIGTERM, (2) the handler goroutine sets the atomic stop_requested flag, (3) the main loop checks the flag each 1/24s frame iteration and breaks, (4) restore() runs from the main goroutine, (5) the program exits before the ~5-second Windows kill deadline. This is the standard pattern for Go Windows signal handling.\n\nThe finding cites 'os_windows.c in older versions' \u2014 the C-based runtime that was replaced before Go 1.5. The finding is based on outdated information that has not applied for over 7 years. It does not identify a real or material gap in the spec."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1498,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000014]/RoastPanelSeats[reproduce]"
+}

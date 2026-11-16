@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The spec's own algorithm is fully specified (block rule, inline steps 1-3 in the Markdown converter section) and is the normative part. The sentence 'Anything else (lists, code, images, raw HTML) renders as escaped paragraph text' is loose shorthand for 'no other construct gets its own handling; its characters are escaped'. Out of stated scope: the Out of scope section says 'any Markdown beyond headings, paragraphs, links and emphasis' is not built, and requirement B5 limits the converter to 'headings, paragraphs, links, emphasis only; a small converter is fine'. Unsupported constructs therefore have no required output beyond being safe, and the spec guarantees that: all text is HTML-escaped exactly once and link URLs are scheme-allowlisted. The finding itself concedes no XSS follows. Immaterial: content is author-controlled files in the repo (shipped samples are checked by a Load test), so the odd renderings (stray '!' before a link, em from paired '*') affect no requirement, acceptance outcome or security property. The only residual is a wording imprecision, a documentation suggestion rather than a gap. External-fact premise (CommonMark image/list syntax) is irrelevant because the spec deliberately does not implement CommonMark ('full CommonMark parser rejected: scope')."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1731,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000003]/RoastPanelRefute[refute]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises hold against the spec. Quit (line 612) 'Owns ... recording why: key or signal (with which signal)' and its Errors line (615) lists only film end, key, signal; yet Lifecycle step 5 (line 475) calls quit.Request(ReasonPanic) and step 6 (484) has main print the forwarded panic value and stack. Searched for panic/stack/value/EventsDone/synonyms: screen.Session's interface exposes only EventsDone() (478), and no text says where the captured value and debug.Stack() are stored or how main reads them (Quit is described as carrying only the reason). Mitigating: ReasonPanic is mentioned in step 5 and exit codes (654), so the reason itself is not undefined; the missing piece is only an abstraction-section inconsistency and an unstated storage location (obvious implementation choice: a panic payload field on Quit or Session). Real but low impact; internal, no external premises."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4461,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000027]/RoastPanelSeats[ground]"
+}

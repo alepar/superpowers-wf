@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding's load-bearing internal premise \u2014 that 'the spec's signal handler calls restore() which writes escape sequences' \u2014 is false. The spec's exit path coverage (lines 351-353) explicitly states: 'SIGINT, SIGTERM, SIGHUP: signal handler sets atomic stop_requested flag. Main loop checks this flag on every iteration. If the flag was the one that stopped playback, call restore from main thread, not handler.' The signal handler does NOT call restore(). It sets an atomic flag and returns, which is exactly the recommended pattern: 'the handler does the minimum necessary and defers the real handling to a normal context' (Go Under the Hood \u00a79.6.1, a source the finding itself cites). The one defensive conditional at line 346 ('If restore was called from a signal handler, re-raise') is a guard, not a call site \u2014 it covers a call that the design deliberately avoids making. Since the spec already implements async-signal-safe signal handling \u2014 atomic flag in handler, cleanup in main thread \u2014 the cited risk (deadlock from malloc/tcell I/O in signal context) does not apply. External premise about SIGURG/preemption is correct but irrelevant: the signal handler does nothing that would conflict with preemption signals, and Go's os/signal package safely multiplexes user-registered signal handlers with runtime-internal signals (confirmed via Go source: signal_unix.go uses sigPreempt=SIGURG for preemption and forwards unrelated signals to user handlers)."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1695,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000025]/RoastPanelSeats[ground]"
+}

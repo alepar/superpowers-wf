@@ -1,0 +1,17 @@
+{
+  "State": "super-design/GraphJudge",
+  "Output": {
+    "applied": 0,
+    "proposed": 5,
+    "adds": [
+      {
+        "dependent": "h3c-ju3.16",
+        "blocker": "h3c-ju3.15",
+        "artifact": "tcell-vs-raw-ansi-boundary"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 3305,
+  "Instance": "Design#1"
+}

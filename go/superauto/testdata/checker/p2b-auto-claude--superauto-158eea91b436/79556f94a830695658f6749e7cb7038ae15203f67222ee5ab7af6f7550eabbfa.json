@@ -1,0 +1,148 @@
+{
+  "State": "super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "domain:graphics-rendering",
+    "findings": [
+      {
+        "claim": "The crawl's own perspective formulas make the 'bottom four rows show full-width readable text at 80x24' property false: only the bottom row samples at 1:1, and rows 20-22 already drop characters by nearest-neighbor sampling and can skip or duplicate source lines.",
+        "location": "The opening crawl and its perspective math: Horizontal scale k(y)=1/z(y), d(y)=(z(y)-1)*(yb-yh), and the property 'at 80x24 the bottom four rows show full-width readable text at a mid-crawl t'",
+        "category": "domain:graphics-rendering",
+        "external": false,
+        "evidence": "At 80x24: yh=24/5=4, yb=23, yb-yh=19. z(y)=19/(y-4). Row 22: z=1.056, k=0.947, so u=TW/2+(x-w/2)/0.947 skips one source column about every 19 output columns; row 21: k=0.895 (skips ~1 in 9.5); row 20: k=0.842 (skips ~1 in 6). So rows 20-22 show words with missing letters. Vertically d(22)=1.06, d(21)=2.24, d(20)=3.56, so L(y,t)=floor(s-d(y)) for consecutive rows differs by 1 or 2 depending on frac(s): rows 20/21 periodically skip a source line. Only row 23 (z=1) is a true 1:1 copy, contradicting the listed test property and the 'lower band reads at 1:1' claim.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "With the specified constants, the crawl text is in the legible band for only about 1-1.5 s per line and spends most of the 44 s span compressed into the far, undersampled rows, so the story text (B4) is likely too fast to read at 80x24.",
+        "location": "The opening crawl: 'Scroll. s(t)=v*local with v chosen so the last text line passes the far cutoff by local time 42 s'; zFar=6; crawl text block",
+        "category": "domain:graphics-rendering",
+        "external": false,
+        "evidence": "At 80x24 the far cutoff z=zFar=6 corresponds to d=(6-1)*19=95 plane lines. The crawl text is about 17 lines plus lead. For the last line to pass d=95 by 42 s, the scroll must cover roughly 95+17+lead \u003e= 112 lines, so v is about 2.7 lines/s. The near-1:1 band is d in [0, ~2-3.5] (rows 20-23, already lossy per the previous finding), so each line is legible for roughly 1-1.3 s, about 8 words in 1.3 s (~360 wpm). All text has entered within about 6-7 s; the remaining ~35 s show text in rows where one row covers 2-18 plane lines (d(16)=11.1, d(9)=53, d(8)=71). The spec gives no reading-time budget or test that the story text is actually readable.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Far crawl rows will flicker and pop rather than recede smoothly (temporal aliasing), because each upper row covers many plane lines and nearest-line sampling shows a line there for only a fraction of a second.",
+        "location": "The opening crawl: 'Source line for row y. L(y,t)=floor(s(t)-d(y))'; 'Far rows skip characters and turn into texture, which is the expected look'",
+        "category": "domain:graphics-rendering",
+        "external": false,
+        "evidence": "At 80x24 row 8 samples d=71 and row 9 samples d=53, so one row spans ~18 plane lines while the whole text is ~17 lines with blank separator lines. At v~2.7 lines/s a given far row shows text for ~0.4 s and is blank for many seconds, and adjacent far rows show non-adjacent lines. There is no filtering (e.g. averaging coverage over the plane-line interval covered by a row, or density glyphs). The spec only acknowledges horizontal character skipping as 'texture', not this vertical popping.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Fading to and from 'black' via foreground color assumes a black terminal background; on light or non-black default backgrounds the title fade, crawl distance fade and closing black become wrong or inverted, because the canvas default BG is the terminal default and no scene is specified to fill an explicit black background.",
+        "location": "Title card: 'Its color ramps from black to warm amber'; Crawl Fade: 'Color is a yellow-white scaled by b'; Canvas: 'an RGB value with Set == false means \"terminal default\"'; Timeline: '2 s of black'",
+        "category": "domain:graphics-rendering",
+        "external": false,
+        "evidence": "Scaling the foreground toward RGB(0,0,0) only reads as fading out if the background is black. The Canvas defaults BG to the terminal default, and no scene section says it calls Fill(black). On a white-background terminal, far crawl rows (low b) become dark text, the most visible text on screen, which inverts the perspective cue. The title starts as solid black glyphs instead of being invisible. On themed dark backgrounds that are not pure black (e.g. #1e1e1e), the 'invisible' start frames still show. The spec never states the background policy.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The TERM=dumb/empty to vt100 override sends cursor-addressing escape sequences to a terminal that declared it cannot interpret them, so on a genuinely dumb terminal B12 'works ... by degrading to monochrome' becomes garbled output rather than a degraded film.",
+        "location": "Color and monochrome: 'TERM=dumb has no cursor addressing, and tcell refuses it ... the program sets TERM to vt100 ... before creating the screen'",
+        "category": "domain:graphics-rendering",
+        "external": true,
+        "evidence": "The local terminfo 'dumb' entry ('80-column dumb tty') has only am, cols#80, bel, cr, cud1=\\n, ind=\\n: no cup, no clear. Rewriting the env var does not change the actual terminal (e.g. an editor shell buffer or a CI log viewer with TERM=dumb); it will print raw ESC[...H sequences. The design has no non-addressing fallback (e.g. print a static message or captions line by line), and the only planned verification is 'tcell accepts this', which tests the library, not the terminal.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "tcell's built-in vt100 entry has no alternate-screen (EnterCA/ExitCA) or cursor hide/show capabilities, so in the vt100-override path the film draws on the primary screen with a visible cursor and leaves its last frame in scrollback, which B11 'restores the terminal (cursor, alternate screen, modes)' does not allow.",
+        "location": "Color and monochrome (vt100 override) together with Lifecycle step 2: 'screen.Fini(), which leaves the alternate screen, shows the cursor and resets modes'",
+        "category": "domain:graphics-rendering",
+        "external": true,
+        "evidence": "tcell v2.7.4 terminfo/v/vt100/term.go (https://raw.githubusercontent.com/gdamore/tcell/v2.7.4/terminfo/v/vt100/term.go) defines Clear, SetCursor, AttrOff, Bold, Reverse etc. but no EnterCA, ExitCA, HideCursor or ShowCursor fields. Local `infocmp -1 vt100` likewise shows no smcup/rmcup/civis/cnorm. Fini cannot leave an alternate screen that was never entered. The design's first-task check only asks whether tcell 'accepts' vt100.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "In the vt100-override path tcell honors the entry's padding delays by sleeping (5 ms per cursor move, 50 ms per clear, 2 ms per attribute change), so star-, nebula- and beam-heavy frames would take seconds each and the mono path would become a slideshow.",
+        "location": "Color and monochrome: 'sets TERM to vt100, a monochrome cursor-addressable entry in tcell's built-in terminfo'",
+        "category": "domain:graphics-rendering",
+        "external": true,
+        "evidence": "tcell v2.7.4 vt100 entry: SetCursor \"\\x1b[%i%p1%d;%p2%dH$\u003c5\u003e\", Clear \"\\x1b[H\\x1b[J$\u003c50\u003e\", Bold/AttrOff \"...$\u003c2\u003e\", PadChar \"\\x00\" (https://raw.githubusercontent.com/gdamore/tcell/v2.7.4/terminfo/v/vt100/term.go). tcell's TPuts (https://raw.githubusercontent.com/gdamore/tcell/v2.7.4/terminfo/terminfo.go) does 'if len(t.PadChar) \u003e 0 { time.Sleep(unit * time.Duration(padus))', with the comment 'we do not rely on padding but simply sleep a bit'. A starfield frame with ~300 moving stars needs hundreds of non-contiguous cursor moves (~600 x 5 ms ~ 3 s per frame), and each resize Sync() adds a 50 ms clear. Timing still holds because frames drop, but the motion degrades to a few frames per minute. Whether newer tcell releases changed this is unverified.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: does the chosen tcell release sleep on vt100 padding during Show()? Cheapest test: run a 300-star frame against tcell with TERM=vt100 into a pty and time Show(). Kill criteria: Show() \u003e 100 ms per frame -\u003e do not use vt100 (use an entry without padding, or a custom terminfo)."
+      },
+      {
+        "claim": "The mono rule 'TERM is empty' matches every normal Windows console session, where TERM is typically unset, so Windows users would always get the monochrome film and the vt100 override, even though tcell's Windows console backend handles color without terminfo.",
+        "location": "Color and monochrome: 'mono if NO_COLOR is set and non-empty, or TERM is dumb or empty' and 'an empty TERM has no terminfo entry at all. For both cases the program sets TERM to vt100'",
+        "category": "domain:graphics-rendering",
+        "external": true,
+        "evidence": "tcell v2 NewScreen tries the console backend first on Windows ('// Windows is happier if we try for a console screen first.' ... NewConsoleScreen() before NewTerminfoScreen(), https://raw.githubusercontent.com/gdamore/tcell/v2.7.4/screen.go), and the console backend does not need TERM. cmd.exe and PowerShell do not set TERM by default, so the spec's environment rule treats the main supported Windows path as a dumb terminal. The design calls cross-platform a requirement (B1) and Windows is not exercised in CI ('Risks').",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The design assumes tcell's nearest-color downsampling of smooth RGB fades to 256/16/8 colors keeps the fades legible; in 16/8-color terminals dim amber and yellow-white steps can collapse to black, or shift hue to maroon/olive or whatever the user's palette maps those slots to, so the crawl's distance fade and the title ramp can become a hard cutoff or the wrong color.",
+        "location": "Terminal library: 'truecolor with automatic downsampling to 256/16/8 colors based on terminfo'; Color and monochrome: 'tcell downsamples our RGB to whatever the terminfo supports'; 'Considered: our own 256-color quantizer. tcell already does it.'",
+        "category": "domain:graphics-rendering",
+        "external": true,
+        "evidence": "A fade computed as yellow-white*b produces dark, low-saturation RGB values at small b. Nearest-palette mapping in a 16-color palette has only black, the dark primaries and grey near those values, and real terminals remap the 16 ANSI slots per theme. Colors are excluded from goldens ('Golden files compare glyphs') and the per-scene color unit tests assert RGB on the canvas, not post-downsampling output. Nothing in the spec checks the downsampled appearance at 16 or 256 colors.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The 'filled disc' for Pell has a radius given as one number in cells with no cell-aspect correction stated, so the planet will render as an ellipse about twice as tall as it is wide unless the x radius is doubled. The star projection, by contrast, does apply an aspect factor.",
+        "location": "Lanternfall (3:00-4:20): 'A filled ASCII disc ... radius min(h/2-2, w/6), left of center'",
+        "category": "domain:graphics-rendering",
+        "external": false,
+        "evidence": "Terminal cells are roughly 1:2 (width:height); the starfield section acknowledges this ('* 0.5 (the cell aspect ratio)'). The Pell radius is min(h/2-2, w/6), i.e. 10 at 80x24, and 'disc' implies x^2+y^2\u003c=r^2 in cells. That renders 20 columns by 20 rows, visually ~1:2 tall. The shading by 'a fixed light direction' needs the same correction for the normal. The beam's glyph-by-angle selection ('/', '-' or '\\' chosen by angle') likewise needs angles computed in aspect-corrected space, or a 45-degree visual beam gets the wrong glyph. It also has no '|' for near-vertical angles.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The starfield projection mixes per-axis screen scaling with an extra 0.5 aspect factor, so at z=1 stars occupy only the middle half of the rows and the field is squashed vertically, rather than either filling the screen or being isotropic.",
+        "location": "Starfield and flyby: 'sx = w/2 + x/z * w/2, sy = h/2 + y/z * h/2 * 0.5 (the cell aspect ratio)'",
+        "category": "domain:graphics-rendering",
+        "external": false,
+        "evidence": "With x,y in [-1,1], at z=1 sx spans the full width but sy spans only h/2 +/- h/4 (rows 6-18 at 80x24). Isotropic projection would use one scale S for both axes with sy = y/z*S*0.5 (S=w/2 gives +/-20 rows at 80x24), while full-screen fill would use h/2 without the 0.5. The formula does neither: one unit of y is 6 rows (~12 column-widths of pixel height) while one unit of x is 40 columns, so star streams leave the center at a shallow angle and the top and bottom bands are populated only by near stars.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The 'stars behind it brighten' effect in the Lanternfall scene refers to stars the scene never defines: the Pell section specifies a disc, tower, Kettle, sparks, beam, hunters and caption, but no star background.",
+        "location": "Lanternfall timeline: '42-75 s: the beam sweeps ... and the stars behind it brighten'",
+        "category": "domain:graphics-rendering",
+        "external": false,
+        "evidence": "The Pell section lists its elements, and the starfield section belongs to a different span ('starfield' 0:50-1:50) with its own local time. Nothing says whether Lanternfall reuses the star table, with what projection or motion, or how 'brighten' maps in mono (only the glyph survives). The golden frames for this scene cannot be specified without it.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Sprites with 'space is transparent' let busy backgrounds (nebula density glyphs, stars, beam glyphs) show through the ships' interior gaps, and in mono only the glyph remains to separate sprite from background, so the Kettle and hunters can become illegible in the Murk and during the beam sweep.",
+        "location": "Canvas: 'Sprite(x, y, lines []string, fg), where space is transparent'; The Murk: 'Thresholding keeps open lanes' and 'The Kettle ... weaves on y = h/2 + A*sin(omega*tau)'; Color and monochrome: 'Because all art is ASCII glyphs chosen by density and shape, every scene stays legible'",
+        "category": "domain:graphics-rendering",
+        "external": false,
+        "evidence": "The nebula maps noise to ' .:-=+*#' over the full screen, and the ship's path is an independent sine, so nothing ties the 'open lanes' to the ship's position. Any interior space in a 14x3 ASCII sprite is filled with noise glyphs, and the near-miss '=' line uses the same glyph as the density ramp. In mono, color tints (teal/magenta nebula vs ship color) are dropped, which removes the only cue separating ship from cloud. There is no sprite mask/opaque-interior rule and no clearing halo. The claim 'every scene stays legible' in mono is asserted, not tested: goldens are glyph-only but there is no legibility criterion.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "In mono mode the presenter 'writes every cell with the default style', which drops Bold, yet the spec says 'only glyphs and bold are drawn'; it also drops the near-miss 'inverse background' flash, which is modeled as a BG color because Cell has no reverse attribute.",
+        "location": "Color and monochrome: 'In mono the presenter writes every cell with the default style, so only glyphs and bold are drawn'; Canvas: 'Cell{Ch rune; FG, BG RGB; Bold bool}'; The Murk: 'a brief flash (inverse background for 0.25 s)'",
+        "category": "domain:graphics-rendering",
+        "external": false,
+        "evidence": "The default style has no bold attribute, so the sentence is self-contradictory. The near-miss flash is the scene's only impact cue besides the '=' line, and in mono it could be preserved with a reverse attribute (supported even by the vt100 entry: Reverse \"\\x1b[7m\"). The Cell type has no such field, so the presenter cannot emit it.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The design has no output-bandwidth budget for full-screen-churn scenes, and leaves synchronized output optional; drifting nebula noise and the full-screen beam sweep change nearly every cell every frame, which on large terminals or over SSH risks visible tearing mid-frame and a much lower effective frame rate than 24 fps.",
+        "location": "Terminal library: 'DEC 2026 synchronized output is not a requirement. We rely on tcell's one-write-per-Show()'; The Murk nebula 'drifting with tau'; Lanternfall beam 'sweeps across the whole screen'",
+        "category": "domain:graphics-rendering",
+        "external": true,
+        "evidence": "tcell's cell diff only helps when few cells change; a drifting 2-octave noise field over the whole screen changes most cells per frame, each with a truecolor SGR (~19 bytes for 'ESC[38;2;r;g;bm') plus the glyph. At 200x60 that is on the order of 12k cells x ~20 B = ~240 KB/frame, ~5.8 MB/s at 24 fps. A single write() of that size is not atomic for the terminal emulator's parser, so without DEC 2026 a terminal may paint partial frames (tearing). The spec has no per-frame byte measurement, no reduced-detail mode for large sizes, and the slow-presenter test uses a fake clock only. Whether tearing is visible depends on the emulator, which is unverified.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Near stars at 24 fps move many cells per frame with no streak or motion trail, so 'stars stream from the center outward' (B5) can read as random flicker near the edges rather than streaming.",
+        "location": "Starfield and flyby: closed-form z(tau), 'The glyph goes by depth (. far, + mid, * near)'; Timing: 'period = 1s/24'",
+        "category": "domain:graphics-rendering",
+        "external": false,
+        "evidence": "Screen speed under perspective scales as 1/z^2. Near zNear the projected position x/z*w/2 changes by many columns between consecutive 1/24 s frames, so near stars jump discontinuously and wrap from the edge back to the center (z wraps to 1) with no trail. The classic terminal-starfield fix is a short line segment between the previous and current projected position, which a closed-form model can compute as the same star at tau - period. The spec draws only a single glyph per star.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Vertical layout features (horizon h/5, Pell radius h/2-2, the bottom-two-row captions) are given only as fractions of size, with no check that overlapping elements stay separated at 80x24; e.g. the Murk weave amplitude A, the near-miss line one row above the Kettle, and the two caption rows are unconstrained against h=24.",
+        "location": "The Murk: 'y = h/2 + A*sin(omega*tau)' (A unspecified), 'Captions run on the bottom two rows'; Resize: 'Layout is relative'",
+        "category": "domain:graphics-rendering",
+        "external": false,
+        "evidence": "With the Kettle about 3 rows tall centered at h/2=12 and an unspecified A, a weave of A\u003e=8 at h=24 puts the sprite on the caption rows 22-23, and the caption overwrites or is overwritten by the ship. The spec's resize safety tests check only 'without panics', not overlap or legibility at the minimum size.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 416,
+  "Instance": "Design#1/DesignRoast#1/RoastExtraScouts[domain:graphics-rendering]"
+}

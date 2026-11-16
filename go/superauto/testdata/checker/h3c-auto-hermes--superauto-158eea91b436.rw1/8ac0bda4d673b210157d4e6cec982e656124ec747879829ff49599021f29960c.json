@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "GROUND",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Finding CONFIRMED. Both premises verified against spec text: line 321 flatly asserts '--blitter=ascii uses only ASCII characters (`.` `#` `O` `@` etc.), no colour.' Line 391 (flag conflict resolution) asserts '--blitter=ascii forces --color=mono unless --color was explicitly set to a non-mono value, in which case the explicit --color wins and ASCII glyphs carry colour via SGR sequences.' These are mutually exclusive \u2014 one says no colour absolutely, the other says colour is possible with an explicit override. The contradiction is real and material: an implementer reading only line 321 would build ascii blitter without colour support, contradicting line 391's requirement. Severity Should-fix because line 391 is in the authoritative flag conflict resolution section (introduced at line 388 as 'these rules apply, in order' to resolve conflicts) so the path is clear but the contradictory simplified description in line 321 creates a trap for casual readers."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2591,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000001]/RoastPanelSeats[ground]"
+}

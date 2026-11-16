@@ -1,0 +1,15 @@
+{
+  "State": "super-design/super-roast/RoastTriage",
+  "Output": {
+    "lanes": [],
+    "domains": [
+      "web-security",
+      "go-http-server",
+      "file-persistence"
+    ],
+    "notes": "web-security: CSRF, security headers, HTML rendering of user-authored Markdown, form input handling. go-http-server: net/http routing, middleware (recovery, logging), html/template. file-persistence: concurrent appends to data/messages.jsonl and content/events file reads."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 312,
+  "Instance": "Design#1/DesignRoast#1"
+}

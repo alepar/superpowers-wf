@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises checked against docs/superpowers/specs/harbor-notes-design.md. Holds: Configuration and startup (l.142-150) lists only malformed event files/templates as site.New errors; l.158-166 fails loudly for a bad -content ('so a wrong -content fails loudly', 'silently missing events are harder to notice than a failed start'); Contact persistence (l.296-304) does MkdirAll lazily inside Append and renders a write failure as the 500 page; the 500 page carries no form input (input is preserved only for 422); the test plan (l.340) exercises DataDir-is-a-regular-file as a runtime 500. I searched the spec for startup/probe/writable/notification equivalents for -data and found none; the asymmetry is undiscussed and the default 'data' is relative to the CWD. Not external-fact. Severity is Nit, not higher: the requirement (B10) only asks to append to data/messages.jsonl; the spec explicitly accepts and logs the store-failure path; a startup check cannot prevent runtime failures (disk full, permission change) so message loss on 500 stays regardless; the shop is tiny and out-of-scope list excludes admin UI/notification. The fix is a one-line MkdirAll/writability check in site.New, or one sentence recording lazy creation as a deliberate choice."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 394,
+  "Instance": "Roast#1/RoastJudges[f000000004]/RoastPanelSeats[ground]"
+}

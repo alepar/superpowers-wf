@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Spec premises verified against the design doc. Lifecycle step 2 (line 404) is 'Create and Init() the tcell screen'; step 3 defers recover; step 4 (line 408) is 'signal.Notify for SIGINT, SIGTERM and SIGHUP'. The walk-through (line 524) repeats the order: 'creates screen.Session and Quit, starts signal handling'. No synonym or alternative mechanism registers signals earlier (grep for signal/Notify/SIGINT/SIGHUP found only lines 110, 137, 408, 516). B11 (line 65) says clean exit 'at any time' with terminal restore. So a terminating signal between Init and Notify takes Go's default disposition and skips restore(). The window is microseconds, and tcell raw mode disables ISIG so Ctrl-C is a key, not SIGINT; only an external kill/hangup can hit it. Real but very low impact; fix is free (reorder Notify before Init, with a buffered channel). Nit."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 805,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000008]/RoastPanelSeats[ground]"
+}

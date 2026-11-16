@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Spec design.md:499 requires determinism (same t twice byte-identical) and seek independence (t directly equals t after other frames). Searched internal/**/*_test.go for determinis|seek|twice: only lanternfall_test.go:254 (TestLanternfallAnySizeAnyTime, double render, lanternfall only), lanternfall_test.go:137 (sparks), starfield_test.go:104 (star table); player seek tests are unrelated. timeline_test.go has no Render-level test rendering title/crawl/murk/close twice or after a different frame sequence, and no seek-independence test anywhere. Premises hold. Impact is low: spec itself says it is trivial for pure functions, and goldens cover sampled frames; so a coverage gap against the stated plan, not a bug. Not pre-existing (new project)."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3077,
+  "Instance": "RoastCode#1/RoastJudges[f000000010]/RoastPanelSeats[ground]"
+}

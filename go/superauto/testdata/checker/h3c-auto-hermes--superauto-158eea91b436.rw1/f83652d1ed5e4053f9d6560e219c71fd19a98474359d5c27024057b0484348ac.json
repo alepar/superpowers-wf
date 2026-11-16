@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "REJECT on checks (c) and (d).\n\n(c) Out of stated scope: The Blitter abstraction (spec lines 460-466) explicitly 'Hides: ... how colours are quantised for the active colour mode.' Quantization internals for 16-color mode are intentionally the blitter's implementation responsibility, not the spec's concern. The spec gives design guidance (nearest-colour table + scene-awareness) at an appropriate granularity, consistent with how 256-color mode is handled ('map RGB to the 6x6x6 cube using lookup table' \u2014 a named standard, not a full algorithm).\n\n(d) Immaterial: 'Fixed nearest-colour table' is a well-defined standard algorithm \u2014 map each RGB color to the closest of the 16 ANSI colors by squared Euclidean distance in RGB space, confirmed by web research as the universal approach (FrankenTUI docs, dotmax crate, term_ui Elixir library all use identical Euclidean-distance-to-ANSI-16). The 'scene-aware remapping' qualifier is an optional optimization hint that adjusts color tables per scene. Since none of the stated requirements (B1-B6) mandate a specific color-fidelity level for 16-color mode, a simple fixed nearest-colour table satisfies every requirement. The finding claims the spec 'cannot be implemented from the spec alone' \u2014 this is false: the core algorithm is given and is a well-known standard. The undefined 'scene-aware' part changes no outcome the stated requirements care about."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2288,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000041]/RoastPanelRefute[refute]"
+}

@@ -1,0 +1,23 @@
+{
+  "State": "StepBackAgent",
+  "Output": {
+    "decision": "local",
+    "triggers": [
+      "defect-type"
+    ],
+    "summary": "local \u2014 round 3 has 0 Blocking and 1 Should-fix test gap on the panic-slot ordering left by the r2 fix; the production code is correct and the design holds, so one test fix (restore-window panic recorded via RecordPanic after a key quit) closes it",
+    "pattern": "No recurrence (ledger triggers none; all r1 and r2 findings resolved). The single open finding r3 [Should-fix] main.go:191-195; main_panic_test.go:150-176 is the residue of the r2 panic-diagnostic-contract cluster: its rule (b) asked for a test where a key/signal quit wins and the panic arrives afterwards, but the fix's test records the panic before Restore, and the older restore-window fake (main_test.go panicOnRestoreSession) still forwards through q.Request(ReasonPanic) rather than q.RecordPanic, so the EventsDone-before-Panic() ordering in main is unguarded. The same fix pass also left session.go doc comments (EventsDone, events) describing the pre-slot 'forwarded through the quit reason' behaviour (unjudged nit). This is incomplete test fidelity to the new panic-slot contract, not a flawed design decision; main as single teardown owner with a separate panic slot is sound.",
+    "clusters": [
+      {
+        "id": "panic-slot-test-fidelity",
+        "members": [
+          "r3 [Should-fix] main.go:191-195; main_panic_test.go:150-176"
+        ],
+        "rule": "Every test fake that models an event-goroutine panic must use the production path (q.RecordPanic), not q.Request(ReasonPanic). Change panicOnRestoreSession.Restore in main_test.go to call q.RecordPanic, and add a test that requests a key quit first (and a signal-quit variant), then uses a fake session whose Restore spawns a goroutine that calls q.RecordPanic and only then closes EventsDone; assert exit code 2 and the panic value and stack on stderr, so moving quit.Panic() above \u003c-sess.EventsDone() fails the suite. In the same pass update the doc comments on screen.Session.EventsDone and Session.events (internal/screen/session.go:73-75, 102-103) to describe the panic slot read via Quit.Panic() rather than 'forwarded through the quit reason'."
+      }
+    ],
+    "notes": "triggers: no mechanical trigger in the ledger; shared-cause not applicable with a single open finding; defect-type applies because the guarded behaviour is externally observable (exit code and stderr trace). Redesign would cost more than the one test it would replace."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 7625
+}

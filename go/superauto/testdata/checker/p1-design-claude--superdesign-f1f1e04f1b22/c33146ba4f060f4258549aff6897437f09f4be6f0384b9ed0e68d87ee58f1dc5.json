@@ -1,0 +1,123 @@
+{
+  "State": "super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "domain:file-persistence",
+    "findings": [
+      {
+        "claim": "The Store never fsyncs, so after a crash or power loss a message can be missing even though the user was already redirected to the \"sent\" notice. That contradicts the spec's promise that the user never sees a false \"sent\".",
+        "location": "\u00a7Contact form, Store: \"writes the line plus \\n in a single Write call, then closes the file ... It does not redirect, so the user never sees a false \\\"sent\\\"\"",
+        "category": "domain:file-persistence",
+        "external": true,
+        "evidence": "The spec treats a successful Write+Close as success and redirects with 303. In Go, Close does not sync (pkg.go.dev/os: Close \"closes the File, rendering it unusable for I/O\"). Only File.Sync \"commits the current contents of the file to stable storage\" (https://pkg.go.dev/os#File.Sync). write() only copies into the page cache, and a crash or power loss can drop recent writes unless fsync is called (https://www.cs.utexas.edu/~witchel/378AC/lectures/037_crash_consistent_applications-slides.pdf). The spec never mentions Sync, and it never says whether losing a message on power loss is acceptable.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "On the first append the Store creates the data directory and messages.jsonl, but it never fsyncs the parent directory, so the new file's directory entry may not survive a crash.",
+        "location": "\u00a7Contact form, Store: \"os.MkdirAll(dataDir, 0o755), opens the file with O_APPEND|O_CREATE|O_WRONLY\"",
+        "category": "domain:file-persistence",
+        "external": true,
+        "evidence": "Making a newly created file durable also needs an fsync of the directory (fsync(dirfd)) (https://www.cs.utexas.edu/~witchel/378AC/lectures/037_crash_consistent_applications-slides.pdf). The spec creates both the directory and the file lazily and fsyncs neither.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec has no plan for a torn or partial line. If a write fails midway (for example ENOSPC) or a crash happens mid-write, the file is left with a line that has no trailing newline, and the next successful append is glued onto it. That corrupts both records for any line-by-line JSONL reader.",
+        "location": "\u00a7Contact form, Store; \u00a7Key abstractions contact.Store (\"one Write per line under its mutex\")",
+        "category": "domain:file-persistence",
+        "external": false,
+        "evidence": "On failure the spec says only \"If the write fails, the handler logs the error and renders the 500 page.\" It says nothing about truncating back to the previous size, checking for a trailing newline before appending, or tolerating a torn tail when reading. Append-only logs normally detect and trim torn tails on recovery (https://quipu-log.github.io/quipu-log-textbook/12-crash-recovery.html). Plain newline-delimited JSON has no checksum to detect one.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The design assumes that one Go File.Write call on an O_APPEND file lands as a single atomic, unbroken append. The spec never states this, and it depends on OS and filesystem behaviour.",
+        "location": "\u00a7Contact form, Store: \"writes the line plus \\n in a single Write call\"",
+        "category": "domain:file-persistence",
+        "external": true,
+        "evidence": "The single-Write rule is the spec's only protection against interleaved or torn lines beyond the in-process mutex. POSIX makes the O_APPEND seek-plus-write atomic for each write() syscall, but Go's os.File.Write retries internally after a short write (internal/poll FD.Write loops until the buffer is written). A short write therefore becomes several syscalls. On NFS and some other filesystems, O_APPEND is not atomic at all. That a short write happens for lines of a few KB on a local filesystem is speculation. The part that is established is that the guarantee is assumed, not verified.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The sync.Mutex only serializes appends within one Store in one process. Two processes sharing the data directory (for example a second instance or an overlapping restart) or two Stores on the same path get no mutual exclusion, and the spec does not say that only one writer is allowed.",
+        "location": "\u00a7Key abstractions contact.Store: \"shared across goroutines (hence the mutex)\"",
+        "category": "domain:file-persistence",
+        "external": false,
+        "evidence": "The spec names the mutex as what serializes appends. Nothing such as flock, a lock file or a single-instance check stops a second `go run ./cmd/harbor -data data` (on another -addr) from appending to the same file. Integrity then rests entirely on O_APPEND per-syscall atomicity, which is the subject of the previous finding.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The default data directory is the relative path \"data\". Contact messages therefore land in whatever directory the process was started from, which undercuts the spec's claim that the embedded design makes `go run ./cmd/harbor` work from any directory.",
+        "location": "\u00a7Units and interfaces cmd/harbor: \"-data (default data)\"; \u00a7Embedded files: \"makes go run ./cmd/harbor work from any directory\"; \u00a7Layout: \"data/ is created at runtime and added to .gitignore\"",
+        "category": "domain:file-persistence",
+        "external": false,
+        "evidence": "The relative default resolves against the CWD. Launching from another directory silently creates a new data/ there and splits messages across several files. Only the repo-root data/ is covered by .gitignore, so a data/ created in a subdirectory of the checkout holds PII and is not ignored by git.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Whether the data directory is writable is never checked at startup. A missing, read-only or misconfigured -data path shows up only on the first contact submit, as a 500, unlike the spec's fail-at-startup stance for content.",
+        "location": "\u00a7Units and interfaces site.New (\"Any failure is returned as an error\"); \u00a7Contact form Store (MkdirAll inside Append); \u00a7When events are loaded (\"turns malformed content into a startup error\")",
+        "category": "domain:file-persistence",
+        "external": false,
+        "evidence": "NewStore(path) returns *Store with no error, and MkdirAll and open run only inside Append. So site.New cannot fail on a bad data dir, and the operator learns about it only when a visitor's message is lost behind a 500.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "messages.jsonl holds visitors' names, emails and free-text messages (PII), yet it is created world-readable (0o644) inside a world-listable directory (0o755).",
+        "location": "\u00a7Contact form, Store: \"os.MkdirAll(dataDir, 0o755) ... mode 0o644\"",
+        "category": "domain:file-persistence",
+        "external": false,
+        "evidence": "Any other local user can read the stored contact data. Restrictive modes such as 0o600 and 0o700 cost nothing. The spec gives no rationale for these modes.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The JSONL file grows without bound, with no rotation, size cap or rate limit. Any client can fill the disk by repeating valid POSTs, and since the CSRF token is reusable, one GET is enough to script them.",
+        "location": "\u00a7Contact form (64 KiB body limit, message up to 2000 runes); \u00a7CSRF (cookie reused); \u00a7Out of scope (\"rate limiting\")",
+        "category": "domain:file-persistence",
+        "external": false,
+        "evidence": "Each record can be about 8 KB (2000 runes at up to 4 bytes, plus the name and email, which have no length limit and are bounded only by the 64 KiB body). Rate limiting is explicitly out of scope and there is no file size check. Once the disk is full, the torn-line finding above applies (ENOSPC mid-write), and every later submit becomes a 500.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The name and email fields have no maximum length, so a single stored record can be close to 64 KiB. The spec bounds only the message.",
+        "location": "\u00a7Contact form, Validation and Body limit",
+        "category": "domain:file-persistence",
+        "external": false,
+        "evidence": "Validate enforces required, exactly one '@', and a message of 10..2000 runes. Only MaxBytesReader at 64 KiB bounds the name and email, so records persisted per line can be roughly 30x larger than the message limit implies.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "If the file was written but the 303 never reaches the client (connection drop, timeout), a client retry appends a duplicate record. The design has no idempotency or dedupe key, because the CSRF token is reused rather than consumed.",
+        "location": "\u00a7Contact form On success; \u00a7CSRF (\"reuses the harbor_csrf cookie\")",
+        "category": "domain:file-persistence",
+        "external": false,
+        "evidence": "Post-redirect-get prevents duplicates from a refresh, not from a retried POST. Because the token is not single-use, the server cannot tell a retry from a new message, so duplicate lines are possible. Whether that matters is a product call, and the spec does not make it.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "encoding/json silently replaces invalid UTF-8 with U+FFFD, so the persisted message can differ from what was validated and submitted. Rune-count validation also counts each invalid byte as one rune.",
+        "location": "\u00a7Contact form Validation (\"counted in runes (utf8.RuneCountInString)\") and Store (\"marshals ... with encoding/json\")",
+        "category": "domain:file-persistence",
+        "external": true,
+        "evidence": "The Go encoding/json docs say that when marshaling strings, invalid UTF-8 is coerced to valid UTF-8 by replacing invalid bytes with U+FFFD (https://pkg.go.dev/encoding/json#Marshal). The spec does not reject or normalize invalid UTF-8 before validation, so the stored text can silently differ from the input.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The Store tests leave the failure and concurrency paths that persistence correctness depends on untested: concurrent appends, a write failure leading to a 500 with no redirect, and an existing file with no trailing newline.",
+        "location": "\u00a7Testing internal/contact: \"Store tests check that two appends produce two parseable JSON lines and that a missing directory is created\"",
+        "category": "domain:file-persistence",
+        "external": false,
+        "evidence": "The spec promises that \"the user never sees a false sent\" and that the mutex serializes appends, but no listed test injects a write failure (for example an unwritable DataDir in the site test) or runs parallel appends under -race. The site tests check only the success path and the 403 and 422 paths for \"writes nothing\".",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec does not say whether an error from File.Close is checked. On filesystems that report deferred write errors at close (such as NFS), ignoring it reports a lost write as success.",
+        "location": "\u00a7Contact form, Store: \"writes the line ... then closes the file\"; \u00a7Key abstractions: \"any I/O or marshal failure is returned as an error\"",
+        "category": "domain:file-persistence",
+        "external": true,
+        "evidence": "\"Any I/O failure is returned\" is ambiguous about Close. The usual Go pattern `defer f.Close()` discards the error. The close(2) man page warns that failing to check close's return value can cause silent data loss, notably on NFS (https://man7.org/linux/man-pages/man2/close.2.html).",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 329,
+  "Instance": "Design#1/DesignRoast#1/RoastExtraScouts[domain:file-persistence]"
+}

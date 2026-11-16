@@ -1,0 +1,17 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "findings": [
+      {
+        "claim": "The new 250 ms presentation cap makes initialization fail on a functioning terminal that needs 300 ms for a full redraw, despite first-frame preparation being outside measured playback time.",
+        "location": "Film clock, first frame, and seek, lines 108\u2013110; Presenter errors, line 277",
+        "category": "regression",
+        "external": false,
+        "evidence": "The timing fix adds an absolute presentation deadline capped at now+250 ms, invalidates the cache on timeout, requires the next attempt to use a full redraw, and permits first-frame retries for only 2 seconds before setup fails (line 110). Line 277 reiterates CAN/reset/full redraw on recovery. Consider a functioning output adapter that accepts each complete first-frame redraw in 300 ms, with cancellation completing promptly when requested. Every attempt is canceled at 250 ms and restarts a full redraw; none can be counted as successful, so setup fails after 2 seconds. This is newly introduced by the deadline fix, not the prior unbounded-final-write finding. Line 108 explicitly excludes setup and first-frame preparation from film time, and the baseline at lines 40\u201341 requires slow terminals to drop frames rather than prevent playback. The spec supplies no minimum throughput requirement that excludes this case. A first-frame-specific deadline compatible with the separate 2-second startup budget would avoid this regression without weakening the end-of-film deadline."
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 907,
+  "Instance": "Design#1/DesignRoast#2/RoastCoreScouts[regression]"
+}

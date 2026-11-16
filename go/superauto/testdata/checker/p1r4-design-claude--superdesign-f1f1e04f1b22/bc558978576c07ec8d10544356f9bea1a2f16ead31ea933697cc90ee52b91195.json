@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises hold. Searched the whole spec (panic, chain, mux, seam, compose, wrap, Handler(), immutable): the spec says Server 'owns ... the route table plus middleware chain it builds into one http.Handler', is 'immutable after construction', and chain is 'composed in one place, Server.Handler()' (lines 330-341, 384-386). The test is 'a test-only route that panics, mounted on the same middleware chain' (line 314) and 'Tests live in package site so they can mount' it (124-125). No unexported chain(h) helper, mux hook or test-route option is named, so the mechanism is unstated. However it is low impact: package-internal access plus the design's single composition point makes an obvious implementer choice (an unexported chain(http.Handler) used by Handler(), or a mux-builder step before wrapping); immutability concerns concurrent request use, not construction-time test setup. Worth one sentence in the spec to pin that the test must go through the production composition so B15/B19 prove the real order, but not a blocker."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 805,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000003]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The textual inconsistency is real but the demonstration does not reach a stated requirement. Real: Background (spec l.171-174) justifies mono by saying 'mono fades are expressed by glyphs thinning out, not by color', yet no scene defines a glyph-density fade. Title card (l.235) ramps color only; Crawl Fade (l.279-282) is color-only; Close (l.403) says 'with fades' with no mechanism. Breaks down at the last step: the crawl section explicitly accepts the tradeoff ('In monochrome the fade is lost but the narrowing and the far cutoff remain, which is enough to read as perspective'), and the Color and monochrome section (l.435-436) says only glyphs and bold are drawn and every scene stays legible. The only mono requirement is B12 'Works without color ... by degrading to monochrome'; B4's 'narrow and fade' is satisfied in color mode and its mono degradation is explicitly bounded. A title card or closing card appearing/disappearing at full glyph intensity is still legible and plays on schedule, so no promised behavior is contradicted. Residual: a one-sentence doc fix (drop or correct the Background rationale) is worth making, Nit at most."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4398,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000022]/RoastPanelSeats[reproduce]"
+}

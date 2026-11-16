@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Read the entire target spec. Lines 72, 78 and 84 expressly promise a base code point plus combining diacritics in Cell.ch, while line 84 specifies the standard Go rune. Fetched https://go.dev/ref/spec#Numeric_types: \"rune, which is an alias for int32\". The fetched https://go.dev/ref/spec#Rune_literals also states that a combining form involving an accent and letter produces an error in a rune literal because it is not a single code point. Thus decomposed e followed by U+0301 cannot be retained as the promised single standard rune. Searched the whole spec for combining marks, diacritics, rune, glyph, side tables, normalization, precomposition, sequences, opacity and tcell. Cell exposes only ch/fg/bg; no alternate combining-mark payload, encoding, or input restriction is specified. Optional delegation to tcell storage does not repair the Cell-valued set/get interface. This violates an explicit supported-glyph contract and requires a representation or contract correction, although basic single-code-point scenes remain feasible."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 445,
+  "Instance": "Roast#1/RoastJudges[f000000008]/RoastPanelSeats[ground]"
+}

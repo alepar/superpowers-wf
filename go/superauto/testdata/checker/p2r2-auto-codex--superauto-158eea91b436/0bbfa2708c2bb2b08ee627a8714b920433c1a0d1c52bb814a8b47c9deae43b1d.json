@@ -1,0 +1,41 @@
+{
+  "State": "super-design/CoverageUnion",
+  "Output": {
+    "valid": 2,
+    "findings": [
+      {
+        "type": "GAP",
+        "requirement": "R18",
+        "baselineRow": "B8",
+        "label": "Finite presentation deadline",
+        "evidence": "B8 requires finite slow presentation to drop frames and preserve scheduled completion. lf2-648.11 requires synchronous presentation, while lf2-648.10 forbids new submissions after the deadline but does not bound an in-flight presentation or restoration. A presentation starting at 299 seconds and taking 12 finite seconds can satisfy these task lines yet exit after 311 seconds, beyond B2's tolerance. The same wait can defer interruption. lf2-648.13 documents permanent stalls only.",
+        "proposedFix": "Assign explicit terminal-output deadline feasibility work under lf2-648 before Playback/Session integration. Strengthen lf2-648.10 and lf2-648.11 with a production mechanism and Screen lifecycle contract bounding or cancelling in-flight presentation and restoration, plus tests for a finite presentation crossing the end deadline by more than five seconds and interruption during it. If the transport cannot provide the guarantee, resolve the requirement conflict explicitly rather than treating finite delays as permanent stalls."
+      },
+      {
+        "type": "GAP",
+        "requirement": "R41",
+        "label": "Below-minimum enlargement request",
+        "evidence": "R41 requires a centered clipped enlargement request below 80x24 while playback time continues. lf2-648.1 covers safe tiny/empty layout, lf2-648.8 covers resize and stale-cell clearing, and lf2-648.10 preserves the epoch. None explicitly requires the notice; all can pass with clipped scene art or an empty frame.",
+        "proposedFix": "Make lf2-648.8 explicitly own film.Render's below-minimum branch and centered clipped enlargement notice. Require nonempty tiny-size and empty-size tests plus resize-back coverage through lf2-648.10 proving the current scene resumes without resetting film time."
+      },
+      {
+        "type": "GAP",
+        "requirement": "R63",
+        "label": "Termination and hangup restoration",
+        "evidence": "R63 requires platform-appropriate interrupt, termination and hangup handling. lf2-648.11 explicitly requires raw Ctrl-C, process-interrupt events and signal unsubscription but not termination/hangup subscriptions or cleanup routing. Other interruption tests name Ctrl-C. Handling only process interrupt satisfies these task lines while Unix SIGTERM or SIGHUP bypasses restoration.",
+        "proposedFix": "Extend lf2-648.11 to register supported termination/hangup signals in platform files, normalize them into the restoration path, and test routing and unsubscription. Include Unix termination restoration smoke verification where available."
+      },
+      {
+        "type": "GAP",
+        "requirement": "R72",
+        "label": "Post-implementation design notes",
+        "evidence": "R72 requires dated post-implementation spec notes for divergences from design assumptions. No leaf owns updates to the spec. lf2-648.14 records verification limitations in docs/verification/lanternfall.md but can complete without recording implementation divergences in the design document.",
+        "proposedFix": "Extend lf2-648.14 to reconcile implementation assumptions against the spec and own dated post-implementation divergence notes in that spec, explicitly recording when no deviations occurred."
+      }
+    ],
+    "notes": "Both reviews map all 72 canonical requirement ids and are valid. Their eight findings normalize to four shared subjects. The precheck contains only blocker citations and its summary, so it adds no findings. Findings are retained without adjudicating their truth."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 166,
+  "Instance": "Design#1"
+}

@@ -1,0 +1,115 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "failure-mode",
+    "findings": [
+      {
+        "claim": "The access-log line is written after the chain returns, not in a defer, so any panic that escapes recoverPanics (the deliberately re-panicked http.ErrAbortHandler, or a panic raised while rendering the 500 page) produces no access-log line, which breaks B14's one line per request.",
+        "location": "\u00a7Access log middleware: \"wraps the ResponseWriter in a recorder ..., runs the chain, and then writes one line\"; \u00a7Panic recovery: \"`http.ErrAbortHandler` is re-panicked\"",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "accessLog is outermost and logs only after the chain returns. recoverPanics re-panics ErrAbortHandler on purpose, and nothing guards a panic inside renderError or its fallback. Either one unwinds through accessLog without running its post-chain code, so the request leaves no log line. The spec claims that being outermost lets it log \"the final status of recovered panics\", but that holds only for panics that were recovered. Nothing says to write the line from a deferred function.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Headers set before a failure stay on the error response: Cache-Control: public, max-age=31536000, immutable set by the static handler, and Set-Cookie set by GET /contact, both survive onto the recovered 500 page, so a transient static failure can be cached as immutable for a year.",
+        "location": "\u00a7Stylesheet and cache busting: \"Cache-Control ... set only once the checks below pass, just before delegating\"; \u00a7Panic recovery / \u00a7Page and the renderer (renderError)",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The static handler sets Cache-Control on w.Header() before it delegates to FileServerFS. If anything after that point fails, whether a panic recovered into renderError(500) or render falling through to the 500 path, the header map is not reset. recoverPanics and renderError are described as rendering the error template with status 500 and nothing more, so the error page goes out with `public, immutable, max-age=31536000` for `/static/site.css?v=\u003chash\u003e`. A browser or shared cache can then keep the 500 body under that URL until the hash changes. The same path keeps a freshly minted harbor_csrf Set-Cookie on a 500 from GET /contact. The spec's statement that \"no 404 is long-cached\" covers only the pre-delegation checks.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "With go.mod at `go 1.22`, error responses that FileServerFS produces itself (for example 416 for an unsatisfiable Range header, or 500 on an internal open/read error) keep the Cache-Control: immutable header the handler set, because the Go 1.23 fix that strips these headers on errors stays disabled for modules declaring go 1.22.",
+        "location": "\u00a7Problem description: \"`go 1.22`\"; \u00a7Stylesheet and cache busting",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "https://go.dev/doc/go1.23: \"ServeContent, ServeFile, and ServeFileFS now remove the Cache-Control, Content-Encoding, Etag, and Last-Modified headers when serving an error ... may be restored by setting GODEBUG=httpservecontentkeepheaders=1.\" Per https://go.dev/doc/godebug, a GODEBUG default follows the main module's go line, so a module declaring go 1.22 gets the pre-1.23 behaviour of keeping those headers. The spec sets Cache-Control before delegating and does not clear it on the delegate's error paths.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "FileServerFS can still send its own plain-text error responses after the fs.Stat check passes (for example a 416 'invalid range' for a bad Range header), which contradicts the spec's claim that no static error response bypasses the renderer.",
+        "location": "Key abstractions: \"directory paths and unknown static files get the site 404 via `renderError`; no static error response bypasses the renderer\"",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "http.FileServerFS serves files through ServeContent, which handles Range requests and answers an unsatisfiable range with http.Error (plain text, status 416). The spec's pre-checks cover only a trailing '/' and a file missing from the FS, so any error FileServerFS raises after delegation goes out without the site layout.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "A failed CSRF check discards the visitor's typed message, because the handler renders the generic 403 error page instead of the form. Legitimate users can trigger this when the session cookie is gone (browser restart that restores the tab, cookies blocked) or was replaced by another tab.",
+        "location": "\u00a7CSRF protection: \"otherwise it renders the error page with status 403 and does not validate or store anything\"",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The cookie has session lifetime and Path=/contact. A form restored after a browser restart posts a token with no matching cookie. A second GET /contact that finds no well-formed cookie mints a new one and overwrites it, which invalidates the token in any form already open. Each case ends on the 403 error page with no form and no preserved input, so the message is lost and the page gives no route back to the form with the text intact. Whether a cross-site navigation omits the SameSite=Strict cookie and so triggers a re-mint depends on browser behaviour; that part is speculative.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "A store failure (data dir unwritable, disk full, MkdirAll error) turns every contact submission into a generic 500 page that drops the visitor's input, and the spec defines no partial-write handling.",
+        "location": "\u00a7Contact persistence and redirect: \"A write failure is logged and rendered as the 500 page\"; \"writes one json.Marshal ... plus \\n in a single Write\"",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "On an Append error the handler calls renderError(500), so the form and its input are not re-rendered. A single Write on O_APPEND can still be short (ENOSPC) and leave a line with no trailing newline. The next successful append then joins onto it, and two records become one unparseable JSONL line. The spec checks neither for short writes nor for the Close error, and it does not truncate back on failure.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "One malformed or CRLF-encoded event file stops the whole site from starting (home, visit and contact included), and the spec does not say whether CRLF line endings or a UTF-8 BOM in the front matter are accepted.",
+        "location": "\u00a7Event files and front matter: \"Missing title or date, or an unparsable date, is a startup error\"; \"starts with a `---` line\"; \u00a7Configuration and startup",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "site.New fails on any bad event file, so a content typo takes out every page, not just events. Events are loaded only at startup, so an author's edit has no effect until a restart, and that restart is when the bad file brings the site down. The front-matter delimiter is specified as a `---` line. A file saved with CRLF endings has `---\\r` and `title: x\\r` lines and a BOM-prefixed file starts with `\\ufeff---`. Unless the parser normalises these, a file that looks valid becomes a startup error, or carries a title ending in \\r. The trade-off against skipping bad files is stated, but these encoding inputs are not.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The link allowlist accepts any URL that starts with `/`, so protocol-relative URLs such as `//evil.example/x` (and the backslash variant `/\\evil.example`, which browsers treat the same way) pass the check and link off-site.",
+        "location": "\u00a7Markdown converter: \"Link URLs are accepted only if they start with `http://`, `https://`, `mailto:`, `/` or `#`\"",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "Browsers resolve `//host/path` as a network-path reference to another host. The allowlist means to limit links to known-safe forms, but its `/` prefix rule passes these. This is not script execution; the problem is that the stated allowlist does not mean 'same-site' for `/`.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The converter is underspecified in two ways that can corrupt link URLs: if the URL is taken from already HTML-escaped text and then attribute-escaped again, `\u0026` and quotes are double-escaped; and the order of link and emphasis rules is undefined, so `_x_` or `*x*` inside a URL (such as `https://ex.com/a_b_c`) can turn into `\u003cem\u003e` inside the href.",
+        "location": "\u00a7Markdown converter: \"Inline, applied after HTML-escaping the text: `[text](url)` becomes a link ... The URL is attribute-escaped.\"",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "Escaping runs first, so `\u0026` in the source is already `\u0026amp;` when the link rule extracts the URL. Attribute-escaping it again gives `\u0026amp;amp;` and a broken query string. The spec does not say that link spans are protected from the later emphasis passes, so underscores or asterisks in a URL can produce markup inside the attribute value and change the URL.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The server sets only ReadHeaderTimeout, so a client that sends its POST body slowly, or holds a connection idle, keeps a goroutine and connection open with no time limit. MaxBytesReader limits body size, not duration.",
+        "location": "\u00a7Configuration and startup: \"serves srv.Handler() with http.Server{ReadHeaderTimeout: 10s}\"",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "In net/http, ReadHeaderTimeout covers only reading the request headers. With ReadTimeout, WriteTimeout and IdleTimeout left at zero, body reads and idle keep-alives have no deadline (https://pkg.go.dev/net/http#Server). A trickled 64 KiB POST /contact body can hold a handler open indefinitely. Rate limiting is out of scope, but connection timeouts are a separate matter and the spec does not discuss them.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The cache-busting query value is never checked, so any `?v=` (stale, mistyped or forged) gets the current stylesheet with a one-year immutable header, and a URL can end up cached with content that does not match its hash.",
+        "location": "\u00a7Stylesheet and cache busting: \"CSSURL = \\\"/static/site.css?v=\\\" + first 12 hex chars\"; immutable Cache-Control on all /static/ responses",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "FileServerFS ignores the query string. A request for `site.css?v=\u003cold hash\u003e`, for example from HTML cached before a restart with new CSS, receives the new bytes marked immutable for a year under the old URL. The hash only works as a cache key if a mismatched v is refused or served without the long-cache header. With a single instance the practical impact is limited; the gap is that the spec never compares v with the current hash.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "statusRecorder is specified as recording 'whether anything was written', but the spec does not say whether WriteHeader alone counts as committed. If it does not, a panic after WriteHeader and before Write makes recoverPanics write a second status and append the 500 page to a response that is already committed.",
+        "location": "Key abstractions, statusRecorder: \"records the status (200 if never set) and whether anything was written\"; \u00a7Panic recovery: \"if the response has not been written yet\"",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The response's status and headers are committed when WriteHeader is called. If the 'written' flag flips only on Write, a handler that calls WriteHeader and then panics (for example around http.Redirect, or while copying static content) leads to a superfluous WriteHeader warning and a 500 body glued onto a 303 or 200 response. The spec's \"cannot happen for our handlers, which buffer\" does not cover FileServerFS or redirects.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The panic-recovery test relies on mounting a test-only route 'on the same middleware chain', but Server is described as immutable, with its routes and chain built inside New. Without a defined seam, the test may build its own chain and pass while the production chain order is wrong.",
+        "location": "\u00a7Testing: \"a test-only route that panics, mounted on the same middleware chain\"; Key abstractions site.Server: \"immutable after construction\"; Middleware: \"decorators composed in one place, Server.Handler()\"",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "B15 and B19 depend on proving that the chain main serves recovers panics. The spec does not say how a test adds a route to a mux that Handler() builds internally. A test that wraps a fresh handler with recoverPanics directly would not catch a misordered or missing decorator in Server.Handler().",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 358,
+  "Instance": "Design#1/DesignRoast#1/RoastCoreScouts[failure-mode]"
+}

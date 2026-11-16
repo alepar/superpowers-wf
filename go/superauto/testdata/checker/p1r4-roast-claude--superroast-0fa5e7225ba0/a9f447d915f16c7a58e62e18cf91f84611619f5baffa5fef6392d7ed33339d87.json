@@ -1,0 +1,147 @@
+{
+  "State": "super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "failure-mode",
+    "findings": [
+      {
+        "claim": "When a panic occurs after the response has started, recoverPanic swallows it and returns normally, so net/http finishes the response cleanly: the client gets a truncated body it cannot distinguish from a complete page, and the access log records 200.",
+        "location": "Middleware \u003e recoverPanic: 'If the response had already started, it can only log, and the client receives a truncated body.'",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "Spec only says recovery logs in the started case; it does not say it re-panics with http.ErrAbortHandler. If the deferred recover returns normally, the net/http server treats the handler as having completed and terminates the response normally (final chunk for chunked encoding / full close), so the truncation is invisible to the client and any cache. The status recorded by accessLog is the already-written status (e.g. 200), so the log reports success for a failed request. Re-panicking http.ErrAbortHandler (which the server treats as a deliberate abort of the connection) is the standard way to make the failure visible; the spec uses ErrAbortHandler only as an input to re-panic, never as the output for this case.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "accessLog is not specified to log from a defer, so a request whose panic propagates past recoverPanic (the re-panicked http.ErrAbortHandler, or a panic raised inside recovery's own 500 rendering) produces no access-log line, breaking B14's one-line-per-request guarantee.",
+        "location": "Middleware \u003e accessLog: 'After the request it logs one line through the injected logger.' and recoverPanic: 'It treats http.ErrAbortHandler as a deliberate abort and re-panics it.'",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "recoverPanic is innermost and deliberately re-panics ErrAbortHandler; that panic unwinds through securityHeaders and accessLog. 'After the request it logs' describes straight-line code after next.ServeHTTP, which is skipped on unwind. Likewise, nothing recovers a panic thrown while recoverPanic itself renders the 500 page (it is inside the deferred function), and nothing wraps securityHeaders/accessLog themselves. The spec's test list covers only the recovered-panic path ('the access log records status 500'), not the re-panic path.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "recoverPanic scrubs only Cache-Control and Location before rendering the 500 page, so other headers a panicking handler already set (Content-Length, Content-Range, ETag, Set-Cookie for the CSRF cookie, Content-Disposition) leak onto the 500 response; a stale Content-Length in particular would make the 500 body be cut off or error.",
+        "location": "Middleware \u003e recoverPanic: 'it deletes any Cache-Control and Location header the handler may have set and renders the 500 error page.'",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The list of headers removed is two specific names rather than a reset of everything except the three security headers. GET /contact sets the harbor_csrf cookie before rendering, so a panic in that handler's render path would ship a Set-Cookie on the 500. A handler that sets Content-Length before writing (as http.ServeContent does) and then panics before the first Write would leave a Content-Length that does not match the 500 page body. With today's handlers this window is narrow; the gap is that the scrub rule is ad hoc and the spec offers no rule for future handlers. net/http's own serveError keeps a similar explicit list (Cache-Control, Content-Encoding, Etag, Last-Modified), which shows the stdlib itself treats this as a header-reset problem.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "A failed or short Write in Store.Append can leave a partial JSON line without a trailing newline, and the next successful append is then concatenated onto it, corrupting two records in messages.jsonl; the spec has no repair or truncate-back step.",
+        "location": "Contact form \u003e Store: 'writes the line plus \\n in a single Write call, then closes the file ... If the write fails, the handler logs the error and renders the 500 page.'",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "os.File.Write on a nearly full disk (ENOSPC) or a quota can write n \u003c len(b) bytes and return an error. The file is opened O_APPEND, so the partial bytes stay; the handler only returns 500. The next append writes at EOF directly after the partial record with no newline separator, so a line-oriented JSONL reader fails to parse both the partial and the following record. The 'single Write' choice prevents interleaving between goroutines but not partial writes. The Store tests ('two appends produce two parseable JSON lines', 'missing directory is created') do not cover a failed write.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Store.Append neither fsyncs nor is specified to check the Close error, so a message can be acknowledged with 303 'sent' and then lost on crash or on a filesystem that reports write errors at close, which contradicts the spec's claim that 'the user never sees a false sent'.",
+        "location": "Contact form \u003e Store: 'writes the line ... in a single Write call, then closes the file ... It does not redirect, so the user never sees a false \"sent\".'",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "A successful write(2) only places data in the page cache; without File.Sync the record is not durable across a power loss or kernel crash. The spec says the file is closed after the write but does not say Close's error is returned; on NFS and some FUSE filesystems deferred write errors surface at close(2). Either way the handler would already have sent 303 to /contact?sent=1. The 'never a false sent' guarantee holds only for errors Write itself returns.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The data directory is never checked at startup: MkdirAll and open happen lazily on the first POST, so an unwritable or wrong -data path (the default 'data' is relative to the process CWD) leaves the server up and passing every GET while every contact submission returns 500 and the visitor's message is discarded.",
+        "location": "Units and interfaces \u003e cmd/harbor: '-data (default data)'; Embedded files: 'makes go run ./cmd/harbor work from any directory'; Store: 'It does os.MkdirAll(dataDir, 0o755)' per append",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The spec sells go:embed as making the binary work 'from any directory', but the only writable dependency is resolved against the CWD, so running from / or a read-only checkout fails only at the first submission. site.New 'parses the templates, loads events, hashes the stylesheet' and fails fast on those, but does nothing with DataDir. The 500 page is the only outcome: the user's input is not re-rendered (unlike the 422 path), so the message text is lost to the visitor as well.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "A CSRF failure (cookies blocked, cookie dropped, or token mismatch) returns the 403 error page instead of re-rendering the form, so the visitor's typed name, email and message are discarded with no way to retry in place.",
+        "location": "CSRF: 'If either is missing or they differ, the response is the 403 error page and nothing is stored.'",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "B9 asks that on error the form re-renders with the user's input preserved; the spec applies this only to validation errors (422). Any visitor whose browser refuses or strips the harbor_csrf cookie (privacy settings, a stale tab after the session cookie was cleared) hits a dead end on every submit with an error page, and the 403 page has no form. Whether B9 covers CSRF failures is arguable, but the blast radius of a cookie problem is total loss of the submission and no recoverable path, which the spec does not discuss.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The http.Server sets only ReadHeaderTimeout, so request bodies and idle keep-alive connections have no deadline: a client can trickle a POST /contact body or hold idle connections indefinitely, exhausting connections and goroutines and taking down every page.",
+        "location": "Units and interfaces \u003e cmd/harbor: 'runs an http.Server with ReadHeaderTimeout: 5s'",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "net/http server.go: idleTimeout() returns IdleTimeout, else ReadTimeout; when that is 0 the server calls c.rwc.SetReadDeadline(time.Time{}) before waiting for the next request (verified in local GOROOT src/net/http/server.go lines 2099-2103 and 3607-3612), i.e. idle connections never time out. ReadHeaderTimeout covers only header reading; body reads have no deadline without ReadTimeout. http.MaxBytesReader caps body size at 64 KiB but not the time taken to send it. The spec's out-of-scope list names rate limiting and graceful shutdown, not server timeouts.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The access-log line embeds r.URL.Path verbatim, which is percent-decoded and can contain newlines, so a single request such as GET /%0AGET%20/visit%20200%201ms emits forged extra log lines and breaks 'one access-log line per request'.",
+        "location": "Middleware \u003e accessLog: 'The path is r.URL.Path without the query' and format '\u003cMETHOD\u003e \u003cpath\u003e \u003cstatus\u003e \u003cduration\u003e'",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "net/url decodes %0A in the path into a literal '\\n' in URL.Path, and log.Logger writes the string as given (it only appends a trailing newline if missing). The request reaches the catch-all 404, which accessLog then logs with the decoded path, splitting it into multiple lines in stderr. The spec's test 'Each request produces exactly one access-log line in the expected format' would not exercise this. Quoting the path (%q) or logging r.URL.EscapedPath() would avoid it.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "http.ServeContent writes its own plain-text error responses (416 Range Not Satisfiable for a bad Range header, 500 on seek/size failures) directly, so the static handler leaks non-layout error bodies, contradicting the 'No http.Error ... reaches the client' rule for the error-page catalog.",
+        "location": "Static files and cache busting: 'served with http.ServeContent, which ... handles ranges'; Error-page catalog: 'Must not: be bypassed. No http.Error, http.NotFound or mux default reaches the client'",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "Go source src/net/http/fs.go: serveContent calls serveError(w, err.Error(), StatusRequestedRangeNotSatisfiable) at lines 334 and 360 for an unsatisfiable Range, and serveError(..., StatusInternalServerError) at lines 296/307/312 for seek and size failures; serveError writes via http.Error. GET /static/site.css with 'Range: bytes=999999-' therefore yields a plain-text 416 outside the layout. Security headers are still present (set earlier), so only the error-page invariant breaks. The catalog lists 400, 403, 404, 413, 500 and has no 416.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Go 1.22+ ServeMux answers unclean paths (e.g. //visit, /events/../visit) and subtree-root requests with its own redirect handler, which is a mux default response the spec says never reaches the client.",
+        "location": "Error-page catalog: 'No http.Error, http.NotFound or mux default reaches the client'; Routes table",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "Go source src/net/http/server.go (local GOROOT, ~lines 2680-2695): after path = cleanPath(path), 'if path != escapedPath { ... return RedirectHandler(u.String(), StatusTemporaryRedirect) ... }', and matchOrRedirect may return a trailing-slash redirect. These are 307s with the mux's own body, generated before any site handler runs. They do pass through the middleware, so security headers and the access log are intact; the finding is limited to the spec's absolute 'no mux default' claim and to the test plan, which never exercises these redirects.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The spec claims http.ServeContent 'handles ... conditional requests' for the embedded stylesheet, but embedded files have a zero ModTime and the spec sets no ETag, so ServeContent sends no validators and never answers 304.",
+        "location": "Static files and cache busting: 'served with http.ServeContent, which sets the content type from the extension and handles ranges and conditional requests.'",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "embed.FS files report a zero ModTime (embed package docs: FileInfo ModTime returns the zero time). In src/net/http/fs.go, setLastModified skips the header when isZeroTime(modtime), and checkIfModifiedSince returns condNone when isZeroTime(modtime) (lines 562-581). Without an ETag set by the caller, If-None-Match also has nothing to match. The impact is small because of the year-long immutable Cache-Control, but the stated capability does not hold for the chosen file source.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The Markdown link allow-list rests on an unspecified scheme-detection rule ('relative without a scheme'), and because the output is template.HTML there is no html/template URL sanitization behind it; a detector that is fooled by leading whitespace, a tab, or mixed case lets a javascript: href into the page, leaving the CSP as the only barrier.",
+        "location": "Markdown subset: 'Link URLs are allowed when they are http:, https:, mailto:, start with / or #, or are relative without a scheme. Any other scheme ... renders the link text alone.' and 'This is the only place in the code that marks content as trusted'",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "The WHATWG URL parser strips leading/trailing C0 control or space and removes ASCII tab and newline anywhere in the input, and scheme matching is case-insensitive, so inputs like ' javascript:...', 'java\\tscript:...' or 'JavaScript:...' are all javascript: URLs to a browser (https://url.spec.whatwg.org/#concept-basic-url-parser). The spec does not define how 'has a scheme' is decided (e.g. url.Parse, a prefix check, or a colon-before-slash rule), and html.EscapeString does not touch tabs or colons. The test list has one javascript: case only. CSP default-src 'self' (no 'unsafe-inline') should block javascript: navigation in modern browsers, limiting the blast radius; that backstop is not mentioned in the spec as a defence.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Event files with CRLF line endings or a UTF-8 BOM would fail the '---' delimiter match and, because any load error fails startup, take the whole site down rather than one event.",
+        "location": "Event file format: 'The file starts with a --- line, then key: value lines, then a closing ---'; When events are loaded: 'bad content fails startup'",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The parser is described as matching literal '---' lines; a checkout with core.autocrlf or an editor-saved BOM gives '---\\r' or '\\ufeff---'. The spec does not say lines are split with CR stripping. Blast radius: since Load is all-or-nothing and New fails on any error, one malformed event file stops the binary from serving /visit and /contact too. go test would catch this for the embedded content in the repo where it happens, so the exposure is mainly a checkout with different line-ending settings than the author's.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "POST /contact has no bound on total stored data: anyone can fetch a CSRF cookie once and replay valid 64 KiB-capped submissions in a loop, growing messages.jsonl until the disk fills, after which every append fails (500) and stderr logging on the same disk may fail too.",
+        "location": "Contact form \u003e Body limit / Store; Out of scope: 'rate limiting'",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "Double-submit CSRF does not stop a non-browser client: it reads the cookie and hidden field from GET /contact and reuses them indefinitely (the cookie is 'reused when it holds a well-formed token'). Each accepted record can be ~2000 runes, several KB after JSON escaping. The spec puts rate limiting out of scope, but does not state any file-size cap or consider disk exhaustion as a failure mode; combined with the partial-write finding, the first ENOSPC also corrupts the tail of the file.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "If http.Server.ListenAndServe fails (port in use, permission denied on a low port), the spec does not say it is logged with exit status 1; only site.New errors are covered.",
+        "location": "Units and interfaces \u003e cmd/harbor: 'runs an http.Server with ReadHeaderTimeout: 5s. A startup error is logged and the process exits with status 1.'",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The sentence follows 'builds site.New ... then runs an http.Server', making it ambiguous whether 'a startup error' includes the listen error. cmd/harbor is 'a manual check only' with no tests, so a silently ignored ListenAndServe error (returning from main with status 0) would not be caught.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "CSP default-src 'self' blocks inline \u003cstyle\u003e blocks and style= attributes, but the spec never constrains templates against them and no test renders under the CSP, so a template using inline styles silently loses styling in browsers while go test stays green.",
+        "location": "Middleware \u003e securityHeaders: 'Content-Security-Policy: default-src 'self''; Testing section (header presence only)",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "With default-src 'self' and no style-src, style-src falls back to default-src, which lacks 'unsafe-inline', so inline style elements and attributes are blocked (https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy/default-src). The tests only assert the header is present. The failure is invisible to httptest-based tests.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 85,
+  "Instance": "Roast#1/RoastCoreScouts[failure-mode]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "GROUND",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding's core premise \u2014 'signal.Notify on Windows does not deliver SIGTERM for CTRL_CLOSE_EVENT' \u2014 is false. The official Go source documentation (go.dev/src/os/signal/doc.go, lines 220-226) states: 'Additionally, if Notify is called, and Windows sends CTRL_CLOSE_EVENT, CTRL_LOGOFF_EVENT or CTRL_SHUTDOWN_EVENT to the process, Notify will return syscall.SIGTERM. Unlike Control-C and Control-Break, Notify does not change process behavior when either CTRL_CLOSE_EVENT, CTRL_LOGOFF_EVENT or CTRL_SHUTDOWN_EVENT is received - the process will still get terminated unless it exits. But receiving syscall.SIGTERM will give the process an opportunity to clean up before termination.' The spec's statement at \u00a7Terminal lifecycle, Exit path coverage ('Windows console close/logoff/shutdown: signal.Notify delivers syscall.SIGTERM \u2014 handled as above') is correct. The finding's cited evidence relies on stale sources (2014 golang-nuts discussion, old Go runtime code before the fix for golang/go#7479, which was resolved). The spec's design \u2014 handler sets a flag, main loop detects it at ~24fps (~41ms per frame), calls restore, exits \u2014 completes comfortably within Windows' 5-second CTRL_CLOSE_EVENT timeout."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1456,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000014]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding claims --duration output format is unspecified, making it 'unusable for script-driven test automation despite B5 claiming it makes it testable.' The output format is indeed unspecified in the spec \u2014 the CLI section (line 364) says only 'Print total runtime and exit', and line 129 says 'prints this and exits' with no format. However, the claim cannot complete the concrete failure story against a stated requirement. B5 states that --duration and --seek together 'make it testable' \u2014 it does not promise machine-parseable output. The spec achieves testability through Go unit tests with a fake Clock (line 398-404), golden-frame tests (line 390-395), the --seek flag for targeting specific times, and a CI smoke test (line 413-415) that checks exit code 0 using --seek, --fps and --duration-scale \u2014 none of which parse --duration output. Stated requirements (B1-B6) are all served. The missing format is a documentation oversight, not a gap that contradicts any stated requirement."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1990,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000032]/RoastPanelSeats[reproduce]"
+}

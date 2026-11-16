@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Demonstration breaks at the final step. The gap is real in text: Data flow (spec line 135) sizes the canvas from presenter.Size() and screen.Session (line 509) 'copies a canvas cell for cell', with no stated clip/pad/clear rule, and the Presenter test (line 454) only asserts no panic. But the failure story never reaches a stated requirement. B10 (line 45/64) requires re-layout 'doesn't crash or garble'. Spec lines 371-374: every frame calls Size() fresh, and EventResize triggers Sync() (full repaint), 'so nothing garbles'; the next Render uses the new w,h. A mismatch can only exist for the single frame (\u003c=~42 ms at 24 fps, line 214) straddling the resize event; the following frame is correctly sized and overwrites every cell, so the finding's 'persistent garble if the next frame is also stale-sized' cannot occur: staleness is not carried between frames (canvas is fresh per frame, line 474; size re-queried each tick). Shrink case: writes past the edge are clipped by the presenter copy bounded to the canvas/screen overlap, no crash, and test covers no panic. Result is at most a one-frame transient cut-off or unwritten region during an active resize, self-healing on the next tick. That is not a persistent garble, and the spec does not promise frame-perfect output mid-resize. At most a Nit-level underspecification (a one-line 'Present copies min(canvas, screen) cells' would close it); not material against the spec's requirements. The internal-structure claim needs no external citation."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1178,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000025]/RoastPanelSeats[reproduce]"
+}

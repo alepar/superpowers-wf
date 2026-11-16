@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "(a) Not a gap in the spec's intent: B14 (idea text) is 'method, path, status, duration' per request; an aborted request has no meaningful status. (d) Immaterial: http.ErrAbortHandler is only panicked by code that deliberately aborts (e.g. ReverseProxy); no Harbor Notes handler does (spec lines 345-346 re-panic it only for completeness, and handlers are static/template/form, with no proxying). net/http itself also suppresses logging for that sentinel. The second path (panic during 500 render) is already covered: spec lines 258-263 say render buffers and a failed 500 page falls back to plain-text 500 written without panicking, so no panic escapes recoverPanic in normal operation. Test line 397 and recovery test line 396 cover B14/B15 for all reachable paths. Whether the log call is deferred is an implementation detail for a path the site never exercises; at most a documentation nit, which does not warrant CONFIRM."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 911,
+  "Instance": "Roast#1/RoastJudges[f17]/RoastPanelSeats[refute]"
+}

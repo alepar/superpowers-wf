@@ -1,0 +1,11 @@
+{
+  "State": "super-code/task/Review",
+  "Output": {
+    "verdict": "CLEAN",
+    "head": "228aadc13928d4f942d2635cfbfc5f47ece42674",
+    "reason": "All task acceptance requirements are covered by the diff and source-matched retained targeted test evidence; no Critical, Important or Minor findings."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 2126,
+  "Instance": "Code#1/Round[lf2-648.13]#2"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Internal/structural, verified against the spec text. Where it should be addressed: Canvas section (lines 157-170) defines BG as RGB{Set:false} = 'terminal default' and lists Fill(bg) as a helper, but a grep of the spec finds no scene that calls Fill, no 'black background' policy, and no statement about light themes. Walk: (1) Color mode (lines 381-386) is 'color otherwise', and tcell only downsamples our RGB; nothing sets BG. (2) Crawl Fade (line ~262): 'Color is a yellow-white scaled by b', b falling to 0 at zFar, so far rows get FG approaching RGB(0,0,0); same for the title card ('ramps from black to warm amber', line 227), the crawl's last-2s 'fade to black' (line 248) and Close '38-40 s: black' (line 367). (3) On a terminal whose default BG is light, the unset BG stays light, so far crawl rows (b near 0) render as near-black text on white, the highest-contrast rows on screen, while near rows (yellow-white) are nearly invisible. The title starts as solid black glyphs, and 'black' at close is a white screen with no glyphs. (4) This contradicts stated requirement B4 ('lines narrow and fade as they go') because the fade inverts into the opposite cue, and the closing 'black' beat; it is not covered by B12 since light-theme terminals are in color mode, and mono is unaffected (default style is fine there). Even on dark-but-not-black themes (#1e1e1e) the 'black' start/end frames show a visible ghost. B3 says 'any terminal size', not theme, so the severity is bounded: dark terminals are the common case for a space film and the fix is one line (Fill black in color mode, or define fades relative to BG), but the spec is silent on a choice that determines whether a core requirement (B4 fade) holds, hence Should-fix rather than Blocking."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 864,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000010]/RoastPanelSeats[reproduce]"
+}

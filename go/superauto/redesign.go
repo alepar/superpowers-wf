@@ -544,7 +544,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 				return errors.New("lastGood is empty: record HEAD before the amendment")
 			}
 			return nil
-		}))
+		}).Accepts(AmendDraft{Status: AmendWritten, LastGood: "0123456789012345678901234567890123456789"}).Refuses(AmendDraft{Status: AmendWritten}, "lastGood is empty: record HEAD before the amendment"))
 	started.RouteCases(wf.Cases(func(o AmendDraft) StartStatus { return o.Status }, starts,
 		wf.On(AmendWritten, toCheck), wf.On(LastGoodBreach, startThrash)))
 

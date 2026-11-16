@@ -1,0 +1,35 @@
+{
+  "State": "super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "correctness",
+    "findings": [
+      {
+        "claim": "At 80x24 (the minimum supported size, and 81x25 likewise) the Murk's caption-row clearBox erases the bottom row of the Kettle sprite for about 1.1 s during the near-miss jink, because kettlePos lets the Kettle descend into the two caption rows and the caption clear is drawn after the Kettle.",
+        "location": "internal/film/murk.go:181",
+        "category": "correctness",
+        "external": false,
+        "evidence": "kettlePos: cy = kettleBase(h,t) + jinkOffset(l) where kettleBase peaks at h/2 + h/4 and jinkOffset adds jinkRows=3 during 27-31.5 s; the sine peak (t = 29.25 s, sin(2*pi*29.25/9)=1) falls inside the jink hold. At h=24 that gives cy=21, sprite rows 20..22, while captions occupy rows h-captionRows=22..23. drawMurk draws the Kettle (line 176-179) and then unconditionally runs `for y := c.H - captionRows; y \u003c c.H; y++ { clearBox(c, 0, y, c.W, 1) }` (line 181-183), blanking row 22. A probe test in a throwaway worktree at the head commit printed `h=24 local=28.7s..29.8s kettle rows 20..22 caption starts 22` (and h=25 for 28.9-29.6 s), and Render(1:50+29.3s, 80, 24) showed only `__||__` and `\u003c=[_o__o_]==\u003e` with the `'--'` row blank. No test covers Kettle visibility during the jink at 80x24; the murk-nearmiss golden is a single frame.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "`--seek \"\"` (or `--seek=`) is silently accepted and plays from 0:00 instead of printing usage and exiting 2, because run treats an empty flag value as 'flag not given'.",
+        "location": "main.go:133",
+        "category": "correctness",
+        "external": false,
+        "evidence": "`seekFlag := fs.String(\"seek\", \"\", ...)` then `if *seekFlag != \"\" { ... parseSeek ... return 2 }`. An explicitly empty value never reaches parseSeek (which would reject it: i stays -1, `i \u003c 1` -\u003e bad). The design (spec 'CLI'): '`--seek` ... accepts `m:ss` or `mm:ss` with seconds 00-59 and requires seek \u003c 5:00; anything else prints usage to stderr and exits 2.' An empty string is 'anything else'. A typo like `--seek=$START` with an unset variable starts playback at 0:00 with no diagnostic.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "The Murk near-miss flash is invisible in monochrome mode, so on NO_COLOR / \u003c8-color terminals the near miss loses its flash entirely, because the flash is expressed only as FG/BG color changes which cellStyle discards in mono.",
+        "location": "internal/film/murk.go:190",
+        "category": "correctness",
+        "external": false,
+        "evidence": "drawMurk implements the flash solely as `c.Cells[i].BG = flashBG; c.Cells[i].FG = flashFG` for 250 ms. screen/color.go cellStyle: in modeMono it returns tcell.StyleDefault (only Bold kept), ignoring FG/BG. The spec requires 'a brief flash (inverse background for 0.25 s)' and says the monochrome path should 'lose color but not meaning' (B12; design 'A smaller challenge is producing original, legible art in plain ASCII so that the monochrome path loses color but not meaning'). A mono-visible form (e.g. Reverse attribute, which tcell supports without color) is not used; Cell has no reverse field. The shot line itself still shows, so this is a degraded effect rather than a missing event.",
+        "kind": "ISSUE"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 2694,
+  "Instance": "RoastCode#1/RoastCoreScouts[correctness]"
+}

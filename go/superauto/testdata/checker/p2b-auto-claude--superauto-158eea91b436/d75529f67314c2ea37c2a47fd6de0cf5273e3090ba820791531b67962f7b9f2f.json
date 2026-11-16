@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "(a) Mechanism present: the Murk spec says 'Thresholding keeps open lanes' on the nebula, sprites are drawn on top of the field (Sprite primitive, spaces transparent), and the Kettle is clamped within the playfield; the shot is a transient (local 26-32 s) single row of '=' with an inverse-background flash. The finding's claim that nothing keeps figure/ground separable ignores the thresholding lane mechanism; whether lanes happen to align with the sine path is a tuning/golden concern, and goldens compare glyph frames so any muddy mono frame would be visible at implementation. (b) Within contract: spec states mono 'loses color but not meaning' and accepts that mono fades are glyph-thinning; the legibility sentence is a design-level claim about glyph-based art, not a per-pixel guarantee of figure/ground contrast. Ships are multi-row shaped sprites (14x3), recognizable by silhouette even over low-density glyphs, and the nebula is the backdrop meant to be sparse in lanes. (c) The demanded clear-zone / glyph exclusivity / mono-bold rules are stricter than the spec's stated requirement (B12: works without color by degrading to monochrome, which is met). (d) Immaterial: no stated requirement or acceptance outcome depends on nebula/sprite glyph disjointness; worst case is a cosmetic tuning item for implementation (e.g. cap ramp at '+' under the ship), at most a Nit, not a spec gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4948,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000021]/RoastPanelRefute[refute]"
+}

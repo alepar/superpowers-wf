@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Quotes check out (spec lines 168-185: 'Anything else (lists, code, images, raw HTML) renders as escaped paragraph text'; block rule for # headings; inline steps 1 links, 2 emphasis). But the load-bearing premise that this is a contradiction fails: 'Anything else' is the catch-all for constructs the specified rules do not match, and the spec fixes the algorithm in order (links, then emphasis, then escape). Applying the stated rules to an image or a * bullet pair is the deterministic outcome of the algorithm, not a competing requirement; the spec never claims CommonMark compliance, so the CommonMark flanking/image-syntax citations are not spec requirements. The finding itself concedes no XSS follows (all text escaped, URLs allowlisted). Scope is 'headings, paragraphs, links, emphasis only', and the spec only needs safety, which holds. At most a wording nit, not a material gap; an implementer follows the explicit algorithm."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1713,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000003]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Spec (Canvas, Background) states unconditionally that Fill(black) makes fades/closing black 'black on light-themed terminals too'; Color section says 'tcell downsamples our RGB to whatever the terminfo supports', and Terminal library says 'truecolor with automatic downsampling to 256/16/8'. tcell README (https://github.com/gdamore/tcell/blob/main/README.md), fetched: 'assumes the ANSI/XTerm color palette for up to 256 colors'; truecolor only via COLORTERM=truecolor, TERM suffix -truecolor/-direct, or Windows; TCELL_TRUECOLOR=disable turns it off; and only with 24-bit color do programs 'display the colors that the programmer intended, overriding any' user theme. So outside truecolor the guarantee is not backed by the cited mechanism: black is snapped to a palette entry (I could not fetch tcell's color.Find to confirm whether exact (0,0,0) lands on theme-remappable index 0 or fixed cube index 16), and 8/16-color modes quantize amber fades coarsely. The spec has no test or fallback for that and does not scope the claim to truecolor. Impact is limited: it is a rationale overclaim, color index 0 is dark in most themes, mono mode exists, and no stated requirement (5:00 runtime, 80x24, clean exit) depends on it. Fix is a one-line scoping of the claim to truecolor (or noting 256/16-color as best-effort)."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4306,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000020]/RoastPanelSeats[reproduce]"
+}

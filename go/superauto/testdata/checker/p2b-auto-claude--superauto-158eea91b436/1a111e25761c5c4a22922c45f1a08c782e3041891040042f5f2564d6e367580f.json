@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Verified against the exact pinned source (go.mod: tcell/v2 v2.13.10; read from the module cache at ~/go/pkg/mod/github.com/gdamore/tcell/v2@v2.13.10/tscreen.go, the version-exact upstream source). (1) internal/screen/session.go events() recover calls s.Restore() (Fini) and only then quit.Request, so the main goroutine's player.Run loop keeps calling Session.Present -\u003e scr.Show() (about 24 fps) during Fini. (2) tscreen.go:710-716 Show() is `t.Lock(); if !t.fini {resize(); draw()}; t.Unlock()`; `grep 'fini = '` finds assignments only in simulation.go:150 and console_win.go:230, never in tscreen.go, so the guard is inert on a real tty. (3) disengage() (tscreen.go:1220-1272) holds the lock only to set running=false, close stopQ and Drain, then unlocks; the TPuts of ShowCursor, ResetFgBg, Clear, ExitCA and tty.Stop run unlocked, so a Show that takes the lock after that unlock can write a frame (with hide-cursor) interleaved with or after ExitCA. Mechanism is real. Impact: only on a panic inside the event goroutine (PollEvent/Sync/quit.Request; rare, bug-only), and only if a frame lands inside the short teardown window; the spec's restore-on-every-path requirement (research report: restore on panic) is then violated in that narrow case (garbage/hidden cursor on primary screen). Not pre-existing (code is new in this diff; base has no such file). Low likelihood, cosmetic, recoverable by `reset`; hence Nit. Cheap fix: a Present-side mutex/atomic 'restored' flag checked under the same lock Restore takes."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3020,
+  "Instance": "RoastCode#1/RoastJudges[f000000004]/RoastPanelSeats[reproduce]"
+}

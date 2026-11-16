@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Read the entire named spec. File layout explicitly puts all seam definitions in render.t and calls it the Go equivalent of a header; Signature uses pub type, and registration prescribes Territory.export or pub static. Searched the spec for generator, translation/transpilation, compiler/toolchain, pseudocode, header, Territory and equivalent mechanisms: none specifies how render.t becomes Go source or defines a custom language/toolchain. The mention of code generation describes the contract goal, not a generator. The registration follow-on acknowledges uncertainty but both offered alternatives still use the unsupported syntax; it does not explain the seam file. External premises verified against the actual Go 1.22 sources: https://raw.githubusercontent.com/golang/go/go1.22.0/doc/go_spec.html gives TypeDecl = \"type\" and says an exported identifier starts with a \"Unicode uppercase letter\"; the complete declaration grammar has no pub modifier or static declaration. https://pkg.go.dev/cmd/go@go1.22.0 lists \"GoFiles []string // .go source files\" and \"CompiledGoFiles []string // .go files presented to compiler\". Thus the prescribed source layout and visibility contract require an unstated adaptation before ordinary Go implementation can consume them. Material because this spec explicitly makes the seam concrete for code generation and cross-package callers; repair by specifying native .go declarations and Go export names, or an explicit translation toolchain. Should-fix rather than Blocking because the rendering architecture itself remains implementable with straightforward Go declarations."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 434,
+  "Instance": "Roast#1/RoastJudges[f000000006]/RoastPanelSeats[ground]"
+}

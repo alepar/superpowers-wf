@@ -1,0 +1,185 @@
+{
+  "State": "super-design/Decompose",
+  "Output": {
+    "epic": {
+      "id": "h3c-ju3"
+    },
+    "epicId": "h3c-ju3",
+    "items": [
+      {
+        "title": "Integration sweep: Lanternfall 5-min terminal film",
+        "description": "Integration sweep: assemble and verify the complete Lanternfall 5-min terminal film.\n\nVerifies that all components wire together correctly and the full playback works end-to-end.\n\nblocked-by h3c-ju3.1: consumes all leaves (integration sweep)\nblocked-by h3c-ju3.2: consumes all leaves (integration sweep)\nblocked-by h3c-ju3.3: consumes all leaves (integration sweep)\nblocked-by h3c-ju3.4: consumes all leaves (integration sweep)\nblocked-by h3c-ju3.5: consumes all leaves (integration sweep)\nblocked-by h3c-ju3.6: consumes all leaves (integration sweep)\nblocked-by h3c-ju3.7: consumes all leaves (integration sweep)\nblocked-by h3c-ju3.8: consumes all leaves (integration sweep)\nblocked-by h3c-ju3.9: consumes all leaves (integration sweep)\nblocked-by h3c-ju3.10: consumes all leaves (integration sweep)\nblocked-by h3c-ju3.11: consumes all leaves (integration sweep)\nblocked-by h3c-ju3.12: consumes all leaves (integration sweep)",
+        "blockedBy": [
+          "Starfield and flyby scene",
+          "Main loop and CLI",
+          "Seam contract: Sprite",
+          "Nebula and dialogue scene",
+          "Planet and beam scene",
+          "Seam contract: Timeline and SceneFn",
+          "Opening crawl scene",
+          "Configuration smoke: Lanternfall CLI flags and modes",
+          "Terminal lifecycle",
+          "Seam contract: Core Screen Types and Blitter",
+          "Seam contract: Clock Interface",
+          "Credits scene"
+        ]
+      },
+      {
+        "title": "Configuration smoke: Lanternfall CLI flags and modes",
+        "description": "Smoke test of all CLI flag combinations.\n\nExercises each runtime configuration with one invocation:\n- --color truecolor: verify colour output\n- --color 256: verify 256-colour output\n- --color 16: verify 16-colour output\n- --color mono: verify monochrome output (also NO_COLOR env)\n- --blitter half: default mode\n- --blitter braille: braille mode\n- --blitter ascii: ASCII-only mode\n- --ascii: alias for --blitter=ascii\n- --sync on/off/auto: sync output modes\n- --seek 0:10: seek to 10s mark\n- --fps 1: single-digit frame rate\n- --speed 2.0: double-speed playback\n- --force-tty: non-TTY override\n- --debug: debug output\n- --help: usage print\n\nEach: one command invocation, assert exit 0 and no crash.\n\nLives alongside CI config or in a test runner.\n\n- [ ] All --color modes produce correct output without crash\n- [ ] All --blitter modes produce correct output without crash\n- [ ] --seek and --speed work correctly\n- [ ] --sync on/off/auto all complete normally\n- [ ] --force-tty works when stdout is not a TTY\n- [ ] --help prints usage and exits 0\n- [ ] --debug prints stats to stderr without effecting playback\n- [ ] CI smoke test: script -q -c 'lanternfall --seek 0:10 --fps 1 --speed 0.01' produces exit 0\nblocked-by h3c-ju3.11: consumes compiled binary",
+        "blockedBy": [
+          "Main loop and CLI"
+        ]
+      },
+      {
+        "title": "Main loop and CLI",
+        "description": "Main program: CLI parsing, main loop, lifecycle wiring.\n\nowns: CLI flag parsing (--seek, --duration, --fps, --speed, --color, --ascii, --blitter, --sync, --force-tty, --debug, --help), main frame loop (monotonic clock, scene_at, render, present, sleep_until), absolute deadline scheduler, resize handling per frame, Ctrl-C/q key handling per frame; main.go\n\nConsumes: Clock interface, CellBuffer/Blitter, SceneFn/Timeline, Terminal lifecycle\n\nLives in lanternfall/main.go.\n\n- [ ] --duration prints total runtime (5:00) and exits\n- [ ] --seek \u003cmm:ss\u003e starts playback from given timestamp\n- [ ] --fps \u003cn\u003e sets target frame rate (default 24)\n- [ ] --speed \u003cfactor\u003e scales elapsed time\n- [ ] --color|--ascii|--blitter|--sync flags pass to Screen/Blitter\n- [ ] --force-tty bypasses isatty check\n- [ ] --debug prints frame timing to stderr\n- [ ] Main loop uses absolute-deadline scheduler: render, write, sleep_until\n- [ ] Late deadlines skip sleep (frame dropping)\n- [ ] Film ends at t \u003e= DURATION regardless of dropped frames\n- [ ] Terminal resize mid-film re-lays out and forces full redraw\n- [ ] Ctrl-C/q/Esc sets running=false; restore on loop exit\n- [ ] --help prints usage and exits\n- [ ] go test ./... passes with fake-clock run\n- [ ] restore() called exactly once on exit\n- [ ] Byte-stream test: frames balanced in 2026 envelope, budget OK\nblocked-by h3c-ju3.1: consumes Clock interface\nblocked-by h3c-ju3.2: consumes CellBuffer/Blitter type\nblocked-by h3c-ju3.5: consumes SceneFn/Timeline type  \nblocked-by h3c-ju3.3: consumes Terminal lifecycle",
+        "blockedBy": [
+          "Terminal lifecycle",
+          "Seam contract: Clock Interface",
+          "Seam contract: Core Screen Types and Blitter",
+          "Seam contract: Timeline and SceneFn"
+        ],
+        "owns": [
+          "lanternfall/main.go"
+        ],
+        "consumes": [
+          "lanternfall/clock.go",
+          "lanternfall/screen.go",
+          "lanternfall/timeline.go",
+          "lanternfall/terminal.go"
+        ]
+      },
+      {
+        "title": "Credits scene",
+        "description": "Closing card and credits roll.\n\nowns: \"THE END\" closing card (4:20-4:35) with fade-in, credits roll (4:35-5:00) flat upward scroll, black frame for 2s then exit; scene/credits.go\n\nConsumes: CellBuffer, SceneFn (via Timeline)\nLives in lanternfall/scene/credits.go.\n\n- [ ] \"THE END\" centred, large, fades in from black\n- [ ] Credits scroll upward (flat scroll, no perspective)\n- [ ] Credits text covers all named roles\n- [ ] After last credit line scrolls past top: 2s black frame\n- [ ] Program exits after black frame\n- [ ] go test ./... passes with credits golden-frame tests\nblocked-by h3c-ju3.2: consumes CellBuffer type\nblocked-by h3c-ju3.5: consumes SceneFn type",
+        "blockedBy": [
+          "Seam contract: Core Screen Types and Blitter",
+          "Seam contract: Timeline and SceneFn"
+        ],
+        "owns": [
+          "lanternfall/scene/credits.go"
+        ],
+        "consumes": [
+          "lanternfall/screen.go",
+          "lanternfall/timeline.go"
+        ]
+      },
+      {
+        "title": "Nebula and dialogue scene",
+        "description": "Nebula chase and dialogue captions.\n\nowns: two parallax cloud layers (1:50-3:00), sinusoidal Kettle weaving path, near-miss dialogue captions (2:30-2:50), restricted palette (purple, teal, dark blue); scene/nebula.go\n\nConsumes: CellBuffer, SceneFn (via Timeline), Sprite type\nLives in lanternfall/scene/nebula.go.\n\n- [ ] Two parallax cloud layers drift at different speeds\n- [ ] Clouds are pre-generated perlin-like noise patterns\n- [ ] Colours within restricted palette of 8 colours\n- [ ] Kettle sprite weaves on sinusoidal path through clouds\n- [ ] Two hunter sprites pursue at different z-depth\n- [ ] Dialogue captions appear on schedule with fade-in/hold/fade-out\n- [ ] Each caption held for len(text) * 0.15 + 0.5 seconds\n- [ ] go test ./... passes with nebula golden-frame tests\nblocked-by h3c-ju3.2: consumes CellBuffer type\nblocked-by h3c-ju3.5: consumes SceneFn type\nblocked-by h3c-ju3.4: consumes Sprite type",
+        "blockedBy": [
+          "Seam contract: Timeline and SceneFn",
+          "Seam contract: Core Screen Types and Blitter",
+          "Seam contract: Sprite"
+        ],
+        "owns": [
+          "lanternfall/scene/nebula.go"
+        ],
+        "consumes": [
+          "lanternfall/screen.go",
+          "lanternfall/timeline.go",
+          "lanternfall/scene/sprite.go"
+        ]
+      },
+      {
+        "title": "Planet and beam scene",
+        "description": "Planet, docking, and beam relighting.\n\nowns: planet body rendering (3:00-3:15), Kettle docking animation (3:15-3:30), beam effect (3:30-4:00), hunters turn away (4:00-4:20); scene/planet.go\n\nConsumes: CellBuffer, SceneFn (via Timeline), Sprite type\nLives in lanternfall/scene/planet.go.\n\n- [ ] Large circular planet body rendered at right edge\n- [ ] Planet surface: coloured half-block circle with dark gradient\n- [ ] Dock structure implied by horizontal line\n- [ ] Kettle slides in from left and stops at surface\n- [ ] Docking flash: bright white block for 0.25s\n- [ ] Beam relights: expanding cone of yellow-white half-block cells\n- [ ] Beam sweeps left to right over 30 seconds\n- [ ] Two hunter sprites rotate 180\u00b0 and accelerate off-screen left\n- [ ] Fade out for hunters\n- [ ] go test ./... passes with planet golden-frame tests\nblocked-by h3c-ju3.2: consumes CellBuffer type\nblocked-by h3c-ju3.5: consumes SceneFn type\nblocked-by h3c-ju3.4: consumes Sprite type",
+        "blockedBy": [
+          "Seam contract: Core Screen Types and Blitter",
+          "Seam contract: Sprite",
+          "Seam contract: Timeline and SceneFn"
+        ],
+        "owns": [
+          "lanternfall/scene/planet.go"
+        ],
+        "consumes": [
+          "lanternfall/screen.go",
+          "lanternfall/timeline.go",
+          "lanternfall/scene/sprite.go"
+        ]
+      },
+      {
+        "title": "Starfield and flyby scene",
+        "description": "Starfield and ship flyby.\n\nowns: 3D starfield projection (0:50-1:50) with depth-class stars (. + *), deterministic random seed, parallax speed, ship flyby animation for Kettle and hunters; scene/starfield.go\n\nConsumes: CellBuffer, SceneFn (via Timeline), Sprite type\nLives in lanternfall/scene/starfield.go.\n\n- [ ] Starfield projects dots from (x,y,z) to screen with perspective\n- [ ] Three depth classes: far (.), mid (+), near (*)\n- [ ] Stars respawn at z_far when passing near plane\n- [ ] Nearer stars move faster (parallax effect)\n- [ ] Star positions are deterministic from fixed seed\n- [ ] --ascii mode: star glyphs become . o O\n- [ ] Ship sprites (Kettle + 2 hunters) animate across frame in 2-4s\n- [ ] Sprites composite onto starfield using transparency key\n- [ ] Ships span 5-15 cells wide\n- [ ] go test ./... passes with starfield golden-frame tests\nblocked-by h3c-ju3.2: consumes CellBuffer type\nblocked-by h3c-ju3.5: consumes SceneFn type\nblocked-by h3c-ju3.4: consumes Sprite type",
+        "blockedBy": [
+          "Seam contract: Core Screen Types and Blitter",
+          "Seam contract: Sprite",
+          "Seam contract: Timeline and SceneFn"
+        ],
+        "owns": [
+          "lanternfall/scene/starfield.go"
+        ],
+        "consumes": [
+          "lanternfall/screen.go",
+          "lanternfall/timeline.go",
+          "lanternfall/scene/sprite.go"
+        ]
+      },
+      {
+        "title": "Opening crawl scene",
+        "description": "Opening crawl: title card and perspective text scroll.\n\nowns: perspective text crawl (0:10-0:50), title card \"LANTERNFALL\" (0:00-0:10), embedded 8x8 bitmap font, FIGlet-style large ASCII glyphs; scene/crawl.go\n\nConsumes: CellBuffer, SceneFn (via Timeline)\nLives in lanternfall/scene/crawl.go.\n\n- [ ] Title card \"LANTERNFALL\" centred at t=0, fades in over 1s\n- [ ] Story text scrolls upward with perspective (lines narrow and fade toward vanishing point)\n- [ ] Brightness decreases with depth (smoothstep function)\n- [ ] Below 80x24: fallback to flat scroll without perspective\n- [ ] --ascii mode renders with # density characters\n- [ ] Fallback: half-block sampling replaced by ASCII characters\n- [ ] go test ./... passes with crawl golden-frame tests\nblocked-by h3c-ju3.2: consumes CellBuffer type\nblocked-by h3c-ju3.5: consumes SceneFn type",
+        "blockedBy": [
+          "Seam contract: Timeline and SceneFn",
+          "Seam contract: Core Screen Types and Blitter"
+        ],
+        "owns": [
+          "lanternfall/scene/crawl.go"
+        ],
+        "consumes": [
+          "lanternfall/screen.go",
+          "lanternfall/timeline.go"
+        ]
+      },
+      {
+        "title": "Seam contract: Timeline and SceneFn",
+        "description": "Timeline data model, SceneFn type, span scheduling.\n\nowns: SceneFn function type, SceneSpan struct (Label, Start, End, Draw), scene_at(t) binary search, DURATION constant (300.0 s), span list with scene registrations; timeline.go\n\nConsumed by every scene renderer (implements SceneFn) and main loop (calls scene_at).\nLives in lanternfall/timeline.go.\n\n- [ ] SceneFn type compiles (func(t float64, w, h int, buf *CellBuffer))\n- [ ] SceneSpan struct compiles with Label, Start, End, Draw fields\n- [ ] scene_at(t) returns correct span for any t in [0, DURATION]\n- [ ] Spans are contiguous and cover exactly DURATION (300 s \u00b1 0)\n- [ ] --duration prints 5:00 and exits\n- [ ] Seeking to arbitrary t renders correct scene\n- [ ] Transitions (fade in/out) are encoded as spans\n- [ ] go test ./... passes with timeline unit tests\nblocked-by h3c-ju3.2: consumes CellBuffer type",
+        "blockedBy": [
+          "Seam contract: Core Screen Types and Blitter"
+        ],
+        "owns": [
+          "lanternfall/timeline.go"
+        ],
+        "consumes": [
+          "lanternfall/screen.go"
+        ]
+      },
+      {
+        "title": "Seam contract: Sprite",
+        "description": "Sprite type for ASCII-art ship data.\n\nowns: Sprite struct (glyph grid, colour palette key, transparency key character), embedded ship art data for Kettle and two Fleet hunter sprites; scene/sprite.go\n\nConsumed by starfield, nebula, and planet scene renderers.\nLives in lanternfall/scene/sprite.go.\n\n- [ ] Sprite struct compiles with glyph grid, colour palette, transparency key\n- [ ] Embedded ship art data for three ships (Kettle + 2 hunters) loads correctly\n- [ ] Per-frame animation frame selection works\n- [ ] Transparency key compositing renders correctly\n- [ ] Sprite composes onto CellBuffer using transparency key\n- [ ] go test ./... passes with sprite unit tests",
+        "blockedBy": [],
+        "owns": [
+          "lanternfall/scene/sprite.go"
+        ]
+      },
+      {
+        "title": "Terminal lifecycle",
+        "description": "Terminal lifecycle management: init, restore, signal handling.\n\nowns: terminal init (alternate screen, raw mode, cursor hide, VT processing), restore() (idempotent, called from every exit path), signal handlers (SIGINT/SIGTERM/SIGHUP), colour depth detection; terminal.go, signaller.go\n\nLives in lanternfall/terminal.go and lanternfall/signaller.go.\n\n- [ ] Enter alternate screen (ESC[?1049h) on startup\n- [ ] Hide cursor (ESC[?25l) on startup\n- [ ] Restore cursor, reset SGR, leave alternate screen on exit\n- [ ] restore() is idempotent: calling it twice is safe\n- [ ] SIGINT sets stop_requested flag, restore called from main thread\n- [ ] Ctrl-C (0x03), q, or Esc key exits cleanly\n- [ ] Raw mode enabled on stdin for key capture\n- [ ] Colour depth detection works: COLORTERM, TERM, NO_COLOR chain\n- [ ] Windows VT processing enabled when applicable\n- [ ] Re-query terminal size each frame\n- [ ] DEC 2026 probe with timeout\n- [ ] go test ./... passes with terminal unit tests\n- [ ] isatty(stdout) check with --force-tty override",
+        "blockedBy": [],
+        "owns": [
+          "lanternfall/terminal.go",
+          "lanternfall/signaller.go"
+        ]
+      },
+      {
+        "title": "Seam contract: Core Screen Types and Blitter",
+        "description": "Cell, CellBuffer, Blitter interface and three implementations.\n\nowns: Cell struct (glyph, fg, bg), CellBuffer grid type, Blitter interface, HalfBlockBlitter, BrailleBlitter, AsciiBlitter, colour quantization (truecolor/256/16/mono), diff engine, DEC 2026 synchronized output envelope; screen.go\n\nConsumed by every scene renderer, timeline (SceneFn references CellBuffer), and main loop.\nLives in lanternfall/screen.go.\n\n- [ ] Cell struct compiles with glyph (rune), fg (Color), bg (Color) fields\n- [ ] CellBuffer allocates w\u00d7h grid and allows cell read/write\n- [ ] Blitter interface defined with encode(CellBuffer) -\u003e byte[]\n- [ ] HalfBlockBlitter produces correct ANSI truecolor sequences\n- [ ] BrailleBlitter produces correct braille dot patterns\n- [ ] AsciiBlitter produces ASCII-only output\n- [ ] Colour quantization maps truecolor to 256, 16, and mono correctly\n- [ ] Diff engine produces minimal changed-run output\n- [ ] 2026 envelope wrapped correctly\n- [ ] --color flag modes and --blitter flag modes supported\n- [ ] NO_COLOR / TERM=dumb degrades to monochrome\n- [ ] go test ./... passes with screen unit tests",
+        "blockedBy": [],
+        "owns": [
+          "lanternfall/screen.go"
+        ]
+      },
+      {
+        "title": "Seam contract: Clock Interface",
+        "description": "Clock interface, RealClock and FakeClock implementations.\n\nowns: Clock trait/interface, RealClock struct, FakeClock struct; clock.go\n\nConsumed by the main loop. Two implementations (real clock, fake clock), chosen once at startup.\nLives in lanternfall/clock.go.\n\n- [ ] Clock interface compiles and defines a monotonic time method\n- [ ] RealClock returns monotonic time from Go's time.Now()\n- [ ] FakeClock returns configurable injected time values\n- [ ] go test ./... passes with clock unit tests\n- [ ] --speed flag correctly scales elapsed time",
+        "blockedBy": [],
+        "owns": [
+          "lanternfall/clock.go"
+        ]
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 74,
+  "Instance": "Design#1"
+}

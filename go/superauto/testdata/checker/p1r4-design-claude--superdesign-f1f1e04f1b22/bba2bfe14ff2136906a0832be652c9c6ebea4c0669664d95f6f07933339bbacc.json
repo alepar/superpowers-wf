@@ -1,0 +1,48 @@
+{
+  "State": "super-design/CoverageUnion",
+  "Output": {
+    "valid": 2,
+    "findings": [
+      {
+        "type": "UNOWNED-SEAM",
+        "subject": "events.Load empty/missing events dir vs newTestServer (hb5-jme.2 -\u003e hb5-jme.4)",
+        "evidence": "hb5-jme.4 owns newTestServer(t, eventFiles map[string]string) building a temp content dir; hb5-jme.8 makes site.New load ContentDir/events and return the load error; hb5-jme.2 never states Load's behavior on an absent or empty directory. Suites in .5/.6/.7/.9 that pass nil/empty eventFiles fail at construction once .8 merges if the dir is not created or Load errors on it. Zero-event home page also unspecified. Raised by both reviewers.",
+        "proposedFix": "hb5-jme.2: Load on an existing empty dir returns an empty Store and no error (test). hb5-jme.4: newTestServer always creates \u003ccontent\u003e/events even for nil/empty map. Optionally hb5-jme.8: GET / with zero events returns 200 with welcome text (test)."
+      },
+      {
+        "type": "UNOWNED-SEAM",
+        "subject": "newTestServer DataDir accessor (hb5-jme.4 -\u003e hb5-jme.9)",
+        "evidence": "hb5-jme.4's helper signature returns (Server, bytes.Buffer) with a temp data dir but exposes no path to it; hb5-jme.9 acceptance tests must inspect \u003cDataDir\u003e/messages.jsonl (not created / unchanged / exactly one line). No contract for how tests learn DataDir; .9 would change .4's helper signature, breaking parallel callers in .5-.8.",
+        "proposedFix": "hb5-jme.4: newTestServer returns the data dir too (e.g. testEnv{Srv, Log, DataDir, ContentDir}) or documents a config field accessor; hb5-jme.9 consumes it."
+      },
+      {
+        "type": "GAP",
+        "subject": "R25",
+        "evidence": "hb5-jme.4's only test asserts layout references /static/site.css?v= followed by 12 hex chars, which a hard-coded constant passes; nothing asserts the value derives from the embedded site.css bytes, and hb5-jme.6 (which rewrites site.css) does not check CSSURL tracks the content.",
+        "proposedFix": "hb5-jme.4: test asserts v= equals the first 12 hex chars of sha256 of the embedded static/site.css bytes."
+      },
+      {
+        "type": "GAP",
+        "subject": "R24",
+        "evidence": "hb5-jme.6 serveStatic sets Cache-Control: public, max-age=31536000, immutable and renders site 404 for directory paths and missing files after fs.Stat; no acceptance line requires the long-cache header only on successful responses, so a 404 for /static/missing.css could be cached for a year. Listed tests for missing.css check only status, layout and security headers.",
+        "proposedFix": "hb5-jme.6: set long-cache Cache-Control only on successful file responses; test GET /static/missing.css and GET /static/ carry no long-cache header."
+      },
+      {
+        "type": "GAP",
+        "subject": "R6",
+        "evidence": "hb5-jme.2 lists Load errors only for bad slug, missing title/date, unparsable date; hb5-jme.10 defaults -content to cwd-relative 'content'. With a Glob-based Load, a nonexistent dir yields zero events and no error, so running from another directory or a -content typo starts silently with an empty site (B3/B4 appear broken, no diagnostic).",
+        "proposedFix": "hb5-jme.2: Load returns an error when dir does not exist or is not a directory; an existing empty dir yields an empty Store; test both."
+      },
+      {
+        "type": "GAP",
+        "subject": "R39",
+        "evidence": "hb5-jme.9 orders cap, parse, 400 on oversize, CSRF, Validate, Append and maps only *http.MaxBytesError to 400; hb5-jme.3 leaves parse errors to the caller. Other ParseForm errors (malformed percent-encoding, bad Content-Type) are unmapped and may fall through to CSRF 403 or validation on a partial form.",
+        "proposedFix": "hb5-jme.9: any ParseForm error maps to 400 via renderError (MaxBytesError included); test a malformed body."
+      }
+    ],
+    "notes": "Both reviews map all R1-R41: valid=2. Precheck lines are all blocker citations plus summary, so no precheck findings. Reviewer 1's seam and reviewer 2's missing-dir finding overlap on newTestServer dir creation; kept as one seam (empty dir/test helper) and one R6 GAP (missing dir must error)."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 213,
+  "Instance": "Design#1"
+}

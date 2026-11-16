@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal/structural claim, verified against docs/superpowers/specs/harbor-notes-design.md. Spec text (Markdown subset, lines 226-227): 'Blocks are separated by blank lines. A line matching ^#{1,6}  is an ATX heading \u003chN\u003e. Any other run of non-blank lines is one \u003cp\u003e'. Step 1: the first sentence defines blocks purely by blank lines, so '# Title\\nSome text' is one block. Step 2: the second sentence classifies a single line as a heading, but never says whether a heading line inside a multi-line block splits it; 'any other run' can be read as either 'runs of non-heading lines' (split) or 'blocks not starting with a heading' (whole block becomes \u003cp\u003e). Step 3: under the second reading the output is '\u003cp\u003e# Title Some text\u003c/p\u003e', so a heading is not rendered, contradicting B5 / Pages 2 ('headings, paragraphs, links, emphasis only'). Step 4: the testing list (line 372) covers only h1-h6, paragraph joining, strong/em, links, escaping, javascript: and unmatched markers; no heading-adjacent-to-text case, so either implementation passes. CRLF: spec says inner newlines are kept as spaces and never mentions \\r; on CRLF files a '\\r' could leak (also unspecified, and the front-matter section is likewise silent). Also unspecified: _em_ inside words. Impact is limited: the converter is small, content is repo-embedded and author-controlled, and the security guarantee (html.EscapeString first) is unaffected; the fix is one sentence plus one test row ('a heading line always ends the current block and starts its own; strip a trailing \\r'). Real but low impact, and the ambiguity is mild because the natural reading splits."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 878,
+  "Instance": "Roast#1/RoastJudges[f000000024]/RoastPanelSeats[reproduce]"
+}

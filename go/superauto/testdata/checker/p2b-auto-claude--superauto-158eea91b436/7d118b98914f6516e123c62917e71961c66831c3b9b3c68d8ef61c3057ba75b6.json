@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The gap is partly real but the demonstration does not reach a stated requirement. Real: the spec names Linux, macOS and Windows as the lifecycle challenge (Problem description, 'Third, the terminal lifecycle across Linux, macOS and Windows'), yet Testing \u003e Terminal lifecycle is a pty sweep run via 'for example script' with no platform stated, and Risks mentions only Windows. Broke at the last step: no stated requirement (B1, B10, B11, B14) promises per-platform verification or CI on any platform. B14 only demands go test ./... with SimulationScreen and goldens, which are platform-independent. B1 'cross-platform' is satisfied by design choice (tcell, which the spec cites for Windows console input and resize; macOS shares tcell's unix tty/SIGWINCH path with Linux). The spec explicitly accepts unexercised Windows as a tradeoff ('relies on tcell's documented Windows support'). The finding's 'script flags differ on BSD/macOS' claim only means the sweep's harness would need adapting if someone runs it on macOS; 'for example' leaves the tool open. This is an unstated-acceptance-criterion nit, not a contradiction of a requirement. At most a Nit: add one Risks line saying macOS is expected to behave as Linux and is covered only by the one manual run."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4725,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000038]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-code/task/Implement",
+  "Output": {
+    "status": "implemented",
+    "head": "57791db34c08f9948a9cb5085f27dc39ae6cd992",
+    "completionKind": "implementation",
+    "testPathspecs": "main_test.go main_unix_test.go"
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 2255,
+  "Instance": "Code#1/Round[lf2-eoe.10]"
+}

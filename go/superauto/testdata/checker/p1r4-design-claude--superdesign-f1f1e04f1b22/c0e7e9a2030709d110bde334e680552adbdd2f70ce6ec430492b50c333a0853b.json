@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "(a) No other mechanism: grep of the whole spec finds no permission, umask or confidentiality language beyond the quoted 0644 and data/ in .gitignore. (b)/(c) The spec's stated scope is a fictional bookshop demo run via 'go run ./cmd/harbor -addr :8080'; Out of scope and baseline B17 exclude authentication, admin UI and deployment config, and the spec states no confidentiality or multi-user-host requirement for messages.jsonl. 0644/MkdirAll defaults are ordinary Go idiom and the file is gitignored, so it does not leak via the repo. (d) Immaterial: the finding only matters on a shared multi-user host, an environment the spec never targets; it affects no stated requirement, test, or acceptance criterion. At most a one-line hardening suggestion (0600/0700) at implementation time, which is a documentation/preference point, not a confirmed gap."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1378,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000010]/RoastPanelRefute[refute]"
+}

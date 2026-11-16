@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Refuted on checks (b), (c), (d). (b) The spec's 'no false sent' sentence is scoped to a write error: 'If the write fails, the handler logs the error and renders the 500 page. It does not redirect, so the user never sees a false sent.' That promise is about synchronously reported failures, not crash durability, and the spec makes no power-loss or fsync guarantee. The finding reads a durability promise into it that is not there. (c) The goal is a small demo site for a fictional bookshop. The idea text rules out a database, deployment config and admin UI, and the spec's out-of-scope list (graceful shutdown, TLS, rate limiting) shows an explicitly minimal operational envelope. Fsync of file and parent dir is a durability guarantee beyond that bound. The requirement is only 'append one JSON line to data/messages.jsonl and redirect'. (d) Losing a message in a host crash or power loss within seconds of a submit on a fictional-shop demo changes no outcome in the stated requirements or the Done-means tests, which are httptest-based and cannot observe fsync. The underlying fact (close/Write do not fsync) is true, but it is not a gap against this spec's contract. At most it is a documentation suggestion."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1144,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f12]/RoastPanelSeats[refute]"
+}

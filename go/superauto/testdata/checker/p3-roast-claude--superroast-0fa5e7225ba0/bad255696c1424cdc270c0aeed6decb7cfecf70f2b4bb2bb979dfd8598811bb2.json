@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "External premise grounded. Fetched https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-ancestors, which says the directive \"does not fall back to the `default-src` setting. A policy that declares `default-src 'none'` still allows the resource to be embedded by anyone.\" Internal premises hold. B13 and the Security headers middleware section set exactly CSP default-src 'self', nosniff and Referrer-Policy same-origin. A search of the spec for frame, clickjack, X-Frame, frame-ancestors, form-action, base-uri and iframe finds no treatment of framing. Out of scope and Non-goals do not exclude it. One correction: B13's word \"including\" refers to \"including static files, 404s and redirects\", not to the header list. So the finding's claim that B13 allows extra headers is a misreading. The human fixed the header values, so adding frame-ancestors needs the human's agreement. Impact is low. The site has no authentication (B17), the only state-changing form is the contact form, and the finding itself concedes SameSite=Strict and the absence of auth limit clickjacking and claims no concrete exploit. The gap is real but small: the spec could note the limitation or ask whether to add frame-ancestors 'none' or X-Frame-Options: DENY."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 781,
+  "Instance": "Roast#1/RoastJudges[f000000019]/RoastPanelSeats[ground]"
+}

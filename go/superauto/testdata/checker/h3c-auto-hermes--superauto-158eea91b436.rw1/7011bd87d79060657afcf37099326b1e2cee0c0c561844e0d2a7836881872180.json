@@ -1,0 +1,20 @@
+{
+  "State": "super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "domain:realtime",
+    "findings": [
+      {
+        "claim": "The spec's Windows console-close exit path has an unbounded timing constraint that prevents terminal restoration: CTRL_CLOSE_EVENT gives the process at most ~5 seconds (SPI_GETHUNGAPPTIMEOUT) to exit before the OS forcibly terminates it, but the spec's signal-handler pattern (set atomic flag \u2192 main loop finishes current render+write \u2192 check flag \u2192 restore \u2192 os.Exit) does not guarantee completion within this window when present() blocks on a large stdout write to a slow ConPTY.",
+        "location": "\u00a7Terminal lifecycle \u2192 Shutdown \u2192 Exit path coverage (spec lines 356-361): \"Windows console close/logoff/shutdown: signal.Notify delivers syscall.SIGTERM \u2014 handled as above.\"",
+        "category": "domain:realtime",
+        "external": true,
+        "evidence": "The spec (line 361) states: \"Windows console close/logoff/shutdown: signal.Notify delivers syscall.SIGTERM \u2014 handled as above.\" The \"handled as above\" pattern (lines 358-359) is: \"SIGINT, SIGTERM, SIGHUP: signal handler sets atomic stop_requested flag. Main loop checks this flag on every iteration. If the flag was the one that stopped playback, call restore from main thread, not handler.\" This means the cleanup sequence is: (1) handler sets atomic flag \u2192 (2) main loop must finish its current frame (render + present) \u2192 (3) loop checks flag \u2192 (4) loop exits \u2192 (5) restore() called \u2192 (6) os.Exit(). Step 2 is the critical realtime constraint: present() calls stdout.write() of the frame buffer, which the spec sizes at up to 256 KB (line 430: \"bytes per frame stay under a budget (64 KB average, 256 KB worst case)\").\n\nMicrosoft's HandlerRoutine documentation (https://learn.microsoft.com/en-us/windows/console/handlerroutine) states CTRL_CLOSE_EVENT has a 5000ms timeout via SPI_GETHUNGAPPTIMEOUT and: \"the system terminates the process when HandlerRoutine returns TRUE or when the time-out period elapses.\" Go's os/signal documentation confirms: \"Notify does not change process behavior when either CTRL_CLOSE_EVENT... is received - the process will still get terminated unless it exits.\"\n\nThe spec itself flags Windows throughput concern in \u00a7Follow-on (line 449): \"Windows performance validation: Test on real Windows Terminal and conhost at 24 fps before release. If ConPTY throughput is too low, reduce default fps to 20 for Windows builds.\" If ConPTY throughput is a known concern, a 256 KB frame write to a slow ConPTY pipe can block stdout.write() for multiple seconds. During this block, the signal handler's atomic flag is set but unreachable \u2014 the main loop cannot check it until the write completes. If the write consumes the OS 5-second timeout, the process is forcibly terminated without restore() ever running, leaving the terminal in raw mode with the alternate screen active.\n\nThis is not a hypothetical: the spec's own follow-on section acknowledges ConPTY throughput is marginal at 24 fps.",
+        "kind": "GAP",
+        "spike": "Question: On a standard Windows 11 system with Windows Terminal, does a 256 KB stdout write to ConPTY complete within 500 ms (leaving 4.5 s for the remaining cleanup chain)? / Cheapest test: Write a 256 KB burst of ANSI escape sequences to stdout from a Go program inside Windows Terminal and time the write() call under varying scrollback/cursor states. / Kill criteria: If any test run shows write() blocking for \u003e 2 s under any ConPTY state, the spec's exit path is broken on Windows for worst-case frame sizes."
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2531,
+  "Instance": "Design#1/DesignRoast#2/RoastExtraScouts[domain:realtime]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises hold against the spec text. statusRecorder (Key abstractions) 'records the status (200 if never set) and whether anything was written' and Panic recovery 'if the response has not been written yet ... If bytes were already written (cannot happen for our handlers, which buffer), it only logs' leave open whether a bare WriteHeader sets the flag; the wording leans to bytes. No other passage defines it (searched written/WriteHeader/committed). The scenario is a panic after WriteHeader but before/without Write (http.Redirect, FileServerFS). It is real but low-impact: page handlers buffer and call WriteHeader and Write back to back, and a panic between WriteHeader and body in redirect/FileServerFS is implausible. Fix is one clause: flag set on first WriteHeader or Write."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 889,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000013]/RoastPanelSeats[ground]"
+}

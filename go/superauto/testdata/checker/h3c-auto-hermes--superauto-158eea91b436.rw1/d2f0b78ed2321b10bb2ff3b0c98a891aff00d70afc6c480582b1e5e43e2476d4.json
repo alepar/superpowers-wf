@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding claims 'The spec does not describe how the merged run's SGR state is computed for the in-between unchanged cells' \u2014 but the spec explicitly describes it. Lines 274-276 of the design spec show the algorithm: 'for each changed cell: emit delta SGR if fg/bg changed from last emitted; emit glyph'. This processes individual cells in the merged run, emitting SGR only when attributes change from the last-emitted cell. The merged run (\u22644 unchanged cells between changed runs) still iterates each cell in the run; there is no 'shared SGR prefix' as the finding's evidence hypothesizes. The spec also says line 280: 'SGR state tracks the last-set foreground, background and attributes to minimise sequences.' This means the unchanged cells between two changed runs get their glyph (necessarily) and any necessary SGR delta if their attributes differ from the preceding cell \u2014 exactly the same behavior as non-merged runs. The finding's concern about 'SGR sequences from a merged run bleed[ing] into unchanged cells' describes a hypothetical shortcut (a single SGR applied to the whole merged run) that the spec's per-cell algorithm does not take. The load-bearing internal premise is false, so the finding is rejected regardless of external premises about tcell's own strategy."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1527,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000017]/RoastPanelSeats[ground]"
+}

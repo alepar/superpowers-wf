@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The mechanism is real as prose: spec step 6 says the reason is 'final' after EventsDone closes, but EventsDone only fences the key/panic goroutine, and step 2's signal.Notify path is never stopped, so a SIGHUP/SIGTERM during teardown after natural film end can be recorded before or after main reads the reason. The demonstration does not reach a stated requirement. The spec's exit-code requirements (lines ~483, 538, 545-546) are: 0 for film end or key quit, 128+signal when a signal ends the run, tested by sending a signal to a running process. A signal that arrives after the film has already ended has no specified expected code, and both outcomes (0, or 129/143) are defensible and neither breaks the terminal restore, which main has already done via sync.Once restore(). In the cited trigger (terminal closed, SIGHUP) nobody observes the exit code. Quit is specified as close-once with the reason recorded, so no double-close or crash. The only defect is the overclaiming word 'final' in one sentence; at most a wording nit (say 'final with respect to keys and panics; first-recorded signal wins'), not a gap against any requirement."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4826,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000041]/RoastPanelSeats[reproduce]"
+}

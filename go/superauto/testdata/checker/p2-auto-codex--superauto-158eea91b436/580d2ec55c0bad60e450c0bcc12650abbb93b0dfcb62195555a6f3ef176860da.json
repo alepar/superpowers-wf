@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The internal premises hold. I read the full spec and searched throughput, slow/performance/support/minimum, startup/first-frame, bounded and deadline mechanisms; no minimum output throughput or first-frame-specific deadline exception appears. Line 108 requires successful first presentation before establishing the film origin and excludes first-frame preparation from film time. Line 110 applies the now+250 ms presentation cap, treats cancellation as unsuccessful, invalidates the cache, requires CAN/reset/full redraw, and permits startup retries only for 2 seconds. Line 277 confirms recovery cannot continue the canceled redraw. For a fake adapter that accepts prefixes, needs 300 ms for each complete redraw and cancels promptly, every startup attempt is interrupted before completion and each replacement restarts the work. No successful first presentation occurs before the startup budget expires. This is a structural counterexample, not a claim about a particular external API. Although line 110 explicitly specifies failing setup after the retry budget, the spec does not identify exclusion of functioning slow terminals as an accepted scope tradeoff: lines 40\u201341 require slow terminals to drop frames while playback ends on schedule; lines 77 and 114 distinguish slow functioning output from failed devices and prohibit excluding ordinary finite slow writes merely for being too slow. Line 219 says baseline requirements remain unchanged. The policy therefore introduces material starvation before playback begins. A first-frame deadline using the separate startup budget would let this finite adapter establish the origin without weakening film-end cancellation."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 994,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000001]/RoastPanelSeats[ground]"
+}

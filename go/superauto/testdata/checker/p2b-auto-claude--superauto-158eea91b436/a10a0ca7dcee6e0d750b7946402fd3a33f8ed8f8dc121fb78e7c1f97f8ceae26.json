@@ -1,0 +1,396 @@
+{
+  "State": "super-roast/RoastDedupe",
+  "Output": {
+    "groups": [
+      {
+        "ids": [
+          4
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 1
+      },
+      {
+        "ids": [
+          2,
+          12
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 2,
+        "mergedClaim": "SIGINT/SIGTERM/SIGHUP are trapped into a cooperative quit observed only between frames and only the first signal is drained, so when the main goroutine is blocked in a terminal write the process cannot be stopped by those signals, only SIGKILL."
+      },
+      {
+        "ids": [
+          13
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 3
+      },
+      {
+        "ids": [
+          14
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 4
+      },
+      {
+        "ids": [
+          37
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 5
+      },
+      {
+        "ids": [
+          58
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 6
+      },
+      {
+        "ids": [
+          5
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 7
+      },
+      {
+        "ids": [
+          38
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 8
+      },
+      {
+        "ids": [
+          6
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 9
+      },
+      {
+        "ids": [
+          59
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 10
+      },
+      {
+        "ids": [
+          51
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 11
+      },
+      {
+        "ids": [
+          0
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 12
+      },
+      {
+        "ids": [
+          31,
+          47
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 13,
+        "mergedClaim": "The root .gitattributes rule `testdata/** -text` is anchored to the repo root and does not match internal/film/testdata/golden/*.txt, so the golden files are not protected from line-ending conversion."
+      },
+      {
+        "ids": [
+          41
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 14
+      },
+      {
+        "ids": [
+          43
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 15
+      },
+      {
+        "ids": [
+          3,
+          40
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 16,
+        "mergedClaim": "On the event-goroutine panic path the terminal is finalized before quit is requested, so the main loop keeps calling Size/Render/Present on a Fini'd screen for up to one frame, safe only by undocumented tcell behaviour and able to mask the forwarded panic report."
+      },
+      {
+        "ids": [
+          42
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 17
+      },
+      {
+        "ids": [
+          44
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 18
+      },
+      {
+        "ids": [
+          49,
+          53
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 19,
+        "mergedClaim": "TestRealClockSeekRuntime asserts a 5s +/- 0.5s real wall-clock window in the default test run, costing 5 s of every `go test ./...` and risking flakiness on loaded CI machines."
+      },
+      {
+        "ids": [
+          45,
+          54
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 20,
+        "mergedClaim": "TestRunMainReportsEventGoroutinePanic uses a fixed 100 ms real-clock sleep instead of synchronizing on player start, so it is timing-dependent and can pass through the pre-start quit check rather than the mid-playback path it describes."
+      },
+      {
+        "ids": [
+          46
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 21
+      },
+      {
+        "ids": [
+          52
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 22
+      },
+      {
+        "ids": [
+          33
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 23
+      },
+      {
+        "ids": [
+          48
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 24
+      },
+      {
+        "ids": [
+          1
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 25
+      },
+      {
+        "ids": [
+          19,
+          57
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 26,
+        "mergedClaim": "Test-only scaffolding (screen.Simulated with a panicking Sync, NewSimulated, InjectResize, FiniCount) ships exported in a non-_test production file of internal/screen."
+      },
+      {
+        "ids": [
+          11
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 27
+      },
+      {
+        "ids": [
+          7
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 28
+      },
+      {
+        "ids": [
+          8
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 29
+      },
+      {
+        "ids": [
+          10,
+          27
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 30,
+        "mergedClaim": "The lanternfall beam pass recomputes frame-constant beamCenter and beamHalfWidth via p.inBeam for every canvas cell (and star), although both depend only on local time."
+      },
+      {
+        "ids": [
+          9
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 31
+      },
+      {
+        "ids": [
+          26
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 32
+      },
+      {
+        "ids": [
+          17
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 33
+      },
+      {
+        "ids": [
+          16
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 34
+      },
+      {
+        "ids": [
+          18
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 35
+      },
+      {
+        "ids": [
+          39
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 36
+      },
+      {
+        "ids": [
+          55
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 37
+      },
+      {
+        "ids": [
+          29
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 38
+      },
+      {
+        "ids": [
+          30
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 39
+      },
+      {
+        "ids": [
+          34
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 40
+      },
+      {
+        "ids": [
+          56
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 41
+      },
+      {
+        "ids": [
+          50
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 42
+      },
+      {
+        "ids": [
+          22
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 43
+      },
+      {
+        "ids": [
+          23
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 44
+      },
+      {
+        "ids": [
+          24
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 45
+      },
+      {
+        "ids": [
+          25
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 46
+      },
+      {
+        "ids": [
+          20
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 47
+      },
+      {
+        "ids": [
+          15
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 48
+      },
+      {
+        "ids": [
+          21
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 49
+      },
+      {
+        "ids": [
+          28
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 50
+      },
+      {
+        "ids": [
+          32
+        ],
+        "suggestedSeverity": "FYI",
+        "rank": 51
+      },
+      {
+        "ids": [
+          35
+        ],
+        "suggestedSeverity": "FYI",
+        "rank": 52
+      },
+      {
+        "ids": [
+          36
+        ],
+        "suggestedSeverity": "FYI",
+        "rank": 53
+      }
+    ],
+    "notes": "60 findings into 53 groups. #14 kept apart from #3/#40 (interleaved terminal writes vs. use-after-Fini); #9/#26 and #17/#52 share sites but have different root claims."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 2785,
+  "Instance": "RoastCode#1"
+}

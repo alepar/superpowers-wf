@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises hold. Spec Lanternfall/Pell: r = min(h/2 - 2, w/8), cy = h/2, '21 rows by 41 columns at 80x24' -\u003e at 80x24 cy=12, r=10, disc rows 2..22, so only rows 0-1 lie above the rim (arithmetic correct, both bounds bind at 80x24). Searched the spec for tower/sprite/rim/lamp/dock/clip: the only tower text is 'A tower sprite stands on its rim with a dark lamp' and 'the tower's place on the rim' (same corrected space); no tower height, angle or clamp is given. Canvas Put/Sprite clip silently (spec line 162, 176) and Resize safety only checks for no panics, so a clipped tower would pass tests. Contrast: the Murk scene got an explicit sprite clamp after a clipped Kettle. Mitigating: Kettle approaches from the right, so a right-side tower placement (rim at x~cx+2r=66) has ample room; the gap is an under-specified placement, not a certain defect. Real but low impact: add a one-line rule (tower on the rim side facing the Kettle, or height \u003c= rows above the disc) and a golden at 80x24 showing the lamp."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6681,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000020]/RoastPanelSeats[ground]"
+}

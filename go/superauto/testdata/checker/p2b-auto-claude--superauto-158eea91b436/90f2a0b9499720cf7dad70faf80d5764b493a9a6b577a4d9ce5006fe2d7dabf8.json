@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Spec Lifecycle step 1 requires exit 0 with 'not a terminal' when stdin or stdout is not a terminal, but concedes the ModeCharDevice check passes /dev/null and NUL and declares tcell's Init failure 'the authoritative signal'; Testing (terminal lifecycle pty bullet, CLI bullet) expects stdin from /dev/null to print the not-a-terminal/cannot-play line and exit 0. Grounding: tcell v2.13.10 source in the module cache (github.com/gdamore/tcell/v2@v2.13.10, same as go.mod; upstream https://github.com/gdamore/tcell/blob/v2.13.10/tty_unix.go): tscreen_unix.go initialize() does `if t.tty == nil { t.tty, err = NewDevTty() ...}` and tty_unix.go:174-175 `func NewDevTty() (Tty, error) { return NewDevTtyFromDev(\"/dev/tty\") }`. /dev/tty is the controlling terminal and is independent of fd 0/1. Story: run under a pty (the spec's own pty test) with stdin=/dev/null -\u003e step 1 passes (char device) -\u003e step 3 Init opens /dev/tty successfully -\u003e alt screen entered, film plays; no not-a-terminal line, no exit 0. This contradicts the stated requirement and the specified tests. Same for stdout=/dev/null. Not exercised live (no `script` binary available); based on source reading. Fix: replace 'tcell failure is authoritative' with a real isatty-equivalent on both fds (or tcell's NewStdIoTty / device compare against /dev/null), or change the test expectation; pipes and TERM=dumb paths remain fine."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3910,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000001]/RoastPanelSeats[reproduce]"
+}

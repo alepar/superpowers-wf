@@ -1,0 +1,35 @@
+{
+  "State": "super-design/Step1",
+  "Output": {
+    "decision": "local",
+    "triggers": [
+      "shared-cause",
+      "defect-type"
+    ],
+    "summary": "local \u2014 no mechanical trigger; 11 findings are mostly independent, with two sweepable clusters (the TERM vt100 override policy, and crawl constants vs. their readability test) that one rule each closes without changing the architecture",
+    "pattern": "Two shared causes, both contained within one spec section each. (1) The 'Color and monochrome' decision to rewrite dumb/empty TERM to vt100 and key mono on empty TERM owns r1 [Nit] Color and monochrome (dumb garbage), r1 [Should-fix] Color and monochrome (Windows empty TERM forced mono) and r1 [Should-fix] Color and monochrome (vt100 padding sleeps). (2) The crawl's scroll speed being derived from the zFar cutoff, plus an unoperationalised 'bottom four rows full-width readable' property, owns r1 [Should-fix] The opening crawl and its perspective math and r1 [Should-fix] The opening crawl, \"Properties the tests assert\". The remaining six (background fill, FMA determinism, TTY check, signal ordering, test plan gaps, disc aspect) are independent single-point fixes. First round, so no recurrence or no-progress signal exists.",
+    "clusters": [
+      {
+        "id": "term-override",
+        "members": [
+          "r1 [Nit] Color and monochrome: \"TERM=dumb has no cursor addressing, and tcell refuses it ... the program sets TERM to vt100\"; Color and monochrome ('For both cases the program sets TERM to vt100 ... before creating the screen'); Color and monochrome: 'For both cases th",
+          "r1 [Should-fix] Color and monochrome: \"mono if NO_COLOR is set and non-empty, or TERM is dumb or empty\" and \"For both cases the program sets TERM to vt100\"; Color and monochrome ('mono if NO_COLOR is set and non-empty, or TERM is dumb or empty'; 'For both cases the program se",
+          "r1 [Should-fix] Color and monochrome: 'sets TERM to vt100, a monochrome cursor-addressable entry in tcell's built-in terminfo'"
+        ],
+        "rule": "Never rewrite TERM to vt100. Mono is selected only by NO_COLOR (non-empty) or TERM=dumb. TERM=dumb (and any terminal tcell's Init rejects) takes the same one-line 'cannot play here' exit path as not-a-terminal, since a non-addressable terminal cannot show an animation. Empty TERM is left to tcell as-is (on Windows it uses the console backend in color; on Unix, if Init fails, take the same exit path). Mono rendering is achieved by the presenter writing default styles, not by choosing a monochrome terminfo entry, so no padded terminfo entry is ever used. Remove the 'first implementation task verifies vt100' note and state the OS behaviour explicitly."
+      },
+      {
+        "id": "crawl-readability",
+        "members": [
+          "r1 [Should-fix] The opening crawl and its perspective math: 'Scroll. s(t) = v * local with v chosen so the last text line passes the far cutoff by local time 42 s'; 'zFar = 6'; 'horizon row yh = h/5'",
+          "r1 [Should-fix] The opening crawl, \"Properties the tests assert\", last bullet; \"Horizontal scale. k(y) = 1/z(y)\"; Crawl: 'Horizontal scale. k(y) = 1/z(y). Output column x samples source column u = TW/2 + (x - w/2)/k(y) (nearest neighbor)'"
+        ],
+        "rule": "Set crawl speed v from a reading-time budget in the near band (each source line stays in rows with k \u003e= a stated threshold for a stated number of seconds), then derive lead/zFar/exit timing from v so the last line reaches the cutoff by 42 s; restate every crawl test property as an operational assertion (bottom row exactly 1:1; rows with k \u003e= threshold drop at most N source characters; at a stated mid-crawl t the near band is non-empty), and drop 'full-width readable' wording. Check every crawl property bullet against the math, not only the cited one."
+      }
+    ],
+    "notes": "Considered a redesign of the TERM handling decision, but it is a single paragraph in one section and the cluster rule above is the full redesign at local-fix cost; a separate redesign cycle would buy nothing. Independent findings to fix individually: explicit black background fill in color mode (Canvas/Title/Close); quantize or wrap float64() before floor/threshold in crawl math for cross-arch goldens; use tcell Init failure (not ModeCharDevice) as the not-a-terminal signal, which also merges naturally with the term-override cluster's exit path; register signal.Notify before Init; add a pty smoke test or manual checklist for B11 restore/exit codes and B3 wall-clock runtime; state Pell's radius in rows with a 2x column scale and compute beam angles in corrected space. The TTY-check Nit and the term-override cluster touch the same exit path; the fixer should write them together for consistency."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1328,
+  "Instance": "Design#1"
+}

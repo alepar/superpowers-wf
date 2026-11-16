@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "External premise grounded: https://raw.githubusercontent.com/golang/go/go1.22.0/src/net/http/server.go lines 2840-2870: ReadHeaderTimeout \"The connection's read deadline is reset after reading the headers and the Handler can decide what is considered too slow for the body\"; WriteTimeout \"A zero or negative value means there will be no timeout\"; IdleTimeout \"If IdleTimeout is zero, the value of ReadTimeout is used. If both are zero, there is no timeout.\" The spec (Configuration and startup, ~line 147) sets only ReadHeaderTimeout: 10s, so body reads, response writes and idle keep-alive connections have no deadline. Grep of the spec for timeout/slow/deadline/proxy/deploy/rate limit finds nothing addressing them; MaxBytesReader (line 285) caps size not duration; Out of scope (line 352) lists deployment config, rate limiting, HTTPS termination, not timeouts. Severity Nit: the spec deliberately set a header timeout, this is a small bookshop site with no stated availability/DoS requirement and rate limiting is explicitly out of scope, and the fix is a one-line setting."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 577,
+  "Instance": "Roast#1/RoastJudges[f000000008]/RoastPanelSeats[ground]"
+}

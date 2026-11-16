@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "REJECT \u2014 the finding's load-bearing premise fails. The finding claims tcell's EventQ channel is blocking (\"tcell's blocking event channel occupy the same goroutine\", \"\u003c-s.EventQ() which blocks\"), but tcell v3's EventQ() returns a standard Go channel (`chan Event` per Screen interface at https://github.com/gdamore/tcell/blob/main/screen.go#L1324) that can be read non-blockingly with the standard `select { case ev := \u003c-s.EventQ(): ...; default: ... }` pattern. The CHANGESv3.md explicitly documents this as the intended use: \"The event channel is now directly exposed via EventQ, and events may be read from or written directly to the channel in the standard Go fashion. This should help applications that want to integrate into select statements (e.g. for timed key presses)\" (https://github.com/gdamore/tcell/blob/main/CHANGESv3.md). The spec's \u00a7Frame loop says \"Read input non-blockingly each frame iteration\" \u2014 precisely this select/default pattern achieves that. tcell's EventQ is a buffered channel so events arriving during sleep_until are queued and not lost. The spec's synchronous loop does not need a goroutine for input; a non-blocking channel read between present() and sleep_until() keeps the 24fps schedule intact. The finding also notes that the spec \"includes an atomic stop_requested for signals but does not connect it to the input event path\" \u2014 this is by design, not a gap: signals are external (SIGINT/SIGTERM sent by the OS or kill) and need atomic cross-goroutine access; keyboard events arrive on the main goroutine's channel and set `running` directly. No connection is needed."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2143,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000042]/RoastPanelSeats[ground]"
+}

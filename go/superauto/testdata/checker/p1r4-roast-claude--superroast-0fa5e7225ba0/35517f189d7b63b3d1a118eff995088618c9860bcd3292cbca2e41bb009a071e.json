@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Quote is accurate (spec lines 298-300), and write(2) without fsync is not crash-durable (general OS fact). But the load-bearing premise fails: the finding reads 'the user never sees a false sent' as a durability guarantee. In context it is explicitly scoped to the failure path: 'If the write fails, the handler logs the error and renders the 500 page. It does not redirect.' That claim is only about write errors, which the design does surface. The spec nowhere promises power-loss/kernel-crash durability. The system is a fictional bookshop demo (Goal; B17 non-goals: no database, no deployment config), and out-of-scope list bounds away hardening. Demanding fsync is a stricter system than the spec's stated requirements (B10: append one JSON line and redirect). At most a Nit/FYI wording point, not a gap."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 655,
+  "Instance": "Roast#1/RoastJudges[f000000015]/RoastPanelSeats[ground]"
+}

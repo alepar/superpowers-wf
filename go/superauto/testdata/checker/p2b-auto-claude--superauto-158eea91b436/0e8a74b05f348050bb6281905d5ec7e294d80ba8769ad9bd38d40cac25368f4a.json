@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Re-derived from the spec's crawl section at 80x24: yh=4, yb=23, R=19, v=19/12=1.583, N=16. Near band rows 14..23; d(14)=(19/10-1)*19=17.1. Line 15 reaches the bottom at s=15 (local 9.5 s) and leaves row 14 at s=33.1 (local ~20.9 s). Finding's arithmetic checks out. Far rows with z\u003c=zFar(3.71): y=13 (d 21.1), 12 (26.1), 11 (32.6), 10 (41.2); y=9 z=3.8 is blank. A row holds text only while s-d(row) in [0,16), so row 13 is live for s in [21.1,37.1), row 12 [26.1,42.1), row 11 [32.6,48.6), row 10 [41.2,57.2). Hence after s=57.2 (local ~36.1 s) every row is blank, even worse than the finding states: the screen is empty from ~36 s to 44 s, and only 1-4 dim, character-skipped rows are populated from ~21 s to 36 s. The spec's derivation 'last line passes the cutoff at 42 s' is only true for the continuous plane distance; row discretization makes the last line vanish ~6 s earlier (row 10 is the highest drawable row, d=41.2 \u003c dFar=51.5). The 'fade 42-44 s' and the test 'last line on no row from 42 s' therefore pass vacuously. No property test covers screen occupancy over the span (reading-budget test only checks near-band time per line; 0:16 snapshot only), so the defect passes all listed tests. Cause: Tread=12 s is used as the exact speed v=R/Tread though it is a minimum, so 16 lines clear the near band in ~21 s of a 44 s (0:06-0:50) span. Contradiction with stated spec text: B4 requires a story text crawl scrolling and receding over 0:00-0:50, and the spec itself rejected the fixed zFar=6 design for spending 'most of the crawl as unreadable far rows'; the current constants spend about half the span (21-44 s local) as dim texture/blank, the same class of defect. Not Blocking: the reading budget, perspective and cut-over still work and nothing crashes; it is a pacing/design-quality gap fixable by lowering v (e.g. v=(N+R)/~36 s) or lengthening text, with a occupancy property test."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1640,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000003]/RoastPanelSeats[reproduce]"
+}

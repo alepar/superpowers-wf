@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Finding f4 claims --sync=on corrupts display inside tmux, contradicting the spec's claim that unsupported DEC 2026 sequences are 'harmless' (line 395). The demonstration breaks down: the spec's 'harmless' claim (line 395) is specifically scoped to terminals that do NOT support DEC 2026 \u2014 sequences are silently ignored there. tmux 3.7+ does support DEC 2026 (processes begin/end-sync markers), so the spec's claim does not cover the tmux scenario. The spec already handles tmux in line 394: --sync=auto detects $TMUX and turns sync off. --sync=on is an explicit user override of that default. None of the six stated requirements (B1\u2013B6) promise anything about sync output quality in tmux; no stated requirement is contradicted.\n\nThe three cited issues:\n1. tmux#5340 (ED inside sync block not flushed) \u2014 a real tmux bug, but fixed in tmux 3.7b, and is a tmux version issue outside the spec's control.\n2. tmux#5470 (DECRQM answered from tmux state, not client) \u2014 irrelevant to the spec's design, which detects tmux via $TMUX env var, not DECRQM probing. --sync=on bypasses both detection methods by user choice.\n3. tmux#5303 (mouse mode re-enable outside sync brackets) \u2014 a real tmux rendering bug in its own redraw path, independent of whether the app emits sync markers. It's triggered by --sync=on only because tmux redraws on every sync boundary, but the bug is in tmux's own screen_redraw_screen() zeroing mouse mode, not in the spec's design.\n\nThe finding identifies real tmux interaction friction, but the spec's design is sound: the default (--sync=auto) handles tmux correctly, and --sync=on is an explicit user override with no promise of safe behavior inside tmux. The 'harmless' statement is correctly scoped to terminals that don't support DEC 2026. No stated requirement is violated."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 3061,
+  "Instance": "Design#1/DesignRoast#3/RoastJudges[f000000004]/RoastPanelSeats[reproduce]"
+}

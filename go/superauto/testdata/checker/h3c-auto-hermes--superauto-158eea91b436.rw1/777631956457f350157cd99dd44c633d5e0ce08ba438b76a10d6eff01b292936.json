@@ -1,0 +1,28 @@
+{
+  "State": "super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "domain:cross-platform",
+    "findings": [
+      {
+        "claim": "The terminal startup sequence omits setting the Windows console output codepage to UTF-8 (CP 65001), causing Unicode half-block (U+2584) and braille (U+2800) characters to render as '?' on Windows consoles with legacy codepages.",
+        "location": "\u00a7Terminal lifecycle, Startup (lines 327-338) \u2014 steps 1-9 list platform operations but include no step for Windows codepage setup. \u00a7Technology stack (lines 79-87) says only 'Go + tcell' with no mention of platform-specific console setup. \u00a7Half-block mode (lines 314-321) and Screen output require Unicode characters (U+2584, U+2800).",
+        "category": "domain:cross-platform",
+        "external": true,
+        "evidence": "The spec's terminal startup (lines 327-338) enumerates 9 steps: isatty check, save terminal attrs, raw mode on stdin, enable VT processing on Windows, alternate screen, hide cursor, DEC 2026 probe, query terminal size, detect colour depth. No step sets Windows console output codepage to UTF-8 (CP 65001). The spec uses tcell only for types/terminfo (\u00a7Technology stack: 'Go + tcell') and implements its own terminal.go and screen.go \u2014 it does not call tcell.Screen.Init(), which internally calls SetConsoleOutputCP(CP_UTF8) on Windows. Without CP65001, half-block characters (U+2584, used in \u00a7Half-block mode line 318: 'upper sub-row \u2192 Cell.bg, lower sub-row \u2192 Cell.fg using U+2584') and braille dots (U+2800, line 319) display as '?' on Windows codepages 437, 850, 1252, etc. Go's os.Stdout does not set the console codepage. This is a documented gap: tcell's Windows README confirms Screen.Init() handles console setup, and the charmbracelet/bubbletea project explicitly tracks this as a cross-platform concern (Windows console UTF-8 setup is required before writing Unicode to Windows console).",
+        "kind": "GAP",
+        "spike": "Question: On which Windows versions does the console default codepage NOT render U+2584/U+2800 without SetConsoleOutputCP(CP_UTF8)? / Cheapest test: Cross-compile a minimal test that writes U+2584 to Windows stdout with and without SetConsoleOutputCP(65001), run on Windows 10/11 conhost and Windows Terminal. / Kill criteria: If Windows Terminal on Win11 defaults to UTF-8 and renders correctly without the call, the gap degrades to a portability concern for conhost on Win10 pre-1903."
+      },
+      {
+        "claim": "The spec's per-frame terminal size re-query requires platform-specific system calls (TIOCGWINSZ ioctl on Unix vs GetConsoleScreenBufferInfo on Windows) but provides no architecture for platform-conditional code paths, guaranteeing an implementation gap on at least one platform.",
+        "location": "\u00a7Frame loop (lines 340-343): 'Re-query terminal size each frame. On size change: reallocate buffers, force full redraw.' \u00a7Module structure (lines 90-107): single terminal.go file with no platform variants. \u00a7Terminal lifecycle (lines 326-361): no platform-conditional sections.",
+        "category": "domain:cross-platform",
+        "external": true,
+        "evidence": "Spec \u00a7Frame loop (lines 341-342): 'Re-query terminal size each frame. On size change: reallocate buffers, force full redraw.' The spec's module structure (lines 90-107) lists terminal.go as a single file. Cross-platform terminal size queries in Go require at least two implementation paths: Unix uses TIOCGWINSZ ioctl (via syscall.Syscall or unix.IoctlGetWinsize); Windows uses GetConsoleScreenBufferInfo (via golang.org/x/sys/windows.GetConsoleScreenBufferInfo). These cannot be compiled from the same source file without build tags \u2014 Go's toolchain requires files named *_windows.go or *_unix.go (or build-tag-guarded functions). The spec provides no such architecture. Web research confirms: bubbletea v2 lost Windows resize detection when switching to VT input mode (charmbracelet/bubbletea#1601) \u2014 VT input mode does not deliver WINDOW_BUFFER_SIZE_EVENT records \u2014 and fzf polls via a goroutine using GetConsoleScreenBufferInfo in terminal_windows.go, while the Unix variant uses SIGWINCH in terminal_unix.go. The spec's single-file terminal.go cannot compile for both platforms without build-tag separation. This is material because requirement B2 ('Resizing the terminal mid-film re-lays out the current scene; it doesn't crash or garble') cannot be satisfied without correct cross-platform terminal size detection.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2829,
+  "Instance": "Design#1/DesignRoast#3/RoastExtraScouts[domain:cross-platform]"
+}

@@ -1,0 +1,108 @@
+{
+  "State": "super-design/CoverageUnion",
+  "Output": {
+    "valid": 2,
+    "findings": [
+      {
+        "type": "UNOWNED-SEAM",
+        "requirement": "R18",
+        "baselineRow": "B1",
+        "label": "tcell Screen vs raw terminal management boundary",
+        "evidence": "h3c-ju3.3-design.md says term.init() calls screen.Init() then applies custom colour detection and DEC 2026, but acceptance criteria check for raw ESC sequences (ESC[?1049h, ESC[?25l) that tcell would emit internally. No task's owns: line names the contract boundary between tcell's Screen.Init/Fini and terminal.go's own ANSI sequences. not checked: first round \u2014 no prior ledger",
+        "proposedFix": "Either delegate all terminal lifecycle to tcell (remove raw ESC sequences from ACs) or drop tcell for terminal lifecycle and own everything directly. Contract should name which sequences terminal.go emits vs tcell emits."
+      },
+      {
+        "type": "GAP",
+        "requirement": "R15",
+        "baselineRow": "B1",
+        "label": "Cross-platform Windows CI and smoke test gap",
+        "evidence": "R15 requires Linux, macOS, and Windows support. h3c-ju3.12-design.md explicitly defers Windows synthetic TTY smoke test ('The script command is unavailable on Windows'). No task owns Windows builds, Windows CI configuration, or cross-platform verification beyond tcell's platform support. not checked: first round \u2014 no prior ledger",
+        "proposedFix": "Add a task under h3c-ju3.12 for Windows smoke test (e.g., PowerShell ConPTY wrapper). Add CI config tasks for Windows runner coverage."
+      },
+      {
+        "type": "GAP",
+        "requirement": "R42",
+        "baselineRow": "B6",
+        "label": "Golden file .gitattributes not owned",
+        "evidence": "R42 says golden files should be marked -text in .gitattributes to prevent line-ending conversion. No task's owns: line mentions .gitattributes or golden file configuration. not checked: first round \u2014 no prior ledger",
+        "proposedFix": "Add a .gitattributes task (e.g., under h3c-ju3.13 or as a new leaf) that marks golden files as -text."
+      },
+      {
+        "type": "GAP",
+        "requirement": "R13",
+        "label": "h3c-ju3.13 integration spec bead table misnumbered",
+        "evidence": "h3c-ju3.13-design.md Table of beads maps h3c-ju3.4\u2192crawl, h3c-ju3.5\u2192starfield, h3c-ju3.6\u2192nebula, but the task tree (canonical source) maps h3c-ju3.4\u2192sprite, h3c-ju3.5\u2192timeline, h3c-ju3.6\u2192crawl, h3c-ju3.7\u2192starfield, h3c-ju3.8\u2192nebula, h3c-ju3.9\u2192planet, h3c-ju3.10\u2192credits. The table is off by 2+ positions, risking missed scene coverage if followed. not checked: first round \u2014 no prior ledger",
+        "proposedFix": "Correct the integration spec's bead table to match the task tree numbering exactly."
+      },
+      {
+        "type": "UNOWNED-SEAM",
+        "requirement": "R41",
+        "label": "FakeClock injection point in main.go",
+        "evidence": "h3c-ju3.1 owns Clock interface and FakeClock. h3c-ju3.11 owns main.go. The injection point (how main.go receives a FakeClock during tests) is the seam between them. No owns: line names the constructor, setter, or parameter that bridges them. not checked: first round \u2014 no prior ledger",
+        "proposedFix": "Add a Clock injection detail to h3c-ju3.11's owns: (e.g., 'main.go Clock constructor injection point') or explicitly contract it in h3c-ju3.1."
+      },
+      {
+        "type": "GAP",
+        "label": "--no-sync CLI flag not covered",
+        "evidence": "The root spec's CLI interface lists --no-sync as a shorthand for --sync=off. No task includes it in acceptance criteria and no smoke test exercises it. not checked: first round \u2014 no prior ledger",
+        "proposedFix": "Add --no-sync to h3c-ju3.11's CLI flag acceptance list and add a smoke test entry in h3c-ju3.12."
+      },
+      {
+        "type": "GAP",
+        "requirement": "R13",
+        "label": "Hunters 'turn away' sprite animation not owned by a task",
+        "evidence": "R13 says hunters turn away with a 'sprite flip and fade-out'. h3c-ju3.9's owns: includes 'hunters turn away (4:00-4:20)' but no acceptance criterion mentions sprite flip animation or the specific 180-degree rotation effect described in the root spec. Spec says 'two-frame sprite flip: \u003e\u003c \u2192 \u003c\u003e' but no AC verifies it. not checked: first round \u2014 no prior ledger",
+        "proposedFix": "Add an acceptance criterion to h3c-ju3.9 for the hunter sprite flip animation (180-degree rotation, two-frame flip, fade-out)."
+      },
+      {
+        "type": "UNOWNED-SEAM",
+        "requirement": "R22",
+        "label": "speed-scaling boundary",
+        "evidence": "h3c-ju3.1 (Clock) accepts '--speed flag correctly scales elapsed time' but its contract says 'must not advance time on its own'. h3c-ju3.11 (Main loop) owns --speed parsing. Neither task's owns: line names who applies the speed factor to the clock reading before scene lookup, nor where the scaling lives (clock vs main loop). not checked: first round \u2014 no prior ledger",
+        "proposedFix": "Add 'speed scaling logic' to h3c-ju3.11's owns: line \u2014 the main loop should apply speed to the clock reading before passing to scene_at. Remove the --speed acceptance from h3c-ju3.1 since the Clock interface should return raw monotonic time."
+      },
+      {
+        "type": "UNOWNED-SEAM",
+        "requirement": "R10",
+        "label": "scene-registration ownership",
+        "evidence": "h3c-ju3.5 owns 'span list with scene registrations' but its deps: h3c-ju3.2 omits h3c-ju3.6-10 whose SceneFn implementations it supposedly registers. h3c-ju3.11 could register scenes instead but its owns: line lists no scene wiring. No task explicitly owns the boundary between timeline data (h3c-ju3.5) and scene implementations (h3c-ju3.6-10). not checked: first round \u2014 no prior ledger",
+        "proposedFix": "Either add scene deps to h3c-ju3.5 (h3c-ju3.6..10), or move 'scene registration' into h3c-ju3.11 (main.go wiring) and remove it from h3c-ju3.5's owns."
+      },
+      {
+        "type": "GAP",
+        "requirement": "R19",
+        "baselineRow": "B3",
+        "label": "h3c-ju3.3.10 missing dependency on implementation leaves",
+        "evidence": "h3c-ju3.3.10 (Terminal lifecycle impl, owns lanternfall/terminal.go) lists deps: h3c-ju3.3.1, h3c-ju3.3.2 but integrates code from h3c-ju3.3.4 (signal handler set), h3c-ju3.3.5 (colour detection), h3c-ju3.3.6 (DEC 2026 probe), h3c-ju3.3.7 (terminal init), h3c-ju3.3.8 (terminal restore), h3c-ju3.3.9 (input handling). Without those deps, the epic cannot produce its owned file. not checked: first round \u2014 no prior ledger",
+        "proposedFix": "Add h3c-ju3.3.4 through h3c-ju3.3.9 to h3c-ju3.3.10's deps list."
+      },
+      {
+        "type": "GAP",
+        "requirement": "R38",
+        "baselineRow": "B3",
+        "label": "h3c-ju3.3.9 missing raw-mode dependency",
+        "evidence": "h3c-ju3.3.9 (Input handling) consumes stop_requested (h3c-ju3.3.3) but also requires raw mode (set by h3c-ju3.3.7) to capture Ctrl-C and q bytes from stdin. Deps: h3c-ju3.3.3 is insufficient; h3c-ju3.3.7 is missing. not checked: first round \u2014 no prior ledger",
+        "proposedFix": "Add h3c-ju3.3.7 to h3c-ju3.3.9's deps."
+      },
+      {
+        "type": "GAP",
+        "requirement": "R15",
+        "baselineRow": "B1",
+        "label": "no cross-platform build verification acceptance",
+        "evidence": "R15 requires the program compiles and runs on Linux, macOS, and Windows (Go 1.23+). The smoke tests (h3c-ju3.12) and integration tests (h3c-ju3.13) run on the development platform only. No acceptance criterion verifies cross-compilation, and no task owns a cross-platform CI matrix. not checked: first round \u2014 no prior ledger",
+        "proposedFix": "Add a leaf under h3c-ju3.12 or h3c-ju3.13: 'Cross-platform: GOOS=linux GOOS=darwin GOOS=windows go build ./... passes with go vet clean.'"
+      },
+      {
+        "type": "GAP",
+        "requirement": "R24",
+        "label": "--no-sync shorthand missing from acceptance",
+        "evidence": "The CLI spec lists --no-sync as a shorthand for --sync=off. h3c-ju3.11 owns --sync on/off/auto but not --no-sync. h3c-ju3.12 smoke tests cover --sync on/off/auto but not --no-sync. not checked: first round \u2014 no prior ledger",
+        "proposedFix": "Add --no-sync to h3c-ju3.11's owns: line and to h3c-ju3.12's smoke test acceptance list."
+      }
+    ],
+    "notes": "Round 1 coverage union. Both reviews valid (2/2). Precheck all zeros. 13 unique findings across both reviews (7 from CoverageReview, 6 from CoverageReview2) with no slot duplicates: 4 UNOWNED-SEAMs, 9 GAPs, 0 ORPHANs."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 385,
+  "Instance": "Design#1"
+}

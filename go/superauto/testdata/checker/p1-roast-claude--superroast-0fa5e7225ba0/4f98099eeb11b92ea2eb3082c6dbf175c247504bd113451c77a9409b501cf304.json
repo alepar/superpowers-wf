@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The demonstration breaks at step 1. In the quoted expression `template.Must(layout.Clone()).ParseFS(...)` (spec line 247), Must wraps only `layout.Clone()`, which returns an error only if the layout template has already been executed. That cannot happen at startup in site.New. The error-producing call, `.ParseFS(...)`, sits outside Must and returns (*Template, error), so a broken or missing page template is returned to the caller as an ordinary error. site.New can wrap and return that error as the spec requires (line 162, line 437: 'New returns a single wrapped error on any template... failure'), and main then logs it and exits 1 (line 169). Nothing in the spec requires Must around ParseFS, so no stated requirement is contradicted. A bad MapFS template test would get an error, not a panic. Residual risk is only an implementer misreading the parenthesization, which is an implementation slip, not a spec gap. The behaviour of template.Must and Clone is stable stdlib behaviour read from the spec's own expression, not a version-dependent external fact."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 758,
+  "Instance": "Roast#1/RoastJudges[f12]/RoastPanelSeats[reproduce]"
+}

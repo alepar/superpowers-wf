@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "All premises are internal and check against the spec's crawl section. Crawl span is 0:06-0:50 (44 s); yh=h/5=4, yb=23, R=19, v=R/Tread=19/12=1.583, N=16, lead=0, zFar=4.5-15/19=3.71, as stated. Near band is k\u003e=0.5 i.e. z\u003c=2, which at 80x24 is rows 14..23; row 14 has z=19/10=1.9 and d=(1.9-1)*19=17.1. Source line 15 reaches the bottom row at s=15 (local 9.5 s; this matches the spec's own 0:16 test) and leaves row 14 at s=17.1+16=33.1, local ~20.9 s. After that only rows 10..13 (z 3.17, 2.71, 2.38, 2.11) can hold text, since row 9 has z=3.8\u003ezFar and is blank; these are sampled at k\u003c0.5 and b\u003c0.6. The finding is, if anything, understated: line 15 reaches row 10 (d=41.2) at s~56.2, local ~35.5 s, and then has no visible row left, so the screen is effectively empty from ~36 s to 44 s too. The spec's cutoff 'last line passes at local 42 s' is a plane-distance statement, not a visible-row one. The test list covers only the reading budget, the 0:16 snapshot and the post-42 s blank, so none of it catches the empty stretch. The spec does not accept this as a tradeoff: it rejects zFar=6 precisely because the crawl became 'mostly unreadable far rows', and B4 promises text that scrolls and recedes. Tread=12 s is stated as a per-line minimum dwell, so a lower v is consistent with the spec; the fix (derive v from the 42 s exit and N, e.g. v ~ (N+R)/42, or add a lead or more text) is small. Material pacing/feasibility defect against B4 over roughly half the crawl, not a correctness or data-loss problem, hence Should-fix."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1622,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000003]/RoastPanelSeats[ground]"
+}

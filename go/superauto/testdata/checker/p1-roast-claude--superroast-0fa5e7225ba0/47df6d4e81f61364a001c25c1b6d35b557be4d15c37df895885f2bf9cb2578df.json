@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The demonstration breaks at the last step: no stated requirement is contradicted. Spec section 'Markdown subset' says 'A line matching ^#{1,6}  is an ATX heading. Any other run of non-blank lines is one \u003cp\u003e'. The heading rule is stated per line and the paragraph rule covers 'any other' lines, so the natural reading is that a heading line is its own block and a following line starts a paragraph. The 'heading becomes a paragraph with a literal #' reading is possible but not what the text says. The remaining cases (inline spans in headings, '#' without a space, 7+ hashes, emphasis inside link text, ')' in URLs) are covered by the catch-all 'Anything else renders as escaped paragraph text' and 'An unmatched marker stays as literal text', or are CommonMark-parity edge cases. The requirement B5 only asks for 'headings, paragraphs, links, emphasis only; a small converter is fine'. The security contract still holds in every variant: everything is html.EscapeString'd first, the scheme allow-list drops javascript: links, and URLs are attribute-escaped, so a divergent implementation yields only cosmetic differences. The event content is authored in this repo (at least four sample events), so authors can use blank lines, and the listed tests (h1-h6, paragraph joining, escaping, javascript: link, unmatched markers) cover the stated requirements. At most this is an underspecified edge-case nit for the implementation plan, not a spec defect."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 833,
+  "Instance": "Roast#1/RoastJudges[f14]/RoastPanelSeats[reproduce]"
+}

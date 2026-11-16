@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal/structural claim, verified against spec text. Lifecycle, input and exit (spec lines ~404-409): step 2 'Create and Init() the tcell screen' (raw mode + alternate screen entered), step 3 defer recover(), step 4 'signal.Notify for SIGINT, SIGTERM and SIGHUP'. The Walk-through (line ~524) repeats the order: 'creates screen.Session and Quit, starts signal handling'. The screen module (line ~509) owns Init, so signal setup necessarily follows it; nothing requires Notify before Init. Failure story: (1) Init puts the terminal in raw mode on the alternate screen; (2) a SIGTERM/SIGHUP (e.g. closing the terminal window or a kill) arrives before step 4 runs; (3) Go's default disposition terminates the process, bypassing the sync.Once restore() and the panic recover (a signal is not a panic); (4) the terminal is left on the alternate screen in raw mode with a hidden cursor, contradicting B11 'Ctrl-C or q exits cleanly at any time and restores the terminal (cursor, alternate screen, modes)'. SIGINT as such is mostly masked in raw mode (Ctrl-C arrives as a key), but SIGTERM/SIGHUP are not. The window is microseconds wide, so this is real but low impact; the fix is free (register signal.Notify before Init, with the handler closing Quit, or reorder steps 2 and 4)."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 809,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000008]/RoastPanelSeats[reproduce]"
+}

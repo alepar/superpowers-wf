@@ -1,0 +1,19 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "premortem",
+    "findings": [
+      {
+        "claim": "The light-theme fix (explicit black background on every cell) depends on drawing helpers keeping the filled BG, but `Put`/`Text`/`CenterText`/`Sprite` take only `fg` and the spec never says whether they keep or reset a cell's BG. None of the listed tests checks BG, so an implementation that writes `Cell{Ch, FG}` (BG unset, meaning terminal default) brings the light-terminal defect back behind every glyph and still passes the whole test plan.",
+        "location": "Canvas (the in-memory screen): helpers 'Put(x, y, ch, fg)', 'Text(x, y, s, fg)', 'CenterText(y, s, fg)', 'Sprite(x, y, lines []string, fg)'; 'Background. ... Render calls Fill(black) ... and scenes write cells with that black background'; 'an RGB value with Set == false means \"terminal default\"'; Testing section",
+        "category": "premortem",
+        "external": false,
+        "evidence": "Failure story: after release, users with light-themed terminals see a light block behind every glyph of the crawl, the starfield and the credits. Each glyph cell has a terminal-default BG on an otherwise black screen, which is the defect the 'Background' paragraph says it fixed. Spec chain: (1) the Background paragraph says 'scenes write cells with that black background', but no helper accepts a BG argument. Only `Fill(bg)` does. (2) The Cell value type defines BG with `Set == false` as 'terminal default', so a helper that builds a fresh `Cell{Ch: ch, FG: fg}` silently clears the black fill. Whether helpers keep the existing BG is never stated. (3) Goldens compare glyphs only ('String(), which dumps glyphs only'). The Canvas section says colors are 'asserted by targeted unit tests', but the Testing section lists no color or BG test: its bullets are Timeline, Crawl math, Golden frames, Determinism, Resize safety, Player, Presenter, CLI, Restore, Real-clock runtime, Terminal lifecycle and Full runtime. The Presenter test checks only that 'a canvas is copied cell for cell' and that mono emits default styles. So neither the fix nor its regression can be seen by any listed test. Mono is unaffected because it ignores colors. The effect is limited to color mode on terminals whose default background is not black.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1433,
+  "Instance": "Design#1/DesignRoast#2/RoastCoreScouts[premortem]"
+}

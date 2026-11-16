@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "(a) The whole spec provides ordinary panic-to-500 recovery through renderError; no alternative mechanism converts the abort sentinel. (b) Refutation lands: Panic recovery explicitly says \"http.ErrAbortHandler is re-panicked so net/http keeps its intended abort semantics\", and Middleware Errors repeats this exception. Thus the precise behavior alleged is expressly chosen in the design, rather than an omitted mechanism. Under the review rule that an explicitly accepted tradeoff is not a gap, the broad B15 wording does not make this accepted sentinel behavior a confirmed gap. (c) Generic panic recovery remains in scope; preserving this particular sentinel is explicitly specified, not a demand for additional capacity or features. (d) Aborting can change the response outcome, so this is not dismissed as behaviorally irrelevant; rejection rests on (b). External fact verified by fetching https://pkg.go.dev/net/http#ErrAbortHandler: \"ErrAbortHandler is a sentinel panic value to abort a handler.\" The documented API behavior agrees with the design\u2019s stated intent."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 606,
+  "Instance": "Roast#1/RoastJudges[f000000013]/RoastPanelRefute[refute]"
+}

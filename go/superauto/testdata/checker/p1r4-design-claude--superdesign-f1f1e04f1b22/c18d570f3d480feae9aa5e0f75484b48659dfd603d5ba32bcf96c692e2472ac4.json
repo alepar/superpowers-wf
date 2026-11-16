@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises hold against the spec text (Markdown converter section, lines ~172-177): 'Inline, applied after HTML-escaping the text: [text](url) becomes a link ... The URL is attribute-escaped.' I searched for escap/unescape/link/amp: nowhere does the spec say links are extracted before escaping or that the URL is unescaped first. Read literally, the URL captured from already-escaped text holds \u0026amp; (or \u0026#34;), and attribute-escaping it again yields \u0026amp;amp;, so a query-string href is wrong. Test plan (line ~305) lists escaping and the javascript: link but no URL containing \u0026. Internal claim, no external citation needed. Impact is limited: security is unaffected (over-escaping is safe), content is author-controlled, and the fix is a one-sentence clarification (parse links on the raw text, or treat the escaped URL as already attribute-safe, plus an \u0026 test), so Nit."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 739,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000001]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,16 @@
+{
+  "State": "super-design/PromoReview",
+  "Output": {
+    "status": "issues",
+    "split": true,
+    "promoted": [
+      "lf2-648.2"
+    ],
+    "issues": [
+      "SPLIT lf2-648.8: both lf2-648.13 and lf2-648.14 list this task in their blocking dependencies. Minimal unblocking artifact: film.Render closed dispatch, completion/tiny-layout behavior, and focused tests of dispatch boundaries, deterministic composition and resize. Deferrable remainder: its acceptance criterion requiring a reviewed golden/semantic matrix for title/crawl, pursuers, nebula/near miss, dark Pell/docking/relit beam/retreat and credits at two sizes. Each scene leaf lf2-648.3 through lf2-648.7 already owns reviewed fixed-time frames and scene visual acceptance; lf2-648.14 owns representative-frame/full-film review. Move the repeated broad visual sweep to final integration verification so CLI composition can consume the dispatch artifact when its own acceptance passes. No required abstraction ownership or baseline coverage is missing."
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 88,
+  "Instance": "Design#1"
+}

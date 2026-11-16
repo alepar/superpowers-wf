@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "(a) Another name: the 64 KiB http.MaxBytesReader (Contact form \u003e Body limit) is the spec's size bound for the whole submission, so per-record size is bounded, not unbounded. (b)/(c) Stated contract and scope: the human's baseline (B8) defines validation as all fields required, email contains one @, message 10..2000, and nothing more; the spec states it follows this literally ('no further email syntax is enforced'). Total file growth from repeated submissions is a rate-limiting/abuse concern, which Out of scope lists explicitly ('rate limiting'), and B17 bars deployment/admin concerns. Target is a fictional demo shop on plain-HTTP :8080. Per-field caps would be a requirement the human did not ask for. (d) Immaterial: the worst case is a ~64 KiB JSONL line per request on a demo site; no stated requirement (correct validation, CSRF, escaping, append atomicity, tests passing) is violated, and json.Marshal handles control chars/invalid UTF-8 safely. At most a documentation or nit-level suggestion, not a confirmed gap."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 950,
+  "Instance": "Roast#1/RoastJudges[f000000019]/RoastPanelRefute[refute]"
+}

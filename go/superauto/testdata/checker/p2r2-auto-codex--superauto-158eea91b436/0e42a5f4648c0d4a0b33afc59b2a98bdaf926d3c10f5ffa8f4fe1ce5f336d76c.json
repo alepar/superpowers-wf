@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The failure reproduces directly from the internal scheduling contract. In Timeline and scheduling, the film ends at 300 seconds, filmTime is seek + monotonicNow - epoch, and the loop must re-read the clock before rendering and after presenting. Architecture and component contracts makes Render a pure call without clock reads, and Playback's lifecycle keeps rendering and synchronous presentation on the calling goroutine. Consider default playback with an established epoch: (1) the prescribed pre-render clock read returns 299.990 seconds, so the film is still in the close span [260,300); (2) rendering that valid frame consumes 30 milliseconds, a finite render cost permitted by the acceptance criterion that explicitly injects variable render/presentation delays; (3) following the specified check placement, the loop presents the completed frame at 300.020 seconds before its next clock read; (4) the post-presentation clock read detects completion only after submission. Step 3 contradicts the explicit requirement in Timeline and scheduling: 'No extra frame should be submitted once the end deadline has passed.' No stalled output or external API premise is required; presentation can be instantaneous in this example. The five-second runtime tolerance and exception for a completely stalled write do not waive that separate submission rule. The whole spec supplies no post-render/pre-presentation deadline check or completed-frame discard rule. Adding that check would close the gap and gives the fake-clock tests a precise boundary case to cover."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 691,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000006]/RoastPanelSeats[reproduce]"
+}

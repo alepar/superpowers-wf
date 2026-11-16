@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Spec 'Markdown converter' (lines ~173-181): step (1) splits links out first; step (2) emphasis is 'applied only to text segments (never to URLs or tags already emitted)'; 'Unmatched markers stay literal'. Walk: `**[Book tickets](https://x.example/t)**` -\u003e text `**`, link token, text `**`; neither segment holds a `**x**` pair, so both `**` render as literal escaped text around the \u003ca\u003e. Emphasis inside link text (`[**a**](u)`) works, but emphasis wrapping a link cannot. The spec never states this limitation, and the Testing section (~line 326-329) covers only link URLs with \u0026 and _, and intraword a_b_c, with no emphasis+link test. B5 requires 'links, emphasis'; each works alone, so the requirement is only partly contradicted: a bold call-to-action link is ordinary Markdown and silently renders with visible asterisks. Real, internal (spec text only, no external fact), a consequence of the round-1 fix; low impact since content is author-controlled and the converter is explicitly 'small'. Fix: either state 'emphasis cannot span a link' and add a test, or match emphasis over the token sequence with links as atoms."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1703,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000002]/RoastPanelSeats[reproduce]"
+}

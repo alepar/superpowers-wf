@@ -1,0 +1,107 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "yagni",
+    "findings": [
+      {
+        "claim": "The Quit type carrying a quit reason, and the distinct exit codes (0 for key quit, 128+signal for signals, 130 for SIGINT), add a type and a code path that no requirement asks for.",
+        "location": "Lifecycle, input and exit, step 6; Key abstractions, \"Quit\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "B11 only requires that \"Ctrl-C or q exits cleanly at any time and restores the terminal\". The spec still adds: \"the process exits 0 for film end or a key quit, and 128+signal for a signal (130 for SIGINT)\" and a dedicated abstraction: \"Quit \u2014 new small type ... a close-once quit channel carrying the reason ... callers must tell apart film end, key quit (exit 0) and signal quit (exit 128+signal...); the reason carried here is what lets `main` do that.\" A `sync.Once`-guarded close of a plain channel covers the double-close race, and a single exit code meets B11. The reason-carrying type exists only to serve the extra exit-code policy.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Recovering a panic in the event goroutine and forwarding it to main is speculative machinery: that goroutine only calls tcell's PollEvent and closes a channel or calls Sync.",
+        "location": "Lifecycle, input and exit, step 5: \"A panic in this goroutine is recovered there, runs `restore()`, and is forwarded to `main`, which prints the value and stack and exits non-zero.\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "Step 5 says the goroutine does three things: KeyCtrlC/Esc/q close the quit channel, EventResize calls Sync(), and \"No other input is acted on.\" No project logic runs there that could plausibly panic. The spec still designs a cross-goroutine panic forwarding path on top of the main-goroutine `recover()` from step 3. A deferred `restore()` in that goroutine, or nothing at all, would be proportionate.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec justifies the Presenter seam and the timeline-table shape partly with hypothetical future changes (an `--record` asciicast presenter, an epilogue scene, splitting a scene in two) that no requirement mentions.",
+        "location": "Key abstractions, \"Variation\" and \"Walk-through\" paragraphs",
+        "category": "yagni",
+        "external": false,
+        "evidence": "\"Outputs vary (tcell, test fakes, a possible future recorder) \u2192 `Presenter`\"; \"Future change, adding an epilogue scene or splitting `lanternfall` in two ...\"; \"Future change, an `--record` asciicast output: one new `Presenter` implementation and one wiring line in `main`.\" The film is a fixed 5:00 artifact (B3-B8) and the CLI is explicitly closed (\"No other flags are added\"). The Presenter interface is independently justified by the fake presenters in tests, so the recorder and new-scene scenarios add nothing to the case for it. Design rationale built on unrequested futures invites further speculative generality during implementation.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The first implementation task investigates DEC 2026 synchronized output and conditionally adopts it, although the spec itself says it is not a requirement.",
+        "location": "Terminal library: \"DEC 2026 synchronized output is not a requirement. We rely on tcell's one-write-per-`Show()` and add 2026 only if the tcell version in use supports it natively.\"; Risks and follow-ups, bullet 1",
+        "category": "yagni",
+        "external": false,
+        "evidence": "The Risks section schedules it as work: \"whether its current release emits DEC 2026. Both are checked in the first task\". No requirement (B1-B15) mentions tearing or synchronized output, and the spec already relies on one buffered write per Show(). Checking and conditionally wiring in an optional terminal mode is effort spent on a non-requirement.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Raising the go directive to 1.23 is justified by Windows high-resolution timers, which this design does not need, because absolute deadlines already prevent drift and a 15.6 ms granularity fits within a 41.7 ms frame period.",
+        "location": "Terminal library: \"`go.mod`'s `go` directive is raised to at least 1.23, which brings high-resolution timers on Windows (about 0.5 ms instead of 15.6 ms)\"",
+        "category": "yagni",
+        "external": true,
+        "evidence": "The player loop sleeps to `start + n*period`, and t is recomputed from the clock each frame (\"Frames are never counted to compute `t`\"). So timer coarseness can only jitter individual frame times. It cannot change runtime (B9) or stretch the film. period = 1s/24 \u2248 41.7 ms, which is well above 15.6 ms. The bump is defensible only if the chosen tcell release requires it (the spec's own second clause). The timer rationale is unnecessary. The external part (that Go 1.23 brought high-resolution timers on Windows) is the spec's claim and was not verified here.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The `Bold` field on Cell has no consumer in the design: no scene draws bold, yet the mono path is described as preserving \"glyphs and bold\".",
+        "location": "Canvas: \"`Cell{Ch rune; FG, BG RGB; Bold bool}`\"; Color and monochrome: \"In mono the presenter writes every cell with the default style, so only glyphs and bold are drawn.\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "None of the helper signatures (`Put(x, y, ch, fg)`, `Text`, `CenterText`, `Sprite`, `Fill(bg)`) accept a bold argument. None of the scene sections (title, crawl, starfield, murk, lanternfall, close) say anything is bold. The field and its presenter mapping are speculative. The mono sentence also contradicts \"default style\" (default style is not bold).",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The resize-safety tests at 1x1 and 79x23 exercise only the too-small card, because `Render` branches to that card below 80x24 before any scene is selected, so \"render every scene\" at those sizes is redundant.",
+        "location": "Testing, \"Resize safety: render every scene at sizes 1x1, 79x23, 80x24, 200x60 and odd sizes without panics\"; Resize and small terminals; Key abstractions, film timeline: \"`Render(t, w, h)` which builds the canvas, applies the too-small card below 80x24, picks the span\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "Per the spec, the too-small card is \"a deliberate size branch in `Render`, ahead of scene selection, not inside each scene\". So no scene `Draw` ever runs below 80x24 through `Render`. The canvas's universal silent clipping is justified as making \"any `w,h` safe: no scene can index out of range\", and the too-small branch also guards scenes from small sizes, so two mechanisms cover the same hazard. Sub-80x24 scene tests either test nothing new or need a test-only path that bypasses Render.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The \"seek independence\" test is self-admittedly trivial for pure functions and duplicates the determinism test.",
+        "location": "Testing, \"Determinism\" bullet: \"rendering `t` directly equals rendering it after other frames, which is trivial for pure functions but guards against hidden state.\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "The same bullet already asserts \"rendering the same `t` twice is byte-identical\". Separately, the film package is declared to \"hold no mutable state\" and to be \"read-only after package init\". The spec labels the extra test trivial. It adds test maintenance for a hazard the architecture already excludes.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Per-scene color unit tests are added beyond B14, which asks only for timeline, scene selection, crawl math and frame rendering tests.",
+        "location": "Canvas: \"Colors are asserted by targeted unit tests rather than in goldens\"; Key abstractions: \"color correctness is tested per scene rather than through `String()`\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "B14: \"`go test ./...` covers the timeline, scene selection by time, the crawl's perspective math, and rendering of a frame at a fixed time into an in-memory screen (golden frames are fine).\" Color is not on the list. The spec commits to color tests \"per scene\" (six scenes), on top of about 12 goldens and the presenter tests. The Testing section itself never lists these color tests, so their scope is also undefined.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Crawl perspective functions are made exported solely so tests can reach them, although same-package tests can test unexported functions.",
+        "location": "The opening crawl: \"The math, all in `float64` and each an exported pure function with unit tests\"; Key abstractions: \"new set of exported pure functions in `internal/film`\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "The only stated callers are the crawl `Draw` (\"the only caller that writes cells\") and tests. Go `_test.go` files in package `film` can call unexported identifiers. Exporting `z`, `d`, `k`, `b` widens the package API with no consumer.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Five units (main plus four internal packages) and three interfaces or abstract types for a single fixed film is more structure than the stated testability need requires. In particular, `player` could live alongside `film` or in `main`'s package with the same fakes.",
+        "location": "Architecture, \"Package layout\"; Key abstractions (Clock, Presenter, Run, Session, Quit, Color mode)",
+        "category": "yagni",
+        "external": false,
+        "evidence": "The stated reason for the split is that \"a single `main` package ... can't be tested without a terminal\". That reason only requires isolating tcell (`screen`) from pure code. It does not require separate `canvas`, `film` and `player` packages. The spec also adds the indirection \"`main` passes `film.Render` in, so `player` does not import `film`\", which decouples two packages that have exactly one pairing. This finding is a judgment call: the boundaries are clean, but the count is driven by layering preference, not by a requirement.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Handling SIGHUP and SIGTERM and asserting a Windows console-close mapping extends signal handling beyond B11, which names only Ctrl-C and q.",
+        "location": "Lifecycle, input and exit, step 4: \"`signal.Notify` for SIGINT, SIGTERM and SIGHUP. On Windows, Go maps console close to SIGTERM.\"",
+        "category": "yagni",
+        "external": true,
+        "evidence": "B11: \"Ctrl-C or q exits cleanly at any time and restores the terminal\". In raw mode, Ctrl-C arrives as a key (handled in step 5), so the signal set exists for terminal-hangup and kill scenarios the requirement does not name. These extra signals also feed the 128+signal exit-code machinery. Restoring the terminal on SIGTERM is cheap and arguably good hygiene, so this is a narrow finding. The Windows mapping claim is external and was not verified here.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 365,
+  "Instance": "Design#1/DesignRoast#1/RoastCoreScouts[yagni]"
+}

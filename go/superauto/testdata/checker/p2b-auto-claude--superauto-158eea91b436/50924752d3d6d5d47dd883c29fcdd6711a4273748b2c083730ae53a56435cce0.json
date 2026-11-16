@@ -1,0 +1,95 @@
+{
+  "State": "super-code/FinalRev",
+  "Output": {
+    "checks": [
+      {
+        "name": "go build ./... and go vet ./... (linux)",
+        "result": "pass"
+      },
+      {
+        "name": "cross-compile and vet for GOOS=windows and GOOS=darwin (B1)",
+        "result": "pass"
+      },
+      {
+        "name": "go test ./... at reviewed head (spot run, not the sweep)",
+        "result": "pass"
+      },
+      {
+        "name": "B1 module lanternfall, stdlib plus tcell only; only internal/screen imports tcell",
+        "result": "pass"
+      },
+      {
+        "name": "B2/B3 full playback under a pty at 80x24: exits on its own after 300.02 s, rc 0, terminal restored",
+        "result": "pass"
+      },
+      {
+        "name": "B4-B8 scenes traced from Render via timeline table (title, crawl, starfield, murk, lanternfall, close) plus goldens inspected",
+        "result": "pass"
+      },
+      {
+        "name": "B9 deadline loop with skip rule, real-clock and fake-clock tests",
+        "result": "pass"
+      },
+      {
+        "name": "B10 SIGWINCH resize mid-film under pty (80x24 to 120x40), then q: no crash, rc 0",
+        "result": "pass"
+      },
+      {
+        "name": "B11 pty: q, raw Ctrl-C, SIGINT, SIGTERM, SIGHUP exit 0/0/130/143/129 with restored terminal (task-12 sweep script re-run on current head)",
+        "result": "pass"
+      },
+      {
+        "name": "B12 NO_COLOR emits no color SGR; TERM=dumb prints cannot-play line, rc 0, no escapes",
+        "result": "pass"
+      },
+      {
+        "name": "B13 --seek 4:50 natural end in 10.0 s; --duration prints 5:00; --seek 5:00 exits 2",
+        "result": "pass"
+      },
+      {
+        "name": "B14 tests cover timeline, SceneAt, crawl math properties, golden frames into canvas",
+        "result": "pass"
+      },
+      {
+        "name": "B15 original story, names and art",
+        "result": "pass"
+      },
+      {
+        "name": "spec pty check: stdin from /dev/null on a real terminal prints not-a-terminal and exits 0",
+        "result": "fail"
+      },
+      {
+        "name": "ledger triage (deferred minors, parked findings, recurring clusters, BLOCKED-AUTH)",
+        "result": "pass"
+      },
+      {
+        "name": "full-suite sweep",
+        "result": "not checked: sweep deferred to caller (deferSweep true, no sweep input)"
+      }
+    ],
+    "findings": [
+      {
+        "severity": "Should-fix",
+        "path": "main.go",
+        "title": "stdin from /dev/null still plays the film on a real terminal",
+        "detail": "The spec (Lifecycle step 1 and the Testing 'Terminal lifecycle' pty check) requires that with stdin from /dev/null the program prints the not-a-terminal or cannot-play line and exits 0 with no escape sequences, relying on tcell failing as the authoritative check. It does not: /dev/null passes isTerminal (character device) and tcell.NewScreen opens /dev/tty rather than stdin, so it succeeds. Verified under a pty: `sh -c 'exec lanternfall --seek 4:57 \u003c/dev/null'` entered the alternate screen and played for 3 s (rc 0, 8 KB of escape output). TestRunNotATerminal only covers piped stdout, so nothing catches this. Fix: make the stdin/stdout check reject /dev/null-style devices (e.g. compare stdin's device against /dev/tty or the stdout device via os.SameFile, or check that both are the controlling tty), add a unit or pty test for stdin=/dev/null with stdout a pty; or, if playing via /dev/tty is acceptable, amend the spec's lifecycle step 1 and pty check accordingly. No baseline row depends on this either way."
+      },
+      {
+        "severity": "FYI",
+        "path": "internal/film/crawlmath.go",
+        "title": "Crawl near-band rows drop letters and skip plane lines",
+        "detail": "Per the approved mapping, at 80x24 the near band's 10 rows sample 19 plane lines and every row above the bottom drops characters (golden crawl-0012-80x24: 'the drk lanes for themslves.'; lines 1, 3, 6 not shown at local 6 s). B4 is delivered and this matches the spec's stated properties, but readability of the story text at the minimum size is weaker than a reader might expect. Tuning would change goldens, which the Unchanged-behavior section pins; noted for a later pass only."
+      },
+      {
+        "severity": "FYI",
+        "path": "internal/film/murk.go",
+        "title": "Near-miss flash invisible in monochrome",
+        "detail": "The 0.25 s flash is expressed only through cell BG/FG colors, which the mono presenter ignores, so under NO_COLOR the flash does not appear. The shot line and jink still read, so B12 meaning is kept; a glyph-based flash cue would be needed for parity."
+      }
+    ],
+    "notes": "Own view formed against the requirement baseline (B1-B15) before reading the ledger; every row traced from main.run -\u003e player.Run -\u003e film.Render through the timeline table at the reviewed head and exercised with the real binary under a pty: full 5:00 playback measured 300.02 s wall with restored terminal (the spec's 'manual, once before release' B3 check), seek 4:50 ends in 10.0 s, quit keys and signals give the specified exit codes, resize mid-film is safe, NO_COLOR emits no color SGR. Ledger has no minor (deferred), parked, recurring or BLOCKED-AUTH lines; nothing to triage. The sweep was deferred to the caller: no full-suite measurement of this branch exists yet; my own go test ./... run passed but is not the sweep. One Should-fix: the stdin=/dev/null not-a-terminal contract in the spec is not met because tcell opens /dev/tty."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 7291,
+  "Instance": "ReenterCode#2"
+}

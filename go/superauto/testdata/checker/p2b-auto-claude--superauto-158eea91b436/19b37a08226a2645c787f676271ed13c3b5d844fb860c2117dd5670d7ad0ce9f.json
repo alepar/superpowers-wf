@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The mechanical premise is true (Cell has no Reverse field, line 159; mono ignores colors, lines 172-174 and 435), but the demonstration does not reach a stated requirement. B6 requires only 'a near miss' (line 60); the spec's near miss is a shot line of '=' passing one row above the Kettle with the Kettle jinking down (lines 360-362). Both are glyph and position events that survive mono. The flash is an optional embellishment, and in color mode it is expressible as a BG change, so 'no Reverse attribute' is not a representational gap. B12 requires 'degrading to monochrome' (line 66), and the spec states the accepted tradeoff generally: mono 'loses color but not meaning' (line 96), 'only glyphs and bold are drawn' (line 435), with mono fades expressed by glyph thinning (line 174). Losing a color-only cue on a beat whose meaning is carried by glyphs is within that stated tradeoff. No requirement, contract or scope item is contradicted; at most a Nit-level wording omission."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4128,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000015]/RoastPanelSeats[reproduce]"
+}

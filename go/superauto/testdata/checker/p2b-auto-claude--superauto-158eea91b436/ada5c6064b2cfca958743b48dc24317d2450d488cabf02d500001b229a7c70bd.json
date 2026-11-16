@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Literal observation is correct: with dFar = 42*v-(N-1), the last line passes the far cutoff at 42 s, L(y,t) is out of [0,N) or z\u003ezFar for every row afterward, and b(y) has no time term (spec lines 269-281, 304). But (d) immaterial: every row is already blank from 42 s onward, so the 42-44 s span renders pure black under either reading (no fade multiplier, or a global one applied to nothing). No implementer choice changes any rendered output, and no requirement (B4: text recedes and fades with distance) depends on it. The test 'brightness falls to 0' is satisfied trivially by b=0 for z\u003e=zFar and the blank rows; vacuous but harmless. At most a wording nit (the sentence is redundant black hold), not a spec gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 7035,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000018]/RoastPanelRefute[refute]"
+}

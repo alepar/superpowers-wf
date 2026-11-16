@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "External premise holds: tcell's NewTerminfoScreen looks up TERM via LookupTerminfo (built-in db, then infocmp-based dynamic load) and returns the error with no default substituted (fetched https://raw.githubusercontent.com/gdamore/tcell/v2.9.0/tscreen.go: 'ti, e = LookupTerminfo(os.Getenv(\"TERM\")); if e != nil { return }'). Spec premise also holds: the vt100 override covers only dumb/empty TERM. But the load-bearing reading fails: the spec Goal's 'any terminal of 80x24 or larger' and B3 are about terminal SIZE, not arbitrary TERM names. The spec explicitly decides the failure behavior (screen.Session Errors: creation/Init failure crosses to main, which prints it and exits non-zero), so 'the spec doesn't decide' is false. Unknown TERM with neither built-in nor infocmp entry is a rare environment misconfiguration, and the spec names terminfo quirks as hidden inside screen. Not material against stated requirements; at most a nit-level optional hardening (fallback to xterm-256color/ansi)."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 959,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000015]/RoastPanelSeats[ground]"
+}

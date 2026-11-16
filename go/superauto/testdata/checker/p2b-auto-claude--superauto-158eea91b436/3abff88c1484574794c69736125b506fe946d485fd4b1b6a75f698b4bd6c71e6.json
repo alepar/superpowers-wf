@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Spec text: player.Run 'Must not: touch signals... It only observes the quit channel'; Lifecycle step 4 'A signal closes the quit channel' (signal.Notify, so Go's default terminate-on-SIGTERM/SIGHUP is replaced); step 6 'The loop exits on film end or quit; restore() runs'; pseudocode checks quit only before present() and inside SleepUntil; 'a slow Present just lowers the frame rate'; test list covers only a slow-but-returning presenter (200 ms) and quit during sleep. No watchdog, forced exit, write deadline or off-loop write anywhere. Failure story: terminal stops draining (paused tmux pane, stalled ssh, XOFF) -\u003e Present blocks in the tty write -\u003e loop never reaches the quit check -\u003e SIGTERM only closes the channel, process has no other exit path (only SIGKILL) and the 5:00 Duration check is never evaluated -\u003e contradicts B11 'exits cleanly at any time' and B9 'film ends on schedule'/B3 5:00 +-5 s. External grounding: fetched https://raw.githubusercontent.com/gdamore/tcell/main/tscreen.go: Show() does t.Lock(); t.resize(); t.draw(); t.Unlock(), and draw() ends with '_, _ = t.buf.WriteTo(t.tty)', a synchronous write with no deadline/timeout, lock held throughout (so Fini/Sync also block on the same lock). Caveat limiting severity: if the terminal is truly stalled, a clean restore is impossible anyway; the real gap is that the spec has no forced-exit path (e.g. signal handler with bounded wait then os.Exit, or Present in its own goroutine), and the key path (q/Ctrl-C) is equally stuck. Rare environment, but B11 says 'any time', so Should-fix not Blocking. The 12,000-cell bandwidth argument in the finding is speculative and not material."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 836,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000006]/RoastPanelSeats[reproduce]"
+}

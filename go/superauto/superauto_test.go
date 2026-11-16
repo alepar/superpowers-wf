@@ -685,7 +685,11 @@ const (
 
 func newTopRun(t *testing.T) *topRun {
 	t.Helper()
-	sk := topSkillsRoot(t)
+	return newTopRunWithAssets(t, topSkillsRoot(t))
+}
+
+func newTopRunWithAssets(t *testing.T, sk string) *topRun {
+	t.Helper()
 	r := &topRun{skills: sk, params: map[string]string{
 		measurementExecutableParam: "/fixture/super", // wftest owns the shell command result
 		"slug":                     "demo", "goal": "demo goal", "runTag": "t1", "tools": "subagents", "skillVersion": "6.8",

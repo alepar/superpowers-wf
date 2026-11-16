@@ -247,6 +247,7 @@ var literalPathAllowlist = []literalPathAllowance{
 	{"go/superauto/suite_identity_test.go", "", "excluded path in a suite identity fixture"},
 	{"go/superauto/suite_test.go", "", "excluded path in a suite fixture"},
 	{"go/superauto/sweep_repair_test.go", "", "excluded path in a sweep repair fixture"},
+	{"go/superauto/testdata/checker/*/*.json", "", "harvested outputs preserve original run paths"},
 	{"go/superauto/testdata/spw-tc4/**", "", "recorded report input naming excluded paths"},
 	{"tests/**/test-*.sh", "", "shell tests of the legacy SDD and super-code scripts"},
 	{"tests/**/*.mjs", "", "script tests of the legacy SDD and super-code scripts"},
@@ -396,10 +397,12 @@ func TestInventoryGuardLiteralRecordPathsPlanted(t *testing.T) {
 		"skills/newskill/scripts/run": "echo .superpowers/sdd/plan\n",
 		"tests/newthing/check.sh":     "cat docs/superpowers/runs/a\n",
 		// Allowed: the I2 line, and an allowlisted legacy skill.
-		"go/superauto/entries.go":                  "x(\"context-preflight\", \"{repo}/docs/superpowers/runs/{slug}/run.md\")\n",
-		"skills/subagent-driven-development/a.md":  "see .superpowers/sdd/\n",
-		"go/superauto/superauto.go":                "// no literal here\n",
-		"tests/super-code/fixtures/rv/recorded.md": "docs/superpowers/runs/old\n",
+		"go/superauto/entries.go":                            "x(\"context-preflight\", \"{repo}/docs/superpowers/runs/{slug}/run.md\")\n",
+		"skills/subagent-driven-development/a.md":            "see .superpowers/sdd/\n",
+		"go/superauto/superauto.go":                          "// no literal here\n",
+		"tests/super-code/fixtures/rv/recorded.md":           "docs/superpowers/runs/old\n",
+		"go/superauto/testdata/checker/kept-run/output.json": "docs/superpowers/runs/old\n",
+		"go/superauto/testdata/checker/kept-run/newdef.go":   "var p = \"docs/superpowers/runs/new\"\n",
 		// Not allowed: the same file as an allowed one, on a line the allowance does not cover.
 		"go/superauto/contracts.go": "var ReviewExcludes = []string{\"docs/superpowers/runs/**\"}\nvar other = \"docs/superpowers/runs/z\"\n",
 	})
@@ -407,6 +410,7 @@ func TestInventoryGuardLiteralRecordPathsPlanted(t *testing.T) {
 	want := []string{
 		"go/superauto/contracts.go:2:",
 		"go/superauto/newdef.go:1:",
+		"go/superauto/testdata/checker/kept-run/newdef.go:1:",
 		"skills/newskill/scripts/run:1:",
 		"tests/newthing/check.sh:1:",
 	}

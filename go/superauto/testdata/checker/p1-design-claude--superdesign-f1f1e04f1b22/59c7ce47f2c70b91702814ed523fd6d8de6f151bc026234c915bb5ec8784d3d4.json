@@ -1,0 +1,9 @@
+{
+  "State": "super-design/CoverageReview",
+  "Output": {
+    "path": "/var/home/alepar/AleCode/super-workflow-e2e/runs/p1-design-claude/.worktrees/super-auto/idea-harbor-notes-a-small-website/docs/superpowers/runs/idea-harbor-notes-a-small-website/coverage-round-2-review-1.md"
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 172,
+  "Instance": "Design#1"
+}

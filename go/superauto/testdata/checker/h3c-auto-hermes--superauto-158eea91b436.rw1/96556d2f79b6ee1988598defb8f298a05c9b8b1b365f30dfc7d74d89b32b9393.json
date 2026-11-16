@@ -1,0 +1,124 @@
+{
+  "State": "super-design/design-local-s1/LocalDecompose",
+  "Output": {
+    "epic": {
+      "id": "h3c-ju3.3"
+    },
+    "epicId": "h3c-ju3.3",
+    "items": [
+      {
+        "title": "Seam contract: ColorMode",
+        "description": "ColorMode enum for colour capability classification.                        \n                                                                              \n  Owns: ColorMode \u2014 the enum type defining Truecolor, Color256, Color16, Mono \n  levels.                                                                     \n                                                                              \n  Built in lanternfall/terminal.go. A small type with its responsibility      \n  comment: what it classifies, what it hides (detection chain, flags, env     \n  vars), that it must not emit ANSI sequences, that it is consumed by         \n  detect_color() at init and by screen.go blitter for colour encoding. Set    \n  once at startup, read-only during playback.                                 \n                                                                              \n  Acceptance:                                                                 \n                                                                              \n  [ ] ColorMode enum defined with Truecolor, Color256, Color16, Mono variants \n  [ ] Doc comment on the enum states: what it classifies, what it hides, what \n  it must not do, produced/consumed by whom, lifecycle                        \n  [ ] compiles in lanternfall/terminal.go                                     \n  [ ] go build passes",
+        "blockedBy": [],
+        "owns": [
+          "ColorMode",
+          "lanternfall/terminal.go"
+        ]
+      },
+      {
+        "title": "Seam contract: restore_guard",
+        "description": "sync.Once guard ensuring restore() body runs at most once.                  \n                                                                              \n  Owns: restore_guard \u2014 a sync.Once or equivalent atomic CAS guard, module-   \n  level in lanternfall/terminal.go.                                           \n                                                                              \n  Built in lanternfall/terminal.go. A small concurrency guard with its        \n  responsibility comment: what it ensures (restore() body runs once), what it \n  hides (the concurrency mechanism), that it must not do terminal IO or state \n  management, that it is checked at the top of restore() before any writes.   \n  Created in module init, consumed exactly once.                              \n                                                                              \n  Acceptance:                                                                 \n                                                                              \n  [ ] restore_guard defined as sync.Once (or atomic CAS guard) in terminal.go \n  [ ] Doc comment states: what it ensures, what it hides, what it must not do,\n  lifecycle                                                                   \n  [ ] compiles                                                                \n  [ ] go build passes",
+        "blockedBy": [],
+        "owns": [
+          "restore_guard"
+        ]
+      },
+      {
+        "title": "Seam contract: stop_requested",
+        "description": "Atomic bool communicating stop from signal handlers and input handler to    \n  main loop.                                                                  \n                                                                              \n  Owns: stop_requested \u2014 an atomic bool module-level in                       \n  lanternfall/signaller.go.                                                   \n                                                                              \n  Built in lanternfall/signaller.go. A small atomic flag with its             \n  responsibility comment: what it communicates, what it hides (the signal     \n  source \u2014 SIGINT vs SIGTERM vs SIGHUP vs keypress), that it must not call    \n  restore(), write to terminal, or exit. Set by signal handlers and input     \n  handler; read every iteration by the main loop. Created at startup, set at  \n  most once, never reset.                                                     \n                                                                              \n  Acceptance:                                                                 \n                                                                              \n  [ ] stop_requested defined as atomic bool in signaller.go                   \n  [ ] Doc comment states: what it communicates, what it hides, what it must   \n  not do, relationships, lifecycle                                            \n  [ ] compiles                                                                \n  [ ] go build passes",
+        "blockedBy": [],
+        "owns": [
+          "stop_requested",
+          "lanternfall/signaller.go"
+        ]
+      },
+      {
+        "title": "Signal handler set",
+        "description": "Registration of SIGINT, SIGTERM, SIGHUP handlers in signaller.go.           \n                                                                              \n  Built in lanternfall/signaller.go. Registers signal.Notify handlers for     \n  SIGINT, SIGTERM, and SIGHUP (Unix). On Windows, handles SIGINT via          \n  os.Interrupt, SIGTERM via signal.Notify for console close. Each handler sets\n  stop_requested = true and records the last signal. Never calls restore() or \n  does IO from handler context.                                               \n                                                                              \n  owns: install_handlers() in signaller.go, signal handler registration,      \n  platform differences (Windows vs Unix)                                      \n  consumes: stop_requested                                                    \n                                                                              \n  blocked-by h3c-ju3.3.3: consumes stop_requested                             \n                                                                              \n  Acceptance:                                                                 \n                                                                              \n  [ ] SIGINT handler sets stop_requested and records last_signal              \n  [ ] SIGTERM handler sets stop_requested and records last_signal             \n  [ ] SIGHUP handler sets stop_requested and records last_signal (Unix only)  \n  [ ] Handlers never call restore() \u2014 verified by unit test (AC-15)           \n  [ ] Platform differences handled: Windows has no SIGHUP, console close \u2192    \n  SIGTERM                                                                     \n  [ ] go test ./... passes for signaller_test.go tests (12-15)                \n  [ ] compiles",
+        "blockedBy": [
+          "Seam contract: stop_requested"
+        ],
+        "owns": [
+          "lanternfall/signaller.go (install_handlers)",
+          "Signal handler set"
+        ],
+        "consumes": [
+          "stop_requested"
+        ]
+      },
+      {
+        "title": "Colour depth detection",
+        "description": "Colour detection chain: --color flag \u003e COLORTERM \u003e TERM patterns \u003e default \u003e\n  NO_COLOR/TERM=dumb.                                                         \n                                                                              \n  Built in lanternfall/terminal.go. Implements detect_color() -\u003e ColorMode    \n  using the chain: (1) --color CLI flag override, (2)                         \n  COLORTERM=truecolor/24bit -\u003e Truecolor, (3) TERM includes direct/rgb -\u003e     \n  Truecolor, (4) TERM ends with 256color -\u003e Color256, (5) default -\u003e Color16, \n  (6) NO_COLOR set or TERM=dumb -\u003e Mono (checked after steps 1-5 so explicit  \n  flag overrides NO_COLOR).                                                   \n                                                                              \n  owns: detect_color(), colour detection chain logic                          \n  consumes: ColorMode                                                         \n                                                                              \n  blocked-by h3c-ju3.3.1: consumes ColorMode                                  \n                                                                              \n  Acceptance:                                                                 \n                                                                              \n  [ ] AC-7: Detection chain respected: flag \u003e COLORTERM \u003e TERM patterns \u003e     \n  default \u003e NO_COLOR/TERM=dumb                                                \n  [ ] --color truecolor flag overrides NO_COLOR                               \n  [ ] detect_color() returns correct ColorMode for each detection step        \n  [ ] go test ./... passes for colour detection tests                         \n  [ ] compiles",
+        "blockedBy": [
+          "Seam contract: ColorMode"
+        ],
+        "owns": [
+          "lanternfall/terminal.go (detect_color)"
+        ],
+        "consumes": [
+          "ColorMode"
+        ]
+      },
+      {
+        "title": "DEC 2026 probe",
+        "description": "Probe DEC 2026 synchronized output support with timeout.                    \n                                                                              \n  Built in lanternfall/terminal.go. Writes ESC[?2026$p (DECRPM query) to      \n  stdout, reads stdin with 200ms timeout. If reply matches ESC[?2026;1$y or   \n  ESC[?2026;2$y, records sync_output_available = true. Otherwise false. Used  \n  by screen.go to wrap frames in sync sequences only when supported.          \n                                                                              \n  owns: DEC 2026 probe function, sync_output_available flag                   \n  consumes: (none)                                                            \n                                                                              \n  Acceptance:                                                                 \n                                                                              \n  [ ] AC-8: Probe succeeds within 200ms when terminal replies; timeout does   \n  not block startup                                                           \n  [ ] ESC[?2026;1$y reply -\u003e sync_output_available = true                     \n  [ ] ESC[?2026;2$y reply -\u003e sync_output_available = true                     \n  [ ] No reply within 200ms -\u003e sync_output_available = false                  \n  [ ] go test ./... passes for DEC 2026 probe tests                           \n  [ ] compiles",
+        "blockedBy": [],
+        "owns": [
+          "lanternfall/terminal.go (DEC 2026 probe)",
+          "sync_output_available"
+        ]
+      },
+      {
+        "title": "Terminal init",
+        "description": "Terminal init sequence: isatty check, raw mode, VT processing, alternate    \n  screen, cursor hide, size query.                                            \n                                                                              \n  Built in lanternfall/terminal.go. Implement term.init() performing: (1)     \n  isatty(stdout) check with --force-tty override, (2) save original terminal  \n  attributes, (3) set raw mode on stdin (termios.MakeRaw equivalent), (4)     \n  Windows VT processing (enable ENABLE_VIRTUAL_TERMINAL_PROCESSING +          \n  ENABLE_WINDOW_INPUT), (5) enter alternate screen (ESC[?1049h), (6) hide     \n  cursor (ESC[?25l), (7) query terminal size via ioctl (TIOCGWINSZ on Unix,   \n  GetConsoleWindowRect on Windows). Also implement term.size() for per-frame  \n  re-query.                                                                   \n                                                                              \n  owns: term.init() (core sequence), term.size(), isatty check, raw mode, VT  \n  processing, alternate screen, cursor hide, save original attrs              \n  consumes: ColorMode                                                         \n                                                                              \n  blocked-by h3c-ju3.3.5: consumes detect_color() (detect_color called at end \n  of init)                                                                    \n  blocked-by h3c-ju3.3.6: consumes sync_output_available                      \n                                                                              \n  Acceptance:                                                                 \n                                                                              \n  [ ] AC-1: init() enters alternate screen (ESC[?1049h), hides cursor         \n  (ESC[?25l), sets raw mode, enables VT processing on Windows                 \n  [ ] AC-9: term.size() re-queries terminal size each call; changing winsize  \n  changes returned size                                                       \n  [ ] AC-10: isatty(stdout) check causes exit with notice when stdout is not a\n  TTY                                                                         \n  [ ] AC-11: --force-tty flag overrides isatty check                          \n  [ ] Original terminal attributes saved before raw mode                      \n  [ ] go test ./... passes for terminal init tests                            \n  [ ] compiles",
+        "blockedBy": [
+          "DEC 2026 probe",
+          "Colour depth detection"
+        ],
+        "owns": [
+          "lanternfall/terminal.go (init)",
+          "lanternfall/terminal.go (size)",
+          "isatty check",
+          "raw mode",
+          "VT processing",
+          "alternate screen",
+          "cursor hide"
+        ],
+        "consumes": [
+          "ColorMode",
+          "sync_output_available"
+        ]
+      },
+      {
+        "title": "Terminal restore",
+        "description": "Terminal restore: idempotent teardown from every exit path.                 \n                                                                              \n  Built in lanternfall/terminal.go. Implement term.restore() using sync.Once  \n  guard at module level. Performs in order: (1) end sync mode (ESC[?2026l),   \n  (2) reset SGR (ESC[0m), (3) show cursor (ESC[?25h), (4) leave alternate     \n  screen (ESC[?1049l), (5) restore original terminal attributes (disable raw  \n  mode), (6) on Windows, restore original console mode, (7) if called from    \n  signal handler context, re-raise last_signal for default handling. ANSI     \n  sequences emitted first (errors ignored), terminal attributes restored last.\n                                                                              \n  Owns: term.restore() implementation                                         \n  consumes: restore_guard                                                     \n                                                                              \n  blocked-by h3c-ju3.3.2: consumes restore_guard                              \n                                                                              \n  Acceptance:                                                                 \n                                                                              \n  [ ] AC-2: restore() shows cursor, resets SGR, leaves alternate screen,      \n  disables raw mode                                                           \n  [ ] AC-3: restore() is idempotent \u2014 second call emits no additional stdout  \n  bytes (sync.Once guard)                                                     \n  [ ] ANSI sequence order: sync off, SGR reset, show cursor, alt screen off,  \n  terminal attrs restore, Windows console mode restore                        \n  [ ] Write errors during restore ignored (terminal may be gone on SIGHUP)    \n  [ ] On signal handler context, last_signal is re-raised after terminal state\n  restored                                                                    \n  [ ] go test ./... passes for terminal restore tests                         \n  [ ] compiles",
+        "blockedBy": [
+          "Seam contract: restore_guard"
+        ],
+        "owns": [
+          "lanternfall/terminal.go (restore)"
+        ],
+        "consumes": [
+          "restore_guard"
+        ]
+      },
+      {
+        "title": "Input handling",
+        "description": "Input handling for main loop: Ctrl-C, q, Esc with escape-sequence           \n  disambiguation.                                                             \n                                                                              \n  Built in the main loop (handle_input()). Reads stdin non-blockingly each    \n  frame. Captures Ctrl-C (0x03), q, or Esc (0x1B) -\u003e sets stop_requested. On  \n  Ctrl-C, exit code 130 (128+SIGINT). On q or Esc, exit code 0. Esc           \n  disambiguation: after reading ESC byte, attempt 50ms non-blocking read for  \n  follow-up byte. If follow-up arrives, it is an escape sequence (arrow keys  \n  etc.) and is discarded. If no byte within 50ms, treat as standalone Esc quit\n  command.                                                                    \n                                                                              \n  owns: handle_input(), Esc disambiguation logic, key-to-exit-code mapping    \n  consumes: stop_requested                                                    \n                                                                              \n  blocked-by h3c-ju3.3.3: consumes stop_requested                             \n                                                                              \n  Acceptance:                                                                 \n                                                                              \n  [ ] AC-6: Ctrl-C (0x03), q, or Esc key exits cleanly \u2014 restore() called,    \n  terminal restored                                                           \n  [ ] AC-12: Esc escape-sequence ambiguity resolved: single ESC quits, ESC+[A \n  (up arrow) discarded                                                        \n  [ ] test_esc_then_timeout: ESC + delay 10ms + A after 60ms -\u003e standalone Esc\n  quit                                                                        \n  [ ] Ctrl-C yields exit code 130                                             \n  [ ] q and Esc yield exit code 0                                             \n  [ ] go test ./... passes for input handling tests                           \n  [ ] compiles",
+        "blockedBy": [
+          "Seam contract: stop_requested"
+        ],
+        "owns": [
+          "handle_input()",
+          "Esc disambiguation"
+        ],
+        "consumes": [
+          "stop_requested"
+        ]
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 146,
+  "Instance": "Design#1/Descend#1"
+}

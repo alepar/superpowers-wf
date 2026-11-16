@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The demonstration cannot reach a stated requirement. The requirement paths are themselves cwd-relative: the human wrote content/events/*.md and data/messages.jsonl, and B18's command is go run ./cmd/harbor -addr :8080, which only resolves from the repo root. The spec's relative defaults (-content content, -data data) match those paths exactly. Running from another directory is outside B18 and contradicts nothing the spec promises. The content half fails loudly by design (the spec says a missing events path is a startup error so a wrong -content fails loudly), and -content/-data flags exist as the override. The silent data/ creation elsewhere is a real but minor operational wart; it contradicts no requirement, and deployment config is an explicit non-goal. At most a Nit-level documentation remark."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1097,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000016]/RoastPanelSeats[reproduce]"
+}

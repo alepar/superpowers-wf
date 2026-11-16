@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "External fact holds: tcell v2.13.10 terminfo/terminfo.go (https://raw.githubusercontent.com/gdamore/tcell/v2.13.10/terminfo/terminfo.go) TPuts: 'we do not rely on padding but simply sleep a bit. if len(t.PadChar) \u003e 0 { time.Sleep(unit * time.Duration(padus)) }'; terminfo/v/vt100/term.go has no Colors field, PadChar '\\x00', SetCursor '...H$\u003c5\u003e', Clear '...$\u003c50\u003e'. So a real TERM=vt100 reaches mono via Colors()\u003c8 and sleeps per cursor move. The spec's own text (Color and monochrome) also says padded vt100 entries make frames take seconds, so there is a mild internal inconsistency. But the demonstration does not complete against a stated requirement: B9 explicitly accepts that 'a slow terminal drops frames instead of stretching the film' and 'The film ends on schedule'; the player skips missed deadlines (line ~218) and the slow-presenter test (200 ms/Present) already covers ending at 5:00. B12 only requires 'works without color ... by degrading to monochrome', which a real vt100 does (slowly). The spec's exclusion paragraph is about the program forcing a TERM override, which it no longer does. A user whose TERM is genuinely vt100/vt102 is an exotic case the spec's B9 slow-terminal tradeoff bounds. At most a Nit-level wording/test gap (the last-frame Present on a padded entry could add seconds to the B3 +-5 s window), not a material gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1660,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000006]/RoastPanelSeats[reproduce]"
+}

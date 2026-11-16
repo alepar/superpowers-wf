@@ -1,0 +1,12 @@
+{
+  "State": "super-design/RootBrainstorm",
+  "Output": {
+    "spec": {
+      "path": "/var/home/alepar/AleCode/super-workflow-e2e/runs/p2-auto-claude/.worktrees/super-auto/idea-lanternfall-a-five-minute-space/docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md",
+      "goal": "Ship `lanternfall`, a Go CLI (stdlib plus tcell v2) that plays an original 5:00 animated space-opera short in the terminal (crawl, starfield flyby, nebula chase, Pell relit, credits) and exits cleanly on its own, with time-driven playback, resize, clean quit, monochrome fallback, --seek/--duration, and go test coverage of timeline, scene selection, crawl math and golden frames."
+    }
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 45,
+  "Instance": "Design#1"
+}

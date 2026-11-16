@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Internal premises hold: the spec (Access log middleware, lines ~239-249) says accessLog 'runs the chain, and then writes one line', never mentions defer, and recoverPanics (line ~257) re-panics http.ErrAbortHandler; so a literal reading skips the log line on that path. But it is not material against the spec's requirements: the only producer of ErrAbortHandler is a handler deliberately aborting, and no handler in this site does (static pages, events, contact form, a test-only route panicking with an ordinary value, which is recovered and logged as 500). The abort path is therefore unreachable in scope, and net/http itself treats an aborted request as connection-dropped with no normal response/status to log. B14 is satisfied for every request the site can actually produce; deferring the log call is a trivial implementation detail, not a design gap."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 754,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000007]/RoastPanelSeats[ground]"
+}

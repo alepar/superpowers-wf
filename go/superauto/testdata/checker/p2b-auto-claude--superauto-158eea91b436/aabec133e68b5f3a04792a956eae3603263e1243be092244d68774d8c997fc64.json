@@ -1,0 +1,20 @@
+{
+  "State": "super-roast/RoastTriage",
+  "Output": {
+    "lanes": [
+      "api-contract",
+      "observability",
+      "testing",
+      "test-causality-lifecycle",
+      "test-isolation-environment",
+      "test-suite-cost",
+      "dependency",
+      "hygiene-docs"
+    ],
+    "domains": [],
+    "notes": "Go terminal animation (CLI): new CLI surface in main.go, golden-file tests, clock/timer player, go.mod/go.sum added. No CI/deploy/schema files, so data-migrations and deploy-safety are skipped."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 7361,
+  "Instance": "RoastCode#3"
+}

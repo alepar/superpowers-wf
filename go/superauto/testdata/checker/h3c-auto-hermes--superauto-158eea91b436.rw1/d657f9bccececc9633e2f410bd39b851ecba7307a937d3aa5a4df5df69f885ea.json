@@ -1,0 +1,29 @@
+{
+  "State": "super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "domain:cross-platform",
+    "findings": [
+      {
+        "claim": "Colour detection pipeline silently selects 256-colour mode on macOS Terminal.app (pre-Tahoe) despite the terminal supporting truecolor since macOS 10.7, causing visual banding in gradient-heavy scenes on the default terminal of a major supported platform.",
+        "location": "\u00a7Colour handling, detection steps 2-4 (spec lines 301-306)",
+        "category": "domain:cross-platform",
+        "external": true,
+        "evidence": "Spec colour detection (lines 301-306): (1) --color flag override, (2) COLORTERM=truecolor/24bit \u2192 truecolor, (3) terminfo RGB or *-direct \u2192 truecolor, (4) *-256color TERM \u2192 256 colours, (5) default \u2192 16 colours, (6) NO_COLOR/dumb \u2192 mono. macOS Terminal.app accepts SGR 38;2;R;G;B truecolor since macOS Lion (10.7, 2011) but never set $COLORTERM until macOS 26 Tahoe (2025). Source: ansicode page confirms 'Truecolor works since 10.7 but $COLORTERM is not set' and 'libraries that gate truecolor on the env var silently downgrade to 256-color on Terminal.app even though the renderer supports the 24-bit bytes' (https://ansicode.eversources.app/en/terminal/macterm). Terminal.app exports TERM=xterm-256color which matches detection step 4, not step 3. Result: on pre-Tahoe macOS (the majority of installations for at least 2-3 more years), the spec selects 256-colour output even though the terminal renders truecolor \u2014 no user-facing fix exists without --color=truecolor set manually. The five visual scenes all use colour gradients: nebula clouds (\u00a73, 'deep purple, teal, dark blue within a restricted palette of 8 colours' \u2014 though the spec says 8 colours, the detection error means even those 8 are quantised to the 6x6x6 cube), planet gradient and beam sweep (\u00a74), crawl fade (\u00a71). The spec's colour detection pipeline must detect Terminal.app specifically (via TERM_PROGRAM=Apple_Terminal and TERM_PROGRAM_VERSION) to select truecolor on pre-Tahoe builds.",
+        "kind": "GAP",
+        "spike": "Question: Is macOS Terminal.app pre-Tahoe (build \u003c 464) detection reliably distinguishable from other terminals that also set TERM=xterm-256color? Cheapest test: run the spec's detection logic in a Go test on macOS Terminal.app pre-Tahoe and verify the selected colour depth is truecolor, not 256. Kill criteria: if a TERM_PROGRAM=Apple_Terminal check shows the feature is indistinguishable without introspecting the terminal's actual capabilities, the fix requires documenting --color=truecolor as mandatory on macOS Terminal.app pre-Tahoe, which leaks platform knowledge to users."
+      },
+      {
+        "claim": "CI test script command uses Linux-specific `-c` syntax that macOS `script(1)` does not accept, causing documented CI test invocation to fail on macOS.",
+        "location": "\u00a7Testing strategy, section 5 (CI test), spec line 434",
+        "category": "domain:cross-platform",
+        "external": true,
+        "evidence": "Spec line 434: 'Smoke test using `script -q -c 'lanternfall --seek 0:10 --fps 1 --duration-scale 0.01' /dev/null` on Linux/macOS.' On macOS, the BSD-derived `script(1)` command uses syntax `script [-q] [-t file] [command ...]` \u2014 it does not accept a `-c` flag. Running the documented command produces `script: illegal option -- c`. Source: macOS `script` man page (BSD) has no `-c`; Stack Overflow confirms 'script: illegal option -- c' on macOS (https://stackoverflow.com/questions/40341499). The Linux util-linux `script(1)` command uses the GNU-extension `-c` to pass a command string. The spec says this runs 'on Linux/macOS' but the documented invocation only works on Linux. On macOS, the correct form is `script -q /dev/null lanternfall --seek 0:10 --fps 1 --duration-scale 0.01` (command as positional argument, not `-c`). The spec must either document two invocations (branched by `uname`) or note that macOS CI requires `brew install coreutils` and using `gscript` (not available \u2014 script is not in coreutils) \u2014 in practice macOS CI would need a different approach.",
+        "kind": "GAP",
+        "spike": "Question: What is the working macOS `script` invocation for CI smoke testing, given that `-c` is not available? Cheapest test: run `script -q /dev/null lanternfall ...` on macOS Sequoia and verify exit code 0 and terminal restoration are detectable. Kill criteria: if the output format differs between macOS and Linux BSD script (no synchronised exit-code capture), the CI test strategy needs separate platform paths."
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2520,
+  "Instance": "Design#1/DesignRoast#2/RoastExtraScouts[domain:cross-platform]"
+}

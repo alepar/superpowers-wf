@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Read the complete spec and searched its legibility, wrapping, projection, frame-review, tuning and normal-speed playback provisions. The numerical premises hold: line 104 assigns 8\u201350 seconds, line 112 selects approximately 3x5 glyphs and defers layout tuning, and line 171 identifies minimum-size legibility as the principal visual risk. No representative frame or completed reading trial appears in this design. However, absence of an already implemented trial is not a material design defect under the stated requirements: line 112 explicitly requires each line to enter a broad lower band, lower-band legibility at 80x24, representative-frame inspection, and rejects a crawl whose premise never becomes readable; lines 163 and 167 require reviewed 80x24 frames, monochrome comparison, and a complete normal-speed legibility review. Line 171 explicitly permits joint font/wrapping/projection tuning within 42 seconds. The proposed spike repeats that implementation verification, without demonstrating a contradictory constraint or a gap in its acceptance contract. The finding establishes a disclosed visual implementation risk, not that this design lacks a mechanism or verification requirement to meet the premise-readability requirement."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 643,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000004]/RoastPanelSeats[ground]"
+}

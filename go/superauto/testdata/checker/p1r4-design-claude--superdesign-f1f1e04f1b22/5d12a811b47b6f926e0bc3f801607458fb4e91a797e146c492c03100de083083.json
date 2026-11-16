@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "(a) Present under another name: the statusRecorder contract (spec line ~345) says it Owns 'what status went out, and has the response been committed', and the abstraction is tied to the 'already written' check in recoverPanics; the stated purpose is commit state, which resolves the ambiguity toward header-committed. (b/d) Immaterial: recovery only fires on a panic, and the spec has every page handler render into a bytes.Buffer and write only on success; redirects (http.Redirect) and the contact 303 do not panic after WriteHeader; the FileServerFS path is stdlib code that is pre-checked with fs.Stat and not a realistic panic source after headers. The spec explicitly accepts the residual case ('only logs' if already written). At most a one-word wording clarification (flag set on WriteHeader or Write), which is a documentation suggestion, not a gap. No external fact needed beyond well-known net/http superfluous WriteHeader behavior, which does not change the outcome."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1397,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000013]/RoastPanelRefute[refute]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/RoastAssembler",
+  "Output": {
+    "dir": "/var/home/alepar/AleCode/super-workflow-e2e/runs/p2b-auto-claude/.worktrees/super-auto/idea-lanternfall-a-five-minute-space/.superpowers/sdd/lf2-eoe-plan/assembled/roast-code-idea-lanternfall-a-five-minute-space-20261112T193732-r3",
+    "exit": 2,
+    "fits": "unavailable",
+    "cause": "review input selection: ledger missing: dispatch-text.mjs review-inputs could not read /var/home/alepar/AleCode/super-workflow-e2e/runs/p2b-auto-claude/.worktrees/super-auto/idea-lanternfall-a-five-minute-space/.superpowers/sdd/lf2-eoe-plan/progress.md (ENOENT). The workspace lf2-eoe-plan contains only assembled/ and no progress.md. No diffstat.txt, slices, review-inputs.json or generated-input-provenance.md were produced; the assembled directory holds an empty slices/ folder only."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 7338,
+  "Instance": "RoastCode#3"
+}

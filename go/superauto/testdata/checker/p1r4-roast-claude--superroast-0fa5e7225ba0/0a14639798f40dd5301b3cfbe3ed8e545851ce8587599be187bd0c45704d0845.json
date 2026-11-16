@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The demonstration does not reach a stated requirement. The spec's panic requirements are B15 (a panic yields the site's 500 page, not a dropped connection, and is logged) and B13 (CSP, nosniff and Referrer-Policy on every response, including the 500 page). Middleware 3 satisfies both: it logs the panic and stack, renders the 500 page, and runs inside securityHeaders. The finding's own premises show the failure story breaks at three points. (1) Set-Cookie: GET /contact sets harbor_csrf (spec CSRF section) and then render buffers. A panic after the cookie is set yields a 500 page that also carries a valid, HttpOnly, SameSite=Strict, Path=/contact CSRF cookie. No spec requirement forbids a Set-Cookie on a 500, and the cookie is the same token the next GET /contact would reuse, so nothing breaks. (2) Content-Length/Content-Range: these are set by http.ServeContent immediately before it writes. The spec's static handler is custom and is serving embedded files, and the panic window between setting those headers and the first Write is effectively nonexistent. The finding itself concedes 'with today's handlers this window is narrow'. No concrete handler in the spec sets Content-Length and then panics before writing. render sets only Content-Type, and it overwrites that. (3) The remaining 'ad hoc list for future handlers' argument is a hypothetical-future-maintenance concern, not a contradiction of a stated requirement. The spec also accepts truncated or late panics as unreachable given buffered rendering. The suggestion to clear all headers and re-apply security headers is a reasonable hardening idea, but the spec is not wrong or incomplete against its stated contract, so this is not a material gap."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 495,
+  "Instance": "Roast#1/RoastJudges[f000000010]/RoastPanelSeats[reproduce]"
+}

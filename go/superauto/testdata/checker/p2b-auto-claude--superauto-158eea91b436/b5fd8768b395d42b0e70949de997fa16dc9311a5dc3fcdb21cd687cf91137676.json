@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "External premise holds: tmux options-table.c (https://raw.githubusercontent.com/tmux/tmux/master/options-table.c) has the 'status' option with .default_num = 1 (choices off/on/2..5; text 'Number of lines in the status line.'), so a default tmux in an 80x24 terminal gives an 80x23 pane. But the demonstration does not reach a stated requirement. B3 (spec line 57) requires 5:00 'on any terminal size from 80x24 up'; the goal says 'of 80x24 or larger'. An 80x23 pane is below that floor, so the spec's contract excludes it. The spec explicitly designs for this case (Resize and small terminals, line ~421: below 80x24 a centered 'needs at least 80x24 (now WxH)' card, clock keeps running so the film still ends on time), which also keeps B9/B3 timing and B11 quit working, and the card shows the actual size so the user can fix it (resize or status off). The finding itself concedes it is 'outside the requirement'. A hard 80x24 minimum is the requirement, not a gap; a graceful-degradation demand at 80x23 is a stricter system than the spec. At most a product-hardening idea (e.g. tolerate 23 rows), not a spec defect."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6840,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000025]/RoastPanelSeats[reproduce]"
+}

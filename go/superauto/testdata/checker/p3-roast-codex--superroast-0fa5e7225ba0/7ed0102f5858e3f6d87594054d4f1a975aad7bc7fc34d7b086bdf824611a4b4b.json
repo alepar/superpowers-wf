@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The contradiction is against the preserved human baseline, not an imagined stronger recovery guarantee. B15 requires \u201cA panic in any handler yields the site's 500 page, not a dropped connection, and is logged\u201d; Human scope changes says \u201cnone\u201d. Concrete path: (1) mount a handler that calls panic(http.ErrAbortHandler) before writing, using the test-only panicking route seam explicitly described in Testing; (2) Server.Handler runs access log -\u003e security headers -\u003e panic recovery -\u003e mux, per Key decisions; (3) Panic recovery explicitly re-panics this value rather than rendering the 500 template, repeated under Middleware Errors; (4) it reaches net/http, which aborts the response instead of producing the site page. Official documentation fetched at https://pkg.go.dev/net/http#ErrAbortHandler calls it \u201ca sentinel panic value to abort a handler\u201d; https://pkg.go.dev/net/http#Handler says the server \u201ceither closes the network connection or sends an HTTP/2 RST_STREAM\u201d. Thus an HTTP/1 request receives a dropped connection with no site 500 even though the response was uncommitted. The rationale about preserving intended abort semantics explains the mechanism but does not reconcile or qualify B15, and the spec records no human scope change accepting an exception. This is a narrow requirement/design contradiction, not a general demand for recovery after committed output."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 578,
+  "Instance": "Roast#1/RoastJudges[f000000013]/RoastPanelSeats[reproduce]"
+}

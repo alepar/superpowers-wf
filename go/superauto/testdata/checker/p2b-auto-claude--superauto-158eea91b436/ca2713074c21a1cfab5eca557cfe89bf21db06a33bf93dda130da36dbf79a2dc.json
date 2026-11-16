@@ -1,0 +1,27 @@
+{
+  "State": "super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "domain:cross-platform-cli",
+    "findings": [
+      {
+        "claim": "The test plan expects that a run with stdin from /dev/null under a pseudo-terminal prints the not-a-terminal or cannot-play line and exits 0 with no escape sequences, but under the spec's own design that run plays the film. /dev/null passes the step-1 ModeCharDevice fast path, and tcell on Unix opens /dev/tty rather than stdin, so Init succeeds whenever a controlling terminal exists, which a pty session provides.",
+        "location": "Testing, 'Terminal lifecycle (pty, integration sweep)': 'that TERM=dumb and stdin from /dev/null print the \"cannot play here\" or not-a-terminal line and exit 0 with no escape sequences'; Lifecycle step 1: '/dev/null and Windows NUL are character devices and pass it, so the authoritative not-a-terminal signal is step 3's tcell failure'; Testing, CLI: 'the not-a-terminal path ... with stdin from /dev/null'",
+        "category": "domain:cross-platform-cli",
+        "external": true,
+        "evidence": "Step 1 admits that /dev/null passes the fast check and makes tcell failure the authoritative signal. tcell v2 tscreen_unix.go initialize(): 'if t.tty == nil { t.tty, err = NewDevTty() ...' (https://raw.githubusercontent.com/gdamore/tcell/v2/tscreen_unix.go). NewDevTty opens /dev/tty, which the prior report also cites from tty_unix.go. tscreen.go never reads os.Stdin (https://raw.githubusercontent.com/gdamore/tcell/v2/tscreen.go). In a pty session created with `script`, /dev/tty resolves to the pty, so NewScreen and Init succeed and the film plays on the alternate screen with escape sequences. The sweep's expectation therefore cannot pass. The Windows analogue behaves the same way: console_win.go Init opens 'CONIN$' and 'CONOUT$' directly, not stdin (https://raw.githubusercontent.com/gdamore/tcell/v2/console_win.go), so NUL stdin with a console attached also plays. The CLI unit test 'with stdin from /dev/null' passes only when stdout is also captured, through the stdout half of the fast path, or when go test has no controlling tty; it does not test the stated mechanism. An implementer must either change the expectation (it plays) or add a real isatty check on stdin. The spec rules out x/term, so that check would need a syscall-level ioctl per OS.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The pty lifecycle sweep depends on the `script` utility, but its invocation, exit-status semantics and non-tty-stdin behavior differ between util-linux and BSD/macOS, Windows has none, and the Go standard library has no pty. The spec does not say which platform or harness runs the sweep or whether it is part of `go test ./...`, so B11's exit codes (0/0/130/143/129) and restore checks are specified against a harness that does not port across the B1 platforms.",
+        "location": "Testing, 'Terminal lifecycle (pty, integration sweep): scripted runs under a pseudo-terminal (for example `script`) check that runs ended by q, raw Ctrl-C (byte 0x03), SIGINT, SIGTERM and SIGHUP exit 0, 0, 130, 143 and 129 ...'; Testing intro: '`go test ./...` with no TTY and no network'; B1",
+        "category": "domain:cross-platform-cli",
+        "external": true,
+        "evidence": "util-linux script: synopsis 'script [options] [file] [-- command [argument...]]', '-c, --command'. The child's exit status is returned only with '-e, --return'. BUGS: 'When stdin is not a terminal (for example: echo foo | script), then the session can hang'. NOTES: 'avoid use of script in command pipes, as script can read more input than you would expect' (https://man7.org/linux/man-pages/man1/script.1.html). Feeding 'q' or byte 0x03 through script's stdin and reading lanternfall's exit code (130/143/129) therefore needs util-linux-specific flags and still runs into the documented non-tty-stdin hang. BSD/macOS script takes the command positionally after the file and has different flags. Signals must reach lanternfall, a grandchild under script, not script itself, which the spec does not address. A Go-native pty needs a module such as creack/pty, a second terminal library against B1 ('at most one terminal library'), which is presumably why the spec reaches for `script`. The spec also places the sweep outside the 'no TTY' go test run without naming where it runs. The result is unspecified harness work that an implementer will have to redesign per platform, and B11 stays unverified on macOS and Windows.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1467,
+  "Instance": "Design#1/DesignRoast#2/RoastExtraScouts[domain:cross-platform-cli]"
+}

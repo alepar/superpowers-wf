@@ -1,0 +1,11 @@
+{
+  "State": "super-code/task/Review",
+  "Output": {
+    "verdict": "NEEDS_FIX",
+    "head": "e967ddb2c5d958b19dc65b55daf769e227abe783",
+    "reason": "internal/terminal/session.go:398: Important \u2014 normal Unix cleanup returns a spurious already-closed-file error. Session.restore calls screen.Fini, whose tcell v2.13.10 disengage invokes outputTty.Stop; devTty.Stop already closes its input file. outputTty.Close then unconditionally invokes devTty.Close on the same file and joins os.ErrClosed into Session.Close. Avoid treating that already-completed lifecycle close as a failure while retaining cleanup of partial initialization and the separate output handle. Add a regression exercising a Tty whose Stop closes its file and whose subsequent Close reports os.ErrClosed; successful Session.Close must return nil."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1943,
+  "Instance": "Code#1/Round[lf2-648.11]#2"
+}

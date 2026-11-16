@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Mechanics are true (tcell v2.13.10 tscreen.go:1051-1063 posts EventError on tty.Read error and exits inputLoop; session.go events() has no EventError case). But refuted on materiality and scope. (b/c) The spec (design.md lines 110, 137, 457, 513) enumerates the quit paths as film end, q/Esc/Ctrl-C, SIGINT/SIGTERM/SIGHUP and panic. Terminal loss is explicitly covered via SIGHUP, which the kernel delivers on controlling-tty hangup (main.go:157 registers it). The finding itself concedes it only matters when the tty vanishes with no SIGHUP, a rare edge outside the spec's stated lifecycle contract. (d) Even then the harm is bounded: a process that ends on its own at film.Duration (max 5 min), no data loss, no terminal corruption (nobody is attached), no unbounded growth; the finding concedes it is just wasted CPU and a lingering process. No requirement is changed. Not pre-existing (new code), not a Blocking/Should-fix; at most a nit-level hardening idea (add an EventError case calling quit.Request), which is a suggestion, not a confirmed gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3183,
+  "Instance": "RoastCode#1/RoastJudges[f000000003]/RoastPanelRefute[refute]"
+}

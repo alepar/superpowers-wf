@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Arithmetic is right (80x24: cy=12, r=10, disc rows 2..22, only rows 0-1 above the rim) but the demonstration does not reach a stated requirement. The spec never places the tower at the top of the rim; it says only 'stands on its rim' (Lanternfall, Pell) and that the tower's place uses the corrected space. The scene has the Kettle approach from the right and dock into the tower (0-25 s, 25 s), which points to a right-side rim position (x about cx+2r = 46 of 80, rows 10-14), where there is ample room. The failure needs the top-of-rim placement, which the finding itself concedes is speculative ('a side-mounted tower would avoid it'). Even if the tower were placed at the top, nothing in the spec is contradicted: B3/B7 require the film to run on time and Pell/docking/beam relight to occur, and golden frames at 80x24 (two per scene) plus the stated 'layout is relative' rule would expose any clipped tower in review. The silent-clipping claim is true but clipping is the spec's deliberate safety choice, and the resize-safety test is for panics, not visual fit. This is an implementation-detail underspecification (sprite size/angle), not a spec gap against a stated requirement."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6711,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000020]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,34 @@
+{
+  "State": "super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "findings": [
+      {
+        "claim": "The unsigned double-submit CSRF design assumes attackers cannot plant a cookie for the site, but that trust boundary is neither stated nor enforced.",
+        "location": "CSRF protection: harbor_csrf cookie and rejection of HMAC-signed tokens",
+        "category": "domain:web-security",
+        "external": true,
+        "evidence": "The spec reuses any well-formed harbor_csrf cookie and accepts POST when its value equals the submitted field; it explicitly rejects signed tokens as providing \"no added protection at this scope.\" No Origin verification or deployment restriction on sibling origins is specified. An attacker controlling a sibling subdomain can plant an attacker-chosen parent-domain cookie before a visitor has a host cookie and submit the matching field from that same-site origin. SameSite=Strict does not establish an origin boundary. OWASP identifies this specific limitation: \"The Naive Double-Submit Cookie pattern is bypassable by an attacker who can write cookies on the target domain\" (https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html). This is a conditional deployment assumption, not a claim that this fictional site already has a compromised subdomain.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Contact POST bodies have no read deadline, so a client can hold a handler and connection indefinitely by sending an incomplete body below the size cap.",
+        "location": "Configuration and startup; Contact form validation",
+        "category": "domain:web-security",
+        "external": true,
+        "evidence": "The only server timeout is http.Server{ReadHeaderTimeout: 10s}; the handler then calls ParseForm under a 64 KiB MaxBytesReader. A byte cap does not bound how long those bytes take to arrive. Go documents that ReadHeaderTimeout covers headers and resets the read deadline afterward; ReadTimeout zero disables the whole-request read timeout (https://pkg.go.dev/net/http#Server). Thus an unauthenticated POST can finish its headers, advertise a small body, and withhold the remaining bytes indefinitely while parsing waits, before the specified CSRF check. Many such connections consume server resources. Rate limiting is explicitly out of scope, but a body-read timeout is a separate missing bound.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The design relies on ParseForm to reject unsupported Content-Type values, but ParseForm can return success without reading those bodies, so the promised 400-before-CSRF rule is not implemented by the specified mechanism.",
+        "location": "Contact form validation; contact package Errors",
+        "category": "domain:web-security",
+        "external": true,
+        "evidence": "The spec says \"any parse error (an oversized body, malformed encoding, a bad Content-Type) gets a 400\" and lists ParseForm as its parser with no explicit media-type validation. Go documents that when Content-Type is not application/x-www-form-urlencoded, \"the request Body is not read\" and PostForm is empty (https://pkg.go.dev/net/http#Request.ParseForm). For example, a syntactically valid Content-Type: application/json is not rejected merely by calling ParseForm. Such a request reaches the subsequent CSRF logic instead of the claimed 400 path. The design must define accepted media types and explicitly reject unsupported ones if it requires this behavior; the current oversized/malformed-body tests do not cover it.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      }
+    ]
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 120,
+  "Instance": "Roast#1/RoastExtraScouts[domain:web-security]"
+}

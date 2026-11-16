@@ -1,0 +1,123 @@
+{
+  "State": "super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "domain:web-security",
+    "findings": [
+      {
+        "claim": "The CSRF design uses the naive (unsigned, session-unbound) double-submit cookie, which OWASP documents as vulnerable to cookie injection, and the spec's stated reason for rejecting HMAC-signed tokens ('no added protection at this scope') contradicts that guidance.",
+        "location": "Decision points \u003e CSRF protection: 'double-submit cookie ... HMAC-signed tokens (rejected: needs a secret key and its management for no added protection at this scope)'",
+        "category": "domain:web-security",
+        "external": true,
+        "evidence": "Spec: 'POST /contact requires the cookie and field to be present and equal' and rejects HMAC 'for no added protection'. OWASP CSRF Prevention Cheat Sheet (https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html): 'The naive pattern is documented for reference only'; it 'remains vulnerable to cookie injection attacks, especially when attackers control subdomains'; 'always prefer the Signed Double-Submit Cookie pattern with session-bound HMAC tokens'. Anyone who can write a harbor_csrf cookie for the site (a sibling subdomain, or a network attacker injecting Set-Cookie into any plain-HTTP response, which this server speaks exclusively) can choose a token and submit the same value in the hidden field. The design assumes no party can write cookies for the site, and says so nowhere.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "GET /contact reuses any well-formed harbor_csrf cookie the browser already holds, so a token planted by a cookie-injecting attacker sticks and is never rotated (token fixation).",
+        "location": "Decision points \u003e CSRF protection: 'GET /contact reuses the harbor_csrf cookie if it holds a well-formed token, otherwise generates 32 random bytes'",
+        "category": "domain:web-security",
+        "external": false,
+        "evidence": "The server cannot tell its own minted token from one an attacker set, because tokens are unsigned and nothing is kept server-side ('server-side per-session token map (rejected...)'). Reuse therefore keeps an attacker-known value as the victim's token for the whole browser session ('session lifetime'). The reuse also means an injected cookie without SameSite=Strict (the attacker picks the attributes) replaces the server's Strict cookie, so SameSite=Strict is not a guarantee the design can rely on once injection is possible.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The POST-side CSRF check requires only that cookie and field be 'present and equal', and does not require the submitted values to be well-formed tokens, so an empty cookie with an empty field passes subtle.ConstantTimeCompare.",
+        "location": "Decision points \u003e CSRF protection: 'POST /contact requires the cookie and field to be present and equal (crypto/subtle.ConstantTimeCompare)'",
+        "category": "domain:web-security",
+        "external": true,
+        "evidence": "The 'well-formed' check is stated only for the GET reuse path. On POST, a request with Cookie 'harbor_csrf=' and body 'csrf_token=' has both present (r.Cookie returns the cookie with empty Value; the form key exists with an empty value). crypto/subtle docs (https://pkg.go.dev/crypto/subtle#ConstantTimeCompare): returns 1 when the two slices 'have equal contents', which two empty slices do. Exploiting this from another site still requires the ability to set the cookie (see the cookie-injection findings), so this is a hardening gap that lowers the bar for injection to 'set an empty cookie', not a standalone cross-site bypass. Tests listed cover only 'CSRF missing or mismatched'.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec never states what the CSRF protection protects against: the contact form is unauthenticated, so any attacker can obtain a token with a GET and POST directly, and the double-submit token does nothing against scripted spam or abuse.",
+        "location": "Decision points \u003e CSRF protection; Out of scope: 'rate limiting'",
+        "category": "domain:web-security",
+        "external": false,
+        "evidence": "Non-goals: 'no authentication'. A client that GETs /contact receives the cookie and the matching hidden field and can replay both. The token stops only browser-mediated cross-site submission, that is, a message submitted from the victim's browser and IP. Without a stated threat model, readers may take 'CSRF protection' as anti-abuse protection; the spec does not say it is not.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The design has no Origin or Sec-Fetch-Site check on POST /contact, which OWASP recommends as a primary or defense-in-depth CSRF control and which would block the cross-site submission even where the cookie is injected.",
+        "location": "absent (Decision points \u003e CSRF protection lists only double-submit, server-side map and HMAC as options considered)",
+        "category": "domain:web-security",
+        "external": true,
+        "evidence": "OWASP CSRF Cheat Sheet (https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html): 'If the Origin header is present, verify that its value matches the target origin'; 'By default, reject non-safe methods (POST / PUT / PATCH / DELETE) when Sec-Fetch-Site: cross-site'. The spec does not consider or reject this standard-library-implementable check.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The mandated CSP 'default-src 'self'' does not restrict frame-ancestors, form-action or base-uri, so every page, the contact form included, can be framed by any origin, and the spec neither notes this nor adds frame-ancestors or X-Frame-Options.",
+        "location": "Decision points \u003e Security headers middleware; Main challenges: 'The CSP default-src 'self' forbids inline styles and scripts'",
+        "category": "domain:web-security",
+        "external": true,
+        "evidence": "MDN default-src (https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/default-src) lists the directives that fall back to default-src; frame-ancestors, form-action and base-uri are not among them. The spec sets exactly the three B13 headers and nothing for framing. The B13 header list is the human's minimum ('including'), so adding frame-ancestors 'none' would not conflict with it. The scope of this claim is that framing is unrestricted. How much clickjacking can achieve here is limited by the SameSite=Strict cookie and the lack of auth, and this finding does not claim a concrete exploit.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The http.Server is configured with only ReadHeaderTimeout, so request bodies have no read deadline and a client can trickle a POST /contact body (up to the 64 KiB cap) indefinitely and hold a goroutine and connection open, and responses and idle keep-alives have no timeout either.",
+        "location": "Decision points \u003e Configuration and startup: 'serves srv.Handler() with http.Server{ReadHeaderTimeout: 10s}'",
+        "category": "domain:web-security",
+        "external": true,
+        "evidence": "Go net/http Server docs/source (https://raw.githubusercontent.com/golang/go/go1.22.0/src/net/http/server.go): 'ReadTimeout is the maximum duration for reading the entire request, including the body'; 'ReadHeaderTimeout is the amount of time allowed to read request headers'; WriteTimeout and IdleTimeout are separate fields. With ReadTimeout, WriteTimeout and IdleTimeout left zero, the only deadline covers the headers. MaxBytesReader caps size, not time. This is a slow-body (slowloris-style) resource-exhaustion gap that the spec does not mention.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Some responses are produced by net/http itself and never pass through Server.Handler, so they carry none of the B13 security headers and get no B14 access-log line, contrary to the spec's claim that the middleware covers 'every response'.",
+        "location": "Main challenges: '\"Every response\" includes static files, 404s, redirects, 403s and 500s ... headers and logging must sit in middleware outside the router'; Security headers middleware: 'every response carries them'",
+        "category": "domain:web-security",
+        "external": true,
+        "evidence": "Go 1.22 net/http source (https://raw.githubusercontent.com/golang/go/go1.22.0/src/net/http/server.go): Server field doc 'DisableGeneralOptionsHandler, if true, passes \"OPTIONS *\" requests to the Handler, otherwise responds with 200 OK and Content-Length: 0', so with the spec's http.Server{ReadHeaderTimeout: 10s}, 'OPTIONS *' is answered without the middleware. conn.serve also writes raw 'HTTP/1.1 400 Bad Request' and '431 Request Header Fields Too Large' responses on request-parse errors via fmt.Fprintf to the connection, before any handler runs. The spec neither sets DisableGeneralOptionsHandler nor scopes B13/B14 to handler-produced responses. Whether the human's 'every response' was meant to include server-level parse errors is unclear. The OPTIONS * case can be fixed by setting one field.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Because accessLog writes its line only after the chain returns, and recoverPanics re-panics http.ErrAbortHandler, an aborted request unwinds through accessLog without producing the B14 access-log line.",
+        "location": "Decision points \u003e Access log middleware ('runs the chain, and then writes one line'); Panic recovery ('http.ErrAbortHandler is re-panicked')",
+        "category": "domain:web-security",
+        "external": false,
+        "evidence": "The spec describes accessLog as 'runs the chain, and then writes one line' with no deferred logging. The re-panic in recoverPanics, which sits inside accessLog, propagates past accessLog's post-call logging code. That request leaves no audit trail. No handler in the design panics with ErrAbortHandler today, so this is a latent gap in the logging guarantee and the spec's tests would not catch it.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The Markdown link allowlist accepts any URL that starts with '/', which includes protocol-relative '//evil.example' and '/\\evil.example' (which browsers resolve as off-site), so an off-site link passes a check whose intent is a 'safe' link.",
+        "location": "Decision points \u003e Markdown converter: 'Link URLs are accepted only if they start with http://, https://, mailto:, / or #'",
+        "category": "domain:web-security",
+        "external": true,
+        "evidence": "'//host/path' is a scheme-relative reference to another host (RFC 3986 section 4.2). Per the WHATWG URL Standard, special schemes treat '\\' like '/', so '/\\host' also resolves off-site. This is not script execution, because the scheme is inherited as http. The content is author-controlled, so the risk is limited to a mistaken or compromised content file pointing visitors off-site. The spec should either allow it on purpose or require that a '/'-prefixed URL not be followed by '/' or '\\'.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The Markdown spec explicitly applies the inline tokenize-then-escape pipeline only to text, and does not say heading text goes through it, which leaves the only template.HTML producer's escaping of heading content implicit.",
+        "location": "Decision points \u003e Markdown converter: 'lines starting with 1-6 # and a space become \u003ch1\u003e..\u003ch6\u003e; runs of non-blank lines become one \u003cp\u003e ... Inline is tokenize-then-escape'",
+        "category": "domain:web-security",
+        "external": false,
+        "evidence": "The block rules name headings and paragraphs. The inline section says '(3) every remaining text run is HTML-escaped' without stating which blocks' content it runs on, and the 'Anything else ... renders as escaped paragraph text' sentence covers only non-heading content. The test list includes 'escaping' but not escaping inside a heading (e.g. '# \u003cscript\u003e'). Because the output is trusted template.HTML that html/template will not re-escape, an implementation that emits heading text raw would be an XSS hole. The spec should say heading text goes through the same inline pipeline and test it.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Contact messages (names, email addresses, free-text messages, i.e. personal data) are written to a file with mode 0644, and the data directory's mode is unspecified, so any local user on the host can read them.",
+        "location": "Decision points \u003e Contact persistence and redirect: 'opens messages.jsonl with O_APPEND|O_CREATE|O_RDWR (mode 0644)'; 'creates the directory with os.MkdirAll'",
+        "category": "domain:web-security",
+        "external": false,
+        "evidence": "0644 is world-readable. The spec gives no reason for it and does not set the MkdirAll permission. 0600 for the file and 0700 for the directory would cost nothing and confine the PII to the server's user.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Cookie security assumes plain HTTP forever: Secure is unconditionally omitted and there is no flag for running behind a TLS-terminating proxy, so a deployment that adds HTTPS (named out of scope, not forbidden) still sends a non-Secure CSRF cookie that can be overwritten over HTTP.",
+        "location": "Decision points \u003e CSRF protection: 'Secure is not set because the server speaks plain HTTP'; Out of scope: 'HTTPS termination'",
+        "category": "domain:web-security",
+        "external": false,
+        "evidence": "The spec places HTTPS termination outside the binary, which implies it may sit behind a proxy. In that setup the cookie still lacks Secure, and the __Host- prefix, which requires Secure and Path=/, is unavailable. A non-Secure cookie can be set or replaced by a network attacker over any plain-HTTP request to the host. That feeds directly into the naive double-submit cookie-injection weakness. The contact form also sends PII in cleartext when served directly as the spec describes.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The spec sets no Cache-Control on HTML pages, including GET /contact, whose body embeds the per-browser CSRF token and whose response carries Set-Cookie, and the 422 re-render, which echoes the submitted name, email and message.",
+        "location": "Decision points \u003e Rendering and buffering (sets only Content-Type and status); Stylesheet and cache busting (Cache-Control only on site.css)",
+        "category": "domain:web-security",
+        "external": true,
+        "evidence": "render sets 'Content-Type: text/html; charset=utf-8', writes the status, and sets no cache directive. Responses without explicit freshness are normally cached only heuristically (RFC 9111 section 4.2.2), and that usually needs a validator such as Last-Modified, which this server does not send. So shared caching of these pages is unlikely by default, and that part of the claim is speculative. The gap is that the spec never states that token-bearing and PII-echoing pages must not be stored (Cache-Control: no-store), and leaves that to cache defaults.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 123,
+  "Instance": "Roast#1/RoastExtraScouts[domain:web-security]"
+}

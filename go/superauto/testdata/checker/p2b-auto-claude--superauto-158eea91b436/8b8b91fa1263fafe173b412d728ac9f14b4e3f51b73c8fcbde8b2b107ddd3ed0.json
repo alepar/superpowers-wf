@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The exit-0-on-cannot-play behavior is a deliberate, repeated design decision, not an omission. Spec 'Color and monochrome' says TERM=dumb 'exits 0, the same path as not-a-terminal'; Lifecycle steps 1 and 3 state exit 0 for not-a-terminal and 'cannot play here'; the Screen module Errors line repeats it; and 'Unchanged behavior' lists 'exit 0 on not-a-terminal and cannot play here' as a contract the amendments must not change. A stderr diagnostic is specified for each case. The reproduction breaks at the final step: no stated requirement (B2, B3, B11, B13, or any other) demands a non-zero exit when the terminal cannot play, and the spec has no CI or scripting requirement for the player. The finding's own evidence concedes that neither the request nor B11 asks for this. The claim is a preference for stricter exit-code semantics than the spec accepts, not a gap against its stated requirements. Not an external-fact claim; verified against spec text only (lines ~445-466, 625, 669-670)."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6945,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000026]/RoastPanelSeats[reproduce]"
+}

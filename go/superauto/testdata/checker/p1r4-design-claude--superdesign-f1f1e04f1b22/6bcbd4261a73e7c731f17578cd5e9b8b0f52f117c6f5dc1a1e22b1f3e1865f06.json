@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "External premise grounded. Fetched https://html.spec.whatwg.org/multipage/form-control-infrastructure.html: the form-submission algorithms say 'Replace every occurrence of U+000D (CR) not followed by U+000A (LF), and every occurrence of U+000A (LF) not preceded by U+000D (CR), in entry's value, by a string consisting of U+000D (CR) and U+000A (LF)'. The same page says maxlength counts textarea newlines 'normalized to a single character (as opposed to CRLF pairs)', so the browser's own limit counts one per newline while the server would count two. Internal premise holds: the spec (Contact form validation, line ~266) counts runes after trimming only, and a grep for CRLF, \\r, newline, normali and maxlength finds no normalisation or client-side maxlength for the message field. Impact is real but small: a multi-line message close to 2000 visible characters is rejected with 422 (one extra rune per line break), and stored messages contain CRLF. Cheap fix: replace \\r\\n with \\n before counting (and storing), or document the behaviour. Severity is Nit because it only affects messages near the upper bound and the 9/10/2000/2001 boundary tests would not catch it."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1022,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000011]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Internal premises hold: the spec has no file size cap, rotation or disk-full handling (Contact persistence: Store.Append opens O_APPEND|O_CREATE and writes; body capped at 64 KiB; only message is length-capped at 2000 runes), and CSRF double-submit is self-issued so it does not throttle. But the conclusion is not material against the spec's scope: Out of scope explicitly lists 'Also not built: rate limiting' and 'no database, authentication, admin UI, deployment config', and the persistence section accepts the design 'at this volume' for a small fictional bookshop site. Unbounded growth under unthrottled anonymous POSTs is the direct, accepted consequence of that explicit exclusion, not an unaddressed gap. At most a follow-up note; not a spec defect."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1326,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000028]/RoastPanelSeats[ground]"
+}

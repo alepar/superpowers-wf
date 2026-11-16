@@ -1,0 +1,10 @@
+{
+  "State": "super-code/task/Review",
+  "Output": {
+    "verdict": "CLEAN",
+    "head": "88b7fd52b86d1601fac19d63915de04fb73bb62c"
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 5337,
+  "Instance": "ReenterCode#1/Round[lf2-eoe.20]"
+}

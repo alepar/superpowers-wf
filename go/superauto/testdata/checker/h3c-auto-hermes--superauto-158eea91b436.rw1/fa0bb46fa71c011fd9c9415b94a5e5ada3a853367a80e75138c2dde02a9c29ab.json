@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding is literally true \u2014 `--ascii` and `--blitter ascii` overlap, and no precedence rule is documented. However, it is immaterial to the spec's stated requirements (B1-B6: timed playback, terminal resize, clean exit, NO_COLOR, seek/duration, tests). None of these are affected by overlapping flag definitions. Passing both `--ascii` and `--blitter ascii` produces ASCII output either way \u2014 functionally identical. Passing contradictory values like `--ascii --blitter braille` is resolved deterministically by flag-parse order at runtime with no data loss or wrong-output consequence. The finding cites clig.dev CLI design conventions, which are best practices, not the spec's own requirements. A documentation suggestion about flag ordering is not a material gap."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2221,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000034]/RoastPanelRefute[refute]"
+}

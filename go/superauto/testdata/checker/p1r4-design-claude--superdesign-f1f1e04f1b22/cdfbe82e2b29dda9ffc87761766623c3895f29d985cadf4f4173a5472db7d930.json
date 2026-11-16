@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal premises verified against the spec. Panic recovery section: recoverPanics renders the error template with status 500 'if the response has not been written yet (tracked by the same recorder type)'; the recorder tracks only WriteHeader/Write. Stylesheet section: Cache-Control public, max-age=31536000, immutable is set on w.Header() 'just before delegating' to FileServerFS, 'so no 404 is long-cached'. CSRF section: GET /contact sets the harbor_csrf cookie before render. Searching the spec for reset/clear/Header().Del/synonyms finds no statement that recovery or renderError clears handler-set headers, so the 'nowhere says' premise holds. The gap is real but low impact: the only reachable window is a panic inside stdlib FileServerFS over an embedded FS after fs.Stat has passed (practically unreachable), and a retained csrf cookie on a 500 is harmless. The finding itself concedes low probability. One-line fix: have renderError(500) delete Cache-Control (and Set-Cookie) before writing."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 894,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000004]/RoastPanelSeats[ground]"
+}

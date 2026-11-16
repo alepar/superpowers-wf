@@ -1,0 +1,15 @@
+{
+  "State": "ScopeAgent",
+  "Output": {
+    "findings": [
+      {
+        "key": "[Should-fix] main.go:191-195; main_panic_test.go:150-176",
+        "disposition": "punch-list",
+        "reason": "Punch-list: production code at head is correct (roast evidence); this is an extra regression guard for a design-internal ordering (EventsDone wait before reading the panic slot during a panic in the restore window), which the goal (clean exit, terminal restore, go test covering timeline, scene selection, crawl math and frame rendering) does not name; adding the test hardens goal-adjacent code without changing whether it is correct."
+      }
+    ],
+    "notes": "Clusters: none for this round. Single confirmed finding; no Blocking findings."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 7643
+}

@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Read the entire named design. The counterexample completes using the spec's own injected Screen/Clock contracts, without assuming any external tcell behavior. Line 94 requires default exit 295\u2013305 seconds after the first frame. Lines 96 and 196 require synchronous presentation on the playback goroutine and clock re-reading after presentation; lines 207\u2013212 provide a synchronous recording/delayed Screen seam, while line 204 explicitly permits advancing fake time by presentation costs. Set the epoch to 0 and present frames normally until elapsed film time 299 seconds. The before-render/end check allows a frame because 299 \u003c 300 (lines 94\u201396). Have this one synchronous presentation advance the fake clock by seven seconds and return normally. No design contract bounds this finite delay or supplies deadline cancellation of presentation. Playback cannot resume its after-presentation check until elapsed 306 seconds. It may then skip all missed frames and immediately finish, exactly as specified, but even zero-cost teardown cannot exit before 306 seconds. That contradicts the stated latest exit of 305 seconds. Actual cleanup, required before process exit by lines 150\u2013152 and 220\u2013221, can only add latency and also has no stated time budget. The exclusions at lines 96, 171 and 235 concern a completely/permanently stalled write or suspended process; this call returns after seven seconds and is neither. The viewport cap bounds cells, not the duration admitted by the Screen contract. Line 164 explicitly requires injected finite presentation delays to preserve end scheduling within the five-second tolerance, making this a directly expressible failing acceptance scenario. The assumption that every finite synchronous operation near completion fits the remaining tolerance is unsupported. Address by defining a supported finite-latency envelope and its cleanup budget, or providing a transport/lifecycle mechanism consistent with the existing timing promise."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 578,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000001]/RoastPanelSeats[reproduce]"
+}

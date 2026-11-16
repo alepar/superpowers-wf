@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Premises are textually true (spec lines 269-272, 279, 304: zFar derived so line N-1 passes cutoff at 42 s; b(y) is depth-only; test says brightness falls to 0 from 42 to 44 s). But not material: since no line is on any row after 42 s, the screen is black from 42 to 44 s under every reading; a global time fade multiplier would multiply nothing visible, so all implementations produce identical output and the test is a harmless (vacuous-ish) check. The sentence is at worst redundant wording (nit), not a gap that affects behavior or contract."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6689,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000018]/RoastPanelSeats[ground]"
+}

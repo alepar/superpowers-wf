@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises checked against spec lines 232-268. h=24 gives yh=4, yb=23, f=(y-4)/19; k(22)=0.947, k(21)=0.895, k(20)=0.842, k(23)=1. d(22)=1.06, d(21)=2.24, d(20)=3.56, d(19)=5.07, so row-to-row d steps exceed 1 and source lines are skipped periodically. All internal arithmetic holds. The spec itself says nearest-neighbor 'far rows skip characters' and calls the lower band 1:1 only 'about' (line 245). The test bullet 'bottom four rows show full-width readable text' (line 268) has no operational definition: only row 23 is lossless, rows 20-22 drop roughly 1 in 19/9.5/6 source characters, and rendered width is 0.84-0.95 of TW rather than full. The property can only be asserted if 'readable' and 'full-width' are defined (e.g. a row-23-only exact match, or a minimum k/character-retention threshold). Impact is low: the text stays mostly legible and the fix is a one-line spec clarification, so Nit. No external facts involved."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 923,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000011]/RoastPanelSeats[ground]"
+}

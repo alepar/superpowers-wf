@@ -1,0 +1,13 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Mechanism is real but the demonstration does not reach a stated requirement. Verified: spec Lifecycle step 2 captures SIGINT/SIGTERM/SIGHUP and a signal only closes the quit channel; no second-signal/timeout path exists (grep of spec for watchdog/timeout/os.Exit finds none). External fact checked: tcell v2.9.0 tscreen.go (https://raw.githubusercontent.com/gdamore/tcell/v2.9.0/tscreen.go) line 1085 `_, _ = t.buf.WriteTo(t.tty)` inside draw() called from Show(), with no write deadline (no SetWriteDeadline match), so a write to a tty whose reader has stopped draining blocks and quit is unobserved. Where it breaks: every stated requirement (B9 'slow terminal drops frames ... ends on schedule'; B11 'Ctrl-C or q exits cleanly ... restores the terminal') concerns a slow-but-draining terminal or a responsive one. A fully stalled terminal (undrained pty/ssh) makes clean exit and restore impossible by definition, since restoring requires writing to that same tty; the spec's frame-skip design explicitly handles slowness, not a halted reader. The consequence (process lingers on a dead/stalled terminal, needing SIGKILL) is the standard behavior of any TUI that handles SIGTERM for cleanup, and a closed terminal normally yields EIO/SIGHUP-driven write errors rather than an indefinite block. At most a Nit-level hardening idea (second signal calls os.Exit), not a gap against the spec's requirements or scope.",
+    "preExisting": true
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6383,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000005]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Spec 'Access log middleware' says the line is `\u003cMETHOD\u003e \u003cpath\u003e \u003cstatus\u003e \u003cduration\u003e` with path = `r.URL.Path`, no quoting/escaping, written via *log.Logger to stderr. Source: https://pkg.go.dev/net/url#URL fetched: Path is the decoded form ('path (relative paths may omit leading slash)'; 'code should call EscapedPath instead of reading RawPath', 'EscapedPath returns u.RawPath when it is a valid escaping of u.Path'), so %0A in the request target becomes a literal newline in r.URL.Path; net/http accepts %0A in a request target and the catch-all '/' route (spec) serves it as a 404 through the outermost accessLog. Failure story: GET /x%0AGET%20/admin%20200%201ms -\u003e logger prints 'GET /x\\nGET /admin 200 1ms 404 ...' = two lines for one request, contradicting stated requirement B14 ('One access-log line per request ... method, path, status, duration'). The spec's tests only check normal paths, and no mitigation is stated. Impact is log integrity only (no auth/DB in the site, B17), hence Should-fix; fix is cheap (%q or EscapedPath)."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 964,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000008]/RoastPanelSeats[reproduce]"
+}

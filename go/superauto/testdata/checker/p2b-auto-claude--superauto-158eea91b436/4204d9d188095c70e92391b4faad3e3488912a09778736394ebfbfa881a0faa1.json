@@ -1,0 +1,72 @@
+{
+  "State": "super-design/CoverageUnion",
+  "Output": {
+    "valid": 2,
+    "findings": [
+      {
+        "type": "UNOWNED-SEAM",
+        "subject": "screen.Session event-goroutine panic forwarding to main",
+        "evidence": "Raised by both reviewers (R23). lf2-eoe.9 acceptance says an event-goroutine panic is recovered, runs restore() and 'is forwarded to main'; lf2-eoe.10 says a forwarded panic's value and stack are printed and exit is non-zero. lf2-eoe.9's owns line (Session constructor/Size/Present/Restore/event goroutine; Quit reasons key or signal) names no forwarding mechanism. player.Run only watches quit, so main may never observe the panic and the film keeps playing on a restored terminal; the cross-goroutine stack is not carried.",
+        "proposedFix": "Contract it in lf2-eoe.9's owns line: Quit gains a 'panic' reason carrying the recovered value and the event goroutine's captured stack, which also closes quit and stops player.Run; mirror it in lf2-eoe.10's consumes line and add a unit test that a forwarded panic makes main restore, print value plus stack to stderr and exit non-zero."
+      },
+      {
+        "type": "UNOWNED-SEAM",
+        "subject": "*canvas.Canvas signature across film.Render, player.Run, Presenter.Present and Session.Present",
+        "evidence": "ledger: L10, L11. Owns lines as rendered show value types: lf2-eoe.2 'func(c canvas.Canvas, local, length time.Duration)' while its acceptance uses '*canvas.Canvas'; lf2-eoe.8 'Present(canvas.Canvas)'; lf2-eoe.9 consumes 'Present(canvas.Canvas)'; Render returns *canvas.Canvas per L11. Reviewer 1 judged this a likely markdown-stripped asterisk; reviewer 2 notes the bead text is what implementers read and a mismatch breaks lf2-eoe.10's structural-interface wiring.",
+        "proposedFix": "Verify the raw bead text and make the owns lines of lf2-eoe.2, lf2-eoe.8 and lf2-eoe.9 spell *canvas.Canvas consistently for draw funcs, Render's return, Run's render func and Present."
+      },
+      {
+        "type": "GAP",
+        "subject": "R11",
+        "evidence": "lf2-eoe.4 acceptance checks closed-form star position, glyph/brightness by depth, fractional projection, sprite timings, hunter tint and goldens, but nothing asserts stars move outward from the center over time (and respawn near it); a static, sideways or inward starfield passes and goldens freeze it.",
+        "proposedFix": "Add to lf2-eoe.4 a property test over the seeded table: each star's projected distance from center (with the 0.5 aspect factor) strictly increases between nearby local times within one lifetime, and wrapped stars reappear near the center."
+      },
+      {
+        "type": "GAP",
+        "subject": "R13",
+        "evidence": "lf2-eoe.5 tests that the value noise n(x,y,t) is deterministic and pure, plus Kettle path, near miss, captions, tints and goldens; nothing asserts the nebula drifts with time. A noise field ignoring t passes all acceptance lines.",
+        "proposedFix": "Add to lf2-eoe.5 a test that the nebula glyph field at 80x24 (Kettle and captions excluded) differs between two local times a few seconds apart and approximates a shift in the drift direction."
+      },
+      {
+        "type": "GAP",
+        "subject": "R5",
+        "evidence": "Wall-clock evidence is only lf2-eoe.12's pty run from --seek 4:50; lf2-eoe.8 covers full runs with a fake clock only. lf2-eoe.8 specifies the real clock as time.Since a process-start time for the unseeked path but Run's own start for seek, so startup delay before the first frame could be silently subtracted from the film; no test catches an off-origin t0.",
+        "proposedFix": "Add to lf2-eoe.8: with seek 0 the film-time origin is the same Run-start instant as with a seek (first presented t is 0 regardless of process-start delay), tested with a fake clock whose Now() is already non-zero when Run begins."
+      },
+      {
+        "type": "GAP",
+        "subject": "R20",
+        "evidence": "lf2-eoe.9 requires only 'EventResize calls Sync()' and 'Present after a size change does not panic'. Sync() repaints tcell's back buffer holding the previous frame; if the screen grows between Size() and Present, or a smaller canvas is presented, cells outside the canvas keep stale content. No acceptance line requires clearing cells outside the canvas or tests for leftover glyphs.",
+        "proposedFix": "Add to lf2-eoe.9: Present clears the screen (or blanks every cell outside the canvas) before copying; SimulationScreen test presenting 120x40, resizing to 80x24 and 140x45, presenting a smaller canvas, and asserting no cell outside it holds an earlier glyph."
+      },
+      {
+        "type": "GAP",
+        "subject": "R22",
+        "evidence": "Goal B11: 'Ctrl-C or q exits cleanly at any time and restores the terminal'. In raw mode Ctrl-C arrives as byte 0x03, not SIGINT. lf2-eoe.9 unit-tests KeyCtrlC via SimulationScreen; lf2-eoe.12's pty runs cover q, SIGINT, SIGTERM and SIGHUP only. The real Ctrl-C keystroke path (exit 0 vs 130) is never verified end to end.",
+        "proposedFix": "Add to lf2-eoe.12 a pty run that writes byte 0x03 mid-film and asserts exit 0 with the terminal restored."
+      },
+      {
+        "type": "GAP",
+        "subject": "R2",
+        "evidence": "ledger: L1. Goal B1 'cross-platform'. Windows is covered only by cross-compile (lf2-eoe.12 GOOS=windows build+vet). lf2-eoe.9 forces mono and sets TERM=vt100 when TERM is empty, which is the Windows default, possibly changing the tcell backend NewScreen picks; lf2-eoe.10's os.ModeCharDevice TTY check is also true for NUL on Windows. No task verifies the Windows production path plays.",
+        "proposedFix": "Scope the empty-TERM override and mono fallback to non-Windows (Windows uses tcell's console screen and color detection) and document it, or add an lf2-eoe.9 acceptance line asserting the backend selected on GOOS=windows with TERM unset; note the NUL-device TTY limitation in lf2-eoe.10."
+      },
+      {
+        "type": "GAP",
+        "subject": "R8",
+        "evidence": "R8 requires crawl lines to fade in color mode. lf2-eoe.3 asserts brightness b falls monotonically and sub-threshold rows are blank in the glyph golden, and asserts color only for the title ramp. Goldens compare c.String() (glyphs only), so a crawl drawn at constant full color passes.",
+        "proposedFix": "Add to lf2-eoe.3 a targeted unit test at 80x24 mid-crawl asserting crawl cells' FG brightness is non-increasing upward toward the horizon in color mode."
+      },
+      {
+        "type": "GAP",
+        "subject": "R29",
+        "evidence": "R29 requires go test ./... to pass with no network. lf2-eoe.9 adds the tcell dependency; no task requires go.sum committed and complete or verifies a test run with GOPROXY=off. A missing go.sum entry fails go test offline.",
+        "proposedFix": "Add to lf2-eoe.12: go.sum committed, and 'GOPROXY=off go test ./...' passes after go mod download."
+      }
+    ],
+    "notes": "Both reviews map R1-R34, so valid=2. Precheck has only blocker citations and the summary line, so it contributes no findings. The two R23 seam findings merged into one. Reviewer 2's B11 and B1 findings were assigned R-id subjects R22 (Ctrl-C quit) and R2 (Windows), the closest canonical requirements."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 225,
+  "Instance": "Design#1"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises hold against the spec (design.md line 337): the quoted projection `sx = w/2 + x/z * w/2`, `sy = h/2 + y/z * h/2 * 0.5 (the cell aspect ratio)` is verbatim. Arithmetic checks: at 80x24 x scale = 40 cols, y scale = 12*0.5 = 6 rows. With ~1:2 cells, 40 cols is ~20 row-heights, so the vertical scale is ~3.3x too small for isotropy; an aspect correction should derive from w/2 (e.g. (w/2)*0.5 = 20 rows) rather than halving h/2 again. The spec nowhere else defines the y scale (searched aspect/projection/0.5), and line 348 plus the B10 re-layout text means the proportion also varies with terminal w/h. Real but cosmetic: stars still stream outward from center (the stated requirement), no requirement demands isotropy, and wrapping near stars still cover the screen. Fix is a one-line formula change."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4598,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000033]/RoastPanelSeats[ground]"
+}

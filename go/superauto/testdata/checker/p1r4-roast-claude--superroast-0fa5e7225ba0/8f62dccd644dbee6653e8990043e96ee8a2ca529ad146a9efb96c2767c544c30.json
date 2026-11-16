@@ -1,0 +1,99 @@
+{
+  "State": "super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "domain:file-persistence",
+    "findings": [
+      {
+        "claim": "The store never calls fsync before closing and redirecting, so a crash or power loss after the 303 can lose a message the user was told was sent. That contradicts the spec's claim that 'the user never sees a false sent'.",
+        "location": "Contact form \u003e Store: 'writes the line plus \\n in a single Write call, then closes the file ... It does not redirect, so the user never sees a false \"sent\".'",
+        "category": "domain:file-persistence",
+        "external": true,
+        "evidence": "The spec lists write then close with no Sync. man7 write(2) (https://man7.org/linux/man-pages/man2/write.2.html): 'A successful return from write() does not make any guarantee that data has been committed to disk ... The only way to be sure is to call fsync(2)'. man7 close(2) (https://man7.org/linux/man-pages/man2/close.2.html): 'A successful close does not guarantee that the data has been successfully saved to disk'. The 'never a false sent' guarantee covers only errors reported synchronously, not durability. The spec should either add f.Sync() or narrow the claim.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec does not say that the error from Close is checked. Deferred write errors, such as NFS or quota errors, can surface only at close, so an ignored Close error would let the handler redirect to 'sent' after the data was lost.",
+        "location": "Contact form \u003e Store: '... in a single Write call, then closes the file'. contact.Store Errors: 'any I/O or marshal failure is returned as an error'",
+        "category": "domain:file-persistence",
+        "external": true,
+        "evidence": "man7 close(2) (https://man7.org/linux/man-pages/man2/close.2.html): on NFS, errors are reported 'against ... a subsequent write(2), fsync(2), or close()'. Also: 'errors on a previous write(2) operation are reported only on the final close()' and ignoring the return value 'may lead to silent loss of data'. The spec spells out the Write path but treats close as a bare step. The common Go idiom `defer f.Close()` drops this error. The general phrase 'any I/O failure is returned' leaves it ambiguous whether Close counts.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "A short or failed write (for example ENOSPC) can leave a partial JSON line with no trailing newline. The next successful append then joins onto that fragment, so one corrupt line also swallows the following valid record. The design has no repair or detection step for a torn tail.",
+        "location": "Contact form \u003e Store: 'opens the file with O_APPEND|O_CREATE|O_WRONLY ... writes the line plus \\n in a single Write call'; failure path: 'If the write fails, the handler logs the error and renders the 500 page.'",
+        "category": "domain:file-persistence",
+        "external": true,
+        "evidence": "man7 write(2): 'a successful write() may transfer fewer than count bytes', for example with 'insufficient space on the disk device'. Go's os.File.Write 'returns a non-nil error when n != len(b)' (https://pkg.go.dev/os#File.Write), so partial bytes can sit on disk while the store returns an error. Nothing truncates back to the pre-write size, and the next append does not check that the file ends in '\\n'. The next O_APPEND write starts right after the fragment, so the line becomes '{\"time\":...partial{\"time\":...full}\\n' and neither record parses as JSONL. Crash-consistent append logs handle this with truncation or a checksum on recovery (see https://www.cs.utexas.edu/~witchel/378AC/lectures/037_crash_consistent_applications-slides.pdf).",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The 500-without-redirect failure path invites the user to resubmit, but a failed append (a partial write or a Close error) may already have persisted all or part of the record. The design has no idempotency key, so retries can create duplicate or partially duplicated entries.",
+        "location": "Contact form \u003e On success / Store failure path; contact.Store Errors: 'every one becomes the 500 page and no redirect'",
+        "category": "domain:file-persistence",
+        "external": false,
+        "evidence": "The spec maps every Append error to 500 'so the user never sees a false sent'. An error from Write after n\u003e0 bytes, or from Close after the data reached the page cache, does not mean nothing was stored. The browser shows the form again, the user resubmits, and the record is appended a second time. The record shape {time,name,email,message} has no submission ID for deduplicating later. Double-clicking the submit button causes the same duplication on the success path too.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec says the binary works 'from any directory', but the default data directory `data` is resolved against the process's working directory. Messages from `go run ./cmd/harbor` therefore land in a different `data/messages.jsonl` depending on where the command was launched, and possibly outside the repo directory that `.gitignore` covers.",
+        "location": "cmd/harbor: '-data (default data)'; Embedded files: 'makes go run ./cmd/harbor work from any directory'; Layout: 'data/ is created at runtime and added to .gitignore'",
+        "category": "domain:file-persistence",
+        "external": false,
+        "evidence": "Store does os.MkdirAll(dataDir) with the relative path 'data', which is resolved against the CWD. Read-only content is embedded and independent of the CWD, but the one writable path is not. The spec calls out the CWD-independence benefit without noting this exception. Running the command from $HOME or from cmd/harbor silently creates a stray data/ directory there, and the .gitignore entry only covers the repo root.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The message file, which holds personal data (names, emails, free text), is created world-readable (file 0644, directory 0755).",
+        "location": "Contact form \u003e Store: 'os.MkdirAll(dataDir, 0o755), opens the file ... mode 0o644'",
+        "category": "domain:file-persistence",
+        "external": false,
+        "evidence": "The modes are stated explicitly. Any local user can read every submitted email address and message. 0o600 for the file and 0o700 for the directory would cost nothing. The spec gives no reason for the chosen modes.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The store's correctness under concurrency rests on an in-process sync.Mutex. The spec assumes a single process owns messages.jsonl and never states that assumption. Two instances on the same -data directory are not covered by the mutex.",
+        "location": "contact.Store Lifecycle: 'shared across goroutines (hence the mutex)'; Store: 'A sync.Mutex serializes the appends.'",
+        "category": "domain:file-persistence",
+        "external": true,
+        "evidence": "What does hold across processes is O_APPEND: man7 write(2) says 'The adjustment of the file offset and the write operation are performed as an atomic step'. That stops overwrites but, per the same page, does not stop a partial write from interleaving. The spec gives the mutex as the safety mechanism and does not mention O_APPEND's role or the single-writer assumption. Speculative part: whether two instances would ever run is a deployment matter (B17). The finding is that the assumption is undocumented, not that it fails today.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "encoding/json silently replaces invalid UTF-8 in submitted fields with U+FFFD, so the stored record can differ from what the user sent. The spec does not acknowledge or test this.",
+        "location": "Contact form \u003e Store: 'Append marshals {...} with encoding/json'; Validation counts runes with utf8.RuneCountInString",
+        "category": "domain:file-persistence",
+        "external": true,
+        "evidence": "pkg.go.dev/encoding/json (https://pkg.go.dev/encoding/json): string values are 'coerced to valid UTF-8, replacing invalid bytes with the Unicode replacement rune'. Form-decoded values are not checked for valid UTF-8 anywhere in Normalize or Validate. utf8.RuneCountInString counts each invalid byte as one rune, so validation and storage both accept the input, but the stored text has been mutated. Whether to reject the input or accept the mutation is a choice the spec does not make.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The Store's write-failure path, where Append returns an error and the handler renders 500 with no redirect, is part of the specified behaviour but has no test. The test plan covers only successful appends and directory creation.",
+        "location": "Testing \u003e internal/contact: 'Store tests check that two appends produce two parseable JSON lines and that a missing directory is created'; Testing \u003e internal/site contact flow",
+        "category": "domain:file-persistence",
+        "external": false,
+        "evidence": "The spec's main persistence guarantee ('It does not redirect, so the user never sees a false \"sent\"') is never exercised. A cheap test is to point DataDir at a path where a regular file sits in place of the directory, so MkdirAll fails, then assert a 500, no Location header and no 303. Nothing in the plan checks that a failed append leaves no partial line either.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Data-directory problems (an unwritable path, or a file sitting where the directory should be) only show up at the first contact submission, as a 500. site.New does not check them at startup, even though the spec deliberately fails fast for every other configuration error.",
+        "location": "site.New: 'parses the templates, loads events, hashes the stylesheet and builds the mux. Any failure is returned as an error.'; contact.Store: 'created by site.New from Config.DataDir'",
+        "category": "domain:file-persistence",
+        "external": false,
+        "evidence": "The spec justifies startup loading of events because it 'turns malformed content into a startup error instead of a request-time 500'. NewStore(path) returns only *Store with no error, so a misconfigured -data path is the one configuration fault left to request time, and every visitor's message is lost until someone reads the log.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "messages.jsonl grows without bound and has no rotation or size cap. Each request may add a record of up to about 2000 runes (~8 KB of UTF-8 plus JSON escaping), with no rate limiting, so an anonymous client can fill the disk.",
+        "location": "Contact form \u003e Store (append-only, no size handling); Out of scope: 'rate limiting'",
+        "category": "domain:file-persistence",
+        "external": false,
+        "evidence": "The CSRF token can be fetched freely with GET /contact and reused, because the cookie is reused when well-formed, so a script can loop GET+POST and append forever. Rate limiting is explicitly out of scope, and nothing in Store bounds the file size. Once the disk fills, writes start failing partway, which leads to the torn-line corruption described in the partial-write finding. The spec's out-of-scope rationale ('a non-goal or unrequested') does not address the persistence-side consequence.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 115,
+  "Instance": "Roast#1/RoastExtraScouts[domain:file-persistence]"
+}

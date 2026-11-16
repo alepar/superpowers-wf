@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The geometry is right (80x24: r=min(10,10)=10, cy=12, disc rows 2..22) and the Lanternfall section gives no caption row (spec line 399: caption 'is shown'). But the demonstration does not reach a stated requirement. (1) The spec never says the Lanternfall caption is a two-row band; the two-row reservation is a Murk-specific rule for a six-line dialogue (lines 363-367). A single-line caption could sit on row 23, clear of the disc. (2) Even with a two-row band at rows 22-23, the disc's row 22 (dy=10, so dx=0) is one cell at col cx=26; the caption would overwrite one disc cell, not erase a sprite as the Murk Kettle bottom row was. (3) The caption appears at 66-78 s, while the beam is sweeping the whole screen (42-75 s) and the scene is already full-frame, so brief overlap of caption text and scenery is the normal composition, and no requirement (B7: Pell in frame, docks, beam relights, hunters turn away; 5:00 runtime; 80x24) is contradicted. (4) The tower-position remark is speculative; no clip is shown. At most this is an under-specified implementation detail (caption row) for the plan, not a spec defect."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4706,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000036]/RoastPanelSeats[reproduce]"
+}

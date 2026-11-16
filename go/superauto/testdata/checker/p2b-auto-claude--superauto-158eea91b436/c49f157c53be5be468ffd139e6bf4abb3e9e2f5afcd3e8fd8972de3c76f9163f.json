@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Spec lines 611-615: Quit 'Owns: ... recording why: key or signal (with which signal)' and Errors say the reason 'is what lets main' pick the exit code. No panic reason is listed there, and Quit has no field for a payload. Lifecycle step 5 (l.474-477) has the event goroutine 'captures the value and debug.Stack(), calls quit.Request(ReasonPanic)'; step 6 (l.483-485) has main 'for a forwarded panic prints the value and stack to stderr ... exits non-zero'; l.653-654 requires a non-zero exit for a forwarded panic. screen.Session's contract (l.605-609) exposes only EventsDone() and does not own or expose the captured value/stack; Quit 'Must not' anything but record/broadcast reason. Failure story: the goroutine recovers (step 5), has a value and stack but the only hand-off defined is Request(ReasonPanic), which carries a reason code only; main in step 6 reads 'the quit reason' (ReasonPanic) after EventsDone and has no specified place to fetch the value/stack, so it cannot print them, contradicting the stated requirement that 'a forwarded panic cannot be lost' (l.476-477) and the test at l.539/549 that checks the forwarded panic trace. Narrow: an implementer can trivially add a payload field, so the design is under-specified rather than wrong; a documentation/interface gap, not a structural flaw."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4469,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000027]/RoastPanelSeats[reproduce]"
+}

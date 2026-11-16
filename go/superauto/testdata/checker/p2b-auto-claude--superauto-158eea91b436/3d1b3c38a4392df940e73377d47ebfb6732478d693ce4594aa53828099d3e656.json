@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Check (d) immaterial and (b) within contract. The spec re-renders a fresh full canvas every frame from the current Size() (Data flow; Canvas lifecycle: 'fresh one per frame ... never reused'), and the player is deadline-scheduled, so any size mismatch between Size() and Present lasts at most one frame period and self-heals on the next frame, which is sized to the new screen. EventResize calls screen.Sync() (Resize section) precisely to repaint after resize. Canvas helpers clip silently, and the presenter copies cell for cell; a smaller canvas on a larger screen leaves at worst one transient frame of old/blank cells, with no persistent garble because the next frame is re-sized. The spec's B10 requirement is 're-lays out on resize', which this satisfies; no requirement demands frame-perfect output during the resize instant. The claimed 'persistent garble if next frame is also stale-sized' contradicts the per-frame Size() query. The 'does not panic' test is the appropriate bound for a transient race. At most a documentation or minor-hardening note (Clear on size change), not a spec gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1266,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000025]/RoastPanelRefute[refute]"
+}

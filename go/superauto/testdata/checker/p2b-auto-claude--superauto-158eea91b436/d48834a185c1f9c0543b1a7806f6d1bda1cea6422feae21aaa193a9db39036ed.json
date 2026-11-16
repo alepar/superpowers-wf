@@ -1,0 +1,43 @@
+{
+  "State": "super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "observability",
+    "findings": [
+      {
+        "claim": "A panic recovered in the event goroutine that lands while main is already inside its end-of-film sess.Restore() is swallowed: main takes the select default branch and returns 0, so neither the panic value nor the stack is ever printed.",
+        "location": "main.go:181-189",
+        "category": "observability",
+        "external": false,
+        "evidence": "main.go: after player.Run returns EndFilm, `sess.Restore()` then `select { case \u003c-quit.Done(): return exitFor(quit.Reason()); default: return 0 }`. internal/screen/session.go:98-103 recovery does `stack := debug.Stack(); s.Restore(); s.quit.Request(Reason{Kind: ReasonPanic,...})`. Restore is `restoreOnce.Do(s.scr.Fini)`; if main is inside that Once, the goroutine's s.Restore blocks until Fini finishes and only then calls Request. Main, released from the same Once, proceeds immediately to the non-blocking select, which can see Done still open and return 0. The goroutine's Request then happens after main has chosen its exit code; os.Exit(0) follows and the panic (the only path that writes a trace via exitFor) is lost. The window is narrow (panic must occur during/just before the final Fini), and what could panic in PollEvent/Sync at that moment is speculative; the ordering defect itself is verifiable from the code. Spec (design.md line ~470) promises a forwarded panic 'prints the value and stack and exits non-zero'.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "Every failure to start playback (TERM=dumb, tcell NewScreen/Init error, stdin/stdout not a TTY) exits 0, so a wrapper script or CI smoke run cannot distinguish 'film played' from 'film could not start' except by scraping stderr.",
+        "location": "main.go:149-169",
+        "category": "observability",
+        "external": false,
+        "evidence": "main.go:149-152 `fmt.Fprintln(errw, \"lanternfall: not a terminal, nothing to play\"); return 0` and main.go:165-169 `sess, err := newSession(quit); if err != nil { fmt.Fprintf(errw, \"lanternfall: %v\\n\", err); return 0 }`. The stderr line exists, so this is not fully silent, but the exit status reports success for a genuine tcell Init failure (e.g. missing terminfo), which is a real environment error rather than a benign 'nothing to do'. This is a deliberate spec choice (design.md lines ~441-456, 584: 'exits 0 ... the same path as not-a-terminal'); reported because it collapses an actual failure into the success code, which a judge may accept as intended.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "Dropped frames are invisible: the player silently skips missed 24 fps deadlines with no counter, debug flag or end-of-run summary, so a slow terminal degrading the film to a slideshow leaves no trace to diagnose.",
+        "location": "internal/player/run.go:58-65",
+        "category": "observability",
+        "external": false,
+        "evidence": "run.go: `n = max(n+1, (t-seek)/Period+1)` skips missed slots, and the doc comment says 'a slow Present lowers the frame rate instead of stretching the film. It returns no errors, only the reason it ended.' Run returns only EndFilm/EndQuit; main discards the return value (main.go:181). Nothing records how many frames were presented vs scheduled. Deciding fact for a judge: this is a short-lived, local, single-user terminal program with no backend, so a metric/alert is out of proportion; the gap is only the absence of any opt-in diagnostic for the spec's frame-rate behaviour.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "After an event-goroutine panic, the terminal is finalized before quit is requested, so the main loop keeps calling Size/Render/Present on a Fini'd screen for up to one frame; any secondary panic or stray output there would mask or precede the original forwarded panic report.",
+        "location": "internal/screen/session.go:98-103",
+        "category": "observability",
+        "external": true,
+        "evidence": "Recovery order is `s.Restore()` (scr.Fini) then `s.quit.Request(...)`. player.Run only checks quit at the top of each iteration and inside SleepUntil, so a Present racing between Fini and Request runs against a finalized tcell screen. Whether tcell v2.13.10 tScreen.Show/Clear/SetContent are no-ops after Fini (I believe Show guards on t.fini) is an external fact to verify; if any of them writes or panics, main's own recover (main.go:170-175) re-panics with the secondary value and the original event-goroutine panic stored in Quit is never printed. Speculative beyond the ordering itself.",
+        "kind": "ISSUE"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 2744,
+  "Instance": "RoastCode#1/RoastExtraScouts[observability]"
+}

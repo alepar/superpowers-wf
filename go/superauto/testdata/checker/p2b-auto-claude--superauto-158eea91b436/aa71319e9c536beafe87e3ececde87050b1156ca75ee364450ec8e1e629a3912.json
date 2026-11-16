@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Verified in the pinned module source (go.mod: tcell/v2 v2.13.10, read at ~/go/pkg/mod/github.com/gdamore/tcell/v2@v2.13.10). tscreen_unix.go initialize(): `if t.tty == nil { t.tty, err = NewDevTty() ...}`; tty_unix.go:173-175: `NewDevTty() { return NewDevTtyFromDev(\"/dev/tty\") }`; tty_win.go:276,280 opens CONIN$/CONOUT$. So tcell never looks at fd 0/1. Spec chain: Lifecycle step 1 (lines 457-460) concedes /dev/null and NUL pass the ModeCharDevice check and names step 3's tcell failure as the 'authoritative not-a-terminal signal'; step 3 creates the screen with tcell's default tty (nothing passes stdin/stdout). Under the Testing pty sweep (line 563-565, run under `script`), a controlling pty exists, /dev/tty opens, Init succeeds, and the film plays with escape sequences, contradicting the stated expectation 'stdin from /dev/null print ... not-a-terminal line and exit 0 with no escape sequences' (also CLI test line 546) and the step-1 requirement that non-terminal stdin/stdout exits 0 without playing. Same for stdout \u003e/dev/null: film is drawn to /dev/tty. The authoritative-signal claim only holds with no controlling tty (setsid/cron), which the spec does not state. Fix: a real isatty check on std fds (e.g. golang.org/x/sys ioctl/GetConsoleMode, or tcell's own dependency) or pass a stdin/stdout-based Tty to tcell, or restate the tests. Not run empirically; conclusion rests on source reading."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6357,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000001]/RoastPanelSeats[reproduce]"
+}

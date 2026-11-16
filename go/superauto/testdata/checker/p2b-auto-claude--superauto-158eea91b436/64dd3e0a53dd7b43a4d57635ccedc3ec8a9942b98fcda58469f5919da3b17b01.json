@@ -1,0 +1,123 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "failure-mode",
+    "findings": [
+      {
+        "claim": "A blocked terminal write in Present stalls the main loop indefinitely, and neither q/Ctrl-C nor SIGINT/SIGTERM/SIGHUP can end the program, because every quit path only closes a channel that the stuck loop never reads.",
+        "location": "Lifecycle, input and exit (steps 4-6); Timing and the player loop pseudocode; player.Run abstraction",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "Spec: 'A signal closes the quit channel'; keys 'close the quit channel'; player.Run 'only observes the quit channel'; the loop checks quit only between 'present(Render(...))' and 'SleepUntil'. If Show() blocks on a stalled write (stalled ssh session, terminal flow control, a paused tmux pane), the loop never reaches the quit check, restore() is never reached, and there is no watchdog or forced exit. That breaks B11 ('exits cleanly at any time') and B9 ('ends on schedule'), because the design treats a slow Present only as a frame-rate reduction ('a slow Present just lowers the frame rate') and never as one that does not return.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The design says a panic in the event goroutine 'is forwarded to main', but it defines no channel or mechanism for this. The only thing main watches while playing is the quit channel, whose reason is limited to key or signal.",
+        "location": "Lifecycle, input and exit step 5 ('is forwarded to main, which prints the value and stack and exits non-zero'); Quit abstraction ('recording why: key or signal')",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "main spends playback inside player.Run, which 'only observes the quit channel' and returns only 'film end or quit'. Quit's reason is 'key or signal (with which signal)'. Nothing carries a panic value or stack. As written, an event-goroutine panic either goes nowhere (the film plays on with no input handling, so q and Ctrl-C stop working because raw mode makes Ctrl-C a key) or gets reported as a quit with the wrong exit code.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "When an event-goroutine panic runs restore() (tcell Fini) inside that goroutine, the main loop keeps calling Present/Show on the finalized screen. That races with Fini and can write output after the terminal has been restored, or panic.",
+        "location": "Lifecycle step 5 ('A panic in this goroutine is recovered there, runs restore()'); Data flow ('restore() \u003c- loop end | quit | panic recover')",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "restore() is a sync.Once around screen.Fini() and can be called from the event goroutine while main is mid-frame. The spec does not say the loop stops before Fini runs, and it does not guard Present against use after Fini. Writing cells and calling Show after Fini re-enters a torn-down tcell screen (the behavior of tcell after Fini is not specified as safe in its docs), which can re-garble the terminal the restore just fixed. That contradicts B11.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Forcing TERM=vt100 when TERM=dumb makes the program send VT100 cursor-addressing escapes to a terminal that has declared it cannot interpret them. The result is a screen of garbage, not a monochrome film.",
+        "location": "Color and monochrome ('For both cases the program sets TERM to vt100 ... before creating the screen')",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "TERM=dumb is what non-VT consumers set, for example Emacs M-x shell and some IDE run consoles. The spec itself says 'TERM=dumb has no cursor addressing, and tcell refuses it', then overrides TERM so tcell will emit cursor addressing anyway. B12 asks the film to degrade to monochrome on a dumb terminal, not to emit escape sequences into it. For 5 minutes at 24 fps, every Show() would dump CSI sequences into a buffer that prints them literally. The design has no non-addressing fallback, such as a plain-text or exit-with-message path.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The mono rule 'TERM is dumb or empty' probably forces every native Windows console into monochrome, because cmd.exe and PowerShell normally leave TERM unset. Setting TERM=vt100 there may also change how tcell drives the Windows console.",
+        "location": "Color and monochrome ('mono if NO_COLOR is set and non-empty, or TERM is dumb or empty'; 'For both cases the program sets TERM to vt100')",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "The design claims cross-platform support (B1) and relies on 'tcell's documented Windows support'. Windows consoles do not set TERM by default, so the empty-TERM branch fires on Windows: color is lost, and an override meant for Unix terminfo gets applied on a platform where tcell uses the console API. Whether tcell's Windows screen selection reads TERM depends on the tcell version (recent tcell versions added VT-based Windows output), so it is unverified that the vt100 override is harmless there. Windows 'is not exercised in CI here', so nothing would catch it.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Golden frames and the determinism guarantees assume bit-identical float64 results everywhere, but Go allows fused multiply-add. Frames rendered on arm64 (or ppc64/s390x) can differ from amd64 frames at floor() and threshold boundaries, which would break goldens across platforms.",
+        "location": "Crawl math ('all in float64'; 'L(y,t) = floor(s(t) - d(y)) - lead'; nearest-neighbor 'u = TW/2 + (x - w/2)/k(y)'); Starfield projection; Nebula thresholding; Testing 'Golden frames'",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "The Go spec (https://go.dev/ref/spec#Arithmetic_operators) says: 'An implementation may combine multiple floating-point operations into a single fused operation, possibly across statements, and produce a result that differs from the value obtained by executing and rounding the instructions individually.' The Go compiler does this on arm64, for example. Every glyph position comes from floor or nearest-neighbor mapping of float expressions such as x/z*w/2 and (z-1)*(yb-yh), and nebula glyphs come from thresholding noise. A 1-ulp difference at a boundary flips a cell, so goldens generated on an amd64 machine can fail `go test ./...` on an Apple Silicon Mac. The spec never pins this down with explicit float64() conversions or integer math, and it never acknowledges the risk.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The spec does not handle process suspension (SIGTSTP/SIGSTOP then SIGCONT) or host sleep. After resume, the terminal state is not re-established, and the clock jumps, so the film either skips ahead or ends immediately.",
+        "location": "Lifecycle, input and exit (signal list is SIGINT, SIGTERM, SIGHUP only); Timing ('Now() ... monotonic, from time.Since(processStart)')",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "A stop sent from outside (kill -STOP, a job-control stop from a parent shell) freezes the process in raw mode on the alternate screen. On SIGCONT the shell may have reset the tty modes, and the spec has no repaint or re-init path. Separately, whether Go's monotonic clock advances during system sleep is platform-dependent: Linux CLOCK_MONOTONIC excludes suspend, while other OS clocks may include it. So the same film can resume where it stopped on one OS and jump to the end on another. B3 measures runtime 'from the first frame to exit', and the spec does not define behavior here.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The design assumes a dark terminal background. Fades 'from black' and the closing '2 s of black' will look inverted or visible on light-background terminals, because scenes draw on the terminal-default background.",
+        "location": "Title card ('Its color ramps from black to warm amber'); Crawl fade ('Color is a yellow-white scaled by b'); Close ('38-40 s: black'); Canvas ('RGB value with Set == false means terminal default')",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "Fade-out is done by scaling the foreground toward RGB black, and the background is the terminal default unless a scene calls Fill(bg). On a white-background terminal, the 'faded' far crawl rows and the title fade-in would be dark text on white: most visible exactly where they should vanish. Yellow-white near rows would be nearly invisible. The spec never says whether scenes Fill a black background or rely on the default, so the failure depends on an unstated choice.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "There is a startup window, after tcell Init has entered raw mode and the alternate screen but before signal.Notify is registered, in which SIGTERM or SIGHUP kills the process with default disposition and leaves the terminal unrestored.",
+        "location": "Lifecycle steps 2-4 (Init in step 2, signal.Notify in step 4); Walk-through ('creates screen.Session and Quit, starts signal handling, then calls player.Run')",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The order in the spec is Init the screen, then signal.Notify. Any terminating signal between the two runs the Go default handler, which exits without running deferred restore(). The window is small, but B11 says 'at any time', and registering signals before Init removes the window at no cost.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Calling Sync() (a full repaint) from the event goroutine on every EventResize means a drag-resize, which produces a burst of resize events, triggers many full-screen repaints. They run concurrently with the main loop's Show(), which can slow or flicker the film during resize.",
+        "location": "Resize and small terminals ('A tcell EventResize triggers screen.Sync() (a full repaint)'); Lifecycle step 5 ('EventResize calls Sync()')",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "Sync is called once per event, with no coalescing, and from a goroutine different from the one calling Present/Show. Each Sync rewrites every cell of the screen. Interactive resizes in many terminal emulators deliver many SIGWINCH/resize events per second. The canvas the main loop renders was sized from Size() taken before the resize, so a Show on the old canvas can interleave with a Sync on the new size. The spec tests only 'a Present after a size change does not panic', not output correctness during a resize storm (B10: 'doesn't ... garble').",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The canvas is sized from presenter.Size() at the start of the frame, but Present copies it 'cell for cell' onto a screen that may have been resized since. The spec does not say whether a mismatched canvas is clipped, padded or dropped, so one frame can leave stale cells or be cut off.",
+        "location": "Data flow ('w,h = presenter.Size() this frame'); screen.Session ('copies a canvas cell for cell'); Testing Presenter ('a Present after a size change does not panic')",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "Resize arrives asynchronously on the event goroutine. If the screen grows between Size() and Present, cells outside the old canvas are never written in that frame. If it shrinks, writes past the edge depend on tcell's clipping. The only requirement stated is 'does not panic'. With Sync() racing (see the resize-storm finding), that is a garble path for B10.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "A panic in any scene's Draw at any time or size aborts the whole film, and the final exit code comes from a re-panic. There is no per-frame containment, so one bad frame ends playback instead of being dropped.",
+        "location": "Lifecycle step 3 ('defer a recover() in main that runs restore() and then re-panics'); film.Span 'Errors: none. Any t and any w,h ... produce a valid canvas'",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "Rendering runs on the main goroutine inside player.Run, and the only recover is in main, which restores and re-panics. The guarantee that no frame panics rests entirely on the resize-safety tests, which cover a handful of sizes (1x1, 79x23, 80x24, 200x60 and some odd sizes) at sampled times. Sizes and times that are not sampled are unguarded, for example float edge cases in z = 1/f near the horizon on unusual heights, or a nebula hash at extreme w.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "When stdin or stdout is not a terminal, the program exits with status 0 without playing anything. Callers and scripts therefore get a success code from a run that did nothing.",
+        "location": "Lifecycle step 1 ('prints lanternfall: not a terminal, nothing to play to stderr and exits 0')",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "B2 says the program 'plays ... and exits on its own when the film ends'. A redirected or non-TTY invocation silently succeeds, which hides misconfiguration, for example running under a CI step or a wrapper that redirects stdin. Every other error path in the spec exits non-zero ('exits 2' for bad usage, 'exits non-zero' for Init failure), so this one is the odd one out.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "If tcell's Fini blocks or fails on a hung-up tty after SIGHUP, the process can hang or exit without the documented 128+signal code. The spec assumes restore() always returns quickly.",
+        "location": "Lifecycle step 6 ('restore() runs; the process exits ... 128+signal for a signal'); step 4 (SIGHUP handled)",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "SIGHUP usually means the controlling terminal is gone. restore() then writes reset sequences and attempts tty mode restoration on a dead fd. The spec has no timeout around restore() and no 'skip restore on SIGHUP' branch. Whether tcell's Fini blocks or errors on a hung-up tty is not established in the spec, which also offers no evidence that it returns promptly.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 369,
+  "Instance": "Design#1/DesignRoast#1/RoastCoreScouts[failure-mode]"
+}

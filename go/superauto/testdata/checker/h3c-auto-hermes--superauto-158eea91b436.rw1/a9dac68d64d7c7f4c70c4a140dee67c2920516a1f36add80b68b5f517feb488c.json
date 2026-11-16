@@ -1,0 +1,27 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "premortem",
+    "findings": [
+      {
+        "claim": "The spec's raw-stdin input parsing checks for Esc (byte 0x1b) as a quit signal, but byte 0x1b is also the first byte of every ANSI escape sequence (arrow keys, function keys, terminal responses), so any cursor movement or function key press will quit the film.",
+        "location": "\u00a7Frame loop \u2014 'Read input non-blockingly each frame iteration. On q, Ctrl-C (byte 0x03) or Esc: set running=false, break.' and \u00a7Terminal lifecycle, Startup step 3 \u2014 'Set raw mode on stdin (so Ctrl-C arrives as a key event).'",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The spec explicitly identifies Ctrl-C by its raw byte value (0x03) and Esc by implication (byte 0x1b). In raw mode, stdin delivers raw bytes. Arrow keys send sequences starting with 0x1b (e.g., ESC[A for up, ESC[B for down), function keys send ESC[OP, ESC[OQ, etc., and terminal responses to the DEC 2026 probe also start with 0x1b. A non-blocking byte-at-a-time read that checks any byte for 0x1b will break on the first byte of any escape sequence \u2014 a user pressing an arrow key would quit the film. Distinguishing a standalone Esc from a multi-byte escape sequence requires reading subsequent bytes with a short timeout after the initial 0x1b, or tracking CSI/SS3 state across bytes; the spec describes neither mechanism. This is a GAP because a literal implementation of the spec's instructions will produce a program that quits on any cursor movement.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The SceneFn signature adds prevCells *CellBuffer for transition spans but does not address terminal resize during a 0.5s transition, leaving prevCells at the old dimensions while the renderer writes into a buffer at the new dimensions \u2014 causing an index-out-of-bounds or visual misalignment.",
+        "location": "\u00a7Timeline data model \u2014 'For transition spans, prevCells holds the previous scene's last rendered frame (nil for non-transition spans)'; SceneFn signature: 'type SceneFn func(t float64, w, h int, buf *CellBuffer, prevCells *CellBuffer)'; \u00a7Frame loop \u2014 'Re-query terminal size each frame. On size change: reallocate buffers, force full redraw.'",
+        "category": "premortem",
+        "external": false,
+        "evidence": "SceneFn receives current (w, h) and writes into buf sized w\u00d7h. prevCells is the previous scene's last rendered frame \u2014 rendered at the old terminal size before the resize. If a resize occurs during a transition span, the transition SceneFn receives a buf at the new size but prevCells at the old size. A naive overlay loop iterating over w/h would index out of bounds when accessing prevCells at the old dimensions. The 'force full redraw' instruction does not specify whether it re-runs the previous scene to regenerate prevCells at the current size, skips the transition entirely, clips to the minimum dimensions, or handles the mismatch at all. This is a GAP because an implementer following the spec cannot resolve the size mismatch without adding unspecified logic.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2493,
+  "Instance": "Design#1/DesignRoast#2/RoastCoreScouts[premortem]"
+}

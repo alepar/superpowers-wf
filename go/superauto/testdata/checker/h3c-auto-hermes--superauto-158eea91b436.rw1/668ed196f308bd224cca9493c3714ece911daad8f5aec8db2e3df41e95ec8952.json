@@ -1,0 +1,57 @@
+{
+  "State": "super-design/CoverageUnion",
+  "Output": {
+    "valid": 2,
+    "findings": [
+      {
+        "type": "GAP",
+        "requirement": "R10",
+        "baselineRow": "B6",
+        "label": "h3c-ju3.14 is an empty duplicate of h3c-ju3.15",
+        "evidence": "h3c-ju3.14 and h3c-ju3.15 share the same title but h3c-ju3.14 has no description, owns line, or acceptance criteria \u2014 an empty shell left after round-1 fix created h3c-ju3.15.",
+        "proposedFix": "Delete h3c-ju3.14 from the tree. h3c-ju3.15 and h3c-ju3.16 are the sole seam contract and integration tasks."
+      },
+      {
+        "type": "UNOWNED-SEAM",
+        "requirement": "R34",
+        "baselineRow": "B1",
+        "label": "sync_output_available flag between h3c-ju3.3.6 (DEC 2026 probe) and h3c-ju3.2 (Blitter diff engine)",
+        "evidence": "h3c-ju3.3.6 writes sync_output_available; h3c-ju3.2 reads it to wrap output. No task's owns line names the exchange contract: flag name, type, default, thread safety, lifecycle.",
+        "proposedFix": "Add sync_output_available flag contract to an existing seam clause \u2014 extend h3c-ju3.15's owns line or add acceptance criteria to h3c-ju3.16 verifying correct flag sharing."
+      },
+      {
+        "type": "GAP",
+        "baselineRow": "B5",
+        "label": "Scene-level --ascii behavior inconsistent across scenes",
+        "evidence": "h3c-ju3.6 (crawl) and h3c-ju3.7 (starfield) have --ascii acceptance; h3c-ju3.8 (nebula), h3c-ju3.9 (planet), h3c-ju3.10 (credits) do not. Tree is inconsistent about where ASCII behaviour lives.",
+        "proposedFix": "Either (a) remove scene-specific --ascii lines from h3c-ju3.6/7 and rely on global AsciiBlitter, adding a note to h3c-ju3.2; or (b) add matching --ascii acceptance to h3c-ju3.8, h3c-ju3.9, h3c-ju3.10."
+      },
+      {
+        "type": "GAP",
+        "requirement": "R8",
+        "label": "make smoke referenced in acceptance but no task owns the Makefile",
+        "evidence": "h3c-ju3.12.1 acceptance references 'make smoke' but no task's owns line includes a Makefile or build-system configuration.",
+        "proposedFix": "Add Makefile ownership \u2014 either extend h3c-ju3 (root) owns to include 'Makefile with smoke, build, test targets' or create a sub-task under h3c-ju3.12."
+      },
+      {
+        "type": "GAP",
+        "baselineRow": "B5",
+        "label": "--no-sync smoke test still missing despite round 1 fix",
+        "evidence": "Round 1 finding 6 added --no-sync to h3c-ju3.11 owns and h3c-ju3.12 acceptance list, but h3c-ju3.12-design.md smoke script and h3c-ju3.12.1 acceptance criteria omit --no-sync. Flag is implemented but untested.",
+        "proposedFix": "Add --no-sync smoke test invocation to h3c-ju3.12-design.md smoke.sh and corresponding AC to h3c-ju3.12.1 acceptance criteria."
+      },
+      {
+        "type": "UNOWNED-SEAM",
+        "requirement": "R18",
+        "baselineRow": "B1",
+        "label": "h3c-ju3.15 (tcell boundary contract) missing deps on the parties it contracts",
+        "evidence": "h3c-ju3.15 contracts h3c-ju3.2 and h3c-ju3.3 but depends only on root epic, not on those parties. Contract can be approved before either interface is settled.",
+        "proposedFix": "Add h3c-ju3.2 and h3c-ju3.3 to h3c-ju3.15's deps so the contract is designed after both parties' interfaces are settled."
+      }
+    ],
+    "notes": "Both reviews valid (2/2). CoverageReview has 4 findings (2 GAP, 1 UNOWNED-SEAM, 1 GAP) plus 16 R-new requirement proposals (R46-R61). CoverageReview2 has 2 findings (1 GAP, 1 UNOWNED-SEAM). No duplicates across the two reviews. Precheck produced 0 findings. Total: 6 unique findings."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 473,
+  "Instance": "Design#1"
+}

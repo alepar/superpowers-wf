@@ -1,0 +1,121 @@
+{
+  "State": "super-design/Decompose",
+  "Output": {
+    "epic": {
+      "id": "lf2-eoe"
+    },
+    "epicId": "lf2-eoe",
+    "items": [
+      {
+        "title": "Seam contract: canvas.Canvas in-memory cell grid",
+        "parent": "lf2-eoe",
+        "description": "Create package internal/canvas: the in-memory cell grid every frame is drawn into (spec: \"Canvas (the in-memory screen)\" in docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md).\n\nowns: canvas.Canvas (Canvas{W,H,Cells}, Cell{Ch,FG,BG,Bold}, RGB with Set=false meaning terminal default, NewCanvas(w,h), Put, Text, CenterText, Sprite with space transparent, Fill, glyph-only String())\n\nKey abstraction entry (canvas.Canvas): new struct, the in-memory cell grid every frame is drawn into.\n- Owns: the W x H cells, the Cell/RGB value types (including unset = terminal default), clipping, and the glyph-only String() dump used by goldens.\n- Hides: bounds handling. Every helper clips silently, so no scene ever checks w/h against an index.\n- Must not: know about time, scenes, color modes or tcell. Color downsampling and mono belong to the presenter; layout belongs to the scenes.\n- Relationships: a leaf. film, player and screen depend on it; it depends on nothing in the project.\n- Lifecycle: film.Render creates a fresh one per frame; the player hands it to the presenter, and it is dropped after Present. Never shared across goroutines, never reused between frames.\n- Errors: none. Out-of-range writes are clipped, not reported.\n\nBottleneck bead: lands only the type, helpers and their own unit tests.\n\nFiles: internal/canvas/canvas.go, internal/canvas/canvas_test.go",
+        "blockedBy": []
+      },
+      {
+        "title": "Seam contract: film timeline table, Render and per-scene stubs",
+        "parent": "lf2-eoe",
+        "description": "Create package internal/film's skeleton: the timeline table, Duration, SceneAt, Render (with the below-80x24 card), one stub Draw function per scene in its own file, the shared film helpers and art, and the golden-test harness. Spec: \"Timeline and scene selection\", \"Resize and small terminals\", \"Testing\" in docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md.\n\nowns: film.Span / the timeline table (Span{Name,Start,End,Draw}, the six spans title 0:00-0:06, crawl 0:06-0:50, starfield 0:50-1:50, murk 1:50-3:00, lanternfall 3:00-4:20, close 4:20-5:00; Duration = last span End; SceneAt(t) with clamping; Render(t,w,h))\nowns: per-scene stub draw functions drawTitle, drawCrawl (crawl.go), drawStarfield (starfield.go), drawMurk (murk.go), drawLanternfall (lanternfall.go), drawClose (close.go), each with signature func(c *canvas.Canvas, local, length time.Duration); the scene beads replace their own file's body and never edit the table\nowns: shared film helpers (helpers.go: easing, fade-in/out brightness, scaled RGB, sprite placement by fraction of w,h) and shared art (sprites.go: original ASCII sprites for the Kettle, about 14x3, and a Hollow Fleet hunter with a mirrored facing-away variant)\nowns: golden harness (golden_test.go helper assertGolden(t, name, c) comparing c.String() to testdata/golden/\u003cname\u003e.txt, -update flag; .gitattributes with testdata/** -text)\nconsumes: canvas.Canvas\n\nKey abstraction entry (film.Span / the timeline table): new struct plus one package-level table, the registry of scenes.\n- Owns: the six contiguous spans (Name, Start, End, Draw closure); Duration as the last span's End; SceneAt(t) with its clamping; Render(t, w, h) which builds the canvas, applies the too-small card below 80x24, picks the span and calls its Draw with local time.\n- Hides: which scene is on screen when, and how film time becomes scene-local time. Callers see only Render and Duration.\n- Must not: hold mutable state, read the clock, or touch a terminal. Each Draw is a pure function of (canvas size, local time, length) over immutable package data.\n- Relationships: scenes are closures in the table, not an interface type. Scenes share film-internal helpers by plain function calls. film depends only on canvas.\n- Lifecycle: process-lifetime, read-only after package init. Safe to call from any goroutine.\n- Errors: none. Any t and any w,h (including 1x1) produce a valid canvas.\n\nBottleneck bead: stubs draw nothing (or the scene name centered); no scene content here.\n\nblocked-by lf2-eoe.1: consumes canvas.Canvas\n\nFiles: internal/film/timeline.go, internal/film/render.go, internal/film/helpers.go, internal/film/sprites.go, internal/film/{crawl,starfield,murk,lanternfall,close}.go (stubs; title stub may live in crawl.go), internal/film/timeline_test.go, internal/film/golden_test.go, .gitattributes",
+        "blockedBy": [
+          "Seam contract: canvas.Canvas in-memory cell grid"
+        ]
+      },
+      {
+        "title": "Scene: title card and perspective opening crawl",
+        "parent": "lf2-eoe",
+        "description": "Implement the title card (0:00-0:06) and the perspective story crawl (0:06-0:50), including the crawl perspective math. Spec: \"The opening crawl and its perspective math\" in docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md (formulas, crawl text, properties).\n\nowns: film crawl perspective math (exported pure functions z, d, k, b, source-line and source-column mapping, parameterized by h, w and local time; horizon yh=h/5, zFar=6, TW=min(60,w-8))\nowns: the original crawl text and the 5-row block-letter LANTERNFALL banner (\u003c=66 columns)\nconsumes: film timeline table (drawTitle/drawCrawl stubs, helpers, assertGolden); canvas.Canvas\n\nKey abstraction entry (film crawl perspective math): new set of exported pure functions in internal/film (z, d, k, b, source-line and source-column mapping), not a type.\n- Owns: the row-to-plane inverse mapping for the opening crawl, parameterized by h, w and local time.\n- Hides: horizon placement, zFar, scroll speed and lead; the crawl Draw composes them, and tests assert their properties directly.\n- Must not: draw. The crawl span's Draw is the only caller that writes cells.\n\nblocked-by lf2-eoe.2: consumes film timeline table (crawl.go stub, helpers, golden harness)\n\nFiles: internal/film/crawl.go, internal/film/crawlmath.go, internal/film/crawl_test.go, internal/film/testdata/golden/title-*.txt, crawl-*.txt",
+        "blockedBy": [
+          "Seam contract: film timeline table, Render and per-scene stubs"
+        ]
+      },
+      {
+        "title": "Scene: starfield with Kettle flyby and hunters",
+        "parent": "lf2-eoe",
+        "description": "Implement the starfield span (0:50-1:50): 300 seeded stars streaming from center outward in closed form, the Kettle flyby (enters left at local 8 s, exits right by 22 s, eased) and two Hollow Fleet hunters (enter 20 s and 23 s on offset rows, cold violet tint, gone by 38 s), then stars alone with a slow speed-up. Spec: \"Starfield and flyby\" in docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md.\n\nowns: the seeded star table (math/rand/v2 PCG, constant seed, generated once at init) and its closed-form projection\nconsumes: film timeline table (starfield.go stub, helpers, Kettle and hunter sprites, assertGolden); canvas.Canvas\n\nblocked-by lf2-eoe.2: consumes film timeline table (starfield.go stub, helpers, sprites, golden harness)\n\nFiles: internal/film/starfield.go, internal/film/starfield_test.go, internal/film/testdata/golden/starfield-*.txt",
+        "blockedBy": [
+          "Seam contract: film timeline table, Render and per-scene stubs"
+        ]
+      },
+      {
+        "title": "Scene: the Murk nebula chase with captions",
+        "parent": "lf2-eoe",
+        "description": "Implement the Murk span (1:50-3:00): deterministic two-octave hash value-noise nebula drifting with time, mapped to ' .:-=+*#' with teal/magenta tints and open lanes; the Kettle weaving on y=h/2+A*sin(wt); the near miss at local 26-32 s (a line of '=' one row above the Kettle, 0.25 s inverse-background flash, Kettle jinks down); and the six Ines/Tock captions on the bottom two rows from 34 s to 68 s, about 5 s each. Spec: \"The Murk\" in docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md (caption text is there).\n\nowns: value-noise function n(x,y,t) and the caption schedule\nconsumes: film timeline table (murk.go stub, helpers, Kettle sprite, assertGolden); canvas.Canvas\n\nblocked-by lf2-eoe.2: consumes film timeline table (murk.go stub, helpers, sprites, golden harness)\n\nFiles: internal/film/murk.go, internal/film/noise.go, internal/film/murk_test.go, internal/film/testdata/golden/murk-*.txt",
+        "blockedBy": [
+          "Seam contract: film timeline table, Render and per-scene stubs"
+        ]
+      },
+      {
+        "title": "Scene: Lanternfall, Pell docking and beam relight",
+        "parent": "lf2-eoe",
+        "description": "Implement the lanternfall span (3:00-4:20): shaded ASCII disc for Pell (radius min(h/2-2,w/6), left of center) with a tower and dark lamp; Kettle approach 0-25 s and docking at 25 s; seeded repair sparks 25-38 s; lamp lights at 40 s; beam wedge sweeps the whole screen 42-75 s with angle glyphs / - \\ and amber tint, sparse background stars brightening under it; two hunters appear at 44 s, flip to face away and exit right 50-62 s; caption 'The lantern of Pell burns again.' 66-78 s. Spec: \"Lanternfall\" in docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md.\n\nowns: Pell disc shading, beam wedge geometry, this scene's own sparse seeded background stars (does not reuse the starfield table)\nconsumes: film timeline table (lanternfall.go stub, helpers, Kettle and hunter sprites incl. facing-away variant, assertGolden); canvas.Canvas\n\nblocked-by lf2-eoe.2: consumes film timeline table (lanternfall.go stub, helpers, sprites, golden harness)\n\nFiles: internal/film/lanternfall.go, internal/film/lanternfall_test.go, internal/film/testdata/golden/lanternfall-*.txt",
+        "blockedBy": [
+          "Seam contract: film timeline table, Render and per-scene stubs"
+        ]
+      },
+      {
+        "title": "Scene: closing card and credits roll",
+        "parent": "lf2-eoe",
+        "description": "Implement the close span (4:20-5:00): closing card 'PELL STILL SHINES' with fades 0-10 s; credits roll upward at constant speed, centered, 10-38 s, listing LANTERNFALL / Ines Varro, salvage pilot / Tock, repair drone / The Kettle, freighter / The Hollow Fleet / The Keepers of Pell / Rendered live in your terminal; black 38-40 s. Spec: \"Close\" in docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md.\n\nconsumes: film timeline table (close.go stub, helpers, assertGolden); canvas.Canvas\n\nblocked-by lf2-eoe.2: consumes film timeline table (close.go stub, helpers, golden harness)\n\nFiles: internal/film/close.go, internal/film/close_test.go, internal/film/testdata/golden/close-*.txt",
+        "blockedBy": [
+          "Seam contract: film timeline table, Render and per-scene stubs"
+        ]
+      },
+      {
+        "title": "Player: Clock, Presenter and deadline loop",
+        "parent": "lf2-eoe",
+        "description": "Create package internal/player: the Clock and Presenter consumer-side interfaces, a real clock (time.Since a process-start time plus time.NewTimer), a fake clock for tests, and Run, the absolute-deadline 24 fps loop that computes t = now - start + seek, skips missed deadlines, presents the last frame at Duration-1ns and stops on quit. Spec: \"Timing and the player loop\" in docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md. player does not import film: Run takes a render func(t time.Duration, w, h int) *canvas.Canvas and the duration as arguments.\n\nowns: player.Clock (Now() time.Duration; SleepUntil(d time.Duration, quit \u003c-chan struct{}) bool), real and fake implementations\nowns: player.Presenter (Size() (w,h int); Present(*canvas.Canvas))\nowns: player.Run(clock, presenter, render, duration, seek, quit) returning whether it ended by film end or quit\nconsumes: canvas.Canvas\n\nKey abstraction entries:\nplayer.Clock: new consumer-side interface: monotonic now plus an interruptible sleep-until-deadline. Owns the source of elapsed time and the act of waiting. Hides whether time is real or fake; two implementations exist from day one. Must not compute film time or frame numbers. Lifecycle: created by main or the test; lives for one playback.\nplayer.Presenter: new consumer-side interface: current size, and show one canvas. Owns the output side of the loop as the loop sees it. Hides tcell, color mode and resize repaint; implementations are the tcell presenter in screen and fakes in tests. Must not decide what to draw or when; never calls film.\nplayer.Run: new function. Owns film time t, absolute 24 fps deadlines, skipping missed deadlines, the final frame at Duration-1ns, stopping on quit. Hides the scheduling policy; nothing else computes t or counts frames. Must not touch signals, keys or the terminal lifecycle; only observes the quit channel. Depends on Clock, Presenter, canvas and a render function. Errors: none returned; reports end reason.\n\nblocked-by lf2-eoe.1: consumes canvas.Canvas\n\nFiles: internal/player/clock.go, internal/player/run.go, internal/player/run_test.go",
+        "blockedBy": [
+          "Seam contract: canvas.Canvas in-memory cell grid"
+        ]
+      },
+      {
+        "title": "Screen: tcell Session, color mode, input and restore",
+        "parent": "lf2-eoe",
+        "description": "Create package internal/screen, the only importer of tcell: add github.com/gdamore/tcell/v2 to go.mod and raise the go directive to \u003e=1.23 (or what tcell requires); Session chooses the color mode once (mono if NO_COLOR non-empty or TERM is dumb/empty; TERM=dumb overridden to vt100, falling back to ansi if tcell refuses), creates and Inits the tcell screen, provides a sync.Once restore() over Fini, runs the event goroutine (q/Q/Esc/Ctrl-C request quit, EventResize calls Sync()), and implements Size()/Present(*canvas.Canvas) copying cells (default style in mono). Also the Quit close-once type. First task: verify tcell accepts the vt100 override and record whether it emits DEC 2026, in a code comment. Spec: \"Terminal library\", \"Color and monochrome\", \"Lifecycle, input and exit\" in docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md.\n\nowns: screen.Session (constructor, Size, Present, Restore, event goroutine)\nowns: Color mode enum (mono, color), matched only in the cell-to-style conversion\nowns: Quit (close-once quit channel with reason: key, or signal with which signal; Request(reason), Done() \u003c-chan struct{}, Reason())\nowns: go.mod tcell require and go directive\nconsumes: canvas.Canvas; Session satisfies player.Presenter structurally (Size() (int,int), Present(*canvas.Canvas)) without importing player\n\nKey abstraction entries:\nscreen.Session: new struct, the Adapter and lifecycle owner over tcell; the only importer of tcell. Owns choosing the color mode once at start, creating and Initing the tcell screen, the sync.Once restore(), the event goroutine, and the Presenter implementation. Hides tcell's API, terminfo quirks, color downsampling, and how resize reaches us per platform. Must not run the film loop, parse flags, or call os.Exit. Lifecycle: created by main after the TTY check; released by restore() from film end, quit, and main's panic recovery; event goroutine ends when Fini makes PollEvent return nil. Errors: creation or Init failure is returned to main.\nQuit: new small type, a close-once quit channel carrying the reason. Owns closing exactly once from either the key path or the signal path and recording why. Hides the double-close race. Must not restore the terminal or exit.\nColor mode: new closed enum (mono, color) matched in one place: the presenter's cell-to-style conversion. Fixed kinds; no interface.\n\nblocked-by lf2-eoe.1: consumes canvas.Canvas\n\nFiles: go.mod, go.sum, internal/screen/session.go, internal/screen/color.go, internal/screen/quit.go, internal/screen/*_test.go",
+        "blockedBy": [
+          "Seam contract: canvas.Canvas in-memory cell grid"
+        ]
+      },
+      {
+        "title": "CLI main: flags, seek, TTY check, signals and exit codes",
+        "parent": "lf2-eoe",
+        "description": "Write main.go: standard flag parsing for --seek mm:ss (m:ss or mm:ss, seconds 00-59, seek \u003c 5:00, else usage to stderr and exit 2) and --duration (prints film.Duration as 5:00 plus newline, exit 0, never touches the terminal); the TTY check via os.File.Stat() ModeCharDevice on stdin and stdout (else print 'lanternfall: not a terminal, nothing to play' to stderr, exit 0); create screen.Session and Quit; signal.Notify for SIGINT/SIGTERM/SIGHUP feeding Quit; deferred recover that runs restore() and re-panics; call player.Run(realClock, session, film.Render, film.Duration, seek, quit); restore and exit 0 for film end or key quit, 128+signal for a signal (130 for SIGINT). Spec: \"CLI\", \"Lifecycle, input and exit\" in docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md.\n\nowns: CLI surface (--seek parsing, --duration output, exit codes)\nconsumes: player.Run, player real Clock; screen.Session, Quit; film.Render, film.Duration\n\nblocked-by lf2-eoe.8: consumes player.Run and real Clock\nblocked-by lf2-eoe.9: consumes screen.Session and Quit\nblocked-by lf2-eoe.2: consumes film.Render and film.Duration\n\nFiles: main.go, main_test.go (seek parsing in a small parseSeek func)",
+        "blockedBy": [
+          "Seam contract: film timeline table, Render and per-scene stubs",
+          "Screen: tcell Session, color mode, input and restore",
+          "Player: Clock, Presenter and deadline loop"
+        ]
+      },
+      {
+        "title": "Configuration smoke: color, NO_COLOR, TERM=dumb, TERM empty; 80x24, 120x40, below 80x24",
+        "parent": "lf2-eoe",
+        "description": "Exercise every enumerated runtime configuration end to end in-process, early: a test in internal/screen (smoke_test.go) that for each color configuration (default color TERM=xterm-256color; NO_COLOR=1; TERM=dumb; TERM empty) builds a Session over a tcell SimulationScreen at each size (80x24, 120x40, and 60x20 below the minimum), resizes it mid-run, and presents film.Render frames at one time in each of the six spans. One invocation per configuration: go test ./internal/screen -run TestConfigSmoke/\u003cconfig\u003e/\u003csize\u003e. This is not the terminal readiness gate.\n\nconsumes: screen.Session, Color mode; film.Render\n\nblocked-by lf2-eoe.9: consumes screen.Session over SimulationScreen\nblocked-by lf2-eoe.2: consumes film.Render\n\nFiles: internal/screen/smoke_test.go",
+        "blockedBy": [
+          "Seam contract: film timeline table, Render and per-scene stubs",
+          "Screen: tcell Session, color mode, input and restore"
+        ]
+      },
+      {
+        "title": "Integration sweep: Lanternfall terminal film",
+        "parent": "lf2-eoe",
+        "description": "Final integration check across all leaves: go test ./... and go vet ./... pass on the merged tree; go build produces the lanternfall binary; lanternfall --duration prints 5:00; a manual or scripted run under a pty (e.g. script -q -c 'lanternfall --seek 4:50') ends on its own within the expected time and leaves the terminal restored; every golden frame is committed; no package other than internal/screen imports tcell; requirement baseline B1-B15 traced to code or tests.\n\nblocked-by lf2-eoe.1: consumes all leaves (integration sweep)\nblocked-by lf2-eoe.2: consumes all leaves (integration sweep)\nblocked-by lf2-eoe.3: consumes all leaves (integration sweep)\nblocked-by lf2-eoe.4: consumes all leaves (integration sweep)\nblocked-by lf2-eoe.5: consumes all leaves (integration sweep)\nblocked-by lf2-eoe.6: consumes all leaves (integration sweep)\nblocked-by lf2-eoe.7: consumes all leaves (integration sweep)\nblocked-by lf2-eoe.8: consumes all leaves (integration sweep)\nblocked-by lf2-eoe.9: consumes all leaves (integration sweep)\nblocked-by lf2-eoe.10: consumes all leaves (integration sweep)\nblocked-by lf2-eoe.11: consumes all leaves (integration sweep)\n\nFiles: none expected beyond fixes",
+        "blockedBy": [
+          "Configuration smoke: color, NO_COLOR, TERM=dumb, TERM empty; 80x24, 120x40, below 80x24",
+          "CLI main: flags, seek, TTY check, signals and exit codes",
+          "Scene: title card and perspective opening crawl",
+          "Scene: the Murk nebula chase with captions",
+          "Scene: closing card and credits roll",
+          "Scene: starfield with Kettle flyby and hunters",
+          "Screen: tcell Session, color mode, input and restore",
+          "Seam contract: canvas.Canvas in-memory cell grid",
+          "Scene: Lanternfall, Pell docking and beam relight",
+          "Seam contract: film timeline table, Render and per-scene stubs",
+          "Player: Clock, Presenter and deadline loop"
+        ]
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 69,
+  "Instance": "Design#1"
+}

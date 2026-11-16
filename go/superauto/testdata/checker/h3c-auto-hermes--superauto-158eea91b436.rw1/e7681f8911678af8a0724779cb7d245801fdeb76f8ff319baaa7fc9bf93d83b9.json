@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding claims the spec's terminal startup omits SetConsoleOutputCP(CP_UTF8), causing U+2584/U+2800 to render as '?' on Windows. This is not real for a Go program writing to a Windows console. **Go's runtime already handles this**: when it detects a console handle via GetConsoleMode (which the spec's isatty check already implicitly ensures), it routes output to WriteConsoleW, not WriteFile. The Go runtime source at src/runtime/os_windows.go documents: 'writeConsoleUTF16 is the dedicated windows calls that correctly prints to the console regardless of the current code page' (https://github.com/golang/go/blob/master/src/runtime/os_windows.go \u2014 confirmed by fetching the source; the comment 'correctly prints to the console regardless of the current code page' appears verbatim before the writeConsoleUTF16 function body). WriteConsoleW accepts UTF-16 directly and bypasses the output codepage entirely \u2014 codepage 437/850/1252 is irrelevant. The finding's premise that 'tcell.Screen.Init() internally calls SetConsoleOutputCP(CP_UTF8) on Windows' is also false: tcell's tscreen_win.go only opens a TTY handle, with no SetConsoleOutputCP call anywhere in the tcell codebase (confirmed from https://github.com/gdamore/tcell/blob/main/tscreen_win.go and a search of the repo for SetConsoleOutputCP/CP_UTF8 returned no hits). The spec already handles the actual Windows concern: Step 4 enables ENABLE_VIRTUAL_TERMINAL_PROCESSING (the real requirement for VT sequence processing), and Step 1 exits with notice when stdout is not a TTY. The --force-tty escape hatch is opt-in and the user accepts its limits. No stated requirement of the spec is contradicted \u2014 Unicode characters render correctly on the primary path thanks to Go's runtime."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 3139,
+  "Instance": "Design#1/DesignRoast#3/RoastJudges[f000000007]/RoastPanelSeats[reproduce]"
+}

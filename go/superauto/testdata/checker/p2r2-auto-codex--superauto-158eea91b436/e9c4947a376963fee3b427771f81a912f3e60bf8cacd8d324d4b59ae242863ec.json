@@ -1,0 +1,24 @@
+{
+  "State": "super-design/super-roast/RoastReporter",
+  "Output": {
+    "verdict": "clean",
+    "qualifiers": [
+      "low coverage"
+    ],
+    "confirmed": [],
+    "rejected": [
+      "Lifecycle and input; Session lifecycle and event handoff \u2014 The event-pump contract omits how shutdown releases a pump blocked handing an event to a player that has stopped receiving: previously rejected in iteration 1. Both seats rejected the assumed uncancellable channel send. The design requires stopping and joining the pump, forbids a blocked event goroutine after shutdown, and tests pump completion after playback returns. No current packet supplies materially changed evidence.",
+      "Lifecycle and input; Playback lifecycle; Timeline and scheduling \u2014 Quit and interrupt handling have no bounded response path while synchronous presentation is blocked: previously rejected in iteration 1. Both seats rejected the claimed response-time requirement. Finite presentation delays do not contradict a numerical quit-response bound because none is specified. Permanent terminal stalls explicitly limit restoration and exit guarantees. No current packet supplies materially changed evidence.",
+      "Opening and crawl projection, lines 104\u2013112; Risks and follow-on work, line 171 \u2014 The design commits to a bitmap perspective crawl without evidence that the complete premise is readable at 80x24 during its 42-second window: previously rejected in iteration 1. Both seats rejected treating the unbuilt prototype as a material design defect. The design permits font, wrapping and projection tuning and gates acceptance on complete normal-speed legibility review. No current packet supplies materially changed evidence."
+    ],
+    "nits": [],
+    "escalations": [],
+    "seatAgreement": "not available",
+    "delta": "0 new confirmed (0 Blocking) \u00b7 0 carried (0 Blocking) \u00b7 3 resolved \u00b7 0 regressed (0 Blocking) \u00b7 0 punch-listed (open)",
+    "notes": "Iteration 1 timing-budget finding at design lines 94\u201396, 164, 171 and 196: resolved. Iteration 1 partial-acquisition interruption finding at design lines 150\u2013152, 166, 216 and 220\u2013221: resolved. Iteration 1 post-render deadline-check finding at design lines 96, 164 and 196: resolved. These statuses follow the empty current packets and empty punch list. No current panel votes are available; the engine's low-coverage qualifier remains applicable. Prior rejections are retained without reconsideration.",
+    "profile": "Local user-invoked Go terminal entertainment application, currently a module and design/research documents; no specified network service, privileged operations or persistent user data, with defects primarily affecting playback and the invoking terminal."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 922,
+  "Instance": "Design#1/DesignRoast#2"
+}

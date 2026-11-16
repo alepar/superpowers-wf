@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "External facts verified at https://raw.githubusercontent.com/golang/go/go1.23.0/src/net/http/request.go: FormValue merges query and body ('2. query parameters (always)'), PostFormValue says 'URL query parameters are ignored', and ParseForm for a non-urlencoded Content-Type says 'the request Body is not read, and r.PostForm is initialized to a non-nil, empty value' (no error). So the mechanism is real. The demonstration breaks at the final step, which is a contradiction of a stated requirement. (1) Query-string token: the spec's CSRF scheme (spec 'CSRF' section) is a double-submit cookie with HttpOnly, SameSite=Strict cookie. Where the token arrives (query or body) gives an attacker nothing: they cannot read or set the victim's harbor_csrf cookie value, so the cookie/field comparison still fails for them. B16 only asks for 'a per-session or double-submit token'; no requirement says the field must come from the body. (2) Non-form Content-Type yielding 403 instead of 400: the spec says 'If either is missing or they differ, the response is the 403 error page'. A request with no parsed form has a missing field, so 403 is consistent with the spec; the 400 clause ('A body that fails to parse') covers a genuine parse error (malformed encoding, bad multipart), not an unrecognized media type, and the spec never promises 400 for wrong Content-Type. Ambiguity at most, no contradicted requirement. (3) Unnamed inputs: the idea text names the form fields (name, email, message) and the spec's Validate/Store use name, email, message and csrf; the exact HTML input names are derivable. At most a Nit-level implementation-detail omission (one could also note FormValue swallows the MaxBytes 413 error, but the spec specifies 413/400 outcomes, so an implementer must call ParseForm and check its error; that is implementation, not a spec gap against a stated requirement)."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 936,
+  "Instance": "Roast#1/RoastJudges[f18]/RoastPanelSeats[reproduce]"
+}

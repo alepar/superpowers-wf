@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Read the entire named spec and searched signal, interrupt, acquisition, initialization, rollback, partial setup, cleanup, cancellation and restoration references. B10 (line 61, matching line 43) requires clean restoration at any time. Line 150 installs the deferred cleanup and starts the event pump only after initialization; line 220 likewise defers cleanup after successful acquisition. Lines 150 and 216 do assign partial-setup rollback to Session, so ownership is present, but line 221 specifies rollback for initialization failure and no passage establishes interrupt capture before terminal mutations or routes an interrupt during acquisition through that rollback. Line 152 requires process-interrupt handling without specifying its startup ordering. The Clock cancellation contract (lines 199\u2013205) concerns playback waits, not Session acquisition. Line 166 tests initialization failure and Ctrl-C separately without the partial-acquisition interruption case. Thus this is a real gap in the startup protocol against the explicit at-any-time restoration requirement, not proof that a particular library fails. Specify interrupt subscription and acquisition rollback ordering, with an injected interruption after a partial terminal mutation. No external library premise is needed for this structural conclusion."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 667,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000005]/RoastPanelSeats[ground]"
+}

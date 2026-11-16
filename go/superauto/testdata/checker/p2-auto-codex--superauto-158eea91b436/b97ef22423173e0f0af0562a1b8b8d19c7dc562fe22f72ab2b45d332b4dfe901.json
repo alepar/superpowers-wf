@@ -1,0 +1,13 @@
+{
+  "State": "super-design/Fix",
+  "Output": {
+    "fixed": true,
+    "applied": [
+      "[Blocking] docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:110; Film clock lines 108\u2013116; requirements B2/B9 lines 53/60; Presenter errors line 277",
+      "[Blocking] docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:114; Monochrome and terminal modes line 192"
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1083,
+  "Instance": "Design#1"
+}

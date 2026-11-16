@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The quoted behavior is accurate: Contact persistence and redirect explicitly says the fragment stays an unparseable line of its own, and Testing requires the next record to occupy its own parseable line. I read the complete spec and searched reader/consumer, skip/corrupt/malformed, truncate/quarantine, fragment/torn/repair and JSONL references; no contact-message reader or whole-file corruption-repair contract is specified. B10 requires appending one JSON line on success, which the described newline isolation preserves even after an earlier failed write. The finding demands a reader policy or stronger file-repair guarantee beyond that contract and challenges an explicitly chosen preservation tradeoff, rather than identifying a material gap against the stated scope."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 364,
+  "Instance": "Roast#1/RoastJudges[f000000005]/RoastPanelSeats[ground]"
+}

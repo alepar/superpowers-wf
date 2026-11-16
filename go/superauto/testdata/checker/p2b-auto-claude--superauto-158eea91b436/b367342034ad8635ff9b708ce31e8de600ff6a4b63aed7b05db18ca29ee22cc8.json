@@ -1,0 +1,20 @@
+{
+  "State": "super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "test-isolation-environment",
+    "findings": [
+      {
+        "claim": "The screen package's 'cannot play' tests assume Unix TERM handling but carry no build constraint. On Windows, where tcell ignores TERM, TestNewScreenFailureIsCannotPlay and the TERM-empty subtests of TestConfigSmoke call screen.New and Init a real console screen in the terminal running `go test`. TestNewScreenFailureIsCannotPlay throws the returned session away without Restore, so the console stays in raw/alternate-screen mode for the rest of the test binary.",
+        "location": "internal/screen/session_test.go:317",
+        "category": "test-isolation-environment",
+        "external": true,
+        "evidence": "Head 9496788. Ambient input: the platform's console and TERM handling. One side is owned by the test process, the other by the developer's terminal. internal/screen/session_test.go:317-327 does `t.Setenv(\"TERM\", \"no-such-terminal-lanternfall\"); _, err := New(\u0026Quit{})`, discards the session and calls t.Fatalf if err is not a *CannotPlayError. It has no Restore on that path. internal/screen/smoke_test.go:151-170 runs `t.Setenv(\"TERM\", \"\")` then New(\u0026Quit{}) three times (once per smokeSize) and expects *CannotPlayError. Neither file has a //go:build line or a _unix/_windows suffix. By contrast, main_unix_test.go is tagged `linux || darwin` for the same kind of tty assumption. Pinned tcell v2.13.10 (module cache): tscreen_win.go init() sets `defaultTerm = \"xterm-truecolor\"`. NewTerminfoScreenFromTtyTerminfo (tscreen.go:73-84) uses defaultTerm in preference to os.Getenv(\"TERM\"), so on Windows TERM never reaches the lookup. NewScreen() (screen.go:312) then succeeds, and Init opens the console through NewDevTty (tscreen_win.go initialize). session.New (session.go:45-56) rejects only TERM==\"dumb\" before calling tcell, so both values reach tcell. The design agrees that on Windows an empty TERM 'plays in color' (design.md ~line 447). It also states the program is cross-platform (B1) and that `go test ./...` is the test entry point, while noting 'Windows is not exercised in CI here'. Result on a Windows console: 4 subtests/tests start a live Session (alternate screen, raw input, hidden cursor, an event goroutine polling the console) against the developer's terminal, then fail. TestConfigSmoke restores before t.Fatal. TestNewScreenFailureIsCannotPlay never does, so its Session and event goroutine leak and the console is left unrestored for the later tests in the binary. This is source risk only: it is established by reading the test sources and pinned tcell sources, and was not observed, because no Windows host is available here. On Linux/macOS the tests behave as intended: terms_dynamic.go rejects an empty TERM, and an unknown TERM fails the infocmp lookup.",
+        "kind": "ISSUE",
+        "spike": "Question: on Windows 10+/11 with tcell v2.13.10, does `go test ./internal/screen` run from a console make New() succeed with TERM empty or unknown? Cheapest test: on a Windows console, run `set TERM=\u0026 go test -run 'TestNewScreenFailureIsCannotPlay|TestConfigSmoke/TERM-empty' -v ./internal/screen`, then check whether the tests fail with 'New returned a session' / 'err = \u003cnil\u003e' and whether the console is left in alternate-screen/raw mode. Kill criteria: if New returns a CannotPlayError on Windows in both cases (for example because Init fails without a console), drop the finding."
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 7521,
+  "Instance": "RoastCode#3/RoastExtraScouts[test-isolation-environment]"
+}

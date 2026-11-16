@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Read the whole specified spec. The external mechanism is correct: fetched https://invisible-island.net/xterm/ctlseqs/ctlseqs.html, which says SGR 39: \"Set foreground color to default\" and SGR 49: \"Set background color to default\". The proposed reproduction is an explicitly red cell followed by an INHERIT-foreground cell, emitted by integration step 7. A no-op for the second foreground would preserve red and violate the Cell/Color requirement that INHERIT cells \"should take the terminal default\". However, the demonstration breaks at treating an unconditional no-op as a conforming implementation: that requirement already excludes preserving explicit red. The spec also defines separate fg/bg fields and expressly assigns SGR emission to ColorMode, outside Buffer ownership. Its parenthetical \"no-op / reset SGR in SGR delta mode\" is terse about the encoding optimization, but does not erase the terminal-default semantics. The seam is unambiguous about the required result; an encoder can always emit the corresponding default selector independently per INHERIT channel without needing prior-state arguments, or suppress redundant selectors internally. No specific state-tracking algorithm is required by this rendering-contract/data-structure scope. Therefore the failure needs an encoder that disregards the existing color-intent contract, rather than demonstrating a material missing contract in this spec."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 548,
+  "Instance": "Roast#1/RoastJudges[f000000011]/RoastPanelSeats[reproduce]"
+}

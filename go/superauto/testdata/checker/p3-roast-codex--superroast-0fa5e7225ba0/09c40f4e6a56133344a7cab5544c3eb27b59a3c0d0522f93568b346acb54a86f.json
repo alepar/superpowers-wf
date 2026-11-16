@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The whole spec was checked, including searches for timeout, deadline, context, cancellation, proxy, limits and scope exclusions. Configuration and startup specifies only http.Server{ReadHeaderTimeout: 10s} (line 147); Contact form validation specifies MaxBytesReader(64 KiB) followed by ParseForm before CSRF (lines 285-287). No body deadline or equivalent mechanism appears. Go 1.22.12 documentation fetched at https://pkg.go.dev/net/http@go1.22.12#Server states: \u2018The connection\u2019s read deadline is reset after reading the headers\u2019; for ReadTimeout: \u2018A zero or negative value means there will be no timeout.\u2019 The same fetched documentation at #Request.ParseForm confirms that URL-encoded POST bodies are read during parsing. Therefore a POST with Content-Type application/x-www-form-urlencoded, Content-Length: 100 and only one supplied body byte can leave parsing waiting without reaching the byte limit or CSRF verification. Each such connection retains server resources until the peer closes; repeating this threatens availability of the single binary serving all pages. The explicit exclusion of rate limiting does not supply or explicitly accept unbounded individual request duration. A finite server read timeout or handler body-read deadline is a small, material missing bound, rather than a demand for large-scale deployment machinery."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 304,
+  "Instance": "Roast#1/RoastJudges[f000000001]/RoastPanelSeats[ground]"
+}

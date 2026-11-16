@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "RoastSeatJudge#1",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Spec lines 300-306 place NO_COLOR at step 6 in a first-match-wins cascade: (1) --color flag, (2) COLORTERM, (3) TERM-direct, (4) TERM-256color, (5) Default 16, (6) NO_COLOR. The bead spec h3c-ju3.3-design.md (line 52) confirms \"returning the first match\".\n\nVerified external facts:\n1. no-color.org (https://no-color.org/): \"Command-line software which adds ANSI color to its output by default should check for a NO_COLOR environment variable that, when present and not an empty string, prevents the addition of ANSI color.\" FAQ: only CLI args and config files should override NO_COLOR, not other env vars.\n2. terminfo.dev color-detection (https://terminfo.dev/fundamentals/color-detection): NO_COLOR is priority 2 (below explicit flags), COLORTERM is priority 5 \u2014 NO_COLOR should be checked BEFORE COLORTERM.\n3. tcell v3 (github.com/gdamore/tcell tscreen.go): checks NO_COLOR as a post-cascade override after COLORTERM/TERM detection, not as a cascade step.\n\nRefutation checks:\n(a) Present under another name?: NO \u2014 NO_COLOR only appears at B4 and step 6. No alternative mechanism.\n(b) Within stated contract?: NO \u2014 bead spec only documents --color flag overriding NO_COLOR, not COLORTERM/TERM. Not a documented tradeoff.\n(c) Out of scope?: NO \u2014 requirement B4 explicitly requires NO_COCOL support.\n(d) Immaterial?: NO \u2014 COLORTERM=truecolor is set by virtually every modern terminal emulator, so NO_COLOR=1 produces color output, violating B4."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 3214,
+  "Instance": "Design#1/DesignRoast#3/RoastJudges[f000000005]/RoastPanelRefute[refute]"
+}

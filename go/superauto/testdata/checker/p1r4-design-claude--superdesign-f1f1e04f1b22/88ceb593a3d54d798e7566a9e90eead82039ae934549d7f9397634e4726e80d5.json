@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Internal premises hold: spec section 'Contact persistence and redirect' says a write failure is 'logged and rendered as the 500 page', Append uses one Write, and nothing in the spec re-renders the form or logs the message body on store failure. But the finding is not material against the stated requirements and scope. The human request specifies 500 only for panics and says nothing about store-failure UX; the spec makes an explicit choice (Append error -\u003e logged -\u003e 500 via renderError) and the requirement baseline has no durability, no-data-loss or retry requirement. Out of scope lists rate limiting, email delivery etc., and the site is a small fictional bookshop with a mutex-serialised append-only file. Re-rendering the form on an infrastructure fault (disk full/permissions) is an optional UX nicety, not a gap against the contract. The torn-line/ENOSPC concern is a real but remote edge case (Go's os.File.Write returns an error on short write, so the failure is surfaced, not silent) and is an implementation hardening detail, not a design flaw; the spec's own framing does not promise recovery from a full disk."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1200,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000023]/RoastPanelSeats[ground]"
+}

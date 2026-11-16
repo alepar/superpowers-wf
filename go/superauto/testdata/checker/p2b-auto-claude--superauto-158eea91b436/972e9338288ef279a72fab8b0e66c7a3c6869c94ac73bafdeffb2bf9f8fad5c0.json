@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Refuted on (a) and (d). The spec (Far cutoff, Fade, lines 269-282) does define the fade: it is spatial, b(y)=clamp((zFar-z(y))/(zFar-1),0,1), and each line dims to 0 as it recedes to zFar; the last line (N-1) reaches zFar exactly at local 42 s, so the text has faded out line by line and the canvas is black from 42 s to the span end at 44 s. The sentence 'from 42 s to 44 s the crawl fades to black' is loosely worded (the fade already completed by 42 s and 42-44 s is held black), and the test bullet 'brightness falls to 0' is satisfied trivially (all cells blank/0). That is wording imprecision, not a missing mechanism: no implementer needs a time fade, the B4 'fade as they go' requirement is covered by the b(y) properties tested (b=1 at bottom, non-increasing, 0 for z\u003e=zFar), and the observable outcome (text dims then screen black through 44 s) is fully determined. At most a documentation nit; no outcome the requirements care about is affected."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4883,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000005]/RoastPanelRefute[refute]"
+}

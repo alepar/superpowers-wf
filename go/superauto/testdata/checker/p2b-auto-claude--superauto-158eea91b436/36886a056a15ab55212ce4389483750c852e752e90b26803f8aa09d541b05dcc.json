@@ -1,0 +1,528 @@
+{
+  "State": "super-design/super-roast/RoastDedupe",
+  "Output": {
+    "groups": [
+      {
+        "ids": [
+          37,
+          50,
+          79,
+          51
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 1,
+        "mergedClaim": "With the specified crawl constants (scroll speed tied to the zFar cutoff) the story text passes through the legible near band in a few seconds and spends most of the 44 s crawl compressed into illegible far rows, so the B4 narrative is effectively unreadable at 80x24 and the mid-crawl readability test cannot hold."
+      },
+      {
+        "ids": [
+          1,
+          26,
+          39,
+          54,
+          82,
+          108
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 2,
+        "mergedClaim": "Overriding TERM=dumb (or empty) to vt100 sends cursor-addressing escapes to a terminal that declared it cannot interpret them, producing escape-code garbage rather than B12's monochrome degradation."
+      },
+      {
+        "ids": [
+          2,
+          40,
+          55,
+          83,
+          115
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 3,
+        "mergedClaim": "The forced vt100 terminfo entry lacks alternate-screen and cursor hide/show capabilities, so on the dumb/empty-TERM path the film draws over the primary screen and B11's terminal restore cannot be met."
+      },
+      {
+        "ids": [
+          0,
+          27,
+          53,
+          85,
+          107
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 4,
+        "mergedClaim": "Treating an empty TERM as mono and overriding it to vt100 forces every native Windows console (where TERM is normally unset) into monochrome and may route tcell away from its color-capable console backend."
+      },
+      {
+        "ids": [
+          3,
+          42,
+          59,
+          106
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 5,
+        "mergedClaim": "The os.ModeCharDevice TTY check also passes for /dev/null (and NUL), so null-redirected runs (cron, CI) skip the friendly 'not a terminal' exit-0 path and fail in tcell Init instead."
+      },
+      {
+        "ids": [
+          7,
+          23,
+          58,
+          95,
+          113
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 6,
+        "mergedClaim": "A blocked or slow terminal write inside Present stalls the player loop with no bound, so neither q/Ctrl-C/signals nor the 5:00 deadline can take effect because only the loop observes the quit channel."
+      },
+      {
+        "ids": [
+          6,
+          24,
+          25,
+          57,
+          99
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 7,
+        "mergedClaim": "The event-goroutine panic path has no defined mechanism for forwarding the panic to main, and it runs restore() (tcell Fini) while the main loop keeps calling Present/Show on the finalized screen."
+      },
+      {
+        "ids": [
+          5,
+          31
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 8,
+        "mergedClaim": "signal.Notify is registered only after tcell Init, leaving a startup window in which SIGINT/SIGTERM/SIGHUP kills the process with default disposition and leaves the terminal in raw mode on the alternate screen."
+      },
+      {
+        "ids": [
+          97,
+          112
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 9,
+        "mergedClaim": "The event goroutine calls screen.Sync() on resize while the player goroutine is in SetContent/Show on the same tcell screen, with no serialization and no verified concurrency guarantee, so frames can tear."
+      },
+      {
+        "ids": [
+          11,
+          30,
+          43,
+          60,
+          81,
+          110
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 10,
+        "mergedClaim": "The design assumes a dark terminal background: cells default to terminal-default BG and no scene fills black, so fades from/to black and the closing 'black' render wrong or inverted on light-themed terminals."
+      },
+      {
+        "ids": [
+          10,
+          38,
+          78
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 11,
+        "mergedClaim": "The asserted property 'at 80x24 the bottom four rows show full-width readable text' is unachievable under the stated math: only the bottom row has k=1 and nearest-neighbor sampling drops characters on the rows above."
+      },
+      {
+        "ids": [
+          47,
+          52
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 12,
+        "mergedClaim": "With stars spawned uniformly over [-1,1]^2 and depth capped at z=1, stars appear all over the frame rather than streaming from the center outward as B5 requires."
+      },
+      {
+        "ids": [
+          28,
+          41,
+          56,
+          103
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 13,
+        "mergedClaim": "Golden frames and determinism claims assume bit-identical float64 results, but Go permits FMA fusion on arm64 and others, so floor/threshold decisions can differ by a cell across architectures and break goldens."
+      },
+      {
+        "ids": [
+          84
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 14
+      },
+      {
+        "ids": [
+          17,
+          48
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 15,
+        "mergedClaim": "A TERM value that is neither dumb nor empty but missing from tcell's terminfo makes screen creation fail and the program exit non-zero, with no fallback despite the goal of playing in any 80x24 terminal."
+      },
+      {
+        "ids": [
+          109
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 16
+      },
+      {
+        "ids": [
+          49
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 17
+      },
+      {
+        "ids": [
+          16,
+          62,
+          86,
+          111
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 18,
+        "mergedClaim": "Continuous RGB fades and tints rely on tcell's nearest-color downsampling; on 8/16-color terminals the ramps collapse to one or two steps or wrong hues, and no test or design covers this supported path."
+      },
+      {
+        "ids": [
+          12,
+          44,
+          61,
+          91,
+          120
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 19,
+        "mergedClaim": "The near-miss 'inverse background' flash is not representable in Cell (no reverse attribute) and is lost entirely in mono, where default-style output also drops bold and leaves the '=' shot line indistinguishable from nebula glyphs, undercutting B12 legibility."
+      },
+      {
+        "ids": [
+          29,
+          101,
+          116
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 20,
+        "mergedClaim": "Job-control suspension (Ctrl-Z/SIGTSTP/SIGSTOP then SIGCONT) is unhandled: the terminal stays in raw mode on the alternate screen while stopped, nothing re-establishes it on resume, and the wall-clock film jumps ahead."
+      },
+      {
+        "ids": [
+          64,
+          92,
+          96,
+          114
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 21,
+        "mergedClaim": "There is no output-bandwidth budget for full-screen-churn scenes (nebula, starfield, beam) and synchronized output is left optional, so on large terminals or over SSH playback risks tearing and a collapsed frame rate."
+      },
+      {
+        "ids": [
+          19
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 22
+      },
+      {
+        "ids": [
+          20
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 23
+      },
+      {
+        "ids": [
+          14,
+          65,
+          87
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 24,
+        "mergedClaim": "Pell's disc uses a single radius min(h/2-2, w/6) with no cell aspect correction, so it renders as a tall ellipse on ~2:1 cells."
+      },
+      {
+        "ids": [
+          33,
+          119
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 25,
+        "mergedClaim": "The canvas is sized from Size() before Render but presented onto a screen that may have resized since; the spec does not say whether a mismatched canvas is clipped, padded or cleared, so stale or cut-off cells can appear."
+      },
+      {
+        "ids": [
+          45
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 26
+      },
+      {
+        "ids": [
+          36,
+          117
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 27,
+        "mergedClaim": "On SIGHUP the tty is usually gone, yet restore() (tcell Fini) writes to it; those writes can fail or block, delaying or preventing the documented 128+signal exit."
+      },
+      {
+        "ids": [
+          100
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 28
+      },
+      {
+        "ids": [
+          105
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 29
+      },
+      {
+        "ids": [
+          32,
+          98
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 30,
+        "mergedClaim": "Calling the full-repaint Sync() on every EventResize means a drag-resize burst triggers many full-screen repaints on top of the 24 fps Show, slowing or flickering the film."
+      },
+      {
+        "ids": [
+          9
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 31
+      },
+      {
+        "ids": [
+          80
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 32
+      },
+      {
+        "ids": [
+          22,
+          118
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 33,
+        "mergedClaim": "The too-small card message is ~43+ characters and merely clipped, so on narrow terminals it is truncated and the required size is unreadable; one-dimension-short behavior is also unspecified."
+      },
+      {
+        "ids": [
+          15,
+          89
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 34,
+        "mergedClaim": "The Lanternfall scene says 'the stars behind it brighten' but never defines a star layer for that scene."
+      },
+      {
+        "ids": [
+          46
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 35
+      },
+      {
+        "ids": [
+          90
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 36
+      },
+      {
+        "ids": [
+          13
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 37
+      },
+      {
+        "ids": [
+          94
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 38
+      },
+      {
+        "ids": [
+          88
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 39
+      },
+      {
+        "ids": [
+          8
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 40
+      },
+      {
+        "ids": [
+          121
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 41
+      },
+      {
+        "ids": [
+          63
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 42
+      },
+      {
+        "ids": [
+          4
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 43
+      },
+      {
+        "ids": [
+          35
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 44
+      },
+      {
+        "ids": [
+          21
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 45
+      },
+      {
+        "ids": [
+          18
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 46
+      },
+      {
+        "ids": [
+          102
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 47
+      },
+      {
+        "ids": [
+          34
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 48
+      },
+      {
+        "ids": [
+          93
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 49
+      },
+      {
+        "ids": [
+          71
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 50
+      },
+      {
+        "ids": [
+          72
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 51
+      },
+      {
+        "ids": [
+          70
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 52
+      },
+      {
+        "ids": [
+          76
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 53
+      },
+      {
+        "ids": [
+          66
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 54
+      },
+      {
+        "ids": [
+          67
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 55
+      },
+      {
+        "ids": [
+          77
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 56
+      },
+      {
+        "ids": [
+          69
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 57
+      },
+      {
+        "ids": [
+          73
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 58
+      },
+      {
+        "ids": [
+          75
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 59
+      },
+      {
+        "ids": [
+          74
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 60
+      },
+      {
+        "ids": [
+          68
+        ],
+        "suggestedSeverity": "FYI",
+        "rank": 61
+      },
+      {
+        "ids": [
+          104
+        ],
+        "suggestedSeverity": "FYI",
+        "rank": 62
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 428,
+  "Instance": "Design#1/DesignRoast#1"
+}

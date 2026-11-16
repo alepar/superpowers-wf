@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Internal premises hold: the spec (Resize section line ~418, Lifecycle step 5, screen.Session ownership) has the event goroutine call Sync() while the player goroutine does Size/SetContent*/Show, and states no explicit concurrency contract; the presenter test only checks a sequential Present after a size change. External premise grounded by fetching https://raw.githubusercontent.com/gdamore/tcell/v2.9.0/tscreen.go: Show() and Sync() both take t.Lock(), call t.resize(), then draw(); Size() also locks. So each call is serialised and the finding itself concedes no data race or crash. The residual effect is that a Sync can repaint a half-copied back buffer, or one frame laid out for the old size, for at most one frame period; the next Render reads the new size and the next Show redraws the full frame, so it self-heals. B10 requires only that a resize 'doesn't crash or garble' and re-lays out the scene; a one-frame transient during a resize drag is not a persistent garble, and the spec already accepts per-frame size reads ('w,h = presenter.Size() this frame') and the full-repaint-on-resize design. Demanding atomic Present-vs-Sync or an additional concurrency proof is a stricter standard than the spec's stated requirement. At most a nit-level documentation gap (a one-line contract sentence); not material."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6631,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000012]/RoastPanelSeats[ground]"
+}

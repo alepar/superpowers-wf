@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The dependency and consequence are clear: Opening and crawl projection assigns the actual premise to a bitmap strip during 8\u201350 seconds, and an unreadable premise would violate its explicit prohibition on a crawl whose premise never becomes readable, together with B3 and the minimum-size baseline B2. However, the reproduction stops before establishing a material unsupported commitment. That section explicitly leaves wrapping and projection scale adjustable to keep the lower band legible at 80x24, requires inspection of representative minimum-size frames, and rejects equation tests alone. Acceptance and verification additionally requires a complete normal-speed playback review for legibility; Risks and follow-on work explicitly requires tuning font, wrapping and projection together within 42 seconds. The finding supplies no calculation, example frame or other constraint showing that these allowed adjustments cannot satisfy the requirement. Absence of an already completed prototype is real, but the spec makes successful visual validation an implementation acceptance gate rather than assuming geometry tests establish readability. Calling the acknowledged tuning risk an unverified design defect would require an additional premise that feasibility must already be demonstrated before implementation; the spec states no such requirement."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 647,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000004]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises hold. main.go:156-163 at head dba8af5: Notify(SIGINT,SIGTERM,SIGHUP) with cap-1 buffer; forwarder goroutine reads one signal, calls quit.Request, exits; signal.Stop is only deferred to run return, so later signals are swallowed. internal/player/run.go checks quit only before Present and in SleepUntil; Present ends in tcell Show(), a synchronous tty write. External premise grounded: fetched https://raw.githubusercontent.com/gdamore/tcell/v2.13.10/tty_unix.go - devTty.Write is `return tty.f.Write(b)`, with SetReadDeadline used in Start/Drain/Stop but never SetWriteDeadline, so no write deadline. The design spec (lines ~457-459) designs trap-and-cooperative-quit with no second-signal escalation (searched; none). Materiality is low: trigger requires a stalled pty consumer (and a dropped ssh session usually yields EIO/hangup on the pty, unblocking the write); SIGKILL remains; session is an interactive CLI of at most 5 min. Fix is a one-liner (signal.Stop/Reset in the forwarder after the first signal). Not pre-existing (main.go new in this change)."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 2998,
+  "Instance": "RoastCode#1/RoastJudges[f000000002]/RoastPanelSeats[ground]"
+}

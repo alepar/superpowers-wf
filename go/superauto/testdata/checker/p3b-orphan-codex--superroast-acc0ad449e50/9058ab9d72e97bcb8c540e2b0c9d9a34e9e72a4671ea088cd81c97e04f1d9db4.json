@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The complete spec explicitly orders diff against front_buffer (step 6), swap buffers (step 8), then output.flush(byte_buf) (step 9). Thus, conditional on an incomplete flush followed by continued playback, a cell changing A to B enters front_buffer as B even when the terminal remains A; a subsequent frame also rendering B produces no diff for that cell. Searching the entire spec for flush, fail/error, partial, retry, rollback, invalidation, repaint/recovery, termination/abort/exit, swap and baseline finds no output-success contract, flush-result handling, retry, baseline invalidation, or termination rule. The never-fails policy applies explicitly to RenderFn only. Scene-cut clearing is triggered by Scene.Name changes and supplies no flush-failure recovery. This is a material omission in the prescribed player/buffer integration contract: either successful completion before committing the baseline, a recovery rule, or an explicit termination contract is needed. This judgment is structural and conditional, and makes no claim about a particular external Output implementation."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 596,
+  "Instance": "Roast#1/RoastJudges[f000000014]/RoastPanelSeats[ground]"
+}

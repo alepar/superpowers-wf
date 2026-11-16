@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Spec section 'Markdown converter' (design.md ~lines 169-177) states the order literally: 'Inline, applied after HTML-escaping the text: [text](url) becomes a link ... The URL is attribute-escaped.' Walk-through: (1) author writes [tickets](https://x.example/t?a=1\u0026b=2) in an event body (B5 requires links to render); (2) the text is HTML-escaped first, so \u0026 becomes \u0026amp; and the link rule captures https://x.example/t?a=1\u0026amp;b=2; (3) the scheme allowlist passes; (4) the captured URL is attribute-escaped again, giving href=\"...a=1\u0026amp;amp;b=2\"; (5) the browser decodes the attribute to a literal '\u0026amp;b=2', so the query string is wrong and the link is broken. Quotes behave the same (\u0026quot; becomes \u0026amp;quot;). The spec never says to extract links before escaping or to unescape the URL before re-escaping. Its Testing section (~line 305) lists only 'each supported construct plus escaping and the rejected javascript: link', so no test with \u0026 in a URL would catch it. This contradicts B5 (links rendered correctly) for any URL with a query string. It is limited in scope (author-controlled files, XSS safety preserved, an implementer would probably notice), hence Should-fix, not Blocking. Internal/structural claim, no external research needed."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 922,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000001]/RoastPanelSeats[reproduce]"
+}

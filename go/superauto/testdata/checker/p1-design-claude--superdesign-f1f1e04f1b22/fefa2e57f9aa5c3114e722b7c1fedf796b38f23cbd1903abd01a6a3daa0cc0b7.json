@@ -1,0 +1,107 @@
+{
+  "State": "super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "domain:web-security",
+    "findings": [
+      {
+        "claim": "The chosen CSRF scheme is the naive (unsigned) double-submit cookie, which OWASP documents for reference only and says can be bypassed by anyone able to write a cookie on the target domain. The design also deliberately runs on plain HTTP without Secure, so a network attacker can inject a matching harbor_csrf cookie through any HTTP response.",
+        "location": "CSRF section: \"Chosen: a double-submit cookie... The cookie is not marked Secure, because the target is plain-HTTP :8080... We considered an HMAC-signed per-session token... for no gain in this setting.\"",
+        "category": "domain:web-security",
+        "external": true,
+        "evidence": "OWASP CSRF Cheat Sheet (https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html): the naive pattern is \"documented for reference only\"; for new code, \"use the Signed Double-Submit Cookie pattern\"; naive is \"bypassable by an attacker who can write cookies on the target domain\". The spec dismisses the signed variant as \"no gain in this setting\". But the setting it picks (plain HTTP, no Secure, no __Host- prefix, which needs Secure) is exactly the one where cookie writing by an on-path or sibling-subdomain attacker is easiest. Cookie injection is how an attacker plants the value. GET /contact accepting and reusing any well-formed attacker-planted cookie is a separate gap, covered below.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "GET /contact reuses any existing well-formed harbor_csrf cookie instead of always minting a server-issued value, so a planted (fixated) token is accepted and echoed into the form, and the server has no way to tell its own tokens from attacker-chosen ones.",
+        "location": "CSRF section: \"GET /contact reuses the harbor_csrf cookie when it holds a well-formed token, meaning 43 base64url characters.\"",
+        "category": "domain:web-security",
+        "external": false,
+        "evidence": "The only validity check is the format (43 base64url chars). There is no MAC and no server state, so any 43-char string the attacker sets is a valid token. With naive double-submit, an attacker who knows the cookie value can forge the matching hidden field in a cross-site POST. The cookie's SameSite=Strict governs whether the browser sends the cookie, not who set it.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The design adds no Origin or Sec-Fetch-Site check on POST /contact, even though the toolchain it targets (go1.26) ships net/http.CrossOriginProtection, a standard-library Fetch-Metadata/Origin CSRF defense that would satisfy B1 and close the cookie-injection hole of naive double-submit.",
+        "location": "CSRF section (absent); Problem description: \"toolchain go1.26 installed\"; go.mod \"go 1.22\"",
+        "category": "domain:web-security",
+        "external": true,
+        "evidence": "https://pkg.go.dev/net/http#CrossOriginProtection: added in Go 1.25.0; it \"implements protections against Cross-Site Request Forgery (CSRF) by rejecting non-safe cross-origin browser requests\", using Sec-Fetch-Site with an Origin-vs-Host fallback. OWASP recommends Fetch Metadata plus Origin verification as a defense layer. The spec never considers it. Using it would likely mean raising the go directive from 1.22 to at least 1.25 (my assumption, not verified).",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The link-scheme allow-list does not say how a scheme is detected (case folding, stripping of leading whitespace and control characters, tab/newline inside the scheme), so a check that looks fine on paper can let `JavaScript:`, ` javascript:` or `java\\tscript:` through. html/template will not re-check the URL, because Body is already template.HTML.",
+        "location": "Markdown subset: \"Link URLs are allowed when they are http:, https:, mailto:, start with / or #, or are relative without a scheme. Any other scheme (for example javascript:) renders the link text alone\"; \"This is the only place in the code that marks content as trusted\"",
+        "category": "domain:web-security",
+        "external": true,
+        "evidence": "The WHATWG URL Standard (https://url.spec.whatwg.org/#concept-basic-url-parser) strips leading and trailing C0 control-or-space, removes ASCII tab and newline anywhere in the input, and lowercases the scheme. So browsers run `\\tjava\\nscript:alert(1)` and `JAVASCRIPT:alert(1)` as javascript: URLs. Which URLs count as \"relative without a scheme\" is left undefined. A naive test such as \"no prefix matches a disallowed scheme\" or \"contains no ':' before '/'\" depends on how the input is normalized first. The spec's tests list only \"a javascript: link that renders as text\", with no case or whitespace variants. Because the output is template.HTML, html/template's own URL filtering (which would replace unsafe URLs with #ZgotmplZ) never runs.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The spec escapes the whole source with html.EscapeString before inline parsing, then \"attribute-escapes\" the URL again, which double-escapes `\u0026` in hrefs. It also leaves undefined whether emphasis processing can insert tags inside a link URL, which would put markup inside an href attribute value.",
+        "location": "Markdown subset: \"Inline syntax is processed after HTML-escaping the text with html.EscapeString... The URL is attribute-escaped.\"; \"Emphasis spans do not nest across link boundaries.\"",
+        "category": "domain:web-security",
+        "external": false,
+        "evidence": "If the URL is taken from already-escaped text and escaped again, `?a=1\u0026b=2` becomes `\u0026amp;amp;` (broken links). If the implementer avoids that by not escaping a second time, the correctness of the attribute rests entirely on the first escape and on the scheme check running against the right form of the string (escaped or raw). The spec does not say which form the allow-list sees. Running the check on escaped text versus decoded text gives different results for entity-encoded payloads. \"Do not nest across link boundaries\" does not say that the URL part (as opposed to the link text) is excluded from `*`/`_` substitution. `[x](http://a/_b_)` could emit `\u003cem\u003e` inside href, and nothing in the escaping description prevents it.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Protocol-relative URLs such as `//evil.example/` pass the allow-list because they \"start with /\", so the converter's \"safe link\" rule allows off-site links even though it describes them as local.",
+        "location": "Markdown subset: \"Link URLs are allowed when they are ... start with / or #\"",
+        "category": "domain:web-security",
+        "external": true,
+        "evidence": "Per the WHATWG URL Standard, an input starting with `//` is a scheme-relative URL that resolves to another host. Browsers also treat `/\\evil.example` as `//evil.example`, because backslash counts as a path separator for special schemes. This is not script execution, but the rule's apparent intent (\"start with /\" = same-site path) is wrong, and the tests do not cover it.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The access log writes r.URL.Path, which Go has already percent-decoded, without escaping it, so a request for `/x%0aGET%20/admin%20200%201ms` writes a forged second log line (log injection, CWE-117).",
+        "location": "Middleware \u00a71 accessLog: \"The path is r.URL.Path without the query\"; format `\u003cMETHOD\u003e \u003cpath\u003e \u003cstatus\u003e \u003cduration\u003e`",
+        "category": "domain:web-security",
+        "external": true,
+        "evidence": "net/url docs (https://pkg.go.dev/net/url#URL): Path is the \"path (relative paths may omit leading slash)\" stored in decoded form, with RawPath holding the encoded form. %0A decodes to a newline in Path. log.Logger writes the string verbatim, and only appends a newline if one is missing. The spec's test (\"exactly one access-log line in the expected format\") would not catch a forged line. Using r.URL.EscapedPath() or %q would fix it.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The CSP the requirement fixes (`default-src 'self'`) does not cover frame-ancestors, form-action or base-uri, and the design adds no X-Frame-Options, so every page, including the contact form, can be framed by any site (clickjacking).",
+        "location": "Middleware \u00a72 securityHeaders (only the three B13 headers); absent: framing control",
+        "category": "domain:web-security",
+        "external": true,
+        "evidence": "MDN (https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy/frame-ancestors): frame-ancestors \"does not fall back to the default-src directive\". form-action and base-uri likewise do not fall back. B13 says \"including\" these headers, which does not forbid adding `X-Frame-Options: DENY` without changing the required CSP value. One mitigation that is my inference, not tested: the SameSite=Strict CSRF cookie is not sent in a cross-site iframe, so a framed POST would likely fail the CSRF check. The framing exposure on the GET pages remains.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The http.Server sets only ReadHeaderTimeout, with no ReadTimeout, WriteTimeout or IdleTimeout, so a client can trickle the POST /contact body (up to the 64 KiB MaxBytesReader cap) or hold idle keep-alive connections open indefinitely.",
+        "location": "Units and interfaces, cmd/harbor: \"runs an http.Server with ReadHeaderTimeout: 5s\"; Contact form Body limit: \"http.MaxBytesReader with a 64 KiB limit\"",
+        "category": "domain:web-security",
+        "external": true,
+        "evidence": "https://pkg.go.dev/net/http#Server: ReadHeaderTimeout covers only reading the headers. ReadTimeout covers the entire request including the body, and when IdleTimeout is zero, ReadTimeout is used, and if both are zero there is no timeout. MaxBytesReader caps size, not time, so slow-body (slowloris-style) connection exhaustion is open.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Nothing bounds the total size of data/messages.jsonl or the rate of successful submissions, so any client holding a token can grow it without limit and fill the disk. Getting a valid token takes one GET /contact, because naive double-submit puts no limit on issuance.",
+        "location": "Contact form, Store: \"opens the file with O_APPEND|O_CREATE|O_WRONLY\"; Out of scope: \"rate limiting\"",
+        "category": "domain:web-security",
+        "external": false,
+        "evidence": "Each valid POST appends up to 2000 runes (up to ~8 KB of UTF-8, plus JSON escaping overhead) with no cap. A script that sends GET then POST repeatedly passes CSRF trivially, because CSRF defends against cross-site browser requests, not direct clients. The spec lists rate limiting as out of scope, but records no file-size cap or other bound on disk exhaustion.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Contact submissions (names, emails, free-text messages: personal data) are written with file mode 0o644 in a 0o755 directory, so any local user on the host can read them.",
+        "location": "Contact form, Store: \"os.MkdirAll(dataDir, 0o755), opens the file ... mode 0o644\"",
+        "category": "domain:web-security",
+        "external": false,
+        "evidence": "0644 grants read to group and other. The file holds visitor PII, and nothing reads it except the operator, so 0600 and 0700 would cost nothing.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The contact page carries a per-user CSRF token in its body and a Set-Cookie header, but the spec sets no Cache-Control on HTML responses, so it relies on the assumption that no intermediary or browser cache will store and replay that page.",
+        "location": "Templates and rendering: render sets only Content-Type; Contact (GET); CSRF section",
+        "category": "domain:web-security",
+        "external": true,
+        "evidence": "RFC 9111 (https://www.rfc-editor.org/rfc/rfc9111#section-4.2.2) allows heuristic freshness only when a response has no explicit expiration and is otherwise cacheable. A Go 200 with no Last-Modified usually gives a cache nothing to base a heuristic on, so the practical risk is likely low (that part is speculative). The spec never states this assumption, and `Cache-Control: no-store` on /contact would remove it.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 335,
+  "Instance": "Design#1/DesignRoast#1/RoastExtraScouts[domain:web-security]"
+}

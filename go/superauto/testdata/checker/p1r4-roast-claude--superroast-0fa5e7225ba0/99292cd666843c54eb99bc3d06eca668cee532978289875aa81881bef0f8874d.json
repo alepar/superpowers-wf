@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Internal premises hold: spec Middleware 1 (accessLog) says format `\u003cMETHOD\u003e \u003cpath\u003e \u003cstatus\u003e \u003cduration\u003e` with 'The path is `r.URL.Path` without the query'; grep of the spec for escap/quote/%q/sanitiz/newline finds nothing applying to the log path (escaping mentions are only markdown/HTML). B14 requires one access-log line per request, and the Testing bullet only checks 'expected format'. External premise grounded: https://pkg.go.dev/net/url#URL states 'the Path field is stored in decoded form: /%47%6f%2f becomes /Go/' and recommends EscapedPath over RawPath. Reproduced locally (go1.26.0): http.ReadRequest of 'GET /x%0Afake HTTP/1.1' gives URL.Path \"/x\\nfake\", and a ServeMux with a '/' handler routes it with that path, so the 404 catch-all reaches accessLog and a raw newline is written, breaking B14 and allowing forged lines. Impact is limited (stderr log of a small site), hence Should-fix; fix is one phrase (log %q or EscapedPath)."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 541,
+  "Instance": "Roast#1/RoastJudges[f000000007]/RoastPanelSeats[ground]"
+}

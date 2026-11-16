@@ -1,0 +1,19 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "premortem",
+    "findings": [
+      {
+        "claim": "The spec states that a bad Content-Type on POST /contact makes r.ParseForm() fail and yields a 400, but net/http's ParseForm returns no error for a well-formed non-urlencoded Content-Type (text/plain, multipart/form-data, or a missing header). Such a request falls through with empty form values to the CSRF check and gets a 403, so the stated 400 outcome and any test built on it are wrong.",
+        "location": "Decision points \u003e Contact form validation: \"then parsed with `r.ParseForm()`; any parse error (an oversized body, malformed encoding, a bad Content-Type) gets a 400 rendered with the error template, before the CSRF check\"; Key abstractions \u003e contact package (Errors): \"Any form-parse failure (... malformed encoding, a bad Content-Type) is rendered by the handler as 400\"; Testing: \"an oversized body and a malformed body return 400 and write nothing\"",
+        "category": "premortem",
+        "external": true,
+        "evidence": "In Go 1.26.0's $GOROOT/src/net/http/request.go, parsePostForm (lines 1263-1307) handles an empty Content-Type by treating it as application/octet-stream. It runs `ct, _, err = mime.ParseMediaType(ct)` and then switches on the type. Only `application/x-www-form-urlencoded` reads and parses the body. The `multipart/form-data` case does nothing (\"handled by ParseMultipartForm\"), and there is no default case, so every other well-formed media type returns err == nil with empty values. ParseForm returns an error only when ParseMediaType cannot parse the header at all, for example a syntactically broken one. The same function shows that the 64 KiB MaxBytesReader cap produces an error only for urlencoded bodies, because other content types never read the body. Failure story: an implementer follows the spec and writes the 'malformed body returns 400' test as a `text/plain` POST, or as a POST built with httptest.NewRequest without setting Content-Type. The handler returns 403 from the CSRF check because both the cookie value and the field value are empty. Either the test fails, or the implementer adds an unplanned Content-Type check to make the spec's claim true. The spec's claim that the handler 'does not need to tell them apart' rests on ParseForm being the thing that rejects bad Content-Types, and it is not.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1563,
+  "Instance": "Design#1/DesignRoast#2/RoastCoreScouts[premortem]"
+}

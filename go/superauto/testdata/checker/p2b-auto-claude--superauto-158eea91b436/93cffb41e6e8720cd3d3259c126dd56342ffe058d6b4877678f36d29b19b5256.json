@@ -1,0 +1,27 @@
+{
+  "State": "super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "test-isolation-environment",
+    "findings": [
+      {
+        "claim": "The root .gitattributes rule `testdata/** -text` is anchored to the repository root and does not match internal/film/testdata/golden/*.txt, so the golden files' line endings follow each checkout's ambient core.autocrlf setting while assertGolden compares bytes exactly against Canvas.String(), which always emits LF.",
+        "location": ".gitattributes:1",
+        "category": "test-isolation-environment",
+        "external": true,
+        "evidence": "Observed: `git check-attr -a internal/film/testdata/golden/close-card.txt testdata/x.txt` at head dba8af5 prints only `testdata/x.txt: text: unset`; the real golden path gets no attribute (a gitattributes pattern containing a slash is matched relative to the .gitattributes directory, so it covers only /testdata/**). The commit that added the rule (82041e6 'Add film timeline table, Render, scene stubs, helpers and golden harness') clearly meant it for the goldens. internal/film/golden_test.go:29-34 reads the file and does `if got != string(want)` with no normalization; internal/canvas/canvas.go:113 writes `b.WriteByte('\\n')` per row. The design calls the program cross-platform (spec line 18, 93) and says Windows is not exercised in CI (line 536). Ambient input: the checkout's core.autocrlf (Git for Windows installs with autocrlf=true by default; that is the external fact). Under that setting all 19 golden files would be checked out with CRLF and every TestGolden*/golden assertion in internal/film would fail. On this Linux checkout the suite passes (`go test -count=2 -shuffle=on ./...` green), so the failure is source risk only, not observed. Fix: `**/testdata/** -text` (or a .gitattributes inside internal/film/testdata).",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "TestConfigSmoke's TERM-empty subtests and TestNewScreenFailureIsCannotPlay assume an unusable TERM makes screen.New fail, but on Windows tcell ignores TERM, so there these tests depend on whether the test process has a usable console: with one, New initializes the runner's real console (alternate screen, raw mode) and the tests fail; without one, they pass for an unrelated reason.",
+        "location": "internal/screen/smoke_test.go:157",
+        "category": "test-isolation-environment",
+        "external": true,
+        "evidence": "smoke_test.go and session_test.go have no build tags. smoke_test.go:149-170 loops over TERM \"dumb\" and \"\", calls t.Setenv(\"TERM\", term) then New(\u0026Quit{}), and fails with 'New returned a session' if one is created. session_test.go:283 (TestNewScreenFailureIsCannotPlay) sets TERM=no-such-terminal-lanternfall and requires *CannotPlayError. screen.New (session.go:44-56) only short-circuits TERM=dumb; otherwise it calls tcell.NewScreen() and scr.Init() on the real terminal. In tcell v2.13.10, tscreen_win.go:39-40 has `func init() { defaultTerm = \"xterm-truecolor\" }`, and NewTerminfoScreenFromTtyTerminfo (tscreen.go:76-79) uses defaultTerm before ever reading TERM; NewScreen also falls back to NewConsoleScreen. The design itself says (spec line 443-444) 'Empty TERM is passed to tcell as is. On Windows tcell uses its console backend, which does not read TERM, and plays in color.' So on Windows the TERM-empty and bogus-TERM cases are expected to create a session, and the outcome turns on the ambient console of `go test`, not on TERM. On Linux these tests are safe: terminfo.LookupTerminfo(\"\") returns ErrTermNotFound and the bogus name fails dynamic lookup before Init, so the developer's tty is never touched (observed passing here). The Windows behaviour is source risk only; it was not run. The design notes that Windows is not in CI (line 536). Fix: put a !windows build tag on those cases, or test the TERM handling through start/a simulation screen.",
+        "kind": "ISSUE"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 2765,
+  "Instance": "RoastCode#1/RoastExtraScouts[test-isolation-environment]"
+}

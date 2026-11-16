@@ -1,0 +1,13 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Internal premises hold: I searched the spec (signal, quit, timeout, watchdog, os.Exit, stall, deadline, second, hard) and found no write deadline, second-signal escalation or forced exit. Lifecycle step 2 does say a signal only closes the quit channel, and Go's os/signal disables the default terminate action once Notify is called. The finding still fails on materiality. It depends on the terminal write path blocking indefinitely (a wedged ssh or tmux client that never drains output). The spec's requirements are B11 (Ctrl-C or q exits cleanly and restores the terminal) and a 5:00 +/-5 s runtime, both for a terminal that is working. A terminal that has stopped reading is outside that scope. In that situation the user's remedy is to close the terminal or connection, which delivers SIGHUP or EIO to the writer and unblocks the write, and a wedged terminal cannot show a restored screen anyway. The spec also deliberately makes main the single owner of teardown, with ordered restore, EventsDone wait, then report, and lists that ordering under Unchanged behavior. A watchdog would add a forced-exit path that contradicts that ordering. This is a hardening idea for a pathological environment, not a gap against the spec's contract. I did not fetch the tcell source; the verdict does not rely on the external claim about Show().",
+    "preExisting": true
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6353,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000005]/RoastPanelSeats[ground]"
+}

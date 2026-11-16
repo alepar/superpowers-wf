@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Spec pseudocode (lines ~212-220): t read at loop top, present(Render(t)), then n = max(n+1, floor((t-seek)/period)+1) using the PRE-present t, then SleepUntil(start+n*period). period = 1s/24 = 41,666,666 ns (line 222, integer division; 24*period = 999,999,984 ns). Testing bullet (lines 527-531) asserts 'no two consecutive frames are closer than one period apart' after a single 1 s stall. Trace (seek=0, fake clock): frame A at t=k*p stalls 1 s; n=k+1, deadline (k+1)p is already past so SleepUntil returns at once; frame B presents at S=k*p+1e9 = (k+24)p+16 ns. Then n=floor(S/p)+1=k+25, frame C at (k+25)p = k*p+1,041,666,650 ns, i.e. 41,666,650 ns after B, 16 ns less than one period. Any stall not an exact multiple of p lands B off-grid and the B-\u003eC gap is p minus the offset (a 1.02 s stall gives ~21 ms). So the spec's own stall test assertion fails against the loop that the Unchanged-behavior section (line ~651) pins. An implementer following the spec literally gets a failing test and must either add a tolerance or redefine the assertion (e.g. exempt the first frame after a resync). Impact is on test definition, not on film behavior (a sub-period gap right after a resync is harmless), hence Should-fix rather than Blocking."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3937,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000003]/RoastPanelSeats[reproduce]"
+}

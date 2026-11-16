@@ -1,0 +1,11 @@
+{
+  "State": "super-code/task/Review",
+  "Output": {
+    "verdict": "CLEAN",
+    "head": "b26f481e13d7964968e5e4a670f569605c536702",
+    "reason": "All acceptance criteria met. 3 minor findings documented in review (spec-drift: NO_COLOR/COLORTERM ordering, spec-drift: missing signal re-raise in restore, missing-edge-case-test: AC-9 winsize change)."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 3981,
+  "Instance": "Code#1/Round[h3c-ju3.3.10]"
+}

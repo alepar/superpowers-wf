@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "(a) Covered under general vocabulary: spec line ~429 says 'any I/O or marshal failure is returned as an error ... every one becomes the 500 page and no redirect', and the Store section (~299) states 'If the write fails, the handler logs the error and renders the 500 page. It does not redirect, so the user never sees a false sent.' Close is an I/O operation in the sequence the spec lists (open, write, close) and falls under 'any I/O failure'; the stated intent (no false sent) governs. Whether the implementer writes f.Close() error handling is an implementation detail, not a spec gap. (b)/(c) The spec specifies a plain local ./data JSONL append with no fsync, durability, or network-filesystem requirement; deferred NFS/quota errors are beyond the stated deployment (local :8080 demo bookshop). Demanding durability against deferred write errors is a stricter system than the one specified. (d) At most a documentation suggestion ('mention Close error is returned'); it does not change any outcome the requirements care about. The external man7 claim is accurate in general but is not material against this spec."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 991,
+  "Instance": "Roast#1/RoastJudges[f000000016]/RoastPanelRefute[refute]"
+}

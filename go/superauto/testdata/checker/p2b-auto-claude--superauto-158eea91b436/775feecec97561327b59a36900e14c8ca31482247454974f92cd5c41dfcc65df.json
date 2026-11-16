@@ -1,0 +1,12 @@
+{
+  "State": "super-code/task/Implement",
+  "Output": {
+    "status": "implemented",
+    "head": "9f0bdd178972020697d4508197b9f386f54aca5c",
+    "completionKind": "implementation",
+    "testPathspecs": "internal/player/run_test.go"
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 5189,
+  "Instance": "ReenterCode#1/Round[lf2-eoe.18]"
+}

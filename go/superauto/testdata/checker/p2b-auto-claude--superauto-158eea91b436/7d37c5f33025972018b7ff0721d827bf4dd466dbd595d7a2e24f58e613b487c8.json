@@ -1,0 +1,11 @@
+{
+  "State": "super-code/task/Review",
+  "Output": {
+    "verdict": "NEEDS_FIX",
+    "head": "8f55dd043a9ab3801db340748820386f51426154",
+    "reason": "internal/film/murk_test.go:28 redeclares kettleRow (already internal/film/starfield.go:28), so the film tests do not compile at captured head 8f55dd0; fix commit bb4ab5f is not in the captured head. Evidence sourceTree 1cffaec (8f55dd0) claimed pass is not credible; re-capture head bb4ab5f."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 2341,
+  "Instance": "Code#1/Round[lf2-eoe.5]"
+}

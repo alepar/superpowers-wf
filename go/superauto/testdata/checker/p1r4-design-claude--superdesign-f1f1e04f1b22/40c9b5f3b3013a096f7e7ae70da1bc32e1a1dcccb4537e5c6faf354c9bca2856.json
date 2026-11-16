@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Demonstration breaks at the final step (no stated requirement contradicted). Spec does state the behavior (Contact persistence and redirect: 'A write failure is logged and rendered as the 500 page'; walk-through: Store.Append error -\u003e renderError(500)), so the 500 page is a decision, not an omission. B9 (re-render with input preserved) is scoped by its own text to validation errors; B10 specifies only the success path; no baseline requirement (B1-B19) asks for input preservation or retry on a storage failure, and the spec's 'rejected/Out of scope' framing keeps volume and ops concerns minimal (fictional bookshop, no DB). The torn-line sub-claim (short write on ENOSPC, next append joins lines) is a real but narrow disk-full edge: Go's File.Write returns a non-nil error on short write which the spec already logs and surfaces as 500, and a disk-full state is an operator problem the spec does not promise to heal; no requirement states JSONL integrity under disk exhaustion. Message loss on a failed write is inherent to returning 500 and is the accepted tradeoff. At most a Nit-level hardening idea (re-render form on 500, or truncate-on-failure), not a gap against the spec's stated requirements."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1234,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000023]/RoastPanelSeats[reproduce]"
+}

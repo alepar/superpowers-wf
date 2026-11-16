@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "(a) Mechanism present under another name: The Murk says 'Thresholding keeps open lanes' (nebula is thresholded so clear corridors exist) and Ships are 'drawn on top of the stars'; draw order and cell-level scene layout belong to the scene draw function (spec: Draw is a pure function, golden files per scene), so a per-sprite clear rect is an implementation detail, not a missing contract. (b) Within contract: Canvas explicitly documents 'space is transparent' as the Sprite semantics; showing background glyphs through sprite gaps is the stated behavior. Mono section states only glyphs/bold carry meaning and design intent is 'glyphs chosen by density and shape'; the spec explicitly accepts mono losing color ('loses color but not meaning'). (c) The spec doesn't promise the ship is distinguishable in every nebula cell, only that scenes are legible; A, omega and lane positions are tunable constants fixed at implementation, with goldens and the caption-band clamp showing layout is verified at that level. (d) Immaterial: a transparent-gap look over sparse thresholded noise is cosmetic and trivially fixable (clear sprite bbox) without any design change; no requirement (B6, B9, B12) is violated by the text as written. The 'golden tests self-generated' point is a general testing critique, not specific to this gap. At most a documentation suggestion."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 7082,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000022]/RoastPanelRefute[refute]"
+}

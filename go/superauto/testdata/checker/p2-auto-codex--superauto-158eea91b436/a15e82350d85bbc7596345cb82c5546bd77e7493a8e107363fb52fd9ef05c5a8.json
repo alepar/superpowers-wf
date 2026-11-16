@@ -1,0 +1,28 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "feasibility",
+    "findings": [
+      {
+        "claim": "Synchronous complete frame writes have no maximum duration, so a functioning slow terminal can violate the five-second runtime tolerance and delay quit handling even without a permanently stalled descriptor.",
+        "location": "Film clock, first frame, and seek; Resize and output budget; Presenter lifecycle",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "The baseline requires 300\u00b15 seconds and clean q/Ctrl-C exit at any time. The scheduler says a bounded slow presentation can cause \"at most that call's delay,\" excludes only a \"permanently stalled output descriptor,\" and the presenter must \"fully write\" each buffer synchronously. No upper bound is established for a finite write or cleanup duration. A presentation started shortly before the end deadline that completes six seconds after it already violates the tolerance; no number of skipped subsequent frames repairs that overrun. The stop event cannot be processed by the playback goroutine while it remains inside that write. The output budget bounds cells, not write duration, and the acceptance table does not establish a supported throughput or maximum write latency.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: Can supported terminal output keep the last presentation plus cleanup inside five seconds and allow acceptable quit latency? Cheapest test: run maximum-change 160x48 output through a controlled finite-rate sink and measure deadline overrun and queued quit latency, including a slow final write and cleanup. Kill criteria: any supported finite-throughput case exceeds 305 seconds or leaves quit waiting for an unbounded-by-contract write; revise the output/cancellation strategy or explicitly reconcile a narrower throughput contract with the requirement."
+      },
+      {
+        "claim": "The last-column safety rule does not cover a terminal shrinking after size polling but before the current frame finishes writing.",
+        "location": "Resize and output budget; Presenter responsibilities",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "The design polls size \"before every frame,\" bases cursor positions and safe width on those dimensions, and avoids \"the final physical column\" to prevent autowrap. Resize invalidation happens only when new dimensions are observed. If a 120-column frame is prepared and the terminal shrinks to 80 columns during rendering or its synchronous complete write, that frame still contains runs and positions outside the newly safe 79-column area. There is no treatment of this in-flight resize window, although the requirements demand resize without garbling and validation requires \"no ... unsafe last-column output.\" Polling next frame can repair the cache but cannot make the already-emitted frame respect the new width.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 427,
+  "Instance": "Design#1/DesignRoast#1/RoastCoreScouts[feasibility]"
+}

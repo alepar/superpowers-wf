@@ -1,0 +1,139 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "failure-mode",
+    "findings": [
+      {
+        "claim": "testing/synctest is experimental, not visible by default, and requires GOEXPERIMENT=synctest \u2014 the test strategy depends on it without mentioning this requirement, so 'go test ./...' silently skips the fake-clock run on every normal build.",
+        "location": "\u00a7Testing strategy, section 3 (Fake-clock run): 'Use Go's testing/synctest for deterministic time jumps.'",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "The spec states 'Use Go's testing/synctest for deterministic time jumps.' Go's own documentation says 'In Go 1.24, the testing/synctest package is experimental and not subject to the Go compatibility promise. It is not visible by default. To use it, compile your code with GOEXPERIMENT=synctest set in your environment.' (go.dev/blog/synctest). A standard go test ./... invocation will not compile the test that references synctest, so the entire fake-clock test suite is dead code in CI unless the build is explicitly modified.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec's Windows console-close exit path is incorrect: signal.Notify on Windows does not deliver SIGTERM for CTRL_CLOSE_EVENT (closing the console window), so the process is killed without calling restore(), leaving the terminal in raw mode with the alternate screen active.",
+        "location": "\u00a7Terminal lifecycle, Exit path coverage: 'Windows console close/logoff/shutdown: signal.Notify delivers syscall.SIGTERM \u2014 handled as above.'",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "The spec asserts 'signal.Notify delivers syscall.SIGTERM' for console close. On Windows, signal.Notify only handles CTRL_C_EVENT (mapped to SIGINT) and CTRL_BREAK_EVENT (mapped to SIGBREAK). CTRL_CLOSE_EVENT (console window close) is not translated to any Go signal \u2014 the Go runtime does not register a handler for it, and the process is killed after a 5-second timeout by the default handler, never reaching restore(). Source: Go runtime source (os_windows.c in older versions; golang-nuts discussion confirming CTRL_CLOSE_EVENT is not handled); also third-party analysis of Windows console event handling (volcengine.com and qiita.com articles covering the gap). On other platforms this is not a problem, but the spec claims cross-platform support.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The CI smoke test script uses --duration-scale which is listed as a deferred/follow-on item, not yet implemented \u2014 the test cannot succeed until that flag exists.",
+        "location": "\u00a7Testing strategy, section 5 (CI test): 'Smoke test using script -q -c 'lanternfall --seek 0:10 --fps 1 --duration-scale 0.01' /dev/null'",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The CI test invokes `--duration-scale 0.01`, but \u00a7Follow-on and deferred items lists `--duration-scale` as a deferred feature: 'Add a --duration-scale \u003cfactor\u003e flag for tests...'. The flag is not in the CLI interface listing (line 360-375), so the command will fail with an unknown-flag error. This is a self-referencing gap: the test depends on a feature the spec defers to follow-on work.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec builds a custom cell-buffer-and-diff engine (screen.go) alongside tcell, which duplicates tcell's core Screen abstraction. If the custom diff engine's cursor-position tracking or SGR minimisation diverges from tcell's internal assumptions, the combined output is never tested through a single pipeline.",
+        "location": "\u00a7Screen output (screen.go), \u00a7Architecture overview diagram: 'cell back buffer \u2500\u2500diff\u2500\u2500\u25ba byte buffer'",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "tcell's Screen already provides cell-buffer management, a diff engine, and a Present() method that writes the full diff to the terminal. The spec replicates this entirely in screen.go (custom CellBuffer, diff loop, SGR state tracking, byte-buffer emission). Because the golden-frame tests use tcell's SimulationScreen (which exercises tcell's own diff path, not the custom one), the custom screen.go pipeline is never tested end-to-end through golden frames \u2014 the production code path diverges from the test path.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "DEC 2026 synchronized output is not supported by xterm (which ignores the mode entirely), and its Windows Terminal support status is inconsistent across sources \u2014 the spec has no fallback when a terminal silently ignores the sync envelope, leading to no visible degradation but also no benefit on affected terminals.",
+        "location": "\u00a7Screen output, Frame buffer: 'Write ESC[?2026h (synchronized output begin \u2014 if supported).' ... 'Write ESC[?2026l (synchronized output end).' Also \u00a7Follow-on and deferred items, tmux detection paragraph.",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "The spec wraps every frame in DEC 2026 begin/end and probes support at startup (200 ms timeout). Per terminfo.dev (2026-09-28): supported by most modern terminals. Per the Terminal Developers Network table, xterm patch 411 'ignores DEC private mode 2026' (unsupported). Windows Terminal shows 'Imported \u00b7 unverified' on TDN and 'not yet' on the Contour page \u2014 conflicting. The design probes but has no documented fallback behavior when the terminal silently ignores the markers (the sync begin/end are no-ops; frame tearing simply still occurs). The spec does not state what happens when the probe times out or gets an unrecognised response.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The custom diff engine merges runs closer than 4 unchanged cells into one run to avoid cursor-position churn, but this optimisation changes the cursor-positioning strategy from tcell's own \u2014 and if SGR sequences from a merged run bleed into unchanged cells, cells that should be visually unchanged may flicker or show stale colours.",
+        "location": "\u00a7Screen output, Diff and emit: 'Runs closer than 4 unchanged cells are merged into one run to avoid cursor-position churn.'",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "When two changed runs are separated by \u22644 unchanged cells, the diff engine emits one combined run including those unchanged cells. Those unchanged cells' SGR attributes (fg, bg) are redundant \u2014 they are written again. If the combined run uses a shared SGR prefix that differs from an unchanged cell's original SGR, that cell momentarily displays incorrect colours until the next full redraw. The spec does not describe how the merged run's SGR state is computed for the in-between unchanged cells.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The main loop re-queries terminal size each frame and reallocates buffers on change, but no mutex or atomic guards the buffer pointer swap \u2014 if a resize detection and a render call execute concurrently (or on consecutive frames where the render started before the resize was detected), the renderer writes into a stale-sized buffer.",
+        "location": "\u00a7Terminal lifecycle, Frame loop: 'Re-query terminal size each frame. On size change: reallocate buffers, force full redraw.' The main loop (\u00a7Main loop) renders, then presents, sequentially.",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The main loop is sequential within one goroutine, so this is not a data race. However, the reallocation invalidates the previous frame's cell buffer. If the loop reads the size at the top of iteration N, allocates new w\u00d7h buffers, then discovers the size changed again when checking for iteration N+1 (user resized twice), the buffer dimensions may not match the terminal's actual size for one frame. On rapid double-resize (common when a user drags the window corner), the stale dimensions can produce clipped or overflowing output.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The sprite transparency key compositing uses a single rune as the transparency marker, but if that rune legitimately appears in the sprite art (the spec does not define what the transparency key character is), the sprite will have visual holes at those positions.",
+        "location": "\u00a7Module structure, sprite.go: 'Ship sprite loader, compositor'; also \u00a7Sprite type definition: 'a masked ASCII-art grid' with 'transparency key character'.",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The spec defines a Sprite as 'a masked ASCII-art grid' with a 'transparency key character' used for compositing. It does not specify what the transparency key character is or how it is guaranteed not to appear in the sprite's own art. A common choice is space (U+0020), but ASCII ship art often uses spaces for shape definition. If the transparency key collides with a desired glyph in the art, that cell will be transparent instead of showing the intended character.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec uses `--speed \u003cfactor\u003e` for playback speed and also defers `--duration-scale \u003cfactor\u003e` for proportional timeline compression \u2014 two overlapping time-scaling mechanisms with no documented interaction, potentially doubling or cancelling each other.",
+        "location": "\u00a7CLI interface: '--speed \u003cfactor\u003e  Playback speed multiplier (default 1.0)' and \u00a7Follow-on and deferred items: 'Add a --duration-scale \u003cfactor\u003e flag for tests that shrinks the film proportionally'.",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The spec defines `--speed` (multiplies playback speed) and defers `--duration-scale` (multiplies every span's End time). If both are implemented and used together, the effective duration is either the product or the larger of the two \u2014 the spec does not specify the priority or combination rule. A test using both flags could produce unexpected film lengths.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The scene renderers are described as pure functions that 'derive all state from elapsed local time, terminal dimensions, and a fixed random seed' \u2014 but the nebula cloud pattern generation uses Perlin-like noise. Generating Perlin noise from a fixed seed within a pure function (no precomputation step) is computationally expensive per-frame, risking frame drops on slow terminals beyond the design's intended frame-dropping tolerance.",
+        "location": "\u00a7Scene renderers (scene/*.go), 3. The Murk: 'Each layer is a pre-generated cloud pattern (perlin-like noise) rendered as coloured half-block patches on an alpha mask.'",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The spec says each scene derives state from 'elapsed local time, terminal dimensions, and a fixed random seed' \u2014 no precomputation step is mentioned for the nebula. Perlin noise generation per frame at arbitrary w\u00d7h is O(w\u00d7h), which for a 120\u00d740 terminal (4800 cells, doubled to 9600 sub-rows in half-block mode) requires significant CPU work. Combined with the starfield, sprite compositing and dialogue captions in the same timeline segment, the total render budget at 24 fps (~41.7 ms per frame) may be exceeded on lower-end hardware. This is an unverified assumption about per-frame performance.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The spec says 'the embedded 8x8 bitmap font' is used for crawl text rasterisation, but FIGlet-style title-card rendering from the same font assumes the bitmap font's glyphs match the terminal's display font \u2014 they are unrelated character sets, so the title card may look completely different from what the code produces.",
+        "location": "\u00a7Scene renderers, 1. Opening crawl: 'LANTERNFALL centred in large ASCII glyphs (FIGlet-style or built from 8x8 bitmap font characters).'",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The spec uses an 8\u00d78 bitmap font (embedded in the binary) for text rasterisation in the perspective crawl. For the title card, it says 'FIGlet-style or built from 8x8 bitmap font characters.' An 8\u00d78 bitmap font produces tiny low-resolution glyphs (each character is 8x8 pixels). Rendering these at 'large' size requires nearest-neighbour or bilinear scaling, producing jagged or blurry output. If instead the spec means FIGlet-style ASCII art (using text characters to form larger glyphs), that is a different technique requiring a separate data table. The spec does not specify which approach, and the 8\u00d78 font is unsuitable for large glyphs without scaling.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The half-block blitter stores the upper sub-row in Cell.bg and the lower sub-row in Cell.fg using U+2584 (lower half block). Not all terminals handle foreground+background on half-block characters consistently \u2014 some terminals clip or blend the two colours, producing visual artifacts instead of doubled vertical resolution.",
+        "location": "\u00a7Screen output, Half-block mode: 'For each cell row, upper sub-row \u2192 Cell.bg, lower sub-row \u2192 Cell.fg using U+2584 (lower half block).'",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "U+2584 (lower half block) with distinct fg and bg colours relies on the terminal rendering the character's top half with bg colour and bottom half with fg colour. This behaviour is not universal: some terminal emulators apply anti-aliasing at the character boundary, blend the colours, or render the glyph at less-than-full cell height. The spec does not cite any survey or test of this rendering behaviour across target terminals (xterm, Windows Terminal, Terminal.app, GNOME Terminal, etc.). The design assumes correct rendering without verifying it.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The 3D starfield implementation redraws all N stars per frame using fixed-point or floating-point perspective projection. At 24 fps, and with terminal-size-dependent star counts (the spec does not specify N), the starfield scene could exceed the frame budget on slower terminals, compounding frame drops.",
+        "location": "\u00a7Scene renderers, 2. Starfield and flyby: 'A 3D starfield with stars projected from (x, y, z) to screen coordinates... Stars respawn at z_far when they pass the near plane or leave the screen.'",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The spec does not specify how many stars are rendered per frame. A convincing terminal starfield typically requires 50-200 stars. Each star requires a perspective projection (division), depth comparison, and bounds check. On a 120\u00d740 terminal at 24 fps (41.7 ms per frame budget), combined with ship sprite compositing and the crawl renderer's perspective math, the total per-frame cost of the starfield is unquantified. The design relies on frame-dropping as a safety valve, but does not state that N is bounded to stay within a known render budget.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The serialised frame-buffer byte-emission pipeline (build byte buffer \u2192 one stdout.write()) assumes that a single write() of up to ~64 KB (average) or ~256 KB (worst case) is atomic. On some platforms, a large write() to a pty may be split across multiple kernel buffers, partially rendering a frame regardless of the DEC 2026 envelope.",
+        "location": "\u00a7Frame buffer: 'Write everything with one stdout.write() call (buffered write already built in the byte buffer).' \u00a7Testing strategy, 4. Byte-stream test: 'bytes per frame stay under a budget (64 KB average, 256 KB worst case).'",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "The spec assumes a single write() of the complete byte buffer is atomic. On a pipe or pty (e.g., script(1) in CI, or ssh where output passes through a channel), write() can be partially delivered \u2014 the kernel or pty layer may accept fewer bytes than requested, requiring a retry or scatter-gather write. The DEC 2026 envelope is meant to guard against this, but DEC 2026 itself is ignored by xterm (\u00a7finding above) and may not be supported on the CI pty path. The byte-stream test at \u00a74 does assert frame size budgets but does not assert write atomicity.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The spec's 're-query terminal size each frame' on Windows requires polling GetConsoleScreenBufferInfo (or equivalent) every 41.7 ms, which adds measurable syscall overhead per frame. tcell on Windows already handles resize via console input events (KEY_RESIZE), making the per-frame poll redundant in most cases and wasteful on the Windows path.",
+        "location": "\u00a7Terminal lifecycle, Frame loop: 'Re-query terminal size each frame. On size change: reallocate buffers, force full redraw.'",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "tcell on Windows uses console input buffer events (KEY_RESIZE) to detect size changes, not polling. The spec's per-frame polling approach on Windows adds an ioctl per frame that competes with tcell's own resize mechanism. If the Windows console delivers a KEY_RESIZE event at the same time the poll detects a new size, the two paths could produce conflicting dimensions for one frame. The spec does not describe how the polled size is reconciled with tcell's resize event.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The 'fixed random seed' for deterministic starfield and sprite positions is not stored as a constant in the spec \u2014 it is referenced as a design principle but its value or derivation is unspecified, meaning two builds would need to agree on the seed value to produce matching golden test frames.",
+        "location": "\u00a7Scene renderers: 'All derive state from the elapsed local time, terminal dimensions, and a fixed random seed (for starfield positions).' \u00a7Testing: 'Goldens use a fixed seed so starfield and sprite paths are reproducible.'",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The spec says 'fixed random seed' three times in the testing section but never defines what the seed value is (e.g., seed = 42 or seed = hash(\"lanternfall\")). If the seed is hardcoded in the source code (as the spec implies), a reviewer could find and confirm it. Until it is specified, the golden frame tests have no single correct output to compare against \u2014 different builds (or different runs) that use different seeds produce different frames.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 649,
+  "Instance": "Design#1/DesignRoast#1/RoastCoreScouts[failure-mode]"
+}

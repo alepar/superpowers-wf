@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Read the whole spec. (a) The mode is not missing: the Contact persistence section states 0644 explicitly as a recorded decision, and MkdirAll is named; only the dir mode is unstated, a code-level detail. (b/c) The requirement baseline (human request, B1-B17) contains no privacy, retention, file-permission or data-handling requirement. The only stated non-goals are no database, auth, admin UI, deployment config or JS, and Out of scope adds no rate limiting or email delivery. Rotation, retention and size caps are operational concerns the spec bounds away, since it is a fictional bookshop served by a local `go run` binary. The finding itself concedes this is a missing non-functional requirement that no baseline item asks for. (d) Changing 0644 to 0600 alters no outcome the stated requirements or Done-means tests care about: the file is only written by the server and the spec has no reader other than the owner. The finding is at most a documentation or implementation-hardening suggestion, not a spec gap against the stated contract. No external-fact claim needing web research beyond standard POSIX umask behavior, which does not change the verdict."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 883,
+  "Instance": "Roast#1/RoastJudges[f000000018]/RoastPanelRefute[refute]"
+}

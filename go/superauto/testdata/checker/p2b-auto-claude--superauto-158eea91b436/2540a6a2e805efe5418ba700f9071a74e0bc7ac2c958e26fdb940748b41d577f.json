@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Reproduced by mutation in a scratch copy (go.mod + internal/player + internal/canvas at head dba8af5): changing run.go:60 `n = max(n+1, (t-seek)/Period+1)` to `n = n + 1` and running `go test -short -count=1 ./internal/player/` gives `ok`. The mutant survives. Cause confirmed from the source: TestSlowPresenterSkipsFrames advances the fake clock 200ms on every Present, so every wake deadline is already past and SleepUntil is a no-op whether or not n is resynced. The frame count and t sequence are therefore identical. The resync only matters after a one-off stall followed by fast frames, which no test exercises. The Run doc comment states skipping missed deadlines as a contract ('skipping missed deadlines'), and the test name claims to verify it, so the gap is real. Impact is low: the production code is correct and the failure would only be a burst of catch-up frames after a stall. Fix is a small test: a presenter that is slow once (e.g. 1s on frame 1), then fast, asserting strictly increasing t and no back-to-back frames at the same t."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3192,
+  "Instance": "RoastCode#1/RoastJudges[f000000011]/RoastPanelSeats[reproduce]"
+}

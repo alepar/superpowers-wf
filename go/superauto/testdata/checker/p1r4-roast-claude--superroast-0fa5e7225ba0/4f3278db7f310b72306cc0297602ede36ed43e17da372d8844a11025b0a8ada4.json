@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Premises mostly hold: the spec (Middleware 3, lines ~345-351) does say that after the response has started recoverPanic 'can only log, and the client receives a truncated body', and it re-panics ErrAbortHandler only when that was the original value. Externally, pkg.go.dev/net/http#ErrAbortHandler says 'While any panic from ServeHTTP aborts the response to the client, panicking with ErrAbortHandler also suppresses logging of a stack trace'. So re-panicking would abort the connection, and a normal return would not. But the finding is not material against the spec: the spec explicitly accepts this case as a tradeoff ('Buffered rendering makes this case practically unreachable for our handlers'), and the finding itself concedes 'Reachability is low'. render() buffers fully before any write, and the only direct-write path (http.ServeContent on go:embed static files) reads from an in-memory embed.FS, so there is no realistic mid-stream panic. The suggested fix is a one-line optional hardening, not a gap in the stated requirements (B19 only requires a tested 500 recovery). At most an FYI."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 715,
+  "Instance": "Roast#1/RoastJudges[f000000011]/RoastPanelSeats[ground]"
+}

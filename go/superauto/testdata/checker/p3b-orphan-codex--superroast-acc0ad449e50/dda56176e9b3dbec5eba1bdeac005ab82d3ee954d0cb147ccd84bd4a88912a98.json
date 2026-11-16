@@ -1,0 +1,66 @@
+{
+  "State": "super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "findings": [
+      {
+        "claim": "Scene-cut clearing discards the previous displayed frame without forcing default-valued cells to repaint, so old scene glyphs can remain visible.",
+        "location": "Integration with the player loop / Scene cut handling, steps 1\u20133",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The design clears back_buffer, renders the new scene, then says \u201cfront_buffer.clear() and swap \u2014 so the diff of frame N+1 shows every cell as changed, forcing a full repaint.\u201d Clearing a reference buffer to space+INHERIT does not mark every cell dirty: a new-scene space+INHERIT compares equal to that cleared reference even when the terminal still displays a previous-scene glyph there. No separate full-repaint flag or terminal clear is specified, and the cut sequence does not flush the new frame before discarding the prior reference.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Sparse scene rendering reuses uncleared frame contents and can leave trails from earlier positions of moving objects.",
+        "location": "RenderFn / Signature; Integration with the player loop, steps 4\u20138; Key abstractions / Walk-through",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The contract says the function \u201creplaces its contents entirely,\u201d but the concrete walk-through explicitly permits a starfield that \u201ccalls set per star and lets the diff catch unchanged cells.\u201d The loop clears only on resize and scene changes, then swaps buffers. When the buffer from two frames ago is reused, writing only current star positions leaves old star positions untouched; diffing preserves or redraws these stale cells. The specified example therefore violates the full-replacement requirement and the loop supplies no per-frame clear to make it safe.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "A failed or partial output flush leaves the front buffer claiming a frame was displayed and supplies no recovery path to repair the terminal.",
+        "location": "Integration with the player loop, steps 8\u20139",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The prescribed order is \u201cswap buffers\u201d followed by \u201coutput.flush(byte_buf).\u201d The next frame uses the swapped front buffer as the diff baseline. If flush fails or emits only part of the bytes and execution continues, cells matching this baseline will not be resent although they never reached the terminal. The spec gives no flush-result handling, rollback, baseline invalidation, or forced repaint, nor a rule that flush failure terminates the player.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "A zero or negative reported size breaks the promise that RenderFn receives a buffer matching its width and height arguments.",
+        "location": "RenderFn / Signature and Constraints; Key abstractions / Buffer Errors; Integration with the player loop, steps 3\u20135",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "Width and height are \u201cpassed through unchanged,\u201d and validity is justified only by their being \u201cterminal-reported values.\u201d Buffer.resize with zero or negative dimensions is explicitly a no-op. Starting with an existing nonzero buffer, such a size report leaves the old buffer in place while passing the invalid dimensions to RenderFn, contradicting \u201calready the correct size for w\u00d7h\u201d and the renderer\u2019s supported range starting at 10\u00d710. No skip, clamp, or rejection path is defined.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The resize procedure leaves front and back buffers at different dimensions for the immediate diff without defining how that diff operates.",
+        "location": "Integration with the player loop, steps 4 and 6; Key abstractions / Buffer Lifecycle",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "On a size change the loop resizes only back_buffer and immediately performs \u201cdiff back_buffer vs front_buffer.\u201d The front buffer retains the preceding dimensions until a later iteration after swapping. Neither the comparison domain for differently sized grids nor an invalidation/full-repaint policy is specified. This also occurs on startup when new() creates both buffers at zero size and only back_buffer is resized.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The internal-error fallback cannot be guaranteed visible because the contract instructs rendering to continue after writing it.",
+        "location": "RenderFn / Constraints / Never fails; Key abstractions / RenderFn",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The constraint requires an internal error to write a visible fallback \u201cat the point of failure, then continues,\u201d while the abstraction summary describes writing it \u201cand return.\u201d With the continue interpretation, a later background fill or cell write may overwrite the fallback before output; with the return interpretation, a renderer may stop before replacing the full grid. The design selects neither control-flow rule nor an ordering rule that preserves the error marker and establishes the rest of the output frame.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Scene changes render time zero even when playback enters the scene at a later local time, producing the wrong first frame after a seek or skipped boundary.",
+        "location": "RenderFn / Constraints / No mutable shared state; Integration with the player loop / Scene cut handling, step 2",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The signature assigns local-time conversion to Timeline.scene_at(t), and decreasing times during \u201c--seek\u201d are explicitly allowed. Nevertheless, on every scene-name change the cut procedure calls the new RenderFn \u201cfor t_local = 0.\u201d A seek into the middle of another scene, or a frame arriving after its boundary, therefore ignores the computed local time and renders the scene start instead.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 73,
+  "Instance": "Roast#1/RoastCoreScouts[failure-mode]"
+}

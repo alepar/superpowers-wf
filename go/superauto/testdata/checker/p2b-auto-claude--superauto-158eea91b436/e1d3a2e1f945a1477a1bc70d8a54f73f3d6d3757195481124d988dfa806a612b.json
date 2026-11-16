@@ -1,0 +1,11 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Arithmetic is right (80x24: cy=12, r=10, disc rows 2..22, two rows above the rim), but the finding is immaterial against the spec's contract. (a/d) The spec places the tower only by 'the tower's place on the rim' in corrected space and never says top-of-rim; the Kettle approaches from the right (0-25 s) and docks into the tower, so a side placement is the natural reading, and the finding itself concedes a side-mounted tower avoids clipping. Tower height and angle are sprite-level details, not contract. (b) Silent clipping is a deliberate documented design ('Clipping in the helpers is what makes any w,h safe'), and the testing section requires golden frames at 80x24 for every scene (two per scene, including Lanternfall), which would show any cut-off tower, lamp or docking point; the claim that clipping would go unnoticed ignores those goldens. (c) B3/B7 require only that the film run on 80x24+ and that the Kettle dock and the beam relight; the spec does not promise tower geometry. At most a documentation suggestion to pin the tower's angle/height, not a confirmed gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 7027,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000020]/RoastPanelRefute[refute]"
+}

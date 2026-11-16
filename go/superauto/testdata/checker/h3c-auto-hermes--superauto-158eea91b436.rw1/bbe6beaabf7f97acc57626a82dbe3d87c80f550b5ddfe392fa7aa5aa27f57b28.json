@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding (f23) claims the starfield's unquantified N could exceed the frame budget, compounding frame drops. The demonstration breaks down at the final step against a stated requirement because frame-dropping is the spec's explicitly designed response to render overruns. From the spec's first paragraph: 'with frame-dropping on slow terminals' (Goal). Requirement B1: 'Timed playback: what is on screen is a function of elapsed monotonic time, so a slow terminal drops frames instead of stretching the film. The film ends on schedule.' The main loop encodes this: 'Late deadlines skip the sleep and render the next frame' \u2014 the mechanism self-corrects, not compounds. The spec never promises a minimum frame rate or guarantees every frame renders within budget. Even if the starfield (perspective projection, depth compare, bounds check per star) consistently exceeds 41.7 ms on a slow terminal, the result is frame-dropping as designed \u2014 the film still ends on schedule. The finding's premise (N is unquantified in the spec) is accurate as an observation, but the conclusion is not material because the spec's frame-dropping architecture already addresses it. The 'compounding' claim is also incorrect: the loop's `n = floor((now - start) / period) + 1` jumps forward past dropped frames, so the schedule self-corrects after each late frame \u2014 it does not compound. No stated requirement is contradicted."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1725,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000023]/RoastPanelSeats[reproduce]"
+}

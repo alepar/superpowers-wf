@@ -1,0 +1,19 @@
+{
+  "State": "super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "test-causality-lifecycle",
+    "findings": [
+      {
+        "claim": "The new panic-after-quit tests record the panic before player.Run even starts, so no test depends on main reading quit.Panic() only after \u003c-sess.EventsDone(): moving the panic-slot check between sess.Restore() and the EventsDone wait (which loses a panic recorded after Restore when a key or signal quit already won) passes every test in the main package.",
+        "location": "main_panic_test.go:150-176",
+        "category": "test-causality-lifecycle",
+        "external": false,
+        "evidence": "Property the tests are meant to detect: design.md:484-492 (head 9496788) requires the order 'restore, wait, panic check, reason' and says main 'waits on sess.EventsDone(), and only then reads the quit state; at that point it is final'; main.go:190-195 implements sess.Restore(); \u003c-sess.EventsDone(); if p, ok := quit.Panic(); ok {...}. Happens-before in the new tests: runWithQuitBeforePanic's panicHook (main_panic_test.go:161-172) runs on main's goroutine before player.Run, calls q.Request(quitReason), InjectResize, then spins until q.Panic() reports ok. So RecordPanic has completed before Run, Restore and the EventsDone wait; the wait is not on the path to the asserted state, and the assertion is satisfied by an earlier event. The only test with a panic arriving after Restore, TestRunWaitsForEventsDoneAndReportsLatePanic (main_test.go:189-227), uses a fake (panicOnRestoreSession) that forwards via q.Request(ReasonPanic), not RecordPanic, and no other reason has won, so quit.Panic() is never true there and the outcome comes from the later select on quit.Done(). Feasible production interleaving the gap admits: viewer presses q (ReasonKey wins), the event goroutine is still live and panics while handling an event in the window up to PollEvent returning nil after Fini (the window this change's own design text and the prior report's Quit finding describe); with the check before the wait, quit.Panic() is false, the select returns exitFor(ReasonKey) = 0 and the trace is lost -- exactly what the fix commit 89183bb claims to prevent. Reproduced mutation, not just source risk: in a detached worktree at 9496788 I changed main.go to `sess.Restore(); if p, ok := quit.Panic(); ok { return exitFor(p) }; \u003c-sess.EventsDone()` and `go test -count=1 .` reported `ok lanternfall 1.498s`. Production code at head is correct; this is a missing regression guard for the ordering the fix depends on. Not a restatement of the prior report: prior f1 was about restore-before-print (now covered by TestRunRestoresTerminalBeforePrintingPanic, which does catch a check moved above Restore), prior f2 was the production first-reason-wins loss. Repair keeps the assertions: in a test, request a key quit, then make the panic happen only after Restore (e.g. a fake session whose Restore spawns a goroutine that calls q.RecordPanic and then closes EventsDone, mirroring panicOnRestoreSession but via RecordPanic), and assert exit code 2 and the trace on stderr.",
+        "kind": "ISSUE"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 7517,
+  "Instance": "RoastCode#3/RoastExtraScouts[test-causality-lifecycle]"
+}

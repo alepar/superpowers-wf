@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal premises hold. The spec's Store paragraph (contact form section) says Append opens with O_APPEND|O_CREATE|O_WRONLY, does one Write of line+\\n, and on failure only logs and renders 500. I searched for repair, truncate, partial, newline-check and checksum and found nothing, and the Store tests (two appends parse; missing dir created) cover no failed write. External premise grounded: https://pkg.go.dev/io#Writer says 'Write must return a non-nil error if it returns n \u003c len(p)', so a short write that returns an error is a permitted outcome, and O_APPEND leaves the fragment on disk; the next append then joins onto it. The mutex only stops goroutine interleaving. Severity is Nit, not higher: it needs a disk-full or quota event on a toy bookshop contact form, the spec's non-goals bound away deployment concerns, and the failed submission is already reported as a 500. The cost is one extra lost record. A cheap fix would be to truncate back to the pre-write size on error, or to start each append with a newline check."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 777,
+  "Instance": "Roast#1/RoastJudges[f000000014]/RoastPanelSeats[ground]"
+}

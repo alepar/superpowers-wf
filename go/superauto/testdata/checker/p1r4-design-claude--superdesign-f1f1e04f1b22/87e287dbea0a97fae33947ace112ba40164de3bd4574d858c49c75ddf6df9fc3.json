@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The gap is real as a description (spec CSRF section: mismatch -\u003e renderError(403), nothing validated or stored; error template shows only status code and short message; no recovery or input-preservation discussed). But the demonstration does not reach a stated requirement. B16 only asks for 'CSRF protection on the contact form (a per-session or double-submit token is fine)'; a 403 on missing/mismatched token is exactly that protection. B9 ('on error the form re-renders with per-field messages and the user's input preserved') is scoped to validation errors, and the spec handles those separately (422 re-render reusing the token, input kept). A CSRF failure is not a validation error, so B9 is not contradicted. No requirement promises that stale-token submissions are recoverable or that input survives a rejected forged/stale request; browser session restore commonly retains session cookies anyway, and the cookie-loss scenario is an edge-case UX nicety, not a spec-stated contract. 'Messages vanish and shop never learns' is not a contradicted requirement. At most a Nit-level follow-up (re-render form with fresh token on CSRF failure), which would also weaken the simple 'does not validate or store anything' stance."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1216,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000022]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,369 @@
+{
+  "State": "super-design/CoverageReview2",
+  "Output": {
+    "requirements": [
+      {
+        "id": "R1",
+        "tasks": [
+          "h3c-ju3.1",
+          "h3c-ju3.2",
+          "h3c-ju3.5",
+          "h3c-ju3.7",
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R2",
+        "tasks": [
+          "h3c-ju3.1",
+          "h3c-ju3.5",
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R3",
+        "tasks": [
+          "h3c-ju3.3.7",
+          "h3c-ju3.3.10",
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R4",
+        "tasks": [
+          "h3c-ju3.3.3",
+          "h3c-ju3.3.4",
+          "h3c-ju3.3.8",
+          "h3c-ju3.3.9",
+          "h3c-ju3.3.10",
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R5",
+        "tasks": [
+          "h3c-ju3.3.5",
+          "h3c-ju3.2"
+        ]
+      },
+      {
+        "id": "R6",
+        "tasks": [
+          "h3c-ju3.5",
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R7",
+        "tasks": [
+          "h3c-ju3.5",
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R8",
+        "tasks": [
+          "h3c-ju3.13",
+          "h3c-ju3.1",
+          "h3c-ju3.2",
+          "h3c-ju3.5",
+          "h3c-ju3.6",
+          "h3c-ju3.7",
+          "h3c-ju3.8",
+          "h3c-ju3.9",
+          "h3c-ju3.10"
+        ]
+      },
+      {
+        "id": "R9",
+        "tasks": [
+          "h3c-ju3.5",
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R10",
+        "tasks": [
+          "h3c-ju3.6",
+          "h3c-ju3.5"
+        ]
+      },
+      {
+        "id": "R11",
+        "tasks": [
+          "h3c-ju3.7",
+          "h3c-ju3.4",
+          "h3c-ju3.5"
+        ]
+      },
+      {
+        "id": "R12",
+        "tasks": [
+          "h3c-ju3.8",
+          "h3c-ju3.4",
+          "h3c-ju3.5"
+        ]
+      },
+      {
+        "id": "R13",
+        "tasks": [
+          "h3c-ju3.9",
+          "h3c-ju3.4",
+          "h3c-ju3.5"
+        ]
+      },
+      {
+        "id": "R14",
+        "tasks": [
+          "h3c-ju3.10",
+          "h3c-ju3.5"
+        ]
+      },
+      {
+        "id": "R15",
+        "tasks": [
+          "h3c-ju3.11",
+          "h3c-ju3.12.2"
+        ]
+      },
+      {
+        "id": "R16",
+        "tasks": [
+          "h3c-ju3.5",
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R17",
+        "tasks": [
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R18",
+        "tasks": [
+          "h3c-ju3.3.7",
+          "h3c-ju3.3.10"
+        ]
+      },
+      {
+        "id": "R19",
+        "tasks": [
+          "h3c-ju3.3.3",
+          "h3c-ju3.3.4",
+          "h3c-ju3.3.8",
+          "h3c-ju3.3.10",
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R20",
+        "tasks": [
+          "h3c-ju3.3.7",
+          "h3c-ju3.3.10",
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R21",
+        "tasks": [
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R22",
+        "tasks": [
+          "h3c-ju3.1",
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R23",
+        "tasks": [
+          "h3c-ju3.11",
+          "h3c-ju3.3.5",
+          "h3c-ju3.2"
+        ]
+      },
+      {
+        "id": "R24",
+        "tasks": [
+          "h3c-ju3.11",
+          "h3c-ju3.2"
+        ]
+      },
+      {
+        "id": "R25",
+        "tasks": [
+          "h3c-ju3.11",
+          "h3c-ju3.2"
+        ]
+      },
+      {
+        "id": "R26",
+        "tasks": [
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R27",
+        "tasks": [
+          "h3c-ju3.6"
+        ]
+      },
+      {
+        "id": "R28",
+        "tasks": [
+          "h3c-ju3.6",
+          "h3c-ju3.7",
+          "h3c-ju3.2"
+        ]
+      },
+      {
+        "id": "R29",
+        "tasks": [
+          "h3c-ju3.8",
+          "h3c-ju3.5"
+        ]
+      },
+      {
+        "id": "R30",
+        "tasks": [
+          "h3c-ju3.4",
+          "h3c-ju3.7",
+          "h3c-ju3.8"
+        ]
+      },
+      {
+        "id": "R31",
+        "tasks": [
+          "h3c-ju3.9",
+          "h3c-ju3.4"
+        ]
+      },
+      {
+        "id": "R32",
+        "tasks": [
+          "h3c-ju3.9"
+        ]
+      },
+      {
+        "id": "R33",
+        "tasks": [
+          "h3c-ju3.8",
+          "h3c-ju3.2"
+        ]
+      },
+      {
+        "id": "R34",
+        "tasks": [
+          "h3c-ju3.3.5"
+        ]
+      },
+      {
+        "id": "R35",
+        "tasks": [
+          "h3c-ju3.2"
+        ]
+      },
+      {
+        "id": "R36",
+        "tasks": [
+          "h3c-ju3.2"
+        ]
+      },
+      {
+        "id": "R37",
+        "tasks": [
+          "h3c-ju3.3.6",
+          "h3c-ju3.2",
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R38",
+        "tasks": [
+          "h3c-ju3.3.9",
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R39",
+        "tasks": [
+          "h3c-ju3.3.10",
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R40",
+        "tasks": [
+          "h3c-ju3.3.3",
+          "h3c-ju3.3.4",
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R41",
+        "tasks": [
+          "h3c-ju3.13",
+          "h3c-ju3.1"
+        ]
+      },
+      {
+        "id": "R42",
+        "tasks": [
+          "h3c-ju3.13",
+          "h3c-ju3.6",
+          "h3c-ju3.7",
+          "h3c-ju3.8",
+          "h3c-ju3.9",
+          "h3c-ju3.10"
+        ]
+      },
+      {
+        "id": "R43",
+        "tasks": [
+          "h3c-ju3.13",
+          "h3c-ju3.2"
+        ]
+      },
+      {
+        "id": "R44",
+        "tasks": [
+          "h3c-ju3.12",
+          "h3c-ju3.12.1"
+        ]
+      },
+      {
+        "id": "R45",
+        "tasks": [
+          "h3c-ju3.13",
+          "h3c-ju3.6",
+          "h3c-ju3.7"
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "type": "GAP",
+        "baselineRow": "B5",
+        "label": "--no-sync smoke test still missing despite round 1 fix",
+        "evidence": "Round 1 finding 6 (GAP: --no-sync CLI flag not covered) was marked applied: 'Added --no-sync to h3c-ju3.11 owns: and h3c-ju3.12 smoke test acceptance list.' The root spec (idea-lanternfall-a-five-minute-space-design.md line 371) and h3c-ju3.11 description both include --no-sync. However, h3c-ju3.12-design.md smoke script (lines 65-83) lists --sync on/off/auto but not --no-sync. h3c-ju3.12.1 acceptance criteria (AC-12 through AC-14) cover --sync modes but omit --no-sync. The flag is implemented but untested by smoke tests; a regression would pass uncaught.",
+        "proposedFix": "Add a --no-sync smoke test invocation to h3c-ju3.12-design.md smoke.sh script (after --sync auto) and add a corresponding AC-15a (or renumber) to h3c-ju3.12.1 acceptance criteria: '--no-sync (shorthand) exits 0 with no crash'."
+      },
+      {
+        "type": "UNOWNED-SEAM",
+        "requirement": "R18",
+        "baselineRow": "B1",
+        "label": "h3c-ju3.15 (tcell boundary contract) missing deps on the parties it contracts",
+        "evidence": "Round 1 finding 1 created h3c-ju3.15 (seam contract between h3c-ju3.2 Screen types and h3c-ju3.3 Terminal lifecycle). The contract's description says it owns 'contract between tcell Screen.Init (h3c-ju3.2) and terminal.go raw ANSI sequences (h3c-ju3.3).' However, h3c-ju3.15 depends only on the root epic (h3c-ju3), not on h3c-ju3.2 or h3c-ju3.3. This means the contract can be approved before either party's interface is defined, risking terms that don't match the actual interfaces. The sibling bead h3c-ju3.16 (seam integration) correctly depends on h3c-ju3.2 and h3c-ju3.3, making the ordering gap visible by contrast.",
+        "proposedFix": "Add h3c-ju3.2 and h3c-ju3.3 to h3c-ju3.15's deps so the contract is designed after both parties' interfaces are settled."
+      }
+    ],
+    "needsSpec": [],
+    "notes": "Round 1 fixes were verified against the current spec files and tree dump. Most findings were correctly closed. The --no-sync smoke test gap (finding 6) was partially applied \u2014 the flag appears in the root spec and h3c-ju3.11 but not in the smoke test script or acceptance criteria. The rejected finding 10 (h3c-ju3.3.10 missing deps on sub-beads) was resolved by reversing dep direction: h3c-ju3.3.5-8 now depend on h3c-ju3.3.10, acknowledging the impl bead produces those outputs."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 465,
+  "Instance": "Design#1"
+}

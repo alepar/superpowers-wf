@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Internal premises verified against the spec. Loop (spec lines ~212-220): present(Render(t)); n = max(n+1, floor((t-seek)/period)+1); SleepUntil(start+n*period). period = 1s/24 (line 222); Go integer Duration division gives 41666666 ns, so 24p = 999999984 ns. Test bullet (lines ~534-538) requires 'no two consecutive frames are closer than one period apart' after a 1 s stall. Trace: frame at kp stalls 1 s; n=k+1, deadline past, next frame A sampled at t=kp+1s; n = max(k+2, floor(k+24.0000004)+1) = k+25; next deadline 25p = 1041666650 ns after kp, i.e. 41666650 ns = p-16 ns after A. Gap is under one period. More generally, after any stall whose end is not on a grid point the post-stall frame sits off-grid and the next grid deadline is strictly less than p away, so the assertion fails for the spec's own 1 s example and for 1.01 s. The spec also marks the deadline loop as unchanged (line ~667), so the test assertion, not the loop, is what is wrong. Real spec defect (a test that cannot pass as written), easily fixed by weakening the gap assertion to 'strictly increasing and the next frame lands on the next grid deadline'; not blocking since the loop itself is correct."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6481,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000010]/RoastPanelSeats[ground]"
+}

@@ -481,6 +481,16 @@ func newRoastRun(t *testing.T, in RoastInput, roster []string, ready map[string]
 func newRoastRunIn(t *testing.T, dir string, in RoastInput, roster []string, ready map[string]any, noReport bool) *roastRun {
 	t.Helper()
 	t.Chdir(dir)
+	return newRoastRunWithAssets(t, in, roster, ready, noReport, fixtureAssets(t))
+}
+
+func newRoastRunWithAssets(t *testing.T, in RoastInput, roster []string, ready map[string]any, noReport bool, assets string) *roastRun {
+	t.Helper()
+	return newRoastRunWithRecords(t, in, roster, ready, noReport, assets, "records")
+}
+
+func newRoastRunWithRecords(t *testing.T, in RoastInput, roster []string, ready map[string]any, noReport bool, assets, base string) *roastRun {
+	t.Helper()
 	scouts := map[string]any{}
 	for _, n := range append(slices.Clone(PRLanes), DesignLenses...) {
 		if n == "regression" && in.Iteration == 1 {
@@ -518,7 +528,6 @@ func newRoastRunIn(t *testing.T, dir string, in RoastInput, roster []string, rea
 	if ready != nil {
 		args["reviewReadiness"] = ready
 	}
-	base := "records" // the "records" param, relative to the temp working directory
 	stem := roastTestSlug + "-roast-" + string(in.Mode) + "-" + itoa(in.Iteration)
 	write := func(name string, data []byte) {
 		if err := os.MkdirAll(filepath.Dir(filepath.Join(base, name)), 0o755); err != nil {
@@ -536,7 +545,7 @@ func newRoastRunIn(t *testing.T, dir string, in RoastInput, roster []string, rea
 	// The selection file the assembler's relayed dir points at.
 	sel, _ := json.Marshal(RoastSelection{Status: "complete", Base: "basesha", Head: "headsha", Gaps: []string{}})
 	// dispatch-text's assembly directory: <ledger dir>/assembled/roast-code-<run tag>-r<round>.
-	asmRel := filepath.Join("records", "sdd", "-plan", "assembled", "roast-code-tag1-r"+itoa(in.Iteration))
+	asmRel := filepath.Join(base, "sdd", "-plan", "assembled", "roast-code-tag1-r"+itoa(in.Iteration))
 	if err := os.MkdirAll(asmRel, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -545,7 +554,7 @@ func newRoastRunIn(t *testing.T, dir string, in RoastInput, roster []string, rea
 	}
 	asmDir, _ := filepath.Abs(asmRel) // the assembler relays its OUT_DIR as given: absolute
 	w := newGateWorld()
-	rr := &roastRun{t: t, in: in, skills: fixtureAssets(t), args: args, world: w, assembled: RoastAssembled{Dir: asmDir, Fits: "yes"}}
+	rr := &roastRun{t: t, in: in, skills: assets, args: args, world: w, assembled: RoastAssembled{Dir: asmDir, Fits: "yes"}}
 	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		path, _ := d.Args["path"].(string)
 		rr.reads = append(rr.reads, d)

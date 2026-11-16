@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal premises hold. Spec Middleware section 1 says accessLog 'After the request ... logs one line' and never says the log is deferred; section 3 says recoverPanic re-panics http.ErrAbortHandler, so that panic unwinds through securityHeaders and accessLog. I searched the spec for B14/access/panic/abort/defer (and synonyms): the only defer mentioned is recoverPanic's own, no exemption of aborted requests from B14 ('One access-log line per request'), and the test list (lines ~395-397) covers only the recovered-panic 500 path. The spec also rationalizes outermost placement only as 'sees the final status, including the 500 from recovery'. The gap is real but low impact: ErrAbortHandler is a deliberate, rare abort (no handler in the spec uses it), and a panic while rendering the 500 is practically unreachable given buffered rendering. Fix is one sentence (log in a defer, record e.g. 200/499 or exempt aborts). External facts not needed (Go defer/panic unwinding semantics are language-level, and the finding does not rest on library behavior)."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 725,
+  "Instance": "Roast#1/RoastJudges[f000000012]/RoastPanelSeats[ground]"
+}

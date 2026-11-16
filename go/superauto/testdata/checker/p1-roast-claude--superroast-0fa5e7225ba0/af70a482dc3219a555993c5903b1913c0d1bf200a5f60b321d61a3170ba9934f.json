@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Premise is true but not material. The spec fixes the input format (Event file format, lines 215-216: date is YYYY-MM-DD, parsed with time.Parse(\"2006-01-02\")) and the requirement baseline (B4/B-pages, idea text) only says each event shows 'its date'; no display format is required anywhere, and the idea text imposes none. Choosing a layout string such as .Format(\"2006-01-02\") is a one-line template detail inside the stated 'Templates and rendering' unit, which the implementer must write anyway, and the spec's design does not make a raw String() render a path it prescribes. No stated requirement, contract or test outcome changes depending on the format. Wanting the spec to name the format is a documentation suggestion, not a confirmed gap. No external-fact research needed beyond the well-known html/template behaviour, which the finding itself does not make the deciding point."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 748,
+  "Instance": "Roast#1/RoastJudges[f11]/RoastPanelSeats[refute]"
+}

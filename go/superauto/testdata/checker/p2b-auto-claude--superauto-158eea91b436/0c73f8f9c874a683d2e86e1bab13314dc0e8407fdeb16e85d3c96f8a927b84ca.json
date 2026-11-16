@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "(a) Not an absent mechanism: spec 'Color and monochrome' deliberately delegates quantization to tcell and records 'Considered: our own 256-color quantizer. tcell already does it.' (b) Within contract: B12 only requires degradation to monochrome when color is absent (NO_COLOR / \u003c8 colors); nothing in B1-B12 promises smooth color fades on 8/16-color terminals. B4 requires lines to 'narrow and fade'; on a coarse palette narrowing, the derived far cutoff (zFar) and legible ASCII glyphs all remain, and the spec already states the same posture for mono ('fade is lost but the narrowing and the far cutoff remain, which is enough to read as perspective'). Far crawl rows are by spec 'texture' anyway, so earlier visual disappearance of the dimmest rows is cosmetic. Title card dimming to black is a 1 s ramp on a fixed glyph block; stepping instead of smooth is cosmetic. (c) Out of scope: demanding a palette-aware ramp for 8/16-color terminals is a stricter system than the spec's goals (any terminal 80x24+, truecolor/256 the normal case). The finding itself admits it is 'speculative in degree' and unverified. (d) Immaterial: no stated outcome (runtime, exit, restore, resize, legibility of art) changes; at most a documentation suggestion, which is not a confirmed gap. No external citation needed since REJECT rests on spec text."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4860,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000019]/RoastPanelRefute[refute]"
+}

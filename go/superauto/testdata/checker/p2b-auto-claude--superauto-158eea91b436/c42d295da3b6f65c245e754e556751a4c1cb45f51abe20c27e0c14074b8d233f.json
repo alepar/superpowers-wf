@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises verified at head dba8af5. main.go run(): seekFlag default \"\" and `if *seekFlag != \"\" { parseSeek ... return 2 }`, so `--seek \"\"`/`--seek=` skips validation and plays from 0:00 with no diagnostic. parseSeek(\"\") would reject (i=-1, i\u003c1). Spec (design doc lines 478-479) says: accepts m:ss/mm:ss, 00-59, seek\u003c5:00; 'anything else prints usage to stderr and exits 2'. Empty is anything else. Tests (main_test.go TestParseSeek, line 91 exit-2 cases) do not cover empty seek via run. Code is new in this change, not pre-existing. Real but low impact: only an explicitly empty value (e.g. unset shell var) is affected; fix is fs.Visit/flag-set tracking. Not linter territory."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3069,
+  "Instance": "RoastCode#1/RoastJudges[f000000007]/RoastPanelSeats[ground]"
+}

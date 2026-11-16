@@ -1,0 +1,12 @@
+{
+  "State": "super-code/task/Implement",
+  "Output": {
+    "status": "already-merged",
+    "head": "b2489ec83dbc1249fff322fc76549292935f16cd",
+    "completionKind": "implementation",
+    "testPathspecs": "scene/testdata/crawl-frame.golden lanternfall/testdata/deterministic-frame.golden testdata/sample.golden"
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 4118,
+  "Instance": "Code#1/Round[h3c-ju3.17]"
+}

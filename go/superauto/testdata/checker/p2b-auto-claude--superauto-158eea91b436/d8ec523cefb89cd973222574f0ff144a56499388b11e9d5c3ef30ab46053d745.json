@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal premises checked against the spec. The spec says nothing about a canvas whose size differs from the screen at Present time. Lines 135-136 and 509 say only 'copy cells to tcell, one Show()' and 'copies a canvas cell for cell'. Line 454 requires only that 'a Present after a size change does not panic'. I searched for clip, pad, clear, Clear, mismatch and equivalents. Clipping is specified only inside Canvas helpers (lines 162-171, 470-475), not in Present. The size is read per frame (line 372) and EventResize calls Sync() on a separate goroutine (lines 373, 412), so the Size()-to-Present race is real. The finding overstates the impact. Size() is re-read every frame and each Canvas is fresh and never reused (line 474), so a stale-sized canvas cannot persist. Worst case is one transient frame of about 33 ms, with blank or stale cells outside a smaller canvas or a clipped larger one. The next frame is full-size and Sync repaints. This is a thin gap against B10 ('doesn't garble'), not a persistent garble path. Cheap fix: state that Present clears the screen, or fills uncovered cells, when canvas size != screen size, and assert the post-state in the presenter test rather than just no-panic."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1157,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000025]/RoastPanelSeats[ground]"
+}

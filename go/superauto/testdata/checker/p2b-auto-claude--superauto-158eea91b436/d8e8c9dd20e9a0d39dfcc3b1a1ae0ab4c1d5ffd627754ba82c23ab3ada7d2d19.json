@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The demonstration does not reach a stated requirement. The only mono requirement is B12 (spec line 66): 'Works without color (NO_COLOR or a dumb terminal) by degrading to monochrome.' The Color and monochrome section (lines 426-436) makes the presenter write default-style cells, so the program does degrade and B12 holds. 'Every scene stays legible' (line 436) and 'the monochrome path loses color but not meaning' (line 96) are the spec's own design aims, not human requirements, and the finding overstates the problem. (1) The spec does mitigate figure/ground: ships are Sprites drawn on top of the field (line 340, 165), so sprite glyphs overwrite nebula cells; hunters and the Kettle have distinct silhouettes (lines 342-346); 'Thresholding keeps open lanes' (line 355) bounds the nebula density; the near-miss shot adds an inverse-background flash (line 361), which is not color-dependent. (2) The finding's claim that 'nothing separates figure from ground' is a rendering-quality judgment on unspecified art (sprite glyphs, A, thresholds are not fixed), not a contradiction in the text. (3) The story is carried by captions on cleared bottom rows (lines 362-376), so mono viewers lose no plot. (4) Sprite transparent spaces letting nebula show through is an art-tuning detail resolvable at implementation/golden time, and goldens (glyph-only, line 178) would expose it. At most a Nit-level art tuning note (e.g. avoid '=' in the densest ramp bin near the shot row); not a spec gap against any requirement."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4415,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000021]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "GROUND",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Finding f2's premises hold: (1) the spec lists six detection steps 'Detection (in order):' with --color as step 1 (\u00a7Colour handling, lines 300-306); (2) the spec contains no clarifying statement that step 1 short-circuits or that the explicit flag is final authority within that cascade \u2014 no 'first match wins', 'priority', 'precedence', or 'short-circuit' language appears in or adjacent to the detection section. The flag conflict resolution section (lines 390-391) implicitly treats --color as authoritative in the blitter context but that principle is not stated for the detection cascade itself. Under a literal sequential-application reading of 'in order', a later step (e.g. step 6, NO_COLOR) could override the user's explicit --color, contradicting standard CLI semantics. The ambiguity is real. However, the conventional reading of a numbered detection list is first-match-wins (priority, not cascade), so the implementation risk is low. A one-line clarifying note (e.g. 'step 1 short-circuits; the explicit flag wins unconditionally') resolves the gap."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2613,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000002]/RoastPanelSeats[ground]"
+}

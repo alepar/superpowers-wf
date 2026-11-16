@@ -1,0 +1,564 @@
+{
+  "State": "super-design/CoverageReview2",
+  "Output": {
+    "requirements": [
+      {
+        "id": "R1",
+        "tasks": [
+          "lf2-648.3",
+          "lf2-648.4",
+          "lf2-648.5",
+          "lf2-648.6",
+          "lf2-648.7",
+          "lf2-648.8",
+          "lf2-648.13",
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R2",
+        "tasks": [
+          "lf2-648.11",
+          "lf2-648.12",
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R3",
+        "tasks": [
+          "lf2-648.10",
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R4",
+        "tasks": [
+          "lf2-648.1",
+          "lf2-648.3",
+          "lf2-648.8"
+        ]
+      },
+      {
+        "id": "R5",
+        "tasks": [
+          "lf2-648.3",
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R6",
+        "tasks": [
+          "lf2-648.3"
+        ]
+      },
+      {
+        "id": "R7",
+        "tasks": [
+          "lf2-648.2",
+          "lf2-648.4"
+        ]
+      },
+      {
+        "id": "R8",
+        "tasks": [
+          "lf2-648.2",
+          "lf2-648.4",
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R9",
+        "tasks": [
+          "lf2-648.5",
+          "lf2-648.8"
+        ]
+      },
+      {
+        "id": "R10",
+        "tasks": [
+          "lf2-648.5",
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R11",
+        "tasks": [
+          "lf2-648.2",
+          "lf2-648.5"
+        ]
+      },
+      {
+        "id": "R12",
+        "tasks": [
+          "lf2-648.6",
+          "lf2-648.8"
+        ]
+      },
+      {
+        "id": "R13",
+        "tasks": [
+          "lf2-648.6"
+        ]
+      },
+      {
+        "id": "R14",
+        "tasks": [
+          "lf2-648.6"
+        ]
+      },
+      {
+        "id": "R15",
+        "tasks": [
+          "lf2-648.6"
+        ]
+      },
+      {
+        "id": "R16",
+        "tasks": [
+          "lf2-648.7",
+          "lf2-648.8",
+          "lf2-648.10",
+          "lf2-648.13"
+        ]
+      },
+      {
+        "id": "R17",
+        "tasks": [
+          "lf2-648.9",
+          "lf2-648.10"
+        ]
+      },
+      {
+        "id": "R18",
+        "tasks": [
+          "lf2-648.10",
+          "lf2-648.11",
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R19",
+        "tasks": [
+          "lf2-648.8",
+          "lf2-648.10",
+          "lf2-648.11",
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R20",
+        "tasks": [
+          "lf2-648.10",
+          "lf2-648.11",
+          "lf2-648.13"
+        ]
+      },
+      {
+        "id": "R21",
+        "tasks": [
+          "lf2-648.10",
+          "lf2-648.11",
+          "lf2-648.13"
+        ]
+      },
+      {
+        "id": "R22",
+        "tasks": [
+          "lf2-648.11",
+          "lf2-648.13",
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R23",
+        "tasks": [
+          "lf2-648.11",
+          "lf2-648.12",
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R24",
+        "tasks": [
+          "lf2-648.11",
+          "lf2-648.12",
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R25",
+        "tasks": [
+          "lf2-648.10",
+          "lf2-648.13"
+        ]
+      },
+      {
+        "id": "R26",
+        "tasks": [
+          "lf2-648.13"
+        ]
+      },
+      {
+        "id": "R27",
+        "tasks": [
+          "lf2-648.1",
+          "lf2-648.8",
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R28",
+        "tasks": [
+          "lf2-648.3",
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R29",
+        "tasks": [
+          "lf2-648.3",
+          "lf2-648.4",
+          "lf2-648.5",
+          "lf2-648.6",
+          "lf2-648.7",
+          "lf2-648.8",
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R30",
+        "tasks": [
+          "lf2-648.11"
+        ]
+      },
+      {
+        "id": "R31",
+        "tasks": [
+          "lf2-648.1",
+          "lf2-648.2",
+          "lf2-648.3",
+          "lf2-648.4",
+          "lf2-648.5",
+          "lf2-648.6",
+          "lf2-648.7",
+          "lf2-648.8"
+        ]
+      },
+      {
+        "id": "R32",
+        "tasks": [
+          "lf2-648.1"
+        ]
+      },
+      {
+        "id": "R33",
+        "tasks": [
+          "lf2-648.1",
+          "lf2-648.8",
+          "lf2-648.9",
+          "lf2-648.10",
+          "lf2-648.11",
+          "lf2-648.13"
+        ]
+      },
+      {
+        "id": "R34",
+        "tasks": [
+          "lf2-648.1",
+          "lf2-648.8"
+        ]
+      },
+      {
+        "id": "R35",
+        "tasks": [
+          "lf2-648.10"
+        ]
+      },
+      {
+        "id": "R36",
+        "tasks": [
+          "lf2-648.10"
+        ]
+      },
+      {
+        "id": "R37",
+        "tasks": [
+          "lf2-648.9",
+          "lf2-648.10",
+          "lf2-648.11"
+        ]
+      },
+      {
+        "id": "R38",
+        "tasks": [
+          "lf2-648.1",
+          "lf2-648.2",
+          "lf2-648.6",
+          "lf2-648.8",
+          "lf2-648.12"
+        ]
+      },
+      {
+        "id": "R39",
+        "tasks": [
+          "lf2-648.1",
+          "lf2-648.2",
+          "lf2-648.5",
+          "lf2-648.6"
+        ]
+      },
+      {
+        "id": "R40",
+        "tasks": [
+          "lf2-648.8",
+          "lf2-648.10",
+          "lf2-648.11"
+        ]
+      },
+      {
+        "id": "R41",
+        "tasks": []
+      },
+      {
+        "id": "R42",
+        "tasks": [
+          "lf2-648.3"
+        ]
+      },
+      {
+        "id": "R43",
+        "tasks": [
+          "lf2-648.3"
+        ]
+      },
+      {
+        "id": "R44",
+        "tasks": [
+          "lf2-648.2"
+        ]
+      },
+      {
+        "id": "R45",
+        "tasks": [
+          "lf2-648.2",
+          "lf2-648.4",
+          "lf2-648.5",
+          "lf2-648.6"
+        ]
+      },
+      {
+        "id": "R46",
+        "tasks": [
+          "lf2-648.4"
+        ]
+      },
+      {
+        "id": "R47",
+        "tasks": [
+          "lf2-648.5"
+        ]
+      },
+      {
+        "id": "R48",
+        "tasks": [
+          "lf2-648.5"
+        ]
+      },
+      {
+        "id": "R49",
+        "tasks": [
+          "lf2-648.6"
+        ]
+      },
+      {
+        "id": "R50",
+        "tasks": [
+          "lf2-648.7"
+        ]
+      },
+      {
+        "id": "R51",
+        "tasks": [
+          "lf2-648.8"
+        ]
+      },
+      {
+        "id": "R52",
+        "tasks": [
+          "lf2-648.2",
+          "lf2-648.3",
+          "lf2-648.4",
+          "lf2-648.5",
+          "lf2-648.6",
+          "lf2-648.7",
+          "lf2-648.8",
+          "lf2-648.11",
+          "lf2-648.12"
+        ]
+      },
+      {
+        "id": "R53",
+        "tasks": [
+          "lf2-648.2",
+          "lf2-648.11",
+          "lf2-648.12"
+        ]
+      },
+      {
+        "id": "R54",
+        "tasks": [
+          "lf2-648.11",
+          "lf2-648.12"
+        ]
+      },
+      {
+        "id": "R55",
+        "tasks": [
+          "lf2-648.11",
+          "lf2-648.13"
+        ]
+      },
+      {
+        "id": "R56",
+        "tasks": [
+          "lf2-648.13"
+        ]
+      },
+      {
+        "id": "R57",
+        "tasks": [
+          "lf2-648.13"
+        ]
+      },
+      {
+        "id": "R58",
+        "tasks": [
+          "lf2-648.13"
+        ]
+      },
+      {
+        "id": "R59",
+        "tasks": [
+          "lf2-648.13"
+        ]
+      },
+      {
+        "id": "R60",
+        "tasks": [
+          "lf2-648.11"
+        ]
+      },
+      {
+        "id": "R61",
+        "tasks": [
+          "lf2-648.10",
+          "lf2-648.11",
+          "lf2-648.13"
+        ]
+      },
+      {
+        "id": "R62",
+        "tasks": [
+          "lf2-648.10",
+          "lf2-648.11",
+          "lf2-648.13"
+        ]
+      },
+      {
+        "id": "R63",
+        "tasks": [
+          "lf2-648.11",
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R64",
+        "tasks": [
+          "lf2-648.13"
+        ]
+      },
+      {
+        "id": "R65",
+        "tasks": [
+          "lf2-648.3",
+          "lf2-648.4",
+          "lf2-648.5",
+          "lf2-648.6",
+          "lf2-648.7",
+          "lf2-648.8",
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R66",
+        "tasks": [
+          "lf2-648.10"
+        ]
+      },
+      {
+        "id": "R67",
+        "tasks": [
+          "lf2-648.8",
+          "lf2-648.10",
+          "lf2-648.12",
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R68",
+        "tasks": [
+          "lf2-648.11",
+          "lf2-648.13",
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R69",
+        "tasks": [
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R70",
+        "tasks": [
+          "lf2-648.12",
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R71",
+        "tasks": [
+          "lf2-648.13"
+        ]
+      },
+      {
+        "id": "R72",
+        "tasks": [
+          "lf2-648.14"
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "type": "GAP",
+        "requirement": "R18",
+        "baselineRow": "B8",
+        "label": "Finite synchronous presentation can overrun the scheduled exit",
+        "evidence": "B8 says a slow terminal drops frames instead of stretching the film and the film ends on schedule. R18 explicitly includes finite slow presentation without extending duration beyond tolerance. lf2-648.11 requires synchronous presentation; lf2-648.10 tests skipped frames and no new submission after the end deadline, but neither task requires a production mechanism to bound or interrupt an already executing presentation or restoration. A presentation submitted at 299 seconds that returns after a finite 10-second delay meets the no-new-submission rule yet prevents exit before 309 seconds. The permanent-stall caveat in lf2-648.13 does not cover this finite delay. The listed acceptance tests can pass while this baseline outcome fails.",
+        "proposedFix": "Add a deadline-enforcement leaf under lf2-648 owning the production presentation/cleanup deadline contract between Playback and Session. Require a supported mechanism that bounds or interrupts in-flight output and restoration without leaking the event pump, and verify finite stalls spanning the end deadline, including stalls longer than five seconds, against first-visible-frame-to-exit tolerance. Reconcile the synchronous Screen contract with that mechanism before implementation."
+      },
+      {
+        "type": "GAP",
+        "requirement": "R41",
+        "label": "No task owns the below-minimum enlargement message",
+        "evidence": "R41 requires a centered clipped enlargement request below 80x24 while time continues, followed by correct-scene resumption. lf2-648.1 only requires Layout tests for tiny/empty dimensions; lf2-648.8 requires safe tiny/empty rendering and stale-cell clearing; lf2-648.10 tests shrinking and enlargement without epoch reset. All can succeed by rendering clipped scene content or blank frames below the minimum. No task or acceptance line requires generating or displaying the enlargement request. The timing and safe-empty portions are covered, but the user-visible small-layout behavior is unmapped.",
+        "proposedFix": "Add a small-layout policy leaf under lf2-648, consuming Frame, Layout and film.Render, that owns the centered clipped enlargement message for nonempty dimensions below 80x24. Add fixed-frame checks for the message and a playback resize sequence proving uninterrupted time and correct-scene resumption; leave empty dimensions safely empty."
+      }
+    ],
+    "needsSpec": [],
+    "notes": "Independent root-goal decomposition: original complete film, cross-platform Go executable, elapsed-time playback with automatic completion, direct seeking, resize continuity, monochrome preservation, and terminal restoration. These outcomes are represented by the canonical requirements; no R-new is needed. All five scene owners feed Render, and CLI composes Render, Playback and Session into an end-to-end production path. No orphan or unowned named exchange found. R41 is marked unmapped because its distinctive enlargement-message outcome has no owner, although existing leaves cover its timing and empty-frame aspects. Review uses only supplied goals, task lines, baseline and canonical requirements."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 272,
+  "Instance": "Design#1"
+}

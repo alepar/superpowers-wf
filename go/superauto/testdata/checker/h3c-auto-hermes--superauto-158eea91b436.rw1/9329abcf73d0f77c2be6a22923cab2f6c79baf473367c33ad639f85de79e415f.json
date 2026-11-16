@@ -1,0 +1,16 @@
+{
+  "State": "super-design/Fix",
+  "Output": {
+    "fixed": true,
+    "applied": [
+      "[Should-fix] \u00a7Half-block mode, line 321 vs \u00a7Flag conflict resolution, line 391",
+      "[Nit] \u00a7Colour handling, lines 300-306"
+    ],
+    "claimed": [
+      "bdd857e50629"
+    ]
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2698,
+  "Instance": "Design#1"
+}

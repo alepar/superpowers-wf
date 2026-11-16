@@ -1,0 +1,18 @@
+{
+  "State": "super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "findings": [
+      {
+        "claim": "The Unix nonblocking-output plan omits handling for stdin sharing stdout\u2019s open-file description, allowing an idle input read to become the cancellation/error that prematurely ends playback.",
+        "location": "Film clock, first frame, and seek (line 114: nonblocking output and saved/restored descriptor flags); Monochrome and terminal modes (line 192: input errors become cancellation or a terminal error).",
+        "category": "domain:terminal-io",
+        "external": true,
+        "evidence": "The spec selects nonblocking output on Linux/macOS while separately prescribing an input reader whose errors cancel playback or fail the session. It neither isolates the output open-file description nor requires input readiness/EAGAIN handling. A supported TTY launch can give stdin and stdout duplicated descriptors for the same terminal (for example shell descriptor duplication 0\u003c\u00261). F_SETFL changes shared open-file-description flags, not just the named descriptor: https://man7.org/linux/man-pages/man2/F_SETFL.2const.html documents that duplicated descriptors share file status flags, including O_NONBLOCK. An isolated Linux PTY experiment with a slave descriptor and os.dup(slave) verified both are TTYs; setting O_NONBLOCK through the output duplicate changed input from blocking to nonblocking, and an empty input read returned errno 11, Resource temporarily unavailable. Go does not necessarily mask that result: https://go.dev/src/internal/poll/fd_unix.go retries EAGAIN through waitRead only for poll-registered descriptors, while https://go.dev/src/os/file_unix.go establishes that registration at File construction; changing flags through stdout does not register an existing blocking stdin File. Thus a direct os.Stdin reader following the stated error policy can abort a healthy session without any quit input. Require a coordinated nonblocking input/readiness policy or independent output open-file description, and exercise a shared-descriptor PTY launch with no input. This interaction is introduced by the new bounded-output strategy and is not the prior review\u2019s finite-write timing finding.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 935,
+  "Instance": "Design#1/DesignRoast#2/RoastExtraScouts[domain:terminal-io]"
+}

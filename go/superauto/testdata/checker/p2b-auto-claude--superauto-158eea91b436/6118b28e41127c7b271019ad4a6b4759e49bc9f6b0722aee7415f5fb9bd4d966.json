@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Arithmetic checks out (80x24: yh=4, R=19, zFar=3.71; row 9 has f=5/19, z=3.8 \u003e zFar so blank; row 10 is the first drawn row, rows 0-9 blank). But the demonstration does not reach a stated requirement. B4 asks for text that 'recedes in perspective toward a vanishing point (lines narrow and fade as they go)'. The spec's crawl section does exactly that: k(y)=1/z narrows lines toward (w/2,yh), b(y) fades them, and the far cutoff is the explicitly derived, tested design (property 'nothing drawn on rows with z \u003e zFar', last line fades to 0 by 42-44s) with the rejected fixed-zFar=6 alternative documented. Lines end by fading out before the point, which is what 'fade as they go' says; B4 never requires text to physically reach the vanishing point or fill a minimum fraction of screen height. Drawn region is rows 10-23, about 58% of the screen, with lines narrowing from k=1 to k~0.32 and a visible gradient, so the perspective reads. Also the evidence's 'about 0 brightness' at the narrowest row is wrong: row 10 has b=(3.71-3.17)/2.71~0.2. This is a visual-taste concern about an accepted tradeoff, not a spec gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4465,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000029]/RoastPanelSeats[reproduce]"
+}

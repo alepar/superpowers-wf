@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The premise that the spec leaves heading escaping implicit does not hold. The spec names the converter 'block-then-inline' (Markdown converter section), so inline processing runs on each block's content, and headings are blocks. The requirement is also stated in general terms in three places: Problem description ('it must escape everything and allow only safe link schemes'), the module contract ('Owns: ... HTML-escaping of all text') and 'Hides: ... the only place author text becomes trusted template.HTML'. Step (3), 'every remaining text run is HTML-escaped exactly once', has no block restriction. The 'Anything else ... renders as escaped paragraph text' sentence is a fallback for unsupported constructs, not the scope of escaping. The Testing section lists 'escaping' without naming a heading case. That is a test-detail nit, not a spec gap, since the spec's requirement already covers all text. No external-fact premise is involved."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 602,
+  "Instance": "Roast#1/RoastJudges[f000000013]/RoastPanelSeats[ground]"
+}

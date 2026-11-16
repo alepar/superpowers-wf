@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Load-bearing premise fails: the spec DOES document the fallback. h3c-ju3.3-design.md \u00a7Init sequence step 7 (line 44) explicitly states the probe sends ESC[?2026$p with a 200 ms timeout; if the reply matches ESC[?2026;1$y or ESC[?2026;2$y, records sync_output_available = true, otherwise false. The root spec says 'if supported' (line 285). The spec further includes AC-8 (DEC 2026 probe succeeds or fails within 200 ms), test_dec2026_probe_timeout (asserts sync_output_available = false on timeout), and test_dec2026_probe_accepted (asserts true on valid reply). The finding's core claim \u2014 no fallback when terminal silently ignores the sync envelope \u2014 is contradicted by the spec text. The finding correctly identifies xterm ignores DEC 2026 (CONFIRMED: TDN, control-codes.page) and that Windows Terminal support was historically inconsistent (TDN 'Imported \u00b7 unverified' vs old Contour page 'not yet'), but these are not material against the spec's stated requirements \u2014 DEC 2026 is an optimization the spec explicitly bounds as 'if supported,' with the probe determining support and markers emitted conditionally. The finding's documented fallback already exists."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1600,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000016]/RoastPanelSeats[ground]"
+}

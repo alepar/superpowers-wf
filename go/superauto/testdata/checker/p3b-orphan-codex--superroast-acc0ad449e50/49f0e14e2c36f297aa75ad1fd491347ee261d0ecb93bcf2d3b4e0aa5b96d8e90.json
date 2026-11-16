@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The local mechanism is plausible: Integration steps 6\u20139 diff back against front, encode changed runs, swap buffers, then call output.flush(byte_buf). If an unsuccessful flush returns and playback continues without invalidation, a subsequently identical frame produces no repair bytes. However, the demonstration cannot complete against a stated requirement of this spec: neither returning from a failed flush nor continuing playback after it is specified, and no output-error recovery guarantee is stated. The Goal is to define the RenderFn contract and logical Buffer seam. Buffer explicitly does not own diffing or SGR emission, and its listed Errors cover bounds handling, invalid resize dimensions, and empty rectangles. RenderFn\u2019s \u201cNever fails\u201d requirement concerns rendering into buf and explicitly excludes file-descriptor writes; it does not promise terminal delivery. The scene-cut full-repaint statement concerns scene transitions, not recovery from transport failure. Thus this finding requires an additional Output/Player failure-policy requirement absent from the reviewed spec; the ordering alone does not establish a material violation of its stated contract."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 600,
+  "Instance": "Roast#1/RoastJudges[f000000014]/RoastPanelSeats[reproduce]"
+}

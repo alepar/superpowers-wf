@@ -1,0 +1,367 @@
+{
+  "State": "super-design/CoverageReview",
+  "Output": {
+    "requirements": [
+      {
+        "id": "R1",
+        "tasks": [
+          "h3c-ju3.1",
+          "h3c-ju3.2",
+          "h3c-ju3.5",
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R2",
+        "tasks": [
+          "h3c-ju3.1",
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R3",
+        "tasks": [
+          "h3c-ju3.3",
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R4",
+        "tasks": [
+          "h3c-ju3.3",
+          "h3c-ju3.3.8",
+          "h3c-ju3.3.9",
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R5",
+        "tasks": [
+          "h3c-ju3.3",
+          "h3c-ju3.2"
+        ]
+      },
+      {
+        "id": "R6",
+        "tasks": [
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R7",
+        "tasks": [
+          "h3c-ju3.11",
+          "h3c-ju3.5"
+        ]
+      },
+      {
+        "id": "R8",
+        "tasks": [
+          "h3c-ju3.5",
+          "h3c-ju3.6",
+          "h3c-ju3.13"
+        ]
+      },
+      {
+        "id": "R9",
+        "tasks": [
+          "h3c-ju3.5",
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R10",
+        "tasks": [
+          "h3c-ju3.6"
+        ]
+      },
+      {
+        "id": "R11",
+        "tasks": [
+          "h3c-ju3.7"
+        ]
+      },
+      {
+        "id": "R12",
+        "tasks": [
+          "h3c-ju3.8"
+        ]
+      },
+      {
+        "id": "R13",
+        "tasks": [
+          "h3c-ju3.9"
+        ]
+      },
+      {
+        "id": "R14",
+        "tasks": [
+          "h3c-ju3.10"
+        ]
+      },
+      {
+        "id": "R15",
+        "tasks": [
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R16",
+        "tasks": [
+          "h3c-ju3.2",
+          "h3c-ju3.5"
+        ]
+      },
+      {
+        "id": "R17",
+        "tasks": [
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R18",
+        "tasks": [
+          "h3c-ju3.3",
+          "h3c-ju3.3.7",
+          "h3c-ju3.3.10"
+        ]
+      },
+      {
+        "id": "R19",
+        "tasks": [
+          "h3c-ju3.3",
+          "h3c-ju3.3.8"
+        ]
+      },
+      {
+        "id": "R20",
+        "tasks": [
+          "h3c-ju3.3",
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R21",
+        "tasks": [
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R22",
+        "tasks": [
+          "h3c-ju3.11",
+          "h3c-ju3.1"
+        ]
+      },
+      {
+        "id": "R23",
+        "tasks": [
+          "h3c-ju3.11",
+          "h3c-ju3.3"
+        ]
+      },
+      {
+        "id": "R24",
+        "tasks": [
+          "h3c-ju3.11",
+          "h3c-ju3.2"
+        ]
+      },
+      {
+        "id": "R25",
+        "tasks": [
+          "h3c-ju3.11",
+          "h3c-ju3.2"
+        ]
+      },
+      {
+        "id": "R26",
+        "tasks": [
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R27",
+        "tasks": [
+          "h3c-ju3.6"
+        ]
+      },
+      {
+        "id": "R28",
+        "tasks": [
+          "h3c-ju3.6",
+          "h3c-ju3.7"
+        ]
+      },
+      {
+        "id": "R29",
+        "tasks": [
+          "h3c-ju3.8"
+        ]
+      },
+      {
+        "id": "R30",
+        "tasks": [
+          "h3c-ju3.4"
+        ]
+      },
+      {
+        "id": "R31",
+        "tasks": [
+          "h3c-ju3.9"
+        ]
+      },
+      {
+        "id": "R32",
+        "tasks": [
+          "h3c-ju3.9"
+        ]
+      },
+      {
+        "id": "R33",
+        "tasks": [
+          "h3c-ju3.8"
+        ]
+      },
+      {
+        "id": "R34",
+        "tasks": [
+          "h3c-ju3.3",
+          "h3c-ju3.3.5"
+        ]
+      },
+      {
+        "id": "R35",
+        "tasks": [
+          "h3c-ju3.2"
+        ]
+      },
+      {
+        "id": "R36",
+        "tasks": [
+          "h3c-ju3.2"
+        ]
+      },
+      {
+        "id": "R37",
+        "tasks": [
+          "h3c-ju3.2",
+          "h3c-ju3.3"
+        ]
+      },
+      {
+        "id": "R38",
+        "tasks": [
+          "h3c-ju3.3",
+          "h3c-ju3.3.9",
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R39",
+        "tasks": [
+          "h3c-ju3.3",
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R40",
+        "tasks": [
+          "h3c-ju3.3",
+          "h3c-ju3.3.4"
+        ]
+      },
+      {
+        "id": "R41",
+        "tasks": [
+          "h3c-ju3.13"
+        ]
+      },
+      {
+        "id": "R42",
+        "tasks": [
+          "h3c-ju3.13"
+        ]
+      },
+      {
+        "id": "R43",
+        "tasks": [
+          "h3c-ju3.13"
+        ]
+      },
+      {
+        "id": "R44",
+        "tasks": [
+          "h3c-ju3.12"
+        ]
+      },
+      {
+        "id": "R45",
+        "tasks": [
+          "h3c-ju3.13"
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "type": "UNOWNED-SEAM",
+        "requirement": "R18",
+        "baselineRow": "B1",
+        "label": "tcell Screen vs raw terminal management boundary",
+        "evidence": "h3c-ju3.3-design.md says term.init() calls screen.Init() then applies custom colour detection and DEC 2026, but acceptance criteria check for raw ESC sequences (ESC[?1049h, ESC[?25l) that tcell would emit internally. No task's owns: line names the contract boundary between tcell's Screen.Init/Fini and terminal.go's own ANSI sequences.",
+        "proposedFix": "Either delegate all terminal lifecycle to tcell (remove raw ESC sequences from ACs) or drop tcell for terminal lifecycle and own everything directly. Contract should name which sequences terminal.go emits vs tcell emits."
+      },
+      {
+        "type": "GAP",
+        "requirement": "R15",
+        "baselineRow": "B1",
+        "label": "Cross-platform Windows CI and smoke test gap",
+        "evidence": "R15 requires Linux, macOS, and Windows support. h3c-ju3.12-design.md explicitly defers Windows synthetic TTY smoke test ('The script command is unavailable on Windows'). No task owns Windows builds, Windows CI configuration, or cross-platform verification beyond tcell's platform support.",
+        "proposedFix": "Add a task under h3c-ju3.12 for Windows smoke test (e.g., PowerShell ConPTY wrapper). Add CI config tasks for Windows runner coverage."
+      },
+      {
+        "type": "GAP",
+        "requirement": "R42",
+        "baselineRow": "B6",
+        "label": "Golden file .gitattributes not owned",
+        "evidence": "R42 says golden files should be marked -text in .gitattributes to prevent line-ending conversion. No task's owns: line mentions .gitattributes or golden file configuration.",
+        "proposedFix": "Add a .gitattributes task (e.g., under h3c-ju3.13 or as a new leaf) that marks golden files as -text."
+      },
+      {
+        "type": "GAP",
+        "requirement": "R13",
+        "label": "h3c-ju3.13 integration spec bead table misnumbered",
+        "evidence": "h3c-ju3.13-design.md Table of beads maps h3c-ju3.4\u2192crawl, h3c-ju3.5\u2192starfield, h3c-ju3.6\u2192nebula, but the task tree (canonical source) maps h3c-ju3.4\u2192sprite, h3c-ju3.5\u2192timeline, h3c-ju3.6\u2192crawl, h3c-ju3.7\u2192starfield, h3c-ju3.8\u2192nebula, h3c-ju3.9\u2192planet, h3c-ju3.10\u2192credits. The table is off by 2+ positions, risking missed scene coverage if followed.",
+        "proposedFix": "Correct the integration spec's bead table to match the task tree numbering exactly."
+      },
+      {
+        "type": "UNOWNED-SEAM",
+        "requirement": "R41",
+        "label": "FakeClock injection point in main.go",
+        "evidence": "h3c-ju3.1 owns Clock interface and FakeClock. h3c-ju3.11 owns main.go. The injection point (how main.go receives a FakeClock during tests) is the seam between them. No owns: line names the constructor, setter, or parameter that bridges them.",
+        "proposedFix": "Add a Clock injection detail to h3c-ju3.11's owns: (e.g., 'main.go Clock constructor injection point') or explicitly contract it in h3c-ju3.1."
+      },
+      {
+        "type": "GAP",
+        "label": "--no-sync CLI flag not covered",
+        "evidence": "The root spec's CLI interface lists --no-sync as a shorthand for --sync=off. No task includes it in acceptance criteria and no smoke test exercises it.",
+        "proposedFix": "Add --no-sync to h3c-ju3.11's CLI flag acceptance list and add a smoke test entry in h3c-ju3.12."
+      },
+      {
+        "type": "GAP",
+        "requirement": "R13",
+        "label": "Hunters 'turn away' sprite animation not owned by a task",
+        "evidence": "R13 says hunters turn away with a 'sprite flip and fade-out'. h3c-ju3.9's owns: includes 'hunters turn away (4:00-4:20)' but no acceptance criterion mentions sprite flip animation or the specific 180-degree rotation effect described in the root spec. Spec says 'two-frame sprite flip: \u003e\u003c \u2192 \u003c\u003e' but no AC verifies it.",
+        "proposedFix": "Add an acceptance criterion to h3c-ju3.9 for the hunter sprite flip animation (180-degree rotation, two-frame flip, fade-out)."
+      }
+    ],
+    "needsSpec": [
+      "h3c-ju3.3 \u2014 Full spec needed to verify if terminal.go wraps tcell or manages raw ANSI, as the brief summary leaves ambiguity",
+      "h3c-ju3.12.1 \u2014 Subepic duplicates h3c-ju3.12; unclear if it adds scope or is a duplicate"
+    ],
+    "notes": "Round 1 coverage review. No previous round changes. Precomputed graph checks all reported zero. 45 canonical requirements mapped to task IDs. 7 findings: 2 UNOWNED-SEAM (tcell boundary, Clock injection), 5 GAPs (Windows CI, golden gitattributes, integration spec table, --no-sync flag, hunter flip AC)."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 369,
+  "Instance": "Design#1"
+}

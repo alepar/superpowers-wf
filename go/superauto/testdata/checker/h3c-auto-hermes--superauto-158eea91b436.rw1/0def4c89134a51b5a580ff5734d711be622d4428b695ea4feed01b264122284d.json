@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Finding f7 is confirmed real and material.\n\n**External fact verified:** The Go blog (go.dev/blog/synctest) confirms: \"In Go 1.24, the testing/synctest package is experimental and not subject to the Go compatibility promise. It is not visible by default. To use it, compile your code with GOEXPERIMENT=synctest set in your environment.\" (URL: https://go.dev/blog/synctest)\n\n**Failure demonstration:**\n1. Spec \u00a7Testing strategy, section 3 (line 404): requires \"Use Go's testing/synctest for deterministic time jumps.\"\n2. Spec requirement B6: says \"Tests: `go test ./...` covers the timeline, scene selection by time, the crawl's perspective math, and rendering of a frame at a fixed time into an in-memory screen (golden frames are fine).\"\n3. The spec nowhere mentions GOEXPERIMENT=synctest or any special compiler flag needed for the fake-clock test to compile.\n4. Per the Go blog (confirmed above), testing/synctest is NOT visible by default \u2014 attempting to import it without GOEXPERIMENT=synctest causes the compiler to reject the file (package not found).\n5. A standard `go test ./...` invocation \u2014 which B6 explicitly names as the coverage mechanism \u2014 will fail to compile any test file importing testing/synctest.\n6. Go's toolchain silently excludes files that fail to compile from test execution; CI reports success while the fake-clock test never compiled.\n7. This directly contradicts requirement B6: `go test ./...` does NOT cover the fake-clock scenario (the timeline playback-loop test), which is the most important integration test.\n\n**Impact:** The fake-clock test that validates the entire five-minute playback loop with deterministic time jumps is dead code under every normal `go test ./...` invocation (local dev, CI). A developer making a regression in the main loop would get no signal from this test unless they happen to set GOEXPERIMENT=synctest.\n\n**Mitigation needed:** Document that the fake-clock test requires GOEXPERIMENT=synctest, and add a CI matrix entry (or a separate `make test-fakeclock` target) that sets GOEXPERIMENT=synctest to actually run that test."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1210,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000007]/RoastPanelSeats[reproduce]"
+}

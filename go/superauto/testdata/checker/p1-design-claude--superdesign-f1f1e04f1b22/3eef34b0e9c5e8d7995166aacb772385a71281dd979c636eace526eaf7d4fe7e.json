@@ -1,0 +1,123 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "feasibility",
+    "findings": [
+      {
+        "claim": "http.ServeContent produces its own plain-text error responses (416 Range Not Satisfiable via http.Error, and a bare 412 Precondition Failed), so the static handler lets stdlib error bodies reach the client, which contradicts the design's 'No http.Error ... reaches the client' invariant, and the error-page catalog has no 412 or 416 entry.",
+        "location": "Static files and cache busting: 'is served with `http.ServeContent`, which ... handles ranges and conditional requests'; Error-page catalog: 'Must not: be bypassed. No `http.Error`, `http.NotFound` or mux default reaches the client'",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "Go 1.26 src/net/http/fs.go: serveContent calls `serveError(w, err.Error(), StatusRequestedRangeNotSatisfiable)` (lines 334, 360), and serveError ends in `Error(w, text, code)` (line 211), which writes text/plain. checkPreconditions does `w.WriteHeader(StatusPreconditionFailed)` (lines 652, 661). So `GET /static/site.css` with `Range: bytes=999999-` returns a plain-text 416 outside the layout. The catalog lists only 400, 403, 404, 413 and 500.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The claim that ServeContent gives the static file conditional-request handling assumes validators exist, but embedded files have a zero ModTime and the design sets no ETag, so ServeContent sends no Last-Modified and no ETag and can never answer 304.",
+        "location": "Static files and cache busting: 'served with `http.ServeContent`, which sets the content type from the extension and handles ranges and conditional requests'",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "embed.FS files report a zero ModTime (pkg.go.dev/embed: the FS 'ModTime' of embedded files is the zero time). ServeContent skips Last-Modified and If-Modified-Since when modtime is zero, and it evaluates If-None-Match only against an `Etag` header that the caller set. The design sets only Cache-Control. Conditional requests therefore always get a full 200. The impact is reduced by the year-long immutable cache, but the stated property does not hold.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The access log writes the decoded `r.URL.Path` verbatim, so a request path with a percent-encoded newline (for example `/a%0Aforged`) produces more than one stderr line for one request. That breaks 'one access-log line per request' and allows log-line forging.",
+        "location": "Middleware 1. accessLog: 'The format is `\u003cMETHOD\u003e \u003cpath\u003e \u003cstatus\u003e \u003cduration\u003e` ... The path is `r.URL.Path` without the query'",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "net/url decodes %0A into a literal '\\n' in URL.Path. The request reaches the catch-all 404 and is logged through log.Logger with the raw newline. B14 asks for one line per request. The fix is to log `%q`, or EscapedPath(). The design does neither, and its test ('exactly one access-log line in the expected format') uses only benign paths.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The design never says that accessLog emits its line from a defer, but recoverPanic re-panics http.ErrAbortHandler from inside accessLog. A post-handler log statement is then skipped and that request produces no access-log line.",
+        "location": "Middleware 1 ('After the request it logs one line') and 3 ('It treats `http.ErrAbortHandler` as a deliberate abort and re-panics it')",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "The order is accessLog -\u003e securityHeaders -\u003e recoverPanic. A re-panic out of recoverPanic unwinds through accessLog. If accessLog logs after next.ServeHTTP returns rather than in a deferred function, the line is never written, which violates B14 ('One access-log line per request'). The spec fixes the order but not the defer requirement. No test covers ErrAbortHandler.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "When a panic happens after the response has started, the design only logs and returns normally. For a chunked response the server then terminates the body cleanly, so the client receives a truncated page that looks like a successful 200 and not an aborted connection.",
+        "location": "Middleware 3: 'If the response had already started, it can only log, and the client receives a truncated body.'",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "If the handler returns normally, net/http finishes the response, writing the terminating zero-length chunk when no Content-Length was set. Re-panicking with http.ErrAbortHandler instead makes the server abort the connection, so the client sees an error. The spec chooses 'only log', which makes a truncated success look complete. The impact is limited because buffered rendering makes the case rare, as the spec notes.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "On recovery the design deletes only Cache-Control and Location, so other headers the handler set before panicking (for example Content-Length, ETag, Last-Modified, Content-Range, Set-Cookie) remain on the 500 page. A stale Content-Length in particular mismatches the 500 body.",
+        "location": "Middleware 3: 'it deletes any `Cache-Control` and `Location` header the handler may have set and renders the 500 error page'",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "render sets Content-Type but not Content-Length. If a handler (or ServeContent) had set Content-Length and then panicked before writing, the 500 body length differs from the declared length. net/http then reports 'wrote more than the declared Content-Length' and truncates, or leaves the client waiting for bytes. The deletion list is ad hoc and not derived from what handlers may set. Compare http.Error and serveError, which delete Content-Length and the validators.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The Markdown converter extracts link URLs from text that is already HTML-escaped and then 'attribute-escapes' them, so any URL containing `\u0026` (for example a query string `?a=1\u0026b=2`) is double-escaped to `\u0026amp;amp;` and produces a broken href.",
+        "location": "Markdown subset: 'Inline syntax is processed after HTML-escaping the text with `html.EscapeString`' together with 'The URL is attribute-escaped.'",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "html.EscapeString turns '\u0026' into '\u0026amp;'. If the link URL is then escaped again for the attribute, '\u0026amp;' becomes '\u0026amp;amp;', which the browser decodes to the literal '\u0026amp;'. The scheme allow-list check also runs on escaped text, so its behaviour on entity-like input is only implicitly defined. The spec does not say that the URL is unescaped before the check or that the attribute escape is skipped.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The order of inline processing between emphasis and links is unspecified, and `_em_` is supported. If emphasis runs before (or independently of) link parsing, underscores or asterisks inside a URL such as `https://example.com/foo_bar_baz` are turned into `\u003cem\u003e` tags inside the href.",
+        "location": "Markdown subset: 'The spans are `**strong**`, `*em*`, `_em_` and `[text](url)`. Emphasis spans do not nest across link boundaries.'",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "'Do not nest across link boundaries' covers emphasis that spans a link, not emphasis markers inside the URL part. Without a stated rule that link URLs are tokenised first and excluded from emphasis processing, an implementer can corrupt URLs. The listed tests (strong and em, links, unmatched markers) do not include a URL with underscores.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The link-scheme allow-list leaves scheme detection undefined (case, leading whitespace, embedded tab or newline, url.Parse failures), so whether `JavaScript:` or `java\\tscript:` is blocked depends on unstated implementation choices.",
+        "location": "Markdown subset: 'Link URLs are allowed when they are `http:`, `https:`, `mailto:`, start with `/` or `#`, or are relative without a scheme. Any other scheme ... renders the link text alone'",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "The WHATWG URL parser strips leading C0 control characters and spaces and removes tab and newline anywhere, and schemes are case-insensitive, so ' JaVa\\tscript:alert(1)' runs as javascript:. A check such as 'no colon means relative' blocks it, while a url.Parse-based check errors on control characters, and the spec does not say what an error means (allow or deny). The CSP default-src 'self' does block inline javascript: navigation in modern browsers, so this is defence in depth. The only listed test is the plain `javascript:` case.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The paragraph rule does not say what happens when a heading line is directly followed by text with no blank line between them (or text by a heading), so `# Title\\nBody` may render as one paragraph containing a literal '#'.",
+        "location": "Markdown subset: 'Blocks are separated by blank lines. A line matching `^#{1,6} ` is an ATX heading `\u003chN\u003e`. Any other run of non-blank lines is one `\u003cp\u003e`'",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "The two sentences conflict for a mixed run: the block is a run of non-blank lines, and the heading rule is per line. Sample event files commonly put a heading directly above text. Either reading is implementable, but the spec leaves it open.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The design assumes the CSP `default-src 'self'` is compatible with the templates but never forbids inline `\u003cstyle\u003e` blocks or `style=` attributes. Any such markup is silently blocked by browsers, and no httptest-based test can detect it.",
+        "location": "Middleware 2 (CSP `default-src 'self'`); Templates and rendering (layout and page templates, no styling constraint stated)",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "Under CSP Level 3, default-src acts as the fallback for style-src. Without 'unsafe-inline', inline \u003cstyle\u003e elements and style attributes are blocked (MDN: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy/style-src). The spec puts all styling in static/site.css but states no rule against inline styles, and the tests check headers, not rendering.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The `-data` default `data` is relative to the process working directory, so the claim that `go run ./cmd/harbor` works 'from any directory' holds for embedded assets but not for message storage: messages.jsonl is created under whatever directory the binary is run from, outside the repo's `.gitignore` entry.",
+        "location": "Embedded files vs. reading from disk ('makes `go run ./cmd/harbor` work from any directory'); cmd/harbor ('`-data` (default `data`)'); Layout ('`data/` is created at runtime and added to `.gitignore`')",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "os.MkdirAll and OpenFile resolve a relative path against the CWD. Running from cmd/harbor or $HOME creates a stray data/ directory there, which the repo-root .gitignore does not cover.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Front-matter parsing compares lines to the literal `---` and splits on `: `, with no handling of CRLF line endings or a UTF-8 BOM. A content file saved with Windows line endings fails startup or carries a '\\r' into values.",
+        "location": "Event file format: 'The file starts with a `---` line, then `key: value` lines, then a closing `---`'",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "A line read as '---\\r' does not equal '---'. A key like 'title' is unaffected, but the date value '2026-11-20\\r' fails time.Parse unless it is trimmed, and only values are trimmed as stated. Since bad content fails startup, a CRLF checkout (core.autocrlf=true) takes the whole site down. Trimming the date value would hide the problem for values, but not for the delimiter comparison.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The static handler requires that every fs.File opened from `fs.Sub(Files, \"static\")` implements io.ReadSeeker, which `http.ServeContent` needs. The spec relies on this without saying how a non-seekable fs.FS (allowed by the `fs.FS` seam) is handled.",
+        "location": "Static files and cache busting ('served with `http.ServeContent`'); Embedded files ('`site.Config.Files` is an `fs.FS`, so tests can pass the embedded FS or an `fstest.MapFS`')",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "ServeContent takes an io.ReadSeeker, while fs.File guarantees only Read, Stat and Close. embed.FS files and fstest.MapFS files do implement Seek, so the two FSes the design names work. Config.Files is typed as a general fs.FS, though, and a failed type assertion has no defined error response (it would need a 500 through the catalog).",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 306,
+  "Instance": "Design#1/DesignRoast#1/RoastCoreScouts[feasibility]"
+}

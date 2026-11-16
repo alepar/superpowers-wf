@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "(a) Step 6's 'every exit path in run' sentence describes the loop-exit path (film end / quit / forwarded event-goroutine panic), where the report order matters because quit state is read. Step 4 is a distinct, explicitly separate mechanism for a panic on the main goroutine itself: restore() then re-panic so the trace prints on a sane terminal. A main-goroutine panic has no 'reason' to report and is not a quit-state exit; the spec's Unchanged-behavior text (line ~678) says 'recover() still restores before re-panicking', which acknowledges the two paths side by side. (b) The 'cannot be lost' claim in step 5 is scoped to event-goroutine panics forwarded via RecordPanic vs. other quit reasons, not to a simultaneous main-goroutine crash. (c/d) In the double-panic case the process still restores the terminal, prints the main panic trace and exits non-zero; dropping a second concurrent panic's trace changes no outcome the requirements care about (terminal restored before trace, non-zero exit). Not waiting on EventsDone before re-panicking is harmless because the process is crashing and restore() already makes PollEvent return nil. At most a wording tightening ('step 6 applies to loop exits') - a documentation suggestion, not a gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 7052,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000007]/RoastPanelRefute[refute]"
+}

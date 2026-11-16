@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Internal/structural finding, verified against the spec text. The Testing section (spec lines 430-458) lists Timeline, Crawl math, Golden, Determinism, Resize safety, Player with fake clock, Presenter (SimulationScreen) and CLI. None exercises the Lifecycle section (lines 399-416): sync.Once restore(), the panic recover that restores then re-panics, the event-goroutine panic forwarding, signal.Notify handling, or the exit-code mapping (0 for film end/key quit, 128+signal, 130 for SIGINT). The only quit test is 'Closing the quit channel stops the loop promptly', which stops at the channel and never reaches restore or the exit code. No pty smoke test and no manual verification step appear anywhere (grep for pty/smoke/manual/verif finds nothing relevant). Failure story: (1) B11 requires clean exit and restored cursor, alternate screen and modes on Ctrl-C or q. (2) The spec meets it through a multi-path design: restore() is reached from film end, keys, three signals and two panic sites (lines 109-110, 137-138, 515-519). (3) Only the pure loop and a SimulationScreen copy are tested. (4) A regression in any path, such as a signal path that exits without calling restore, a wrong exit code, or a recover that misses the event goroutine, leaves the user's terminal in the alt-screen with a hidden cursor, and every test stays green. (5) That contradicts B11, and B3 measured 'from the first frame to exit' in wall time (line 219 itself notes presentation time adds to the runtime) is never attested by a fake-clock test. Mitigating: B14 only mandates the listed test categories, so the spec does not break B14, and the mechanism is sound on paper. The gap is verification of two stated requirements (B11, B3), not a design flaw. The cost is one pty-based smoke test (or a documented manual checklist: run under a pty, send q, SIGINT and SIGTERM, check the exit status and the alt-screen exit sequences, and time one full run). That makes it Should-fix, not Blocking."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1190,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000022]/RoastPanelSeats[reproduce]"
+}

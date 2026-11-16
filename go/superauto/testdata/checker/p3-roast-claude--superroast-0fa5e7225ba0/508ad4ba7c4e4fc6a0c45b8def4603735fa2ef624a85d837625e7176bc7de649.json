@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Refutation (d) and (b) land. The stated requirement (B16) is only 'CSRF protection on the contact form (a per-session or double-submit token is fine)'. The spec adopts exactly that: double-submit cookie, with 403 via the shared site error page (renderError) and nothing validated or stored. Rejecting a request whose cookie and field do not match is the defining behavior of the pattern, and the spec states it plainly, as it does the session-lifetime cookie and the 403 test ('CSRF missing or mismatched returns 403'). The scenarios raised (browser restart with a restored tab, cookies blocked, a second tab replaced by a cross-site-arrival or concurrent first-visit GET minting a new token) are rare edge cases that fail closed with a visible error page; no data is corrupted, nothing unsafe is stored, and a revisit to /contact yields a working form. Input preservation (B9) is specified for validation errors, not for security-rejected requests, and re-rendering a form with user input after a CSRF failure is a UX nicety, not something the requirements, goals or Done-means ask for. The spec also bounds scope tightly (small site, no sessions, 'simpler' choices recorded in Considered), so a recovery flow for stale tokens is a demand for a stricter system. Check (a): no equivalent recovery mechanism exists elsewhere, but none is required. The SameSite=Strict claim is standard documented behavior and was not needed to decide; the rejection rests on materiality against the spec's own contract. At most a documentation or polish suggestion (e.g. a 403 message linking back to /contact), not a confirmed gap."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 836,
+  "Instance": "Roast#1/RoastJudges[f000000003]/RoastPanelRefute[refute]"
+}

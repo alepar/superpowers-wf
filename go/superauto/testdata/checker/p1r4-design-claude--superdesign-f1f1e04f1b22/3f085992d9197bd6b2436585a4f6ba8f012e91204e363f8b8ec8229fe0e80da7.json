@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The internal premise holds: searching the spec (Templates and layout, Testing, B3/B4/B7/B19) finds no field-level content for the home/events/event/visit templates, no date display format, no statement that list items link to /events/{slug}, and no welcome/hours/address wording. But it is not material against the spec's stated scope. The spec defines the Event model (slug, title, date, summary, rendered body), the routes, and the behaviors tests assert (home welcome text plus three newest titles but not the fourth; events list order; event detail HTML; visit hours and address; form fields and token). Tests run against a t.TempDir() fixture the implementer writes, so the copy they assert is chosen alongside the templates, not drawn from the spec. Exact markup, date format and copy are implementation details of a small bookshop site, and the human request leaves them just as open. Any reasonable implementation satisfies B3/B4/B7/B19. At most a nit; no rework risk."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1244,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000024]/RoastPanelSeats[ground]"
+}

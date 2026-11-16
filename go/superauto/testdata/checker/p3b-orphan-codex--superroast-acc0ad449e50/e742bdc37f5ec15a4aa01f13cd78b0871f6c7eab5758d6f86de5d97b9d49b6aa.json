@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Read the entire named spec and searched error/fallback/continue/return/visible/overwrite/preserve/failure/replace/clear/debug wording. Line 36 explicitly requires writing the fallback at the failure point, then continuing; line 227 explicitly summarizes internal errors as writing a fallback and returning; line 229 repeats continuing. These conflicting instructions govern the core RenderFn contract. The debugging-aid qualification in line 229 removes any Player error-handling obligation but does not reconcile renderer control flow or waive the visible-fallback requirement. Buffer.set overwrites cells (line 102), fill paints a region (lines 105-108), and the Player emits the final buffer only after RenderFn returns (lines 176-181); no searched provision reserves fallback cells, draws the marker last, or otherwise preserves it after continued rendering. Conversely an early return can leave cells unwritten despite the full-replacement statement at line 17, with ordinary frames not cleared in the loop. This is material ambiguity in scene implementers\u2019 failure contract, though confined to internal-error paths rather than blocking normal rendering."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 659,
+  "Instance": "Roast#1/RoastJudges[f000000016]/RoastPanelSeats[ground]"
+}

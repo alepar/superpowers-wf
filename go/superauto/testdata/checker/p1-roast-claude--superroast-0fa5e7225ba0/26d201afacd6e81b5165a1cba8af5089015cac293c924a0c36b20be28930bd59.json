@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Internal/structural claim, checked against spec \u00a7Markdown subset (lines 223-238) and \u00a7Testing (line 372). The demonstration breaks at the last step. (1) Spec text does say inline syntax runs after html.EscapeString and that 'The URL is attribute-escaped.' (2) But html.EscapeString already escapes \u0026 \u003c \u003e \" ', so a URL captured from escaped text is already attribute-safe; that sentence is satisfied by the single escape and does not mandate a second one. Double-escaping (\u0026amp;amp;) needs the implementer to add an escape the spec does not require, so the spec does not force the failure. (3) Security is not affected: the escape cannot introduce entities an attacker controls (a literal \u0026 becomes \u0026amp;), so the scheme allow-list sees the same characters the browser parses; the spec's stated safety property (no raw HTML, no javascript: anchor) holds under either ordering. (4) No stated requirement is contradicted: B5 only asks that links render, and event bodies are authored embedded content, not user input. What remains is a minor under-specification of whether the URL comes from raw or escaped text plus a missing '\u0026' test case, which any implementer would resolve in one line and a test would catch. Not a completed end-to-end demonstration; at most a Nit."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 969,
+  "Instance": "Roast#1/RoastJudges[f2]/RoastPanelSeats[reproduce]"
+}

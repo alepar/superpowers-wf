@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Premises verified at head 9496788. main.go:190-195 is Restore(); \u003c-EventsDone(); if p,ok := quit.Panic()... then the reason select. session.go events() forwards via s.quit.RecordPanic (which sets the panic slot and then Request). main_test.go panicOnRestoreSession.Restore still uses s.q.Request(Reason{Kind: ReasonPanic...}), which does not set the panic slot (Request only sets reason), so Panic() is false there and that test passes via the quit.Reason() select regardless of wait order. runWithQuitBeforePanic's panicHook spins until q.Panic() is ok before player.Run, so the panic is always recorded before Restore and the EventsDone wait is not on the path to the assertion. Hence moving the Panic() check above \u003c-EventsDone() passes all tests while losing a panic recorded in the restore window after a key/signal quit won (exit 0 or 128+sig, no trace). Production code is correct; this is a missing regression guard for the ordering the design requires. Fix: a fake session whose Restore spawns a goroutine calling q.RecordPanic then closing EventsDone, after a key quit; assert exit 2 and trace. Not a linter matter; introduced by this change (base has no panic slot)."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 7561,
+  "Instance": "RoastCode#3/RoastJudges[f000000001]/RoastPanelSeats[ground]"
+}

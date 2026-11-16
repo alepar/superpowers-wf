@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Demonstration breaks at the data-race step and at the requirement step. Fetched https://raw.githubusercontent.com/gdamore/tcell/main/tscreen.go: tScreen embeds sync.Mutex; Sync() holds t.Lock() across resize()+draw(), Show() holds t.Lock() across resize()+draw(), and SetStyle/cursor calls lock too. PollEvent running concurrently with drawing is tcell's intended model (resize is itself handled under lock in tcell's own mainLoop goroutine), so calling Sync from the event goroutine is not a data race or crash. The finding's only cited doc quote ('CellBuffer is not thread safe') is about the internal buffer that tScreen already guards with its lock; it is not evidence that Screen is unsafe. Residual: a Sync landing between two SetContent calls of one Present could paint one half-updated frame, but the next Present (\u003c=~42 ms at 24 fps) rewrites every cell, and Sync is itself a full repaint of the current buffer; the spec (Resize and small terminals, B10) requires re-layout without crash or garble, and a one-frame transient during an active resize does not contradict that. The suggested marshal-to-player-goroutine alternative is a reasonable hardening but the spec's design is not shown to violate any stated requirement. Optional nit: run the presenter test under -race with a concurrent Sync."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 860,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000009]/RoastPanelSeats[reproduce]"
+}

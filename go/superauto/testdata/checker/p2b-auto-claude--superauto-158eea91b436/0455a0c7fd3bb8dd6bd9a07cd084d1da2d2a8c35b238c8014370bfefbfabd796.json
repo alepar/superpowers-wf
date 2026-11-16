@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Verified at head dba8af5 in the worktree: .gitattributes is the only attributes file and holds the single line `testdata/** -text`. The 19 golden files live at internal/film/testdata/golden/*.txt. `git check-attr -a internal/film/testdata/golden/close-card.txt testdata/x.txt` prints only `testdata/x.txt: text: unset`, so the golden files get no attribute. Pattern semantics: https://git-scm.com/docs/gitattributes says 'The rules by which the pattern matches paths are the same as in .gitignore files'. gitignore(5) anchors a pattern with a slash at the beginning or middle to the directory of the ignore file, and the check-attr output confirms this. The spec (line 498) states the intent 'pins testdata/** -text so line endings never change' and treats Windows as a target, so the rule fails its stated purpose. With core.autocrlf=true (the Git for Windows installer default; not re-fetched, from memory) the goldens would check out as CRLF, and byte-exact golden comparison would fail. The risk is latent on Linux CI. Fix: `**/testdata/** -text`. Not pre-existing: .gitattributes does not exist at base 0b8a8db."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3208,
+  "Instance": "RoastCode#1/RoastJudges[f000000013]/RoastPanelSeats[ground]"
+}

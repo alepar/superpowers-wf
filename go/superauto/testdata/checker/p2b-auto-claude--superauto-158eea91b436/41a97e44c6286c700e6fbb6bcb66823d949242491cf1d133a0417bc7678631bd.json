@@ -1,0 +1,13 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The mechanism is real (spec lines 213-219: n is computed from t read before Present, so after a slow Present start+n*period is already past, SleepUntil returns at once, and one frame is presented immediately; the next iteration resyncs). But the demonstration does not reach any stated requirement. B9 (lines 43-44, 63) requires that on-screen content be a function of elapsed monotonic time, that a slow terminal drops frames, and that the film ends on schedule. The immediate frame is rendered from a fresh t = clock.Now()-start+seek, so content stays correct; frames are dropped; the end is unaffected. The spec's own stall test (lines 527-532) requires strictly increasing t, consecutive frames at least one period apart in film time, and the post-stall frame within one period of the stall end; the immediate resync frame satisfies all three (its t is at least the stall length later, and it is presented at zero delay). It is one back-to-back frame after an overrun, which is a resync, not an error. The 'one-frame lag' is not a promised property: the spec only promises skipping missed deadlines, and the loop does. Also the rule is explicitly frozen (lines 651-652), so a redesign is out of scope for this amendment. At most a negligible nit about pacing, no contradiction of a requirement.",
+    "preExisting": true
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4721,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000040]/RoastPanelSeats[reproduce]"
+}

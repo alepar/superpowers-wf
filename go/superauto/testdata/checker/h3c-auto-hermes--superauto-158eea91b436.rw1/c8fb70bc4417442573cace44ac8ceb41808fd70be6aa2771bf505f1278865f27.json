@@ -1,0 +1,61 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "feasibility",
+    "findings": [
+      {
+        "claim": "The CI test references `--duration-scale 0.01` but that flag is listed in the follow-on/deferred section, not in the CLI interface, making the CI test unimplementable as specified.",
+        "location": "Testing strategy \u00a75 (CI test): `script -q -c 'lanternfall --seek 0:10 --fps 1 --duration-scale 0.01'` vs. Follow-on items: `--duration-scale` is listed as a deferred addition, not a committed feature.",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "The CI test section (line 413) says: `Smoke test using script -q -c 'lanternfall --seek 0:10 --fps 1 --duration-scale 0.01' /dev/null on Linux/macOS.` The CLI interface section (lines 359-375) lists every accepted flag \u2014 `--duration-scale` is absent. The Follow-on section (line 433) says: `Add a --duration-scale \u003cfactor\u003e flag for tests` under deferred items. The CI test depends on a flag the spec itself marks as deferred.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The main loop reads input non-blockingly each frame and re-queries terminal size each frame, but tcell's event model provides blocking PollEvent() and a channel-based EventQ(), neither of which the custom loop accommodates \u2014 the design never explains how non-blocking input or live resize detection integrates with tcell's API.",
+        "location": "Frame loop (lines 333-335): \"Read input non-blockingly each frame iteration. On q, Ctrl-C or Esc: set running=false, break. Re-query terminal size each frame. On size change: reallocate buffers, force full redraw.\"",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "tcell's TUTORIAL.md documents PollEvent() as blocking; the event loop example uses `\u003c-screen.EventQ()` which also blocks. tcell's `Screen.Size()` returns the cached size from the last EventResize \u2014 it does not reflect live TIOCGWINSZ changes without processing events. No documented tcell API provides non-blocking reads without either a select-on-channel pattern or a separate goroutine/goroutine+channel. The spec describes a frame loop structured as a tight timing loop (render \u2192 present \u2192 sleep_until) with ad-hoc non-blocking input polling that doesn't correspond to any documented tcell usage pattern. URL: https://github.com/gdamore/tcell/blob/main/TUTORIAL.md",
+        "kind": "GAP"
+      },
+      {
+        "claim": "24 fps rendering over serial or bandwidth-constrained connections will produce a slideshow: the per-frame byte budget at 115200 baud (~11.5 KB/s) allows only ~480 bytes per 24-fps frame, but a full 80\u00d724 frame with per-cell color differencing + SGR sequences easily exceeds 5\u201320 KB, guaranteeing every frame is late and frame-dropping reduces the film to well below 1 fps.",
+        "location": "Main loop (line 156): \"fps defaults to 24.\" and (lines 153-157): \"Late deadlines skip the sleep and render the next frame.\" No minimum-throughput or graceful-degradation requirement is stated.",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "At 115200 baud (8N1 serial: 11520 bytes/sec theoretical max; URL: https://support.sbg-systems.com/sc/kb/latest/technology-insights/uart-baud-rate-and-output-rate), a 24 fps stream has ~480 bytes/frame budget. A diff-based frame at 80\u00d724 with per-cell SGR foreground+background color changes (e.g. `ESC[38;2;R;G;BmESC[48;2;R;G;Bm` = ~24 bytes per cell \u00d7 1920 cells = ~46 KB worst case; a sparse diff is smaller but still thousands of bytes). Even with merged runs and SGR delta-encoding, a frame with significant scene change (scene cuts, starfield every cell different) is orders of magnitude above 480 bytes. The spec provides no graceful-degradation path beyond dropping frames. Windows ConPTY is separately flagged for performance validation (line 428: \"If ConPTY throughput is too low, reduce default fps\"), confirming the throughput concern exists but is scoped only to Windows, not to serial/SSH/congested links.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: At what terminal throughput (bytes/sec) does the film drop below 1 fps average? Cheapest test: inject a constrained writer (write rate limited to 1 KB/s, 5 KB/s, 10 KB/s) into the fake-clock run and measure actual rendered frame rate over the full 5-minute timeline. Kill criterion: at any throughput above 11.5 KB/s the film averages \u2265 10 fps."
+      },
+      {
+        "claim": "The dialogue captions in the Murk scene (2:30\u20132:50) require five independently timed sub-events (fade-in \u2192 hold \u2192 fade-out per caption), but the timeline model provides only a single active SceneSpan per time interval \u2014 the design does not describe how multiple concurrent scheduled sub-events within a single scene span are managed.",
+        "location": "Timeline data model (lines 113-129): SceneSpan holds one Label, one time range, and one SceneFn. Near-miss dialogue (lines 210-221): five caption cards, each with a fade-in/hold/fade-out timing computed from text length, described as \"scheduled transitions in the timeline.\"",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "The timeline model is a flat sorted slice where exactly one SceneSpan is active at any time t. Each span has one Draw function. The dialogue section says \"each caption's start and end times are scheduled transitions in the timeline\" but the timeline as defined has no mechanism for multiple concurrent timed transitions within a span. The caption subsystem would need either: (1) its own sub-timeline within the Murk SceneFn (not described), (2) the timeline split into many single-event spans with their own Draw functions (complex but possible), or (3) a caption manager inside the scene renderer not accounted for in the architecture. None of these approaches is described; the architecture overview and timeline data model imply a simpler flat structure.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "An 8x8 bitmap font is required for the crawl's perspective text sampling but is not identified, sourced, or license-verified; the follow-on section treats font selection as a licensing check rather than an implementation dependency, suggesting no font has been selected.",
+        "location": "Opening crawl (line 171): \"8x8 bitmap font embedded in the binary.\" Follow-on (line 427): \"Verify licence of embedded 8x8 bitmap font before distribution. Fallback: generate font data from the OS font or embed a public-domain font like Unifont.\"",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "The perspective text renderer's sampling math (lines 173-183) operates on a specific 8px-per-glyph-row bitmap: `d = row - horizon_row`, `lam = camera_height / d`, `v = scroll(t) - lam * k`. Each glyph row is 8 sub-rows. The spec describes no font file, no font data format, no glyph-rendering code, and no font-generation step. The follow-on description characterizes this as a \"licensing check\" and offers a fallback (\"generate font data from the OS font\") without implementation detail. Unifont is an option, but Unifont is 16x8 or 16x16, not 8x8 \u2014 its per-glyph bitmap is a different size than the 8px grid the crawl math assumes. The perspective rendering pipeline cannot be built or tested without resolving this dependency.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: What is the source and exact dimensions of the embedded 8x8 bitmap font? Cheapest test: verify that a known public-domain 8x8 bitmap font (e.g. the 8x8 font from the IBM VGA ROM or GNU Unifont's 8x8 subset) can be embedded in a Go binary using go:embed and that its glyph data matches the 8-pixel row assumption in the crawl math. Kill criterion: no public-domain 8x8 bitmap font can be identified whose licensing permits embedding in a distributable binary."
+      },
+      {
+        "claim": "The `--seek \u003cmm:ss\u003e` implementation requires clock offsetting that is not described in the main loop pseudocode or architecture, and the spec provides no specification for how the monotonic clock's offset interacts with the absolute-deadline frame scheduling.",
+        "location": "CLI interface (line 364): `--seek \u003cmm:ss\u003e        Start playback at given timestamp`. Main loop (lines 140-149): no seek adjustment is shown \u2014 `t := monotonic_now() - start` assumes start = film start = 0.",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "The main loop starts with `start := monotonic_now()` and computes elapsed time as `t := monotonic_now() - start`. With `--seek 1:30`, `t` must be offset: `t := seek_offset + (monotonic_now() - start)` so the film begins at 1:30 and DURATION is checked against the offset value. The spec does not describe this offset mechanism in the clock interface, the main loop, or the scene_at() function. The deadline computation `sleep_until(start + n * period)` remains correct regardless (it schedules by wall-clock frame number), but the transition from seek-offset rendering to the correct final frame rendering at t \u003e= DURATION is not defined \u2014 specifically whether the final frame renders at the offset-adjusted DURATION or at wall-clock DURATION from start.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 654,
+  "Instance": "Design#1/DesignRoast#1/RoastCoreScouts[feasibility]"
+}

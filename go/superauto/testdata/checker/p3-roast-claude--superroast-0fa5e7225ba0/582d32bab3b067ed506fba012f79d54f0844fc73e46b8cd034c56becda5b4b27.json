@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal premises checked against the spec's Markdown converter section (lines 168-187) and Testing section (323-331). Holds: (a) heading vs paragraph precedence is unstated. The spec says 'lines starting with 1-6 # and a space become \u003ch1\u003e..\u003ch6\u003e; runs of non-blank lines become one \u003cp\u003e' with no rule on whether a heading line terminates a run. (b) The link rule says only that '[text](url)' is 'found first and split out', with nothing on a ')' inside the URL. (c) No listed test covers either case; the tests cover '\u0026' and '_' in URLs and per-construct output. Partly wrong: nested emphasis is not wholly unspecified, because '**x**' is applied before '*x*'/'_x_' and unmatched markers stay literal, so '***x***' and '**a *b* c**' are largely determined. Only overlap edge cases remain. No external-fact premise. Materiality is low: the spec scopes this to 'headings, paragraphs, links, emphasis only; a small converter is fine' and rejects a full CommonMark parser, and the sample event content is implementer-authored. The heading-adjacent and ')' cases are still real ambiguities that implementers could resolve differently, so a one-line precedence rule plus a test for each would close them. Nit."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 713,
+  "Instance": "Roast#1/RoastJudges[f000000016]/RoastPanelSeats[ground]"
+}

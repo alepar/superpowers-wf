@@ -1,0 +1,34 @@
+{
+  "State": "super-design/Step1",
+  "Output": {
+    "decision": "local",
+    "triggers": [
+      "shared-cause",
+      "defect-type"
+    ],
+    "summary": "local \u2014 round-1 findings are mostly independent Nits; two small clusters (static file-server delegation, markdown inline pass order) are each fixable inside one spec section without changing a design decision",
+    "pattern": "Two shared-cause clusters, no recurrence (first round, ledger triggers: none). (a) Static serving delegates to http.FileServerFS after pre-setting a one-year immutable Cache-Control: both '[Nit] Problem description: \"`go 1.22`\"; Stylesheet and cache busting: ...' (416 keeps the immutable header under go 1.22) and '[Nit] Key abstractions: \"directory paths and unknown static files get the site 404 via `renderError`; no static error response bypasses the renderer\"' (plain-text 416 bypasses the layout) are consequences of that one delegation choice. (b) The markdown inline pass escapes the whole text first and then applies link/emphasis rewrites in no stated order: '[Should-fix] Decision points \u003e Markdown converter: \"Inline, applied after HTML-escaping the text: ...\"' (double-escaped URLs) and '[Nit] Decision points \u003e Markdown converter: \"`**x**` becomes `\u003cstrong\u003e` ...\"' (emphasis rewriting inside URLs/intraword). defect-type applies to the access-log path (externally observable log format, B14) and the markdown link output. The remaining findings (CRLF length counting, shipped-sample test, torn JSONL tail, missing 400/500 tests) are independent.",
+    "clusters": [
+      {
+        "id": "static-fileserver-errors",
+        "members": [
+          "r1 [Nit] Problem description: \"`go 1.22`\"; Stylesheet and cache busting: \"`Cache-Control: public, max-age=31536000, immutable` set only once the checks below pass, just before delegating, so no 404 is long-cached\"",
+          "r1 [Nit] Key abstractions: \"directory paths and unknown static files get the site 404 via `renderError`; no static error response bypasses the renderer\""
+        ],
+        "rule": "Every response from the /static/ handler that is not a successful file body must neither carry the long-cache header nor claim to use the site layout unless it does: either serve site.css directly from the embedded bytes (http.ServeContent-free: write the bytes with Content-Type and Cache-Control on 200, site 404 otherwise, no Range support), or bump go.mod to go 1.23+ so error responses drop Cache-Control and narrow the 'no static error response bypasses the renderer' sentence to 404s only. Pick one and apply it to all static error paths (404, 416, any other file-server error), with a test for a bad Range header."
+      },
+      {
+        "id": "markdown-inline-tokenize",
+        "members": [
+          "r1 [Should-fix] Decision points \u003e Markdown converter: \"Inline, applied after HTML-escaping the text: `[text](url)` becomes a link ... The URL is attribute-escaped.\"",
+          "r1 [Nit] Decision points \u003e Markdown converter: \"`**x**` becomes `\u003cstrong\u003e`, `*x*` and `_x_` become `\u003cem\u003e` ... Unmatched markers stay literal.\""
+        ],
+        "rule": "Specify the inline pass as tokenize-then-escape: find links on the raw text first, escape each text segment exactly once and each URL exactly once (attribute escaping only), treat link URLs and already-emitted tags as opaque to emphasis, apply emphasis (strong before em) only to text segments, and require word boundaries for `_`. Add tests for a URL containing `\u0026` and `_`, and for intraword `a_b_c`."
+      }
+    ],
+    "notes": "No mechanical trigger fired and no Blocking findings exist, so local is not rejected. A redesign would not pay: each cluster is contained in one spec section (Stylesheet and cache busting; Markdown converter) and its fix is a rewording plus a test, not a change to an architectural decision. Independent local fixes: access-log path should be logged with %q or EscapedPath plus an encoded-newline test; normalise CRLF to LF before length counting; add a test loading the repository's content/events; ensure a newline-terminated tail before appending to messages.jsonl; add tests for oversized-body 400 and store-failure 500 and state the status for other parse failures."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1460,
+  "Instance": "Design#1"
+}

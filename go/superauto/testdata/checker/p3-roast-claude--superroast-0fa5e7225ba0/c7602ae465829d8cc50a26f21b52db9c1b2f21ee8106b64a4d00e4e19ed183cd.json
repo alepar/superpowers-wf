@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The demonstration breaks at the last step: no stated requirement is contradicted. The spec does state the intent (Key decisions line 124-125, Testing line 343-344): tests live in package site so a deliberately panicking route can be mounted on the SAME middleware chain, and the result must be 500 with site layout and a logged panic. That covers B15/B19 (a recovered 500 page, logged). The spec does not name the mechanism (unexported mux field or chain(h) helper), but package-internal access is exactly what it cites as the enabler, and 'immutable after construction' (line 365) concerns concurrency safety of request goroutines, not a ban on an unexported helper or on registering a test route before Handler() is built. Any implementer satisfies 'same chain' by sharing one chain function with Handler(); that is a trivial implementation choice, not a design hole. B19 does not require a test of middleware order, and the spec nowhere promises an order-regression test; the walk-through and the securityHeaders/accessLog tests on ordinary routes (security headers on /, static, 404, 303; one access line per request) already cover most order-sensitive behaviour. At most this is a nit about naming the seam; it does not make the design fail its purpose."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 490,
+  "Instance": "Roast#1/RoastJudges[f000000007]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding claims the 8x8 bitmap font is not identified, sourced, embedded, or licensed; its format and embedding mechanism are unspecified. The spec (\u00a71 Opening crawl, lines 169\u2013171) describes the font as '8x8 bitmap font embedded in the binary' and gives an alternative for the title card ('FIGlet-style or built from 8x8 bitmap font characters'). The follow-on section (line 427) explicitly acknowledges the licensing concern: 'Verify licence of embedded 8x8 bitmap font before distribution. Fallback: generate font data from the OS font or embed a public-domain font like Unifont.' The stated requirements (B1\u2013B6) are behavioral/functional \u2014 timed playback, resizing, clean exit, monochrome support, CLI flags, and test coverage. None require the font name, format (BDF/PCF/raw), or embedding mechanism (go:embed/generated .go file) to be specified at design level. The spec commits to embedding a font, flags the licensing risk as a deferred item with a concrete fallback, and leaves implementation details to the coding phase \u2014 this is a normal and appropriate level of precision for a design specification. No stated requirement is contradicted. The demonstration breaks down at the final step: the lack of font-identification detail never contradicts any stated requirement, acceptance criterion, or design commitment."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1272,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000004]/RoastPanelSeats[reproduce]"
+}

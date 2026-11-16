@@ -1,0 +1,12 @@
+{
+  "State": "super-design/design-local-s1/LocalBrainstorm",
+  "Output": {
+    "spec": {
+      "path": "/var/home/alepar/AleCode/super-workflow-e2e/runs/h3c-auto-hermes/.worktrees/super-auto/idea-lanternfall-a-five-minute-space/docs/superpowers/specs/idea-lanternfall-a-five-minute-space/h3c-ju3.12-design.md",
+      "goal": "Smoke test of all CLI flag combinations \u2014 exercises each runtime configuration with one invocation, asserts exit 0 and no crash."
+    }
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 212,
+  "Instance": "Design#1/Descend#2"
+}

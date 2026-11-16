@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal premises hold. Step 6 (spec lines ~480-484) says main 'waits on sess.EventsDone(), and only then reads the quit reason; at that point the reason is final'. EventsDone is closed only by the PollEvent goroutine (step 5). The signal path (step 2, signal.Notify for SIGINT/SIGTERM/SIGHUP, 'A signal closes the quit channel') is a separate path; I searched the spec for signal.Stop, stop/unregister and any signal fencing and found none. Quit (lines 611-615) says it may be requested from either path. So 'final' holds only against the key goroutine, and a signal landing after film end but before main reads the reason can flip the exit code between 0 and 128+sig. Impact is low: a signal during teardown is a legitimate quit whose exit code either way is defensible, and the likeliest trigger (SIGHUP on terminal close) has no reader for the exit code. Fix is one line: call signal.Stop (or snapshot the reason once under Quit's own lock) before reading, and reword 'final' to say it is fixed for the exit decision."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4838,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000041]/RoastPanelSeats[ground]"
+}

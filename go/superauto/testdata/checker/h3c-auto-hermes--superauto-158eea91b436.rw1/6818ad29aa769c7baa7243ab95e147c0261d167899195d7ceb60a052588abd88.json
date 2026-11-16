@@ -1,0 +1,25 @@
+{
+  "State": "super-design/super-roast/RoastDedupe",
+  "Output": {
+    "groups": [
+      {
+        "ids": [
+          1
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 1
+      },
+      {
+        "ids": [
+          0
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 2
+      }
+    ],
+    "notes": "Group [1]: spec contradicts itself on --blitter=ascii colour support (Blocking, rank 1). Group [0]: colour detection cascade could override explicit --color flag (Should-fix, rank 2). No duplicates found \u2014 different locations and root claims."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2545,
+  "Instance": "Design#1/DesignRoast#2"
+}

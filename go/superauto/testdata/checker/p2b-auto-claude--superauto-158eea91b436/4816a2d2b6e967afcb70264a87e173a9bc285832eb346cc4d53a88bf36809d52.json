@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Arithmetic premises hold (yh=4, R=19, v=19/12; d(14)=17.1, d(15)=13.8, d(19)=5.07, d(21)=2.24; TW-floor(k*TW)+1 = 31 at k=0.5) and the spec does say occupancy is non-continuous. But the load-bearing premise that a near band at k\u003e=0.5 is 'not legible' is the finding's own stricter standard (k\u003e=0.75/0.85), not the spec's. The spec explicitly defines the near band as k\u003e=0.5 (z\u003c=2, d\u003c=R), calls it the 'readable band', sets Tread=12 s on it, and tests (a) first-bottom-row to last-near-band-row \u003e= Tread-1 s, (b) \u003e=5 s total near-band occupancy, (c) per-row character-drop bound, (d) a golden at 10 s with \u003e=5 of 10 near-band rows non-blank. The skipped-line/intermittent behaviour is acknowledged in the spec as an accepted consequence of perspective, with a concrete numeric floor, so it is a stated tradeoff, not a gap. Rows 20-23 (k\u003e=0.8) are ~1 line apart and give 1:1-ish legibility for a few seconds, which is the natural Star-Wars-crawl reading zone; whether k=0.5 text is comfortably readable is a taste/tuning call for the film, not a spec defect, and 'viewers say it rushes past' is speculation. At most a tuning follow-up, not material against the spec's requirements."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6745,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000016]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Internal premise 'spec says nothing about resetting handler-set headers on the panic/500 path' is true (searched Panic recovery, Rendering and buffering, Security headers, Key abstractions; no header reset rule). But the load-bearing consequence fails. (1) Long-cache on error: spec Stylesheet section says serveStatic sets Cache-Control and writes 200 plus embedded bytes in the same step; there is no handler code between the Header().Set and the write that can panic (no file server, no Range/conditional handling), and every other path goes to renderError without ever setting the header. The finding itself concedes the exposure is speculative and 'small in this exact code'. (2) Set-Cookie on a 500: GET /contact sets harbor_csrf (Path=/contact, HttpOnly, SameSite=Strict) before render; a template failure leaves that harmless CSRF cookie on a 500 page. No requirement (B1-B19) forbids it, and it does not violate B13 or B15. (3) The spec states handlers buffer via render so the already-written case cannot happen, and wholesale clearing is not required by anything; the finding's remaining argument is about hypothetical future handlers, which the spec does not claim to guard against. Not material against stated requirements and scope; at most a nit about a future-proofing note."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 439,
+  "Instance": "Roast#1/RoastJudges[f000000006]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "(a) Present elsewhere: Key abstractions / Buffer explicitly includes fill in \"bounds-safe read (get) and write (set, fill)\" and immediately defines its bounds-checking policy as \"silent-ignore out-of-range writes, space+INHERIT on out-of-range reads.\" Together with fill's instruction to fill the inclusive/exclusive rectangular region, this establishes that its in-range cell writes occur and out-of-range cell writes are ignored, yielding the intersection. Ignoring the entire partially off-canvas rectangle would also suppress in-range writes, contrary to that combination. (b) The contract already states the policy; fill need not repeat it in its method comment. (c) Clipping is within scope, so scope alone does not refute the finding. (d) A different clipping policy would affect rendered cells, so the hypothetical difference is material, but the alleged missing rule is supplied by the global Buffer contract. No external facts are needed."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 798,
+  "Instance": "Roast#1/RoastJudges[f000000019]/RoastPanelRefute[refute]"
+}

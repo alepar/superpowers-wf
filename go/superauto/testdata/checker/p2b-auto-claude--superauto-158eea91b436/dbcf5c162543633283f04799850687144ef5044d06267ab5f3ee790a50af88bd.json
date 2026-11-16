@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The mechanical premises hold: Canvas defines Cell{Ch rune; FG, BG RGB; Bold bool} (no reverse flag), the Murk near-miss specifies an 'inverse background for 0.25 s' flash, and 'Color and monochrome' says mono writes every cell with the default style, so a BG-color flash is discarded in mono (and 'bold' is likewise not drawn, a minor wording slip). But the demonstration does not reach a stated requirement. B12 only requires 'Works without color ... by degrading to monochrome'; the spec states the goal as 'the monochrome path loses color but not meaning' and explicitly accepts color-only losses elsewhere (crawl: 'in monochrome the fade is lost but the narrowing and the far cutoff remain, which is enough to read'). In the near-miss beat, mono still shows the '=' shot line passing one row above the Kettle, the Kettle jinking down, and a caption immediately after ('That was a warning shot...') that names the event; the flash is a decorative 0.25 s accent, not the sole carrier of meaning. The '=' versus nebula-ramp ambiguity is speculative: the nebula is thresholded to keep open lanes, the shot is a full-width horizontal row moving across the screen, and the spec makes no promise of per-effect distinguishability in mono. Lamp lit/dark is carried by 'o' vs 'O' glyphs per the finding itself. No failure story ends in a contradicted requirement; at most a nit-level polish gap (spec could say the flash is color-only or add a reverse attribute)."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1040,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000019]/RoastPanelSeats[reproduce]"
+}

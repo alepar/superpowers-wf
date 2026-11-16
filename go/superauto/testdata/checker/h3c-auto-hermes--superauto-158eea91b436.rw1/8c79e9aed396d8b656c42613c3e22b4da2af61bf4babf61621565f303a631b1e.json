@@ -1,0 +1,40 @@
+{
+  "State": "super-design/Step1",
+  "Output": {
+    "decision": "local",
+    "triggers": [],
+    "summary": "Round 1 \u2014 local: all 10 findings are independent first-round Should-fix issues; no recurrence or stalled-progress pattern. Three clusters group findings that share a single root rule, but each cluster is a documentation/cross-reference gap in the spec, not a design decision that needs replacement.",
+    "pattern": "none \u2014 first round, triggers=none, no shared design-decision cause across clusters. Each cluster's shared cause is a documentation discipline rule (flag interaction, pseudocode consistency, context passing), not a design decision that should change.",
+    "clusters": [
+      {
+        "id": "C1",
+        "members": [
+          "r1 [Should-fix] \u00a7CLI interface \u2014 \"--speed \u003cfactor\u003e  Playback speed multiplier (default 1.0)\" / \u00a7Main loop",
+          "r1 [Should-fix] CLI interface (line 364): `--seek \u003cmm:ss\u003e        Start playback at given timestamp`. Main loop (lines 140-149): no seek adjustment is shown"
+        ],
+        "rule": "Every CLI flag that affects playback time or timing must appear in the main loop pseudocode with its effect on `t`, `start`, or `period` explicitly shown. The pseudocode currently shows bare `t := monotonic_now() - start`; adding speed and seek transforms this to `t := (monotonic_now() - start + seek_offset) * speed_factor`."
+      },
+      {
+        "id": "C2",
+        "members": [
+          "r1 [Should-fix] \u00a7Colour handling \u2014 lists six detection steps / \u00a7Half-block mode / \u00a7CLI interface \u2014 `--color \u003cmode\u003e` and `--blitter \u003cmode\u003e`",
+          "r1 [Should-fix] CLI interface: '--blitter \u003cmode\u003e  half, braille, ascii (default auto)'. Half-block mode section: '--blitter=half (default with colour)'.",
+          "r1 [Should-fix] Follow-on items: 'Detect TMUX environment variable and disable DEC 2026 by default inside tmux...'. CLI interface: '--sync \u003con|off|auto\u003e  DEC 2026 synchronized output (default auto)'."
+        ],
+        "rule": "Every CLI flag combination must have a defined resolved behaviour, and every default value must be defined before it's used. Add a conflict-resolution section to the CLI interface: e.g. `--color=mono` overrides `--blitter` to `ascii`; `--blitter=ascii` overrides `--color` to mono; `--blitter=auto` resolves via colour depth; `--sync=auto` resolves to `off` inside tmux (once tmux detection is built) or to `on` otherwise."
+      },
+      {
+        "id": "C3",
+        "members": [
+          "r1 [Should-fix] \u00a7Timeline data model \u2014 \"the FadeOut span that renders the outbound scene over a black overlay, then a 0.5s FadeIn span that renders the inbound scene from black\" / SceneFn signature: `type SceneFn func(t float64, w, h int, buf *CellBuffer)`",
+          "r1 [Should-fix] Timeline data model \u2014 \"Film duration is the sum of all span End values\" and \"struct SceneSpan { Label string; Start float64; End float64; Draw SceneFn }\""
+        ],
+        "rule": "Timeline data model definitions must be internally consistent. Fix (a) SceneFn to carry a post-render callback or per-scene accumulated output so transition spans can render overlays without needing adjacent scene state \u2014 simplest: add `PrevCells *CellBuffer` parameter to SceneFn for transitions, nil for runtime. Fix (b) the 'sum of all span End values' to read 'the last span's End value' (or add an explicit DURATION constant) and add a contiguity assertion in tests."
+      }
+    ],
+    "notes": "Findings 2 (--duration-scale in CI but deferred), 3 (testing/synctest GOEXPERIMENT not documented), and 10 (dialogue caption timing overflow) are independent fixes each in their own spec section \u2014 no cluster needed. All local fixes are spec documentation/consistency changes, not design-level redesigns."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2364,
+  "Instance": "Design#1"
+}

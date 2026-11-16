@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Arithmetic checks out (v=19/12, line 15 on bottom row at local ~9.5 s, leaves near band ~21.5 s, so ~20 s of the 44 s span shows only far rows). But the demonstration does not reach a stated requirement. The spec's crawl requirement is B4: text scrolls up and recedes in perspective toward a vanishing point, lines narrowing and fading. A finite text whose last line must travel to the far cutoff necessarily ends with a receding tail; that is the B4 behavior, not a violation. The spec's actual readability contract is per-line: each source line stays in the near band for Tread=12 s, enforced by the 'reading budget' property test (\u003e= Tread-1 s, \u003e= 5 s on near-band rows, at 80x24 and 120x40). That is satisfied for every line. The spec states no requirement that some line be readable at every moment, so the absence of a bound on empty-near-band time contradicts nothing. The claimed inconsistency with the zFar=6 rejection is also weak: that alternative made every line cross the band in ~10 s (failing a per-line read time), whereas the chosen design gives every line 12 s; the tail is a derived consequence of the 42 s cutoff, not a per-line failure. At most a design-choice observation (film pacing), not a gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4523,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000028]/RoastPanelSeats[reproduce]"
+}

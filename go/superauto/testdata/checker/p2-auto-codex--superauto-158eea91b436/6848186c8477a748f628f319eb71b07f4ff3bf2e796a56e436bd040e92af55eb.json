@@ -1,0 +1,36 @@
+{
+  "State": "super-design/CoverageUnion",
+  "Output": {
+    "valid": 2,
+    "findings": [
+      {
+        "type": "GAP",
+        "subject": "R78",
+        "evidence": "R78 requires an observed uninterrupted 300\u00b15-second run, explicitly not inferred solely from fake-clock tests. The only full-runtime acceptance owner, lf3-eh7.13, instead says to document that timing \"when terminal access is available, with fake fallback and explicit unavailable checks otherwise\". Thus every task can close with no observed full-runtime run, and no remaining task owns obtaining that evidence.",
+        "proposedFix": "Strengthen lf3-eh7.13 under lf3-eh7 so observed full-runtime first-frame-to-process-exit evidence is a required acceptance gate. Permit a real PTY as the supported automated producer, but keep the acceptance open or blocked when no such observation is possible; fake tests supplement this gate rather than satisfy it."
+      },
+      {
+        "type": "GAP",
+        "subject": "R29",
+        "evidence": "R29 requires the silent runtime to be self-contained, with no network, asset downloads, audio engine, external player, fonts, or GUI. lf3-eh7.2 only says its spacecraft primitive frames use no external assets. lf3-eh7.13 excludes external programs for tests, not for production playback; the direct dependency limit in lf3-eh7.10/.13 does not prevent standard-library network or subprocess dependencies. No task acceptance verifies the complete runtime operates with only the built executable.",
+        "proposedFix": "Add a self-contained runtime acceptance leaf under lf3-eh7, after executable and scene integration, verifying the compiled executable plays without repository assets, downloads, external programs, audio/font/GUI setup or network access, and that the runtime remains silent."
+      },
+      {
+        "type": "GAP",
+        "subject": "B12",
+        "evidence": "The human requests operation on \"a dumb terminal\" by degrading to monochrome. lf3-eh7.11 instead documents a \"minimal-VT monochrome TERM=dumb interpretation\", and lf3-eh7.9 is an ANSI cursor-addressed presenter. Canonical R22 likewise adds \"supported cursor-addressable terminals\"; no Human scope changes authorize that restriction. The tree tests a TERM string/profile but provides no production output path for a terminal that actually lacks cursor addressing, so the requested dumb-terminal condition is silently narrowed.",
+        "proposedFix": "Under lf3-eh7, explicitly own a usable monochrome fallback for the non-cursor-addressable terminal condition and test its production selection. If animated playback cannot be supported under that condition, obtain and record a human scope change limiting the promise to VT-capable terminals with TERM=dumb, then align the baseline, canonical requirement, and documentation."
+      },
+      {
+        "type": "GAP",
+        "subject": "B3",
+        "evidence": "B3 promises first-frame-to-exit runtime 5:00 \u00b15 seconds, and B9 explicitly requires slow terminals to drop frames and end on schedule. lf3-eh7.8 accepts \"slow bounded presentation/render work\" and an independent end deadline, while lf3-eh7.9 completes short writes and lf3-eh7.11 excludes only permanent-write stalls. No acceptance condition bounds the duration of a single ongoing presentation or cleanup write. A finite write taking more than five seconds near the end can outlast the independent deadline and violate B3 while all these acceptance conditions hold.",
+        "proposedFix": "Add an acceptance condition and fault-injection case to lf3-eh7.8/lf3-eh7.10 for a finite terminal write spanning the end deadline by more than five seconds, covering shutdown and cleanup through process exit. Own a production strategy to bound or cancel that work while preserving terminal restoration; if the guarantee cannot be met, surface the required human scope change instead of silently treating an independent timer as sufficient."
+      }
+    ],
+    "notes": "Both reviews map all 82 canonical IDs. Six reviewer findings deduplicate to four GAP findings (R78, R29, B12, B3); truth is deferred to verification. All 26 precheck citations are blocker edges and introduce no findings. Recovered only this unit\u2019s exact issued prompt from journal hand-out sequence 132 after output truncation."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 138,
+  "Instance": "Design#1"
+}

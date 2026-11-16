@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Checked against the spec text (internal claim, no external facts). Spec lines 290-291 define 413 (MaxBytesReader 64 KiB) and 400 (unparseable body). Lines 304-305 define cookie reuse when well-formed, otherwise regeneration. Line 288 says the same CSRF token is reused on 422. Lines 319-320 define path.Clean, rejecting .., and 404 for directories. Line 184 says GET patterns also match HEAD. Lines 299-300 say a Store failure renders the 500 page with no redirect. The Testing section (366-399) lists none of these: its contact-flow bullet covers only GET cookie/hidden field, valid 303, invalid 422 with input preserved, and bad token 403. Its 404 bullet covers only unknown slug, unknown path and missing static file. The static bullet covers only 200 text/css, cache header and ?v=. No test mentions 413, 400, HEAD, a directory or .. path, cookie reuse vs regeneration, token reuse on 422, or a failing Store. Failure story: the spec promises at line 97 that everything is 'verified by go test ./...'. An implementer following Testing exactly would pass go test with a static handler that serves directory listings or traversal paths, a GET /contact that regenerates the token every time, a Store-failure path that redirects to ?sent=1 (a false 'sent'), or no 413 handling, and every listed test would stay green. Limit on materiality: B19 (line 84) only mandates tests for page status/content, validation and success, 404, 500 recovery and security headers, so the baseline test requirement is met. The gap is against the spec's own verification claim and its design-time rejection of FileServerFS for exactly the directory/404 behavior left untested. Low-cost to fix, hence Nit rather than Should-fix."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 898,
+  "Instance": "Roast#1/RoastJudges[f000000023]/RoastPanelSeats[reproduce]"
+}

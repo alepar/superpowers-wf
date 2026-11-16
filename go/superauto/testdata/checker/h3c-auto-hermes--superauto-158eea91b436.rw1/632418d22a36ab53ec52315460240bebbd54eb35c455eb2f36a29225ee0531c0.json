@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding (f31) claims exit codes for invalid CLI arguments are unspecified, preventing scripts from distinguishing intentional errors from crashes. \n\nThe spec documents exit codes for three architecturally significant paths: non-TTY startup rejection (exit 1, line 321), normal end (exit 0, line 346), and Ctrl-C/interrupt (exit 130, line 346). These are the terminal-lifecycle paths where exit codes form part of the design contract. \n\nThe spec does not document what exit code is used for invalid CLI arguments (bad --seek format, unknown flag, invalid --color value, etc.). This observation is factually correct \u2014 the CLI interface section (lines 358-375) lists all flags and their successful behavior but omits error behavior for any of them. \n\nHowever, no stated requirement (B1-B6) demands comprehensive exit code documentation for all error paths. The spec's scope is the architecture and design of the terminal-film player; CLI argument parsing error handling is an implementation detail. Go's standard flag package defaults to ExitOnError, calling os.Exit(2) on parse errors and os.Exit(0) for -help (confirmed via pkg.go.dev/flag, clig.dev, and Go source). Any reasonable implementation will produce a non-zero exit on bad arguments. \n\nThe demonstration breaks down at the final step: the gap does not contradict any stated requirement of the spec. The finding identifies a genuine documentation improvement (the spec could optionally document CLI error exit codes for completeness) but the omission is not material against the spec's contract, requirements, or scope. REJECT."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2070,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000031]/RoastPanelSeats[reproduce]"
+}

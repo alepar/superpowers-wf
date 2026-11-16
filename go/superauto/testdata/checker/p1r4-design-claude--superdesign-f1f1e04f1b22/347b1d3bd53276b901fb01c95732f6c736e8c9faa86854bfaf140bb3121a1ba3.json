@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal premises hold: spec section 'Contact persistence and redirect' says Append does MkdirAll, opens O_APPEND|O_CREATE|O_WRONLY, writes json.Marshal plus newline in a single Write, and logs a write failure as the 500 page; a search for torn/partial/truncate/newline/tail/rollback/fsync finds no tail check or repair. External premise grounded: https://pkg.go.dev/os#File.Write states 'Write returns a non-nil error when n != len(b)', so a short write can leave partial bytes on disk. However, materiality is low: the spec is a small bookshop contact form with no durability requirement, the file is opened per append under a mutex, a short write of one small line on a local disk occurs essentially only on ENOSPC/EIO/crash, and the cited claudeissues examples concern a different tool's large session files. Consequence is one corrupted line plus the next message merged into it, in an ignored data file. Cheap fix if desired: prefix a newline when the last byte is not '\\n', or truncate to the pre-write size on error."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1134,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000019]/RoastPanelSeats[ground]"
+}

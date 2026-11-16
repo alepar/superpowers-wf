@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal premise holds: spec 'Color and monochrome' (lines 426-438) sends Colors()\u003c8 to mono and, in the next paragraph, says built-in entries such as vt100 carry padding delays tcell honors by sleeping, making every frame take seconds; only TERM=dumb is short-circuited, and the pty sweep covers only TERM=dumb. External premise grounded: fetched https://raw.githubusercontent.com/gdamore/tcell/v2.13.10/terminfo/v/vt100/term.go -\u003e no Colors field, PadChar \"\\x00\", SetCursor \"\\x1b[%i%p1%d;%p2%dH$\u003c5\u003e\", Clear \"\\x1b[H\\x1b[J$\u003c50\u003e\"; fetched https://raw.githubusercontent.com/gdamore/tcell/v2.13.10/terminfo/terminfo.go -\u003e TPuts: 'we do not rely on padding but simply sleep a bit. if len(t.PadChar) \u003e 0 { time.Sleep(unit * time.Duration(padus)) }'. So a real TERM=vt100 (Colors()==0) reaches mono and then sleeps per cursor move: a real self-contradiction. I did not independently re-grep vt102/vt420. Materiality is low: B12 only requires degrading to mono, the loop is time-based and drops frames so the film still ends on schedule, and a real vt100/vt102 TERM is rare. Fix is one line: treat padded entries (or Colors()==0 with PadChar) as 'cannot play here', or drop the 'dumb terminal that can still play' wording."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1665,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000006]/RoastPanelSeats[ground]"
+}

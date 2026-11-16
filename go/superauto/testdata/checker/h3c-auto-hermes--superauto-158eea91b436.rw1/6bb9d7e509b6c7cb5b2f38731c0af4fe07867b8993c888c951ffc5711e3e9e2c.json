@@ -1,0 +1,33 @@
+{
+  "State": "super-design/Fix",
+  "Output": {
+    "fixed": true,
+    "applied": [
+      "[Should-fix] \u00a7Timeline data model \u2014 \"the FadeOut span that renders the outbound scene over a black overlay, then a 0.5s FadeIn span that renders the inbound scene from black\" / SceneFn signature: `type SceneFn func(t float64, w, h int, buf *CellBuffer)`; \u00a7Timeline data model \u2014 \"Transitions between scenes (fade to black, crossfade, wipe) are themselves scenes: a 0.5 s FadeOut span that renders the outbound scene over a black overlay\" \u2014 Transition SceneFn has no mechanism to access or render the adjacent scene's output",
+      "[Should-fix] \u00a7Follow-on and deferred items \u2014 \"Add `--duration-scale \u003cfactor\u003e` flag for tests\" / \u00a7CI test \u2014 \"Smoke test using `script -q -c 'lanternfall --seek 0:10 --fps 1 --duration-scale 0.01'`\"; \u00a7Testing strategy, section 5 (CI test): 'Smoke test using script -q -c 'lanternfall --seek 0:10 --fps 1 --duration-scale 0.01' /dev/null'; Testing strategy \u00a75 (CI test): `script -q -c 'lanternfall --seek 0:10 --fps 1 --duration-scale 0.01'` vs. Follow-on items: `--duration-scale` is listed as a deferred addition, not a committed feature. \u2014 The CI smoke test uses --duration-scale which is listed in the follow-on/deferred section, not in the CLI interface",
+      "[Should-fix] \u00a7Testing strategy, section 3 (Fake-clock run): 'Use Go's testing/synctest for deterministic time jumps.' \u2014 testing/synctest is experimental, not visible by default, and requires GOEXPERIMENT=synctest \u2014 the test strategy depends on it without mentioning this requirement, so 'go test ./...' silently skips the fake-clock run on every normal build.",
+      "[Should-fix] \u00a7CLI interface \u2014 \"--speed \u003cfactor\u003e Playback speed multiplier (default 1.0)\" / \u00a7Main loop \u2014 The spec does not define how `--speed` interacts with the main loop timing or the timeline duration.",
+      "[Should-fix] \u00a7Colour handling \u2014 lists six detection steps / \u00a7Half-block mode / \u00a7CLI interface \u2014 `--color \u003cmode\u003e` and `--blitter \u003cmode\u003e` \u2014 The spec does not define the interaction between `--color` mode and `--blitter` mode when they conflict (e.g., `--blitter=half --color=mono`).",
+      "[Should-fix] CLI interface (line 364): `--seek \u003cmm:ss\u003e Start playback at given timestamp`. Main loop (lines 140-149): no seek adjustment is shown \u2014 `t := monotonic_now() - start` assumes start = film start = 0. \u2014 The `--seek \u003cmm:ss\u003e` implementation requires clock offsetting that is not described in the main loop pseudocode or architecture, and the spec provides no specification for how the monotonic clock's offset interacts with the absolute-deadline frame scheduling.",
+      "[Should-fix] Timeline data model \u2014 \"Film duration is the sum of all span End values\" and \"struct SceneSpan { Label string; Start float64; End float64; Draw SceneFn }\" \u2014 Film duration calculation from the timeline is ambiguous \u2014 \"sum of all span End values\" is contradictory with scene spans having both Start and End offsets.",
+      "[Should-fix] CLI interface: '--blitter \u003cmode\u003e half, braille, ascii (default auto)'. Half-block mode section: '--blitter=half (default with colour)'. \u2014 --blitter default value 'auto' is never defined, and contradicts the half-block section which says 'half (default with colour)'.",
+      "[Should-fix] Follow-on items: 'Detect TMUX environment variable and disable DEC 2026 by default inside tmux...'. CLI interface: '--sync \u003con|off|auto\u003e DEC 2026 synchronized output (default auto)'. \u2014 DEC 2026 synced output defaults to 'auto' but tmux detection is deferred, so the initial release will corrupt output for tmux users by default.",
+      "[Should-fix] \u00a7The Murk \u2014 \"captions appear one at a time with a fade-in, hold for len(text)*0.15+0.5 seconds, then fade out\" with timeline window 2:30-2:50 (20 s) \u2014 Dialogue caption timing overflows the 20-second scene window when fade-in and fade-out are included."
+    ],
+    "claimed": [
+      "6606cd4653b9",
+      "b7de2ff18d4e",
+      "e7d8ed21b97e",
+      "0f14ef0ebda6",
+      "77bc5732d6cb",
+      "173662c13c92",
+      "dee7830690a7",
+      "fa3c74cfbde2",
+      "30a83e7ebb7b",
+      "db8cfcaea443"
+    ]
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2389,
+  "Instance": "Design#1"
+}

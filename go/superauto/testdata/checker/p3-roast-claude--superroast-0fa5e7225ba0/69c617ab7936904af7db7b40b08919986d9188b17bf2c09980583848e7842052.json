@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "External premise grounded. I fetched https://raw.githubusercontent.com/golang/go/go1.22.0/src/net/http/server.go. In conn.serve, line 1970 has `const errorHeaders = \"\\r\\nContent-Type: text/plain; charset=utf-8\\r\\nConnection: close\\r\\n\\r\\n\"`. Line 1980 has `fmt.Fprintf(c.rwc, \"HTTP/1.1 \"+publicErr+errorHeaders+publicErr)` for 431. Line 1993 writes the 501 'Unsupported transfer encoding'. Lines 2001 and 2005 write statusError and generic 400 responses. Line 2019 calls w.sendExpectationFailed(). Line 3133 is `if !sh.srv.DisableGeneralOptionsHandler \u0026\u0026 req.RequestURI == \"*\" \u0026\u0026 req.Method == \"OPTIONS\"`, so OPTIONS * is answered without the Handler. The spec only sets ReadHeaderTimeout: 10s (line 147). None of these paths reach accessLog or securityHeaders. Internal premise holds. I searched the spec for 'every response', B13, B14, OPTIONS, 400/431, parse errors, 'net/http' and the Out of scope section (lines 352-356). The spec states the guarantee unscoped at lines 10, 101-103, 246 and 370, and nowhere acknowledges server-level parse errors or OPTIONS *. The Out of scope list does not cover them. Material only mildly: B13/B14 quote the human's wording and intent is plainly handler-produced responses. Middleware cannot fix the parse-error cases, and the OPTIONS * case is one field (DisableGeneralOptionsHandler). The defect is an overstated guarantee in the spec and its Hides contract. The fix is one sentence scoping B13/B14 to responses that reach the handler, plus optionally setting that field. Nit."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 334,
+  "Instance": "Roast#1/RoastJudges[f000000002]/RoastPanelSeats[ground]"
+}

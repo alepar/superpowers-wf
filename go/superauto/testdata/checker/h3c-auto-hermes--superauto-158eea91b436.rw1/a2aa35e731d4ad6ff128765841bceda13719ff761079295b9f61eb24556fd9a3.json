@@ -1,0 +1,12 @@
+{
+  "State": "super-code/task/Implement",
+  "Output": {
+    "status": "implemented",
+    "head": "d591ee772d459c449bed8e95bf5542c0b40231df",
+    "completionKind": "implementation",
+    "testPathspecs": "N/A \u2014 no Go code exists in the repository; project is at design-spec stage"
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 3559,
+  "Instance": "Code#1/Round[h3c-ju3.18]"
+}

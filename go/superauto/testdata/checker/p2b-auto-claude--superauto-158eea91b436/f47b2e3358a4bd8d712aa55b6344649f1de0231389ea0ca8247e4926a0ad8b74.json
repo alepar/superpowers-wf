@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "External premise grounded: fetched https://raw.githubusercontent.com/gdamore/tcell/v2.13.10/tscreen.go (go.mod pins v2.13.10). Sync() takes t.Lock(), calls resize()/draw(), and ends with an explicit t.Unlock() (no defer); Show() and disengage() (reached from Fini) likewise take t.Lock() with explicit, non-deferred Unlock. The source has no recover. A panic inside Sync therefore unwinds past Unlock and leaves the screen mutex held. Spec walk: step 5 has the event goroutine call Sync() on EventResize and recover any panic there, only recording it via quit.RecordPanic and returning (never touching the terminal). Step 6 says player.Run returns within one period because a forwarded panic is a quit. But if player.Run is inside presenter.Present -\u003e Show(), it blocks on the held mutex and never sees the quit. If it is between frames, it returns, main calls restore() -\u003e Fini -\u003e disengage -\u003e Lock and blocks forever, before the wait on EventsDone and before the panic print. Result: no panic report, no Fini, terminal stuck in alt screen/raw mode (Ctrl-C arrives as a key, the signal path only requests quit that nobody reads), process hangs. This contradicts B11 (restores terminal on exit), the spec's stated 'forwarded panic cannot be lost' and 'print trace on a sane terminal' guarantees, and the step 6 claim. The spec has no watchdog/timeout on restore and its panic tests (event-goroutine panic with SimulationScreen) do not cover a panic with the tcell lock held. Caveat limiting severity: tcell must actually panic inside Sync (no explicit panics in resize/draw; likely only from an internal tcell bug or unusual tty failure), so likelihood is low; but the spec explicitly designs for this exact panic site, and a cheap mitigation exists (bounded wait / watchdog that force-resets the tty and prints the trace, or document that a panic while tcell holds its lock is out of scope)."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6397,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000004]/RoastPanelSeats[reproduce]"
+}

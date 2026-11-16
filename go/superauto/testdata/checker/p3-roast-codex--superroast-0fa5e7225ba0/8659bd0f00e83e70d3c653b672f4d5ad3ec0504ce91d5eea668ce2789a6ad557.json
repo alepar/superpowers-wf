@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The full spec makes B14 unconditional: \"One access-log line per request on stderr: method, path, status, duration.\" The access-log section specifies an outermost recorder that \"runs the chain, and then writes one line\"; it specifies no deferred access write. Concrete failure: (1) a handler on the described chain panics with http.ErrAbortHandler before committing a response; (2) the panic-recovery section explicitly requires that value to be re-panicked; (3) it propagates through securityHeaders and the outer accessLog, bypassing the latter's post-chain statement; (4) the request therefore has zero method/path/status/duration access records, contradicting B14. Panic diagnostic output cannot substitute for that record. This is specifically an omission in the access-log section, which needs deferred recording and an aborted-request outcome or an explicit B14 exception. I do not count the explicitly accepted abort semantics themselves as a B15 finding. External control-flow premise verified from the fetched Go language specification, https://go.dev/ref/spec#Handling_panics: \"an explicit call to panic or a run-time panic terminates the execution of F\" (the following text explains that deferred functions run during unwinding and a new panic prevents recovery from stopping it). The fetched net/http documentation, https://pkg.go.dev/net/http#ErrAbortHandler, calls it a \"sentinel panic value to abort a handler\". Thus the documented abort exception does not inherently imply an exception to access logging, and the latter remains unaddressed."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 547,
+  "Instance": "Roast#1/RoastJudges[f000000012]/RoastPanelSeats[reproduce]"
+}

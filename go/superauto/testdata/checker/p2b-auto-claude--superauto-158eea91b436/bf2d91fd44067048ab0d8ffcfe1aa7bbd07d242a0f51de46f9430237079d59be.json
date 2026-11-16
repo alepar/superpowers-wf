@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal premises hold: the spec (Canvas Background, Color and monochrome, Terminal library) says Render Fill(black) makes fades and closing black 'black on light-themed terminals too', that tcell 'downsamples our RGB to whatever the terminfo supports', and the only mono gate is NO_COLOR or Colors()\u003c8; no fallback or test for quantized rendering exists. External premise grounded: tcell README (https://github.com/gdamore/tcell/blob/main/README.md) says 24-bit is enabled via COLORTERM=truecolor or TERM suffix -truecolor/-direct, can be disabled with TCELL_TRUECOLOR=disable, 'tcell assumes the ANSI/XTerm color palette for up to 256 colors', and with 24-bit on 'programs show intended colors instead of the user's terminal theme' (so otherwise palette slots follow the theme). color.go (https://raw.githubusercontent.com/gdamore/tcell/main/color.go) defines ColorBlack = color.XTerm0 (a theme-redefinable slot); FindColor delegates to color.Find, whose tie-break between index 0 and 16 for RGB(0,0,0) I could not read, so the 256-color case is plausible but not proven; 8/16-color mode necessarily uses theme slots. The guarantee is therefore truecolor-only as stated. Impact is cosmetic (background/fade appearance on non-truecolor terminals, e.g. SSH without COLORTERM), and most light themes keep slot 0 dark, so the fix is a one-line caveat in the spec, not a design change."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4310,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000020]/RoastPanelSeats[ground]"
+}

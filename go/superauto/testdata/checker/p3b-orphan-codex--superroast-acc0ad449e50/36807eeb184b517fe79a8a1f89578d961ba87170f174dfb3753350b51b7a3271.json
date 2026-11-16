@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The internal premises hold. Line 17 requires RenderFn to replace buffer contents entirely; line 35 requires the same (t_local,w,h) to produce the same cell grid. The frame loop (lines 173\u2013182) clears only when resizing and swaps buffers after rendering. Scene-change clearing (lines 190\u2013196) does not apply to successive frames of one scene. The walk-through at line 234 explicitly describes starfield as calling set per star and relying on diff, while explicitly assigning background fill to crawl. Searching the complete spec for clear, fill, background, replace, stale, erase, reset, initialization, every-cell, unchanged, swap and determinism reveals no additional per-frame initialization or star erasure mechanism. With constant dimensions and one scene, render a star at A into buffer X on frame 0, at B into Y on frame 1, then at C into reused X on frame 2. Since set overwrites only its addressed cell, X now contains both A and C; rendering the same frame-2 inputs into a blank buffer produces only C. Diffing stored grids cannot infer that A should be absent. This is a material contradiction in the specified rendering seam and concrete example, rather than a request for a stronger guarantee: the spec itself promises deterministic complete replacement. Require background initialization or an equivalent explicit erasure policy for the starfield example."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 846,
+  "Instance": "Roast#1/RoastJudges[f000000003]/RoastPanelSeats[ground]"
+}

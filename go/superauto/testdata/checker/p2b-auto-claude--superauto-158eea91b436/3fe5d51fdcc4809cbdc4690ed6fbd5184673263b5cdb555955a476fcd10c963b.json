@@ -1,0 +1,99 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "failure-mode",
+    "findings": [
+      {
+        "claim": "A panic recovered in the event goroutine while it is inside tcell's Sync() leaves tcell's screen mutex locked, so main's next Present (Show) and its restore() (Fini -\u003e disengage -\u003e Lock) block forever: the forwarded panic is never reported and the terminal is never restored.",
+        "location": "Lifecycle, input and exit, step 5 ('EventResize calls Sync()' ... 'A panic in this goroutine is recovered there') and step 6",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "Spec: the event goroutine calls Sync() on EventResize and recovers any panic there, then main 'calls restore()' and waits. tcell v2.13.10 (the version in go.mod), tscreen.go:1072-1083: `func (t *tScreen) Sync() { t.Lock(); ... t.resize(); t.clear = true; t.cells.Invalidate(); t.draw(); t.Unlock() }` with no deferred Unlock; Show() (tscreen.go:710-717) and disengage() (tscreen.go:1220-1222, reached from Fini) both take t.Lock(). A panic during resize/draw unwinds past Unlock; recovering it in our goroutine keeps the process alive with the mutex held. player.Run is then blocked inside Present and never observes the quit the panic requested; if it was between frames, main's restore() blocks in disengage. The design's 'a forwarded panic is a quit, so player.Run returns within one period' assumes Present cannot block.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Because SIGINT/SIGTERM/SIGHUP are captured by signal.Notify, any hang in Present or restore() makes the process unkillable by Ctrl-C, SIGTERM or SIGHUP; the design has no second-signal or timeout escape, so only SIGKILL ends it, leaving the terminal in raw mode on the alternate screen.",
+        "location": "Lifecycle, input and exit, step 2 ('signal.Notify for SIGINT, SIGTERM and SIGHUP ... A signal closes the quit channel') and step 6",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "Spec: a signal only 'closes the quit channel'; the only observer is player.Run's loop and main's post-loop sequence. Go os/signal docs (https://pkg.go.dev/os/signal): once Notify is called for a signal, its default action (terminate) is disabled. If the main goroutine is blocked in Present (tcell Show writing to a stalled pty/ssh session, or the locked mutex above) or in restore()/the EventsDone wait, closing the quit channel (and a second close attempt being a no-op on a close-once Quit) does nothing. No path calls signal.Stop/Reset or os.Exit on a repeated signal or after a deadline.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "main waits on sess.EventsDone() with no timeout, so any event-goroutine path that does not return (e.g. blocked inside Sync() on tcell's mutex or a terminal write) turns every exit, including film end, into a hang.",
+        "location": "Lifecycle, input and exit, step 6 ('main then calls restore(), which makes PollEvent return nil, waits on sess.EventsDone(), and only then reads the quit state')",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "Spec makes the wait unconditional and the sole route to reading the exit reason: 'Every exit path in run after the session is created goes through this one sequence (restore, wait, panic check, reason)'. Fini making PollEvent return nil only unblocks a goroutine parked in PollEvent; one parked in Sync()/Show-related tcell calls is not released. There is no bound on the wait and no fallback exit code.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Wall runtime is unbounded when Present blocks: the design adds 'the last frame's presentation time' to the 5:00 and has no write timeout, so a stalled terminal output stretches the film past B3's \u00b15 s instead of dropping frames.",
+        "location": "Timing and the player loop ('the wall runtime from the first frame is 300 s - seek plus the last frame's presentation time'; 'a slow Present just lowers the frame rate')",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "Frame dropping only works between Presents; a single Present (tcell Show = blocking write to the tty) that stalls for longer than 5 s \u2014 e.g. terminal paused, ssh link stall, output flow-controlled \u2014 delays both the quit check and the t \u003e= Duration check. B9 says 'a slow terminal drops frames instead of stretching the film. The film ends on schedule.' The tests only use fake presenters that advance a fake clock, which cannot block.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "If the event goroutine exits early without a quit (PollEvent returns nil on a tty read error/EOF, or a panic was recovered in a way the design treats as quit only via RecordPanic), the film keeps playing in raw mode with no way for the user to quit by key: Ctrl-C arrives as a byte, not SIGINT, and nobody reads it.",
+        "location": "Lifecycle, input and exit, step 5 ('The event goroutine closes an eventsDone channel ... when it exits, whether by PollEvent returning nil or by a recovered panic')",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The spec acknowledges PollEvent can return nil as an exit cause but only requests a quit on the panic path (RecordPanic). A nil return before main's restore() (input loop failure) closes eventsDone and silently disables q/Esc/Ctrl-C and resize Sync() for the rest of the film; B11 requires 'Ctrl-C or q exits cleanly at any time'. No quit or diagnostic is requested on an unexpected nil.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "A panic in the main goroutine bypasses the specified restore/wait/panic-check sequence: the deferred recover restores and re-panics without waiting on EventsDone, so an event-goroutine panic recorded at the same time is lost and the event goroutine may still be running against a finalized screen.",
+        "location": "Lifecycle, input and exit, step 4 ('defer a recover() in main that runs restore() and then re-panics') vs step 6 ('Every exit path in run after the session is created goes through this one sequence')",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "Step 4 describes restore-then-repanic only; step 6 claims all exit paths do restore, wait, panic check, reason. A panic in film.Render or Present (main goroutine) is an exit path after session creation that does neither the EventsDone wait nor the quit.Panic() check, contradicting 'A forwarded panic therefore cannot be lost, whichever reason won' and the Unchanged-behavior item 'the restore, EventsDone wait, then report order is kept'.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Panics in goroutines other than main and the event goroutine (the signal-forwarding goroutine, tcell's internal input/resize goroutines) and unrecoverable Go runtime fatal errors crash the process with no restore(), leaving the terminal in raw mode on the alternate screen.",
+        "location": "Lifecycle, input and exit, steps 4-5; Key decisions ('One idempotent restore() ... is reached from film end, the q/Esc/Ctrl-C keys, SIGINT/SIGTERM/SIGHUP and panic recovery')",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "recover() only works in the panicking goroutine (https://go.dev/ref/spec#Handling_panics), so main's deferred recover cannot catch a panic in tcell's own goroutines or the signal goroutine; runtime fatal errors such as 'concurrent map writes' or stack exhaustion are not recoverable at all. The spec lists only main and the event goroutine as recovery points and claims restore is reached from 'panic recovery' generally.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Job-control stop (SIGTSTP from kill/another process, or SIGSTOP) and SIGQUIT are unhandled: the process stops or dumps and exits with the terminal still in raw mode and on the alternate screen, and on SIGCONT the screen is not repainted.",
+        "location": "Lifecycle, input and exit, step 2 (only SIGINT, SIGTERM and SIGHUP are notified); absent",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "In raw mode ISIG is off, so the user's Ctrl-Z/Ctrl-\\ arrive as bytes (ignored: 'No other input is acted on'), but externally sent SIGTSTP keeps its default stop action and SIGQUIT its default dump-and-exit (Go os/signal docs, https://pkg.go.dev/os/signal: SIGQUIT causes exit with a stack dump). The shell then regains a raw/alternate-screen terminal. tcell offers Suspend/Resume for this, unused by the design. B11 restore guarantee covers 'Ctrl-C or q', so this is a gap in robustness rather than a stated requirement.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The .gitattributes check via `git check-attr` makes `go test ./...` fail or be meaningless outside a git checkout or where the git binary is absent, if it is implemented as a unit test.",
+        "location": "Testing, Golden frames ('A test (or the integration sweep) checks it with git check-attr text on a golden file, expecting unset')",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The Testing section requires `go test ./...` 'with no TTY and no network', but leaves open that a Go test shells out to git. A module zip, vendored copy or minimal CI image without git (or without .git) would fail that test for reasons unrelated to the code. The spec does not say the test skips when git or the repository is unavailable.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The real-clock runtime unit test (5 s \u00b1 0.5 s wall time) is part of `go test ./...` and depends on scheduler and timer behavior of the host, so it can fail under loaded CI or parallel package tests.",
+        "location": "Testing, 'Real-clock runtime: player.Run with the real clock, a no-op presenter and seek 4:55 returns after 5 s \u00b1 0.5 s of wall time'",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The tolerance is 10% on a wall-clock measurement inside the default test run, with `go test ./...` running packages in parallel. Overshoot is possible because the final SleepUntil/timer wake can be delayed by CPU contention; nothing in the spec marks this test as skippable under -short or isolates it.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Sync() is invoked from the event goroutine concurrently with main's Show(); the design relies, without stating it, on tcell serializing these calls and on a resize landing between presenter.Size() and Present being harmless.",
+        "location": "Resize and small terminals ('A tcell EventResize triggers screen.Sync() ... and the next Render uses the new w,h'); Lifecycle step 5",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "Data flow: 'w,h = presenter.Size() this frame' then Present(canvas). A resize between those two calls means a canvas of the old size is copied into a screen of the new size, and Sync() from another goroutine repaints in between. tcell v2.13.10 does guard Sync/Show with the screen mutex (tscreen.go:710-717, 1072-1083), so this is safe only as long as the presenter's copy (SetContent per cell) plus Show is tolerant of a size change mid-copy; the presenter test checks only 'a Present after a size change does not panic', not a resize during a Present.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 5958,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastCoreScouts[failure-mode]"
+}

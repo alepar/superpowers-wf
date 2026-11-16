@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Spec text (docs/superpowers/specs/harbor-notes-design.md, Markdown subset, lines ~232-237) allows links that are http/https/mailto, start with / or #, 'or are relative without a scheme', and never defines how a scheme is detected (case, leading whitespace/control chars, embedded tab). Line ~106 states a stated requirement: the converter 'must not let a javascript: link through'; line ~236 says escaping is 'what makes that safe'. Walk-through: (1) author writes [x](java\u003cTAB\u003escript:alert(1)) or [x]( javascript:alert(1)); (2) text is first passed through html.EscapeString, which does not touch tab, space or colon; (3) a scheme detector such as url.Parse, a case-sensitive prefix check, or ^[A-Za-z][A-Za-z0-9+.-]*: does not see 'javascript' (tab breaks the token; url.Parse rejects control chars or the leading space), so it falls into the 'relative without a scheme' allowance; (4) the anchor is emitted inside template.HTML, which html/template does not re-sanitize; (5) the browser parses it as javascript: per WHATWG basic URL parser. Fetched https://url.spec.whatwg.org/#concept-basic-url-parser: 'Remove any leading and trailing C0 control or space from input.' and 'Remove all ASCII tab or newline from input.' Scheme matching is also case-insensitive, and the spec says nothing on case folding. Only the plain lowercase javascript: case is in the test list (~line 373). Limits: entity-encoded colon is not a real vector since \u0026 is escaped first; B13 CSP default-src 'self' (no unsafe-inline) blocks javascript: execution in compliant browsers and events are repo-committed author content, so impact is defense-in-depth. But the spec's own stated guarantee at the converter is underspecified and contradicted by these inputs, and the CSP is not cited as the defence. Fix: define rule (trim, strip control chars/tabs/newlines, lowercase, allow only listed schemes or no ':' before first / ? #) and add test cases."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 480,
+  "Instance": "Roast#1/RoastJudges[f000000002]/RoastPanelSeats[reproduce]"
+}

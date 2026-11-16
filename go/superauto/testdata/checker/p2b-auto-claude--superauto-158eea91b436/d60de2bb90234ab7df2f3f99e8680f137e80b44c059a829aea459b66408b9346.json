@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Arithmetic reproduces from the spec: v=R/12, line 15 reaches the bottom row at s=15 (local 9.47 s) and leaves the near band (d=R) at s=34 (local 21.47 s); the far cutoff is only reached at 42 s. So from ~21.5 s to 44 s (~51% of the span) no line is in the k\u003e=0.5 band, only far rows (2\u003cz\u003c=zFar). The demonstration breaks at the last step: no stated requirement is contradicted. B4 only asks for text that scrolls and recedes in perspective with lines narrowing and fading; the spec's own testable readability requirement is per-line (each source line in the near band for Tread=12 s, \u003e= Tread-1 s and \u003e=5 s occupancy), and the design satisfies it for every line. The spec nowhere requires that some line be in the readable band at all times; receding text lingering as a fading far texture until the last line passes the cutoff at 42 s is the intended Star-Wars-style look ('Far rows skip characters and turn into texture, which is the expected look'). The only genuine discrepancy is the loosely worded 'Considered: fixed zFar=6 ... spend most of the crawl as unreadable far rows' rationale, which applies in part to the chosen design too (a wording/rationale nit, not a gap against requirements). Optional nit: rephrase the rationale to per-line terms."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6373,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000003]/RoastPanelSeats[reproduce]"
+}

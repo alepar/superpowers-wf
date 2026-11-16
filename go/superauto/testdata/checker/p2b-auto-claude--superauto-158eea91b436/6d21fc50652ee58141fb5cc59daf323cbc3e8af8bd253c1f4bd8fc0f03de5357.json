@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Spec (Color and monochrome) says mono if TERM is dumb or empty, then sets TERM=vt100, with no GOOS guard; Risks says Windows is not exercised in CI. External: tcell v2.7.4 NewScreen tries NewConsoleScreen first on Windows (comment 'Windows is happier if we try for a console screen first.', fetched https://raw.githubusercontent.com/gdamore/tcell/v2.7.4/screen.go), so the finding's evidence variant claiming terminfo-first is wrong and the vt100 override likely does not reroute the backend. https://gdamore.github.io/tcell/README-windows.html: 'On Windows we use 24-bit color by default.' So Windows color is available, but the spec's own mono rule fires whenever TERM is empty, which is the usual native Windows state (not authoritatively sourced, from general convention), silently dropping color on a B1 target. Real but bounded: B12 only requires mono for NO_COLOR/dumb, and the result is degraded, not broken. Fix: make empty-TERM mono and the vt100 override Unix-only."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 715,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000004]/RoastPanelSeats[ground]"
+}

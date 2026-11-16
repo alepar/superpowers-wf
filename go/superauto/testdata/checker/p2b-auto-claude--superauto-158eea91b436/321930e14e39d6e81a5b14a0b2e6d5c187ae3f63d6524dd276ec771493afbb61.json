@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The literal text is true: the Lanternfall section (spec lines ~383-397) defines no star table and no explicit layer order, and says only 'the stars behind it brighten'. But the gap is immaterial. (a) The spec defines exactly one star mechanism, 'Starfield and flyby': 300 seeded stars, closed-form in local time, depth-based glyph and brightness, with 'Ships ... drawn on top of the stars' (l.334-340). 'The stars' with a definite article most naturally refers to that package-level table, and film.go states each Draw is a pure function over 'immutable package data (seeded star table, sprites...)' (l.576-578), so reuse is the evident reading. 'Behind it' fixes the order: stars under the beam. (b) Draw order is already stated for the same pipeline: Render fills every cell black, then calls the span's Draw; the Murk spec states the pattern of sprites clamped above the caption band and captions cleared only while active, so painter's-order layering is the established convention. Wedge glyphs sitting over hunters or caption is an implementation choice that changes no stated requirement (B1-B13 concern runtime, seek, resize, quit). (c) The effect is cosmetic, deterministic and golden-tested; whichever choice the implementer makes is captured by goldens and cannot break seek, timing or terminal safety. At most a one-line documentation suggestion ('reuse the star table, drawn first'), not a confirmed gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4974,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000035]/RoastPanelRefute[refute]"
+}

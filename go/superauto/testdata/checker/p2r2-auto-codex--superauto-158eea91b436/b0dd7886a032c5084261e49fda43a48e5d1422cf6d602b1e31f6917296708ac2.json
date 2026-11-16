@@ -1,0 +1,44 @@
+{
+  "State": "super-code/FinalRev",
+  "Output": {
+    "checks": [
+      {
+        "name": "Production-path review against requirement baseline B1\u2013B13 at 0f2a4cceb11a7c5a5095537cc9a429060eb76dcf",
+        "result": "pass"
+      },
+      {
+        "name": "GOTOOLCHAIN=local GOPROXY=off go test . ./internal/film ./internal/player -count=1",
+        "result": "pass"
+      },
+      {
+        "name": "GOTOOLCHAIN=local GOPROXY=off go test ./internal/terminal -run '^(TestConfigurationSmoke|TestInterruptAcrossAcquisition|TestInterruptAtOwnershipTransferPreventsPlayback|TestCloseWithQueuedEventsAndInterrupt|TestLinuxRuntimeTransport)$' -count=1 -v",
+        "result": "pass"
+      },
+      {
+        "name": "Ledger triage for deferred, parked, recurring, and BLOCKED-AUTH entries",
+        "result": "pass"
+      },
+      {
+        "name": "git status --short in integration worktree",
+        "result": "pass"
+      },
+      {
+        "name": "Full-suite sweep of final integration head",
+        "result": "not checked: caller-owned sweep deferred; no sweep measurement supplied"
+      },
+      {
+        "name": "Live macOS and Windows cancel/join/restoration timing",
+        "result": "not checked: human ruling assigns live platform proof to follow-up lf2-bnt"
+      },
+      {
+        "name": "Continuous terminal visual review",
+        "result": "not checked: no continuous terminal-viewer inspection performed; moving crawl readability and physical color appearance remain unverified"
+      }
+    ],
+    "findings": [],
+    "notes": "Reviewed main..HEAD at 0f2a4cceb11a7c5a5095537cc9a429060eb76dcf. No confirmed correctness defect found. B1/B12 trace from CLI argument validation through terminal.Open, player.Run, and Film.Render; B2/B8 use monotonic elapsed time, post-render end admission, serialized presentation deadlines, and joined restoration. B3\u2013B7 trace through the five production scene renderers and shared deterministic effects; B9 uses current dimensions, resize invalidation, and fresh frame layout; B10 uses normalized input/signals and the sole deferred Session owner; B11 uses capability selection plus default-style monochrome geometry; B13 has timeline, perspective, fixed-frame, scheduling, and composition tests. Own source/fixture review preceded ledger inspection; the ledger contains no deferred minors, parked findings, recurring groups, or BLOCKED-AUTH lines. The focused Linux live seek test passed with presentation cancellation/join in 1.001009735s, cleanup in 78.49\u00b5s, restored modes/cursor/alternate screen, and no late writes. This review did not rerun the five-minute live case or establish live macOS/Windows timing. The amended .11/.15 human rulings accept Linux live proof and source-bound platform risk analysis, with macOS/Windows live proof retained in lf2-bnt; those platforms' cancellation/lifecycle bounds remain risks rather than demonstrated guarantees. Continuous visual review, especially comfortable 80x24 moving-crawl readability, remains explicitly unverified. The full-suite sweep is deferred to the caller: the focused passing checks above are not a full-suite measurement of this integration head."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 2473,
+  "Instance": "Code#1"
+}

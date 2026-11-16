@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding claims an inconsistency between the caption scheduling model and the static SceneSpan data model, requiring 'dynamic span insertion.' This is not a real gap. The Murk scene is a single SceneSpan (1:50\u20133:00, lines 33\u201334, 201\u2013202). Its renderer receives local time `t_local` from the timeline (line 166: 'All derive state from the elapsed local time t_local passed by the timeline'). Captions are a sub-feature of this scene \u2014 the scene renderer computes which caption to show, its fade-in, hold (line 221: `len(text) * 0.15 + 0.5`), and fade-out entirely as a function of local time, without needing separate SceneSpan entries. The spec's statement 'each caption's start and end times are scheduled transitions in the timeline' (line 221) describes the deterministic scheduling property of a pure-function-of-time player, not a structural requirement that each caption be a distinct SceneSpan record. Even if one did interpret it as requiring separate timeline entries, the dialogue text is fixed (known at startup, lines 214\u2013219), so caption durations are computable at startup \u2014 the same moment the static SceneSpan slice is constructed \u2014 requiring no 'dynamic' (runtime) insertion. The spec's existing `--duration-scale` feature (line 433) already demonstrates startup-time span computation ('multiply every span's End time by the scale factor at startup'). No inconsistency exists."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1743,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000027]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,131 @@
+{
+  "State": "super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "domain:go-web-server",
+    "findings": [
+      {
+        "claim": "The static handler serves embed.FS files via http.ServeContent without setting an ETag, and embed.FS files have a zero ModTime, so ServeContent emits neither Last-Modified nor ETag and never answers a conditional request with 304, contrary to the spec's claim that it 'handles ... conditional requests'.",
+        "location": "Static files and cache busting: 'is served with http.ServeContent, which sets the content type from the extension and handles ranges and conditional requests'",
+        "category": "domain:go-web-server",
+        "external": true,
+        "evidence": "go.dev/src/net/http/fs.go ServeContent doc: 'If modtime is not the zero time or Unix epoch, ServeContent includes it in a Last-Modified header'; 'If the caller has set w's ETag header ... ServeContent uses it to handle requests using If-Match, If-None-Match, or If-Range.' setLastModified skips the header when isZeroTime(modtime). embed.FS FileInfo.ModTime returns the zero time (pkg.go.dev/embed). The spec sets only Cache-Control, not ETag, so no validator exists. With a 1-year immutable cache this matters little in practice, but the stated property is false unless the handler sets ETag (for example from the SHA-256 it already computes).",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "http.ServeContent answers an unsatisfiable Range request with a plain-text 416 through http.Error. That bypasses the site error page and contradicts the invariant that no http.Error reaches the client. The error-page catalog (400, 403, 404, 413, 500) has no 416 entry.",
+        "location": "Key abstractions, Error-page catalog: 'Must not: be bypassed. No http.Error, http.NotFound or mux default reaches the client'; Static files: served with http.ServeContent",
+        "category": "domain:go-web-server",
+        "external": true,
+        "evidence": "go.dev/src/net/http/fs.go serveContent: on a parseRange error, 'serveError(w, err.Error(), StatusRequestedRangeNotSatisfiable)', and serveError calls Error(w, text, code). For example, 'Range: bytes=999999-' on /static/site.css returns a plain-text 416 outside the layout. Security headers still apply because they are set before the call, but the 'every error response goes through one error-page helper' claim does not hold. The spec also does not say whether 412 Precondition Failed from If-Match is acceptable.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The Go 1.22+ ServeMux answers some requests itself with redirects (301 to a cleaned path for '..' or '//' segments, and a trailing-slash redirect such as /static -\u003e /static/). The spec's route table and invariant ('no ... mux default reaches the client') do not account for these mux-generated responses.",
+        "location": "Routes table; Error-page catalog 'No ... mux default reaches the client'",
+        "category": "domain:go-web-server",
+        "external": true,
+        "evidence": "pkg.go.dev/net/http#ServeMux: 'ServeMux also takes care of sanitizing the URL request path ... redirecting any request containing . or .. segments or repeated slashes to an equivalent, cleaner URL', and a registered subtree pattern '/static/' causes a request for '/static' to be redirected to '/static/'. These are mux-default responses with a mux-generated body. They are harmless (the security headers survive), but the spec's 'no mux default reaches the client' claim is wrong as stated, and the tests list nothing covering them.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "If accessLog writes its line after next.ServeHTTP returns rather than in a defer, then whenever recoverPanic re-panics http.ErrAbortHandler (or a panic escapes after the response started) the access-log line is skipped. That breaks 'one access-log line per request'.",
+        "location": "Middleware: 1. accessLog '... After the request it logs one line'; 3. recoverPanic 'It treats http.ErrAbortHandler as a deliberate abort and re-panics it.'",
+        "category": "domain:go-web-server",
+        "external": false,
+        "evidence": "recoverPanic is innermost and re-panics ErrAbortHandler, so the panic unwinds through securityHeaders and accessLog. The spec says only that accessLog logs 'after the request' and does not require a defer. Without one, the line is lost for aborted requests. B14 requires one line per request.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "When a non-abort panic occurs after the response has started, recoverPanic swallows it ('it can only log'). The net/http server then finishes the response normally, so the client can receive a truncated body framed as a complete, well-formed response. Re-panicking with http.ErrAbortHandler would abort the connection instead.",
+        "location": "Middleware 3. recoverPanic: 'If the response had already started, it can only log, and the client receives a truncated body.'",
+        "category": "domain:go-web-server",
+        "external": true,
+        "evidence": "pkg.go.dev/net/http#ErrAbortHandler: 'ErrAbortHandler is a sentinel panic value to abort a handler ... the server will not log an error.' If the handler instead returns normally after a recovered panic, the server ends a chunked response with a valid terminator, or, when Content-Length was set, closes the connection short. The spec's choice of 'log only' therefore turns a crash into a possibly silent partial page. The spec says the case is 'practically unreachable' with buffered rendering, but ServeContent streams static files, so it is reachable in principle there.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "On recovery, the spec deletes only Cache-Control and Location before rendering the 500 page. Any other header the handler set before panicking (Set-Cookie for the CSRF token, Content-Type, Content-Length, Content-Range, ETag) leaks onto the 500 response. A stale Content-Length in particular would misframe the 500 body.",
+        "location": "Middleware 3. recoverPanic: 'deletes any Cache-Control and Location header the handler may have set and renders the 500 error page'",
+        "category": "domain:go-web-server",
+        "external": false,
+        "evidence": "The GET /contact handler sets the harbor_csrf cookie, and ServeContent sets Content-Length and Content-Type before writing. A panic between setting headers and the first Write leaves them in w.Header(). render then sets Content-Type but not Content-Length. The safer rule is to clear every header except the three security headers. The spec names only two.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The http.Server sets only ReadHeaderTimeout. ReadTimeout, WriteTimeout and IdleTimeout are left at zero (unlimited), so a client can trickle a POST /contact body or hold idle keep-alive connections indefinitely. MaxBytesReader caps the body's size, not how long it takes to arrive.",
+        "location": "Units and interfaces, cmd/harbor: 'runs an http.Server with ReadHeaderTimeout: 5s'",
+        "category": "domain:go-web-server",
+        "external": true,
+        "evidence": "golang.org/issue/51614 notes that a server without timeouts has ReadTimeout, WriteTimeout and IdleTimeout all zero (unlimited). The net/http docs say IdleTimeout falls back to ReadTimeout, and with both zero there is no idle timeout (go.googlesource.com commit 1962dc88 corrected the docs on this). Common guidance (for example https://docs.bearer.com/reference/rules/go_gosec_http_http_slowloris/) recommends bounding the body read and idle connections as well. 'Deployment is a non-goal' does not cover server construction in main.go.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The access log writes r.URL.Path, which is the percent-decoded path, verbatim into a line-oriented log. A request for /%0AGET%20/admin%20200%201ms therefore injects a forged access-log line, breaking 'one access-log line per request'.",
+        "location": "Middleware 1. accessLog: 'The format is \u003cMETHOD\u003e \u003cpath\u003e \u003cstatus\u003e \u003cduration\u003e ... The path is r.URL.Path without the query'",
+        "category": "domain:go-web-server",
+        "external": true,
+        "evidence": "pkg.go.dev/net/url#URL: 'Path string // path (relative paths may omit leading slash)', stored in decoded form, with RawPath holding the encoded form. A %0A in the request target decodes to a newline in r.URL.Path. The ServeMux routes the request to the catch-all 404, but accessLog still logs the raw decoded path. The fix is to use r.URL.EscapedPath() or %q. The tests ('exactly one access-log line in the expected format') would not catch this.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec does not say whether the contact handler reads fields and the CSRF token from r.PostForm (body only) or r.FormValue (body merged with URL query). With FormValue, query parameters such as POST /contact?csrf=...\u0026name=... feed validation and the token check.",
+        "location": "Contact form and CSRF sections: 'The token goes into a hidden csrf field. POST /contact requires both the cookie and the field'",
+        "category": "domain:go-web-server",
+        "external": true,
+        "evidence": "pkg.go.dev/net/http#Request.FormValue: 'FormValue returns the first value for the named component of the query. The precedence order: 1. application/x-www-form-urlencoded form body (POST, PUT, PATCH only) 2. query parameters (always) 3. multipart/form-data form body'. FormValue also calls ParseMultipartForm implicitly. The spec's body-limit and 400 handling assume a single urlencoded parse path, but this is never stated. It is not directly exploitable, because the cookie must still match, but the source of every field is unspecified.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The CSP 'default-src self' blocks inline \u003cstyle\u003e elements and style= attributes, but the spec never constrains templates to avoid them. A natural implementation (for example a style attribute on the active nav item or the thank-you notice) would be silently blocked by the browser while every Go test still passes.",
+        "location": "Templates and rendering; Middleware 2. securityHeaders (Content-Security-Policy: default-src 'self')",
+        "category": "domain:go-web-server",
+        "external": true,
+        "evidence": "MDN CSP default-src: style-src falls back to default-src, and 'self' without 'unsafe-inline' blocks inline styles and style attributes. The httptest-based tests only check that the header is present and cannot see CSP enforcement. Nothing in the spec says 'all styling lives in static/site.css; no inline style'.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The design leans on files from embed.FS (through fs.Sub) implementing io.ReadSeeker so they can be passed to http.ServeContent. The spec never states the type assertion or what happens if it fails, and fstest.MapFS, which tests use 'for narrow cases', has to satisfy it too.",
+        "location": "Static files: 'It looks the file up in fs.Sub(Files, \"static\") ... served with http.ServeContent'; Testing: 'Narrow cases use an fstest.MapFS'",
+        "category": "domain:go-web-server",
+        "external": true,
+        "evidence": "http.ServeContent takes an io.ReadSeeker, but fs.File only guarantees Stat, Read and Close. embed's file type implements Seek, and fs.Sub forwards Open to the parent FS, so embedded files work. The spec relies on this without saying so, and gives no fallback, such as a 500 or reading into a bytes.Reader. It is true for embed and MapFS in current Go, but it is a silent dependency.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The spec does not consider net/http's built-in CrossOriginProtection (Go 1.25+, toolchain go1.26 is installed), a stdlib-only, token-free CSRF defense based on Sec-Fetch-Site and Origin. It also does not note that using it would require raising the go.mod 'go 1.22' directive.",
+        "location": "CSRF: 'Chosen: a double-submit cookie ... We considered an HMAC-signed per-session token'; Problem description: go.mod 'go 1.22'; toolchain go1.26 installed",
+        "category": "domain:go-web-server",
+        "external": true,
+        "evidence": "https://www.alexedwards.net/blog/preventing-csrf-in-go and https://www.calhoun.io/csrf-protection-via-headers-in-go-125/: Go 1.25 added http.CrossOriginProtection to net/http (Check, Handler, AddTrustedOrigin). It is standard library only, so B1 is satisfied, and it needs no cookie. The alternatives section omits it. Sources advise against relying on it alone, so this is an unconsidered alternative or complement, not a claim that double-submit is wrong.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The go.mod 'go 1.22' directive is load-bearing for the routing design. The method-and-wildcard ServeMux patterns ('GET /{$}', '/events/{slug}') are enabled only when the main module's go line is at least 1.22 (otherwise GODEBUG httpmuxgo121=1 applies). The spec states the version but not that dependency, so lowering the directive or setting that GODEBUG would silently turn the patterns into literal paths.",
+        "location": "Problem description: 'go.mod declaring module harbor, go 1.22'; Key decisions: 'Routing uses Go 1.22 method-and-wildcard ServeMux patterns'",
+        "category": "domain:go-web-server",
+        "external": true,
+        "evidence": "Go 1.22 release notes (go.dev/doc/go1.22#enhanced_routing_patterns): 'This change breaks backwards compatibility in small ways ... The new behavior is controlled by the GODEBUG field httpmuxgo121 ... set by the go line in the main module's go.mod'. The design holds as long as the directive stays at 1.22 or higher, but nothing guards or documents it.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The double-submit check accepts any well-formed 43-character cookie value the client presents, and the server never issued or bound it. A cookie planted by a sibling subdomain or by a network attacker on plain HTTP therefore defeats the CSRF check. The spec acknowledges subdomain injection but not that the non-Secure cookie on plain HTTP lets any on-path attacker set it.",
+        "location": "CSRF: 'GET /contact reuses the harbor_csrf cookie when it holds a well-formed token ... The cookie is not marked Secure, because the target is plain-HTTP :8080'",
+        "category": "domain:go-web-server",
+        "external": true,
+        "evidence": "OWASP CSRF Prevention Cheat Sheet (cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html) recommends the signed double-submit cookie and calls the naive pattern vulnerable to cookie injection. The spec rejects HMAC signing as having 'no gain in this setting', but it discusses only sibling subdomains and leaves out the plain-HTTP injection vector its own deployment target creates. The requirement (B16) does allow double-submit.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The ResponseWriter tracking wrapper is specified without Unwrap() and without forwarding optional interfaces (http.Flusher, io.ReaderFrom). It therefore hides those interfaces from inner handlers and from http.ResponseController, and ServeContent's io.CopyN loses the ReaderFrom fast path.",
+        "location": "Key abstractions, Middleware chain: 'accessLog and recoverPanic each wrap the ResponseWriter in one shared small type, a tracking writer'",
+        "category": "domain:go-web-server",
+        "external": true,
+        "evidence": "pkg.go.dev/net/http#NewResponseController: 'The ResponseWriter should be the original value passed to the Handler.ServeHTTP method, or have an Unwrap method returning the original ResponseWriter.' Two layers of the wrapper sit between the server and every handler. Nothing in this site needs Flush today, so the impact is limited to lost optional interfaces and the ReaderFrom fast path. This is a known footgun with Go middleware wrappers.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 339,
+  "Instance": "Design#1/DesignRoast#1/RoastExtraScouts[domain:go-web-server]"
+}

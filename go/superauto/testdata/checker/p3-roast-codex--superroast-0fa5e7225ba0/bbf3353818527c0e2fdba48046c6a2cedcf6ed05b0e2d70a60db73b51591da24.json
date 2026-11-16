@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The factual premises hold: the whole spec and a search for sync, durability, crash, flush, persistence, loss, acknowledgement, close, power and storage show only a sync.Mutex, ordinary Write and per-append close, with no durability barrier. Fetched https://man7.org/linux/man-pages/man2/close.2.html confirms: \"A successful close does not guarantee that the data has been successfully saved to disk\"; https://man7.org/linux/man-pages/man2/fsync.2.html confirms file and containing-directory synchronization address crash persistence. However, materiality does not follow from the stated contract. B10 requires appending a JSON line and redirecting; the success test checks that the line was appended and the follow-up notice appears. No requirement promises survival of a host crash, power loss, or an acknowledged durable commit. The design fulfills the specified ordinary file append contract; demanding synchronous crash durability introduces an additional guarantee for this small fictional website. The absence of an explicit accepted-loss statement does not itself establish that guarantee."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 326,
+  "Instance": "Roast#1/RoastJudges[f000000003]/RoastPanelSeats[ground]"
+}

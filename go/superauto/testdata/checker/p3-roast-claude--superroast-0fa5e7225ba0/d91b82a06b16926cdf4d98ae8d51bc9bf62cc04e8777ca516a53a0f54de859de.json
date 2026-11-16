@@ -1,0 +1,235 @@
+{
+  "State": "super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "completeness",
+    "findings": [
+      {
+        "claim": "The spec says any bad Content-Type on POST /contact gets a 400 through an r.ParseForm() error. In fact ParseForm returns no error for a well-formed but wrong media type (text/plain, multipart/form-data, or no Content-Type at all). Those requests go on to the CSRF check with empty fields and get 403, not 400.",
+        "location": "Contact form validation: \"any parse error (an oversized body, malformed encoding, a bad Content-Type) gets a 400 rendered with the error template, before the CSRF check\"; also contact package Errors: \"Any form-parse failure (... a bad Content-Type) is rendered by the handler as 400\"",
+        "category": "completeness",
+        "external": true,
+        "evidence": "Go net/http request.go parsePostForm (checked in the go1.26.0 source; the logic has been unchanged for many releases): an empty Content-Type is treated as \"application/octet-stream\". `ct, _, err = mime.ParseMediaType(ct)` sets err only when the media-type string cannot be parsed. Only the `application/x-www-form-urlencoded` case reads the body. The `multipart/form-data` case is an empty branch, and every other type falls through with err == nil and no values. So ParseForm returns nil for text/plain, application/json, multipart/form-data and a missing header. The design gives no rule that turns these into 400, and its walk-through then runs the CSRF check, which fails on the missing csrf_token field and gives 403. The spec's mapping of parse failures to statuses therefore does not match what happens, and the required tests (\"a malformed body return 400\") do not cover the wrong-type case. https://cs.opensource.google/go/go/+/refs/tags/go1.22.0:src/net/http/request.go",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The spec claims the security headers and the access log cover every response. net/http writes some responses itself, before any handler or middleware runs, and those carry none of the three security headers and produce no access-log line.",
+        "location": "Main challenges: \"'Every response' includes static files, 404s, redirects, 403s and 500s ... headers and logging must sit in middleware outside the router\"; Security headers middleware: \"every response carries them\"; Middleware: \"these guarantees hold for every response\"",
+        "category": "completeness",
+        "external": true,
+        "evidence": "Go net/http server.go (conn.serve): when readRequest fails, the server writes raw responses straight to the connection with only `Content-Type: text/plain; charset=utf-8` and `Connection: close`: \"431 Request Header Fields Too Large\" (oversized headers), 501 for an unsupported Transfer-Encoding, statusError responses (for example a malformed Host header), and a generic \"400 Bad Request\". A request carrying an `Expect` header other than 100-continue gets `w.sendExpectationFailed()` (417) and the function returns before the handler runs. None of these reach accessLog or securityHeaders. B13 says \"Security headers on every response\" and B14 says \"One access-log line per request\". The spec never names this class of response, never accepts it as an exception, and never says it cannot be fixed with stdlib middleware. Confirmed in the local go1.26.0 source, src/net/http/server.go around lines 2004-2053.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The access log writes its line after the chain returns, not in a defer. A panic that escapes recoverPanics therefore produces no access-log line, and the design re-panics http.ErrAbortHandler on purpose, so these requests break 'one access-log line per request'.",
+        "location": "Access log middleware: \"wraps the ResponseWriter in a recorder ..., runs the chain, and then writes one line\"; Panic recovery: \"`http.ErrAbortHandler` is re-panicked\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The order is accessLog -\u003e securityHeaders -\u003e recoverPanics -\u003e mux. When recoverPanics re-panics ErrAbortHandler, the panic unwinds through securityHeaders and accessLog. accessLog's 'then writes one line' only runs if the call returns normally, and nothing says the log write is deferred. A panic in the error renderer's fallback path, or anywhere between accessLog and recoverPanics, also escapes. B14 requires one line per request. The spec defines no log status for an aborted request, and no test covers it.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "recoverPanics renders the 500 page on top of whatever headers the panicking handler had already set on w.Header(), such as Cache-Control, Set-Cookie or Content-Type. Nothing in the spec says these are cleared, so a recovered 500 can carry headers meant for the success response, including the one-year immutable cache header the static section works to keep off error responses.",
+        "location": "Panic recovery: \"if the response has not been written yet ..., renders the error template with status 500\"; Stylesheet section: \"no static error response ... carries the long-cache header\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The header map is shared and changes until WriteHeader. serveStatic sets `Cache-Control: public, max-age=31536000, immutable` before it writes, and GET /contact sets the harbor_csrf Set-Cookie before it renders. If a panic happens after those headers are set but before the first write, the recovery path calls renderError(500), and nothing in it deletes or resets headers set downstream. Only the security headers should survive. The spec's guarantee that the long-cache header never appears on an error response (Key abstractions: \"no static error response bypasses the renderer or carries the long-cache header\") is proven only for serveStatic's own branches, not for the panic path. The same holds for render's 'falls through to the 500 path' after a template execution error.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The HTTP server config sets only ReadHeaderTimeout. Read, write and idle timeouts are left unset, so a client that sends the POST /contact body slowly (the 64 KiB cap limits size, not time) or holds idle keep-alive connections can tie up connections and goroutines with no limit.",
+        "location": "Configuration and startup: \"serves `srv.Handler()` with `http.Server{ReadHeaderTimeout: 10s}`\"",
+        "category": "completeness",
+        "external": true,
+        "evidence": "Go documents that a zero ReadTimeout, WriteTimeout or IdleTimeout means no timeout (IdleTimeout falls back to ReadTimeout, which is also zero here). http.MaxBytesReader caps the bytes read but not the duration. The spec states no non-functional requirement for connection or request timeouts and gives no reason for leaving these out. https://pkg.go.dev/net/http#Server",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec defines no shutdown behaviour: no signal handling, no http.Server.Shutdown, and no handling of a ListenAndServe error such as the port already being in use. An in-flight Store.Append can be cut off when the process is killed.",
+        "location": "absent (Configuration and startup describes only construction and serving)",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The design covers 'a torn line from an earlier failed write', which admits that interrupted writes are possible, yet it never says how main stops: Ctrl-C during `go run`, or SIGTERM. It also never says what main does when ListenAndServe returns an error (log and exit non-zero?), although it does define exit-on-error behaviour for site.New. Nothing says whether a 303 is sent only after the data is durable: there is no fsync, so a success response can come back before the record is on disk.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The data directory is not checked at startup, unlike the content directory. A wrong or unwritable -data path shows up only as a 500 on the first contact submission, and that visitor's message is lost.",
+        "location": "Configuration and startup: \"`site.New` loads templates and events once and returns an error on malformed event files or templates\"; Contact persistence: \"`Append` creates the directory with `os.MkdirAll`\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "For -content the spec's own reasoning is 'so a wrong `-content` fails loudly' and 'silently missing events are harder to notice than a failed start'. It applies no matching check to -data: no MkdirAll or writability probe in site.New. The failure is found only when a real user submits, gets a 500, and loses the message they typed (the 500 page does not keep the form input).",
+        "kind": "GAP"
+      },
+      {
+        "claim": "A CSRF failure renders a bare 403 error page and drops the user's typed name, email and message. A visitor whose session cookie has expired (browser restarted, tab restored) or who has cookies disabled loses the message and is told nothing about how to recover.",
+        "location": "CSRF protection: \"otherwise it renders the error page with status 403 and does not validate or store anything\"; Templates: \"The error template shows the status code and a short message\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The cookie has 'session lifetime'. A tab restored after the browser restarts still holds the hidden token, but the cookie is gone, so the submission fails. The spec handles input preservation for validation errors (B9) but gives the CSRF failure path only a generic error page. It does not say whether the 403 page links back to /contact, mints a fresh cookie, or re-renders the form with the input. The 403 message text is also not specified.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec rejects signed tokens as giving 'no added protection at this scope'. This rests on an unverified assumption that no attacker can write cookies for the site's host. OWASP labels the naive double-submit cookie pattern as discouraged because it can be bypassed by cookie injection, and the cookie as designed can use neither the __Host- prefix nor Secure.",
+        "location": "CSRF protection: \"double-submit cookie ... `Secure` is not set because the server speaks plain HTTP\"; \"HMAC-signed tokens (rejected: needs a secret key and its management for no added protection at this scope)\"",
+        "category": "completeness",
+        "external": true,
+        "evidence": "OWASP CSRF Prevention Cheat Sheet (https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html) labels the Naive Double-Submit Cookie \"DISCOURAGED\": \"The Naive Double-Submit Cookie pattern is bypassable by an attacker who can write cookies on the target domain\", and \"remains vulnerable to cookie injection attacks, especially when attackers control subdomains\". It recommends the signed variant, and says a `__Host-` cookie \"Cannot be (over)written from another subdomain\" but \"Must be marked as Secure\" and must have Path=/. The spec's cookie is Path=/contact and not Secure, so it can use neither defence. Whether the 'scope' (a sibling subdomain, a network attacker on plain HTTP able to inject Set-Cookie) excludes such attackers is never stated. The design simply assumes it.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "'Well-formed token' decides whether the CSRF cookie is reused or replaced, and the spec never defines it.",
+        "location": "CSRF protection: \"`GET /contact` reuses the `harbor_csrf` cookie if it holds a well-formed token\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The spec does not say whether 'well-formed' means a 43-character unpadded base64url string, something that decodes to exactly 32 bytes, or only a non-empty value. The cookie value is attacker-influenced input echoed into the hidden field. html/template escapes it, but if the check is loose, an attacker-chosen fixed token is accepted and reused, which makes the cookie-injection weakness above easier to exploit. The mint, read and verify helpers in the contact package have no stated signatures either.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec never says whether the contact handler reads fields from the POST body only (r.PostForm/PostFormValue) or from r.Form/FormValue. The latter merges URL query parameters, so ?name=...\u0026message=... or ?csrf_token=... in the action URL would count as form input.",
+        "location": "Contact form validation: \"capped with `http.MaxBytesReader` at 64 KiB and then parsed with `r.ParseForm()`\"",
+        "category": "completeness",
+        "external": true,
+        "evidence": "Go documents that after ParseForm, r.Form holds both URL query and POST body values, with body values taking precedence, while r.PostForm holds body values only. The spec names ParseForm but not the source of the values. For the CSRF field this decides whether the 'field' half of the double-submit can come from the URL. https://pkg.go.dev/net/http#Request.ParseForm",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec never says whether the contact form uses HTML5 constraint attributes (required, type=email, minlength/maxlength). These would apply browser rules that differ from the server rules: type=email is stricter than 'one @', and maxlength counts UTF-16 code units, not runes.",
+        "location": "Contact form validation (server rules only); Templates and layout (contact template fields unspecified)",
+        "category": "completeness",
+        "external": true,
+        "evidence": "The spec carefully picks rune counting and rejects net/mail parsing 'because a stricter rule would reject inputs the requirement accepts', yet says nothing about the form markup. If the template uses type=\"email\", browsers block submissions the server's B8 rule accepts. The HTML maxlength attribute is measured in UTF-16 code units, so astral-plane characters count twice on the client and once on the server. If no attributes are used, that should be stated. https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/maxlength",
+        "kind": "GAP"
+      },
+      {
+        "claim": "On a validation error the form re-renders the trimmed, CRLF-normalised values, not the user's raw input. This is a silent reading of B9's 'user's input preserved'.",
+        "location": "Contact form validation: \"the contact template re-renders with status 422, the trimmed input values and each field's message\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "B9: \"On error the form re-renders with per-field messages and the user's input preserved.\" The spec trims surrounding whitespace from all three fields and normalises the message before re-rendering, so leading indentation or trailing blank lines the user typed are dropped. 'Human scope changes: none' records no agreement to this reading. This is minor, but it is an unrecorded interpretation of a baseline requirement.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The spec reads B8's 'email must contain one `@`' as exactly one (strings.Count == 1), but the human wording also allows 'at least one', and no scope change records the choice.",
+        "location": "Contact form validation: \"must contain exactly one `@` (`strings.Count(email, \"@\") == 1`)\"; Testing: \"zero/one/two `@`\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The requirement text is \"email must contain one `@`\". The spec turns this into a rejection of two '@' and tests that rejection, while 'Human scope changes' lists none. If the human meant 'at least one', the spec rejects inputs the requirement accepts, which is exactly the argument the spec itself uses against net/mail.ParseAddress.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Name and email have no maximum length beyond the 64 KiB body cap, so a single submission can store and echo back a name or email tens of kilobytes long.",
+        "location": "Contact form validation: \"`name` required; `email` required and must contain exactly one `@`\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Only the message has a length bound (10..2000 runes). Nothing bounds name or email, invalid UTF-8 handling is not covered (json.Marshal silently replaces invalid bytes with U+FFFD, so the stored record differs from what was validated), and control characters such as NUL are not rejected. The requirement does not ask for these limits, but the spec does not state that leaving them unbounded is intended.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec stores visitors' names, emails and messages in a world-readable file (mode 0644; the MkdirAll directory mode is unspecified) and says nothing about retention or access to this personal data.",
+        "location": "Contact persistence and redirect: \"opens `messages.jsonl` with `O_APPEND|O_CREATE|O_RDWR` (mode 0644)\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "With mode 0644 any local user can read messages.jsonl. The file holds personal data (name, email, free text), grows without limit (no rotation or size cap), and the spec states no retention, privacy or file-permission requirement. Mode 0600 or 0640 would cost nothing. This is a missing non-functional requirement, not a stated non-goal: B17 rules out a database and admin UI, not data handling.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Dynamic HTML responses get no Cache-Control policy. In particular the contact page embeds a per-browser CSRF token, and /contact?sent=1 is the confirmation page.",
+        "location": "absent (Stylesheet section defines Cache-Control only for /static/site.css; Rendering and buffering sets only Content-Type)",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The spec defines caching only for the stylesheet. The contact form response holds a token tied to that browser's cookie. If a heuristic or shared cache serves it to another browser, the token no longer matches that browser's cookie and the submission fails with 403. The spec states no `Cache-Control: no-store` (or private) for token-bearing pages. Whether a given intermediary would cache such a response is speculative. The gap is that the spec has no policy at all.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The CSP the spec mandates does not cover framing, because frame-ancestors does not fall back to default-src. The site, including the contact form, can be embedded by any origin, and the spec never says whether that is acceptable.",
+        "location": "Security headers middleware: \"sets `Content-Security-Policy: default-src 'self'`\"; Main challenges discusses CSP only in terms of inline styles and scripts",
+        "category": "completeness",
+        "external": true,
+        "evidence": "MDN, frame-ancestors (https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-ancestors): the directive \"does not fall back to the `default-src` setting. A policy that declares `default-src 'none'` still allows the resource to be embedded by anyone.\" Likewise, form-action does not fall back to default-src. The human fixed the exact header value, so adding a directive may need the human's agreement. The spec neither notes the limitation nor asks. (SameSite=Strict probably blocks a framed CSRF submission. Clickjacking of the visible form is still not covered.)",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The front-matter format leaves common edge cases undefined: values containing ':' (for example a title 'Poetry: an evening'), CRLF line endings or a UTF-8 BOM in .md files, a missing closing '---', unknown keys, duplicate keys and surrounding whitespace.",
+        "location": "Event files and front matter: \"starts with a `---` line, then `key: value` lines (`title`, `date` as `YYYY-MM-DD`, `summary`), then a closing `---`\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The spec says the files are author-edited ('content stays editable') and treats malformed files as startup errors. It does not say whether lines split on the first ': ', so whether a colon inside a title is allowed is undefined. A file saved with CRLF ends its delimiter line with '---\\r', which a strict compare to '---' would reject or misread. The only tests listed are 'valid, missing title, bad date', so none of these cases is pinned down.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The Markdown converter's block and inline rules leave interactions undefined. The spec does not say whether links and emphasis are processed inside headings, whether a heading line ends a paragraph that has no blank line before it, or how link URLs containing ')' or link text containing ']' are parsed.",
+        "location": "Markdown converter: \"Blocks: lines starting with 1-6 `#` and a space become `\u003ch1\u003e`..`\u003ch6\u003e`; runs of non-blank lines become one `\u003cp\u003e`\"; \"(1) links: `[text](url)` is found first and split out\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "As written, 'runs of non-blank lines become one \u003cp\u003e' could swallow a '## Heading' line that directly follows text, and the inline pipeline is described only for 'text segments' without saying whether heading text is one. Link matching does not say whether the URL ends at the first ')' or allows balanced parentheses. Wikipedia-style URLs such as /wiki/Foo_(bar) are common in event write-ups. The rule for nested or overlapping emphasis ('***x***', '**a *b* c**') is not given either. The listed tests cover each construct alone, not these combinations.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Behaviour with no events, or fewer than three, is not defined for the pages. The spec defines Newest(n) returning fewer and allows an empty directory, but not what the home page and /events show in those cases.",
+        "location": "Event files and front matter: \"an existing empty directory loads zero events\"; \"`Newest(n int) []Event` (returns fewer when fewer exist)\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The spec allows an empty events directory to start successfully, yet the home and events templates have no empty-state text, and no test covers zero events. A page showing a heading over an empty list is an unspecified user-visible state.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The way tests mount 'a deliberately panicking route on the same middleware chain' is undefined. Server is immutable after construction, Server.Handler() builds the chain from a fixed route table, and the spec names no test hook.",
+        "location": "Key decisions: \"Tests live in `package site` so they can mount a deliberately panicking route on the same middleware chain\"; site.Server Lifecycle: \"immutable after construction\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "B19 requires a test of 500 recovery. If the test assembles its own chain (accessLog(securityHeaders(recoverPanics(panicHandler)))), it does not exercise the composition and order in Server.Handler(), which the spec calls 'the contract'. If Server must accept extra routes, that is an interface the spec does not define. Either way, the spec leaves out the seam that makes the B15 test meaningful.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "recoverPanics is declared as a plain func(http.Handler) http.Handler that must 'not know about routes, pages or forms', yet it must render the site 500 page through the Server's renderError. The spec never defines how the middleware gets the renderer and logger.",
+        "location": "Middleware: \"each a `func(http.Handler) http.Handler`\"; \"Must not: know about routes, pages or forms\"; \"`recoverPanics` turns a panic into the 500 page via the error renderer\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "A free function with that signature cannot reach Server.renderError or the configured logger. It has to be a Server method or a constructor taking a render callback and a logger. The middleware's actual signature is left implied, as is the logger accessLog uses.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "statusRecorder is not specified to implement Unwrap or forward optional ResponseWriter interfaces. http.MaxBytesReader, applied to the recorder-wrapped writer, then cannot reach the server's internal requestTooLarge hook, so an oversized body no longer forces Connection: close as it normally does.",
+        "location": "statusRecorder: \"a `ResponseWriter` wrapper that records the status ... Hides: `WriteHeader`/`Write` interception\"; Contact form validation: \"capped with `http.MaxBytesReader`\"",
+        "category": "completeness",
+        "external": true,
+        "evidence": "Go request.go maxBytesReader.Read, on hitting the limit: `type requestTooLarger interface { requestTooLarge() }; if res, ok := l.w.(requestTooLarger); ok { res.requestTooLarge() }`. In server.go, requestTooLarge sets closeAfterReply and `Connection: close`. The handler's w is the recorder (two layers deep), which does not have this unexported method, so the hook silently does nothing. The 400 is still produced, but the server then tries to drain the rest of the oversized body to reuse the connection instead of closing it. The recorder likewise lacks Unwrap, which http.ResponseController needs (https://pkg.go.dev/net/http#NewResponseController). The impact is small, but it is an undefined part of the wrapper's interface. Confirmed in local go1.26.0 src/net/http/request.go:1243-1248 and server.go:564-570.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "site.Config.Log behaviour is undefined for a nil logger and for logger flags and prefix. The spec gives an exact access-log line format ('GET /events 200 1.234ms'), but a default *log.Logger prepends a date and time.",
+        "location": "Configuration and startup: \"builds `site.Config{ContentDir, DataDir, Log *log.Logger}` with the logger writing to `os.Stderr`\"; Access log: \"`\u003cMETHOD\u003e \u003cpath\u003e \u003cstatus\u003e \u003cduration\u003e` (for example `GET /events 200 1.234ms`)\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "log.New(os.Stderr, \"\", log.LstdFlags) emits '2026/11/12 10:00:00 GET /events 200 1.234ms'. The spec does not say which flags main uses or whether the stated format is the whole line. A nil Log in Config (easy in tests) would cause a nil-pointer panic at the first log call, and inside recoverPanics that panic would itself escape recovery. The panic log (value plus multi-line stack) shares the same logger, and the spec does not say whether it includes the request method and path so the stack can be tied to its access-log line.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Contact submission has no protection against duplicates or abuse beyond CSRF. A double-clicked submit appends two records, and an automated client that first does a GET to obtain the cookie and token can append without limit to an unbounded file.",
+        "location": "Contact persistence and redirect; Out of scope: \"rate limiting\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Post/Redirect/Get covers reload, not a double click. Rate limiting is explicitly out of scope, but the spec also states no cap on file size and no disk-full behaviour beyond 'a write failure is logged and rendered as the 500 page'. Double-submit CSRF does not stop a non-browser client, which can simply read the cookie and the hidden field. The spec does not acknowledge that abuse of the only write path is unmitigated. This is partly a stated non-goal (rate limiting), so it is narrowed to the missing file-size or disk-exhaustion consideration and the double-submit duplicates.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Store.Append's mutex serialises writers only within one process, and the read-last-byte-then-write repair is a check-then-act sequence. If two processes share data/ (two `go run` instances, or a restart that overlaps the old process), the torn-line repair can misjudge the file's state.",
+        "location": "Contact persistence: \"its mutex serialises appends within the process\"; \"if the file is non-empty and its last byte (read with `ReadAt` at size-1) is not `\\n` ... the record is prefixed with `\\n`\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The spec assumes a single writer process, stating the mutex scope as 'within the process', and adds no advisory file lock. If another process's write lands between the Stat/ReadAt and this process's Write, the check is stale: a needed newline is skipped, or a stray blank line is added. O_APPEND keeps each write atomic as to position, but not this two-step check. Whether a second writer is realistic is left unstated; the single-instance assumption is implicit.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Basic accessibility and document requirements are not stated: form labels and how per-field error messages are associated with their inputs, the html lang attribute, and a viewport meta tag.",
+        "location": "Templates and layout; Contact form validation (\"each field's message\")",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The spec specifies aria-current for the nav but does not say how the 422 re-render ties each field's message to its input (label, aria-describedby, aria-invalid) or whether the layout sets lang and viewport. The CSP rules out a JavaScript workaround. No accessibility non-functional requirement appears anywhere, and the tests check only the presence of messages.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 86,
+  "Instance": "Roast#1/RoastCoreScouts[completeness]"
+}

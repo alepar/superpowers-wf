@@ -1,0 +1,93 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "premortem",
+    "findings": [
+      {
+        "claim": "Calling terminal I/O from a Go signal handler is not async-signal-safe and is known to cause deadlocks with Go's runtime.",
+        "location": "Terminal lifecycle / Shutdown \u2014 \"If restore was called from a signal handler, re-raise the signal for default handling\" and \"SIGINT, SIGTERM, SIGHUP: signal handler sets atomic stop_requested flag\"",
+        "category": "premortem",
+        "external": true,
+        "evidence": "The spec's signal handler calls `restore()` which writes escape sequences (alternate screen exit, cursor show, SGR reset) and restores terminal attributes \u2014 none of these are async-signal-safe. Go's runtime uses SIGURG internally for goroutine preemption (Go 1.14+, see `runtime/signal_unix.go` which selects SIGURG for `sigPreempt`). Go's signal handlers run on a dedicated `gsignal` stack and are annotated `//go:nowritebarrierrec`; the runtime enforces that `malloc` during signal handling aborts the program. The Go runtime documentation (under-the-hood \u00a79.6.1) explicitly says \"the handler does the minimum necessary and defers the real handling to a normal context.\" The spec's design does terminal escape-sequence I/O and syscall-level attribute restoration inside the signal handler itself, which is incompatible with Go's signal safety model. URL: https://golang.design/under-the-hood/en/part3concurrency/ch09sched/signal/ \u00a79.6.1",
+        "kind": "GAP",
+        "spike": "Question: Does Go's runtime permit tcell's `tty.Write()` call inside a signal handler? Cheapest test: register a SIGINT handler on a minimal Go program that calls `os.Stdout.Write([]byte(\"\\033[?25h\"))` and `syscall.Exec` for terminal attr restore inside the handler, then send SIGINT while running under stress (GOMAXPROCS=8 heavy computation). Kill criteria: crash, hang, or corrupted terminal state on exit. If the runtime aborts with 'malloc during signal' or deadlocks from re-entering the runtime, the design is infeasible as written."
+      },
+      {
+        "claim": "The spec's custom CellBuffer diff-and-byte-buffer output pipeline duplicates tcell's built-in Screen machinery and bypasses tcell's guaranteed-safe Show() path, creating a correctness risk from unsynchronized writes.",
+        "location": "Architecture overview diagram (\"cell back buffer \u2192 diff \u2192 byte buffer \u2192 1 write \u2192 TTY\") and Screen output section (\"diff engine compares front buffer to back buffer and produces a list of changed runs\")",
+        "category": "premortem",
+        "external": true,
+        "evidence": "tcell's `tScreen.draw()` (tscreen.go, line ~400) already performs its own CellBuffer diffing, handles DEC 2026 synchronized output via `startBuffering()`/`endBuffering()`, writes to an internal byte buffer, and flushes to the TTY in a single `buf.WriteTo(t.tty)` call. The spec describes an independent diff engine and byte-buffer emitter that writes directly to `stdout.write()` \u2014 but if the spec uses `tcell.Screen`, the Screen owns the TTY and its `Show()` method must be the sole output path. Direct writes to stdout would bypass tcell's lock (`t.Lock()` in Show()) and risk interleaved output. If the spec does not use `tcell.Screen` and only uses tcell for terminal setup, the \"one allowed terminal library (tcell)\" choice becomes misleading because the entire output pipeline is custom. URL: https://github.com/gdamore/tcell/blob/main/tscreen.go \u2014 see `Show()`, `draw()`, `startBuffering()`.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "DEC 2026 DECRQM probing with a 200ms blocking read will stall startup on terminals that don't support DECRQM, and emitting BSU/ESU sequences to unsupported terminals will display visible garbage.",
+        "location": "Terminal lifecycle / Startup step 7 \u2014 \"Probe DEC 2026: send ESC[?2026$p and read reply with 200 ms timeout\" and Screen output / Frame buffer \u2014 \"Write ESC[?2026h (synchronized output begin)\" and \"Write ESC[?2026l (synchronized output end)\"",
+        "category": "premortem",
+        "external": true,
+        "evidence": "The DECRQM response `CSI ? 2026 ; 0 $ y` (mode not recognized), `CSI ? 2026 ; 4 $ y` (permanently reset), or no response at all (terminal doesn't implement DECRQM) all indicate the terminal does not support synchronized output. On terminals with no DECRQM at all \u2014 including many hardware terminals, serial consoles, and older terminal emulators \u2014 a blocking read with a fixed 200ms timeout adds a worst-case 200ms delay to every startup even though the feature won't work. More critically, if the spec sends BSU (`ESC[?2026h`) and ESU (`ESC[?2026l`) unconditionally to a terminal that doesn't support them, those sequences may display as visible `[?2026h` and `[?2026l` text on screen \u2014 the spec does not describe reading the DECRPM reply and conditionally suppressing BSU/ESU output. URL: https://github.com/contour-terminal/vt-extensions/blob/master/synchronized-output.md \u2014 \"If you get nothing back (DECRQM not implemented at all) or you get back a CSI ? 2026 ; 0 $ y then synchronized output is not supported.\"",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Perlin-like nebula cloud generation is described as a requirement but the spec provides no design for how it is generated, stored, or scaled to terminal dimensions, making the scene scope underdetermined.",
+        "location": "Scene renderers / 3. The Murk \u2014 \"Each layer is a pre-generated cloud pattern (perlin-like noise) rendered as coloured half-block patches on an alpha mask.\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The spec provides no detail on: (a) whether the noise is generated at build-time and embedded, or computed at runtime from a seed; (b) the tile size of the cloud pattern \u2014 is it proportional to terminal width? A fixed 200\u00d7100 array? (c) how the 'alpha mask' compositing works with the half-block blitter; (d) how the restricted 8-colour palette ('deep purple, teal, dark blue') is mapped from a continuous Perlin noise value. Each of these decisions has a significant impact on code complexity and visual quality, and the spec leaves them all open.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Hand-drawn ASCII-art sprites at a fixed size will not scale gracefully across the supported terminal width range (80 columns to 4K+ displays), and the spec describes no scaling mechanism.",
+        "location": "Scene renderers / 2. Starfield and flyby \u2014 \"Ships span 5\u201315 cells wide\"; also referenced in section 4. Lanternfall. Requirement baseline: \"Runtime 5:00 (\u00b15 s), measured from the first frame to exit, on any terminal size from 80x24 up.\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The spec commits to supporting \"any terminal size from 80x24 up.\" A ship sprite that is 12 cells wide at 80 columns fills 15% of the screen width. The same sprite at 200 columns (a medium terminal) fills only 6%. At 400+ columns (common on 4K displays), it becomes a tiny detail. The spec does not describe any sprite size tiering, scaling (which would produce blocky or misaligned art), or procedural generation adapted to terminal width. The spec also describes sprites rotating 180 degrees in a \"two-frame sprite flip\" \u2014 a two-frame rotation of a hand-drawn ASCII grid that was only designed at one size would look crude.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The dialogue caption scheduling model is inconsistent with the fixed-end-time SceneSpan data model, because caption hold durations are computed from text length at startup and would require dynamic span insertion.",
+        "location": "Scene renderers / 3. Near-miss dialogue \u2014 \"Captions appear one at a time with a fade-in, hold for len(text) * 0.15 + 0.5 seconds, then fade out. The player is a pure function of time, so each caption's start and end times are scheduled transitions in the timeline.\" AND Timeline data model \u2014 \"The timeline is a sorted slice of SceneSpan records, each holding a label, start time, and render function.\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The spec's timeline is defined as a static sorted slice of SceneSpan records with fixed Start/End times. But dialogue caption durations are a function of text length: `len(text) * 0.15 + 0.5` seconds. If these are \"scheduled transitions in the timeline,\" the spans must be generated dynamically at startup after computing each caption's duration. The spec does not describe: how this dynamic span generation works; whether the SceneFn for each caption is a separate timeline entry or part of the Murk scene's renderer; or how overlapping caption timing interacts with the scene cut at 3:00. If the captions are instead driven by a sub-timer inside the Murk scene renderer, they are not \"scheduled transitions in the timeline\" \u2014 the spec says both things.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Film duration calculation from the timeline is ambiguous \u2014 \"sum of all span End values\" is contradictory with scene spans having both Start and End offsets.",
+        "location": "Timeline data model \u2014 \"Film duration is the sum of all span End values\" and \"struct SceneSpan { Label string; Start float64; End float64; Draw SceneFn }\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "If SceneSpan.Start and SceneSpan.End are absolute timestamps (as suggested by `scene_at(t) binary-searches the span list`), then summing all End values yields a meaningless large number (each scene's End is the cumulative film time). If End is a per-span duration (e.g., the crawl scene End=50.0 meaning 50s long), the sum would give the correct DURATION but then `scene_at(t)` can't binary-search without computing cumulative offsets separately \u2014 or each span's Start must also be stored as its cumulative offset, making Start and End redundant with the adjacency constraint. The spec describes both a binary-search model (implying absolute timestamps) and a sum-of-Ends model (implying durations), but they are incompatible without specifying which interpretation holds.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "`--seek` correctness depends on every scene renderer handling arbitrary t_local values robustly, but the spec does not verify this property or describe what the initial frame looks like at arbitrary seek times.",
+        "location": "CLI interface \u2014 \"--seek \u003cmm:ss\u003e  Start playback at given timestamp\" and \"Every frame is a pure function render(t, width, height)\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The spec asserts frames are pure functions of time, making seek nominally correct. However: (a) the starfield is seeded with a fixed random seed, but if stars are spawned across the depth range at t=0, seeking to t=90 means no stars have had time to reach the observer \u2014 the field may look empty for several frames until stars respawn; (b) the nebula cloud parallax offset is `initial_offset + speed * t` but the spec doesn't specify initial_offset \u2014 if it's 0 at t=0, seeking to t=120 gives an arbitrary phase that may not match the visual expectation; (c) the sprite animation frames (2-3 pre-drawn frames cycled during docking) have implied starting frame 0 at scene start \u2014 seeking into the middle shows the wrong animation frame. These may be acceptable, but the spec does not verify or test any seek scenario beyond asserting the pure-function property.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: Does every scene renderer produce a visually coherent first frame when called with an arbitrary t_local value (e.g., 45 seconds into a 70-second scene)? Cheapest test: write a test that calls each SceneFn at t_local = 0, t_local = scene_duration/4, and t_local = scene_duration/2 \u2014 render to a SimulationScreen at 80x24 \u2014 and assert no nil cells, no out-of-bounds writes, and reasonable content density. Kill criteria: any scene produces a blank or visually nonsensical frame at a seek midpoint."
+      },
+      {
+        "claim": "At low --fps values (e.g., 5 fps), motion-dependent scene effects will visibly stutter because the spec does not describe sub-frame interpolation for per-frame state advancement.",
+        "location": "CLI interface \u2014 \"--fps \u003cn\u003e  Target frames per second (default 24)\", Starfield flyby \"pos(t) = (x0 + vx * t, y0 + vy * t)\", Murk weaving \"x(t) = centre_x + amp_x * sin(freq_x * t)\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "All motion in the spec is described as a function of t (elapsed time). At 24 fps, t advances by ~41.7ms per frame. At 5 fps (--fps 5), t advances by 200ms per frame. A ship moving at 15 cells/second would jump 3 cells per frame instead of smoothly gliding. The sine-based weaving path at `--fps 5` would produce visible positional jumps. The crawl's perspective scroll advances source row `v = scroll(t) - lam * k` per frame without interpolation \u2014 at low fps the text jumps upward in coarse steps. The spec provides no sub-frame interpolation, no motion blur, and no minimum-fps guarantee.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "tcell's built-in color detection and terminal lifecycle management (alternate screen, raw mode, cursor, resize events) are partially re-implemented by the spec, creating a risk of conflicting state with tcell's own internal management.",
+        "location": "Technology stack \u2014 \"Go (module lanternfall), stdlib + tcell\" and Terminal lifecycle section \u2014 manual alternate screen enter/exit, raw mode setting, cursor hide/show, colour detection sequence, terminal resize polling",
+        "category": "premortem",
+        "external": true,
+        "evidence": "The spec's terminal.go implements: alternate screen entry/exit via `ESC[?1049h/l`, cursor hide/show via `ESC[?25l/h`, raw mode via syscall, color depth detection with a chain of env-var and terminfo checks, and terminal size polling every frame. But tcell's own `tScreen.Init()` and `tScreen.Fini()` already handle all of these \u2014 alternate screen management, raw mode, cursor, color detection via terminfo, and resize events via its event queue. If the program calls tcell.Init() then also sends its own alternate-screen sequences and raw-mode syscalls, the state can desync. If the program does NOT call tcell's Screen methods and only uses tcell as a cell-buffer type, then calling it \"the one allowed terminal library\" is misleading because the spec is not using tcell for terminal I/O. URL: https://github.com/gdamore/tcell/blob/main/tscreen.go \u2014 Init(), Fini(), and the internal resize/event handling.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 643,
+  "Instance": "Design#1/DesignRoast#1/RoastCoreScouts[premortem]"
+}

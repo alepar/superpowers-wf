@@ -1,0 +1,9 @@
+{
+  "State": "super-design/Fix",
+  "Output": {
+    "fixed": true
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1346,
+  "Instance": "Design#1"
+}

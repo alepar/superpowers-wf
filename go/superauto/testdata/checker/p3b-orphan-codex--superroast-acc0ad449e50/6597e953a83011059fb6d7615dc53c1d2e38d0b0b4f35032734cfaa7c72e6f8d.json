@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Read the entire spec and searched for Color, RGB, u8, INHERIT, sentinel, tag, discriminator, reserved, optional, and default mechanisms. At line 85 Color is explicitly a three-field RGB struct (`16 u8` \u00d7 3), always preserving truecolor intent, and also has a terminal-default INHERIT sentinel. Three 8-bit channels provide 256^3 states, all already occupied by RGB triples; an additional distinct inherited state needs more representation capacity or an explicit restriction. No tag, widened-channel scheme, reserved-colour restriction, or equivalent mechanism appears elsewhere. INHERIT is required by resize, get, clear, and default cells (lines 94\u2013111, 131), while ColorMode receives only the colour values (lines 85 and 223), so this is a material unresolved seam contract rather than optional implementation polish. Specify a tagged or otherwise expanded colour representation to preserve both literal RGB and default intent."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 496,
+  "Instance": "Roast#1/RoastJudges[f000000010]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Demonstration breaks at the stated-requirement step \u2014 no B1\u2013B6 or stated requirement is contradicted. The spec defines `--blitter=braille` at \u00a7Half-block mode (line 321: \"`--blitter=braille` uses braille for everything (monochrome dots)\") and lists it as a valid option at \u00a7CLI (line 378). Requirements B1\u2013B6 and `docs/idea.md` (zero mentions of \"braille\") indeed contain no requirement driving a full braille blitter mode. However, the research dossier (terminal-output-and-rendering.md, line 75) does recommend `--blitter=braille|quadrant|ascii` as an escape hatch for CJK ambiguous-width issues \u2014 a design rationale exists even though the spec does not cite it. And critically, the spec including an optional blitter mode that doesn't violate any stated requirement (B1\u2013B6 cover timed playback, resize, clean exit, monochrome degradation, seek/duration, and tests \u2014 none are broken by also offering --blitter=braille) is not a material gap. A behavior the spec explicitly includes without contradicting anything it promises is not a GAP against the stated requirements. Demonstration completes at: 'the spec has an extra optional feature with no requirement driving it' \u2014 which does not contradict anything the spec promises, so per the seat instructions it is not a completed demonstration."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 3126,
+  "Instance": "Design#1/DesignRoast#3/RoastJudges[f000000009]/RoastPanelSeats[reproduce]"
+}

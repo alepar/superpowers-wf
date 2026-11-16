@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Premises hold textually: the Panic recovery section (spec lines 250-259) describes the template-failure fallback only as an error-return path (http.Error), and a panic inside a deferred recover handler is not caught by that same defer (core Go semantics). But the conclusion is not material against the spec's requirements. B15 covers a panic in any handler; the 500 page is rendered by renderError from a static embedded template with no request-dependent execution, and render executes into a bytes.Buffer so a template error is a returned error, which the spec handles with the http.Error fallback. The finding itself concedes the second-panic path is low-probability. The spec does not claim to survive a panic inside the recovery renderer, so the fix (a nested recover) is hardening beyond the stated scope, at most a nit."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1303,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000027]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,9 @@
+{
+  "State": "super-design/CoverageCanon",
+  "Output": {
+    "requirements": 43
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 104,
+  "Instance": "Design#1"
+}

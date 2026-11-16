@@ -1,0 +1,31 @@
+{
+  "State": "super-roast/RoastReporter",
+  "Output": {
+    "verdict": "Should-fix",
+    "qualifiers": [
+      "review readiness incomplete"
+    ],
+    "confirmed": [
+      {
+        "severity": "Should-fix",
+        "location": "main.go:191-195; main_panic_test.go:150-176",
+        "claim": "No test depends on main reading quit.Panic() only after \u003c-sess.EventsDone(): the new panic-slot tests record the panic before Restore, and the only restore-window test still forwards the panic with quit.Request(ReasonPanic) instead of RecordPanic, so moving the panic-slot check above the EventsDone wait passes the whole suite although it loses a panic recorded during the restore window after a key or signal quit already won. (new in iteration 3)",
+        "evidence": "Head 9496788, main.go:190-195: sess.Restore(); \u003c-sess.EventsDone(); if p, ok := quit.Panic(); ok { return exitFor(p) }; then the select on the quit reason. internal/screen/session.go:109 forwards an event-goroutine panic only through s.quit.RecordPanic (changed by 89183bb). main_test.go:186-204 panicOnRestoreSession.Restore still calls s.q.Request(Reason{Kind: ReasonPanic}), which does not set the panic slot, so Panic() is false there and the test passes through the reason select whatever the wait order. main_panic_test.go:161-172 runWithQuitBeforePanic's panicHook spins until q.Panic() reports ok before player.Run, so the panic is always recorded before Restore and the EventsDone wait is not on the path to the assertion. design.md:484-492 requires the order restore, wait, panic check, reason. The scout reproduced the mutation in a detached worktree at 9496788: `sess.Restore(); if p, ok := quit.Panic(); ok {...}; \u003c-sess.EventsDone()` leaves `go test -count=1 ./...` all ok. Both seats confirmed by reading the code and tests; neither seat re-ran the mutation. Loss path under the mutation: key or signal quit wins, the event goroutine panics before PollEvent returns nil, Panic() is read too early, exit is 0 or 128+signal with no trace. Production code at head is correct; this is a regression-guard gap. Not pre-existing: the panic slot and RecordPanic are introduced by this change and base has neither. Severity: ground voted Should-fix, reproduce voted Nit; the severest agreeing CONFIRM is Should-fix. Profile (inferred from the repository): local single-user terminal program, no network surface, no data or money at stake. No profile demotion applied: the gap is a missing guard for an ordering the design states, not a resilience, observability or cost item, and iterations 1 and 2 kept Should-fix for the same seat split on a test gap.",
+        "votes": "confirmed (ground \u2713 Should-fix / reproduce \u2713 Nit; no refute vote needed)",
+        "fixShape": "Add a test that requests a key quit, then uses a fake session whose Restore spawns a goroutine that calls q.RecordPanic and then closes EventsDone; assert exit code 2 and the trace on stderr."
+      }
+    ],
+    "rejected": [],
+    "nits": [
+      "[suggested Nit] internal/screen/session.go:73 \u2014 The fix pass (89183bb) moved event-goroutine panics into a separate Quit panic slot, but the doc comments on screen.Session.EventsDone (session.go:73-75) and Session.events (session.go:102-103) still say the panic is 'forwarded through the quit reason' and that main 'then reads the final reason'. That misdescribes the invariant: a panic that loses to a key or signal quit is not in Reason() and is only reachable via Quit.Panic(). Evidence: head 9496788, session.go:109 calls s.quit.RecordPanic(r, debug.Stack()); quit.go RecordPanic stores the panic in its own slot and calls Request, which is first-reason-wins; main.go:187-195 and design.md:474-492 were updated to the panic slot, session.go's comments were not. Only comments are wrong; runtime behavior at head is correct. (unjudged)",
+      "[suggested Nit] internal/screen/session_test.go:317 \u2014 The screen package's 'cannot play' tests assume Unix TERM handling but carry no build constraint. On Windows, where tcell ignores TERM, TestNewScreenFailureIsCannotPlay (session_test.go:317-327) and the TERM-empty subtests of TestConfigSmoke (smoke_test.go:151-170) call screen.New and Init a real console screen in the terminal running `go test`. TestNewScreenFailureIsCannotPlay discards the returned session without Restore, so the console stays in raw/alternate-screen mode for the rest of the test binary. Evidence: pinned tcell v2.13.10 tscreen_win.go init() sets defaultTerm = \"xterm-truecolor\" and tscreen.go:73-84 prefers defaultTerm over os.Getenv(\"TERM\"); session.go:45-56 rejects only TERM==\"dumb\" before calling tcell; main_unix_test.go is tagged `linux || darwin` for the same kind of assumption. External (tcell source) facts, established by source reading only; not observed, no Windows host available. Proposed spike: on a Windows console run `set TERM=\u0026 go test -run 'TestNewScreenFailureIsCannotPlay|TestConfigSmoke/TERM-empty' -v ./internal/screen` and check for failures and an unrestored console; drop the finding if New returns a CannotPlayError in both cases. (unjudged)"
+    ],
+    "escalations": [],
+    "seatAgreement": "seat agreement: f1 2/2",
+    "delta": "1 new confirmed (0 Blocking) \u00b7 0 carried (0 Blocking) \u00b7 2 resolved \u00b7 0 regressed (0 Blocking) \u00b7 0 punch-listed (open)",
+    "notes": "Prior iteration 2 confirmed findings: [Should-fix] main.go:191 (no test that restore precedes the panic print) is resolved; the current packets state TestRunRestoresTerminalBeforePrintingPanic now catches a check moved above Restore. [Nit] internal/screen/session.go:105-110 (panic lost to first-reason-wins) is resolved; 89183bb added the Quit panic slot and main reads quit.Panic() before the reason. The confirmed finding this iteration is counted as new, not regressed: it is a different gap (wait-before-panic-check ordering has no guard) opened by the fix, and production behavior is correct. The prior unjudged nit at internal/screen/session.go:122 (Sync vs Fini race) was not re-surfaced by the current packets. No route was overruled; no punch-listed keys were supplied."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 7588,
+  "Instance": "RoastCode#3"
+}

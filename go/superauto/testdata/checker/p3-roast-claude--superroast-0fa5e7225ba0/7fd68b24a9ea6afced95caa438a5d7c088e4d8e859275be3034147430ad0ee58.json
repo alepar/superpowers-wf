@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises hold (internal only, no external facts). Spec line 124-125 and 343-344 require a test-only panicking route 'mounted on the same middleware chain'; lines 361-365 say Server owns 'the route table plus middleware chain it builds into one http.Handler', hides route patterns and middleware order, and is 'immutable after construction'; line 372 says the order in Server.Handler() 'is the contract'. Searching the spec for seam synonyms (hook, option, extra route, chain helper, mux field, Config field) finds none: Server.Handler() is the only named entry point and no mechanism is given for adding a route to the production mux or wrapping an arbitrary handler in the production chain. So the recovery test either hand-builds accessLog(securityHeaders(recoverPanics(h))), which does not pin the production order, or needs an unspecified hook. Impact is limited: the intent ('same chain') is explicit, package-internal tests can reach unexported state, and the fix is one line (e.g. an unexported chain(http.Handler) http.Handler used by Handler(), or a mux field built in New). Immutability is stated for request-goroutine sharing, not as a ban on a test seam. Real gap, low severity."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 497,
+  "Instance": "Roast#1/RoastJudges[f000000007]/RoastPanelSeats[ground]"
+}

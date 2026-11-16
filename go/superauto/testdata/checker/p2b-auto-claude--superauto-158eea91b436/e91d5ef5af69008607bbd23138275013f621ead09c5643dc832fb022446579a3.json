@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "(a) Inverse is expressible in color mode: Cell has FG and BG RGB, so swapping FG/BG over the flash cells is a plain canvas operation; the spec says 'inverse background', not a terminal reverse attribute. (b) The spec explicitly accepts the tradeoff: 'only glyphs and bold are drawn' in mono, and line 96 says 'the monochrome path loses color but not meaning'; B12 only requires 'degrading to monochrome'. (d) Immaterial: the near miss is carried in mono by the '=' line passing one row above the Kettle, the Kettle jinking down, and the caption 'That was a warning shot' (starts 34 s, right after the 26-32 s beat). The 0.25 s flash is redundant decoration; losing it changes no outcome B12 cares about. The '=' vs nebula ramp ambiguity is speculative: a full-width line crossing the screen with a jinking Kettle remains distinguishable by motion and shape, and the nebula 'keeps open lanes'. The 'default style drops bold' remark is a nitpick on wording. At most a documentation nit, not a gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1250,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000019]/RoastPanelRefute[refute]"
+}

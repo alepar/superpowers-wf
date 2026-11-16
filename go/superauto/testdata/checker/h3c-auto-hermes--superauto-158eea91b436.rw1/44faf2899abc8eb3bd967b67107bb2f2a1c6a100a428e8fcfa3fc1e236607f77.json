@@ -1,0 +1,26 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "findings": [
+      {
+        "claim": "--blitter=ascii is described as having \"no colour\" (Half-block mode section) but the Flag conflict resolution section allows ASCII glyphs to carry colour via SGR sequences when --color is explicitly set to a non-mono value, creating contradictory guidance for implementers.",
+        "location": "\u00a7Half-block mode (line 321): \"--blitter=ascii uses only ASCII characters (. # O @ etc.), no colour.\" vs \u00a7Flag conflict resolution (lines 390-391): \"--blitter=ascii forces --color=mono unless --color was explicitly set to a non-mono value, in which case the explicit --color wins and ASCII glyphs carry colour via SGR sequences.\"",
+        "category": "regression",
+        "external": false,
+        "evidence": "\u00a7Half-block mode line 321: '--blitter=ascii uses only ASCII characters (`.` `#` `O` `@` etc.), no colour.' asserts that --blitter=ascii always means no colour. \u00a7Flag conflict resolution lines 390-391: '--blitter=ascii forces --color=mono unless --color was explicitly set to a non-mono value, in which case the explicit --color wins and ASCII glyphs carry colour via SGR sequences.' explicitly allows colour in ASCII mode when --color is explicit non-mono. These are directly contradictory: one says 'no colour' (absolute), the other says colour 'wins' in a specific scenario. The fix (adding the Flag conflict resolution section) introduced this contradiction by not updating the Half-block mode description to qualify its 'no colour' claim. An implementer following the Half-block section literally would build --blitter=ascii as unconditionally colourless, contradicting the conflict resolution rules.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "--duration-scale as specified ('scales every span's End time at startup') does not also scale Start times, which breaks the timeline contiguity invariant that every span's Start equals the previous span's End.",
+        "location": "\u00a7Flag conflict resolution (line 396): \"--duration-scale scales every span's End time at startup.\" \u00a7Timeline data model (line 131): \"A contiguity assertion in tests verifies that spans are adjacent (each span's Start equals the previous span's End).\"",
+        "category": "regression",
+        "external": false,
+        "evidence": "\u00a7Timeline data model (lines 117-123) defines SceneSpan with absolute Start and End fields (seconds from film start) representing immutable timeline positions. \u00a7Timeline data model (line 131) requires a contiguity assertion: 'each span's Start equals the previous span's End.' With a --duration-scale factor of f applied only to End values (as line 396 states), span[1].Start would remain at the unscaled original End value while span[1].End becomes original.End * f. For f \u003c 1, span[1].Start \u003e span[1].End (broken timeline: the span ends before it starts); for f \u003e 1, the contiguity assertion fails because Start \u2260 scaled End. The fix promoted --duration-scale from deferred to committed (line 375) and added the scaling specification (line 396), but did not specify that Start times must also be scaled or that the entire timeline is rebuilt proportionally, making the contiguity invariant impossible to satisfy under this specification.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2476,
+  "Instance": "Design#1/DesignRoast#2/RoastCoreScouts[regression]"
+}

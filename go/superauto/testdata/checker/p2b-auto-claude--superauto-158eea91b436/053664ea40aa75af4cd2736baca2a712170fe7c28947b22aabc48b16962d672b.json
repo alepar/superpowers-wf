@@ -1,0 +1,19 @@
+{
+  "State": "super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "observability",
+    "findings": [
+      {
+        "claim": "A panic recovered in the event goroutine after a key or signal quit has already been requested is silently discarded: Quit keeps only the first reason, so the process exits 0 (key) or 128+signal with no panic value or stack on stderr, contradicting the amended spec's guarantee that 'a forwarded panic cannot be lost'.",
+        "location": "internal/screen/session.go:105-110",
+        "category": "observability",
+        "external": false,
+        "evidence": "At head 5e698ce, events() recovery does only `s.quit.Request(Reason{Kind: ReasonPanic, ...})`. quit.go: 'The first Request wins; later ones are ignored' (Request is a sync.Once). The event goroutine keeps polling after a key/signal quit until main's Restore (Fini) makes PollEvent return nil; that window is up to one player period plus teardown, and EventResize -\u003e scr.Sync() runs inside it. main.go:190-195 then reads quit.Reason() after \u003c-sess.EventsDone() and calls exitFor, which prints a trace only for ReasonPanic. The spec amended in this fix pass (design.md:474-479) states the recovery change was made so that 'a forwarded panic cannot be lost'. Reproduced in a review-owned detached worktree at 5e698ce with a throwaway test in package main: q.Request(ReasonKey); sim.InjectResize() on screen.NewSimulated (whose Sync panics); confirmed EventsDone closed before Restore (the goroutine did panic); then Restore, \u003c-EventsDone, exitFor(q.Reason()) -\u003e `exit=0 stderr=\"\"`. Deciding facts for a judge: the window is narrow (after the viewer already chose to quit), the program is a local single-user terminal film with no other logging, so this stderr trace is the only diagnostic a panic ever produces; a resize at quit time (e.g. closing or re-tiling a terminal pane, which can also deliver SIGHUP) is the realistic trigger. Fix shape: keep a separate panic slot in Quit (or have events() record the panic on the Session) and have main print it regardless of which reason won.",
+        "kind": "ISSUE"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 5693,
+  "Instance": "RoastCode#2/RoastExtraScouts[observability]"
+}

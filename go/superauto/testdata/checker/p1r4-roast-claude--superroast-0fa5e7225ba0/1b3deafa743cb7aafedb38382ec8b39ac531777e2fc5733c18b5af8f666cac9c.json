@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises hold against docs/superpowers/specs/harbor-notes-design.md. Section Contact form \u003e Validation (lines ~280-285): all three fields required, email needs exactly one '@', and only the message has a length bound (10..2000 runes). No max for name or email appears anywhere (searched length/rune/max/size/cap). Body limit (line ~290): MaxBytesReader 64 KiB, so a name or email of tens of KiB passes validation and Store.Append writes it verbatim (JSON-encoded, one Write). Out of scope (line ~362) lists rate limiting, so unbounded file growth by repeated submissions is an accepted tradeoff; the finding is only the per-record cap. Real but low impact: the idea text (B8) specifies only the message bound, the 64 KiB body cap already limits a record, and the spec's own message cap shows intent to keep records small. Adding name/email caps in contact.Validate is a one-line hardening. Not external-fact; no citation needed."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 689,
+  "Instance": "Roast#1/RoastJudges[f000000019]/RoastPanelSeats[ground]"
+}

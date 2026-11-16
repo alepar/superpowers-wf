@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Fetched tcell v2.13.10 sources. tscreen_win.go (https://raw.githubusercontent.com/gdamore/tcell/v2.13.10/tscreen_win.go) has init(){ defaultTerm = \"xterm-truecolor\" } and initialize() uses NewDevTty(). tscreen.go resolves the name as `term := defaultTerm`, and only reads os.Getenv(\"TERM\") if defaultTerm is empty; so on Windows TERM is never read and truecolor is used. This contradicts the finding's first evidence block (a set TERM such as Git Bash's xterm selects a terminfo entry, with padding/escape hazards). The runtime.GOOS==\"windows\" \u0026\u0026 TERM==\"\" check is in prepareExtendedOSC and only picks a keyboard protocol sequence, not the terminal name. The spec's conclusion (Windows does not read TERM, plays in color) is therefore correct; only the label 'console backend' is loose (it is the terminfo/VT screen over CONIN$/CONOUT$). Spec text: 'resize on Windows via console input' is likewise still accurate at the user-visible level. The unverified buffer-size point is speculative, self-labelled unverified, and not a stated spec requirement. Not material; at most a wording nit."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6496,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000008]/RoastPanelSeats[ground]"
+}

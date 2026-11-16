@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Quote is accurate (spec Testing \u003e Golden frames, lines ~519-522: 'A test (or the integration sweep) checks it with `git check-attr text` on a golden file, expecting `unset`') and the spec does not say the check skips without git. But the premise is conditional: the spec explicitly offers the integration sweep as an equal home for the check, so the hazard exists only if the implementer picks the unit-test option. 'No TTY and no network' (B14) is the stated bound; git on PATH is not excluded, and the spec names no exported-tree, module-zip or minimal-CI-image requirement. The deliverable is a repo-local binary developed inside a git worktree. The guarded invariant (.gitattributes -text on nested testdata) is meaningful only in a git checkout, and a skip-when-no-git guard is a trivial implementation detail. Not a material spec gap; at most a nit."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6916,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000028]/RoastPanelSeats[ground]"
+}

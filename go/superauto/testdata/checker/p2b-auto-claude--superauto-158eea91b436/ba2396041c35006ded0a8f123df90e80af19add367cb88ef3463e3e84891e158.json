@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal premise verified: internal/screen/session.go events() at dba8af5 switches only on *tcell.EventKey and *tcell.EventResize; no *tcell.EventError case, no quit.Request on it. SIGHUP/SIGINT/SIGTERM are handled in main.go:157 (signal.Notify), so the gap only matters when the tty dies without SIGHUP. External premise grounded by fetching https://raw.githubusercontent.com/gdamore/tcell/v2.13.10/tscreen.go: inputLoop on a tty.Read error, if t.running, does `t.eventQ \u003c- NewEventError(e)` and returns; draw() ends with `_, _ = t.buf.WriteTo(t.tty)`, discarding write errors. So input dies silently and rendering continues until film end (bounded at 5 min). Real but low impact: bounded lifetime, rare precondition (hangup normally sends SIGHUP). Fix is a one-case addition (EventError -\u003e quit.Request). New code, not pre-existing (file added in this change)."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 2982,
+  "Instance": "RoastCode#1/RoastJudges[f000000003]/RoastPanelSeats[ground]"
+}

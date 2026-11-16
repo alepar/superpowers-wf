@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Spec 'Lifecycle, input and exit' step 1 defines the non-terminal check as os.File.Stat() reporting os.ModeCharDevice, and says a non-terminal exits 0 with 'lanternfall: not a terminal, nothing to play'. Verified locally: `ls -l /dev/null` prints `crw-rw-rw-. 1 root root 1, 3`, so /dev/null is a character device and the ModeCharDevice test is true for it (the check passes a non-terminal). Windows null device has the same flag: golang/go#24534 (https://github.com/golang/go/issues/24534) quotes alexbrainman: 'windows code had ModeCharDevice set for DevNull.' Walk-through: (1) cron/CI runs `lanternfall \u003c/dev/null \u003e/dev/null` or with no controlling tty; (2) step 1 check passes, so the friendly exit-0 path is skipped; (3) step 2 Init() of the tcell screen runs and, with no usable terminal, fails; (4) the spec's Init-failure path ('prints it and exits non-zero without restore') applies instead of the specified exit 0. So the check does not implement the spec's own step-1 contract for /dev/null. Impact is small: no baseline requirement B1-B15 covers non-tty behavior, the failure is a clean message plus non-zero exit, nothing is left unrestored (B11 unaffected), and with a controlling tty tcell opens /dev/tty and plays. The 'no x/term' rationale is self-imposed. Real internal inconsistency, low impact: Nit."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 755,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000005]/RoastPanelSeats[reproduce]"
+}

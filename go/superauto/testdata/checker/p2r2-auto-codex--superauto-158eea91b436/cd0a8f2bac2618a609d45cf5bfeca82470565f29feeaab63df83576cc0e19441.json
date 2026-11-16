@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Read the complete spec and searched stall/block/interrupt/cancel/shutdown/restoration/delay/deadline equivalents. Synchronous presentation on the calling goroutine and the absence of an explicit in-flight presentation cancellation contract are accurately described. The load-bearing materiality premise fails: B10 requires clean exit and restoration on q/Ctrl-C but gives no bounded interrupt-response latency, while Timeline and scheduling explicitly chooses synchronous presentation and excludes a completely stalled write from hard wall-clock guarantees. Risks and follow-on work additionally states that a permanently unresponsive terminal cannot guarantee both visible restoration and an exact exit deadline, requires these limits in user documentation, and explicitly calls for lifecycle tests of blocking presentation behavior. Thus the exception is not confined to scheduling as the finding suggests. For finite presentation delays, returning from presentation and then handling the pending interruption satisfies the stated clean-exit contract; demanding cancellation of an outstanding presentation or a bounded response during a permanent stall adds a guarantee the spec deliberately does not make. A delayed-presentation interruption test would be useful implementation coverage, but its omission as a separately enumerated case does not establish this material design gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 615,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000003]/RoastPanelSeats[ground]"
+}

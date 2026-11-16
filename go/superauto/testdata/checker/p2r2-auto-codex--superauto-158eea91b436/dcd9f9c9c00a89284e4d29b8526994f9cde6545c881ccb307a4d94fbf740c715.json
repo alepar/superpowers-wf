@@ -1,0 +1,35 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "findings": [
+      {
+        "claim": "Synchronous presentation has no finite latency bound that can support the promised 305-second latest exit on slow terminals.",
+        "location": "Timeline and scheduling, lines 94\u201396; Acceptance and verification, line 164; Risks and follow-on work, line 171",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "The spec requires exit 295\u2013305 seconds after the first frame, mandates synchronous presentation, and says to test finite slow presentation delays. Its exception covers a completely stalled OS write or suspended process, not finite latency. A presentation beginning at elapsed 299 seconds and returning after 7 seconds already prevents exit before 306 seconds, even with instantaneous cleanup and perfect frame skipping. No maximum supported presentation/cleanup duration or cancellation mechanism is specified; the 160x48 viewport caps cells, not elapsed time.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The prescribed clock-check sequence can submit a frame after the end deadline when rendering crosses that deadline.",
+        "location": "Timeline and scheduling, line 96; Playback lifecycle, line 196",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "The spec says to re-read the clock before rendering and after presenting, while also requiring that no extra frame be submitted once the end deadline has passed. Starting render at 299.99 seconds and completing it at 300.01 seconds follows that prescribed sequence into presentation after completion. The design needs an explicit post-render, pre-presentation deadline check to satisfy its own submission rule, independently of presentation latency.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The design commits to a bitmap perspective crawl without evidence that the complete required premise is readable at 80x24 during its 42-second window.",
+        "location": "Opening and crawl projection, lines 104\u2013112; Risks and follow-on work, line 171",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "The spec selects approximately 3x5 bitmap glyphs, perspective narrowing, ASCII-density sampling and a fixed 8\u201350-second crawl, but leaves wrap width, projection scale, horizon, scroll endpoints and speed to implementation tuning. It calls minimum-size legibility the principal visual risk and requires later inspection; it supplies no representative frame or reading trial that validates the selected representation. Those choices must jointly permit every required premise line to spend enough time in a readable portion of an 80x24 frame. Geometry tests alone cannot establish that, as the spec itself recognizes.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: Can the entire supplied premise be read in the selected 80x24 monochrome crawl? Cheapest test: implement only the glyph strip and projection, then inspect the complete 42-second sequence at normal speed with the actual text. Kill criteria: any required premise line never becomes legible or cannot be read during its readable interval; revise font/layout/projection before integrating the film."
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 460,
+  "Instance": "Design#1/DesignRoast#1/RoastCoreScouts[feasibility]"
+}

@@ -1,0 +1,440 @@
+{
+  "State": "super-design/CoverageReview",
+  "Output": {
+    "requirements": [
+      {
+        "id": "R1",
+        "tasks": [
+          "h3c-ju3.1",
+          "h3c-ju3.5",
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R2",
+        "tasks": [
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R3",
+        "tasks": [
+          "h3c-ju3.3",
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R4",
+        "tasks": [
+          "h3c-ju3.3.4",
+          "h3c-ju3.3.8",
+          "h3c-ju3.3.9",
+          "h3c-ju3.3.10",
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R5",
+        "tasks": [
+          "h3c-ju3.3.5",
+          "h3c-ju3.3.10"
+        ]
+      },
+      {
+        "id": "R6",
+        "tasks": [
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R7",
+        "tasks": [
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R8",
+        "tasks": [
+          "h3c-ju3.13"
+        ]
+      },
+      {
+        "id": "R9",
+        "tasks": [
+          "h3c-ju3.5",
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R10",
+        "tasks": [
+          "h3c-ju3.6"
+        ]
+      },
+      {
+        "id": "R11",
+        "tasks": [
+          "h3c-ju3.7"
+        ]
+      },
+      {
+        "id": "R12",
+        "tasks": [
+          "h3c-ju3.8"
+        ]
+      },
+      {
+        "id": "R13",
+        "tasks": [
+          "h3c-ju3.9"
+        ]
+      },
+      {
+        "id": "R14",
+        "tasks": [
+          "h3c-ju3.10"
+        ]
+      },
+      {
+        "id": "R15",
+        "tasks": [
+          "h3c-ju3.12.2"
+        ]
+      },
+      {
+        "id": "R16",
+        "tasks": [
+          "h3c-ju3.3.4",
+          "h3c-ju3.3.9",
+          "h3c-ju3.3.10",
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R17",
+        "tasks": [
+          "h3c-ju3.3.9",
+          "h3c-ju3.3.10",
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R18",
+        "tasks": [
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R19",
+        "tasks": [
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R20",
+        "tasks": [
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R21",
+        "tasks": [
+          "h3c-ju3.11",
+          "h3c-ju3.13.1"
+        ]
+      },
+      {
+        "id": "R22",
+        "tasks": [
+          "h3c-ju3.11",
+          "h3c-ju3.13.1"
+        ]
+      },
+      {
+        "id": "R23",
+        "tasks": [
+          "h3c-ju3.12.2"
+        ]
+      },
+      {
+        "id": "R24",
+        "tasks": [
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R25",
+        "tasks": [
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R26",
+        "tasks": [
+          "h3c-ju3.11",
+          "h3c-ju3.3.5",
+          "h3c-ju3.3.10"
+        ]
+      },
+      {
+        "id": "R27",
+        "tasks": [
+          "h3c-ju3.11",
+          "h3c-ju3.3.6"
+        ]
+      },
+      {
+        "id": "R28",
+        "tasks": [
+          "h3c-ju3.11",
+          "h3c-ju3.3.10"
+        ]
+      },
+      {
+        "id": "R29",
+        "tasks": [
+          "h3c-ju3.11"
+        ]
+      },
+      {
+        "id": "R30",
+        "tasks": [
+          "h3c-ju3.3.4"
+        ]
+      },
+      {
+        "id": "R31",
+        "tasks": [
+          "h3c-ju3.3.4"
+        ]
+      },
+      {
+        "id": "R32",
+        "tasks": [
+          "h3c-ju3.3.5",
+          "h3c-ju3.3.10"
+        ]
+      },
+      {
+        "id": "R33",
+        "tasks": [
+          "h3c-ju3.3.5",
+          "h3c-ju3.3.10"
+        ]
+      },
+      {
+        "id": "R34",
+        "tasks": [
+          "h3c-ju3.3.6"
+        ]
+      },
+      {
+        "id": "R35",
+        "tasks": [
+          "h3c-ju3.3.7",
+          "h3c-ju3.3.10"
+        ]
+      },
+      {
+        "id": "R36",
+        "tasks": [
+          "h3c-ju3.3.10"
+        ]
+      },
+      {
+        "id": "R37",
+        "tasks": [
+          "h3c-ju3.3.8",
+          "h3c-ju3.3.10"
+        ]
+      },
+      {
+        "id": "R38",
+        "tasks": [
+          "h3c-ju3.3.8",
+          "h3c-ju3.3.10"
+        ]
+      },
+      {
+        "id": "R39",
+        "tasks": [
+          "h3c-ju3.3.8",
+          "h3c-ju3.3.10"
+        ]
+      },
+      {
+        "id": "R40",
+        "tasks": [
+          "h3c-ju3.3.7",
+          "h3c-ju3.3.10"
+        ]
+      },
+      {
+        "id": "R41",
+        "tasks": [
+          "h3c-ju3.3.10"
+        ]
+      },
+      {
+        "id": "R42",
+        "tasks": [
+          "h3c-ju3.3.10"
+        ]
+      },
+      {
+        "id": "R43",
+        "tasks": [
+          "h3c-ju3.3.10"
+        ]
+      },
+      {
+        "id": "R44",
+        "tasks": [
+          "h3c-ju3.3.5",
+          "h3c-ju3.3.10"
+        ]
+      },
+      {
+        "id": "R45",
+        "tasks": [
+          "h3c-ju3.7"
+        ]
+      },
+      {
+        "id": "R46",
+        "tasks": [
+          "h3c-ju3.7"
+        ]
+      },
+      {
+        "id": "R47",
+        "tasks": [
+          "h3c-ju3.4",
+          "h3c-ju3.7"
+        ]
+      },
+      {
+        "id": "R48",
+        "tasks": [
+          "h3c-ju3.4",
+          "h3c-ju3.7"
+        ]
+      },
+      {
+        "id": "R49",
+        "tasks": [
+          "h3c-ju3.8"
+        ]
+      },
+      {
+        "id": "R50",
+        "tasks": [
+          "h3c-ju3.8"
+        ]
+      },
+      {
+        "id": "R51",
+        "tasks": [
+          "h3c-ju3.8"
+        ]
+      },
+      {
+        "id": "R52",
+        "tasks": [
+          "h3c-ju3.8"
+        ]
+      },
+      {
+        "id": "R53",
+        "tasks": [
+          "h3c-ju3.9"
+        ]
+      },
+      {
+        "id": "R54",
+        "tasks": [
+          "h3c-ju3.9"
+        ]
+      },
+      {
+        "id": "R55",
+        "tasks": [
+          "h3c-ju3.9"
+        ]
+      },
+      {
+        "id": "R56",
+        "tasks": [
+          "h3c-ju3.10"
+        ]
+      },
+      {
+        "id": "R57",
+        "tasks": [
+          "h3c-ju3.10"
+        ]
+      },
+      {
+        "id": "R58",
+        "tasks": [
+          "h3c-ju3.10"
+        ]
+      },
+      {
+        "id": "R59",
+        "tasks": [
+          "h3c-ju3.13"
+        ]
+      },
+      {
+        "id": "R60",
+        "tasks": [
+          "h3c-ju3.13"
+        ]
+      },
+      {
+        "id": "R61",
+        "tasks": [
+          "h3c-ju3.12.2"
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "type": "GAP",
+        "requirement": "R10",
+        "baselineRow": "B6",
+        "label": "h3c-ju3.14 is an empty duplicate of h3c-ju3.15",
+        "evidence": "h3c-ju3.14 and h3c-ju3.15 share the exact title 'Seam contract: tcell Screen vs raw terminal boundary'. h3c-ju3.14 has no description, no owns line, and no acceptance criteria \u2014 it is an empty shell. h3c-ju3.15 has a full description, owns clause, and acceptance checklist. The round-1 fix that created h3c-ju3.15 left h3c-ju3.14 in place as a no-op duplicate, risking confusion about which task owns the seam and potential double implementation or neglect.",
+        "proposedFix": "Delete h3c-ju3.14 from the tree. h3c-ju3.15 and h3c-ju3.16 are the sole seam contract and integration tasks for the tcell Screen vs raw terminal boundary."
+      },
+      {
+        "type": "UNOWNED-SEAM",
+        "requirement": "R34",
+        "baselineRow": "B1",
+        "label": "sync_output_available flag between h3c-ju3.3.6 (DEC 2026 probe) and h3c-ju3.2 (Blitter diff engine)",
+        "evidence": "h3c-ju3.3.6 owns: 'DEC 2026 probe function, sync_output_available flag' \u2014 writes the boolean. h3c-ju3.2 owns: 'DEC 2026 synchronized output envelope' \u2014 reads the flag to wrap output in ESC[?2026h/l. No task's owns line names the exchange contract: flag name, type (bool, atomic), default value, thread-safety guarantee, and lifecycle. The seam-contract tasks (h3c-ju3.14/15) cover ESC sequences and Screen.Init/Fini, not this shared boolean.",
+        "proposedFix": "Add the sync_output_available flag exchange to an existing seam clause: either extend h3c-ju3.15's owns line to include 'sync_output_available flag contract (who sets, who reads, thread safety, default)', or add acceptance criteria to h3c-ju3.16 (seam integration) that verify the flag is correctly shared between the probe and blitter."
+      },
+      {
+        "type": "GAP",
+        "baselineRow": "B5",
+        "label": "Scene-level --ascii behavior inconsistent across scenes",
+        "evidence": "h3c-ju3.6 (crawl) has acceptance lines '--ascii mode renders with # density characters' and 'Fallback: half-block sampling replaced by ASCII characters'. h3c-ju3.7 (starfield) has '--ascii mode: star glyphs become . o O'. But h3c-ju3.8 (nebula), h3c-ju3.9 (planet), and h3c-ju3.10 (credits) have no --ascii acceptance at all. If scene-level ASCII handling exists (as crawl and starfield claim), every scene needs it. If the global AsciiBlitter handles all ASCII conversion, the scene-level lines are redundant. Either way the tree is inconsistent about where ASCII behavior lives.",
+        "proposedFix": "Either (a) remove the scene-specific --ascii acceptance lines from h3c-ju3.6 and h3c-ju3.7 and rely on the global AsciiBlitter, adding a note to h3c-ju3.2 that AsciiBlitter is the sole ASCII path across all scenes; or (b) add matching --ascii acceptance lines to h3c-ju3.8, h3c-ju3.9, and h3c-ju3.10 so every scene specifies its ASCII behaviour consistently."
+      },
+      {
+        "type": "GAP",
+        "requirement": "R8",
+        "label": "make smoke referenced in acceptance but no task owns the Makefile",
+        "evidence": "h3c-ju3.12.1 acceptance lines: 'make smoke passes all smoke tests' and 'Any failing smoke test causes make smoke to exit non-zero'. The root task h3c-ju3 description does not mention a Makefile. No task's owns line includes a Makefile or build-system configuration. Without a Makefile these acceptance criteria cannot execute.",
+        "proposedFix": "Add a Makefile ownership clause to an appropriate task \u2014 either extend h3c-ju3 (root) owns to include 'Makefile with smoke, build, test targets', or create a sub-task under h3c-ju3.12 (configuration smoke) that owns the Makefile."
+      }
+    ],
+    "needsSpec": [],
+    "notes": "Round 1 findings from coverage-ledger.md (10 items) are all accounted for: 9 applied (closed) and 1 rejected. The seam-contract fix (finding 1) left an empty duplicate h3c-ju3.14 in the tree \u2014 flagged above. All six baseline requirements (B1-B6) map to canonical requirements and tasks; no baseline row is orphaned."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 457,
+  "Instance": "Design#1"
+}

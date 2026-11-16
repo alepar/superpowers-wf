@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The reproduction breaks at the premise that the adapter performs an uncancellable blocking send to Playback. The design does not select a channel, its capacity, a blocking-send implementation, or source shutdown as the sole mechanism for stopping the adapter. Instead, Lifecycle and input requires stopping and joining the pump; Session explicitly must not \"leave a blocked event goroutine after shutdown\", assigns event shutdown to its owner, and requires cleanup to stop and join the pump before restoration, including panic unwinding. Acceptance and verification requires lifecycle tests of normal finish, q, Ctrl-C, initialization failure and rendering failure/panic, checking both restoration and event-pump completion. Those requirements already exclude the proposed deadlocking implementation. A hypothetical synchronous send with no shutdown escape would indeed violate the stated contract, but no step in this spec commits to such a handoff. The omitted buffering/cancellation algorithm is implementation detail under an explicit completion invariant, rather than a demonstrated material design gap. This judgment relies only on the spec contract and makes no assertion about tcell API behavior."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 601,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000002]/RoastPanelSeats[reproduce]"
+}

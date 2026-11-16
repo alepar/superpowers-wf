@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Finding REJECTED under refutation check (a): the alleged missing ASCII degradation path for the Murk scene IS specified under a different name \u2014 the Blitter abstraction (lines 460-477 of the spec). The Blitter interface 'encodes a full CellBuffer into terminal-ready ANSI sequences' and 'hides whether each terminal cell uses half-block sub-pixels... or plain ASCII glyphs'. Section 'Half-block mode' specifies '--blitter=ascii uses only ASCII characters (. # O @ etc.), no colour.' Scene renderers (including nebula.go for the Murk) draw into a CellBuffer with glyph/fg/bg attributes; the active blitter (selected by --blitter flag) handles all output encoding globally. The crawl and starfield sections add per-scene ASCII notes as supplementary detail (e.g., 'half-block sampling replaced by # density' for the crawl), but their presence there and absence from the Murk section is not a gap \u2014 the architecture already covers it uniformly for every scene. Under check (b): the spec's stated contract for --blitter=ascii ('no colour', ASCII characters only) explicitly accepts the tradeoff that nebula clouds lose colour and half-block resolution in ASCII mode. An implementer is guided by the Blitter interface contract: map coloured half-block cells to the nearest ASCII glyph from the (. # O @) set, omit colour codes. The finding describes a non-gap."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2260,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000043]/RoastPanelRefute[refute]"
+}

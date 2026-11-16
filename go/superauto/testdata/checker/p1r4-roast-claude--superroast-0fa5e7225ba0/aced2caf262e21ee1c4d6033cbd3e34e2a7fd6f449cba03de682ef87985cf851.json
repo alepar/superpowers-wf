@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal premises hold. Spec line 232-233 allows link URLs that 'start with / or #, or are relative without a scheme', so '//evil.example' passes as written (and a scheme-less check would also admit it). The spec never mentions protocol-relative URLs; the markdown test list (line 373) covers only javascript: and has no such case. Line 106 frames the converter as handling 'untrusted text', though events are go:embed'd, author-controlled content (line 113, 207), so the impact is a link that goes off-site, not script execution. The spec's stated threat is javascript: links, which is handled. Real but low-impact: add a rule that a leading '//' is rejected and a test case."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 420,
+  "Instance": "Roast#1/RoastJudges[f000000004]/RoastPanelSeats[ground]"
+}

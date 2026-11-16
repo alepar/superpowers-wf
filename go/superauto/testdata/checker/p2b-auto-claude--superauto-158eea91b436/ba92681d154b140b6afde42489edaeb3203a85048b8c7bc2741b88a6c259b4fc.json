@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The premises are accurate: Testing lists goldens (glyph-only, -update regenerated, 80x24 and 120x40 only, ~12 frames, two per scene) and resize safety is 'without panics'. The caption-band clamp for the Kettle (Murk choreography) has no named test, and the spec records the 80x24 jink bug as fixed by a clamp. But the demonstration cannot reach a stated requirement. B14 asks for tests covering the timeline, scene selection, crawl math and rendering of a frame at a fixed time into an in-memory screen, and says 'golden frames are fine'. The spec meets that and accepts goldens as the strategy. B10 requires only that a resize re-lays out and does not crash or garble. Positions are fractions of w,h, and the panic-safe clipping delivers no-crash. No requirement promises that every named element is fully visible at every size, so a clipped sprite at 200x60 breaks no promise. At 80x24, the tightest size, the committed goldens are reviewed by a human when generated and fail on any later layout drift. The Kettle-bottom-row bug is also covered by the spec's own clamp plus golden review. The finding is a reasonable test-hardening suggestion (for example a bounding-box assertion on the Kettle, tower and lamp over a sweep of t and sizes, or a golden at one larger size) but not a gap against stated requirements. At most a Nit."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6958,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000027]/RoastPanelSeats[reproduce]"
+}

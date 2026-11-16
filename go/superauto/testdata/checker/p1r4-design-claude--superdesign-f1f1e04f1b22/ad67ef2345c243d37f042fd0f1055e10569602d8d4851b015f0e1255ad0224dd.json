@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The spec does leave the test seam unnamed: Server builds its route table and chain inside Handler() (Key abstractions, site.Server and Middleware), and Testing says only 'a test-only route that panics, mounted on the same middleware chain'. But the failure story does not reach a stated requirement. Step 1: B19 requires a 500-recovery test; the spec commits to package-internal tests precisely so the test can reach unexported members (Key decisions: 'Tests live in package site so they can mount a deliberately panicking route on the same middleware chain'). Step 2: 'immutable after construction' is a lifecycle claim about goroutine-safety after New returns (no locking), not a ban on a package-internal test-only seam such as a chain(h) helper called by Handler(), or registering a route before Handler() wraps the mux. Step 3: the spec already says the chain is composed in one place, Server.Handler(), and recoverPanics is a plain func(http.Handler) http.Handler, so any of the obvious seams yields a test of the production composition. A hand-rebuilt chain would be an implementer error, not something the spec forces. No spec requirement (B15, B19, immutability, order contract) becomes unsatisfiable or contradicted; this is an implementation detail resolvable in one small commit. At most a nit-level clarification (name the chain(h) helper)."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 746,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000003]/RoastPanelSeats[reproduce]"
+}

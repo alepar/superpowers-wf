@@ -1,0 +1,15 @@
+{
+  "State": "super-design/super-roast/RoastTriage",
+  "Output": {
+    "lanes": [],
+    "domains": [
+      "realtime",
+      "terminal-graphics",
+      "cross-platform"
+    ],
+    "notes": "Design mode: lanternfall is a Go CLI terminal-animation engine. realtime covers the frame-dropping sleep_until loop and DURATION guarantee. terminal-graphics covers tcell cell-buffer rendering, ANSI diff/emit, colour quantisation, half-block blitter, DEC 2026. cross-platform covers Linux/macOS/Windows terminal APIs, signal handling, isatty, alternate screen lifecycle."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2424,
+  "Instance": "Design#1/DesignRoast#2"
+}

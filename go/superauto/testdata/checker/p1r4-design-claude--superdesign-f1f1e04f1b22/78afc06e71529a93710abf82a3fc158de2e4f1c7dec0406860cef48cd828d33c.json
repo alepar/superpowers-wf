@@ -1,0 +1,478 @@
+{
+  "State": "super-design/super-roast/RoastDedupe",
+  "Output": {
+    "groups": [
+      {
+        "ids": [
+          0,
+          28,
+          35,
+          44
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 1,
+        "mergedClaim": "The converter HTML-escapes text before extracting link URLs and then attribute-escapes the URL again, so URLs containing `\u0026` or quotes are double-escaped and broken."
+      },
+      {
+        "ids": [
+          16,
+          36,
+          45,
+          104
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 2,
+        "mergedClaim": "The order and nesting of inline rules (links vs emphasis, intraword `_`/`*`) is unspecified, so emphasis can rewrite characters inside link URLs and words with underscores."
+      },
+      {
+        "ids": [
+          4,
+          32,
+          40,
+          48,
+          91
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 3,
+        "mergedClaim": "The panic-recovery test needs a panicking route on the same middleware chain, but the immutable Server exposes no seam to mount one."
+      },
+      {
+        "ids": [
+          11,
+          21,
+          37,
+          49,
+          89,
+          105
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 4,
+        "mergedClaim": "A recovered panic renders the 500 page without clearing headers the handler already set (Set-Cookie, one-year immutable Cache-Control), so they leak onto the error response."
+      },
+      {
+        "ids": [
+          22,
+          34
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 5,
+        "mergedClaim": "With go.mod at go 1.22, FileServerFS's own error responses (e.g. 416) keep the one-year immutable Cache-Control header set before delegation."
+      },
+      {
+        "ids": [
+          2,
+          41,
+          46
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 6,
+        "mergedClaim": "The front-matter grammar is underspecified (values containing ':', CRLF/BOM, unknown or duplicate keys, whitespace), which decides whether real event files load."
+      },
+      {
+        "ids": [
+          5,
+          20,
+          33,
+          85
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 7,
+        "mergedClaim": "The access-log line is written after the chain returns rather than in a defer, so a request whose panic escapes recovery (re-panicked http.ErrAbortHandler) is never logged."
+      },
+      {
+        "ids": [
+          6,
+          50,
+          86,
+          99
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 8,
+        "mergedClaim": "The access log writes the decoded r.URL.Path verbatim, so encoded newlines/control characters allow forged log lines."
+      },
+      {
+        "ids": [
+          12,
+          43,
+          51,
+          87,
+          96,
+          97
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 9,
+        "mergedClaim": "The naive unsigned double-submit CSRF cookie (no HMAC, no __Host-/Secure) is bypassable by anyone who can write cookies for the origin, and the spec's claim that signing adds nothing is unverified."
+      },
+      {
+        "ids": [
+          58,
+          78,
+          102
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 10,
+        "mergedClaim": "messages.jsonl holding visitors' personal data is created world-readable (0644) with an unspecified directory mode."
+      },
+      {
+        "ids": [
+          10,
+          56
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 11,
+        "mergedClaim": "Message length is counted in runes after trimming, but browsers submit textarea line breaks as CRLF, so each newline counts twice against the limit."
+      },
+      {
+        "ids": [
+          14,
+          29,
+          55,
+          84,
+          100
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 12,
+        "mergedClaim": "Only ReadHeaderTimeout is set; without Read/Write/Idle timeouts a slow or idle client holds connections and goroutines open indefinitely."
+      },
+      {
+        "ids": [
+          31,
+          38
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 13,
+        "mergedClaim": "statusRecorder's 'anything written' flag does not say whether a bare WriteHeader counts as committed, so recovery may write a second header/body onto a committed response."
+      },
+      {
+        "ids": [
+          39
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 14
+      },
+      {
+        "ids": [
+          3,
+          47
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 15,
+        "mergedClaim": "No test loads the shipped content/events samples or cmd/harbor's wiring, so a broken sample or flag default passes `go test` but fails B18."
+      },
+      {
+        "ids": [
+          18,
+          42,
+          53,
+          77
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 16,
+        "mergedClaim": "Default -content and -data paths are relative to the working directory, so the server only works (and persists messages where expected) when started from the repo root."
+      },
+      {
+        "ids": [
+          13,
+          93,
+          98
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 17,
+        "mergedClaim": "CSP `default-src 'self'` does not cover frame-ancestors/form-action/base-uri and no anti-framing header is set, leaving the contact form open to clickjacking."
+      },
+      {
+        "ids": [
+          1,
+          27,
+          103
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 18,
+        "mergedClaim": "The link allowlist accepts any URL starting with `/`, which admits protocol-relative URLs such as `//evil.example` (and `/\\evil.example`)."
+      },
+      {
+        "ids": [
+          71,
+          72
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 19,
+        "mergedClaim": "A torn partial line left in messages.jsonl by a failed or short write is never repaired, so the next append merges into it and corrupts the file."
+      },
+      {
+        "ids": [
+          26
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 20
+      },
+      {
+        "ids": [
+          9,
+          75
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 21,
+        "mergedClaim": "An unwritable data directory is not detected at startup and only surfaces as a 500 on the first contact submission."
+      },
+      {
+        "ids": [
+          19,
+          24,
+          52
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 22,
+        "mergedClaim": "A CSRF failure renders the generic 403 page with no recovery path and discards everything the visitor typed."
+      },
+      {
+        "ids": [
+          25,
+          76
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 23,
+        "mergedClaim": "A store failure renders a generic 500 page that discards the visitor's typed message instead of re-rendering the form."
+      },
+      {
+        "ids": [
+          15
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 24
+      },
+      {
+        "ids": [
+          8
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 25
+      },
+      {
+        "ids": [
+          23
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 26
+      },
+      {
+        "ids": [
+          54
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 27
+      },
+      {
+        "ids": [
+          79,
+          101
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 28,
+        "mergedClaim": "messages.jsonl grows without bound and, with no rate limiting, an anonymous client can fill the disk with repeated valid POSTs."
+      },
+      {
+        "ids": [
+          70
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 29
+      },
+      {
+        "ids": [
+          94
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 30
+      },
+      {
+        "ids": [
+          106
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 31
+      },
+      {
+        "ids": [
+          57
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 32
+      },
+      {
+        "ids": [
+          80
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 33
+      },
+      {
+        "ids": [
+          30,
+          95
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 34,
+        "mergedClaim": "The `?v=` cache-busting value is never checked, so any query value gets the current stylesheet with a one-year immutable header."
+      },
+      {
+        "ids": [
+          90
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 35
+      },
+      {
+        "ids": [
+          83
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 36
+      },
+      {
+        "ids": [
+          7
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 37
+      },
+      {
+        "ids": [
+          92
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 38
+      },
+      {
+        "ids": [
+          88
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 39
+      },
+      {
+        "ids": [
+          107
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 40
+      },
+      {
+        "ids": [
+          73
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 41
+      },
+      {
+        "ids": [
+          74
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 42
+      },
+      {
+        "ids": [
+          17
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 43
+      },
+      {
+        "ids": [
+          82
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 44
+      },
+      {
+        "ids": [
+          81
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 45
+      },
+      {
+        "ids": [
+          59
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 46
+      },
+      {
+        "ids": [
+          64
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 47
+      },
+      {
+        "ids": [
+          62
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 48
+      },
+      {
+        "ids": [
+          63
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 49
+      },
+      {
+        "ids": [
+          61
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 50
+      },
+      {
+        "ids": [
+          60
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 51
+      },
+      {
+        "ids": [
+          65
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 52
+      },
+      {
+        "ids": [
+          68
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 53
+      },
+      {
+        "ids": [
+          66
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 54
+      },
+      {
+        "ids": [
+          67
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 55
+      },
+      {
+        "ids": [
+          69
+        ],
+        "suggestedSeverity": "FYI",
+        "rank": 56
+      }
+    ],
+    "notes": "Finding 28 spans both the double-escape and inline-ordering groups; placed with double-escape."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 413,
+  "Instance": "Design#1/DesignRoast#1"
+}

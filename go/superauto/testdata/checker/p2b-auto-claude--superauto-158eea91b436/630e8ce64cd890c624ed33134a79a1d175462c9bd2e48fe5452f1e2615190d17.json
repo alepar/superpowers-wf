@@ -1,0 +1,12 @@
+{
+  "State": "super-code/task/Implement",
+  "Output": {
+    "status": "implemented",
+    "head": "11ae2dca2fb3e8d5f71fb9b3d36ba3998ad79255",
+    "completionKind": "implementation",
+    "testPathspecs": "./internal/screen/..."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1953,
+  "Instance": "Code#1/Round[lf2-eoe.9]"
+}

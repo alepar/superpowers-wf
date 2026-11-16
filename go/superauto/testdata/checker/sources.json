@@ -1,0 +1,123 @@
+[
+  {
+    "Name": "h3c-auto-hermes--superauto-158eea91b436.rw1",
+    "Journal": "h3c-auto-hermes/.superpowers/state/superauto/runs/superauto-158eea91b436.rw1/journal.jsonl",
+    "Entry": "superauto",
+    "SHA256": "5e083dc74a0475f365cd0de3bb298bf464c23ddfed456e4033a859d8c5a22074",
+    "Count": 219
+  },
+  {
+    "Name": "p2-auto-codex--superauto-158eea91b436",
+    "Journal": "p2-auto-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+    "Entry": "superauto",
+    "SHA256": "53628ee029708349fb452f48efb349217c846b752ad1ec1baf8a2dc9ad9c2e45",
+    "Count": 101
+  },
+  {
+    "Name": "p2r2-auto-codex--superauto-158eea91b436",
+    "Journal": "p2r2-auto-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+    "Entry": "superauto",
+    "SHA256": "2aed5de0a7fa271c7692ff95c40a2ebf1950a0bbe1b0cb0e5db58fb1a730d200",
+    "Count": 100
+  },
+  {
+    "Name": "p2r2-auto-codex--superauto-158eea91b436.2",
+    "Journal": "p2r2-auto-codex/.superpowers/state/superauto/runs/superauto-158eea91b436.2/journal.jsonl",
+    "Entry": "superauto",
+    "SHA256": "73b7b6426e39880ee928a73e5ca924a3bb861e62f1834acd973d0d54b4b66d95",
+    "Count": 1
+  },
+  {
+    "Name": "p3-roast-codex--superroast-0fa5e7225ba0",
+    "Journal": "p3-roast-codex/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+    "Entry": "superroast",
+    "SHA256": "131660e6d46f18928ebb0cd4792de89162c7bf50033ef1addc696531cdc1a71b",
+    "Count": 40
+  },
+  {
+    "Name": "p3b-orphan-codex--superroast-acc0ad449e50",
+    "Journal": "p3b-orphan-codex/.superpowers/state/superroast/runs/superroast-acc0ad449e50/journal.jsonl",
+    "Entry": "superroast",
+    "SHA256": "1ee3beb204838c21f61260637c6a6113dbf074496fdb3599a29dd7ce7e6ce1a3",
+    "Count": 54
+  },
+  {
+    "Name": "p1-code-claude--supercode-36c52a0af864",
+    "Journal": "p1-code-claude/.superpowers/state/supercode/runs/supercode-36c52a0af864/journal.jsonl",
+    "Entry": "supercode",
+    "SHA256": "629f6d22e158c7fe84279ffdb6514781d56ba0b92ddcfc51aadd823da22688b3",
+    "Count": 12
+  },
+  {
+    "Name": "p1-design-claude--superdesign-f1f1e04f1b22",
+    "Journal": "p1-design-claude/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
+    "Entry": "superdesign",
+    "SHA256": "54b4d0d65cd3c5fe61b434a309876f832847e1f98632c5b5ef2b57031b3d1146",
+    "Count": 34,
+    "Excluded": [
+      {
+        "File": "92ff0988a881b8750aadb1baa1f90ae60ad020d7e14b3ff8216eb8ff5e9d1a81.json",
+        "State": "super-design/Descend",
+        "Run": "superdesign-f1f1e04f1b22",
+        "Seq": 83,
+        "Reason": "retired state"
+      }
+    ]
+  },
+  {
+    "Name": "p1-roast-claude--superroast-0fa5e7225ba0",
+    "Journal": "p1-roast-claude/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+    "Entry": "superroast",
+    "SHA256": "a594b253b471972e320f4d74bb4fcf2f940d57e062dedc5088df4889271993f9",
+    "Count": 37
+  },
+  {
+    "Name": "p1r4-code-claude--supercode-d06f71492814",
+    "Journal": "p1r4-code-claude/.superpowers/state/supercode/runs/supercode-d06f71492814/journal.jsonl",
+    "Entry": "supercode",
+    "SHA256": "bee5810c866eca666e56a386f3d29ed03267c30e411570c45e5fee8bbd53ad23",
+    "Count": 11
+  },
+  {
+    "Name": "p1r4-design-claude--supercode-f1f1e04f1b22",
+    "Journal": "p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl",
+    "Entry": "supercode",
+    "SHA256": "b9b8ae04bc210fb7dea225b1794d12f5a645273ccfc0eefb2f1a9c17ff854991",
+    "Count": 24
+  },
+  {
+    "Name": "p1r4-design-claude--superdesign-f1f1e04f1b22",
+    "Journal": "p1r4-design-claude/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
+    "Entry": "superdesign",
+    "SHA256": "3ae8cef6434a19c89a9fbb21318fd079b77979b6b5120622b7d14670b74f61b8",
+    "Count": 110
+  },
+  {
+    "Name": "p1r4-roast-claude--superroast-0fa5e7225ba0",
+    "Journal": "p1r4-roast-claude/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+    "Entry": "superroast",
+    "SHA256": "7f90c3c13fadf95160c55e947ff55d3192c835b359924b32e572c3df21cf03fb",
+    "Count": 67
+  },
+  {
+    "Name": "p2-auto-claude--superauto-158eea91b436",
+    "Journal": "p2-auto-claude/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+    "Entry": "superauto",
+    "SHA256": "40e0a8c01a44ec60b73375403bfc76d740cd6eb1bea6e5023cb4677bd11220f1",
+    "Count": 5
+  },
+  {
+    "Name": "p2b-auto-claude--superauto-158eea91b436",
+    "Journal": "p2b-auto-claude/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+    "Entry": "superauto",
+    "SHA256": "2bd960069ecda41e2e6ab9228cbf153cc1897fda64e4856871165447a2601aac",
+    "Count": 446
+  },
+  {
+    "Name": "p3-roast-claude--superroast-0fa5e7225ba0",
+    "Journal": "p3-roast-claude/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+    "Entry": "superroast",
+    "SHA256": "71e653b008bbb53039b9070c9da41b66227a01943bb1e96382c7dbaa55d5448e",
+    "Count": 59
+  }
+]

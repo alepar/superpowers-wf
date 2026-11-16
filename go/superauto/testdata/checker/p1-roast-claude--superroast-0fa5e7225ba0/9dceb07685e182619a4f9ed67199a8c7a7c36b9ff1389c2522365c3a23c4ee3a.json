@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Implementation-level detail, immaterial to the spec's stated requirements. (a/b) Spec names the fields via Form/Normalize/Validate (name, email, message per the idea text) and the hidden `csrf` field; choosing FormValue vs PostFormValue is a handler detail, and the spec requires 403 plus nothing stored when cookie or field is missing or mismatched (CSRF section, test plan line ~389). (d) Query-string token: double-submit security rests on the attacker being unable to read or set the victim's cookie; a token supplied in the URL must still equal the cookie, so accepting it from the query gives an attacker nothing. Non-form Content-Type: ParseForm skipping the body leaves the field empty, so the response is 403 and nothing is stored; the request is rejected either way and only the status differs (403 vs 400) on a malformed-client edge case that no stated requirement or test pins. At most a test-plan nit, not a spec gap."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 906,
+  "Instance": "Roast#1/RoastJudges[f18]/RoastPanelSeats[refute]"
+}

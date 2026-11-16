@@ -1,0 +1,101 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "feasibility",
+    "findings": [
+      {
+        "claim": "The spec's assumption that tcell's screen creation is the authoritative not-a-terminal signal for stdin from /dev/null is false whenever the process has a controlling terminal, so the pty integration check 'stdin from /dev/null prints the not-a-terminal or cannot-play line and exits 0 with no escape sequences' cannot pass as specified.",
+        "location": "Lifecycle, input and exit, step 1 ('the authoritative not-a-terminal signal is step 3's tcell failure'); Testing, 'Terminal lifecycle (pty, integration sweep)' ('stdin from /dev/null print the \"cannot play here\" or not-a-terminal line and exit 0 with no escape sequences')",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "tcell v2.13.10 (the version pinned in go.mod) never uses stdin/stdout on Unix: tscreen_unix.go initialize() calls NewDevTty(), and tty_unix.go 'NewDevTty opens a /dev/tty based Tty' -\u003e NewDevTtyFromDev(\"/dev/tty\") (source: $GOMODCACHE/github.com/gdamore/tcell/v2@v2.13.10, also https://github.com/gdamore/tcell/blob/main/tty_unix.go). The spec concedes /dev/null passes the ModeCharDevice fast path. Under a pty harness such as `script`, the child has a controlling tty, so opening /dev/tty succeeds, Init succeeds, and the film plays to the pty (escape sequences emitted) instead of exiting with the not-a-terminal line. The check only holds with no controlling tty (e.g. setsid), which the spec does not state. Same applies to stdout redirected to /dev/null. On Windows tcell opens CONIN$/CONOUT$ (tty_win.go NewDevTty), so NUL redirection is likewise not detected by tcell.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: does `script -qc 'lanternfall \u003c/dev/null'` exit promptly with the not-a-terminal line? Cheapest test: run it once under script with a 3 s timeout and grep the output for ESC. Kill criteria: if the film starts (alternate-screen sequence appears), the spec must either detect /dev/null explicitly (e.g. compare stdin's device to /dev/tty or use an isatty ioctl via tcell's dependency) or restate the test as 'no controlling tty (setsid)'."
+      },
+      {
+        "claim": "The spec's description of the Windows backend is wrong for the pinned tcell release: tcell v2.13 on Windows uses the terminfo/VT screen with a hard-coded default terminal 'xterm-truecolor' through CONIN$/CONOUT$, not 'its console backend', so the Windows color, resize and fallback behaviour the spec reasons from is not the behaviour it will get.",
+        "location": "Color and monochrome: 'Empty TERM is passed to tcell as is. On Windows tcell uses its console backend, which does not read TERM, and plays in color.'; Terminal library: 'resize on Windows via console input'",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "tcell v2.13.10 screen.go NewScreen(): 'if s, e := NewTerminfoScreen(); s != nil { return s, nil } else if s, _ := NewConsoleScreen(); ...'. tscreen_win.go sets `defaultTerm = \"xterm-truecolor\"` and initialize() calls NewDevTty() which opens CONIN$/CONOUT$ (tty_win.go). NewTerminfoScreen returns a non-nil screen before any device is opened, so the console backend fallback in NewScreen is effectively unreachable on Windows; a console without VT support will fail at Init (taking the spec's 'cannot play here' exit) rather than falling back. The conclusion 'does not read TERM, plays in color' happens to hold (defaultTerm overrides TERM), but the stated mechanism does not. Separately and speculatively: winTty.NewDevTty takes rows/cols from GetConsoleScreenBufferInfo's buffer size (w.oscreen.size), which on classic conhost can be much taller than the visible window; whether resize/size reporting matches the visible window was not verified.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: on Windows 10 conhost and Windows Terminal, does lanternfall's first frame size equal the visible window size, and does a resize produce EventResize? Cheapest test: a 20-line program printing screen.Size() and resize events with tcell v2.13.10 on each host. Kill criteria: Size() reports the scrollback buffer height or no resize events arrive."
+      },
+      {
+        "claim": "With the chosen crawl parameters, no story line is in the readable near band for roughly the second half of the crawl span (about local 21.5 s to 42 s at 80x24, about 17.8 s to 42 s at 120x40), so the crawl spends ~20-24 s showing only far-band texture, the same failure the spec cites to reject the fixed-zFar alternative.",
+        "location": "The opening crawl and its perspective math: 'Near band and reading budget', 'Scroll', 'Far cutoff, derived'; and the rejection 'Considered: a fixed zFar = 6 ... spend most of the crawl as unreadable far rows'",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "v = R/Tread; at 80x24 R = 19, v = 19/12. s(t) = v*local, L(y,t) = floor(s - d(y)), N = 16. The last line (index 15) reaches the bottom row at s = 15, local 9.47 s; it leaves the near band (d \u003e R) at s = 15 + 19 = 34, local 21.47 s. Every earlier line leaves sooner. The far cutoff is only reached at 42 s. Between 21.5 s and 42 s the only drawn rows have 2 \u003c z \u003c= zFar (~3.71), i.e. k \u003c 0.5 \u2014 at 80x24 these are rows y = 10..13 (f in [0.27, 0.5)), four rows where the spec itself says 'Far rows skip characters and turn into texture'. At 120x40 (R = 31, v = 31/12) the last line leaves the near band at (15+31)/2.583 = 17.8 s. The bottom row is empty from about local 10.1 s (80x24) or 6.2 s (120x40) onward. So ~47-55% of the 44 s crawl span has no readable text, contrary to the rationale given for the derived cutoff.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The reading-budget property is too weak to guarantee legibility: it accepts a line that is on a near-band row for only 5 s of its 12 s window, and per-row perspective spacing makes upper near-band lines jump rows rather than scroll.",
+        "location": "Properties the tests assert: 'within that window it is on some near-band row for at least 5 s in total (perspective spacing means far band rows skip plane lines, so occupancy is not continuous)'",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "At 80x24, d(14) = 17.1 and d(15) = 13.8, so adjacent near-band rows are 3.3 plane lines apart; d(16)=11.1, d(17)=8.8. A given source line therefore appears on row 17, vanishes for ~1.4 s (2.3 lines at v = 1.58 lines/s), then reappears on row 16, etc. The spec acknowledges non-continuous occupancy and sets the bar at 5 s total; nothing in the spec establishes that intermittent, jumping text with 5 s of total presence satisfies B4's readable receding crawl or the stated 'Tread = 12 s' budget.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec claims mono fades are expressed by glyphs thinning out, but the title-card and closing-card fades are specified only as color ramps, so in monochrome the title is fully visible at t = 0 and the 'fade from black' does not exist.",
+        "location": "Canvas, Background: 'mono fades are expressed by glyphs thinning out, not by color'; Title card: 'Its color ramps from black to warm amber over 0\u20131 s and back over 5\u20136 s'; Close: 'closing card \"PELL STILL SHINES\", with fades'; Color and monochrome: 'In mono the presenter writes every cell with the default style'",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "The title's fade is defined purely as FG color scaled from black. The mono presenter ignores colors and writes default style, so a near-black '#' at local 0.01 s is drawn as a full-intensity default-foreground glyph. No glyph-thinning rule is specified for the title, closing card or the crawl (the crawl section admits 'In monochrome the fade is lost'). The Background paragraph's guarantee is therefore unsupported by any scene's spec.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The Murk near-miss 'flash (inverse background for 0.25 s)' has no representation in monochrome, because Cell carries no reverse attribute and the mono presenter drops all colors.",
+        "location": "The Murk, Choreography: 'a brief flash (inverse background for 0.25 s)'; Canvas: 'Cell{Ch rune; FG, BG RGB; Bold bool}'; Color and monochrome: 'only glyphs and bold are drawn'",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "An inverse background can only be expressed through BG color in the specified Cell type; mono writes the default style, so the flash vanishes in mono. Minor, but it contradicts 'every scene stays legible' only to the extent the flash carries the near-miss beat.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The Lanternfall caption's placement is unspecified, and at 80x24 the Pell disc spans rows 2..22 at x up to ~47, so the caption can overwrite the disc or the beam with no rule like the Murk's reserved caption band.",
+        "location": "Lanternfall (3:00\u20134:20): '66\u201378 s: the caption \"The lantern of Pell burns again.\" is shown'; Pell: 'r = min(h/2 - 2, w/8)', '(cx, cy) = (w/3, h/2)'",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "At 80x24: cx = 26, cy = 12, r = 10, disc rows 2..22, columns ~6..46. The Murk section explicitly reserves the bottom two rows and clamps sprites above them; the Lanternfall section gives no caption row, no reserve band and no clamp, while the beam 'sweeps across the whole screen'. Where the caption lands and what it erases is undetermined.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The tower sprite 'on its rim' may not fit at 80x24 if placed at the top of the disc, because the disc already reaches row 2 and the tower's height and rim angle are unspecified.",
+        "location": "Pell: 'A tower sprite stands on its rim with a dark lamp'; 'r = min(h/2 - 2, w/8)'",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "At 80x24 r = h/2 - 2 = 10 and cy = 12, so the disc top is row 2, leaving rows 0..1 above it. A tower more than two rows tall on the top of the rim would be clipped (silently, per Canvas), taking the lamp, the docking point and the beam origin with it. The spec does not give the tower's size or rim angle, so feasibility at the minimum size is unverified. Speculative only in that a side-mounted tower would avoid it.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec defers the DEC 2026 question as an open risk, but tcell v2.13 already emits synchronized-output sequences unconditionally for XTerm-like terminfo entries, so the 'add 2026 only if supported natively' branch is moot and its effect on terminals that don't understand it is assumed harmless without check.",
+        "location": "Terminal library: 'We rely on tcell's one-write-per-Show() and add 2026 only if the tcell version in use supports it natively'; Risks and follow-ups: 'Whether tcell's current release emits DEC 2026, checked in the first task'",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "tcell v2.13.10 tscreen.go: 'if t.startSyncOut == \"\" \u0026\u0026 t.ti.XTermLike { // this is in theory a queryable private mode, but we just assume it will be ok ... t.startSyncOut = \"\\x1b[?2026h\"'. So the risk item is resolved by the pinned version; the remaining assumption (tcell's own comment) is that terminals not supporting ?2026 swallow it.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The SIGHUP path assumes restore() can complete after the controlling terminal hung up; Fini writes reset sequences to a dead tty, and the spec does not say whether that write can block or error before the process exits 129.",
+        "location": "Lifecycle, input and exit, steps 2 and 6; Testing: 'SIGHUP exit ... 129 and leave the terminal restored'",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "On terminal close the kernel sends SIGHUP and subsequent writes to the tty return EIO (or the fd may be revoked). The spec funnels every exit through restore -\u003e EventsDone wait -\u003e reason. If Fini or the event goroutine's read does not return promptly on a hung-up tty, the EventsDone wait stalls the exit. The pty test sends SIGHUP with the pty still open, so it does not exercise the real hang-up case. Not verified either way.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Windows exit-code and signal expectations (129/143) rest on POSIX semantics that Windows does not share; the spec defines them only for Unix and leaves Windows behaviour of console-close unverified.",
+        "location": "Lifecycle, step 2: 'On Windows, Go maps console close to SIGTERM'; Risks: 'Windows is not exercised in CI here'",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "Go's os/signal docs state that on Windows CTRL_CLOSE_EVENT, CTRL_LOGOFF_EVENT and CTRL_SHUTDOWN_EVENT are delivered as syscall.SIGTERM (https://pkg.go.dev/os/signal#hdr-Windows), but Windows terminates the process shortly after the close handler is signalled, so whether restore/EventsDone completes in time is not established. The mapping itself is correct; the clean-restore outcome on console close is the unverified part.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 5962,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastCoreScouts[feasibility]"
+}

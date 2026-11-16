@@ -1,0 +1,123 @@
+{
+  "State": "super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "domain:go-http-server",
+    "findings": [
+      {
+        "claim": "The spec claims the middleware chain puts the three security headers and an access-log line on every response, but net/http writes some responses itself without ever calling the handler, so those responses carry no CSP/nosniff/Referrer-Policy headers and get no access-log line.",
+        "location": "Main challenges (\"'Every response' includes ... so headers and logging must sit in middleware outside the router\"); Security headers middleware (\"every response carries them\"); Middleware abstraction (\"these guarantees hold for every response\")",
+        "category": "domain:go-http-server",
+        "external": true,
+        "evidence": "Spec: securityHeaders 'runs before the router and before recovery, every response carries them'. In net/http (Go source https://go.dev/src/net/http/server.go, conn.serve) a readRequest error is answered by writing directly to the connection: `fmt.Fprintf(c.rwc, \"HTTP/1.1 \"+publicErr+errorHeaders+publicErr)` for '431 Request Header Fields Too Large' (headers \u003e MaxHeaderBytes) and '400 Bad Request' (malformed request line/headers, missing Host on HTTP/1.1), a raw '501 Not Implemented' for unsupported Transfer-Encoding, and w.sendExpectationFailed() (417) for an unknown Expect header, all with errorHeaders = 'Content-Type: text/plain; charset=utf-8, Connection: close' only. serverHandler.ServeHTTP also replaces the configured handler with globalOptionsHandler{} for `OPTIONS *`. None of these pass through accessLog or securityHeaders. B13 ('Security headers on every response') and B14 ('One access-log line per request') are therefore not met for these requests, and the spec states them as guaranteed rather than scoping them to requests that reach the handler.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The server sets only ReadHeaderTimeout, so idle keep-alive connections never time out and a client can trickle a POST /contact body indefinitely; the 64 KiB MaxBytesReader caps the body's size, not how long reading it takes.",
+        "location": "Configuration and startup (\"serves srv.Handler() with http.Server{ReadHeaderTimeout: 10s}\")",
+        "category": "domain:go-http-server",
+        "external": true,
+        "evidence": "Spec configures only `http.Server{ReadHeaderTimeout: 10s}`. Go source (https://go.dev/src/net/http/server.go): `func (s *Server) idleTimeout() time.Duration { if s.IdleTimeout != 0 { return s.IdleTimeout }; return s.ReadTimeout }`. With both zero, conn.serve calls `c.rwc.SetReadDeadline(time.Time{})` and then blocks in `c.bufr.Peek(4)` with no deadline ('This prevents a ReadHeaderTimeout or ReadTimeout from starting until the first bytes of the next request have been received'). ReadHeaderTimeout covers headers only, so with no ReadTimeout, a body read has no deadline, and with no WriteTimeout, a response write has none either. Secondary guidance on these defaults: https://docs.bearer.com/reference/rules/go_gosec_http_http_slowloris/ and https://simon-frey.com/blog/?p=29. The spec never discusses IdleTimeout, ReadTimeout or WriteTimeout, and its non-goals don't exclude them (they are code, not 'deployment config').",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec says a bad Content-Type on POST /contact gets a 400, but r.ParseForm returns a nil error with an empty form for any well-formed non-urlencoded type (text/plain, application/json, multipart/form-data, or no Content-Type at all). Those requests fall through to the CSRF check and get 403, and an oversized body with such a type is never read, so it gets 403 instead of 400.",
+        "location": "Contact form validation (\"any parse error (an oversized body, malformed encoding, a bad Content-Type) gets a 400 rendered with the error template, before the CSRF check\"); contact package Errors (\"a bad Content-Type ... is rendered by the handler as 400\")",
+        "category": "domain:go-http-server",
+        "external": true,
+        "evidence": "Go source https://go.dev/src/net/http/request.go parsePostForm: an empty Content-Type becomes 'application/octet-stream', then `ct, _, err = mime.ParseMediaType(ct)`; the switch reads the body only for 'application/x-www-form-urlencoded', and its 'multipart/form-data' case is empty ('handled by ParseMultipartForm'). Any other parsable type returns vs=nil, err=nil without reading the body. So only a syntactically malformed Content-Type returns an error. A well-formed wrong type gives no parse error, the MaxBytesReader is never read (no *http.MaxBytesError), PostForm is empty, the csrf_token field is missing, and the handler renders 403. The spec's 400-vs-403 mapping and its test line 'an oversized body and a malformed body return 400' only hold if the test uses the urlencoded type.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "accessLog writes its line after next.ServeHTTP returns, not from a defer, so when recoverPanics re-panics http.ErrAbortHandler (a path the spec keeps deliberately) the panic unwinds through accessLog and that request gets no access-log line.",
+        "location": "Access log middleware (\"runs the chain, and then writes one line\"); Panic recovery (\"http.ErrAbortHandler is re-panicked so net/http keeps its intended abort semantics\")",
+        "category": "domain:go-http-server",
+        "external": false,
+        "evidence": "Spec: accessLog 'wraps the ResponseWriter in a recorder ..., runs the chain, and then writes one line'. Spec: recoverPanics, which sits inside accessLog ('access log -\u003e security headers -\u003e panic recovery -\u003e mux'), re-panics http.ErrAbortHandler. A re-panic propagates past accessLog's post-call code unless the logging is in a deferred function, which the spec doesn't require. B14 asks for 'One access-log line per request'. No planned handler raises ErrAbortHandler today, but the spec keeps the re-panic branch on purpose and doesn't say how it is logged, so B14 has a hole on that branch.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec doesn't say what happens to response headers a handler set before panicking or before a template failure: the recovered 500 page can go out with handler-set headers such as the harbor_csrf Set-Cookie, and an implementation that wipes the header map to fix that would also delete the three security headers, which live in the same map.",
+        "location": "Panic recovery (\"renders the error template with status 500\"); Rendering and buffering (\"on error it logs and falls through to the 500 path\"); Security headers middleware (\"sets ... on w.Header() before calling next\")",
+        "category": "domain:go-http-server",
+        "external": false,
+        "evidence": "securityHeaders sets its headers on w.Header() before calling next. statusRecorder 'Hides: WriteHeader/Write interception' only, so Header() returns the same underlying map that handlers write to. GET /contact sets the harbor_csrf cookie (http.SetCookie adds to w.Header()) before render buffers the template, so a template failure or panic after that leaves Set-Cookie in place on the 500. The spec says nothing about resetting headers on the 500 path. Leaving them in place sends unrelated headers on the error response. Clearing them wholesale (a common recovery idiom) removes CSP, nosniff and Referrer-Policy, which breaks B13 for recovered 500s, and the test plan checks security headers on '/', static, a 404 and the 303 only, not on the 500.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The required CSP `default-src 'self'` does not restrict framing, and the spec adds no frame-ancestors directive and no X-Frame-Options, so the CSRF-protected contact form can be framed by any site for clickjacking. The double-submit token doesn't defend against that.",
+        "location": "Security headers middleware (only the three B13 headers); CSRF protection",
+        "category": "domain:go-http-server",
+        "external": true,
+        "evidence": "MDN (https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/default-src) lists the directives that fall back to default-src: child-src, connect-src, font-src, frame-src, img-src, manifest-src, media-src, object-src, prefetch-src, script-src(-elem/-attr), style-src(-elem/-attr), worker-src. frame-ancestors and form-action are not among them. B13 says the security headers are 'including' the three listed ones, so adding X-Frame-Options: DENY (or a frame-ancestors directive) is allowed by the requirement. The spec neither adds one nor rules it out. A framed contact form submits with the victim's own cookie and token, so the CSRF check passes.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The design uses the naive double-submit cookie over plain HTTP with no Secure flag, which OWASP labels discouraged because an attacker who can write cookies for the origin (for example a network attacker injecting a Set-Cookie into any plaintext HTTP response, or a sibling subdomain) can plant a known harbor_csrf value and submit the matching field. The spec rejects alternatives on a 'no added protection' argument and never considers an Origin or Sec-Fetch-Site check, which needs neither a secret nor session state.",
+        "location": "CSRF protection (\"double-submit cookie ... Secure is not set because the server speaks plain HTTP\"; \"HMAC-signed tokens (rejected: ... for no added protection at this scope)\")",
+        "category": "domain:go-http-server",
+        "external": true,
+        "evidence": "OWASP CSRF Prevention Cheat Sheet (https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html) lists the Signed Double-Submit Cookie as recommended and the Naive Double-Submit Cookie as discouraged, because the naive form can be bypassed by an attacker who can write cookies on the target domain. I took this wording from secondary summaries of the sheet (e.g. https://www.issoh.co.jp/column/details/3984/) and did not fetch the sheet itself. Scope note: this site has no sessions, so an HMAC token without a session binding would add little, and on that narrow point the spec's rejection holds. The gap is that the spec names no threat model for cookie injection and doesn't consider checking the Origin or Sec-Fetch-Site header on POST /contact, a stdlib-only check that cookie injection can't defeat.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "A CSRF mismatch renders the 403 error page and drops everything the user typed, and the spec's own cookie scheme causes legitimate mismatches: a cross-site link to /contact opened in a second tab mints and overwrites the cookie, and a session cookie lost on browser restart (with tabs restored) leaves stale hidden tokens.",
+        "location": "CSRF protection (\"GET /contact reuses the harbor_csrf cookie if it holds a well-formed token, otherwise generates ... SameSite=Strict, session lifetime\"; \"otherwise it renders the error page with status 403 and does not validate or store anything\")",
+        "category": "domain:go-http-server",
+        "external": true,
+        "evidence": "With SameSite=Strict, browsers don't send the cookie on a cross-site top-level navigation (https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie#samesitesamesite-value). So a GET /contact reached through an external link arrives with no cookie, the server mints token T2, and Set-Cookie replaces T1 in the jar. A form already open in another tab still holds T1 in csrf_token, so its POST sends cookie T2 with field T1 and gets 403. Session-lifetime cookies are also lost when the browser restarts while restored tabs keep the old hidden token. In every case the 403 path renders the generic error page, so the user's name, email and message are gone. The spec has no recovery path, such as re-rendering the form with the input kept and a fresh token.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "serveStatic serves the stylesheet with `Cache-Control: public, max-age=31536000, immutable` no matter what the `v` query value is (or whether there is one), so any request to the bare or stale-versioned URL is pinned for a year to whatever bytes the server held at that moment.",
+        "location": "Stylesheet and cache busting (\"for path /static/site.css it sets ... immutable ... (the query string is ignored)\")",
+        "category": "domain:go-http-server",
+        "external": false,
+        "evidence": "Spec: 'the query string is ignored', and the long-cache header is set on every 200 for /static/site.css. Cache busting only works if each URL maps to fixed content. Here `/static/site.css` with no `v`, or with an old `v`, also gets a one-year immutable response, so a client or intermediary that ever fetches the unversioned URL (a bookmark, an external reference, a hand-written link) keeps today's CSS until the cache expires. Answering a mismatched or missing `v` with a short cache or a redirect would keep B12's intent. The spec doesn't consider it.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "HTML responses get no Cache-Control at all, including the contact page that carries a per-client CSRF token in the body and a Set-Cookie header; the spec doesn't decide whether these pages may be stored by caches.",
+        "location": "Rendering and buffering (render sets only Content-Type and status); CSRF protection",
+        "category": "domain:go-http-server",
+        "external": true,
+        "evidence": "render 'sets Content-Type: text/html; charset=utf-8, writes the status, and copies the buffer'. No Cache-Control is specified for pages. RFC 9111 \u00a74.2.2 (https://www.rfc-editor.org/rfc/rfc9111#section-4.2.2) lets caches assign heuristic freshness to responses with no explicit expiry when the status is heuristically cacheable, and 200 is. Speculative part: practical heuristic caching usually depends on Last-Modified, which these responses lack, so real-world exposure is uncertain. The defensible part is that the design leaves cacheability of a token-bearing page unstated where `Cache-Control: no-store` (or `private`) would settle it.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The test plan needs 'a test-only route that panics, mounted on the same middleware chain', but the spec makes Server immutable after construction, hides the route table, and builds the chain only in Server.Handler(), with no seam for adding a route. So the test either builds its own copy of the chain (and then doesn't check the real order the spec calls 'the contract') or needs a hook the spec doesn't define.",
+        "location": "Key decisions (\"Tests live in package site so they can mount a deliberately panicking route on the same middleware chain\"); Testing; site.Server (\"Hides: ... the route patterns, and the middleware order\"; \"immutable after construction\"); Middleware (\"the order there is the contract\")",
+        "category": "domain:go-http-server",
+        "external": false,
+        "evidence": "Package-internal tests can reach unexported fields, but the spec names no unexported mux field, no option to register extra routes, and no function that wraps an arbitrary handler in the production chain. If Handler() builds the mux and chain together, a test can't add a route to that mux without changing production code. If the test calls accessLog(securityHeaders(recoverPanics(panicky))) itself, a later reordering in Server.Handler() (for example recovery outside the access log, which makes the log show 200 for a panic, or outside securityHeaders) would not be caught by the B15/B19 test.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Passing the statusRecorder-wrapped writer to http.MaxBytesReader defeats MaxBytesReader's connection-close signal, because net/http detects it through an unexported-method interface assertion that a wrapper can't satisfy. After the 400 for an oversized body, the server doesn't mark the connection for close and instead drains up to 256 KiB of the leftover body before deciding.",
+        "location": "Contact form validation (\"The request body is capped with http.MaxBytesReader at 64 KiB\"); statusRecorder (a ResponseWriter wrapper used by accessLog and recoverPanics)",
+        "category": "domain:go-http-server",
+        "external": true,
+        "evidence": "Go source https://go.dev/src/net/http/request.go maxBytesReader.Read: `type requestTooLarger interface { requestTooLarge() }; if res, ok := l.w.(requestTooLarger); ok { res.requestTooLarge() }`. In https://go.dev/src/net/http/server.go, `func (w *response) requestTooLarge() { w.closeAfterReply = true; w.requestBodyLimitHit = true; if !w.wroteHeader { w.Header().Set(\"Connection\", \"close\") } }`. The method is unexported, so the spec's statusRecorder can't forward it. Without it, finishRequest falls back to draining up to `maxPostHandlerReadBytes = 256 \u003c\u003c 10` and closing only if more remains. Impact is bounded (an extra read of up to 256 KiB per oversized request, no Connection: close on the 400), but the spec's 'statusRecorder hides only WriteHeader/Write interception' overlooks this coupling and has no Unwrap method or other workaround.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The spec specifies no graceful shutdown: on SIGINT/SIGTERM the process exits at once, cutting off in-flight requests, including a POST /contact between its Append and the 303.",
+        "location": "Configuration and startup (main serves srv.Handler(); nothing about signals or http.Server.Shutdown)",
+        "category": "domain:go-http-server",
+        "external": true,
+        "evidence": "Go's default behaviour for SIGINT/SIGTERM with no signal.Notify is to exit the program (https://pkg.go.dev/os/signal#hdr-Default_behavior_of_signals_in_Go_programs). The spec describes startup only. The torn-line repair in Contact persistence covers a crash mid-Write but not a client that has its record stored and then sees a dropped connection instead of the 303, and may submit again. http.Server.Shutdown with signal.NotifyContext is stdlib-only and isn't mentioned or rejected.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec doesn't say how main handles ListenAndServe's return value (for example the port already in use), even though it requires main to 'exit non-zero rather than serving a half-broken site' for startup failures.",
+        "location": "Configuration and startup",
+        "category": "domain:go-http-server",
+        "external": false,
+        "evidence": "Spec: 'site.New ... returns an error on malformed event files or templates, so main exits non-zero'; site.Server Errors: 'nothing else crosses to main'. A failed bind (`listen tcp :8080: bind: address already in use`) is returned by http.Server.ListenAndServe, not by site.New, and the spec gives no rule for logging it and exiting non-zero, or for treating http.ErrServerClosed as a clean exit if shutdown is ever added. B18 ('Running go run ./cmd/harbor -addr :8080 serves all pages') depends on that path.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 127,
+  "Instance": "Roast#1/RoastExtraScouts[domain:go-http-server]"
+}

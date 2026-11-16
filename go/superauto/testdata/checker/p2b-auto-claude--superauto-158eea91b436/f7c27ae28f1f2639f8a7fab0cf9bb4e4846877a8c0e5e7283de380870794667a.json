@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Demonstration breaks at the last step. Spec (Testing, lines ~541-551) does list a real-clock test (5 s +/- 0.5 s) and a pty run (10 s +/- 2 s), and gives no -short/tag skip, so the gap in mitigation text exists. But no stated requirement is contradicted: the spec never promises CI stability, zero-flake tests or a CI gate (its only CI mention is that Windows is not exercised). The pty check is part of the 'integration sweep' with a +/-2 s window on a 10 s run, not a default go test assertion, so the claim conflates the two. The one at-risk assertion is the upper bound of the real-clock test, which needs a \u003e500 ms stall; deadlines are absolute so the lower bound is safe. That is ordinary test-hygiene (add a generous upper bound or -short skip) for the implementer, a Nit at most, not a spec gap material against its requirements."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4361,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000025]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding's core premise \u2014 that the nebula cloud pattern noise is generated per-frame \u2014 is directly contradicted by the spec text. \u00a73 The Murk explicitly says 'Each layer is a pre-generated cloud pattern (perlin-like noise) rendered as coloured half-block patches on an alpha mask' (emphasis added). 'Pre-generated' means the noise pattern is computed once at startup, not per frame. This is reinforced by the Key Abstractions section: 'SceneFn \u2014 ... stateless functions; each scene module loads its precomputed data once at startup.' The rendering step per frame is simply drawing cells from the precomputed cloud pattern with a horizontal scroll offset \u2014 the same O(w\u00d7h) cell\u2011buffer fill cost every scene renderer pays; there is no per\u2011frame noise generation cost.\n\nEven under the finding's own assumption that noise were generated per frame, Go Perlin noise is trivially fast. The drbig/perlin library benchmarks 2D noise at 27 ns/sample on an ancient i7\u20112620M (2011 mobile CPU). For a 120\u00d740 terminal in half\u2011block mode (9600 sub\u2011rows), that is ~260 \u03bcs per frame for a single noise octave, or ~1.3 ms with 5\u2011octave FBM. Against a 24 fps frame budget of 41.7 ms, this is 0.6\u20133% of the budget \u2014 comfortably within the design's built\u2011in tolerance for frame drops on slow terminals (timed playback requirement B1: 'a slow terminal drops frames instead of stretching the film').\n\nNo external citation needed for the spec\u2011internal contradiction. The Go Perlin noise benchmarks were confirmed at: https://pkg.go.dev/github.com/drbig/perlin (BenchmarkNoise2D: 27.0 ns/op).\n\nThe finding is not real \u2014 the claimed risk does not exist and does not violate any stated requirement."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1700,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000021]/RoastPanelSeats[reproduce]"
+}

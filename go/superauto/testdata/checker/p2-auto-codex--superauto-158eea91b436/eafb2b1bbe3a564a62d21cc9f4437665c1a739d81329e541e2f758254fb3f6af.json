@@ -1,0 +1,637 @@
+{
+  "State": "super-design/CoverageReview",
+  "Output": {
+    "requirements": [
+      {
+        "id": "R1",
+        "tasks": [
+          "lf3-eh7.10",
+          "lf3-eh7.11",
+          "lf3-eh7.12",
+          "lf3-eh7.13"
+        ]
+      },
+      {
+        "id": "R2",
+        "tasks": [
+          "lf3-eh7.10",
+          "lf3-eh7.13"
+        ]
+      },
+      {
+        "id": "R3",
+        "tasks": [
+          "lf3-eh7.2",
+          "lf3-eh7.3",
+          "lf3-eh7.4",
+          "lf3-eh7.5",
+          "lf3-eh7.6",
+          "lf3-eh7.7",
+          "lf3-eh7.8",
+          "lf3-eh7.11",
+          "lf3-eh7.13"
+        ]
+      },
+      {
+        "id": "R4",
+        "tasks": [
+          "lf3-eh7.8",
+          "lf3-eh7.13"
+        ]
+      },
+      {
+        "id": "R5",
+        "tasks": [
+          "lf3-eh7.1",
+          "lf3-eh7.3"
+        ]
+      },
+      {
+        "id": "R6",
+        "tasks": [
+          "lf3-eh7.3"
+        ]
+      },
+      {
+        "id": "R7",
+        "tasks": [
+          "lf3-eh7.3"
+        ]
+      },
+      {
+        "id": "R8",
+        "tasks": [
+          "lf3-eh7.1",
+          "lf3-eh7.2",
+          "lf3-eh7.4"
+        ]
+      },
+      {
+        "id": "R9",
+        "tasks": [
+          "lf3-eh7.2",
+          "lf3-eh7.4"
+        ]
+      },
+      {
+        "id": "R10",
+        "tasks": [
+          "lf3-eh7.1",
+          "lf3-eh7.5"
+        ]
+      },
+      {
+        "id": "R11",
+        "tasks": [
+          "lf3-eh7.5"
+        ]
+      },
+      {
+        "id": "R12",
+        "tasks": [
+          "lf3-eh7.5"
+        ]
+      },
+      {
+        "id": "R13",
+        "tasks": [
+          "lf3-eh7.1",
+          "lf3-eh7.6"
+        ]
+      },
+      {
+        "id": "R14",
+        "tasks": [
+          "lf3-eh7.6"
+        ]
+      },
+      {
+        "id": "R15",
+        "tasks": [
+          "lf3-eh7.6"
+        ]
+      },
+      {
+        "id": "R16",
+        "tasks": [
+          "lf3-eh7.1",
+          "lf3-eh7.7",
+          "lf3-eh7.8"
+        ]
+      },
+      {
+        "id": "R17",
+        "tasks": [
+          "lf3-eh7.8"
+        ]
+      },
+      {
+        "id": "R18",
+        "tasks": [
+          "lf3-eh7.1",
+          "lf3-eh7.8",
+          "lf3-eh7.9",
+          "lf3-eh7.10",
+          "lf3-eh7.13"
+        ]
+      },
+      {
+        "id": "R19",
+        "tasks": [
+          "lf3-eh7.8",
+          "lf3-eh7.10",
+          "lf3-eh7.12"
+        ]
+      },
+      {
+        "id": "R20",
+        "tasks": [
+          "lf3-eh7.8",
+          "lf3-eh7.10",
+          "lf3-eh7.12"
+        ]
+      },
+      {
+        "id": "R21",
+        "tasks": [
+          "lf3-eh7.3",
+          "lf3-eh7.4",
+          "lf3-eh7.5",
+          "lf3-eh7.6",
+          "lf3-eh7.7",
+          "lf3-eh7.9",
+          "lf3-eh7.10",
+          "lf3-eh7.12"
+        ]
+      },
+      {
+        "id": "R22",
+        "tasks": [
+          "lf3-eh7.10",
+          "lf3-eh7.12"
+        ]
+      },
+      {
+        "id": "R23",
+        "tasks": [
+          "lf3-eh7.8",
+          "lf3-eh7.11"
+        ]
+      },
+      {
+        "id": "R24",
+        "tasks": [
+          "lf3-eh7.11"
+        ]
+      },
+      {
+        "id": "R25",
+        "tasks": [
+          "lf3-eh7.1"
+        ]
+      },
+      {
+        "id": "R26",
+        "tasks": [
+          "lf3-eh7.3"
+        ]
+      },
+      {
+        "id": "R27",
+        "tasks": [
+          "lf3-eh7.2",
+          "lf3-eh7.3",
+          "lf3-eh7.4",
+          "lf3-eh7.5",
+          "lf3-eh7.6",
+          "lf3-eh7.7",
+          "lf3-eh7.13"
+        ]
+      },
+      {
+        "id": "R28",
+        "tasks": [
+          "lf3-eh7.10",
+          "lf3-eh7.13"
+        ]
+      },
+      {
+        "id": "R29",
+        "tasks": []
+      },
+      {
+        "id": "R30",
+        "tasks": [
+          "lf3-eh7.1"
+        ]
+      },
+      {
+        "id": "R31",
+        "tasks": [
+          "lf3-eh7.8"
+        ]
+      },
+      {
+        "id": "R32",
+        "tasks": [
+          "lf3-eh7.8"
+        ]
+      },
+      {
+        "id": "R33",
+        "tasks": [
+          "lf3-eh7.8",
+          "lf3-eh7.10"
+        ]
+      },
+      {
+        "id": "R34",
+        "tasks": [
+          "lf3-eh7.2",
+          "lf3-eh7.3",
+          "lf3-eh7.4",
+          "lf3-eh7.5",
+          "lf3-eh7.6",
+          "lf3-eh7.7"
+        ]
+      },
+      {
+        "id": "R35",
+        "tasks": [
+          "lf3-eh7.11"
+        ]
+      },
+      {
+        "id": "R36",
+        "tasks": [
+          "lf3-eh7.8",
+          "lf3-eh7.11"
+        ]
+      },
+      {
+        "id": "R37",
+        "tasks": [
+          "lf3-eh7.11"
+        ]
+      },
+      {
+        "id": "R38",
+        "tasks": [
+          "lf3-eh7.11",
+          "lf3-eh7.13"
+        ]
+      },
+      {
+        "id": "R39",
+        "tasks": [
+          "lf3-eh7.3"
+        ]
+      },
+      {
+        "id": "R40",
+        "tasks": [
+          "lf3-eh7.3"
+        ]
+      },
+      {
+        "id": "R41",
+        "tasks": [
+          "lf3-eh7.3"
+        ]
+      },
+      {
+        "id": "R42",
+        "tasks": [
+          "lf3-eh7.3"
+        ]
+      },
+      {
+        "id": "R43",
+        "tasks": [
+          "lf3-eh7.4"
+        ]
+      },
+      {
+        "id": "R44",
+        "tasks": [
+          "lf3-eh7.5"
+        ]
+      },
+      {
+        "id": "R45",
+        "tasks": [
+          "lf3-eh7.5"
+        ]
+      },
+      {
+        "id": "R46",
+        "tasks": [
+          "lf3-eh7.6"
+        ]
+      },
+      {
+        "id": "R47",
+        "tasks": [
+          "lf3-eh7.7"
+        ]
+      },
+      {
+        "id": "R48",
+        "tasks": [
+          "lf3-eh7.2"
+        ]
+      },
+      {
+        "id": "R49",
+        "tasks": [
+          "lf3-eh7.5",
+          "lf3-eh7.6"
+        ]
+      },
+      {
+        "id": "R50",
+        "tasks": [
+          "lf3-eh7.1",
+          "lf3-eh7.2",
+          "lf3-eh7.3",
+          "lf3-eh7.4",
+          "lf3-eh7.5",
+          "lf3-eh7.6",
+          "lf3-eh7.7"
+        ]
+      },
+      {
+        "id": "R51",
+        "tasks": [
+          "lf3-eh7.1",
+          "lf3-eh7.2",
+          "lf3-eh7.3",
+          "lf3-eh7.4",
+          "lf3-eh7.5",
+          "lf3-eh7.6",
+          "lf3-eh7.7",
+          "lf3-eh7.13"
+        ]
+      },
+      {
+        "id": "R52",
+        "tasks": [
+          "lf3-eh7.1",
+          "lf3-eh7.9"
+        ]
+      },
+      {
+        "id": "R53",
+        "tasks": [
+          "lf3-eh7.1",
+          "lf3-eh7.8"
+        ]
+      },
+      {
+        "id": "R54",
+        "tasks": [
+          "lf3-eh7.10"
+        ]
+      },
+      {
+        "id": "R55",
+        "tasks": [
+          "lf3-eh7.9"
+        ]
+      },
+      {
+        "id": "R56",
+        "tasks": [
+          "lf3-eh7.9"
+        ]
+      },
+      {
+        "id": "R57",
+        "tasks": [
+          "lf3-eh7.9"
+        ]
+      },
+      {
+        "id": "R58",
+        "tasks": [
+          "lf3-eh7.1",
+          "lf3-eh7.9",
+          "lf3-eh7.10",
+          "lf3-eh7.12"
+        ]
+      },
+      {
+        "id": "R59",
+        "tasks": [
+          "lf3-eh7.10",
+          "lf3-eh7.11"
+        ]
+      },
+      {
+        "id": "R60",
+        "tasks": [
+          "lf3-eh7.10"
+        ]
+      },
+      {
+        "id": "R61",
+        "tasks": [
+          "lf3-eh7.10"
+        ]
+      },
+      {
+        "id": "R62",
+        "tasks": [
+          "lf3-eh7.8",
+          "lf3-eh7.10",
+          "lf3-eh7.11"
+        ]
+      },
+      {
+        "id": "R63",
+        "tasks": [
+          "lf3-eh7.10"
+        ]
+      },
+      {
+        "id": "R64",
+        "tasks": [
+          "lf3-eh7.10"
+        ]
+      },
+      {
+        "id": "R65",
+        "tasks": [
+          "lf3-eh7.8",
+          "lf3-eh7.10",
+          "lf3-eh7.11"
+        ]
+      },
+      {
+        "id": "R66",
+        "tasks": [
+          "lf3-eh7.1",
+          "lf3-eh7.8",
+          "lf3-eh7.9",
+          "lf3-eh7.10",
+          "lf3-eh7.11"
+        ]
+      },
+      {
+        "id": "R67",
+        "tasks": [
+          "lf3-eh7.1",
+          "lf3-eh7.2",
+          "lf3-eh7.3",
+          "lf3-eh7.4",
+          "lf3-eh7.5",
+          "lf3-eh7.6",
+          "lf3-eh7.7"
+        ]
+      },
+      {
+        "id": "R68",
+        "tasks": [
+          "lf3-eh7.1",
+          "lf3-eh7.10"
+        ]
+      },
+      {
+        "id": "R69",
+        "tasks": [
+          "lf3-eh7.1",
+          "lf3-eh7.8",
+          "lf3-eh7.9",
+          "lf3-eh7.10"
+        ]
+      },
+      {
+        "id": "R70",
+        "tasks": [
+          "lf3-eh7.13"
+        ]
+      },
+      {
+        "id": "R71",
+        "tasks": [
+          "lf3-eh7.8"
+        ]
+      },
+      {
+        "id": "R72",
+        "tasks": [
+          "lf3-eh7.3",
+          "lf3-eh7.4",
+          "lf3-eh7.5",
+          "lf3-eh7.6",
+          "lf3-eh7.7",
+          "lf3-eh7.13"
+        ]
+      },
+      {
+        "id": "R73",
+        "tasks": [
+          "lf3-eh7.1",
+          "lf3-eh7.5",
+          "lf3-eh7.6",
+          "lf3-eh7.8",
+          "lf3-eh7.9",
+          "lf3-eh7.13"
+        ]
+      },
+      {
+        "id": "R74",
+        "tasks": [
+          "lf3-eh7.3",
+          "lf3-eh7.6",
+          "lf3-eh7.9",
+          "lf3-eh7.10",
+          "lf3-eh7.12",
+          "lf3-eh7.13"
+        ]
+      },
+      {
+        "id": "R75",
+        "tasks": [
+          "lf3-eh7.8",
+          "lf3-eh7.9",
+          "lf3-eh7.10"
+        ]
+      },
+      {
+        "id": "R76",
+        "tasks": [
+          "lf3-eh7.10",
+          "lf3-eh7.12",
+          "lf3-eh7.13"
+        ]
+      },
+      {
+        "id": "R77",
+        "tasks": [
+          "lf3-eh7.12",
+          "lf3-eh7.13"
+        ]
+      },
+      {
+        "id": "R78",
+        "tasks": []
+      },
+      {
+        "id": "R79",
+        "tasks": [
+          "lf3-eh7.3",
+          "lf3-eh7.4",
+          "lf3-eh7.5",
+          "lf3-eh7.6",
+          "lf3-eh7.13"
+        ]
+      },
+      {
+        "id": "R80",
+        "tasks": [
+          "lf3-eh7.11",
+          "lf3-eh7.12",
+          "lf3-eh7.13"
+        ]
+      },
+      {
+        "id": "R81",
+        "tasks": [
+          "lf3-eh7.11"
+        ]
+      },
+      {
+        "id": "R82",
+        "tasks": [
+          "lf3-eh7.13"
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "type": "GAP",
+        "subject": "R78",
+        "evidence": "R78 requires an observed uninterrupted 300-plus-or-minus-5-second run, explicitly not inferred solely from fake-clock tests. The only integration criterion in lf3-eh7.13 says to document full timing \"when terminal access is available, with fake fallback and explicit unavailable checks otherwise\". lf3-eh7.8 supplies fake-clock runs, and lf3-eh7.12 supplies only short playback. Every task can therefore close without the observed full run R78 requires.",
+        "proposedFix": "Add a full-duration runtime acceptance leaf under lf3-eh7, dependent on lf3-eh7.13, requiring retained first-frame-to-exit evidence from one uninterrupted real-terminal or PTY run. If execution is unavailable, keep that acceptance blocked rather than treating fake-clock evidence as completion."
+      },
+      {
+        "type": "GAP",
+        "subject": "R29",
+        "evidence": "R29 requires the silent runtime to be self-contained, with no network, asset downloads, audio engine, external player, fonts, or GUI. lf3-eh7.2 only says its spacecraft primitive frames use no external assets. lf3-eh7.13 excludes external programs for tests, not for production playback; the direct dependency limit in lf3-eh7.10/.13 does not prevent standard-library network or subprocess dependencies. No task acceptance verifies the complete runtime operates with only the built executable.",
+        "proposedFix": "Add a self-contained runtime acceptance leaf under lf3-eh7, after executable and scene integration, verifying the compiled executable plays without repository assets, downloads, external programs, audio/font/GUI setup or network access, and that the runtime remains silent."
+      },
+      {
+        "type": "GAP",
+        "subject": "B12",
+        "evidence": "The human requires working without color on \"a dumb terminal\" and records no scope changes. R22 narrows this to \"supported cursor-addressable terminals\", and lf3-eh7.11 documents a \"minimal-VT monochrome TERM=dumb interpretation\". lf3-eh7.9 requires cursor-addressed ANSI row-diff presentation; lf3-eh7.12 tests the TERM environment spelling or profile, not a terminal lacking VT cursor addressing. Those tasks can all pass while the requested dumb terminal displays cursor-control bytes instead of a watchable film. Documentation of the new prerequisite does not provide the missing production path.",
+        "proposedFix": "Add a dumb-terminal compatibility leaf under lf3-eh7 with a defined production presentation path and acceptance against the promised terminal capabilities, or obtain and record an explicit human scope change limiting dumb-terminal support to monochrome VT-capable terminals."
+      }
+    ],
+    "needsSpec": [],
+    "notes": "Independently decomposed the root goal into original animated content, a five-minute monotonic timeline, seeking, cross-platform terminal output, size adaptation, and restoration on completion/quit. Canonical requirements cover these outcomes, so no R-new is needed. All 82 canonical requirements mapped or reported as gaps. No orphan or unowned named exchange found; lf3-eh7.1 owns the shared contracts, and the final sweep joins runtime and scene work. No precomputed graph findings repeated. Recovered only this unit's exact issued prompt from journal hand-out seq 118 under supervisor-authorized truncation recovery; no other unit's prompt, tracker, or spec was consulted."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 123,
+  "Instance": "Design#1"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The omissions are literally real (spec lines ~336-346, 358-360, 394-404): zNear and speed are not given; 'slow speed-up' has no function; Murk A and omega are unspecified; the beam wedge width, angle range and period are unspecified; the credits speed is unspecified; the hunters' motion from 44 s to 50 s is unspecified. But the demonstration does not reach a stated requirement. The requirements (B5, B7, B8, B14) specify beats and time windows, not numeric tuning, and every scene's start and end is pinned by the timeline table and the 'Close' schedule. B14 permits golden frames but does not require goldens to be derivable from the spec; goldens are generated from the implementation, and the spec's determinism contract (closed-form functions of tau, fixed seed) is intact whichever constants are chosen. Any value the implementer picks yields a compliant film: stars stream outward, the Kettle flies by, the beam sweeps, and the credits roll within the 10-38 s window. Nothing here contradicts the 5:00 runtime, 80x24 support, or seek/resize determinism. These are ordinary implementation tunables, with only a minor ambiguity in credits end-of-roll timing and the 44-50 s hunter path. At most a Nit; not a completed failure story, so REJECT."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4242,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000016]/RoastPanelSeats[reproduce]"
+}

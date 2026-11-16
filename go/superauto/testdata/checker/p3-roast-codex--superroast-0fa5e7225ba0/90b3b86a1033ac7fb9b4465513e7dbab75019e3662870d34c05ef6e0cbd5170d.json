@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The Go 1.22 API premise is verified at https://pkg.go.dev/crypto/rand@go1.22.0#Read: \"On return, n == len(b) if and only if err == nil.\" The documentation explicitly uses io.ReadFull and demonstrates checking err before using the bytes. The complete spec, searched for CSRF, token, random, entropy, mint, failure and error equivalents, specifies minting 32 random bytes then emitting the cookie and hidden field (CSRF protection, lines 312\u2013318), but no entropy-failure branch. The contact package Errors contract (line 406) covers validation, yes/no verification, append errors and form parsing, while Testing covers missing/mismatched tokens but no mint failure. Recovery handles panics, but the spec never says a mint error panics or is returned. This leaves an actual security dependency failure without a defined fail-closed outcome under B16; specify that failed minting yields a logged site 500 before publishing a token, and test that branch. The finding is a missing contract, not proof the eventual implementation necessarily ignores errors."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 511,
+  "Instance": "Roast#1/RoastJudges[f000000011]/RoastPanelSeats[ground]"
+}

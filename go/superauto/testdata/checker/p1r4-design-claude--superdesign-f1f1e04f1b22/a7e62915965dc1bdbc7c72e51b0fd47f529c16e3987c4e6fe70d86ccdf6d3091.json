@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The demonstration does not complete against a stated requirement. Spec (Panic recovery, lines 250-259) does specify a fallback to http.Error when the error template fails, and render (lines 209-214) executes into a bytes.Buffer so template execution errors are returned and logged, not raised. To contradict B15 ('A panic in any handler yields the site's 500 page'), a second panic would have to occur inside renderError(500) rendering a fixed, static error page whose data the spec controls (CSSURL, status text). The spec names no mechanism by which that can panic, and the finding itself concedes html/template failures are returned errors and the probability is low. B15 is scoped to panics in handlers; a panic in the recovery path's own static render is a speculative double-fault the spec does not claim to survive, and nothing in the spec states a guarantee covering it. At most this is an implementation hardening nit (wrap the 500 render in a nested recover), not a gap against the spec's contract."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1341,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000027]/RoastPanelSeats[reproduce]"
+}

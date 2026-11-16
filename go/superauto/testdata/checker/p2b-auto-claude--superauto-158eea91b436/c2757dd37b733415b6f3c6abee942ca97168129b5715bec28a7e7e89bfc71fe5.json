@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Mechanics are accurate (main.go:156-163 reads one signal then exits; Notify suppresses default disposition; player.Run checks quit only between frames and in SleepUntil). But the refutation lands on (c)/(d). The spec (design doc lines 457-459, 110, 137, 513-524) defines signals as a cooperative quit whose purpose is to restore the terminal and map exit codes 130/143/129; it never promises termination while the tty write is blocked, and no stalled-pty/wedged-terminal scenario is in scope. The trigger needs the pty consumer to stall while the process is alive, a fault condition the finding itself calls speculative; real disconnects (sshd closing the pty) deliver SIGHUP and make the write return EIO, and Ctrl-C in raw mode is a key event, not a signal. A second-signal os.Exit escalation could not restore the terminal anyway, since restore writes to the same blocked tty, so it would trade the spec's restore guarantee for an edge case. Impact is a stuck short-lived interactive CLI (max 5 min), killable with SIGKILL. At most a hardening suggestion (signal.Stop after first signal), not a gap against stated requirements. Not external-fact dependent for the verdict."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3175,
+  "Instance": "RoastCode#1/RoastJudges[f000000002]/RoastPanelRefute[refute]"
+}

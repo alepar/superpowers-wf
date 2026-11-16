@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Verified at head dba8af5. main.go end-of-film path: player.Run returns, sess.Restore(), then non-blocking select on quit.Done() with default return 0. internal/screen/session.go events() recovery: stack := debug.Stack(); s.Restore(); s.quit.Request(Reason{ReasonPanic,...}). Restore is restoreOnce.Do(s.scr.Fini), so both callers share one Once; whichever loses blocks until Fini returns and both are released together. Interleaving: event goroutine panics (or is mid-panic) while main reaches the final Restore; both wait on/return from the Once; main immediately runs the select, sees Done still open (Request not yet called, and Quit.Request does not synchronize with main), returns 0; os.Exit(0) then drops the goroutine's Request, so exitFor never prints the panic value/stack. This contradicts design.md line 471 (forwarded panic 'prints the value and stack and exits non-zero'). The ordering defect is real in the code. Severity Nit: the window is only the instant around the final Fini at end of film, and a panic in PollEvent/Sync at that moment is speculative; the in-film panic path works. Not pre-existing (the code is new in this change; base has no such files). Cheap fix: have events() call Request before Restore is not possible (trace must print on sane terminal), so instead main could wait for the event goroutine to exit (done channel closed by events() after recovery) before the select."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 2963,
+  "Instance": "RoastCode#1/RoastJudges[f000000005]/RoastPanelSeats[reproduce]"
+}

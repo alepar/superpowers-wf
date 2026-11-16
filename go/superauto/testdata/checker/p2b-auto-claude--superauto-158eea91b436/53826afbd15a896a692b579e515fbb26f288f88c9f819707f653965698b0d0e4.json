@@ -1,0 +1,10 @@
+{
+  "State": "super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "testing",
+    "findings": []
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 7513,
+  "Instance": "RoastCode#3/RoastExtraScouts[testing]"
+}

@@ -1,0 +1,123 @@
+{
+  "State": "super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "simplicity-design",
+    "findings": [
+      {
+        "claim": "parseSeek hand-rolls a three-pass rune scanner and manual digit accumulation where strings.Cut plus strconv.Atoi and two length checks would express the same m:ss/mm:ss grammar in far fewer, more obvious lines.",
+        "location": "main.go:51",
+        "category": "simplicity-design",
+        "external": false,
+        "evidence": "main.go:55-79 loops over s once to find ':', a second time to validate every non-colon rune is a digit, a third time to accumulate minutes (`m = m*10 + int(r-'0')`), then decodes seconds by byte arithmetic `int(s[i+1]-'0')*10 + int(s[i+2]-'0')`. The same rules (1-2 minute digits, exactly 2 second digits, sec\u003c=59, d\u003cDuration) fit `mm, ss, ok := strings.Cut(s, \":\")` + `len(mm) in 1..2 \u0026\u0026 len(ss)==2` + strconv.Atoi on each (with a digits-only check to reject '+'/'-'). The stdlib is already imported for fmt/flag; nothing in the requirement calls for a bespoke parser.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "run takes stdout as a statter and then type-asserts it back to io.Writer, silently falling back to the global os.Stdout, so the --duration output path bypasses the injected parameter whenever a test passes a non-writer.",
+        "location": "main.go:141",
+        "category": "simplicity-design",
+        "external": false,
+        "evidence": "main.go:116 `func run(args []string, stdin, stdout statter, errw io.Writer)`; main.go:142-145 `out, ok := stdout.(io.Writer); if !ok { out = os.Stdout }`. The parameter type serves the terminal check only, so the writer role is recovered by a runtime assertion with a hidden global fallback. Tests use `fakeFile` (main_panic_test.go / main_test.go) which only implements Stat, so in tests --duration would write to the real process stdout rather than a captured buffer. A parameter type combining Stat and Write (or a separate io.Writer argument, as errw already is) removes the assertion and the global.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "The recover-and-repanic deferred function in run is redundant: the separately deferred sess.Restore already runs during panic unwinding, so the recover block only calls an idempotent no-op and re-panics.",
+        "location": "main.go:170",
+        "category": "simplicity-design",
+        "external": false,
+        "evidence": "main.go:170-176: `defer func() { if r := recover(); r != nil { sess.Restore(); panic(r) } }()` followed by `defer sess.Restore()`. Go runs deferred calls during panicking in LIFO order, so `sess.Restore()` (registered second) executes first on any panic; the recover block then calls Restore again (Session.Restore is guarded by sync.Once, session.go:69-71, so it does nothing) and re-panics the same value, also losing the original panic's stack in the re-panic. Deleting the recover block leaves behavior identical (terminal restored, process panics). main_test.go:108 TestRunPanicRestoresAndRepanics would still pass under plain `defer sess.Restore()`.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "player.Run returns an End value (EndFilm/EndQuit) that production code never reads; main re-derives the same fact by polling quit.Done(), so the End type is API surface carried only for tests.",
+        "location": "internal/player/run.go:21",
+        "category": "simplicity-design",
+        "external": false,
+        "evidence": "run.go:21-29 defines `type End int` with EndFilm/EndQuit; run.go:40-41 returns End. main.go:181 discards it: `player.Run(player.NewRealClock(), sess, film.Render, film.Duration, seek, quit.Done())` and then main.go:184-189 does `select { case \u003c-quit.Done(): return exitFor(quit.Reason()); default: return 0 }`. Grep shows EndFilm/EndQuit referenced only in run.go, run_test.go and main_panic_test.go. Either main should use the return value or Run need not return one; currently two mechanisms report the same outcome.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "Test-only fakes are exported from production packages: screen.Simulated (with a panicking Sync), NewSimulated, InjectResize and FiniCount ship in internal/screen, and player.FakeClock with Advance ships in internal/player.",
+        "location": "internal/screen/simulated.go:12",
+        "category": "simplicity-design",
+        "external": false,
+        "evidence": "simulated.go:9-11 states 'Production code never uses it'; grep shows NewSimulated/InjectResize/FiniCount referenced only from main_panic_test.go. clock.go:56-84 FakeClock/Advance are referenced only from run_test.go and main_panic_test.go. These widen the public surface of production packages with a screen whose Sync deliberately panics. A small test-support package (e.g. internal/screen/screentest, internal/player/playertest) would keep production APIs to what main uses.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "screen.Quit pays for zero-value usability with a lazy init() guarded by a mutex in addition to sync.Once, called on every Request and Done, where a NewQuit constructor (or a channel created at declaration) would need neither init nor its locking.",
+        "location": "internal/screen/quit.go:38",
+        "category": "simplicity-design",
+        "external": false,
+        "evidence": "quit.go:38-44 `func (q *Quit) init() { q.mu.Lock(); if q.done == nil { q.done = make(chan struct{}) }; q.mu.Unlock() }` is invoked from both Request (quit.go:47) and Done (quit.go:59). All production construction is the single `quit := \u0026screen.Quit{}` in main.go:155; there is no requirement for the zero value to be usable beyond that one site and tests. The design is two sync primitives (Once + Mutex) for a close-once channel plus one stored value.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "crawlmath.go exports a dozen single-letter and generic package-level functions (Z, D, K, B, Speed, Scroll, NearBand, ZFar, CrawlRows...) from internal/film although every caller is in package film; Speed has no caller at all and NearBand, Z, D, K, Scroll and ZFar are used only by tests or each other.",
+        "location": "internal/film/crawlmath.go:84",
+        "category": "simplicity-design",
+        "external": false,
+        "evidence": "Grep: `Speed(` matches only its own definition (crawlmath.go:84-88); the test hits for 'Speed' are test names TestStarfieldSpeedsUp/TestCloseCreditsVisibleAndConstantSpeed. NearBand appears only in crawl_test.go. Z/D/K/ZFar/Scroll are called from crawlmath.go itself and crawl_test.go (same package, so export is unnecessary for testing). Exported names like `B` and `K` in package film are the film package's public API and collide conceptually with scene-level concepts (e.g. fade brightness elsewhere). The design doc (line 556) names them lowercase `z`, `d`, `k`, `b`; it also says 'exported', so the doc itself is inconsistent - but the requirement (pure functions tests can assert) is met equally by unexported names. Speed is dead code regardless.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "The near-miss timing decision in murk.go is stated three times: flashStart aliases shotStart, but jinkStart repeats the literal 27*time.Second, so moving the shot would desynchronize the dodge from the shot and flash.",
+        "location": "internal/film/murk.go:26",
+        "category": "simplicity-design",
+        "external": false,
+        "evidence": "murk.go:22 `shotStart = 27 * time.Second`, murk.go:24 `flashStart = shotStart`, murk.go:26 `jinkStart = 27 * time.Second`. shotRow (murk.go:130-133) samples kettlePos at shotStart 'before the jink', which is only correct while jinkStart \u003e= shotStart; the two constants are coupled by meaning but not by code. `jinkStart = shotStart` makes the dependency explicit.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "Ship and accent colors are duplicated as separate package-level vars across scene files: the Hollow Fleet violet {150,110,230} is defined twice (hunterTint, murkHunterInk) and then a third, different hunter color (red hunterInk) in lanternfall; amber {255,176,40} is both titleInk and amber; {255,214,140} is both kettleTint and closeCardInk.",
+        "location": "internal/film/murk.go:39",
+        "category": "simplicity-design",
+        "external": false,
+        "evidence": "starfield.go:33-34 `// hunterTint is the cold violet of the Hollow Fleet.` `hunterTint = canvas.RGB{R: 150, G: 110, B: 230, Set: true}`; murk.go:39 `murkHunterInk = canvas.RGB{R: 150, G: 110, B: 230, Set: true}`; lanternfall.go:42 `hunterInk = canvas.RGB{R: 190, G: 90, B: 90, Set: true}`. crawl.go:34 `titleInk = {255,176,40}` vs lanternfall.go:37 `amber = {255,176,40}`; starfield.go:37 `kettleTint = {255,214,140}` vs close.go:30 `closeCardInk = {255,214,140}`. All live in the same package, so the palette decision is copied rather than shared; changing the fleet's color requires finding every copy, and the lanternfall copy already diverges from the 'cold violet' comment (starfield_test.go:93 TestHunterTintIsColdViolet only guards the starfield copy).",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "Faded, centered single-line text is reimplemented inline in two scenes (close card and lanternfall caption) next to an existing canvas.CenterText, duplicating the centering arithmetic and iterating a string with its byte index as the column offset.",
+        "location": "internal/film/lanternfall.go:266",
+        "category": "simplicity-design",
+        "external": false,
+        "evidence": "lanternfall.go:268-271 `x := (w - len([]rune(lfCaption))) / 2; for i, ch := range lfCaption { putFaded(c, x+i, h-3, ch, captionFG, b) }` and close.go:58-61 `x := (c.W - len([]rune(closeCardText))) / 2; for i, ch := range closeCardText { putFaded(c, x+i, y, ch, closeCardInk, b) }`. canvas.CenterText (canvas.go:75-78) already does the centering; a `centerFaded(c, y, s, col, b)` helper in helpers.go (or CenterText with the scaled color plus a visible() guard) removes both copies. `range` over a string yields byte offsets, so `x+i` is only correct because both strings are ASCII today.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "Murk's clearBox, the per-row caption clearing loop and the full-frame flash write canvas cells directly or via repeated Put calls from scene code, although the canvas doc says new drawing primitives belong in canvas.",
+        "location": "internal/film/murk.go:143",
+        "category": "simplicity-design",
+        "external": false,
+        "evidence": "canvas.go:28-29: 'New drawing primitives belong here.' murk.go:143-149 clearBox is a generic rectangle-clear primitive living in a scene file. murk.go:181-183 calls it once per caption row: `for y := c.H - captionRows; y \u003c c.H; y++ { clearBox(c, 0, y, c.W, 1) }`, which is just `clearBox(c, 0, c.H-captionRows, c.W, captionRows)`. murk.go:190-194 the flash loops `for i := range c.Cells { c.Cells[i].BG = flashBG; c.Cells[i].FG = flashFG }`, reaching into Canvas.Cells instead of using Fill (which exists for BG) or a canvas primitive.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "lanternfall.go uses the legacy math/rand (rand.NewSource) and a private splitmix-style mix hash, while starfield uses math/rand/v2 PCG and noise.go has its own hash2, giving the film package three different deterministic-randomness mechanisms and contradicting the design's stated v2 PCG choice.",
+        "location": "internal/film/lanternfall.go:188",
+        "category": "simplicity-design",
+        "external": false,
+        "evidence": "lanternfall.go:5 `\"math/rand\"`, lanternfall.go:188 `rng := rand.New(rand.NewSource(0x1a47))` (re-created every frame); lanternfall.go:160-167 `func mix(a, b uint64) uint64` (splitmix64 finalizer); starfield.go:5,49 `math/rand/v2` `rand.New(rand.NewPCG(...))`; noise.go:10-18 `hash2` (uint32 integer hash). The design doc (line 334) specifies `math/rand/v2` PCG with constant seeds. Golden stability for the lanternfall stars now also depends on math/rand v1's Source algorithm. One seeded generator and one hash would cover all three uses.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "drawLanternfall calls beamCenter twice for the on-check and then, via p.inBeam, recomputes beamCenter and beamHalfWidth for every one of the w*h cells (and again for every star), although both depend only on local time.",
+        "location": "internal/film/lanternfall.go:177",
+        "category": "simplicity-design",
+        "external": false,
+        "evidence": "lanternfall.go:177-178 `if _, on := beamCenter(local); on { center, _ := beamCenter(local)`; inBeam (lanternfall.go:138-157) begins `center, on := beamCenter(local)` and ends `math.Abs(d) \u003c= beamHalfWidth(local)`, and is called inside the `for y ... for x` loop (lanternfall.go:180-182) and per star (lanternfall.go:194). `center, ok := beamCenter(local)` once with a half-width passed into an inBeam(x, y, center, half) would match the structure murk/starfield use. Cost is modest at 24 fps on terminal sizes, so this is primarily a clarity issue: the per-cell predicate hides a per-frame computation.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "drawLanternfall is a ~100-line function that inlines the docking path, spark generation, two-hunter choreography and caption with unnamed magic values, unlike starfield and murk which name their tuning constants and extract position helpers that tests can call directly.",
+        "location": "internal/film/lanternfall.go:248",
+        "category": "simplicity-design",
+        "external": false,
+        "evidence": "lanternfall.go:248-262 hard-codes rows `[]float64{0.30, 0.68}`, `lag := time.Duration(i) * 1500 * time.Millisecond`, `holdX := int(float64(w)*0.78) - hw/2 + i*3`, slide time `4*time.Second`; docking at lanternfall.go:218-227 inlines `startY := dockY+h/4` and a `3*math.Sin` hop; caption fade `1500*time.Millisecond` at lanternfall.go:267. By contrast murk.go exposes kettlePos/hunterPos/jinkOffset and starfield.go exposes shipX/shipActive with named constants. Consequently lanternfall_test.go tests such as TestHuntersAppearTurnAndLeave and TestKettleDocksAtTwentyFiveSeconds must render whole frames and scan glyphs to infer positions rather than asserting on a position function.",
+        "kind": "ISSUE"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 2690,
+  "Instance": "RoastCode#1/RoastCoreScouts[simplicity-design]"
+}

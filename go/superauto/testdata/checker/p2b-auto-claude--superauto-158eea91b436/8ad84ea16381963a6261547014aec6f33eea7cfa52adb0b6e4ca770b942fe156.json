@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Arithmetic premises hold: at 80x24 v=19/12, line 15 reaches the bottom at s=15 (local ~9.5 s) and leaves the near band 12 s later (~21.5 s); the crawl is derived to run to 42 s, so ~20 s have no line in the z\u003c=2 band. But this is not material against the spec's requirements. B4 requires text that scrolls and recedes in perspective toward a vanishing point (lines narrow and fade); the spec's 'Far cutoff, derived' deliberately makes the last line recede through rows 2\u003cz\u003czFar (~3.7-4.0) until 42 s, with fading text still drawn, which is the requested recede effect, not a defect. The spec states the reading contract (each line gets Tread=12 s in the near band, tested), and states the far rows are texture 'the expected look'. No requirement promises a readable line at all times, and the rejected fixed-zFar=6 alternative was rejected because it gave each line only ~10 s of reading, i.e. it violated the per-line reading budget, which the chosen design satisfies. The phrase 'exactly that reason' overstates the inconsistency; at most a nit-level wording gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4495,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000028]/RoastPanelSeats[ground]"
+}

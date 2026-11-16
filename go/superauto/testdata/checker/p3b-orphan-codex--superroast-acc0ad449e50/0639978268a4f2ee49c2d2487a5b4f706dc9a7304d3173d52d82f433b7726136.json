@@ -1,0 +1,14 @@
+{
+  "State": "super-roast/RoastTriage",
+  "Output": {
+    "lanes": [],
+    "domains": [
+      "terminal-ui-rendering",
+      "unicode-text",
+      "realtime-graphics"
+    ]
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 39,
+  "Instance": "Roast#1"
+}

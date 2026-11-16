@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The complete spec provides no explicit accepted-media-type check in Contact form validation, CSRF protection, or the contact package contract. Concrete failure: (1) POST /contact with Content-Type: text/plain, 65,537 bytes, and no CSRF cookie/field follows the route specified in Routing. (2) Contact form validation wraps the body in MaxBytesReader(64 KiB), then invokes ParseForm. Official Go 1.22.12 documentation fetched at https://pkg.go.dev/net/http@go1.22.12#Request.ParseForm says for other content types \"the request Body is not read\"; it initializes an empty PostForm instead. The same fetched page at #MaxBytesReader says its limit error is \"for a Read beyond the limit\". Therefore the unread body cannot trigger that error and an ordinary text/plain body is not rejected by this parser. (3) With parsing successful, the CSRF protection section requires a missing cookie/field to produce 403. (4) This contradicts Testing, which explicitly requires an oversized body to return 400, and the Contact form validation/contact package Errors promise that oversized-body failures return 400 before CSRF. This is a response-contract gap, not a CSRF bypass or proof of unbounded allocation: the oversized unsupported-type body reaches the wrong rejection path. Explicitly defining and checking supported media types before CSRF closes this gap without requiring unsupported encodings to be parsed."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 460,
+  "Instance": "Roast#1/RoastJudges[f000000008]/RoastPanelSeats[reproduce]"
+}

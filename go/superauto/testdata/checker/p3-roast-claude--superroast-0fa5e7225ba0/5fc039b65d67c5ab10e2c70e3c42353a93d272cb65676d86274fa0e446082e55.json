@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The external fact is real, but the demonstration does not reach any requirement the spec states. Go docs (fetched https://raw.githubusercontent.com/golang/go/go1.22.0/src/net/http/server.go): \"ReadTimeout is the maximum duration for reading the entire request, including the body. A zero or negative value means there will be no timeout.\" \"IdleTimeout ... If IdleTimeout is zero, the value of ReadTimeout is used. If both are zero, there is no timeout.\" WriteTimeout: \"A zero or negative value means there will be no timeout.\" ReadHeaderTimeout: \"The connection's read deadline is reset after reading the headers and the Handler can decide what is considered too slow for the body.\" So with only ReadHeaderTimeout: 10s (spec Configuration and startup), body reads, response writes and idle keep-alives have no deadline. Where it breaks: (1) The spec states no availability, DoS-resilience or connection-lifetime requirement; the Goal (security headers, access logging, panic recovery, CSRF, passing go test) is not contradicted. (2) The spec made a deliberate timeout choice (ReadHeaderTimeout, which Go docs recommend over ReadTimeout), caps the body at 64 KiB, and Out of scope excludes rate limiting, HTTPS termination and deployment config. Demanding full slowloris resistance is an imagined stricter system. Adding ReadTimeout/WriteTimeout/IdleTimeout is a cheap hardening suggestion, not a gap against stated requirements."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 563,
+  "Instance": "Roast#1/RoastJudges[f000000008]/RoastPanelSeats[reproduce]"
+}

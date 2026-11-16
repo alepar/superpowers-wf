@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The demonstration breaks at its first and last steps. (1) The spec does acknowledge the mechanism: the crawl section says 'perspective spacing means far band rows skip plane lines, so occupancy is not continuous', and it adopts Mode 7 per-row inverse mapping ('floor(s(t) - d(y))') on purpose, noting that far rows 'skip characters and turn into texture, which is the expected look'. The finding's claim that the spec does not acknowledge it is wrong. Only the word 'blink' is absent, and that is the same acknowledged occupancy gap seen as a visual effect. (2) The arithmetic is plausible (gaps near 3 lines at the band top), but no stated requirement is contradicted. B4 requires text that 'scrolls upward and recedes in perspective ... lines narrow and fade'. Nothing promises smooth sub-row motion or that every line is visible on every frame. The only reading requirement is the explicit budget: each line stays in the near band for Tread-1 s and is on some near-band row for at least 5 s in total, tested by sampling at 0.1 s steps at 80x24 and 120x40. Lines are contiguous on the bottom rows where d gaps are about 1 line, and that is where the 5 s is met. The worked example (lines 3, 5, 6, 8 and 11 off-screen at one instant) only shows a single frame. Each of those lines is on screen at other times, which the budget test covers. (3) The 'jump' and 'stepped crawl' point (a whole-row step every 0.63 s at v=1.58 lines/s) is inherent to a character grid. The spec says there is no sub-cell text scaling and sub-row techniques are out of scope for a plain ASCII design. Declining half-block or interleaving glyphs is a design choice, not a gap. At most this is a taste or polish concern, with no contradiction of the spec's contract."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4611,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000031]/RoastPanelSeats[reproduce]"
+}

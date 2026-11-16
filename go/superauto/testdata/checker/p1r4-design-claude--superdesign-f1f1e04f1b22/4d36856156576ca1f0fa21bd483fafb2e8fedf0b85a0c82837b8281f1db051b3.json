@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal premise holds: the spec (Configuration and startup) sets only http.Server{ReadHeaderTimeout: 10s}; grep of the spec finds no ReadTimeout/WriteTimeout/IdleTimeout or shutdown handling, and Out of scope lists rate limiting but not connection timeouts. External premise grounded in net/http Server field docs (https://pkg.go.dev/net/http#Server; verified locally via `go doc net/http.Server`, go1.26.0): 'ReadTimeout ... maximum duration for reading the entire request, including the body. A zero or negative value means there will be no timeout.'; ReadHeaderTimeout 'The connection's read deadline is reset after reading the headers and the Handler can decide what is considered too slow for the body.'; 'WriteTimeout ... A zero or negative value means there will be no timeout.'; 'IdleTimeout ... If zero, the value of ReadTimeout is used. If negative, or if zero and ReadTimeout is zero or negative, there is no timeout.' So a trickled 64 KiB body (MaxBytesReader caps size, not time) and idle keep-alives are unbounded. Materiality is low: the spec is a small bookshop site for a one-binary go run demo, the stated requirements never mention timeouts, and the fix is a one-line addition (ReadTimeout/IdleTimeout). Real but Nit; the shutdown remark is not a requirement either."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1042,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000012]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Mechanism is real in the code (main.go:156-163 reads one signal then exits; Notify stays registered until deferred Stop; player.Run checks quit only between frames and in SleepUntil, run.go:51-57), but the demonstration does not reach any stated requirement. The spec (design doc lines 455-461, 108-112, 513-521) requires only: trap SIGINT/SIGTERM/SIGHUP before raw mode, a signal closes the quit channel, exit 128+signal, terminal restored. It states no requirement about behavior when a tty write blocks, no second-signal escalation, and no bound on shutdown latency; tests specified are normal-path (script-based) runs. The finding itself concedes the trigger is conditional on a stalled pty consumer and 'speculative on trigger frequency', and the 'second Ctrl-C kills' expectation is an unstated user convention, not a spec requirement. Normal operation: first signal stops playback within one frame. Blocked-pty case is bounded by a \u003c=5 min interactive CLI and SIGKILL remains available; a hung terminal also typically yields SIGHUP/EIO rather than indefinite block. Worthwhile hardening suggestion (reset disposition after first signal) but a follow-up, not a gap against the spec's contract. No external-fact claim needed confirming to reach this verdict; the tcell write-blocking premise was not required since the failure story breaks at the final step (no contradicted requirement)."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 2973,
+  "Instance": "RoastCode#1/RoastJudges[f000000002]/RoastPanelSeats[reproduce]"
+}

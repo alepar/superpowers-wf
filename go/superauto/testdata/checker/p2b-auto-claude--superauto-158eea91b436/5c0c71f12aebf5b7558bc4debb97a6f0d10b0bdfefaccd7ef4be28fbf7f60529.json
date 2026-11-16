@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The demonstration breaks at its last step: no stated requirement is contradicted. (1) The spec's contract is B9/B3: what is drawn is a function of monotonic elapsed time, the player skips missed deadlines, and the film 'ends on schedule' with runtime 300 s +/-5 s 'from the first frame to exit'. The player loop (Timing and the player loop) does exactly that on its own clock; the spec already states that wall runtime is '300 s - seek plus the last frame's presentation time', i.e. it explicitly accepts presentation cost as a tradeoff. If write buffers fill, Show() blocks, deadlines are skipped and the process still reaches Duration and exits; if they have not filled, the process exits on schedule and only the remote display is behind. Neither case violates B3 or B9, which are defined on the program's clock and exit, not on the visual lag of a remote display chain (pty/sshd/tmux/emulator). (2) The spec has no remote, ssh, tmux, latency or bytes-per-frame requirement; B11 requires clean exit and terminal restore at any time, and the restore sequence still happens (queued behind frames, delivered late), so 'quit reaction arrives late' is a display-chain delay, not an uncleaned terminal. The input path (event goroutine -\u003e quit channel) is independent of output buffering. (3) Scope: the minimum terminal is 80x24 (1920 cells), where even the finding's own worst-case 20 B/cell gives about 38 KB/frame, about 0.9 MB/s at 24 fps, which is ordinary for local terminals and most ssh links; the 200x60 / 5.7 MB/s figure is the finding's own back-of-envelope estimate, not a spec'd target, and tcell's cell diff plus its terminfo downsampling already reduce bytes. The finding itself concedes the magnitude is unmeasured and gives only a kill-criterion spike. (4) The mechanism (write() returns once the pty/socket buffer accepts bytes, so backpressure tracks buffer occupancy rather than paint rate) is a plausible general property of terminal pipelines, but it is a premortem quality risk of the chosen design, not a gap against the requirements. Reasonable follow-up, not a spec defect: a real-terminal smoke note or optional lower-fps/256-color fallback if lag is observed over slow links."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4747,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000039]/RoastPanelSeats[reproduce]"
+}

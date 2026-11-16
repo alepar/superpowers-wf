@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "(a) Mitigation by another name: the spec already isolates timing correctness in the fake-clock tests (full run in milliseconds, stall/resync cases), so the real-clock test (Testing, Real-clock runtime) is only a single smoke check of clock/deadline wiring, not the primary correctness gate. The pty 10 s +/- 2 s check is explicitly in the 'integration sweep' (a scripted task using `script`), not described as part of default unit go test. (b) Tolerances are the spec's deliberate stated contract: +/-0.5 s on a 5 s run and +/-2 s on 10 s; failure requires a scheduler stall of 10 percent of the run, which is a test-tuning/CI-hygiene detail, not a design gap. Deadlines are absolute (as the finding itself concedes), so stalls do not accumulate; only a single \u003e500 ms stall at the end fails. (c) Test flake-hardening policy (-short skips, build tags, retries) is implementation-level and not a requirement of the spec's stated goals (B3 runtime 5:00 +/-5 s is verified manually at full length). (d) Even if it flakes, outcome is a rerun or a widened tolerance; no product requirement is affected. At most a documentation suggestion, which is not a confirmable gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4850,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000025]/RoastPanelRefute[refute]"
+}

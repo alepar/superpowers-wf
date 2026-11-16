@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The demonstration does not reach a stated requirement. B12 (spec line 77) asks for long-cache headers plus a content-hash or version query string in the layout so a changed stylesheet is not served stale. The spec delivers exactly that: the layout URL carries ?v=\u003c12 hex of SHA-256 of site.css\u003e computed at startup (lines 122, 225-226), and serveStatic sets the immutable header (lines 227-229). Within one process the URL ?v=H always returns bytes hashing to H, so a changed stylesheet changes the URL and is fetched fresh. That is B12's contract. The only failure stories need (a) a rollback or overlapping old and new instances serving the same origin, or (b) a hand-written, bookmarked or external unversioned or stale-?v= reference. (a) is a deployment concern: B17 and Non-goals (line 56, 354) exclude deployment config, and the finding itself concedes a single process restarted in place cannot hit it. (b) is outside B12: the layout never emits an unversioned or mismatched URL, and the human explicitly asked for long-cache headers on the stylesheet. Ignoring the query string is a deliberate simplification of a one-file server, consistent with the spec's minimal-machinery stance. Demanding v-matching would add behaviour for a scenario the spec scopes away. No stated requirement is contradicted."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 738,
+  "Instance": "Roast#1/RoastJudges[f000000017]/RoastPanelSeats[reproduce]"
+}

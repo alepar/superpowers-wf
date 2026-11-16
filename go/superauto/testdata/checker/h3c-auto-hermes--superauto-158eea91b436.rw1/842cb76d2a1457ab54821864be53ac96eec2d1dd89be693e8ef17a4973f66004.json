@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding claims 'no precomputation step is mentioned for the nebula' \u2014 but the spec explicitly says on line 201: 'Each layer is a pre-generated cloud pattern (perlin-like noise).' The architecture section further confirms on line 450: 'each scene module loads its precomputed data once at startup.' The load-bearing premise (that Perlin noise would be generated per-frame with no precomputation) is false: the spec already describes the cloud pattern as pre-generated, meaning the noise is generated once at startup and per-frame rendering is just lookup and compositing \u2014 O(w\u00d7h) like every other render pass. The finding does not identify a real gap against the spec's stated requirements."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1690,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000021]/RoastPanelSeats[ground]"
+}

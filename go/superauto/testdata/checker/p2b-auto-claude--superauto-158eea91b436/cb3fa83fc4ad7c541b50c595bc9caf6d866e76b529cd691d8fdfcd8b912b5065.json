@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Spec line ~522 (Testing \u003e Golden frames) says 'A test (or the integration sweep) checks it with git check-attr text'. The wording is permissive, so a Go test using git is possible. But the demonstration does not reach a stated requirement. The only environment constraint on go test is 'no TTY and no network' (line 510), and git check-attr needs neither. B14 requires go test to cover timeline, scene selection, crawl math and rendering. The git check is a repo-hygiene guard for .gitattributes and is not part of B14. The spec states no requirement that go test pass in exported trees, module caches or git-less images. The failure story depends on an environment the spec never promises, and on the test-vs-sweep choice, which the spec leaves open and which is reversible at implementation time. At most this is an implementation note: skip the test when git or .git is absent, or put it in the sweep. It is not a spec gap against any stated requirement."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6920,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000028]/RoastPanelSeats[reproduce]"
+}

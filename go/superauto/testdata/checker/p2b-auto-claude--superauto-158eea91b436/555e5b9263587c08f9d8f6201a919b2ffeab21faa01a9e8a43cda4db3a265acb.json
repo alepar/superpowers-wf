@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Spec lifecycle step 1 (lines 452-456) says stdin from /dev/null passes the ModeCharDevice fast path and 'the authoritative not-a-terminal signal is step 3's tcell failure, which exits 0'. Tests (lines 514, 522-524) then require stdin=/dev/null to print the not-a-terminal/cannot-play line and exit 0 with no escape sequences, in both the CLI test and the pty sweep (run under `script`). External fact verified by fetching https://raw.githubusercontent.com/gdamore/tcell/v2/tscreen_unix.go: initialize() has 'if t.tty == nil {' / 't.tty, err = NewDevTty()'. And https://raw.githubusercontent.com/gdamore/tcell/v2/tty_unix.go: 'func NewDevTty() (Tty, error) { return NewDevTtyFromDev(\"/dev/tty\") }'; it opens the device with os.OpenFile and fails only if the opened /dev/tty is not a terminal; it never reads stdin. Failure story: under `script` the pty is the controlling terminal, so /dev/tty opens and is a terminal; Init succeeds; the film plays with alt-screen escape sequences for up to 5:00 and reads keys from /dev/tty. The pty sweep assertion for stdin=/dev/null therefore cannot pass, contradicting the spec's own stated not-a-terminal requirement. The CLI test is environment-dependent: it passes only without a controlling tty (CI) and takes over the developer's terminal otherwise (unless the spec's unstated assumption of a fake screen applies). The spec explicitly bans x/term, so it supplies no real isatty on fd 0. Fix: either do an fd-0 isatty-equivalent (syscall ioctl / compare with /dev/tty) before Init, or restate stdin=/dev/null as 'plays when a controlling tty exists' and drop those test cases. Not blocking: a spec-level test/contract inconsistency, trivially fixable, no data loss."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1650,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000001]/RoastPanelSeats[reproduce]"
+}

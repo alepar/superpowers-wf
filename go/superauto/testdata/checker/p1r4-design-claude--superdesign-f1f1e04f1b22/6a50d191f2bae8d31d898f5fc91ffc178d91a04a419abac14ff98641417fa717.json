@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Quotes are accurate (CSRF section: double-submit cookie, session lifetime, 'otherwise it renders the error page with status 403 and does not validate or store anything'). But the premises overreach. (1) 'No recovery path': the 403 page is rendered through the shared layout (renderError uses the error template inside layout.html), whose nav links Home/Events/Visit/Contact, so the visitor can reach /contact again; a fresh GET mints a cookie and token. (2) 'A second GET overwrites the cookie and invalidates open forms': false, the spec says GET /contact reuses the harbor_csrf cookie if it holds a well-formed token and only mints when absent or malformed. (3) B9 (input preserved) is scoped to validation errors; B16 only requires CSRF protection, and the spec explicitly specifies the 403 behaviour as the recommended design, with considered alternatives. Preserving input on a stale token is a UX nicety beyond the stated requirements for a small fictional bookshop site; the visitor sees an explicit failure, so 'shop never learns' / silent loss is not what happens. Stale-token-after-browser-restart is a standard, accepted double-submit tradeoff. Not material against the spec's requirements and scope."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1224,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000022]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,15 @@
+{
+  "State": "redesign-cycle/super-roast/RoastTriage",
+  "Output": {
+    "lanes": [],
+    "domains": [
+      "terminal-tui",
+      "realtime",
+      "graphics-rendering"
+    ],
+    "notes": "Go terminal animation: raw-mode/alt-screen/signal/resize handling, monotonic-clock frame scheduling, 3D projection/rasterization into a cell buffer."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3390,
+  "Instance": "RedesignCode#1/AmendRoast#1"
+}

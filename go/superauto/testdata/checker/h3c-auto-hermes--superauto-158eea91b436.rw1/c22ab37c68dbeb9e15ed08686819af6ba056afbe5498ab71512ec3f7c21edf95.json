@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "All premises verified against the spec: (1) --blitter=braille is defined at spec line 321 as 'uses braille for everything (monochrome dots)' and line 378 as a CLI option \u2014 a full blitter mode, confirmed. (2) Requirements B1\u2013B6 (spec lines 52\u201357) contain zero mention of braille, braille blitting, or any output mode beyond monochrome fallback (B4). (3) idea.md contains zero mentions of 'braille' or 'blitter' \u2014 confirmed by search. (4) Research report line 278 recommends 'Half-block for ships and nebulae, braille or ASCII for stars' \u2014 a per-scene rendering technique, not a full blitter mode. (5) Research dossier line 75 recommends 'offer --blitter=braille|quadrant|ascii as an escape hatch' for CJK ambiguous-width terminals \u2014 a narrow workaround, and the spec does not cite this rationale. (6) Spec line 319 says 'Starfield still uses braille (U+2800) for dot patterns' \u2014 a different mechanism within the starfield scene renderer, not the full blitter mode. All premises hold. The finding is real but low-impact: the Blitter interface already exists with three implementations planned (half-block, braille, ascii \u2014 spec line 488), and adding a braille implementation is one new type + one switch case. No requirement drives --blitter=braille; the research gives only indirect justification (CJK escape hatch) that the spec does not reference."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 3046,
+  "Instance": "Design#1/DesignRoast#3/RoastJudges[f000000009]/RoastPanelSeats[ground]"
+}

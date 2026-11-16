@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "(b) Within contract: the spec explicitly chooses fail-loud over skipping malformed files (Event files and front matter, Considered: 'skipping malformed files with a warning (rejected: silently missing events are harder to notice than a failed start)') and Configuration and startup says site.New errors so main exits non-zero 'rather than serving a half-broken site'. The blast radius (a bad event file stops the whole site) is the stated, accepted tradeoff; the restart-only loading is also explicit ('reloading events per request (rejected: no requirement for live editing)'). (c)/(d) Scope: CRLF and BOM handling is parser implementation detail for a small fictional bookshop site with three flat keys; the spec's own failure mode for such a file is a named startup error, which is loud and recoverable, not data loss or wrong behavior. The 'title ending in \\r' variant is an implementation bug risk, not a spec contradiction, and is a documentation suggestion at most. No requirement in the baseline mentions Windows authoring or line endings."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1387,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000020]/RoastPanelRefute[refute]"
+}

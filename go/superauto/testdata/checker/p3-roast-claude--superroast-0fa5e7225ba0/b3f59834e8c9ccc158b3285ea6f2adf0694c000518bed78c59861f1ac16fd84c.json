@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The demonstration breaks at the step that reaches a stated requirement. The only CSRF requirement is B16: 'CSRF protection on the contact form (a per-session or double-submit token is fine)'. Spec CSRF section: cookie harbor_csrf is Path=/contact, HttpOnly, SameSite=Strict; POST requires cookie and field present and equal, else 403. Walk-through: (1) A cross-site attacker form cannot make a victim's browser send an empty cookie. SameSite=Strict withholds the cookie on cross-site POSTs, and when the cookie is absent r.Cookie returns ErrNoCookie, which is 'not present' and gives 403. (2) If the victim holds a real cookie (32 random bytes, base64url), an attacker's empty csrf_token field does not equal it, so 403. (3) The empty==empty case needs a cookie with an empty value on the victim's browser, which requires cookie injection (sibling subdomain or network attacker). The finding itself concedes this. An attacker with that ability can equally set a well-formed token plus a matching field, so a well-formedness check on POST would not stop them. Double-submit cookies do not defend against cookie injection by design, and the spec names that pattern as acceptable under B16. So an empty==empty pass never contradicts B16 or any other stated requirement. It is a hardening nit about the empty string, not a reachable bypass. A reading of 'present' as 'non-empty' also closes it at no design cost. The claim is internal to the spec and Go's ConstantTimeCompare behaviour on empty slices is irrelevant to the outcome, so no external research was needed."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 651,
+  "Instance": "Roast#1/RoastJudges[f000000014]/RoastPanelSeats[reproduce]"
+}

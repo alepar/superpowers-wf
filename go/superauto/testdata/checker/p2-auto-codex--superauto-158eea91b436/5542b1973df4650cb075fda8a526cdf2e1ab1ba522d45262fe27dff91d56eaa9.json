@@ -1,0 +1,24 @@
+{
+  "State": "super-design/CoverageApply",
+  "Output": {
+    "treeChanged": true,
+    "degraded": false,
+    "requests": [
+      {
+        "kind": "GAP",
+        "subject": "B12",
+        "evidence": "The human requests operation on \"a dumb terminal\" by degrading to monochrome. lf3-eh7.11 instead documents a \"minimal-VT monochrome TERM=dumb interpretation\", and lf3-eh7.9 is an ANSI cursor-addressed presenter. Canonical R22 likewise adds \"supported cursor-addressable terminals\"; no Human scope changes authorize that restriction. The tree tests a TERM string/profile but provides no production output path for a terminal that actually lacks cursor addressing, so the requested dumb-terminal condition is silently narrowed.",
+        "proposal": "No safe task can deliver the specified in-place animated film on a genuinely cursorless terminal: it cannot reposition or replace previously displayed cells. Printing successive full frames would replace the requested animation with a scrolling transcript. The existing ANSI presenter and TERM=dumb profile tests only cover VT-capable terminals. The reviewer proposes a production monochrome cursorless fallback if feasible; otherwise an explicit scope decision limiting support to VT-capable terminals with TERM=dumb. Keep baseline B12 unmet until that decision; do not silently rewrite it."
+      },
+      {
+        "kind": "GAP",
+        "subject": "B3",
+        "evidence": "B3 promises first-frame-to-exit runtime 5:00 \u00b15 seconds, and B9 explicitly requires slow terminals to drop frames and end on schedule. lf3-eh7.8 accepts \"slow bounded presentation/render work\" and an independent end deadline, while lf3-eh7.9 completes short writes and lf3-eh7.11 excludes only permanent-write stalls. No acceptance condition bounds the duration of a single ongoing presentation or cleanup write. A finite write taking more than five seconds near the end can outlast the independent deadline and violate B3 while all these acceptance conditions hold.",
+        "proposal": "No safe task can guarantee both first-frame-to-process-exit within 305 seconds and completed visual restoration for an arbitrary finite terminal write that remains blocked beyond that deadline. Cancelling or abandoning output may bound exit but cannot guarantee the cursor/alternate-screen restoration bytes reach that same terminal, weakening B11. The reviewer proposes deadline-spanning finite-write fault injection and production bounded/cancellable output in lf3-eh7.8/lf3-eh7.10 where this preserves restoration; for the unconstrained device promise a scope decision is required. Keep baseline B3 unmet rather than assume an independent timer is sufficient."
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 163,
+  "Instance": "Design#1"
+}

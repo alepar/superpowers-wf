@@ -1,0 +1,32 @@
+{
+  "State": "StepBackAgent",
+  "Output": {
+    "decision": "local",
+    "triggers": [
+      "shared-cause",
+      "defect-type"
+    ],
+    "summary": "local \u2014 round 1 has 0 Blocking and 8 mostly independent findings (2 Should-fix, 6 Nit); the only shared cause is the event-goroutine panic teardown, a local ownership fix that does not warrant a redesign",
+    "pattern": "One shared cause: r1 [Nit] internal/screen/session.go:97-104 and r1 [Nit] main.go:181-189 both arise because the event goroutine's panic recovery calls sess.Restore() itself (racing main's Present and main's end-of-film Restore/select), instead of only forwarding the panic and letting main be the single owner of terminal teardown. r1 [Nit] internal/film/helpers.go:70; internal/film/lanternfall.go:97-99 is one rule (spec float64() rounding for products feeding truncation) applied inconsistently, so its other instances should be swept. The remaining findings (.gitattributes anchoring, missing skip-logic test, Murk caption clear, empty --seek, Render-level determinism test) are independent.",
+    "clusters": [
+      {
+        "id": "teardown-ownership",
+        "members": [
+          "r1 [Nit] internal/screen/session.go:97-104",
+          "r1 [Nit] main.go:181-189"
+        ],
+        "rule": "Make main the single owner of terminal teardown: the event goroutine's recover only captures value+stack, calls quit.Request(ReasonPanic) and closes an events-done channel, never calling Restore itself; main, after player.Run returns, waits for the event goroutine to finish (Restore/Fini makes PollEvent return nil) before its final quit.Done() select, so a forwarded panic always prints value and stack and exits non-zero, and no Present can run after or during Fini."
+      },
+      {
+        "id": "float64-rounding-sweep",
+        "members": [
+          "r1 [Nit] internal/film/helpers.go:70; internal/film/lanternfall.go:97-99"
+        ],
+        "rule": "Sweep all of internal/film (not only the cited lines) and wrap every float product or quotient that feeds int(), math.Floor/Round or a threshold comparison in an explicit float64(...) conversion, matching crawlmath.go, as spec design.md:247-253 mandates."
+      }
+    ],
+    "notes": "Ledger lists no mechanical triggers (first code round, blocking r1=0). shared-cause is the teardown cluster; defect-type applies because several findings touch externally observable behaviour (exit code/stack on panic, --seek CLI validation, terminal output after alt-screen exit, line-ending handling of goldens), but each has a contained local fix. No design decision in the root spec generates these findings; a redesign would cost more than the fixes it saves."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3291
+}

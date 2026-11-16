@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding's load-bearing premise is false. The spec (lines 300-306) says: 'Detection (in order; step 1, when set, is the final authority and short-circuits the cascade).' This parenthetical singles out step 1 as the only short-circuiting step. Steps 2-6 are evaluated in order as sequential overrides, with step 6 (NO_COLOR) always reached as the final override \u2014 meaning NO_COLOR overrides COLORTERM and TERM settings as intended.\n\nVerification of external premises:\n1. no-color.org standard (https://no-color.org/) confirmed: the spec's step 1 (--color flag) aligns with the FAQ's allowance that command-line args override NO_COLOR. The standard does not prescribe where COLORTERM ranks relative to NO_COLOR.\n2. terminfo.dev (https://terminfo.dev/fundamentals/color-detection) places NO_COLOR at priority 2 (ahead of COLORTERM at priority 5). This is one library's heuristic stack, not an authoritative standard; the spec's alternative design (NO_COLOR as final override) is also valid and common.\n3. tcell source (https://github.com/gdamore/tcell/blob/main/tscreen.go, lines 473-477) confirms NO_COLOR is checked as a post-cascade override AFTER the COLORTERM/TERM cascade \u2014 the same pattern used by the spec, not the short-circuit behavior feared by the finding.\n\nSince the cascade correctly reaches NO_COLOR and overrides prior settings, requirement B4 ('Works without color (NO_COLOR or a dumb terminal)') is satisfied. The finding is not real."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 3075,
+  "Instance": "Design#1/DesignRoast#3/RoastJudges[f000000005]/RoastPanelSeats[ground]"
+}

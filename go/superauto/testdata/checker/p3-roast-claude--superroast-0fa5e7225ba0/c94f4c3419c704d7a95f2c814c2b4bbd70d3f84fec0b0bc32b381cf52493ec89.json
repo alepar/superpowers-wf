@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The asymmetry is real (spec lines ~158-166: wrong -content is a startup error; Contact persistence ~296-304: Append does MkdirAll lazily, write failure is 'logged and rendered as the 500 page'; test at ~340 exercises DataDir as a regular file -\u003e 500). But the demonstration never reaches a stated requirement. B10 only requires appending a JSON line on success and redirecting; B15/B19 only require a 500 page for failures/panics. No requirement says -data must be validated at startup, and the spec explicitly specifies the store-failure behaviour (log + 500 page, tested) as the contract. Lazy creation is intentional: the default data/ directory does not exist on first run (it is gitignored), so a startup check would have to MkdirAll anyway, which is an optional hardening, not a gap against the baseline. Lost input on a 500 is the same accepted behaviour as any server fault; preserved input is required only for validation errors (B-level per-field re-render). Out-of-scope list bars admin UI/notification, so 'weeks without noticing' is bounded away. At most a nice-to-have hardening suggestion; not a spec gap."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 389,
+  "Instance": "Roast#1/RoastJudges[f000000004]/RoastPanelSeats[reproduce]"
+}

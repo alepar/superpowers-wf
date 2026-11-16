@@ -1,0 +1,27 @@
+{
+  "State": "super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "domain:markdown-rendering",
+    "findings": [
+      {
+        "claim": "The spec says unsupported Markdown (lists, code, images) 'renders as escaped paragraph text', but the inline rules it specifies turn those inputs into links, emphasis and headings instead, so the two statements contradict each other.",
+        "location": "Decision points \u003e Markdown converter: \"Anything else (lists, code, images, raw HTML) renders as escaped paragraph text.\" versus the block rule \"lines starting with 1-6 `#` and a space become `\u003ch1\u003e`..`\u003ch6\u003e`\" and the inline steps (1) links and (2) emphasis",
+        "category": "domain:markdown-rendering",
+        "external": true,
+        "evidence": "Walking the specified algorithm over the three named constructs: (a) Images: `![Poster](/static/p.png)` contains `[Poster](/static/p.png)`. Step (1) finds every `[text](url)` first, and `/` is an allowed prefix, so the output is `!\u003ca href=\"/static/p.png\"\u003ePoster\u003c/a\u003e`, a link with a stray `!`, not escaped text. CommonMark image syntax is a link preceded by `!` (https://spec.commonmark.org/0.31.2/#images), so a converter that does not exclude a leading `!` does exactly this. (b) `*`-bulleted lists: `* Readings\\n* Signings` is one run of non-blank lines, so it becomes one paragraph `* Readings * Signings`. Step (2) has no flanking rule for `*`; the word-boundary rule applies only to `_`. The two `*` therefore pair up and produce `\u003cem\u003e Readings \u003c/em\u003e Signings`. `*` is a standard CommonMark bullet marker (https://spec.commonmark.org/0.31.2/#list-items), and CommonMark forbids emphasis that opens before whitespace (left-flanking rule). (c) Code: a fenced block containing `# comment` lines becomes `\u003ch1\u003e` headings under the block rule, and an inline code span such as `` `a*b*c` `` gets `\u003cem\u003e`. None of these results is the escaped paragraph text the spec promises. The Testing section asserts 'Markdown output for each supported construct plus escaping' but has no case for any 'anything else' construct, so the contradiction is not caught. An implementer has to choose between the stated outcome and the stated algorithm. No XSS follows, because all text is still escaped and URLs are still allowlisted.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Under the specified inline order, emphasis that wraps a link (for example `**[Book tickets](https://...)**`) can never match and renders as literal asterisks around the link.",
+        "location": "Decision points \u003e Markdown converter: \"(1) links: `[text](url)` is found first and split out ... its link text goes through step 2 like any other text segment ... (2) emphasis, applied only to text segments (never to URLs or tags already emitted)\"",
+        "category": "domain:markdown-rendering",
+        "external": false,
+        "evidence": "Step (1) splits the line into the segments `**`, link, `**`. Step (2) works only inside each text segment and never across emitted tags, so the opening `**` and the closing `**` sit in different segments and cannot pair. Under 'Unmatched markers stay literal' the output is `**\u003ca href=...\u003eBook tickets\u003c/a\u003e**`, with visible asterisks. A bold or italic link (a call to action such as a booking link) is ordinary event-page Markdown, and B5 requires both links and emphasis. The spec does not say this combination is unsupported, and the Testing section covers each construct alone plus a link URL holding `\u0026`/`_`, not emphasis around a link. This interaction comes from the rule order added in the fix pass. It is not the earlier finding about emphasis rewriting characters inside URLs, which was the reverse problem.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1607,
+  "Instance": "Design#1/DesignRoast#2/RoastExtraScouts[domain:markdown-rendering]"
+}

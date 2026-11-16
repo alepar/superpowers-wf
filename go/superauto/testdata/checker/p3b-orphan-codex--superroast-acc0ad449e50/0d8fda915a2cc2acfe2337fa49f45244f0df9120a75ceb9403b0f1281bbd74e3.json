@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Read the whole specified design. File layout explicitly puts Buffer, Cell, Color, RenderFn and Rune in render.t and says every scene imports this seam and Player/Scene reference RenderFn through this file; buffer.go contains implementations only. Signature prescribes pub type RenderFn = func(...) void, scene registration prescribes pub static scenes, and each scene must use Territory.export or pub visibility. Official Go documentation fetched at https://pkg.go.dev/cmd/go#hdr-List_packages_or_modules describes GoFiles as \".go source files\" and CompiledGoFiles as \".go files presented to compiler\". The fetched language grammar at https://go.dev/ref/spec#Type_declarations states `TypeDecl = \"type\" ( TypeSpec | \"(\" { TypeSpec \";\" } \")\" ) .` Therefore following the required file layout leaves these core types outside the normal Go source set: buffer.go cannot resolve Buffer/Cell and scene files cannot use the promised RenderFn contract. Renaming render.t alone still leaves pub declarations outside Go grammar. The full spec supplies no generator, alternate compiler, or explicit pseudocode-to-Go mapping. Its Follow-on work acknowledges scene registration syntax needs confirmation, but its proposed alternative pub static remains invalid and does not address render.t. This contradicts the Goal of defining the seam every renderer writes through, and the Key abstractions claim to make the root conceptual contract concrete for code generation. Native .go type definitions and Go visibility/registration syntax must replace these prescriptions (or a real translation toolchain must be specified). This is Should-fix because it requires correcting the concrete module/API contract before implementation, rather than a new rendering architecture."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 526,
+  "Instance": "Roast#1/RoastJudges[f000000006]/RoastPanelSeats[reproduce]"
+}

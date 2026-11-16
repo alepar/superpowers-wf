@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "(a) No equivalent mechanism elsewhere: grep of the spec finds modes only at the Store paragraph (~line 297, 0o755/0o644). (b)/(c) The spec is a fictional bookshop run via `go run` on plain-HTTP :8080; deployment, TLS, auth and admin UI are explicit non-goals (B17, Out of scope ~line 360), and no requirement (B1-B19) covers file permissions, privacy or multi-user hosts. The idea text only mandates the append of a JSON line. The finding's own evidence concedes 'No requirement mandates either; the gap is the missing consideration' - a documentation-style suggestion, not a gap against the stated contract. (d) Immaterial: the data is fictional-site demo input, developer-local; no stated outcome changes. 0o600/0o700 is a trivial implementation-time hardening, not a design defect."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1063,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f11]/RoastPanelSeats[refute]"
+}

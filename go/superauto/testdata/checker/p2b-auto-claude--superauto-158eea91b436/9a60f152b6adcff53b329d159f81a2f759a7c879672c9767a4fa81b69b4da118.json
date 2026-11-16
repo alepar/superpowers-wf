@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "main.go at dba8af5: run() declares seekFlag := fs.String(\"seek\", \"\", ...) and guards parsing with `if *seekFlag != \"\"`, so `--seek ''` / `--seek=` never reaches parseSeek and seek stays 0. parseSeek itself rejects \"\" (i stays -1, i\u003c1 -\u003e bad) and main_test.go:56 lists \"\" as an invalid input, but only for parseSeek directly, so run() bypasses the tested rejection. Spec (design.md lines 478-479): '--seek ... accepts m:ss or mm:ss ... anything else prints usage to stderr and exits 2.' Empty string is 'anything else', so playback from 0:00 with no diagnostic contradicts the stated CLI contract (e.g. --seek=$START with START unset). Low impact: fails to a harmless full playback; fix is to use fs.Visit to detect whether the flag was set. Not pre-existing (main.go is new in this change)."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3082,
+  "Instance": "RoastCode#1/RoastJudges[f000000007]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The spec addresses the case deliberately. Section 'Color and monochrome' (lines 426-452) states that mono mode covers NO_COLOR and Colors()\u003c8, 'which is what B12's \"a dumb terminal\" means for a terminal that can still play an animation'. It then gives reasons for refusing literal TERM=dumb: no cursor addressing, forcing another terminfo entry would emit sequences the terminal cannot interpret, and padding delays make frames take seconds. The refusal is a clean 'cannot play here' stderr line with exit 0, and the verification section (line 563) tests it. This is an explicit, reasoned interpretation of B12, not an omission. The reproduction reaches a literal tension with B12's wording (TERM=dumb produces no film), but that tension is the spec's stated tradeoff, so it is not a gap. The unrecorded interpretation is at most a documentation nit, and the 'Human scope changes: none' entry is not wrong because the spec treats this as interpreting B12, not changing scope. The suggested plain-text fallback (print crawl text and credits) would be a different feature from 'degrading to monochrome' and is not required by B12 or any other stated requirement."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6336,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000002]/RoastPanelSeats[reproduce]"
+}

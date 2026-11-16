@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Quotes check out (spec lines 307-309 say POST requires both cookie and field, compares with subtle.ConstantTimeCompare, 403 if either missing or differ; 43-char check is stated only for the GET reuse path). But the finding is not material. The only way the empty-cookie/empty-field case is reachable is if an attacker can write the victim's harbor_csrf cookie, the same precondition as the cookie-injection weakness the spec already names and accepts for double-submit ('We considered an HMAC-signed per-session token, which resists cookie injection from sibling subdomains ... no gain in this setting. The requirement explicitly allows double-submit'). An attacker who can inject a cookie can equally inject a valid 43-char token and submit it, so a format check on POST adds no protection. A cross-site attacker without cookie-write sends no cookie, which is 'missing' and gets the 403. The finding itself concedes no established exploit. The csrf helper is also stated to own 'token format validation', so applying it on POST is an implementation detail, not a spec gap against stated requirements. At most a nit; rejected as not material. Premise that ConstantTimeCompare of two empty slices returns 1 was not web-grounded, but the verdict does not depend on it."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 590,
+  "Instance": "Roast#1/RoastJudges[f000000005]/RoastPanelSeats[ground]"
+}

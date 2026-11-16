@@ -1,0 +1,84 @@
+{
+  "State": "super-design/CoverageUnion",
+  "Output": {
+    "valid": 2,
+    "findings": [
+      {
+        "type": "GAP",
+        "subject": "R2",
+        "evidence": "Both reviewers: no task maps to R2 and no acceptance line cross-compiles (GOOS=linux/darwin/windows go build). lf2-eoe.10/.12 only build and test on the host; signal handling (SIGINT/SIGTERM/SIGHUP, 128+signal) and the TTY check in lf2-eoe.10 are the code most likely to use OS-specific APIs. Also lf2-eoe.9 maps 'TERM empty -\u003e mono', so on Windows (TERM normally unset) the film always plays monochrome even when color is supported.",
+        "proposedFix": "Add to lf2-eoe.12 (or lf2-eoe.10): 'GOOS=linux, darwin and windows go build ./... and go vet ./... succeed'; require the signal list and TTY check to use identifiers defined on all three GOOS; scope lf2-eoe.9's 'TERM empty -\u003e mono' rule to non-Windows, with a unit test."
+      },
+      {
+        "type": "GAP",
+        "subject": "R25",
+        "evidence": "lf2-eoe.9 overrides TERM to vt100 only for TERM=dumb; for empty TERM it only selects mono, so tcell's terminfo lookup on Unix can fail ('terminal entry not found') and the program errors out. Coverage is only a unit test of the mode-selection function (lf2-eoe.9) and SimulationScreen smoke tests (lf2-eoe.11), which bypass terminfo; lf2-eoe.12 pty runs use the default TERM, so the real startup path under TERM=dumb or unset (B12 'a dumb terminal') is never exercised.",
+        "proposedFix": "In lf2-eoe.9 apply the TERM override for empty TERM as well as dumb, with an acceptance that the real tcell screen constructor succeeds under TERM=dumb and TERM unset; add to lf2-eoe.12 pty runs with TERM=dumb and TERM unset playing from --seek 4:55 and exiting 0."
+      },
+      {
+        "type": "GAP",
+        "subject": "R23",
+        "evidence": "Both reviewers: lf2-eoe.10 covers signal/panic restore by code review plus an exit-code-mapping unit test; lf2-eoe.12 runs only SIGINT. Nothing tests SIGTERM/SIGHUP end to end; nothing requires the recovered panic's trace to be printed (or re-panicked) after restore, so a swallowing recover passes; and a panic in lf2-eoe.9's Session event goroutine is not caught by main's deferred recover, leaving the terminal in raw/alternate-screen mode.",
+        "proposedFix": "Amend lf2-eoe.10: after restore, print the panic value and stack to stderr (or re-panic) and exit non-zero. Amend lf2-eoe.9: the event goroutine recovers, restores and forwards the panic to main. Add to lf2-eoe.12 pty runs for SIGTERM (exit 143) and SIGHUP (exit 129) with terminal restored, and a test-only panic hook run showing the trace after the alternate screen is left."
+      },
+      {
+        "type": "GAP",
+        "subject": "R6",
+        "evidence": "Both reviewers: canvas primitives clip silently (lf2-eoe.1) and goldens are regenerated with -update (lf2-eoe.2), so a golden records a clipped line faithfully. Only the title banner has a width bound (\u003c=66 columns, lf2-eoe.3); Murk captions (lf2-eoe.5), the Lanternfall caption (lf2-eoe.6) and credit lines (lf2-eoe.7) have no 80-column bound, and nothing asserts the Kettle and hunters are fully on screen at key moments at 80x24.",
+        "proposedFix": "Add to lf2-eoe.5, lf2-eoe.6 and lf2-eoe.7 an acceptance that every caption/credit string fits within 76-78 columns (unit test over the string tables) and appears unclipped in the 80x24 render (full string found in c.String())."
+      },
+      {
+        "type": "GAP",
+        "subject": "R1",
+        "evidence": "R1 requires Go module `lanternfall`. lf2-eoe.9 owns only the go.mod tcell require and go directive; no task's owns or acceptance line creates go.mod or asserts `module lanternfall`, so if the skeleton lacks it lf2-eoe.1 has no module to build in and the internal import path is unowned.",
+        "proposedFix": "Add to lf2-eoe.1 an acceptance 'go.mod exists with module lanternfall (create it if the skeleton lacks it)', or confirm the skeleton provides it and note that in lf2-eoe.1."
+      },
+      {
+        "type": "GAP",
+        "subject": "R14",
+        "evidence": "Both reviewers: R14's near miss is 'a hunter's shot passing close to the Kettle', but lf2-eoe.5 consumes only the Kettle sprite and its acceptance mentions only a 'near-miss shot line, flash and jink'; no hunter is required on screen or as the shot's origin, so the near miss can pass without any tie to the Hollow Fleet.",
+        "proposedFix": "Amend lf2-eoe.5 to consume the hunter sprite and require the shot to originate at a hunter sprite or the frame edge the hunters occupy, with a test at the near-miss time asserting the hunter or shot origin is in frame."
+      },
+      {
+        "type": "GAP",
+        "subject": "R28",
+        "evidence": "lf2-eoe.10's acceptance covers only 'Without a TTY (e.g. stdout piped)'; stdin not a TTY (e.g. `lanternfall \u003c /dev/null`) is neither required nor tested, and tcell would then fail or hang. The detection method is unowned: R1 forbids golang.org/x/term as a direct dependency, so the check must be stdlib-only, but no task says so.",
+        "proposedFix": "Amend lf2-eoe.10: the TTY check covers both stdin and stdout, uses only the standard library (os.File.Stat and ModeCharDevice), is tested for stdout piped and stdin redirected, and prints exactly 'lanternfall: not a terminal, nothing to play' to stderr with exit 0."
+      },
+      {
+        "type": "GAP",
+        "subject": "R24",
+        "evidence": "R24 requires every scene legible from glyphs alone under NO_COLOR. Several effects are color-only: lf2-eoe.3 title ramp black-\u003eamber, the crawl's fade toward the horizon and final fade to black, lf2-eoe.7 closing card fade in/out. Mono mode (lf2-eoe.9) maps every cell to default style, so near-zero-brightness glyphs show at full strength (crawl's far rows smear at the horizon, fades become hard cuts). No task requires omitting low-brightness glyphs; lf2-eoe.11 only checks mono cells have default styles.",
+        "proposedFix": "Add a shared helper to lf2-eoe.2: cells whose fade brightness is below a threshold are not drawn; add acceptance to lf2-eoe.3 that at 80x24 mid-crawl the rows just below the horizon with brightness below the threshold are blank in the glyph golden."
+      },
+      {
+        "type": "GAP",
+        "subject": "R5",
+        "evidence": "Only lf2-eoe.8's fake-clock test and lf2-eoe.12's ~10 s pty run from --seek 4:50 touch the 5:00 +-5 s runtime. Nothing checks the real clock origin relative to the first frame or that the seek offset is applied once (lf2-eoe.8's real clock is time.Since a process-start time; slow tcell init or a double-applied seek could shift the end), and the pty run asserts no wall-time bound.",
+        "proposedFix": "Add to lf2-eoe.12: the --seek 4:50 pty run exits between 8 s and 12 s of wall time (asserted); add to lf2-eoe.8 a unit test that with seek s and a fake clock the first presented t is s and the run ends after Duration-s of clock time."
+      },
+      {
+        "type": "UNOWNED-SEAM",
+        "subject": "scene draw-function signature (lf2-eoe.2 -\u003e lf2-eoe.3..7)",
+        "evidence": "Both reviewers: lf2-eoe.2's owns line gives the per-scene stub signature as func(c canvas.Canvas, local, length time.Duration) (value) while its acceptance line says func(c *canvas.Canvas, local, length time.Duration) (pointer). Scene beads lf2-eoe.3-.7 replace their own file's body and must match the Span.Draw field type, so the contract all five parallel scene beads consume is self-contradictory.",
+        "proposedFix": "Fix lf2-eoe.2 to state one Draw signature (pointer, matching the acceptance) in both owns and acceptance lines."
+      },
+      {
+        "type": "UNOWNED-SEAM",
+        "subject": "player.Run render function type (lf2-eoe.8 \u003c-\u003e lf2-eoe.2 film.Render, wired in lf2-eoe.10)",
+        "evidence": "Both reviewers: lf2-eoe.8 owns player.Run(clock, presenter, render, duration, seek, quit) and Presenter.Present(canvas.Canvas) without stating the render parameter's type, and must not import internal/film; lf2-eoe.2 owns Render(t,w,h) returning 'a fresh w x h canvas' (value or pointer unstated); lf2-eoe.10 passes film.Render to Run. The two packages are built in parallel against an unstated type and meet only in lf2-eoe.10.",
+        "proposedFix": "State in lf2-eoe.8's owns line the exact type, e.g. render func(t time.Duration, w, h int) canvas.Canvas, and in lf2-eoe.2 that film.Render has exactly that signature and return type; add a compile-time assignment check in lf2-eoe.10."
+      },
+      {
+        "type": "UNOWNED-SEAM",
+        "subject": "OS signal handler installation (lf2-eoe.9 Quit vs lf2-eoe.10 main)",
+        "evidence": "lf2-eoe.9 owns Quit (close-once quit channel with key or signal reason, Request(reason)); lf2-eoe.10 is titled '... signals and exit codes' but its owns line is only the CLI surface (--seek parsing, --duration output, exit codes). Neither owns line names who calls signal.Notify for SIGINT/SIGTERM/SIGHUP and forwards into Quit.Request, so each may assume the other does.",
+        "proposedFix": "Add to lf2-eoe.10's owns line 'signal.Notify for SIGINT, SIGTERM, SIGHUP forwarding to Quit.Request(signal reason)' (or to lf2-eoe.9 if the Session installs it), with an acceptance test."
+      }
+    ],
+    "notes": "Round 1. Both reviews map all 34 canonical ids, so valid=2. Precheck had only blocker citation lines and a summary, so no precheck findings. Merged: reviewer 1's B12 GAP into R25 (same TERM dumb/empty startup gap); reviewer 2's seam filed under 'R3' split into the two seams reviewer 1 named (scene draw signature, player.Run render type)."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 139,
+  "Instance": "Design#1"
+}

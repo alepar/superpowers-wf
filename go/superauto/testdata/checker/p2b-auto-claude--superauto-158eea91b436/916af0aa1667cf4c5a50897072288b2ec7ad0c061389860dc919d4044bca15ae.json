@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Reproduced in a detached worktree at head dba8af5: changing internal/player/run.go:60 to `n = n + 1` still gives `ok lanternfall/internal/player` under `go test -short`. TestSlowPresenterSkipsFrames advances the fake clock 200ms on every Present, so the wake deadline is always already past and the resync is a no-op; no other test stalls once and then runs fast, so the skip-missed-deadlines behavior (a documented Run responsibility) is untested. The new test file is part of this change, so this is not pre-existing. Test gap only, not a runtime defect."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3198,
+  "Instance": "RoastCode#1/RoastJudges[f000000011]/RoastPanelSeats[ground]"
+}

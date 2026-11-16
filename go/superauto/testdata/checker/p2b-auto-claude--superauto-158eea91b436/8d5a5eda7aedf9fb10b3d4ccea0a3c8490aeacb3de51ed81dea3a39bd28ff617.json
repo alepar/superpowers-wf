@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/RoastAssembler",
+  "Output": {
+    "dir": "/var/home/alepar/AleCode/super-workflow-e2e/runs/p2b-auto-claude/.worktrees/super-auto/idea-lanternfall-a-five-minute-space/.superpowers/sdd/lf2-eoe-plan/assembled/roast-code-idea-lanternfall-a-five-minute-space-20261112T193732-r1",
+    "exit": 2,
+    "fits": "unavailable",
+    "cause": "review input selection: cannot read ledger /var/home/alepar/AleCode/super-workflow-e2e/runs/p2b-auto-claude/.worktrees/super-auto/idea-lanternfall-a-five-minute-space/.superpowers/sdd/lf2-eoe-plan/progress.md (ENOENT). The review-inputs helper exited 2 before writing diffstat.txt, slices/, review-inputs.json, generated-input-provenance.md or digest.md; the workspace lf2-eoe-plan contains no progress.md. Base 0b8a8dbe5ef828b2f78e8d2656ea7b3ccccf5ea4 and head dba8af5e6f6456655e42f222bbfa400e34c6096b both verified as commits. Assembly stopped per the assembler protocol; no fallback selection was attempted."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 2605,
+  "Instance": "RoastCode#1"
+}

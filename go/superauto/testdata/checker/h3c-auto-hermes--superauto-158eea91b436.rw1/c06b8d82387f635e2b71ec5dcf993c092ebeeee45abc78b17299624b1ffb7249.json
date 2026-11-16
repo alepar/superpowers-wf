@@ -1,0 +1,58 @@
+{
+  "State": "super-design/design-local-s1/LocalRepair",
+  "Output": {
+    "epic": {
+      "id": "h3c-ju3.3"
+    },
+    "epicId": "h3c-ju3.3",
+    "items": [
+      {
+        "title": "Seam contract: ColorMode",
+        "description": "ColorMode enum for colour capability classification.\n\nOwns: ColorMode \u2014 the enum type defining Truecolor, Color256, Color16, Mono levels.\n\nBuilt in lanternfall/color_mode.go. A small type with its responsibility comment: what it classifies, what it hides (detection chain, flags, env vars), that it must not emit ANSI sequences, that it is consumed by detect_color() at init and by screen.go blitter for colour encoding. Set once at startup, read-only during playback.\n\nAcceptance:\n\n[ ] ColorMode enum defined with Truecolor, Color256, Color16, Mono variants\n[ ] Doc comment on the enum states: what it classifies, what it hides, what it must not do, produced/consumed by whom, lifecycle\n[ ] compiles in lanternfall/color_mode.go\n[ ] go build passes",
+        "blockedBy": [],
+        "owns": [
+          "ColorMode",
+          "lanternfall/color_mode.go"
+        ]
+      },
+      {
+        "title": "Colour depth detection",
+        "description": "",
+        "blockedBy": []
+      },
+      {
+        "title": "DEC 2026 probe",
+        "description": "",
+        "blockedBy": []
+      },
+      {
+        "title": "Terminal init",
+        "description": "",
+        "blockedBy": []
+      },
+      {
+        "title": "Terminal restore",
+        "description": "",
+        "blockedBy": []
+      },
+      {
+        "title": "Terminal lifecycle implementation: init, restore, colour detection, DEC 2026 probe",
+        "description": "Full terminal lifecycle implementation in lanternfall/terminal.go: init sequence, restore teardown, colour depth detection, DEC 2026 probe, per-frame size query, isatty check.\n\nImplements all of lanternfall/terminal.go:\n\nterm.init(): (1) isatty(stdout) check with --force-tty override, (2) save original terminal attributes, (3) set raw mode on stdin (termios.MakeRaw equivalent), (4) Windows VT processing (enable ENABLE_VIRTUAL_TERMINAL_PROCESSING + ENABLE_WINDOW_INPUT), (5) enter alternate screen (ESC[?1049h), (6) hide cursor (ESC[?25l), (7) query terminal size via ioctl (TIOCGWINSZ on Unix, GetConsoleWindowRect on Windows).\n\nterm.size(): per-frame re-query of terminal size via ioctl/winsize.\n\nterm.detect_color(): detection chain \u2014 (1) --color CLI flag override, (2) COLORTERM=truecolor/24bit -\u003e Truecolor, (3) TERM includes direct/rgb -\u003e Truecolor, (4) TERM ends with 256color -\u003e Color256, (5) default -\u003e Color16, (6) NO_COLOR set or TERM=dumb -\u003e Mono (checked after flag so explicit flag overrides NO_COLOR).\n\nDEC 2026 probe: writes ESC[?2026$p, reads stdin with 200ms timeout. Reply ESC[?2026;1$y or ESC[?2026;2$y -\u003e sync_output_available = true. Otherwise false.\n\nterm.restore(): idempotent teardown using sync.Once guard. (1) end sync mode (ESC[?2026l), (2) reset SGR (ESC[0m), (3) show cursor (ESC[?25h), (4) leave alternate screen (ESC[?1049l), (5) restore original terminal attributes (disable raw mode), (6) on Windows, restore original console mode, (7) if called from signal handler, re-raise last_signal.\n\nowns: lanternfall/terminal.go (init, size, detect_color, DEC 2026 probe, restore, isatty check, raw mode, VT processing, alternate screen, cursor hide, colour detection chain, sync_output_available flag)\nconsumes: ColorMode, restore_guard\n\nblocked-by h3c-ju3.3.1: consumes ColorMode\nblocked-by h3c-ju3.3.2: consumes restore_guard\n\nAcceptance:\n- [ ] AC-1: init() enters alternate screen (ESC[?1049h), hides cursor (ESC[?25l), sets raw mode, enables VT processing on Windows\n- [ ] AC-2: restore() shows cursor, resets SGR, leaves alternate screen, disables raw mode\n- [ ] AC-3: restore() is idempotent \u2014 second call emits no additional stdout bytes (sync.Once guard)\n- [ ] AC-7: Detection chain respected: flag \u003e COLORTERM \u003e TERM patterns \u003e default \u003e NO_COLOR/TERM=dumb\n- [ ] AC-8: DEC 2026 probe succeeds within 200ms when terminal replies; timeout does not block startup\n- [ ] AC-9: term.size() re-queries terminal size each call; changing winsize changes returned size\n- [ ] AC-10: isatty(stdout) check causes exit with notice when stdout is not a TTY\n- [ ] AC-11: --force-tty flag overrides isatty check\n- [ ] ESC[?2026;1$y reply -\u003e sync_output_available = true; no reply -\u003e false\n- [ ] ANSI sequence order in restore: sync off, SGR reset, show cursor, alt screen off, terminal attrs restore, Windows console mode restore\n- [ ] Write errors during restore ignored (terminal may be gone on SIGHUP)\n- [ ] Original terminal attributes saved before raw mode\n- [ ] --color truecolor flag overrides NO_COLOR\n- [ ] detect_color() returns correct ColorMode for each chain step\n- [ ] go test ./... passes for all terminal lifecycle tests\n- [ ] compiles",
+        "blockedBy": [
+          "h3c-ju3.3.2",
+          "h3c-ju3.3.1"
+        ],
+        "owns": [
+          "lanternfall/terminal.go"
+        ],
+        "consumes": [
+          "ColorMode",
+          "restore_guard"
+        ]
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 169,
+  "Instance": "Design#1/Descend#1"
+}

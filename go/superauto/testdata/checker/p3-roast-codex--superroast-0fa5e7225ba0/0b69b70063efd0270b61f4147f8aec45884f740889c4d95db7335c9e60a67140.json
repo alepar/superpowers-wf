@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Read the entire named spec and searched panic/recovery/buffering/commit/abort equivalents. B15 (line 80) is unrestricted and Human scope changes says none. Rendering (216\u2013220) buffers template execution, then writes status and body; statusRecorder (375\u2013379) expressly does not buffer. Recovery (266\u2013273) only logs once written, justified by the incorrect assertion that buffering makes that impossible. Thus a handler calling render(..., 200, ...) and then panicking (including deferred cleanup) retains its 200/body instead of the site 500. No whole-handler response buffer or pre-commit-only restriction appears; the test at 343\u2013344 does not specify write-before-panic. This is an unenforced premise, rather than an explicitly accepted relaxation of B15. External response-commit premise verified in fetched official Go documentation https://pkg.go.dev/net/http#ResponseWriter: \"Any number of 1xx headers may be written, followed by at most one 2xx-5xx header.\" The additional ErrAbortHandler exception is explicit but does not resolve the ordinary panic counterexample. Material cross-cutting contract mismatch; should fix the buffering boundary or explicitly reconcile the requirement."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 422,
+  "Instance": "Roast#1/RoastJudges[f000000007]/RoastPanelSeats[ground]"
+}

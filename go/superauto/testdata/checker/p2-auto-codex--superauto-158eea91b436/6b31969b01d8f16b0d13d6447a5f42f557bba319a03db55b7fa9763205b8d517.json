@@ -1,0 +1,11 @@
+{
+  "State": "super-code/task/Review",
+  "Output": {
+    "verdict": "CLEAN",
+    "head": "43c95da021d57d9b6ae49c523114c0d096daabf6",
+    "reason": "Crawl acceptance and focused test evidence are complete; inherited scheduler integration merge is identified in the full review."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1917,
+  "Instance": "Code#1/Round[lf3-eh7.19]"
+}

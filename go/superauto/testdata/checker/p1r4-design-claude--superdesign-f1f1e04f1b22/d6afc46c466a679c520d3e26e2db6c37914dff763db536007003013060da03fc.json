@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Internal premises hold: spec section 'Access log middleware' says the line is `\u003cMETHOD\u003e \u003cpath\u003e \u003cstatus\u003e \u003cduration\u003e` with path being `r.URL.Path`; grep of the spec for quote/escape/%q/sanitize/control/newline finds nothing applying to the log path (escaping mentioned only for Markdown/HTML). External premise grounded: https://pkg.go.dev/net/url states 'Note that the Path field is stored in decoded form: /%47%6f%2f becomes /Go/.' and EscapedPath returns the encoded form, so %0A decodes to a real newline in r.URL.Path; log.Logger does not escape. Catch-all route reaches the logger. This breaks requirement B14 (one access-log line per request) and permits forged lines. Impact is limited (stderr log of a small site, cheap fix: %q or EscapedPath), hence Should-fix rather than Blocking."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 982,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000008]/RoastPanelSeats[ground]"
+}

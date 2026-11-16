@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Spec \u00a7Colour handling (lines 300\u2013306) enumerates six detection steps prefixed 'Detection (in order):' with `--color \u003cmode\u003e` flag override as step 1, followed by environment checks (COLORTERM, Terminfo RGB, TERM pattern, default, NO_COLOR/dumb). The phrase 'in order' is ambiguous: it does not say 'first match wins' or 'step 1 short-circuits the cascade.' Under a sequential-override reading (apply each step, later steps overwrite earlier ones), a user who runs `lanternfall --color=truecolor` on a terminal where TERM=xterm (no `*-256color` or `*-direct` suffix) would have step 1 set truecolor, then step 5 (Default \u2192 16 colours) silently override it to 16 colours. The user's explicit flag is overridden by environment detection with no warning. This contradicts the pattern the spec itself establishes elsewhere: in the Flag conflict resolution section (line 391), `--blitter=ascii` forces `--color=mono` 'unless `--color` was explicitly set to a non-mono value, in which case the explicit `--color` wins' \u2014 treating the explicit flag as authoritative. The colour detection cascade lacks the same clarifying language. No prior finding covers this ambiguity. The issue is real but low-impact (Nit): in practice any implementer would likely read 'in order' as first-match-wins, and the fix is a one-line clarification that step 1 short-circuits."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2607,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000002]/RoastPanelSeats[reproduce]"
+}

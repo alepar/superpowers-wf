@@ -1,0 +1,99 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "feasibility",
+    "findings": [
+      {
+        "claim": "The access log writes its line only after the chain returns (not in a defer), and recoverPanics re-panics http.ErrAbortHandler, so an aborted request propagates a panic through accessLog and produces no access-log line, breaking B14's 'one access-log line per request'.",
+        "location": "Access log middleware: 'runs the chain, and then writes one line'; Panic recovery: '`http.ErrAbortHandler` is re-panicked'",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "accessLog is outermost and its logging is described as happening after 'runs the chain'. recoverPanics sits inside it and deliberately re-panics ErrAbortHandler. A re-panic unwinds through accessLog before it reaches the log statement, so no line is written for that request unless the log call is deferred, and the spec does not say it is. The same holds for any panic raised by recoverPanics' own http.Error fallback path.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The static handler sets `Cache-Control: public, max-age=31536000, immutable` before delegating to http.FileServerFS, and because go.mod declares `go 1.22`, the GODEBUG default `httpservecontentkeepheaders=1` applies, so error responses from the file server (for example a 416 on an unsatisfiable Range request) keep the one-year immutable Cache-Control header.",
+        "location": "Stylesheet and cache busting: 'with `Cache-Control: public, max-age=31536000, immutable` set only once the checks below pass, just before delegating, so no 404 is long-cached'",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "go.mod is `go 1.22`. `go doc net/http.ServeContent` (go1.26): 'By default, ServeContent strips the Cache-Control, Content-Encoding, ETag, and Last-Modified headers from error responses. The GODEBUG setting httpservecontentkeepheaders=1 causes ServeContent to preserve these headers.' $GOROOT/src/internal/godebugs/table.go: `{Name: \"httpservecontentkeepheaders\", Package: \"net/http\", Changed: 23, Old: \"1\"}`, so modules declaring go \u003c 1.23 get the old behaviour of keeping the header. The spec's fs.Stat pre-check rules out 404s only; file-server errors raised after it (Range errors) are not covered.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The spec has the Markdown converter HTML-escape the text first and then attribute-escape the extracted link URL, which double-escapes any URL containing `\u0026`, `'` or `\"` (for example `?a=1\u0026b=2` becomes `\u0026amp;amp;` in the href) and so breaks those links.",
+        "location": "Markdown converter: 'Inline, applied after HTML-escaping the text: `[text](url)` becomes a link ... The URL is attribute-escaped.'",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "If escaping runs over the whole text before inline parsing, the URL captured from `[text](url)` already holds `\u0026amp;`. Attribute-escaping it again gives `\u0026amp;amp;`, so the browser decodes it to the literal `\u0026amp;`. The order is safe but produces wrong hrefs; the spec does not say whether the URL is unescaped before being re-escaped, or whether links are extracted before escaping.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec does not define the order of the inline rules or how they nest, so `_x_`/`*x*` emphasis can rewrite characters inside link URLs and inside ordinary words (for example `https://example.com/a_b_c` or `snake_case_name`), producing `\u003cem\u003e` inside an href or mid-word.",
+        "location": "Markdown converter: '`**x**` becomes `\u003cstrong\u003e`, `*x*` and `_x_` become `\u003cem\u003e`... Unmatched markers stay literal.'",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "Three inline transforms are listed with no order, no rule that link URLs are opaque to emphasis, and no word-boundary rule for `_`. A naive sequential regex implementation, which the spec's 'small converter' framing invites, rewrites `a_b_c` to `a\u003cem\u003eb\u003c/em\u003ec`. The planned tests ('Markdown output for each supported construct plus escaping and the rejected `javascript:` link') would not catch this interaction.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "recoverPanics renders the 500 page on the same header map the panicking handler already changed, so headers that handler set before panicking (Set-Cookie for the CSRF token, Content-Type, the static Cache-Control) leak onto the 500 response.",
+        "location": "Panic recovery: 'if the response has not been written yet ... renders the error template with status 500'",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "The 'not yet written' check covers only the status and body. w.Header() mutations made before the panic stay in place, and render only overwrites Content-Type. A panic in the static handler after it sets the immutable Cache-Control would serve a 500 page marked cacheable for a year. The spec does not say whether handler-set headers are cleared, or which headers (the three security headers) must survive.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "statusRecorder tracks 'whether anything was written', but the spec does not say that a bare WriteHeader call counts as committed. If only Write sets the flag, a handler that calls WriteHeader and then panics makes recoverPanics' WriteHeader(500) a superfluous call: the client gets the original status with the 500 page body.",
+        "location": "statusRecorder: 'records the status (200 if never set) and whether anything was written'",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "In net/http the status is committed on the first WriteHeader, and later calls are ignored with a 'superfluous WriteHeader' log line. 'Whether anything was written' is ambiguous between bytes written and header committed; only the second makes recoverPanics' 'not yet written' branch correct.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Wrapping the ResponseWriter in statusRecorder hides net/http's internal requestTooLarge hook, so when http.MaxBytesReader hits the 64 KiB cap it can no longer tell the server to close the connection after the reply.",
+        "location": "Contact form validation: 'The request body is capped with `http.MaxBytesReader` at 64 KiB'; statusRecorder: 'a `ResponseWriter` wrapper'",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "`go doc net/http.MaxBytesReader`: 'If possible, it tells the ResponseWriter to close the connection after the limit has been reached.' It does this through a type assertion on the writer it is given (an unexported requestTooLarge method on the server's response type). The handler receives the recorder (or two nested recorders), which does not implement it. The 400 still renders, but the connection-close behaviour is silently lost. The spec does not mention Unwrap or passing the underlying writer.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The testing plan has a test-only panicking route mounted 'on the same middleware chain', but the spec gives Server no seam for this: Server is 'immutable after construction', its route table is hidden, and Handler() builds the chain over the internal mux.",
+        "location": "Key decisions: 'Tests live in `package site` so they can mount a deliberately panicking route on the same middleware chain'; Key abstractions, site.Server: 'immutable after construction' and 'Hides: ... the route patterns, and the middleware order'",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "To meet B19 ('the 500 recovery') the test needs the production chain wrapped around a handler that panics. That is possible only if there is an internal chain(h) function, or if tests register on s.mux after New, which contradicts 'immutable after construction'. Otherwise the test rebuilds the chain itself and stops proving that the production order holds. The spec names neither seam.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The front-matter grammar leaves out details that decide whether real files load: how a value containing ':' is split, CRLF line endings or a UTF-8 BOM, unknown or duplicate keys, and leading/trailing whitespace. Since every malformed file is a fatal startup error, a CRLF-saved file (`---\\r`) would stop the whole site from starting.",
+        "location": "Event files and front matter: 'starts with a `---` line, then `key: value` lines ... then a closing `---`'; 'Missing `title` or `date` ... is a startup error'",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "A summary such as 'Reading: poems at dusk' contains a colon. A strict `line == \"---\"` check rejects CRLF files. The spec deliberately fails startup on malformed files ('skipping malformed files ... rejected'), so these unspecified cases turn into whole-site outages instead of a single missing event.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The defaults `-content content` and `-data data` are relative paths, so B18 ('`go run ./cmd/harbor -addr :8080` serves all pages') works only when the command is run from the repository root, an assumption the spec never states.",
+        "location": "Configuration and startup: '`-content` (default `content`), and `-data` (default `data`)'; 'A missing or non-directory events path is a startup error'",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "Templates and CSS are embedded, but events are read from a cwd-relative directory and a missing directory is fatal. Running the documented command from any other directory (for example `cmd/harbor`) exits non-zero. No test exercises the real `content/` directory or the default flags, since site tests use a t.TempDir() fixture.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The unsigned double-submit cookie design is safe only if no attacker can write the `harbor_csrf` cookie for the origin. Over the plain HTTP the spec explicitly accepts, a network attacker or a sibling subdomain can set a known cookie value and forge a matching form field.",
+        "location": "CSRF protection: '`GET /contact` reuses the `harbor_csrf` cookie if it holds a well-formed token'; '`Secure` is not set because the server speaks plain HTTP'; 'HMAC-signed tokens (rejected ...)'",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "The OWASP CSRF Prevention Cheat Sheet (https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html) recommends the signed double-submit cookie and describes the naive version as vulnerable when an attacker can inject cookies, for example via subdomains or insecure HTTP. The spec reuses any well-formed cookie value, which makes cookie fixation straightforward. B16 does allow 'double-submit', so this is an assumption about the threat model rather than a requirement violation.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 362,
+  "Instance": "Design#1/DesignRoast#1/RoastCoreScouts[feasibility]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-code/task/Implement",
+  "Output": {
+    "status": "implemented",
+    "head": "b554cac3341a9d1008ee509bc15fe374cdf23647",
+    "completionKind": "implementation",
+    "testPathspecs": "./internal/canvas/..."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1818,
+  "Instance": "Code#1/Round[lf2-eoe.1]"
+}

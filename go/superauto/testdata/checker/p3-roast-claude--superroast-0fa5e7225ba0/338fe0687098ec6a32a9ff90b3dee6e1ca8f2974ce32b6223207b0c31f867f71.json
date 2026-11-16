@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Premises hold: spec lines 157-158 make bad slugs/missing title/date/unparsable date a startup error; line 148 says main exits non-zero; events load once at startup (lines 118, 392). Go filepath.Match '*' matches 'any sequence of non-Separator characters' (fetched https://pkg.go.dev/path/filepath#Match; the page has no dotfile exception), so ._x.md would match *.md. But the conclusion is not material against the spec: fail-loud on bad content is an explicit, reasoned tradeoff, not an unweighed gap. Line 148 states the aim ('rather than serving a half-broken site'); line 165 considers and rejects skipping malformed files ('silently missing events are harder to notice than a failed start'); line 160 applies the same philosophy to a wrong -content dir. Requirements B4/B5 give no live-editing or availability requirement, and the spec rejects per-request reload for lack of one (line 146). The site is a small single-binary shop with no deployment/ops requirement, so a bad edit being caught at restart is the accepted behavior; the CI test over shipped content/events covers the shipped set. The stray-file trigger (._x.md, Emacs lock) is speculative as the finding itself concedes; uppercase/underscore filenames failing is the stated slug rule, not an accident. A check-content command or skip-with-warning would be a scope expansion beyond the stated requirements."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 510,
+  "Instance": "Roast#1/RoastJudges[f000000010]/RoastPanelSeats[ground]"
+}

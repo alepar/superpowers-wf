@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Math is correct against spec text (crawl section, 'Far cutoff, derived' and the test property 'last source line is on no row from local 42 s onward'). L=floor(s-d), so line N-1 shows while s-d in [N-1,N). At t=42, s=42v, so rows with d in (dFar-1, dFar] and z\u003c=zFar (not blanked, since blanking is z\u003ezFar) still show line N-1; it persists until t=42+up to 1/v (~0.6 s). Correct derivation is dFar=42v-N. I enumerated the grid with N=16, yh=h/5, yb=h-1, d=R^2/(y-yh)-R for h=24..80: the property fails at h=29 (row y=11, d=65.17, dFar=65.5) and h=30 (y=12, d=65.17, dFar=65.5); it holds at the two tested sizes (80x24: nearest rows d=41.2 and 53.2 vs dFar 51.5; 120x40) purely by grid luck. So the spec's stated property is false for supported sizes in 'any terminal from 80x24 up', and an implementer testing it at other heights would see a failure. Impact is tiny: at those rows b=(zFar-z)/(zFar-1) is ~0.005, so the line is effectively invisible and gone within \u003c1 s, and the spec only asserts the test at 80x24/120x40. Nit: fix by dFar=42*v-N (or state the property as 'from 42 s + 1/v')."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4029,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000006]/RoastPanelSeats[reproduce]"
+}

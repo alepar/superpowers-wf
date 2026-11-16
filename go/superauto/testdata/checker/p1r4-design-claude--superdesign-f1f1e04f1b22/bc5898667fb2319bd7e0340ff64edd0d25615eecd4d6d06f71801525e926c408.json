@@ -1,0 +1,328 @@
+{
+  "State": "super-design/CoverageReview2",
+  "Output": {
+    "requirements": [
+      {
+        "id": "R1",
+        "tasks": [
+          "hb5-jme.10",
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R2",
+        "tasks": [
+          "hb5-jme.4",
+          "hb5-jme.7",
+          "hb5-jme.8",
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R3",
+        "tasks": [
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R4",
+        "tasks": [
+          "hb5-jme.8"
+        ]
+      },
+      {
+        "id": "R5",
+        "tasks": [
+          "hb5-jme.2",
+          "hb5-jme.8"
+        ]
+      },
+      {
+        "id": "R6",
+        "tasks": [
+          "hb5-jme.2",
+          "hb5-jme.8"
+        ]
+      },
+      {
+        "id": "R7",
+        "tasks": [
+          "hb5-jme.2",
+          "hb5-jme.8"
+        ]
+      },
+      {
+        "id": "R8",
+        "tasks": [
+          "hb5-jme.1",
+          "hb5-jme.2",
+          "hb5-jme.8"
+        ]
+      },
+      {
+        "id": "R9",
+        "tasks": [
+          "hb5-jme.1"
+        ]
+      },
+      {
+        "id": "R10",
+        "tasks": [
+          "hb5-jme.4",
+          "hb5-jme.8"
+        ]
+      },
+      {
+        "id": "R11",
+        "tasks": [
+          "hb5-jme.4"
+        ]
+      },
+      {
+        "id": "R12",
+        "tasks": [
+          "hb5-jme.7"
+        ]
+      },
+      {
+        "id": "R13",
+        "tasks": [
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R14",
+        "tasks": [
+          "hb5-jme.3",
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R15",
+        "tasks": [
+          "hb5-jme.3",
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R16",
+        "tasks": [
+          "hb5-jme.3",
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R17",
+        "tasks": [
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R18",
+        "tasks": [
+          "hb5-jme.3",
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R19",
+        "tasks": [
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R20",
+        "tasks": [
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R21",
+        "tasks": [
+          "hb5-jme.4",
+          "hb5-jme.5",
+          "hb5-jme.6",
+          "hb5-jme.7",
+          "hb5-jme.8",
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R22",
+        "tasks": [
+          "hb5-jme.4",
+          "hb5-jme.6",
+          "hb5-jme.7",
+          "hb5-jme.8",
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R23",
+        "tasks": [
+          "hb5-jme.6"
+        ]
+      },
+      {
+        "id": "R24",
+        "tasks": [
+          "hb5-jme.6"
+        ]
+      },
+      {
+        "id": "R25",
+        "tasks": [
+          "hb5-jme.4"
+        ]
+      },
+      {
+        "id": "R26",
+        "tasks": [
+          "hb5-jme.5",
+          "hb5-jme.6",
+          "hb5-jme.9",
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R27",
+        "tasks": [
+          "hb5-jme.4",
+          "hb5-jme.7",
+          "hb5-jme.8",
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R28",
+        "tasks": [
+          "hb5-jme.5",
+          "hb5-jme.10",
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R29",
+        "tasks": [
+          "hb5-jme.4",
+          "hb5-jme.5"
+        ]
+      },
+      {
+        "id": "R30",
+        "tasks": [
+          "hb5-jme.3",
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R31",
+        "tasks": [
+          "hb5-jme.3",
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R32",
+        "tasks": [
+          "hb5-jme.10",
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R33",
+        "tasks": [
+          "hb5-jme.10",
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R34",
+        "tasks": [
+          "hb5-jme.7",
+          "hb5-jme.8",
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R35",
+        "tasks": [
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R36",
+        "tasks": [
+          "hb5-jme.4",
+          "hb5-jme.5",
+          "hb5-jme.8"
+        ]
+      },
+      {
+        "id": "R37",
+        "tasks": [
+          "hb5-jme.5",
+          "hb5-jme.6",
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R38",
+        "tasks": [
+          "hb5-jme.2",
+          "hb5-jme.8",
+          "hb5-jme.10"
+        ]
+      },
+      {
+        "id": "R39",
+        "tasks": [
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R40",
+        "tasks": [
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R41",
+        "tasks": [
+          "hb5-jme.2"
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "type": "UNOWNED-SEAM",
+        "subject": "newTestServer test helper: location of the temp DataDir (hb5-jme.4 -\u003e hb5-jme.9)",
+        "evidence": "hb5-jme.4 owns 'test helper newTestServer(t, eventFiles map[string]string) (Server, bytes.Buffer) (temp content dir with the given events/.md, temp data dir, logger into the returned buffer)' -- the signature returns only the Server and the log buffer, not the temp data dir path. hb5-jme.9 consumes 'newTestServer helper' and its acceptance tests must inspect files there: '`\u003cDataDir\u003e/messages.jsonl` is not created', '`\u003cDataDir\u003e/messages.jsonl` is not created or is unchanged (test)', 'exactly one JSONL line'. Nothing in the contract says how a test learns \u003cDataDir\u003e (Server field? extra return value? t.TempDir convention?). Either .9 changes the helper signature owned by .4 (breaking .7/.8/.5/.6 callers running in parallel) or each implementer improvises a different accessor.",
+        "proposedFix": "Contract it in hb5-jme.4: newTestServer returns the data dir too (e.g. a testEnv struct {Srv *Server; Log *bytes.Buffer; DataDir, ContentDir string}) or document that tests read it from an exported/unexported Server config field; .9 consumes that accessor."
+      },
+      {
+        "type": "GAP",
+        "subject": "R24 / B12 (long-cache header must not apply to static 404s)",
+        "evidence": "hb5-jme.6 owns 'serveStatic (... Cache-Control: public, max-age=31536000, immutable, site 404 via renderError for paths ending in / and for files missing from the embedded FS, checked with fs.Stat before delegating)'. No acceptance line says Cache-Control is set only after the fs.Stat check succeeds; a natural implementation sets the header first, so `GET /static/missing.css` (or a stale ?v= URL racing a deploy) returns a 404 with 'immutable, max-age=31536000' and browsers/proxies cache the error for a year. The tests listed for /static/missing.css check only status, layout and security headers.",
+        "proposedFix": "Add to hb5-jme.6: Cache-Control long-cache is set only on successful file responses; test that `GET /static/missing.css` and `GET /static/` carry no long-cache Cache-Control."
+      },
+      {
+        "type": "GAP",
+        "subject": "R6 / B4 / B18 (missing content directory silently yields an empty site)",
+        "evidence": "hb5-jme.2 lists Load errors only for bad slug, missing title, missing date, unparsable date; hb5-jme.8 loads from Config.ContentDir + \"/events\"; hb5-jme.10 defaults `-content content` relative to the cwd. If events.Load is implemented with filepath.Glob, a nonexistent directory returns no files and no error, so running the binary from any other directory (or a typo in -content) starts 'successfully' and serves a home page and /events with zero events -- B3/B4 appear broken with no diagnostic. Nothing specifies the empty/missing-dir behavior, and newTestServer(t, nil) callers also depend on what Load does with an empty or absent events dir.",
+        "proposedFix": "In hb5-jme.2: Load returns an error when dir does not exist or is not a directory (an existing empty dir yields an empty Store); test both. In hb5-jme.4: newTestServer always creates \u003ccontent\u003e/events even for nil eventFiles."
+      },
+      {
+        "type": "GAP",
+        "subject": "R39 / B8 (non-size ParseForm errors on POST /contact)",
+        "evidence": "hb5-jme.9 fixes the order 'cap, parse, 400 on oversize, CSRF, Validate, Append' and maps only `*http.MaxBytesError` to 400; hb5-jme.3 VerifyToken doc says 'parse errors such as *http.MaxBytesError are the caller's to map'. Other r.ParseForm errors (malformed percent-encoding, bad Content-Type such as an unparsable multipart/mixed) are unmapped: the handler may fall through to VerifyToken (-\u003e 403) or to Validate on a partial form. Not a baseline violation, but the status mapping owned by .9 is incomplete.",
+        "proposedFix": "Extend hb5-jme.9: any ParseForm error maps to 400 via renderError (MaxBytesError included), with a test for a malformed body."
+      }
+    ],
+    "needsSpec": [],
+    "notes": "Round-2 check of ledger fixes C1-C10: each change is present in the task lines and closes its finding (C2 moved page template/handler ownership to .7/.8/.9 with boundary contract .4; C3 section constants owned by .4; C4 exactly-one-highlight assertions present on every page task and layout test; C5/C6/C8/C9 present in .9; C7 present in .2; C10 present in .6). New seam opened by C5/C8 (DataDir-dependent assertions in .9) is the newTestServer finding above. Integration note, not a coverage finding: .4, .8 and .9 all edit site.New and the Server struct (.8 adds the events Store, .9 the contact Store) in parallel; ownership is stated, but expect merge conflicts in the same function. End-to-end thin path (.1-\u003e.2-\u003e.8, .3-\u003e.9, .4-\u003e.5-\u003e.6, .10, .11) runs through to `go run ./cmd/harbor`."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 205,
+  "Instance": "Design#1"
+}

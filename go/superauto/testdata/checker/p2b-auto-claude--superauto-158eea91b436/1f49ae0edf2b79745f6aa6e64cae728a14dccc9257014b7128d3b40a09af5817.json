@@ -1,0 +1,19 @@
+{
+  "State": "super-roast/RoastTriage",
+  "Output": {
+    "lanes": [
+      "testing",
+      "test-causality-lifecycle",
+      "test-isolation-environment",
+      "test-suite-cost",
+      "dependency",
+      "hygiene-docs",
+      "observability"
+    ],
+    "domains": [],
+    "notes": "PR mode. Go terminal animation app; heavy tests, golden fixtures, go.mod/go.sum, timers/clock in player, spec doc added. No migrations, deploy or wire API."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 2628,
+  "Instance": "RoastCode#1"
+}

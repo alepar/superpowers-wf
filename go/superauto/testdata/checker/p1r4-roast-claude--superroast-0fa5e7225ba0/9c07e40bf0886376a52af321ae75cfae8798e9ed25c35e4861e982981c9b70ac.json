@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The demonstration cannot reach a stated requirement. The spec names the started-response case and accepts it: Middleware 3 says 'If the response had already started, it can only log, and the client receives a truncated body. Buffered rendering makes this case practically unreachable for our handlers.' Main challenges also lists 'A panic after the response has started cannot become a clean 500' as a known limitation. The finding's 'GAP' is therefore a stated tradeoff, not an omission. No requirement (B1-B19, Goal, Done-means) promises client-visible abort of mid-response failures. B19 only demands a tested 500 recovery, which the not-started path covers. The reachable path is also thin. All pages render into a bytes.Buffer before any write (render section), so panics occur before the response starts. The only direct writer is the static handler via http.ServeContent over embedded, startup-validated files. ServeContent sets Content-Length, so a short body would make net/http close the connection rather than look like a clean chunked finish, which undercuts the 'indistinguishable from success' claim; embed.FS reads have no realistic panic source. Re-panicking http.ErrAbortHandler would be a cheap optional hardening, but the spec's stated scope does not require it, so it is not a material gap. Internal-scope judgment; the external net/http behavior was not needed to reject."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 693,
+  "Instance": "Roast#1/RoastJudges[f000000011]/RoastPanelSeats[reproduce]"
+}

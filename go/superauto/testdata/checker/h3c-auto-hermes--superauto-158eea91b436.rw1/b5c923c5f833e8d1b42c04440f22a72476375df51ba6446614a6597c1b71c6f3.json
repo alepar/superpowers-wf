@@ -1,0 +1,35 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "failure-mode",
+    "findings": [
+      {
+        "claim": "The main loop and timeline data model specify no mechanism for capturing, storing, or passing the previous scene's last rendered frame to a transition SceneFn's prevCells parameter, so every transition scene (fade to black, crossfade, wipe) will render with nil prevCells \u2014 producing a solid black overlay instead of dissolving from the previous scene.",
+        "location": "\u00a7Timeline data model (lines 115-131), \u00a7Main loop (lines 143-154), \u00a7Key abstractions / SceneFn (line 465)",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The SceneFn signature (line 116) includes `prevCells *CellBuffer`, and line 129 says 'For transition spans, prevCells holds the previous scene's last rendered frame (nil for non-transition spans).' But the SceneSpan struct (lines 117-123) has no prevCells field \u2014 only Label, Start, End, Draw. The main loop pseudocode (lines 143-154) calls `render(t,w,h)` with no prevCells parameter. The present() function (line 163) swaps the front and back buffers (the dual-buffer diff pipeline), but never snapshots or preserves the previous scene's final frame across the span boundary. After present() swaps, the next scene's render call overwrites the current front buffer (the former back buffer), and the previous scene's data is lost. An implementer following the spec as written has no path to populate prevCells, so all transition scenes degrade to black overlays regardless of the intended transition effect.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec declares a signal-handler-based stop_requested flag for SIGINT, SIGTERM, and SIGHUP but the main loop pseudocode never reads it, so those signals are ineffective for triggering clean shutdown \u2014 a SIGTERM kills the process with Go's default handler, leaving the terminal in raw mode with the alternate screen active.",
+        "location": "\u00a7Terminal lifecycle / Shutdown exit path coverage (lines 356-361), \u00a7Main loop (lines 137-154)",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "Line 359: 'SIGINT, SIGTERM, SIGHUP: signal handler sets atomic stop_requested flag. Main loop checks this flag on every iteration.' But the main loop pseudocode (lines 143-154) shows `while running:` as its loop condition, and `running` is only ever set to false by input events (q, Ctrl-C byte 0x03, Esc \u2014 line 342). The signal handler's `stop_requested` flag is never referenced in the loop condition or body. An implementer following the pseudocode writes a loop that never reads the signal flag. From a failure-mode lens: the signal handler writes to memory the main loop ignores. SIGTERM (from system shutdown, kill -TERM, container stop) terminates via Go runtime's default OS signal handler, which does not call restore(), and the terminal is left in raw mode with the alternate screen, cursor hidden, and raw stdin retained.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "In half-block mode the CellBuffer is 2*h sub-rows tall but the SceneFn signature passes h as terminal rows, and the spec does not specify which height scene renderers should target \u2014 an implementer treating h as the buffer height will render into only half the framebuffer, leaving every second sub-row blank across the entire film.",
+        "location": "\u00a7Half-block mode (line 316), \u00a7Scene renderers (line 173), \u00a7Key abstractions / SceneFn (line 465)",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "Line 316: 'Internal framebuffer is 2*h sub-rows tall.' Line 173: 'All derive state from... terminal dimensions (w, h).' The SceneFn contract (line 465): 'rendering one frame of a specific scene into a cell buffer, given... terminal size.' The SceneFn signature (line 116) takes `w, h int` as terminal size and writes into a `*CellBuffer`. A scene renderer that iterates `for y := 0; y \u003c h; y++` to fill the buffer will stop at h rows, leaving the bottom h sub-rows (the Cell.bg half of every terminal row, which encodes the upper visual half of each output cell) blank. Since half-block is the default output mode (line 308: '--blitter=half (default with colour)'), this failure mode affects every frame of the normal viewing experience. None of the scene descriptions in \u00a7Scene renderers \u2014 the crawl's sub-row math (line 181), starfield coordinate projection (line 201), or nebula cloud generation (line 209) \u2014 clarify whether rendering coordinates are expressed in terminal rows or internal sub-rows.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2488,
+  "Instance": "Design#1/DesignRoast#2/RoastCoreScouts[failure-mode]"
+}

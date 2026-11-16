@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The Go fact is true (fetched https://pkg.go.dev/embed: 'each pattern in a //go:embed line must match at least one file or non-empty directory'; 'files with names beginning with . or _ are excluded'). But the demonstration does not reach a stated requirement. The spec ships at least four sample events (Layout, content/events/*.md), so the build never has an empty content dir. Spec line ~199 explicitly says site.Config.Files is an fs.FS so tests can pass the embedded FS or an fstest.MapFS; the empty-state line (Pages, lines 268-269) is a defensive behaviour exercised through MapFS, which the spec accepts as the embedded-vs-MapFS split (line 467). Removing every event is a build-time failure, which is stricter than a startup failure, so it does not contradict 'bad content fails startup' (about malformed files). The silent skipping of _/. -prefixed files is a minor authoring note (a _draft.md is simply not published) and violates no stated requirement; the idea text only asks for content/events/*.md. At most a Nit-level clarification, not a gap against the spec's contract."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 809,
+  "Instance": "Roast#1/RoastJudges[f15]/RoastPanelSeats[reproduce]"
+}

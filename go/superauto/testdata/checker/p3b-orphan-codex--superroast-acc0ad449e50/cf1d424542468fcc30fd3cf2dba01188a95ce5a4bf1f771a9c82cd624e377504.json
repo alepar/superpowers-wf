@@ -1,0 +1,98 @@
+{
+  "State": "super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "findings": [
+      {
+        "claim": "The specified Go module layout relies on an unspecified translation step: render.t and pub/Territory declarations are not native Go source contracts.",
+        "location": "File layout; RenderFn / Signature; Follow-on work / Scene-table registration syntax",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "The spec puts all seam types in render.t, calls it the Go equivalent of a header, and prescribes pub type, pub static and Territory.export while targeting Go 1.22. Go defines type declarations with type and function signatures without pub; its build source list is .go files. No generator or alternate compiler is specified. Sources: https://go.dev/ref/spec#Type_declarations and https://pkg.go.dev/cmd/go#hdr-List_packages_or_modules.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The lowercase Buffer methods and Cell fields do not expose the cross-package interface that Player and ColorMode need in Go.",
+        "location": "Buffer / Cell type; Buffer / Methods; File layout; Key abstractions / Buffer relationships",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "The spec places Buffer in lanternfall/render, names its methods new/resize/get/set/fill/clear, and says ColorMode reads cell.fg/cell.bg directly while Player calls the methods. Go exports names by uppercase initial letters; pub does not change that. The documented separate consumers therefore need exported methods/fields or accessors. Source: https://go.dev/ref/spec#Exported_identifiers.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The chosen standard rune representation cannot store the promised base code point plus combining marks.",
+        "location": "Buffer / Type and Cell type / Rune",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "The spec defines Rune as a single Unicode code point plus zero or more combining marks, then identifies it as the standard rune type. Go rune aliases int32 and represents one code point, so a decomposed e plus combining acute cannot fit in that field. Source: https://go.dev/ref/spec#Numeric_types.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "A three-byte RGB value cannot distinguish every intended truecolor value from an additional INHERIT sentinel.",
+        "location": "Buffer / Cell type / Color",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "Color is specified as a three-field RGB struct of u8 components, retaining truecolor intent, while Color.INHERIT adds a terminal-default state. Every possible three-byte bit pattern already denotes an RGB value. The spec provides neither a discriminator nor a reserved-color restriction; selecting any RGB tuple as INHERIT loses that literal color.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The sparse starfield example violates the deterministic complete-frame contract because previous star positions survive in the reused back buffer.",
+        "location": "RenderFn / Signature and Constraints; Integration with the player loop; Key abstractions / Walk-through",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "RenderFn must produce the same grid for the same time and dimensions, but the walk-through says starfield calls set per star and lets the diff catch unchanged cells. The loop clears only on resize, with clearing between scenes handled separately, and swaps buffers. When a star moves, its old location in the reused buffer is never erased; diff compares stored values and cannot infer an erasure. Rendering the same time into a fresh buffer and an old starfield buffer can produce different grids.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Clearing front_buffer at a scene cut does not force every cell to change and can suppress erasure of glyphs still visible from the preceding scene.",
+        "location": "Integration with the player loop / Scene cut handling, step 3",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "The spec says front_buffer.clear() and swap makes every cell changed in the next diff. A location blank in both the newly rendered scene and the cleared comparison buffer compares equal, even if the actual terminal still shows an old glyph there. Clearing the reference image destroys the evidence needed to emit that erase; no explicit full-repaint or invalidation flag is defined.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Scene-cut rendering discards the Timeline local time and draws the scene start even when playback first reaches a scene partway through it.",
+        "location": "RenderFn / t_local; Constraints / decreasing time during --seek; Integration / Scene cut handling step 2",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "The normal loop obtains (scene, t_local) from scene_at(t), and seek is explicitly supported. The cut procedure instead requires RenderFn(t_local = 0). Seeking into the middle of a different scene, or crossing a cut on a frame after its exact start, therefore renders time zero rather than the selected film time.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The dimension contract does not reconcile unchanged terminal-reported sizes with its minimum 10-by-10 input assumption and no-op handling of zero-sized resize.",
+        "location": "RenderFn / w,h and Never fails; Key abstractions / Buffer Errors; Integration loop steps 3\u20135",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "The renderer must handle sizes from 10x10 upward, Player passes queried w/h unchanged, and resize with zero or negative dimensions is a no-op. No size validation or rendering suspension is defined. For a queried 0x0, resize preserves the old buffer but Player still dispatches with 0x0, violating the promise that buf is already sized to w*h. For positive sizes below 10 the renderer has no specified behavior.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The unrestricted Unicode cell contract leaves double-width glyph occupancy and replacement undefined.",
+        "location": "Buffer / Cell type; What Buffer does not own; Integration loop steps 6\u20137",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "The spec stores any rune in one cell, explicitly performs no width calculation, and emits one glyph per changed cell. It does not restrict glyphs to width one or define continuation cells, edge clipping, and clearing a former wide glyph. tcell documents cell widths of one or two and uses that width when placing a grapheme, so those semantics are needed at the chosen tcell boundary. Source: https://pkg.go.dev/github.com/gdamore/tcell/v2#CellBuffer.GetContent.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Permitting closure-static scratch buffers conflicts with the requirement that render functions have no mutable shared state and remain re-entrant.",
+        "location": "RenderFn / Constraints / No mutable shared state and No allocation per cell",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "The spec permits scratch buffers to be closure-static while prohibiting mutable shared state and requiring re-entrancy. A captured scratch array written by two calls is shared mutable storage even when each call is given a distinct output buffer. The scratch policy needs per-call ownership or a specified concurrency restriction; neither is supplied.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Scene-change detection assumes Scene.Name uniquely identifies scene instances without requiring that invariant.",
+        "location": "Registration in Scene record; Integration / Scene cut handling",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "The cut procedure detects a change solely when Scene.Name differs. The Scene record includes Name, Start, End, and RenderFn, but imposes no uniqueness constraint on names. Distinct consecutive entries with the same display name skip the required cut clearing even when their render functions or time spans differ.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      }
+    ]
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 88,
+  "Instance": "Roast#1/RoastCoreScouts[feasibility]"
+}

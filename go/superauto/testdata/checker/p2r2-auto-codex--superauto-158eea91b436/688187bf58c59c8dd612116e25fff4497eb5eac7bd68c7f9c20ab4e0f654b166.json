@@ -1,0 +1,68 @@
+{
+  "State": "super-design/PromoRepair",
+  "Output": {
+    "epic": {
+      "id": "lf2-648"
+    },
+    "epicId": "lf2-648",
+    "items": [
+      {
+        "title": "Compose the five scenes into deterministic Film.Render",
+        "description": "Own the single closed renderer dispatch in film.Render(t,width,height,monochrome), composing the five completed private scene functions using SceneAt and Layout. Allocate/clear the logical frame per render as needed, center the capped viewport and implement the below-80x24 enlargement message with continuing time; empty dimensions are safe. This is the only cross-scene composition owner. Land only dispatch, completion/tiny-layout behavior and focused boundary, deterministic-composition and resize tests. The broad reviewed golden/semantic story matrix and its composition fixtures belong to lf2-648.14. Dependency audit: lf2-648.13 remains blocked by this bead because it consumes film.Render; lf2-648.14 remains blocked by this bead because it verifies the assembled renderer. Neither dependent requires re-pointing.\n\nSpec: docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md\nFiles touched: internal/film/render.go, internal/film/render_test.go.\n\nowns: film.Render; internal/film/render.go; internal/film/render_test.go\nconsumes: Film; Frame; film.Viewport; opening scene; flyby scene; Murk scene; Pell scene; closing scene\n\nAcceptance criteria:\n- [ ] Render selects each owner scene at its half-open boundary and has no sixth scene or leaked sprite/caption at cuts 1:50, 3:00 and 4:20.\n- [ ] Color versus monochrome composition uses the same story and timing; render(t) after unrelated renders equals a fresh render(t).\n- [ ] Resize sequences 80x24\u2192120x40\u2192oversized\u2192tiny\u219280x24 clear stale logical cells, keep captions readable, cap the viewport to 160x48 and support empty dimensions.\n- [ ] Consume the completed Opening title and receding perspective crawl deliverable through its documented contract (needs: lf2-648.3).\n- [ ] Consume the completed Starfield flyby with Kettle and two pursuing hunters deliverable through its documented contract (needs: lf2-648.4).\n- [ ] Consume the completed Murk clouds, weaving flight and dialogue near miss deliverable through its documented contract (needs: lf2-648.5).\n- [ ] Consume the completed Pell docking, lantern relighting and hunters retreat deliverable through its documented contract (needs: lf2-648.6).\n- [ ] Consume the completed Closing card, original credits roll and end hold deliverable through its documented contract (needs: lf2-648.7).\n\nblocked-by lf2-648.3: consumes opening scene\nblocked-by lf2-648.4: consumes flyby scene\nblocked-by lf2-648.5: consumes Murk scene\nblocked-by lf2-648.6: consumes Pell scene\nblocked-by lf2-648.7: consumes closing scene",
+        "blockedBy": [
+          "Opening title and receding perspective crawl",
+          "Pell docking, lantern relighting and hunters retreat",
+          "Murk clouds, weaving flight and dialogue near miss",
+          "Closing card, original credits roll and end hold",
+          "Starfield flyby with Kettle and two pursuing hunters"
+        ],
+        "owns": [
+          "film.Render",
+          "internal/film/render.go",
+          "internal/film/render_test.go"
+        ],
+        "consumes": [
+          "Film",
+          "Frame",
+          "film.Viewport",
+          "opening scene",
+          "flyby scene",
+          "Murk scene",
+          "Pell scene",
+          "closing scene"
+        ]
+      },
+      {
+        "title": "Integration sweep: Lanternfall terminal film",
+        "description": "Verify the assembled film and application as one delivered program. Own only cross-component integration regressions and the final verification record; fixes to feature logic remain with its owning bead. Run all Go tests and cross-build the finished CLI for Linux/macOS/Windows. Exercise real pseudo-terminal completion from 4:58, q and Ctrl-C, resizing, NO_COLOR and TERM=dumb where interactive facilities exist. Own the broad reviewed golden/semantic story matrix in integration_test.go with fixtures in internal/film/testdata/composition/, using the assembled film.Render. Review representative frames and one complete normal-speed playback for original readable story beats and timing; record interactive checks that cannot be performed rather than claiming success. This is merge-ready verification, not deployment.\n\nSpec: docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md\nFiles touched: integration_test.go, docs/verification/lanternfall.md, internal/film/testdata/composition/.\n\nowns: integration verification; integration_test.go; docs/verification/lanternfall.md; internal/film/testdata/composition/\nconsumes: film.Render\n\nAcceptance criteria:\n- [ ] Fixed-time in-memory semantic and small reviewed golden-frame tests cover title/crawl, two pursuers, nebula dialogue/near miss, dark Pell/docking/relit beam/retreat and credits at 80x24 and larger sizes (needs: lf2-648.8).\n- [ ] go test ./... passes, including timeline, scene boundaries, crawl geometry, deterministic in-memory frames, scheduling, CLI and lifecycle coverage; Linux/macOS/Windows full CLI builds pass.\n- [ ] Cross-component regression checks cover 80x24 and larger size, shrink/enlarge without epoch reset, all five story beats and strict --duration/--seek behavior.\n- [ ] Pseudo-terminal smoke from --seek 4:58 produces visible output and returns cleanly; q and Ctrl-C runs restore terminal modes and finish the pump. NO_COLOR and TERM=dumb runs animate monochromatically; document any unavailable interactive check explicitly.\n- [ ] Review representative 80x24/color/monochrome frames and one normal-speed complete playback for legibility, original art/story, correct captions/credits and 295\u2013305 second first-frame-to-exit duration; record actual measurements or precise unavailable-check limitations.\n- [ ] docs/verification/lanternfall.md records commands, results, interactive platforms versus cross-compilation, and remaining verified limits without asserting evidence that was not collected.\n- [ ] Consume the completed Seam contract: deterministic Film timeline and Frame surface deliverable through its documented contract (needs: lf2-648.1).\n- [ ] Consume the completed Reusable deterministic starfield, ships and caption drawing deliverable through its documented contract (needs: lf2-648.2).\n- [ ] Consume the completed Opening title and receding perspective crawl deliverable through its documented contract (needs: lf2-648.3).\n- [ ] Consume the completed Starfield flyby with Kettle and two pursuing hunters deliverable through its documented contract (needs: lf2-648.4).\n- [ ] Consume the completed Murk clouds, weaving flight and dialogue near miss deliverable through its documented contract (needs: lf2-648.5).\n- [ ] Consume the completed Pell docking, lantern relighting and hunters retreat deliverable through its documented contract (needs: lf2-648.6).\n- [ ] Consume the completed Closing card, original credits roll and end hold deliverable through its documented contract (needs: lf2-648.7).\n- [ ] Consume the completed Compose the five scenes into deterministic Film.Render deliverable through its documented contract (needs: lf2-648.8).\n- [ ] Consume the completed Seam contract: player Clock and Screen boundaries deliverable through its documented contract (needs: lf2-648.9).\n- [ ] Consume the completed Deadline-driven Playback with real clock and timing tests deliverable through its documented contract (needs: lf2-648.10).\n- [ ] Consume the completed Session terminal acquisition, tcell adaptation and restoration deliverable through its documented contract (needs: lf2-648.11).\n- [ ] Consume the completed Configuration smoke: color, NO_COLOR, TERM=dumb, zero colors; Linux, macOS, Windows deliverable through its documented contract (needs: lf2-648.12).\n- [ ] Consume the completed CLI validation, composition and documented playback deliverable through its documented contract (needs: lf2-648.13).\n\nblocked-by lf2-648.1: consumes all leaves (integration sweep)\nblocked-by lf2-648.2: consumes all leaves (integration sweep)\nblocked-by lf2-648.3: consumes all leaves (integration sweep)\nblocked-by lf2-648.4: consumes all leaves (integration sweep)\nblocked-by lf2-648.5: consumes all leaves (integration sweep)\nblocked-by lf2-648.6: consumes all leaves (integration sweep)\nblocked-by lf2-648.7: consumes all leaves (integration sweep)\nblocked-by lf2-648.8: consumes all leaves (integration sweep)\nblocked-by lf2-648.9: consumes all leaves (integration sweep)\nblocked-by lf2-648.10: consumes all leaves (integration sweep)\nblocked-by lf2-648.11: consumes all leaves (integration sweep)\nblocked-by lf2-648.12: consumes all leaves (integration sweep)\nblocked-by lf2-648.13: consumes all leaves (integration sweep)",
+        "blockedBy": [
+          "Configuration smoke: color, NO_COLOR, TERM=dumb, zero colors; Linux, macOS, Windows",
+          "Murk clouds, weaving flight and dialogue near miss",
+          "Closing card, original credits roll and end hold",
+          "Deadline-driven Playback with real clock and timing tests",
+          "Session terminal acquisition, tcell adaptation and restoration",
+          "CLI validation, composition and documented playback",
+          "Reusable deterministic starfield, ships and caption drawing",
+          "Compose the five scenes into deterministic Film.Render",
+          "Starfield flyby with Kettle and two pursuing hunters",
+          "Pell docking, lantern relighting and hunters retreat",
+          "Seam contract: deterministic Film timeline and Frame surface",
+          "Opening title and receding perspective crawl",
+          "Seam contract: player Clock and Screen boundaries"
+        ],
+        "owns": [
+          "integration verification",
+          "integration_test.go",
+          "docs/verification/lanternfall.md",
+          "internal/film/testdata/composition/"
+        ],
+        "consumes": [
+          "film.Render"
+        ]
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 96,
+  "Instance": "Design#1"
+}

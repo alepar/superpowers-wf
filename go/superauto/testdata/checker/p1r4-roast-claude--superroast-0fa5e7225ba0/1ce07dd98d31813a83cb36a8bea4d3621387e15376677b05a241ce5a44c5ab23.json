@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal premises checked against docs/superpowers/specs/harbor-notes-design.md lines 223-236 and the markdown test list at line 372. The spec says 'A line matching ^#{1,6}  is an ATX heading. Any other run of non-blank lines is one \u003cp\u003e'. It never says whether a heading line inside a run of non-blank lines (e.g. '# Title\\nSome text') splits the run. 'Any other run' reads most naturally as 'runs of the remaining lines', so the intended behavior is probably that the heading is its own block, but the text is not explicit. A search for CRLF, \\r, and intra-word underscore handling found nothing; the test list (h1-h6, paragraph joining, strong/em, links, escaping, javascript:, unmatched markers) has no heading-then-text case. The premises hold. Material only weakly: the converter is a tiny in-repo subset, the event files are authored by the project, and an implementer can resolve the ambiguity in one line plus one test case. Nit: add one sentence ('a heading line always ends the current paragraph') and a test row. The CRLF and _em_-in-word points are lesser still."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 872,
+  "Instance": "Roast#1/RoastJudges[f000000024]/RoastPanelSeats[ground]"
+}

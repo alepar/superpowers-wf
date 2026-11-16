@@ -1,0 +1,96 @@
+{
+  "State": "super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "yagni",
+    "findings": [
+      {
+        "claim": "The torn-last-line repair in contact.Store (ReadAt of the last byte, conditional newline prefix, O_RDWR instead of write-only, plus its own test) is speculative machinery for a failure mode no requirement mentions and the design itself makes unlikely.",
+        "location": "\u00a7Contact persistence and redirect: \"Before writing, if the file is non-empty and its last byte (read with `ReadAt` at size-1) is not `\\n`, a torn line from an earlier failed write is left behind, so the record is prefixed with `\\n`\"; \u00a7Testing: \"appending to a file whose last line lacks a newline leaves the new record on its own parseable line\"; \u00a7Key abstractions/contact package Hides: \"repair of a torn last line\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "B10 only asks to \"append one JSON line to `data/messages.jsonl`\". The spec already writes each record as one small `json.Marshal` + `\\n` in \"a single `Write`\" under a process mutex, so a torn line needs a short write or a crash mid-write on a sub-64KiB buffer, and the server is the file's only writer. To cover that case the design opens the file `O_RDWR` (needed only for the `ReadAt`), adds a read-before-write step, a conditional prefix branch and a dedicated test. That is three moving parts plus a test for a case the requirement never raises; dropping it leaves a plain `O_APPEND|O_CREATE|O_WRONLY` single write.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The `-content` and `-data` command-line flags are configurability nobody asked for: the requirement fixes both paths and names only `-addr`, and the tests inject directories through `site.Config` rather than through flags.",
+        "location": "\u00a7Configuration and startup: \"`main` parses `-addr` (default `:8080`), `-content` (default `content`), and `-data` (default `data`)\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "B4 fixes `content/events/*.md`, B10 fixes `data/messages.jsonl`, and B18 names only `go run ./cmd/harbor -addr :8080`. The spec's own reason for the flags only covers the startup check: \"A missing or non-directory events path is a startup error (so a wrong `-content` fails loudly)\", which is a failure mode the flag itself creates. The tests need `Config.ContentDir`/`DataDir` (\"`content` from a `t.TempDir()` fixture and `DataDir` in another temp dir\") but never parse flags, so the two flags serve no stated requirement or test. B17's \"no deployment config\" also points away from making paths configurable."
+      },
+      {
+        "claim": "The 64 KiB `http.MaxBytesReader` cap, its 400 path and its dedicated oversized-body test add hardening the requirement does not ask for, since `Request.ParseForm` already caps an unlimited urlencoded body at 10 MB.",
+        "location": "\u00a7Contact form validation: \"The request body is capped with `http.MaxBytesReader` at 64 KiB and then parsed with `r.ParseForm()`; any parse error (an oversized body, ...) gets a 400\"; \u00a7Testing: \"an oversized body and a malformed body return 400 and write nothing\"",
+        "category": "yagni",
+        "external": true,
+        "evidence": "Go's net/http source (request.go, ParseForm doc comment; also at https://pkg.go.dev/net/http#Request.ParseForm): \"If the request Body's size has not already been limited by [MaxBytesReader], the size is capped at 10MB.\" and `maxFormSize = int64(10 \u003c\u003c 20) // 10 MB is a lot of text.` So an unbounded body is already impossible without the extra cap. B8 limits only the message (10..2000 chars), and no requirement mentions body limits or a 400 status. The extra cap brings a status (400) into renderError's set, a `*http.MaxBytesError` case in the error contract, and a test. The parse-error-to-400 mapping is needed either way; the extra cap and its test are what go beyond the requirement."
+      },
+      {
+        "claim": "Two `statusRecorder` wrappers per request, one each for `accessLog` and `recoverPanics`), are kept only so that 'neither depends on the other being present', which decouples two middlewares the spec itself fixes in one hard-coded order.",
+        "location": "\u00a7Key abstractions/statusRecorder: \"each wraps the writer it receives, so neither depends on the other being present\" and \"Lifecycle: one per request per middleware that needs it\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "The chain is fixed and composed in exactly one place: \"Middleware order, outermost first: access log -\u003e security headers -\u003e panic recovery -\u003e mux\" and \"the order there is the contract and is commented\". The design keeps the two middlewares independent so they could be reordered or used alone, which the spec never needs. The cost is double wrapping of the ResponseWriter on every request: two interception layers, each with its own status and written state."
+      },
+      {
+        "claim": "`recoverPanics`'s 'already written, only log' branch and its tracking defend a case the spec says cannot occur.",
+        "location": "\u00a7Panic recovery: \"If bytes were already written (cannot happen for our handlers, which buffer), it only logs.\"; \u00a7Key abstractions/statusRecorder Owns: \"has the response been committed\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "The spec states every handler renders into a buffer (\"Every page renders into a `bytes.Buffer` and is written only on success\"), and serveStatic writes fixed embedded bytes with nothing that can panic after the write. Yet `recoverPanics` still needs a recorder that tracks the written state, plus a branch for that state, and the statusRecorder abstraction partly exists to carry this fact. By the spec's own account the branch is dead code."
+      },
+      {
+        "claim": "The plain-text `http.Error` fallback for when the error template itself fails to execute is defensive code for a case the startup checks and tests already rule out.",
+        "location": "\u00a7Panic recovery: \"if the error template itself fails, it falls back to `http.Error(w, \"Internal Server Error\", 500)`\"; \u00a7Key abstractions/Page and the renderer Hides: \"the plain-text `http.Error` fallback when the error template itself fails\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "Templates are \"parsed ... at startup\" and `site.New` \"returns an error on malformed ... templates\". The error template's input is a fixed status code and message, and the tests already render 403, 404 and 500 through it. Execution can fail only on a template bug that those tests would catch, so a second fallback path into renderError has no realistic trigger. The spec still documents it as a contract item in two places."
+      },
+      {
+        "claim": "Re-panicking `http.ErrAbortHandler` is speculative: no handler in the design ever raises it.",
+        "location": "\u00a7Panic recovery: \"`http.ErrAbortHandler` is re-panicked so `net/http` keeps its intended abort semantics.\"; \u00a7Key abstractions/Middleware Errors",
+        "category": "yagni",
+        "external": false,
+        "evidence": "None of the handlers (pages, static, contact, catch-all 404) is described as aborting a response. They all buffer and either complete or call renderError. The special case covers a sentinel the codebase never uses, and it is written into the Middleware abstraction's error contract."
+      },
+      {
+        "claim": "Supporting three emphasis syntaxes (`**x**`, `*x*`, `_x_`), with a word-boundary rule just for `_`, is more Markdown than 'emphasis only' needs for a set of author-written sample files.",
+        "location": "\u00a7Markdown converter: \"`**x**` becomes `\u003cstrong\u003e` first, then `*x*` and `_x_` become `\u003cem\u003e`; `_` delimiters count only at word boundaries (not between two letters or digits), so `a_b_c` stays literal\"; \u00a7Testing: \"intraword `a_b_c` staying literal\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "B5 says \"headings, paragraphs, links, emphasis only; a small converter is fine\". The only input is `content/events/*.md`, written by the same implementer (\"at least four sample events\"). Supporting `_x_` is what creates the word-boundary rule, the URL-underscore interaction the spec has to handle explicitly (\"`[m](https://x.org/a_b_c)` keeps its URL\") and an extra test. With `*x*` (and optionally `**x**`) alone, B5 is still met and the intraword-underscore problem never arises."
+      },
+      {
+        "claim": "The rejected alternatives for repository layout are a straw man: only 'a single `main` package' is weighed against four packages, and a middle option such as one `internal/site` package with `cmd/harbor` is never considered.",
+        "location": "\u00a7Repository layout: \"**Considered:** a single `main` package (rejected: untestable seams, one large file)\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "The design splits a four-page site into `cmd/harbor`, `internal/site`, `internal/events` and `internal/contact` (the last split again into `form.go`, `csrf.go`, `store.go`), with an import-direction contract (\"`events` and `contact` import nothing from `site` and not each other\"). The rejection reasons, untestable seams and one large file, apply only to a single `main` package. A single non-main internal package with several files is just as testable and avoids the cross-package API surface (exported `Store`, `Validate`, `Form`, CSRF helpers). The spec never shows that the extra package boundaries are worth what they cost."
+      },
+      {
+        "claim": "The `/static/site.css` test with an unsatisfiable `Range` header tests the absence of a feature the design chose not to build, so it guards against a rejected alternative rather than a requirement.",
+        "location": "\u00a7Testing: \"`/static/site.css` carries the long-cache header (also when sent an unsatisfiable `Range` header, which gets 200 and the full body)\"; \u00a7Stylesheet and cache busting: \"There is no Range or conditional-request handling: a `Range` header is ignored\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "serveStatic is specified to write fixed embedded bytes and ignore the request headers. The Range case matters only for the rejected `http.FileServerFS` option (\"its own error responses, such as a plain-text 416 for an unsatisfiable Range\"). B12 and B19 never mention Range. The test and the matching paragraph of prose keep the rejected design's edge cases inside the chosen one."
+      },
+      {
+        "claim": "The slug allowlist `^[a-z0-9-]+$`, enforced as a startup error, is a constraint no requirement asks for, and it adds a failure mode for otherwise valid event files.",
+        "location": "\u00a7Event files and front matter: \"only slugs matching `^[a-z0-9-]+$` are loaded (others are a startup error)\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "B4 and B5 say only that events are read from `content/events/*.md` and served at `/events/{slug}`. The files are author-controlled, and the ServeMux `{slug}` wildcard already matches a single path segment. The regex makes a file such as `Summer_Reading.md` stop the whole server, and the spec gives no reason for it beyond its existence. It is a policy check plus an error path that the requirement does not need."
+      },
+      {
+        "claim": "`events.Store` wraps an immutable sorted slice in a type with a parameterised `Newest(n int)` that is only ever called with n=3, which is mild speculative generality.",
+        "location": "\u00a7Event files and front matter: \"`events.Store` exposes `All() []Event`, `Newest(n int) []Event` (returns fewer when fewer exist) and `Get(slug) (Event, bool)`\"",
+        "category": "yagni",
+        "external": false,
+        "evidence": "B3 fixes 'the three newest events', and the only caller is the home page. `All()` already returns the slice sorted newest first, so the home handler could take the first three of it (or fewer), and `Get` is a map lookup. `Newest(n)` adds a parameter and a fewer-than-n clamp contract for one call site with a constant argument."
+      }
+    ]
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 68,
+  "Instance": "Roast#1/RoastCoreScouts[yagni]"
+}

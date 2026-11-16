@@ -118,13 +118,13 @@ func gateLinesOf(fs []gateFinding) []string {
 // bead, so the allocation the gate checked is the one the writer reported
 // (A1). The tree is read at check time (ObservesFrom): the writer changed it
 // after its unit was issued.
-func graphGateCheck[O any](epicOf func(O) string, typed func(O, wf.Ctx) []WorkItem) wf.Check[O] {
-	return graphGateCheckWith(graphGate, epicOf, typed)
+func graphGateCheck[O any](epicOf func(O) string, typed func(O, wf.Ctx) []WorkItem, example O) wf.Check[O] {
+	return graphGateCheckWith(graphGate, epicOf, typed, example)
 }
 
 // graphGateCheckWith is graphGateCheck over the given gate rules; production
 // passes graphGate, and only a mutation test passes anything else.
-func graphGateCheckWith[O any](gate func(gateTree) []gateFinding, epicOf func(O) string, typed func(O, wf.Ctx) []WorkItem) wf.Check[O] {
+func graphGateCheckWith[O any](gate func(gateTree) []gateFinding, epicOf func(O) string, typed func(O, wf.Ctx) []WorkItem, example O) wf.Check[O] {
 	return wf.Checkf("graph-gate", func(out O, c wf.Ctx) error {
 		if epicOf(out) == "" {
 			return nil // no epic named: the writer's own check refuses that
@@ -146,7 +146,8 @@ func graphGateCheckWith[O any](gate func(gateTree) []gateFinding, epicOf func(O)
 			return nil
 		}
 		return []wf.Reader{gateTreeObs(epicOf(out))}
-	})
+	}).Accepts(example, wf.ExampleObserved(gateTreeObs(epicOf(example)), shell.Result{Stdout: graphCheckGoodTree})).
+		Refuses(example, graphCheckMissingProducer, wf.ExampleObserved(gateTreeObs(epicOf(example)), shell.Result{Stdout: graphCheckBadTree}))
 }
 
 // boundEpic is the epicOf of a writer whose tree is the run's bound epic.
@@ -277,7 +278,7 @@ func graphGateStateWith[S, R any](gate func(gateTree) []gateFinding, d *wf.Def, 
 		wf.As("GATE_REFUSAL", wf.Out(g)), wf.Bound("ROOT_EPIC_ID", epic)),
 		wf.Retry[R](wf.Const(2), repair.To(stop, GraphGateRefusedLabel)).
 			OnClass(wf.Blocked, repair.To(stop, GraphGateRefusedLabel)),
-		graphGateCheckWith(gate, func(gateRepairOut) string { return epic }, nil), gateScopeCheck(g, epic))
+		graphGateCheckWith(gate, func(gateRepairOut) string { return epic }, nil, gateRepairOut{Summary: "repaired tree"}), gateScopeCheck(g, epic))
 	repaired := repair.To(ok, GraphGateRepairedLabel).With(gateClearEffect(name)).Optional()
 	repair.Then(repaired)
 
@@ -343,7 +344,7 @@ func trackerRepair[S, R any](d *wf.Def, epic string, writer, stop wf.State) wf.S
 		wf.As("TRACKER_REFUSAL", wf.Out(g)), wf.Bound("ROOT_EPIC_ID", epic)),
 		wf.Retry[R](wf.Const(2), repair.To(stop, TrackerRepairSpentLabel)).
 			OnClass(wf.Blocked, repair.To(stop, TrackerRepairSpentLabel)),
-		graphGateCheck(func(gateRepairOut) string { return epic }, nil), gateScopeCheck(g, epic))
+		graphGateCheck(func(gateRepairOut) string { return epic }, nil, gateRepairOut{Summary: "repaired tree"}), gateScopeCheck(g, epic))
 	back := repair.To(writer, TrackerRepairedLabel)
 	repair.Route(func(gateRepairOut, wf.Ctx) wf.Edge[R] { return back }, back)
 	wf.MaxVisits(wf.Const(2), repair.To(stop, TrackerRepairSpentLabel))
@@ -439,7 +440,13 @@ func gateScopeCheck[S any](g *wf.Compute[S, gateOut], epic string) wf.Check[gate
 			return nil
 		}
 		return fmt.Errorf("the repair changed beads outside its scope %v; restore them and resubmit:\n%s", before.Scope, strings.Join(out, "\n"))
-	}).ObservesFrom(func(gateRepairOut) []wf.Reader { return []wf.Reader{obs} })
+	}).ObservesFrom(func(gateRepairOut) []wf.Reader { return []wf.Reader{obs} }).
+		Accepts(gateRepairOut{Summary: "removed scoped bead"},
+			wf.ExampleComputedOf(g, gateOut{Scope: []string{"example-task"}, Prints: map[string]string{"example-task": "prior content"}}),
+			wf.ExampleObserved(obs, shell.Result{Stdout: `{"root":"example-root","tree":[]}`})).
+		Refuses(gateRepairOut{Summary: "removed unrelated bead"}, "the repair changed beads outside its scope []; restore them and resubmit:\nremoved example-task",
+			wf.ExampleComputedOf(g, gateOut{Prints: map[string]string{"example-task": "prior content"}}),
+			wf.ExampleObserved(obs, shell.Result{Stdout: `{"root":"example-root","tree":[]}`}))
 }
 
 // gateClearEffect removes the refusal record once the repair made the tree
@@ -486,7 +493,11 @@ func promotionGateCheck(epic string) wf.Check[promoOut] {
 			return fmt.Errorf("the graph gate refuses the tree these promotions would make. Keep each task it names a task (drop it from promoted) and resubmit:\n%s", strings.Join(added, "\n"))
 		}
 		return nil
-	}).ObservesFrom(func(promoOut) []wf.Reader { return []wf.Reader{obs} })
+	}).ObservesFrom(func(promoOut) []wf.Reader { return []wf.Reader{obs} }).
+		Accepts(promoOut{Status: promoComplete}, wf.ExampleObserved(obs, shell.Result{Stdout: graphCheckGoodTree})).
+		Refuses(promoOut{Status: promoComplete, Promoted: []string{"example-task"}},
+			"the graph gate refuses the tree these promotions would make. Keep each task it names a task (drop it from promoted) and resubmit:\ngate: no-progress promoted task owns one file worker.go · example-task \"worker\"",
+			wf.ExampleObserved(obs, shell.Result{Stdout: strings.ReplaceAll(graphCheckGoodTree, "Worker", "worker.go")}))
 }
 
 // promotionFindings is the gate lines the tree would gain if the promoted
@@ -570,7 +581,11 @@ func graphEdgesCheck(epic string) wf.Check[graphProposal] {
 			return nil
 		}
 		return fmt.Errorf("the graph gate refuses these added edges: drop each add the lines name (an added blocker must not form a cycle or make a producer wait on its consumer) and resubmit:\n%s", strings.Join(lines, "\n"))
-	}).ObservesFrom(func(graphProposal) []wf.Reader { return []wf.Reader{obs} })
+	}).ObservesFrom(func(graphProposal) []wf.Reader { return []wf.Reader{obs} }).
+		Accepts(graphProposal{}, wf.ExampleObserved(obs, shell.Result{Stdout: graphCheckGoodTree})).
+		Refuses(graphProposal{Adds: []graphEdge{{Dependent: "example-task", Blocker: "example-task"}}},
+			"the graph gate refuses these added edges: drop each add the lines name (an added blocker must not form a cycle or make a producer wait on its consumer) and resubmit:\ngate: add example-task <- example-task · not two distinct beads of the tree",
+			wf.ExampleObserved(obs, shell.Result{Stdout: graphCheckGoodTree}))
 }
 
 // edgeAddFindings is the gate lines the adds would cause: an add that names

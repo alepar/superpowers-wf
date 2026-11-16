@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "REJECT: load-bearing premise fails. The finding claims BSU/ESU (ESC[?2026h/l) \"will display visible garbage\" on unsupported terminals. Web research shows standard terminals silently ignore unknown DEC private modes \u2014 DEC STD 070 specifies unknown parameter numbers are ignored (control-codes.page/csi/decset), frankenTUI docs confirm \"terminals that do not recognize ?2026 treat the private-mode set as a no-op\" (docs.frankentui.com/render/synchronized-output). An old VTE bug (now fixed) displayed garbage for unknown sequences, and st prints warning messages to stderr/log \u2014 neither supports the finding's blanket claim that visible text appears on screen. The 200ms startup delay from the DECRQM probe is real but is an explicit tradeoff mitigated by the spec's --sync=off/--no-sync CLI flag (spec lines 370-371). The spec's parenthetical \"if supported\" on line 285 and --sync=auto default show the intended conditional behavior, though the pseudocode doesn't spell out the probe-to-suppression plumbing. Since the visible-garbage premise fails, the finding is not material against the spec's stated requirements."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1841,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000026]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "External fact verified by fetching https://html.spec.whatwg.org/multipage/form-control-infrastructure.html (entry-list to name-value-pairs step): \"Replace every occurrence of U+000D (CR) not followed by U+000A (LF), and every occurrence of U+000A (LF) not preceded by U+000D (CR), in entry's value, by a string consisting of U+000D (CR) and U+000A (LF).\" The same page (maxlength) says the browser counts textarea length \"with all newlines normalized to a single character (as opposed to CRLF pairs)\". Spec side: contact.Validate counts \"its length in runes (after trimming) must be between 10 and 2000 inclusive\" (Contact form validation section); no \\r\\n -\u003e \\n normalisation and no client-side maxlength is specified, and the boundary tests (9/10/2000/2001 runes) use plain runes. Failure story: user types 1,500 chars with 600 line breaks (browser shows 1,500, within B8 'message 10..2000 chars'); form submits 2,100 runes (each LF becomes CRLF); server returns 422 'too long' on a message that meets the stated requirement. Real but only near the upper boundary of multi-line messages; the 64 KiB body cap is unaffected. Fix is one line (normalise CRLF to LF before counting, plus a test)."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1008,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000011]/RoastPanelSeats[reproduce]"
+}

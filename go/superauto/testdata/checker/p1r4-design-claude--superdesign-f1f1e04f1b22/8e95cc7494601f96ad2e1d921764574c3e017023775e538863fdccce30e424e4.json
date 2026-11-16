@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises hold. Spec Testing section: internal/site tests use a content dir from t.TempDir() and a separate DataDir; events tests are inline cases. A search for the real content directory, samples, smoke, shipped, and cmd/harbor found nothing that loads the repository's content/events or tests cmd/harbor. The only e2e alternative (go run) is rejected, with the rationale that httptest exercises the same handler, which does not cover sample files or flag defaults. Repository layout requires at least four sample events and site.New errors on malformed event files, so a bad sample date breaks B18 (go run serves all pages) while go test stays green. Real but small: the fix is one test calling events.Load on ../../content/events, and the gap is limited to sample content and flag defaults, so severity is Nit."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1032,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000015]/RoastPanelSeats[ground]"
+}

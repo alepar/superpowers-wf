@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The spec defines --duration as printing the total runtime (the sum of all span End values) and exiting (\u00a7Timeline data model, \u00a7CLI interface), and --seek as starting playback at a given timestamp (\u00a7Requirement B5). Since --duration causes the program to exit before entering the playback loop, --seek is never active when --duration is specified \u2014 the behavior is well-defined through the individual flag descriptions alone. The 'total' qualifier ('Print total runtime and exit') confirms the runtime is a fixed constant, unaffected by --seek. The finding's claim of undefined interaction is unsupported."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1960,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000035]/RoastPanelSeats[ground]"
+}

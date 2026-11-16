@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The demonstration breaks at the final step. Step 1 holds: spec CSRF section (lines ~304-309) specifies the 43-char well-formedness check only for GET cookie reuse, and POST says only 'requires both the cookie and the field and compares them... If either is missing or they differ, 403'; empty-vs-missing is unspecified, and the csrf helper 'owns... token format validation' (line ~456) without saying POST uses it. Step 2: empty cookie + empty field would compare equal. Step 3 fails: producing that state requires the attacker to write the victim's harbor_csrf cookie. A cross-site attacker without cookie-write sends no cookie (SameSite=Strict, HttpOnly, Path=/contact), which is 'missing' and gets 403. An attacker who can write cookies can already set any well-formed 43-char value and match it in the form, so the empty value gives no capability beyond that. The spec explicitly accepts this limit: it considered an HMAC-signed token that resists cookie injection and rejected it as unneeded, citing requirement B16 ('a per-session or double-submit token is fine'). No stated requirement is contradicted: B16 is met by plain double-submit, and the tests (line ~389) require 'missing or mismatched token returns 403', which an implementer would naturally extend to empty. At most this is a Nit-level wording ambiguity (say 'non-empty, well-formed'), not a material gap. The external fact (ConstantTimeCompare returns 1 for two zero-length slices) is true but not load-bearing for this verdict, since the rejection rests on spec-internal reasoning."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 472,
+  "Instance": "Roast#1/RoastJudges[f000000005]/RoastPanelSeats[reproduce]"
+}

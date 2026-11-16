@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "\u00a75 l.262-263: \"the frame goes black for 2 seconds, then the program exits\" \u2014 a content-driven exit sequence. \u00a7Main loop l.145-148: the program exits when t \u003e= DURATION \u2014 a fixed time threshold, not a scene-signaled event. Credits span is 4:35-5:00 (25s, l.245). The scroll mechanism is \"shifting upward each frame\" (l.262) \u2014 no rate (rows/frame, sub-rows/frame, or pixels/frame) specified. For the 2s black to precede the DURATION=5:00 exit, the last credit line must clear the screen at t_local=23s within the 25s window. t_clear = (credit_content_height ~12 rows + screen_height variable per \u00a7Goal \"80\u00d724 up\") / scroll_rate. scroll_rate is unspecified; t_clear is indeterminate. If the implementer chooses a rate yielding t_clear \u003c 23s, the scene renders \u003e2s of black before DURATION exit \u2014 contradicting the \"2 seconds\" (l.262). If t_clear \u003e 23s, the program exits at DURATION while credits are still scrolling, never reaching the 2s black period \u2014 contradicting l.262-263. The gap: the scroll-rate parameter needed to reconcile the content-driven exit description (\u00a75 l.262-263) with the time-driven architecture (\u00a7Main loop l.145-148) is absent from the spec."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 3166,
+  "Instance": "Design#1/DesignRoast#3/RoastJudges[f000000001]/RoastPanelSeats[reproduce]"
+}

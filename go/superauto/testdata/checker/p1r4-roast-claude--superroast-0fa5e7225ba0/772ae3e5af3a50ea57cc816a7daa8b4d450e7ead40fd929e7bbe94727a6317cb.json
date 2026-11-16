@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Demonstration breaks at step 1. Spec line 247 reads `template.Must(layout.Clone()).ParseFS(...)`: the parenthesis closes right after `Clone()`, so Must wraps only Clone (which cannot realistically fail). ParseFS is a method call on the result and returns (*Template, error) as a separate value, so a malformed page template yields an error, not a panic. The finding's own evidence concedes this ('Must wraps only Clone'). The ambiguity claim rests on a hypothetical rewrite (Must applied to the parse result) that the spec does not state. Spec line 161-162 ('New ... Any failure is returned as an error') and lines 168-169 ('A startup error is logged and the process exits with status 1') are therefore not contradicted by the quoted text. At most this is an implementation-caution nit, not a spec gap."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 823,
+  "Instance": "Roast#1/RoastJudges[f000000020]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,571 @@
+{
+  "State": "redesign-cycle/super-roast/RoastDedupe",
+  "Output": {
+    "groups": [
+      {
+        "ids": [
+          21,
+          31,
+          40,
+          95
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 1,
+        "mergedClaim": "tcell opens /dev/tty on Unix, so Init failure is not an authoritative not-a-terminal signal: with stdin from /dev/null under a controlling terminal the film plays instead of exiting 0, and the specified tests fail."
+      },
+      {
+        "ids": [
+          3,
+          42
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 2,
+        "mergedClaim": "B12 requires a dumb terminal to degrade to monochrome, but the design refuses to play under TERM=dumb and records no scope change."
+      },
+      {
+        "ids": [
+          0,
+          41,
+          84
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 3,
+        "mergedClaim": "The stall test's 'no two consecutive frames closer than one period' assertion cannot hold under the specified skip rule, since the post-stall frame lands off the deadline grid."
+      },
+      {
+        "ids": [
+          68
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 4
+      },
+      {
+        "ids": [
+          1,
+          44
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 5,
+        "mergedClaim": "The crawl's 42-44 s fade to black has no defined time-dependent mechanism: b depends only on row and every line is already past the cutoff at 42 s."
+      },
+      {
+        "ids": [
+          34
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 6
+      },
+      {
+        "ids": [
+          8,
+          27,
+          35,
+          49,
+          75
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 7,
+        "mergedClaim": "The cross-architecture golden-stability argument covers only FMA fusion in our code, not Go math functions with architecture-specific implementations that feed floor/threshold steps."
+      },
+      {
+        "ids": [
+          43
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 8
+      },
+      {
+        "ids": [
+          32
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 9
+      },
+      {
+        "ids": [
+          23,
+          86
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 10,
+        "mergedClaim": "Quit is observed only between frames and signals are captured by signal.Notify, so a Present/Fini blocked on a terminal write makes q, Ctrl-C and signals unable to end the process."
+      },
+      {
+        "ids": [
+          7,
+          24
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 11,
+        "mergedClaim": "Teardown waits on EventsDone with no timeout, so if PollEvent does not return after Fini the process hangs."
+      },
+      {
+        "ids": [
+          22
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 12
+      },
+      {
+        "ids": [
+          16,
+          88
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 13,
+        "mergedClaim": "Sync() on the event goroutine runs concurrently with the player's Size()/SetContent/Show() (and Fini from main) without stated tcell concurrency guarantees, risking torn frames."
+      },
+      {
+        "ids": [
+          33
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 14
+      },
+      {
+        "ids": [
+          12,
+          52,
+          72,
+          96
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 15,
+        "mergedClaim": "The Murk near-miss 'inverse background' flash has no representation in the Cell model (no reverse attribute) and is lost entirely in monochrome."
+      },
+      {
+        "ids": [
+          11
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 16
+      },
+      {
+        "ids": [
+          36
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 17
+      },
+      {
+        "ids": [
+          37,
+          50,
+          81
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 18,
+        "mergedClaim": "At 80x24 the Pell disc leaves only two rows above it, and the spec does not say where the tower, lamp and docking Kettle sit or check that they fit."
+      },
+      {
+        "ids": [
+          38,
+          47,
+          100
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 19,
+        "mergedClaim": "On 8/16-color terminals tcell's nearest-palette downsampling collapses the brightness fades into steps or to black, and the spec neither tests nor handles this."
+      },
+      {
+        "ids": [
+          76,
+          99
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 20,
+        "mergedClaim": "The 'black on light-themed terminals too' guarantee holds only in truecolor; otherwise RGB black maps to a palette entry the theme may redefine."
+      },
+      {
+        "ids": [
+          71
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 21
+      },
+      {
+        "ids": [
+          97
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 22
+      },
+      {
+        "ids": [
+          15,
+          25,
+          91
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 23,
+        "mergedClaim": "Job-control suspend/resume (SIGTSTP/SIGCONT) is not handled: the terminal is left raw on the alternate screen while stopped and is not resynced on resume while film time jumps."
+      },
+      {
+        "ids": [
+          26,
+          102
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 24,
+        "mergedClaim": "The pty test expecting raw Ctrl-C (0x03) to exit 0 races terminal setup: before raw mode the line discipline turns it into SIGINT and the run exits 130."
+      },
+      {
+        "ids": [
+          28,
+          92
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 25,
+        "mergedClaim": "The wall-clock assertions (5 s +/- 0.5 s real-clock test, 10 s +/- 2 s pty run) in go test are prone to spurious failure on loaded CI."
+      },
+      {
+        "ids": [
+          4
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 26
+      },
+      {
+        "ids": [
+          5
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 27
+      },
+      {
+        "ids": [
+          2
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 28
+      },
+      {
+        "ids": [
+          46
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 29
+      },
+      {
+        "ids": [
+          73,
+          101
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 30,
+        "mergedClaim": "The near band (k \u003e= 0.5) counted as readable includes rows where nearest-neighbor sampling drops up to half the characters, so the reading-budget guarantee overstates legibility."
+      },
+      {
+        "ids": [
+          45,
+          74
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 31,
+        "mergedClaim": "Row-quantized perspective sampling makes crawl lines jump, skip and blink in and out as they climb, which the reading budget accepts and the spec does not acknowledge."
+      },
+      {
+        "ids": [
+          83
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 32
+      },
+      {
+        "ids": [
+          69
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 33
+      },
+      {
+        "ids": [
+          70
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 34
+      },
+      {
+        "ids": [
+          9,
+          51,
+          79
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 35,
+        "mergedClaim": "Lanternfall says 'the stars behind it brighten' but defines no star layer for that scene (nor the draw order of its layers)."
+      },
+      {
+        "ids": [
+          10
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 36
+      },
+      {
+        "ids": [
+          39,
+          55
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 37,
+        "mergedClaim": "Under Git Bash/mintty on Windows stdin/stdout are pipes, so the Stat fast path exits 'not a terminal' and the film never plays, despite B1."
+      },
+      {
+        "ids": [
+          19
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 38
+      },
+      {
+        "ids": [
+          48,
+          87,
+          104
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 39,
+        "mergedClaim": "No output-bandwidth budget: Show returns once bytes are written, so over pty/ssh/tmux buffers the visible picture can lag film time and the end and quit reaction arrive late."
+      },
+      {
+        "ids": [
+          85
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 40
+      },
+      {
+        "ids": [
+          54
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 41
+      },
+      {
+        "ids": [
+          30
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 42
+      },
+      {
+        "ids": [
+          6
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 43
+      },
+      {
+        "ids": [
+          29
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 44
+      },
+      {
+        "ids": [
+          90
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 45
+      },
+      {
+        "ids": [
+          89
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 46
+      },
+      {
+        "ids": [
+          17,
+          78
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 47,
+        "mergedClaim": "No bound on per-frame render cost or output volume; near-full-screen changes each frame can exceed the frame period on large terminals or slow links."
+      },
+      {
+        "ids": [
+          13
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 48
+      },
+      {
+        "ids": [
+          53
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 49
+      },
+      {
+        "ids": [
+          103
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 50
+      },
+      {
+        "ids": [
+          77
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 51
+      },
+      {
+        "ids": [
+          14
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 52
+      },
+      {
+        "ids": [
+          20
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 53
+      },
+      {
+        "ids": [
+          82
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 54
+      },
+      {
+        "ids": [
+          80
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 55
+      },
+      {
+        "ids": [
+          106
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 56
+      },
+      {
+        "ids": [
+          93
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 57
+      },
+      {
+        "ids": [
+          94
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 58
+      },
+      {
+        "ids": [
+          56
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 59
+      },
+      {
+        "ids": [
+          65
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 60
+      },
+      {
+        "ids": [
+          57
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 61
+      },
+      {
+        "ids": [
+          67
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 62
+      },
+      {
+        "ids": [
+          58
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 63
+      },
+      {
+        "ids": [
+          18,
+          59
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 64,
+        "mergedClaim": "The .gitattributes check via git check-attr makes the test suite depend on a git binary and checkout and tests repository configuration rather than the program."
+      },
+      {
+        "ids": [
+          61
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 65
+      },
+      {
+        "ids": [
+          66
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 66
+      },
+      {
+        "ids": [
+          60
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 67
+      },
+      {
+        "ids": [
+          64
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 68
+      },
+      {
+        "ids": [
+          105
+        ],
+        "suggestedSeverity": "FYI",
+        "rank": 69
+      },
+      {
+        "ids": [
+          98
+        ],
+        "suggestedSeverity": "FYI",
+        "rank": 70
+      },
+      {
+        "ids": [
+          63
+        ],
+        "suggestedSeverity": "FYI",
+        "rank": 71
+      },
+      {
+        "ids": [
+          62
+        ],
+        "suggestedSeverity": "FYI",
+        "rank": 72
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3490,
+  "Instance": "RedesignCode#1/AmendRoast#1"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Demonstration breaks at the final step. Internal part is true: Lifecycle step 5 says a panic in the event goroutine 'is forwarded to main', but Quit records only 'key or signal', player.Run returns only film end or quit, and step 6 maps exit codes only for those. So the forwarding mechanism is unspecified. But no stated requirement is contradicted. B11 covers 'Ctrl-C or q exits cleanly at any time and restores the terminal'; a panic path is a defensive extra, and the spec's restore() already runs on it. The claimed garbling is false: tcell's Show() is guarded by 'if !t.fini' and Fini is sync.Once-guarded (fetched https://raw.githubusercontent.com/gdamore/tcell/v2.7.4/tscreen.go, lines 581-588 and 881-888: 'func (t *tScreen) Show() { t.Lock(); if !t.fini { t.resize(); t.draw() } t.Unlock() }'). So Present/Show after Fini is a no-op and writes nothing to the restored terminal. After Fini the tty is cooked, so Ctrl-C raises SIGINT, which the spec's signal path turns into quit (exit 130), so the process is not stuck. Worst case is a headless run to 5:00 or an exit code that does not reflect the panic. That is a small implementation-detail omission (a nit at most), not a material spec gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 848,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000007]/RoastPanelSeats[reproduce]"
+}

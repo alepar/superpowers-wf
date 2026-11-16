@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "External fact is true but the demonstration does not reach a stated requirement. Fetched https://raw.githubusercontent.com/gdamore/tcell/v2.13.10/simulation.go: simscreen only has a private 'fini bool' (line 88) and Fini() sets it (lines 144-150); there is no FiniCount method, and pkg.go.dev's SimulationScreen page lists none. So sim.FiniCount() does not exist. However, the spec (Testing \u003e Panic reporting, line 549) already offers '(or a restored flag)' as the alternative, and screen.Session owns restore() as a sync.Once (line 467, 654), so a restored flag recorded in the same Once is trivial, in-scope, and no wrapper/injection seam is needed. The stated requirement, 'Moving the reason read or exitFor before sess.Restore() must fail this test', is satisfiable via the flag. The Restore test (line 556) 'Fini runs once' likewise can be checked via the flag. The result is at most a wording slip (a nonexistent helper named in one test description), not a gap against the spec's contract; the hedge shows the author's flexibility, not an unresolved dependency."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6599,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000011]/RoastPanelSeats[reproduce]"
+}

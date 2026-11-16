@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises hold against docs/superpowers/specs/harbor-notes-design.md. Specified behaviors: 413/400 (Contact form, line ~291; error catalog line 262), CSRF cookie reuse (line ~304), 422 re-render reusing the same token (line ~288), static directory/missing file -\u003e site 404 (line ~320), GET patterns also match HEAD (line ~184), Store failure -\u003e 500 with no redirect (lines ~300, 429). The Testing section (lines 366-399) site bullets cover pages, 404s for unknown slug/path/missing static file, contact flow (303/422/403), static cache, security headers, recovery and access log. None mentions 413, 400, token reuse vs regeneration, a directory or '..' static path, HEAD, or a failing Store (Store tests only cover two appends and directory creation). So the gap is real. Materiality is low: B19 only requires page, form validation/success, 404, 500 recovery and header tests, all of which are covered; the missing cases are extra specified edge behaviors, easily added as test bullets. Nit."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 868,
+  "Instance": "Roast#1/RoastJudges[f000000023]/RoastPanelSeats[ground]"
+}

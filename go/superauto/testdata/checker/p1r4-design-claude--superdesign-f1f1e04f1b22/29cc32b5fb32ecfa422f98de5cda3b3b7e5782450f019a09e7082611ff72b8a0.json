@@ -1,0 +1,19 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "feasibility",
+    "findings": [
+      {
+        "claim": "Because the revised inline pipeline splits links out before emphasis and applies emphasis only within each text segment, emphasis that encloses a link (e.g. `**Join us at [the fair](/events/fair)**` or `*see [map](https://x.org)*`) cannot match and renders as literal `**`/`*` around the link, so a common combination of two B5 constructs renders wrongly.",
+        "location": "Decision points \u003e Markdown converter: \"(1) links: `[text](url)` is found first and split out ... (2) emphasis, applied only to text segments (never to URLs or tags already emitted) ... Unmatched markers stay literal.\"",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "Reasoning from the spec text alone: step (1) splits `**Join us at [the fair](/events/fair)**` into text segment `**Join us at `, a link, and text segment `**`. Step (2) runs per text segment, so neither segment contains a matched `**x**` pair; by \"Unmatched markers stay literal\" both `**` are emitted as escaped text, giving `**Join us at \u003ca href=\"/events/fair\"\u003ethe fair\u003c/a\u003e**`. B5 requires both emphasis and links; the spec does not state that emphasis may not span a link, and the Testing section lists only per-construct tests plus a link with `\u0026`/`_` in its URL and intraword `a_b_c`, so this interaction is neither designed nor tested. This is a consequence of the fix for the prior emphasis-order finding (which made URLs opaque), not a restatement of it: the prior finding concerned emphasis rewriting inside URLs; this one is emphasis around a link failing to apply.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1571,
+  "Instance": "Design#1/DesignRoast#2/RoastCoreScouts[feasibility]"
+}

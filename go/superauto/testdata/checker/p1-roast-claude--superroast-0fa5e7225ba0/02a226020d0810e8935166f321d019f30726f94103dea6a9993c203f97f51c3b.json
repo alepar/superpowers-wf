@@ -1,0 +1,131 @@
+{
+  "State": "super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "failure-mode",
+    "findings": [
+      {
+        "claim": "After the response has started, recoverPanic swallows the panic and returns normally, so net/http ends the response cleanly (a terminated chunked body or a short Content-Length body). The client therefore cannot tell that the truncated page is truncated, and the access log records 200.",
+        "location": "Middleware \u003e 3. recoverPanic: \"If the response had already started, it can only log, and the client receives a truncated body.\"",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "The spec re-panics only http.ErrAbortHandler and otherwise only logs in the started case. If the handler returns normally, net/http finishes the response properly. The way to signal an aborted response is panic(http.ErrAbortHandler), which net/http documents as aborting the response: \"To abort a handler so the client sees an interrupted response but the server doesn't log an error, panic with the value ErrAbortHandler\" (https://pkg.go.dev/net/http#Handler). Because the spec recovers instead, a partial 200 is delivered as if it were complete, and accessLog, which sits outside, logs status 200 for a failed request. The spec calls this case \"practically unreachable\", but static ServeContent and http.Redirect both write directly, so it is not structurally impossible.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "accessLog is not specified to log from a defer, so any panic that escapes recoverPanic skips the access-log line, against B14's \"one access-log line per request\". Escaping panics are the deliberately re-panicked http.ErrAbortHandler and any panic inside the recovery or 500-render path.",
+        "location": "Middleware \u003e 1. accessLog: \"After the request it logs one line through the injected logger.\" and 3. recoverPanic: \"treats http.ErrAbortHandler as a deliberate abort and re-panics it\"",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "accessLog is outermost and logs \"after the request\". recoverPanic re-panics ErrAbortHandler, and nothing outside it recovers. Unless accessLog's log call is deferred, unwinding skips it. The same happens if rendering the 500 page inside recovery panics, because no middleware outside recoverPanic recovers, so net/http's own recover closes the connection with no site 500 and no log line. Neither the tests nor the spec text mention a deferred log.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The recovery path clears only Cache-Control and Location, so other headers the handler set before panicking go out on the 500 page. Examples are the CSRF Set-Cookie from GET /contact, Content-Length, Content-Range or Accept-Ranges from ServeContent, and any Content-Type a handler set.",
+        "location": "Middleware \u003e 3. recoverPanic: \"it deletes any Cache-Control and Location header the handler may have set and renders the 500 error page\"",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "This is a denylist of two headers on a shared header map. A stale Content-Length that does not match the 500 body's length makes net/http fail the write or truncate. Clearing everything except the three security headers would be the safe reset, and the spec does not say that.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec does not say whether WriteHeader without a following Write counts as \"response started\" for the tracking writer. If only Write counts, a panic after WriteHeader leads recovery to try a 500 that net/http ignores as a superfluous WriteHeader, so the client gets the earlier status with the error-page body.",
+        "location": "Key abstractions \u003e Middleware chain: \"a tracking writer, which records the status and whether the response has started\"; Middleware \u003e 1: \"captured on WriteHeader or on the first Write\"",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "Once WriteHeader has been called on the underlying writer, net/http locks the status and logs \"superfluous response.WriteHeader call\" for later calls (https://pkg.go.dev/net/http#ResponseWriter: \"WriteHeader... can only be called once\"). The spec defines \"started\" only loosely, and the shared tracking type is used for both log capture and recovery decisions, so the definition matters.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Store.Append can leave a partial JSON line with no trailing newline when a write fails partway (for example ENOSPC). The next successful append then joins onto that fragment and corrupts two records. Nothing truncates or repairs the fragment.",
+        "location": "Contact form \u003e Store: \"writes the line plus \\n in a single Write call, then closes the file\"",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "os.File.Write can return n \u003c len(b) along with an error, and the bytes already written stay in an O_APPEND file (https://pkg.go.dev/os#File.Write: \"Write returns a non-nil error when n != len(b)\"). The handler then shows 500, which is correct, but the file is left corrupt. Store tests only check that two successful appends parse. A failure-path test, or a rule such as starting each record on a new line or truncating back to the old size, is absent.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec does not say whether Append checks the error from Close, or whether it fsyncs. A Close or late-write error may be ignored, which gives a false \"sent\". If the error is returned after the bytes landed, the user sees a 500 and resubmits, which duplicates the message.",
+        "location": "Contact form \u003e Store: \"...then closes the file.\"; Key abstractions \u003e contact.Store: \"any I/O or marshal failure is returned as an error\"",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "os.File.Close can report deferred write errors on some filesystems (https://pkg.go.dev/os#File.Close; see also close(2) notes on NFS). The spec's no-false-sent guarantee (\"the user never sees a false 'sent'\") depends on that error being surfaced, and the spec does not require it. Surfacing it then creates the opposite failure, a duplicate on retry, which the spec also does not address.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "On a Store failure (500) or a CSRF failure (403), the user's typed message is thrown away. The error page does not keep the input, so a message of up to 2000 characters is lost to an infrastructure or cookie fault.",
+        "location": "Contact form \u003e Store: \"If the write fails, the handler logs the error and renders the 500 page\"; CSRF: \"the response is the 403 error page and nothing is stored\"",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "Input is kept only on the 422 validation path (\"the trimmed input is preserved\"). The 403 and 500 paths go to error.html, whose data is only {Status, Heading, Message}. A visitor with cookies disabled, or whose session cookie expired between GET and POST, therefore gets a 403 on every attempt and loses the text each time. The 403 page does not explain the cause.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "A data directory that is missing or not writable is found only at the first POST /contact, never at startup. Because the default -data is the relative path \"data\", where messages are written depends on the working directory, while the spec claims the binary works \"from any directory\".",
+        "location": "cmd/harbor: \"-data (default data)\"; Embedded files: \"makes go run ./cmd/harbor work from any directory\"; Store: \"os.MkdirAll(dataDir, 0o755)\" per append",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "site.New fails startup for bad templates, content or CSS, but not for an unusable DataDir, and MkdirAll only runs inside Append. Run from a read-only or wrong cwd, the site serves every page and then returns a 500 on every contact submission, losing input (see the previous finding). Run from a different cwd, messages.jsonl is written outside the repo's .gitignore'd data/.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The http.Server sets only ReadHeaderTimeout. With no ReadTimeout, WriteTimeout or IdleTimeout, a client that sends the POST /contact body slowly, or never reads the response, can hold a connection and goroutine indefinitely.",
+        "location": "cmd/harbor: \"runs an http.Server with ReadHeaderTimeout: 5s\"",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "ReadHeaderTimeout covers only the header read. Per https://pkg.go.dev/net/http#Server, ReadTimeout is \"the maximum duration for reading the entire request, including the body\", and its zero value means no timeout. MaxBytesReader caps the body size, not its arrival rate. Rate limiting is out of scope, but per-connection timeouts are a different, one-line concern that the spec does not list as out of scope.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The custom static handler's use of http.ServeContent lets stdlib plain-text error responses reach the client, for example a 416 for an unsatisfiable Range. This breaks the stated invariant that no http.Error reaches the client.",
+        "location": "Static files: \"served with http.ServeContent, which ... handles ranges and conditional requests\"; Error-page catalog: \"No http.Error, http.NotFound or mux default reaches the client\"",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "ServeContent answers a bad or unsatisfiable Range with http.Error(w, ..., StatusRequestedRangeNotSatisfiable). See the net/http fs.go source (serveContent -\u003e parseRange error -\u003e Error(w, err.Error(), StatusRequestedRangeNotSatisfiable)), https://cs.opensource.google/go/go/+/refs/tags/go1.22.0:src/net/http/fs.go. That 416 is plain text outside the layout, and the error-page catalog (400/403/404/413/500) has no 416 entry.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec assumes ServeContent will handle conditional requests for the embedded stylesheet. Files from go:embed have a zero ModTime and the spec sets no ETag, so ServeContent sends no Last-Modified and conditional requests are never answered with 304.",
+        "location": "Static files: \"http.ServeContent, which sets the content type from the extension and handles ranges and conditional requests\"",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "embed.FS file info returns a zero ModTime (https://pkg.go.dev/embed: files have \"ModTime ... zero time\"). Per https://pkg.go.dev/net/http#ServeContent: \"If modtime is not the zero time or Unix epoch, ServeContent includes it in a Last-Modified header... If the caller has set w's ETag header formatted per RFC 7232, ServeContent uses it to handle requests using If-Match, If-None-Match, or If-Range.\" With neither present, the conditional-request handling the spec relies on does not apply. Immutable caching hides this mostly, but the claim as written is false.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "ServeMux's own redirects reach the client: path-cleaning 301s (for example //visit or /events/../visit) and the trailing-slash 301 from /static to /static/ for the registered GET /static/ subtree. This contradicts \"no mux default reaches the client\", and the spec's tests do not cover these responses.",
+        "location": "Routes table (\"GET /static/\"); Error-page catalog: \"No http.Error, http.NotFound or mux default reaches the client; the catch-all route and the static handler both call the helper.\"",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "https://pkg.go.dev/net/http#ServeMux: \"If a subtree has been registered and a request is received naming the subtree root without its trailing slash, ServeMux redirects that request to the subtree root\" and \"ServeMux also takes care of sanitizing the URL request path ... redirecting any request containing . or .. segments or repeated slashes to an equivalent, cleaner URL.\" These redirects are built by the mux, not by the site's helper. The security headers still apply because the middleware wraps the mux, so the impact is limited to the invariant and the tests.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The Markdown link allow-list does not define how a scheme is detected (case, leading whitespace, embedded tab). Inputs such as \"JavaScript:\" or \"java\u003cTAB\u003escript:\" can be classed as \"relative without a scheme\" and emitted as anchors that browsers treat as javascript: URLs.",
+        "location": "Markdown subset: \"Link URLs are allowed when they are http:, https:, mailto:, start with / or #, or are relative without a scheme.\"",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "The WHATWG URL parser removes ASCII tab and newline from input and treats schemes case-insensitively (https://url.spec.whatwg.org/#concept-basic-url-parser: \"Remove all ASCII tab or newline from input\"; scheme is lowercased). The planned test covers only a plain \"javascript:\" link. The page's CSP default-src 'self' (no 'unsafe-inline') should block execution of javascript: URLs, which contains the damage. The defect is that the converter's guarantee depends on unspecified detection logic.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The event front-matter parser is specified only for LF \"---\" delimiter lines. A content file with CRLF line endings or a UTF-8 BOM can fail the delimiter match, and because one bad file fails startup, a single file saved by a Windows editor takes the whole site down.",
+        "location": "Event file format: \"The file starts with a --- line, then key: value lines, then a closing ---\"; When events are loaded: \"turns malformed content into a startup error\"",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The spec trims whitespace from values but says nothing about trimming delimiter lines, CR or a BOM. \"---\\r\" != \"---\", and a BOM prefix makes the first line \"\\ufeff---\". Any load error fails site.New, so the blast radius is every page, not just that event. Site tests that build from harbor.Files would catch it before release, but neither the format rules nor the events tests cover it.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec requires a home and events empty state (\"With no events, it shows an empty-state line\"), but with the //go:embed directive as written, an empty content directory is a compile error rather than a running site with no events.",
+        "location": "Layout: \"embed.go //go:embed templates static content\"; Pages: \"With no events, it shows an empty-state line.\"",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "https://pkg.go.dev/embed: \"it is an error for a pattern to match no files or non-empty directories\" (an embedded directory must contain at least one embeddable file, and names starting with . or _ are excluded). Removing every event file therefore breaks the build. The empty state can be reached only through an fstest.MapFS in tests, never in the shipped binary.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 77,
+  "Instance": "Roast#1/RoastCoreScouts[failure-mode]"
+}

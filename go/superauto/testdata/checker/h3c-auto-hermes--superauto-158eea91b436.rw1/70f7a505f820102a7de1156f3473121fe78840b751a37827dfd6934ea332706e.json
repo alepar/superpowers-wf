@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Finding f23 claims the starfield's unspecified star count is a failure mode because it could exceed the frame budget on slow terminals, compounding frame drops. This is not material. The spec explicitly accepts frame-dropping as the designed behavior for slow terminals (B1: 'a slow terminal drops frames instead of stretching the film'; also stated in the opening paragraph: 'with frame-dropping on slow terminals'). The main loop self-corrects: late frames skip the sleep and render the next frame at the absolute deadline; the film always ends on schedule regardless of how many frames are dropped. An unspecified star count leading to frame drops on slow hardware is not a gap \u2014 it is exactly the tradeoff the spec accepts. The finding's premise that 'N is not specified' is factually correct (verified: the spec nowhere states a star count), but its conclusion that this constitutes a failure mode against the spec's requirements is incorrect."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1731,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000023]/RoastPanelSeats[ground]"
+}

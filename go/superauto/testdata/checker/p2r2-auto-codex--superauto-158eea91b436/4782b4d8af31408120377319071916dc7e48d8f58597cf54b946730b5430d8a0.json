@@ -1,0 +1,18 @@
+{
+  "State": "super-design/CoverageApply",
+  "Output": {
+    "treeChanged": true,
+    "degraded": false,
+    "requests": [
+      {
+        "kind": "GAP",
+        "subject": "B8",
+        "evidence": "B8 requires finite slow presentation to drop frames and preserve scheduled completion. lf2-648.11 requires synchronous presentation, while lf2-648.10 forbids new submissions after the deadline but does not bound an in-flight presentation or restoration. A presentation starting at 299 seconds and taking 12 finite seconds can satisfy these task lines yet exit after 311 seconds, beyond B2's tolerance. The same wait can defer interruption. lf2-648.13 documents permanent stalls only.",
+        "proposal": "No safe production task delivering B8 is established by the reviewed inputs: the selected Screen/Session contract requires synchronous tcell presentation, same-goroutine rendering, joined shutdown and restoration before exit, but supplies no bound or cancellation mechanism for terminal writes or restoration. Arbitrarily long finite transport delays can exceed the five-second tolerance just as the verified 299s + 12s example does. A fake-screen deadline test or feasibility-only task would not deliver the production outcome; abandoning an in-flight writer or exiting before restoration would weaken confirmed lifecycle safety, and substituting an alternative terminal stack would widen the root's explicit dependency scope. Return the exact unmet finite-delay end-scheduling guarantee for scope disposition; do not narrow the baseline or classify finite delays as permanent stalls."
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 192,
+  "Instance": "Design#1"
+}

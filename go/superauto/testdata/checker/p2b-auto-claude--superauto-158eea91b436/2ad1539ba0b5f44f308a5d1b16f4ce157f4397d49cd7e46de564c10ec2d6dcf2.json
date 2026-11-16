@@ -1,0 +1,19 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "completeness",
+    "findings": [
+      {
+        "claim": "The pty integration test expects a run with stdin from /dev/null to print the not-a-terminal or cannot-play-here line and exit 0, but under the spec's own design that run plays the film. The test as written cannot pass, and an implementer will hit a 5-minute hang or a failed assertion.",
+        "location": "Testing, 'Terminal lifecycle (pty, integration sweep)': 'that TERM=dumb and stdin from /dev/null print the \"cannot play here\" or not-a-terminal line and exit 0 with no escape sequences'; Lifecycle step 1: '/dev/null and Windows NUL are character devices and pass it, so the authoritative not-a-terminal signal is step 3's tcell failure'",
+        "category": "completeness",
+        "external": true,
+        "evidence": "Step 1 says stdin from /dev/null passes the ModeCharDevice fast path, and it defers the decision to tcell's NewScreen/Init failure in step 3. On Unix, tcell v2 does not use stdin. It opens the controlling terminal: NewTerminfoScreen -\u003e NewDevTty() -\u003e NewDevTtyFromDev(\"/dev/tty\") (https://github.com/gdamore/tcell/blob/v2.7.4/tty_unix.go and tscreen.go; the prior report also cites tty_unix.go NewDevTtyFromDev(\"/dev/tty\")). A run under a pseudo-terminal such as `script` has that pty as its controlling terminal, so /dev/tty opens and Init succeeds. Stdout is the pty and also passes step 1. The spec therefore gives no path to the expected message: the film plays for 5:00 and reads keys from /dev/tty. The pty test's /dev/null case contradicts the lifecycle design. Related, partly speculative: the CLI unit test 'the not-a-terminal path ... with stdin from /dev/null' gives a different result depending on whether `go test` was started from an interactive terminal (where /dev/tty exists and Init succeeds) or from CI (where it fails). This holds only if that test drives the real screen.Session; the spec does not say whether it does. The spec needs one of two fixes. It can define not-a-terminal for stdin with a real isatty-equivalent check, for example tcell's or x/sys term.IsTerminal (the latter conflicts with the 'no x/term' choice). Or it can drop or restate the /dev/null expectations so that they match tcell's /dev/tty behavior.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1420,
+  "Instance": "Design#1/DesignRoast#2/RoastCoreScouts[completeness]"
+}

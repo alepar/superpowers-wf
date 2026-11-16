@@ -1,0 +1,466 @@
+{
+  "State": "super-roast/RoastDedupe",
+  "Output": {
+    "groups": [
+      {
+        "ids": [
+          2,
+          35,
+          42,
+          56,
+          93,
+          103
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 1,
+        "mergedClaim": "The Markdown link-scheme allow-list does not define how a scheme is detected (case, leading whitespace/control characters, embedded tab or newline), so obfuscated forms such as `java\u003cTAB\u003escript:` or `JavaScript:` can be classified as 'relative without a scheme' and emitted as an href that browsers treat as a javascript: URL."
+      },
+      {
+        "ids": [
+          3,
+          43,
+          55,
+          92,
+          104
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 2,
+        "mergedClaim": "The Markdown pipeline HTML-escapes the text before parsing inline spans and then attribute-escapes the link URL again, so as written URLs containing `\u0026` are double-escaped (`\u0026amp;amp;`) and the order of escaping versus scheme checking is left ambiguous."
+      },
+      {
+        "ids": [
+          16,
+          32,
+          40,
+          51,
+          81,
+          95,
+          111
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 3,
+        "mergedClaim": "http.ServeContent writes its own plain-text error responses via http.Error (e.g. 416 Range Not Satisfiable, 412 Precondition Failed), which bypass the site error page and contradict the spec's 'no http.Error reaches the client' invariant; no test covers them."
+      },
+      {
+        "ids": [
+          0,
+          34,
+          38,
+          52,
+          80,
+          94
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 4,
+        "mergedClaim": "Go 1.22+ ServeMux emits its own redirects with a stock body (path cleaning such as `//visit` or `/events/../visit`, and the trailing-slash redirect from `/static` to `/static/`) that bypass the layout and the error-page catalog, contradicting 'no mux default reaches the client'; the spec neither addresses nor tests them."
+      },
+      {
+        "ids": [
+          8,
+          25,
+          48,
+          63,
+          84,
+          96,
+          113
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 5,
+        "mergedClaim": "recoverPanic deletes only Cache-Control and Location before rendering the 500 page, so other headers a handler set before panicking (Set-Cookie for the CSRF token, Content-Length, Content-Type, ETag, Content-Range, Content-Disposition) leak onto the 500 response; a stale Content-Length in particular corrupts the 500 body."
+      },
+      {
+        "ids": [
+          14,
+          31,
+          64,
+          90,
+          110
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 6,
+        "mergedClaim": "The http.Server sets only ReadHeaderTimeout; with no ReadTimeout, WriteTimeout or IdleTimeout a client can drip-feed the 64 KiB POST body or hold idle keep-alive connections indefinitely, tying up goroutines and file descriptors."
+      },
+      {
+        "ids": [
+          106
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 7
+      },
+      {
+        "ids": [
+          108
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 8
+      },
+      {
+        "ids": [
+          105
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 9
+      },
+      {
+        "ids": [
+          6,
+          54,
+          87,
+          102
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 10,
+        "mergedClaim": "The access log prints the percent-decoded r.URL.Path verbatim with no quoting or escaping, so a path containing %0A injects a newline, splits one request across lines and lets a client forge log entries, breaking 'one access-log line per request' (B14)."
+      },
+      {
+        "ids": [
+          21,
+          61,
+          98
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 11,
+        "mergedClaim": "The display format for event dates is not specified; Event.Date is a time.Time, so printing it as written renders `2026-11-09 00:00:00 +0000 UTC` on the home, events and detail pages."
+      },
+      {
+        "ids": [
+          49
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 12
+      },
+      {
+        "ids": [
+          5,
+          36,
+          47,
+          60
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 13,
+        "mergedClaim": "The event front-matter format is specified only for exact LF `---` delimiter lines and `: ` separators, leaving CRLF line endings, a UTF-8 BOM, a missing closing `---`, a line without `: ` and an empty body undefined; because one bad file fails startup, a file saved by a Windows editor or checked out with autocrlf takes the whole site down."
+      },
+      {
+        "ids": [
+          4,
+          67
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 14,
+        "mergedClaim": "The Markdown block/inline grammar leaves common cases undefined, most notably a heading line directly followed by text with no blank line (which as written becomes one paragraph with a literal `#`), plus inline spans inside headings, `#` without a trailing space, 7+ hashes, emphasis inside link text, and URLs containing `)` or spaces."
+      },
+      {
+        "ids": [
+          22,
+          37
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 15,
+        "mergedClaim": "The `//go:embed templates static content` directive makes an empty content directory a compile error (and silently skips files beginning with `.` or `_`), so the specified empty-state behaviour for a site with no events cannot occur and 'bad content fails startup' does not cover these cases."
+      },
+      {
+        "ids": [
+          13,
+          29,
+          57
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 16,
+        "mergedClaim": "On a CSRF failure (403) or a Store failure (500) the user's typed message is discarded with no recovery path: the CSRF cookie's lifetime is unspecified and a missing or replaced cookie (cookies blocked, two tabs, browser restart) yields a bare 403 page instead of re-rendering the form with a fresh token."
+      },
+      {
+        "ids": [
+          7,
+          24,
+          44,
+          53,
+          85
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 17,
+        "mergedClaim": "The spec does not require accessLog to write its line from a defer, so a panic that escapes recoverPanic (the deliberately re-panicked http.ErrAbortHandler, or a panic in the recovery/500-render path) produces no access-log line, violating 'one access-log line per request' (B14)."
+      },
+      {
+        "ids": [
+          10,
+          91
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 18,
+        "mergedClaim": "The contact form's wire interface is unspecified: input names are not given and it is not stated whether the CSRF token and fields are read with PostFormValue or FormValue; with FormValue a token in the query string would be accepted, and a non-form Content-Type would yield 403 instead of the specified 400."
+      },
+      {
+        "ids": [
+          12,
+          109
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 19,
+        "mergedClaim": "Name and email have no maximum length (only the 64 KiB body cap) and no control-character handling, and nothing limits submission rate, so one client can append near-64 KiB records to messages.jsonl without end."
+      },
+      {
+        "ids": [
+          19,
+          30,
+          58
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 20,
+        "mergedClaim": "The data directory is not validated at startup, so a missing or unwritable -data path surfaces only as a 500 on the first contact submission; and the relative default `data` resolves against the process CWD, contradicting the 'works from any directory' rationale and making the .gitignore entry help only when run from the repo root."
+      },
+      {
+        "ids": [
+          27
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 21
+      },
+      {
+        "ids": [
+          17,
+          45,
+          66,
+          97,
+          112
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 22,
+        "mergedClaim": "CSP `default-src 'self'` blocks inline `\u003cstyle\u003e`, style= attributes and inline scripts, but the spec gives templates no rule against them and no test renders a page under the CSP, so a violation would be silently blocked in browsers while all tests pass."
+      },
+      {
+        "ids": [
+          50,
+          82
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 23,
+        "mergedClaim": "With go.mod at `go 1.22` (GODEBUG httpservecontentkeepheaders=1), ServeContent error responses such as 416 keep the `Cache-Control: public, max-age=31536000, immutable` header set beforehand, so an error response is marked cacheable for a year."
+      },
+      {
+        "ids": [
+          15,
+          33,
+          41,
+          83
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 24,
+        "mergedClaim": "The claim that http.ServeContent 'handles conditional requests' does not hold for embedded files: embed.FS reports a zero ModTime and the spec sets no ETag, so no Last-Modified is sent and conditional requests never yield a 304."
+      },
+      {
+        "ids": [
+          11,
+          59
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 25,
+        "mergedClaim": "The message-length rule counts runes on the submitted value, but browsers submit textarea newlines as CRLF, so a multi-line message within a client-visible 2000-character limit can be rejected as too long; the spec neither normalizes CRLF nor specifies maxlength/required attributes."
+      },
+      {
+        "ids": [
+          99
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 26
+      },
+      {
+        "ids": [
+          1
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 27
+      },
+      {
+        "ids": [
+          28
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 28
+      },
+      {
+        "ids": [
+          26
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 29
+      },
+      {
+        "ids": [
+          89
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 30
+      },
+      {
+        "ids": [
+          23,
+          86
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 31,
+        "mergedClaim": "When a panic occurs after the response has started, recoverPanic swallows it and returns normally, so net/http terminates the response cleanly; the client receives what looks like a complete 200 with a truncated body and cannot detect the failure, and the access log records 200."
+      },
+      {
+        "ids": [
+          39,
+          78
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 32,
+        "mergedClaim": "net/http writes some responses itself before any handler runs (400 for a malformed request, 431 for oversized headers); these never pass through the middleware chain, so they carry no security headers and produce no access-log line, contradicting 'every response passes through them'."
+      },
+      {
+        "ids": [
+          107
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 33
+      },
+      {
+        "ids": [
+          18
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 34
+      },
+      {
+        "ids": [
+          9
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 35
+      },
+      {
+        "ids": [
+          20,
+          101
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 36,
+        "mergedClaim": "Tests do not cover the 400 (unparseable body) and 413 (oversized body) contact error pages, nor the HEAD behaviour the spec relies on or concurrent appends to the store, although all are specified behaviours."
+      },
+      {
+        "ids": [
+          62
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 37
+      },
+      {
+        "ids": [
+          88
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 38
+      },
+      {
+        "ids": [
+          79
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 39
+      },
+      {
+        "ids": [
+          100
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 40
+      },
+      {
+        "ids": [
+          114
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 41
+      },
+      {
+        "ids": [
+          46
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 42
+      },
+      {
+        "ids": [
+          69
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 43
+      },
+      {
+        "ids": [
+          68
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 44
+      },
+      {
+        "ids": [
+          65
+        ],
+        "suggestedSeverity": "FYI",
+        "rank": 45
+      },
+      {
+        "ids": [
+          71
+        ],
+        "suggestedSeverity": "FYI",
+        "rank": 46
+      },
+      {
+        "ids": [
+          76
+        ],
+        "suggestedSeverity": "FYI",
+        "rank": 47
+      },
+      {
+        "ids": [
+          74
+        ],
+        "suggestedSeverity": "FYI",
+        "rank": 48
+      },
+      {
+        "ids": [
+          72
+        ],
+        "suggestedSeverity": "FYI",
+        "rank": 49
+      },
+      {
+        "ids": [
+          73
+        ],
+        "suggestedSeverity": "FYI",
+        "rank": 50
+      },
+      {
+        "ids": [
+          77
+        ],
+        "suggestedSeverity": "FYI",
+        "rank": 51
+      },
+      {
+        "ids": [
+          75
+        ],
+        "suggestedSeverity": "FYI",
+        "rank": 52
+      },
+      {
+        "ids": [
+          70
+        ],
+        "suggestedSeverity": "FYI",
+        "rank": 53
+      }
+    ]
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 129,
+  "Instance": "Roast#1"
+}

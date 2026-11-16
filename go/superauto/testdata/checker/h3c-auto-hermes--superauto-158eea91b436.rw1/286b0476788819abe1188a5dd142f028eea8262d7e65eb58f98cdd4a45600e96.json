@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding claims the spec's single-goroutine loop \"cannot use tcell's EventQ channel without either blocking renders or losing keyboard events.\" This is false. The spec (\u00a7Frame loop) requires \"Read input non-blockingly each frame iteration.\" In tcell v2, `EventQ()` returns `chan Event` \u2014 a standard Go channel (source: tcell screen.go line `EventQ() chan Event` at https://github.com/gdamore/tcell/blob/v2.13.10/screen.go). Go's `select` with `default` case provides a non-blocking receive on any channel:\n\n```go\nselect {\ncase ev := \u003c-screen.EventQ():\n    // handle key, resize, etc.\n    switch ev := ev.(type) {\n    case *tcell.EventKey:\n        if ev.Key() == tcell.KeyCtrlC || ev.Str() == \"q\" { running = false }\n    case *tcell.EventResize:\n        w, h = ev.Size(); forceRedraw = true\n    }\ndefault:\n    // no event pending \u2014 proceed to render\n}\n```\n\nThis is explicit in tcell's own tutorial (\"Poll event (can be used in select statement as well)\" \u2014 https://github.com/gdamore/tcell/blob/main/TUTORIAL.md). It requires zero goroutines, zero channel synchronization between goroutines, and zero additions to the spec. Events that arrive during render/sleep are buffered in tcell's internal EventQ and drained on the next frame iteration \u2014 no events are lost.\n\nThe spec's pseudocode (\u00a7Main loop) is simplified and omits the input read that \u00a7Frame loop explicitly describes. The actual architecture \u2014 render non-blocking event check, sleep \u2014 is well within standard Go practice for tcell v2. The finding's premise that EventQ can only be used via a blocking read is mistaken: `select` with `default` on the same channel is the idiomatic non-blocking read in Go."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2130,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000042]/RoastPanelSeats[reproduce]"
+}

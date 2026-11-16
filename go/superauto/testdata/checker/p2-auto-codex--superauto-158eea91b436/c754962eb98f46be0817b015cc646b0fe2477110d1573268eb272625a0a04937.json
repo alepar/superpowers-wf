@@ -1,0 +1,9 @@
+{
+  "State": "super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "findings": []
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 930,
+  "Instance": "Design#1/DesignRoast#2/RoastExtraScouts[domain:realtime-animation]"
+}

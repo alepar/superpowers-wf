@@ -1,0 +1,191 @@
+{
+  "State": "super-design/CoverageCanon",
+  "Output": {
+    "requirements": [
+      {
+        "id": "R1",
+        "text": "Frame content at time t is a pure function of elapsed monotonic time t, terminal dimensions (w, h), and a fixed random seed \u2014 not of frame count, previous frame state, or timing history. [source: B1]"
+      },
+      {
+        "id": "R2",
+        "text": "On a slow terminal where rendering exceeds the frame period, frames are dropped (not stretched) and the film still ends within ~100 ms of the scheduled DURATION. [source: B1]"
+      },
+      {
+        "id": "R3",
+        "text": "Resizing the terminal mid-playback causes the current scene to re-layout to the new dimensions without garbled output, crash, or visible artifacts from the previous buffer size. [source: B2]"
+      },
+      {
+        "id": "R4",
+        "text": "Pressing Ctrl-C or 'q' during playback exits the program and restores the terminal (cursor visible, alternate screen exited, raw mode disabled, SGR reset). restore() is idempotent. Exit code: 130 for Ctrl-C, 0 for 'q'. [source: B3]"
+      },
+      {
+        "id": "R5",
+        "text": "With NO_COLOR set or TERM=dumb, output uses no colour sequences (monochrome, bold/dim emphasis only). [source: B4]"
+      },
+      {
+        "id": "R6",
+        "text": "`lanternfall --seek \u003cmm:ss\u003e` starts playback at the specified timestamp instead of the film beginning. [source: B5]"
+      },
+      {
+        "id": "R7",
+        "text": "`lanternfall --duration` prints the total runtime (in seconds or mm:ss) and exits without playing. [source: B5]"
+      },
+      {
+        "id": "R8",
+        "text": "`go test ./...` passes, covering timeline unit tests, scene selection by time, crawl perspective math, and golden-frame rendering into an in-memory screen. [source: B6]"
+      },
+      {
+        "id": "R9",
+        "text": "The film runs for 300 \u00b1 5 seconds from first frame display to program exit."
+      },
+      {
+        "id": "R10",
+        "text": "Scene 1 (Opening crawl, ~0:00\u20130:50) shows a 'LANTERNFALL' title card, then story text that scrolls upward and recedes in perspective (lines narrow and fade toward a vanishing point), conveying the story of Pell, the Murk Nebula, the Hollow Fleet, Ines Varro, and Tock."
+      },
+      {
+        "id": "R11",
+        "text": "Scene 2 (Starfield and flyby, ~0:50\u20131:50) shows a moving 3D starfield with depth-parallax (stars stream outward, nearer stars move faster), the *Kettle* freighter flying across frame, and two Hollow Fleet hunters following."
+      },
+      {
+        "id": "R12",
+        "text": "Scene 3 (The Murk, ~1:50\u20133:00) shows drifting nebula clouds with parallax layers, the *Kettle* weaving on a sinusoidal path through the clouds, a near-miss, and timed dialogue captions between Ines and Tock."
+      },
+      {
+        "id": "R13",
+        "text": "Scene 4 (Lanternfall, ~3:00\u20134:20) shows the dark lighthouse-world Pell in frame, the *Kettle* docking with a flash, the beam relighting and sweeping left to right across the screen, and the hunters turning away with a sprite flip and fade-out."
+      },
+      {
+        "id": "R14",
+        "text": "Scene 5 (Close, ~4:20\u20135:00) shows a 'THE END' card and credits roll, followed by a black screen before clean program exit."
+      },
+      {
+        "id": "R15",
+        "text": "The program is a single Go binary using only the standard library plus the tcell terminal library. It compiles and runs on Linux, macOS, and Windows (Go 1.23+)."
+      },
+      {
+        "id": "R16",
+        "text": "Every frame is produced by rendering the current scene as a pure function render(t, width, height) \u2192 CellBuffer, with no dependence on the previous frame's buffer state."
+      },
+      {
+        "id": "R17",
+        "text": "The main loop uses absolute deadlines (start + n \u00d7 period); late frames skip the sleep and render the next frame without accumulating timing drift."
+      },
+      {
+        "id": "R18",
+        "text": "On startup, the program saves original terminal attributes, enters the alternate screen, sets raw mode on stdin, hides the cursor, queries terminal size, and detects colour depth before the first frame."
+      },
+      {
+        "id": "R19",
+        "text": "On every exit path (normal end-of-film, Ctrl-C, 'q', Esc, SIGINT/SIGTERM/SIGHUP, panic), restore() runs exactly once, restoring the cursor, exiting the alternate screen, resetting SGR, and restoring terminal attributes."
+      },
+      {
+        "id": "R20",
+        "text": "When stdout is not a terminal, the program prints a one-line notice to stderr and exits with code 1, unless `--force-tty` is given."
+      },
+      {
+        "id": "R21",
+        "text": "`lanternfall --fps \u003cn\u003e` sets the target frames per second (default 24) without changing the film's total duration."
+      },
+      {
+        "id": "R22",
+        "text": "`lanternfall --speed \u003cfactor\u003e` applies a playback speed multiplier to the film."
+      },
+      {
+        "id": "R23",
+        "text": "`lanternfall --color \u003cmode\u003e` forces colour mode: truecolor, 256, 16, or mono."
+      },
+      {
+        "id": "R24",
+        "text": "`lanternfall --blitter \u003cmode\u003e` selects the output encoder: half (half-block, default with colour), braille, or ascii."
+      },
+      {
+        "id": "R25",
+        "text": "`lanternfall --ascii` forces ASCII-only output (no half-block or braille characters)."
+      },
+      {
+        "id": "R26",
+        "text": "`lanternfall --help` prints usage information and exits."
+      },
+      {
+        "id": "R27",
+        "text": "On terminals below 80\u00d724, the opening crawl falls back to a flat upward scroll without perspective."
+      },
+      {
+        "id": "R28",
+        "text": "With `--ascii`, the crawl uses density-based ASCII characters (e.g., `#`) instead of half-block sampling; starfield glyphs use only `.` `o` `O`."
+      },
+      {
+        "id": "R29",
+        "text": "Dialogue captions appear at scheduled times with fade-in, hold for len(text)\u00d70.15+0.5 seconds, then fade out."
+      },
+      {
+        "id": "R30",
+        "text": "Ship sprites are 5\u201315 cells wide, cross the full frame in 2\u20134 seconds, and use a transparency key for compositing over scene layers."
+      },
+      {
+        "id": "R31",
+        "text": "The docking sequence uses 2\u20133 pre-drawn sprite animation frames followed by a 0.25-second bright white docking flash."
+      },
+      {
+        "id": "R32",
+        "text": "The Pell beam renders as a filled cone of yellow-white half-block cells, sweeping left to right over 30 seconds."
+      },
+      {
+        "id": "R33",
+        "text": "Nebula clouds use two parallax layers scrolling at different rates, rendered in a restricted 8-colour palette (deep purple, teal, dark blue)."
+      },
+      {
+        "id": "R34",
+        "text": "Colour detection follows the priority chain: --color flag \u2192 COLORTERM=truecolor/24bit \u2192 terminfo RGB capability \u2192 *-256color TERM \u2192 default 16 colours \u2192 NO_COLOR or TERM=dumb degrades to monochrome."
+      },
+      {
+        "id": "R35",
+        "text": "In default colour mode, the half-block blitter doubles vertical resolution (internal framebuffer 2\u00d7h sub-rows; upper sub-row maps to Cell.bg, lower to Cell.fg using U+2584 lower half block)."
+      },
+      {
+        "id": "R36",
+        "text": "The screen diff engine merges changed runs separated by fewer than 4 unchanged cells to reduce cursor-position churn."
+      },
+      {
+        "id": "R37",
+        "text": "Each frame write is wrapped in a DEC 2026 synchronized-output envelope (ESC[?2026h / ESC[?2026l) when supported."
+      },
+      {
+        "id": "R38",
+        "text": "Input is read non-blockingly each frame iteration; 'q', Ctrl-C (byte 0x03), and Esc stop playback."
+      },
+      {
+        "id": "R39",
+        "text": "Terminal size is re-queried each frame; a size change reallocates buffers and forces a full redraw on the next frame."
+      },
+      {
+        "id": "R40",
+        "text": "SIGINT, SIGTERM, and SIGHUP set an atomic stop-requested flag; the main loop checks this flag and calls restore() from the main thread."
+      },
+      {
+        "id": "R41",
+        "text": "A fake-clock test runs the full film without wall-clock sleep and asserts: total duration equals DURATION (within one frame period), restore() is called exactly once, and frames are dropped under an injected slow-write sink."
+      },
+      {
+        "id": "R42",
+        "text": "Golden-frame tests at terminal sizes 80\u00d724 and 120\u00d740 use a fixed random seed for deterministic output, compared against committed golden files."
+      },
+      {
+        "id": "R43",
+        "text": "Byte-stream tests assert: every frame has balanced DEC 2026 begin/end sequences, restore() emits the full teardown sequence, and bytes per frame stay under 64 KB average / 256 KB worst case."
+      },
+      {
+        "id": "R44",
+        "text": "A CI smoke test (script(1)-wrapped `lanternfall --seek 0:10 --fps 1`) exits 0 and confirms the terminal is restored after playback."
+      },
+      {
+        "id": "R45",
+        "text": "Property-based tests assert: crawl line y-position decreases monotonically with t, ship x-position stays within screen bounds during flyby, no cell is written outside the grid, and restore() is idempotent."
+      }
+    ],
+    "notes": "Round 1 canonical requirements derived from the root design spec. B1-B6 decomposed from ## Requirement baseline rows; R9+ from ## Goal and the rest of the spec. All outcomes stated as an observer would verify them."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 359,
+  "Instance": "Design#1"
+}

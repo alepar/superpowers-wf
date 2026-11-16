@@ -1,0 +1,34 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "findings": [
+      {
+        "claim": "The credits scene's '2 seconds of black' before exit depends on undefined scroll parameters, making it impossible to align with the fixed 5:00 timeline boundary.",
+        "location": "\u00a75. Close \u2014 credits.go (lines 261-263)",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The spec says (line 262-263): 'After the last credit line scrolls past the top of the screen, the frame goes black for 2 seconds, then the program exits.' But the program exits when t \u003e= DURATION (line 146 \u2014 the main loop's condition), not when the credits finish scrolling. The spec never specifies the credits scroll rate (pixels per second), the total credit content height, or the sub-row-to-cell-row mapping. Without these, the time at which the last line clears the screen is unknowable. If scrolling is too fast, the film ends with several seconds of black screen (the scene would have to render black from scroll-finish to 5:00). If too slow, the credits are cut off at 5:00 without the closing 2-second black. The scene is a pure function of t_local, so it would need to calculate whether 'scroll is done' from t alone \u2014 but the spec gives no formula for scroll progress vs time. The timeline hardcodes the credits at 4:35-5:00 (25s), yet the spec describes the black period as a content-driven event, not a scheduled timeline transition.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The --sync=on flag produces corrupt output inside tmux, contradicting the spec's claim that unsupported sequences are 'harmless'.",
+        "location": "\u00a7Flag conflict resolution (lines 394-395)",
+        "category": "premortem",
+        "external": true,
+        "evidence": "Spec line 394-395: '--sync=auto resolves via tmux detection: off when $TMUX is set... --sync=on on a terminal that does not support DEC 2026 is harmless (the sequences are silently ignored).' The 'harmless' claim only considers a bare terminal. Inside tmux, DEC 2026 is processed \u2014 tmux parses the markers and holds the pane's output until the end-sync marker (tmux 3.7+). Multiple real-world issues exist: (1) tmux#5340: a DEC 2026 block containing ED (clear screen) never flushes to the client until a forced redraw; (2) tmux#5470: tmux's DECRQM for mode 2026 reports 'supported' even when the client terminal does not support it, causing apps to enable sync inside tmux with a non-supporting outer terminal, producing continuous cursor flicker; (3) tmux#5303: mouse mode re-enable leaks outside the sync brackets on every redraw. Since the spec only guards against tmux in the --sync=auto case (defaulting to off), --sync=on explicitly bypasses that guard, emitting DEC 2026 inside any tmux session regardless of $TMUX. The spec claims this is harmless but the evidence shows it causes real corruption, flicker, and display stalling on tmux 3.7+.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The CI smoke test renders only the final frame and exits without exercising the frame loop, scene_at, scene rendering pipeline, or frame-scheduling logic.",
+        "location": "\u00a7Testing strategy, \u00b65 CI test (line 434)",
+        "category": "premortem",
+        "external": false,
+        "evidence": "Spec line 434: 'script -q -c ''lanternfall --seek 0:10 --fps 1 --duration-scale 0.01'' /dev/null'. DURATION is ~300s. --duration-scale 0.01 scales every span's End time to 3s total. --seek 0:10 sets seek_offset = 10s. On the first loop iteration, raw_elapsed \u2248 0, t = 0*1.0 + 10 = 10s, which already exceeds DURATION (3s). Per lines 146-149, the loop immediately renders render(DURATION, w, h) and exits. The scene_at function is called once for t=3 (the final frame of the credits scene). The frame loop's sleep_until, present, n computation, input checking, resize polling, and frame-dropping logic are never reached. The test as described only verifies that the binary parses flags and exits with code 0 \u2014 it does not smoke-test the core rendering or playback pipeline. An implementer relying on this CI step to catch rendering regressions would miss them entirely.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2791,
+  "Instance": "Design#1/DesignRoast#3/RoastCoreScouts[premortem]"
+}

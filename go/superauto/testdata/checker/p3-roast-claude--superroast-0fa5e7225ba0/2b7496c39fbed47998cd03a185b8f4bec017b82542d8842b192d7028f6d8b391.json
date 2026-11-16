@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The demonstration breaks at the last step. The failure story is: Append writes, no fsync or Close check, handler sends 303, a power loss or Close error loses the message. The spec's stated requirement (human request, Pages item 4, baseline) is only: 'On success, append one JSON line to data/messages.jsonl and redirect to /contact?sent=1'. No durability, crash-safety or fsync guarantee is stated anywhere in the spec or the baseline. Non-goals say 'No database'. The spec treats the store as a minimal append file ('more state for no gain at this volume'). Its only failure contract is 'A write failure is logged and rendered as the 500 page', and Write errors are covered. A Write that returns success followed by an OS crash before writeback does not contradict 'append one JSON line'. The Close-error case is a theoretical edge on a local file (the man-page NFS/quota caveat), and the spec states no NFS or quota deployment. Omitting Sync is the ordinary default for a small site and is not a spec contradiction. The man-page quotes are accurate general facts, but they do not map to a promise the spec makes. At most this is an implementation nit (check the Close error, optionally f.Sync()), not a design gap."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 609,
+  "Instance": "Roast#1/RoastJudges[f000000012]/RoastPanelSeats[reproduce]"
+}

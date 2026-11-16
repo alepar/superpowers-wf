@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Spec walk: Goal says the film plays 'in any terminal of 80x24 or larger'; B1 requires cross-platform. Lifecycle step 1 (spec ~line 456) makes os.File.Stat() lacking os.ModeCharDevice a not-a-terminal exit 0 ('lanternfall: not a terminal, nothing to play'), and step 1 itself says the check is only a fast path (it only widens, never rescues, a pipe handle). Risks (line 577) says only 'Windows is not exercised in CI here; the design relies on tcell's documented Windows support'. grep of the spec finds no mention of mintty, Git Bash, MSYS2, Cygwin or winpty and no supported-terminal matrix. Failure story: user on Windows opens Git Bash (mintty, Git for Windows default terminal), runs lanternfall; native Go exe gets named-pipe std handles, Go reports ModeNamedPipe not ModeCharDevice, step 1 prints 'not a terminal' and exits 0 with a misleading message in a plainly interactive terminal; film never plays, contradicting the Goal's 'any terminal' and B1. Even if the fast path passed, tcell itself does not support mintty so step 3 fails to the same exit. External grounding: (1) https://cli.github.com/manual/gh_help_mintty - 'MinTTY is the terminal emulator that comes by default with Git for Windows' and 'has known issues' with prompting for input; workarounds: enable 'experimental support for pseudo consoles' at install, use Windows Terminal, or prefix with winpty. (2) https://github.com/gdamore/tcell/issues/133 - maintainer: 'I'm distinctly not interested in building a substantial amount of code just for mintty or to workaround the deficiencies in mintty' (closed Nov 2020; Jan 2021 note says latest mintty 'Just Work[s]' without mouse, so behavior depends on pseudo-console setting, which is non-default in Git for Windows). Severity limited: PowerShell, cmd and Windows Terminal are unaffected, failure is a clean exit not a crash, and the fix is cheap (document the limitation / improve the message with a hint to use Windows Terminal or winpty). Not Blocking."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6510,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000009]/RoastPanelSeats[reproduce]"
+}

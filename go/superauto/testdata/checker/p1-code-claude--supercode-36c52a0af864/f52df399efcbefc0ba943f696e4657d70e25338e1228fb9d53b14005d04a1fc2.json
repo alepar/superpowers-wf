@@ -1,0 +1,10 @@
+{
+  "State": "super-code/Sweep",
+  "Output": {
+    "tip": "02c3b249466fc590e0e9b9eb1e1fba477fb336d1",
+    "line": "02c3b24 \u2014 2 passed, 0 failed, 0 errors, 0 skipped (counted as packages: textkit, textkit/cmd/textkit); failing: none; command: go test ./..."
+  },
+  "Run": "supercode-36c52a0af864",
+  "Seq": 333,
+  "Instance": "Code#1"
+}

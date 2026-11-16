@@ -1,0 +1,91 @@
+{
+  "State": "super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "findings": [
+      {
+        "claim": "The prescribed Go rune representation cannot store the combining marks promised by Cell.",
+        "location": "Cell type: Rune definition",
+        "category": "domain:terminal-ui-rendering",
+        "external": true,
+        "evidence": "The spec defines Rune as a single Unicode code point plus zero or more combining marks, then identifies its representation as the standard Go rune type. Go defines rune as an alias of int32 representing an individual Unicode code point (https://go.dev/ref/spec#Numeric_types). A decomposed e followed by U+0301 requires two code points; the sole ch field cannot preserve both.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The cell contract accepts wide Unicode glyphs without defining their occupied columns, overwrite behavior, or right-edge clipping.",
+        "location": "Cell type; What Buffer does not own",
+        "category": "domain:terminal-ui-rendering",
+        "external": true,
+        "evidence": "The spec allows Unicode runes, explicitly excludes width calculation, and allows independent set operations on every cell. It neither limits accepted glyphs to width one nor assigns wide-cell handling to an adapter. tcell documents that wide glyphs occupy two cells and writing the next cell has undefined effects; it substitutes a space for a wide glyph in the last column (https://github.com/gdamore/tcell/blob/main/screen.go). A width-two glyph at x followed by an ordinary cell at x+1 therefore lacks a valid logical-grid contract.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The three-byte RGB representation has no distinct value available for Color.INHERIT while preserving every truecolor value.",
+        "location": "Cell type: Color definition",
+        "category": "domain:terminal-ui-rendering",
+        "external": false,
+        "evidence": "Color is specified as a three-field RGB struct of u8 components, storing truecolor intent, with an additional Color.INHERIT sentinel. All 256^3 field combinations already encode RGB values; reserving one for INHERIT loses a valid colour. The design needs a separate tag or a wider representation to meet both promises.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Treating INHERIT as a no-op can carry a preceding cell\u2019s explicit colour into a cell that requests terminal defaults.",
+        "location": "Cell type: Color.INHERIT definition",
+        "category": "domain:terminal-ui-rendering",
+        "external": true,
+        "evidence": "The spec describes INHERIT as terminal default and allows it to be emitted as no-op / reset SGR. After a red foreground has been selected, a no-op retains red; terminal default requires the corresponding reset when state differs. XTerm documents SGR 39 and 49 as the foreground/background default selections (https://invisible-island.net/xterm/ctlseqs/ctlseqs.html). The delta encoder must distinguish an already-default channel from an explicit-colour channel, including mixed default foreground and explicit background.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The documented sparse starfield renderer leaves old stars in reused buffers because ordinary frames do not clear cells that cease to be painted.",
+        "location": "Integration with the player loop steps 4\u20138; Key abstractions Walk-through",
+        "category": "domain:terminal-ui-rendering",
+        "external": false,
+        "evidence": "The loop clears only on resize, and clear() is called between scenes. The walk-through says a starfield calls set per star and lets the diff catch unchanged cells. With alternating buffers, a star drawn at x in frame 0 is still present when that buffer is reused in frame 2 unless explicitly erased; drawing the current star at z does not remove x. This conflicts with the signature\u2019s entirely-replaces-contents promise and the fixed-input determinism constraint. The design must choose full-frame initialization or explicit deletion semantics.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Clearing the front buffer at a scene cut does not force a full repaint and can suppress erasure of old scene glyphs.",
+        "location": "Scene cut handling step 3",
+        "category": "domain:terminal-ui-rendering",
+        "external": false,
+        "evidence": "The spec says front_buffer.clear() and swap makes every cell appear changed. Consider a cell that physically displays X from the old scene but should be a default blank in the new scene. Clearing both logical baselines makes that cell blank versus blank, so a value diff emits nothing and X remains on the terminal. Swapping the two blank values does not change this. Retain the actual displayed baseline until the cut is flushed, or invalidate every physical cell independently of value equality.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Scene-cut rendering replaces the actual local time with zero, producing an incorrect first frame when playback enters a scene after its exact start.",
+        "location": "Scene cut handling step 2",
+        "category": "domain:terminal-ui-rendering",
+        "external": false,
+        "evidence": "RenderFn supports seeking and the loop obtains t_local from timeline.scene_at(t), but the scene-change path unconditionally calls RenderFn with t_local = 0. Seeking into the middle of a scene, or reaching its first displayed frame after a delayed frame deadline, therefore renders the scene start rather than the selected film time.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The resize path leaves front and back buffers at different dimensions during diffing without defining reconciliation or physical-screen invalidation.",
+        "location": "Integration with the player loop steps 4 and 6; Buffer lifecycle",
+        "category": "domain:terminal-ui-rendering",
+        "external": false,
+        "evidence": "Both buffers begin zero-sized, but step 4 resizes only back_buffer and step 6 immediately diffs it against front_buffer. The first frame and every dimension change thus compare different extents; after swapping, the old-size buffer becomes the next back buffer. No rule establishes the diff extent or marks equal-valued cells for repaint after terminal reflow. A larger default blank region can compare equal to get()\u2019s out-of-range blank defaults without ever being emitted.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The changed-run emission contract omits cursor positioning, so it does not specify how nonadjacent dirty cells reach their grid coordinates.",
+        "location": "Integration with the player loop steps 6\u20139; Key abstractions Walk-through",
+        "category": "domain:terminal-ui-rendering",
+        "external": true,
+        "evidence": "Step 7 emits only SGR and glyph bytes for changed runs; the walk-through likewise builds SGR+glyph bytes and flushes them. No coordinate-bearing operation is described before each run. Colour selection does not move the cursor; XTerm provides separate cursor-position commands (https://invisible-island.net/xterm/ctlseqs/ctlseqs.html). Two dirty cells separated by unchanged columns cannot be placed correctly merely by concatenating their glyphs.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The design assumes tcell\u2019s diff machinery can supply changed runs to the custom SGR and DEC 2026 byte pipeline without identifying the adapter or state ownership.",
+        "location": "What Buffer does not own; Follow-on work: tcell integration; Integration with the player loop",
+        "category": "domain:terminal-ui-rendering",
+        "external": true,
+        "evidence": "The spec assigns diffing to tcell Screen, then requires its own changed-run iteration, colour encoding and Output.flush. tcell Screen exposes Show/Sync as physical update operations, while CellBuffer exposes per-cell Dirty/SetDirty/Invalidate state (https://pkg.go.dev/github.com/gdamore/tcell/v2). Those are different contracts from a pure two-buffer-to-runs function. The spec postpones integration as a conversion-cost question without establishing who advances dirty state or controls terminal writes.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: Can the selected tcell version provide the required diff while the application exclusively owns encoded output? Cheapest test: implement a tiny two-frame adapter including a wide-to-narrow replacement and a resize, capturing the final bytes. Kill criteria: the adapter requires tcell-owned physical writes or cannot keep dirty state consistent without replacing the stated Screen-diff approach."
+      }
+    ]
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 123,
+  "Instance": "Roast#1/RoastExtraScouts[domain:terminal-ui-rendering]"
+}

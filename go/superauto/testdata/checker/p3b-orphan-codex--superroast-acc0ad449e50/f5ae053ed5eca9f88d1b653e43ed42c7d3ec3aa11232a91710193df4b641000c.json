@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Internal premises verified against the entire spec and a search for resize, dimension, extent, invalidation, repaint, initial/startup, diff, sync, clear, and screen mechanisms. Methods lines 90\u201396 create zero-sized buffers and define resize as clearing/reallocating; lifecycle line 224 says Player creates the pair at startup. The loop at lines 173\u2013177 resizes only back_buffer and then diffs it against front_buffer, before swapping. Consequently its first comparison is w\u00d7h versus 0\u00d70, and a size change compares new versus prior dimensions. The out-of-range get default (lines 98\u2013100) specifies returned cell values, not comparison extent or whether absent front cells count as unpresented. No startup/resize invalidation or full-paint rule appears. The only claimed full repaint is specifically scene-cut handling at lines 191\u2013194; it neither covers resize nor defines an invalid state distinct from ordinary blank cells. Delegation to tcell and the deferred conversion/storage choice at lines 124 and 202 do not specify the missing contract. This is material to the described Player/Buffer seam because startup and resize are explicitly supported lifecycle operations yet their immediate diff input has undefined dimension handling. This conclusion requires no claim about actual tcell or terminal behavior."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 380,
+  "Instance": "Roast#1/RoastJudges[f000000004]/RoastPanelSeats[ground]"
+}

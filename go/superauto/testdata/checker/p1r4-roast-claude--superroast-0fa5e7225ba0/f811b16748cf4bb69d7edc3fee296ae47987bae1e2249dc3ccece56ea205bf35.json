@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "go.mod contains `module harbornotes` / `go 1.22`. Spec line 92 states the skeleton has `go.mod` declaring module `harbor`; Layout (line 128) says `harbor/ module root, package harbor`; cmd/harbor wiring uses `harbor.Files` and `harbor/internal/...` imports. Failure story: an implementer following the spec writes `import \"harbor\"` / `\"harbor/internal/site\"`; with go.mod = harbornotes, `go build`/`go run ./cmd/harbor` fails with 'package harbor is not in std', so the Goal's stated requirements (`go run ./cmd/harbor` serves; `go test ./...` passes) are not met until someone notices and fixes either go.mod or every import. The spec states the premise as fact about the repo and does not acknowledge the discrepancy. Fix is trivial (use harbornotes paths or edit go.mod), hence Should-fix not Blocking."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 457,
+  "Instance": "Roast#1/RoastJudges[f000000001]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,15 @@
+{
+  "State": "super-design/super-roast/RoastTriage",
+  "Output": {
+    "lanes": [],
+    "domains": [
+      "terminal-graphics",
+      "realtime-media",
+      "cli-tool"
+    ],
+    "notes": "Design mode: terminal-graphics covers tcell/cell-buffer/color-mode/half-block/sprite composition and cross-platform terminal handling; realtime-media covers absolute-deadline frame-loop, clock abstraction, and frame-drop scheduling; cli-tool covers lifecycle/signal safety and --seek/--duration/--fps CLI patterns."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 597,
+  "Instance": "Design#1/DesignRoast#1"
+}

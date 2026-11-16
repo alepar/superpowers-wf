@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Spec section Markdown subset (docs/superpowers/specs/harbor-notes-design.md lines 228-234) says inline syntax is processed 'after HTML-escaping the text with html.EscapeString' and 'The URL is attribute-escaped.' Followed literally, [q](https://x.test/?a=1\u0026b=2) is first escaped to ...?a=1\u0026amp;b=2, the URL is captured from that text, then attribute-escaped again giving \u0026amp;amp;, so the browser href contains a literal '\u0026amp;b=2' and the query string is corrupted. Per pkg.go.dev/html#EscapeString: 'escapes only five such characters: \u003c, \u003e, \u0026, ' and \"' (fetched), so \u0026 always becomes \u0026amp; and a second pass double-escapes it. The spec never says to extract from raw source or unescape first, and the scheme allow-list (lines 232-234) is also ambiguous about which text it runs on. The test list (lines 372-374) has no URL with \u0026 or quotes, so the defect would not be caught. This contradicts the spec's own requirement that the converter 'escape untrusted text correctly' (line 106) and render links per the idea. Impact is broken links, not an XSS (double escaping is fail-safe); the security edge arises only if an implementer patches it by unescaping before the scheme check. Should-fix: state one order (validate scheme on raw URL, escape once) and add an \u0026 test."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 511,
+  "Instance": "Roast#1/RoastJudges[f000000003]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,140 @@
+{
+  "State": "super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "domain:terminal-ui",
+    "findings": [
+      {
+        "claim": "The TTY check uses os.ModeCharDevice, which is also true for /dev/null (and NUL on Windows), so `lanternfall \u003c/dev/null \u003e/dev/null` or a cron/CI job with null redirects passes the 'is a terminal' check and proceeds to tcell Init instead of printing the documented 'not a terminal' message and exiting 0.",
+        "location": "Lifecycle, input and exit, step 1: \"standard library check: `os.File.Stat()` reports `os.ModeCharDevice`; no direct import of `x/term`\"",
+        "category": "domain:terminal-ui",
+        "external": true,
+        "evidence": "/dev/null is a character device; a ModeCharDevice test cannot distinguish it from a tty (Stack Overflow 26567513 mirror https://kaweah.freedombox.rocks/kiwix/content/stackoverflow.com_en_all_2023-11/a/26567513; golang/go#24534 https://golang.org/issue/24534 shows ModeCharDevice set for the Windows null device). Projects that relied on this moved to a real isatty/ioctl check (https://git.secluded.site/git-bug/commit/a73640150d8f5c8492140f9d81e7b84542b95763). Result: with a controlling tty present, tcell opens /dev/tty and plays anyway; without one, Init fails and the program exits non-zero instead of the specified exit 0. The 'no x/term' constraint is self-imposed: B1 allows one terminal library, and tcell itself depends on x/term transitively, so the restriction buys nothing.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Treating an empty TERM as monochrome forces mono on Windows, where TERM is normally unset, so the color film would be monochrome in Windows Terminal/conhost on every default run.",
+        "location": "Color and monochrome: \"**mono** if `NO_COLOR` is set and non-empty, or `TERM` is `dumb` or empty\"",
+        "category": "domain:terminal-ui",
+        "external": true,
+        "evidence": "Windows consoles don't set TERM by convention; tcell's Windows path uses the console/VT API rather than terminfo and defaults to 24-bit color on Windows (https://gdamore.github.io/tcell/README-windows.html; v2.7.2 notes https://github-redirect.dependabot.com/gdamore/tcell/releases/tag/v2.7.2). The spec's mode choice ignores GOOS, so 'TERM empty -\u003e mono' silently downgrades the main cross-platform target. The same rule also overwrites TERM to vt100 on Windows, which has no defined effect there.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Overriding TERM=dumb to vt100 makes the program emit cursor-addressing escape sequences to a terminal that has declared it cannot interpret them, so in a genuinely dumb terminal (Emacs shell-mode, some CI log viewers, serial consoles) the output is escape-code garbage rather than 'degrading to monochrome'.",
+        "location": "Color and monochrome: \"For both cases the program sets `TERM` to `vt100` ... before creating the screen, and stays in mono.\"",
+        "category": "domain:terminal-ui",
+        "external": true,
+        "evidence": "tcell refuses TERM=dumb because it lacks the cup capability, which tcell requires (pkg.go.dev/github.com/gdamore/tcell/v2: ErrTermNotFound 'occurs most often with \"dumb\"'; absolute cursor addressability is required). TERM=dumb means the far end has no cursor addressing. Lying about TERM doesn't give the terminal those capabilities. The spec's first task checks only that 'tcell accepts this', not that the output renders in a dumb terminal. B12 says 'Works without color (... a dumb terminal)'. A design that holds up would detect dumb and either print a plain non-animated or line-based version, or refuse with a message. Spoofing vt100 garbles the output, which also fails B10's no-garble spirit.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The spec's premise that an empty TERM has no terminfo entry and makes tcell fail is contradicted by tcell's own package docs, which say tcell assumes xterm-like functionality when TERM is unset, so the empty-TERM branch of the override may be unnecessary.",
+        "location": "Color and monochrome: \"an empty `TERM` has no terminfo entry at all\"",
+        "category": "domain:terminal-ui",
+        "external": true,
+        "evidence": "Search summary of tcell package docs: 'if TERM is not set in the environment, Tcell will assume XTerm-like functionality'. The pkg.go.dev ErrTermNotFound text also mentions 'not having TERM set', so the two doc statements conflict, and the behavior must be verified for the pinned tcell version rather than assumed.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The design assumes a dark terminal background. Fades are 'from black' and brightness is scaled toward black, but cells' background is 'terminal default' unless set, and no scene is specified to fill a black background, so on light-themed terminals fades invert: text faded 'to black' becomes most visible, not least.",
+        "location": "Canvas: \"an `RGB` value with `Set == false` means 'terminal default'\"; Title card: \"color ramps from black to warm amber\"; Crawl Fade: \"Color is a yellow-white scaled by `b`\"; Starfield: \"brightness by depth\"",
+        "category": "domain:terminal-ui",
+        "external": false,
+        "evidence": "The spec lists a `Fill(bg)` helper but never says any scene calls it with black, and the presenter in mono writes 'default style'. Every fade and the crawl's far cutoff are expressed as scaling RGB toward black. On a white or light background, unset BG plus a near-black FG produces dark, high-contrast text where the design intends invisibility, and yellow-white near text gives low contrast. Either an explicit black BG policy for color mode, or fades defined relative to the background, is missing.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Under 16- or 8-color downsampling, the RGB brightness ramps (title fade, crawl fade, star brightness, beam tint) quantize to one or two palette entries or to wrong hues, and the spec has no test or design for this, though 16/8-color terminals are an explicitly supported path.",
+        "location": "Terminal library: \"truecolor with automatic downsampling to 256/16/8 colors\"; Color and monochrome: \"tcell downsamples our RGB to whatever the terminfo supports\"",
+        "category": "domain:terminal-ui",
+        "external": true,
+        "evidence": "Nearest-palette matching of a dark-amber to amber ramp onto an 8- or 16-color palette produces a step function (black to dark yellow or red to yellow), and dim teal or magenta nebula tints may snap to black or grey. Colors are 'asserted by targeted unit tests' on the canvas RGB only, not on what tcell emits per profile, so the degraded look is never observed. This is the reasoning; how a given tcell version quantizes isn't verified.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The event goroutine calls `screen.Sync()` while the player goroutine calls `SetContent`/`Show()` on the same tcell screen, and the spec relies on tcell Screen being safe for concurrent use without stating or verifying it.",
+        "location": "Lifecycle step 5: \"`EventResize` calls `Sync()`\" and Data flow: \"presenter.Present(canvas) (copy cells to tcell, one Show())\"",
+        "category": "domain:terminal-ui",
+        "external": true,
+        "evidence": "The tcell package docs fetched (pkg.go.dev/github.com/gdamore/tcell/v2) state 'CellBuffer is not thread safe' and make no explicit thread-safety statement for Screen. Sync interleaved with a half-written frame of SetContent calls could show a partial frame or race under -race. The simpler design posts the resize to the player loop, which calls Sync before its next Present, so all screen calls stay on one goroutine.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: is concurrent Sync() vs SetContent/Show on tcell's tScreen and the Windows screen race-free for the pinned version? Cheapest test: go test -race with a SimulationScreen goroutine hammering Sync while another presents frames; read tscreen.go locking. Kill criteria: any race report or missing lock means resize must be marshalled onto the player goroutine."
+      },
+      {
+        "claim": "Quit responsiveness and the \u00b15 s runtime both assume Present/Show returns quickly, but on a slow link (SSH, a remote terminal) a full-screen colored redraw blocks in write(). The quit channel is checked only between frames, so q/Ctrl-C can be delayed by an arbitrarily long blocked write, and the 'last frame's presentation time' term is unbounded.",
+        "location": "Timing and the player loop: \"if quit requested: break / present(Render(t, w, h))\" and \"the wall runtime from the first frame is `300 s - seek` plus the last frame's presentation time\"",
+        "category": "domain:terminal-ui",
+        "external": false,
+        "evidence": "Starfield and nebula frames change most cells, and most of those carry a per-cell color change, so tcell's diff saves little. At 200x60 this is about 12,000 cells with color escape sequences on each frame at 24 fps, megabytes per second. The design drops frames only between Presents. It doesn't cap output per frame, adapt fps, or interrupt a blocked write. The slow-presenter test advances the fake clock 200 ms but doesn't test quit latency during a slow Present.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The design explicitly forgoes DEC 2026 synchronized output, and the near-full-screen redraws of the starfield, nebula and beam are the case where terminals visibly tear or flicker without it. The only risk the spec records is 'whether tcell emits 2026', not what playback looks like if it doesn't.",
+        "location": "Terminal library: \"DEC 2026 synchronized output is not a requirement. We rely on tcell's one-write-per-`Show()`\"",
+        "category": "domain:terminal-ui",
+        "external": true,
+        "evidence": "Synchronized output exists because a single write() can still be split by the pty or rendered mid-stream by the terminal (https://github.com/contour-terminal/vt-extensions/blob/master/synchronized-output.md). 'One buffered write per Show' doesn't guarantee atomic presentation, especially for large frames that exceed pty buffer sizes. I found no tcell release note confirming 2026 support. The assumption that one write equals no tearing is unverified.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The forced TERM=vt100 terminfo entry has no alternate-screen (smcup/rmcup) capability, so in the dumb/empty-TERM path the film paints over the user's primary screen and leaves the last frame and scrollback damage after exit. That breaks B11's 'restores the terminal (... alternate screen ...)'.",
+        "location": "Color and monochrome: TERM override to `vt100`; Lifecycle step 2: \"`screen.Fini()`, which leaves the alternate screen\"",
+        "category": "domain:terminal-ui",
+        "external": true,
+        "evidence": "The classic DEC vt100 has no alternate screen buffer, and the vt100 terminfo entry generally lacks smcup/rmcup, which are xterm-family capabilities. The spec claims Fini 'leaves the alternate screen' for all paths but never checks it for the vt100 entry it chooses. Not verified against tcell's built-in vt100 entry specifically.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Raw mode turns Ctrl-Z into a key event that the design ignores ('No other input is acted on'), so users cannot suspend the film. If the process is stopped externally (SIGTSTP from another source or SIGSTOP), nothing leaves the alternate screen or raw mode, and nothing restores the screen on SIGCONT.",
+        "location": "Lifecycle step 4: \"`signal.Notify` for SIGINT, SIGTERM and SIGHUP\"; step 5: \"No other input is acted on.\"",
+        "category": "domain:terminal-ui",
+        "external": false,
+        "evidence": "A common TUI failure mode is suspend/resume: the shell regains a terminal still in raw mode and on the alt screen, and on resume the app must re-init and fully repaint. The design handles neither SIGTSTP nor SIGCONT, and doesn't state that suspend is deliberately unsupported. Since t is wall-clock-bound, a resume would also jump ahead, which is acceptable but unstated.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "On SIGHUP the controlling terminal is usually gone, yet the design runs restore() (tcell Fini, which writes reset sequences and restores termios) on the dead tty before exiting. The spec doesn't consider that these writes can fail with EIO or block, which could delay or prevent the 128+signal exit.",
+        "location": "Lifecycle step 4 and step 6: \"restore() runs; the process exits ... 128+signal for a signal\"",
+        "category": "domain:terminal-ui",
+        "external": false,
+        "evidence": "SIGHUP means hangup of the controlling terminal. The design treats it like SIGINT. Whether Fini blocks on a hung-up pty is speculative and unverified, but the spec doesn't bound restore with a timeout or skip it on SIGHUP.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The too-small card text 'Lanternfall needs at least 80x24 (now WxH)' is about 43+ characters and is drawn with clipping, so at widths below about 45 columns the message is truncated and the user never learns the required size. That is the case where the card matters.",
+        "location": "Resize and small terminals: \"Below 80x24 the frame is a centered 'Lanternfall needs at least 80x24 (now WxH)' card.\"",
+        "category": "domain:terminal-ui",
+        "external": false,
+        "evidence": "CenterText clips silently. At w\u003c43, both ends are cut off, including the '80x24' requirement, and at a short height it may be the only line. Wrapping the card or giving a short fallback ('need 80x24') is unspecified. The resize-safety test checks only that nothing panics, not legibility.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Present copies a canvas sized from Size() taken before Render. A resize between Size() and Show leaves a mismatched canvas, and cells of the new screen outside the old canvas keep stale content unless Present clears them. The spec doesn't say Present clears or fills the area outside the canvas.",
+        "location": "Data flow: \"w,h = presenter.Size() this frame\"; Presenter tests: \"a `Present` after a size change does not panic\"",
+        "category": "domain:terminal-ui",
+        "external": false,
+        "evidence": "The test asserts only no panic. With Sync triggered on another goroutine at resize, a Present of a smaller canvas onto a larger screen leaves the regions outside it as whatever Sync repainted from tcell's back buffer, which is the previous frame. That is a one-frame garble at minimum; persistent garble occurs if Present only SetContent's canvas cells and the next frame is also stale-sized. Present should Clear() or fill when sizes differ.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Mono mode writes 'default style' for every cell, which drops the reverse-video attribute too. The Murk's near-miss flash is specified as 'inverse background for 0.25 s', so in mono the near miss loses its flash, and the Cell type has no reverse attribute to carry it anyway.",
+        "location": "Canvas: \"`Cell{Ch rune; FG, BG RGB; Bold bool}`\"; The Murk: \"a brief flash (inverse background for 0.25 s)\"; Color and monochrome: \"In mono the presenter writes every cell with the default style, so only glyphs and bold are drawn\"",
+        "category": "domain:terminal-ui",
+        "external": false,
+        "evidence": "Reverse video works on monochrome terminals, including vt100, and is the standard mono way to flash. The Cell struct has only Bold. In color mode the flash would be a BG RGB, which mono discards. The spec's claim that 'every scene stays legible' in mono doesn't cover this narrative beat, and the lit-versus-dark lamp likewise relies only on 'o' versus 'O' plus color.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec doesn't address the cursor being visible or flickering during playback. It relies on tcell hiding it, but if Present never calls HideCursor and the tcell default leaves the cursor shown at its last position on some terminals, a blinking cursor moves around the film.",
+        "location": "absent (Canvas/Presenter sections specify only cell copying and Show)",
+        "category": "domain:terminal-ui",
+        "external": true,
+        "evidence": "B11 mentions restoring the cursor, which implies hiding it during play, but no step hides it. tcell hides the cursor unless ShowCursor is called (tscreen hides the cursor when the position is unset). That is my recollection and unverified for the pinned version and the Windows console path.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 407,
+  "Instance": "Design#1/DesignRoast#1/RoastExtraScouts[domain:terminal-ui]"
+}

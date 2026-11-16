@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises hold (internal, no external facts). Searched the spec for caption, draw order, z-order, layer, overwrite, composite, clamp, reserve: the Lanternfall section (lines 378-399) says only 'the caption ... is shown' for 66-78 s, with no caption row, band, or draw order among beam wedge, disc, tower, Kettle, hunters and caption. The Murk section (lines 363-367) does reserve the bottom two rows. At 80x24, r=min(10,10)=10 and cy=12, so the disc spans rows 2..22 and a bottom-row caption would share row 22 with it. The beam (42-75 s) overlaps the caption (66-78 s) for 9 s. The only ordering rule is 'sprites drawn on top of the stars'. Real gap, but low impact: B7 does not require the caption, goldens are glyph-only, and any implementer would plausibly draw the caption last. Fix is one sentence (caption on the last two rows, drawn last, as in the Murk)."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6814,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000021]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding is refuted on all four checks:\n\n(a) Present under another name \u2014 Yes. The spec defines --duration as \"Print total runtime and exit\" (line 365 of the design spec) and the runtime as \"the sum of all span End values\" (line 129) \u2014 a fixed 300s property of the timeline data. Since --duration exits immediately after printing, --seek never has a chance to affect playback state. The interaction IS defined: --duration is a print-and-exit flag, so it terminates before --seek could matter.\n\n(b) Within the stated contract \u2014 Yes. The spec's contract says both flags exist \"to make it testable\" (line 46). A print-and-exit flag that always exits is a well-understood pattern \u2014 it naturally wins over any playback-modifying flag by terminating before playback begins. The spec doesn't need to enumerate every impossible combination.\n\n(c) Out of stated scope \u2014 Yes. The finding demands documented priority for every flag combination (\"CLI tools should handle conflicting flags predictably\"). But there is no conflict: --duration and --seek touch different phases (print-and-exit vs. playback-time), so no priority rule is needed. This is a documentation suggestion, not a confirmed gap.\n\n(d) Immaterial \u2014 Yes. Regardless of which interpretation you assume (--duration wins trivially because it exits, or --seek adjusts state first), the output is identical: \"5:00\" printed to stdout, then exit. The total runtime is a fixed property of the film data and does not change based on seek position. The ambiguity asserted by the finding produces no behavioral difference.\n\nAll four refutation checks land: the finding is not real (the behavior is defined by the spec's own language) and not material (no outcome changes either way). As a documentation suggestion it does not warrant CONFIRM."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2230,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000035]/RoastPanelRefute[refute]"
+}

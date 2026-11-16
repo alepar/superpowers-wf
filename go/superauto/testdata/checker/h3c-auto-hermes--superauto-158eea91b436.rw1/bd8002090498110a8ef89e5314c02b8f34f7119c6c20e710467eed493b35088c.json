@@ -1,0 +1,108 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "completeness",
+    "findings": [
+      {
+        "claim": "Transition scenes (FadeOut/FadeIn) cannot render the outbound/inbound scene because the SceneFn signature does not receive a reference to adjacent scene renderers.",
+        "location": "\u00a7Timeline data model \u2014 \"the FadeOut span that renders the outbound scene over a black overlay, then a 0.5s FadeIn span that renders the inbound scene from black\" / SceneFn signature: `type SceneFn func(t float64, w, h int, buf *CellBuffer)`",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The spec defines transitions as separate SceneSpan records with their own Draw functions (\u00a7Timeline data model). But SceneFn only receives (t, w, h, buf) \u2014 it has no access to the adjacent scene's renderer to produce the overlaid content. A FadeOut span cannot render \"the outbound scene\" (it doesn't know which scene came before) unless the timeline passes the previous scene's renderer or its last rendered frame. The architecture defines no mechanism for this.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The `--duration-scale` flag is used in the CI test command but listed as a deferred/follow-on item, not in the CLI interface section.",
+        "location": "\u00a7Follow-on and deferred items \u2014 \"Add `--duration-scale \u003cfactor\u003e` flag for tests\" / \u00a7CI test \u2014 \"Smoke test using `script -q -c 'lanternfall --seek 0:10 --fps 1 --duration-scale 0.01'`\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The testing strategy's CI test command includes `--duration-scale 0.01`, but the CLI section (\u00a7CLI interface) lists only 12 flags and does not include `--duration-scale`. The same flag is listed under \u00a7Follow-on and deferred items as a future addition. The CI test therefore depends on a feature the spec itself defers. Either the flag must be added to the CLI spec or the CI test must use a different approach (e.g., `--speed 0.01`).",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec does not define how sprite ASCII-art data is represented or embedded in the binary.",
+        "location": "\u00a7Sprite \u2014 \"Ship sprite sets (the Kettle and two Hollow Fleet hunters) are ASCII art grids with a colour mask and a transparency key\" / \u00a7Sprite module \u2014 \"holds a masked ASCII-art grid\" / \"loaded at startup from embedded data\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The spec references embedded sprite data repeatedly but never specifies the format (string literal, go:embed file, separate file format), the embedding mechanism, or how the color mask and transparency key are encoded. Without this, the sprite module (\u00a72 Ship flyby, \u00a73 Kettle weaving, \u00a74 Kettle docks) has no implementable interface for loading or interpreting ship artwork. The Sprite abstraction (\u00a7Key abstractions) only describes what it holds, not how the data arrives at runtime.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec does not define the format or embedding mechanism for the 8x8 bitmap font used by the perspective crawl.",
+        "location": "\u00a71 Opening crawl \u2014 \"large ASCII glyphs (FIGlet-style or built from 8x8 bitmap font characters)\" / \"8x8 bitmap font embedded in the binary\" / \u00a7Follow-on \u2014 \"Verify licence of embedded 8x8 bitmap font\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The spec describes an embedded bitmap font for the perspective text scroll but does not specify its format (e.g., raw glyph bitmaps, BDF, PCF), how it is embedded (go:embed, a generated .go file, a serialized blob), or fallback behavior when a licensed font is not yet selected. The rendering algorithm (\u00a7Perspective text scroll) references a tall bitmap rasterized from the font but the font-to-bitmap pipeline is undefined. The follow-on item only addresses licensing, not format or embedding.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec does not define how dialogue captions are scheduled within the timeline's SceneSpan model, which only supports one active renderer at a time.",
+        "location": "\u00a73 The Murk \u2014 \"Captions appear one at a time with a fade-in, hold for ... seconds, then fade out. The player is a pure function of time, so each caption's start and end times are scheduled transitions in the timeline.\" / \u00a7Timeline data model \u2014 \"scene_at(t) binary-searches the span list and returns the active span\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The spec states dialogue captions are \"scheduled transitions in the timeline,\" but the SceneSpan model assigns exactly one active renderer per time interval. The Murk scene (1:50\u20133:00) has a continuous nebula + ship chase renderer while five caption blocks need to appear and disappear at specific times within it (2:30\u20132:50). A single-span model cannot overlay captions on the main scene. The spec does not describe how two simultaneous renderers (scene background + caption overlay) coordinate within the single-scene-at-a-time design.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec does not define how terminal size is re-queried each frame on non-Windows platforms.",
+        "location": "\u00a7Frame loop \u2014 \"Re-query terminal size each frame. On size change: reallocate buffers, force full redraw.\" / \u00a7Terminal lifecycle \u2014 no ioctl or SIGWINCH handling mentioned",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The frame loop says it re-queries terminal size each frame, but the spec never names the mechanism. On Linux/macOS this requires either SIGWINCH + ioctl(TIOCGWINSZ) or polling via ioctl. tcell provides a `WindowSize()` method, but the custom terminal.go module (\u00a7Module structure) implies the project manages its own terminal layer. The spec does not specify how terminal size is obtained on each iteration, what happens when the ioctl fails, or how SIGWINCH is handled outside of the signal handler list (which names SIGINT/SIGTERM/SIGHUP only).",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The `--isatty` check at startup blocks `--duration` and `--seek` when stdout is piped, contradicting the requirement that these flags make the program testable.",
+        "location": "\u00a7Startup \u2014 \"Check isatty(stdout). If false, print notice to stderr and exit 1 (unless --force-tty).\" / \u00a7CLI \u2014 \"--duration Print total runtime and exit\" / B5 \u2014 \"`lanternfall --seek \u003cmm:ss\u003e` starts from that point, and `--duration` prints the runtime and exits; these make it testable.\" / B6 \u2014 \"Tests: `go test ./...` covers the timeline, scene selection by time...\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Requirement B5 says `--duration` makes the program testable by printing runtime and exiting. But the startup sequence (\u00a7Terminal lifecycle, \u00a7Startup step 1) unconditionally checks isatty(stdout) before processing any flags, and exits 1 when stdout is not a TTY. A `go test` runner that executes the binary as a subprocess will typically have its stdout piped, triggering this exit. The `--force-tty` escape hatch is documented but every invocation of `--duration` or `--seek` in a test context would need it. The CI test command (\u00a7CI test) uses `script(1)` to work around this, but that approach is not available in unit tests. The spec prioritizes \"testable\" (B5, B6) then immediately gates the binary behind a TTY check that blocks test subprocesses.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec does not define how `--speed` interacts with the main loop timing or the timeline duration.",
+        "location": "\u00a7CLI interface \u2014 \"--speed \u003cfactor\u003e  Playback speed multiplier (default 1.0)\" / \u00a7Main loop",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The CLI section lists `--speed` but the main loop pseudocode (\u00a7Main loop) does not reference a speed factor. The loop reads elapsed time `t = monotonic_now() - start` and compares against DURATION. If `--speed 2.0` is meant to play twice as fast, it is unclear whether it (a) multiplies elapsed time `t *= speed`, (b) divides all span End times by speed, (c) scales the sleep period, or (d) shifts deadlines. The `--duration-scale` deferred item (\u00a7Follow-on) is described as scaling the entire timeline, which overlaps with `--speed` semantically but the spec never distinguishes the two.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec assumes Perlin-like noise can be implemented within the stdlib+tcell constraint but Go's standard library has no noise generation functions.",
+        "location": "\u00a73 The Murk \u2014 \"Each layer is a pre-generated cloud pattern (perlin-like noise) rendered as coloured half-block patches on an alpha mask.\" / \u00a7Technology stack \u2014 \"Go (module lanternfall), stdlib + tcell\"",
+        "category": "completeness",
+        "external": true,
+        "evidence": "Go's standard library provides math, rand, and image packages but does not include Perlin noise, simplex noise, or any procedural noise generation. The spec requires a pre-generated cloud pattern using \"perlin-like noise\" but must implement this entirely from scratch within the stdlib+tcell constraint. The noise algorithm itself (value noise, Perlin, simplex) is neither specified nor trivial \u2014 gradient Perlin noise requires a hash table, interpolation, and gradient vector computation that must be designed and tested within the project's scope. No library dependency beyond tcell is permitted.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: Can a Perlin-like noise implementation be written in under ~200 lines of Go without external dependencies while producing visually acceptable nebula clouds? / Cheapest test: Write a single-file Go implementation of 2D value noise with smoothstep interpolation, render an 80\u00d724 RGB grid to an ANSI terminal, and visually assess cloud quality. / Kill criteria: The output does not produce recognizable cloud-like patterns at terminal resolution, or the implementation exceeds 400 lines and introduces a maintainability risk comparable to an external dependency."
+      },
+      {
+        "claim": "The spec does not define how star count scales with terminal size or whether golden-frame tests would be reproducible across different terminal sizes.",
+        "location": "\u00a72 Starfield \u2014 \"Stars are seeded with a fixed random seed so playback is deterministic.\" / \u00a7Testing \u2014 Golden-frame tests at sizes \"80\u00d724 and 120\u00d740\" / \"Goldens use a fixed seed so starfield and sprite paths are reproducible.\"",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The spec says stars have a fixed random seed for deterministic playback, but does not specify how many stars exist. If star count is a function of terminal size (e.g., proportional to screen area), then a fixed seed produces different star layouts at 80\u00d724 versus 120\u00d740, making golden-frame comparison across sizes invalid. If star count is absolute, the spec does not say what the count is or how stars are distributed when the screen is smaller than the star field. The golden-file test section (\u00a7Testing, \u00a72) expects committed files for both sizes but the spec does not bridge the fixed-seed+variable-count gap.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The docking sequence animation frame cycling is not defined \u2014 no mechanism controls which of the \"2-3 pre-drawn frames\" is active at a given time.",
+        "location": "\u00a74 Kettle docks \u2014 \"The Kettle sprite slides in from the left and stops at the planet's surface. This is a sprite animation: 2-3 pre-drawn frames cycled as the ship approaches.\" / \u00a7Sprite \u2014 no animation frame selection described",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The spec describes a multi-frame docking animation but the Sprite abstraction (\u00a7Key abstractions, Sprite) does not include animation frame selection \u2014 its definition covers \"masked ASCII-art grid\" and \"per-frame animation frame selection\" is listed as something it \"hides\" (i.e., is responsible for internally). However, the Sprite type is described as \"a concrete struct, not an interface\" (\"holds a masked ASCII-art grid\"). The spec does not define how multiple animation frames are stored, how frame selection is driven by time, or how the sprite signals frame completion to the scene renderer.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec does not define the interaction between `--color` mode and `--blitter` mode when they conflict (e.g., `--blitter=half --color=mono`).",
+        "location": "\u00a7Colour handling \u2014 lists six detection steps / \u00a7Half-block mode / \u00a7CLI interface \u2014 `--color \u003cmode\u003e` and `--blitter \u003cmode\u003e`",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The spec defines separate CLI flags for colour mode (\u2014color: truecolor/256/16/mono) and blitter (\u2014blitter: half/braille/ascii). Half-block mode (\u00a7Half-block mode) uses two colours per cell via U+2584 lower-half block, which is incompatible with monochrome output. The spec does not specify conflict resolution: (a) does \u2014color=mono force \u2014blitter=ascii automatically? (b) does it silently degrade half-block to ASCII? (c) does it return an error? The same ambiguity applies to \u2014blitter=braille with truecolor \u2014 braille is inherently monochrome but colour sequences could still be emitted.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 638,
+  "Instance": "Design#1/DesignRoast#1/RoastCoreScouts[completeness]"
+}

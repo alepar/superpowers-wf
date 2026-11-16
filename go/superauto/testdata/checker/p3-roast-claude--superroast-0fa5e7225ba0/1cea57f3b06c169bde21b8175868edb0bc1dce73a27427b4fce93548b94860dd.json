@@ -1,0 +1,179 @@
+{
+  "State": "super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "premortem",
+    "findings": [
+      {
+        "claim": "The design's claim that every response carries the security headers and gets an access-log line is false for responses net/http's server writes before any handler runs (malformed request lines, missing Host, unsupported Transfer-Encoding, headers too large), so these go out without CSP/nosniff/Referrer-Policy and are never logged.",
+        "location": "Security headers middleware: \"Since it runs before the router and before recovery, every response carries them\"; Main challenges: \"'Every response' includes static files, 404s, redirects...\"",
+        "category": "premortem",
+        "external": true,
+        "evidence": "B13 says 'Security headers on every response' and B14 'One access-log line per request'. The spec puts both guarantees in middleware only. In Go's net/http, (c *conn).serve writes error responses straight to the connection when readRequest fails, bypassing the Handler: server.go `const errorHeaders = \"\\r\\nContent-Type: text/plain; charset=utf-8\\r\\nConnection: close\\r\\n\\r\\n\"` then `fmt.Fprintf(c.rwc, \"HTTP/1.1 \"+publicErr+errorHeaders+publicErr)` for '400 Bad Request', 431, 501 'Unsupported transfer encoding' (https://go.dev/src/net/http/server.go; verified in local go1.26.0 source lines ~2004-2039). A scanner hitting the site with a malformed request gets a 400 that carries none of the three headers and leaves no access-log line. The spec neither acknowledges this exception nor scopes 'every response' to handler-produced responses.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "A bad Content-Type does not make r.ParseForm() fail: a well-formed non-form type (text/plain, application/json, multipart/form-data, or none) returns a nil error with an empty PostForm, so the request reaches the CSRF check and gets 403, not the 400 the spec promises. The 64 KiB body cap is also never triggered because the body is not read.",
+        "location": "Contact form validation: \"any parse error (an oversized body, malformed encoding, a bad Content-Type) gets a 400 rendered with the error template, before the CSRF check\"; contact package Errors: \"Any form-parse failure (... a bad Content-Type) is rendered by the handler as 400\"",
+        "category": "premortem",
+        "external": true,
+        "evidence": "net/http request.go parsePostForm: an empty Content-Type becomes application/octet-stream, then `ct, _, err = mime.ParseMediaType(ct)` and a switch with only the `application/x-www-form-urlencoded` and `multipart/form-data` (a no-op comment 'handled by ParseMultipartForm') cases. Any other parseable type sets no error and reads no body (https://go.dev/src/net/http/request.go; verified in local go1.26.0 source line 1263ff). So only an unparseable media-type string gives an error. An implementer who writes the spec's '400 for malformed body' test with a wrong but valid Content-Type gets 403. The body cap also does nothing for those types, since MaxBytesReader only fires while the body is being read.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The access log is not stated to be deferred, so when recoverPanics re-panics http.ErrAbortHandler (or its own fallback panics), the panic unwinds through accessLog before it writes its line. Those requests get no access-log line, breaking B14's 'one line per request'.",
+        "location": "Access log middleware: \"runs the chain, and then writes one line\"; Panic recovery: \"`http.ErrAbortHandler` is re-panicked so `net/http` keeps its intended abort semantics\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "Middleware order is access log -\u003e security headers -\u003e panic recovery -\u003e mux. recoverPanics deliberately re-panics ErrAbortHandler, which then passes up through accessLog. The spec describes accessLog as running the chain 'and then' logging. It never says the log write sits in a defer, and no test covers an aborted request. If the implementation is written as described (call next, then log), aborted requests disappear from the log.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "A CSRF failure (403) throws away the visitor's typed message: the spec renders the generic error page and keeps no input. Ordinary situations reach that path: the session cookie is cleared by a browser restart that restores tabs, cookies are blocked, or a second visit rotates the token.",
+        "location": "CSRF protection: \"otherwise it renders the error page with status 403 and does not validate or store anything\"; cookie \"session lifetime\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The cookie has session lifetime, so a browser restart with tab restore shows the old form with its hidden token but no cookie, and the POST fails the 'cookie and field present and equal' check. The response is the shared error template, which shows only a status code and a short message (Templates and layout: 'The error template shows the status code and a short message'). The message the visitor typed (up to 2000 chars) is gone and the page gives no way to retry. A real customer whose contact attempt fails leaves no trace for the shop.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "SameSite=Strict, together with minting a new token whenever the cookie is absent, lets one visit overwrite the token another open tab depends on. A visitor who reaches /contact from an external link (search result, email) sends no Strict cookie, the server mints and sets a new token, and any other tab still holding the old hidden token gets 403 on submit.",
+        "location": "CSRF protection: \"`GET /contact` reuses the `harbor_csrf` cookie if it holds a well-formed token, otherwise generates 32 random bytes ... and sets the cookie (`Path=/contact`, `HttpOnly`, `SameSite=Strict`...)\"",
+        "category": "premortem",
+        "external": true,
+        "evidence": "MDN Set-Cookie SameSite=Strict: 'the browser sends the cookie only for same-site requests ... If a request originates from a different domain or scheme ... no cookies with the SameSite=Strict attribute are sent', which covers top-level navigations from another site (https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Set-Cookie#samesitesamesite-value). On such a navigation the handler sees no cookie and mints a fresh token. The response's Set-Cookie replaces the stored cookie, so the token in an earlier tab no longer matches and that tab's submission hits the 403 path, losing input as in the previous finding. No test covers multiple tabs or arrival from an external link.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The rejection of signed tokens rests on a false premise. The spec says HMAC-signed tokens give 'no added protection', but OWASP explicitly discourages the naive double-submit pattern chosen here because an attacker who can write cookies for the origin can plant a matching cookie/field pair. Signing closes exactly that hole, and this site's plain-HTTP, no-Secure deployment makes cookie injection more feasible, not less.",
+        "location": "CSRF protection, Considered: \"HMAC-signed tokens (rejected: needs a secret key and its management for no added protection at this scope)\"; \"`Secure` is not set because the server speaks plain HTTP\"",
+        "category": "premortem",
+        "external": true,
+        "evidence": "OWASP CSRF Prevention Cheat Sheet: the 'Signed Double-Submit Cookie' is the recommended form, and the naive double-submit cookie is discouraged because it is open to cookie injection from subdomains or over insecure HTTP (https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html#signed-double-submit-cookie-recommended). B16 allows 'a per-session or double-submit token', so the naive form may meet the letter of the requirement. What is wrong is the stated reason for rejecting signing: it does add protection against a cookie-planting attacker, and with plain HTTP and no Secure flag a network attacker can set harbor_csrf.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "A misconfigured data directory is not checked at startup. The site comes up healthy and fails only when a customer submits the form; that customer gets a 500 page and loses their message, and every later submission fails the same way until someone reads stderr.",
+        "location": "Configuration and startup: \"`site.New` loads templates and events once and returns an error on malformed event files or templates, so `main` exits non-zero rather than serving a half-broken site\"; Contact persistence: \"`Append` creates the directory with `os.MkdirAll` ... A write failure is logged and rendered as the 500 page\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The spec's own principle is fail-loud-at-startup ('rather than serving a half-broken site'; 'silently missing events are harder to notice than a failed start'), but it applies that principle only to content. The data dir is created lazily inside Append. An unwritable path, a read-only filesystem, or a `-data` that names a regular file (the spec's own failure test) surfaces only as a per-request 500 on the one feature that collects user input. With no admin UI and no notification, the shop can go weeks without contact messages and not know.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The tie between the version query string and the stylesheet's content is not enforced: serveStatic ignores the query string and serves the current bytes with `immutable` and a one-year max-age for any `?v=` value, or none. A URL whose v names the old content can end up cached with the new content, which is the stale-stylesheet failure B12 exists to prevent.",
+        "location": "Stylesheet and cache busting: \"writes status 200 and the embedded bytes (the query string is ignored)\" with \"`Cache-Control: public, max-age=31536000, immutable`\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "B12: 'a content-hash or version query string in the layout so a changed stylesheet is not served stale.' Failure story: roll out build B (CSS hash b), then roll back to build A (hash a). Any client or shared cache that fetched `?v=a` while B was running, for example from an HTML page cached or rendered before the switch, has stored B's CSS under A's URL as immutable for a year. A also serves `/static/site.css` (no v) as immutable. Answering only `v == currentHash` with the long-cache header, and anything else with no-cache, would make the hash actually identify the content. The spec makes no such check and has no test for a mismatched v.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "One stray or slightly misnamed file in content/events takes the whole site down, contact form and static pages included, at the next restart. Startup rejects any `*.md` whose name fails `^[a-z0-9-]+$` (for example `Poetry-Night.md`, `README.md`, or macOS `._event.md` AppleDouble files), and any file with a front-matter slip.",
+        "location": "Event files and front matter: \"only slugs matching `^[a-z0-9-]+$` are loaded (others are a startup error). Missing `title` or `date`, or an unparsable date, is a startup error\"; Configuration: \"`main` exits non-zero\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "Events load only at startup, so a content edit goes live only on a restart, and the restart is exactly when the site fails to come back. The spec's reason for this, 'silently missing events are harder to notice than a failed start', does not weigh blast radius: a non-technical bookshop editor making a typo in one event takes /visit and /contact offline too. Files that match `*.md` without being events (README, editor or OS metadata files) are not excluded. Whether `._x.md` is generated depends on the editing workflow, so that specific trigger is speculative; the uppercase or underscore filename case follows directly from the spec text.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec does not say how event files with CRLF line endings or a UTF-8 BOM are handled. Read literally, a file saved by a Windows editor has a first line of `---\\r` (or `\\ufeff---`), which is not the `---` the parser requires, so the site fails to start or mis-parses headings and front-matter values with a trailing `\\r`.",
+        "location": "Event files and front matter: \"each `content/events/\u003cslug\u003e.md` starts with a `---` line, then `key: value` lines\"; Markdown converter: \"lines starting with 1-6 `#` and a space\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The spec handles CRLF carefully for the contact textarea ('first replaces every `\\r\\n` in the message with `\\n`') but says nothing for content files, and none of the listed events tests (valid, missing title, bad date) use CRLF or a BOM. The date check would fail on `2026-12-01\\r` ('an unparsable date, is a startup error'), and titles would carry a stray `\\r`. Combined with the previous finding, this is a likely way for a hand-edited event to stop the site.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The front-matter `key: value` grammar does not say which colon splits key from value, what happens to unknown keys or duplicate keys, or whether quotes are stripped. Event titles such as 'Poetry Night: Sea Shanties' and YAML habits such as `title: \"Foo\"` lead to truncated titles, startup errors, or literal quotes, depending on how the implementer reads it.",
+        "location": "Event files and front matter: \"then `key: value` lines (`title`, `date` as `YYYY-MM-DD`, `summary`)\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The spec rejects YAML because 'three flat keys do not need YAML' but defines no grammar beyond `key: value`. Colons are common in event titles and summaries. Whether unknown keys (for example `time:` or `author:`, which authors are likely to add) are errors or ignored is unspecified, and given the fail-loud policy the difference decides whether the site starts. No test covers a colon in a value or an unknown key.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The converter does not say how a heading line directly followed by text, with no blank line between, is treated. Read as 'runs of non-blank lines become one `\u003cp\u003e`', `# Title` followed immediately by text becomes one paragraph containing a literal '# Title'.",
+        "location": "Markdown converter: \"Blocks: lines starting with 1-6 `#` and a space become `\u003ch1\u003e`..`\u003ch6\u003e`; runs of non-blank lines become one `\u003cp\u003e` (internal newlines kept as spaces)\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The two block rules overlap and no precedence is given: is a heading line a block terminator inside a run, or only recognised when it stands alone between blank lines? Authors routinely write a heading with the paragraph directly beneath it. The listed tests ('Markdown output for each supported construct') do not pin this case, so the first sample event with that shape may render a literal '#'.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Because links are split out first and emphasis is applied only within text segments, emphasis that spans a link (for example `*see [the map](/visit)*` or `**[Tickets](https://...)**`) never matches, and the asterisks render literally around the link.",
+        "location": "Markdown converter: \"(1) links: `[text](url)` is found first and split out ... (2) emphasis, applied only to text segments (never to URLs or tags already emitted)\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "After step 1, `*see ` and `*` are separate text segments with the link between them. Step 2 runs on each segment alone, so neither has a matching pair, and 'Unmatched markers stay literal'. Bold or italic links are common in event copy ('**Book your place**'). The tests cover links containing `_` and `\u0026` but not emphasis around a link.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The link syntax `[text](url)` gives no rule for URLs containing parentheses, so a common URL such as a Wikipedia link `https://en.wikipedia.org/wiki/Moby-Dick_(novel)` is cut at the first `)`, leaving a broken href and a stray `)` in the text.",
+        "location": "Markdown converter: \"(1) links: `[text](url)` is found first and split out\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The spec does not say whether the URL ends at the first `)` or at a balanced one. The simplest implementation stops at the first `)`. Book and author pages on Wikipedia often contain parentheses. No test covers it.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The `*x*` emphasis rule has no flanking or word-boundary restriction (only `_` gets one), so ordinary text with spaced asterisks, such as prices or footnote markers ('Members * 10% off * this week'), becomes italic.",
+        "location": "Markdown converter: \"then `*x*` and `_x_` become `\u003cem\u003e`; `_` delimiters count only at word boundaries\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The word-boundary rule is stated for `_` only. Without a CommonMark-style rule that the opener is left-flanking and the closer right-flanking, `a * b * c` matches `* b *`. This mis-renders text rather than creating a security problem.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The panic-recovery test is meant to run 'on the same middleware chain', but the spec says the Server and its route table are immutable after construction and the chain is built only inside Server.Handler(). It does not say how a test adds a panicking route, so the likely test composes its own chain and passes even if Handler() is wired in the wrong order.",
+        "location": "Key decisions: \"Tests live in `package site` so they can mount a deliberately panicking route on the same middleware chain\"; site.Server Lifecycle: \"immutable after construction\"; Middleware Relationships: \"decorators composed in one place, `Server.Handler()`; the order there is the contract\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "B19 requires tests for 'the 500 recovery'. To mount a route, the test needs either a seam (a test-only route option in Config, or a chain(h) helper shared with Handler()) or a second, hand-built chain. Only the first proves the production order. With a hand-built chain, swapping recoverPanics and securityHeaders in Handler(), which would drop headers from recovered 500s if recovery reset them, or putting accessLog inside recovery, goes unnoticed. The spec names no seam.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Recovery does not clear headers a handler set before panicking or before a render failure. Whatever the handler put on w.Header() (Set-Cookie, Cache-Control, Content-Type) goes out on the 500 page. If a long-cache header is ever set before a failing write, the error page can be cached as immutable.",
+        "location": "Panic recovery: \"if the response has not been written yet ..., renders the error template with status 500\"; Security headers middleware sets headers on the shared `w.Header()`",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The shared header map is set by securityHeaders and then modified by handlers. recoverPanics calls renderError on the same writer without resetting the handler-added keys (and it must keep the security headers). Today serveStatic sets `Cache-Control: ... immutable` and then writes at once, so the risk is small in this exact code. The design has no rule like 'recovery resets everything except the security headers', and its future-change story (new pages and handlers) makes that rule matter.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "statusRecorder's 'has the response been committed' fact is defined as 'whether anything was written', which leaves open whether a bare WriteHeader counts. If it does not, a panic after WriteHeader but before Write causes a second WriteHeader(500), which is ignored as superfluous, and the 500 body goes out under the earlier status.",
+        "location": "statusRecorder: \"records the status (200 if never set) and whether anything was written\"; Owns: \"the 'what status went out, and has the response been committed' fact\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "In net/http, once WriteHeader is called the status is fixed, and later WriteHeader calls are logged as superfluous and ignored. render does 'writes the status, and copies the buffer', so a panic between those steps is unlikely in the planned handlers. The spec should still define 'committed' as 'WriteHeader or Write called' so recoverPanics only logs in that case.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The server sets only ReadHeaderTimeout. With no ReadTimeout, WriteTimeout or IdleTimeout, a client that sends headers promptly and then trickles a POST body, or holds keep-alive connections open, ties up a goroutine and a file descriptor indefinitely. A handful of slow clients can exhaust the process's file descriptors.",
+        "location": "Configuration and startup: \"serves `srv.Handler()` with `http.Server{ReadHeaderTimeout: 10s}`\"",
+        "category": "premortem",
+        "external": true,
+        "evidence": "Go's http.Server docs: ReadTimeout is 'the maximum duration for reading the entire request, including the body'; a zero value means no timeout, and IdleTimeout falls back to ReadTimeout, so with both zero there is none (https://pkg.go.dev/net/http#Server). MaxBytesReader caps the body size at 64 KiB but not how long reading it takes. Out of scope lists 'rate limiting', which is a different control; timeouts are a one-line setting the spec appears to have overlooked rather than excluded.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec takes 'three newest events' to mean the latest event dates, which for a bookshop's event calendar means the furthest-future events. The home page would then show events months away while hiding next week's, and past events never age out of the list.",
+        "location": "Event files and front matter: \"Events are sorted by date descending\"; B3 'the three newest events'",
+        "category": "premortem",
+        "external": false,
+        "evidence": "In a list of upcoming events, sorting by date descending puts the event furthest in the future first. 'Newest' could equally mean most recently announced, or the next upcoming ones. The spec never weighs this reading, and nothing filters past events: an event from last year stays in the list and can appear on the home page if few future events exist. A literal reading may satisfy B3/B4, but the shop owner's first complaint is predictable. This is an interpretation risk, not a requirement breach.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "A message can be acknowledged ('thank you') and still be lost: Append writes and closes without fsync and does not say how a Close error is handled, so a crash or power loss shortly after the 303 can drop a record the visitor was told was sent.",
+        "location": "Contact persistence and redirect: \"opens `messages.jsonl` ... and writes one `json.Marshal` ... in a single `Write`\"; contact package Lifecycle: \"It opens and closes the file per append\"",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The spec spends care on torn-line repair but says nothing of durability: no Sync before returning success, and no rule for whether a Close error counts as failure (if it does, the visitor sees 500 for a stored message and resubmits a duplicate; if not, a failed flush is silent). At this site's volume the cost of a Sync is negligible.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 76,
+  "Instance": "Roast#1/RoastCoreScouts[premortem]"
+}

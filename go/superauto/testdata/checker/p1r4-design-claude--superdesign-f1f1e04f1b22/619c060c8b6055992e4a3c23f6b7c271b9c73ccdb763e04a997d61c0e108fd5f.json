@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Spec (Stylesheet and cache busting) sets 'Cache-Control: public, max-age=31536000, immutable' just before delegating to http.FileServerFS, stating the intent 'so no 404 is long-cached'; the only guard is the fs.Stat/trailing-slash pre-check, which covers 404 only. go.mod is 'go 1.22' (verified in worktree). Go source $GOROOT/src/internal/godebugs/table.go (go1.26.0): {Name: \"httpservecontentkeepheaders\", Package: \"net/http\", Changed: 23, Old: \"1\"}; net/http/fs.go serveError deletes Cache-Control only when the GODEBUG value != \"1\". GODEBUG defaults follow the main module's go line, so go 1.22 =\u003e old behavior =\u003e headers kept. Cited https://go.dev/doc/go1.23 (fetched): 'ServeContent, ServeFile, and ServeFileFS now remove the Cache-Control, Content-Encoding, Etag, and Last-Modified headers when serving an error' and 'The previous behavior ... may be restored by setting GODEBUG=httpservecontentkeepheaders=1.' Failure story: GET /static/site.css with an unsatisfiable Range passes the pre-check, FileServerFS answers 416 via serveError with the one-year immutable header intact, contradicting the spec's stated no-error-long-cached intent. Real but low impact: no numbered requirement (B12/B13) is violated, 416 needs a malformed Range request, and the fix is trivial (bump go to 1.23+, or wrap the writer to strip Cache-Control on status \u003e= 400, or set the header via a WriteHeader hook)."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 791,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000005]/RoastPanelSeats[reproduce]"
+}

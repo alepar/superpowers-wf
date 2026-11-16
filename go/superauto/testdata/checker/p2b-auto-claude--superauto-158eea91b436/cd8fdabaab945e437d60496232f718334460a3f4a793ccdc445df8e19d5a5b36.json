@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Demonstration breaks at the premise that real-world TERMs fall outside tcell's coverage. Spec (Color and monochrome; screen Errors) does only override dumb/empty TERM and does exit non-zero on Init failure. But per tcell v2.9.0 source: terms_default.go (build tag !tcell_minimal, i.e. default) blank-imports terminfo/extended (https://raw.githubusercontent.com/gdamore/tcell/v2.9.0/terms_default.go), which includes alacritty, foot, xterm_ghostty, xterm_kitty, xterm, tmux, screen, linux, vt series (https://raw.githubusercontent.com/gdamore/tcell/v2.9.0/terminfo/extended/extended.go; wezterm not listed there). terms_dynamic.go (tags !tcell_minimal,!windows,...) adds loadDynamicTerminfo via infocmp for any TERM not in the compiled table (https://raw.githubusercontent.com/gdamore/tcell/v2.9.0/terms_dynamic.go). LookupTerminfo itself has only the -256color/-truecolor synthesis. So failure requires a TERM that is absent from the built-in table AND has no infocmp/terminfo entry on the host (or a Windows build with an unknown TERM), a pathological misconfiguration. Spec requirement B3 'any terminal size from 80x24 up' is about size, not TERM-name coverage; B12 mono requirement is scoped to NO_COLOR/dumb and is met. A clear error and non-zero exit for an unusable terminal is a reasonable accepted behavior, so no stated requirement is contradicted. At most a Nit-level optional hardening (retry with xterm-256color/ansi on ErrTermNotFound)."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 987,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000015]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,19 @@
+{
+  "State": "super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "domain:terminal-graphics",
+    "findings": [
+      {
+        "claim": "The spec's `--blitter=ascii` description says it uses ASCII characters and 'no colour' but the Flag conflict resolution says `--blitter=ascii` with an explicit `--color` non-mono retains colour via SGR \u2014 a direct internal contradiction on whether the ASCII blitter emits colour sequences.",
+        "location": "\u00a7Half-block mode (line 322): '--blitter=ascii uses only ASCII characters (. # O @ etc.), no colour.' / \u00a7Flag conflict resolution (line 391): '--blitter=ascii forces --color=mono unless --color was explicitly set to a non-mono value, in which case the explicit --color wins and ASCII glyphs carry colour via SGR sequences.'",
+        "category": "domain:terminal-graphics",
+        "external": false,
+        "evidence": "Spec line 322-324: '--blitter=ascii uses only ASCII characters (. # O @ etc.), no colour.' This flatly states the ASCII blitter emits no colour. Spec lines 389-391: '--blitter=ascii forces --color=mono unless --color was explicitly set to a non-mono value, in which case the explicit --color wins and ASCII glyphs carry colour via SGR sequences.' This explicitly says colour IS emitted in ASCII blitter mode when an explicit non-mono --color is given. The two clauses give opposite answers to the same question. An implementer following the blitter's own description ('no colour') will never emit colour in ASCII mode, violating the flag conflict resolution. An implementer following the conflict resolution emits colour via SGR for ASCII glyphs like '.', '#', 'O' \u2014 which is unconventional (colouring punctuation with SGR sequences based on a half-block/quantised framebuffer colour), and contradicts what the blitter section promises.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2526,
+  "Instance": "Design#1/DesignRoast#2/RoastExtraScouts[domain:terminal-graphics]"
+}

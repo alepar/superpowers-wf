@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "(a) Control characters: Store.Append marshals with encoding/json and writes one line plus newline in a single Write (spec Contact form \u003e Store), so control chars and newlines in name/email are escaped and cannot break JSONL framing. Name/email size is bounded by the explicit http.MaxBytesReader 64 KiB body limit (Contact form \u003e Body limit), which is a deliberate bound, not a missing one. (c) Unbounded submission rate is explicitly listed under 'Out of scope' (rate limiting), and the requirement baseline (idea text, Pages 4, B10) only asks for required fields, one @ in email and message 10..2000; it never asks for name/email caps. This is a small fictional-bookshop demo with no persistence-growth or abuse requirement. (d) Even literally true, no stated requirement or outcome changes: records stay valid and appendable, and the finding itself concedes 'Not a stated requirement'. A cap on name/email is a hardening suggestion, not a spec gap; the real exposure (unthrottled appends) is the accepted rate-limiting tradeoff."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 961,
+  "Instance": "Roast#1/RoastJudges[f19]/RoastPanelSeats[refute]"
+}

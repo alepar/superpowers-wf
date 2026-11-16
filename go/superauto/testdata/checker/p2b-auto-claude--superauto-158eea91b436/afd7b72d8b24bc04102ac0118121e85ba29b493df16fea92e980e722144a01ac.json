@@ -1,0 +1,293 @@
+{
+  "State": "super-design/CoverageReview",
+  "Output": {
+    "requirements": [
+      {
+        "id": "R1",
+        "tasks": [
+          "lf2-eoe.1",
+          "lf2-eoe.9",
+          "lf2-eoe.10",
+          "lf2-eoe.12"
+        ]
+      },
+      {
+        "id": "R2",
+        "tasks": [
+          "lf2-eoe.10",
+          "lf2-eoe.12"
+        ]
+      },
+      {
+        "id": "R3",
+        "tasks": [
+          "lf2-eoe.8",
+          "lf2-eoe.10",
+          "lf2-eoe.12"
+        ]
+      },
+      {
+        "id": "R4",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.3",
+          "lf2-eoe.5",
+          "lf2-eoe.6",
+          "lf2-eoe.7"
+        ]
+      },
+      {
+        "id": "R5",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.8",
+          "lf2-eoe.10",
+          "lf2-eoe.12"
+        ]
+      },
+      {
+        "id": "R6",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.3",
+          "lf2-eoe.4",
+          "lf2-eoe.5",
+          "lf2-eoe.6",
+          "lf2-eoe.7"
+        ]
+      },
+      {
+        "id": "R7",
+        "tasks": [
+          "lf2-eoe.3"
+        ]
+      },
+      {
+        "id": "R8",
+        "tasks": [
+          "lf2-eoe.3"
+        ]
+      },
+      {
+        "id": "R9",
+        "tasks": [
+          "lf2-eoe.3"
+        ]
+      },
+      {
+        "id": "R10",
+        "tasks": [
+          "lf2-eoe.3"
+        ]
+      },
+      {
+        "id": "R11",
+        "tasks": [
+          "lf2-eoe.4"
+        ]
+      },
+      {
+        "id": "R12",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.4"
+        ]
+      },
+      {
+        "id": "R13",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.5"
+        ]
+      },
+      {
+        "id": "R14",
+        "tasks": [
+          "lf2-eoe.5"
+        ]
+      },
+      {
+        "id": "R15",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.6"
+        ]
+      },
+      {
+        "id": "R16",
+        "tasks": [
+          "lf2-eoe.6"
+        ]
+      },
+      {
+        "id": "R17",
+        "tasks": [
+          "lf2-eoe.7",
+          "lf2-eoe.8",
+          "lf2-eoe.10"
+        ]
+      },
+      {
+        "id": "R18",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.4",
+          "lf2-eoe.5",
+          "lf2-eoe.6",
+          "lf2-eoe.8"
+        ]
+      },
+      {
+        "id": "R19",
+        "tasks": [
+          "lf2-eoe.8"
+        ]
+      },
+      {
+        "id": "R20",
+        "tasks": [
+          "lf2-eoe.8",
+          "lf2-eoe.9",
+          "lf2-eoe.11",
+          "lf2-eoe.4"
+        ]
+      },
+      {
+        "id": "R21",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.11"
+        ]
+      },
+      {
+        "id": "R22",
+        "tasks": [
+          "lf2-eoe.9",
+          "lf2-eoe.10",
+          "lf2-eoe.12"
+        ]
+      },
+      {
+        "id": "R23",
+        "tasks": [
+          "lf2-eoe.9",
+          "lf2-eoe.10",
+          "lf2-eoe.12"
+        ]
+      },
+      {
+        "id": "R24",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.3",
+          "lf2-eoe.7",
+          "lf2-eoe.9",
+          "lf2-eoe.11"
+        ]
+      },
+      {
+        "id": "R25",
+        "tasks": [
+          "lf2-eoe.9",
+          "lf2-eoe.11",
+          "lf2-eoe.12"
+        ]
+      },
+      {
+        "id": "R26",
+        "tasks": [
+          "lf2-eoe.8",
+          "lf2-eoe.10",
+          "lf2-eoe.12"
+        ]
+      },
+      {
+        "id": "R27",
+        "tasks": [
+          "lf2-eoe.10",
+          "lf2-eoe.12"
+        ]
+      },
+      {
+        "id": "R28",
+        "tasks": [
+          "lf2-eoe.10"
+        ]
+      },
+      {
+        "id": "R29",
+        "tasks": [
+          "lf2-eoe.2"
+        ]
+      },
+      {
+        "id": "R30",
+        "tasks": [
+          "lf2-eoe.2"
+        ]
+      },
+      {
+        "id": "R31",
+        "tasks": [
+          "lf2-eoe.3"
+        ]
+      },
+      {
+        "id": "R32",
+        "tasks": [
+          "lf2-eoe.2",
+          "lf2-eoe.3",
+          "lf2-eoe.4",
+          "lf2-eoe.5",
+          "lf2-eoe.6",
+          "lf2-eoe.7"
+        ]
+      },
+      {
+        "id": "R33",
+        "tasks": [
+          "lf2-eoe.8"
+        ]
+      },
+      {
+        "id": "R34",
+        "tasks": [
+          "lf2-eoe.9",
+          "lf2-eoe.10",
+          "lf2-eoe.11"
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "type": "UNOWNED-SEAM",
+        "subject": "R23",
+        "evidence": "Boundary: event-goroutine panic forwarding from screen.Session (lf2-eoe.9) to main (lf2-eoe.10). lf2-eoe.9: 'A panic in the event goroutine is recovered there, runs restore(), and is forwarded to main'. lf2-eoe.10: 'After restore on a panic (in main's goroutine or forwarded from the Session event goroutine) the panic value and stack are printed to stderr (re-panic) and the exit is non-zero'. No owns line names the forwarding mechanism: lf2-eoe.9's Session owns line lists only '(constructor, Size, Present, Restore, event goroutine)', and its Quit owns line enumerates reasons as 'key, or signal with which signal' with no panic reason. So neither task defines how main learns of the forwarded panic (channel, Quit reason, or error accessor), how player.Run is stopped when it happens (Run only watches quit), or how the original stack is carried across goroutines so main can print it. Two implementers can each pass their own unit tests (lf2-eoe.9 with an injected handler, lf2-eoe.10 with an in-main panic) and the cross-goroutine path still fails at the lf2-eoe.12 panic-hook pty run, or the forwarded panic is silently dropped and the film keeps playing on a restored terminal.",
+        "proposedFix": "Contract the boundary in lf2-eoe.9's owns line: e.g. Quit gains a reason 'panic' carrying the recovered value and the stack captured in the event goroutine (Quit.Reason() returns it), so the panic also closes quit and stops player.Run; lf2-eoe.10 acceptance adds a unit test that a forwarded panic reason makes main restore, print value plus captured stack to stderr, and exit non-zero."
+      },
+      {
+        "type": "GAP",
+        "subject": "R11",
+        "evidence": "R11/B5: 'A moving 3D starfield (stars stream from the center outward)'. lf2-eoe.4's acceptance checks only that star position is closed-form over a seeded table, glyph/brightness by depth, fractional projection, sprite timings, hunter tint and goldens. No acceptance line asserts the defining motion: that projected stars move away from the screen center as local time increases (and respawn near the center). A starfield that is static, drifts sideways, or streams inward passes every listed test, and the goldens would simply freeze whatever was implemented.",
+        "proposedFix": "Add to lf2-eoe.4: a property test over the seeded table that for each star, between two nearby local times within one lifetime, its projected distance from the screen center (with the 0.5 aspect factor) strictly increases, and that wrapped stars reappear near the center."
+      },
+      {
+        "type": "GAP",
+        "subject": "R13",
+        "evidence": "R13/B6: 'Drifting nebula clouds'. lf2-eoe.5 tests that value noise n(x,y,t) is deterministic and pure, plus Kettle path, near miss, captions, tints and goldens. Nothing asserts the nebula actually changes with time (drifts); a noise field that ignores t, or whose drift term is zero, passes all listed acceptance lines, and goldens at fixed times cannot detect it.",
+        "proposedFix": "Add to lf2-eoe.5: a test that the rendered nebula (Kettle and captions excluded, e.g. noise glyph field at 80x24) differs between two local times a few seconds apart and that the field at t+dt is approximately the field at t shifted in the drift direction."
+      },
+      {
+        "type": "GAP",
+        "subject": "R5",
+        "evidence": "R5/B3: 'Runtime 5:00 (+-5 s), measured from the first frame to exit'. Wall-clock evidence is only the lf2-eoe.12 pty run from --seek 4:50 (8-12 s); lf2-eoe.8 covers full runs only with a fake clock. The no-seek path differs: lf2-eoe.8 says the real clock is 'time.Since a process-start time' while seek is 'measured from Run's own start, not process start'. If the unseeked path measures t from process start, the startup time before the first frame (tcell Init, terminfo load) is silently subtracted from the film, and no test runs or simulates the unseeked real-clock path to catch an off-origin t0. Lower severity; flagged because the seek and no-seek origins are specified differently.",
+        "proposedFix": "Add to lf2-eoe.8 (or .10): with seek 0 the film-time origin is the same Run-start instant as with a seek (first presented t is 0 regardless of process-start delay), tested with a fake clock whose Now() is already non-zero when Run begins."
+      }
+    ],
+    "needsSpec": [],
+    "notes": "Round 2. Checked the ledger entries L1-L12; the round-1 fixes they describe are present in the task lines. Possible rendering artifact: lf2-eoe.2's owns line shows 'func(c canvas.Canvas, ...)' and lf2-eoe.8/.9 show 'Present(canvas.Canvas)' without '*', while acceptance lines use '*canvas.Canvas'; L10/L11 report the source uses the pointer, so this is likely markdown eating the asterisk and is not reported. No orphans: every non-seam task serves a scene, the clock loop, the terminal or the CLI."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 209,
+  "Instance": "Design#1"
+}

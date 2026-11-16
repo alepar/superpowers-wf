@@ -1,0 +1,583 @@
+{
+  "State": "super-roast/RoastDedupe",
+  "Output": {
+    "groups": [
+      {
+        "ids": [
+          0,
+          46,
+          52,
+          65,
+          114
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 1,
+        "mergedClaim": "The spec maps 'a bad Content-Type' on POST /contact to a 400 via r.ParseForm(), but ParseForm returns no error for a well-formed non-urlencoded or missing Content-Type, so those requests reach the CSRF check and get 403 (and the body cap never fires)."
+      },
+      {
+        "ids": [
+          1,
+          50,
+          64,
+          112,
+          133
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 2,
+        "mergedClaim": "The 'every response carries the security headers and gets an access-log line' guarantee is false for responses net/http writes itself before any handler runs (400/431/501/417 on request-parse errors, OPTIONS *), and the spec neither scopes B13/B14 nor acknowledges the exception."
+      },
+      {
+        "ids": [
+          7,
+          41,
+          67,
+          68,
+          119
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 3,
+        "mergedClaim": "A CSRF failure renders the generic 403 page and discards the visitor's typed input, and the cookie scheme itself produces legitimate mismatches (session cookie lost on restart, cookies blocked, a second tab or cross-site arrival minting a new token), with no recovery path specified."
+      },
+      {
+        "ids": [
+          6,
+          40,
+          55,
+          70,
+          105
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 4,
+        "mergedClaim": "The data directory is not checked at startup, unlike the content directory, so a wrong or unwritable -data path surfaces only as a 500 on a real visitor's submission, whose message is lost."
+      },
+      {
+        "ids": [
+          2,
+          28,
+          51,
+          66,
+          115,
+          134
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 5,
+        "mergedClaim": "accessLog writes its line after the chain returns rather than in a defer, so a panic that escapes recoverPanics (the deliberately re-panicked http.ErrAbortHandler, or a panic in the recovery path) produces no access-log line, breaking B14."
+      },
+      {
+        "ids": [
+          3,
+          30,
+          61,
+          80,
+          116
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 6,
+        "mergedClaim": "recoverPanics (and render's fall-through to 500) renders the error page on the header map the handler already modified, and the spec never says which handler-set headers (Set-Cookie, Cache-Control, Content-Type) are cleared while keeping the security headers."
+      },
+      {
+        "ids": [
+          21,
+          53,
+          79,
+          122
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 7,
+        "mergedClaim": "The spec names no seam for mounting the test-only panicking route on the real chain built in Server.Handler() of an immutable Server, so the recovery test either rebuilds the chain itself and does not verify the production order, or needs an undefined hook."
+      },
+      {
+        "ids": [
+          4,
+          33,
+          82,
+          113,
+          132
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 8,
+        "mergedClaim": "http.Server sets only ReadHeaderTimeout, so request bodies, response writes and idle keep-alive connections have no deadline and slow clients can hold goroutines and file descriptors indefinitely."
+      },
+      {
+        "ids": [
+          8,
+          56,
+          69,
+          118,
+          126
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 9,
+        "mergedClaim": "The spec rejects signed tokens as 'no added protection at this scope' on the unstated assumption that no attacker can write cookies for the host, while the chosen naive double-submit cookie (plain HTTP, no Secure, no __Host- prefix) is the pattern OWASP discourages for exactly that reason."
+      },
+      {
+        "ids": [
+          35,
+          36,
+          72,
+          95
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 10,
+        "mergedClaim": "Because every malformed, misnamed or stray *.md file in content/events (including names failing the unrequired slug allowlist, such as OS or editor metadata files) is a startup error, one bad file takes the whole site down at the next restart, including pages that do not use events."
+      },
+      {
+        "ids": [
+          18,
+          37,
+          38,
+          59,
+          73,
+          74
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 11,
+        "mergedClaim": "The front-matter grammar is underspecified on paths that decide whether the site starts: how a value containing ':' is split, unknown or duplicate keys, quoting and whitespace, a missing closing delimiter, and CRLF line endings or a UTF-8 BOM."
+      },
+      {
+        "ids": [
+          43,
+          84,
+          97,
+          98,
+          99
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 12,
+        "mergedClaim": "Append never syncs the file or its new directory entry and does not specify handling of a Close error before the handler answers 303, so a message acknowledged as sent can be lost or a failed write reported as success."
+      },
+      {
+        "ids": [
+          136
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 13
+      },
+      {
+        "ids": [
+          128
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 14
+      },
+      {
+        "ids": [
+          9,
+          60
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 15,
+        "mergedClaim": "The 'well-formed token' predicate that decides whether the CSRF cookie is reused or replaced is never defined (length, padding, decoding), so the reuse check and the mint path can disagree."
+      },
+      {
+        "ids": [
+          19,
+          58,
+          63,
+          75,
+          77
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 16,
+        "mergedClaim": "The Markdown grammar leaves common interactions undefined: a heading line adjacent to paragraph lines with no blank line, whether inline rules apply inside headings, how a link URL containing ')' ends, and nested or overlapping emphasis."
+      },
+      {
+        "ids": [
+          48,
+          71,
+          120
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 17,
+        "mergedClaim": "serveStatic ignores the ?v= value and serves /static/site.css as immutable for a year for any or no version, so a URL can be cached with bytes its hash does not identify, which is the staleness B12 is meant to prevent."
+      },
+      {
+        "ids": [
+          15,
+          104,
+          137
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 18,
+        "mergedClaim": "messages.jsonl, which holds visitors' names, emails and messages, is created world-readable (0644) with an unspecified directory mode, and the spec states no retention or access rule for this personal data."
+      },
+      {
+        "ids": [
+          17,
+          117,
+          131
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 19,
+        "mergedClaim": "The mandated CSP default-src 'self' does not restrict framing (frame-ancestors, like form-action and base-uri, does not fall back to default-src), so every page including the contact form can be framed by any origin, and the spec neither notes nor addresses it."
+      },
+      {
+        "ids": [
+          5,
+          34,
+          124,
+          125
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 20,
+        "mergedClaim": "The spec defines neither shutdown behaviour (signal handling, http.Server.Shutdown, in-flight requests and appends) nor what main does when ListenAndServe returns an error such as the port being in use."
+      },
+      {
+        "ids": [
+          10
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 21
+      },
+      {
+        "ids": [
+          25,
+          44,
+          107
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 22,
+        "mergedClaim": "messages.jsonl grows without bound: no rate limit, size cap or rotation, no length limit on name and email below the 64 KiB body cap, and no stated behaviour when the disk fills."
+      },
+      {
+        "ids": [
+          16,
+          121,
+          139
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 23,
+        "mergedClaim": "HTML responses get no Cache-Control policy, including the contact page that embeds a per-browser CSRF token and the 422 re-render that echoes submitted input."
+      },
+      {
+        "ids": [
+          83
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 24
+      },
+      {
+        "ids": [
+          22
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 25
+      },
+      {
+        "ids": [
+          24
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 26
+      },
+      {
+        "ids": [
+          23,
+          57,
+          123
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 27,
+        "mergedClaim": "statusRecorder does not forward optional ResponseWriter interfaces or implement Unwrap, so http.MaxBytesReader on the wrapped writer cannot signal requestTooLarge and the server does not close the connection after an oversized body."
+      },
+      {
+        "ids": [
+          29
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 28
+      },
+      {
+        "ids": [
+          47
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 29
+      },
+      {
+        "ids": [
+          81
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 30
+      },
+      {
+        "ids": [
+          42
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 31
+      },
+      {
+        "ids": [
+          103
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 32
+      },
+      {
+        "ids": [
+          54,
+          106
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 33,
+        "mergedClaim": "The relative default -content and -data paths resolve against the working directory, so running from elsewhere fails at startup for content and silently creates a second data/ directory for messages."
+      },
+      {
+        "ids": [
+          130
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 34
+      },
+      {
+        "ids": [
+          127
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 35
+      },
+      {
+        "ids": [
+          138
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 36
+      },
+      {
+        "ids": [
+          13
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 37
+      },
+      {
+        "ids": [
+          14
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 38
+      },
+      {
+        "ids": [
+          39
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 39
+      },
+      {
+        "ids": [
+          76
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 40
+      },
+      {
+        "ids": [
+          62,
+          135
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 41,
+        "mergedClaim": "The link allowlist accepts any URL starting with '/', which includes protocol-relative '//host' (and '/\\host') URLs that resolve off-site."
+      },
+      {
+        "ids": [
+          20
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 42
+      },
+      {
+        "ids": [
+          109
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 43
+      },
+      {
+        "ids": [
+          26,
+          45,
+          100
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 44,
+        "mergedClaim": "Append safety (in-process mutex plus the ReadAt-then-Write torn-line check) assumes a single writer process on a local filesystem, an assumption the spec never states."
+      },
+      {
+        "ids": [
+          108
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 45
+      },
+      {
+        "ids": [
+          12
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 46
+      },
+      {
+        "ids": [
+          11
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 47
+      },
+      {
+        "ids": [
+          78
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 48
+      },
+      {
+        "ids": [
+          110
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 49
+      },
+      {
+        "ids": [
+          27
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 50
+      },
+      {
+        "ids": [
+          31
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 51
+      },
+      {
+        "ids": [
+          32
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 52
+      },
+      {
+        "ids": [
+          101
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 53
+      },
+      {
+        "ids": [
+          102
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 54
+      },
+      {
+        "ids": [
+          85
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 55
+      },
+      {
+        "ids": [
+          91
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 56
+      },
+      {
+        "ids": [
+          89
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 57
+      },
+      {
+        "ids": [
+          86
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 58
+      },
+      {
+        "ids": [
+          87
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 59
+      },
+      {
+        "ids": [
+          88
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 60
+      },
+      {
+        "ids": [
+          90
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 61
+      },
+      {
+        "ids": [
+          92
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 62
+      },
+      {
+        "ids": [
+          94
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 63
+      },
+      {
+        "ids": [
+          111
+        ],
+        "suggestedSeverity": "FYI",
+        "rank": 64
+      },
+      {
+        "ids": [
+          129
+        ],
+        "suggestedSeverity": "FYI",
+        "rank": 65
+      },
+      {
+        "ids": [
+          49
+        ],
+        "suggestedSeverity": "FYI",
+        "rank": 66
+      },
+      {
+        "ids": [
+          93
+        ],
+        "suggestedSeverity": "FYI",
+        "rank": 67
+      },
+      {
+        "ids": [
+          96
+        ],
+        "suggestedSeverity": "FYI",
+        "rank": 68
+      }
+    ],
+    "notes": "140 raw findings in 68 groups: 20 Should-fix, 43 Nit, 5 FYI. Umbrella findings that span several sub-issues at one location (front matter, Markdown grammar, shutdown/serve errors, durability) were merged with their narrower duplicates under one merged claim."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 140,
+  "Instance": "Roast#1"
+}

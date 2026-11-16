@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "All load-bearing premises verified against spec text: (1) caption formula `len(text)*0.15+0.5` hold with fade-in/fade-out \u2014 confirmed at spec line 221; (2) 2:30\u20132:50 (20 s) window \u2014 confirmed at spec line 210; (3) five dialogue lines \u2014 confirmed at spec lines 213\u2013219; (4) speaker-prefix text is part of the caption content, making the finding's approximate char counts (~37, ~33, ~41, ~30, ~5) underestimates (actual chars with speaker prefix: 57, 51, 47, 50, 24). The finding assumes 0.5 s fade durations which the spec does not define \u2014 that premise is unverifiable. However, it does not change the conclusion: even with zero-second fades, hold time alone (len*0.15+0.5 per caption, sequential 'one at a time' per spec) sums to 24.4 s using the finding's own char counts and 30.85 s using quote-only counts \u2014 both exceed the 20 s window. The finding is material: the spec states a caption schedule and a timeline window that are inconsistent, with no acknowledgment of the overflow risk."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2083,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000038]/RoastPanelSeats[ground]"
+}

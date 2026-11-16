@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The finding is real and material. The spec states \"Write everything with one std:Write everything with one stdout.write() call\" (\u00a7Screen output, line 288) and allows up to 256 KB worst-case frames (\u00a7Byte-stream test, line 409). Linux pty kernel buffer is ~19 KB on modern kernels (confirmed: Super User answer empirically measured 19,456 bytes on Debian 9/kernel 4.9, and a comment confirms \"19 kB is still true as of Debian 12 in 2024\" \u2014 https://superuser.com/a/1452858). The Unix Stack Exchange confirms write() to a full pty blocks the caller until the slave reads (https://unix.stackexchange.com/a/544649). \n\nA 256 KB frame requires ~13 buffer-full cycles; each cycle writes ~19 KB then blocks waiting for the terminal emulator to read. On local terminals the micro-block is negligible (~\u00b5s per cycle). But on SSH/remote connections where the network can delay the terminal's reads, the aggregate block time can exceed the spec's duration guarantee: \"bounded by DURATION + ~100 ms on typical systems\" (\u00a7Architecture overview, line 159). The spec's frame-dropping mechanism ensures the film eventually ends, but it does not bound write() blocking time. The main loop (line 135\u2013150) stalls during present() \u2014 it cannot compute the next frame deadline or handle input until write() returns. \n\nThe spec should acknowledge this risk and mitigate it with non-blocking I/O or a per-frame write budget that fits within the pty buffer to avoid multi-cycle blocking. This is a Should-fix because it only manifests on remote/latent terminals, not local use."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2065,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000039]/RoastPanelSeats[reproduce]"
+}

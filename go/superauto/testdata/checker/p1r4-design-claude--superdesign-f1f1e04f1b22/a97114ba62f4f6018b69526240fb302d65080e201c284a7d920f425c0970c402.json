@@ -1,0 +1,339 @@
+{
+  "State": "super-design/CoverageReview",
+  "Output": {
+    "requirements": [
+      {
+        "id": "R1",
+        "tasks": [
+          "hb5-jme.10",
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R2",
+        "tasks": [
+          "hb5-jme.4",
+          "hb5-jme.6",
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R3",
+        "tasks": [
+          "hb5-jme.1",
+          "hb5-jme.2",
+          "hb5-jme.3",
+          "hb5-jme.4",
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R4",
+        "tasks": [
+          "hb5-jme.8"
+        ]
+      },
+      {
+        "id": "R5",
+        "tasks": [
+          "hb5-jme.2",
+          "hb5-jme.8"
+        ]
+      },
+      {
+        "id": "R6",
+        "tasks": [
+          "hb5-jme.2",
+          "hb5-jme.8"
+        ]
+      },
+      {
+        "id": "R7",
+        "tasks": [
+          "hb5-jme.2",
+          "hb5-jme.8"
+        ]
+      },
+      {
+        "id": "R8",
+        "tasks": [
+          "hb5-jme.1",
+          "hb5-jme.8"
+        ]
+      },
+      {
+        "id": "R9",
+        "tasks": [
+          "hb5-jme.1"
+        ]
+      },
+      {
+        "id": "R10",
+        "tasks": [
+          "hb5-jme.8",
+          "hb5-jme.4"
+        ]
+      },
+      {
+        "id": "R11",
+        "tasks": [
+          "hb5-jme.4"
+        ]
+      },
+      {
+        "id": "R12",
+        "tasks": [
+          "hb5-jme.7"
+        ]
+      },
+      {
+        "id": "R13",
+        "tasks": [
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R14",
+        "tasks": [
+          "hb5-jme.3",
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R15",
+        "tasks": [
+          "hb5-jme.3",
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R16",
+        "tasks": [
+          "hb5-jme.3",
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R17",
+        "tasks": [
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R18",
+        "tasks": [
+          "hb5-jme.3",
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R19",
+        "tasks": [
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R20",
+        "tasks": [
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R21",
+        "tasks": [
+          "hb5-jme.4",
+          "hb5-jme.5",
+          "hb5-jme.7",
+          "hb5-jme.8",
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R22",
+        "tasks": [
+          "hb5-jme.4",
+          "hb5-jme.7",
+          "hb5-jme.8",
+          "hb5-jme.6"
+        ]
+      },
+      {
+        "id": "R23",
+        "tasks": [
+          "hb5-jme.6"
+        ]
+      },
+      {
+        "id": "R24",
+        "tasks": [
+          "hb5-jme.6"
+        ]
+      },
+      {
+        "id": "R25",
+        "tasks": [
+          "hb5-jme.4"
+        ]
+      },
+      {
+        "id": "R26",
+        "tasks": [
+          "hb5-jme.5",
+          "hb5-jme.6",
+          "hb5-jme.9",
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R27",
+        "tasks": [
+          "hb5-jme.4",
+          "hb5-jme.7",
+          "hb5-jme.8",
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R28",
+        "tasks": [
+          "hb5-jme.5",
+          "hb5-jme.10",
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R29",
+        "tasks": [
+          "hb5-jme.5"
+        ]
+      },
+      {
+        "id": "R30",
+        "tasks": [
+          "hb5-jme.3",
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R31",
+        "tasks": [
+          "hb5-jme.3",
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R32",
+        "tasks": [
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R33",
+        "tasks": [
+          "hb5-jme.10",
+          "hb5-jme.11"
+        ]
+      },
+      {
+        "id": "R34",
+        "tasks": [
+          "hb5-jme.7",
+          "hb5-jme.8",
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R35",
+        "tasks": [
+          "hb5-jme.9",
+          "hb5-jme.3"
+        ]
+      },
+      {
+        "id": "R36",
+        "tasks": [
+          "hb5-jme.4",
+          "hb5-jme.8",
+          "hb5-jme.5"
+        ]
+      },
+      {
+        "id": "R37",
+        "tasks": [
+          "hb5-jme.5",
+          "hb5-jme.6",
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R38",
+        "tasks": [
+          "hb5-jme.2",
+          "hb5-jme.8",
+          "hb5-jme.10"
+        ]
+      },
+      {
+        "id": "R39",
+        "tasks": [
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R40",
+        "tasks": [
+          "hb5-jme.9"
+        ]
+      },
+      {
+        "id": "R41",
+        "tasks": [
+          "hb5-jme.2"
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "type": "UNOWNED-SEAM",
+        "subject": "go.mod and the Go module path (import prefix for internal/events, internal/contact, internal/site)",
+        "evidence": "hb5-jme.1, hb5-jme.3 and hb5-jme.4 all have 'deps: none' and must each compile and test on their own ('go test ./internal/events/ passes', 'go test ./internal/contact/ passes', 'go build ./... \u0026\u0026 go test ./internal/site/ passes'), which requires a go.mod. hb5-jme.8 and hb5-jme.9 import events/contact from site, and hb5-jme.10 imports site, so all depend on one agreed module path. No task's owns: line names go.mod or the module path; hb5-jme.10 only asserts 'go.mod has no require lines' and hb5-jme.11 'go.mod has no third-party requirements'. Three parallel roots will each create a go.mod (possibly with different module paths and go versions) and conflict at merge, or the import paths in .8/.9/.10 will not match.",
+        "proposedFix": "Add to hb5-jme.4's owns: 'go.mod (module path \u003cname\u003e, go directive \u003e= 1.22 for method/wildcard ServeMux patterns, no require lines)', and make hb5-jme.1 and hb5-jme.3 depend on hb5-jme.4 (or land go.mod in a tiny seam leaf every root depends on)."
+      },
+      {
+        "type": "GAP",
+        "subject": "R41 / R3 (hb5-jme.2 sample-content test path)",
+        "evidence": "hb5-jme.2 acceptance: 'content/events/ holds at least four valid sample events ... and `events.Load(\"content/events\")` loads them without error in a test.' Go tests run with the package directory (internal/events) as cwd, so Load(\"content/events\") resolves to internal/events/content/events, which does not exist. Executed exactly as written, the test either fails (breaking go test ./..., R3) or the sample files get placed under internal/events/content/events, where `go run ./cmd/harbor` (default -content content, hb5-jme.10) would not find them, leaving R41 unobservable when running the binary.",
+        "proposedFix": "Amend hb5-jme.2's acceptance to load the repo-root sample content from the test via `events.Load(filepath.Join(\"..\", \"..\", \"content\", \"events\"))` (repo root content/events/ is the single location, matching hb5-jme.10's default -content)."
+      },
+      {
+        "type": "GAP",
+        "subject": "R22 (current-section highlight on Home and Contact; no other item marked)",
+        "evidence": "R22 requires the current section's nav link marked on each section's pages and 'no other nav item is marked'. Highlight acceptance exists only for Visit (hb5-jme.7) and Events/event detail (hb5-jme.8: 'nav item Events highlighted'). hb5-jme.8's GET / criterion and all of hb5-jme.9's GET /contact criteria say nothing about Page.Section or the Home/Contact nav item, and no task asserts that exactly one item is marked (or none on error pages). A handler that leaves Section empty passes every acceptance line yet violates B11 'the current section highlighted'.",
+        "proposedFix": "Add to hb5-jme.8: 'GET / marks the Home nav item current (class=\"current\" and aria-current) and no other'; add to hb5-jme.9: 'GET /contact and the 422 re-render mark the Contact nav item current and no other'."
+      },
+      {
+        "type": "GAP",
+        "subject": "R39 (oversized body must be 400, but CSRF check runs first)",
+        "evidence": "hb5-jme.3 owns 'contact.VerifyToken(r http.Request) bool (cookie harbor_csrf, form field csrf_token)'; reading the form field triggers ParseForm, and a bool return swallows the http.MaxBytesError. hb5-jme.9 requires 'POST with missing or mismatched token returns 403' and 'an oversized body returns 400 via renderError', mapping '400 oversized body via http.MaxBytesError'. If .9 calls VerifyToken before an explicit ParseForm, an oversized body reads as a missing token and yields 403, not 400. Neither task fixes the order (parse -\u003e MaxBytesError check -\u003e VerifyToken -\u003e Validate).",
+        "proposedFix": "Add to hb5-jme.9: 'handleContactPost calls r.ParseForm() after MaxBytesReader and maps *http.MaxBytesError to 400 before calling VerifyToken; test: oversized body with a valid token cookie returns 400, not 403'. Optionally state in hb5-jme.3 that VerifyToken expects an already-parsed form."
+      },
+      {
+        "type": "GAP",
+        "subject": "R14 (nothing appended on validation failure)",
+        "evidence": "R14: 'is rejected with a per-field message ... and nothing is appended to data/messages.jsonl.' hb5-jme.9's invalid-POST criterion checks only '422, re-renders the form with each field's message and the trimmed input preserved'; only the 403 path says 'writes nothing'. No task asserts that a validation failure leaves messages.jsonl absent/unchanged.",
+        "proposedFix": "Extend hb5-jme.9's invalid-POST criterion: 'and \u003cDataDir\u003e/messages.jsonl is not created or not changed (test)'."
+      },
+      {
+        "type": "UNOWNED-SEAM",
+        "subject": "Final page templates and their Page.Data shape (home/events/event/visit/contact.html)",
+        "evidence": "hb5-jme.4 owns 'placeholder page templates home/events/event/visit/contact.html' and the stub handlers. hb5-jme.7 has only a consumes: line yet must replace visit.html and handleVisit ('No inline styles or scripts in visit.html'); hb5-jme.8 and hb5-jme.9 likewise must rewrite home/events/event.html and contact.html and the matching handlers, but their owns: lines name only Server fields and status mapping. The per-page Data struct exchanged between each handler and its template, and the template files themselves, have no owner after the placeholder stage.",
+        "proposedFix": "Add owns: lines transferring ownership: hb5-jme.7 owns visit.html + handleVisit; hb5-jme.8 owns home/events/event.html + their handlers and Data shapes; hb5-jme.9 owns contact.html + handleContactGet/Post and the contact form view model (values, per-field errors, token, sent flag)."
+      }
+    ],
+    "needsSpec": [],
+    "notes": "Thin end-to-end path exists: .4 skeleton -\u003e .5 middleware -\u003e .8/.9 pages -\u003e .10 main -\u003e .11 sweep. No orphans: R38-R41 extras (400/422/500 mapping, load errors, samples) all trace to spec-derived canonical rows. Merge-conflict risk (not a coverage gap): hb5-jme.8 and hb5-jme.9 both edit the Server struct and site.New in parallel; ownership is split by field, so it is owned, but the integrator should expect a trivial conflict. Also unasserted but low-risk: access-log line when recoverPanics re-panics http.ErrAbortHandler (accessLog should log in a defer)."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 111,
+  "Instance": "Design#1"
+}

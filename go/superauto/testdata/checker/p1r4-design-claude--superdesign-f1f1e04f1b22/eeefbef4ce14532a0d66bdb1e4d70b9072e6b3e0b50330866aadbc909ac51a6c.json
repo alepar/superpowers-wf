@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The spec does state 0644 (Contact persistence and redirect: 'opens messages.jsonl with O_APPEND|O_CREATE|O_WRONLY (mode 0644)'), and MkdirAll's mode is unstated, so the hardening observation is factually accurate. But the demonstration cannot reach a stated requirement. Baseline B10 only requires appending one JSON line to data/messages.jsonl and redirecting; no baseline item (B1-B17), non-goal or Out of scope entry promises confidentiality, access control or a threat model for local users. The spec scopes out auth, admin UI, deployment config and HTTPS termination, and the project is a fictional bookshop demo served by one process. A world-readable local file does not make any promised behaviour (pages, validation, headers, logging, recovery, CSRF, tests) fail. At most this is a cheap optional hardening nit (0600/0700), not a gap against the spec's requirements."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 948,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000010]/RoastPanelSeats[reproduce]"
+}

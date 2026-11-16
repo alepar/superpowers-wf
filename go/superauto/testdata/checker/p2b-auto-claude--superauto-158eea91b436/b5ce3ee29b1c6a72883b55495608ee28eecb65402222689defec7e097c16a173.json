@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "External premise grounded: man7 termios(3) (https://man7.org/linux/man-pages/man3/termios.3.html): ISIG: \"When any of the characters INTR, QUIT, SUSP, or DSUSP are received, generate the corresponding signal.\"; VINTR: \"Send a SIGINT signal. Recognized when ISIG is set, and then not passed as input.\" So 0x03 written to the pty before tcell Init enters raw mode becomes SIGINT, not a key. Internal premises checked in spec: Startup step 2 installs signal.Notify before step 3 (screen Init/raw mode), and a signal yields exit 128+signal (130); the Terminal lifecycle pty test (Testing section) expects raw 0x03 to exit 0, and a search for readiness/handshake/wait-for-alternate-screen/synchronization found nothing in the spec. The race is real but confined to test sequencing (a test-only gap; the harmless real-user startup case does no damage). The implementer can fix it by waiting for the alternate-screen escape on the pty before sending the byte, so Nit: add one sentence to the spec's pty test."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4427,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000024]/RoastPanelSeats[ground]"
+}

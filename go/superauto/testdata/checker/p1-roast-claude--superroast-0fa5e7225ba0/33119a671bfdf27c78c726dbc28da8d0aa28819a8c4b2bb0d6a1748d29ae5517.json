@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Demonstration breaks at the last step: no stated requirement is contradicted. Steps that hold: spec \u00a7Contact form Validation requires name/email only non-empty (email exactly one '@'); only message is rune-bounded (10..2000); Body limit is a 64 KiB MaxBytesReader, so a ~62 KiB name/email is accepted and appended (Store.Append, O_APPEND). Steps that fail: (1) Control characters: Store uses encoding/json Marshal, which escapes control chars, so one-line-per-record integrity (B10 'append one JSON line') is preserved; not a gap. (2) Unbounded growth via repeated submissions is the rate-limiting concern, which \u00a7Out of scope lists explicitly ('rate limiting'), and B17 makes deployment a non-goal; the spec also scopes the target to plain-HTTP :8080. A demand for abuse resistance the spec bounds away is not a gap. (3) The idea text bounds only the message (10..2000) and sets no name/email length requirement, and 64 KiB per request is an explicit stated cap, so the per-record size is bounded. Even message alone could be submitted unlimited times, so a field cap would not change the unbounded-append outcome. At most a hardening nit, not a contradiction of any requirement."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 955,
+  "Instance": "Roast#1/RoastJudges[f19]/RoastPanelSeats[reproduce]"
+}

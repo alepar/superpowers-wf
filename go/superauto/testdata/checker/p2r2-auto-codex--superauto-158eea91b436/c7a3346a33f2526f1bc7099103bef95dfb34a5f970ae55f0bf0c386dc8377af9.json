@@ -1,0 +1,11 @@
+{
+  "State": "super-code/task/Review",
+  "Output": {
+    "verdict": "CLEAN",
+    "head": "fd7b76cc84f9150d3b4afe8ba79e481b2e2132a8",
+    "reason": "Acquisition rollback, signal capture and ownership transfer satisfy the brief; final-tree targeted test evidence passes. No Critical or Important findings."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 2337,
+  "Instance": "Code#1/Round[lf2-648.16]#3"
+}

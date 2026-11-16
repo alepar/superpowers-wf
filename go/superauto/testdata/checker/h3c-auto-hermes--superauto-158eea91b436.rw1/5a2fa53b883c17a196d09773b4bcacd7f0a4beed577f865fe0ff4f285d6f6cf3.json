@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding's claim that the 2-second black cannot align with the 5:00 timeline because scroll parameters are undefined rests on two incorrect premises and a non-sequitur. (1) Sub-row-to-cell-row mapping IS defined: spec line 262 says 'one line per cell row' \u2014 flat 1:1 mapping, no sub-rows. (2) Total credit content height IS given: the credit block is printed verbatim at lines 247-260 (12 visible lines, ~15 including blanks). The developer counts them. (3) The scroll rate is indeed not specified numerically, but this is standard implementation arithmetic: total_content_rows / (available_seconds) yields scroll_px_per_sec. The credits occupy a 25-second timeline span (4:35\u20135:00). Choosing a scroll rate that completes in \u226423 seconds leaves \u22652 seconds of black before the automatic exit at t \u2265 DURATION. The architecture's pure-function-of-time scene model and the fixed timeline span work together naturally \u2014 no contradiction or impossibility. The finding overstates a routine implementation detail as a spec gap."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 3051,
+  "Instance": "Design#1/DesignRoast#3/RoastJudges[f000000001]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The spec (\u00a7CLI interface) lists `--speed \u003cfactor\u003e  Playback speed multiplier (default 1.0)` but the main loop pseudocode (\u00a7Main loop, lines 135-157) computes `t = monotonic_now() - start` without any speed factor; nowhere in the architecture overview, timeline data model, or main loop key behaviours is `--speed` referenced. The follow-on section (\u00a7Follow-on) describes `--duration-scale` as \"similar to the existing `--speed` but for the whole timeline\" \u2014 explicitly acknowledging conceptual overlap without distinguishing the two mechanisms. A developer implementing from this spec would not know whether `--speed` multiplies elapsed time, divides span End times, scales the sleep period, or shifts absolute deadlines. This is a real completeness gap against a CLI option the spec advertises as current (not deferred). Severity Should-fix: a gap the implementer must resolve before the CLI option does anything, but one natural interpretation (multiply elapsed `t` by speed) exists the developer can adopt if noted."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1262,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000010]/RoastPanelSeats[ground]"
+}

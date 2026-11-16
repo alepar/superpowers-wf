@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "(a) The spec states the intent: tests live in package site (unexported access) and mount a test-only panicking route on the same middleware chain (lines ~125, 314-315); Middleware is composed in one place, Server.Handler(), with the order commented. (b) 'Immutable after construction' (line 334) is a concurrency statement (shared by goroutines without locking), not a ban on an unexported composition helper; it does not contradict an internal chain(h) function used by Handler(). (c)/(d) Choosing the seam (unexported chain helper that Handler() itself calls, or a test constructing Server and wrapping a mux via that helper) is a trivial implementation detail with obvious solutions inside the stated contract; it cannot change B15/B19 outcomes. At most a documentation suggestion, not a material gap."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1286,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000003]/RoastPanelRefute[refute]"
+}

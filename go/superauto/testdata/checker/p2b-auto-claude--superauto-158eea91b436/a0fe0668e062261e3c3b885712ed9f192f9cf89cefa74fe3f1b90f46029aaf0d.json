@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Spec Crawl section: b(y)=clamp((zFar-z(y))/(zFar-1),0,1) is depth-only, no time term. Far cutoff is derived so the last line (N-1) passes the cutoff at local 42 s; lines ahead of it passed earlier, so from 42 s every row is blank (z\u003ezFar). The sentence 'From 42 s to 44 s the crawl fades to black' therefore has no subject: either a global time multiplier is intended (unspecified) or it is redundant (screen is already black). The test 'from 42 s to 44 s brightness falls to 0' is vacuously true (empty frame), so it cannot distinguish the two readings. Impact is low: under either reading the output is the same black frame from 42 s, and no stated requirement (B4 perspective crawl, reading budget) is contradicted. Real wording/test-intent ambiguity, but a nit; fix by deleting the sentence or specifying a time fade for the final lines (e.g. cutoff earlier than 42 s)."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6685,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000018]/RoastPanelSeats[reproduce]"
+}

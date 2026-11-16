@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "External premise grounded. Fetched https://go.dev/ref/spec : 'An implementation may combine multiple floating-point operations into a single fused operation, possibly across statements, and produce a result that differs from the value obtained by executing and rounding the instructions individually. An explicit floating-point type conversion rounds to the precision of the target type, preventing fusion that would discard that rounding.' The spec fetch does not itself name architectures; the arm64/ppc64le/s390x emission is from the finding and was not independently fetched. Internal premises hold: the design doc says 'The math, all in float64' (crawl section), uses floor(s(t) - d(y)) - lead and nearest-neighbor u = TW/2 + (x - w/2)/k(y), and the Testing section compares Render(t,w,h).String() to testdata/golden files (~12 frames), with the determinism test being same-process only. A search for float/fma/fuse/arm64/epsilon/integer/tolerance/round found no mention of fusion, explicit float64() conversions or quantization, so the 'spec never addresses it' premise is true. Real but low impact: the spec claims a cross-platform program and go test goldens (B1, B14), and a 1-ulp difference at a floor or threshold boundary could flip a cell on an FMA platform. Whether any of the ~12 golden instants hits a boundary is speculative. Cheap fix: wrap rounding-sensitive products in float64() or quantize before floor/threshold, and note it in the spec. Nit."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 954,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000013]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,34 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "findings": [
+      {
+        "claim": "The five-second exit tolerance has no supporting upper bound on finite synchronous presentation and cleanup delays.",
+        "location": "Timeline and scheduling, lines 94\u201396; Acceptance and verification, line 164; Risks and follow-on work, line 171",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Line 94 requires exit 295\u2013305 seconds after the first frame; line 96 mandates synchronous presentation and tests finite slow presentation delays, exempting a completely stalled write. A finite ten-second presentation begun at film time 299 seconds returns at 309 seconds, already violating the tolerance before cleanup. No maximum finite presentation delay or deadline-aware cancellation mechanism is specified. The same runtime measurement includes cleanup, but line 164 validates end scheduling through a clock and screen without specifying a teardown latency budget. The permanent-stall exception does not cover this finite-delay counterexample.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The scheduling algorithm omits the post-render deadline check required to avoid submitting a frame after film completion.",
+        "location": "Timeline and scheduling, line 96",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The specified checks are to re-read the clock before rendering and after presenting, while the same paragraph requires that no extra frame be submitted once the end deadline has passed. If rendering starts at 299.99 seconds and takes 30 milliseconds, the described sequence submits its result after 300 seconds. The design needs a clock/end check after rendering and before presentation; the existing slow-render tests do not explicitly require this boundary case.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Interruption handling during partial terminal acquisition is unspecified despite the requirement to restore the terminal on Ctrl-C at any time.",
+        "location": "Lifecycle and input, lines 150\u2013152; Session lifecycle, line 220; Acceptance and verification, line 166",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Line 150 installs the deferred cleanup and starts the event pump only after initialization; line 220 likewise defers cleanup after successful acquisition. Partial-setup rollback is required for initialization failure, and process signals are mentioned, but no ordering requires signal capture before terminal mutations or specifies how an interrupt during acquisition reaches rollback. The acceptance list tests an initialization failure and Ctrl-C separately, with no interruption during partial acquisition. A startup interruption must be covered explicitly to establish the line 43 requirement of clean restoration at any time.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 440,
+  "Instance": "Design#1/DesignRoast#1/RoastCoreScouts[completeness]"
+}

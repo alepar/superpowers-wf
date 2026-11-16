@@ -1,0 +1,59 @@
+{
+  "State": "super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "hygiene-docs",
+    "findings": [
+      {
+        "claim": "The new root .gitattributes rule `testdata/** -text` is anchored to the repo root and does not apply to the only testdata directory in the repo, internal/film/testdata/golden, so the golden files are not protected from line-ending conversion as the spec claims.",
+        "location": ".gitattributes:1",
+        "category": "hygiene-docs",
+        "external": false,
+        "evidence": "gitattributes uses gitignore pattern rules: a pattern with a slash in the middle is relative to the .gitattributes directory, so `testdata/**` matches only /testdata/**. Verified at head: `git check-attr -a internal/film/testdata/golden/close-card.txt testdata/x.txt` prints only `testdata/x.txt: text: unset`, with nothing for the golden file. The spec (docs/superpowers/specs/.../idea-lanternfall-a-five-minute-space-design.md:498) says \"`.gitattributes` pins `testdata/** -text` so line endings never change\", and the spec treats Windows as a target platform (lines 93, 443, 536). assertGolden (internal/film/golden_test.go) compares `c.String()` byte for byte with os.ReadFile, so a checkout with core.autocrlf=true would turn the goldens into CRLF and every golden test would fail. The fix is `**/testdata/** -text`, or a .gitattributes inside internal/film.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "The branch's first-parent history includes three consecutive integration merges (52a1a5e, 0858b01, f266a2a) where internal/film does not compile, and the fix (52423ff) arrived bundled in the unrelated task-lf2-eoe.12 branch, so the history cannot be bisected and reverting that task's merge would break the build again.",
+        "location": "internal/film/murk.go:38",
+        "category": "hygiene-docs",
+        "external": false,
+        "evidence": "At 52a1a5e, 0858b01 and f266a2a, `git grep` shows that both internal/film/lanternfall.go:42-43 and internal/film/murk.go:38-39 declare package-level `hunterInk`/`kettleInk`, and at 0858b01/f266a2a both crawl_test.go:14 and murk_test.go:10 declare `func sec`. These are duplicate declarations in package film. Commit 52423ff's message confirms it: \"internal/film did not compile on the merged tree. Rename the Murk's inks ... drop the duplicate helper, and keep pty sweep evidence.\" That commit lives on the eoe.12 branch (merged as dba8af5), which is not the Murk task, so the build fix cannot be reverted separately from that task. bb4ab5f (\"Rename Murk test constants to avoid clashing with starfield\") is a similar earlier collision fix.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "The diff raises the module's Go requirement from 1.22 to 1.24.0 and adds the tcell v2 dependency tree, and no commit message or doc gives a reason. The spec still describes the module as `go 1.22`.",
+        "location": "go.mod:3",
+        "category": "hygiene-docs",
+        "external": false,
+        "evidence": "Diff: `-go 1.22` / `+go 1.24.0` plus `require github.com/gdamore/tcell/v2 v2.13.10` and six indirect deps. The go.mod changes were introduced in 82041e6 and 11ae2dc, and both commits have a subject line only and no body. The spec says (design.md:84) \"The repository holds only a `go.mod` (`module lanternfall`, `go 1.22`)\". The spec has a recorded decision for choosing tcell (design.md:143), but nothing records or explains the minimum toolchain bump, which locks out Go 1.22/1.23 builders. The spec text on line 84 describes the starting state, so this is a missing note, not a contradiction.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "The diff adds a runnable CLI with `--seek`/`--duration` flags, a `go test -update` golden-regeneration workflow and a tcell runtime dependency, but it adds no README or usage docs and leaves CLAUDE.md's Build \u0026 Test and Architecture sections as template placeholders.",
+        "location": "main.go:117",
+        "category": "hygiene-docs",
+        "external": false,
+        "evidence": "main.go:117-120 defines the flag set `lanternfall` with `seek` (\"start at film time `mm:ss`\") and `duration`. internal/film/golden_test.go defines `flag.Bool(\"update\", ...)` for rewriting goldens. At head there is no README.md (`git show HEAD:README.md` fails), and CLAUDE.md still reads \"## Build \u0026 Test\\n\\n_Add your build and test commands here_ ... # npm install # npm test\" and \"_Add a brief overview of your project architecture_\". The only place these build, test and update commands are written down is the design spec under docs/superpowers/specs, which is a design artifact, not user or contributor docs. Lane hunt item 5: a build/test process was introduced without a doc update.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "The PR bundles about 5,700 lines across 14 task branches (canvas, player, screen, five film scenes, CLI, smoke tests) plus the design spec into one review unit, which is too large and too varied to review well as a single change.",
+        "location": "main.go:1",
+        "category": "hygiene-docs",
+        "external": false,
+        "evidence": "`git diff --stat 0b8a8db...dba8af5` (excluding runs/.superpowers/evidence): 57 files, 5761 insertions. The first-parent log shows 14 `Merge branch 'task-lf2-eoe.N'` merges plus 6 spec commits. The layers are independent and could land as separate PRs, for example canvas+player+screen infrastructure, then the film scenes, then the CLI. That is what happened at the task level, but they are presented here for review as one diff. The pragmatism filter says to raise a split request before deep review.",
+        "kind": "ISSUE"
+      },
+      {
+        "claim": "Implementation commits carry only a subject line, with no body explaining why, even where they make non-obvious choices such as the toolchain bump, the signal ordering, or the test-only panicHook seam.",
+        "location": "main.go:36",
+        "category": "hygiene-docs",
+        "external": false,
+        "evidence": "These commits have no body beyond the Co-Authored-By trailer: b554cac, 873db59, 82041e6, f7e03c6, 11ae2dc, edcac9e, 3a683ce, 174f64c, 57791db, 8f55dd0, c39b811, 7350c6d, 2963a4a. For example, 57791db \"Add CLI main: flags, seek, TTY check, signals and exit codes\" adds a package-level `panicHook` test seam into production main.go (main.go:36-38) without a rationale in the commit. The spec commits (2f2a5c9, 4d66938) do have good bodies, so the practice is inconsistent rather than absent.",
+        "kind": "ISSUE"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 2757,
+  "Instance": "RoastCode#1/RoastExtraScouts[hygiene-docs]"
+}

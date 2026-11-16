@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Demonstration does not reach a stated requirement. Fetched https://raw.githubusercontent.com/gdamore/tcell/v2.9.0/tscreen.go: Show() (line 1018) and Sync() (line 1904) both begin with t.Lock(), and Show() itself calls t.resize() before draw(), so each call is serialised and self-heals to the current size. Spec 'Resize and small terminals' says Sync() on EventResize and 'the next Render uses the new w,h'; Present is per-frame, so a resize landing between Size() and Present() yields at most one frame built at the old size, clipped by tcell (out-of-range SetContent is a no-op), then corrected on the very next frame (one period later). Sync() racing a half-copied Present can show a partial frame only until the next Show. No crash, no persistent garble, no data loss. B10 requires 'doesn't crash or garble' on resize; a one-frame transient inherent to any resize-while-animating terminal program is not a contradiction of it, and the spec's remedy (full repaint + re-layout next frame) is the stated mitigation. The proposed flag-and-Sync-on-player-goroutine alternative is a stylistic choice, not a gap. The test-coverage complaint (no concurrent Present/Sync test) is a nit, not a spec-requirement failure."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6603,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000012]/RoastPanelSeats[reproduce]"
+}

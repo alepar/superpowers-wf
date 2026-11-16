@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "All premises verified against spec text (idea-lanternfall-a-five-minute-space-design.md, 477 lines):\n\n1. Separate CLI flags confirmed: `--color \u003cmode\u003e` (truecolor/256/16/mono) at line 367, `--blitter \u003cmode\u003e` (half/braille/ascii, default auto) at line 369.\n\n2. Half-block colour mechanism confirmed: lines 308-311 define half-block as using Cell.fg + Cell.bg via U+2584 per row, encoding two colours per cell \u2014 requires colour sequences.\n\n3. Monochrome incompatibility confirmed: line 304 says monochrome mode emits \"no colour sequences; use bold/dim for emphasis only.\" Half-block without colour sequences renders as invisible or default-colour blocks, losing the visual purpose of the blitter.\n\n4. No conflict resolution in the spec: searched entire spec for conflict, incompatible, error, fallback, and degraded semantics between --color and --blitter. The spec has conditional language (line 308: \"When colour is available and --blitter=half (default with colour)\") and --blitter's default is \"auto\" (line 369), but neither addresses explicitly-set conflicting flags like `--blitter=half --color=mono`. The `--ascii` flag (line 368) is a separate shorthand, not a resolution rule.\n\n5. Braille ambiguity confirmed: line 313 states `--blitter=braille` is \"monochrome dots\" but does not specify whether colour quantization still applies to SGR sequences around braille characters.\n\nMateriality: The spec is a detailed design spec (450+ lines) that defines thorough handling for colour detection, blitter modes, and terminal lifecycle. The absence of explicit conflict resolution between two independently configurable flags that have incompatible combinations is a genuine completeness gap. Severity Should-fix because the implementation will default to a reasonable behaviour (auto-selection logic or natural interaction in main.go), so it's not blocking \u2014 but documenting the resolution would prevent ambiguity for implementers and future maintainers."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 1532,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000012]/RoastPanelSeats[ground]"
+}

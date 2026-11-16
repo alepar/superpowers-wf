@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Spec line ~339 (Lanternfall, Pell): 'A filled ASCII disc ... radius min(h/2-2, w/6), left of center' gives one radius with no unit or aspect statement. The same spec at line 300 applies an explicit '* 0.5 (the cell aspect ratio)' for the starfield, so aspect is a known concern and was omitted here. Walkthrough at 80x24: min(10, 13.3) = 10. h/2-2 is a row bound and w/6 a column bound, so the formula mixes units. Read literally as x^2+y^2\u003c=r^2 in cells it is 21 cols x 21 rows, visually about 1:2 tall (a narrow oval, not a 'disc'); an aspect-correct disc with 10 row radius would be about 41 cols, which exceeds the w/6=13 column bound, so the formula cannot mean that. Shading by 'a fixed light direction' and the beam's '/', '-' or '\\' glyph by angle (line 350) have the same unstated space; no '|' glyph is given for near-vertical angles. Golden frames (Testing section) would freeze whichever reading an implementer picks. Impact is limited: no numbered requirement (B7 only says Pell is 'in frame') is violated and the shape is trivially fixable at implementation, so this is a spec ambiguity and visual-quality risk, not a functional failure. Nit."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1194,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000024]/RoastPanelSeats[reproduce]"
+}

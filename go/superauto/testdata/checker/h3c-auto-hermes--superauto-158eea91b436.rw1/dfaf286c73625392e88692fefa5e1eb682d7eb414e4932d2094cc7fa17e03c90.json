@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "REFUTE: (a) Present under another name \u2014 negative: no alternative term covers the combined behaviour. (b) Within the stated contract \u2014 yes. The spec's architecture decouples colour mode from glyph selection: colour is an orthogonal axis (\u00a7Colour handling, \u00a7CLI: --color \u003cmode\u003e) governing what SGR sequences are emitted (truecolor/256/16/mono), while glyph selection (\u00a7Half-block mode, \u00a7CLI: --ascii, --blitter) governs what characters render terminal cells. --ascii only restricts glyphs to ASCII; it does not disable colour. --color only selects colour quantisation; it does not enable non-ASCII glyphs. Their combination is the intersection of two independent constraints \u2014 well-defined by each flag's documented semantics alone. (c) Out of stated scope \u2014 the spec documents each flag independently; pairwise combination documentation is beyond the scope of a design specification's CLI section. (d) Immaterial \u2014 the interaction affects no stated requirement (B1-B6) or functional outcome. Per REFUTE rules: 'The spec should still call this out is a documentation suggestion, not a confirmed gap \u2014 do not CONFIRM on it.'"
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2248,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000037]/RoastPanelRefute[refute]"
+}

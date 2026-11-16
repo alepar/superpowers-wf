@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding's loop analysis is accurate: with `--duration-scale 0.01` (DURATION = 300 \u00d7 0.01 = 3 s) and `--seek 0:10` (seek_offset = 10 s), the first loop iteration computes t = raw_elapsed + 10 \u2265 3, hits the `t \u003e= DURATION` branch (spec \u00a7Main loop, lines 146\u2013149), and renders the final frame at t = DURATION before breaking. The normal render\u2192present\u2192n\u2192sleep_until path is never entered.\n\nBut this does not make the test a GAP. The spec explicitly calls it a \"Smoke test\" (line 433) with exactly two assertions: exit code 0 and terminal restoration (\u00a7Testing strategy \u00b65, lines 432\u2013436). Both are satisfied by the command as written \u2014 the binary parses flags, renders a frame, calls present(), calls restore(), and exits 0. The spec never claims this test exercises the frame loop, scene_at, rendering pipeline, or frame-scheduling logic; those responsibilities are assigned to test categories 1\u20134 (timeline unit tests, golden-frame tests, fake-clock run, byte-stream test at lines 404\u2013430).\n\nAn implementer relying on the CI smoke test to catch rendering regressions would indeed miss them, but the spec never promises otherwise \u2014 it distributes coverage across five test categories with distinct scopes. The finding identifies a real behavioral detail (the early-exit path) that does not contradict any stated requirement of the spec.\n\nAdditionally, the finding's claim that \"present\" is \"never reached\" is inaccurate \u2014 present() is called inside the `t \u003e= DURATION` branch at line 149, so it IS exercised (once, for the final frame)."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 3099,
+  "Instance": "Design#1/DesignRoast#3/RoastJudges[f000000008]/RoastPanelSeats[reproduce]"
+}

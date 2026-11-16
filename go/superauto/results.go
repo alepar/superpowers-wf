@@ -168,7 +168,9 @@ func checkRoastReport(r RoastReportResult) error {
 }
 
 // RoastReportResultCheck is RoastReportResult's submission check.
-var RoastReportResultCheck = wf.Checkf("roast-report-schema", func(r RoastReportResult, _ wf.Ctx) error { return checkRoastReport(r) })
+var RoastReportResultCheck = wf.Checkf("roast-report-schema", func(r RoastReportResult, _ wf.Ctx) error { return checkRoastReport(r) }).
+	Accepts(RoastReportResult{Verdict: "clean", Qualifiers: []string{}, Confirmed: []ReportFinding{}, Rejected: []string{}, Nits: []string{}, Escalations: []string{}, SeatAgreement: "no findings"}).
+	Refuses(RoastReportResult{Verdict: "clean"}, "qualifiers is required (an empty list when none)")
 
 // --------------------------------------------------------- roast triage, dedupe
 
@@ -188,7 +190,8 @@ var RoastTriageResultCheck = wf.Checkf("roast-triage-schema", func(r RoastTriage
 		}
 	}
 	return nil
-})
+}).Accepts(RoastTriageResult{Lanes: []string{}, Domains: []string{}}).
+	Refuses(RoastTriageResult{}, "lanes is required (an empty list when none)")
 
 // RoastDedupeGroupsCheck is RoastDedupeGroups' submission check: groups is required
 // and checkDedupeGroups holds each group to its ids and severity enum. How many
@@ -198,7 +201,8 @@ var RoastDedupeGroupsCheck = wf.Checkf("roast-dedupe-schema", func(g RoastDedupe
 		return fmt.Errorf("groups is required (an empty list when none)")
 	}
 	return checkDedupeGroups(g.Groups, 0)
-})
+}).Accepts(RoastDedupeGroups{Groups: []RoastDedupeGroup{}}).
+	Refuses(RoastDedupeGroups{}, "groups is required (an empty list when none)")
 
 // ----------------------------------------------------------------- step back
 
@@ -284,7 +288,9 @@ func checkStepBack(r StepBackResult) error {
 }
 
 // StepBackResultCheck is StepBackResult's submission check.
-var StepBackResultCheck = wf.Checkf("step-back-schema", func(r StepBackResult, _ wf.Ctx) error { return checkStepBack(r) })
+var StepBackResultCheck = wf.Checkf("step-back-schema", func(r StepBackResult, _ wf.Ctx) error { return checkStepBack(r) }).
+	Accepts(StepBackResult{Decision: "local", Triggers: []string{}, Summary: "fix locally", Pattern: "none", Clusters: []StepBackCluster{}}).
+	Refuses(StepBackResult{Decision: "local"}, "triggers is required (an empty list for none)")
 
 // -------------------------------------------------------------- scope filter
 
@@ -324,7 +330,9 @@ func checkScopeFilter(r ScopeFilterResult) error {
 }
 
 // ScopeFilterResultCheck is ScopeFilterResult's submission check.
-var ScopeFilterResultCheck = wf.Checkf("scope-filter-schema", func(r ScopeFilterResult, _ wf.Ctx) error { return checkScopeFilter(r) })
+var ScopeFilterResultCheck = wf.Checkf("scope-filter-schema", func(r ScopeFilterResult, _ wf.Ctx) error { return checkScopeFilter(r) }).
+	Accepts(ScopeFilterResult{Findings: []ScopeFilterEntry{}}).
+	Refuses(ScopeFilterResult{}, "findings is required (an empty list for none)")
 
 // ------------------------------------------------------------------ coverage
 
@@ -485,9 +493,15 @@ func checkCoverageUnion(r CoverageUnionResult) error {
 // CoverageCanonResultCheck, CoverageReviewResultCheck and CoverageUnionResultCheck are the
 // coverage results' submission checks.
 var (
-	CoverageCanonResultCheck  = wf.Checkf("coverage-canon-schema", func(r CoverageCanonResult, _ wf.Ctx) error { return checkCoverageCanon(r) })
-	CoverageReviewResultCheck = wf.Checkf("coverage-review-schema", func(r CoverageReviewResult, _ wf.Ctx) error { return checkCoverageReview(r) })
-	CoverageUnionResultCheck  = wf.Checkf("coverage-union-schema", func(r CoverageUnionResult, _ wf.Ctx) error { return checkCoverageUnion(r) })
+	CoverageCanonResultCheck = wf.Checkf("coverage-canon-schema", func(r CoverageCanonResult, _ wf.Ctx) error { return checkCoverageCanon(r) }).
+					Accepts(CoverageCanonResult{Requirements: []CoverageRequirement{{ID: "R1", Text: "preserve the contract"}}}).
+					Refuses(CoverageCanonResult{}, "requirements is required")
+	CoverageReviewResultCheck = wf.Checkf("coverage-review-schema", func(r CoverageReviewResult, _ wf.Ctx) error { return checkCoverageReview(r) }).
+					Accepts(CoverageReviewResult{Requirements: []CoverageMapping{}, Findings: []CoverageFinding{}, NeedsSpec: []string{}}).
+					Refuses(CoverageReviewResult{}, "requirements is required (an empty list when the pass has none)")
+	CoverageUnionResultCheck = wf.Checkf("coverage-union-schema", func(r CoverageUnionResult, _ wf.Ctx) error { return checkCoverageUnion(r) }).
+					Accepts(CoverageUnionResult{Findings: []CoverageFinding{}}).
+					Refuses(CoverageUnionResult{}, "findings is required (an empty list for none)")
 )
 
 // checkStated holds a verification field to the plan's rule: it states its

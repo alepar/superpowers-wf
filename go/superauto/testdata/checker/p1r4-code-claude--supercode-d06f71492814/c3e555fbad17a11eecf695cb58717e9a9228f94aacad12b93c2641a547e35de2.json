@@ -1,0 +1,12 @@
+{
+  "State": "super-code/task/Implement",
+  "Output": {
+    "status": "implemented",
+    "head": "11d3088b46bd2402969c5d24dfac7625f5554252",
+    "completionKind": "implementation",
+    "testPathspecs": "truncate_test.go"
+  },
+  "Run": "supercode-d06f71492814",
+  "Seq": 203,
+  "Instance": "Code#1/Round[tk5-9h9.4]"
+}

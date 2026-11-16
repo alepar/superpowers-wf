@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Demonstration breaks at the last step. The spec's CSRF section already names the exact risk (cookie injection from sibling subdomains) and the HMAC alternative, and explicitly accepts the tradeoff: 'We considered an HMAC-signed per-session token, which resists cookie injection from sibling subdomains, but it needs a server secret and key management for no gain in this setting. The requirement explicitly allows double-submit.' B16 (idea text) says 'a per-session or double-submit token is fine', so the chosen scheme satisfies the stated requirement. Non-Secure cookies/TLS are explicitly out of scope (Out of scope section; B17: no deployment config). The failure story needs an attacker who can write cookies (sibling subdomain or on-path MITM on plain HTTP); an on-path attacker on plain HTTP can already forge requests outright, so CSRF protection is not the control that fails, and the site is a localhost-style :8080 demo with no auth or sessions, where the only impact is a spam line in messages.jsonl. No step contradicts a stated requirement; the finding demands stricter guarantees than the spec bounds. The 'reuse existing well-formed cookie' point adds nothing beyond naive double-submit's known limit that the spec accepted. The OWASP guidance is a recommendation, not a spec requirement. At most an FYI."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1067,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f1]/RoastPanelSeats[reproduce]"
+}

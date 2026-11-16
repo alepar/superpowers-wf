@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Facts are accurate (main.go:149-152 and 165-169 return 0 on not-a-terminal and newSession error) but the demonstration cannot reach any stated requirement. The spec explicitly specifies this behavior: design.md lines 441-446 (TERM=dumb prints 'cannot play here' and exits 0), 453-456 (not-a-terminal exits 0; tcell failure 'exits 0 the same way'), 584 (Errors: main prints it and exits 0 'the same path as not-a-terminal'), and lines 522-523 make the test plan assert exit 0 with no escape sequences. The idea's requirements (B1-B13: 5:00 runtime, clean exit, Ctrl-C/q restore, --seek/--duration) say nothing about a nonzero code for unplayable environments. Rationale is that /dev/null and NUL pass the char-device fast path so tcell failure is the authoritative not-a-terminal signal, so distinguishing it from a failure is not possible by design. This is an accepted tradeoff with stderr diagnostics, not a gap. No pre-existing angle (new code in this change)."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3073,
+  "Instance": "RoastCode#1/RoastJudges[f000000008]/RoastPanelSeats[reproduce]"
+}

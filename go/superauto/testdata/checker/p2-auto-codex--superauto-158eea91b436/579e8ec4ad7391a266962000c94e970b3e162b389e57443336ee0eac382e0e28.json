@@ -1,0 +1,11 @@
+{
+  "State": "super-code/task/Review",
+  "Output": {
+    "verdict": "CLEAN",
+    "head": "53c630f0861f324d5c86ab21d0bc5b7595ffe274",
+    "reason": "Presenter scope and targeted evidence satisfy the task; live Session boundary deferred to lf3-eh7.10."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1715,
+  "Instance": "Code#1/Round[lf3-eh7.9]"
+}

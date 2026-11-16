@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal premises checked against docs/superpowers/specs/harbor-notes-design.md. Quotes are accurate (lines 213-218: file starts with a `---` line, then `key: value` lines, then closing `---`; value is everything after the first `: `, trimmed). I searched for CRLF, \\r, BOM, line ending, unterminated, malformed, trim, autocrlf, gitattributes and found nothing on delimiter-line handling, CR, BOM, a missing closing `---`, a line without `: `, or an empty body. Load errors listed (line 217-218) are only unknown keys, duplicate slug, bad slug, bad date and missing/empty required keys; line 208 says malformed content is a startup error, so the unlisted cases are only implicitly fatal. Tests (line 375) do not cover them. No .gitattributes exists in the repo and content is go:embed'ed byte-for-byte. The gap is real, but impact is bounded: failure is loud and early (site.New error naming the file; site tests build from the embedded FS so go test would catch it), the content is a small author-controlled fictional set, and no deployment-on-Windows requirement exists. The fix is one sentence in the spec (strip trailing CR and a leading BOM, state that unterminated or non-`: ` lines are load errors). Nit, not should-fix."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 792,
+  "Instance": "Roast#1/RoastJudges[f13]/RoastPanelSeats[ground]"
+}

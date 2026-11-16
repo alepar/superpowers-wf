@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal premises hold: spec Lifecycle step 1 uses os.File.Stat() lacking os.ModeCharDevice as a fast path (exit 0 'not a terminal'), and Risks says 'Windows is not exercised in CI here; the design relies on tcell's documented Windows support'. A search of the spec for mintty/Git Bash/winpty/ConPTY/Cygwin/MSYS found nothing. External premise grounded: https://gitforwindows.org/faq.html says Git for Windows defaults to mintty, which 'does not present itself as console to native applications', and 'Interactive and full-screen applications won't work at all' (workarounds: winpty, launching bash without mintty, ConEmu). https://gist.github.com/borekb/d36b1d3c4e83514a8d68222d6916a83f shows isatty false under mintty for native programs. Mintty docs say its pty is pipe-backed for native programs; ConPTY is an opt-in setting (current Git for Windows default not confirmed). Go reporting ModeNamedPipe for a pipe handle was not fetched but is standard behavior. Caveat on severity: the fast path is not the root cause. Under mintty without ConPTY, tcell's Win32 console backend could not Init either, so the film cannot play there regardless, and the spec already accepts untested Windows and ends in a graceful exit 0. The real gap is that the spec names no Windows terminal support matrix and the 'not a terminal' message would mislead Git Bash users; cheap fix is a note/message hint (use Windows Terminal/cmd/PowerShell or winpty). Not blocking."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4769,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000037]/RoastPanelSeats[ground]"
+}

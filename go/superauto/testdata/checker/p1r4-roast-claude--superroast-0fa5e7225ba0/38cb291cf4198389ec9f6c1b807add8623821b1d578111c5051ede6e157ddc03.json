@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Demonstration breaks at the final step: no stated requirement is contradicted. The 'never sees a false sent' sentence (spec lines 298-300) is scoped to 'If the write fails, the handler logs the error and renders the 500 page. It does not redirect', i.e. synchronous Write errors, and the design does satisfy that. The spec never promises durability across power loss or kernel crash. The source requirement B10 is only 'append one JSON line ... and redirect to /contact?sent=1'. Scope is a fictional bookshop demo with 'no database ... no deployment config' (B17), with a mutex-guarded append-only JSONL writer. The finding's man7 write(2)/close(2) point (page-cache semantics) is well known and true, but it is a stricter durability guarantee than the spec asks for; reading the 'false sent' sentence as a crash-durability promise is an imagined stricter system. The Close-error point (not stated that Close's error is returned) is a minor implementation detail at most, a Nit, not a spec gap. Optional one-line spec wording tweak only."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 739,
+  "Instance": "Roast#1/RoastJudges[f000000015]/RoastPanelSeats[reproduce]"
+}

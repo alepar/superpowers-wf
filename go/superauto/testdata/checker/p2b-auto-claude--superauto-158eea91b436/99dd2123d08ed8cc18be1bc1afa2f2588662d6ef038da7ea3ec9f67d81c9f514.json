@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Internal premises check out: spec lines 297-301 quote exactly (x,y) in [-1,1]^2, z0 in (0,1], z in (zNear,1], sx = w/2 + x/z*w/2, so a star at z=1 does project uniformly across the width. But the conclusion fails against B5, which says only 'stars stream from the center outward'. The spec's projection is the standard perspective starfield: every star moves radially away from the vanishing point (w/2,h/2) with speed growing as 1/z, so the field visibly streams outward from the centre; stars with small |x|,|y| do start near the centre. Requiring all far stars to cluster at the centre is a stricter reading than B5 states, and the finding itself concedes it is a visual judgement. Far stars are drawn as dim '.' glyphs by depth (line 301), which softens respawn pop-in, and the spec bounds visual tuning to the author's discretion (zNear/speed are tunables). Not a gap against stated requirements; at most a tuning nit."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 942,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000012]/RoastPanelSeats[ground]"
+}

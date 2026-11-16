@@ -1,0 +1,10 @@
+{
+  "State": "super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "hygiene-docs",
+    "findings": []
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 5683,
+  "Instance": "RoastCode#2/RoastExtraScouts[hygiene-docs]"
+}

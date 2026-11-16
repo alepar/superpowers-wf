@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Arithmetic holds (yh=4, yb=23, R=19, v=19/12; near-band d samples ~0,1.06,2.24,3.56,...,17.1, gaps up to ~3.3 lines, so some plane lines sit on no row at a given instant). But the load-bearing premise that the spec 'does not acknowledge' this is false. The spec states the constraint up front ('there is no sub-cell text scaling', Main challenges), says 'Far rows skip characters and turn into texture, which is the expected look', and the reading-budget test explicitly says 'perspective spacing means far band rows skip plane lines, so occupancy is not continuous', then bounds the acceptance: each line must be on a near-band row at least 5 s total, and at 80x24 local 10 s at least 5 of 10 near-band rows must be non-blank. The bottom rows (d 0..~3.5, 1:1 reading zone) are contiguous, and skipping in the upper band is inherent to a Mode 7 perspective crawl on a character grid, which B4 requires. Sub-row techniques (half-blocks) are an unrequested stricter system; the spec's own rejected-alternatives list shows it chose character sampling deliberately. Stepped motion at 1/v=0.63 s per row is inherent to cell-grid scrolling at any frame rate. Explicitly accepted tradeoff, not a gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4620,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000031]/RoastPanelSeats[ground]"
+}

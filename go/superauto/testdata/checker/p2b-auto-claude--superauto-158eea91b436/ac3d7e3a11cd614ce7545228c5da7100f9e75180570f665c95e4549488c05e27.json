@@ -1,0 +1,100 @@
+{
+  "State": "super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "domain:realtime",
+    "findings": [
+      {
+        "claim": "The player loop has no bound on how long a single Present/Show may block, so a stalled terminal write (slow SSH link, a terminal that stops draining the pty) holds the loop past 5:00, and quit/signal requests can't take effect because only the loop observes the quit channel and main waits for the loop before restore().",
+        "location": "Timing and the player loop (pseudo-code: `present(Render(t, w, h))` ... `clock.SleepUntil(... or wake early on quit)`); Lifecycle step 4 ('A signal closes the quit channel'); player.Run 'Must not: touch signals ... It only observes the quit channel'",
+        "category": "domain:realtime",
+        "external": true,
+        "evidence": "The loop checks quit only between frames and while sleeping; signals only close the quit channel; main calls restore() 'after the loop returns'. Nothing interrupts a Present already in progress. Frame skipping (B9) covers a Show that is slow but finishes. It does not cover one that blocks for a long time or forever. tcell's Show writes the frame to the tty synchronously. Real-world terminal multiplexers report exactly this failure: 'On a slow host terminal the blocking flush stalls the whole ... select! loop -\u003e the freeze' (https://github.com/phall1/phux/pull/48). In that state SIGTERM/SIGINT can't end the process, and B3's 'ends on schedule' / B11's 'exits cleanly at any time' aren't guaranteed. The spec doesn't say how long it will wait for a write, has no forced exit, and doesn't move writes off the loop.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The design assumes the terminal can absorb 24 fps of near-full-screen changes with per-cell color (the starfield, drifting two-octave nebula and sweeping beam change most cells every frame), but it never estimates bytes per frame or checks that against realistic terminal/SSH throughput.",
+        "location": "Key decisions ('renders at 24 fps'); Terminal library ('cell diffing with a single buffered write per Show()'); The Murk 'Nebula ... drifting with \u03c4 ... teal and magenta tints'",
+        "category": "domain:realtime",
+        "external": true,
+        "evidence": "Cell diffing only saves bytes when cells stay the same between frames. A drifting noise field with per-cell RGB tints changes nearly every cell. At 200x60 that is about 12,000 cells. Each changed cell needs a truecolor SGR (about 19 bytes) plus a glyph and cursor moves, so roughly 100-250 KB per frame, or about 2.5-6 MB/s at 24 fps. This is my estimate, not a measurement. Terminal stdout throughput varies a lot between emulators (https://danluu.com/term-latency/: 'The relationship between the rate at which a terminal can sink stdout and how fast it looks is non-obvious'). B9 lets frames drop, so this lowers the frame rate rather than breaking correctness. But the spec presents 24 fps as the experience and gives no budget, no measurement step and no reduction such as quantizing tints to cut churn.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: how many bytes per Show does the Murk scene emit at 80x24 and 200x60, in truecolor and in 256-color, and what fps does it reach over a local terminal and over SSH? Cheapest test: render 10 s of the murk span through tcell to a counting io.Writer (or a pty recorded with `script`) and divide bytes by frames. Kill criteria: if a typical local terminal can't hold at least 12 fps at 120x40, quantize the nebula tint and density to fewer levels so cells stay the same across frames, or lower the nebula's update rate."
+      },
+      {
+        "claim": "Two goroutines drive tcell output at the same time: the event goroutine calls Sync() on EventResize while the player goroutine is in the middle of SetContent/Show. The spec doesn't serialize them, so a Sync can paint a half-copied canvas (a torn frame), and the spec doesn't establish that tcell supports this pattern.",
+        "location": "Lifecycle step 5 ('An event goroutine reads PollEvent(): ... EventResize calls Sync()'); Resize and small terminals ('A tcell EventResize triggers screen.Sync()'); screen.Session",
+        "category": "domain:realtime",
+        "external": true,
+        "evidence": "Present copies the canvas 'cell for cell' and then calls Show() on the player goroutine. Sync() runs on the event goroutine. tcell's docs say nothing about Screen methods being safe to call from multiple goroutines (pkg.go.dev/github.com/gdamore/tcell/v2 states thread-safety only for CellBuffer: 'CellBuffer is not thread safe'). tcell's tutorial and downstream apps (tview, aerc) call Sync and Show from a single loop, and aerc's changelog credits moving drawing/Show into one goroutine with fixing race conditions. Even if tcell locks each call, a Sync that lands between two SetContent calls shows a mix of the old and new frame. That runs against B10's 'doesn't crash or garble'. The simpler alternative, not considered in the spec: forward resize as a flag that the player checks, and have it call Sync instead of Show on the next frame.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "A drag-resize produces a burst of EventResize events, and the spec calls the full-repaint Sync() on every one in addition to the regular 24 fps Show, so heavy repaint output arrives exactly while the loop is trying to re-lay out.",
+        "location": "Resize and small terminals ('A tcell EventResize triggers screen.Sync() (a full repaint)')",
+        "category": "domain:realtime",
+        "external": true,
+        "evidence": "tcell docs: 'Sync works like Show(), but it updates every visible cell on the physical display. ... may be both expensive and visually jarring, so it should only be used when believed to actually be necessary' (https://pkg.go.dev/github.com/gdamore/tcell/v2). The spec doesn't coalesce resize events. It could instead set a flag and do at most one Sync on the next frame. With unbounded Syncs, output volume during a drag is the frame stream plus one full repaint per resize event. Combined with the blocking-write finding, that can stall the loop.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "If the event goroutine panics, restore() (tcell Fini) runs while the player loop keeps calling Present/Show on the finalized screen, and the spec doesn't say how the 'forwarded to main' panic reaches main while main is blocked inside player.Run.",
+        "location": "Lifecycle step 5 ('A panic in this goroutine is recovered there, runs restore(), and is forwarded to main, which prints the value and stack and exits non-zero'); Walk-through ('main ... calls player.Run(realClock, session, film.Render, seek, quit)')",
+        "category": "domain:realtime",
+        "external": false,
+        "evidence": "main is blocked in player.Run, which returns only on film end or a closed quit channel. Quit's reasons are 'key or signal'; it has no panic reason. So either the panic forwarding doesn't close quit, and the loop keeps rendering into a finalized screen until 5:00, possibly writing escape sequences to the restored shell. Or it closes quit, and main can't tell a panic exit (non-zero) from a key quit (exit 0). The spec doesn't define the ordering: stop the loop, then Fini.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "On Windows, tcell's Fini has been reported to emit a resize event before the terminating nil event. The spec's event goroutine reacts to EventResize by calling Sync(), so during shutdown it would call Sync on a screen that is being finalized. A downstream tcell user reported a deadlock in exactly this sequence.",
+        "location": "screen.Session Lifecycle ('Its event goroutine ends when Fini makes PollEvent return nil'); Lifecycle step 5 ('EventResize calls Sync()')",
+        "category": "domain:realtime",
+        "external": true,
+        "evidence": "cview fork commit notes: 'On Windows, tcell.Screen.Fini() sends a resize event before sending nil. Fixed resulting deadlock.' (https://code.rocketnine.space/caninodev/cview/commit/1bfe98092c91d256e0bbf43a2afa7a09a346c139). tcell issue #460 also discusses a Fini/PollEvent race (https://github.com/gdamore/tcell/issues/460). The spec assumes that after Fini the event goroutine simply sees nil and exits, and Windows isn't exercised in CI ('Windows is not exercised in CI here'). Whether current tcell v2 still does this is unverified. The cited reports are older.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The spec doesn't handle job-control stop/continue (SIGTSTP from `kill -TSTP`, SIGSTOP, then SIGCONT/fg): the terminal is left in raw mode and the alternate screen while stopped, and on resume the wall-clock-bound film jumps ahead by however long it was stopped.",
+        "location": "Lifecycle step 4 (signal.Notify for SIGINT, SIGTERM and SIGHUP only); Timing ('t = clock.Now() - start + seek')",
+        "category": "domain:realtime",
+        "external": true,
+        "evidence": "Raw mode turns off the Ctrl-Z key signal, but an external SIGTSTP or SIGSTOP still stops the process. The spec handles only SIGINT/SIGTERM/SIGHUP. tcell provides Suspend()/Resume() for this ('Suspend ... restores the terminal settings to what they were when the application started', https://pkg.go.dev/github.com/gdamore/tcell/v2), and the spec doesn't use them. The monotonic clock keeps counting while the process is stopped, so after `fg` the film skips to wherever the wall clock points, or exits at once if more than the remaining time has passed. That may be acceptable under B9, but the spec doesn't state it as a decision. Whether the shell restores tty modes for the stopped job depends on the shell, and I haven't verified it.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Short timed beats can be lost completely under frame dropping, because they exist only as narrow windows of film time: the 0.25 s near-miss flash is 6 frames at 24 fps and disappears if any single Present takes more than about 250 ms.",
+        "location": "The Murk choreography ('a brief flash (inverse background for 0.25 s)'); Timing ('a slow Present just lowers the frame rate')",
+        "category": "domain:realtime",
+        "external": false,
+        "evidence": "Rendering is a pure sample of t, and missed deadlines are skipped. Any event shorter than the actual frame interval is shown only if a sample lands inside it. The spec's own slow-presenter test advances 200 ms per Present, which is already close to the flash length. The spec gives no minimum on-screen duration for story-critical one-shot events (the flash, the lamp lighting at local 40 s is a state change so it's fine). The spark flicker, in contrast, is decorative.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The golden frames and the claim that 'every frame is reproducible' assume float64 results are identical on every platform, but the Go spec lets implementations fuse floating-point operations (FMA, for example on arm64), so the floor/threshold decisions in the projection, noise and crawl math can come out one cell different between amd64 and arm64 machines.",
+        "location": "Key decisions ('Animated elements ... are closed-form functions of time over fixed seeds, so ... every frame is reproducible'); Crawl math ('all in float64'); Testing ('Golden frames' and 'Determinism')",
+        "category": "domain:realtime",
+        "external": true,
+        "evidence": "Go spec, Arithmetic operators: 'An implementation may combine multiple floating-point operations into a single fused operation, possibly across statements, and produce a result that differs from the value obtained by executing and rounding the instructions individually' (https://go.dev/ref/spec#Arithmetic_operators). The gc compiler emits FMA on arm64/ppc64le/s390x. The design floors float expressions (`L(y,t) = floor(s(t) - d(y)) - lead`, nearest-neighbor `u`, star projection `sx = w/2 + x/z*w/2`) and thresholds noise, so a 1-ulp difference at a boundary changes a glyph. The determinism test runs on a single machine, so it can't catch this. Goldens generated on amd64 could fail on an Apple Silicon developer machine. The fix is explicit `float64()` conversions at rounding points, or integer math.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The Windows timing claim depends on Go 1.23's high-resolution waitable timers, which only take effect on Windows 10 1803 or later. On older Windows, 24 fps deadlines snap to a 15.6 ms granularity.",
+        "location": "Terminal library ('go.mod's go directive is raised to at least 1.23, which brings high-resolution timers on Windows (about 0.5 ms instead of 15.6 ms)')",
+        "category": "domain:realtime",
+        "external": true,
+        "evidence": "Microsoft's Go blog confirms that Go 1.23 added high-resolution timers on Windows, ~15.6 ms -\u003e ~0.5 ms (https://devblogs.microsoft.com/go/high-resolution-timers-windows/), so the core claim holds. A Chromium scheduler-dev discussion notes that high-resolution waitable timers only work on Windows 10 1803 and above (https://groups.google.com/a/chromium.org/g/scheduler-dev/c/0GlSPYreJeY). With 15.6 ms granularity a 41.67 ms period comes out as uneven 31/47 ms frame intervals. Since t is wall-clock based, that is jitter and doesn't change runtime, but the spec states the improvement without qualification.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Each frame reads the presenter's Size() as w,h. tcell's documentation says Size 'changes in response to a call to Clear or Flush', so the frame after a resize may render at the old size until something triggers that update. The spec assumes Size() reflects a resize immediately.",
+        "location": "Resize and small terminals ('Each frame asks the presenter for its current size ... the next Render uses the new w,h'); Data flow ('w,h = presenter.Size() this frame')",
+        "category": "domain:realtime",
+        "external": true,
+        "evidence": "tcell v2 docs, Screen.Size: 'Size returns the screen size as width, height. This changes in response to a call to Clear or Flush.' (https://pkg.go.dev/github.com/gdamore/tcell/v2). The spec never calls Clear and only calls Sync, on a different goroutine. If Size updates only when the resize is processed internally or after Clear, there may be a window where Render uses a stale w,h. With clipping that leaves blank or stale regions until the next update. How much this matters depends on tcell's internals, which I haven't verified. A presenter test with SimulationScreen.SetSize, followed by checking Size() before and after the first Present, would settle it.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 412,
+  "Instance": "Design#1/DesignRoast#1/RoastExtraScouts[domain:realtime]"
+}

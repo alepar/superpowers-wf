@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "(b) Within contract: Risks section states 'Windows is not exercised in CI here; the design relies on tcell's documented Windows support' - an explicit accepted tradeoff, with mitigation (tcell as the single terminal library, chosen partly for Windows console input/resize; go 1.23 for Windows timers). (a) Present under another name: macOS uses the same Unix tcell/terminfo/signal path as Linux that the pty sweep exercises; the portable tests (golden frames, SimulationScreen presenter, fake clock, CLI exit-code mapping, restore-once) run on any platform under go test ./.... 'for example script' is explicitly illustrative, not a prescription of util-linux flags. (c) Out of scope: the spec's requirement B1 is satisfied by design (tcell), and B14 only requires go test ./... coverage; a multi-OS CI matrix is not demanded by any stated requirement. (d) Immaterial: omitting a macOS-specific note changes no stated outcome; at most a documentation suggestion, which is not a confirmed gap."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4956,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000038]/RoastPanelRefute[refute]"
+}

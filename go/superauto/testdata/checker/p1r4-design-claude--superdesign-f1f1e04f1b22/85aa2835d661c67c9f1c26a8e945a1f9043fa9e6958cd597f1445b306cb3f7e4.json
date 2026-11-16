@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "External fact holds: Go source (go1.26.0 src/net/http/server.go) says ReadTimeout 'zero or negative value means there will be no timeout' and IdleTimeout 'if zero and ReadTimeout is zero or negative, there is no timeout'; ReadHeaderTimeout covers headers only. But the demonstration cannot complete against a stated requirement: the spec's goal and the human request (B1-B17) require pages, validation, security headers, logging, recovery, CSRF, passing go test; none promises resilience to slow or idle clients, availability under load, or public-internet exposure. Spec Out of scope explicitly excludes rate limiting, deployment config and HTTPS termination, i.e. it frames a small local/demo site. A trickled body only holds one goroutine and is bounded by the 64 KiB MaxBytesReader cap on size; no spec promise is contradicted. Optional hardening (e.g. add ReadTimeout/IdleTimeout), not a gap against the spec's contract."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 932,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000012]/RoastPanelSeats[reproduce]"
+}

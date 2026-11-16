@@ -1,0 +1,156 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "premortem",
+    "findings": [
+      {
+        "claim": "The access-log line embeds the decoded r.URL.Path verbatim, so a request such as GET /x%0AGET%20/admin%20200%201ms writes two log lines for one request, which forges log entries and breaks 'one access-log line per request'.",
+        "location": "Middleware \u00a71 accessLog: 'The path is `r.URL.Path` without the query'",
+        "category": "premortem",
+        "external": true,
+        "evidence": "The spec logs `\u003cMETHOD\u003e \u003cpath\u003e \u003cstatus\u003e \u003cduration\u003e` using r.URL.Path. In Go, r.URL.Path is the percent-decoded path, so %0A becomes a literal newline. A newline is a clean path, so the mux does not redirect it and it reaches the catch-all 404, which still gets logged. The spec says nothing about quoting or escaping the path (for example with %q or r.URL.EscapedPath()). The test 'Each request produces exactly one access-log line' only uses benign paths.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "If accessLog writes its line after next.ServeHTTP returns instead of in a defer, then a re-panicked http.ErrAbortHandler unwinds through accessLog and that request gets no log line, which violates B14.",
+        "location": "Middleware \u00a71 ('After the request it logs one line') and \u00a73 ('re-panics it')",
+        "category": "premortem",
+        "external": false,
+        "evidence": "recoverPanic deliberately re-panics http.ErrAbortHandler, and accessLog sits outside it. The spec does not require accessLog to log from a defer, and no test covers an aborted request. B14 asks for one line per request with no exception for aborts.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "B13 ('security headers on every response') cannot be met for responses that net/http writes before or outside the handler chain, such as malformed-request 400s and 431 header-too-large errors. The spec claims full coverage without acknowledging this.",
+        "location": "Middleware: 'All three middlewares wrap the whole mux, so every response passes through them.'",
+        "category": "premortem",
+        "external": true,
+        "evidence": "In net/http, the server's conn.serve writes plain '400 Bad Request' and '431 Request Header Fields Too Large' responses directly when request parsing fails, before any Handler runs (see net/http server.go, conn.serve). No middleware can add headers to those. The spec states coverage of every response as a guarantee. A reviewer testing B13 with a malformed request would see it fail.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "http.ServeContent sends its own plain-text error bodies (for example 416 Range Not Satisfiable for a bad Range header), which contradicts the spec's rule that 'No http.Error ... reaches the client' and that every error goes through the site error page.",
+        "location": "Static files: 'served with `http.ServeContent`, which ... handles ranges'; Error-page catalog: 'Must not: be bypassed. No `http.Error` ... reaches the client'",
+        "category": "premortem",
+        "external": true,
+        "evidence": "In net/http fs.go, serveContent calls Error(w, err.Error(), StatusRequestedRangeNotSatisfiable) when parsing the Range header fails, which produces a plain-text body outside the layout. The error catalog lists only 400/403/404/413/500 and says it is never bypassed. The spec's own choice of ServeContent therefore breaks that invariant for GET /static/site.css with Range: bytes=999999-.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "ServeMux sends its own 301 redirects for unclean paths (for example //visit or /events/../visit) and for a missing trailing slash on a subtree (GET /static to /static/). These are mux-generated responses that the design does not account for in its 'every error response stays inside the layout' story.",
+        "location": "Routes table and \u00a7Routes trade-off paragraph; Error-page catalog 'no ... mux default reaches the client'",
+        "category": "premortem",
+        "external": true,
+        "evidence": "Go's ServeMux docs say it redirects requests with unclean paths, and redirects to the slash form for a registered subtree pattern such as `GET /static/`. Security headers still apply because the middleware wraps the mux. However, 'no mux default reaches the client' is not literally true, and GET /static then turns into a 301 followed by a 404 that no test pins.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Link URLs are HTML-escaped once with html.EscapeString before inline parsing, and the spec then says 'The URL is attribute-escaped'. As written, a URL containing \u0026 is double-escaped (\u0026amp;amp;) and the link breaks.",
+        "location": "Markdown subset: 'Inline syntax is processed after HTML-escaping the text' + 'The URL is attribute-escaped.'",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The order the spec states is: escape the whole text, then find [text](url), then attribute-escape the URL. An event link like [tickets](https://example.com/?a=1\u0026b=2) becomes href=\"...a=1\u0026amp;amp;b=2\", which a browser decodes as a literal '\u0026amp;b=2'. The spec does not say whether to unescape before attribute-escaping, and no test covers a URL with \u0026 or quotes.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The link-scheme filter is not specified precisely enough to stop javascript: URLs. Browsers strip tab/newline and leading spaces and treat schemes case-insensitively, so naive checks for the allowed prefixes or for 'relative without a scheme' can let variants through.",
+        "location": "Markdown subset: 'Link URLs are allowed when they are `http:`, `https:`, `mailto:`, start with `/` or `#`, or are relative without a scheme.'",
+        "category": "premortem",
+        "external": true,
+        "evidence": "The WHATWG URL Standard (https://url.spec.whatwg.org/#concept-basic-url-parser) strips leading/trailing C0 controls and spaces and removes ASCII tab and newline anywhere in the input, and scheme parsing lowercases. So '[x]( javascript:alert(1))', 'java\u003cTAB\u003escript:...' and 'JAVASCRIPT:...' can all execute. The spec does not define how 'relative without a scheme' is detected, whether the check is case-insensitive, or whether the URL is trimmed first, and the test lists only a plain `javascript:` case. A second part of this claim is speculative: whether a given implementation falls for these depends on that implementation.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: does Render's allow-list reject ' javascript:', 'JaVaScript:' and 'java\\tscript:' while still accepting 'HTTPS://x'? Cheapest test: add four table cases to the markdown tests. Kill criteria: any of these produces an href attribute."
+      },
+      {
+        "claim": "Front-matter parsing compares lines to the literal '---' and splits on ': ', so CRLF line endings (Windows checkouts with autocrlf) or a UTF-8 BOM make every event a load error. The site then refuses to start.",
+        "location": "Event file format: 'The file starts with a `---` line ...'; 'bad content fails startup'",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The spec does not mention normalizing \\r\\n or stripping a BOM. A '---\\r' line does not equal '---', and 'title: Foo\\r' would leave a stray \\r (TrimSpace removes it, but the delimiter check fails first if it compares exactly). Because load errors fail startup, a single editor setting takes down the whole site.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The 2000-rune limit counts the CRLF line breaks that browsers submit from a textarea as two runes each. A message that looks like 2000 characters or fewer to the user, or that fits a maxlength=2000 textarea, can still be rejected.",
+        "location": "Contact form Validation: 'counted in runes (`utf8.RuneCountInString`)'",
+        "category": "premortem",
+        "external": true,
+        "evidence": "Per the HTML standard, textarea form-submission values normalize line breaks to CRLF, while maxlength counts the API value where a line break counts as one character (https://html.spec.whatwg.org/multipage/form-elements.html#the-textarea-element). The spec counts runes in the submitted value without normalizing newlines, and the boundary tests (9/10/2000/2001) use no newlines.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Data directory and file permissions: messages.jsonl, which holds visitors' names, emails and messages, is created with mode 0644 (world-readable) in a 0755 directory.",
+        "location": "Store: 'os.MkdirAll(dataDir, 0o755)' ... 'mode `0o644`'",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The spec explicitly picks 0o644/0o755 for a file of personal contact data. On any shared host, other local users can read every submission. 0o600/0o700 would cost nothing.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The design says `go run` works from any directory, but the default `-data data` is relative to the current directory. Messages therefore land in whatever directory the binary happens to be started from, and only the repo-root data/ is gitignored.",
+        "location": "Embedded files: 'makes `go run ./cmd/harbor` work from any directory'; cmd/harbor: '-data (default `data`)'; Layout: '`data/` is created at runtime and added to `.gitignore`'",
+        "category": "premortem",
+        "external": false,
+        "evidence": "Starting the binary from cmd/harbor or any subdirectory creates a new untracked data/ there, outside the gitignore entry, and the operator then looks for messages in the wrong file.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "contact.Store's interface is internally inconsistent: NewStore takes a file `path`, while Append is described as calling MkdirAll(dataDir) and Config carries a DataDir. An implementer has to guess how the file name is derived.",
+        "location": "Units and interfaces: 'NewStore(path string) *Store'; Store: 'It does `os.MkdirAll(dataDir, 0o755)`'; 'created by `site.New` from `Config.DataDir`'",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The spec says neither whether path is the directory or data/messages.jsonl, nor who appends 'messages.jsonl'. The test 'a missing directory is created' depends on which one it is.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "recoverPanic clears only Cache-Control and Location before rendering the 500 page. A Set-Cookie (for example the CSRF cookie that GET /contact sets before rendering) or other headers set by the panicking handler leak into the 500 response.",
+        "location": "Middleware \u00a73: 'it deletes any `Cache-Control` and `Location` header the handler may have set'",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The contact GET handler sets the harbor_csrf cookie and then renders. A panic during that render would ship a 500 page that still sets a cookie. The spec enumerates which headers to scrub instead of resetting all handler-set headers except the security ones.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "CSP `default-src 'self'` blocks inline style attributes and \u003cstyle\u003e blocks, but the spec neither forbids inline styles in templates nor tests that pages render styled under the CSP. A template that uses style=\"...\" would silently lose its styling in browsers.",
+        "location": "Templates and rendering; Cross-cutting B13",
+        "category": "premortem",
+        "external": true,
+        "evidence": "Under CSP Level 3, default-src acts as the fallback for style-src, and without 'unsafe-inline' inline styles are blocked (https://www.w3.org/TR/CSP3/#directive-style-src). The tests only assert that the header is present, so a CSP-broken page still passes `go test`.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The server sets only ReadHeaderTimeout. With no ReadTimeout, WriteTimeout or IdleTimeout, a slow-body POST /contact can hold connections and goroutines open indefinitely.",
+        "location": "cmd/harbor: 'runs an `http.Server` with `ReadHeaderTimeout: 5s`'",
+        "category": "premortem",
+        "external": true,
+        "evidence": "The net/http Server docs state that ReadHeaderTimeout covers only reading the headers, and that a zero ReadTimeout or WriteTimeout means no timeout. MaxBytesReader caps the body size, not how fast the body arrives. Deployment is a non-goal, but these are server construction settings inside main, not deployment config.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "'Three newest events' is read as 'latest date, future-dated shown, no date filtering', so the home page keeps listing events that have already happened, or far-future ones. The design treats the meaning of 'newest' as settled, but the requirement does not settle it.",
+        "location": "Event file format: 'Future-dated events are shown; there is no filtering by date.'; Pages: 'Home ... Catalog.Latest(3)'",
+        "category": "premortem",
+        "external": false,
+        "evidence": "B3 says 'the three newest events'. For a bookshop events page, 'newest' could mean most recently announced or the next upcoming ones. Sorting by event date descending puts the furthest-future event first and never ages out past events. Within a month of launch, past events still headline the home page unless content is pruned by hand.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The 500-recovery test only exercises s.wrap around a synthetic panicking handler. Nothing verifies that a panic inside a real route served via Handler() is recovered, so a refactor that bypasses wrap in Handler() would still pass that test.",
+        "location": "Testing: 'Recovery: `s.wrap` around a panicking handler returns 500 ...'",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The spec says Handler() returns the mux wrapped in the chain, but the recovery test never goes through Handler(). The header tests on Handler() do check securityHeaders and accessLog. They do not check that recoverPanic is part of the chain Handler() returns.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Because the static handler serves any path under /static/ with `immutable` and a one-year max-age regardless of the ?v= value, a request with a stale or missing ?v gets the current file marked immutable. Intermediary caches keyed on that URL then pin it.",
+        "location": "Static files: 'A found file gets `Cache-Control: public, max-age=31536000, immutable`'",
+        "category": "premortem",
+        "external": false,
+        "evidence": "Cache busting depends on the URL changing. /static/site.css with no query, which is what anyone links to directly, also gets immutable for a year. After the next CSS change, that unversioned URL stays stale in caches. The spec says 'the layout is the only source of the URL', but it does not enforce or check ?v.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 292,
+  "Instance": "Design#1/DesignRoast#1/RoastCoreScouts[premortem]"
+}

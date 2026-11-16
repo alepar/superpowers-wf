@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The asymmetry is real (site.New checks -content, nothing checks -data), but no refutation check leaves a material gap. (b) Within stated contract: the spec explicitly specifies the store-failure path: 'A write failure is logged and rendered as the 500 page' (Contact persistence), Append returns an error the handler 'logs and renders as 500' (contact package Errors), and the test plan deliberately covers 'a store failure (DataDir is a regular file) returns the 500 page and is logged'. This is a documented outcome, not an omission. (a) The data dir is intentionally lazy: data/ is gitignored and absent on first run, so a startup 'must exist' check would be wrong; the only startup alternative is an MkdirAll/probe, which the spec never promised and no requirement (B10, B15, B17-B19) asks for. The -content check is justified because events are needed to render the site at all ('half-broken site'); contact persistence is one feature, and the spec's comparison of 'silently missing events' does not transfer, since a failing -data is neither silent (logged, visible 500) nor half-serving content. (d) Immaterial to stated requirements: a message cannot be preserved when the persistence layer itself is broken, so 'message lost' is inherent to any write failure, startup check or not (a check only catches static misconfig, not runtime ENOSPC/EROFS). The spec bounds away admin UI, notification, and deployment config (Out of scope), which is what the 'weeks without noticing' scenario would need. At most a one-line hardening suggestion (MkdirAll in site.New), which is a documentation/preference point, not a confirmed gap."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 804,
+  "Instance": "Roast#1/RoastJudges[f000000004]/RoastPanelRefute[refute]"
+}

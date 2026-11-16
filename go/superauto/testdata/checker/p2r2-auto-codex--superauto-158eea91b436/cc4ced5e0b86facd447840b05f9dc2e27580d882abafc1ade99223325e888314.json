@@ -1,0 +1,579 @@
+{
+  "State": "super-design/CoverageReview",
+  "Output": {
+    "requirements": [
+      {
+        "id": "R1",
+        "tasks": [
+          "lf2-648.3",
+          "lf2-648.4",
+          "lf2-648.5",
+          "lf2-648.6",
+          "lf2-648.7",
+          "lf2-648.8",
+          "lf2-648.10",
+          "lf2-648.13",
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R2",
+        "tasks": [
+          "lf2-648.11",
+          "lf2-648.12",
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R3",
+        "tasks": [
+          "lf2-648.10",
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R4",
+        "tasks": [
+          "lf2-648.1",
+          "lf2-648.3"
+        ]
+      },
+      {
+        "id": "R5",
+        "tasks": [
+          "lf2-648.3"
+        ]
+      },
+      {
+        "id": "R6",
+        "tasks": [
+          "lf2-648.3"
+        ]
+      },
+      {
+        "id": "R7",
+        "tasks": [
+          "lf2-648.2",
+          "lf2-648.4"
+        ]
+      },
+      {
+        "id": "R8",
+        "tasks": [
+          "lf2-648.2",
+          "lf2-648.4"
+        ]
+      },
+      {
+        "id": "R9",
+        "tasks": [
+          "lf2-648.5",
+          "lf2-648.8"
+        ]
+      },
+      {
+        "id": "R10",
+        "tasks": [
+          "lf2-648.5"
+        ]
+      },
+      {
+        "id": "R11",
+        "tasks": [
+          "lf2-648.2",
+          "lf2-648.5"
+        ]
+      },
+      {
+        "id": "R12",
+        "tasks": [
+          "lf2-648.6",
+          "lf2-648.8"
+        ]
+      },
+      {
+        "id": "R13",
+        "tasks": [
+          "lf2-648.6"
+        ]
+      },
+      {
+        "id": "R14",
+        "tasks": [
+          "lf2-648.6"
+        ]
+      },
+      {
+        "id": "R15",
+        "tasks": [
+          "lf2-648.6"
+        ]
+      },
+      {
+        "id": "R16",
+        "tasks": [
+          "lf2-648.7",
+          "lf2-648.10",
+          "lf2-648.13"
+        ]
+      },
+      {
+        "id": "R17",
+        "tasks": [
+          "lf2-648.9",
+          "lf2-648.10"
+        ]
+      },
+      {
+        "id": "R18",
+        "tasks": [
+          "lf2-648.10",
+          "lf2-648.11",
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R19",
+        "tasks": [
+          "lf2-648.8",
+          "lf2-648.10",
+          "lf2-648.11",
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R20",
+        "tasks": [
+          "lf2-648.10",
+          "lf2-648.11",
+          "lf2-648.13",
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R21",
+        "tasks": [
+          "lf2-648.10",
+          "lf2-648.11",
+          "lf2-648.13",
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R22",
+        "tasks": [
+          "lf2-648.11",
+          "lf2-648.13",
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R23",
+        "tasks": [
+          "lf2-648.11",
+          "lf2-648.12",
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R24",
+        "tasks": [
+          "lf2-648.11",
+          "lf2-648.12",
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R25",
+        "tasks": [
+          "lf2-648.8",
+          "lf2-648.10",
+          "lf2-648.13"
+        ]
+      },
+      {
+        "id": "R26",
+        "tasks": [
+          "lf2-648.13"
+        ]
+      },
+      {
+        "id": "R27",
+        "tasks": [
+          "lf2-648.1",
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R28",
+        "tasks": [
+          "lf2-648.3",
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R29",
+        "tasks": [
+          "lf2-648.3",
+          "lf2-648.4",
+          "lf2-648.5",
+          "lf2-648.6",
+          "lf2-648.7",
+          "lf2-648.8",
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R30",
+        "tasks": [
+          "lf2-648.11"
+        ]
+      },
+      {
+        "id": "R31",
+        "tasks": [
+          "lf2-648.1",
+          "lf2-648.2",
+          "lf2-648.3",
+          "lf2-648.4",
+          "lf2-648.5",
+          "lf2-648.6",
+          "lf2-648.7",
+          "lf2-648.8"
+        ]
+      },
+      {
+        "id": "R32",
+        "tasks": [
+          "lf2-648.1"
+        ]
+      },
+      {
+        "id": "R33",
+        "tasks": [
+          "lf2-648.1",
+          "lf2-648.8",
+          "lf2-648.9",
+          "lf2-648.10",
+          "lf2-648.11",
+          "lf2-648.13"
+        ]
+      },
+      {
+        "id": "R34",
+        "tasks": [
+          "lf2-648.1",
+          "lf2-648.8"
+        ]
+      },
+      {
+        "id": "R35",
+        "tasks": [
+          "lf2-648.10"
+        ]
+      },
+      {
+        "id": "R36",
+        "tasks": [
+          "lf2-648.10"
+        ]
+      },
+      {
+        "id": "R37",
+        "tasks": [
+          "lf2-648.9",
+          "lf2-648.10",
+          "lf2-648.11"
+        ]
+      },
+      {
+        "id": "R38",
+        "tasks": [
+          "lf2-648.1",
+          "lf2-648.2",
+          "lf2-648.6",
+          "lf2-648.8",
+          "lf2-648.12"
+        ]
+      },
+      {
+        "id": "R39",
+        "tasks": [
+          "lf2-648.1",
+          "lf2-648.2",
+          "lf2-648.5",
+          "lf2-648.6"
+        ]
+      },
+      {
+        "id": "R40",
+        "tasks": [
+          "lf2-648.8",
+          "lf2-648.10",
+          "lf2-648.11"
+        ]
+      },
+      {
+        "id": "R41",
+        "tasks": [
+          "lf2-648.1",
+          "lf2-648.8",
+          "lf2-648.10"
+        ]
+      },
+      {
+        "id": "R42",
+        "tasks": [
+          "lf2-648.3"
+        ]
+      },
+      {
+        "id": "R43",
+        "tasks": [
+          "lf2-648.3"
+        ]
+      },
+      {
+        "id": "R44",
+        "tasks": [
+          "lf2-648.2"
+        ]
+      },
+      {
+        "id": "R45",
+        "tasks": [
+          "lf2-648.2",
+          "lf2-648.4",
+          "lf2-648.5",
+          "lf2-648.6"
+        ]
+      },
+      {
+        "id": "R46",
+        "tasks": [
+          "lf2-648.4"
+        ]
+      },
+      {
+        "id": "R47",
+        "tasks": [
+          "lf2-648.5"
+        ]
+      },
+      {
+        "id": "R48",
+        "tasks": [
+          "lf2-648.5"
+        ]
+      },
+      {
+        "id": "R49",
+        "tasks": [
+          "lf2-648.6"
+        ]
+      },
+      {
+        "id": "R50",
+        "tasks": [
+          "lf2-648.7"
+        ]
+      },
+      {
+        "id": "R51",
+        "tasks": [
+          "lf2-648.4",
+          "lf2-648.5",
+          "lf2-648.6",
+          "lf2-648.8"
+        ]
+      },
+      {
+        "id": "R52",
+        "tasks": [
+          "lf2-648.2",
+          "lf2-648.3",
+          "lf2-648.4",
+          "lf2-648.5",
+          "lf2-648.6",
+          "lf2-648.7",
+          "lf2-648.8",
+          "lf2-648.11",
+          "lf2-648.12"
+        ]
+      },
+      {
+        "id": "R53",
+        "tasks": [
+          "lf2-648.2",
+          "lf2-648.11",
+          "lf2-648.12"
+        ]
+      },
+      {
+        "id": "R54",
+        "tasks": [
+          "lf2-648.11",
+          "lf2-648.12"
+        ]
+      },
+      {
+        "id": "R55",
+        "tasks": [
+          "lf2-648.11",
+          "lf2-648.13"
+        ]
+      },
+      {
+        "id": "R56",
+        "tasks": [
+          "lf2-648.13"
+        ]
+      },
+      {
+        "id": "R57",
+        "tasks": [
+          "lf2-648.13"
+        ]
+      },
+      {
+        "id": "R58",
+        "tasks": [
+          "lf2-648.13"
+        ]
+      },
+      {
+        "id": "R59",
+        "tasks": [
+          "lf2-648.13"
+        ]
+      },
+      {
+        "id": "R60",
+        "tasks": [
+          "lf2-648.11"
+        ]
+      },
+      {
+        "id": "R61",
+        "tasks": [
+          "lf2-648.10",
+          "lf2-648.11",
+          "lf2-648.13"
+        ]
+      },
+      {
+        "id": "R62",
+        "tasks": [
+          "lf2-648.10",
+          "lf2-648.11",
+          "lf2-648.13"
+        ]
+      },
+      {
+        "id": "R63",
+        "tasks": [
+          "lf2-648.11"
+        ]
+      },
+      {
+        "id": "R64",
+        "tasks": [
+          "lf2-648.13"
+        ]
+      },
+      {
+        "id": "R65",
+        "tasks": [
+          "lf2-648.3",
+          "lf2-648.4",
+          "lf2-648.5",
+          "lf2-648.6",
+          "lf2-648.7",
+          "lf2-648.8",
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R66",
+        "tasks": [
+          "lf2-648.10"
+        ]
+      },
+      {
+        "id": "R67",
+        "tasks": [
+          "lf2-648.8",
+          "lf2-648.10",
+          "lf2-648.12",
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R68",
+        "tasks": [
+          "lf2-648.11",
+          "lf2-648.13"
+        ]
+      },
+      {
+        "id": "R69",
+        "tasks": [
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R70",
+        "tasks": [
+          "lf2-648.12",
+          "lf2-648.14"
+        ]
+      },
+      {
+        "id": "R71",
+        "tasks": [
+          "lf2-648.13"
+        ]
+      },
+      {
+        "id": "R72",
+        "tasks": []
+      }
+    ],
+    "findings": [
+      {
+        "type": "GAP",
+        "requirement": "R18",
+        "baselineRow": "B8",
+        "label": "Finite presentation delays can overrun completion",
+        "evidence": "B8 promises that a slow terminal drops frames and the film ends on schedule. R18 explicitly preserves the duration tolerance under finite slow presentation. lf2-648.11 requires synchronous presentation, while lf2-648.10 checks skipped frames and no submission after the end deadline. Those conditions still permit a presentation started before 300 seconds to block finitely until after 305 seconds; preventing subsequent submission does not bound the in-flight operation or restoration. The same synchronous wait can defer q/Ctrl-C handling. lf2-648.13 documents permanent stalls only, which does not cover this finite-delay counterexample.",
+        "proposedFix": "Under lf2-648 add a terminal-output deadline feasibility leaf before Playback/Session integration. Require an explicit production mechanism for bounded or cancellable presentation and restoration, with a test that a presentation begun before the final deadline would otherwise complete beyond the five-second tolerance, plus interruption during that operation. If the selected transport cannot provide that guarantee, obtain an explicit human scope change rather than treating finite-delay acceptance as satisfied."
+      },
+      {
+        "type": "GAP",
+        "requirement": "R41",
+        "label": "Below-minimum enlargement request lacks an owner",
+        "evidence": "R41 requires a centered clipped enlargement request below 80x24 while elapsed playback continues. lf2-648.1 tests tiny/empty Layout, lf2-648.8 tests resize sequences and stale-cell clearing, and lf2-648.10 tests shrinking below minimum without resetting the epoch. Every listed acceptance can pass while rendering clipped scene art or an empty frame below 80x24; no listed task requires producing the enlargement request.",
+        "proposedFix": "Add explicit ownership and acceptance to lf2-648.8 under lf2-648 for the below-minimum Render branch and centered clipped enlargement text; add tests for nonempty tiny sizes, empty sizes, and return to the current scene after enlargement through lf2-648.10."
+      },
+      {
+        "type": "GAP",
+        "requirement": "R63",
+        "label": "Termination and hangup restoration are not required",
+        "evidence": "R63 requires platform-appropriate interrupt, termination and hangup handling. lf2-648.11 lists raw Ctrl-C and process-interrupt events and platform signal unsubscription, while lf2-648.10 and lf2-648.13 require interruption outcomes. None requires subscribing to termination/hangup where available or proving those signals enter cleanup; an implementation handling only interrupt satisfies these task lines.",
+        "proposedFix": "Extend lf2-648.11 under lf2-648 to own the supported per-platform termination/hangup subscriptions and normalization, and require lifecycle tests demonstrating they reach restoration and are unsubscribed on exit."
+      },
+      {
+        "type": "GAP",
+        "requirement": "R72",
+        "label": "Implementation deviation notes have no deliverable",
+        "evidence": "R72 requires dated post-implementation notes in the spec for any implementation divergence. No owns line assigns updates to the design spec. lf2-648.14 writes docs/verification/lanternfall.md and records validation limits, which can succeed without recording deviations in the spec.",
+        "proposedFix": "Extend the lf2-648.14 integration sweep under lf2-648 to reconcile the implementation with the design and own dated post-implementation notes in the spec when deviations exist, explicitly recording no deviations when none are found."
+      }
+    ],
+    "needsSpec": [],
+    "notes": "Independent root-goal decomposition: executable original five-minute film; complete story progression; elapsed-time playback and seeking; resize and monochrome preservation; automatic/interrupted terminal restoration; cross-platform Go delivery. The canonical list contains all of these outcomes. Each baseline row B1-B13 was checked against task acceptances. All leaves serve those outcomes or their specified verification; no unowned named exchange was identified. Task mappings indicate the intended owner even where a finding identifies incomplete acceptance. No external files or tracker queries were used."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 150,
+  "Instance": "Design#1"
+}

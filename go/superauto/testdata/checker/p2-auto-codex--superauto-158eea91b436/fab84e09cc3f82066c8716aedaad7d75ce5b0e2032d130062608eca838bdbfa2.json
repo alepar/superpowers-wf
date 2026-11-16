@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Read the full spec and searched signal, SIGTERM, SIGHUP, termination, hangup, interrupt, exit, outcome, and stop-path equivalents. Line 182 explicitly subscribes to termination/hangup signals but maps exit statuses only for normal completion/q (0), Ctrl-C/SIGINT (130), and failures (1). Lines 234\u2013239 define a generic interrupt outcome without mapping termination/hangup into it or specifying its exit status; line 255 again distinguishes only Ctrl-C/SIGINT. The shared stop path and lifecycle cleanup establish restoration, but do not resolve the observable status for these handled signals. This is a small contract omission within an explicitly chosen feature, rather than a threat to the core film or cleanup requirements."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 728,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000009]/RoastPanelSeats[ground]"
+}

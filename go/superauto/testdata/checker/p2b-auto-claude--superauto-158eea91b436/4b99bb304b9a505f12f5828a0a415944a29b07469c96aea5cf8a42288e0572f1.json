@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Factual premise holds: Cell is {Ch; FG,BG RGB; Bold} with no reverse attribute, and mono writes default style (spec lines 172-174, 435), so the 0.25 s inverse-background flash (line 361) and the amber tint/brighten (lines 394-396) vanish in mono. But the demonstration does not reach a stated requirement. B12 (line 66) requires only 'degrading to monochrome'. The spec states the mono tradeoff outright: mono 'ignores colors' and fades are 'expressed by glyphs thinning out' (172-174); the challenge statement (96) is that the path 'loses color but not meaning'. The near-miss beat is carried by glyphs: a line of '=' crosses one row above the Kettle and the Kettle jinks down (359-362), all intact in mono. The lamp changes from 'o' to 'O' (385, 393), the beam keeps its '/', '-', '\\' glyphs by angle (395-396), and the caption is text. The flash is a decorative accent on an already-legible event, not the only carrier of meaning, so the claim that mono loses 'meaning' is not shown. The only real wrinkle is a minor spec inconsistency: lines 435 says 'bold are drawn' while 542/621 say default style, which is unrelated to the flash. No requirement contradicted; at most a nit."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6573,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000015]/RoastPanelSeats[reproduce]"
+}

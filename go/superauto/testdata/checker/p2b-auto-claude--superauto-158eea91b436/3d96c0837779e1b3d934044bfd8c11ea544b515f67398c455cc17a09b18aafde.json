@@ -1,0 +1,84 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "feasibility",
+    "findings": [
+      {
+        "claim": "The design treats tcell Init failure as the authoritative not-a-terminal signal for stdin from /dev/null, but tcell on Unix opens /dev/tty rather than stdin/stdout, so under any controlling terminal (including the pty integration sweep) `lanternfall \u003c /dev/null` passes the Stat fast path, tcell Init succeeds, and the film plays instead of printing the not-a-terminal line.",
+        "location": "Lifecycle, input and exit, step 1 (\"/dev/null and Windows NUL are character devices and pass it, so the authoritative not-a-terminal signal is step 3's tcell failure\"); Testing, Terminal lifecycle (\"stdin from /dev/null print the ... not-a-terminal line and exit 0\"); Testing, CLI (\"not-a-terminal path ... with stdin from /dev/null\")",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "tcell v2.13.10 (the version in go.mod) tty_unix.go:173-175: `// NewDevTty opens a /dev/tty based Tty. func NewDevTty() (Tty, error) { return NewDevTtyFromDev(\"/dev/tty\") }`, and tscreen_unix initialize uses NewDevTty when no tty is passed. /dev/tty is the process's controlling terminal, independent of fd 0. So with stdin=/dev/null inside `script` or an interactive shell, Stat reports ModeCharDevice (the spec itself concedes this), tcell opens /dev/tty successfully, and playback starts. The spec's stated expectation for this case cannot hold; only an isatty-style check (e.g. ioctl TCGETS, which the spec rules out by forbidding direct x/term import) or an explicit /dev/null device comparison would detect it.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: does `script -qc 'lanternfall \u003c /dev/null' /dev/null` print the not-a-terminal line or start playing? Cheapest test: run it in a pty with a 3 s timeout and grep output for `\\x1b[?1049h`. Kill criteria: if the alternate-screen sequence appears, the not-a-terminal design for /dev/null stdin is infeasible as specified."
+      },
+      {
+        "claim": "The spec's claim that on Windows tcell uses its console backend and does not read TERM is wrong for tcell v2.13.10: NewScreen tries the terminfo screen first, which on Windows defaults to `xterm-truecolor` over a VT-mode CONIN$/CONOUT$ tty, so Windows output is ANSI/VT escape sequences and Colors() always reports truecolor.",
+        "location": "Color and monochrome (\"Empty TERM is passed to tcell as is. On Windows tcell uses its console backend, which does not read TERM, and plays in color.\"); Main challenges (\"resize events (which Windows delivers as console input rather than SIGWINCH)\"); Risks (\"the design relies on tcell's documented Windows support\")",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "tcell v2.13.10 screen.go:312-320: `func NewScreen() ... if s, e := NewTerminfoScreen(); s != nil { return s, nil } else if s, _ := NewConsoleScreen(); ...`. tscreen_win.go: `func init() { defaultTerm = \"xterm-truecolor\" }` and initialize() calls NewDevTty, which opens CONIN$/CONOUT$ and Start() sets modeVtInput|modeVtOutput, ignoring SetConsoleMode errors. tscreen.go:914-922: Colors() returns 1\u003c\u003c24 when truecolor. tscreen.go also reads TERM on Windows (`runtime.GOOS == \"windows\" \u0026\u0026 os.Getenv(\"TERM\") == \"\"` selects win32-input-mode). Consequences the spec does not account for: mono on Windows is reachable only via NO_COLOR, behavior depends on the console host's VT support, and the console backend the spec reasons about is only a fallback.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "tcell Init fails with ErrNoCharset in any locale whose charset is neither UTF-8 nor US-ASCII (e.g. LANG=en_US.ISO-8859-1, ja_JP.eucJP) unless the application registers encodings or sets an encoding fallback, so an all-ASCII film refuses to play there via the \"cannot play here\" exit; the spec does not address this.",
+        "location": "absent (Color and monochrome lists the \"cannot play here\" cases as TERM=dumb, NewScreen failure and Init failure; Key decisions: \"All art is ASCII\")",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "tcell v2.13.10 charset_unix.go getCharset(): returns the text after '.' in LC_ALL/LC_CTYPE/LANG. encoding.go init() registers only utf-8, utf8, us-ascii, ascii, iso646; GetEncoding returns nil unless encodingFallback is set. tscreen.go Init(): `if enc := GetEncoding(t.charset); enc != nil {...} else { return ErrNoCharset }`. The spec claims cross-platform playback (B1) with pure-ASCII art, which would render fine in any ASCII-superset charset, yet nothing in the design calls tcell.SetEncodingFallback(EncodingFallbackASCII) or imports tcell/v2/encoding.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The far-cutoff derivation is off by one source line: line N-1 occupies plane interval [N-1, N), so requiring it to \"pass the cutoff at local 42 s\" needs dFar = 42v - N, not 42v - (N-1); with the formula as written, the last line still sits exactly at the cutoff at 42 s and the asserted property \"the last source line is on no row from local 42 s onward\" holds only where row quantization happens to leave no row with d in (dFar-1, dFar].",
+        "location": "The opening crawl, \"Far cutoff, derived\" (\"The last line (index N-1) must pass the cutoff at local 42 s, so the cutoff plane distance is dFar = 42*v - (N-1)\") and the test property \"the last source line is on no row from local 42 s onward\"",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "L(y,t) = floor(s(t) - d(y)), so line N-1 is shown on row y while s - d(y) is in [N-1, N). At t=42, s - dFar = N-1 exactly, so a row with d(y) in (s-N, dFar] = (dFar-1, dFar] and z \u003c= zFar still shows line N-1. Worked check: at 80x24 (R=19, v=19/12, dFar=51.5) the nearest rows have d=41.2 (y=10) and z=3.8\u003ezFar (y=9), and at 120x40 (dFar~93.5) the nearest is d~89.1 (y=16), so the two tested sizes pass by grid luck; other heights are not covered by the derivation's guarantee.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The float64-conversion rule is not sufficient to make goldens bit-identical across architectures: it only prevents FMA fusion, while the scenes depend on math library functions (sin/cos for the weave and beam, sqrt/hypot/atan2 for disc and beam geometry, any easing) whose Go implementations differ per architecture (assembly on amd64 vs pure Go on arm64 for Hypot, Exp, Log) and are not guaranteed correctly rounded.",
+        "location": "The opening crawl and its perspective math (\"an explicit conversion forces rounding, so goldens cannot differ by a cell across architectures. The same rule applies to the starfield projection, the value-noise thresholds and the Pell disc and beam geometry.\")",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "Go 1.26 GOROOT/src/math contains hypot_amd64.s, exp_amd64.s, log_amd64.s with no arm64 counterparts for hypot/log (exp_arm64.s exists separately), so those functions run different code per GOARCH and can differ in the last ulp. A result that lands within an ulp of a floor/round/threshold boundary then flips a cell. The spec asserts cross-architecture golden stability as a consequence of the conversion rule alone. Separately, the rule as worded (wrap a product \"whose result feeds a floor\") is ambiguous for products that feed an add/sub before the floor, e.g. floor(v*local - (z-1)*R); FMA fusion happens at the add, so each product operand of an add/sub must be wrapped, not only the final value.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The starfield's closed form `z = 1 - frac((1 - z0) + speed*\u03c4)` assumes constant speed, but the scene also requires \"a slow speed-up into the cut\"; a time-varying speed is only seek-safe and continuous if the closed form uses the integral of speed over \u03c4, which the spec does not define.",
+        "location": "Starfield and flyby, Stars (\"z = 1 - frac((1 - z0) + speed*\u03c4)\") and Ships (\"The remaining time is stars alone with a slow speed-up into the cut.\")",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "If speed becomes speed(\u03c4) and is substituted directly as speed(\u03c4)*\u03c4, the effective velocity is speed(\u03c4) + \u03c4*speed'(\u03c4), which at \u03c4\u224840-60 s with a ramp overshoots the intended speed and, for any non-monotone or stepped ramp, makes stars jump or reverse between frames. A stateless, seekable speed-up requires position = frac((1-z0) + S(\u03c4)) with S the antiderivative of speed, which the spec leaves unstated while claiming everything is closed-form.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec does not say where Pell's tower and lamp sit at 80x24, where the disc already fills rows 2..22 of 24, so a tower on the upper rim has at most two rows above the disc and the lamp, sparks around it and the docking Kettle (about 3 rows) may be clipped off the top of the screen.",
+        "location": "Lanternfall, Pell (\"r = min(h/2 - 2, w/8) ... 21 rows by 41 columns at 80x24 ... A tower sprite stands on its rim with a dark lamp\") and Timeline (docking, sparks around the lamp, lamp lights)",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "At 80x24, cy = 12 and r = min(10, 10) = 10, so the disc spans rows 2..22. The tower's rim position is only said to use the corrected space; no row budget is given for tower height, sparks or the docked Kettle sprite. Clipping is silent (Canvas section), so a mis-placed tower fails visually, not loudly, and the lamp relight (the scene's key beat) could be partially or wholly off-screen at the minimum size.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec assumes tcell's RGB downsampling preserves the film's brightness fades, but on 8/16-color terminals scaled-down amber and yellow-white map to black or a single dim palette entry, so the title fade, crawl depth fade and beam tint collapse to steps or vanish, and the color/mono split has no middle ground for this.",
+        "location": "Color and monochrome (\"color otherwise. tcell downsamples our RGB to whatever the terminfo supports.\"); crawl Fade (\"Color is a yellow-white scaled by b\"); Title card (\"ramps from black to warm amber\")",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "Speculative in degree but structurally certain: with an 8- or 16-entry palette, nearest-color fitting of RGB values scaled by b in (0,1) can only land on a handful of entries, and low-b values nearest black render invisible. The spec claims mono stays meaningful because fades are glyph-based there, but the 8/16-color color path uses color-only fades (crawl brightness, title ramp), so on those terminals far crawl rows may disappear earlier than zFar and the title may pop rather than fade.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "On Windows, shells such as Git Bash/mintty present stdin/stdout as pipes, so the spec's Stat-based fast path exits with \"not a terminal, nothing to play\" there, leaving a common Windows terminal unsupported despite B1's cross-platform requirement; the spec does not acknowledge this.",
+        "location": "Lifecycle, input and exit, step 1 (\"If stdout or stdin is not a terminal (standard library check: os.File.Stat() lacks os.ModeCharDevice ...)\"); Risks (\"Windows is not exercised in CI here\")",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "mintty (Git Bash, MSYS2, Cygwin) connects console programs through named pipes rather than a Windows console unless winpty or ConPTY passthrough is used; Go's os.File.Stat on a pipe handle reports ModeNamedPipe, not ModeCharDevice. The spec's only Windows statement is reliance on tcell's support, and the fast path short-circuits before tcell is tried.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 3434,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastCoreScouts[feasibility]"
+}

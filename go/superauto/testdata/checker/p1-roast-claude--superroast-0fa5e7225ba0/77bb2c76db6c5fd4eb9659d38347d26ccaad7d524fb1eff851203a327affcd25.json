@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Spec Middleware 1 (line ~337-339) logs r.URL.Path verbatim as '\u003cMETHOD\u003e \u003cpath\u003e \u003cstatus\u003e \u003cduration\u003e' with no quoting/escaping; no other mechanism in the spec (grep for escape/%q/control found only HTML escaping in markdown/templates) covers the log. Go docs (https://pkg.go.dev/net/url#URL): 'Note that the Path field is stored in decoded form: /%47%6f%2f becomes /Go/.' So GET /a%0Aforged%20200 yields a Path containing a newline; log.Logger writes it unchanged, splitting one request into two lines and allowing forged entries. This breaks B14 'one access-log line per request' and is not an accepted tradeoff; the spec's test (one line per request) would not catch it. Catch-all route accepts any path so it is reachable. Low-cost fix: log %q or r.URL.EscapedPath(). Not Blocking: a small site, stderr log, no data loss."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 711,
+  "Instance": "Roast#1/RoastJudges[f10]/RoastPanelSeats[refute]"
+}

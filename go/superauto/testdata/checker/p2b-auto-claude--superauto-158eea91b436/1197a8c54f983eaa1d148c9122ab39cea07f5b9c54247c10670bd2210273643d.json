@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The textual gap is real: the Lanternfall section (spec lines ~370-400) mentions 'the stars behind it brighten' but defines no star layer, no density, and no draw order; stars are specified only under 'Starfield and flyby' (lines 332-338). But the demonstration does not reach a stated requirement. B7 only requires Pell in frame, beam dark then relit and sweeping, Kettle docking, hunters turning away; B5 stars apply to 0:50-1:50 only. Nothing promises a star field in the Lanternfall scene, so omitting or reusing the existing seeded star table violates nothing. Determinism (B9/B13/B14 and the closed-form-of-time rule, lines 104-107, 576-578) holds for any pure choice; goldens are generated from the implementation, so any choice passes. Layering is implied by the spec's own wording ('stars behind it', 'Ships ... drawn on top of the stars', and the Murk caption rule that nothing above is erased). The remaining risk, a beam painted over the hunters hiding the turn-away, requires a perverse literal reading and is a normal implementer judgment call, not a contract break. At most a Nit-level clarification (one sentence: reuse the star table, beam glyph tint drawn after stars, before sprites)."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4630,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000035]/RoastPanelSeats[reproduce]"
+}

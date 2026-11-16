@@ -1,0 +1,16 @@
+{
+  "State": "super-design/Step1",
+  "Output": {
+    "decision": "local",
+    "triggers": [
+      "defect-type"
+    ],
+    "summary": "local \u2014 independent presentation-progress and shared-descriptor omissions fit the existing Player/Session contracts; no architectural replacement is needed.",
+    "pattern": "The ledger reports no mechanical triggers and all nine round-1 findings resolved. r2 [Blocking] docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:110; Film clock lines 108\u2013116; requirements B2/B9 lines 53/60; Presenter errors line 277 arises from restarting full redraws under a deadline shorter than their completion time; r2 [Blocking] docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md:114; Monochrome and terminal modes line 192 arises from treating output descriptor flags as independent of input. Both followed the cancellation change, but they require different rules and do not share one fix.",
+    "clusters": [],
+    "notes": "Correct the presentation policy across startup, ordinary playback, resize and canceled-frame recovery, not just the first-frame example. The initial presentation should have the separate startup deadline rather than repeated 250 ms cancellation; active playback must preserve film-end/stop cancellation while allowing useful progress on full redraws that consistently exceed 250 ms. Add the 300 ms adapter case both at startup and after cache invalidation, asserting actual successful frames and unchanged elapsed-time scheduling. Separately, Session must own coordinated Unix descriptor semantics: shared stdin/stdout open-file descriptions must not turn idle input EAGAIN/EWOULDBLOCK into cancellation or failure; readiness retries must remain shutdown-aware and saved flags must be restored. Add the quiet shared-PTY case plus subsequent q/Ctrl-C and restoration checks. Carry these rules into seam lf3-eh7.1, scheduler lf3-eh7.8, presenter lf3-eh7.9, session lf3-eh7.10, cancellation work lf3-eh7.18 and integration acceptance as applicable. These are bounded corrections within current ownership, with no change to the root goal or non-goals. Read-only review performed; no artifact edits, task mutations or tests. The large combined artifact read was truncated; relevant spec sections, task descriptions and the prior step-back record were subsequently read with targeted commands. The workflow prompt was complete and required no journal recovery."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1066,
+  "Instance": "Design#1"
+}

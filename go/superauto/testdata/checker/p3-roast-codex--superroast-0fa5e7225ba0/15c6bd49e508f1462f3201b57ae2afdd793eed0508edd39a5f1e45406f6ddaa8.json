@@ -1,0 +1,59 @@
+{
+  "State": "super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "premortem",
+    "findings": [
+      {
+        "claim": "Buffering template execution does not satisfy B15 for a handler that panics after committing its response.",
+        "location": "Panic recovery; Rendering and buffering; statusRecorder; requirement B15",
+        "category": "premortem",
+        "external": false,
+        "evidence": "B15 requires a panic in any handler to yield the site 500 page. Recovery instead says that if bytes were already written it only logs, assuming this cannot happen because handlers buffer. The renderer eventually writes the status and copies its buffer, static serving writes directly, and statusRecorder explicitly must not buffer bodies. A handler that calls render or writes a status/body and then panics therefore cannot produce the promised 500; the planned test covers a panicking route but does not require the write-then-panic case.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Re-panicking http.ErrAbortHandler bypasses the specified access-log write and leaves that request without its required access-log line.",
+        "location": "Access log middleware; Panic recovery; requirement B14",
+        "category": "premortem",
+        "external": false,
+        "evidence": "Access logging runs the chain and then writes one line. Recovery explicitly re-panics http.ErrAbortHandler. That panic unwinds past the post-chain log statement, and no deferred access-log write is specified. Thus this explicitly supported exception path violates the one-access-line-per-request requirement even independently of the decision to preserve abort semantics.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "OPTIONS * requests bypass the configured application handler, so the claimed every-response security headers and every-request access logging do not hold.",
+        "location": "Configuration and startup; Security headers middleware; Access log middleware; Testing",
+        "category": "premortem",
+        "external": true,
+        "evidence": "Startup specifies http.Server{ReadHeaderTimeout: 10s} serving srv.Handler(), with no DisableGeneralOptionsHandler setting. Go documents that its default server answers OPTIONS * itself; the handler receives those requests only when DisableGeneralOptionsHandler is true (https://pkg.go.dev/net/http#Server). Consequently the application middleware does not run. Tests invoke the handler through httptest and cannot establish this server-level guarantee.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "A stalled contact request can hold its connection and parsing goroutine indefinitely because the design sets no request-body deadline.",
+        "location": "Configuration and startup; Contact form validation",
+        "category": "premortem",
+        "external": true,
+        "evidence": "Startup sets only ReadHeaderTimeout: 10s, while POST /contact calls ParseForm before checking CSRF. Go documents that ReadHeaderTimeout stops governing reads after headers and zero ReadTimeout imposes no whole-request timeout (https://pkg.go.dev/net/http#Server). A client can send valid headers and an unfinished body below 64 KiB; the size cap is never reached and parsing waits without a deadline.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "ParseForm alone does not implement the specified 400 rejection for an unsupported contact Content-Type.",
+        "location": "Contact form validation; contact package Errors",
+        "category": "premortem",
+        "external": true,
+        "evidence": "The spec relies on r.ParseForm() returning an error for a bad Content-Type. Go documents that non-form media types cause the body to be skipped and PostForm to be empty (https://pkg.go.dev/net/http#Request.ParseForm). A POST with Content-Type: application/json can therefore reach CSRF handling instead of the promised 400. The design needs an explicit accepted-media-type check if this response contract is intended.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "Validation-error rendering discards surrounding whitespace from submitted fields despite B9 requiring the user input to be preserved.",
+        "location": "Contact form validation; contact package; requirement B9",
+        "category": "premortem",
+        "external": false,
+        "evidence": "B9 says errors re-render with the user input preserved. Validate trims all three fields and returns only the trimmed Form, and the error path explicitly renders those trimmed input values. For example, a message with intentional leading indentation or trailing blank lines is changed when an unrelated email error forces redisplay. No original-value view model is retained; validation normalization and redisplay need distinct values to meet B9.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 79,
+  "Instance": "Roast#1/RoastCoreScouts[premortem]"
+}

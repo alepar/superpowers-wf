@@ -1,0 +1,12 @@
+{
+  "State": "super-code/task/Implement",
+  "Output": {
+    "status": "implemented",
+    "head": "76610373be1d90639190d74751b66f36cc70d7e2",
+    "completionKind": "implementation",
+    "testPathspecs": "./lanternfall/"
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 3971,
+  "Instance": "Code#1/Round[h3c-ju3.1]"
+}

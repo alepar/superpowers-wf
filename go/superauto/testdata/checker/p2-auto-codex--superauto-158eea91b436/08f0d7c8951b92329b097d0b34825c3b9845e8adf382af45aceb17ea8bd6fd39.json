@@ -1,0 +1,12 @@
+{
+  "State": "super-design/RootBrainstorm",
+  "Output": {
+    "spec": {
+      "path": "/var/home/alepar/AleCode/super-workflow-e2e/runs/p2-auto-codex/.worktrees/super-auto/idea-lanternfall-a-five-minute-space/docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md",
+      "goal": "Build lanternfall, an original five-minute animated space-opera film that plays in a terminal on Linux, macOS, and Windows, adapts to terminal size, and exits with the terminal restored. Playback, seeking, and scene rendering use elapsed monotonic time rather than accumulated frame counts."
+    }
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 46,
+  "Instance": "Design#1"
+}

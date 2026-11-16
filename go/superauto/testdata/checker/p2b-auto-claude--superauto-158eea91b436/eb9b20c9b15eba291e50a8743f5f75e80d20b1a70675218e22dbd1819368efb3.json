@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Demonstration breaks at the final step: no stated requirement is contradicted. Nearest-palette downsampling on 8/16-color terminals is plausible (spec itself says tcell downsamples, line 433; Considered line 452), but the only color-related requirement is B12 (idea: 'Works without color (NO_COLOR or a dumb terminal) by degrading to monochrome'), which the spec meets via the mono path (Colors()\u003c8 or NO_COLOR). The idea's crawl requirement is 'lines narrow and fade as they go'; the spec's crawl keeps narrowing and a far cutoff (zFar) independent of color, and states the glyph-legible ASCII art stays meaningful. Nothing in the idea or spec promises smooth brightness fades on 8/16-color terminals; the spec explicitly scopes color to 'whatever the terminfo supports' and tests colors as RGB values. Degraded fade quality on low-color terminals is an aesthetic limitation, not a failure of any stated requirement; the finding itself concedes the visual result is unverified. Not fetched externally because the finding is rejected on materiality against the spec, not on the library fact."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4294,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000019]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Demonstration does not reach a stated requirement. The spec (Event file format, line ~215) says malformed content is a load error that names the file, and 'When events are loaded' explicitly chooses startup failure over request-time 500s, so failing loud on a bad file is the accepted tradeoff. Content is embedded (author-controlled, fictional site), and the events test list plus go test ./... load the real embedded files, so a CRLF/BOM file fails go test before it can ship; the spec's requirement that go test passes is thereby preserved, not contradicted. CRLF in values is already covered by 'surrounding whitespace trimmed'; only the delimiter comparison is unspecified, which is an implementation detail (TrimSpace/TrimRight on the line) not a contract gap. Listing CRLF/BOM test cases would be a nice-to-have at most; no stated requirement (B1-B4, pages, tests passing) is violated."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1080,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f10]/RoastPanelSeats[reproduce]"
+}

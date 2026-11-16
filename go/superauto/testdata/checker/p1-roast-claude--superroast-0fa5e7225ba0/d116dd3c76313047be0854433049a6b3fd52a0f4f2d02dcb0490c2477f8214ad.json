@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Internal premises hold: the spec (Markdown subset, lines 232-234) says links are allowed if http:, https:, mailto:, start with / or #, or 'relative without a scheme', and never defines scheme detection (no case folding, control-char/tab/newline stripping, or normalization; searched for scheme/lower/trim/normaliz/CSP). Line 106 states the requirement 'must not let a javascript: link through', and the Testing section (lines 372-374) lists only a plain javascript: link. Render returns template.HTML, so html/template adds no URL sanitization. External premise grounded: fetched https://url.spec.whatwg.org/#concept-basic-url-parser, which states 'Remove any leading and trailing C0 control or space from input.' and 'Remove all ASCII tab or newline from input.' So a browser reads java\u003cTAB\u003escript:alert(1) as javascript:, while a naive scheme detector would class it as scheme-less. Impact is bounded: event content is repo-authored (trusted authors), and the spec's CSP default-src 'self' (no unsafe-inline) blocks javascript: navigation in compliant browsers. So the defect is a real, cheap-to-close spec gap against its own stated guarantee (define detection as: strip C0/space/tab/newline, lowercase, then allow-list; add test variants), but low severity. The backslash-prefix remark is speculative and not relied on."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 698,
+  "Instance": "Roast#1/RoastJudges[f1]/RoastPanelSeats[ground]"
+}

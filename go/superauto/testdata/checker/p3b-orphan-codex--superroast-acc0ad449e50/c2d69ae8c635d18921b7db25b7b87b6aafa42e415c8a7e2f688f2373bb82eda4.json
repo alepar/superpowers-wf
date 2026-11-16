@@ -1,0 +1,33 @@
+{
+  "State": "super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "findings": [
+      {
+        "claim": "The spec mandates bypassing per-cell bounds checks without evidence that their cost warrants an additional access path.",
+        "location": "Follow-on work \u2014 Bounds checking vs performance; Digest",
+        "category": "yagni",
+        "external": false,
+        "evidence": "The performance paragraph says bounds-check overhead at 120\u00d740 \"may matter\" and then prescribes that \"the crawl renderer validates its loop bounds once, then writes a tight zero-check loop.\" No measurement or performance budget establishes the need. Meanwhile the Digest requires callers to use \"set, get, fill, clear, resize and nothing else,\" and set is explicitly bounds-checked. Meeting the optimization prescription therefore requires changing or bypassing the stated API before a bottleneck has been demonstrated.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The player performs an unnecessary full-grid clear immediately after resize has already cleared every cell.",
+        "location": "Buffer \u2014 Methods, resize; Integration with the player loop, step 4; Key abstractions \u2014 Walk-through",
+        "category": "yagni",
+        "external": false,
+        "evidence": "resize is specified to \"Clear[] all cells to default glyph (space) with inherited colour,\" while clear sets the entire buffer to precisely the same state. Step 4 nevertheless calls back_buffer.resize(w,h) followed immediately by back_buffer.clear(), and the walk-through repeats that sequence. No intervening rendering can invalidate the first clear, so the second full-grid operation adds no behavior."
+      },
+      {
+        "claim": "The design commits to a custom double-buffer diff and SGR pipeline while also assigning diffing to tcell, without identifying which pipeline is authoritative or why both are needed.",
+        "location": "Buffer \u2014 What Buffer does not own; Integration with the player loop, steps 6\u20139; Follow-on work \u2014 tcell integration; Key abstractions \u2014 Walk-through",
+        "category": "yagni",
+        "external": false,
+        "evidence": "The player explicitly compares front_buffer and back_buffer, constructs changed runs, emits SGR/glyph bytes, and flushes a byte buffer. The Buffer ownership section instead assigns comparison to the byte-buffer builder \"using tcell's Screen diff,\" and follow-on work requires converting Buffer contents to tcell's cell grid or storing a Screen inside Buffer if conversion is expensive. The spec supplies no division of responsibility explaining how these mechanisms form one pipeline. It thus asks implementation to carry custom front/back state and byte encoding alongside an unresolved second grid/diff integration, rather than selecting one owner for comparison and output.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 77,
+  "Instance": "Roast#1/RoastCoreScouts[yagni]"
+}

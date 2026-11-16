@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Arithmetic mostly checks out against the spec: at 80x24 yh=4, R=19, zFar=4.5-15/19=3.71, so row 9 (f=5/19, z=3.8) is blank and row 10 (z=3.17) is the first drawn row; rows 0-9 are blank for the crawl. But two premises are wrong: the narrowest drawn row has k=6/19=0.316 (not 0.27) and brightness b=(3.71-3.17)/2.71=0.2 (not about 0). More importantly it is not material: the spec states the far cutoff, the fade and the 'far rows ... expected look' deliberately, derives zFar from the reading budget, and records the rejected alternative (fixed zFar=6 spends most of the crawl on unreadable far rows). B4 only requires 'lines narrow and fade as they go' (spec line 29/58); lines narrow to ~1/3 width and fade, and the property tests cover narrowing, fade and cutoff. A crawl dissolving before the vanishing point is the accepted tradeoff, not a gap against the stated requirement."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4499,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000029]/RoastPanelSeats[ground]"
+}

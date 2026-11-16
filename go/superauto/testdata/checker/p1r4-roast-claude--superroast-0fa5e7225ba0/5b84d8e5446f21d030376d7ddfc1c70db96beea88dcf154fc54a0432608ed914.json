@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "External premise grounded (fetched https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html): heading 'Naive Double-Submit Cookie Pattern (DISCOURAGED)'; 'bypassable by an attacker who can write cookies on the target domain (e.g., via a vulnerable sibling subdomain, DNS takeover, or plaintext-HTTP cookie injection on a non-__Host- cookie)'. Internal quotes also hold (spec CSRF section: reuses well-formed cookie, not Secure, plain HTTP). But not material against the spec: the baseline requirement B16 explicitly says 'a per-session or double-submit token is fine'; the spec states the non-Secure cookie / plain-HTTP tradeoff explicitly, and lists TLS and Secure cookies as out of scope (Out of scope section; B17 no deployment). The finding's claim that the rationale ignores network injection is only partly right, since the spec acknowledges the Secure gap and defers it as deployment. A demand for stronger guarantees than the requirement and scope bound away is not a gap. At most a Nit-level follow-up note."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 507,
+  "Instance": "Roast#1/RoastJudges[f000000006]/RoastPanelSeats[ground]"
+}

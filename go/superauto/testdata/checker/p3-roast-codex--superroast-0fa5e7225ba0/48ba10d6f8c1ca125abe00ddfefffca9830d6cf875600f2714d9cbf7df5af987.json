@@ -1,0 +1,60 @@
+{
+  "State": "super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "completeness",
+    "findings": [
+      {
+        "claim": "Validation-error rendering discards submitted surrounding whitespace instead of preserving the user\u2019s input as B9 requires.",
+        "location": "docs/superpowers/specs/harbor-notes-design.md:74, 277-288",
+        "category": "completeness",
+        "external": false,
+        "evidence": "B9 requires \u201cthe user\u2019s input preserved,\u201d but Validate trims all three fields and the 422 response uses \u201cthe trimmed input values.\u201d For example, submitting name=\"  Alice  \" with an invalid email returns name=\"Alice\". No raw-input view model is retained, and Human scope changes says \u201cnone.\u201d Normalising values for validation/storage does not require replacing the values shown during correction.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The blanket handler-panic guarantee relies on the unsupported assumption that template buffering prevents every panic after response commitment.",
+        "location": "docs/superpowers/specs/harbor-notes-design.md:80, 216-220, 266-273, 343-344, 375-379",
+        "category": "completeness",
+        "external": false,
+        "evidence": "B15 says a panic in any handler yields the site 500 page. Recovery instead \u201conly logs\u201d after bytes were written and asserts this \u201ccannot happen for our handlers, which buffer.\u201d The renderer ultimately writes the status and copies its buffer; the recorder explicitly does not buffer. Buffering template execution is not buffering a handler\u2019s entire execution, so a handler that writes a response and then panics follows the non-500 branch. The specified recovery test only mounts a route that panics and does not exercise response commitment. The spec also explicitly re-panics ErrAbortHandler without reconciling that exception with B15.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: Is B15 restricted to panics before response commitment? Cheapest test: mount a route that writes status/body and then panics through the exact middleware chain. Kill criteria: the client receives the earlier status/body instead of the site 500 while B15 remains unrestricted."
+      },
+      {
+        "claim": "The parsing contract omits an explicit content-type check, so ParseForm alone cannot provide the promised rejection path for unsupported request encodings.",
+        "location": "docs/superpowers/specs/harbor-notes-design.md:285-287, 406",
+        "category": "completeness",
+        "external": true,
+        "evidence": "The spec delegates body parsing and bad-Content-Type handling to r.ParseForm and maps errors to 400 before CSRF. Go documents that non-application/x-www-form-urlencoded bodies are left unread with an empty PostForm (https://pkg.go.dev/net/http@go1.22.12#Request.ParseForm). Thus an unsupported type such as text/plain is not guaranteed a parse error; accepted encodings and their explicit rejection check need definition. MaxBytesReader also cannot detect excess bytes that are never read.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The proposed HTTP server leaves OPTIONS * outside the middleware chain, violating the every-response security-header and every-request access-log guarantees.",
+        "location": "docs/superpowers/specs/harbor-notes-design.md:78-79, 144-147, 244-248, 349-350",
+        "category": "completeness",
+        "external": true,
+        "evidence": "The server config specifies ReadHeaderTimeout but does not enable DisableGeneralOptionsHandler. Go handles OPTIONS * itself unless that flag is set, responding 200 instead of invoking the configured handler (https://pkg.go.dev/net/http@go1.22.12#Server). Consequently neither securityHeaders nor accessLog runs. Handler-only httptest coverage does not expose this server-level bypass.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The server has no request-body read deadline, so a stalled contact upload can hold a handler open indefinitely despite the 64 KiB cap.",
+        "location": "docs/superpowers/specs/harbor-notes-design.md:144-147, 285-287",
+        "category": "completeness",
+        "external": true,
+        "evidence": "Only ReadHeaderTimeout is configured; no ReadTimeout or handler body deadline is specified. Go resets the header deadline after headers and leaves body timing to the handler (https://pkg.go.dev/net/http@go1.22.12#Server). The byte limit bounds volume, not time; a client can stop below that limit while ParseForm awaits the remaining body.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The custom front-matter format has no defined policy for duplicate keys or structurally malformed header lines despite promising startup failure on malformed event files.",
+        "location": "docs/superpowers/specs/harbor-notes-design.md:147-149, 155-166, 325-326",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Startup promises an error on \u201cmalformed event files,\u201d and the format uses key: value lines, but specified error cases only identify missing title/date, invalid date and invalid slug. The spec does not settle duplicate title/date keys or a header line lacking a colon, and the parsing tests omit these cases. For a file with two different date values, first-wins, last-wins and fail-start produce different event order and startup behavior; the custom grammar needs a deterministic policy.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 94,
+  "Instance": "Roast#1/RoastCoreScouts[completeness]"
+}

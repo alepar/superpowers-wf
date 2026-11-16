@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Demonstration breaks at the step 'the spec lets Close errors be ignored'. Spec line ~298-300 lists Close as a step of Append, and the contact.Store contract (line ~429) says 'any I/O or marshal failure is returned as an error. ... every one becomes the 500 page and no redirect.' Close is an I/O operation, so a literal reading covers it; the spec also states the intent at line ~300: 'It does not redirect, so the user never sees a false sent.' An implementation that drops the Close error would violate that stated contract, so the spec is not silent on the requirement; it is only terse about one syscall. The failure mode (deferred write errors at close) is real per close(2) but only on NFS/quota-style filesystems; the spec is a single-binary local demo site (fictional bookshop), uses no fsync, and makes no durability promise beyond 'append one JSON line', so demanding close-level durability is a stricter system than the spec scopes. At most a Nit-level wording clarification ('including the Close error'), not a completed contradiction of a stated requirement."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 663,
+  "Instance": "Roast#1/RoastJudges[f000000016]/RoastPanelSeats[reproduce]"
+}

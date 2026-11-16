@@ -1,0 +1,95 @@
+{
+  "State": "super-code/FinalRev",
+  "Output": {
+    "checks": [
+      {
+        "name": "go build ./... \u0026\u0026 go vet ./... (linux)",
+        "result": "pass"
+      },
+      {
+        "name": "GOOS=windows go vet ./... and GOOS=darwin go vet ./... (cross-platform compile, B1)",
+        "result": "pass"
+      },
+      {
+        "name": "go test ./... (reviewer-run, not the sweep)",
+        "result": "pass"
+      },
+      {
+        "name": "go test -race ./...",
+        "result": "not checked: no C compiler (gcc) on this host, race detector needs cgo"
+      },
+      {
+        "name": "gofmt -l .",
+        "result": "pass"
+      },
+      {
+        "name": "git check-attr text on nested golden file (expects unset)",
+        "result": "pass"
+      },
+      {
+        "name": "B2/B3/B9 pty: --seek 4:55 exits on its own after 5.0 s wall, exit 0, alt screen left and cursor shown",
+        "result": "pass"
+      },
+      {
+        "name": "B11 pty: q / raw Ctrl-C (0x03) / SIGINT / SIGTERM exit 0 / 0 / 130 / 143 with ?1049l and ?25h emitted",
+        "result": "pass"
+      },
+      {
+        "name": "B10 pty: resize 80x24 -\u003e 120x40 with SIGWINCH mid-starfield, no crash, clean q exit",
+        "result": "pass"
+      },
+      {
+        "name": "B12 pty: NO_COLOR=1 and TERM=vt100 (colorless terminfo) play to end in mono, exit 0; TERM=dumb prints cannot-play line and exits 0",
+        "result": "pass"
+      },
+      {
+        "name": "B13: --seek parsing/validation and --duration traced in main.go run() and main_test.go",
+        "result": "pass"
+      },
+      {
+        "name": "B4-B8, B15: timeline table, scene Draw functions and goldens traced from main -\u003e player.Run -\u003e film.Render for all six spans (title card, perspective crawl with original text, outward starfield + Kettle + two hunters, Murk nebula/weave/near miss/Ines-Tock captions, Pell dark beam -\u003e dock -\u003e relight sweep -\u003e hunters turn away, closing card + credits + black)",
+        "result": "pass"
+      },
+      {
+        "name": "B14: tests cover timeline, SceneAt, crawl math properties, golden frames into canvas",
+        "result": "pass"
+      },
+      {
+        "name": "Cross-task seams: Session satisfies player.Presenter; main single teardown owner; Quit close-once shared by keys, signals and event-goroutine panic",
+        "result": "pass"
+      },
+      {
+        "name": "Ledger triage (deferred minors, parked, recurring, BLOCKED-AUTH)",
+        "result": "pass"
+      },
+      {
+        "name": "Manual full 5:00 runtime in a real terminal (spec's once-before-release check)",
+        "result": "not checked: 300 s interactive run outside review budget; seek-based pty run and fake/real-clock player tests cover the schedule"
+      }
+    ],
+    "findings": [
+      {
+        "severity": "FYI",
+        "path": "internal/screen/session.go",
+        "title": "TERM=dumb refuses to play instead of degrading to monochrome (B12 interpretation)",
+        "detail": "B12 reads 'Works without color (NO_COLOR or a dumb terminal) by degrading to monochrome.' screen.New returns CannotPlayError for a literal TERM=dumb and main exits 0 with 'cannot play here (TERM=dumb)'; terminals whose terminfo reports fewer than 8 colors (verified with TERM=vt100 under a pty) and NO_COLOR do degrade to mono and play to the end. The design records the reasoning: TERM=dumb has no cursor addressing, so no animation is possible and emitting escapes would garble Emacs shells and IDE consoles. I judge this as delivery of the row's intent (colorless terminals play in mono) and not a gap, but it is an interpretation of the human's words that no human scope change row confirms; surface it to the human at handoff rather than change code."
+      },
+      {
+        "severity": "Nit",
+        "path": "internal/screen/simulated.go",
+        "title": "Test-only Simulated session ships in production package",
+        "detail": "screen.Simulated / NewSimulated (a Session over a SimulationScreen whose Sync panics) is exported from a non-test file so main_panic_test.go can drive the event-goroutine panic path without importing tcell. It is dead code in the binary. Acceptable given the 'only screen imports tcell' rule; an export_test.go cannot help because the consumer is another package. Leave as is or move behind a build tag if it grows."
+      },
+      {
+        "severity": "Nit",
+        "path": "internal/film/starfield.go",
+        "title": "Stars show through transparent sprite interiors",
+        "detail": "Sprite treats spaces as transparent, so in the starfield the hunters' interiors pick up stars (golden starfield-0030-80x24 row 18: '\u003c.X..\u003e\u003c..)\u003e'). Murk uses clearBox before drawing sprites; the starfield and lanternfall scenes do not. Purely cosmetic; if desired, clearBox the sprite's bounding box (or only interior cells) before c.Sprite in drawStarfield's ship helper, and regenerate the affected goldens."
+      }
+    ],
+    "notes": "Sweep deferred: no sweep input was supplied (deferSweep true, caller-owned), and the ledger records 'SWEEP DEFERRED (caller-owned)'. No full-suite measurement of this branch exists from the engine yet; my own go test ./... run passed but is not the sweep. The ledger has no minor (deferred), parked, recurring or BLOCKED-AUTH lines, so there was nothing to triage beyond my own review. All 15 requirement baseline rows trace from main.run -\u003e player.Run(RealClock, screen.Session, film.Render) at the reviewed head; B12 carries one interpretation note (TERM=dumb) reported as FYI. Race detector could not run (no cgo toolchain)."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 5478,
+  "Instance": "ReenterCode#1"
+}

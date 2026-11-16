@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "(a) No equivalent mechanism under another name: spec lifecycle step 2 notifies only SIGINT/SIGTERM/SIGHUP; no SIGTSTP/SIGCONT/SIGQUIT handling exists. (b) Within stated contract: B11 (spec line 65) requires only 'Ctrl-C or q exits cleanly ... and restores the terminal'; both are covered (KeyCtrlC/q in step 5, signals in step 2). Keyboard Ctrl-Z/Ctrl-\\ arrive as ignored bytes in raw mode, so the user cannot suspend or quit-dump from the keyboard. B9 (line 63) mandates that screen is a function of elapsed monotonic time and 'the film ends on schedule', so the clock jumping ahead after a stop is the specified behavior, not a gap; the suspend-time claim is explicitly 'partly speculative'. (c)/(d) Out of scope and immaterial: only an externally delivered kill -TSTP/-QUIT from another process triggers this (SIGSTOP is uncatchable regardless), in a 5-minute non-interactive toy film with no pause/suspend feature; the user recovers with 'reset'. The spec bounds away extra features (YAGNI note on flags, 'No other input is acted on'). A suspend/resume handler would be new scope, at most a documentation suggestion. Go os/signal default-behavior facts cited by the finding are well known and do not change this outcome."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 7069,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000024]/RoastPanelRefute[refute]"
+}

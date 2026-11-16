@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Read the entire named spec and searched shutdown, cancellation, handoff, pump, stop/join, blocked, events, cleanup and restoration. The spec does leave the concrete event transport and buffering unspecified, but the load-bearing premise that its contract permits source-only shutdown or a stranded handoff does not hold: Lifecycle and input requires stopping and joining the pump rather than leaving a permanently blocked goroutine; Session explicitly must not leave a blocked event goroutine after shutdown and cleanup stops and joins it even during panic unwinding. Screen assigns event shutdown to its owner; acceptance requires event-pump completion and restoration exactly once on finish, q, Ctrl-C and rendering failure/panic. These obligations apply after Playback returns, without an active consumer. No uninterruptible adapter-channel send or source-only cleanup algorithm is prescribed. The finding describes a possible implementation that would violate the existing contract, rather than an established material omission in that contract. A pending-event regression test is useful implementation guidance but does not establish a separate design defect. This judgment uses only the internal contract and makes no claim about tcell API capabilities."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 597,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000002]/RoastPanelSeats[ground]"
+}

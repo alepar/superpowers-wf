@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Internal premises checked against the spec text. The Testing section (lines 430-457) lists Timeline, Crawl math, Golden frames, Determinism, Resize safety, Player with fake clock, Presenter (SimulationScreen copy/mono/resize) and CLI (seek parsing, --duration). It says 'go test ./... with no TTY and no network, covering B14'. Searching for restore, sync.Once, signal, exit code, 130, panic, pty, smoke, manual and wall found no test or manual step. Those words appear only in the design and key-abstraction text (lines 404-416, 509-519), never in Testing. The Presenter bullet does not touch Fini or restore. The Risks section (lines 460-465) covers only tcell vt100/DEC 2026 checks. B3 (5:00 +-5 s from first frame to exit) and B11 (clean exit and terminal restore) are real stated requirements (lines 57, 65). The fake clock cannot attest wall-clock runtime. Caveat: B14 only mandates tests for timeline, scene selection, crawl math and frame rendering, so this is not a violation of B14. It is an unverified-requirement gap in the most failure-prone part of the design (signal, panic and Once-guarded restore, plus exit-code mapping). A short pty smoke test or a manual checklist (run, Ctrl-C, check exit 130 and cursor/alt-screen restored; timed full run) would close it cheaply. Not Blocking because the design itself is specified."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1204,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000022]/RoastPanelSeats[ground]"
+}

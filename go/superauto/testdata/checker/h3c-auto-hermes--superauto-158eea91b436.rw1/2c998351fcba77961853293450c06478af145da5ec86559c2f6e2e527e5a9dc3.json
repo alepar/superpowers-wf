@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding claims `--color` and `--ascii` flags conflict because `--ascii` constrains glyphs while `--color` enables colour sequences, with no documented behaviour for the combination. The demonstration cannot complete against a stated requirement.\n\n1. The main design spec defines `--ascii` as an alias for `--blitter ascii` (h3c-ju3.12-design.md lines 24-25, AC-11: \"--ascii (alias)\"). The blitter section states `--blitter=ascii` uses \"no colour\" (main spec line 313-314).\n2. `--color` controls colour depth detection and quantisation (main spec lines 290-304, line 367) \u2014 an orthogonal axis to glyph selection.\n3. Neither combination (`--ascii --color truecolor` nor `--ascii --color mono`) contradicts any stated requirement (B1-B6). B4 (\"Works without color by degrading to monochrome\") concerns NO_COLOR/dumb-terminal auto-detection, not explicit flag interactions.\n4. The sub-spec explicitly acknowledges flag-combination interactions as an accepted tradeoff: \"A future iteration could test two-flag combinations... if regression history suggests interaction bugs\" (h3c-ju3.12-design.md line 185). The spec does not promise documented precedence for every flag pair.\n5. The finding's concern \u2014 coloured ASCII output \u2014 is not a problem: ASCII glyphs with colour ANSI sequences are valid terminal output. The spec already documents `--blitter=ascii` as \"no colour\" for the case where monochrome ASCII is wanted."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2039,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000037]/RoastPanelSeats[reproduce]"
+}

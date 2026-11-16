@@ -1,0 +1,11 @@
+{
+  "State": "super-code/task/Review",
+  "Output": {
+    "verdict": "CLEAN",
+    "head": "40ab7c2b63b4f766fdc1e88aaf54fbab8ba0d72a",
+    "reason": "All acceptance criteria implemented correctly. Esc disambiguation uses 50ms syscall.Select poll. Ctrl-C\u2192130, q/Esc\u21920. 14 tests cover all acceptance criteria including edge cases. Evidence present; sourceTree placeholder is a minor gap."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 4144,
+  "Instance": "Code#1/Round[h3c-ju3.3.9]"
+}

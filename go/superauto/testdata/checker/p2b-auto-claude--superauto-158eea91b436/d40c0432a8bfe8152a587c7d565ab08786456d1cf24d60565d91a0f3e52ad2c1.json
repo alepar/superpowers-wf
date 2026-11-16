@@ -1,0 +1,12 @@
+{
+  "State": "super-code/task/Implement",
+  "Output": {
+    "status": "implemented",
+    "head": "3a683cea127247ee61a2d43ccf5b98e861c8b449",
+    "completionKind": "implementation",
+    "testPathspecs": "./internal/film/..."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 2167,
+  "Instance": "Code#1/Round[lf2-eoe.4]"
+}

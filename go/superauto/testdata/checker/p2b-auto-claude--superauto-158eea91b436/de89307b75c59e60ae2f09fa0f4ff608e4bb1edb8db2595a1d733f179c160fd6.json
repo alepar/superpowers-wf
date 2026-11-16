@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Quotes are accurate (step 4 restore-then-repanic; step 6 'Every exit path in run after the session is created goes through this one sequence'). But step 6 is explicitly the loop-exit sequence (film end or quit, a forwarded panic being a quit); a main-goroutine panic is a crash, not an exit path of that loop, and step 4 deliberately gives it a separate crash handler, repeated in Unchanged behavior ('main's deferred recover() still restores before re-panicking'). It is pre-existing, accepted behavior, not a contradiction of the 'forwarded panic cannot be lost' claim, which concerns event-goroutine panics recorded via RecordPanic. The only loss scenario is a simultaneous second panic in the event goroutine while main is already panicking; the main panic's trace still prints on a restored terminal, so nothing material is lost. Whether restore() itself includes the EventsDone wait is ambiguous in step 6, but at most a wording nit, not a design gap against the spec's requirements (B11 clean terminal restore)."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6448,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000007]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Spec (Main challenges) says the crawl 'has to stay readable at 80x24'. The only readability mechanism is the near band, defined as k\u003e=0.5 (Crawl: 'Near band and reading budget'), with Tread=12 s and v=R/Tread=19/12 lines/s. Failure walk: (1) at k=0.5 the mapping u=TW/2+(x-w/2)/k samples every second source column, so ~30 of 60 chars are dropped, and the spec's own property admits 'drops at most TW - floor(k*TW) + 1' characters, i.e. up to half the width; at k=0.7 ~30% are dropped. (2) Rows keeping \u003e=80% of chars need k\u003e=0.8, i.e. d\u003c=R*(1/0.8-1)=0.25R=4.75 plane lines (rows 19..23 at 80x24); at v=1.583 lines/s that is ~3 s per line, not 12 s. (3) The reading-budget test only asserts \u003e=5 s total occupancy of k\u003e=0.5 rows, a geometric property; no test or property measures time at a legible fidelity, so the 'reading budget' guarantee can pass while each line is fully legible for only ~3 s. (4) The spec itself concedes far rows 'skip characters and turn into texture' and rejects a prior design for spending time on 'unreadable far rows', yet treats half-dropped-character rows as readable. Mitigation partly present: bottom row is exact 1:1 and the spec is design-level (not an external-fact claim). Net: the 12 s guarantee overstates legibility relative to the stated 'readable at 80x24' goal; fix by raising the threshold (e.g. k\u003e=0.8) or adding a legibility-weighted occupancy test. Not blocking since the spec states the band choice deliberately and the bottom rows remain readable."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4513,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000030]/RoastPanelSeats[reproduce]"
+}

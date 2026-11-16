@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Not material against the spec's stated requirements. The only color requirement (B12, docs/idea.md) is 'works without color (NO_COLOR or a dumb terminal) by degrading to monochrome'; the spec meets it with a mono mode that draws default style and keeps all art legible by glyph density/shape (Color and monochrome section; line ~96 says the monochrome path 'loses color but not meaning'). No requirement asks for fidelity of fade ramps on 8/16-color terminals. The finding's own evidence admits the downsampled results are 'not verified' and that the gap is merely 'no stated expected appearance'. The spec also explicitly accepts the tradeoff: 'Considered: our own 256-color quantizer. tcell already does it.' (rejecting the research's suggestion of a custom quantizer), and the fade-in-mono behaviour for the crawl is already stated as acceptable (fade lost, narrowing and cutoff remain). Low-color terminals still render legible ASCII; worst case is a stepped fade, cosmetic. Premise 'tests never cover downsampling' is true but follows from the deliberate decision to keep goldens glyph-only and delegate palette reduction to tcell. External premise (tcell downsamples to terminfo palette) is the spec's own assumption and not disputed by the finding; the claimed visual degradation was not needed to ground since the conclusion fails on materiality."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1078,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000018]/RoastPanelSeats[ground]"
+}

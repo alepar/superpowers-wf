@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Read the whole target spec and searched width, Unicode, glyph, combining, continuation, wide, column, rune, clipping, conversion, tcell, restrictions, and ASCII. Cell accepts a Unicode code point plus combining marks (line 84), set overwrites one independently addressed cell (102\u2013104), and Buffer expressly excludes Unicode width (127). Neither the emission loop nor the tcell-conversion follow-on assigns width normalization or defines a one-column restriction, continuation invariant, overlap resolution, or edge behavior. The follow-on defers conversion implementation, not an explicit accepted limitation on glyph semantics. Fetched https://pkg.go.dev/github.com/gdamore/tcell/v2#Screen: SetContent documents 'attempts to place character at next cell to the right will have undefined effects.' The same API documentation establishes two-cell occupancy for wide runes and replacement with a space in the final column. Thus set(x,y,wideRune) followed by set(x+1,y,'A') is legal under this contract but cannot preserve both independent glyph intentions at its stated tcell boundary. This is material to the logical-grid seam; a narrow-glyph restriction or a designated width-aware adapter with defined occupancy rules would resolve it without making Buffer itself calculate width."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 473,
+  "Instance": "Roast#1/RoastJudges[f000000009]/RoastPanelSeats[ground]"
+}

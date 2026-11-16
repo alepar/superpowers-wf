@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Mechanically true but not material. Spec line 232 allows links that 'start with / or #', so '//evil.example' passes. But the demonstration cannot reach a stated requirement. (1) The stated markdown requirement (spec lines 105-107, 233) is escaping plus 'must not let a javascript: link through'; a protocol-relative URL is not a script scheme and does not execute anything. (2) The same allow-list explicitly permits 'http:' and 'https:' links (line 232), so any author can already link off-site with 'https://evil.example'; '//evil.example' adds no capability beyond what the spec accepts. (3) 'Untrusted text' in the spec means escaping correctness (HTML injection); the only content source is event Markdown embedded with go:embed (line 113, 207: 'Embedded content cannot change at runtime'), authored by the shop, so there is no attacker-controlled input to the converter. (4) No stated requirement says links must stay on-site. The missing '//' test is at most a nit about test coverage, not a contradiction of the spec."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 439,
+  "Instance": "Roast#1/RoastJudges[f000000004]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Premises mostly hold but the finding is not material against the spec. Grounded: tcell v2.9.0 tscreen.go has no '2026' and draw() buffers into t.buf, then flushes with t.buf.WriteTo(t.tty), emitting only dirty cells (fetched https://raw.githubusercontent.com/gdamore/tcell/v2.9.0/tscreen.go). Contour spec (https://github.com/contour-terminal/vt-extensions/blob/master/synchronized-output.md) says: 'With applications updating the screen a at higher frequency this can cause tearing.' Internal: the spec already states this exact tradeoff (Terminal library: '2026 is not a requirement. We rely on tcell's one-write-per-Show() and add 2026 only if the tcell version in use supports it natively'), and Risks lists checking tcell's 2026 support in the first task. So it is an explicitly accepted tradeoff with a named follow-up, not an unexamined assumption. Not grounded: the 200 KB/frame and 5 MB/s figures are the finding's own estimate (and 200x60 is far above the 80x24 floor the spec targets), and no source shows visible tearing for this workload. B10 concerns resize garbling, which the spec handles with screen.Sync() full repaint, so it does not tie to tearing. Tearing is a cosmetic quality risk of a non-interactive film, not a stated requirement or contract failure. At most a Nit-level suggestion to eyeball the Murk scene during implementation."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6970,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000030]/RoastPanelSeats[ground]"
+}

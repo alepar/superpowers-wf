@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Read the entire designated spec and searched origin/referrer/domain/sibling/host/trust/SameSite/deployment/Fetch Metadata/HMAC equivalents. B16 requires CSRF protection. CSRF protection explicitly reuses any well-formed harbor_csrf cookie and accepts a POST when cookie and field match; it provides no Origin/Referer comparison, cookie provenance check, or trusted-sibling deployment assumption. Referrer-Policy is only a response header. The HMAC rejection accepts key-management simplicity but does not explicitly accept cookie-injection risk. External premises are grounded: fetched https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html states the naive method \u201cremains vulnerable to cookie injection attacks, especially when attackers control subdomains or network environments allowing them to plant or overwrite cookies.\u201d Fetched https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie says \u201cSetting the domain makes the cookie available to that domain and all its subdomains.\u201d It also specifies a server may set a parent-domain cookie and Strict permits same-site requests. Therefore, conditional on an attacker-controlled same-scheme sibling, the attacker can plant a syntactically valid harbor_csrf=T; Domain=example.com; Path=/contact before a host cookie exists, then submit csrf_token=T with valid contact fields from that sibling. The specified equality check accepts it. No actual compromised sibling is alleged. This is a missing security boundary for the stated B16 guarantee; recording an explicit trusted-site assumption or enforcing origin validation would resolve it without adding deployment configuration or authentication."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 322,
+  "Instance": "Roast#1/RoastJudges[f000000002]/RoastPanelSeats[ground]"
+}

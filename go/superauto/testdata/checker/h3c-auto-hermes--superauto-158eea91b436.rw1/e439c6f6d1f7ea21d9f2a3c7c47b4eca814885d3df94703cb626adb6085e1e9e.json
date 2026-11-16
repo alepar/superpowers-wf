@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "REFUTE",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding claims a missing interaction rule between --speed (an existing CLI flag, \u00a7CLI interface) and --duration-scale (a feature listed under \u00a7Follow-on and deferred items). However, --duration-scale is explicitly marked as deferred future work ('Add a --duration-scale \u003cfactor\u003e flag for tests... Implementation: multiply every span's End time by the scale factor at startup'). The spec's contract covers currently specified features; a deferred item is not yet part of the requirements. The finding demands interaction documentation for a feature that has not been specified or implemented\u2014this is a request for future design work, not a gap in the current spec. The spec bounds its own scope by placing --duration-scale in deferred items. (Refutation check (c): out of stated scope.) Additionally, the same logic applies under check (b): the spec's contract explicitly accepts deferred items as incomplete by nature."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2239,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000020]/RoastPanelRefute[refute]"
+}

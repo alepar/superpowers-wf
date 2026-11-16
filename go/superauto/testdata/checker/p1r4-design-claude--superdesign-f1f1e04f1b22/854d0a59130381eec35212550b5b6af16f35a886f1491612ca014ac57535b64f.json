@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "All premises are internal and hold. Spec quotes are accurate (Contact form validation: 'capped with http.MaxBytesReader at 64 KiB; an oversized body gets a 400'; contact package Errors: 'The handler must tell apart an oversized body (*http.MaxBytesError, rendered as 400) from other form-parse failures'; Contact persistence: 'A write failure is logged and rendered as the 500 page'). The Testing section (lines ~301-319) lists 403, 422, 303, 404, panic-500 and header cases, and contact store tests only for 'appends one parseable JSON line per call'. I searched for MaxBytes, oversize, 64 KiB, malformed, unwritable, Append failure and DataDir: no test covers the oversized 400 or the Store.Append failure to 500, and no status is stated for other form-parse failures (only the oversized case is specified). Material but low impact: B19 does not require these tests, and the paths are small, but the spec itself flags the oversized/parse distinction as needing care and leaves it untested and the malformed-body status undefined. Fix: add a test posting \u003e64 KiB expecting 400 with site layout, one for Append failure (read-only/unwritable DataDir) expecting 500, and state the status for non-size parse errors (400)."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1185,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000025]/RoastPanelSeats[ground]"
+}

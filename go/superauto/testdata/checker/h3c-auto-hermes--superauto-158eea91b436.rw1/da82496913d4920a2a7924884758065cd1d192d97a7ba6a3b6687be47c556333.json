@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "All premises verified: (1) pty buffer ~19 KB empirically confirmed on this host (Fedora 44, kernel 7.2.9-201.fc44.x86_64) \u2014 writes to pts slave block at 19,456 bytes matching the Super User empirical result (Jonathon Reinhart, 2019, confirmed by comment for Debian 12/2024). (2) write() to a full pty blocks \u2014 standard Unix behavior per Stack Exchange. (3) Spec allows 256 KB worst-case per frame \u2014 confirmed at \u00a7Byte-stream test. (4) present() calls synchronous stdout.write() \u2014 confirmed at \u00a7Screen output. (5) A blocking write would stall the loop and prevent the timing computation from running \u2014 confirmed by main loop structure (\u00a7Main loop). However, the finding is NOT material for the spec's stated scope: on typical local terminals, the terminal emulator drains the pty master fd faster than the frame rate produces data (256 KB \u00d7 24 fps = 6 MB/s), so write() blocks only momentarily per ~19 KB cycle (~13 cycles for 256 KB, each a microsecond-scale kernel scheduler handoff). The spec's duration bound (DURATION + ~100 ms on typical systems) comfortably absorbs this latency. Frame-dropping handles post-present timing recovery. The finding describes a degenerate scenario (terminal emulator not draining the pty) that would break any program and is outside the spec's scope."
+  },
+  "Run": "superauto-158eea91b436.rw1",
+  "Seq": 2094,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000039]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premise holds. Fetched https://raw.githubusercontent.com/gdamore/tcell/v2.13.10/simulation.go (HTTP 200): the SimulationScreen interface (line 38) declares only InjectKeyBytes, InjectKey, InjectMouse, GetContents, GetCursor, GetTitle, GetClipboardData (and SetSize); the private simscreen has an unexported `fini bool` set in Fini() (lines 88, 144-150). There is no FiniCount method. Spec lines 549 and 556 name `sim.FiniCount()` as the primary mechanism for the panic-ordering test, so as written it cannot compile. Mitigating: the spec itself offers '(or a restored flag)' and Session owns restore (lines 467, 677), so a flag or counting wrapper is a small test-seam choice. Real but low impact: fix by dropping FiniCount and specifying the restored flag (or a Screen wrapper) on screen.Session."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 6618,
+  "Instance": "RedesignCode#2/AmendRoast#1/RoastJudges[f000000011]/RoastPanelSeats[ground]"
+}

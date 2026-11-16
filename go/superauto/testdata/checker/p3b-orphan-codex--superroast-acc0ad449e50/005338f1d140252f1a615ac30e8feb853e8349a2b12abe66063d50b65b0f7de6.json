@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The contradiction is in Buffer / Type and Cell type: each Cell must hold a code point plus combining diacritics, and Rune explicitly promises zero or more combining marks, but is prescribed as the standard Go rune. The fetched official Go specification https://go.dev/ref/spec#Numeric_types states \"rune alias for int32\"; https://go.dev/ref/spec#String_literals explicitly says a combining accent and letter cannot occupy one rune literal because \"it is not a single code point\". Concrete failure: (1) a renderer needs a Cell containing U+0065 followed by U+0301, which falls within the promised Rune domain; (2) Cell has only one ch scalar and two colour fields, so assigning ch the base retains no mark, while assigning the mark retains no base; (3) Buffer.set overwrites one complete Cell, so a second set at the same coordinates replaces the base instead of appending the mark; (4) the player-loop step 7 emits cell.ch directly, so the missing code point cannot be recovered at output. This violates the stated Cell glyph-storage contract. The complete spec contains no combining storage, lookup encoding, or normalization contract that resolves this. Delegating storage to tcell is only a follow-on implementation option and does not fix the specified Rune-valued Cell interface. Change the glyph representation or explicitly narrow the promised glyph domain."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 453,
+  "Instance": "Roast#1/RoastJudges[f000000008]/RoastPanelSeats[reproduce]"
+}

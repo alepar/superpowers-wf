@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises hold against the spec text. Contact form Store (spec lines ~297-298) says: os.MkdirAll(dataDir, 0o755), opens the file with O_APPEND|O_CREATE|O_WRONLY and mode 0o644. The record contains name, email and message (personal data). A search for permission, mode, chmod, umask, PII, privacy, private, sensitive found no justification or discussion of the modes; the only related scope text is Non-goals B17 (no database, auth, admin UI, deployment config, JS). Rate limiting is explicitly out of scope (line 362), and write failure maps to 500 (accepted), so the file-growth and disk-full side remarks are not gaps and carry no weight. The real residual point is only that 0o644/0o755 lets any local user on the host read visitor emails and messages; 0o600/0o700 costs nothing and the design needs no other reader. Impact is low: the site is a fictional bookshop demo with deployment explicitly a non-goal, and the process umask may further restrict. Cheap one-line fix, so Nit rather than reject."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 699,
+  "Instance": "Roast#1/RoastJudges[f000000018]/RoastPanelSeats[ground]"
+}

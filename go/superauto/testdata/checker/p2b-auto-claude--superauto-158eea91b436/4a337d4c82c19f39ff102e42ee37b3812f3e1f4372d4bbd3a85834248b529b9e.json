@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "(b) Within contract: the spec states the crawl behavior explicitly (Crawl, Fade): 'In monochrome the fade is lost but the narrowing and the far cutoff remain, which is enough to read as perspective.' The Color and monochrome section (~l.435) says only 'glyphs and bold are drawn... every scene stays legible', and the stated requirement B12 is only 'degrading to monochrome', with the Challenge section (l.95) conceding the mono path 'loses color but not meaning'. Mono losing brightness ramps (title ramp, close-card fades) is therefore an accepted degradation, not a gap. (d) Immaterial: in mono the title/close card simply appear and disappear on schedule at full intensity; timing, legibility and meaning are unchanged, and no requirement (B1-B12) demands mono fades. (a) No hidden glyph-thinning mechanism exists, so the Background sentence (l.174 'mono fades are expressed by glyphs thinning out') is a loose/inaccurate remark contradicted by the crawl section; that is at most a documentation wording inconsistency, which does not justify CONFIRM."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4965,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000022]/RoastPanelRefute[refute]"
+}

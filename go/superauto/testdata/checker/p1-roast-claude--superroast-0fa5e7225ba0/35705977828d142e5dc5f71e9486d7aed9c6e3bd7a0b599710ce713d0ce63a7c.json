@@ -1,0 +1,115 @@
+{
+  "State": "super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "domain:web-security",
+    "findings": [
+      {
+        "claim": "The access log writes the decoded r.URL.Path verbatim, so a request path containing %0A injects a newline and forges extra log lines, which breaks the 'one access-log line per request' guarantee (log injection, CWE-117).",
+        "location": "Middleware \u003e accessLog: 'The path is `r.URL.Path` without the query'; format `\u003cMETHOD\u003e \u003cpath\u003e \u003cstatus\u003e \u003cduration\u003e`",
+        "category": "domain:web-security",
+        "external": true,
+        "evidence": "The spec logs r.URL.Path with no escaping or quoting. I checked this against go1.26: GET /a%0Afake%20GET%20/x%20200 reaches the handler with r.URL.Path == \"/a\\nfake GET /x 200\" and status 200. The catch-all route accepts any path, so it renders the 404 page, and logging the raw path produces two lines. One of them is an attacker-chosen fake entry such as 'fake GET /x 200 ...'. The spec's test 'Each request produces exactly one access-log line' would pass, because it never sends a path with a control character. The fix is to log %q or r.URL.EscapedPath().",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The link-scheme allow-list does not say how the scheme is detected, and it sends 'relative without a scheme' URLs straight to href. A URL such as `java\\tscript:alert(1)` or one with a leading control character can be classified as relative and then become javascript: once the browser parses it.",
+        "location": "Markdown subset: 'Link URLs are allowed when they are http:, https:, mailto:, start with / or #, or are relative without a scheme. Any other scheme (for example javascript:) renders the link text alone'",
+        "category": "domain:web-security",
+        "external": true,
+        "evidence": "WHATWG URL basic parser (https://url.spec.whatwg.org/#concept-basic-url-parser): 'Remove any leading and trailing C0 control or space from input.' and 'Remove all ASCII tab or newline from input.' A naive check for a scheme (letters followed by ':') rejects `java\u003cTAB\u003escript:` as having no scheme, so the spec routes it to the allowed 'relative' bucket. The browser then strips the tab and gets javascript:. The spec also never says the comparison is case-insensitive (JavaScript:). It does not mention backslash-prefixed URLs like `\\\\evil.com`, which browsers treat as `//evil.com` for http(s) bases. The planned test covers only a plain 'javascript:' link. In this setup CSP default-src 'self' would block execution of a javascript: URL, and event content is repo-authored, so impact is reduced. This finding is about the escaping guarantee the spec claims for Render ('the escaping above is what makes that safe'), not about exploitability today.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec escapes inline text with html.EscapeString before parsing spans and then says 'The URL is attribute-escaped', so URLs get escaped twice (for example \u0026 becomes \u0026amp;amp;). The order of escaping and scheme checking, which the trust argument rests on, is left ambiguous.",
+        "location": "Markdown subset: 'Inline syntax is processed after HTML-escaping the text with html.EscapeString' and 'The URL is attribute-escaped.'",
+        "category": "domain:web-security",
+        "external": false,
+        "evidence": "If the URL is taken from already-escaped text, then (a) the scheme check runs on entity-encoded text such as `\u0026#39;`/`\u0026amp;`, not on what the browser will parse, and (b) escaping it again for the attribute corrupts query strings like `?a=1\u0026b=2`. The spec makes markdown.Render 'the only place in the code that marks content as trusted', yet it never says whether URL validation runs on raw or escaped text. That choice decides whether the allow-list sees the same string the browser does.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The CSP is only `default-src 'self'`. That gives no clickjacking protection (frame-ancestors) and no form-action or base-uri restriction, because these directives do not fall back to default-src. So the CSRF-protected contact form can be framed by any site.",
+        "location": "Middleware \u003e securityHeaders; B13; absent: frame-ancestors / X-Frame-Options",
+        "category": "domain:web-security",
+        "external": true,
+        "evidence": "MDN default-src (https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/default-src) lists only the fetch directives as falling back to default-src. base-uri, form-action and frame-ancestors are not on that list. The spec sets exactly three headers and nothing else. Requirement B13 says 'Security headers ... including' those three, so adding frame-ancestors 'none' (or X-Frame-Options: DENY) is allowed. Without one of them, /contact can be framed for UI redress, which the double-submit token does not stop.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The CSRF design uses the naive (unsigned) double-submit pattern, which OWASP discourages. On top of that, GET /contact adopts any well-formed harbor_csrf cookie already in the browser. An attacker who can write a cookie for the host can therefore fix the token and forge a valid POST.",
+        "location": "CSRF: 'GET /contact reuses the harbor_csrf cookie when it holds a well-formed token' ... 'We considered an HMAC-signed per-session token ... for no gain in this setting.'",
+        "category": "domain:web-security",
+        "external": true,
+        "evidence": "OWASP CSRF Prevention Cheat Sheet (https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html) labels the naive double-submit cookie 'DISCOURAGED' and says it is 'bypassable by an attacker who can write cookies on the target domain' and 'remains vulnerable to cookie injection attacks, especially when attackers control subdomains'. It recommends the __Host- prefix so the cookie 'Cannot be (over)written from another subdomain'. The spec's 'no gain in this setting' assumes nobody can write cookies for the host. It also serves plain HTTP with a non-Secure cookie, so any on-path attacker can inject a Set-Cookie. The cookie has no __Host- prefix, which would need Secure anyway. The spec does not consider the stdlib alternative http.CrossOriginProtection (go doc on the installed go1.26: 'rejecting non-safe cross-origin browser requests' via Sec-Fetch-Site/Origin), which needs no secret and no state.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "No Origin or Sec-Fetch-Site check is made on POST /contact, even though the installed toolchain ships net/http.CrossOriginProtection in the standard library and it would satisfy B1.",
+        "location": "CSRF section; absent",
+        "category": "domain:web-security",
+        "external": true,
+        "evidence": "The spec's challenge statement says 'the CSRF scheme must be simple to test and must not need server-side session state'. `go doc net/http.CrossOriginProtection` on go1.26.0 says it 'implements protections against Cross-Site Request Forgery (CSRF) by rejecting non-safe cross-origin browser requests ... detected with the Sec-Fetch-Site header ... or by comparing the hostname of the Origin header with the Host header'. That meets both constraints. One caveat: go.mod declares go 1.22 while the API dates from Go 1.25, so the go directive may need raising. Using it as defense in depth next to the token would cover cookie injection, which the naive double-submit pattern does not.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "messages.jsonl, which holds visitors' names, emails and messages (PII), is created with mode 0o644 inside a 0o755 directory, so any local user on the host can read it.",
+        "location": "Contact form \u003e Store: 'os.MkdirAll(dataDir, 0o755), opens the file with O_APPEND|O_CREATE|O_WRONLY and mode 0o644'",
+        "category": "domain:web-security",
+        "external": false,
+        "evidence": "The spec picks world-readable permissions for a file that stores personal data submitted through the form and gives no reason for it. 0o600 and 0o700 cost nothing and need no deployment config.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Name and email have no maximum length, and nothing limits submission rate, so one client can append records of nearly 64 KiB each to messages.jsonl without end and fill the disk.",
+        "location": "Contact form \u003e Validation and Body limit: only message is bounded (10..2000 runes); 'http.MaxBytesReader with a 64 KiB limit'; Out of scope: 'rate limiting'",
+        "category": "domain:web-security",
+        "external": false,
+        "evidence": "Validate checks only that name and email are present and that email has exactly one '@'. With the 64 KiB body cap, each valid POST can store about 62 KiB of name/email. The CSRF token is easy to get (GET /contact issues it to anyone), so a script can loop GET-then-POST. The spec rules out rate limiting but does not cap field sizes, and capping them is the cheap mitigation.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The http.Server sets only ReadHeaderTimeout. It has no ReadTimeout or WriteTimeout and no IdleTimeout, so a client that trickles a POST body under the 64 KiB cap, or holds idle keep-alive connections, can tie up goroutines and file descriptors with no time limit.",
+        "location": "Units and interfaces \u003e cmd/harbor: 'runs an http.Server with ReadHeaderTimeout: 5s'",
+        "category": "domain:web-security",
+        "external": true,
+        "evidence": "MaxBytesReader limits how many bytes are read, not how long reading takes. The net/http Server docs say a zero ReadTimeout/WriteTimeout means no timeout, and that IdleTimeout falls back to ReadTimeout, so with both zero idle connections never expire. The spec configures only header-read time. This is a one-line server setting, not deployment config.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec claims no http.Error or mux default ever reaches the client, but http.ServeContent writes its own plain-text error bodies for some conditional and range requests, such as 416 Range Not Satisfiable. Those bypass the site error page, and the claim goes untested.",
+        "location": "Static files: 'served with http.ServeContent, which ... handles ranges and conditional requests'; Error-page catalog: 'No http.Error, http.NotFound or mux default reaches the client'",
+        "category": "domain:web-security",
+        "external": true,
+        "evidence": "In the Go source, ServeContent's internal serveContent sends errors like 416 'invalid range: failed to overlap' (and 412 Precondition Failed) through its plain-text error path. A request such as `Range: bytes=999999-` to /static/site.css returns a text/plain 416 that is not in the 400/403/404/413/500 catalog. The security headers are still set, because they were applied first. The guarantee the spec states, however, does not hold. Note: the ServeContent behaviour is cited from my knowledge of Go's net/http implementation; I did not run it here.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The design assumes templates and CSS contain no inline style or script attributes, but nothing enforces or tests this. Under CSP default-src 'self' the browser silently blocks any inline style= or \u003cstyle\u003e block, and httptest-based tests cannot see that.",
+        "location": "Templates and rendering; Middleware \u003e securityHeaders; Testing",
+        "category": "domain:web-security",
+        "external": true,
+        "evidence": "MDN default-src: style-src, style-src-attr and script-src fall back to default-src when absent, so 'self' with no 'unsafe-inline' blocks inline styles and scripts. Error, notice and active-nav markup are natural places for an inline style. The test plan checks header presence and HTML content only, which a browser-enforced CSP violation would not affect.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "recoverPanic deletes only Cache-Control and Location before rendering the 500 page. Any other header the handler set before panicking (Set-Cookie, Content-Type, Content-Disposition and so on) leaks onto the error response.",
+        "location": "Middleware \u003e recoverPanic: 'it deletes any Cache-Control and Location header the handler may have set and renders the 500 error page'",
+        "category": "domain:web-security",
+        "external": false,
+        "evidence": "The contact GET handler sets the harbor_csrf Set-Cookie on w.Header() before rendering. A panic after that point gives a 500 that still carries Set-Cookie. More generally, a fixed two-item deny-list is fragile, while clearing every header except the three security headers is not. The concrete harm today is small (a valid CSRF cookie gets set on an error page). The finding is that the spec's 'clean 500' covers only two named headers.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "A cross-origin attacker can make the browser show the 'sent' thank-you notice by linking to /contact?sent=1, because the notice is driven only by the query parameter.",
+        "location": "Pages \u003e Contact (GET): 'When sent=1 it also shows a thank-you notice'",
+        "category": "domain:web-security",
+        "external": false,
+        "evidence": "Nothing ties the notice to a submission that actually happened, such as a flash cookie set on the 303. The notice text is fixed, so this is only a minor spoofing or confusion issue, and B10 specifies this URL. Listed for completeness.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 108,
+  "Instance": "Roast#1/RoastExtraScouts[domain:web-security]"
+}

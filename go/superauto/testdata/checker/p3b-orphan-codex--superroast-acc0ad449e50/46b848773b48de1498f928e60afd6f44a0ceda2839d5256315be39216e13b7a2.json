@@ -1,0 +1,98 @@
+{
+  "State": "super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "findings": [
+      {
+        "claim": "The spec permits sparse rendering without defining who erases cells occupied in earlier frames of the same scene.",
+        "location": "RenderFn / Signature; Integration with the player loop; Key abstractions / Walk-through",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The signature says the renderer 'replaces its contents entirely', but the walk-through explicitly says a starfield 'calls set per star and lets the diff catch unchanged cells'. Player clears only on resize or scene change and swaps front/back each frame. If a star moves from A to B, the next reuse of the buffer containing A leaves A occupied unless somebody writes its background. Diffing detects stored differences; it does not remove stale content. The spec must require complete frame initialization or provide an explicit erasure policy for sparse renderers.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The double-buffer lifecycle leaves the front buffer at an incompatible size during initial rendering and the first frame after a resize, without defining how diff handles that mismatch.",
+        "location": "Integration with the player loop / steps 4 and 6; Key abstractions / Buffer lifecycle",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Buffer.new creates a zero-sized buffer, Player owns a double-buffer pair, and step 4 resizes only back_buffer before step 6 diffs it against front_buffer. At startup front_buffer remains zero-sized; after terminal resize it retains the old dimensions until a later swap and iteration. The spec neither resizes both buffers nor defines comparison/invalidation when their dimensions differ. Bounds-safe get does not define which extent the diff traverses or how resize forces terminal repaint.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The scene-cut procedure lacks a valid mechanism for invalidating the displayed frame and therefore does not guarantee erasure of old scene glyphs.",
+        "location": "Integration with the player loop / Scene cut handling",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The procedure says 'front_buffer.clear() and swap \u2014 so the diff of frame N+1 shows every cell as changed, forcing a full repaint'. Clearing a comparison buffer to ordinary space+INHERIT cells cannot mark every cell changed: cells blank in the new scene equal that baseline even when the terminal still displays an old glyph there. The procedure also omits a flush before its swap. No dirty-all flag, invalid cell state, or unconditional repaint operation is specified to support the promised full repaint.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Scene-cut rendering discards the timeline's actual local time whenever entry into a scene occurs after its start.",
+        "location": "RenderFn / Signature and Constraints; Integration with the player loop / Scene cut handling step 2",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The ordinary loop obtains (scene, t_local) from timeline.scene_at(t), and the constraints explicitly allow --seek. Scene-cut step 2 instead mandates calling the new renderer 'for t_local = 0'. A seek into the middle of a different scene, or a frame crossing the boundary after time has advanced past it, thus renders the scene's start rather than its selected time. The spec provides no exception for seeking or delayed boundary detection.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec does not define a rendering path for terminal dimensions below its 10\u00d710 minimum or for nonpositive sizes that resize refuses.",
+        "location": "RenderFn / Signature and Constraints; Integration with the player loop / steps 3\u20135; Key abstractions / Buffer Errors",
+        "category": "completeness",
+        "external": false,
+        "evidence": "RenderFn must handle sizes 'from 10\u00d710 to the terminal maximum', and terminal-reported dimensions pass through unchanged. Buffer.resize with zero or negative dimensions is a no-op, but the loop still invokes RenderFn with those dimensions after attempting resize. No minimum-size check, suspension rule, or dimension normalization is defined. For any such input the stated precondition that buf is already sized to w\u00d7h is unsupported; positive dimensions smaller than 10 also fall outside the render contract.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Color.INHERIT has no specified representation that distinguishes terminal default colour from every intended RGB value.",
+        "location": "Buffer / Cell type / Color",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Color is described as 'a three-field RGB struct' that 'always stores the truecolor intent', while a sentinel Color.INHERIT also exists. No tag, optional state, widened channel, or reserved value is defined. Reserving an ordinary RGB triplet would make that intended colour indistinguishable from inherited colour, so the promised Cell-to-ColorMode contract requires an additional representation decision.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The contract does not specify when an inherited colour must reset an earlier explicit colour instead of emitting a no-op.",
+        "location": "Buffer / Cell type / Color; Integration with the player loop / step 7",
+        "category": "completeness",
+        "external": false,
+        "evidence": "INHERIT is described as 'emitted as no-op / reset SGR in SGR delta mode', and the loop calls colormode.sgr(cell.fg, cell.bg) for changed cells. These alternatives differ when a prior emitted cell selected an explicit colour. The spec does not define the state needed by this operation, the condition choosing reset, or independent foreground/background inheritance. Consequently the same Cell cannot be translated unambiguously at the seam this design is defining.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The glyph contract assigns no component responsibility for converting Unicode glyph width into cell occupancy and diff boundaries.",
+        "location": "Buffer / Cell type / Rune; Buffer / What Buffer does not own; Integration with the player loop",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Rune is 'one visible glyph with zero-width diacritics', the render module performs 'no decomposition or width calculation', and Buffer explicitly does not own 'Unicode width'. The loop emits cell.ch for each changed cell, but no allowed-width restriction, continuation-cell convention, combining-mark storage contract, or designated width-aware output component is specified. The mapping between the logical grid and emitted glyphs therefore remains undefined for glyphs that do not occupy exactly one grid column.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Buffer.fill does not specify clipping behavior for nonempty rectangles that extend beyond the buffer.",
+        "location": "Buffer / Methods / fill; Key abstractions / Buffer",
+        "category": "completeness",
+        "external": false,
+        "evidence": "fill defines inclusive/exclusive endpoints and makes empty or inverted rectangles no-ops, while the abstraction promises 'bounds-safe read (get) and write (set, fill)'. Only get and set receive explicit out-of-range semantics. For fill(-1, 0, 2, 2, cell), clipping to the intersection and ignoring the entire rectangle are both bounds-safe but produce different images. The missing rule prevents callers from relying on a precise off-canvas fill contract.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The diff-to-output interface omits the positions and cursor movement needed to place discontiguous changed runs at their logical coordinates.",
+        "location": "Integration with the player loop / steps 6\u20139",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Step 6 produces 'changed runs', but their structure is undefined; step 7 only emits SGR and glyphs for each cell. No run coordinates, cursor positioning operation, or output ownership of that operation is described. For changes at two separated positions, concatenating their glyph bytes does not encode their different grid coordinates. The claimed pipeline from Buffer through diff to flush therefore lacks a required interface element.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "RenderFn's internal-error contract does not decide whether rendering returns after drawing its fallback or continues and can overwrite it.",
+        "location": "RenderFn / Constraints / Never fails; Key abstractions / RenderFn",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The primary constraint requires an internal error to write a visible fallback 'at the point of failure, then continues'. The abstraction summary describes 'internal errors write a fallback pattern into buf and return', then repeats the continue wording below it. These are different control-flow contracts; the spec neither reconciles them nor guarantees that subsequent drawing preserves a visible marker.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 83,
+  "Instance": "Roast#1/RoastCoreScouts[completeness]"
+}

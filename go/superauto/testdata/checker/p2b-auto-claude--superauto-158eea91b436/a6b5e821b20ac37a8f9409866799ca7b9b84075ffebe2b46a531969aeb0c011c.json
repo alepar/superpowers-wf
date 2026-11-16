@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Checked tcell source directly. https://raw.githubusercontent.com/gdamore/tcell/v2.8.1/terminfo/terminfo.go (and v2.13.0, same code): LookupTerminfo(name) begins 'if name == \"\" { // else on windows: index out of bounds ... return nil, ErrTermNotFound }'. tscreen.go (v2.8.1: LookupTerminfo(os.Getenv(\"TERM\")) and 'if e != nil { return }'; v2.13.0 same via term := os.Getenv(\"TERM\")) propagates that error from screen creation. errors.go ErrTermNotFound doc: 'can result from either not having TERM set, or from the TERM failing to support ... cup'. The only 'assume XTerm-like' hit found was a search-summary paraphrase; no such text exists in doc.go of v2.8.1/v2.13.0 or in the lookup path (the Windows branch only picks win32-input-mode when TERM is empty, after a terminfo is already obtained). So the spec's premise (empty TERM fails in tcell, needs the vt100 override) matches the pinned v2 code; the override is necessary, not redundant. The spec also already schedules verifying the override in the first task, and an unnecessary override would be harmless anyway, so no stated requirement is contradicted."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1094,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000016]/RoastPanelSeats[reproduce]"
+}

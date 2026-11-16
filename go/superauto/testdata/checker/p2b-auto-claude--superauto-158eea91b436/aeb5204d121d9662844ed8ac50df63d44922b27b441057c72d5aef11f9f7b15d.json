@@ -1,0 +1,12 @@
+{
+  "State": "redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premises hold. Background (spec ~l.172-174) says 'mono fades are expressed by glyphs thinning out, not by color'. A search for thin/density/mono/fade finds no glyph-density fade mechanism anywhere. Title card (l.235) is a color ramp only. Crawl Fade (l.279-282) is brightness b scaled into color and says 'In monochrome the fade is lost'. Close (l.403) says 'with fades' with no mono treatment. Color and monochrome (l.435) says only glyphs and bold survive. The tests list (l.535) covers mono presenter output but not mono fades. So the Background sentence promises a mechanism the spec never supplies, and it contradicts the crawl's own statement. Materiality is low: the crawl explicitly accepts losing the fade, B12 only requires legible degradation, and the film stays legible in mono (title and closing card still draw). The real defect is the false rationale in Background; fix by rewording it to 'fades are lost in mono' rather than adding a mechanism."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 4365,
+  "Instance": "RedesignCode#1/AmendRoast#1/RoastJudges[f000000022]/RoastPanelSeats[ground]"
+}

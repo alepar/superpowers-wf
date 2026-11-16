@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The net/http defaults are as the finding says (zero timeouts mean none), but no stated requirement is affected. (a) No equivalent mechanism elsewhere: the spec only has ReadHeaderTimeout 5s and MaxBytesReader 64 KiB. (b)/(c) Scope: the Goal is a demo site for a fictional bookshop run with `go run ./cmd/harbor -addr :8080`. B17 sets 'no deployment config' as a non-goal, and the Out of scope section (spec line ~360) excludes graceful shutdown, TLS, Secure cookies and rate limiting, with the rationale 'Each one is either a non-goal (B17) or unrequested'. The spec also dismisses the Secure cookie as 'a deployment concern, and deployment is a non-goal'. Slow-client connection exhaustion is the same internet-hardening class as rate limiting, so it is bounded away by the spec's own reasoning, even though 'timeouts' is not listed by name. (d) Immaterial: none of the idea's requirements (pages, validation, CSRF, headers, access log, panic to 500, go test passes) is affected by the lack of Read/Write/Idle timeouts. httptest-based tests never hit the real http.Server. At most this is a one-line hardening suggestion, which is a documentation or nit-level item, not a spec gap. External-fact premise (Go zero-value timeouts) is well documented and not disputed; rejection rests on materiality and scope, not on the fact being false."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 983,
+  "Instance": "Roast#1/RoastJudges[f000000013]/RoastPanelRefute[refute]"
+}

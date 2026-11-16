@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The demonstration does not reach a stated requirement. Spec CSRF section (lines 310-320) fixes the mint (32 crypto/rand bytes, base64url) and the POST rule (cookie and field present and equal, ConstantTimeCompare, else 403); line 402 explicitly assigns 'token encoding' to the hidden internals of the contact package, so the 'well-formed' predicate is a deliberately delegated implementation detail, and the stated mint format fixes it for any implementer (43-char unpadded base64url). Story 1 (loose check accepts an attacker-chosen cookie) breaks: the POST check is equality of cookie and field only, and an attacker able to set the victim's cookie can also set a matching value irrespective of the predicate; this is inherent to double-submit, which the human request (B16, 'a per-session or double-submit token is fine') and the spec accept, and HMAC signing was explicitly considered and rejected. Story 2 (mint/check encoding disagreement causing a new token on each GET, 403 on a stale tab) is an implementation bug, not a spec gap: no spec requirement promises multi-tab stability, and the only reuse requirement stated (validation-error re-render reuses the token) is a POST path that does not depend on the predicate. Tests listed (token in form, mismatch returns 403) would also catch such a bug. At most a Nit-level wording omission."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 678,
+  "Instance": "Roast#1/RoastJudges[f000000015]/RoastPanelSeats[reproduce]"
+}

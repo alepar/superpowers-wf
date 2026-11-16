@@ -1,0 +1,19 @@
+{
+  "State": "super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "domain:realtime",
+    "findings": [
+      {
+        "claim": "The derived far cutoff is computed on the continuous plane distance d, but the screen samples it only at discrete rows, so the last crawl line actually leaves the topmost visible row well before local 42 s (about 36.1 s at 80x24, about 40.7 s at 120x40). The crawl then shows an empty black screen for about 8 s at 80x24 (film 0:42-0:50), and the specified 42-44 s fade-to-black has nothing left to fade.",
+        "location": "The opening crawl: 'Far cutoff, derived. The last line (index N-1) must pass the cutoff at local 42 s, so ... dFar = 42*v - (N-1) ... From 42 s to 44 s (the span's end) the crawl fades to black'; 'Rows with z \u003e zFar ... are blank'; test 'the last source line is on no row from local 42 s onward, and from 42 s to 44 s brightness falls to 0'",
+        "category": "domain:realtime",
+        "external": false,
+        "evidence": "Using the spec's own formulas at 80x24: yh=4, yb=23, R=19, v=19/12\u22481.583, N=16, dFar=42v-15=51.5, zFar\u22483.71. Row y has z=R/(y-yh) and d=(z-1)R. Row 9 has z=3.8\u003ezFar, so it is blank. The topmost drawn row is y=10, with z=3.167 and d=41.17. Line 15 is on row 10 only while s\u2208[15+41.17,16+41.17), that is local t\u2208[35.5,36.1) s. After 36.1 s no row can show any line (every lower row has smaller d), so the screen is blank from local 36.1 s to 44 s: 7.9 s of black in a 44 s scene. At 120x40 (R=31, zFar\u22484.016, dFar=93.5), the topmost visible row is y=16 with d\u224889.1, so the text is gone at about 40.7 s and the blank lasts about 3.3 s. The gap comes from far rows being about z\u00b2 plane lines apart, so the last visible row's d can sit up to one far-row step (10+ lines, several seconds at v) below dFar. The spec's tests still pass: 'on no row from 42 s' is trivially true, and a brightness that is 0 for every row with z\u003e=zFar never fails. The stated intent (text recedes until 42 s, then fades out over 42-44 s) is therefore not what renders, and the dead time depends on terminal size. Fix shape: derive the cutoff from the topmost drawn row (for example, snap zFar to the z of row yh+ceil(R/zFar), or solve for v so that the last line leaves that row at 42 s), and assert 'some row is non-blank at local 41 s' at 80x24 and 120x40.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1463,
+  "Instance": "Design#1/DesignRoast#2/RoastExtraScouts[domain:realtime]"
+}

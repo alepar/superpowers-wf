@@ -1,0 +1,11 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "All load-bearing premises are internal and verified against the whole spec. Line 15 defines t_local as seconds elapsed within the selected scene and assigns conversion to Timeline.scene_at(t); line 33 explicitly permits decreasing times during --seek. The every-frame loop selects (scene, t_local) at line 171 and passes that local time at line 176. However, lines 191\u2013193 detect any scene-name change and unconditionally call the new renderer with t_local = 0. For a scene starting at 10 seconds, a seek from another scene to absolute time 15 selects local time 5, but the scene-change rule renders local time 0. A first sampled frame at 10.1 similarly gets zero instead of 0.1. I searched the complete spec for seek, local-time handling, cuts, boundaries, deadlines, resets, transitions, and exceptions; there is no seek exception, boundary-time alignment requirement, or subsequent render with the selected time before display that resolves the contradiction. This is material to the specified rendering seam and temporal correctness; use the already selected t_local on scene changes."
+  },
+  "Run": "superroast-acc0ad449e50",
+  "Seq": 540,
+  "Instance": "Roast#1/RoastJudges[f000000012]/RoastPanelSeats[ground]"
+}

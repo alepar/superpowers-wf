@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Read the entire named spec and searched resize/shrink/in-flight/atomic/wrap/synchronized/race/physical/garble/poll equivalents. Resize and output budget polls only before every frame, constructs one buffer, then fully writes it; Presenter retains measured geometry and invalidates only on observed resize. No in-flight shrink handling or explicit acceptance of transient resize corruption appears. A row run spanning columns 1..119 at sampled width 120 can still be emitted after a shrink to 80, so leaving sampled column 120 unused does not leave current column 80 unused. External behavior is grounded in the fetched official xterm manual, https://invisible-island.net/xterm/manpage/xterm.html : \"Auto-wraparound allows the cursor to automatically wrap to the beginning of the next line\"; its autoWrap resource defaults true. Thus old-width runs can wrap under a supported terminal. This conflicts with B10 and the unsafe-last-column acceptance criterion. Severity is low because the explicitly required full erase/redraw on the next observed resize repairs the transient corruption; this is not evidence of persistent garbling or a failed film."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 679,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000007]/RoastPanelSeats[ground]"
+}

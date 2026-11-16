@@ -1,0 +1,12 @@
+{
+  "State": "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Checks (b)/(c)/(d). The spec rule is line-based: 'lines starting with 1-6 # and a space become \u003ch1\u003e..\u003ch6\u003e'. That is a per-line classification, so a heading line directly above text is a heading. The 'runs of non-blank lines' rule covers the remaining lines. The finding's 'one reading folds both lines into a paragraph' is a strained reading. Inline handling of heading text is also covered, since the spec describes the inline pipeline for 'every remaining text run'. Links: the spec fixes the output contract (single escape, scheme allowlist, 'Unmatched markers stay literal'), and the requirement is only 'a small converter is fine' for 'headings, paragraphs, links, emphasis only' (B5, spec line 29). The spec rejects a full CommonMark parser as out of scope (line 184). Balanced-paren URLs and nested or overlapping emphasis are CommonMark edge cases, so demanding them is a stricter system than the spec bounds. The worst outcome is a cosmetically odd render. Security is unaffected, because everything is escaped and the link allowlist holds. These are implementation details the tests will pin, not design gaps. At most a documentation suggestion."
+  },
+  "Run": "superroast-0fa5e7225ba0",
+  "Seq": 873,
+  "Instance": "Roast#1/RoastJudges[f000000016]/RoastPanelRefute[refute]"
+}

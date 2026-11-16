@@ -1,0 +1,10 @@
+{
+  "State": "super-design/CoverageUnion",
+  "Output": {
+    "valid": 2,
+    "findings": 6
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 186,
+  "Instance": "Design#1"
+}
