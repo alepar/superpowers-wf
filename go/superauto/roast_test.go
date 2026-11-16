@@ -489,8 +489,7 @@ func newRoastRunWithAssets(t *testing.T, in RoastInput, roster []string, ready m
 	return newRoastRunWithRecords(t, in, roster, ready, noReport, assets, "records")
 }
 
-func newRoastRunWithRecords(t *testing.T, in RoastInput, roster []string, ready map[string]any, noReport bool, assets, base string) *roastRun {
-	t.Helper()
+func roastFixtureArgs(in RoastInput, roster []string, ready map[string]any) map[string]any {
 	scouts := map[string]any{}
 	for _, n := range append(slices.Clone(PRLanes), DesignLenses...) {
 		if n == "regression" && in.Iteration == 1 {
@@ -528,6 +527,12 @@ func newRoastRunWithRecords(t *testing.T, in RoastInput, roster []string, ready 
 	if ready != nil {
 		args["reviewReadiness"] = ready
 	}
+	return args
+}
+
+func newRoastRunWithRecords(t *testing.T, in RoastInput, roster []string, ready map[string]any, noReport bool, assets, base string) *roastRun {
+	t.Helper()
+	args := roastFixtureArgs(in, roster, ready)
 	stem := roastTestSlug + "-roast-" + string(in.Mode) + "-" + itoa(in.Iteration)
 	write := func(name string, data []byte) {
 		if err := os.MkdirAll(filepath.Dir(filepath.Join(base, name)), 0o755); err != nil {

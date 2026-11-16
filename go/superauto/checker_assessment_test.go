@@ -38,6 +38,9 @@ func TestRegisteredWorkflowCheck(t *testing.T) {
 			if registration.Def.Name() == EntrySuperRoast {
 				maxRuns, maxSteps = 16, 32
 			}
+			if registration.Def.Name() == EntrySuperAuto {
+				maxRuns, maxSteps = 8, 16
+			}
 			if exhaustive {
 				maxRuns, maxSteps = 0, 128
 			}
@@ -158,25 +161,37 @@ func registeredCheckerFactory(t *testing.T, registration wf.Registration) func()
 	params["skillVersion"], params["pluginRepo"], params["pluginRef"] = "6.8", "o/p", "v6.8"
 	params["upstream-repo"] = "o/r"
 	params["tools"] = "subagents"
-	params["mode"], params["target"], params["profile"] = "pr", "main..HEAD", ""
 	if registration.Def.Name() == EntrySuperRoast {
+		params["mode"], params["target"], params["profile"] = "pr", "main..HEAD", ""
 		t.Chdir(t.TempDir())
 		params["records"] = "records"
 		params["workdir"], params["integrationWorktree"] = ".", "."
 	}
 	return func() *wftest.Sim {
 		world := newGateWorld()
+		nested := newCheckerNestedFiles(assets)
 		runParams := params
 		switch registration.Def.Name() {
 		case EntrySuperAuto:
-			r := newTopRunWithAssets(t, assets)
+			r := newTopRunWithRecords(t, assets, t.TempDir())
 			world, runParams = r.world, r.params
+			r.onApply = nested.apply
+			for _, epic := range []string{"lf2-eoe", "lf3-eh7"} {
+				wftest.Set(world, bd.ListByLabel("sp:"+epic), []bd.Issue{{ID: epic + ".1", Parent: epic}})
+			}
 			wftest.Set(world, bd.ListByLabel("sp:e1"), []bd.Issue{{ID: "l1", Parent: "e1"}})
+			wftest.Set(world, bd.Show("e1"), bd.Issue{ID: "e1", Status: bd.Open})
+			// The synthetic root has an open blocked child: no ready work,
+			// and no authority to close the root.
+			wftest.Set(world, bd.Ready("e1"), []bd.Issue{})
+			wftest.Set(world, bd.CloseEligible("e1"), []string{})
+			wftest.Set(world, bd.ListByLabel("blocker"), []bd.Issue{})
+			wftest.Set(world, bd.ListByLabel("verify-for:e1"), []bd.Issue{})
 			// A new run has no carried phase/epic or stalled bucket to resume.
 			for _, field := range []string{"phase", "epic"} {
-				wftest.Set(world, demoLineRead(field), shell.Result{})
+				wftest.Set(world, shell.Observe(shell.Run("bash", "-c", runFieldReadScript, "run-field-read", filepath.Join(runParams["records"], "run.md"), field)), shell.Result{})
 			}
-			wftest.Set(world, demoStalledRead(), shell.Result{})
+			wftest.Set(world, shell.Observe(shell.Run("bash", "-c", codeStalledReadScript, "code-stalled-read", filepath.Join(runParams["records"], "run.md"))), shell.Result{})
 			wftest.WrapRead(world, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
 				return func(d wf.ObservationDesc) (json.RawMessage, bool) {
 					if value, ok := next(d); ok {
@@ -188,7 +203,9 @@ func registeredCheckerFactory(t *testing.T, registration wf.Registration) func()
 				}
 			})
 		case EntrySuperCode:
+			checkerCodeReportFacts(world, runParams, assets)
 			newTracker(world, trackedBead{ID: "t1"})
+			wftest.Set(world, bd.ListByLabel("sp:E1"), []bd.Issue{{ID: "t1", Parent: "E1"}})
 			world = withNoLedger(world)
 			wftest.Set(world, shell.Observe(shell.Run("bash", "-c", receiptReadScript, "deferrals", "/records/final-review-deferrals.json").In(runParams["integrationWorktree"])), shell.Result{})
 			// Match the receipt and current identity, as the standalone acceptance fixtures do.
@@ -198,7 +215,11 @@ func registeredCheckerFactory(t *testing.T, registration wf.Registration) func()
 			wftest.Set(world, shell.Observe(shell.Run("cat", "/records/suite-receipt.json").In(runParams["integrationWorktree"])), shell.Result{Stdout: string(receipt)})
 			wftest.Set(world, shell.Observe(shell.Run("bash", "-c", suiteIdentityScript+`dir=$1; capture; exit 0`, "suite-identity", "/records").In(runParams["integrationWorktree"])), shell.Result{Stdout: string(marshalCheckerExample(id))})
 		case EntrySuperDesign:
+			runParams = maps.Clone(params)
+			runParams["records"] = t.TempDir()
 			world = designWorld(bd.Issue{ID: "l1"})
+			wftest.OnApply(world, nested.apply)
+			wftest.Set(world, git.Status(runParams["integrationWorktree"]), git.StatusResult{Clean: true})
 			// This retained recording names hb5-jme; give its synthetic probe a matching tree.
 			for _, epic := range []string{"hb5-jme", "hbc-2ym"} {
 				wftest.Set(world, bd.ListByLabel("sp:"+epic), []bd.Issue{{ID: epic + ".1", Parent: epic}})
@@ -213,23 +234,65 @@ func registeredCheckerFactory(t *testing.T, registration wf.Registration) func()
 			r := newRoastRunWithRecords(t, prInput(1), []string{"correctness"}, readyOK, false, assets, runParams["records"])
 			world = r.world
 		}
-		// The scripted dispatch-text effect writes a selection for its own
-		// fixture range. The standalone roast uses real temp files instead.
+		// Round one has a fixture selection for the captured range. Later
+		// rounds have no assembler-produced selection; design declares this
+		// read too, but its readiness consumes only git tree facts.
 		if registration.Def.Name() == EntrySuperDesign || registration.Def.Name() == EntrySuperAuto {
 			epic, tag := "E1", "tag1"
 			if registration.Def.Name() == EntrySuperAuto {
 				epic, tag = "e1", "t1"
 			}
-			path := "/records/sdd/" + epic + "-plan/assembled/roast-code-" + tag + "-r1/review-inputs.json"
+			path := filepath.Join(runParams["records"], "sdd", epic+"-plan", "assembled", "roast-code-"+tag+"-r1", "review-inputs.json")
 			wftest.Set(world, fsx.ReadJSON[RoastSelection](path, ""), RoastSelection{Status: "complete", Base: checkExampleBase, Head: checkExampleHead, Gaps: []string{}})
+			// Only these exact later-round fixture paths are declared absent;
+			// other paths remain gaps (redesign can advance round indices).
+			for round := 2; round <= 6; round++ {
+				path := filepath.Join(runParams["records"], "sdd", epic+"-plan", "assembled", "roast-code-"+tag+"-r"+itoa(round), "review-inputs.json")
+				wftest.Unavailable(world, fsx.ReadJSON[RoastSelection](path, ""))
+			}
+		}
+		if registration.Def.Name() == EntrySuperAuto || registration.Def.Name() == EntrySuperDesign {
+			wftest.WrapRead(world, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
+				return func(d wf.ObservationDesc) (json.RawMessage, bool) {
+					if raw, ok := nested.read(d); ok {
+						return raw, true
+					}
+					return next(d)
+				}
+			})
 		}
 		wftest.Set(world, bd.Ready(""), []bd.Issue{})
 		wftest.Set(world, gh.PluginJSON("o/p", "v6.8"), gh.Plugin{Name: "superpowers", Version: "6.8"})
 		wftest.Set(world, git.WorktreeList(runParams["repo"]), []git.Worktree{})
 		wftest.Set(world, git.MergeBase(runParams["repo"], "main", "HEAD"), checkExampleBase)
 		wftest.Set(world, git.Head(runParams["integrationWorktree"]), checkExampleHead)
+		wftest.Set(world, git.RevParse(runParams["integrationWorktree"], "HEAD"), checkExampleHead)
 		wftest.Set(world, git.RevParse(runParams["integrationWorktree"], "main"), checkExampleBase)
 		wftest.Set(world, git.MergeBase(runParams["integrationWorktree"], "main", "HEAD"), checkExampleBase)
 		return wftest.New(registration.Def, wftest.WithAssets(assets), wftest.WithOptions(registration.DefaultOptions), wftest.WithParams(runParams), wftest.WithWorld(world))
 	}
+}
+
+// The code entry owns report/finish after its child returns. Supply its exact
+// synthetic repository facts, just as the top-level auto fixture does.
+func checkerCodeReportFacts(w *wftest.World, p map[string]string, assets string) {
+	wt, records := p["integrationWorktree"], p["records"]
+	observe := func(stdout string, argv ...string) {
+		wftest.Set(w, shell.Observe(shell.Run(argv...).In(wt)), shell.Result{Stdout: stdout})
+	}
+	observe(`{"Run":"fuzz"}`, "cat", filepath.Join(records, statusFileName))
+	observe(records, "printf", "%s", records)
+	observe("status: clean\n", "bash", filepath.Join(assets, "super-auto/scripts/report-status"), filepath.Join(records, RunMDPath), "--tip", checkExampleHead)
+	observe("", "git", "log", "--format=%H %s", "main.."+checkExampleHead)
+	observe("", append([]string{"git", "diff", "--stat=4096,4000", "main.." + checkExampleHead, "--", "."}, reviewPathspec()...)...)
+	observe("[]", "bash", "-c", epicTreeBeadsScript, "epic-tree-beads", filepath.Join(assets, "super-code/scripts/epic-tree"), "E1")
+	wftest.Set(w, bd.ListByLabel("blocker"), []bd.Issue{})
+	wftest.Set(w, bd.ListByLabel("verify-for:E1"), []bd.Issue{})
+	wftest.Set(w, fsx.Exists(filepath.Join(records, ReportPath)), true)
+	wftest.Set(w, fsx.Exists(wt), true)
+	wftest.Set(w, git.Status(wt), git.StatusResult{Clean: true})
+	wftest.Set(w, bd.CloseEligible("E1"), []string{"E1"})
+	wftest.Set(w, shell.Observe(shell.Run("bash", filepath.Join(assets, "super-code/scripts/stop-run-processes"), "--check", wt).In(".")), shell.Result{})
+	wftest.Set(w, shell.Observe(shell.Run("cat", filepath.Join(records, RunMDPath))), shell.Result{Stdout: "phase: finish\n"})
+	feedbackSourcesAre(w, wt, records, nil)
 }

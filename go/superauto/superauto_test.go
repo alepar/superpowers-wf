@@ -668,6 +668,7 @@ func topSkillsRoot(t *testing.T) string {
 // topRun is one scripted top-level run: its params, world and the paths the
 // world answers for.
 type topRun struct {
+	onApply              func(wf.ExternalEffect)
 	rejectFinalProof     bool
 	rejectDiagnosisProof bool
 	params               map[string]string
@@ -689,19 +690,24 @@ func newTopRun(t *testing.T) *topRun {
 }
 
 func newTopRunWithAssets(t *testing.T, sk string) *topRun {
+	return newTopRunWithRecords(t, sk, "/records")
+}
+
+func newTopRunWithRecords(t *testing.T, sk, root string) *topRun {
 	t.Helper()
+	rec := func(p string) string { return root + "/" + demoPath(p) }
 	r := &topRun{skills: sk, params: map[string]string{
 		measurementExecutableParam: "/fixture/super", // wftest owns the shell command result
 		"slug":                     "demo", "goal": "demo goal", "runTag": "t1", "tools": "subagents", "skillVersion": "6.8",
-		"records": "/records", "repo": "/repo", "base": "main", "pluginRepo": "o/p", "pluginRef": "v6.8",
+		"records": root, "repo": "/repo", "base": "main", "pluginRepo": "o/p", "pluginRef": "v6.8",
 		"upstream-repo": "o/r", SuiteParam: "go test ./...", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "",
 	}}
 	w := newGateWorld()
 	wftest.Set(w, bd.Ready(""), []bd.Issue{})
-	noLedgerYet(w, "/records", topWT, "tip1")
+	noLedgerYet(w, root, topWT, "tip1")
 	// No carried code-roast rounds: a run with no predecessor.
-	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", carriedRoundsScript, "carried-rounds", "/records/", "demo", "pr")), shell.Result{})
-	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", carriedRoundsScript, "carried-rounds", "/records/", "demo", "design")), shell.Result{})
+	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", carriedRoundsScript, "carried-rounds", root+"/", "demo", "pr")), shell.Result{})
+	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", carriedRoundsScript, "carried-rounds", root+"/", "demo", "design")), shell.Result{})
 	wftest.Set(w, bd.CloseEligible("E1"), []string{"E1"})
 	wftest.Set(w, gh.PluginJSON("o/p", "v6.8"), gh.Plugin{Name: "superpowers", Version: "6.8"})
 	wftest.Set(w, git.WorktreeList("/repo"), []git.Worktree{})
@@ -717,17 +723,18 @@ func newTopRunWithAssets(t *testing.T, sk string) *topRun {
 	wftest.Set(w, fsx.Exists(topWT), true)
 	wftest.Set(w, shell.Observe(shell.Run("bash", sk+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "tip1").In(topWT)), shell.Result{Stdout: "status: clean\n"})
 	wftest.Set(w, shell.Observe(shell.Run("cat", rec(RunMDPath))), shell.Result{Stdout: "phase: finish\n"})
-	feedbackSourcesAre(w, topWT, "/records", nil)
+	feedbackSourcesAre(w, topWT, root, nil)
 	// The report's observations: the records root, the commits and changed
 	// paths of main..tip1, and the epic's beads (bd.ListByLabel above).
 	setReportFacts(w, "tip1", "", "")
+	wftest.Set(w, shell.Observe(shell.Run("printf", "%s", root).In(topWT)), shell.Result{Stdout: root})
 	wftest.Set(w, git.Status(topWT), git.StatusResult{Clean: true})
 	wftest.Set(w, shell.Observe(shell.Run("bash", sk+"/super-code/scripts/stop-run-processes", "--check", topWT).In(".")), shell.Result{})
 	// The readiness receipts: a complete collection, no deferrals, no scope rounds.
 	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", receiptReadScript, "collection", rec(CollectionPath)).In(topWT)), shell.Result{Stdout: `{"complete":true,"missing":[]}`})
 	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", receiptReadScript, "deferrals", rec(DeferralsPath)).In(topWT)), shell.Result{})
 	wftest.Set(w, roastResultObservation(""), shell.Result{})
-	wftest.Set(w, roastResultObservation(roastReportJSONPathOf(topReport1)), shell.Result{})
+	wftest.Set(w, roastResultObservation(roastReportJSONPathOf(root+"/demo-roast-pr-1.md")), shell.Result{})
 	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", scopeRoundsScript, "scope-rounds", rec("")).In(topWT)), shell.Result{Stdout: "[]"})
 	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", latestRoastScript, "latest-roast", rec("")).In(topWT)), shell.Result{})
 	r.world = w

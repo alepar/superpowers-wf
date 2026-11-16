@@ -81,6 +81,9 @@ func repairWorldWithWriteFailure(t *testing.T, r *topRun, failure sweepWriteFail
 	producerVisits := 0
 	created := []bd.Issue{}
 	wftest.OnApply(r.world, func(e wf.ExternalEffect) {
+		if r.onApply != nil {
+			r.onApply(e)
+		}
 		if hook := rInvalidFiles[r.world]; hook != nil {
 			hook(e)
 		}

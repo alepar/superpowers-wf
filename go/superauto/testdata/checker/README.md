@@ -34,8 +34,9 @@ that its original validator was wrong. Keep source provenance when investigating
 a refusal, and use the source journal for replay before changing a check.
 
 The required `TestRegisteredWorkflowCheck` uses four deterministic seeds, with
-64 total simulations and 128 steps per instance for auto/code/design, and
-16 simulations and 32 steps per instance for Roast. Unlisted real findings remain fatal;
+64 total simulations and 128 steps per instance for code/design,
+16 simulations and 32 steps per instance for Roast, and 8 simulations and
+16 steps per instance for auto. Unlisted real findings remain fatal;
 uncovered and budget-limited searches remain visible in its report.
 `covered-edges.json` stores minimum counts of distinct covered edge identities.
 Update these counts deliberately from measured results when coverage increases;
@@ -55,8 +56,16 @@ IDs. The required gate rejects new real findings and stale listed findings;
 remove an entry when its follow-up resolves it. The list is never rewritten by
 tests. Exhaustive mode still fails on all real findings and coverage gaps.
 
-The final selected baselines are auto 98, code 56, design 63, and Roast 27.
+The selected baselines are auto 111, code 80, design 82, and Roast 27.
+Auto uses a smaller budget because completing the nested fixture world exposed
+longer paths: 64x128 took 643 seconds before all fixture gaps were resolved;
+8x16 takes about 29 seconds and covers more edges than the former 98-edge gate.
 The initial Roast count was measured before the engine fixes and progress fixture;
 its final 16-run/32-step configuration is deliberately measured separately.
-The four retained findings concern incomplete synthetic child/tracker worlds,
-tracked by `spw-bp7`; they are not exemptions in product definitions.
+The child/tracker fixture gaps tracked by `spw-bp7` are modeled explicitly;
+`known-findings.json` now retains one exact `ends-silent` finding, tracked by
+engine issue `sw-xbw`: the causal stop check forgets the named blocked reason
+when a snapshot persistence command intervenes before the terminal. The nested roast projects args, findings and
+reports from recognized command effects, while unknown reads remain gaps.
+Later design-round selection files are explicitly unavailable: design readiness
+uses git tree facts, and PR readiness must degrade if its assembler wrote no file.

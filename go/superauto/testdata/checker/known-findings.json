@@ -1,26 +1,8 @@
 [
   {
     "Entry": "superauto",
-    "Kind": "fixture-gap",
-    "Site": "finish/Menu",
-    "Issue": "spw-bp7"
-  },
-  {
-    "Entry": "superauto",
-    "Kind": "fixture-gap",
-    "Site": "super-design/PromoReview",
-    "Issue": "spw-bp7"
-  },
-  {
-    "Entry": "supercode",
-    "Kind": "fixture-gap",
-    "Site": "super-code/FinalRev",
-    "Issue": "spw-bp7"
-  },
-  {
-    "Entry": "superdesign",
-    "Kind": "fixture-gap",
-    "Site": "super-design/GraphJudge",
-    "Issue": "spw-bp7"
+    "Kind": "ends-silent",
+    "Site": "super-code/BlockedSnapshot·22] edge \"snapshot persisted\" -> CodeBlocked",
+    "Issue": "sw-xbw"
   }
 ]

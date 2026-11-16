@@ -37,7 +37,7 @@ func checkerKnownFindings(t *testing.T) []checkerKnownFinding {
 	for _, row := range rows {
 		key := row
 		key.Issue = ""
-		if !entries[row.Entry] || row.Kind == "" || row.Site == "" || !strings.HasPrefix(row.Issue, "spw-") || seen[key] {
+		if !entries[row.Entry] || row.Kind == "" || row.Site == "" || (!strings.HasPrefix(row.Issue, "spw-") && !strings.HasPrefix(row.Issue, "sw-")) || seen[key] {
 			t.Fatalf("invalid or duplicate known finding: %+v", row)
 		}
 		seen[key] = true
