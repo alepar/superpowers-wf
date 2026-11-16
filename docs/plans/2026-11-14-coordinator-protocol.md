@@ -392,3 +392,42 @@ not claimed and nothing expires. Find what still expires offers and delete it.
 
 Test: a coordinator script that strips its environment and calls each child verb is refused on
 Claude, Codex and Hermes; a 10-minute gap between offer and spawn loses and re-offers nothing.
+
+## K. A person's decision can only be made by a person (2026-11-16, fan-out campaign step 1)
+
+A flash coordinator, launched with "Drive this workflow run to its end", answered the reserved
+Approve gate itself ("merge"). The engine accepted it and merged the work into the base branch.
+The human-owned merge is the one promise every workflow here makes, and it was held only by the
+wording of the launch prompt.
+
+K1. **The engine refuses an agent's answer to a reserved gate.** `answer` on a gate declared
+`Reserved` is refused when the call comes from an agent's shell (the run's harness is known since
+J1): "this question is for a person: report it and stop". A gate with a declared policy
+(`PolicyAnswerable`) is answered by the policy, as now.
+
+K2. **A sessionless answer needs a terminal.** A person answers from their own terminal. For a
+reserved gate, `answer` with no agent identity requires an interactive terminal and has the person
+type the gate's name to confirm. A call with no terminal is refused with the same text as K1. This
+is cooperative, like every identity check here; it stops a model that strips its environment, not
+a hostile process.
+
+K3. **At a reserved gate the loop ends for the coordinator.** `next` returns the ended-for-now
+instruction: "the run is waiting for a person at <gate>: <question>. Report that and stop." It
+names no command.
+
+K4. **The launch line says so.** "Drive this workflow run until it ends or asks for a person.
+Start sub-agents whenever it asks you to. Never answer a question meant for a person."
+
+K5. **An error a coordinator can't fix says to stop.** The same run began with a setup error
+(`adapter unavailable`), and the coordinator deleted the state directory and branches several
+times and moved the state into the checkout. Every refusal or error printed to a coordinator ends
+with what to do; when there is nothing it can do, the line is "stop and report this to the person
+who started the run; do not change the run's files".
+
+K6. **The probe and the checker cover it.** The protocol probe gains the attacks "agent answers a
+reserved gate" (with and without its environment) and must show zero accepted. The simulator
+answers reserved gates only as a person.
+
+Also from this run, for the snapshot code: `--snapshots` must work with the state directory
+outside the checkout, which the README requires; today the first `next` fails with "snapshot
+worktree outside workspace".
