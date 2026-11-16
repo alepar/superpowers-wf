@@ -1,0 +1,19 @@
+{
+  "State": "super-design/design-local-s1/LocalDecompose",
+  "Output": {
+    "epic": {
+      "id": "h3e-1bf.10"
+    },
+    "epicId": "h3e-1bf.10",
+    "items": [
+      {
+        "title": "Implement MurkScene",
+        "description": "",
+        "blockedBy": []
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 974,
+  "Instance": "Design#1/Descend#13"
+}

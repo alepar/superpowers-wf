@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "All load-bearing premises verified against the spec at docs/superpowers/specs/idea-harbor-notes-a-small-website/idea-harbor-notes-a-small-website-design.md:\n\n1. Only -addr flag shown — Line 54/235 show only `-addr :8080`. No path flags documented anywhere.\n2. Paths are relative — Line 285: content/events/ and data/ \"exist on disk alongside (or relative to) the binary.\" No absolute path resolution mechanism is specified.\n3. Only documented invocation from repo root — Line 54: `go run ./cmd/harbor -addr :8080` works only because CWD is repo root.\n4. Empty/missing content/events/ → silent — Line 387: \"Empty content/events/ → Home page shows no events\"; Line 492-493: \"a missing or empty directory returns an empty slice (not an error)\".\n5. data/ directory created at CWD — Line 392: \"data/ directory missing → Create it on first write (os.MkdirAll)\". When run from wrong CWD, messages go to unintended location with no error.\n6. No mechanism to configure paths — No env vars, no additional flags, no os.Executable() usage, no documentation of required working directory anywhere in the spec.\n\nThe finding is material: running the built binary from any directory other than one containing content/events/ and data/ silently produces an empty events page (no error, no log) and writes contact messages to an unintended location. This affects the binary's fundamental usability, not deployment configuration (which is a stated non-goal). The fix is small (path flags or os.Executable()-relative resolution) but the silent failure for CWD-based relative paths is a real risk."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 2318,
+  "Instance": "Design#1/DesignRoast#3/RoastJudges[f000000003]/RoastPanelSeats[ground]"
+}

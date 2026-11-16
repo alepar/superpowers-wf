@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The spec explicitly documents the mechanism: 'redirect to /contact?sent=1, which shows a thank-you notice' (line 30) and ContactData.Sent bool 'true → thank-you message' (line 371). The sent query parameter IS the design — the handler reads it and sets Sent accordingly. This is a stateless redirect pattern consistent with the spec's explicit non-goals: 'No database, no authentication, no admin UI, no deployment config, no JS' (line 50). Adding validation of the sent flag would require server-side session state or a one-time token, both excluded by the spec's stateless design. The CSRF protection itself is stateless (double-submit cookie, D3 lines 110-120). The behavior the finding calls a gap is the contract the spec states: a query-parameter flag on a no-auth, no-session site. No security or data consequence — the thank-you page is static text and messages are only appended via POST."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1515,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000031]/RoastPanelRefute[refute]"
+}

@@ -1,0 +1,42 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "findings": [
+      {
+        "claim": "The spec defines a `Renderer` interface whose sole purpose is to hide whether the Markdown converter is a minimal parser or a future goldmark replacement — an abstraction for one hypothetical future implementation that may never be needed, making it speculative generality.",
+        "location": "Key abstractions section — \"Renderer — new interface\" (lines 490-496)",
+        "category": "yagni",
+        "external": false,
+        "evidence": "The spec states the interface \"Hides: whether the conversion is a minimal line-by-line parser, a full parser (goldmark), or any other strategy.\" Only one concrete implementation exists (the minimal converter in `internal/markdown`). Follow-on item F1 says \"Replace the minimal converter with goldmark... If richer Markdown... is needed later\" — the swap is explicitly future work contingent on a need that hasn't arisen. The handler could call `markdown.Render()` directly; if goldmark is needed later, changing one function call is the same amount of work with or without the interface.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec mandates a `go:generate` build step (sha256sum + cut + write Go constant) for cache-busting a single CSS file, when using the embedded file's modification time as a query string would achieve the same effect with zero build tooling — the content hash is over-engineered for this scale.",
+        "location": "D5 — Static file cache busting (lines 138-148)",
+        "category": "yagni",
+        "external": false,
+        "evidence": "Spec: \"A go:generate step hashes static/site.css and writes a Go constant... Automated but needs a generate step.\" Option C (modtime from embed metadata) is dismissed as \"coarser than a content hash\" but for a single CSS file on a 4-page site, any unique query string per deployment is functionally identical — the file's embed modtime changes whenever the file changes. The generate step also creates a maintenance burden: the generated constant must be committed, and a developer who forgets to run `go generate` before building gets a stale hash. The spec even acknowledges this fragility with a fallback: \"If the generate step is a burden during development, the template can fall back to `?v=dev` when the constant is empty\" — the fallback itself admits the generate step adds friction.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec chooses 6 separate `internal/` packages (handler, middleware, markdown, template, csrf, event) for a 4-page website, when the Go project layout docs recommend a flat package structure for small projects — this is the package count of a medium-to-large application applied to a micro-site.",
+        "location": "D1 — Project structure (lines 83-95) and Package layout tree (lines 229-283)",
+        "category": "yagni",
+        "external": true,
+        "evidence": "The Go official docs recommend the \"basic layout\" (everything in the project root directory, e.g. `main.go`, `foo.go`, `bar.go`) for small projects (https://go.dev/doc/modules/layout#basic-command). Alex Edwards, in \"Eleven Tips for Structuring Your Go Projects\" (https://www.alexedwards.net/blog/11-tips-for-structuring-your-go-projects), tip #4: \"Don't use directories just to organize files. In Go, creating a directory creates a new package\" and tip #10: \"one of the more common mistakes in Go is splitting up your code into too many small packages. The problem with having lots of small packages is that it can add complexity to your application, especially when you need to share state, configuration, or dependencies across package boundaries.\" The spec's own estimates suggest each package will be tiny: the markdown converter is \"~150 lines\", each handler is one function per page (~20-40 lines each), and the middleware package houses three middlewares (logging, recovery, security) that are each ~15-25 lines. The flat option (Option A) was dismissed as \"poor test isolation\" but Go's testing package can test any function within a single package — test isolation within a flat package is not a real problem at this scale.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec creates a standalone `internal/csrf` package with its own test file for three stateless helper functions (Token, SetToken, Validate) that are consumed exclusively by one handler — the package boundary adds import-path ceremony without a demonstrable need for isolation or reuse.",
+        "location": "Package layout tree — `internal/csrf/csrf.go` and D3 — CSRF protection (lines 109-121)",
+        "category": "yagni",
+        "external": true,
+        "evidence": "D3 and the component contract section define exactly three functions: `csrf.Token`, `csrf.SetToken`, and `csrf.Validate`. These are consumed only by the contact handler. The logic is 32-byte `crypto/rand` token generation, cookie setting, and a field-vs-cookie string comparison — roughly 30 lines of code total. Alex Edwards' tip #10 (https://www.alexedwards.net/blog/11-tips-for-structuring-your-go-projects) says \"only create additional packages when you have a demonstrable need or good reason\" such as reuse, boundary enforcement, or reducing cognitive overhead. These 30 lines of single-consumer code don't meet that bar — they could live in the contact handler file or a shared `harbor` package without any loss of clarity or testability.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 370,
+  "Instance": "Design#1/DesignRoast#1/RoastCoreScouts[yagni]"
+}

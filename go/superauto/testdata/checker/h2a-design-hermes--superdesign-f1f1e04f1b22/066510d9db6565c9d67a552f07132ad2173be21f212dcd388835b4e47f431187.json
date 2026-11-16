@@ -1,0 +1,19 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "yagni",
+    "findings": [
+      {
+        "claim": "Content-hash cache busting via go:generate (D5, lines 136-149, implemented at lines 403-406) requires a generate step, a committed generated constant, a fallback mechanism, and injection into every page's template data — all to cache-bust a single CSS file on a fictional bookshop site whose non-goals include 'no deployment configuration' — when a manually-bumped version constant achieves the same effect with zero build-time machinery, no generated files, and no stale-hash pitfall.",
+        "location": "Architecture Decision D5 (lines 136-149) and Static file caching implementation (lines 403-406)",
+        "category": "yagni",
+        "external": false,
+        "evidence": "D5 selects Option B (content hash via go:generate) over Option A (manual version constant). The rationale admits a fallback at line 148: 'If the generate step is a burden during development, the template can fall back to ?v=dev when the constant is empty' — the spec itself characterizes the generate step as burdensome. The implementation (lines 403-406) requires (1) a go:generate directive running sha256sum embed/static/site.css, (2) a generated internal/template/version.go containing the hash constant, (3) the generated constant committed so 'a plain go build also works' (line 146), (4) an AssetVer field in every page's BaseData struct (line 341), and (5) injection at the template level (line 506). The human's 'done means' command (line 54) is `go run ./cmd/harbor -addr :8080` — it does not include `go generate ./...`, so the first build after a CSS change serves the committed stale hash. The non-goals (line 430) include 'no deployment configuration,' but the chosen approach adds a multi-step build pipeline (generate → verify generate ran → build). A manually-bumped constant (`var CSSVersion = \"1\"`) requires zero generate machinery, zero committed generated files, zero fallback logic, and zero risk of serving a stale hash after `go run`. The generate pipeline is speculative complexity for deployment scenarios the spec explicitly excludes.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 2174,
+  "Instance": "Design#1/DesignRoast#3/RoastCoreScouts[yagni]"
+}

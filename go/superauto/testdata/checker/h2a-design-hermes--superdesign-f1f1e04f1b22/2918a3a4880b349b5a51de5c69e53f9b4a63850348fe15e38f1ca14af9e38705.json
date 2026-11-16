@@ -1,0 +1,14 @@
+{
+  "State": "super-design/super-roast/RoastTriage",
+  "Output": {
+    "lanes": [],
+    "domains": [
+      "web",
+      "security"
+    ],
+    "notes": "Design mode: Go web server with HTTP routing, template rendering, CSRF, CSP headers, input validation. Web covers middleware ordering, routing, template injection, static file caching. Security covers CSRF double-submit, header injection, XSS, token generation."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 341,
+  "Instance": "Design#1/DesignRoast#1"
+}

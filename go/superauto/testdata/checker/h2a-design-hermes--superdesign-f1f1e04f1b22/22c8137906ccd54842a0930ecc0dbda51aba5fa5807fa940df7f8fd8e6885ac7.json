@@ -1,0 +1,20 @@
+{
+  "State": "super-design/Fix",
+  "Output": {
+    "fixed": true,
+    "applied": [
+      "[Blocking] Route table: `GET /` → home handler; D6",
+      "[Nit] D3",
+      "[Nit] Requirement B7: \"Content-Security-Policy: default-src 'self'\"; no explicit `form-action` directive",
+      "[Should-fix] Key Abstractions — Event: \"constructing a slug from the filename\"",
+      "[Blocking] D9 — Event front matter parsing (lines 188-200); Key Abstractions — Event: \"sorting by date descending\"",
+      "[Nit] D10 — Message storage; B4 contact form success path",
+      "[Nit] D9 — Event front matter parsing: \"Split at ---, parse key: value pairs in the front matter block, treat the rest as body\"",
+      "[Nit] D9 — Event front matter parsing (lines 188-200)",
+      "[Nit] D10 — Message storage: \"O_APPEND writes of a single \\n-terminated line are atomic on POSIX (the kernel guarantees it for writes up to PIPE_BUF, typically 4096 bytes)\" (lines 210-212)"
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1599,
+  "Instance": "Design#1"
+}

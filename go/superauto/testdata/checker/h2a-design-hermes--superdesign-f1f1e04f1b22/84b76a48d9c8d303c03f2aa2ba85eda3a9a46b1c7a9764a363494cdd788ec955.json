@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "External premise: sha256sum is absent by default on macOS (native equivalent: shasum -a 256) and Windows (equivalent: certutil -hashfile or Get-FileHash). Source: https://unix.stackexchange.com/questions/426837/no-sha256sum-in-macos confirms macOS lacks sha256sum; https://stackoverflow.com/questions/72087842/windows-equivalent-to-sha256sum-c-cryptographic-hash-digest-file-recursive confirms Windows has no direct equivalent. Internal premise: the spec does not name macOS/Windows specifically, but line 146 mitigates ('the generated constant is committed so a plain go build also works with the last committed hash') and line 148 acknowledges the generate step may be a burden with a dev fallback to ?v=dev. Materiality: low — the primary workflow (go build) works cross-platform because the hash constant is committed; go generate is only needed when changing CSS, which is infrequent; the spec has no cross-platform development requirement. The finding is real but not material to the spec's stated requirements."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1222,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000023]/RoastPanelSeats[ground]"
+}

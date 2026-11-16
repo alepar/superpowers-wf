@@ -1,0 +1,19 @@
+{
+  "State": "super-design/design-local-s1/LocalDecompose",
+  "Output": {
+    "epic": {
+      "id": "h3e-1bf.11"
+    },
+    "epicId": "h3e-1bf.11",
+    "items": [
+      {
+        "title": "Implement LanternfallScene",
+        "description": "",
+        "blockedBy": []
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1039,
+  "Instance": "Design#1/Descend#14"
+}

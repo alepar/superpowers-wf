@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding's central premise — 'the spec does not address what happens when the binary is run from a different directory' — is false. The spec explicitly addresses it through multiple design decisions: (1) The acceptance criterion at line 54 ('Running go run ./cmd/harbor -addr :8080 serves all pages') explicitly encodes the working-directory assumption into the contract. (2) Line 283 states that content/events/ and data/ are 'runtime data directories that exist on disk alongside (or relative to) the binary.' (3) 'No deployment config' is an explicit non-goal (lines 50, 70, 424), ruling out flags like --content-dir. (4) The behavior when the directory is missing is explicitly designed at line 487: 'a missing or empty directory returns an empty slice (not an error)' — this is a conscious choice, not an overlooked gap. (5) The UX for empty events is explicitly handled at line 384: 'Home page shows no events; /events page shows No upcoming events.' The spec acknowledges, designs for, and scopes its working-directory dependency — it does not overlook it. All cited internal premises (lines 54, 233, 270-271, 293, 487) are factually accurate, but the conclusion that this represents an unaddressed gap is invalid because the spec explicitly addresses it at every level: contract, design, UX, and scope."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1141,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000024]/RoastPanelSeats[ground]"
+}

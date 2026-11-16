@@ -1,0 +1,11 @@
+{
+  "State": "super-code/task/Review",
+  "Output": {
+    "verdict": "CLEAN",
+    "head": "494527687c08b069c8448cb2470b5e4033313598",
+    "reason": "All 5 acceptance criteria met: named ESC sequence list present, no raw ESC in both files, sync_output_available flag contract correct (name/type/default/thread-safety/lifecycle), contract as doc comment in terminal.go, go build passes. One minor doc comment copy-paste bug (terminal.go:78) — [doc-drift]."
+  },
+  "Run": "superauto-158eea91b436.hr1",
+  "Seq": 4325,
+  "Instance": "Code#1/Round[h3c-ju3.15]#2"
+}

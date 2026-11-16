@@ -1,0 +1,56 @@
+{
+  "State": "super-design/CoverageUnion",
+  "Output": {
+    "valid": 2,
+    "findings": [
+      {
+        "type": "GAP",
+        "requirement": "R22",
+        "baselineRow": "B9",
+        "label": "middleware ordering contradicts spec data flow",
+        "evidence": "hd1-tf1.5 acceptance chains recovery→security→logging→handler (recovery outermost). The design spec Data flow section shows security→recovery→logging→handler (security wraps recovery). These orders conflict: if security wraps recovery, a panic in security middleware is not caught, violating B9's 'panic in any handler yields 500.' The task tree's order is safer; whichever is built, one artifact's stated order is wrong.",
+        "proposedFix": "Reconcile middleware order: update the spec's data flow to match the task tree (recovery outermost, catches panics in every layer), or update hd1-tf1.5 to match the spec. Recovery-outermost is safer."
+      },
+      {
+        "type": "GAP",
+        "requirement": "R27",
+        "baselineRow": "B11",
+        "label": "no explicit JavaScript absence gate",
+        "evidence": "B11 requires no JS; R27 requires pages function without JS. No task acceptance criterion explicitly gates JS absence. hd1-tf1.1 creates templates but says nothing about excluding \u003cscript\u003e tags or JS-dependent patterns. A template could include inline JS or JS-dependent CSS and no task would catch it.",
+        "proposedFix": "Add acceptance criterion to hd1-tf1.1: 'Templates contain no \u003cscript\u003e tags and no JavaScript-dependent patterns (all pages render correctly with JS disabled).' Or add a lint step in hd1-tf1.11 verifying JS absence."
+      },
+      {
+        "type": "UNOWNED-SEAM",
+        "requirement": "R2",
+        "label": "content/events directory path",
+        "evidence": "hd1-tf1.2 defines event.LoadAll(dir string). hd1-tf1.6 and hd1-tf1.7 consume it but do not specify how they receive the directory path. hd1-tf1.10 assembles handlers and routes but does not name passing the content/events directory. No task's owns: line or acceptance criteria names this boundary.",
+        "proposedFix": "Add owns: line to hd1-tf1.10 stating it passes the event directory (content/events) to handlers, and to hd1-tf1.6/hd1-tf1.7 stating they accept an event directory parameter."
+      },
+      {
+        "type": "UNOWNED-SEAM",
+        "requirement": "R8",
+        "label": "data/messages.jsonl directory path",
+        "evidence": "hd1-tf1.9 acceptance says 'appends one JSON line to data/messages.jsonl (creates data/ dir if missing)' but hardcodes the path. hd1-tf1.10 test criteria say 'data/ dir uses t.TempDir().' This implies a configurable data directory flowing from main to the contact handler, but no task owns this interface.",
+        "proposedFix": "Explicitly own the data directory parameter in hd1-tf1.10 (passes it to contact handler) and hd1-tf1.9 (accepts a data directory path). Add acceptance criterion: 'contact handler receives a configurable data directory path, defaulting to data/.'"
+      },
+      {
+        "type": "GAP",
+        "baselineRow": "B4",
+        "label": "Name field whitespace validation",
+        "evidence": "Task hd1-tf1.9 requires name as a required field but does not define what constitutes 'present.' A submission with name='   ' (spaces only) would pass a naive required-field check since the string is non-empty, allowing spam submissions with meaningless names. Email and message fields have explicit validation rules but name has no qualitative boundary beyond non-empty.",
+        "proposedFix": "Add acceptance line to hd1-tf1.9: 'Name field is trimmed of leading/trailing whitespace; a blank trimmed name is treated as missing and produces a per-field error.'"
+      },
+      {
+        "type": "GAP",
+        "requirement": "R17",
+        "baselineRow": "B6",
+        "label": "go generate prerequisite for cache-busting version",
+        "evidence": "Task hd1-tf1.1 acceptance requires a version constant generated via go generate (SHA-256 of site.css). The 'Done means' section only runs go run and go test, neither of which triggers go generate. hd1-tf1.11 acceptance likewise omits go generate. A fresh checkout produces an empty version string, silently defeating cache-busting.",
+        "proposedFix": "Add acceptance line to hd1-tf1.10 or hd1-tf1.11: 'go generate ./... succeeds and produces a non-empty version constant,' or ensure the generated file is committed so go build/run work without a manual generate step."
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 123,
+  "Instance": "Design#1"
+}

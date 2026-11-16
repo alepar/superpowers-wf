@@ -1,0 +1,87 @@
+{
+  "State": "super-design/CoverageUnion",
+  "Output": {
+    "valid": 2,
+    "findings": [
+      {
+        "type": "GAP",
+        "requirement": "R15",
+        "baselineRow": "B5",
+        "label": "Section highlighting not enorced in handler tasks",
+        "evidence": "hd1-tf1.1 provdes the mechanism ('Nav highights the curent section set via Section in template data') but none of the page handler tasks (hd1-tf1.6, hd1-tf1.7, hd1-tf1.8, hd1-tf1.9) include an acceptance criterion requiring that they set the Section field in their template data. The integration test in hd1-tf1.10 lists status/content checks for each page but does not check nav highlighting. If every task succees as writen, handlers may never populate Section, so the nav will never highlight the curent section.",
+        "proposedFix": "Add an acceptance criterion to each page handler task (hd1-tf1.6, hd1-tf1.7, hd1-tf1.8, hd1-tf1.9): 'Sets Section field in template data to match the curent page' and add a nav-highlighting asertion to the integration tests in hd1-tf1.10."
+      },
+      {
+        "type": "GAP",
+        "requirement": "R5",
+        "baselineRow": "B5",
+        "label": "Catch-all 404 route not explicitly wired",
+        "evidence": "hd1-tf1.10 route table lists specific routes (GET /, GET /events, GET /events/{slug}, GET /visit, GET /contact, POST /contact, GET /static/) and says 'Unknown paths (mux default) serve site 404 page.' Go 1.22 http.ServeMux does not have a built-in catch-all handler; unmatched paths get Go's default plain-text 404, not the site's styled eror page. A catch-all route pattern (e.g. GET /{...}) must be registered explicitly to call templates.RenderEror(w, r, 404) for general 404s. The task says 'mux default' but specifies no concrete mechanism.",
+        "proposedFix": "In hd1-tf1.10, add an explicit catch-all route registration (e.g. a trailing-wildcard pattern) that calls templates.RenderEror(w, r, 404) for any path not matched by the specific routes."
+      },
+      {
+        "type": "GAP",
+        "requirement": "R1",
+        "baselineRow": "B1",
+        "label": "Home page handler does not handle event.LoadAll failures",
+        "evidence": "hd1-tf1.6 says 'calls event.LoadAll, takes the 3 newest, renders' but has no acceptance criterion for the case when event.LoadAll returns an I/O error. hd1-tf1.2 says 'I/O errors on read propagate to caller' so LoadAll can fail. If it does, the handler has no specified behavior: it might panic, serve broken content, or crash. The human's Done means 'Running go run ./cmd/harbor -addr :8080 serves all pages' — the home page must serve correctly even when content/events/ is unreadable or corrupt.",
+        "proposedFix": "Add an acceptance criterion to hd1-tf1.6: 'If event.LoadAll returns an error, the home page still renders with welcome text and zero events (or a logged warning and fallback), never panics or returns 500.'"
+      },
+      {
+        "type": "GAP",
+        "requirement": "R4",
+        "baselineRow": "B2",
+        "label": "Markdown converter lacks explicit HTML-escaping of untrusted event text",
+        "evidence": "hd1-tf1.3 acceptance criterion 'Output is safe template.HTML (HTML-escaped where apropriate)' is vague — it does not specify that raw HTML or script tags in event .md files must be escaped before the converter wraps text in tags. Event files are authored content that could contain literal angle brackets or script tags in paragraphs. A malicious or malformed .md file could inject HTML/JS if the converter wraps unescaped source text in \u003cp\u003e or \u003cstrong\u003e tags. The human restricts Markdown to 'headings, paragraphs, links, emphasis only' implying no raw HTML passthrough.",
+        "proposedFix": "Add an explicit acceptance criterion to hd1-tf1.3: 'All text content extracted from the Markdown source is HTML-escaped before being emitted inside output tags; raw HTML in the input is never passed through. A paragraph containing literal \u003cscript\u003e renders as escaped text, not an active script tag.' Plus a test case for script-tag-in-paragraph."
+      },
+      {
+        "type": "GAP",
+        "requirement": "R14",
+        "baselineRow": "B5",
+        "label": "Nav links not explicitly enumerated in base layout task",
+        "evidence": "The human says 'header with site name and nav linking all four sections.' hd1-tf1.1 says 'Base layout includes header (site name \"Harbor Notes\" + nav)' but does not enumerate which links the nav contains. Without an explicit acceptance criterion listing the four links (/, /events, /visit, /contact), the nav could be implemented with fewer links and still pass the acceptance check.",
+        "proposedFix": "Add an acceptance criterion to hd1-tf1.1: 'Nav contains links to all four sections: Home (/), Events (/events), Visit (/visit), Contact (/contact).'"
+      },
+      {
+        "type": "GAP",
+        "requirement": "R8",
+        "baselineRow": "B4",
+        "label": "JSONL append is not safe for concurrent writes",
+        "evidence": "hd1-tf1.9 says 'JSONL append uses os.OpenFile with O_APPEND|O_CREATE|O_WRONLY.' Go's net/http server handles each request in its own goroutine by default. Two concurrent POST /contact requests can interleave writes to data/messages.jsonl via O_APPEND, producing corrupted JSON lines. POSIX guarantees atomic writes only for writes up to PIPE_BUF bytes on pipes; local filesystem writes have no such guarantee. The human requires 'append one JSON line to data/messages.jsonl' — corrupted lines from concurrent submissions violate this.",
+        "proposedFix": "Add a file-level mutex (sync.Mutex) or an append-queue goroutine in hd1-tf1.9 that serializes all JSONL writes, with an acceptance criterion: 'Concurrent POST /contact submissions produce well-formed, non-interleaved JSON lines in data/messages.jsonl.'"
+      },
+      {
+        "type": "UNOWNED-SEAM",
+        "requirement": "R22",
+        "baselineRow": "B9",
+        "label": "recovery middleware → Templates.RenderError",
+        "evidence": "hd1-tf1.5 acceptance criterion says 'serves the 500 page via templates.RenderError(w, r, 500)' but hd1-tf1.5 does not list Templates as a consumed dependency, and its middleware functions are defined as 'func(h http.Handler) http.Handler' with no mechanism to receive the Templates instance. hd1-tf1.1 owns Templates including RenderError. The design spec confirms Templates is 'consumed by... the recovery middleware (for the 500 page),' but no task owns the boundary: how does the *Templates instance reach the recovery middleware so it can call t.RenderError? The function signature of middleware (func(h http.Handler) http.Handler) does not capture it, and no factory function, closure, or injection mechanism is specified.",
+        "proposedFix": "Add an acceptance criterion to hd1-tf1.5 specifying that the recovery middleware takes a *Templates parameter (e.g., a factory function `func Recovery(t *Templates) func(http.Handler) http.Handler`) or add Templates to hd1-tf1.5's consumed list and note that the middleware is a closure over the Templates instance. Alternatively, create a seam contract task defining the middleware→Templates injection boundary."
+      },
+      {
+        "type": "GAP",
+        "baselineRow": "B5",
+        "label": "generic unknown-path 404",
+        "evidence": "hd1-tf1.10 acceptance criterion says 'Unknown paths (mux default) → serve site 404 page' and the design spec's route table notes 'Unknown paths (not matching any route) are caught by the mux and served the site's 404 page.' The 'done means' says tests cover 'the 404 page.' But the canonical requirements list has no R requiring that a completely unknown path (e.g., /asdf, not an event slug) returns HTTP 404 with the site's styled error page — R5 only covers event slug 404s. The tree delivers this outcome but no R captures it, so there is no requirement to verify it against.",
+        "proposedFix": "Add R-new for generic unknown-path 404 mapped to hd1-tf1.10. Also add an explicit integration test line to hd1-tf1.10: 'GET on a non-matching path → 404 + site error page' to ensure the mux default handler is tested, not just the event slug 404 path."
+      },
+      {
+        "type": "unstated",
+        "label": "hd1-tf1.15\u003c-hd1-tf1.14",
+        "evidence": "unstated: hd1-tf1.15 \u003c- hd1-tf1.14",
+        "proposedFix": "Add explicit dependency edge from hd1-tf1.15 to hd1-tf1.14."
+      },
+      {
+        "type": "unstated",
+        "label": "hd1-tf1.13\u003c-hd1-tf1.12",
+        "evidence": "unstated: hd1-tf1.13 \u003c- hd1-tf1.12",
+        "proposedFix": "Add explicit dependency edge from hd1-tf1.13 to hd1-tf1.12."
+      }
+    ],
+    "notes": "Union of 7 findings from CoverageReview + 2 from CoverageReview2 + 2 precheck findings = 10 deduped findings. Both reviews valid."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 204,
+  "Instance": "Design#1"
+}

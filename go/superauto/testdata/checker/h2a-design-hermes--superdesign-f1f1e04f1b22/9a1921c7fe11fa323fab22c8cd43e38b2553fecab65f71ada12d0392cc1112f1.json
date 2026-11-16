@@ -1,0 +1,273 @@
+{
+  "State": "super-design/CoverageReview2",
+  "Output": {
+    "requirements": [
+      {
+        "id": "R1",
+        "tasks": [
+          "hd1-tf1.6",
+          "hd1-tf1.10"
+        ]
+      },
+      {
+        "id": "R2",
+        "tasks": [
+          "hd1-tf1.2",
+          "hd1-tf1.6",
+          "hd1-tf1.10"
+        ]
+      },
+      {
+        "id": "R3",
+        "tasks": [
+          "hd1-tf1.2",
+          "hd1-tf1.7",
+          "hd1-tf1.10"
+        ]
+      },
+      {
+        "id": "R4",
+        "tasks": [
+          "hd1-tf1.2",
+          "hd1-tf1.3",
+          "hd1-tf1.7",
+          "hd1-tf1.10"
+        ]
+      },
+      {
+        "id": "R5",
+        "tasks": [
+          "hd1-tf1.1",
+          "hd1-tf1.7",
+          "hd1-tf1.10"
+        ]
+      },
+      {
+        "id": "R6",
+        "tasks": [
+          "hd1-tf1.8",
+          "hd1-tf1.10"
+        ]
+      },
+      {
+        "id": "R7",
+        "tasks": [
+          "hd1-tf1.4",
+          "hd1-tf1.9",
+          "hd1-tf1.10"
+        ]
+      },
+      {
+        "id": "R8",
+        "tasks": [
+          "hd1-tf1.9",
+          "hd1-tf1.10"
+        ]
+      },
+      {
+        "id": "R9",
+        "tasks": [
+          "hd1-tf1.9",
+          "hd1-tf1.10"
+        ]
+      },
+      {
+        "id": "R10",
+        "tasks": [
+          "hd1-tf1.9",
+          "hd1-tf1.10"
+        ]
+      },
+      {
+        "id": "R11",
+        "tasks": [
+          "hd1-tf1.9",
+          "hd1-tf1.10"
+        ]
+      },
+      {
+        "id": "R12",
+        "tasks": [
+          "hd1-tf1.9",
+          "hd1-tf1.10"
+        ]
+      },
+      {
+        "id": "R13",
+        "tasks": [
+          "hd1-tf1.9",
+          "hd1-tf1.10"
+        ]
+      },
+      {
+        "id": "R14",
+        "tasks": [
+          "hd1-tf1.1",
+          "hd1-tf1.6",
+          "hd1-tf1.7",
+          "hd1-tf1.8",
+          "hd1-tf1.9",
+          "hd1-tf1.10"
+        ]
+      },
+      {
+        "id": "R15",
+        "tasks": [
+          "hd1-tf1.1",
+          "hd1-tf1.6",
+          "hd1-tf1.7",
+          "hd1-tf1.8",
+          "hd1-tf1.9",
+          "hd1-tf1.10"
+        ]
+      },
+      {
+        "id": "R16",
+        "tasks": [
+          "hd1-tf1.10"
+        ]
+      },
+      {
+        "id": "R17",
+        "tasks": [
+          "hd1-tf1.1",
+          "hd1-tf1.10"
+        ]
+      },
+      {
+        "id": "R18",
+        "tasks": [
+          "hd1-tf1.5",
+          "hd1-tf1.10"
+        ]
+      },
+      {
+        "id": "R19",
+        "tasks": [
+          "hd1-tf1.5",
+          "hd1-tf1.10"
+        ]
+      },
+      {
+        "id": "R20",
+        "tasks": [
+          "hd1-tf1.5",
+          "hd1-tf1.10"
+        ]
+      },
+      {
+        "id": "R21",
+        "tasks": [
+          "hd1-tf1.5",
+          "hd1-tf1.10"
+        ]
+      },
+      {
+        "id": "R22",
+        "tasks": [
+          "hd1-tf1.1",
+          "hd1-tf1.5",
+          "hd1-tf1.10"
+        ]
+      },
+      {
+        "id": "R23",
+        "tasks": [
+          "hd1-tf1.5",
+          "hd1-tf1.10"
+        ]
+      },
+      {
+        "id": "R24",
+        "tasks": [
+          "hd1-tf1.4",
+          "hd1-tf1.9",
+          "hd1-tf1.10"
+        ]
+      },
+      {
+        "id": "R25",
+        "tasks": [
+          "hd1-tf1.4",
+          "hd1-tf1.9",
+          "hd1-tf1.10"
+        ]
+      },
+      {
+        "id": "R26",
+        "tasks": [
+          "hd1-tf1.10"
+        ]
+      },
+      {
+        "id": "R27",
+        "tasks": [
+          "hd1-tf1.6",
+          "hd1-tf1.7",
+          "hd1-tf1.8",
+          "hd1-tf1.9",
+          "hd1-tf1.10"
+        ]
+      },
+      {
+        "id": "R28",
+        "tasks": [
+          "hd1-tf1.10",
+          "hd1-tf1.11"
+        ]
+      },
+      {
+        "id": "R29",
+        "tasks": [
+          "hd1-tf1.2",
+          "hd1-tf1.10"
+        ]
+      },
+      {
+        "id": "R30",
+        "tasks": [
+          "hd1-tf1.2",
+          "hd1-tf1.6",
+          "hd1-tf1.7",
+          "hd1-tf1.10"
+        ]
+      },
+      {
+        "id": "R31",
+        "tasks": [
+          "hd1-tf1.9",
+          "hd1-tf1.10"
+        ]
+      },
+      {
+        "id": "R-new",
+        "text": "[B4] Contact form must reject whitespace-only name values (a name consisting entirely of spaces or tabs is not a meaningful required field)",
+        "tasks": [
+          "hd1-tf1.9"
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "type": "GAP",
+        "baselineRow": "B4",
+        "label": "Name field whitespace validation",
+        "evidence": "Human request requires name as a required field but does not define what constitutes 'present.' Task hd1-tf1.9 acceptance line says 'all fields required (name, email, message)' without specifying whitespace trimming. A submission with name='   ' (spaces only) would pass a naive required-field check since the string is non-empty, allowing spam submissions with meaningless names. The email and message fields have explicit validation rules (@ presence, 10-2000 char range) but name has no qualitative boundary beyond non-empty.",
+        "proposedFix": "Add an acceptance line to hd1-tf1.9: 'Name field is trimmed of leading/trailing whitespace; a blank trimmed name is treated as missing and produces a per-field error.'"
+      },
+      {
+        "type": "GAP",
+        "requirement": "R17",
+        "baselineRow": "B6",
+        "label": "go generate prerequisite for cache-busting version",
+        "evidence": "Task hd1-tf1.1 acceptance line: 'Asset version constant is generated via go generate (SHA-256 of site.css, first 16 hex chars).' No task acceptance line includes running 'go generate' as a prerequisite to build or test. The 'Done means' section only runs 'go run ./cmd/harbor' and 'go test ./...', neither of which triggers go generate. If the generated constant file is not pre-generated and committed, a fresh checkout produces an empty/zero version string, meaning the CSS link renders as /static/site.css?v= with no hash, silently defeating cache-busting for the initial deployment. Task hd1-tf1.11 acceptance criteria (go build, go test, go run) likewise omit go generate.",
+        "proposedFix": "Add acceptance line to hd1-tf1.10 or hd1-tf1.11: 'go generate ./... succeeds and produces a non-empty version constant' or add a //go:generate directive that ensures the constant is produced as a committed generated file so that go build and go run work without a manual generate step."
+      }
+    ],
+    "needsSpec": [],
+    "notes": "No orphans found: every task (hd1-tf1.1 through hd1-tf1.11) serves at least one goal outcome from the root goal. No unowned seams found: all named boundaries (Templates, Event, Renderer, CSRF, middleware stack, embedded FS, cache-bust version constant, go.mod) appear in their producer task's owns line and are consumed by downstream tasks with explicit consumes declarations. The precomputed graph checks (flag-sweep 0, unstated 0, citations 0) indicate no automatic findings to suppress. Previous-round changes are none (round 1), so check 4 is a no-op. The two GAP findings above are the only coverage shortfalls identified."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 116,
+  "Instance": "Design#1"
+}

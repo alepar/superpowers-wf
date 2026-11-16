@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding's core claim ('every contact form submission fails') does not hold for the spec's own verification scenario. MDN explicitly states: 'The https: requirements are ignored when the Secure attribute is set by localhost' (https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie#Secure, line 97). The spec's 'Done means' (line 55) is 'go run ./cmd/harbor -addr :8080' — a localhost deployment where Secure cookies ARE accepted over HTTP. \n\nPremise check:\n- Internal: Line 407 mandates Secure — CONFIRMED.\n- Internal: Line 435 (F2) states plain HTTP — CONFIRMED.\n- External: Browsers reject Secure cookies over non-localhost HTTP — CONFIRMED (MDN + ChromeStatus 4506322921848832). But the finding omits the localhost exception.\n\nMateriality: The spec explicitly defers HTTPS to F2 ('out of scope for this design'). The contradiction between line 407 and line 435 is real but not material against the spec's stated requirements: the spec's own testing criteria (localhost:8080) works, and F2 already directs production deployments to add TLS. The Secure attribute should ideally be documented as contingent on HTTPS (parallel to the __Host- prefix on line 407), but this is a documentation nit, not a blocking flaw."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1826,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000001]/RoastPanelSeats[ground]"
+}

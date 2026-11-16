@@ -1,0 +1,9 @@
+{
+  "State": "super-design/design-local-s1/LocalKeyAbs",
+  "Output": {
+    "keyAbstractions": "## Key abstractions\n\n**ParsedFlags** — new struct, CLI configuration container\n- Owns: all parsed flag values (seek, duration, speed, fps, color, ascii, noSync, forceTty).\n- Hides: the individual flag parsing results aggregated into one config object.\n- Lifecycle: created in parseFlags(), consumed by main() to configure Engine.\n\n**parseFlags** — new function, CLI argument parser\n- Owns: parsing and validation of all CLI flags.\n- Hides: flag grammar (short/long forms, mm:ss parsing, error messages).\n\n**main** — extended: entry point that wires Engine, Screen, Buffer, ColorMode, and the Timeline together.\n\nDigest:\n- ParsedFlags: owns all flag values; new flags add a field here and a parse clause.\n- parseFlags: owns flag parsing; new flags add a clause here.\n- main: owns wiring of all components; new scenes add a timeline entry here."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1155,
+  "Instance": "Design#1/Descend#16"
+}

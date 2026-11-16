@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "All premises hold. (1) The spec describes a 'simple line-by-line parser' that 'reads key: value lines' (D9 Rationale, line 199) without specifying the split behavior — confirmed; search for 'SplitN', 'colon', and 'embedded colons' returns zero hits. (2) The spec claims the front matter is 'trivially structured (three known keys, no nesting, no lists)' (line 199) — confirmed. (3) The edge case table (lines 378-393) covers 12 scenarios including 'Malformed event .md (no front matter)' but does not cover values with embedded colons — confirmed. (4) Of the three known keys (title, date, summary), two (title and summary) can plausibly contain colons in real event data (e.g., 'title: Book Club: Summer Edition', 'summary: Note: bring a friend'). A naive strings.Split(line, ':') produces [key, value_part1, value_part2, ...] and an implementer who only reads the first split result would get the key as the value — silent data corruption. The fix is cheap: add one line to the edge case table ('Event .md value contains colon') with expected behavior ('parse correctly using strings.SplitN(line, ':', 2)'), or add a sentence to the D9 rationale. Material because two of three fields are susceptible, and the failure mode is silent (no parse error, just wrong data). Severity: Should-fix — real risk of incorrect data, trivially fixed with a spec clarification."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1117,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000021]/RoastPanelSeats[ground]"
+}

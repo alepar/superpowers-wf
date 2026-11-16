@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The factual claim — that every request to /, /events, and /events/{slug} reads and parses all content/events/*.md from disk with no caching — is correct. The spec states this explicitly: Event lifecycle is 'loaded per-request (stateless, no cache)' (lines 486-488), and the handler calls event.LoadAll(dir) which 'scans content/events/, parses each .md file's front matter, and returns a slice sorted by date descending' (line 307). The data flow diagram (lines 287-297) confirms the handler 'reads content/events/*.md (on disk)' on every request.\n\nHowever, this is NOT a gap. The spec explicitly considers and accepts this tradeoff. Follow-on F4 (line 434) states: 'Event files are read at startup and on each request. For infrequently-changing content this is fine; a file watcher could reduce I/O for high-traffic deployments.' The spec deliberately chose this approach and documented it as acceptable for the intended scope — 'a small website for a fictional harbor-side bookshop' (line 5).\n\nThe finding's failure story ('an attacker can trigger repeated filesystem scans') never reaches a stated requirement. None of B1-B12 promises DoS resistance, performance under load, I/O efficiency, or any bound on event directory size. The spec bounds away from high-traffic concerns in F4 itself. A behavior the spec explicitly accepts as a tradeoff with documented mitigation awareness (F4) is not a gap. REJECT."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 947,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000011]/RoastPanelSeats[reproduce]"
+}

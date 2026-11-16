@@ -1,0 +1,13 @@
+{
+  "State": "super-design/super-roast/RoastTriage",
+  "Output": {
+    "lanes": [],
+    "domains": [
+      "web-application"
+    ],
+    "notes": "Go stdlib web server with net/http routing, middleware (security headers, logging, panic recovery), html/template rendering, custom Markdown converter, double-submit CSRF, and JSONL file storage. The web-application domain covers routing edge cases, middleware ordering, template/header/cookie correctness, form validation, static file caching, and the contact-form write path."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 2140,
+  "Instance": "Design#1/DesignRoast#3"
+}

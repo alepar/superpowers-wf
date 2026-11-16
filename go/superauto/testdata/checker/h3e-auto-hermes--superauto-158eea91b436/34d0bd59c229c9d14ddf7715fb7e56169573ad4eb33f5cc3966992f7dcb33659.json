@@ -1,0 +1,19 @@
+{
+  "State": "super-design/design-local-s1/LocalDecompose",
+  "Output": {
+    "epic": {
+      "id": "h3e-1bf.4.1"
+    },
+    "epicId": "h3e-1bf.4.1",
+    "items": [
+      {
+        "title": "Implement ColorMode type, DetectColorMode, and --color flag parsing",
+        "description": "owns: ColorMode, ColorMode type, DetectColorMode(), ParseColorFlag(), --color CLI flag parsing\n\nconsumes: nothing\n\nImplements the ColorMode iota enum (Auto, Mode16, Mode256, TrueColor, Monochrome). DetectColorMode() checks the environment chain: NO_COLOR → COLORTERM → TERM → default Mode16. ParseColorFlag() maps --color flag strings to ColorMode values. When --color is not \"auto\", the explicit value overrides detection entirely.\n\nComment on ColorMode type states: what it owns (detection chain, mode selection), what it does not (colour state per cell or per frame), where new behavior goes (new detection sources slot in after COLORTERM).\n\nAcceptance:\n- [ ] ColorMode type defined as iota enum: Auto, Mode16, Mode256, TrueColor, Monochrome\n- [ ] DetectColorMode() checks NO_COLOR first (returns Monochrome when set)\n- [ ] DetectColorMode() checks COLORTERM for \"truecolor\"/\"24bit\" (returns TrueColor)\n- [ ] DetectColorMode() checks TERM for \"256color\"/\"truecolor\" patterns\n- [ ] DetectColorMode() defaults to Mode16\n- [ ] ParseColorFlag() maps \"auto\", \"16\", \"256\", \"truecolor\", \"monochrome\" to ColorMode values\n- [ ] --color flag parsed; when not \"auto\", DetectColorMode is not called\n- [ ] Comment on ColorMode type states ownership, what it does not own, and where new behavior goes\n- [ ] Unit tests cover detection chain, NO_COLOR, --color override, default\n- [ ] go test ./... passes all tests",
+        "blockedBy": []
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 576,
+  "Instance": "Design#1/Descend#7"
+}

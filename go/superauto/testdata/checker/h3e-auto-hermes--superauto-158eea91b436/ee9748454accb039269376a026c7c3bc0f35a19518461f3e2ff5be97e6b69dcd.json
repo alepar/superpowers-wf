@@ -1,0 +1,12 @@
+{
+  "State": "super-design/design-local-s1/LocalBrainstorm",
+  "Output": {
+    "spec": {
+      "path": "/var/home/alepar/AleCode/super-workflow-e2e/runs/h3e-auto-hermes/.worktrees/super-auto/idea-lanternfall-a-five-minute-space/docs/superpowers/specs/idea-lanternfall-a-five-minute-space/h3e-1bf.7-design.md",
+      "goal": "Implements CLI flag parsing and main entry point. Covers all flags (--seek, --duration, --speed, --fps, --color, --ascii, --no-sync, --force-tty), ParsedFlags struct, and main() wiring Engine to terminal output."
+    }
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1145,
+  "Instance": "Design#1/Descend#16"
+}

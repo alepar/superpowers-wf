@@ -1,0 +1,19 @@
+{
+  "State": "super-design/design-local-s1/LocalDecompose",
+  "Output": {
+    "epic": {
+      "id": "h3e-1bf.8"
+    },
+    "epicId": "h3e-1bf.8",
+    "items": [
+      {
+        "title": "Implement OpeningCrawlScene",
+        "description": "",
+        "blockedBy": []
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 842,
+  "Instance": "Design#1/Descend#11"
+}

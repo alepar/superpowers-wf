@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding claims http.FileServer at /static/ needs StripPrefix because the URL path /static/site.css won't resolve against the embedded FS. This assumes the embedded FS root is embed/static/ (containing only site.css). But the spec's D4 says 'embed for both templates and static files' — the natural reading is one embed.FS for everything, embedding the parent embed/ directory. With that architecture, the resolution chain works without StripPrefix:\n\n1. Request GET /static/site.css → path.Clean(r.URL.Path) = '/static/site.css'\n2. http.FileServer calls fileHandler.root.Open('/static/site.css')\n3. http.FS adapter (ioFS.Open) strips leading '/': name = strings.TrimPrefix(name, '/') → 'static/site.css' (source: https://cs.opensource.google/go/go/+/go1.27.3:src/net/http/fs.go lines 894-899)\n4. embed.FS has file at static/site.css (embedding embed/ parent dir) → Open succeeds\n\nThe canonical embed package example (https://pkg.go.dev/embed) uses StripPrefix when the embed FS root is the subdirectory itself (e.g., //go:embed image/* template/* where images/foo.png is at path foo.png in the FS). But the spec's package layout shows embed/static/site.css under an embed/ parent, and D4 treats templates and static as one embed.FS — making the URL prefix /static/ naturally align with the embed FS path prefix static/. The finding projects a specific implementation choice (separate embed directives, FS rooted at static/) that the spec doesn't mandate. The default architecture described by the spec works without StripPrefix."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1352,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000016]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,44 @@
+{
+  "State": "super-design/design-local-s1/LocalDecompose",
+  "Output": {
+    "epic": {
+      "id": "h3e-1bf.4"
+    },
+    "epicId": "h3e-1bf.4",
+    "items": [
+      {
+        "title": "ColorMode type and environment detection",
+        "parent": "h3e-1bf.4",
+        "description": "owns: ColorMode, ColorMode type, DetectColorMode(), --color CLI flag parsing\n\nconsumes: nothing\n\nImplements the ColorMode iota enum (Auto, Mode16, Mode256, TrueColor, Monochrome). DetectColorMode() checks the environment chain: NO_COLOR → COLORTERM → TERM → default Mode16. When --color flag is set to anything other than \"auto\", the explicit value overrides detection entirely. The ColorMode zero value is Auto.\n\nComment on ColorMode type states: what it owns (detection chain, mode selection), what it doesn't (colour state per cell or per frame), where new behavior goes (new detection sources slot in after COLORTERM).\n\nAcceptance:\n- [ ] ColorMode type defined as iota enum: Auto, Mode16, Mode256, TrueColor, Monochrome\n- [ ] DetectColorMode() checks NO_COLOR first (returns Monochrome when set)\n- [ ] DetectColorMode() checks COLORTERM for \"truecolor\"/\"24bit\" (returns TrueColor)\n- [ ] DetectColorMode() checks TERM for \"256color\"/\"truecolor\" patterns\n- [ ] DetectColorMode() defaults to Mode16\n- [ ] --color flag parsed as \"auto\", \"16\", \"256\", \"truecolor\", \"monochrome\n- [ ] When --color is not \"auto\", DetectColorMode is not called\n- [ ] Comment on ColorMode type states ownership, what it doesn't own, and where new behavior goes\n- [ ] Unit tests cover detection chain, NO_COLOR, --color override, default\n- [ ] go test ./... passes all tests",
+        "blockedBy": [],
+        "owns": [
+          "ColorMode",
+          "ColorMode type",
+          "DetectColorMode()",
+          "--color CLI flag parsing"
+        ]
+      },
+      {
+        "title": "Quantize with 256-colour cube, grey ramp and ANSI mapping",
+        "parent": "h3e-1bf.4",
+        "description": "owns: Quantize(), 256-colour LUT, 24-step grey ramp, ANSI 16-colour mapping table, Monochrome luminance mapping\n\nconsumes: ColorMode type\n\nblocked-by h3e-1bf.4.1: consumes ColorMode type\n\nImplements Quantize(c ColorMode, r, g, b uint8) QuantizedColor — a pure function. TrueColor passes RGB through unchanged. Mode256 maps to nearest cube level (0,95,135,175,215,255) or nearest grey ramp entry (8,18,28,...,238) for near-grey colours. Mode16 maps to nearest ANSI colour (0-15) using a fixed sRGB table. Monochrome returns luminance-based foreground/background colour. Grey ramp tolerance constant: |r-g| \u003c 10 and |g-b| \u003c 10.\n\nAcceptance:\n- [ ] Quantize(TrueColor, r, g, b) returns (r, g, b) unchanged\n- [ ] Quantize(Mode256, ...) maps to nearest cube level using levels 0,95,135,175,215,255\n- [ ] Quantize(Mode256, ...) uses 24-step grey ramp (8,18,28,...,238) for near-grey colours\n- [ ] Quantize(Mode16, ...) maps to nearest ANSI colour (0-15) using fixed sRGB table\n- [ ] Quantize(Monochrome, ...) returns luminance-based colour (white on dark, black on light)\n- [ ] Quantize is pure: same inputs always return same output, no globals, no environment reads\n- [ ] Grey ramp tolerance constant: |r-g| \u003c 10 and |g-b| \u003c 10\n- [ ] Unit tests cover all colour spaces, grey ramp selection, ANSI mapping, and purity\n- [ ] go test ./... passes all tests",
+        "blockedBy": [
+          "ColorMode type and environment detection"
+        ],
+        "owns": [
+          "Quantize()",
+          "256-colour LUT",
+          "24-step grey ramp",
+          "ANSI 16-colour mapping table",
+          "Monochrome luminance mapping"
+        ],
+        "consumes": [
+          "ColorMode type"
+        ]
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 506,
+  "Instance": "Design#1/Descend#6"
+}

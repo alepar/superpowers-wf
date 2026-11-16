@@ -1,0 +1,27 @@
+{
+  "State": "super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "domain:web",
+    "findings": [
+      {
+        "claim": "CSRF cookie specifies `Secure` attribute, but the server serves plain HTTP (F2 defers HTTPS) — browsers will reject a Secure cookie set over an insecure connection, meaning the CSRF token cookie is never stored and every POST /contact fails CSRF validation.",
+        "location": "CSRF flow, line 407: 'Sets csrf_token=\u003ctoken\u003e as a session cookie with Secure, SameSite=Strict, and Path=/ attributes' vs. F2: 'The server listens on plain HTTP. For production, either add TLS support to the binary or place it behind a reverse proxy.'",
+        "category": "domain:web",
+        "external": true,
+        "evidence": "RFC 6265 §4.1.2.5: 'The Secure attribute limits the scope of the cookie to \"secure\" channels.' MDN: 'Insecure sites (with http: in the URL) can't set cookies with the Secure attribute.' The spec's CSRF flow (line 407) mandates Secure on the cookie, but F2 (line 435) states the server serves plain HTTP. Browsers reject Secure cookies set over HTTP — the cookie is never stored, the CSRF cookie is absent on POST, and csrf.Validate always fails. The contact form is entirely unusable. This is a new contradiction introduced by the fix for the prior finding (which correctly recommended adding Secure); the prior report did not anticipate the conflict with F2's plain-HTTP deployment.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The route table omits the catch-all handler that the prose claims exists for unmatched paths — Go 1.22's mux with only the listed patterns returns a plain-text '404 page not found' for unknown paths, contradicting B5's requirement that the 404 page uses the shared site layout.",
+        "location": "Route table (lines 321-329) does not include a catch-all vs. prose ('Unknown paths (not matching any route) are caught by the mux and served the site's 404 page via a default handler registered at the end', line 331)",
+        "category": "domain:web",
+        "external": false,
+        "evidence": "The route table lists GET /{$}, GET /events, GET /events/{slug}, GET /visit, GET /contact, POST /contact, and GET /static/. No catch-all pattern (e.g., 'GET /' or a mux.NotFoundHandler) is shown. In Go 1.22, with only exact patterns listed, a request to /foobar matches nothing — the mux returns Go's default '404 page not found' plain text, not the site's styled 404 page. The prose at line 331 describes a 'default handler registered at the end' but the table provides no corresponding route entry. An implementer following the route table literally would produce a plain-text 404, contradicting B5's shared-layout requirement for error pages and the stated behavior in the prose.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1701,
+  "Instance": "Design#1/DesignRoast#2/RoastExtraScouts[domain:web]"
+}

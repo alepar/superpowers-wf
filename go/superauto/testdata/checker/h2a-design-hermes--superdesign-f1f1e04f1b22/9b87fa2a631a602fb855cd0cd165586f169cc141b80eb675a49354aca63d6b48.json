@@ -1,0 +1,18 @@
+{
+  "State": "super-design/CoverageApply",
+  "Output": {
+    "treeChanged": true,
+    "degraded": false,
+    "requests": [
+      {
+        "kind": "GAP",
+        "subject": "B5",
+        "evidence": "The canonical requirements list has no R requiring that a completely unknown path (e.g., /asdf, not an event slug) returns HTTP 404 with the site's styled error page — R5 only covers event slug 404s. The tree delivers this outcome (hd1-tf1.10 acceptance criterion: 'Unknown paths (mux default) → serve site 404 page') but no R captures it, so there is no requirement to verify it against.",
+        "proposal": "Add R-new to the spec baseline for generic unknown-path 404 mapped to hd1-tf1.10. Also add an explicit integration test line to hd1-tf1.10: 'GET on a non-matching path → 404 + site error page' to ensure the mux default handler is tested, not just the event slug 404 path."
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 229,
+  "Instance": "Design#1"
+}

@@ -1,0 +1,13 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The finding is real and material: the go:generate cache-busting approach creates a concrete failure scenario where a changed stylesheet IS served stale — directly contradicting requirement B6.\n\n**Demonstration (step by step, cited to spec text):**\n\n1. Requirement B6 mandates cache-busting for static/site.css 'so a changed stylesheet is not served stale' (lines 36-37, 66).\n\n2. D5 chooses Option B (content hash via go:generate) over Option A (manual version constant), committing to a multi-part mechanism: a go:generate directive, a generated internal/template/version.go constant, an AssetVer field in every page's BaseData, and template-level injection (lines 135-149, 341, 403-406, 505-506).\n\n3. The spec's 'done means' is: `go run ./cmd/harbor -addr :8080` (line 54). This is the prescribed verification and workflow command.\n\n4. Go's `go run` does NOT execute `go:generate` directives. Confirmed by the Go toolchain documentation: 'Go generate is never run automatically by go build, go test, and so on. It must be run explicitly' (https://pkg.go.dev/cmd/go — 'Generate Go files by processing source' section).\n\n5. After editing embed/static/site.css, a developer running the done-means command (`go run ./cmd/harbor -addr :8080`) builds a binary whose AssetVer constant still holds the **previous committed hash** (line 146: 'The generated constant is committed so a plain go build also works with the last committed hash').\n\n6. The fallback in line 148 — '?v=dev when the constant is empty' — never triggers. The constant is not empty; it is the stale committed value.\n\n7. The layout template links to `/static/site.css?v=\u003cstale-hash\u003e` (line 405). A returning browser with the old CSS cached under that URL receives stale CSS — the changed stylesheet IS served stale.\n\n8. This directly contradicts B6, whose stated purpose is 'so a changed stylesheet is not served stale.'\n\nThe finding is material: the approach creates a reliable workflow failure against a stated requirement. The fix is straightforward — document that `go generate ./...` must precede `go run` after CSS changes, or switch to Option A's manual constant which has no such gap.",
+    "preExisting": true
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 2340,
+  "Instance": "Design#1/DesignRoast#3/RoastJudges[f000000006]/RoastPanelSeats[reproduce]"
+}

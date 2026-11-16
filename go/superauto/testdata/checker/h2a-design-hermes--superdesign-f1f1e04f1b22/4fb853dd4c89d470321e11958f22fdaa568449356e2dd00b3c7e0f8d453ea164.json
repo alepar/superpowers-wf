@@ -1,0 +1,10 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "failure-mode",
+    "findings": []
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 2194,
+  "Instance": "Design#1/DesignRoast#3/RoastCoreScouts[failure-mode]"
+}

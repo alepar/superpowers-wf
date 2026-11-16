@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Premises are correct: (1) Line 490 states \"I/O errors on read propagate to the caller\" — the error path is acknowledged. (2) Handler contracts (303-317) describe function signatures, not handler-level error-handling prescription. (3) Route table (321-329) is a mapping table, no error handling. (4) Edge case table (382-396) covers 12 application-level scenarios but not directory read failure. However, the finding is not material: the spec explicitly chose to propagate errors (line 490) rather than swallow them, and the `([]Event, error)` return type is a standard Go convention that the caller must check `err`. The edge case table covers application-level edge cases; directory read failure is an infrastructure failure whose general-purpose safety net (recovery middleware → 500, line 392) already exists. The spec does not need to enumerate every possible I/O failure mode — the acknowledged error propagation plus recovery middleware is an adequate contract for a design spec at this level."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1830,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000006]/RoastPanelSeats[ground]"
+}

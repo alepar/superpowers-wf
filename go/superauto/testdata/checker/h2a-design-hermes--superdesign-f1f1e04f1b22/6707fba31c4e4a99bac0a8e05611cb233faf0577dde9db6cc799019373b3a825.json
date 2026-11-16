@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Premise fails: the spec DOES require HTML-safe output. Line 315: 'converts a Markdown string to HTML-safe output for {{.}} in templates.' Line 491 (Renderer abstraction): 'Owns: the conversion of a Markdown string to safe, escaped HTML (template.HTML).' \"Safe, escaped HTML\" is a requirement that raw HTML tags in input be neutralized. The finding claims the spec \"does not require raw HTML in event .md files to be escaped\" but the spec explicitly requires HTML-safe/escaped output.\n\nAdditional: event .md files live in content/events/ — server-side content authored by the site operator, not user-submitted data. The only user-input path (POST /contact) writes JSONL to data/messages.jsonl and never passes through the Markdown converter. The XSS scenario requires filesystem write access, which is outside the spec's threat model (which addresses CSRF on the contact form, not content injection).\n\nExternal premise verified: template.HTML does bypass html/template auto-escaping (https://go.dev/src/html/template/content.go lines 27-35: \"Use of this type presents a security risk: the encapsulated content should come from a trusted source, as it will be included verbatim in the template output\"). But the spec addresses this by requiring the converter to produce safe, escaped output."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 789,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000001]/RoastPanelSeats[ground]"
+}

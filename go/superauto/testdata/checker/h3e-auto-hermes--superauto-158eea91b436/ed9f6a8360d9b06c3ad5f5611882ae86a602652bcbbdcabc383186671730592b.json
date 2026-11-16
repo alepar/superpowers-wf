@@ -1,0 +1,12 @@
+{
+  "State": "super-design/design-local-s1/LocalBrainstorm",
+  "Output": {
+    "spec": {
+      "path": "/var/home/alepar/AleCode/super-workflow-e2e/runs/h3e-auto-hermes/.worktrees/super-auto/idea-lanternfall-a-five-minute-space/docs/superpowers/specs/idea-lanternfall-a-five-minute-space/h3e-1bf.4.1-design.md",
+      "goal": "Owns: ColorMode type (iota enum: Auto, Mode16, Mode256, TrueColor, Monochrome), DetectColorMode() function, --color CLI flag parsing. Consumes: nothing. Implements the colour-precision classifier and its detection chain (NO_COLOR → COLORTERM → TERM → default Mode16), with explicit --color override that bypasses detection entirely."
+    }
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 550,
+  "Instance": "Design#1/Descend#7"
+}

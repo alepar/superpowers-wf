@@ -1,0 +1,9 @@
+{
+  "State": "super-design/design-local-s1/LocalKeyAbs",
+  "Output": {
+    "keyAbstractions": "## Key abstractions\n\nNo new abstractions; tests CLI flags and runtime modes."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1221,
+  "Instance": "Design#1/Descend#17"
+}

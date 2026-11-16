@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding's factual premises are all correct: the spec contains no honeypot field, no CAPTCHA, and no time-based threshold for the contact form (confirmed by full spec read and regex search for 'honeypot|captcha|spam|bot|anti.automation|rate.limit|time.threshold|throttl'). The CSRF double-submit cookie does not protect against bots that perform a genuine GET/POST sequence — that's not its purpose (spec D3 scopes CSRF to 'a malicious third-party site submitting the form'). The bytestacklab.com citation is real and the quoted text appears verbatim in the article at https://bytestacklab.com/blog/common-web-application-security-gaps.\n\nHowever, the finding is not material against the spec's stated requirements and scope. Follow-on item F3 explicitly states: 'Rate limiting on /contact. The current design has no per-IP or per-session rate limit. A simple token-bucket middleware could be added.' This is listed under the section prefaced: 'These are out of scope for this design but noted for future work.' Anti-automation defenses (whether rate limiting, honeypot fields, CAPTCHAs, or time thresholds) are a consciously accepted tradeoff — the spec explicitly bounds them away as future work. Per the review instructions: 'A behavior the spec explicitly accepts as a tradeoff (with or without mitigation) is not a gap; a demand for guarantees or scale the spec explicitly bounds away is not a gap.'"
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 910,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000008]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding correctly observes that no separate ErrorData struct is defined in the Template data contracts section (lines 333–378), while data contracts exist for all five page templates. However, the failure story does not complete against a stated requirement. D11 (lines 220–227) defines error-404.gohtml and error-500.gohtml, both using {{template \"base\" .}}. The base layout needs only BaseData (Title, Section, AssetVer — lines 337–341). The error templates have no page-specific content beyond the base layout, so passing BaseData directly suffices: Title=\"Page not found\" for 404, Title=\"Something went wrong\" for 500, Section=\"\" (no nav section highlighted — correct behavior for error pages). Requirement B5 (line 64–65) mandates the base layout be \"used by every page, including the 404 and 500 pages\" — both error templates satisfy this structurally via {{template \"base\" .}}. The requirement governs template structure, not the existence of a named wrapper struct. No stated requirement is contradicted by the absence of a redundant ErrorData type wrapping BaseData. The finding identifies a documentation gap but is not material."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1916,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000005]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding's load-bearing premise #3 fails: 'Event files are loaded via filesystem traversal (e.g., os.ReadDir), whose order is filesystem-dependent and non-deterministic across runs.' This is incorrect. Go's os.ReadDir (Go 1.16+) returns entries sorted by filename (confirmed at https://pkg.go.dev/os#ReadDir: 'ReadDir reads the named directory, returning all its directory entries sorted by filename.'). fs.ReadDir has the same contract. The spec's Event module explicitly depends on io/fs (line 489), making these sorted-variant functions the natural implementation path. Without the non-deterministic input order premise, the specific claim of events 'swapping positions between requests' does not hold — pdqsort (Go's sort.Slice implementation) is deterministic for the same input, so same-date events would have consistent (though arbitrary) ordering on a given filesystem. The observation that there is no secondary sort key is valid but does not produce the claimed non-deterministic behavior between requests, and the spec's requirements (B1: 'three newest events', B2: 'newest first') do not require deterministic tie-breaking for same-date events."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 2039,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000007]/RoastPanelSeats[ground]"
+}

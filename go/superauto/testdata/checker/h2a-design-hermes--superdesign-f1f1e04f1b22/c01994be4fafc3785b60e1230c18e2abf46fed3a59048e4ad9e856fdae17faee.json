@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "All factual premises in finding f5 are accurate — the spec defines BaseData, HomeData, EventsData, EventDetailData, and ContactData (lines 335-378) and defines no ErrorData struct. However, the conclusion that this is a gap is not material. The spec's D11 decision (line 221) says error-404.gohtml and error-500.gohtml both use `{{template \"base\" .}}` — meaning they only need the fields that base.gohtml requires. BaseData (Title, Section, AssetVer) is explicitly defined (lines 337-341) and is sufficient. The error-specific message is hardcoded in each template file per the spec's rationale (line 227: \"Each can have its own message ('Page not found' vs 'Something went wrong')\"), not passed as template data. The renderError helper at line 227 selects the template by status code and sets the HTTP status, passing a BaseData struct — exactly what is needed. This is the same pattern as the welcome text on the home page, whose ambiguity resolution (line 478) confirms it may be \"Hardcoded in the home template or passed from the handler as a constant.\" The implementer has sufficient spec authority: pass BaseData with Title set to the page title (an obvious choice like \"Not Found\") and Section set to any reasonable value (e.g., empty string or \"error\"), both trivially inferred from the pattern of the five documented structs. No ErrorData struct is needed because the error templates introduce no additional data fields beyond BaseData."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 2019,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000005]/RoastPanelSeats[ground]"
+}

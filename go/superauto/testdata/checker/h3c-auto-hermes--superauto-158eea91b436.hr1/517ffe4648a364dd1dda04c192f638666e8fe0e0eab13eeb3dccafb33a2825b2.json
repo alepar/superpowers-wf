@@ -1,0 +1,11 @@
+{
+  "State": "super-code/task/Review",
+  "Output": {
+    "verdict": "NEEDS_FIX",
+    "head": "c8dfc42ae9dba46840103e8b16e243eb0f24d3fa",
+    "reason": "Evidence sourceTree is a placeholder hash (prompt example hash used verbatim) — evidence integrity cannot be verified against the reviewed source."
+  },
+  "Run": "superauto-158eea91b436.hr1",
+  "Seq": 4367,
+  "Instance": "Code#1/Round[h3c-ju3.5]#2"
+}

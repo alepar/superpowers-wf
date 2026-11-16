@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "DEMONSTRATION BREAKS at step 5. Step 1: Spec line 404 sets csrf_token via crypto/rand as a cookie without SameSite (verified: Go's http.Cookie zero-value SameSite emits no SameSite attribute per https://go.dev/src/net/http/cookie.go lines 54-61 and cookie_test.go). Step 2: User visits attacker's site. Step 3: In a SameSite=None browser, the cookie IS sent cross-site on the attacker's POST to /contact. Step 4: Server compares cookie_value == hidden_field_value (line 405). Step 5 (BREAKDOWN): The attacker MUST provide a matching token in the hidden field. The token is a crypto/rand 32-byte hex value (2^256 search space, unguessable). D3 line 120 explicitly states \"the attacker cannot guess the token\" -- correct. Even with the cookie sent cross-site, CSRF fails because the attacker cannot know the token value. The double-submit pattern relies on token secrecy (same-origin policy prevents cookie reading), NOT on the cookie being blocked from cross-site sends. SameSite would be defense-in-depth but its absence does not undermine B10 (\"CSRF protection on the contact form\"). External: OWASP lists double-submit and SameSite as separate complementary mitigations (https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html); Security StackExchange confirms double-submit primacy of same-origin over SameSite (https://security.stackexchange.com/questions/274545)."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1107,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000003]/RoastPanelSeats[reproduce]"
+}

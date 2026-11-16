@@ -1,0 +1,26 @@
+{
+  "State": "super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "findings": [
+      {
+        "claim": "CSRF cookie is set with the `Secure` attribute (line 407), but the server listens on plain HTTP with no TLS (line 54, F2 line 435) — browsers reject `Secure` cookies over unencrypted HTTP, so the CSRF token cookie is never stored and CSRF protection is completely non-functional.",
+        "location": "CSRF flow, line 407: \"Sets `csrf_token=\u003ctoken\u003e` as a session cookie with `Secure`, `SameSite=Strict`, and `Path=/` attributes\"; F2 line 435: \"The server listens on plain HTTP\"",
+        "category": "domain:security",
+        "external": true,
+        "evidence": "MDN Set-Cookie: \"A cookie with the Secure attribute is only sent to the server with an encrypted request over the HTTPS protocol.\" (https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Set-Cookie#secure). The `Secure` attribute was added as a fix for prior report finding #2 (cookie lacked Secure/SameSite), but since the server is plain HTTP and TLS is explicitly deferred to F2 (\"out of scope for this design\"), the `Secure` cookie will be rejected by every browser. The CSRF token is never stored, so `POST /contact` will always see a missing cookie and reject all submissions with \"Invalid request\" — the contact form is permanently broken. The spec contradicts itself: line 407 mandates `Secure` while line 435 defers HTTPS.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The server uses `http.ListenAndServe` (line 235) with no `http.Server` timeouts configured — a client sending headers one byte at a time (Slowloris) can hold connections open indefinitely, exhausting goroutines and file descriptors until the server is unresponsive.",
+        "location": "Package layout, line 235: \"main.go — entry point: flags, server setup, ListenAndServe\"; absent from entire spec: ReadHeaderTimeout, ReadTimeout, WriteTimeout, IdleTimeout",
+        "category": "domain:security",
+        "external": true,
+        "evidence": "Go net/http docs: \"A Server with zero-value timeouts means no timeout.\" (https://pkg.go.dev/net/http#Server). The safguard.sh Go Web Application Security Checklist: \"The zero-value http.Server has no timeouts at all, which means a single slow client can hold a connection open indefinitely — the Slowloris denial-of-service in one line of omission.\" (https://safeguard.sh/resources/blog/go-web-application-security-checklist). CWE-400 / CWE-770: Unbounded resource consumption. The spec never mentions ReadHeaderTimeout, ReadTimeout, WriteTimeout, or IdleTimeout anywhere (search returns zero hits). A single `curl --limit-rate 1` against the server would hold a connection open for minutes, and concurrent slow clients would exhaust the default connection pool.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1705,
+  "Instance": "Design#1/DesignRoast#2/RoastExtraScouts[domain:security]"
+}

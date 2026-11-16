@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "All premises verified. External premises: (1) Go's defer/LIFO behavior means post-ServeHTTP logging code is never reached when handler panics — confirmed by gohacks.dev article (https://gohacks.dev/library/go-test-middleware): 'the panic travels up through the logger, which never reaches its logging statement, and the request vanishes from the logs entirely.' (2) Defer-based logging runs before recovery's defer (LIFO order) and captures status 0 because the handler panicked before calling WriteHeader — this is fundamental Go language semantics. (3) 'Recover must be the outermost layer' — confirmed by dev.to article (https://dev.to/ohugonnot/go-middleware-best-practices-in-production-2026-1ekj): '1. Recover must be the outermost layer.' Internal premises: (1) Data flow diagram (lines 288-299) places recovery → security → logging → handler — confirmed. (2) D7 describes a logging middleware that 'logs on the way out' after next.ServeHTTP — confirmed (lines 169, 174). (3) B8 requires 'one access-log line per request' with no panic exception — confirmed (line 67). (4) D8 says recovery middleware logs the panic itself — confirmed (lines 181-186), but this is a panic log, not an access log, so it does not satisfy B8. The finding is material: with the spec's middleware chain and standard post-ServeHTTP logging, a handler panic causes the access log line to be lost entirely, violating B8's 'every request' requirement. A defer-based workaround logs status 0 because the recovery middleware's WriteHeader(500) runs after the logging defer already captured the status. The standard Go middleware order (recover outermost, logger inside) is not itself an anti-pattern, but the trade-off — lost access log lines for panicked requests — is a real gap against B8 that the spec does not acknowledge or mitigate. Severity Should-fix: the issue is real and should be addressed (e.g., by a deferred log that recovers its own panic, or by having the recovery middleware write the access log entry), but it does not block the design because panics are exceptional and the recovery middleware logs them separately."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 2396,
+  "Instance": "Design#1/DesignRoast#3/RoastJudges[f000000002]/RoastPanelSeats[ground]"
+}

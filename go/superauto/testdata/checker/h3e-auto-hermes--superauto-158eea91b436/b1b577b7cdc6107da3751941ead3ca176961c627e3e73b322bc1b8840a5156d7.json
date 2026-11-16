@@ -1,0 +1,19 @@
+{
+  "State": "super-design/design-local-s1/LocalDecompose",
+  "Output": {
+    "epic": {
+      "id": "h3e-1bf.7"
+    },
+    "epicId": "h3e-1bf.7",
+    "items": [
+      {
+        "title": "Implement CLI flag parsing and main",
+        "description": "",
+        "blockedBy": []
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1170,
+  "Instance": "Design#1/Descend#16"
+}

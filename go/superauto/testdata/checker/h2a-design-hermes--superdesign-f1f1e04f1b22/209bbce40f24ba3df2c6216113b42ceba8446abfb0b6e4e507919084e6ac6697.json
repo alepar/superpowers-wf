@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "External premise verified: html/template.Execute() signature is 'func (t *Template) Execute(wr io.Writer, data any) error' — returns error, does not panic. Source: https://pkg.go.dev/html/template#Template.Execute. Internal premises verified: D8 recovery middleware uses defer/recover (spec line 181), and template.Render signature returns no error (spec line 303). However, the finding's core claim — that the spec 'relies entirely on the recovery middleware catching panics' for template errors — is false. Line 504, in the Templates module Key Abstractions section (line 498), explicitly covers non-panic template failures: 'a render error at request time returns HTTP 500 via the recovery middleware if a panic escapes, or logs and writes a plain-text 500 if the template itself fails.' This behavior IS assigned to the Templates module. The spec acknowledges both paths (panic and non-panic) and specifies the fallback. The finding's assertion that the plain-text 500 behavior 'is never assigned to any component or handler' is incorrect — it resides in the Templates module's error contract. The finding is not material against the spec's stated requirements and scope."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 868,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000002]/RoastPanelSeats[ground]"
+}

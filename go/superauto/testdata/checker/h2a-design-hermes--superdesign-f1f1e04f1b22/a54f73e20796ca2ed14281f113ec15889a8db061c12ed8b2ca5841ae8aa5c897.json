@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding is technically accurate about Go's http.FileServer default behavior (confirmed via https://www.alexedwards.net/blog/disable-http-fileserver-directory-listings: \"A nice feature of Go's http.FileServer is that it automatically generates navigable directory listings\"), but it fails to contradict any stated requirement. The spec's edge cases table (line 392) explicitly accepts http.FileServer's default behavior without override: \"Request to /static/nonexistent | http.FileServer returns 404 (plain) — we do not override this to use the site 404.\" The /static/ directory contains only site.css (line 269), which is already publicly disclosed via the layout template's link to /static/site.css?v=\u003chash\u003e. The spec's security requirements (B7) are limited to three headers (CSP, X-Content-Type-Options, Referrer-Policy); there is no requirement to disable directory listings. The \"principle of least privilege\" framing invokes an imagined stricter system, not the spec's stated contract. The demonstration cannot reach a contradiction with any stated requirement — it breaks down at that step."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 997,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000013]/RoastPanelSeats[reproduce]"
+}

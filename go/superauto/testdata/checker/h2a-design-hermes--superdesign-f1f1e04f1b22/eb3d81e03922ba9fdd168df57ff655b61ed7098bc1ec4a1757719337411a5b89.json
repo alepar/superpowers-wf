@@ -1,0 +1,380 @@
+{
+  "State": "super-design/super-roast/RoastDedupe",
+  "Output": {
+    "groups": [
+      {
+        "ids": [
+          0,
+          20,
+          46,
+          58,
+          64
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 1,
+        "mergedClaim": "The Markdown converter returns template.HTML (trusted HTML) which bypasses html/template auto-escaping, but the spec does not require raw HTML in event .md files to be escaped — creating an XSS vector."
+      },
+      {
+        "ids": [
+          1,
+          18
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 2,
+        "mergedClaim": "Template execution errors return Go errors (not panics), so the recovery middleware only catching panics will miss them — leaving partially-rendered broken pages served as HTTP 200."
+      },
+      {
+        "ids": [
+          2,
+          19,
+          35,
+          55
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 3,
+        "mergedClaim": "The CSRF double-submit cookie is set without a SameSite attribute, allowing the cookie to be sent on cross-site POST requests and undermining CSRF protection."
+      },
+      {
+        "ids": [
+          43
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 4
+      },
+      {
+        "ids": [
+          44,
+          56,
+          65
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 5,
+        "mergedClaim": "The CSRF cookie lacks the __Host- prefix and explicit Path attribute, making it vulnerable to cookie injection/overwrite from sibling subdomains, DNS takeover, or plaintext HTTP."
+      },
+      {
+        "ids": [
+          57
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 6
+      },
+      {
+        "ids": [
+          63
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 7
+      },
+      {
+        "ids": [
+          62
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 8
+      },
+      {
+        "ids": [
+          22,
+          59
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 9,
+        "mergedClaim": "The contact form has no rate limiting, allowing an attacker to flood data/messages.jsonl with unlimited submissions."
+      },
+      {
+        "ids": [
+          38,
+          49
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 10,
+        "mergedClaim": "POST /contact has no request body size limit — a malicious client can send arbitrarily large bodies consuming memory or filling the message file without bound."
+      },
+      {
+        "ids": [
+          21
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 11
+      },
+      {
+        "ids": [
+          60
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 12
+      },
+      {
+        "ids": [
+          61
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 13
+      },
+      {
+        "ids": [
+          71
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 14
+      },
+      {
+        "ids": [
+          31,
+          67
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 15,
+        "mergedClaim": "The embed/ directory placement relative to //go:embed directives is ambiguous — go:embed cannot use .. to reach parent directories, and the spec never states which package owns the directives."
+      },
+      {
+        "ids": [
+          33,
+          45
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 16,
+        "mergedClaim": "http.FileServer at /static/ needs http.StripPrefix or fs.Sub to align the embedded filesystem root with the URL prefix, but the spec never mentions this requirement."
+      },
+      {
+        "ids": [
+          5,
+          23,
+          40,
+          69
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 17,
+        "mergedClaim": "Event slug construction from filename is never defined — no sanitization rules for spaces, special characters, non-ASCII, or collision handling between filenames that map to the same slug."
+      },
+      {
+        "ids": [
+          4,
+          34,
+          68
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 18,
+        "mergedClaim": "The date format for event front matter is never specified — sorting events by date descending requires a parseable format but no format (ISO 8601, YYYY-MM-DD, etc.) is defined."
+      },
+      {
+        "ids": [
+          3,
+          39
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 19,
+        "mergedClaim": "The JSON schema for messages written to data/messages.jsonl is never defined — field names, order, encoding, and whether timestamps are included are all unspecified."
+      },
+      {
+        "ids": [
+          26
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 20
+      },
+      {
+        "ids": [
+          36
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 21
+      },
+      {
+        "ids": [
+          6,
+          16,
+          48,
+          66
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 22,
+        "mergedClaim": "The spec incorrectly claims PIPE_BUF guarantees atomic O_APPEND writes to regular files on POSIX — PIPE_BUF atomicity applies only to pipes and FIFOs, not regular files."
+      },
+      {
+        "ids": [
+          32,
+          47,
+          70
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 23,
+        "mergedClaim": "The go:generate step uses sha256sum, a GNU coreutils command not available on macOS or Windows, making the build workflow platform-dependent without acknowledging the limitation."
+      },
+      {
+        "ids": [
+          37
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 24
+      },
+      {
+        "ids": [
+          17
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 25
+      },
+      {
+        "ids": [
+          29
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 26
+      },
+      {
+        "ids": [
+          24,
+          42
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 27,
+        "mergedClaim": "The CSP header 'default-src \\'self\\'' forbids inline styles, but the spec does not verify that no inline style attributes or \u003cstyle\u003e blocks exist in templates."
+      },
+      {
+        "ids": [
+          41
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 28
+      },
+      {
+        "ids": [
+          13
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 29
+      },
+      {
+        "ids": [
+          72
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 30
+      },
+      {
+        "ids": [
+          12
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 31
+      },
+      {
+        "ids": [
+          7
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 32
+      },
+      {
+        "ids": [
+          8
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 33
+      },
+      {
+        "ids": [
+          9
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 34
+      },
+      {
+        "ids": [
+          10
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 35
+      },
+      {
+        "ids": [
+          11
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 36
+      },
+      {
+        "ids": [
+          14
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 37
+      },
+      {
+        "ids": [
+          15
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 38
+      },
+      {
+        "ids": [
+          25
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 39
+      },
+      {
+        "ids": [
+          28
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 40
+      },
+      {
+        "ids": [
+          30
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 41
+      },
+      {
+        "ids": [
+          50
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 42
+      },
+      {
+        "ids": [
+          51
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 43
+      },
+      {
+        "ids": [
+          52
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 44
+      },
+      {
+        "ids": [
+          53
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 45
+      },
+      {
+        "ids": [
+          54
+        ],
+        "suggestedSeverity": "Nit",
+        "rank": 46
+      },
+      {
+        "ids": [
+          27
+        ],
+        "suggestedSeverity": "FYI",
+        "rank": 47
+      }
+    ],
+    "notes": "73 findings grouped into 47 distinct issues. 4 Blocking, 27 Should-fix, 15 Nit, 1 FYI."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 420,
+  "Instance": "Design#1/DesignRoast#1"
+}

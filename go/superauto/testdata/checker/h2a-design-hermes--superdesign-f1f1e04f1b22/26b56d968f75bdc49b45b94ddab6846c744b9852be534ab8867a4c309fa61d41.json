@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding claims 'every contact form submission fails' because Secure cookies are rejected over plain HTTP, but the claim is false for the spec's own development scenario (localhost:8080). Research confirms Chrome (since v89, 2021) and Firefox both treat localhost as a secure context for Secure cookies — MDN states: 'The https: requirements are ignored when the Secure attribute is set by localhost' (https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie). The httpwg issue #2605 (https://github.com/httpwg/http-extensions/issues/2605) documents that Firefox and Chrome accept Secure cookies on http://localhost; only Safari rejects them. The spec's Done means ('go run ./cmd/harbor -addr :8080') runs on localhost where Chrome and Firefox — the vast majority of dev browsers — accept the Secure CSRF cookie. Safari localhost users would hit this, but that is a narrow edge case, not the universal failure the finding asserts. Additionally, the spec explicitly scopes HTTPS to production (F2: 'For production, either add TLS support to the binary or place it behind a reverse proxy'), so the design's unconditionally Secure CSRF cookie is correct for its production target. The finding's absolute claim is overstated and not material against the spec's stated requirements."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1871,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000001]/RoastPanelSeats[reproduce]"
+}

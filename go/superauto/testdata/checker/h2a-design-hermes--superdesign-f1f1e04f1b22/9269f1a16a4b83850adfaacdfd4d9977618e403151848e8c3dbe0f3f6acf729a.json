@@ -1,0 +1,49 @@
+{
+  "State": "super-design/super-roast/RoastReporter",
+  "Output": {
+    "verdict": "Blocking",
+    "qualifiers": [
+      "review readiness incomplete"
+    ],
+    "confirmed": [
+      {
+        "severity": "Blocking",
+        "location": "D2 — Markdown rendering, lines 96-107; Key abstractions — Event, line 488; Key abstractions — Renderer, line 498; Component contract line 317; Template data contract lines 362-368",
+        "claim": "Markdown rendered as template.HTML without sanitization permits stored XSS by any author who can write event .md files, because template.HTML bypasses Go's contextual auto-escaping and the spec defines no HTML stripping or URL scheme filtering.",
+        "evidence": "Component contract (line 317) declares `markdown.Render(input string) template.HTML`. Go's html/template docs state template.HTML 'should not be used for HTML from a third-party' and is 'exempted from escaping' (https://pkg.go.dev/html/template#HTML). CodeQL go-html-template-escaping-bypass-xss flags this pattern as security severity 7.8 XSS vector (https://codeql.github.com/codeql-query-help/go/go-html-template-escaping-bypass-xss/). Spec's minimal converter handles only 4 constructs (headings, paragraphs, links, emphasis) — no HTML stripping, no URL scheme filtering, no sanitization mentioned anywhere. Template data contract (lines 362-368) passes pre-rendered body as template.HTML into `{{.}}` which emits verbatim. Concrete: `\u003cscript\u003ealert(document.cookie)\u003c/script\u003e` in event .md passes through unmodified as template.HTML and executes for every visitor. Severity floor: confirmed injection on network-exposed surface is Blocking under any profile.",
+        "votes": "confirmed (ground ✓ / reproduce ✓)",
+        "fixShape": "Require HTML/URL sanitization before template.HTML conversion, or return `string` to let html/template's auto-escaping handle safety."
+      },
+      {
+        "severity": "Should-fix",
+        "location": "Data flow diagram (lines 288-299): recovery → security → logging → handler. Route table lines 321-331, requirement B8 (line 67)",
+        "claim": "The data flow diagram places logging middleware inside recovery middleware, so a handler panic causes the access log line (B8) to be either missing or carry status 0 instead of 500, because the post-ServeHTTP logging code is never reached (panic skips it) and a defer-based approach would capture status 0 before the recovery middleware sets 500.",
+        "evidence": "Go's defer/LIFO semantics: post-ServeHTTP logging code never reached when handler panics (https://gohacks.dev/library/go-test-middleware: 'the panic travels up through the logger, which never reaches its logging statement'). Defer-based logging runs before recovery's defer (LIFO order) and captures status 0. 'Recover must be the outermost layer' — dev.to guide (https://dev.to/ohugonnot/go-middleware-best-practices-in-production-2026-1ekj). go-chi/chi PR #519 maintainer confirms: 'I've seen people make the mistake of using Recoverer and Logger middlewares in the wrong order which resulted in Logger logging 0 status code when panic happened.' Demoted: profile states small fictional bookshop site with easy rollback and low blast radius, so a missing access-log line during panics is Should-fix here.",
+        "votes": "confirmed (ground ✓ / reproduce ✓)",
+        "fixShape": "Reorder middleware to logging → security → recovery → handler, or have recovery middleware write the access log entry for panicked requests."
+      },
+      {
+        "severity": "Should-fix",
+        "location": "Section D5 — Static file cache busting, line 406; Line 146",
+        "claim": "The go generate cache-busting step specifies a shell command path that will fail because go generate runs from the source file's directory, not the project root, but the spec never names which file hosts the directive.",
+        "evidence": "Spec (line 406) states go generate runs `sha256sum embed/static/site.css | cut -c1-16` and writes hash into internal/template/version.go. Go's documentation: 'The generator is run in the package's source directory' (https://pkg.go.dev/cmd/go#hdr-Generate_Go_files_by_processing_source). Spec never names which file hosts the //go:generate directive. From internal/template/, CWD = projectroot/internal/template/, so `embed/static/site.css` resolves to nonexistent path. From cmd/harbor/, path also fails. Additionally, spec has internal path inconsistency: line 146 uses `static/site.css` (no embed/) while line 406 uses `embed/static/site.css` — two different paths, neither correct from natural package directory. The ?v=dev fallback masks the failure in development but the designed workflow never produces the promised content-addressable hash.",
+        "votes": "confirmed (ground ✓ / reproduce ✓)",
+        "fixShape": "Name the file hosting the //go:generate directive and use a path relative to its package (e.g., `../../embed/static/site.css` from internal/template/)."
+      }
+    ],
+    "rejected": [
+      "Package layout, lines 285, 387, 492 — CWD-dependent paths: The refute seat shows the spec at line 285 specifies paths resolve 'alongside (or relative to) the binary,' not CWD. Empty/missing events are documented edge cases (lines 387, 492). Deployment configuration is an explicit non-goal (lines 48, 430). Default route (rejected) stands with 2/3 seat agreement.",
+      "D5 — Static file cache busting, lines 136-149; Static file caching, lines 402-406 — Stale hash with go build without go generate: The refute seat shows the spec explicitly documents this tradeoff (line 146: 'The generated constant is committed so a plain go build also works with the last committed hash'). The ?v=dev fallback mitigates the stale-hash scenario. Demanding a CI guardrail is deployment configuration, explicitly out of scope. Default route (rejected) stands with 2/3 seat agreement.",
+      "Architecture Decision D5 (lines 136-149) and Static file caching (lines 403-406) — YAGNI go:generate over manual version constant: The refute seat shows D5 is a conscious architectural decision with documented rationale comparing both options. The spec chose Option B with explicit tradeoffs and provides mitigation via ?v=dev fallback. The finding re-argues a settled decision. Default route (rejected) stands with 2/3 seat agreement."
+    ],
+    "nits": [],
+    "escalations": [],
+    "seatAgreement": "seat agreement: f1 2/2, f2 2/2, f3 2/3, f4 2/3, f5 2/2, f6 2/3",
+    "delta": "3 new confirmed (1 Blocking) · 0 carried · 3 resolved · 0 regressed (0 Blocking) · 0 punch-listed (open)",
+    "notes": "Prior report's 3 confirmed findings (route table 404 handler, slug alphanumeric definition, message write failure) are resolved — none re-surfaced in iteration 3 packets. f1 hits the severity floor (confirmed injection, network-exposed surface) so Blocking holds under any profile. f2 demoted from Blocking to Should-fix per profile (low blast radius observability finding).",
+    "profile": "Small fictional harbor-side bookshop website; no auth, no database, no admin UI, no real money at stake; local development tool with easy rollback; low blast radius; single Go binary using only stdlib."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 2453,
+  "Instance": "Design#1/DesignRoast#3"
+}

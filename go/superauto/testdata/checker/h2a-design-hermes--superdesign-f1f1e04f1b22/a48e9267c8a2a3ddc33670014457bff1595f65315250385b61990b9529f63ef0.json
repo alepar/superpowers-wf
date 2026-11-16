@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The factual claim that sha256sum is not universally available on macOS and Windows is partially correct — macOS 14 and earlier lack it (use shasum -a 256), and Windows has no native sha256sum (PowerShell's Get-FileHash is the alternative). macOS 15+ ships /sbin/sha256sum (FreeBSD-based, not GNU). Sources: Unix StackExchange (https://unix.stackexchange.com/questions/426837/no-sha256sum-in-macos) confirms macOS doesn't include sha256sum by default (pre-Sequoia); picklog.cc (https://picklog.cc/blog/sha256sum-mac) confirms macOS 15+ includes it; dev.to (https://dev.to/mfaysaldev/how-to-verify-a-file-checksum-sha-256-on-windows-mac-and-linux-3f68) confirms sha256sum is Linux-only, Windows uses Get-FileHash.\n\nHowever, the finding is NOT MATERIAL because the spec already mitigates the platform dependency in the same D5 decision:\n\n1. Line 146: 'The generated constant is committed so a plain go build also works with the last committed hash.' — the spec explicitly provides a platform-independent build path. go generate is optional; go build alone works everywhere.\n\n2. Line 148: 'Fallback: If the generate step is a burden during development, the template can fall back to ?v=dev when the constant is empty.' — even if go generate fails (constant empty), the site still works with the dev fallback.\n\n3. The spec's 'Done means' requires 'Running go run ./cmd/harbor -addr :8080 serves all pages' — this is achievable without go generate.\n\n4. The spec never states or requires go generate to work on all platforms. The build workflow is described as a convenience for hash updates, not a mandatory prerequisite.\n\nA behavior the spec explicitly mitigates is not a gap. The finding's failure scenario (sha256sum unavailable → generate fails → no cache busting) is already handled by the spec's committed constant (normal case) and dev fallback (edge case)."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1161,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000023]/RoastPanelSeats[reproduce]"
+}

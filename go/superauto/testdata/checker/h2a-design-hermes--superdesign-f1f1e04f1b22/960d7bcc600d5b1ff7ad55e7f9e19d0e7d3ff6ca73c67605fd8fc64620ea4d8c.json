@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "External premise grounded: Alex Edwards confirms 'A nice feature of Go's http.FileServer is that it automatically generates navigable directory listings' (https://www.alexedwards.net/blog/disable-http-fileserver-directory-listings). Multiple independent sources confirm this is the default behavior when no index.html is present. Internal premises verified: (1) The spec's route table (line 327) registers GET /static/ → http.FileServer (embedded) with no directory-listing mitigation. (2) D4 explicates the embed+FileServer approach without mentioning listing control. (3) The static file caching section (lines 393-400) details Cache-Control header wrapping but doesn't disable listings. (4) The edge cases table (line 392) acknowledges http.FileServer's default 404 behavior for nonexistent files but doesn't address directory listing. (5) The static directory contains only site.css (package layout, lines 268-269) with no index.html. A full spec search for 'listing', 'index.html', 'disable', and equivalent mechanisms turns up zero mentions of directory-listing prevention. Materiality: the finding is real but low-impact — site.css is already a public resource linked from every page, and the static directory contains only that single file. The behavior is still unnecessary disclosure that could inadvertently expose files added later."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1015,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000013]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "All factual premises are correct: (1) CSP default-src 'self' blocks inline styles — confirmed via MDN docs showing default-src falls back to style-src/style-src-elem/style-src-attr (https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/default-src) and content-security-policy.com explicitly documenting 'Refused to apply inline style because it violates the following Content Security Policy directive: \"default-src 'self'\"' (https://content-security-policy.com/examples/allow-inline-style/). (2) Spec mandates CSP default-src 'self' on every response (line 42, B7 line 66). (3) Spec never explicitly states templates must not contain inline styles or \u003cstyle\u003e blocks (confirmed by grep: zero matches for inline style, style-src, unsafe-inline). However, the finding is NOT MATERIAL against the spec's stated requirements. The spec positively constrains all styling to 'One stylesheet static/site.css' (line 37), which is inherently incompatible with inline styles. The template data contracts (lines 331-377) are pure data structs with no styling fields. Adding an explicit negative constraint ('templates shall not contain inline styles') would be redundant with the positive design. If a template author inadvertently uses inline styles, the broken rendering is immediately visible during testing — this is a development-time self-correcting issue, not a production failure mode. The spec is internally consistent: one CSS file + CSP that blocks inline."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1376,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000027]/RoastPanelSeats[ground]"
+}

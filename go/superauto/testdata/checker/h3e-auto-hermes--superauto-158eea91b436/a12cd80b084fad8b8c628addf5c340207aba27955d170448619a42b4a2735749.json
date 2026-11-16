@@ -1,0 +1,19 @@
+{
+  "State": "super-design/design-local-s1/LocalDecompose",
+  "Output": {
+    "epic": {
+      "id": "h3e-1bf.9"
+    },
+    "epicId": "h3e-1bf.9",
+    "items": [
+      {
+        "title": "Implement StarfieldScene",
+        "description": "",
+        "blockedBy": []
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 908,
+  "Instance": "Design#1/Descend#12"
+}

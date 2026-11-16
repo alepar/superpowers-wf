@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The external fact about sort.Slice is correct (Go docs: \"The sort is not guaranteed to be stable: equal elements may be reversed from their original order\" — https://pkg.go.dev/sort#Slice), and the spec at line 485 specifies only date descending as the sort key with no secondary key. However, the concrete failure story cannot complete because it does not contradict any stated requirement.\n\nB1 (line 60): \"home page with a short welcome text and the three newest events\" — when N ≥ 3 events share the newest date, any three of them are \"the three newest.\" The requirement does not specify which three, nor that the set must be stable across requests. Non-deterministic selection among same-date events satisfies the letter of B1.\n\nB2 (line 61): \"events list from content/events/*.md with front matter, newest first\" — same-date events are tied for newest. Any relative ordering among them satisfies \"newest first\" because none is newer than another. The spec does not require a secondary sort key or deterministic tie-breaking.\n\nAmbiguity Resolution (line 477) addresses the home page: \"Events are sorted by date descending. The home handler takes the first 3.\" It does not address tie-breaking among same-date events, confirming this is unspecified behavior, not a contradiction of a stated requirement.\n\nThe finding hypothesizes a \"deterministic expectation\" that B1 and B2 never state. The spec is silent on same-date ordering, so a non-deterministic result among ties is a missing specification (not a gap that breaks a stated promise)."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1952,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000007]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The demonstration breaks at step 2. Step 1 is correct: Go's net/url.Parse (used by net/http) decodes percent-encoded characters in URL paths, so r.URL.Path contains a literal newline when the request path has %0A. This is documented behavior: 'Note that the Path field is stored in decoded form: /%47%6f%2f becomes /Go/.' (https://pkg.go.dev/net/url@go1.8.5rc5).\n\nStep 2 is false: the finding claims 'log/slog text handler ... does NOT escape newlines within string values.' The actual source code (https://go.dev/src/log/slog/handler.go lines 569-582, https://go.dev/src/log/slog/text_handler.go lines 148-170) shows the opposite:\n\n- appendString() (handler.go:569) checks needsQuoting(str) for text-mode handlers\n- needsQuoting() (text_handler.go:148) returns true for any byte not in safeSet, where safeSet is the same one used by encoding/json — control characters (0x00-0x1F including \\n at 0x0A) are NOT in safeSet\n- When needsQuoting returns true, strconv.AppendQuote is used, which escapes \\n as the two-character sequence backslash-n, not a literal newline\n\nThis applies to both the 'path' attribute AND the 'msg' message field — both go through appendString (handler.go:311 for msg, text_handler.go:98-99 for string attributes). The log output would be path=\"/\\ntest\" (escaped), never a literal newline splitting log lines.\n\nThe CWE-117 definition and Supabase advisory (GHSA-pfwq-rf2r-mjgc, https://github.com/supabase/realtime/security/advisories/GHSA-pfwq-rf2r-mjgc) are real, but they describe a vulnerability in a system that does NOT escape log values. slog's TextHandler DOES escape. The Supabase advisory itself recommends 'a structured (JSON) log formatter' as defense-in-depth — slog provides exactly that.\n\nSince the spec (D7) mandates log/slog and slog inherently escapes control characters, there is no exploitable gap. The demonstration cannot complete step 2 (unsanitized newline reaching stderr), so it never reaches step 3 (contradicting a stated requirement)."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1103,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000012]/RoastPanelSeats[reproduce]"
+}

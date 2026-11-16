@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Rejected via checks (b) and (c). (b) Line 146 explicitly documents this tradeoff: 'The generated constant is committed so a plain go build also works with the last committed hash.' The spec presents the correct workflow as 'go generate ./... then go build' (also line 146). A stale committed hash on a plain go build without generate is the spec's own documented behavior — it is not a gap or a defect. The finding's framing of 'silent' ignores that the spec knowingly accepts this consequence as part of the committed-constant approach. (c) The finding demands a build-time guardrail or CI check to detect stale hashes, but 'no deployment configuration (Dockerfile, CI, cloud config)' is an explicit non-goal (line 50). A CI check that fails on hash mismatch is deployment configuration and therefore out of scope."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 2418,
+  "Instance": "Design#1/DesignRoast#3/RoastJudges[f000000004]/RoastPanelRefute[refute]"
+}

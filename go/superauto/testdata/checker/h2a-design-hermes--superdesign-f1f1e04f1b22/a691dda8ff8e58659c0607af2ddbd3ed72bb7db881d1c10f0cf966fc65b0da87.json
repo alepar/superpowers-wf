@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Blocking",
+    "evidence": "The finding is real and material. Three independent sources confirm the Go 1.22 behavior:\n\n1. Go 1.22 blog (https://go.dev/blog/routing-enhancements): \"patterns ending in a slash, like /posts/, match all paths beginning with that string. To match only the path with the trailing slash, you can write /posts/{$/}.\" The spec's route table uses `GET /` — a pattern ending in slash.\n\n2. willem.dev (https://www.willem.dev/articles/url-path-parameters-in-routes/): \"A trailing slash acts as a remainder matching wildcard. Use the {/$} wildcard to disable this behavior.\"\n\n3. Live spike (Go 1.22+): mux.HandleFunc(\"GET /\", homeHandler) plus mux.HandleFunc(\"/\", notFoundHandler). GET /foobar → 200 HOME handler, not 404. GET /admin → 200 HOME handler, not 404. The default catch-all never sees GET requests because `GET /` has a method qualifier and is more specific than bare `/` for GET requests.\n\n4. Fix verified via spike: replacing `GET /` with `GET /{/$}` restores correct behavior — only exact `/` hits the home handler; /foobar, /admin all hit the 404 catch-all.\n\nMateriality: The spec states at line 329: \"Unknown paths (not matching any route) are caught by the mux and served the site's 404 page via a default handler registered at the end.\" With `GET /`, this mechanism is broken for ALL GET requests to unknown paths — the home handler silently absorbs them. This is a routing-level defect that contradicts the spec's stated intent. Severity is Blocking because the home page would be served for every unknown GET path (e.g., /admin, /api/something, /typo) instead of a proper 404."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 824,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000004]/RoastPanelSeats[ground]"
+}

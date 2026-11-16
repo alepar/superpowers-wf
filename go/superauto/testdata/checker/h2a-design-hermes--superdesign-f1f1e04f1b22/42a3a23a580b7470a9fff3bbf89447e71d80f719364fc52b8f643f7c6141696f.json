@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The finding is real and material. The spec at line 406 states: 'go generate runs sha256sum embed/static/site.css | cut -c1-16 and writes the hash into internal/template/version.go as a constant.' Go's official documentation (https://pkg.go.dev/cmd/go/internal/generate) states: 'The generator is run in the package's source directory.' The spec names no file for the //go:generate directive, and the natural host is internal/template/version.go (the output file) or cmd/harbor/main.go (the only other Go source). From internal/template/, CWD = `internal/template/`, so `embed/static/site.css` resolves to `\u003cproject\u003e/internal/template/embed/static/site.css` — nonexistent. The file lives at `\u003cproject\u003e/embed/static/site.css` per the package layout (lines 260-271). From cmd/harbor/, CWD = `cmd/harbor/`, and the path fails identically. `sha256sum` returns an error → the pipe propagates it → the constant is not written → `AssetVer` is empty at build time. The fallback (`?v=dev`, lines 148-149) masks the failure in development (the site still builds with `go build`), but the spec's designed workflow (`go generate ./...` then `go build`) never produces the promised content-addressable hash. The developer following the spec discovers the failure on first `go generate ./...` run and must either edit the directive's path or place it in an unannounced location. Additionally, the spec has an internal path inconsistency: line 146 (D5 rationale) writes `sha256sum static/site.css` (without embed/ prefix) while line 406 writes `sha256sum embed/static/site.css` — two different paths, neither correct from the natural package dir. The correct fix: specify which file hosts the directive and use a path relative to its package (e.g., `../../embed/static/site.css` from internal/template/), or prescribe an absolute-project-root approach."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 2322,
+  "Instance": "Design#1/DesignRoast#3/RoastJudges[f000000005]/RoastPanelSeats[reproduce]"
+}

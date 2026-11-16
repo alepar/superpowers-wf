@@ -1,0 +1,129 @@
+{
+  "State": "super-design/super-roast/RoastReporter",
+  "Output": {
+    "verdict": "Blocking",
+    "qualifiers": [],
+    "confirmed": [
+      {
+        "severity": "Blocking",
+        "location": "Route table: `GET /` → home handler; D6 — Go 1.22 `http.ServeMux`",
+        "claim": "The route pattern `GET /` in Go 1.22 matches ALL GET requests to any path (it's a subtree pattern), causing the home handler to receive every unmatched GET request instead of 404s — the `GET /{$}` pattern is required to match only the exact root path.",
+        "evidence": "ground (spike): mux.HandleFunc(\"GET /\", homeHandler) plus mux.HandleFunc(\"/\", notFoundHandler). GET /foobar → 200 HOME handler, not 404. reproduce (spike on go1.26.0): confirmed; fix verified with `GET /{$}`. Go 1.22 blog: \"patterns ending in a slash, like /posts/, match all paths beginning with that string.\" willem.dev: \"The / pattern matches requests to all URLs, but the /{$} pattern only matches requests to /.\" Spec line 329 states \"Unknown paths... caught by the mux and served the site's 404 page\" — broken for all GET requests. Material: every mistyped URL, crawler path, and unknown GET request returns home page with HTTP 200 instead of 404.",
+        "votes": "confirmed (ground ✓ / reproduce ✓)",
+        "fixShape": "Replace `GET /` with `GET /{$}` in the route table; the explicit-catch-all wildcard restricts to exact-root match."
+      },
+      {
+        "severity": "Nit",
+        "location": "D3 — CSRF protection, CSRF flow section (line 404: 'Sets csrf_token=\u003ctoken\u003e as a session cookie (no expiry)')",
+        "claim": "The CSRF cookie lacks the __Host- prefix and explicit Path attribute, making it vulnerable to cookie injection/overwrite from sibling subdomains, DNS takeover, or plaintext HTTP.",
+        "evidence": "OWASP CSRF Prevention Cheat Sheet: \"The Naive Double-Submit Cookie pattern is bypassable by an attacker who can write cookies on the target domain.\" csrf.page/guide/cookie-tossing confirms subdomain cookie injection bypasses naive double-submit. Spec sets bare cookie with only \"no expiry\" and no __Host-, Secure, SameSite, or Path attributes. Demoted from Should-fix: profile — fictional bookshop with no auth/sessions; practical harm limited to spam contact form submissions; spec explicitly defers HTTPS/TLS to follow-on F2.",
+        "votes": "confirmed (ground ✓ / reproduce ✓)",
+        "fixShape": "Specify Secure, SameSite=Strict, Path=/ in cookie spec; add __Host- prefix when HTTPS is available."
+      },
+      {
+        "severity": "Nit",
+        "location": "Requirement B7: \"Content-Security-Policy: default-src 'self'\"; no explicit `form-action` directive",
+        "claim": "The CSP `default-src 'self'` directive does not restrict `form-action`, which has no `default-src` fallback — any injected form can POST to an arbitrary external origin.",
+        "evidence": "MDN: \"form-action default-src fallback: No. Not setting this allows anything.\" Spec never mentions form-action anywhere (search returns zero hits). Demoted from Should-fix: profile — low-blast-radius fictional bookshop; site has no user-generated rendered content (events from disk), one self-posting contact form, no auth/database; form-action is defense-in-depth for a site with no practical injection surface.",
+        "votes": "confirmed (ground ✓ / reproduce ✓)",
+        "fixShape": "Add `form-action 'self'` to the CSP header."
+      },
+      {
+        "severity": "Should-fix",
+        "location": "Key Abstractions — Event: \"constructing a slug from the filename\" (line 483); D9; route table `/events/{slug}`",
+        "claim": "Event slug construction from filename is never defined — no sanitization rules for spaces, special characters, non-ASCII, or collision handling between filenames that map to the same slug.",
+        "evidence": "reproduce: Two files `Summer Sale.md` and `Summer-Sale.md` both → slug `summer-sale` under reasonable lowercasing/hyphen-replacement; second event permanently inaccessible via its detail page, contradicting B2. Spec's edge case table covers 12 scenarios (unknown slug → 404) but omits slug collision. No sanitization for `/`, `..`, or non-ASCII characters in filenames. Spec states \"constructing a slug from the filename\" but provides zero algorithm.",
+        "votes": "confirmed (ground ✓ / reproduce ✓)",
+        "fixShape": "Define slug algorithm (lowercase, spaces→hyphens, strip non-alphanumeric/hyphen) and add collision handling to edge case table."
+      },
+      {
+        "severity": "Blocking",
+        "location": "D9 — Event front matter parsing (lines 188-200); Key Abstractions — Event: \"sorting by date descending\" (line 483)",
+        "claim": "The date format for event front matter is never specified — sorting events by date descending requires a parseable format but no format (ISO 8601, YYYY-MM-DD, etc.) is defined.",
+        "evidence": "reproduce: D9 says front matter parser reads \"key: value\" lines with keys \"title, date, summary.\" No date format specified anywhere in 516-line spec. If parser stores date as string, lexicographic sort gives wrong results (\"02/01/2025\" before \"12/31/2024\"). If implementer guesses a format, valid events using different format fail to parse and are silently skipped per edge-case table, dropping valid events. Requirements B1 (\"three newest events\") and B2 (\"newest first\") both depend on correct date ordering. Test strategy lists \"date sorting\" as test but cannot verify correctness without a defined format — contradicts B12.",
+        "votes": "confirmed (ground ✓ / reproduce ✓)",
+        "fixShape": "Specify date format (e.g., \"YYYY-MM-DD\" / ISO 8601 date-only) in D9 or Key Abstractions."
+      },
+      {
+        "severity": "Nit",
+        "location": "D10 — Message storage; B4 contact form success path",
+        "claim": "The JSON schema for messages written to data/messages.jsonl is never defined — field names, order, encoding, and whether timestamps are included are all unspecified.",
+        "evidence": "516-line spec contains zero JSON schema, field definitions, or example JSONL lines. reproduce: test strategy requires verifying success path but cannot assert written JSON content without a schema; a test implementing the success path has no spec authority to resolve field-name discrepancies. Demoted from Should-fix: profile — low-blast-radius; an implementer would reasonably infer {name, email, message} from form fields; encoding/json defaults produce compact single-line output.",
+        "votes": "confirmed (ground ✓ / reproduce ✓)",
+        "fixShape": "Define JSON fields (name, email, message) and note compact single-line output from json.Marshal."
+      },
+      {
+        "severity": "Nit",
+        "location": "D9 — Event front matter parsing: \"Split at ---, parse key: value pairs in the front matter block, treat the rest as body\"",
+        "claim": "The minimal front matter parser splits on '---' with no escaping mechanism — if an event body contains '---' (e.g., an em-dash in Markdown rendered as three hyphens), the parser misinterprets content after it as a second front matter block or truncates the body.",
+        "evidence": "D9 says \"Split at ---\" without specifying SplitN limit. reproduce: an event body containing \"The shop --- a local landmark --- will stay open\" with naive strings.Split would produce spurious segments, corrupting or truncating the body. Demoted from Should-fix: profile — rare edge case; competent Go dev uses strings.SplitN(text, \"---\", 3); the Markdown converter (D2) does not render horizontal rules, so only literal prose \"---\" triggers it.",
+        "votes": "confirmed (ground ✓ / reproduce ✓)",
+        "fixShape": "Add to edge case table: \"Event body contains `---` | Use `strings.SplitN` with n=3 to treat everything after the second delimiter as body.\""
+      },
+      {
+        "severity": "Nit",
+        "location": "D9 — Event front matter parsing (lines 188-200)",
+        "claim": "The front matter parser splits key: value lines on the first colon, but values containing colons (e.g., 'title: Book Club: Summer Edition') would be silently truncated to 'Book Club', producing incorrect data with no parse error.",
+        "evidence": "D9 says \"reads key: value lines\" without specifying split behavior. reproduce: title \"Book Club: Summer Edition\" with naive strings.Split(line, \":\") produces [\"title\", \" Book Club\", \" Summer Edition\"] — only first segment used, title silently truncated. Demoted from Should-fix: profile — rare edge case; competent Go dev uses strings.SplitN(line, \":\", 2) or strings.Cut; the spec's three known keys make this uncommon but not impossible.",
+        "votes": "confirmed (ground ✓ / reproduce ✓)",
+        "fixShape": "Specify strings.SplitN(line, \":\", 2) or strings.Cut in D9 rationale."
+      },
+      {
+        "severity": "Nit",
+        "location": "D10 — Message storage: \"O_APPEND writes of a single \\n-terminated line are atomic on POSIX (the kernel guarantees it for writes up to PIPE_BUF, typically 4096 bytes)\" (lines 210-212)",
+        "claim": "The spec incorrectly claims PIPE_BUF guarantees atomic O_APPEND writes to regular files on POSIX — PIPE_BUF atomicity applies only to pipes and FIFOs, not regular files.",
+        "evidence": "POSIX write() specification: \"Write requests of {PIPE_BUF} bytes or less shall not be interleaved with data from other processes doing writes on the same pipe or FIFO.\" Scoped to pipes/FIFOs only. nullprogram.com: \"Common wisdom states that the same PIPE_BUF atomic write rule applies [to regular files]. While this often works, especially on Linux, this is not correct.\" ground seat verifies the practical safety conclusion remains correct for different reasons (O_APPEND atomic offset update; single-process Go server). Demoted from Should-fix: profile — factual error in rationale text only; design's safety conclusion stands; low-blast-radius project.",
+        "votes": "confirmed (ground ✓ / reproduce ✓)",
+        "fixShape": "Replace PIPE_BUF rationale with O_APPEND atomic offset guarantee and single-process safety. Remove incorrect claim that PIPE_BUF applies to regular files."
+      }
+    ],
+    "rejected": [
+      "Component contracts: Handler → Markdown: `markdown.Render(input string) template.HTML` — The Markdown converter returns template.HTML which bypasses html/template auto-escaping. Rejected: spec explicitly requires \"safe, escaped HTML\" output (lines 315, 491); event .md files are server-side content authored by site operator, not user-submitted data; CSP default-src 'self' provides defense-in-depth; refute seat shows spec contract already addresses the concern.",
+      "D8 — Panic recovery; template.Render signature returning no error — Template execution errors return Go errors (not panics) so recovery middleware only catching panics misses them. Rejected: spec's Templates key abstraction (line 504) explicitly covers non-panic failures: \"logs and writes a plain-text 500 if the template itself fails\"; this behavior IS assigned to the Templates module; handlers don't need error-return when module handles errors internally.",
+      "CSRF flow: cookie set without SameSite — The CSRF double-submit cookie is set without a SameSite attribute, allowing cross-site sending. Rejected: ground seat shows double-submit pattern does NOT rely on cookie not being sent cross-site; attacker must provide matching hidden field value (256-bit crypto/rand token, unguessable); spec's D3 rationale at line 120 correctly identifies the mechanism; reproduce seat demonstrates breakdown at step 5: attacker cannot guess the token.",
+      "B7 — security headers: missing frame-ancestors directive — no clickjacking protection. Rejected: spec's B7 is an explicit closed list of three headers (CSP default-src 'self', X-Content-Type-Options, Referrer-Policy); spec never requires clickjacking protection; site has no auth/sensitive data.",
+      "B4 — contact form: no anti-automation defenses (honeypot, CAPTCHA, time threshold). Rejected: follow-on F3 explicitly defers anti-automation as future work under \"These are out of scope for this design but noted for future work\"; spec explicitly accepts this tradeoff.",
+      "F3 — Rate limiting on /contact absent. Rejected: F3 (line 433) explicitly acknowledges \"the current design has no per-IP or per-session rate limit\" and defers it as future work; spec explicitly accepts this tradeoff.",
+      "POST /contact: no request body size limit. Rejected: Go's ParseForm caps body size at 10MB by default; ground seat confirms external premise about \"no default limit\" is false for form parsing; body size limiting not material against stated requirements; F3 defers resource-protection concerns.",
+      "Event loading: per-request filesystem scans with no caching. Rejected: follow-on F4 explicitly documents and accepts this tradeoff: \"For infrequently-changing content this is fine; a file watcher could reduce I/O for high-traffic deployments\"; spec scoped as small fictional bookshop.",
+      "B8 — access logging: log injection via %0A in URL path. Rejected: log/slog TextHandler escapes newlines in string values (needsQuoting returns true for control characters, strconv.Quote escapes \\n as literal backslash-n); the finding conflates old `log` package behavior with slog's structured handlers; reproduce seat confirmed the concrete demonstration breaks at step 2.",
+      "GET /static/ → http.FileServer: directory listings enabled by default. Rejected: static directory contains only site.css, already publicly known from every page's HTML `\u003clink\u003e` tag; two seats reject on materiality against stated requirements; spec's edge cases table already accepts default FileServer behavior.",
+      "Package layout: `embed/` directory shadows stdlib `embed` package. Rejected: ground and refute seats demonstrate no collision occurs — Go resolves imports by fully-qualified path; `\"embed\"` always resolves to stdlib, local package would be `\"harbornotes/embed\"`; spec doesn't mandate a Go file in `embed/`; refute seat tested with live compiler.",
+      "embed/ directory placement relative to //go:embed directives ambiguous. Rejected: Templates key abstraction (line 502) declares dependency on embed.FS passed in externally, resolving which package owns the concern; fix is trivial placement detail (add root embed.go or move embed/ under internal/template/); design intent clear.",
+      "http.FileServer at /static/ needs http.StripPrefix or fs.Sub. Rejected: if //go:embed directive in embed/ package embeds `static/*`, FS paths naturally contain `static/` prefix matching URL path, so resolution works without StripPrefix; ground and reproduce seats both show the default architecture works.",
+      "D5 — sha256sum is GNU coreutils, not available on macOS or Windows. Rejected: spec explicitly mitigates via committed hash constant (line 146: \"a plain go build also works\") and dev fallback (line 148: \"?v=dev when the constant is empty\"); go generate is optional; macOS 15+ ships sha256sum.",
+      "Event loading: working directory dependency when binary run from different directory. Rejected: spec explicitly addresses this at multiple levels — acceptance criterion (line 54) encodes CWD in `go run ./cmd/harbor`; runtime data directories \"alongside (or relative to) the binary\" (line 283); missing directory returns empty slice by design (line 487); UX for empty events handled (line 384).",
+      "D10 — JSONL write may use multiple Write() calls causing interleaving. Rejected: both json.Encoder.Encode and fmt.Fprintf produce exactly one Write() call per Go 1.22 source code inspection; Go team explicitly guarantees single-write for fmt.Fprintf (issue #47579); reproduce seat verified from go1.22.0 sources.",
+      "No message retrieval mechanism for messages.jsonl. Rejected: B11 explicitly excludes admin UI; \"No admin UI or CMS\" is a non-goal; spec never promised message retrieval; operator who starts server can cat the file.",
+      "CSP default-src 'self' blocks inline styles — no verification templates are inline-style-free. Rejected: B6 mandates one external stylesheet (site.css), which IS the mechanism prescribing single external CSS source; template data contracts define typed structs with no style fields; spec does not need to enumerate violations of its own requirements.",
+      "Recovery middleware: if 500 template panics during recovery, infinite recursion. Rejected: Go spec — if deferred function starts a new panic after recover() returned, panicking sequence propagates UP to caller, not re-entering the defer; net/http has built-in goroutine-boundary recovery; no infinite recursion occurs; reproduce seat traced the full chain.",
+      "No graceful shutdown (SIGTERM/SIGINT handling). Rejected: B11 excludes deployment config; signal handling is deployment/runtime concern; done criterion is `go run` (development); D10 already addresses write safety at appropriate scope.",
+      "Plain-text 500 fallback when template itself fails violates B5 shared layout requirement. Rejected: ground shows when \"the template itself fails,\" no template (including error-500.gohtml) can render — B5 is physically impossible; security headers are set by middleware before handler runs; plain-text fallback is documented last-resort for catastrophic double-fault.",
+      "/contact?sent=1 accessible without form submission. Rejected: spec explicitly documents sent query parameter as UI state mechanism (line 30, line 371 ContactData.Sent); stateless pattern consistent with no-auth/no-session design; no security or data consequence."
+    ],
+    "nits": [
+      "[suggested Should-fix] D2 — Markdown rendering: unsupported Markdown syntax (lists, code blocks, blockquotes, images) behavior undefined; 'best-effort' too vague to verify (unjudged)",
+      "[suggested Nit] Template data contracts — event-detail.gohtml: EventDetailData shows only Event event.Event but never states title, date, summary are displayed on detail page (unjudged)",
+      "[suggested Nit] CSRF flow — token regeneration behavior when existing cookie present is unspecified; two-tab scenario vs. indefinite token lifetime tradeoff not addressed (unjudged)",
+      "[suggested Nit] absent — Content-Type: text/html; charset=utf-8 header not required on HTML responses; relies on implicit net/http detection (unjudged)",
+      "[suggested Nit] Route table — redirect status code not specified (302 vs. 303 See Other for redirect-after-POST) (unjudged)",
+      "[suggested Nit] Edge cases table — missing content/events/ directory not listed in table despite being specified in Key Abstractions (unjudged)",
+      "[suggested Nit] D5 — version.go generated file not shown in package layout diagram; location mentioned 119 lines after layout (unjudged)",
+      "[suggested Nit] D5 — ?v=dev fallback with 1-year immutable cache header would cache dev CSS indefinitely (unjudged)",
+      "[suggested Nit] CSRF flow — token never rotated after successful POST; leaked token over plain HTTP remains valid indefinitely (unjudged)",
+      "[suggested Should-fix] Edge cases — /static/nonexistent returns Go default plain 404, not site's styled 404 page; contradicts B5 shared-layout requirement for /static/ paths (unjudged)",
+      "[suggested Nit] B8 — access log fields (method, path, status, duration) omit timestamp, remote address, and User-Agent (unjudged)",
+      "[suggested Nit] Key abstractions — Renderer interface exists solely to hide one hypothetical future implementation (goldmark); speculative generality (unjudged)",
+      "[suggested Nit] D5 — go:generate cache-busting with sha256sum over-engineered for single CSS file; embed modtime would suffice (unjudged)",
+      "[suggested Nit] D1 — 6 internal packages for a 4-page website; Go project layout docs recommend flat structure for small projects (unjudged)",
+      "[suggested Nit] Package layout — standalone internal/csrf package for three stateless helper functions (~30 lines) consumed by one handler (unjudged)",
+      "[suggested FYI] F2 — server serves plain HTTP only, including contact form collecting email addresses; data in transit unencrypted (unjudged)"
+    ],
+    "escalations": [],
+    "seatAgreement": "seat agreement: f1 1/3, f2 1/3, f3 0/2, f4 2/2, f5 2/2, f6 0/2, f7 2/2, f8 0/2, f9 0/2, f10 0/2, f11 0/2, f12 0/2, f13 1/3, f14 1/3, f15 1/3, f16 0/2, f17 2/2, f18 2/2, f19 2/2, f20 2/2, f21 2/2, f22 2/2, f23 1/3, f24 1/3, f25 0/2, f26 0/2, f27 1/3, f28 0/2, f29 0/2, f30 1/3, f31 1/3",
+    "profile": "Inferred: small fictional harbor-side bookshop website; no auth, no database, no admin UI, no real money at stake; local development tool with easy rollback; low blast radius."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1549,
+  "Instance": "Design#1/DesignRoast#1"
+}

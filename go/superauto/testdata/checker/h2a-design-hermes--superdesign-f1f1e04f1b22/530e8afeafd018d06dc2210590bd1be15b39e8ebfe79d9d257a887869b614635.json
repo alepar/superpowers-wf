@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Go's `//go:embed` patterns are interpreted relative to the source file's directory and may not contain `.` or `..` (verified: https://pkg.go.dev/embed — \"Patterns may not contain '.' or '..' or empty path elements, nor may they begin or end with a slash\"; also golang/go#46056 confirms this is intentional). The spec's package layout (lines 258-269) places embedded files under `embed/templates/` and `embed/static/`, with no `.go` file shown at module root or inside `embed/`. The spec requires using Go's `embed` stdlib (D4, lines 122-133). \n\nConcrete failure walk: (1) The spec's `internal/template/template.go` cannot use `//go:embed ../../embed/templates/*.gohtml` — `..` is forbidden, the build fails. (2) The spec's `cmd/harbor/main.go` has the same problem. (3) The only valid locations for the directive are a Go file at module root (not in the spec's package layout, line 230 shows no root `.go` file) or a Go file inside `embed/` with `//go:embed templates/*.gohtml`. (4) A Go file in `embed/` must import `\"embed\"` for `embed.FS`, but by Go convention its package would be named `embed`, making `import \"embed\"` a self-import (compile error). Naming the package something else (e.g., `package assets`) creates a confusing directory-name/package-name mismatch — `import \"harbornotes/embed\"` imports package `assets`. \n\nContradicts D4 (explicit decision to use `embed`): the package layout as drawn makes `embed` unusable from its natural location. The spec never specifies where `//go:embed` directives go (line 283 mentions them but not their file location). Fix: rename `embed/` to `assets/` or `embedded/`."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1121,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000014]/RoastPanelSeats[reproduce]"
+}

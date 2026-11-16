@@ -1,0 +1,257 @@
+{
+  "State": "super-design/Decompose",
+  "Output": {
+    "epic": {
+      "id": "h3e-1bf"
+    },
+    "epicId": "h3e-1bf",
+    "items": [
+      {
+        "title": "Seam contract: Scene interface and timeline",
+        "description": "owns: `Scene` struct (Start, End, Render func), `Timeline` type (sorted `[]Scene`), `scene_at(t time.Duration) (*Scene, time.Duration)` binary search\n\nconsumes: nothing\n\nDefines the core film data model. Scene is a unit of film content with a time span and a render function. Timeline is a sorted slice binary-searched by film time. scene_at returns the active scene and its local time.\n\nKey abstraction: Scene — new interface (struct-with-func as the spec defines), a unit of film content with a time span and a render function\n- Owns: what appears on screen during its time window. It receives elapsed time, terminal dimensions, and a Buffer, and draws into it.\n- Hides: the rendering technique (crawl projection, 3D starfield, nebula dithering, sprite animation, credits scrolling).\n- Must not: own the timeline, manage the frame loop, handle terminal output or colour detection. Engine owns those.\n- Relationships: the Timeline (sorted slice of Scene values) selects the active Scene via binary search. Scene depends on Buffer to draw. Scene is composed in the Timeline.\n- Lifecycle: scenes are created at startup (static data), live for the program's lifetime, released on exit. No sharing across goroutines.\n- Errors: none across the Scene boundary. A scene's render function handles internal errors (e.g. missing art data) by drawing a fallback.\n\nAcceptance:\n- [ ] Scene type is defined with Start (time.Duration), End (time.Duration), Render (func(t time.Duration, w, h int, buf *Buffer)) fields\n- [ ] Timeline type is a sorted []Scene with a scene_at(t) method that returns the active scene and local time via binary search\n- [ ] scene_at returns nil when t is before the first scene or after the last\n- [ ] Timeline is contiguous: each scene's Start equals the previous scene's End\n- [ ] Sum of all scene durations equals DURATION (300 seconds)\n- [ ] All exported types carry responsibility comments per the Key abstractions section\n- [ ] Unit tests cover contiguous timeline, sum to DURATION, scene_at boundary cases\n- [ ] Comment on Scene type states: what it owns, what it doesn't, where new behavior goes, and the role it plays",
+        "blockedBy": [],
+        "owns": [
+          "Scene interface",
+          "Scene type",
+          "Timeline",
+          "Timeline type",
+          "scene_at()"
+        ]
+      },
+      {
+        "title": "Seam contract: Buffer with diff-and-coalesce",
+        "description": "owns: `Buffer` struct, `Cell` struct (rune + foreground colour + background colour), `NewBuffer(w, h int)`, front/back cell arrays, `Diff()` method, `Coalesce()` method, byte-buffer assembly with DEC 2026 wrapping, one-write-per-frame output\n\nconsumes: nothing\n\nImplements the double-buffered cell grid and output pipeline. Each cell holds a rune, foreground and background colour. Render into the back buffer, then diff against the front buffer. Coalesce adjacent changed cells on a row into one run with a single cursor-position escape. Build the entire frame into a byte buffer, wrap it in DEC mode 2026 (`ESC[?2026h` / `ESC[?2026l`), and issue one write().\n\nKey abstraction: Buffer — new concrete type, a double-buffered 2D cell grid with diff-and-coalesce output\n- Owns: the front and back cell arrays, the diff algorithm that finds changed cells, and coalescing adjacent changes into minimal escape sequences.\n- Hides: the cell representation (rune + fg + bg), the diff strategy, and the byte-buffer assembly for one-write-per-frame output.\n- Must not: write to the terminal or own the output device. Screen owns that.\n- Relationships: Screen receives a diff from Buffer and writes it. Scenes receive a Buffer and draw into it.\n- Lifecycle: created at startup, lives for the program's lifetime, released on exit.\n\nAcceptance:\n- [ ] Cell struct defined with Rune (rune), Fg (color), Bg (color) fields\n- [ ] Buffer type defined with front/back 2D arrays, NewBuffer(w, h int) constructor\n- [ ] Set(x, y, cell) writes to back buffer\n- [ ] Diff() returns list of cell changes between front and back\n- [ ] Coalesce() merges adjacent changed cells on same row into minimal CUP + content runs\n- [ ] Bytes() assembles the coalesced changes into a byte buffer wrapped in DEC 2026 begin/end\n- [ ] Present() swaps buffers (front = back) and returns the byte buffer\n- [ ] Emit SGR colour codes only when cell colours differ from front buffer\n- [ ] Position with CUP, update cells, erase rest of line with EL (overwrite, never clear screen)\n- [ ] One write() per frame (the byte buffer is the complete frame)\n- [ ] Unit tests cover diff accuracy, coalesce adjacency, SGR-on-change, 2026 balance\n- [ ] Comment on Buffer type states: what it owns, what it doesn't, where new behavior goes",
+        "blockedBy": [],
+        "owns": [
+          "Buffer",
+          "Buffer type",
+          "Cell struct",
+          "Diff()",
+          "Coalesce()",
+          "byte-buffer assembly"
+        ]
+      },
+      {
+        "title": "Seam contract: Screen interface",
+        "description": "owns: `Screen` interface (narrow adapter for tcell), `SimulationScreen` struct for testing, `RestoreFunc` type\n\nconsumes: nothing\n\nDefines the Screen interface that wraps tcell.Screen behind a narrow contract. Methods: Init(), Fini(), SetCell(x, y, style), Show(), Size(), Sync(). Includes a SimulationScreen that implements Screen in memory for test use, avoiding any real terminal I/O.\n\nKey abstraction: Screen — new interface (adapter for tcell), the terminal output device\n- Owns: the tcell.Screen instance, alternate-screen switching, raw mode, DEC 2026 sync wrapping, the restore() sequence, and resize-event propagation.\n- Hides: the tcell library behind a narrow interface so SimulationScreen can stand in during tests.\n- Must not: own the frame loop, the clock, or scene selection. Engine owns those.\n- Relationships: Engine creates and owns Screen. Buffer sends its diff output through Screen. Screen depends on tcell.\n- Lifecycle: created by Engine at startup, lives for the program's lifetime. Engine calls restore() on normal exit, panic, or signal.\n- Errors: I/O errors from tcell writes. Engine logs them and continues; a fatal error (e.g. terminal disconnected) triggers restore and exit.\n\nAcceptance:\n- [ ] Screen interface defined with Init(), Fini(), SetCell(x, y, style), Show(), Size() (w, h int), Sync() methods\n- [ ] SimulationScreen struct implements Screen in memory (no real terminal)\n- [ ] SimulationScreen stores cells and returns them for test assertions\n- [ ] SimulationScreen.Size() returns configured dimensions\n- [ ] Interface is narrow enough that the real tcell adapter can implement it and tests can swap in SimulationScreen\n- [ ] Comment on Screen type states: what it owns, what it doesn't, where new behavior goes, and that SimulationScreen replaces tcell.Screen in tests\n- [ ] Unit tests use SimulationScreen for golden-frame capture",
+        "blockedBy": [],
+        "owns": [
+          "Screen interface",
+          "SimulationScreen",
+          "RestoreFunc type"
+        ]
+      },
+      {
+        "title": "ColorMode: colour detection and quantisation",
+        "description": "owns: `ColorMode` type (iota enum: auto/16/256/truecolor/monochrome), `DetectColorMode()` function, `Quantize(c ColorMode, r, g, b uint8)` function, 256-colour quantisation LUT using real cube levels (0,95,135,175,215,255), `--color` override support, NO_COLOR respect, grey-ramp support\n\nconsumes: nothing\n\nClosed enum for colour precision classification. Detection chain: (1) check COLORTERM for truecolor/24bit, (2) check terminfo RGB capability, (3) fall back on TERM, (4) default to 16 colours. Respect NO_COLOR for monochrome. 256-colour quantisation maps RGB to nearest of levels 0,95,135,175,215,255 using real cube levels (not v/51). Includes 24-step grey ramp. Supports --color=16|256|truecolor override.\n\nKey abstraction: ColorMode — new closed enum (iota), a colour-precision classifier\n- Owns: the colour detection chain (COLORTERM, terminfo, TERM, NO_COLOR), the 256-colour quantisation lookup table using real cube levels (0,95,135,175,215,255), and mode selection.\n- Hides: the detection order and the quantisation algorithm.\n- Must not: own colour state per cell or per frame. Buffer stores per-cell colours.\n- Relationships: Engine creates a ColorMode at startup. Buffer queries it when quantising cell colours.\n- Lifecycle: created once at startup, immutable for the program's lifetime.\n\nAcceptance:\n- [ ] ColorMode type defined as iota enum with values: Auto, Mode16, Mode256, TrueColor, Monochrome\n- [ ] DetectColorMode() checks COLORTERM for truecolor/24bit, then terminfo RGB, then TERM, defaulting to 16 colours\n- [ ] DetectColorMode() respects NO_COLOR env var (returns Monochrome when set)\n- [ ] Quantize(c ColorMode, r, g, b uint8) returns the quantised colour for the given mode\n- [ ] 256-colour quantisation uses cube levels 0,95,135,175,215,255 (not v/51), plus 24-step grey ramp\n- [ ] TrueColor quantisation passes RGB through unchanged\n- [ ] Monochrome quantisation returns white-on-black (or black-on-white)\n- [ ] 16-colour mode maps to the 16 ANSI colour codes\n- [ ] Unit tests cover detection chain, quantisation accuracy for all modes, and NO_COLOR\n- [ ] Comment on ColorMode type states: what it owns, what it doesn't",
+        "blockedBy": [],
+        "owns": [
+          "ColorMode",
+          "ColorMode type",
+          "DetectColorMode()",
+          "Quantize()",
+          "256-colour LUT"
+        ]
+      },
+      {
+        "title": "Engine: film player frame loop",
+        "description": "owns: `Engine` struct, `NewEngine(timeline, screen, buffer, colorMode)` constructor, `Run()` method, absolute-deadline frame loop, monotonic clock (injectable for testing), scene_at(t) delegation, seek (`--seek`) and speed (`--speed`) support, exit condition (`t \u003e= DURATION`), signal handling (SIGINT/SIGTERM/SIGHUP), restore() orchestration, non-TTY check, resize-by-re-query every frame, `DURATION` constant (300 s)\n\nconsumes: `Scene` interface, `Timeline`, `Buffer`, `Screen` interface, `ColorMode`\n\nThe film player's core orchestrator. Frame loop uses absolute deadlines: t = monotonic_now() - start; if t \u003e= DURATION render final frame and exit; n = max(n + 1, floor(t / PERIOD) + 1) skips late frames; sleep_until(start + n * PERIOD). Delegates rendering to the active Scene via scene_at(t), then sends Buffer diff through Screen. Handles all exit paths: normal end, panic hook, SIGINT/SIGTERM/SIGHUP, q/Esc/Ctrl-C key. Restore() is idempotent: end 2026 → reset SGR → show cursor → leave alternate screen → disable raw mode.\n\nKey abstraction: Engine — new concrete type, the film player\n- Owns: the absolute-deadline frame loop, the monotonic clock (injectable for testing), the Timeline (sorted Scene slice), seek/speed/exit logic, and signal handling (SIGINT, SIGTERM, SIGHUP, Windows console close).\n- Hides: the frame-timing algorithm (deadline loop, late-frame skipping via n = max(n + 1, floor(t / PERIOD) + 1)), the scene_at(t) binary search, and the exit condition (t \u003e= DURATION).\n- Must not: render into the Buffer or write to the terminal. Scene and Screen own those.\n- Relationships: Engine creates and owns Screen, Buffer, and ColorMode. It iterates the Timeline, calls scene_at(t), delegates render to the active Scene, then sends the Buffer diff through Screen.\n- Lifecycle: created in main(), runs the frame loop, calls restore() and exits when t \u003e= DURATION or on interrupt.\n\nAcceptance:\n- [ ] Engine struct defined with NewEngine() constructor and Run() method\n- [ ] Frame loop uses absolute-deadline timing: t = monotonic_now() - start, n = max(n + 1, floor(t / PERIOD) + 1)\n- [ ] Film ends when t \u003e= DURATION (renders exact final frame at DURATION)\n- [ ] Late frames are skipped, not accumulated\n- [ ] Clock is injectable (interface) for testing — fake clock can advance in jumps\n- [ ] Signal handling registers SIGINT, SIGTERM, SIGHUP; calls restore() on receipt\n- [ ] q and Esc keys (and Ctrl-C in raw mode) trigger clean exit\n- [ ] Panic hook calls restore() before re-raising\n- [ ] Restore() is idempotent: end 2026 → reset SGR → show cursor → leave alternate screen → disable raw mode\n- [ ] Non-TTY stdout prints a one-line notice and exits 0; --force-tty overrides\n- [ ] Resize re-queries terminal size every frame; renders onto fixed 80x24 logical canvas letterboxed and centred; shows \"terminal too small\" card below minimum while clock keeps running\n- [ ] Seek and speed flags offset and scale film time\n- [ ] Fake-clock test runs full 5-minute film in milliseconds, asserts frames dropped not delayed\n- [ ] Comment on Engine type states: what it owns, what it doesn't, where new behavior goes\n\nblocked-by h3e-1bf.1: consumes Scene interface\nblocked-by h3e-1bf.2: consumes Buffer\nblocked-by h3e-1bf.3: consumes Screen interface\nblocked-by h3e-1bf.4: consumes ColorMode",
+        "blockedBy": [
+          "ColorMode: colour detection and quantisation",
+          "Seam contract: Buffer with diff-and-coalesce",
+          "Seam contract: Screen interface",
+          "Seam contract: Scene interface and timeline"
+        ],
+        "owns": [
+          "Engine",
+          "Engine type",
+          "Run()",
+          "frame loop",
+          "monotonic clock",
+          "signal handling",
+          "restore()"
+        ],
+        "consumes": [
+          "Scene interface",
+          "Timeline",
+          "Buffer",
+          "Screen interface",
+          "ColorMode"
+        ]
+      },
+      {
+        "title": "Screen: tcell terminal adapter",
+        "description": "owns: tcell.Screen instance, alternate screen switching (`ESC[?1049h`/`ESC[?1049l`), raw mode, DEC 2026 wrapping (CSI form, always emitted by default), restore() implementation (end 2026 → reset SGR → show cursor → leave alternate screen → disable raw mode), resize-event propagation, cursor hide/show\n\nconsumes: `Screen` interface\n\nImplements the Screen interface using the tcell library. Handles real terminal I/O: initializes tcell.Screen, switches to alternate screen, enables raw mode, wraps every frame in DEC 2026 synchronized output (CSI form), propagates resize events, and implements the full restore() sequence. The restore() is called by Engine on every exit path.\n\nAcceptance:\n- [ ] Implements Screen interface using tcell.Screen\n- [ ] Init() switches to alternate screen (`ESC[?1049h`), enables raw mode, hides cursor\n- [ ] Fini() calls restore(): end 2026 → reset SGR → show cursor → leave alternate screen → disable raw mode\n- [ ] SetCell() sets cell on tcell.Screen at position\n- [ ] Show() calls tcell.Screen.Show()\n- [ ] Size() returns current terminal dimensions (re-queries each call)\n- [ ] Sync() flushes tcell buffer\n- [ ] DEC 2026 wrapping uses CSI form (`ESC[?2026h`/`ESC[?2026l`), emitted by default on every frame\n- [ ] Restore() is idempotent (safe to call multiple times)\n- [ ] Cursor hidden during playback, shown on restore\n- [ ] Works on Linux, macOS, Windows (tcell handles platform differences)\n- [ ] Unit tests use SimulationScreen for testing (no real terminal needed)\n\nblocked-by h3e-1bf.3: consumes Screen interface",
+        "blockedBy": [
+          "Seam contract: Screen interface"
+        ],
+        "owns": [
+          "tcell.Screen instance",
+          "alternate screen switching",
+          "raw mode",
+          "DEC 2026 wrapping (implementation)",
+          "restore() implementation",
+          "cursor hide/show"
+        ],
+        "consumes": [
+          "Screen interface"
+        ]
+      },
+      {
+        "title": "CLI: flag parsing and main entry point",
+        "description": "owns: `main()` function, `flag` package definitions, `--duration` flag (prints runtime mm:ss and exits), `--seek mm:ss` flag, `--speed x` flag (default 1.0), `--fps n` flag (default 24), `--color mode` flag (auto/16/256/truecolor), `--ascii` flag, `--no-sync` flag, `--force-tty` flag, help text, program entry orchestration\n\nconsumes: `Engine`, `ColorMode`\n\nThe program entry point. Parses CLI flags using the standard library flag package. In --duration mode, prints the total runtime and exits. Otherwise creates Engine with the configured Timeline (5 scenes), Screen (tcell adapter), Buffer (80x24 initial), ColorMode (detected or overridden), and calls Engine.Run(). On return, Engine has already called restore().\n\nAcceptance:\n- [ ] main() is in package main, file main.go (or cmd/lanternfall/main.go)\n- [ ] All flags defined: --duration, --seek, --speed, --fps, --color, --ascii, --no-sync, --force-tty\n- [ ] --duration prints runtime in mm:ss format and exits 0\n- [ ] --seek mm:ss advances start time; playback begins at that point\n- [ ] --speed x scales playback speed\n- [ ] --fps n sets target frame rate (default 24)\n- [ ] --color mode overrides colour detection (auto/16/256/truecolor)\n- [ ] --ascii forces ASCII-only rendering (no half-blocks, no braille)\n- [ ] --no-sync disables DEC 2026 synchronized output\n- [ ] --force-tty renders even when stdout is not a TTY\n- [ ] Help text is printed for -h/--help\n- [ ] main() creates Engine with all 5 scenes registered in the Timeline\n- [ ] Smoke: go build produces a working binary; --duration flag works\n\nblocked-by h3e-1bf.5: consumes Engine\nblocked-by h3e-1bf.4: consumes ColorMode",
+        "blockedBy": [
+          "Engine: film player frame loop",
+          "ColorMode: colour detection and quantisation"
+        ],
+        "owns": [
+          "main()",
+          "flag definitions",
+          "help text",
+          "entry orchestration"
+        ],
+        "consumes": [
+          "Engine",
+          "ColorMode"
+        ]
+      },
+      {
+        "title": "Scene 1: Opening crawl",
+        "description": "owns: title card \"LANTERNFALL\" (centred, fades in over ~2 s, holds ~3 s, fades out over ~2 s), crawl text rasteriser (8x8 bitmap font), perspective projection math (per-scanline inverse mapping: z = H_cam / (y - y_horizon), v = scroll(t) + z * k, horizontal scale 1/z), dim-with-depth rendering, flat scroll fallback below 80x24, crawl story text\n\nconsumes: `Scene` interface, `Buffer`\n\nScene 1 (0:00-0:50). Implements the Scene interface. Draws into Buffer. Opens with centred \"LANTERNFALL\" title card. Then scrolls the crawl text upward with perspective toward a vanishing point. Story text: the lighthouse-world Pell is the last beacon guiding freighters through the Murk Nebula; the Hollow Fleet means to put out its lantern; salvage pilot Ines Varro and repair drone Tock carry the spare lens across the nebula. Uses half-block for 2x vertical resolution. Minimum 80×24; below that uses flat scroll fallback.\n\nAcceptance:\n- [ ] Implements Scene interface (Start, End, Render func)\n- [ ] Title card \"LANTERNFALL\" centred, fades in over ~2 s, holds ~3 s, fades out over ~2 s\n- [ ] Crawl text scrolls upward with perspective (per-scanline inverse mapping using 8x8 bitmap font)\n- [ ] Perspective: z = H_cam / (y - y_horizon), source row v = scroll(t) + z * k, horizontal scale 1/z\n- [ ] Dim with depth; cut off at far limit\n- [ ] Half-block rendering for 2x vertical resolution\n- [ ] Below 80x24 terminal: flat scroll fallback (no perspective)\n- [ ] Fixed random seed not applicable (text crawl is deterministic)\n- [ ] Scene duration 0:00-0:50 (50 seconds)\n- [ ] Unit tests: perspective math at known t and terminal size, flat scroll fallback, title card timing\n\nblocked-by h3e-1bf.1: consumes Scene interface\nblocked-by h3e-1bf.2: consumes Buffer",
+        "blockedBy": [
+          "Seam contract: Buffer with diff-and-coalesce",
+          "Seam contract: Scene interface and timeline"
+        ],
+        "owns": [
+          "title card",
+          "crawl rasteriser",
+          "perspective math",
+          "crawl text",
+          "flat scroll fallback"
+        ],
+        "consumes": [
+          "Scene interface",
+          "Buffer"
+        ]
+      },
+      {
+        "title": "Scene 2: Starfield and flyby",
+        "description": "owns: 3D starfield projection (`sx = cx + f*x/z`, `sy = cy + f*y/z*aspect`), star respawn past near plane, glyph by depth (`*` near, `+` mid, `.` far), fixed random seed for reproducibility, Kettle ASCII sprite (colour mask with transparency key), two Hollow Fleet hunter sprites, parallax background layers (different scroll speeds), back-to-front composition\n\nconsumes: `Scene` interface, `Buffer`\n\nScene 2 (0:50-1:50). Implements the Scene interface. Draws into Buffer. Moving 3D starfield with parallax: stars projected from center outward, respawned when past near plane. Glyph depth: *, +, . for near/mid/far. Fixed random seed for test reproducibility. Kettle freighter flies across frame, followed by two hunters. ASCII sprites with colour mask and transparency. Parallax background layers at different scroll speeds.\n\nAcceptance:\n- [ ] Implements Scene interface (Start, End, Render func)\n- [ ] 3D starfield with stars projected from center: sx = cx + f*x/z, sy = cy + f*y/z*aspect\n- [ ] Stars respawned past near plane (z near 0) at random far positions\n- [ ] Glyph by depth: * (near), + (mid), . (far)\n- [ ] Fixed random seed ensures reproducible starfield for tests\n- [ ] Kettle ASCII sprite with colour mask (transparent key colour)\n- [ ] Two Hollow Fleet hunter sprites follow Kettle across frame\n- [ ] Parallax background layers scroll at different speeds\n- [ ] Back-to-front composition: stars → parallax layers → sprites\n- [ ] Scene duration 0:50-1:50 (60 seconds)\n- [ ] Unit tests: starfield projection at fixed t and seed, sprite positions at key frames, glyph selection by depth\n\nblocked-by h3e-1bf.1: consumes Scene interface\nblocked-by h3e-1bf.2: consumes Buffer",
+        "blockedBy": [
+          "Seam contract: Buffer with diff-and-coalesce",
+          "Seam contract: Scene interface and timeline"
+        ],
+        "owns": [
+          "3D starfield projection",
+          "star respawn",
+          "glyph-by-depth",
+          "Kettle sprite",
+          "hunter sprites",
+          "parallax layers",
+          "sprite composition"
+        ],
+        "consumes": [
+          "Scene interface",
+          "Buffer"
+        ]
+      },
+      {
+        "title": "Scene 3: The Murk",
+        "description": "owns: nebula cloud dither patterns (coloured, drifting across screen), Kettle weaving through nebula clouds, near miss by hunter ship, dialogue caption system (centred text, boxed, bottom of screen), caption timing table (Ines/Tock exchange lines with specific time windows), nebula drift animation\n\nconsumes: `Scene` interface, `Buffer`\n\nScene 3 (1:50-3:00). Implements the Scene interface. Draws into Buffer. Nebula clouds with coloured dither patterns that drift across the screen (cellular noise or gradient-noise approach). Kettle weaves through the clouds. A near miss with a hunter ship. Dialogue captions between Ines and Tock: centred text in a box at the bottom of the screen, with specific time windows for each line.\n\nAcceptance:\n- [ ] Implements Scene interface (Start, End, Render func)\n- [ ] Nebula cloud dither patterns drift across screen (coloured dither or gradient-noise)\n- [ ] Kettle ship sprite weaves through nebula clouds (sine-wave or similar path)\n- [ ] Near miss: hunter ship passes close to Kettle\n- [ ] Dialogue caption system: centred text, boxed (border characters), bottom of screen\n- [ ] Each dialogue line has a specific time window (start/end within scene)\n- [ ] Caption text: original Ines/Tock exchange\n- [ ] Scene duration 1:50-3:00 (70 seconds)\n- [ ] Unit tests: caption timing, nebula rendering at fixed t, Kettle path at key times\n\nblocked-by h3e-1bf.1: consumes Scene interface\nblocked-by h3e-1bf.2: consumes Buffer",
+        "blockedBy": [
+          "Seam contract: Scene interface and timeline",
+          "Seam contract: Buffer with diff-and-coalesce"
+        ],
+        "owns": [
+          "nebula cloud dither",
+          "Kettle weaving path",
+          "near miss animation",
+          "dialogue caption system",
+          "caption timing table",
+          "nebula drift"
+        ],
+        "consumes": [
+          "Scene interface",
+          "Buffer"
+        ]
+      },
+      {
+        "title": "Scene 4: Lanternfall",
+        "description": "owns: lighthouse world Pell sprite (planet with tower), beam-dark state rendering, Kettle docking sprite animation, beam relight sweep animation (full truecolor if available, degraded otherwise), hunters turning away and exiting frame, beam sweep as bright gradient across screen\n\nconsumes: `Scene` interface, `Buffer`\n\nScene 4 (3:00-4:20). Implements the Scene interface. Draws into Buffer. The lighthouse world Pell in frame with its beam dark. Kettle docks at the lighthouse (small sprite animation showing approach and dock). The beam relights: a bright sweep across the screen using full truecolor when available, degrading gracefully to 256-colour or 16-colour. The Hollow Fleet hunters turn away and exit frame. Fade from previous scene colours is handled by the transition system.\n\nAcceptance:\n- [ ] Implements Scene interface (Start, End, Render func)\n- [ ] Lighthouse world Pell in frame (planet with tower structure), beam initially dark\n- [ ] Kettle docking animation: approach and dock at lighthouse\n- [ ] Beam relight sweep animation: bright gradient sweeps across screen\n- [ ] Full truecolor for beam sweep if available; degrade gracefully to 256-colour or 16-colour\n- [ ] Hunters turn away and exit frame after beam relights\n- [ ] Beam sweep uses per-frame recompute from original colours (no accumulated rounding error)\n- [ ] Scene duration 3:00-4:20 (80 seconds)\n- [ ] Unit tests: beam sweep at key frames, docking animation timing, hunter exit path\n\nblocked-by h3e-1bf.1: consumes Scene interface\nblocked-by h3e-1bf.2: consumes Buffer",
+        "blockedBy": [
+          "Seam contract: Buffer with diff-and-coalesce",
+          "Seam contract: Scene interface and timeline"
+        ],
+        "owns": [
+          "Pell lighthouse sprite",
+          "beam-dark rendering",
+          "Kettle docking animation",
+          "beam relight sweep",
+          "hunter exit animation",
+          "truecolor beam"
+        ],
+        "consumes": [
+          "Scene interface",
+          "Buffer"
+        ]
+      },
+      {
+        "title": "Scene 5: Close",
+        "description": "owns: closing card \"LANTERNFALL\" centred, credits roll (text scrolls upward, flat no perspective), fade to black over ~2 s, clean exit signal (scene signals Engine to finish after fade)\n\nconsumes: `Scene` interface, `Buffer`\n\nScene 5 (4:20-5:00). Implements the Scene interface. Draws into Buffer. Closing card \"LANTERNFALL\" centred. Credits scroll upward (flat scrolling, no perspective). Fade to black over approximately 2 seconds. After the fade completes, the scene sets the film to DURATION so the Engine's exit condition triggers cleanly. The fade uses per-frame recompute from original colours.\n\nAcceptance:\n- [ ] Implements Scene interface (Start, End, Render func)\n- [ ] Closing card \"LANTERNFALL\" centred on screen\n- [ ] Credits text scrolls upward (flat, no perspective perspective)\n- [ ] Fade to black over ~2 s at end of scene\n- [ ] Fade uses per-frame recompute from original colours (no accumulated rounding error)\n- [ ] After fade completes, scene advances film time to DURATION for clean exit\n- [ ] Scene duration 4:20-5:00 (40 seconds)\n- [ ] Unit tests: credit scroll positions at fixed t, fade alpha at key frames\n\nblocked-by h3e-1bf.1: consumes Scene interface\nblocked-by h3e-1bf.2: consumes Buffer",
+        "blockedBy": [
+          "Seam contract: Buffer with diff-and-coalesce",
+          "Seam contract: Scene interface and timeline"
+        ],
+        "owns": [
+          "closing card",
+          "credits scroll",
+          "fade to black",
+          "exit signal"
+        ],
+        "consumes": [
+          "Scene interface",
+          "Buffer"
+        ]
+      },
+      {
+        "title": "Configuration smoke: CLI flags and runtime modes",
+        "description": "Exercises every CLI flag and runtime configuration early, per spec requirement. Each mode runs as one invocation, one decision, one request per invocation:\n\n1. `lanternfall --duration` — prints runtime mm:ss and exits\n2. `lanternfall --seek 0:30` — starts 30 seconds in\n3. `lanternfall --speed 2.0` — double speed playback\n4. `lanternfall --fps 30` — 30 fps target\n5. `lanternfall --color 16` — 16-colour mode\n6. `lanternfall --color 256` — 256-colour mode\n7. `lanternfall --color truecolor` — truecolor mode\n8. `lanternfall --ascii` — ASCII-only rendering\n9. `lanternfall --no-sync` — no DEC 2026\n10. `lanternfall --force-tty` — force TTY mode\n11. `NO_COLOR=1 lanternfall` — monochrome mode\n12. `lanternfall --seek 4:30 --speed 3.0` — combined flags\n\nEach invocation verifies the program starts, renders, and exits cleanly (exit 0). Does not own any production code. Verifies each flag produces correct output behaviour.\n\nAcceptance:\n- [ ] Each CLI flag exercised individually: --duration, --seek, --speed, --fps, --color (16/256/truecolor), --ascii, --no-sync, --force-tty\n- [ ] NO_COLOR env var produces monochrome output\n- [ ] Combined flags work together\n- [ ] All invocations exit 0\n- [ ] --duration output matches expected format (mm:ss)\n- [ ] Tests can run under script(1) for TTY simulation (needs: os:linux)\n\nblocked-by h3e-1bf.7: consumes CLI binary",
+        "blockedBy": [
+          "CLI: flag parsing and main entry point"
+        ]
+      },
+      {
+        "title": "Integration sweep: Lanternfall terminal film",
+        "description": "Wires all 5 scenes into the Engine's Timeline and verifies the full film plays end-to-end. Registers Scene 1-5 in the correct order with contiguous time spans totalling 5:00. Verifies: all scenes connected, timeline contiguous, film runs 5:00 ±5 s, exits cleanly, restore() called on exit. Golden-frame tests sample ~10-20 frames at fixed t at 80x24 and 120x40. Byte-stream test checks every frame is balanced in 2026 and restore() emits full teardown. Smoke test under script(1) with --duration override.\n\nThis bead depends on every leaf: all scenes must exist, the Engine must run them, the Screen must display them, and the CLI must invoke them.\n\nAcceptance:\n- [ ] All 5 scenes registered in Timeline in correct order\n- [ ] Timeline is contiguous (scene N.Start == scene N-1.End) and sums to DURATION (300 s)\n- [ ] Full film plays from 0:00 to 5:00 without error\n- [ ] Film runtime is 5:00 ±5 s (measured)\n- [ ] Film exits cleanly (exit 0, restore() called)\n- [ ] Golden-frame tests: ~10-20 frames at fixed t at 80x24 and 120x40 with fixed seed\n- [ ] Byte-stream test: every frame balanced in 2026, restore() emits full teardown, bytes-per-frame within budget\n- [ ] Fake-clock test runs full film in milliseconds, asserts frames dropped not delayed (needs: os:linux)\n- [ ] Smoke test under script(1) with --duration override (needs: os:linux)\n- [ ] Cross-compiles for linux/amd64, darwin/amd64, windows/amd64 (needs: os:linux)\n- [ ] `go test ./...` passes all tests\n\nblocked-by h3e-1bf.8: consumes all leaves (integration sweep)\nblocked-by h3e-1bf.9: consumes all leaves (integration sweep)\nblocked-by h3e-1bf.10: consumes all leaves (integration sweep)\nblocked-by h3e-1bf.11: consumes all leaves (integration sweep)\nblocked-by h3e-1bf.12: consumes all leaves (integration sweep)\nblocked-by h3e-1bf.5: consumes all leaves (integration sweep)\nblocked-by h3e-1bf.6: consumes all leaves (integration sweep)\nblocked-by h3e-1bf.7: consumes all leaves (integration sweep)",
+        "blockedBy": [
+          "CLI: flag parsing and main entry point",
+          "Engine: film player frame loop",
+          "Scene 5: Close",
+          "Scene 4: Lanternfall",
+          "Scene 2: Starfield and flyby",
+          "Screen: tcell terminal adapter",
+          "Scene 3: The Murk",
+          "Scene 1: Opening crawl"
+        ],
+        "owns": [
+          "timeline registration",
+          "end-to-end film correctness",
+          "golden-frame tests",
+          "byte-stream tests",
+          "smoke tests"
+        ],
+        "consumes": [
+          "Scene interface",
+          "Timeline",
+          "Buffer",
+          "Screen interface",
+          "ColorMode",
+          "Engine"
+        ]
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 73,
+  "Instance": "Design#1"
+}

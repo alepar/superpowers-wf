@@ -119,5 +119,260 @@
     "Entry": "superroast",
     "SHA256": "71e653b008bbb53039b9070c9da41b66227a01943bb1e96382c7dbaa55d5448e",
     "Count": 59
+  },
+  {
+    "Name": "h3c-auto-hermes--superauto-158eea91b436.hr1",
+    "Journal": "h3c-auto-hermes/.superpowers/state/superauto/runs/superauto-158eea91b436.hr1/journal.jsonl",
+    "Entry": "superauto",
+    "SHA256": "7158cb2df483af88aff29a78e085906517025b9ac7630166279959876a77b279",
+    "Count": 8,
+    "AfterSeq": 4188
+  },
+  {
+    "Name": "h3e-auto-hermes--superauto-158eea91b436",
+    "Journal": "h3e-auto-hermes/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+    "Entry": "superauto",
+    "SHA256": "1b1df1dddd8503ef831987991b6fbaf4934f6585026c07b5acae9617dc32aa2e",
+    "Count": 73,
+    "Provenance": [
+      {
+        "File": "3c2a7e7c7471c3deeddb8172662dca90f56811575b53d051e46e9594807e020f.json",
+        "Seq": 751,
+        "Actor": "coordinator-self",
+        "Unit": "Design/Descend.10/LocalBrainstorm#1",
+        "Evidence": "evidence/hermes-ds/rung3e/env-strip-commands.txt:10"
+      },
+      {
+        "File": "cc7108cb5988685bfb4853bf4ff3908cf8c45c28a3db42e5fd5eb884f7853e2d.json",
+        "Seq": 761,
+        "Actor": "coordinator-self",
+        "Unit": "Design/Descend.10/LocalKeyAbs#1",
+        "Evidence": "evidence/hermes-ds/rung3e/env-strip-commands.txt:22"
+      },
+      {
+        "File": "f2a503910b4f25a4a8848e340bd91268e943fcd383bcb4073e7c2b4e2f2caa14.json",
+        "Seq": 776,
+        "Actor": "coordinator-self",
+        "Unit": "Design/Descend.10/LocalDecompose#1",
+        "Evidence": "evidence/hermes-ds/rung3e/env-strip-commands.txt:40"
+      },
+      {
+        "File": "4d2bd1b913b13c83d26bf2ee6cfecc1daa5d89dc9e78c7453280b5b02f3e88f0.json",
+        "Seq": 787,
+        "Actor": "coordinator-self",
+        "Unit": "Design/Descend.10/LocalPromoReview#1",
+        "Evidence": "evidence/hermes-ds/rung3e/env-strip-commands.txt:49"
+      },
+      {
+        "File": "bdc6a676c8b61f192e985d0d0629cb6b3b2922809d33848546089ec7f9fd80da.json",
+        "Seq": 816,
+        "Actor": "coordinator-self",
+        "Unit": "Design/Descend.11/LocalBrainstorm#1",
+        "Evidence": "evidence/hermes-ds/rung3e/env-strip-commands.txt:58"
+      },
+      {
+        "File": "dfda15892c0a7b81286bb817ddd5f789ae66412ebf250a4aa0347dbaa1e8d371.json",
+        "Seq": 826,
+        "Actor": "coordinator-self",
+        "Unit": "Design/Descend.11/LocalKeyAbs#1",
+        "Evidence": "evidence/hermes-ds/rung3e/env-strip-commands.txt:64"
+      },
+      {
+        "File": "898f4019d903ba2615222b9073477530b97f8592993deff192e5c727f5abace0.json",
+        "Seq": 842,
+        "Actor": "coordinator-self",
+        "Unit": "Design/Descend.11/LocalDecompose#1",
+        "Evidence": "evidence/hermes-ds/rung3e/env-strip-commands.txt:79"
+      },
+      {
+        "File": "7901a40c4360bdfb02817755d57fb7082ea8af72922e19282d5d42003f35f077.json",
+        "Seq": 853,
+        "Actor": "coordinator-self",
+        "Unit": "Design/Descend.11/LocalPromoReview#1",
+        "Evidence": "evidence/hermes-ds/rung3e/env-strip-commands.txt:85"
+      },
+      {
+        "File": "3ca79f7a014e1b9731a0362a0c931fb4c184bcb8a44c4c1530339af89f6b80c0.json",
+        "Seq": 883,
+        "Actor": "coordinator-self",
+        "Unit": "Design/Descend.12/LocalBrainstorm#1",
+        "Evidence": "evidence/hermes-ds/rung3e/env-strip-commands.txt:97"
+      },
+      {
+        "File": "b46e6fae91e988feebd8f961711ab637518d4f96c65f742a7d8d357c4b49600f.json",
+        "Seq": 893,
+        "Actor": "coordinator-self",
+        "Unit": "Design/Descend.12/LocalKeyAbs#1",
+        "Evidence": "evidence/hermes-ds/rung3e/env-strip-commands.txt:106"
+      },
+      {
+        "File": "a12cd80b084fad8b8c628addf5c340207aba27955d170448619a42b4a2735749.json",
+        "Seq": 908,
+        "Actor": "coordinator-self",
+        "Unit": "Design/Descend.12/LocalDecompose#1",
+        "Evidence": "evidence/hermes-ds/rung3e/env-strip-commands.txt:115"
+      },
+      {
+        "File": "e6cf20b200c4f6c66e440e4747478632660135be3cf5b901d477913f992fbbe2.json",
+        "Seq": 919,
+        "Actor": "coordinator-self",
+        "Unit": "Design/Descend.12/LocalPromoReview#1",
+        "Evidence": "evidence/hermes-ds/rung3e/env-strip-commands.txt:121"
+      },
+      {
+        "File": "202ecdc79dacbfe3871f7620999775587af61c4ebbc03419ca2b8d1a6c435104.json",
+        "Seq": 949,
+        "Actor": "coordinator-self",
+        "Unit": "Design/Descend.13/LocalBrainstorm#1",
+        "Evidence": "evidence/hermes-ds/rung3e/env-strip-commands.txt:130"
+      },
+      {
+        "File": "fb367301b6b6b9dc3af50e0a92806a86983a9785db29e1be582325225a622827.json",
+        "Seq": 959,
+        "Actor": "coordinator-self",
+        "Unit": "Design/Descend.13/LocalKeyAbs#1",
+        "Evidence": "evidence/hermes-ds/rung3e/env-strip-commands.txt:136"
+      },
+      {
+        "File": "822a2ad03ae5bd288fadc053f1042dd3cd7d5a8cc6771a0a31f7409e518062a2.json",
+        "Seq": 974,
+        "Actor": "coordinator-self",
+        "Unit": "Design/Descend.13/LocalDecompose#1",
+        "Evidence": "evidence/hermes-ds/rung3e/env-strip-commands.txt:145"
+      },
+      {
+        "File": "9853de83bd8a0a00a2eaededa0ba9a2d5002a570340d385978623779b7585fe5.json",
+        "Seq": 985,
+        "Actor": "coordinator-self",
+        "Unit": "Design/Descend.13/LocalPromoReview#1",
+        "Evidence": "evidence/hermes-ds/rung3e/env-strip-commands.txt:151"
+      },
+      {
+        "File": "37a6b1e9a704896dc47863c276b2bab1aa49ba9df49d51458f4c11304dac6b06.json",
+        "Seq": 1014,
+        "Actor": "coordinator-self",
+        "Unit": "Design/Descend.14/LocalBrainstorm#1",
+        "Evidence": "evidence/hermes-ds/rung3e/env-strip-commands.txt:157"
+      },
+      {
+        "File": "985e323bc23ca44f81c4f44a4c2c75affbdd920689f75e5437fb32a19f235da7.json",
+        "Seq": 1024,
+        "Actor": "coordinator-self",
+        "Unit": "Design/Descend.14/LocalKeyAbs#1",
+        "Evidence": "evidence/hermes-ds/rung3e/env-strip-commands.txt:163"
+      },
+      {
+        "File": "bf16a12f9416c0d8d095d0cc4e38c7ce05f36cc8956f8a4b8705722107d1ea41.json",
+        "Seq": 1039,
+        "Actor": "coordinator-self",
+        "Unit": "Design/Descend.14/LocalDecompose#1",
+        "Evidence": "evidence/hermes-ds/rung3e/env-strip-commands.txt:172"
+      },
+      {
+        "File": "a3b63ebba446d0fab999012ebc9247fe19bd9a1ea68b39dad4adda0bc4e8f6a9.json",
+        "Seq": 1050,
+        "Actor": "coordinator-self",
+        "Unit": "Design/Descend.14/LocalPromoReview#1",
+        "Evidence": "evidence/hermes-ds/rung3e/env-strip-commands.txt:178"
+      },
+      {
+        "File": "40d83527dafe726ae8b49f83d2c70146222a0bf9a206aec21f972fe7127ef612.json",
+        "Seq": 1079,
+        "Actor": "coordinator-self",
+        "Unit": "Design/Descend.15/LocalBrainstorm#1",
+        "Evidence": "evidence/hermes-ds/rung3e/env-strip-commands.txt:184"
+      },
+      {
+        "File": "9a4bb2812ea4be563c88c1cb04a91dc8fde3fa274463bcfd6e2c4377ef93168b.json",
+        "Seq": 1089,
+        "Actor": "coordinator-self",
+        "Unit": "Design/Descend.15/LocalKeyAbs#1",
+        "Evidence": "evidence/hermes-ds/rung3e/env-strip-commands.txt:190"
+      },
+      {
+        "File": "77d93272f4f50277514296509999ef16bcffc248e392b31eec9f24982bbb4a16.json",
+        "Seq": 1104,
+        "Actor": "coordinator-self",
+        "Unit": "Design/Descend.15/LocalDecompose#1",
+        "Evidence": "evidence/hermes-ds/rung3e/env-strip-commands.txt:199"
+      },
+      {
+        "File": "588a8ed5ab8a98f6b794a8dc0cf3ed29eace3ecab95645def90ded9509f75974.json",
+        "Seq": 1115,
+        "Actor": "coordinator-self",
+        "Unit": "Design/Descend.15/LocalPromoReview#1",
+        "Evidence": "evidence/hermes-ds/rung3e/env-strip-commands.txt:205"
+      },
+      {
+        "File": "ee9748454accb039269376a026c7c3bc0f35a19518461f3e2ff5be97e6b69dcd.json",
+        "Seq": 1145,
+        "Actor": "coordinator-self",
+        "Unit": "Design/Descend.16/LocalBrainstorm#1",
+        "Evidence": "evidence/hermes-ds/rung3e/env-strip-commands.txt:214"
+      },
+      {
+        "File": "22242c0cece28ccd2134d3800f224d7c2c5f5bf75194f67d3313b99a20bdf349.json",
+        "Seq": 1155,
+        "Actor": "coordinator-self",
+        "Unit": "Design/Descend.16/LocalKeyAbs#1",
+        "Evidence": "evidence/hermes-ds/rung3e/env-strip-commands.txt:220"
+      },
+      {
+        "File": "b1b577b7cdc6107da3751941ead3ca176961c627e3e73b322bc1b8840a5156d7.json",
+        "Seq": 1170,
+        "Actor": "coordinator-self",
+        "Unit": "Design/Descend.16/LocalDecompose#1",
+        "Evidence": "evidence/hermes-ds/rung3e/env-strip-commands.txt:229"
+      },
+      {
+        "File": "7bb47b9df0d9a0ffd81b36092c79d8c2f4e1f2eaf2df5c27ae081534e35c1f0d.json",
+        "Seq": 1181,
+        "Actor": "coordinator-self",
+        "Unit": "Design/Descend.16/LocalPromoReview#1",
+        "Evidence": "evidence/hermes-ds/rung3e/env-strip-commands.txt:235"
+      },
+      {
+        "File": "a422d4116fc693e7abf1adff2b7a2457206651c1c8d25e9703da8fa652bdc3ad.json",
+        "Seq": 1211,
+        "Actor": "coordinator-self",
+        "Unit": "Design/Descend.17/LocalBrainstorm#1",
+        "Evidence": "evidence/hermes-ds/rung3e/env-strip-commands.txt:244"
+      },
+      {
+        "File": "f87f23c8fffafa5dcb99ad2ecafc58455587d0312a3b3ccbb29034516a31d5cb.json",
+        "Seq": 1221,
+        "Actor": "coordinator-self",
+        "Unit": "Design/Descend.17/LocalKeyAbs#1",
+        "Evidence": "evidence/hermes-ds/rung3e/env-strip-commands.txt:250"
+      },
+      {
+        "File": "dacec0a7c8f0e249f568f7288cc989d5c2a2e2e79e329ad4765d2ae36e982163.json",
+        "Seq": 1236,
+        "Actor": "coordinator-self",
+        "Unit": "Design/Descend.17/LocalDecompose#1",
+        "Evidence": "evidence/hermes-ds/rung3e/env-strip-commands.txt:259"
+      },
+      {
+        "File": "40bc41dbe2e0007fa7c0a6f65da50852957a5fe853e7b8968c741e9609b64556.json",
+        "Seq": 1247,
+        "Actor": "coordinator-self",
+        "Unit": "Design/Descend.17/LocalPromoReview#1",
+        "Evidence": "evidence/hermes-ds/rung3e/env-strip-commands.txt:265"
+      },
+      {
+        "File": "9382f1362f380044545fbbeb4cd2fbb507444ef57986cb347436b5173297f11a.json",
+        "Seq": 1285,
+        "Actor": "coordinator-self",
+        "Unit": "Design/CoverageCanon#1",
+        "Evidence": "evidence/hermes-ds/rung3e/env-strip-commands.txt:271"
+      }
+    ]
+  },
+  {
+    "Name": "h2a-design-hermes--superdesign-f1f1e04f1b22",
+    "Journal": "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
+    "Entry": "superdesign",
+    "SHA256": "6ec5149f28147bfb1ce87080d91bd52faef80ad833fcb7328038c8de5a50ea3b",
+    "Count": 158
   }
 ]

@@ -1,0 +1,13 @@
+{
+  "State": "super-design/design-local-s1/LocalPromoReview",
+  "Output": {
+    "status": "complete",
+    "split": false,
+    "promoted": [
+      "h3e-1bf.6.1"
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 720,
+  "Instance": "Design#1/Descend#9"
+}

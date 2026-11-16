@@ -1,0 +1,78 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "Design/DesignRoast/RoastCoreScouts/premortem/RoastScoutRun#1",
+    "findings": [
+      {
+        "claim": "The route pattern `GET /` in Go 1.22 matches ALL GET requests to any path (it's a subtree pattern), causing the home handler to receive every unmatched GET request instead of 404s — the `GET /{$}` pattern is required to match only the exact root path.",
+        "location": "Route table row: `GET / → home handler`; D6 decision record specifies Go 1.22 `http.ServeMux`",
+        "category": "premortem",
+        "external": true,
+        "evidence": "The Go 1.22 blog states: 'patterns ending in a slash, like /posts/, match all paths beginning with that string. To match only the path with the trailing slash, you can write /posts/{$}.' The route table specifies `GET /` which ends in a slash and thus matches all GET paths. Multiple community sources confirm: 'The classic confusion is \"/\": it matches every path. Use \"GET /{$}\" for a real home page and let everything else 404.' (https://go.dev/blog/routing-enhancements, https://www.willem.dev/articles/url-path-parameters-in-routes/). The spec relies on a 'default handler registered at the end' for 404s, but that catch-all would be out-prioritized by the method-specific `GET /` pattern for all GET requests.",
+        "kind": "GAP",
+        "spike": "Question: Does Go 1.22 `GET /` truly match /foobar? Cheapest test: `mux.HandleFunc(\"GET /\", handler); req := httptest.NewRequest(\"GET\", \"/nonexistent\", nil)` — observe that the handler is called. Kill criteria: if `GET /` does NOT match /nonexistent, this finding is invalid."
+      },
+      {
+        "claim": "The CSRF double-submit cookie lacks the `__Host-` prefix, `Secure` flag, and `SameSite` attribute, making it vulnerable to subdomain cookie injection attacks and cross-site request forgery if the site ever runs behind HTTPS or shares a parent domain with other subdomains.",
+        "location": "D3 — CSRF protection, CSRF flow section (line 404: 'Sets csrf_token=\u003ctoken\u003e as a session cookie (no expiry)'), and Component contracts: CSRF section",
+        "category": "premortem",
+        "external": true,
+        "evidence": "OWASP CSRF Prevention Cheat Sheet states: 'The Naive Double-Submit Cookie pattern is bypassable by an attacker who can write cookies on the target domain (e.g., via a vulnerable sibling subdomain, DNS takeover, or plaintext-HTTP cookie injection on a non-__Host- cookie).' The design sets a cookie with only name and value, no `__Host-` prefix, no `Secure`, no `SameSite`. The rationale (D3) claims 'An attacker on a different origin cannot read or set the cookie (same-origin policy)' — this is incorrect for the 'set' case when subdomains or plaintext HTTP are involved. (https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html, https://csrf.page/guide/cookie-tossing)",
+        "kind": "GAP",
+        "spike": "Question: Can a subdomain set a cookie scoped to the parent domain that overwrites the CSRF token? Cheapest test: Deploy a page on a sibling subdomain that sets `document.cookie = 'csrf_token=attacker-value; domain=.example.com; path=/'`, then submit the contact form with the attacker's value — if accepted, the protection is defeated. Kill criteria: if `__Host-` prefix is added and the cookie is properly scoped, this vector is closed."
+      },
+      {
+        "claim": "The `http.FileServer` serving embedded static files at `/static/` does not address the sub-path mismatch: the embedded files have paths like `static/site.css` within the `embed.FS`, but `http.FileServer` at `/static/` will look for `/static/static/site.css` in the FS without `http.StripPrefix` or `fs.Sub` to align the filesystem root with the URL prefix.",
+        "location": "Route table row: `GET /static/ → http.FileServer (embedded)`; D4 — Template loading; Static file caching section",
+        "category": "premortem",
+        "external": true,
+        "evidence": "Go's `embed` package documentation shows the canonical pattern: `http.Handle(\"/static/\", http.StripPrefix(\"/static/\", http.FileServer(http.FS(content))))`. The `http.FileServer` resolves the request path against the FS root. If the `//go:embed` directive embeds a tree where `static/site.css` lives at path `static/site.css` (not just `site.css`), then a request to `/static/site.css` without `StripPrefix` would look for `/static/site.css` inside the FS — which may resolve to `static/static/site.css` or similar, producing 404s. The design mentions neither `StripPrefix` nor `fs.Sub`. (https://pkg.go.dev/embed, https://pkg.go.dev/net/http#StripPrefix)",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The minimal Markdown converter returns `template.HTML`, which `html/template` trusts as pre-sanitized safe HTML, but the design does not address whether the converter strips or escapes raw HTML tags that may appear in event Markdown files — if it doesn't, any HTML in an event file renders unescaped, creating an XSS vector if event content is ever user-controlled or supplied by an untrusted source.",
+        "location": "Component contracts: Handler → Markdown — `markdown.Render(input string) template.HTML`; D2 — Markdown rendering",
+        "category": "premortem",
+        "external": true,
+        "evidence": "Go's `html/template` package auto-escapes all values by default EXCEPT those typed as `template.HTML`, which it treats as trusted. The design's Markdown converter output type is `template.HTML`. If the converter processes only recognized constructs (headings, paragraphs, links, emphasis) and passes everything else through literally, a `\u003cscript\u003ealert(1)\u003c/script\u003e` line in an event `.md` file would survive the converter unchanged and render as executable HTML in the event-detail page. The spec never mentions HTML sanitization or stripping. (https://pkg.go.dev/html/template#HTML, https://www.sourcery.ai/vulnerabilities/go-template-html-vulnerable)",
+        "kind": "GAP",
+        "spike": "Question: Does the minimal converter pass through raw HTML? Cheapest test: Create an event `.md` file with `\u003cscript\u003ealert(1)\u003c/script\u003e` in the body, render it, and inspect the output. Kill criteria: if the converter escapes angle brackets or strips unknown tags, this finding is invalid."
+      },
+      {
+        "claim": "The `go:generate` command `sha256sum embed/static/site.css | cut -c1-16` is platform-specific — `sha256sum` does not exist on macOS (which uses `shasum -a 256`) or Windows; the fallback `?v=dev` means developers on non-Linux platforms ship with a development cache-busting string indefinitely.",
+        "location": "D5 — Static file cache busting; Static file caching section (line 400: 'go generate runs sha256sum embed/static/site.css | cut -c1-16')",
+        "category": "premortem",
+        "external": true,
+        "evidence": "The design specifies `sha256sum` as the hashing tool. `sha256sum` is part of GNU coreutils, standard on Linux but absent on macOS (which ships `shasum -a 256`) and Windows (no built-in equivalent). The fallback `?v=dev` means that without a successful `go generate`, every developer on macOS/Windows builds with a dev cache-busting string. A cross-platform alternative (e.g., a small Go program called via `go run`) or documenting platform-specific commands is absent.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The O_APPEND concurrency rationale states 'A single-process Go HTTP server serialises handlers through the runtime scheduler,' which incorrectly conflates single-process with single-threaded execution — Go's HTTP server handles requests concurrently in separate goroutines, so multiple `POST /contact` requests can execute simultaneously and race on `data/messages.jsonl`.",
+        "location": "D10 — Message storage (line 212: 'A single-process Go HTTP server serialises handlers through the runtime scheduler')",
+        "category": "premortem",
+        "external": true,
+        "evidence": "Go's `net/http` server spawns a new goroutine per connection (see `http.(*Server).Serve` source). The `O_APPEND` atomicity for the file-offset-update DOES make concurrent appends safe from interleaving at the syscall level (POSIX guarantees atomic extent increment), but the rationale's claim of serial execution through the scheduler is factually wrong. The actual safety comes from `O_APPEND` atomicity, not serialization. If the handler writes the JSON line in multiple `Write` calls (e.g. `json.Encoder` followed by a separate `Write([]byte(\"\\n\"))`), those two syscalls could be interleaved with another goroutine's writes, producing corrupted lines. The design doesn't specify that the JSON line + newline must be a single `Write` call. (https://pkg.go.dev/net/http#Server.Serve)",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The contact form handler reads the request body without `http.MaxBytesReader`, so a malicious client can send an arbitrarily large POST body (multi-gigabyte), exhausting server memory before the 2000-character message-length validation is ever reached.",
+        "location": "Edge cases and error handling table: 'POST /contact with message \u003e 2000 chars → Error'; contact handler design",
+        "category": "premortem",
+        "external": true,
+        "evidence": "Go's `net/http` does not impose a default body size limit — `http.MaxBytesReader` must be used explicitly. The design validates message length at 2000 characters, but this validation only occurs after the body is read. A chunked transfer-encoding POST with no Content-Length can stream gigabytes, causing `io.ReadAll(r.Body)` (or `r.ParseForm()`) to consume all available memory. The standard fix is `r.Body = http.MaxBytesReader(w, r.Body, limit)` before any read. The design never mentions body size limits. (https://pkg.go.dev/net/http#MaxBytesReader, https://uptrace.dev/blog/golang-json-rest-api)",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The access log format includes only method, path, status, and duration — it omits timestamp, remote address (client IP), and User-Agent, making the log nearly useless for debugging, forensics, or abuse pattern detection.",
+        "location": "B8 — access-log requirement; D7 — Access logging",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The requirement states 'One access-log line per request on stderr: method, path, status, duration.' No timestamp means log entries cannot be correlated with real-world events or each other. No remote address means you cannot identify which client made which request or detect patterns like scraping or brute-force attempts. D7's decision to use `log/slog` adds structure but doesn't expand the logged fields. Standard access log formats (Common Log Format, Combined Log Format) include timestamp, client IP, and User-Agent as baseline fields.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 382,
+  "Instance": "Design#1/DesignRoast#1/RoastCoreScouts[premortem]"
+}

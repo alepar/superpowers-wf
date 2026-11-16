@@ -1,0 +1,12 @@
+{
+  "State": "super-design/RootBrainstorm",
+  "Output": {
+    "spec": {
+      "path": "/var/home/alepar/AleCode/super-workflow-e2e/runs/h3e-auto-hermes/.worktrees/super-auto/idea-lanternfall-a-five-minute-space/docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md",
+      "goal": "Build lanternfall, a cross-platform Go program that plays an original five-minute animated space-opera short film in the terminal and exits cleanly when the film ends."
+    }
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 50,
+  "Instance": "Design#1"
+}

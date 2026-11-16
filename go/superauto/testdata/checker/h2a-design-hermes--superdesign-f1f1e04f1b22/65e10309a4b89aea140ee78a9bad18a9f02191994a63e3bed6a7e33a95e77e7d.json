@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "External premise failure: Go's ParseForm — which the contact handler would use to read form data — caps request body size at 10MB by default. Per official docs (https://pkg.go.dev/net/http#Request.ParseForm): \"If the request Body's size has not already been limited by MaxBytesReader, the size is capped at 10MB.\" The finding claims Go's net/http \"does not impose a default body size limit,\" but this is false for form parsing. The contact form handler described in the spec would call r.ParseForm() or r.FormValue() (which calls ParseForm), not a raw io.ReadAll — so the 10MB cap applies. Additionally, body size limiting is not material against the spec's stated requirements (B1-B12) or cross-cutting security concerns (B7/B9/B10). The spec's follow-on item F3 already acknowledges that rate limiting — the same category of production-hardening — is deferred to future work. The spec is internally consistent in addressing only the security concerns it explicitly requires."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1001,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000010]/RoastPanelSeats[ground]"
+}

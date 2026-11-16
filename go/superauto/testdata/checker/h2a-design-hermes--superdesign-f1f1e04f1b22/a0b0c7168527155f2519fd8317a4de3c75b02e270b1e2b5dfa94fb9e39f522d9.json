@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding's premise that the cookie is sent cross-site without an explicit SameSite attribute is factually correct: Go's net/http defaults to SameSiteDefaultMode which omits the attribute (https://go.dev/src/net/http/cookie.go), and Chrome's 2-minute Lax+POST exception sends such cookies on cross-site POSTs when \u003c2min old (https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Set-Cookie: 'When Lax is applied as a default, a more permissive version is used. In this more permissive version, cookies are also included in POST requests, as long as they were set no more than two minutes before the request was made'; https://re-sync.nl/en/blog/samesite-lax-cookie-bypass/). However, the conclusion that this 'undermines CSRF protection' is false for the double-submit cookie pattern chosen in D3. The double-submit mechanism does NOT rely on the cookie not being sent cross-site — it relies on the comparison of two values (cookie + hidden form field) where the attacker cannot control both. An attacker triggering a cross-site POST still must provide the matching hidden field value; since the attacker cannot read the cookie (same-origin policy), they must guess the 256-bit crypto/rand token — infeasible. The spec's D3 rationale at line 120 correctly identifies this: 'An attacker on a different origin cannot read or set the cookie (same-origin policy), and cannot inject the hidden field value. The simple threat model — a malicious third-party site submitting the form — is defeated because the attacker cannot guess the token. This is adequate for a contact form on a no-auth, no-session site.' Adding explicit SameSite=Lax would be defense-in-depth but its absence does not undermine the chosen CSRF mechanism. The load-bearing premise (that cross-site cookie sending undermines the double-submit pattern) fails."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 846,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000003]/RoastPanelSeats[ground]"
+}

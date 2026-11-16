@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Finding f3 rejected on all four checks:\n\n(a) Present under another name — The spec at line 285 states: \"content/events/ and data/messages.jsonl are runtime data directories that exist on disk alongside (or relative to) the binary.\" This IS the path resolution specification: paths resolve alongside (or relative to) the binary, not CWD. The finding's core premise — that the design \"depends on content/events/ and data/ being resolvable relative to the working directory\" — is not stated in nor implied by the spec. The mechanism is already specified under different vocabulary: resolve relative to the binary, not CWD.\n\n(b) Within the stated contract — The spec explicitly documents the behavior the finding calls \"silent failure\" as intended: \"Empty content/events/ → Home page shows no events; /events page shows 'No upcoming events'\" (line 387), and \"data/ directory missing → Create it on first write (os.MkdirAll)\" (line 392). The event package contract also documents: \"a missing or empty directory returns an empty slice (not an error)\" (line 493). These are defined behaviors, not gaps.\n\n(c) Out of stated scope — \"No deployment configuration (Dockerfile, CI, cloud config)\" is an explicit non-goal (lines 48, 430). Configurable path flags and documented working directory requirements are deployment configuration concerns — exactly what the spec excludes.\n\n(d) Immaterial — The spec's stated \"Done means\" (line 54) is `go run ./cmd/harbor -addr :8080`, which works correctly because `go run` sets CWD to the module root. All documented behaviors (empty events list, data/ auto-creation) are intentional and documented. The finding does not identify any failure to meet stated requirements."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 2426,
+  "Instance": "Design#1/DesignRoast#3/RoastJudges[f000000003]/RoastPanelRefute[refute]"
+}

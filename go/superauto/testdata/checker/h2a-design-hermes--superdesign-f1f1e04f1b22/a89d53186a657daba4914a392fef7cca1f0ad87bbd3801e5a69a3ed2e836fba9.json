@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Route table (lines 321-329) lists 7 entries — GET /{$}, GET /events, GET /events/{slug}, GET /visit, GET /contact, POST /contact, GET /static/ — none is a catch-all. No \"default handler\" registration is described anywhere. Go 1.22 mux behavior: ServeMux.Handler() docs state \"If there is no registered handler that applies to the request, Handler returns a 'page not found' handler\" (https://go.dev/src/net/http/server.go, lines 2711-2714), and NotFoundHandler returns a handler that \"replies to each request with a '404 page not found' reply\" — plain text, not the site's error-404.gohtml template. The spec's line 331 prose claims unknown paths get \"the site's 404 page via a default handler registered at the end\" but no such handler exists in the route table or architectural design. The edge-case table (line 394) already acknowledges plain 404s for /static/nonexistent and declines to override them, which contradicts the line 331 claim. Material because B5 requires the shared base layout for 404 pages."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1893,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000002]/RoastPanelSeats[ground]"
+}

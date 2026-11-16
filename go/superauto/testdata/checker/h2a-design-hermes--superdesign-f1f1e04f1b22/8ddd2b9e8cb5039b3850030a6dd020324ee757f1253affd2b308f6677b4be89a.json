@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "All factual premises confirmed: the spec states events are 'loaded per-request (stateless, no cache)' (line 486), and /, /events, and /events/{slug} all trigger event.LoadAll which scans and parses every content/events/*.md file. However, the finding is not material against the spec's stated scope and requirements. Follow-on F4 (line 434) already documents this design property and explicitly accepts it: 'Event files are read at startup and on each request. For infrequently-changing content this is fine; a file watcher could reduce I/O for high-traffic deployments.' The spec scopes itself as 'a small website for a fictional harbor-side bookshop' (line 5), lists no caching or performance requirements (B1-B12), and includes 'no deployment config' as a non-goal — it does not promise high-traffic resilience. A behavior the spec explicitly accepts as a tradeoff (with documented follow-on alternatives) is not a gap against its own contract."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1005,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000011]/RoastPanelSeats[ground]"
+}

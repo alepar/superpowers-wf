@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding claims that a directory named `embed/` causes a Go import collision when a file inside it imports the stdlib `embed` package. This is incorrect on two fronts.\n\n1. **Technical disproof**: A practical test (`go build ./...` with a Go module containing `embed/embed.go` that declares `package embed` AND does `import \"embed\"` and uses `embed.FS`) compiles without error (exit code 0). Go resolves imports by fully-qualified import PATH, not by local directory name or package name. `\"embed\"` (the import path) always resolves to the stdlib; the local package would be imported as `\"harbornotes/embed\"`. No collision exists.\n\n2. **The spec does not mandate a Go file in `embed/`**: The package layout (lines 229-281) shows `embed/` containing only `templates/` (`.gohtml` files) and `static/` (`site.css`). No `.go` files are listed. The `//go:embed` directives could be placed in a Go file at the module root (`//go:embed embed/templates/*` — valid since patterns are relative to the source file's directory and don't contain `..`), or in `embed/` itself. Either way, the alleged collision does not occur. The finding's premise — that a `.go` file MUST exist in `embed/` — is speculation, not prescribed by the spec.\n\nRefutation grounds: (d) immaterial — even if a Go file were placed in `embed/`, the compiler handles it without collision as demonstrated; (b) within stated contract — the `embed/` directory is specified as a container for embedded asset files, not Go source, and the architecture (D1, D4) places application code in `cmd/` and `internal/`.\n\nTest reproducer:\n```go\n// go.mod: module embedtest\n// embed/embed.go:\npackage embed\nimport \"embed\"\n//go:embed testdata/*\nvar StaticFiles embed.FS\n// Result: go build ./... → exit 0\n```"
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1530,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000014]/RoastPanelRefute[refute]"
+}

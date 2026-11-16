@@ -1,0 +1,10 @@
+{
+  "State": "super-code/task/Fix",
+  "Output": {
+    "status": "fixed",
+    "head": "6d7f557e618821b91856aaf362c6c8ed682b185b"
+  },
+  "Run": "superauto-158eea91b436.hr1",
+  "Seq": 4383,
+  "Instance": "Code#1/Round[h3c-ju3.5]#2"
+}

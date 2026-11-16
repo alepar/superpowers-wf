@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The spec explicitly enumerates three security headers (B7: Content-Security-Policy: default-src 'self', X-Content-Type-Options: nosniff, Referrer-Policy: same-origin) and scopes CSRF to the double-submit cookie pattern's threat model (D3: \"a malicious third-party site submitting the form — is defeated because the attacker cannot guess the token\"). Clickjacking protection via frame-ancestors or X-Frame-Options falls outside both explicitly bounded security contracts. External research confirms frame-ancestors does not fall back to default-src (MDN: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-ancestors — \"default-src fallback: No. Not setting this allows anything\"; CentralCSP: https://centralcsp.com/en/docs/web-security/policies/content-security-policy/directives/default-src — \"frame-ancestors … never fall back to default-src, so an unset one … stays unset\"). While the site is technically frameable without these headers, the spec never promises clickjacking protection, and the lack contradicts no stated requirement. The finding is a real security best practice but is not material against this spec's enumerated, scoped security model."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 987,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000006]/RoastPanelSeats[reproduce]"
+}

@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "REJECT under refutation check (a) — Present under another name. The Event module's contract explicitly says it 'hides: the file format (front matter delimiters, key-value line parsing), the on-disk layout (content/events/)' (line 487). The .md extension is part of the file format that the Event module abstracts away. The slug is constructed 'from the filename' — by the time the slug algorithm runs, the Event module has already stripped the format marker, making 'the filename' refer to the document's identifier (the stem), not the raw disk entry including .md suffix. The slug algorithm's four steps (lowercase, replace non-alphanumeric with hyphens, collapse consecutive hyphens, strip leading/trailing hyphens) correctly operate on that already-abstracted filename. Requiring the spec to spell out '.md stripping' inside the slug algorithm conflates the module's format-abstraction boundary with the slug transformation pipeline — they are separate concerns. The mechanism for preventing '-md' artifact URLs is present in the spec; the finding simply looked for it in the wrong place."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1980,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000003]/RoastPanelRefute[refute]"
+}

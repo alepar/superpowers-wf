@@ -1,0 +1,35 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "Design/DesignRoast.2/RoastCoreScouts/premortem/RoastScoutRun#1",
+    "findings": [
+      {
+        "claim": "The CSRF cookie is unconditionally set with the `Secure` attribute, but the server serves plain HTTP (F2 defers HTTPS) — modern browsers reject `Secure` cookies over unencrypted HTTP, so the CSRF cookie is never stored, the double-submit token never matches, and every contact form submission fails with 'Invalid request.'",
+        "location": "CSRF flow, line 407: 'Sets `csrf_token=\u003ctoken\u003e` as a session cookie with `Secure`, `SameSite=Strict`, and `Path=/` attributes (no expiry).' versus F2, line 435: 'The server listens on plain HTTP.'",
+        "category": "premortem",
+        "external": true,
+        "evidence": "MDN: 'A cookie with the Secure attribute is only sent to the server with an encrypted request over the HTTPS protocol. It's never sent with unsecured HTTP.' The spec's default deployment mode is plain HTTP (F2 confirms this; no TLS requirement in the design). A `Set-Cookie` header bearing `Secure` on an HTTP response is silently dropped by all modern browsers. The double-submit cookie is never stored, so `csrf.Validate` always finds a missing cookie and rejects the submission. The contact form — one of four core pages — is completely non-functional out of the box. The 'When HTTPS is available' clause on the same line modifies only the `__Host-` prefix, not the `Secure` attribute itself.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Events with the same date have non-deterministic ordering because `sort.Slice` is explicitly not stable and the spec specifies no secondary sort key — two events on the same day (common for a bookshop with multiple daily events) can swap positions between requests, making the 'three newest events' on the home page non-deterministic.",
+        "location": "Key Abstractions — Event, line 485: 'sorting by date descending (YYYY-MM-DD, ISO 8601 date-only)'",
+        "category": "premortem",
+        "external": true,
+        "evidence": "Go `sort` package documentation: 'The sort is not guaranteed to be stable: equal elements may be reversed from their original order. For a stable sort, use SliceStable.' The spec specifies only a single sort key (date descending). Event files are loaded via filesystem traversal (e.g., `os.ReadDir`), whose order is filesystem-dependent and non-deterministic across runs. With `sort.Slice`, two events sharing `2025-03-15` will appear in filesystem-load order rather than a consistent secondary order. Since the filesystem order varies (inode order, directory entry order, filesystem type), the 'three newest' slice can return different subsets when more than 3 events share the newest date — violating the deterministic expectation of B1 and B2. A bookshop running a morning reading and evening poetry slam on the same Saturday would see these two events randomly swap on the home page.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The slug algorithm strips all non-alphanumeric characters with no definition of 'alphanumeric' — if it means ASCII `[a-zA-Z0-9]`, filenames containing accented Latin characters (e.g., `café.md`, `München.md`), Cyrillic, CJK, or any non-ASCII script produce degraded or empty slugs, making valid events permanently inaccessible via their detail page.",
+        "location": "Key Abstractions — Event, line 485: 'constructing a `slug` from the filename (lowercase, replace spaces and non-alphanumeric characters with hyphens, collapse consecutive hyphens, strip leading/trailing hyphens)'",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The character class for 'alphanumeric' is never defined. If interpreted as ASCII-only (the default in Go without explicit Unicode handling), a filename like `café.md` produces slug `caf` (é stripped), `München.md` produces `mnchen`, and `講演会.md` produces an empty string after all characters are replaced with hyphens, collapsed, and stripped. The edge case table (line 396) handles slug collision (first file wins) but never addresses empty slugs or slugs that silently diverge from the operator's intent. The operator creates a valid event file, the server loads and parses it without error (the file is well-formed), but the generated slug either doesn't match what the operator expects or is empty — the event can't be reached at its expected URL. There is no admin UI to inspect slugs or diagnose why an event is 'missing.' Within a month of operation, a harbor-side bookshop hosting an international author event or using a non-English event name would hit this.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1683,
+  "Instance": "Design#1/DesignRoast#2/RoastCoreScouts[premortem]"
+}

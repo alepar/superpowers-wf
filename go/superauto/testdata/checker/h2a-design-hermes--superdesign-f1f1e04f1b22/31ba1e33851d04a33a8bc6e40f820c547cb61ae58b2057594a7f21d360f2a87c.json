@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Premises verified against spec (D9 lines 193-199): parser splits on '---' with no limit specified. Full-text search of spec confirms zero mentions of SplitN, delimiter limits, escaping, or handling '---' in body content. Edge-case table (lines 380-393) covers 'no front matter' but not '--- in body'. The Renderer abstraction (lines 490-496) states 'invalid Markdown degrades gracefully' but only addresses unclosed emphasis, not delimiter misparse. The finding's claim that the spec is silent on this edge case is correct. This is material: a standard Markdown horizontal rule ('---') in an event body would break a naive strings.Split parser, causing body truncation or misparse. The fix is a one-sentence clarification (e.g., 'split on the first two --- markers only, treat everything after the second as body')."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1099,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000020]/RoastPanelSeats[ground]"
+}

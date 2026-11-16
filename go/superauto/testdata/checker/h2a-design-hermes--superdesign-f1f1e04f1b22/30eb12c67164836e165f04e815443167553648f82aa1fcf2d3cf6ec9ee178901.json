@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding's core premise — that a panic during 500 template rendering inside the recovery middleware would be caught by the same middleware, creating infinite recursion — is false based on Go's defer/recover semantics.\n\nGo semantics (authoritative):\n1. recover() stops the panicking sequence. Code after recover() executes normally. If that code panics, it is a NEW panic that propagates to the next defer up the stack — NOT caught by the same defer/recover. Source: https://go.dev/blog/defer-panic-and-recover — \"a call to recover will capture the value given to panic and resume normal execution.\"\n2. net/http has built-in recovery at the goroutine boundary: \"If ServeHTTP panics, the server assumes that the effect of the panic was isolated to the active request. It recovers the panic, logs a stack trace to the server error log, and either closes the network connection or sends an HTTP/2 RST_STREAM.\" Source: https://pkg.go.dev/net/http#Handler\n\nTraced scenario: Handler panics → recovery middleware's defer/recover catches panic #1, stops it → tries to render 500 template → if 500 template render panics, this is NEW panic #2 inside the deferred function (after recover() already returned) → panic #2 propagates OUT of the middleware → net/http catches it, logs, closes connection. No infinite recursion, no stack overflow.\n\nAdditionally, the spec already handles the normal case explicitly: line 504 says the Templates module \"logs and writes a plain-text 500 if the template itself fails\" — template execution errors (Execute() returning error) don't even panic; they're caught by the Templates module itself. The only path to a panic is a method call on template data that panics, which is a programming bug in the data struct, not a design gap, and would terminate at net/http's recovery, not loop."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1380,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000028]/RoastPanelSeats[ground]"
+}

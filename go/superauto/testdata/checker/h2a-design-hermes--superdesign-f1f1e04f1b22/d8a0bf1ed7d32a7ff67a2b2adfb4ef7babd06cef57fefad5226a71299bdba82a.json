@@ -1,0 +1,131 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "failure-mode",
+    "findings": [
+      {
+        "claim": "The design asserts that O_APPEND writes to a regular file are atomic on POSIX for writes ≤ PIPE_BUF, but POSIX only guarantees PIPE_BUF atomicity for pipes and FIFOs — not for regular files.",
+        "location": "D10 — Message storage, Rationale: \"O_APPEND writes of a single \\n-terminated line are atomic on POSIX (the kernel guarantees it for writes up to PIPE_BUF, typically 4096 bytes)\"",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "POSIX specification (https://pubs.opengroup.org/onlinepubs/9799919799.2024edition/functions/write.html): \"Write requests of {PIPE_BUF} bytes or less shall not be interleaved with data from other threads performing write operations on the same pipe or FIFO.\" This guarantee is explicitly scoped to pipes and FIFOs. For regular files, the same specification states: \"This volume of POSIX.1-2024 does not specify the behavior of concurrent writes to a regular file from multiple threads. Applications should use some form of concurrency control.\" The nullprogram.com analysis (https://nullprogram.com/blog/2016/08/03) confirms: \"Common wisdom states that the same PIPE_BUF atomic write rule applies [to regular files]. While this often works, especially on Linux, this is not correct.\"",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The design assumes the JSONL write will be a single Write() call, but Go's json.Encoder or fmt.Fprintf may emit multiple Write() calls, causing JSON lines to interleave even on Linux where individual write() syscalls are atomic.",
+        "location": "D10 — Message storage (lines 205-212), and edge case table: \"Concurrent writes to messages.jsonl: O_APPEND atomic per line, safe under Go HTTP server\"",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "The design says 'write a single line' but does not specify how. A natural Go approach (json.NewEncoder(f).Encode(msg) or fmt.Fprintf(f, \"...\")) does not guarantee a single underlying Write() call. StackOverflow (https://stackoverflow.com/questions/68132343): \"fmt.Fprintf(f, '[%s] %s\\n', date, message) — The fmt library does not guarantee that this will make a single call to the io.Writer. It may flush [, then the date, then ] then the message, and then \\n separately.\" The design neither mandates a buffered single-Write approach (e.g., json.Marshal + f.Write) nor warns about interleaving risk from multi-call writers.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Template execution failures (e.g., referencing a missing field) return an error from Execute(), not a panic, so the recovery middleware will not catch them — leaving the response half-written with no 500 page.",
+        "location": "D8 — Panic recovery: \"Single middleware that wraps every handler. defer/recover in the middleware catches panics, logs the stack trace via debug.Stack(), and writes the 500 response.\" And Key Abstractions / Templates: \"a render error at request time returns HTTP 500 via the recovery middleware if a panic escapes\"",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "Go's html/template.Execute() returns (error) — it does not panic on template execution failures such as referencing an undefined field or calling an undefined function. The spec's error handling for templates relies entirely on the recovery middleware catching panics: \"a render error at request time returns HTTP 500 via the recovery middleware if a panic escapes.\" Since Execute() errors do not panic, a failed template render will fall through — the WriteHeader may already have been called by then (header written with 200), and the body will be truncated or empty. The spec does not describe error-checking the return value of Execute() in the Render function.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The CSRF double-submit cookie has no SameSite attribute, which in some browsers allows the cookie to be sent on cross-site POST requests, undermining the double-submit protection.",
+        "location": "D3 — CSRF protection, and CSRF flow: \"Sets csrf_token=\u003ctoken\u003e as a session cookie (no expiry)\"",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The CSRF flow section (lines 404-405) specifies only 'no expiry' for the cookie. No SameSite, Secure, or HttpOnly attributes are mentioned. Without SameSite=Lax or SameSite=Strict, the cookie may be attached to cross-site form POSTs in older browsers or non-default configurations. The double-submit pattern relies on the attacker being unable to read the cookie (same-origin policy), but the attack model also requires the cookie to NOT be sent on the attacker's cross-site POST — if the browser sends the cookie on a cross-origin POST (no SameSite restriction), the attacker's form can include a matching hidden field (guessed or fixed) and the validation passes.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The Markdown converter outputs template.HTML (unsafe type that bypasses Go's auto-escaping), but the spec never states that raw HTML in event Markdown bodies must be escaped — a single unescaped \u003cscript\u003e in an event .md file becomes active script on the event detail page.",
+        "location": "D2 — Markdown rendering: \"the conversion of a Markdown string to safe, escaped HTML (template.HTML)\"; Key Abstractions / Renderer: \"safe, escaped HTML (template.HTML)\"",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The Renderer abstraction says output is 'safe, escaped HTML (template.HTML)' — but template.HTML is Go's marker type that tells the template engine 'this is already safe, do NOT escape it.' The spec never mandates that the converter must escape raw HTML/script tags in the input Markdown. A minimal line-by-line converter (D2, decision A) that only handles headings, paragraphs, links, and emphasis will pass through any raw HTML unchanged as literal text — but because it's wrapped in template.HTML before template interpolation, the template engine will not escape it. Result: \u003cscript\u003ealert(1)\u003c/script\u003e in an event body renders as active JavaScript. The word 'safe' in the spec is asserted but no mechanism ensures it.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Every request to /, /events, or /events/{slug} reads and parses all content/events/*.md files from disk with no caching — an attacker can trigger repeated filesystem scans, and a large event directory causes O(n) I/O on every page load.",
+        "location": "Key Abstractions / Event: \"Lifecycle: loaded per-request (stateless, no cache) by the handler that needs it\"",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The Event abstraction (lines 481-488) states: 'Lifecycle: loaded per-request (stateless, no cache) by the handler that needs it; lives for the request duration; not shared across goroutines beyond the handler's own call chain.' This means every GET / (which shows 3 newest events) and every GET /events (which shows all events) triggers a full directory scan plus parsing of every .md file. No TTL cache, no in-memory store, no file-watch mechanism. Follow-on F4 acknowledges this: 'Event files are read at startup and on each request. For infrequently-changing content this is fine; a file watcher could reduce I/O for high-traffic deployments.' But the design ships with the per-request I/O approach.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The contact form has no rate limiting, allowing an attacker to flood data/messages.jsonl with unlimited submissions, consuming disk space and potentially causing a disk-full DoS.",
+        "location": "Follow-on items: F3 — Rate limiting on /contact; and absent from the main design",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "F3 (line 433) states: 'The current design has no per-IP or per-session rate limit. A simple token-bucket middleware could be added.' The design explicitly acknowledges this gap and defers it to future work. There is no countermeasure in the shipped design. The edge case table (lines 379-393) covers 12 scenarios but none address abuse/spam volume.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The event slug is derived from the filename (minus .md) with no specified sanitization rules — filenames containing path separators, null bytes, or very long names could produce invalid slugs that break URL generation or template rendering.",
+        "location": "Key Abstractions / Event: \"constructing a slug from the filename\" (line 482); and absent — no slug format specification",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The Event abstraction says it 'construct[s] a slug from the filename' but never defines slug rules: allowed characters, length limits, case sensitivity, or handling of characters that are unsafe in URLs (spaces, slashes, Unicode, etc.). The slug is used directly in URL paths (/events/{slug}) and in template links. A file named ../../../etc/passwd.md would produce a slug containing path traversal characters, injected into URLs. Although the handler compares the slug against loaded events (limiting exploit), the slug still appears in href attributes and could produce malformed HTML.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The CSP header (default-src 'self') forbids inline styles, but the spec does not verify that no inline styles exist in templates — any inline style attribute or \u003cstyle\u003e block in a template will be silently blocked by the browser.",
+        "location": "Requirement B7: \"Content-Security-Policy: default-src 'self'\"; and D5/Static file caching",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The CSP value is 'default-src \\'self\\'' (lines 42, 66, 244). This policy blocks inline styles (no 'unsafe-inline') and inline scripts. Since the spec says 'no JS' (B11), inline scripts aren't a concern, but inline styles would be blocked. The design puts all CSS in static/site.css, but never explicitly verifies that templates contain no style='...' attributes or \u003cstyle\u003e blocks. If any template uses inline styles (common in nav highlighting, form error styling, etc.), those styles will be silently dropped by conforming browsers.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The go:generate step for cache-busting can be skipped, leaving a stale or empty version constant — if the fallback '?v=dev' is used, the 1-year immutable cache header on the stylesheet will cause the browser to cache a dev version indefinitely.",
+        "location": "D5 — Static file cache busting, Fallback: \"If the generate step is a burden during development, the template can fall back to ?v=dev when the constant is empty\"",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "D5 Fallback (line 148): 'If the generate step is a burden during development, the template can fall back to ?v=dev when the constant is empty.' But static file caching (line 398) sets 'Cache-Control: public, max-age=31536000, immutable' — a 1-year immutable cache. If the version constant is empty and the fallback to ?v=dev kicks in on a production build, every client will cache that CSS for 1 year with immutable. A subsequent CSS update won't be fetched because the URL (?v=dev) hasn't changed. The design does not specify that the fallback should use a different (short-lived) cache policy.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The minimal front matter parser splits on '---' with no escaping mechanism — if an event body contains '---' (e.g., an em-dash in Markdown rendered as three hyphens, or a horizontal rule), the parser misinterprets content after it as a second front matter block or truncates the body.",
+        "location": "D9 — Event front matter parsing: \"Split at ---, parse key: value pairs in the front matter block, treat the rest as body\"",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "D9 Option A (lines 197-199): 'Split at ---, parse key: value pairs in the front matter block, treat the rest as body.' The spec says to split at the first and second '---' markers, but does not address what happens if '---' appears in the body (e.g., a Markdown horizontal rule, or three hyphens in prose). If the split uses strings.SplitN with n=3 and takes index 2 as the body, a '---' in the body is harmless. But if split logic uses a simple split on all '---' occurrences, or if there are more than two '---' delimiters, the parser could misinterpret body content as front matter or truncate the body at the wrong boundary. The spec is silent on this edge case.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The server serves plain HTTP only, including the contact form that collects email addresses and messages — data in transit is unencrypted and vulnerable to network eavesdropping.",
+        "location": "Follow-on items: F2 — TLS / HTTPS: \"The server listens on plain HTTP. For production, either add TLS support to the binary or place it behind a reverse proxy.\"",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "F2 (line 432) acknowledges 'the server listens on plain HTTP.' The human requirement says 'Running go run ./cmd/harbor -addr :8080 serves all pages' which specifies no TLS. The contact form (B4) collects name, email, and message — including PII (email addresses) — over unencrypted HTTP. While F2 says to add TLS 'for production,' the design ships without it and the CSRF cookie has no Secure flag, meaning it's transmitted in cleartext.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The CSRF token is generated fresh on every GET /contact but is never rotated after a successful POST — if an attacker obtains a token (e.g., via a compromised cookie over plain HTTP), that token remains valid indefinitely since the user is redirected away from the form and no token invalidation occurs.",
+        "location": "CSRF flow: \"Token is NOT rotated on success (the form isn't re-shown; user is redirected)\"",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "CSRF flow step 2 (line 405): 'Token is NOT rotated on success (the form isn't re-shown; user is redirected).' The token is a session cookie with no expiry. If an attacker learns the token value (e.g., via network sniffing on plain HTTP, or a compromised client), they can craft a POST to /contact with that token at any future time, because: (1) the cookie has no expiry, (2) the server never invalidates tokens, and (3) the server stores no server-side state to track used tokens. Combined with no rate limiting (F3), a single leaked token enables unlimited forged submissions.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The design ships with no mechanism to read or monitor messages.jsonl — contact form submissions are written but there is no way to access them without shell access to the server's filesystem.",
+        "location": "Absent — no retrieval mechanism for stored messages",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The spec defines the write path for contact form success (B4: 'append one JSON line to data/messages.jsonl') but defines no read path. Non-goals confirm 'no admin UI' (B11). The site operator has no built-in way to view collected messages — they must SSH into the server and read the JSONL file directly. This is a functional gap for a contact form: collecting messages you cannot easily read is a practical failure mode.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The edge case table says '/static/nonexistent: http.FileServer returns 404 (plain) — we do not override this to use the site 404', but the security middleware wraps the entire mux, so the missing-file 404 response will carry security headers — however the body will be the Go default plain-text 404, not the site's styled 404 page, creating an inconsistent user experience that reveals the underlying tech stack.",
+        "location": "Edge cases table: \"Request to /static/nonexistent: http.FileServer returns 404 (plain) — we do not override this to use the site 404\"",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The edge case table (line 392) explicitly accepts this inconsistency. While the security headers will be present (consistency check, line 468: 'the middleware wraps the entire mux, so even the file server and default 404 handler get the headers'), the error page served for /static/missing.css will be Go's default '404 page not found' plain-text response — not the Harbor Notes branded 404 page with header/nav/footer. This breaks the requirement B5 that the shared layout is used by 'every page including 404 and 500.' The spec's self-review (completeness check) marks this as covered but the edge case table explicitly waives it for /static/ paths.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 374,
+  "Instance": "Design#1/DesignRoast#1/RoastCoreScouts[failure-mode]"
+}

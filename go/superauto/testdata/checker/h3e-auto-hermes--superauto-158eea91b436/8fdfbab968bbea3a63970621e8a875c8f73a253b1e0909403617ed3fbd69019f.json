@@ -1,0 +1,19 @@
+{
+  "State": "super-design/design-local-s1/LocalDecompose",
+  "Output": {
+    "epic": {
+      "id": "h3e-1bf.2"
+    },
+    "epicId": "h3e-1bf.2",
+    "items": [
+      {
+        "title": "Implement Buffer, Cell, and double-buffered output pipeline",
+        "description": "owns: `Cell` struct (Rune, Fg, Bg), `Buffer` type (front/back 2D arrays), `NewBuffer(w, h int)`, `Set(x, y, c Cell)`, `Diff() []DiffEntry`, `Coalesce(row int, cells []DiffCell) []CoalescedRun`, `Bytes() []byte`, `Present(w io.Writer) (int, error)`\n\nconsumes: nothing\n\nImplements the double-buffered cell grid and output pipeline per the Local Design Spec. Cell holds a rune and foreground/background colours. Buffer maintains front/back 2D cell arrays. Render into the back buffer via Set, then Diff detects changes, Coalesce merges adjacent changed cells into minimal CUP+SGR+rune runs, Bytes assembles the complete frame wrapped in DEC 2026 synchronised output (ESC[?2026h / ESC[?2026l), and Present issues one w.Write(). The zero-value Cell is transparent. Colour quantisation is delegated to ColorMode (not this bead).\n\nAcceptance:\n- [ ] Cell struct defined with Rune (rune), Fg (color.Color), Bg (color.Color) fields\n- [ ] Buffer type defined with unexported front/back 2D arrays, NewBuffer(w, h int) constructor that panics on w ≤ 0 or h ≤ 0\n- [ ] Set(x, y, cell) writes to back buffer, panics on out-of-range coordinates\n- [ ] Diff() returns list of cell changes between front and back, grouped by row; after Diff(), front buffer matches back buffer\n- [ ] Coalesce() merges adjacent changed cells on same row into minimal CUP + SGR + content runs; starts new run on colour change or X gap\n- [ ] Bytes() assembles coalesced changes into a byte buffer wrapped in DEC 2026 begin/end; output contains exactly one 2026h and one 2026l marker\n- [ ] Present(w) calls Bytes() and issues one w.Write()\n- [ ] A zero-value Cell (Rune=0, nil colours) that matches the front buffer produces no diff\n- [ ] SGR optimisation: emit SGR only when colours differ from previous run; nil colour means default\n- [ ] Responsibility comment on Buffer type states: what it owns, what it doesn't, where new behavior goes\n- [ ] Unit tests cover diff accuracy, coalesce adjacency, SGR-on-change, 2026 balance\n- [ ] go test ./... passes all tests",
+        "blockedBy": []
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 238,
+  "Instance": "Design#1/Descend#2"
+}

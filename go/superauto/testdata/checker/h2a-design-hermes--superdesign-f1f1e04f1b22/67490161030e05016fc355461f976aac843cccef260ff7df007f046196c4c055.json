@@ -1,0 +1,11 @@
+{
+  "State": "super-design/PromoReview",
+  "Output": {
+    "status": "complete",
+    "split": false,
+    "promoted": []
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 67,
+  "Instance": "Design#1"
+}

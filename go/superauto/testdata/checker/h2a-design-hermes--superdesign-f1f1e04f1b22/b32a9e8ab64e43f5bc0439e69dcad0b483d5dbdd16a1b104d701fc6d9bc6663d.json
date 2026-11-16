@@ -1,0 +1,253 @@
+{
+  "State": "super-design/CoverageReview",
+  "Output": {
+    "requirements": [
+      {
+        "id": "R1",
+        "tasks": [
+          "hd1-tf1.6"
+        ]
+      },
+      {
+        "id": "R2",
+        "tasks": [
+          "hd1-tf1.6",
+          "hd1-tf1.2"
+        ]
+      },
+      {
+        "id": "R3",
+        "tasks": [
+          "hd1-tf1.7",
+          "hd1-tf1.2"
+        ]
+      },
+      {
+        "id": "R4",
+        "tasks": [
+          "hd1-tf1.7",
+          "hd1-tf1.3",
+          "hd1-tf1.2"
+        ]
+      },
+      {
+        "id": "R5",
+        "tasks": [
+          "hd1-tf1.7",
+          "hd1-tf1.1"
+        ]
+      },
+      {
+        "id": "R6",
+        "tasks": [
+          "hd1-tf1.8"
+        ]
+      },
+      {
+        "id": "R7",
+        "tasks": [
+          "hd1-tf1.9",
+          "hd1-tf1.4"
+        ]
+      },
+      {
+        "id": "R8",
+        "tasks": [
+          "hd1-tf1.9",
+          "hd1-tf1.4"
+        ]
+      },
+      {
+        "id": "R9",
+        "tasks": [
+          "hd1-tf1.9"
+        ]
+      },
+      {
+        "id": "R10",
+        "tasks": [
+          "hd1-tf1.9"
+        ]
+      },
+      {
+        "id": "R11",
+        "tasks": [
+          "hd1-tf1.9"
+        ]
+      },
+      {
+        "id": "R12",
+        "tasks": [
+          "hd1-tf1.9"
+        ]
+      },
+      {
+        "id": "R13",
+        "tasks": [
+          "hd1-tf1.9"
+        ]
+      },
+      {
+        "id": "R14",
+        "tasks": [
+          "hd1-tf1.1",
+          "hd1-tf1.6",
+          "hd1-tf1.7",
+          "hd1-tf1.8",
+          "hd1-tf1.9"
+        ]
+      },
+      {
+        "id": "R15",
+        "tasks": [
+          "hd1-tf1.1"
+        ]
+      },
+      {
+        "id": "R16",
+        "tasks": [
+          "hd1-tf1.10",
+          "hd1-tf1.1"
+        ]
+      },
+      {
+        "id": "R17",
+        "tasks": [
+          "hd1-tf1.1"
+        ]
+      },
+      {
+        "id": "R18",
+        "tasks": [
+          "hd1-tf1.5"
+        ]
+      },
+      {
+        "id": "R19",
+        "tasks": [
+          "hd1-tf1.5"
+        ]
+      },
+      {
+        "id": "R20",
+        "tasks": [
+          "hd1-tf1.5"
+        ]
+      },
+      {
+        "id": "R21",
+        "tasks": [
+          "hd1-tf1.5"
+        ]
+      },
+      {
+        "id": "R22",
+        "tasks": [
+          "hd1-tf1.5",
+          "hd1-tf1.1"
+        ]
+      },
+      {
+        "id": "R23",
+        "tasks": [
+          "hd1-tf1.5"
+        ]
+      },
+      {
+        "id": "R24",
+        "tasks": [
+          "hd1-tf1.9",
+          "hd1-tf1.4"
+        ]
+      },
+      {
+        "id": "R25",
+        "tasks": [
+          "hd1-tf1.9",
+          "hd1-tf1.4"
+        ]
+      },
+      {
+        "id": "R26",
+        "tasks": [
+          "hd1-tf1.10"
+        ]
+      },
+      {
+        "id": "R27",
+        "tasks": [
+          "hd1-tf1.1"
+        ]
+      },
+      {
+        "id": "R28",
+        "tasks": [
+          "hd1-tf1.10",
+          "hd1-tf1.11",
+          "hd1-tf1.1",
+          "hd1-tf1.2",
+          "hd1-tf1.3",
+          "hd1-tf1.4",
+          "hd1-tf1.5"
+        ]
+      },
+      {
+        "id": "R29",
+        "tasks": [
+          "hd1-tf1.2"
+        ]
+      },
+      {
+        "id": "R30",
+        "tasks": [
+          "hd1-tf1.2",
+          "hd1-tf1.6",
+          "hd1-tf1.7"
+        ]
+      },
+      {
+        "id": "R31",
+        "tasks": [
+          "hd1-tf1.9"
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "type": "GAP",
+        "requirement": "R22",
+        "baselineRow": "B9",
+        "label": "middleware ordering contradicts spec data flow",
+        "evidence": "hd1-tf1.5 acceptance: 'Recovery middleware is outermost, then security, then logging innermost' means the chain is recovery→security→logging→handler. The design spec's Data flow section shows: 'Request → security middleware → recovery middleware → logging middleware → handler' (security wraps recovery). These orders conflict. If the spec's order is followed, a panic in the security middleware itself would not be caught by recovery (since security wraps recovery), violating B9's guarantee that 'a panic in any handler yields the site's 500 page.' The task tree's order (recovery outermost) is safer but the two artifacts disagree; whichever is built, the other artifact's stated order is wrong.",
+        "proposedFix": "Reconcile the middleware order across the design spec data flow diagram and hd1-tf1.5 acceptance criteria. Either: (a) update the spec's data flow to match the task tree (recovery outermost), or (b) update hd1-tf1.5 to match the spec. Option (a) is safer because recovery-outermost catches panics in every layer including security middleware."
+      },
+      {
+        "type": "GAP",
+        "requirement": "R27",
+        "baselineRow": "B11",
+        "label": "no explicit JavaScript absence gate",
+        "evidence": "B11 requires 'no JS' and R27 requires 'All pages function correctly without client-side JavaScript.' No task acceptance criterion explicitly verifies this. hd1-tf1.1 creates template stubs but says nothing about excluding \u003cscript\u003e tags or JS-dependent behavior. The design spec's Non-goals list includes 'No JavaScript (client-side)' and the self-review checks it off, but the task tree has no acceptance criterion that tests or gates JS absence. A template could inadvertently include inline JS or JS-dependent UI patterns (e.g. CSS that requires JS, a form that relies on JS validation) and no task would catch it.",
+        "proposedFix": "Add an acceptance criterion to hd1-tf1.1 (template module): 'Templates contain no \u003cscript\u003e tags and no JavaScript-dependent patterns (all pages render correctly with JS disabled).' Alternatively, add a lint step or an explicit gate in hd1-tf1.11 (integration sweep) that verifies JS absence."
+      },
+      {
+        "type": "UNOWNED-SEAM",
+        "requirement": "R2",
+        "label": "content/events directory path",
+        "evidence": "hd1-tf1.2 defines event.LoadAll(dir string) requiring a directory parameter. hd1-tf1.6 and hd1-tf1.7 consume it ('calls event.LoadAll') but do not specify how they receive the directory path. hd1-tf1.10 (main entry point) assembles handlers and routes but does not name passing the content/events directory. The handler tests in hd1-tf1.10 use t.TempDir() for event files, implying the directory is configurable and flows from main to handlers — but no task's owns: line or acceptance criteria names this boundary. The dataflow is: main assembles the directory path → handlers pass it to event.LoadAll. Neither task explicitly owns this interface.",
+        "proposedFix": "Add an owns: line or acceptance criterion to hd1-tf1.10 stating it passes the event directory (content/events) to the handlers, and to hd1-tf1.6/hd1-tf1.7 stating they accept an event directory parameter."
+      },
+      {
+        "type": "UNOWNED-SEAM",
+        "requirement": "R8",
+        "label": "data/messages.jsonl directory path",
+        "evidence": "hd1-tf1.9's acceptance says 'appends one JSON line to data/messages.jsonl (creates data/ dir if missing via os.MkdirAll)' and 'JSONL append uses os.OpenFile with O_APPEND|O_CREATE|O_WRONLY.' hd1-tf1.10's test criteria say 'data/ dir uses t.TempDir().' This implies the data directory is configurable (for tests) but flows from main to the contact handler. No task owns this parameter: hd1-tf1.9 hardcodes the path in its acceptance while hd1-tf1.10's test uses a temp dir. If the handler hardcodes 'data/messages.jsonl' relative to CWD, the tests in hd1-tf1.10 that use t.TempDir() would not exercise the production path.",
+        "proposedFix": "Explicitly own the data directory parameter in hd1-tf1.10 (passes it to the contact handler) and hd1-tf1.9 (accepts a data directory path or filename from main). Add an acceptance criterion in hd1-tf1.10: 'contact handler receives a configurable data directory path, defaulting to data/.'"
+      }
+    ],
+    "needsSpec": [],
+    "notes": "Round 1 review. No prior coverage ledger. Checked all 31 canonical requirements against the 11-task tree. Four findings: one middleware ordering contradiction between the design spec data flow and task acceptance criteria (GAP affecting R22/B9), one missing JS-absence gate (GAP affecting R27/B11), and two unowned seams (events directory path and data directory path — both flow from main to handlers but no task explicitly owns the interface). The design is otherwise complete: every requirement maps to at least one task, all tasks serve a goal (no orphans), and the task tree's acceptance criteria cover all page behaviors, validation paths, error states, and cross-cutting concerns specified in the baseline requirements."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 107,
+  "Instance": "Design#1"
+}

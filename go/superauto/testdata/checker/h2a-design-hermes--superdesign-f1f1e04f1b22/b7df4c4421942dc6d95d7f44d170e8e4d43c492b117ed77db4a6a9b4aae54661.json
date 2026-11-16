@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "IMMATERIAL. The finding is technically correct that `//go:embed` patterns cannot contain `..` (confirmed: https://pkg.go.dev/embed — \"Patterns may not contain '.' or '..' or empty path elements\"), and the layout diagram places `embed/templates/` at the module root while the template-loading package lives at `internal/template/`, creating a path mismatch. However, this does not change any outcome the stated requirements care about:\n\n1. The spec explicitly identifies `internal/template/template.go` as the module that \"owns loading all .gohtml files from the embedded filesystem via template.ParseFS\" and \"depends on embed.FS\" (lines 498-505), resolving the 'which package' question.\n2. The fix is trivial — move `embed/` under `internal/template/` (or add a root-level Go file exporting the embed.FS) — and changes zero design decisions, requirements, or contracts. It's a 30-second adjustment any Go developer would make during implementation.\n3. The layout diagram is a structural guide, not a file-creation script; the design intent (templates embedded via go:embed) is perfectly clear. The exact directory placement of embed source files relative to the directive-bearing Go file is an implementation detail, not a design gap."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1334,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000015]/RoastPanelRefute[refute]"
+}

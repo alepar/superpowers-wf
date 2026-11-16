@@ -1,0 +1,12 @@
+{
+  "State": "super-design/design-local-s1/LocalBrainstorm",
+  "Output": {
+    "spec": {
+      "path": "/var/home/alepar/AleCode/super-workflow-e2e/runs/h3e-auto-hermes/.worktrees/super-auto/idea-lanternfall-a-five-minute-space/docs/superpowers/specs/idea-lanternfall-a-five-minute-space/h3e-1bf.3.2-design.md",
+      "goal": "Defines SimulationScreen, the in-memory Screen implementation for tests. NewSimulationScreen(w, h int) constructor creates a screen ready for use without Init. Stores written bytes and delivered events so tests can assert on frame output and event handling without a real terminal."
+    }
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 416,
+  "Instance": "Design#1/Descend#5"
+}

@@ -1,0 +1,13 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "All factual premises confirmed: the spec has no rate limiting; F3 (line 433) explicitly states 'The current design has no per-IP or per-session rate limit. A simple token-bucket middleware could be added.'; the edge case table covers 12 scenarios, none addressing abuse volume; no anti-abuse mechanism (honeypot, CAPTCHA, IP throttling) exists anywhere in the spec. However, the finding is NOT material against the spec's stated requirements and scope. F3 is listed under 'Follow-on items' with the header 'These are out of scope for this design but noted for future work.' The spec explicitly accepts the absence of rate limiting as a known, deferred limitation — not as an undiscovered gap. Rate limiting is not among the spec's 12 stated requirements (B1-B12), and the spec's non-goals include 'no database, no authentication, no admin UI, no deployment config, no JS' for a small, no-auth website. A behavior the spec explicitly accepts as a tradeoff or deferred item is not a material gap.",
+    "preExisting": true
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 890,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000009]/RoastPanelSeats[ground]"
+}

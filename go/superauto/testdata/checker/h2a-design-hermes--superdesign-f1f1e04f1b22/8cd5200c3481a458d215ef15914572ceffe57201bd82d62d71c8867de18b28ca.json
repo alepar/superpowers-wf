@@ -1,0 +1,240 @@
+{
+  "State": "super-design/CoverageReview2",
+  "Output": {
+    "requirements": [
+      {
+        "id": "R1",
+        "tasks": [
+          "hd1-tf1.6",
+          "hd1-tf1.10"
+        ]
+      },
+      {
+        "id": "R2",
+        "tasks": [
+          "hd1-tf1.6",
+          "hd1-tf1.2"
+        ]
+      },
+      {
+        "id": "R3",
+        "tasks": [
+          "hd1-tf1.7",
+          "hd1-tf1.2"
+        ]
+      },
+      {
+        "id": "R4",
+        "tasks": [
+          "hd1-tf1.7",
+          "hd1-tf1.3"
+        ]
+      },
+      {
+        "id": "R5",
+        "tasks": [
+          "hd1-tf1.7"
+        ]
+      },
+      {
+        "id": "R6",
+        "tasks": [
+          "hd1-tf1.8"
+        ]
+      },
+      {
+        "id": "R7",
+        "tasks": [
+          "hd1-tf1.9",
+          "hd1-tf1.4"
+        ]
+      },
+      {
+        "id": "R8",
+        "tasks": [
+          "hd1-tf1.9"
+        ]
+      },
+      {
+        "id": "R9",
+        "tasks": [
+          "hd1-tf1.9"
+        ]
+      },
+      {
+        "id": "R10",
+        "tasks": [
+          "hd1-tf1.9"
+        ]
+      },
+      {
+        "id": "R11",
+        "tasks": [
+          "hd1-tf1.9"
+        ]
+      },
+      {
+        "id": "R12",
+        "tasks": [
+          "hd1-tf1.9"
+        ]
+      },
+      {
+        "id": "R13",
+        "tasks": [
+          "hd1-tf1.9"
+        ]
+      },
+      {
+        "id": "R14",
+        "tasks": [
+          "hd1-tf1.1"
+        ]
+      },
+      {
+        "id": "R15",
+        "tasks": [
+          "hd1-tf1.1"
+        ]
+      },
+      {
+        "id": "R16",
+        "tasks": [
+          "hd1-tf1.10"
+        ]
+      },
+      {
+        "id": "R17",
+        "tasks": [
+          "hd1-tf1.1",
+          "hd1-tf1.10"
+        ]
+      },
+      {
+        "id": "R18",
+        "tasks": [
+          "hd1-tf1.5"
+        ]
+      },
+      {
+        "id": "R19",
+        "tasks": [
+          "hd1-tf1.5"
+        ]
+      },
+      {
+        "id": "R20",
+        "tasks": [
+          "hd1-tf1.5"
+        ]
+      },
+      {
+        "id": "R21",
+        "tasks": [
+          "hd1-tf1.5"
+        ]
+      },
+      {
+        "id": "R22",
+        "tasks": [
+          "hd1-tf1.5",
+          "hd1-tf1.1"
+        ]
+      },
+      {
+        "id": "R23",
+        "tasks": [
+          "hd1-tf1.5"
+        ]
+      },
+      {
+        "id": "R24",
+        "tasks": [
+          "hd1-tf1.9",
+          "hd1-tf1.4"
+        ]
+      },
+      {
+        "id": "R25",
+        "tasks": [
+          "hd1-tf1.9",
+          "hd1-tf1.4"
+        ]
+      },
+      {
+        "id": "R26",
+        "tasks": [
+          "hd1-tf1.10"
+        ]
+      },
+      {
+        "id": "R27",
+        "tasks": [
+          "hd1-tf1.1"
+        ]
+      },
+      {
+        "id": "R28",
+        "tasks": [
+          "hd1-tf1.10",
+          "hd1-tf1.11"
+        ]
+      },
+      {
+        "id": "R29",
+        "tasks": [
+          "hd1-tf1.2"
+        ]
+      },
+      {
+        "id": "R30",
+        "tasks": [
+          "hd1-tf1.2",
+          "hd1-tf1.6",
+          "hd1-tf1.7"
+        ]
+      },
+      {
+        "id": "R31",
+        "tasks": [
+          "hd1-tf1.9"
+        ]
+      },
+      {
+        "id": "R32",
+        "tasks": [
+          "hd1-tf1.9"
+        ]
+      },
+      {
+        "id": "R-new",
+        "text": "[B5] GET on any path not matching a defined route returns HTTP 404 using the site's styled error page (not just event slugs)",
+        "tasks": [
+          "hd1-tf1.10"
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "type": "UNOWNED-SEAM",
+        "requirement": "R22",
+        "baselineRow": "B9",
+        "label": "recovery middleware → Templates.RenderError",
+        "evidence": "hd1-tf1.5 acceptance criterion says 'serves the 500 page via templates.RenderError(w, r, 500)' but hd1-tf1.5 does not list Templates as a consumed dependency, and its middleware functions are defined as 'func(h http.Handler) http.Handler' with no mechanism to receive the Templates instance. hd1-tf1.1 owns Templates including RenderError. The design spec confirms Templates is 'consumed by... the recovery middleware (for the 500 page),' but no task owns the boundary: how does the *Templates instance reach the recovery middleware so it can call t.RenderError? The function signature of middleware (func(h http.Handler) http.Handler) does not capture it, and no factory function, closure, or injection mechanism is specified.",
+        "proposedFix": "Add an acceptance criterion to hd1-tf1.5 specifying that the recovery middleware takes a *Templates parameter (e.g., a factory function `func Recovery(t *Templates) func(http.Handler) http.Handler`) or add Templates to hd1-tf1.5's consumed list and note that the middleware is a closure over the Templates instance. Alternatively, create a seam contract task defining the middleware→Templates injection boundary."
+      },
+      {
+        "type": "GAP",
+        "baselineRow": "B5",
+        "label": "generic unknown-path 404",
+        "evidence": "hd1-tf1.10 acceptance criterion says 'Unknown paths (mux default) → serve site 404 page' and the design spec's route table notes 'Unknown paths (not matching any route) are caught by the mux and served the site's 404 page.' The 'done means' says tests cover 'the 404 page.' But the canonical requirements list has no R requiring that a completely unknown path (e.g., /asdf, not an event slug) returns HTTP 404 with the site's styled error page — R5 only covers event slug 404s. The tree delivers this outcome but no R captures it, so there is no requirement to verify it against.",
+        "proposedFix": "Add R-new for generic unknown-path 404 mapped to hd1-tf1.10. Also add an explicit integration test line to hd1-tf1.10: 'GET on a non-matching path → 404 + site error page' to ensure the mux default handler is tested, not just the event slug 404 path."
+      }
+    ],
+    "needsSpec": [],
+    "notes": "Round 1 findings all applied correctly: middleware ordering (finding 1) now matches recovery→security→logging; JS gate (finding2) added to hd1-tf1.1; seam contracts (findings3-4) created hd1-tf1.12-15 with proper edges; whitespace name (finding5) added to hd1-tf1.9; go generate (finding6) added to hd1-tf1.11. No new issues introduced by these fixes. Precomputed unstated deps (hd1-tf1.15←hd1-tf1.14, hd1-tf1.13←hd1-tf1.12) are already filed by harness and not re-reported. No orphan tasks found — all tasks serve at least one requirement. All 32 canonical requirements are mapped to tasks."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 197,
+  "Instance": "Design#1"
+}

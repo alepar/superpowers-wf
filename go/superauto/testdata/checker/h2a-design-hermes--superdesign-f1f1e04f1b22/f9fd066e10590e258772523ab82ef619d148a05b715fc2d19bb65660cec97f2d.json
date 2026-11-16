@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "REJECT — immaterial (check d). The finding is literally true: sha256sum is GNU coreutils, absent by default on macOS (which ships shasum -a 256 instead) and Windows (no built-in equivalent). Confirmed via https://unix.stackexchange.com/questions/426837/no-sha256sum-in-macos (\"No sha256sum in MacOS\"; \"shasum -a 256 \u003cfile\u003e solves the problem\") and https://stackoverflow.com/questions/72087842/windows-equivalent-to-sha256sum-c (Windows has no sha256sum; PowerShell Get-FileHash is the alternative). However, the spec already mitigates this completely at D5 line 146: \"The generated constant is committed so a plain go build also works with the last committed hash.\" This means go build, go run, and go test all work on any platform without ever running go generate. The generate step is only needed when site.css changes; if it fails on macOS/Windows, the committed constant produces a working binary with the previous hash, and the ?v=dev fallback (line 148) handles development. No material outcome changes: the \"Done means\" criteria (serving pages, passing tests) are unaffected, and the spec explicitly documents that go generate is optional (\"a plain go build also works\"). The claim that this is \"without acknowledging the limitation\" is false — the committed-constant design is itself the acknowledgement. Also within stated contract (check b): the spec's own text treats go generate as an optional optimization, not a required build step."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1473,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000023]/RoastPanelRefute[refute]"
+}

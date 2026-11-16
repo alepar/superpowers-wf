@@ -1,0 +1,12 @@
+{
+  "State": "super-design/design-local-s1/LocalBrainstorm",
+  "Output": {
+    "spec": {
+      "path": "/var/home/alepar/AleCode/super-workflow-e2e/runs/h3e-auto-hermes/.worktrees/super-auto/idea-lanternfall-a-five-minute-space/docs/superpowers/specs/idea-lanternfall-a-five-minute-space/h3e-1bf.4.2-design.md",
+      "goal": "Owns: Quantize(), 256-colour LUT, 24-step grey ramp, ANSI 16-colour mapping table, Monochrome luminance mapping. Consumes: ColorMode type. Implements Quantize(c ColorMode, r, g, b uint8) QuantizedColor — a pure function."
+    }
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 616,
+  "Instance": "Design#1/Descend#8"
+}

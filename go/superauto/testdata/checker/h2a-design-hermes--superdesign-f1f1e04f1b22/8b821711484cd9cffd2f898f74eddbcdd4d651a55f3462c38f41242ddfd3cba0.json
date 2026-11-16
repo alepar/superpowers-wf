@@ -1,0 +1,35 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "failure-mode",
+    "findings": [
+      {
+        "claim": "The CSRF cookie is specified with the `Secure` attribute (line 407), but the server serves plain HTTP (F2 line 435 defers TLS). Per RFC 6265bis, adopted in Chrome 58+ and Firefox 52+, non-secure origins (HTTP) cannot set cookies with the `Secure` flag — the browser silently ignores the Set-Cookie header entirely. The CSRF cookie is never stored or sent, breaking all contact form submissions (B10 fails).",
+        "location": "CSRF flow, line 407: \"Sets csrf_token=\u003ctoken\u003e as a session cookie with Secure, SameSite=Strict, and Path=/ attributes\"",
+        "category": "failure-mode",
+        "external": true,
+        "evidence": "Spec line 407 sets the Secure attribute unconditionally. F2 line 435: \"The server listens on plain HTTP.\" RFC 6265bis (draft-ietf-httpbis-cookie-alone-01 §3, step 1): \"If the scheme component of the request-uri does not denote a secure protocol, and the cookie's secure-only-flag is true, then abort these steps and ignore the newly created cookie entirely.\" Chromium status: https://www.chromestatus.com/feature/4506322921848832 — \"Strict Secure Cookies: insecure origins cannot in any way touch Secure cookies\" shipped Chrome 58. Mozilla bug 976073: same behavior in Firefox 52+. MDN: \"Insecure sites (http:) cannot set cookies with the Secure attribute\" (https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie#Secure). The CSRF cookie is never stored by any modern browser when served over HTTP. Every POST /contact fails with missing-cookie rejection. The prior report's fix-shape introduced the Secure attribute without accounting for the HTTP-only deployment scope.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The `event.LoadAll` function can return I/O errors (Key Abstractions — Event line 490: \"I/O errors on read propagate to the caller\"), but none of the handler contracts (lines 303-317), the route table (lines 321-329), or the edge case table (lines 382-396) specify what handlers do when LoadAll returns an error — the edge case table only covers empty directory and malformed files, not a directory read failure.",
+        "location": "Key Abstractions — Event, line 490; Handler contracts, lines 303-317; Edge cases table, lines 382-396",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "Line 490: \"I/O errors on read propagate to the caller.\" The handler contracts (lines 303-317) define signatures for Render, LoadAll, CSRF, and Markdown but say nothing about error handling at the handler level. The edge case table (12 rows, lines 384-396) covers empty directory, malformed files, missing fields, invalid CSRF, static/404, slug collision — but not \"content/events/ directory read failure.\" The home handler, events list handler, and event detail handler all call LoadAll. If it returns an error (permissions change, disk error, directory deleted mid-request), an implementer must guess: panic (caught by recovery → 500 for every page view, which is a degradation but at least visible), silently return empty results (hides the failure — pages render normally with zero events, masking data loss), or log-and-continue (tradeoff unspecified). Each choice has different blast radius and no spec authority.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The contact form success path appends a JSON line to `data/messages.jsonl` (B4, D10), but no behavior is specified for when that write fails — disk full, permission change, file deleted mid-write. The edge case table (line 391) only covers \"data/ directory missing → Create it on first write,\" not a write failure after the directory exists.",
+        "location": "D10 — Message storage, lines 201-214; Edge cases table, line 391",
+        "category": "failure-mode",
+        "external": false,
+        "evidence": "The human request (line 30) says: \"On success, append one JSON line to data/messages.jsonl and redirect to /contact?sent=1.\" The phrase 'on success' ties the append to the success path, but if the append itself fails, the spec is silent. The edge case table (12 rows) covers missing data directory (line 391: \"Create it on first write (os.MkdirAll)\") and concurrent writes (line 395: \"O_APPEND atomic per line\"), but not write failure. An implementer has no guidance: redirect anyway (user sees thank-you, message silently lost), return an error page (confusing after validation passed), or panic (recovery → 500, stack trace in log, but contact form unusable). The blast radius: silent data loss if the implementer redirects on write failure.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1667,
+  "Instance": "Design#1/DesignRoast#2/RoastCoreScouts[failure-mode]"
+}

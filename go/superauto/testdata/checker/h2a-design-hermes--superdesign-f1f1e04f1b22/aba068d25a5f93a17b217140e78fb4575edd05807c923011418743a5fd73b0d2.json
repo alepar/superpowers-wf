@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The slug algorithm on line 485 is unambiguous about its four steps (lowercase, replace non-alphanumeric with hyphens, collapse consecutive hyphens, strip leading/trailing hyphens) and does not mention stripping the .md extension. Applied literally, Summer-Sale.md → summer-sale-md. However, the reproduction fails at the final step: no stated requirement (B1–B12, lines 60–71) is contradicted by a -md suffix. Requirement B2 only requires events to be 'loadable by slug' — a slug lookup using the same algorithm succeeds, so /events/summer-sale-md works. The route table (line 325) maps /events/{slug} without any format constraint. The collision edge case (line 396) still works: unique filenames produce unique slugs (the -md suffix is uniform). The spec never promises human-readable slugs or prohibits extension-derived artifacts. A reasonable implementer would strip .md before slug construction, making this a minor ambiguity, not a material gap against stated requirements."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1881,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000003]/RoastPanelSeats[reproduce]"
+}

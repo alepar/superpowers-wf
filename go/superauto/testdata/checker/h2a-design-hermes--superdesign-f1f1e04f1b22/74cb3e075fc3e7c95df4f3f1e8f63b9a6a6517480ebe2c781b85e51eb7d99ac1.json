@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "PREMISE FAILURE: The finding claims http.FileServer at /static/ on an embed.FS 'needs http.StripPrefix or fs.Sub to align the embedded filesystem root with the URL prefix.' This is not universally true — it depends on where the //go:embed directive lives. The spec's package layout (lines 257-269) places embed/static/site.css under a top-level embed/ directory. If the //go:embed static directive is declared in a .go file inside that embed/ package (the most natural reading), embedded FS paths are 'static/site.css'. A request to /static/site.css reaches http.FileServer → http.FS strips the leading '/' → opens 'static/site.css' → found with zero prefix manipulation. No StripPrefix or fs.Sub is needed because the FS paths already contain the 'static/' prefix matching the URL path component.\n\nINTERNAL PREMISE: 'the spec never mentions this requirement' — CONFIRMED. The spec contains zero mentions of StripPrefix, fs.Sub, path prefix, FS root alignment, or any equivalent mechanism. A full regex search (StripPrefix|fs\\.Sub|path\\.(Clean|Join)|prefix|strip|align) across the spec returned 0 matches.\n\nEXTERNAL PREMISE: The finding cites the official Go embed package docs as showing the canonical pattern with StripPrefix (pkg.go.dev/embed: 'http.Handle(\"/static/\", http.StripPrefix(\"/static/\", http.FileServer(http.FS(content))))'). This IS the canonical pattern, but it addresses a different case: where the FS does not contain the URL prefix in its paths (e.g., FS has 'site.css' not 'static/site.css'). The spec's package structure can be configured such that FS paths naturally contain 'static/' — making StripPrefix unnecessary.\n\nMATERIALITY: Not material against the spec's requirements. Requirement B6 ('static/site.css under /static/') is achievable without StripPrefix using the spec's own package layout. The spec's ambiguity about //go:embed directive placement is a minor gap, but it does not make StripPrefix/fs.Sub a necessary requirement."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1250,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000016]/RoastPanelSeats[ground]"
+}

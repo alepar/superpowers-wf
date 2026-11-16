@@ -1,0 +1,19 @@
+{
+  "State": "super-design/design-local-s1/LocalDecompose",
+  "Output": {
+    "epic": {
+      "id": "h3e-1bf.12"
+    },
+    "epicId": "h3e-1bf.12",
+    "items": [
+      {
+        "title": "Implement CloseScene",
+        "description": "",
+        "blockedBy": []
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1104,
+  "Instance": "Design#1/Descend#15"
+}

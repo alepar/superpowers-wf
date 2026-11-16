@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding cannot complete its failure story against any stated requirement. (1) Corruption claim: D10 explicitly addresses this — 'O_APPEND writes of a single \\n-terminated line are atomic on POSIX (the kernel guarantees it for writes up to PIPE_BUF, typically 4096 bytes).' A SIGTERM during the write syscall won't produce a truncated line; the kernel either completes the atomic append or doesn't. (2) Dropped requests: No stated requirement (B1–B12) promises graceful shutdown, connection draining, or signal handling. The 'done means' is 'go run ./cmd/harbor -addr :8080 serves all pages' — a development command, not a production guarantee. The spec's scope is a 'small website' for a 'fictional' bookshop. Non-goals explicitly exclude 'deployment config' (line 50). Follow-on items F2–F4 already defer production concerns (TLS, rate limiting, file watching) — graceful shutdown fits the same pattern. The finding identifies a real production-readiness concern but it is not material against this spec's stated requirements and boundaries. B4 (contact form) describes the success-path behavior ('appends JSONL and redirects') without promising durability across process termination. The absence of graceful shutdown does not contradict anything the spec promises."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1493,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000029]/RoastPanelSeats[reproduce]"
+}

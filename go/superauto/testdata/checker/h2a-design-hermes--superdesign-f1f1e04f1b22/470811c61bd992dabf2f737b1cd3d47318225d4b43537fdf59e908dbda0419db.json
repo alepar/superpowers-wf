@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "CONFIRM",
+    "severity": "Blocking",
+    "evidence": "The spec never defines a date format. D9 (lines 188-199) describes a front-matter parser that reads \"key: value\" lines with keys \"title, date, summary\" but only says the parser \"parse[s] key: value pairs\" — no format constraint. The Key Abstractions — Event (lines 481-488) states events are sorted \"by date descending\" and the module hides \"the file format (front matter delimiters, key-value line parsing).\" The Ambiguity Resolution section (line 474) confirms: \"Events are sorted by date descending.\"\n\nFailure chain:\n1. D9 (line 199): parser reads `key: value` lines. The `date` value has no format constraint — `date: 2024-01-15`, `date: January 15, 2024`, and `date: 01/15/2024` are all valid under the spec as written.\n2. Key Abstractions (line 482): Event sorts \"by date descending.\" If the parser stores date as a string (no format specified, so no `time.Parse` layout to use), lexicographic sort gives wrong results: \"02/01/2025\" (Feb 1) sorts before \"12/31/2024\" (Dec 31) because '0' \u003c '1'.\n3. If the implementer chooses ad-hoc `time.Parse` with a guessed layout (e.g., `01/02/2006`), event authors using a different format produce parse failures — silently skipped per the edge-case table (line 383: \"Skip that file, log warning, continue\"), dropping valid events.\n4. Requirement B1 (line 60): \"home page with ... the three newest events.\" Requirement B2 (line 61): \"events list ... newest first.\" Without a defined format, \"newest\" is implementation-defined — different implementations will produce different results from the same event files. This contradicts both requirements.\n5. Test strategy (line 412): \"date sorting\" is listed as a unit test for `internal/event/event_test.go`. Without a format, the test can only verify the implementation's chosen behavior, not spec-conformant behavior — contradicting B12 (line 71: \"go test ./... passes\") because passing tests cannot confirm the spec's intent.\n\nThe gap is at D9 (lines 188-199) and Key Abstractions — Event (lines 481-488): a date format (e.g., \"YYYY-MM-DD\" / ISO 8601 date-only) must be specified so the parser, sort, and test all operate on a shared contract."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1195,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000018]/RoastPanelSeats[reproduce]"
+}

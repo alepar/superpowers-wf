@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "All three internal premises hold against the spec text. (1) The success path ties append to redirect (line 30: \"On success, append one JSON line to data/messages.jsonl and redirect to /contact?sent=1\") — the phrase 'on success' binds the append to the success path, but if the append itself fails the spec gives no instruction. (2) The edge case table (lines 382-396, 12 rows) covers data/ directory missing (line 391: \"Create it on first write (os.MkdirAll)\") and concurrent writes (line 395: \"O_APPEND atomic per line\"), but not a write failure after the directory exists. Full-text search for 'write fail', 'append error', 'disk full', 'permission', 'data loss' across the spec returned no matches for write-failure handling on the JSONL path. (3) No other section of the spec — not D10 Message Storage (lines 201-214), not the contact handler contract (lines 240-241), not the test strategy (line 418 covers only the success path), not the key abstractions (lines 482-519) — addresses what the handler should do when os.OpenFile or Write returns an error. The blast radius is real: an implementer given no guidance could redirect anyway (silent data loss if disk is full or permissions changed), return an error page (confusing UX after validation passed), or panic (site degraded). Materiality: contact form submissions are a core feature (requirement B4); losing them silently contradicts the spec's own completeness claim that the contact form success path is covered (line 453). Fix: add one row to the edge case table specifying behavior (e.g., log the error and return a 500, or re-render the form with a generic error)."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1920,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000008]/RoastPanelSeats[ground]"
+}

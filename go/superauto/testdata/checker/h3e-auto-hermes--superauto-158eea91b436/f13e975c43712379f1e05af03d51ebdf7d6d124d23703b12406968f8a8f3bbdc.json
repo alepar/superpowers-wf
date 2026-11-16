@@ -1,0 +1,9 @@
+{
+  "State": "super-design/design-local-s1/LocalKeyAbs",
+  "Output": {
+    "keyAbstractions": "## Key abstractions\n\nNo new abstractions; extends ColorMode (quantisation tables: cube levels, grey ramp, ANSI 16-colour mapping, Monochrome luminance; Quantize implementation; QuantizedColor value type)."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 627,
+  "Instance": "Design#1/Descend#8"
+}

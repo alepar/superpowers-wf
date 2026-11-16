@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "IMMATERIAL. The spec's requirement B6 explicitly mandates 'One stylesheet static/site.css served under /static/' — this IS the mechanism prescribing a single, external source of all site styling. D5 (Static file cache busting) further wires the cache-busting infrastructure around this one file: a content hash for site.css is generated at build time and injected into templates via the AssetVer field on BaseData (line 338). The template data contracts (lines 331-377) define typed Go structs — HomeData, EventsData, EventDetailData, etc. — none of which carry style-related fields. Styling is expected to come from CSS classes defined in site.css, referenced via class attributes in template HTML, not from inline style attributes.\n\nThe CSP's blocking of inline styles is the enforcement mechanism for B6's design constraint, not a gap. The finding's premise ('spec does not verify') assumes inline styles could legitimately appear, but B6 already closes that path: there is one stylesheet, one path for CSS. An implementation that adds inline style attributes or \u003cstyle\u003e blocks would be violating B6, not exercising a gap left open by the CSP. The spec does not need to enumerate every way an implementer could violate its own requirements."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1445,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000027]/RoastPanelRefute[refute]"
+}

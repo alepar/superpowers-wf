@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Load-bearing premise fails: the claim that a `.go` file \"would be needed\" inside `embed/` to hold `//go:embed` directives is incorrect. Per Go embed docs (https://pkg.go.dev/embed): \"The patterns are interpreted relative to the package directory containing the source file.\" And \"Patterns may not contain '.' or '..' or empty path elements.\" While the `..` restriction means internal packages can't reach up to `embed/`, the spec's package layout (lines 229-281) shows the module root (`harbornotes/`) as a valid location for a `.go` file containing `//go:embed embed/templates/* embed/static/*` — the module root is at the same level as `embed/`, so the relative path is valid without `..`. The spec's `embed/` directory contains only `templates/` and `static/` subdirectories with zero `.go` files (the actual repo confirms no `.go` files exist yet). Without `.go` files, `embed/` is not a Go package — `import \"embed\"` in any other package resolves to the standard library without collision. The finding's claim reduces to: IF someone chooses to put `.go` in `embed/` AND names it `package embed`, a collision occurs. But the spec neither mandates nor requires that choice; it is an implementation decision with trivial alternatives (module-root file, or a different package name inside `embed/`). The directory name `embed` alone does not shadow the stdlib package — only a Go package declaration does."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1083,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000014]/RoastPanelSeats[ground]"
+}

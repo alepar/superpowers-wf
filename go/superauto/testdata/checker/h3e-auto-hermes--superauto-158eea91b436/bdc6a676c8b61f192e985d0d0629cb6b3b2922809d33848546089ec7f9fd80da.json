@@ -1,0 +1,12 @@
+{
+  "State": "super-design/design-local-s1/LocalBrainstorm",
+  "Output": {
+    "spec": {
+      "path": "/var/home/alepar/AleCode/super-workflow-e2e/runs/h3e-auto-hermes/.worktrees/super-auto/idea-lanternfall-a-five-minute-space/docs/superpowers/specs/idea-lanternfall-a-five-minute-space/h3e-1bf.8-design.md",
+      "goal": "Implements scene 1 of the Lanternfall film: Opening Crawl with title card animation and perspective-scrolling story text. Covers title card fade in/hold/fade out, 8x8 bitmap font rasterisation, per-scanline inverse-mapping perspective projection, dim-with-depth, and flat-scroll fallback below 80x24."
+    }
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 816,
+  "Instance": "Design#1/Descend#11"
+}

@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding claims that template execution errors (non-panic) are unhandled and that the spec's error-handling clause for template failures is 'never assigned to any component or handler.' This is incorrect. The Templates Key Abstractions section (line 504) explicitly assigns this behavior to the Templates module: 'a render error at request time returns HTTP 500 via the recovery middleware if a panic escapes, or logs and writes a plain-text 500 if the template itself fails.' This is the Templates module's own error contract — the module owns internal error handling for both panic and non-panic failure modes. The `template.Render(w, r, name string, data any)` signature not returning an error is consistent with the module handling errors internally per this contract; handlers don't need to check an error because the Templates module already logs and writes a 500 response on failure. The external fact is correct (html/template.Execute returns error, not panic — confirmed at https://pkg.go.dev/html/template#Template.Execute: 'If an error occurs executing the template or writing its output, execution stops, but partial results may already have been written to the output writer'), but the spec already covers this case. No gap exists."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1308,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000002]/RoastPanelRefute[refute]"
+}

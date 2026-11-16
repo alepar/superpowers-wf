@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Premises are factually correct: the CSP declares only default-src 'self' (line 41-43, B7) and frame-ancestors never falls back to default-src (MDN: 'it does not fall back to the default-src setting. A policy that declares default-src 'none' still allows the resource to be embedded by anyone.' — https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-ancestors; CentralCSP: 'frame-ancestors … never fall back to default-src, so an unset one … stays unset' — https://centralcsp.com/en/docs/web-security/policies/content-security-policy/directives/default-src). No X-Frame-Options is set. However, the spec's stated security requirement (B7) is an explicit closed list of three headers: CSP default-src 'self', X-Content-Type-Options, and Referrer-Policy. The spec never requires clickjacking protection or framing defense. Demanding frame-ancestors is an imagined stricter system beyond the spec's contract. The spec's scope is a small fictional bookshop site with no auth/sensitive data, CSRF protection already addresses cross-origin form abuse (D3), and follow-on F2 acknowledges the server is not production-ready. REJECT on materiality — the finding identifies a real mechanism but one the spec never claimed to provide."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 874,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000006]/RoastPanelSeats[ground]"
+}

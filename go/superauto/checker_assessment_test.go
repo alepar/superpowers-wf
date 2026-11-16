@@ -41,6 +41,9 @@ func TestRegisteredWorkflowCheck(t *testing.T) {
 			if registration.Def.Name() == EntrySuperAuto {
 				maxRuns, maxSteps = 8, 16
 			}
+			if registration.Def.Name() == EntrySuperDesign {
+				maxRuns, maxSteps = 16, 16
+			}
 			if exhaustive {
 				maxRuns, maxSteps = 0, 128
 			}

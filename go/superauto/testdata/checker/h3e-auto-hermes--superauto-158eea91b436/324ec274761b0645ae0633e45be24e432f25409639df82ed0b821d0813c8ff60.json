@@ -1,0 +1,12 @@
+{
+  "State": "super-design/design-local-s1/LocalBrainstorm",
+  "Output": {
+    "spec": {
+      "path": "/var/home/alepar/AleCode/super-workflow-e2e/runs/h3e-auto-hermes/.worktrees/super-auto/idea-lanternfall-a-five-minute-space/docs/superpowers/specs/idea-lanternfall-a-five-minute-space/h3e-1bf.6-design.md",
+      "goal": "Implements the Screen interface using the tcell library. Owns the concrete tcellScreen struct that wraps tcell.Screen, handles real terminal I/O: initialises tcell.Screen, switches to alternate screen, enables raw mode, propagates resize events via an event pump goroutine, and implements the full idempotent restore sequence (end 2026 → reset SGR → show cursor → leave alternate screen). Consumes the Screen interface (defined in sibling spec h3e-1bf.3)."
+    }
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 684,
+  "Instance": "Design#1/Descend#9"
+}

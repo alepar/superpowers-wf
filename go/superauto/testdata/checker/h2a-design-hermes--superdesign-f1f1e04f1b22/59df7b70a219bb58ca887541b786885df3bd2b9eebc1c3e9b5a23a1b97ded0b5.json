@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "External premise confirmed: Go embed docs (https://pkg.go.dev/embed) state 'Patterns may not contain '.' or '..' or empty path elements' and patterns are 'interpreted relative to the package directory containing the source file.' Internal premises confirmed: the layout diagram (lines 229-281) places embed/templates/ and embed/static/ at module root with cmd/harbor/main.go 3 levels deep; the spec nowhere names which Go file holds the //go:embed directives. However, the Templates key abstraction (line 502) states it 'depends on embed.FS and html/template' — making clear the embed.FS is created externally and passed in. Any competent Go developer would add a trivial embed.go at module root or inside embed/ with the directives. This is an implementation detail, not a design gap: it blocks zero requirements (B1-B12), violates zero decisions (D1-D11), and the fix costs seconds. Not material against the spec's stated requirements, contract, or scope."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1027,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000015]/RoastPanelSeats[ground]"
+}

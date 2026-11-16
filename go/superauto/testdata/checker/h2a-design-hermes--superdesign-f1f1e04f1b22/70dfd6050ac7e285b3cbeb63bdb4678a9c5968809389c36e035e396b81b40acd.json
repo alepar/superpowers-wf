@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "PIPE_BUF is defined in POSIX only for pipes and FIFOs, not regular files. The POSIX write() specification (https://pubs.opengroup.org/onlinepubs/9699919799/functions/write.html) states PIPE_BUF atomicity exclusively in the pipe/FIFO section: 'Write requests of {PIPE_BUF} bytes or less shall not be interleaved with data from other processes doing writes on the same pipe.' The RATIONALE section confirms: 'This maximum is called {PIPE_BUF}' (lines 243-249), and the entire PIPE_BUF discussion is within the pipe/FIFO context. For regular files, POSIX explicitly states (lines 350-352 of the RATIONALE): 'This volume of POSIX.1-2017 does not specify the behavior of concurrent writes to a regular file from multiple threads, except that each write is atomic (see Thread Interactions with Regular File Operations).' This is corroborated by nullprogram.com (https://nullprogram.com/blog/2016/08/03/): 'Common wisdom states that the same PIPE_BUF atomic write rule applies. While this often works, especially on Linux, this is not correct. The POSIX specification doesn't require it.' The spec's D10 rationale (lines 210-212) incorrectly cites PIPE_BUF (a pipe/FIFO concept, typically 4096 bytes) as the guarantee for regular-file O_APPEND atomicity. The parenthetical '(the kernel guarantees it for writes up to PIPE_BUF, typically 4096 bytes)' is factually wrong — PIPE_BUF does not apply to regular files. However, the design's practical safety conclusion is still correct for different reasons: (1) the Go server is single-process, so cross-process concurrency is not a concern, (2) O_APPEND guarantees the atomic offset update ('the file offset shall be set to the end of the file prior to each write and no intervening file modification operation shall occur between changing the file offset and the write operation'), and (3) POSIX guarantees each write to a regular file from multiple threads is atomic (Section 2.9.7). Severity is Nit — the factual error in the rationale is real but the design's safety conclusion remains correct."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1264,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000022]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,52 @@
+{
+  "State": "super-design/super-roast/RoastReporter",
+  "Output": {
+    "verdict": "Should-fix",
+    "qualifiers": [
+      "review readiness incomplete"
+    ],
+    "confirmed": [
+      {
+        "severity": "Should-fix",
+        "location": "Route table (lines 323-329) vs 404 handling text (line 331)",
+        "claim": "The route table omits the catch-all handler that the prose claims exists for unmatched paths; Go 1.22's mux returns a plain-text 404 instead of the site's styled 404 page. (new)",
+        "evidence": "Route table (lines 323-329) lists 7 entries — GET /{$}, GET /events, GET /events/{slug}, GET /visit, GET /contact, POST /contact, GET /static/ — none is a catch-all. No default handler registration is described anywhere in the route table or spec. Go 1.22 ServeMux.Handler docs confirm: unmatched paths return plain-text '404 page not found'. The prose at line 331 claims unknown paths get 'the site's 404 page via a default handler registered at the end' but no such handler exists. The edge-case table (line 394) already documents plain 404s for /static/nonexistent and declines to override them, contradicting the line 331 claim. B5 requires shared base layout for 404 pages.",
+        "votes": "confirmed (ground ✓ / reproduce ✓)",
+        "fixShape": "Add a catch-all handler (e.g., GET / or mux.Handle(\"/\", notFoundHandler)) documented in the route table, or note which mechanism the 'default handler registered at the end' refers to."
+      },
+      {
+        "severity": "Should-fix",
+        "location": "Key Abstractions — Event, line 485",
+        "claim": "The slug algorithm strips all non-alphanumeric characters with no definition of 'alphanumeric' — if ASCII-only, non-ASCII filenames produce degraded or empty slugs, making valid events permanently inaccessible. (regressed, see iteration 1 — prior finding covered undefined slug algorithm; fix added algorithm but left 'alphanumeric' ambiguous)",
+        "evidence": "Line 485 defines the slug algorithm: lowercase, replace spaces and non-alphanumeric characters with hyphens, collapse, strip. 'Alphanumeric' is never defined anywhere in the spec. Go's regexp/syntax confirms [[:alnum:]] is ASCII-only [0-9A-Za-z]. A filename like 講演会.md produces empty slug — the event loads successfully (valid front matter) but has no URL to reach its detail page (B2). No empty-slug fallback exists in the edge case table (line 396 covers collision only). Demoted from reproduce's Blocking: profile states small fictional English-language bookshop; operators control filenames; ASCII works in practice; no data is lost.",
+        "votes": "confirmed (ground ✓ / reproduce ✓)",
+        "fixShape": "Define 'alphanumeric' explicitly (e.g., Unicode Letters and Digits via \\p{L}\\p{N} or [a-zA-Z0-9]) and add empty-slug fallback to the edge case table."
+      },
+      {
+        "severity": "Should-fix",
+        "location": "D10 — Message storage, lines 201-214; Edge cases table, line 391",
+        "claim": "The contact form success path appends a JSON line to data/messages.jsonl, but no behavior is specified for when that write fails — disk full, permission change, file deleted mid-write. (new)",
+        "evidence": "The success path ties append to redirect (B4, line 63). The edge case table (lines 382-396, 12 rows) covers data/ directory missing (line 391) but not a write failure after the directory exists. Full-text search across the spec for 'write fail', 'append error', 'disk full', 'permission', 'data loss' returns zero matches for write-failure handling on the JSONL path. An implementer has no guidance and could silently lose messages (redirecting after write failure) — contradicting B4's stated purpose that the contact form stores messages.",
+        "votes": "confirmed (ground ✓ / reproduce ✓)",
+        "fixShape": "Add one row to the edge case table: 'Write to messages.jsonl fails | Log the error and return HTTP 500 (or re-render form with a generic error description).'"
+      }
+    ],
+    "rejected": [
+      "CSRF flow, line 407 vs F2, line 435 — CSRF cookie specifies Secure but server serves plain HTTP: Rejected (2/2). Both ground and reproduce seats showed the spec's done means is localhost:8080, where modern browsers (Chrome, Firefox) accept Secure cookies over HTTP. The localhost exception applies; Safari-only edge case is not material against stated requirements.",
+      "Key Abstractions — Event, line 485 — Slug algorithm never strips .md extension, producing -md artifact suffix: Rejected (2/3). Refute evidence shows the Event module abstracts the file format (line 487: 'hides: the file format (front matter delimiters, key-value line parsing), the on-disk layout'). The .md extension is part of the format the module already strips before slug construction. No stated requirement is violated by any plausible implementation.",
+      "D11 — Error page strategy (lines 217-227); Template data contracts (lines 333-378) — Error template data contracts never defined: Rejected (2/2). Both seats show error templates only need BaseData (Title, Section, AssetVer), which IS defined. No ErrorData struct is needed because error templates introduce no additional data fields beyond BaseData.",
+      "Key Abstractions — Event, line 490; Handler contracts, lines 303-317; Edge cases table, lines 382-396 — event.LoadAll I/O error handling unspecified: Rejected (2/3). Refute evidence shows the spec already specifies the full chain: I/O errors propagate per line 490; the Go convention for `([]Event, error)` is to check err; panic triggers recovery middleware → 500 per edge case table. The normal Go error path is specified and adequate.",
+      "Key Abstractions — Event, line 485 — Same-date events have non-deterministic ordering: Rejected (2/2). Ground evidence shows os.ReadDir returns entries sorted by filename (Go 1.16+), removing the non-deterministic premise. No stated requirement promises deterministic tie-breaking for same-date events.",
+      "Package layout, line 235 — No http.Server timeouts configured (Slowloris): Rejected (2/2). Both seats show the spec's line 235 annotation ('server setup, ListenAndServe') does not mandate the bare convenience function — 'server setup' could configure timeouts before calling ListenAndServe. The spec's stated requirements (B1-B12) do not include DoS resilience, and F2/F3 explicitly defer production hardening as future work."
+    ],
+    "nits": [],
+    "escalations": [],
+    "seatAgreement": "f1 0/2, f2 2/2, f3 1/3, f4 2/2, f5 0/2, f6 1/3, f7 0/2, f8 2/2, f9 0/2",
+    "delta": "2 new confirmed (0 Blocking) · 1 carried (0 Blocking) · 8 resolved · 1 regressed (0 Blocking) · 0 punch-listed (open)",
+    "notes": "Prior iteration findings: 8 resolved (GET /{$} pattern, CSRF cookie attributes, CSP form-action, slug algorithm definition, date format YYYY-MM-DD, JSONL schema, SplitN front matter, strings.Cut front matter), 1 still-open/carried (PIPE_BUF atomicity claim still at line 206 in current spec), 1 regressed (slug algorithm added but 'alphanumeric' ambiguous — now f4).",
+    "profile": "Small fictional harbor-side bookshop website; no auth, no database, no admin UI, no real money at stake; local development tool with easy rollback; low blast radius; single Go binary using only stdlib."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 2060,
+  "Instance": "Design#1/DesignRoast#2"
+}

@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "All load-bearing premises verified. Internal: D5 uses go:generate to hash site.css and write a version constant (lines 135-148). 'The generated constant is committed so a plain go build also works with the last committed hash' (line 146). Fallback ?v=dev triggers only when constant is empty (line 148). Cache-Control: public, max-age=31536000, immutable set at lines 403-404. External: RFC 8246 §2 confirms immutable directive means 'Clients SHOULD NOT issue a conditional request during the response's freshness lifetime' — verified at https://datatracker.ietf.org/doc/html/rfc8246 §2. The finding's failure mode is factually accurate: editing site.css, running go build without go generate produces a binary with new CSS but old hash; the immutable 1-year cache means returning visitors see stale CSS. However, the spec explicitly accepts this tradeoff at D5 rationale line 146: the committed constant exists precisely so 'a plain go build also works with the last committed hash.' The spec scopes out deployment configuration/CI enforcement (non-goals). Per the judging rule: 'A behavior the spec explicitly accepts as a tradeoff (with or without mitigation) is not a gap.' The finding describes a real operational risk but it is not material against the spec's stated requirements because the spec explicitly accepts the tradeoff."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 2336,
+  "Instance": "Design#1/DesignRoast#3/RoastJudges[f000000004]/RoastPanelSeats[ground]"
+}

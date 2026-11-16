@@ -1,0 +1,12 @@
+{
+  "State": "super-design/design-local-s1/LocalBrainstorm",
+  "Output": {
+    "spec": {
+      "path": "/var/home/alepar/AleCode/super-workflow-e2e/runs/h3e-auto-hermes/.worktrees/super-auto/idea-lanternfall-a-five-minute-space/docs/superpowers/specs/idea-lanternfall-a-five-minute-space/h3e-1bf.9-design.md",
+      "goal": "Implements scene 2 of the Lanternfall film: 3D starfield with Kettle freighter flyby and Hollow Fleet hunter pursuit. Covers 3D star projection, star respawn, glyph by depth, Kettle and hunter sprites with colour masks, parallax backgrounds."
+    }
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 883,
+  "Instance": "Design#1/Descend#12"
+}

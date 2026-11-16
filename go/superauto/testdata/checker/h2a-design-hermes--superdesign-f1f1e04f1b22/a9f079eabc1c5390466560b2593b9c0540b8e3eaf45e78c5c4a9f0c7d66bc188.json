@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding correctly identifies that the spec references `http.ListenAndServe` (line 235 package layout: 'main.go — entry point: flags, server setup, ListenAndServe') and never mentions ReadHeaderTimeout, ReadTimeout, WriteTimeout, or IdleTimeout (zero hits across the entire spec). The external-fact claim is confirmed: Go's `http.ListenAndServe` builds a Server with zero-value timeouts (https://pkg.go.dev/net/http#Server — docs show the zero value of these fields means no timeout; safeguard.sh confirms 'The package-level ListenAndServe helper builds a Server with none of them set' at https://safeguard.sh/resources/blog/go-http-server-timeouts-readheadertimeout-and-friends; Bearer's security rule explicitly flags `http.ListenAndServe` as vulnerable for missing ReadHeaderTimeout at https://docs.bearer.com/reference/rules/go_gosec_http_http_slowloris). However, this is not a material gap. The spec's stated requirements (B1-B12) cover page functionality, security headers (B7), CSRF (B10), panic recovery (B9), access logging (B8), and tests (B12) — none promise DoS resilience, server-level timeout hardening, availability targets, or slow-client protection. The spec's cross-cutting requirements and non-goals neither claim nor disclaim server-level timeout configuration. Per the REPRODUCE seat rules: 'CONFIRM only if the demonstration completes end-to-end, including the final step against a stated requirement.' A Slowloris attack exhausting resources would not contradict any requirement the spec makes. The finding identifies a real operational hardening opportunity (appropriately filed as a follow-on concern similar to F2-TLS/HTTPS and F3-Rate limiting), but is not material against the spec's contracted scope."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1970,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000009]/RoastPanelSeats[reproduce]"
+}

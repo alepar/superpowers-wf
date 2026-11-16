@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "Line 485 defines the slug algorithm explicitly as four steps: lowercase, replace spaces and non-alphanumeric characters with hyphens, collapse consecutive hyphens, strip leading/trailing hyphens. Stripping the `.md` file extension is not mentioned in this algorithm or anywhere else in the spec (confirmed via full-spec search for 'strip.*ext', 'extension', 'basename', 'without.*ext'). The `.` in `.md` is non-alphanumeric, so `Summer-Sale.md` → lowercase `summer-sale.md` → replace non-alphanumeric `summer-sale-md` → collapse/slash `summer-sale-md`. The route table (line 325) maps `/events/{slug}` to the detail handler, producing URLs like `/events/summer-sale-md`. The spec acknowledges `.md` files throughout (lines 22, 309) but the slug algorithm omits the obvious step of stripping the known extension before slugifying. The system would still function (events loadable by slug per B2), but the artifact `-md` suffix in all event URLs is clearly unintended and would require rework once discovered."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1863,
+  "Instance": "Design#1/DesignRoast#2/RoastJudges[f000000003]/RoastPanelSeats[ground]"
+}

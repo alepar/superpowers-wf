@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The spec explicitly acknowledges the absence of rate limiting as a documented tradeoff in Follow-on item F3 (line 433): 'Rate limiting on /contact. The current design has no per-IP or per-session rate limit. A simple token-bucket middleware could be added.' The edge-case table (lines 379-393) covers 12 scenarios including concurrent writes to messages.jsonl (handled by O_APPEND atomicity, D10), but does not address abuse volume — nor is it required to, because no stated requirement (B1-B12) promises rate limiting, abuse prevention, message-volume caps, or disk-space governance. An attacker flooding POST /contact can fill data/messages.jsonl, but this contradicts zero stated requirements. B4 requires the form's validation and success path to work; flooding does not break them. The REPRODUCE demonstration cannot complete: a mechanism that 'can happen' but never contradicts anything the spec promises is not a completed demonstration. Under the seat rules, 'A behavior the spec explicitly accepts as a tradeoff (with or without mitigation) is not a gap.' The finding is not material against the spec's stated requirements."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 842,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000009]/RoastPanelSeats[reproduce]"
+}

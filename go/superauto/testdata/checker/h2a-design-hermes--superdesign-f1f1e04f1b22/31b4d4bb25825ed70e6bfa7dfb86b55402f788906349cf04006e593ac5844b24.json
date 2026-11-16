@@ -1,0 +1,109 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "feasibility",
+    "findings": [
+      {
+        "claim": "The package layout places embed/templates/ and embed/static/ outside every internal/ package, but go:embed directives cannot use '..' to reach parent directories — no package in the layout can embed these directories without adding a root-level Go file that the layout does not show.",
+        "location": "Package layout diagram, lines 229-281; D4 Template loading, lines 122-133",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "The layout shows embed/templates/ and embed/static/ as siblings of internal/template/ under the module root (lines 229-281). The spec says these are 'embedded into the binary via //go:embed directives' (line 283). D4 chooses 'embed for both templates and static files' (line 131) and says 'embed.FS works with http.FileServer for /static/ and template.ParseFS for HTML templates' (line 133). But the Go embed package docs state: 'Patterns may not contain '.' or '..' or empty path elements' (https://pkg.go.dev/embed). The internal/template package at internal/template/template.go would need ../../embed/templates/ to reach the templates — forbidden. Similarly, cmd/harbor/main.go would need ../../../embed/templates/ — also forbidden. Only a Go file at the module root (harbornotes/embed.go) could embed these with the pattern embed/templates/*.gohtml, but the package layout does not show any root-level Go file. Without such a file, the embed mechanism cannot work as described.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The go:generate step in D5 relies on sha256sum, which is not available on macOS (uses shasum -a 256) or Windows (absent), so the build workflow is not cross-platform.",
+        "location": "D5 — Static file cache busting, lines 136-148",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "The generate step is described as 'sha256sum static/site.css | cut -c1-16' (line 146). The sha256sum command is part of GNU coreutils and is not present by default on macOS (which provides shasum -a 256 instead) or Windows. The spec presents this as a single documented build step (line 146: 'The build workflow (go generate ./... then go build) is a single documented step') without acknowledging the platform dependency. The fallback '?v=dev when the constant is empty' (line 148) does not address the case where go generate fails on a non-Linux platform — it would leave the constant empty, causing all static assets to bypass the cache on every request in development, but more importantly, it means the documented generate step silently fails on macOS/Windows. Source confirming platform specificity: macOS man page for shasum, and GNU coreutils documentation for sha256sum.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Q: What is the cheapest way to make the hash step cross-platform? / Test: run go generate on macOS and Windows to confirm sha256sum fails / Kill: if sha256sum is present on all target dev platforms, the assumption holds."
+      },
+      {
+        "claim": "The static file server under /static/ needs http.StripPrefix to remove the /static/ prefix before the request reaches http.FileServer, but the spec never mentions this — without it, the FileServer looks for files at paths like static/site.css rather than site.css.",
+        "location": "Route table, lines 317-328; D4 Template loading, lines 122-133",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "The route table (line 327) says 'GET /static/ | http.FileServer (embedded)'. D4 rationale says 'The embed.FS works with http.FileServer for /static/' (line 133). The static file caching section (lines 397-399) says 'static/site.css is served via http.FileServer on an embed.FS' and 'The file server is wrapped with a handler that sets Cache-Control...'. Nowhere does the spec mention http.StripPrefix('/static/', fileServer). Without it, a request to GET /static/site.css passes the path /static/site.css to the file server, which looks for static/site.css in the embedded FS. If the FS is rooted at the embed/static/ directory (containing just site.css), this produces a 404. The spec's own consistency check (line 463) lists net/http as a stdlib import but does not mention StripPrefix. Standard Go practice for serving a subdirectory of an FS under a URL prefix requires StripPrefix.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Event sorting by date descending requires the front matter date field to be parsed into a time.Time, but the spec never specifies the expected date format — different formats (YYYY-MM-DD, MM/DD/YYYY, Jan 2 2006) produce different parse results or parse failures, and string-based sorting would be incorrect.",
+        "location": "D9 — Event front matter parsing, lines 188-200; event.LoadAll description in Key abstractions, lines 481-488",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "The event module 'owns parsing front matter (title, date, summary)' and 'sorting by date descending' (line 482). D9 says the parser 'reads key: value lines' (line 199) and the front matter has 'title, date, summary' (line 189). But no date format is specified anywhere in the spec. The Event struct (seen in HomeData line 347 and EventDetailData line 363) uses event.Event but its Date field type is never declared. If Date is a string, sorting lexicographically gives wrong results (e.g., 'January 2, 2025' sorts after 'December 31, 2024'); if it is time.Time, the parser must call time.Parse with a specific layout string. The spec provides neither the format contract nor the Go time layout. This is a load-bearing gap: without a parseable date, the 'newest first' ordering (B1, B2) cannot be implemented correctly.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The CSRF double-submit cookie is described as a 'session cookie (no expiry)' but the spec omits critical cookie attributes — SameSite (needed for CSRF defense-in-depth), HttpOnly (the token is never read by JS), and Path=/contact (scoping to the relevant endpoint) — leaving the implementation vulnerable to attribute defaults that vary by browser and Go version.",
+        "location": "D3 — CSRF protection, lines 109-121; CSRF flow, lines 402-406",
+        "category": "feasibility",
+        "external": true,
+        "evidence": "The CSRF flow (lines 402-406) says 'Sets csrf_token=\u003ctoken\u003e as a session cookie (no expiry)' — only the expiry attribute is addressed. D3 rationale says 'An attacker on a different origin cannot read or set the cookie (same-origin policy)' (line 120), but this argument implicitly depends on browser cookie behavior. Without SameSite=Strict or SameSite=Lax explicitly set, browser defaults apply: Chrome defaults to SameSite=Lax (which protects against cross-site POST), but older browsers default to SameSite=None (no protection). The HttpOnly flag is relevant because the token is embedded server-side in the hidden field and never needs JS access — omitting it exposes the token to XSS. The Path=/contact attribute would scope the cookie to the contact endpoint. Source: MDN Set-Cookie documentation (https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Set-Cookie) and Go's http.Cookie struct documentation.",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Q: Do all target browsers default to SameSite=Lax or does the design need to set it explicitly? / Test: set a cookie without SameSite in Go 1.22, observe the Set-Cookie header in httptest, and verify browser interpretation / Kill: if Go 1.22's http.SetCookie produces SameSite=Lax by default on all platforms, the omission is harmless but undisciplined."
+      },
+      {
+        "claim": "The front matter parser splits key: value lines on the first colon, but values containing colons (e.g., 'title: Book Club: Summer Edition') would be silently truncated to 'Book Club', producing incorrect data with no parse error.",
+        "location": "D9 — Event front matter parsing, lines 188-200",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "D9 describes a 'simple line-by-line parser' that 'reads key: value lines' (line 199). The spec says 'The front matter is trivially structured (three known keys, no nesting, no lists)' (line 199). However, the value portion of a key: value line can itself contain a colon — e.g., a book club event titled 'Book Club: Summer Edition' or a summary containing 'Note: bring a friend'. A naive strings.SplitN(line, ':', 2) handles a single colon correctly, but the spec only says 'key: value lines' without specifying the split behavior. This is a common bug in hand-rolled parsers. The edge case table (lines 378-393) covers 'Malformed event .md (no front matter)' but not values with embedded colons.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Events are loaded from content/events/ relative to the binary's working directory, but the spec does not address what happens when the binary is run from a different directory — event loading silently fails with an empty slice rather than a clear error.",
+        "location": "D9 'content/events/*.md files (user data)' and data flow diagram, lines 270-271, 293",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "The data flow diagram says handlers read 'content/events/*.md (on disk)' (line 293). The package layout shows content/events/ as a directory at the module root (line 270). The event module's error contract says 'a missing or empty directory returns an empty slice (not an error)' (line 487). The main.go entry point uses flags for the server address (line 233: 'cmd/harbor -addr :8080') but provides no flag for the content base path. If a user runs the binary from /home/user/ instead of the module root, event.LoadAll looks for /home/user/content/events/ which doesn't exist, returning an empty slice — the server starts normally but every page shows no events, with no diagnostic indicating the misconfiguration. The requirement 'Running go run ./cmd/harbor -addr :8080 serves all pages' (line 54) assumes go run is executed from the module root, an implicit working-directory dependency.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "POST /contact has no request body size limit — a malicious client can send an arbitrarily large body that the server reads into memory before the 2000-character validation fires, enabling trivial memory-exhaustion attacks.",
+        "location": "Contact form handler description (lines 27-30, B4), edge case table (lines 378-393)",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "The contact form validation rules (B4, line 63) specify 'message 10-2000 chars' and the edge case table covers messages \u003c 10 and \u003e 2000 chars (lines 386-387). But the handler reads the entire request body before applying the length check. Go's net/http by default reads the entire body into memory when r.ParseForm() or r.FormValue() is called. There is no mention of http.MaxBytesReader, r.Body = http.MaxBytesReader(w, r.Body, limit), or any body size limit in the spec. Even though JSONL lines are 'well under PIPE_BUF' (D10, line 212), that refers to the write, not the read. An attacker can POST a multi-gigabyte body that consumes all available memory, triggering an OOM kill — and since the recovery middleware catches panics, the process may survive but be left in a degraded state after GC struggles. This is a gap because the spec explicitly addresses other security concerns (CSRF, security headers, panic recovery) but omits request body size limiting.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The JSONL message format written to data/messages.jsonl on successful contact submission is never specified — fields (name, email, message, timestamp?), their order, encoding rules, or whether the JSON line is pretty-printed or compact are all undefined.",
+        "location": "Contact form success path (lines 30, B4), D10 — Message storage (lines 202-213), edge case table (lines 378-393)",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "The human requirement says 'append one JSON line to data/messages.jsonl' (line 30) and B4 repeats 'appends JSONL' (line 63). D10 says 'os.OpenFile with O_APPEND|O_CREATE|O_WRONLY, write a single line' (line 206). The edge case table mentions 'Concurrent writes to messages.jsonl' (line 393). Nowhere in the spec is the JSON schema defined. Is the JSON line {name, email, message}? Does it include a timestamp? Is it compact (no newlines within the JSON) or pretty-printed? The atomicity argument in D10 relies on 'a single \n-terminated line' being under PIPE_BUF, but if the JSON contains embedded newlines (e.g., from a message with literal newlines), the write is no longer a single line and the atomicity guarantee breaks. The spec assumes encoding/json.Marshal produces a single line, which it does by default, but this is not stated.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Event slugs are 'constructed from the filename' but no sanitization rules are defined — filenames with spaces, special characters, or non-ASCII could produce invalid URL path segments, and two different filenames could map to the same slug with no collision handling.",
+        "location": "Key abstractions: Event module, line 482; D9, lines 188-200",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "The Event abstraction says it 'constructs a slug from the filename' (line 482). The event module 'hides the on-disk layout (content/events/)' (line 483) but does not define slug construction rules. Example ambiguities: (a) 'My Event.md' → slug 'My Event' with spaces in URLs (routed as '/events/My%20Event' after encoding, but would the lookup match?); (b) 'summer-2025.md' and 'summer-2025 .md' both produce slug 'summer-2025' (the latter after whitespace handling) — collision; (c) filenames with uppercase like 'BOOK-CLUB.md' vs 'book-club.md' — case-sensitive lookup depends on filesystem. The spec says the handler 'looks up the slug in the loaded events' (line 474) but doesn't specify how slug comparison works (exact match? case-insensitive? normalized?). The route pattern GET /events/{slug} captures the URL segment as a raw string via r.PathValue('slug') — if the constructed slug doesn't match the URL-encoded form, navigation from /events listing to /events/{slug} breaks.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "If the 500 error template itself triggers a panic during rendering (e.g., a nil pointer in the template data), the recovery middleware would catch it and re-attempt to render the 500 page, creating a potential infinite recursion that exhausts the stack — the spec's fallback ('logs and writes a plain-text 500 if the template itself fails') requires the recovery middleware to distinguish first-recovery from second-recovery, which is not designed.",
+        "location": "D8 — Panic recovery, lines 176-187; Templates error handling, lines 504-505",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "D8 says the recovery middleware 'catches panics, logs the stack trace via debug.Stack(), and writes the 500 response' (line 181). The Templates abstraction's error contract says 'a render error at request time returns HTTP 500 via the recovery middleware if a panic escapes, or logs and writes a plain-text 500 if the template itself fails' (line 504). But the recovery middleware design in D8 (lines 181-186) does not describe: (a) how it detects that the panic came from the 500 template render (vs. the original handler), or (b) any guard against re-entrant recovery. If a panic in the 500 template is caught by the same defer/recover, the middleware would attempt to render the 500 template again — the same template, with the same data. Unless the middleware tracks 'already recovering' state (e.g., a flag on the request context or a sync.Pool), this becomes infinite recursion until the goroutine stack overflows (~1 GB default in Go). The data flow diagram (lines 287-297) shows recovery as the outermost layer with a simple 'catches panics → 500' arrow — no re-entrancy guard.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The CSP header 'default-src \\'self\\'' on every response would block any inline \u003cstyle\u003e blocks or style='' attributes in templates — the spec does not verify that all styling is confined to static/site.css, nor does it mention this constraint on template authors.",
+        "location": "B7 — Security headers, line 66; D11 — Error page strategy, lines 214-226; Template data contracts, lines 331-377",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "B7 mandates 'Content-Security-Policy: default-src \\'self\\'' on every response. The spec defines one stylesheet: 'One stylesheet static/site.css served under /static/' (line 37). But the CSP default-src directive governs all resource types including style-src. With default-src 'self', inline styles (\u003cstyle\u003e...\u003c/style\u003e and \u003cdiv style='...'\u003e) are blocked by browsers unless 'unsafe-inline' is added. The template data contracts (lines 331-377) and error page descriptions (line 225: 'Each can have its own message') do not specify whether templates use inline styles. The templates are not yet written (no files exist under embed/templates/), so the spec cannot assert that no inline styles are used. If a template inadvertently includes a style attribute or a \u003cstyle\u003e block — a common pattern for simple static sites — the CSP would silently block it, breaking the visual appearance. This is a constraint the spec imposes on all template design but never states.",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 386,
+  "Instance": "Design#1/DesignRoast#1/RoastCoreScouts[feasibility]"
+}

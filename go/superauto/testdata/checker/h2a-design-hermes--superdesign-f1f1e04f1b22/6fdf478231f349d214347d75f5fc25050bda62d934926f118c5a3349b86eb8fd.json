@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "All premises verified against the spec text (idea-harbor-notes-a-small-website-design.md). (1) Slug construction is stated but never defined: line 482 says the Event module owns 'constructing a slug from the filename' but provides zero algorithm — no rules for case (lowercase? preserve?), space handling (hyphens? underscores? stripped?), special-character escaping, length limits, or non-ASCII. Search for 'sanitiz', 'normaliz', 'lowercase', 'case.sensitive', 'collision', 'special.character', 'non-ASCII', 'unicode' across the full 516-line spec returns zero hits. (2) Collision handling is absent: the spec never addresses what happens when two filenames (e.g. 'My-Event.md' and 'my event.md') map to the same slug. The edge case table covers 'Unknown event slug → 404' for lookup failures but not construction-time collisions. (3) Materiality: the slug is used directly in URL paths (/events/{slug}) and in the handler's event lookup (line 473: 'looks up the slug in the loaded events'). Without a defined construction rule, the URL contract is implementation-defined — any choice works but different implementers will produce different results, creating URL instability and potential silent event hiding on collision. This is internal/structural — no external research required."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1145,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000017]/RoastPanelSeats[ground]"
+}

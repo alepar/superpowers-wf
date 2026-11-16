@@ -1,0 +1,27 @@
+{
+  "State": "super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "domain:web-application",
+    "findings": [
+      {
+        "claim": "Markdown event body rendered as template.HTML permits XSS because the spec defines no sanitization of link URL schemes or raw HTML passthrough, and template.HTML bypasses Go's contextual auto-escaping.",
+        "location": "Section \"Markdown rendering\" (lines 96-108), Component contract line 317: `markdown.Render(input string) template.HTML`, Key Abstractions — Renderer (lines 494-503)",
+        "category": "domain:web-application",
+        "external": true,
+        "evidence": "The spec's component contract at line 317 declares the return type as `template.HTML`. Go's html/template docs state this type \"encapsulates a known safe HTML document fragment. It should not be used for HTML from a third-party, or HTML with unclosed tags or comments\" and warns \"Use of this type presents a security risk: the encapsulated content should come from a trusted source, as it will be included verbatim in the template output\" (https://pkg.go.dev/html/template#HTML, lines 744-746). The spec's minimal converter (line 105) only handles headings, paragraphs, bold, italic, and links — everything unrecognized passes through unescaped. The spec defines no URL scheme sanitization for `[text](url)` link targets (nowhere in lines 96-108 or 494-503 is 'sanitize', 'javascript', 'scheme', or 'allowlist' mentioned). An event body containing `\u003cimg src=x onerror=alert(1)\u003e` or `[click](javascript:alert(1))` produces executable script because the converter output arrives as template.HTML with no intermediate sanitization layer. The template data contract at line 362-368 passes the pre-rendered body as `template.HTML` into `{{.}}`, which html/template emits verbatim for values of type template.HTML.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The go generate cache-busting step specifies a shell command path that will fail because go generate runs from the source file's directory, not the project root, but the spec never names which file hosts the directive.",
+        "location": "Section \"D5 — Static file cache busting\", line 406: `sha256sum embed/static/site.css | cut -c1-16`",
+        "category": "domain:web-application",
+        "external": true,
+        "evidence": "The spec at line 406 states the generate step runs `sha256sum embed/static/site.css | cut -c1-16` and writes the hash constant into `internal/template/version.go` (line 406). Go's `go generate` documentation states: \"The generator is run in the package's source directory\" (https://tip.golang.org/src/cmd/go/internal/generate/generate.go, line 141). The spec never specifies which file contains the `//go:generate` directive. If the directive lives in `internal/template/version.go` (the natural location, since that file receives the output) or in `cmd/harbor/main.go`, the working directory is their respective package directories, not the project root, and the relative path `embed/static/site.css` doesn't resolve. An implementer will discover this only when `go generate ./...` fails on first run. The spec also uses two path variants: line 146 writes `sha256sum static/site.css` (without `embed/` prefix) while line 406 writes `sha256sum embed/static/site.css` — an inconsistency that further obscures the correct path.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 2207,
+  "Instance": "Design#1/DesignRoast#3/RoastExtraScouts[domain:web-application]"
+}

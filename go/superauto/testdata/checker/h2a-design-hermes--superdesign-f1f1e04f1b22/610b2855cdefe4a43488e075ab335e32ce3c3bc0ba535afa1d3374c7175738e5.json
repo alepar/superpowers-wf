@@ -1,0 +1,14 @@
+{
+  "State": "super-design/Fix",
+  "Output": {
+    "fixed": true,
+    "applied": [
+      "[Should-fix] Route table (lines 323-329) vs 404 handling text (line 331)",
+      "[Should-fix] Key Abstractions — Event, line 485",
+      "[Should-fix] D10 — Message storage, lines 201-214; Edge cases table, line 391"
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 2110,
+  "Instance": "Design#1"
+}

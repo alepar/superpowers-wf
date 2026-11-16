@@ -1,0 +1,21 @@
+{
+  "State": "super-design/design-local-s1/LocalDecompose",
+  "Output": {
+    "epic": {
+      "id": "h3e-1bf.3.2"
+    },
+    "epicId": "h3e-1bf.3.2",
+    "items": [
+      {
+        "title": "Implement SimulationScreen struct and methods",
+        "description": "owns: SimulationScreen struct, NewSimulationScreen constructor\n\nconsumes: Screen interface\n\nblocked-by h3e-1bf.3.1: consumes Screen interface\n\nImplements SimulationScreen — an in-memory Screen implementation for tests. NewSimulationScreen(w, h int) constructor creates events channel (buffered, capacity 4). Init is a no-op (returns nil). Fini marks closed and closes events channel (idempotent). Write appends to internal bytes.Buffer. Bytes() returns accumulated data. Reset() clears the written bytes buffer. Inject(ev Event) sends event on events channel. Size() returns configured dimensions.\n\nAcceptance:\n- [ ] SimulationScreen struct defined with NewSimulationScreen(w, h int) constructor\n- [ ] SimulationScreen implements Screen interface (Init, Fini, Size, Write, Events)\n- [ ] SimulationScreen.Init() is a no-op (returns nil)\n- [ ] SimulationScreen.Fini() marks closed, closes events channel (idempotent)\n- [ ] SimulationScreen.Write(p []byte) appends to internal bytes.Buffer\n- [ ] SimulationScreen.Bytes() returns all bytes written since last Reset\n- [ ] SimulationScreen.Reset() clears the written bytes buffer\n- [ ] SimulationScreen.Inject(ev Event) sends event on events channel\n- [ ] SimulationScreen.Size() returns configured dimensions\n- [ ] Buffer.Present(screen) compiles where screen implements Screen and Screen implements io.Writer\n- [ ] Unit tests cover: Fini idempotency, Write after Fini, Inject panics after Fini, Bytes/Reset lifecycle, zero-value not usable\n- [ ] go test ./... passes all tests",
+        "blockedBy": [
+          "Screen interface, Event types, and RestoreFunc"
+        ]
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 441,
+  "Instance": "Design#1/Descend#5"
+}

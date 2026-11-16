@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The failure story is real (a bot CAN perform GET/POST with extracted CSRF token and submit spam) but it does not contradict any stated requirement of the spec. The spec explicitly acknowledges and defers anti-automation in F3 (line 433): 'Rate limiting on /contact. The current design has no per-IP or per-session rate limit. A simple token-bucket middleware could be added.' This follow-on item header states 'These are out of scope for this design but noted for future work.' Per the reproduce seat rules: 'A behavior the spec explicitly accepts as a tradeoff (with or without mitigation) is not a gap.' The spec's CSRF threat model (D3, lines 109-120) is also scoped narrowly: 'The simple threat model — a malicious third-party site submitting the form — is defeated.' Anti-bot automation is a different threat class, and the spec has already made a deliberate scope decision to defer it. External research: the bytestacklab.com claim about honeypot fields is accurate ('A honeypot field catches a large share of automated form submissions at essentially no cost to real users.' — https://bytestacklab.com/blog/common-web-application-security-gaps, section 4) but does not change the fact that the spec's scope explicitly excludes this concern."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 955,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000008]/RoastPanelSeats[reproduce]"
+}

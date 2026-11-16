@@ -1,0 +1,37 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "premortem",
+    "findings": [
+      {
+        "claim": "The design depends on content/events/ and data/ being resolvable relative to the working directory but provides no configurable path flags and does not document the required working directory, causing the binary to silently serve an empty events page (no events loaded, no error logged) and write contact messages to an unintended location when run from any directory other than the repo root.",
+        "location": "Package layout, lines 285 (\"content/events/ and data/messages.jsonl are runtime data directories that exist on disk alongside (or relative to the binary)\"); Architectural decisions D1 (line 94, only `-addr` shown); Edge cases table, line 387 (\"Empty content/events/ → no events\") and line 492 (\"a missing or empty directory returns an empty slice (not an error)\")",
+        "category": "premortem",
+        "external": false,
+        "evidence": "The spec shows only one flag: `-addr :8080` (line 54/235). Paths content/events/ and data/ are relative (line 285). The only documented invocation is `go run ./cmd/harbor -addr :8080` from the repo root (line 54). An implementer who builds and ships the binary — copying it to /usr/local/bin/harbor, running from a deploy script, a cron job, or any directory without a content/events/ subdirectory — will see an empty events page with zero logging (line 492: \"a missing or empty directory returns an empty slice, not an error\"). The contact form still redirects on \"success\" but `os.MkdirAll` (line 392) creates data/ wherever the CWD points, not alongside the binary. No flag, env var, or documentation addresses this, and the only failure signal is an empty events list that a non-technical bookshop operator will not recognize as a bug. The 'failed badly in a month' story: the site runs for weeks with no events shown; staff assumes nobody registered for events; the operator discovers the deployment tool ran the binary from /opt/deploy/ instead of /var/www/harbor/.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The content-hash cache-busting mechanism (D5) silently produces a stale URL when the developer edits static/site.css without running go generate ./..., so returning visitors see the old cached stylesheet despite a new binary being deployed.",
+        "location": "D5 — Static file cache busting, lines 136-149; Static file caching section, lines 402-406",
+        "category": "premortem",
+        "external": true,
+        "evidence": "D5 specifies `go generate` runs `sha256sum embed/static/site.css | cut -c1-16` and writes the result into `internal/template/version.go`. The generated constant is \"committed so a plain `go build` also works with the last committed hash\" (line 146). The failure mode: developer edits site.css, runs `go build ./...` (without the preceding `go generate ./...` step), and deploys the new binary. The binary contains the new CSS content but the URL hash still points to the old content hash. Browsers that cached `/static/site.css?v=\u003coldhash\u003e` with the `Cache-Control: public, max-age=31536000, immutable` header (line 404) serve the old stylesheet from local cache for up to a year. The fallback (`?v=dev`) only triggers when the constant is the zero value (line 148), not when it is a stale committed value. The `failed badly in a month' story: the bookshop launches a promotion with updated styling; deployment CI runs `go build` but skips `go generate`; returning visitors see the old layout; the promotion appears broken; staff redeploys multiple times with no visible change. The defect is invisible to the operator because `go build ./...` succeeds with zero warnings.",
+        "kind": "GAP",
+        "spike": "Question: does a 'go build' that skips go generate produce any warning or signal that version.go's hash is stale? Cheapest test: edit site.css, run only `go build ./...`, verify the binary embeds the new CSS but the hash constant is unchanged. Kill criteria: a reliable guardrail exists (linter, build-time assertion, or CI check that fails when the hash and file content mismatch) — but the spec defines none."
+      },
+      {
+        "claim": "The Markdown converter outputs template.HTML but the spec does not require it to strip raw HTML from input, creating a stored XSS vector: anyone who can write an event .md file (employee, contributor, or attacker with filesystem access) can inject arbitrary scripts that execute on every visitor's browser.",
+        "location": "D2 — Markdown rendering, lines 96-107; Key abstractions — Event, line 488; Key abstractions — Renderer, line 498 (\"conversion of a Markdown string to safe, escaped HTML (template.HTML)\")",
+        "category": "premortem",
+        "external": true,
+        "evidence": "The spec defines a converter handling only 4 constructs (headings, paragraphs, links, emphasis) via a \"minimal line-by-line converter\" (D2, line 105). Output type is `template.HTML` (Renderer abstraction, line 498; handler contract, line 317). Go's `html/template` does not escape `template.HTML` values — the type is a bypass for trusted HTML (CodeQL go-html-template-escaping-bypass-xss confirms this is a well-documented XSS vector: https://codeql.github.com/codeql-query-help/go/go-html-template-escaping-bypass-xss/). No spec text directs the converter to strip or escape raw HTML tags, only that it converts those 4 Markdown constructs. A naive line-by-line converter wraps non-matching input as `\u003cp\u003e...\u003c/p\u003e`, passing `\u003cscript\u003ealert(document.cookie)\u003c/script\u003e` through verbatim as `template.HTML`. The spec says \"safe, escaped HTML\" (line 498) but never defines the mechanism — the word 'escaped' only describes the interface contract, not the implementation. The `failed badly in a month' story: an employee writes an event .md file that includes an HTML snippet copied from an email; the snippet contains a script tag; every visitor to the event detail page executes the script, and the site is flagged by search engines as serving malware.",
+        "kind": "GAP",
+        "spike": "Question: does the intended converter implementation strip HTML tags or pass them through? Cheapest test: write a unit test with input '\u003cscript\u003ealert(1)\u003c/script\u003e' and assert the output does not contain '\u003cscript\u003e' — if the test passes (HTML removed), the converter is safe; if it fails (HTML passes through via template.HTML), the stored XSS vector is confirmed. Kill criteria: the spec adds a requirement that the Markdown converter must strip or escape raw HTML before converting to template.HTML, or documents that only trusted authors can write event files."
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 2178,
+  "Instance": "Design#1/DesignRoast#3/RoastCoreScouts[premortem]"
+}

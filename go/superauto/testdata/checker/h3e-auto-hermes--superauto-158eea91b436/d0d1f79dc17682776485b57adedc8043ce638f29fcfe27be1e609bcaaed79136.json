@@ -1,0 +1,19 @@
+{
+  "State": "super-design/design-local-s1/LocalDecompose",
+  "Output": {
+    "epic": {
+      "id": "h3e-1bf.3.1"
+    },
+    "epicId": "h3e-1bf.3.1",
+    "items": [
+      {
+        "title": "Define Screen interface, Event types, and RestoreFunc",
+        "description": "owns: Screen interface, Event interface, ResizeEvent, KeyEvent, KeyCode enum, RestoreFunc type\n\nconsumes: nothing\n\nDefines the core types of the Screen seam contract: Screen interface wraps tcell.Screen behind a narrow contract: Init(), Fini(), Size() (w, h int), Write(p []byte) (n int, err error), Events() \u003c-chan Event. Event interface with isEvent() marker, ResizeEvent{Width, Height}, KeyEvent{Rune, KeyCode}. KeyCode enum: KeyRune, KeyCtrlC, KeyEnter, KeyEsc. RestoreFunc type defined as func(). Comment on Screen type states ownership.\n\nAcceptance:\n- [ ] Screen interface defined with Init(), Fini(), Size() (width, height int), Write(p []byte) (n int, err error), Events() \u003c-chan Event\n- [ ] Event interface with isEvent() marker method\n- [ ] ResizeEvent{Width, Height} struct implementing Event\n- [ ] KeyEvent{Rune rune, Code KeyCode} struct implementing Event\n- [ ] KeyCode type defined as int with constants: KeyRune, KeyCtrlC, KeyEnter, KeyEsc\n- [ ] RestoreFunc type defined as func()\n- [ ] Comment on Screen type states: what it owns, what it doesn't, where new behaviour goes",
+        "blockedBy": []
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 374,
+  "Instance": "Design#1/Descend#4"
+}

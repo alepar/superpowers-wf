@@ -1,0 +1,55 @@
+{
+  "State": "super-design/super-roast/RoastDedupe",
+  "Output": {
+    "groups": [
+      {
+        "ids": [
+          3,
+          5
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 1,
+        "mergedClaim": "Markdown rendered as template.HTML without sanitization permits stored XSS by any author who can write event .md files, because template.HTML bypasses Go's contextual auto-escaping and the spec defines no HTML stripping or URL scheme filtering."
+      },
+      {
+        "ids": [
+          0
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 2
+      },
+      {
+        "ids": [
+          1
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 3
+      },
+      {
+        "ids": [
+          2
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 4
+      },
+      {
+        "ids": [
+          6
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 5
+      },
+      {
+        "ids": [
+          4
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 6
+      }
+    ],
+    "notes": "Groups 3+5 merged as same root claim (stored XSS via unsanitized template.HTML output). Groups 2, 4, 6 all touch D5 cache-busting but have distinct root claims (stale-hash deployment pitfall, YAGNI over-engineering, and broken go generate path resolution) so kept separate. Three Blocking groups: XSS, middleware logging loss, silent working-directory data loss."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 2219,
+  "Instance": "Design#1/DesignRoast#3"
+}

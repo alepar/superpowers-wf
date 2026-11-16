@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
@@ -12,7 +13,12 @@ import (
 type checkerCorpusSource struct {
 	Name, Journal, Entry, SHA256 string
 	Count                        int
-	Excluded                     []struct {
+	AfterSeq                     int64
+	Provenance                   []struct {
+		File, Actor, Unit, Evidence string
+		Seq                         int64
+	}
+	Excluded []struct {
 		File, State, Run, Reason string
 		Seq                      int64
 	}
@@ -49,8 +55,26 @@ func checkerCorpora(t *testing.T) map[string][]wf.CorpusEntry {
 			}
 		}
 		for _, entry := range entries {
-			if entry.Run == "" || entry.Seq <= 0 {
+			if entry.Run == "" || entry.Seq <= source.AfterSeq {
 				t.Fatalf("corpus %s lost provenance: %+v", source.Name, entry)
+			}
+		}
+		seen := map[string]bool{}
+		for _, actor := range source.Provenance {
+			if actor.Actor != "coordinator-self" || actor.Unit == "" || actor.Evidence == "" || filepath.Base(actor.File) != actor.File || !strings.HasSuffix(actor.File, ".json") || seen[actor.File] {
+				t.Fatalf("invalid or duplicate corpus provenance in %s: %+v", source.Name, actor)
+			}
+			seen[actor.File] = true
+			raw, err := os.ReadFile(filepath.Join(root, source.Name, actor.File))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var entry wf.CorpusEntry
+			if err := json.Unmarshal(raw, &entry); err != nil {
+				t.Fatal(err)
+			}
+			if entry.Seq != actor.Seq || entry.Seq <= source.AfterSeq {
+				t.Fatalf("provenance does not identify a retained result in %s: %+v", source.Name, actor)
 			}
 		}
 		byEntry[source.Entry] = append(byEntry[source.Entry], entries...)

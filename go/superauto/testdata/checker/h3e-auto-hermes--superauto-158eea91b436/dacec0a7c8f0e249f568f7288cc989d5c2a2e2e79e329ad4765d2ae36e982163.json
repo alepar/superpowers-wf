@@ -1,0 +1,19 @@
+{
+  "State": "super-design/design-local-s1/LocalDecompose",
+  "Output": {
+    "epic": {
+      "id": "h3e-1bf.13"
+    },
+    "epicId": "h3e-1bf.13",
+    "items": [
+      {
+        "title": "Implement configuration smoke tests",
+        "description": "",
+        "blockedBy": []
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1236,
+  "Instance": "Design#1/Descend#17"
+}

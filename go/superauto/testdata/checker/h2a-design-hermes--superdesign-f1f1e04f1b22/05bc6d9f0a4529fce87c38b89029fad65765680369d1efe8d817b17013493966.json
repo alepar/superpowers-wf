@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "External premise confirmed: MDN documents that `form-action` has no `default-src` fallback — \"default-src fallback: No. Not setting this allows anything\" (https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/form-action). Internal premises confirmed: (1) The spec specifies CSP only as `default-src 'self'` (B7, line 42) with zero mentions of `form-action` anywhere in the design doc (search confirmed). (2) The Markdown renderer returns `template.HTML` (D2, line 315: `markdown.Render(input string) template.HTML`). The gap is real — any page served with this CSP allows forms to POST to arbitrary external origins. Materiality is low: the site has no user-generated rendered content (events are from disk), one self-posting contact form, and no auth/database. Fix: add `form-action 'self'` to the CSP header."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 951,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000007]/RoastPanelSeats[ground]"
+}

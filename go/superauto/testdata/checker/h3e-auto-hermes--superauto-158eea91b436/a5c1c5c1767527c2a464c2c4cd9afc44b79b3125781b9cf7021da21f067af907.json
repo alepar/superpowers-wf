@@ -1,0 +1,9 @@
+{
+  "State": "super-design/design-local-s1/LocalKeyAbs",
+  "Output": {
+    "keyAbstractions": "## Key abstractions\n\nNo new abstractions; extends Buffer."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 223,
+  "Instance": "Design#1/Descend#2"
+}

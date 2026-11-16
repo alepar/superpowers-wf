@@ -1,0 +1,25 @@
+{
+  "State": "super-design/PromoReview",
+  "Output": {
+    "status": "complete",
+    "split": false,
+    "promoted": [
+      "h3e-1bf.1",
+      "h3e-1bf.2",
+      "h3e-1bf.3",
+      "h3e-1bf.4",
+      "h3e-1bf.6",
+      "h3e-1bf.5",
+      "h3e-1bf.8",
+      "h3e-1bf.9",
+      "h3e-1bf.10",
+      "h3e-1bf.11",
+      "h3e-1bf.12",
+      "h3e-1bf.7",
+      "h3e-1bf.13"
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 84,
+  "Instance": "Design#1"
+}

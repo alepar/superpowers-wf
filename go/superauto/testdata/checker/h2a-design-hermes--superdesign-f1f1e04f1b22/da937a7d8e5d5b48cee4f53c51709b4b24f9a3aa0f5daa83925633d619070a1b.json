@@ -1,0 +1,76 @@
+{
+  "State": "super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
+  "Output": {
+    "lane": "security",
+    "findings": [
+      {
+        "claim": "The CSRF double-submit cookie is set without a SameSite attribute, making the protection bypassable in browsers that do not default to SameSite=Lax — an attacker can trigger a cross-site POST that carries the cookie, defeating the entire CSRF mechanism.",
+        "location": "D3 — CSRF protection \u0026 CSRF flow section: \"Sets csrf_token=\u003ctoken\u003e as a session cookie (no expiry)\"",
+        "category": "domain:security",
+        "external": true,
+        "evidence": "The spec states the cookie is set with \"no expiry\" but names no other attributes — SameSite, Secure, HttpOnly, Path, or __Host- prefix are all absent. The OWASP CSRF Prevention Cheat Sheet explicitly marks the naive double-submit cookie pattern as 'DISCOURAGED' and states: \"The Naive Double-Submit Cookie pattern is bypassable by an attacker who can write cookies on the target domain (e.g., via a vulnerable sibling subdomain, DNS takeover, or plaintext-HTTP cookie injection on a non-__Host- cookie).\" Without SameSite=Strict or SameSite=Lax, the browser will attach the cookie to cross-site requests in any browser that doesn't enforce SameSite=Lax-by-default — and even with Lax-by-default, top-level cross-site GET-then-POST chains can still succeed. Source: https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The CSRF cookie lacks the __Host- prefix and an explicit Path attribute, allowing a compromised or attacker-controlled subdomain to overwrite the cookie — the double-submit comparison then matches the attacker's own token against their injected hidden field value, bypassing CSRF protection entirely.",
+        "location": "D3 — CSRF protection \u0026 CSRF flow section; cookie attributes left unspecified",
+        "category": "domain:security",
+        "external": true,
+        "evidence": "The spec names no cookie attributes beyond 'no expiry.' Without __Host- prefix (which requires Secure, Path=/, and no Domain attribute), a sibling subdomain (e.g., staging.harbornotes.example) with an XSS or cookie-injection flaw can set csrf_token on the parent domain. The OWASP CSRF Cheat Sheet warns: 'bypassable by an attacker who can write cookies on the target domain (e.g., via a vulnerable sibling subdomain).' Source: https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The Content-Security-Policy header omits the frame-ancestors directive and no X-Frame-Options header is set, leaving the site vulnerable to clickjacking — an attacker can embed any page (including the contact form) in an invisible iframe and trick users into submitting it.",
+        "location": "B7 — security headers: \"Content-Security-Policy: default-src 'self', X-Content-Type-Options: nosniff, Referrer-Policy: same-origin\"",
+        "category": "domain:security",
+        "external": true,
+        "evidence": "The only three security headers listed in B7 and the Data Flow section are CSP default-src 'self', X-Content-Type-Options, and Referrer-Policy. MDN explicitly states: 'The frame-ancestors directive … does not fall back to the default-src setting. A policy that declares default-src 'none' still allows the resource to be embedded by anyone.' Similarly, CentralCSP.com notes: 'frame-ancestors … never fall back to default-src, so an unset one … stays unset.' OWASP's Clickjacking Defense Cheat Sheet recommends frame-ancestors 'none' or X-Frame-Options: DENY by default. Sources: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-ancestors, https://centralcsp.com/en/docs/web-security/policies/content-security-policy/directives/default-src",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The markdown converter returns template.HTML, which disables html/template's auto-escaping — if the custom converter fails to strip or escape raw HTML tags embedded in event Markdown bodies, an attacker who can write or modify content/events/*.md files can inject arbitrary JavaScript executed in visitors' browsers.",
+        "location": "Component contracts → Handler → Markdown: \"markdown.Render(input string) template.HTML\"; D2 — Markdown rendering opts for a minimal line-by-line converter with no mention of HTML sanitization",
+        "category": "domain:security",
+        "external": false,
+        "evidence": "The spec defines the Renderer contract as returning template.HTML — a Go type that tells html/template to emit the value verbatim without contextual escaping (Go docs: 'Use of this type presents a security risk: the encapsulated content should come from a trusted source, as it will be included verbatim in the template output'). D2 specifies the converter only handles 'headings, paragraphs, links, emphasis' — no requirement to strip raw HTML, script tags, event handlers, or javascript: URLs that may be present in the Markdown source. The spec's edge case table skips 'event .md containing raw HTML/script tags' entirely. Go's CodeQL documentation confirms: 'template.HTML() bypasses auto-escaping … If the string contains user-supplied input, an attacker can inject arbitrary JavaScript.' Source (external confirmation of the type's behavior): https://pkg.go.dev/html/template#HTML, https://codeql.github.com/codeql-query-help/go/go-html-template-escaping-bypass-xss/",
+        "kind": "UNVERIFIED-ASSUMPTION",
+        "spike": "Question: Does the line-by-line converter pass through raw HTML tags (e.g., \u003cscript\u003e, \u003cimg onerror=\u003e, \u003ca href=javascript:\u003e) unchanged? Cheapest test: Feed the converter '## Title\n\u003cscript\u003ealert(1)\u003c/script\u003e\nA paragraph with \u003cb\u003ebold\u003c/b\u003e.' and inspect whether the script tag appears verbatim in the output. Kill criteria: If any HTML tag from the input survives in the output unescaped, the converter is an XSS vector."
+      },
+      {
+        "claim": "POST /contact has no rate limiting, enabling an attacker to submit unlimited messages — filling the server's disk (data/messages.jsonl grows without bound), turning the form into a spam relay, or exhausting the server's file descriptors via rapid-fire requests.",
+        "location": "F3 — Follow-on items: \"Rate limiting on /contact. The current design has no per-IP or per-session rate limit.\"; Edge cases table mentions concurrent writes but not abuse volume",
+        "category": "domain:security",
+        "external": false,
+        "evidence": "F3 explicitly acknowledges the gap: 'Rate limiting on /contact. The current design has no per-IP or per-session rate limit. A simple token-bucket middleware could be added.' The edge case table covers 'concurrent writes to messages.jsonl' but only from a correctness (atomicity) perspective, not from an abuse-prevention perspective. No mechanism — honeypot field, minimum time between submissions, IP-based throttling, or CAPTCHA — is present anywhere in the spec. Research from bytestacklab.com confirms 'no rate limiting where it matters' as one of the top 8 web app security gaps found in audits: 'submit your login form twenty times … if the twentieth attempt behaves exactly like the first, there is no limit.' Source: https://bytestacklab.com/blog/common-web-application-security-gaps",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The access log writes request paths to stderr via log/slog without control-character escaping — an attacker sending a request with a percent-encoded newline in the URL path (e.g., GET /%0A[CRITICAL]%20FAKE-ALERT) can inject forged log entries, corrupting the audit trail.",
+        "location": "B8 — access logging: \"one access-log line per request on stderr: method, path, status, duration\"; D7 — Access logging uses \"log/slog in a wrapping middleware\"",
+        "category": "domain:security",
+        "external": true,
+        "evidence": "Go's net/http decodes percent-encoded characters in r.URL.Path before the handler sees it, so %0A becomes a literal newline. If the log/slog text handler (the default) is used, it does NOT escape newlines within string values — the newline is emitted literally, splitting one log line into two. CWE-117 (Improper Output Neutralization for Logs) explicitly describes this: 'An attacker can inject newline (%0A) characters in the username parameter, causing log injection.' A real-world example from Supabase's Realtime security advisory (GHSA-pfwq-rf2r-mjgc) shows the same pattern where a newline in a request-id header forged a fake [critical] log entry. The spec mandates slog on stderr but doesn't specify JSON vs text output format or require control-character sanitization. Sources: https://cwe.mitre.org/data/definitions/117.html, https://github.com/supabase/realtime/security/advisories/GHSA-pfwq-rf2r-mjgc",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Go's http.FileServer with embed.FS generates directory listings by default — a request to GET /static/ reveals the names of all embedded static files, an unnecessary information disclosure with no compensating security benefit.",
+        "location": "Route table: \"GET /static/ → http.FileServer (embedded)\"; D4 — Template loading; Static file caching section",
+        "category": "domain:security",
+        "external": false,
+        "evidence": "Go's http.FileServer automatically generates navigable HTML directory listings for paths ending in '/' when no index.html is present. The spec uses http.FileServer on an embed.FS for /static/ (D4, Route table) and does not mention disabling directory listings. The static directory contains only site.css per the package layout, but the behavior is still information disclosure and inconsistent with the principle of least privilege — there is no reason for users to browse the static file tree. Alex Edwards documents this behavior and several mitigation approaches: 'A nice feature of Go's http.FileServer is that it automatically generates navigable directory listings.' Source: https://www.alexedwards.net/blog/disable-http-fileserver-directory-listings",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The contact form has no anti-automation defenses — no honeypot field, no CAPTCHA, and no minimum time threshold between GET and POST — making it trivially exploitable by bots to submit spam through the form, abusing server resources and potentially damaging the domain's email reputation if messages are forwarded.",
+        "location": "B4 — contact form specification; Edge cases table",
+        "category": "domain:security",
+        "external": false,
+        "evidence": "The contact form specification (B4) defines only basic validation (required fields, @ in email, message length 10-2000) with no anti-bot measures. The edge case table covers validation error paths and CSRF token rejection but does not address automated abuse. The CSRF double-submit cookie is ineffective against a bot that performs a genuine GET/POST sequence (requesting the form, extracting the cookie+token, and submitting). Research from bytestacklab.com recommends: 'A honeypot field catches a large share of automated form submissions at essentially no cost to real users.' Source: https://bytestacklab.com/blog/common-web-application-security-gaps",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 404,
+  "Instance": "Design#1/DesignRoast#1/RoastExtraScouts[domain:security]"
+}

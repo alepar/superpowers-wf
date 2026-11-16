@@ -1,0 +1,12 @@
+{
+  "State": "super-design/RootBrainstorm",
+  "Output": {
+    "spec": {
+      "path": "/var/home/alepar/AleCode/super-workflow-e2e/runs/h2a-design-hermes/.worktrees/super-auto/idea-harbor-notes-a-small-website/docs/superpowers/specs/idea-harbor-notes-a-small-website/idea-harbor-notes-a-small-website-design.md",
+      "goal": "Build \"Harbor Notes,\" a small website for a fictional harbor-side bookshop, served by a single Go binary using only the standard library, with four public pages (home, events, visit, contact), shared layout and styles, and cross-cutting security, logging, and error-recovery concerns."
+    }
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 34,
+  "Instance": "Design#1"
+}

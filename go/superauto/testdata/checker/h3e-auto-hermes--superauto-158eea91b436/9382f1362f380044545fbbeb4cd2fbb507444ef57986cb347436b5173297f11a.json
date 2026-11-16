@@ -1,0 +1,71 @@
+{
+  "State": "super-design/CoverageCanon",
+  "Output": {
+    "requirements": [
+      {
+        "id": "R1",
+        "text": "lanternfall plays a five-minute space-opera short in the terminal and exits on its own when the film ends."
+      },
+      {
+        "id": "R2",
+        "text": "Runtime is 5:00 ±5 s, measured from first frame to exit."
+      },
+      {
+        "id": "R3",
+        "text": "The film works on any terminal size from 80x24 upward."
+      },
+      {
+        "id": "R4",
+        "text": "The opening crawl shows a title card LANTERNFALL and story text that scrolls upward with perspective."
+      },
+      {
+        "id": "R5",
+        "text": "A moving 3D starfield with the Kettle freighter flyby and two Hollow Fleet hunters plays after the crawl."
+      },
+      {
+        "id": "R6",
+        "text": "Drifting nebula clouds with the Kettle weaving through, a near miss and dialogue captions play next."
+      },
+      {
+        "id": "R7",
+        "text": "The lighthouse world Pell with dark beam, Kettle docking, beam relighting and sweeping, hunters turning away."
+      },
+      {
+        "id": "R8",
+        "text": "A closing card, credits roll, fade to black, then clean exit."
+      },
+      {
+        "id": "R9",
+        "text": "Timed playback: what is on screen is a function of elapsed monotonic time; slow terminals drop frames instead of stretching the film."
+      },
+      {
+        "id": "R10",
+        "text": "Resizing the terminal mid-film re-lays out the current scene without crashing or garbling."
+      },
+      {
+        "id": "R11",
+        "text": "Ctrl-C or q exits cleanly at any time and restores the terminal (cursor, alternate screen, modes)."
+      },
+      {
+        "id": "R12",
+        "text": "Works without color (NO_COLOR or dumb terminal) by degrading to monochrome."
+      },
+      {
+        "id": "R13",
+        "text": "lanternfall --seek \u003cmm:ss\u003e starts from that point."
+      },
+      {
+        "id": "R14",
+        "text": "lanternfall --duration prints the runtime and exits."
+      },
+      {
+        "id": "R15",
+        "text": "go test ./... covers timeline, scene selection by time, crawl perspective math, and rendering of a frame at a fixed time into an in-memory screen."
+      }
+    ],
+    "notes": "Round 1 canonical requirement list derived from docs/idea.md requirement baseline."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 1285,
+  "Instance": "Design#1"
+}

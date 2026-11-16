@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "RoastSeatJudge#1",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding claims CWD-dependent path resolution silently breaks events and contact storage when run from a non-repo-root directory. The demonstration breaks before any stated requirement is contradicted, for two independent reasons:\n\n1. The empty/missing events behavior is the spec's DESIGNED edge case, not a gap. Line 387 explicitly specifies: 'Empty content/events/ → Home page shows no events; /events page shows \"No upcoming events\"'. Line 492 confirms: 'a missing or empty directory returns an empty slice (not an error)'. The spec accepts this as correct behavior. Per the instruction: 'A behavior the spec explicitly accepts as a tradeoff (with or without mitigation) is not a gap.'\n\n2. The failure scenario in the evidence ('copy binary to /usr/local/bin, run from deploy script, cron job') is a deployment scenario. Line 50 of the human request states: 'Non-goals: No database, no authentication, no admin UI, no deployment config, no JS.' Lines 427-431 confirm: 'No deployment configuration (Dockerfile, CI, cloud config)'. The spec never promises to work from arbitrary working directories. The only documented invocation (line 54: 'go run ./cmd/harbor -addr :8080') works correctly from the repo root.\n\nNo stated requirement (B1–B12) promises correct operation from an arbitrary working directory or outside the documented development workflow. The finding's 'failed badly in a month' story requires deployment usage that the spec explicitly excludes from scope. The path-resolution mechanism (relative paths resolved from CWD) is standard Go behavior, not a spec omission — it is the same mechanism every Go program uses, and the spec correctly documents the directories' expected placement alongside the binary (line 285) consistent with the development workflow it supports."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 2344,
+  "Instance": "Design#1/DesignRoast#3/RoastJudges[f000000003]/RoastPanelSeats[reproduce]"
+}

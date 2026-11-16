@@ -1,0 +1,13 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Nit",
+    "evidence": "Premise 1 — Line 30 quote is accurate: 'redirect to /contact?sent=1, which shows a thank-you notice.' Premise 2 — Line 371 ContactData.Sent is accurate: 'Sent bool // true → thank-you message.' Premise 3 — 'the spec nowhere says': searched spec for 'sent', 'thank-you', 'one-time', 'session', 'flag', 'query param'. No mechanism is described to validate the sent flag against an actual submission. The CSRF flow (lines 402-405) explicitly states 'Token is NOT rotated on success (the form isn't re-shown; user is redirected)', acknowledging the redirect happens but not addressing direct access. Materiality: real gap, but pure cosmetic impact — seeing a thank-you page without submitting writes no data and violates no spec requirement. Consistent with the design's explicit tradeoffs: no auth, no sessions, stateless CSRF. The design already accepts that a no-auth, no-session site cannot enforce post-only visibility of a GET page. Severity Nit because all premises hold and the finding is genuine, but the impact is negligible.",
+    "preExisting": true
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1469,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000031]/RoastPanelSeats[ground]"
+}

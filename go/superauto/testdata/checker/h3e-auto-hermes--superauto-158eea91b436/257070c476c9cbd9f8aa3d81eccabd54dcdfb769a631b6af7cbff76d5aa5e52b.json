@@ -1,0 +1,9 @@
+{
+  "State": "super-design/design-local-s1/LocalKeyAbs",
+  "Output": {
+    "keyAbstractions": "## Key abstractions\n\nNo new abstractions; extends tcellScreen (concrete Screen implementation wrapping tcell.Screen, already defined in the root Key abstractions)."
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 694,
+  "Instance": "Design#1/Descend#9"
+}

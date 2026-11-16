@@ -1,0 +1,41 @@
+{
+  "State": "super-design/design-local-s1/LocalDecompose",
+  "Output": {
+    "epic": {
+      "id": "h3e-1bf.3"
+    },
+    "epicId": "h3e-1bf.3",
+    "items": [
+      {
+        "title": "Screen interface, Event types, and RestoreFunc",
+        "description": "owns: Screen interface, Event interface, ResizeEvent, KeyEvent, KeyCode enum, RestoreFunc type\n\nconsumes: nothing\n\nDefines the core types of the Screen seam contract. Screen interface wraps tcell.Screen behind a narrow contract: Init(), Fini(), Size() (w, h int), Write(p []byte) (n int, err error), Events() \u003c-chan Event. Event interface with isEvent() marker, ResizeEvent{Width, Height}, KeyEvent{Rune, KeyCode}. KeyCode enum: KeyRune, KeyCtrlC, KeyEnter, KeyEsc. RestoreFunc type defined as func(). Comment on Screen type states ownership.\n\nAcceptance:\n- [ ] Screen interface defined with Init(), Fini(), Size() (width, height int), Write(p []byte) (n int, err error), Events() \u003c-chan Event\n- [ ] Event interface with isEvent() marker method\n- [ ] ResizeEvent{Width, Height} struct implementing Event\n- [ ] KeyEvent{Rune rune, Code KeyCode} struct implementing Event\n- [ ] KeyCode type defined as int with constants: KeyRune, KeyCtrlC, KeyEnter, KeyEsc\n- [ ] RestoreFunc type defined as func()\n- [ ] Comment on Screen type states: what it owns, what it doesn't, where new behaviour goes",
+        "blockedBy": [],
+        "owns": [
+          "Screen interface",
+          "Event interface",
+          "ResizeEvent",
+          "KeyEvent",
+          "KeyCode enum",
+          "RestoreFunc type"
+        ]
+      },
+      {
+        "title": "SimulationScreen test implementation",
+        "description": "owns: SimulationScreen, NewSimulationScreen constructor\n\nconsumes: Screen interface\n\nblocked-by h3e-1bf.3.1: consumes Screen interface\n\nImplements Screen in memory for tests. NewSimulationScreen(w, h int) constructor. Init is a no-op (returns nil). Fini marks closed and closes events channel. Write appends to internal buffer; Bytes() returns accumulated data. Inject(ev Event) sends event on events channel. Size() returns configured dimensions.\n\nAcceptance:\n- [ ] SimulationScreen struct defined with NewSimulationScreen(w, h int) constructor\n- [ ] SimulationScreen implements Screen interface (Init, Fini, Size, Write, Events)\n- [ ] SimulationScreen.Init() is a no-op (returns nil)\n- [ ] SimulationScreen.Fini() marks closed, closes events channel\n- [ ] SimulationScreen.Write(p []byte) appends to internal bytes.Buffer\n- [ ] SimulationScreen.Bytes() returns all bytes written since last Reset\n- [ ] SimulationScreen.Reset() clears the written bytes buffer\n- [ ] SimulationScreen.Inject(ev Event) sends event on events channel\n- [ ] SimulationScreen.Size() returns configured dimensions\n- [ ] Buffer.Present(screen) compiles where screen implements Screen and Screen implements io.Writer",
+        "blockedBy": [
+          "Screen interface, Event types, and RestoreFunc"
+        ],
+        "owns": [
+          "SimulationScreen",
+          "NewSimulationScreen"
+        ],
+        "consumes": [
+          "Screen interface"
+        ]
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 305,
+  "Instance": "Design#1/Descend#3"
+}

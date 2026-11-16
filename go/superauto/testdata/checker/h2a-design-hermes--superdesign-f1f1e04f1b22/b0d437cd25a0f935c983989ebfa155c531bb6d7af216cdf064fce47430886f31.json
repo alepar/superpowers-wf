@@ -1,0 +1,26 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "findings": [
+      {
+        "claim": "The CSRF cookie fix added the `Secure` attribute, but the spec explicitly defers HTTPS (F2: \"The server listens on plain HTTP\") — browsers will not set a `Secure` cookie over unencrypted HTTP, making CSRF protection non-functional for the contact form.",
+        "location": "CSRF flow section, line 407: \"Sets `csrf_token=\u003ctoken\u003e` as a session cookie with `Secure`, `SameSite=Strict`, and `Path=/` attributes\"",
+        "category": "regression",
+        "external": true,
+        "evidence": "MDN Set-Cookie: \"A cookie with the `Secure` attribute is only sent to the server with an encrypted request over the HTTPS protocol. It's never sent with unsecured HTTP (except on localhost).\" And: \"Insecure sites (`http:`) cannot set cookies with the `Secure` attribute.\" The spec's own F2 (line 435) states \"The server listens on plain HTTP.\" The prior report's finding called for adding `Secure`, `SameSite`, and `__Host-` prefix; the fix added `Secure` unconditionally without accounting for the plain-HTTP scope — the cookie will not be set by any browser, so every POST /contact will fail CSRF validation with missing cookie.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The route table fix changed `GET /` to `GET /{$}` for the home handler, but did not add the catch-all handler that the spec's 404-handling text still claims exists — with no pattern matching unmatched GET paths, the Go 1.22 mux returns its own plain-text 404, not the site's styled 404 page.",
+        "location": "Route table (lines 323-329) vs 404 handling text (line 331): \"Unknown paths (not matching any route) are caught by the mux and served the site's 404 page via a default handler registered at the end\"",
+        "category": "regression",
+        "external": false,
+        "evidence": "The route table lists seven entries: `GET /{$}`, `GET /events`, `GET /events/{slug}`, `GET /visit`, `GET /contact`, `POST /contact`, `GET /static/`. None matches an arbitrary unknown path like `GET /foobar`. Go 1.22 mux spec: \"If there is no registered handler that applies to the request, Handler returns a 'page not found' handler\" — this is the mux's built-in plain-text 404, not the site's error-404.gohtml template. The text at line 331 claims the site's 404 page is served, but no route-entry or handler registration documented anywhere in the spec enables this. Before the fix, `GET /` at least reached the home handler (albeit incorrectly); after the fix, unknown GET paths fall through to nothing documented.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1663,
+  "Instance": "Design#1/DesignRoast#2/RoastCoreScouts[regression]"
+}

@@ -1,0 +1,26 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "findings": [
+      {
+        "claim": "The slug construction algorithm replaces all non-alphanumeric characters with hyphens but never strips the `.md` file extension, so `Summer-Sale.md` becomes `summer-sale-md` instead of `summer-sale` — event detail URLs would contain an artifact `-md` suffix under a literal reading of the algorithm.",
+        "location": "Key Abstractions — Event (line 485): 'constructing a slug from the filename (lowercase, replace spaces and non-alphanumeric characters with hyphens, collapse consecutive hyphens, strip leading/trailing hyphens)'",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Line 485 defines the slug algorithm with four explicit steps but never mentions stripping the `.md` extension before applying them. A `.` is non-alphanumeric, so `Summer-Sale.md` → lowercase → `summer-sale.md` → replace non-alphanumeric → `summer-sale-md` → `summer-sale-md`. The route table (line 325) maps `/events/{slug}` to the event detail handler, but no user or event author expects the URL `/events/summer-sale-md`. Requirement B2 says events are loadable by slug; a literal implementation following the stated algorithm would produce URLs that don't match the intuitive filename-to-slug mapping, requiring rework once discovered. The spec mentions `.md` files throughout (lines 22, 309, 490) but the slug algorithm omits the obvious step of stripping the known extension.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Error template data contracts for error-404.gohtml and error-500.gohtml are never defined — the spec defines explicit data structs for all five page templates (BaseData, HomeData, EventsData, EventDetailData, ContactData) but provides no data contract for the two error templates, leaving the implementer to guess what fields (Title, Section, any error-specific message) to pass to the shared base layout.",
+        "location": "D11 — Error page strategy (lines 217-227); Template data contracts (lines 333-378)",
+        "category": "completeness",
+        "external": false,
+        "evidence": "D11 (line 220) says error-404.gohtml and error-500.gohtml 'both use {{template \"base\" .}}' and line 227 says a 'helper renderError(w, r, code) selects the template and sets the HTTP status.' But the Template data contracts section (lines 333-378) defines: BaseData (Title, Section, AssetVer), HomeData, EventsData, EventDetailData, ContactData — and stops. No ErrorData or equivalent struct is defined. The base layout requires Title and Section fields (line 337-341). The edge case table (line 384) says '404 page with site layout, HTTP 404' and the recovery middleware (line 506) is said to consume Templates for the 500 page, but neither specifies what struct the renderError helper or the recovery middleware passes to the template. The human requirement (line 35) mandates the base layout be 'used by every page, including the 404 and 500 pages' (B5), which requires data — but the data contract is missing. An implementer must invent Title values ('Page not found' vs. 'Not Found') and Section values ('error' vs. '') without spec authority.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1675,
+  "Instance": "Design#1/DesignRoast#2/RoastCoreScouts[completeness]"
+}

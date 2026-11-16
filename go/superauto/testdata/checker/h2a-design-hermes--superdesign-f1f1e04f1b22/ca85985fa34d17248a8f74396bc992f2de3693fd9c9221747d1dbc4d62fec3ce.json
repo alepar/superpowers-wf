@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding correctly identifies that the spec does not address graceful shutdown — the only occurrence of 'graceful' in the 516-line spec refers to Markdown error handling (line 496), not process shutdown. However, the finding is NOT material against the spec's stated scope. The non-goals (B11) explicitly exclude 'no deployment config.' SIGTERM/SIGINT handling, process lifecycle management, and graceful shutdown are deployment/runtime configuration concerns — exactly what the spec bounds away. The done criterion is `go run ./cmd/harbor -addr :8080` (a development command, not a production service). The spec already addresses data integrity within its scope through D10 (O_APPEND atomic writes for concurrency), showing the design considered the write-safety question at the level appropriate to its scope. Demanding production-grade signal handling exceeds what the spec commits to providing."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1410,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000029]/RoastPanelSeats[ground]"
+}

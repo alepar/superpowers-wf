@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding's factual premises are correct — the spec defines only the write path for messages.jsonl (B4, D10) and no read path exists. However, the finding is not material against the spec's stated requirements and scope. B11 explicitly lists 'no admin UI' as a non-goal, and the Non-goals section confirms 'No admin UI or CMS' (line 423). A read/retrieval mechanism for stored messages is an admin function, which the spec intentionally excludes. The human requirement (B4) is to 'append one JSON line to data/messages.jsonl' on form success — that requirement is fully met by the design. The spec never promised message retrieval, and the absence of a read path is a deliberate scoping decision, not an overlooked gap."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1362,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000026]/RoastPanelSeats[ground]"
+}

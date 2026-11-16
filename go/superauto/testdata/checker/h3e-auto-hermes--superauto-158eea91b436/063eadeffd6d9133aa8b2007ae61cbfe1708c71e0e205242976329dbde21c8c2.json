@@ -1,0 +1,35 @@
+{
+  "State": "super-design/design-local-s1/LocalDecompose",
+  "Output": {
+    "epic": {
+      "id": "h3e-1bf.6"
+    },
+    "epicId": "h3e-1bf.6",
+    "items": [
+      {
+        "title": "Screen: tcell terminal adapter",
+        "parent": "h3e-1bf",
+        "description": "owns: tcellScreen struct, newTcellScreen constructor, tcell.Screen instance lifecycle (Init), restore sequence, Write/os.Stdout output, Size delegation, events channel, event pump goroutine\n\nconsumes: Screen interface\n\nblocked-by h3e-1bf.3.1: consumes Screen interface\n\nImplements the tcellScreen struct wrapping tcell.Screen. newTcellScreen() constructor. Init() creates tcell.Screen, switches to alternate screen, enables raw mode, hides cursor, starts event pump. Fini() is idempotent: signals event pump stop, calls restore() (ESC[?2026l → ESC[0m → ESC[?25h → ESC[?1049l]), calls screen.Fini(). Write(p []byte) writes to os.Stdout. Size() delegates to tcell. Events() returns events channel. Event pump translates tcell.EventResize → ResizeEvent, tcell.EventKey → KeyEvent, uses non-blocking send, exits on done signal.\n\nAcceptance:\n- [ ] tcellScreen struct defined with newTcellScreen() constructor\n- [ ] tcellScreen implements Screen interface (Init, Fini, Size, Write, Events)\n- [ ] Init() creates tcell.Screen via tcell.NewScreen(), calls screen.Init()\n- [ ] Init() emits ESC[?25l (hide cursor) after tcell init\n- [ ] Init() starts event pump goroutine\n- [ ] Init() returns error when tcell screen creation fails\n- [ ] Fini() signals event pump to stop, calls restore(), calls screen.Fini()\n- [ ] Fini() is idempotent (mutex-guarded, double-call is no-op)\n- [ ] restore() emits: ESC[?2026l → ESC[0m → ESC[?25h → ESC[?1049l\n- [ ] restore() sequence is individually idempotent\n- [ ] Write(p []byte) writes directly to os.Stdout\n- [ ] Size() returns dimensions from ts.screen.Size()\n- [ ] Events() returns the events channel (read-only \u003c-chan Event)\n- [ ] Event pump translates tcell.EventResize → ResizeEvent{Width, Height}\n- [ ] Event pump translates tcell.EventKey with printable rune → KeyEvent{Rune, KeyRune}\n- [ ] Event pump translates tcell.KeyCtrlC → KeyEvent{Code: KeyCtrlC}\n- [ ] Event pump translates tcell.KeyEnter → KeyEvent{Code: KeyEnter}\n- [ ] Event pump translates tcell.KeyEscape → KeyEvent{Code: KeyEsc}\n- [ ] Event pump discards unknown events (mouse, focus, etc.)\n- [ ] Event pump uses non-blocking send (drops events when channel is full)\n- [ ] Event pump exits when done channel is closed\n- [ ] Cursor hidden during playback (ESC[?25l on Init), shown on restore (ESC[?25h)\n- [ ] DEC 2026 restore safety: restore() emits ESC[?2026l as first step\n- [ ] Works on Linux, macOS, Windows (tcell handles platform differences)\n- [ ] Unit tests for event translation use tcell's mock events\n- [ ] go test ./... passes all tests",
+        "blockedBy": [
+          "Screen interface, Event types, and RestoreFunc"
+        ],
+        "owns": [
+          "tcellScreen struct",
+          "newTcellScreen constructor",
+          "tcell.Screen instance lifecycle (Init)",
+          "restore sequence",
+          "Write/os.Stdout output",
+          "Size delegation",
+          "events channel",
+          "event pump goroutine"
+        ],
+        "consumes": [
+          "Screen interface"
+        ]
+      }
+    ]
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 709,
+  "Instance": "Design#1/Descend#9"
+}

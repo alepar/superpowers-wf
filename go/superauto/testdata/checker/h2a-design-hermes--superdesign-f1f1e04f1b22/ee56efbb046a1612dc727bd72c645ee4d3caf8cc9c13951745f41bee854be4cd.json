@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The full 516-line spec was read. Nowhere in the spec is the JSON structure for data/messages.jsonl defined. The human requirement (line 30) says 'append one JSON line to data/messages.jsonl'; B4 (line 63) repeats 'appends JSONL'; D10 (lines 202-213) covers only the write mechanism (O_APPEND, PIPE_BUF atomicity). No field names, no example JSON line, no schema, no mention of timestamps. The form fields (name, email, message — line 27) imply the probable JSON keys, but the spec never maps form fields to JSON keys. The test strategy (line 415) lists 'success path' verification but cannot assert written JSON content without knowing what constitutes a valid line. The finding's point about embedded newlines breaking atomicity is partially mitigated by Go's encoding/json.Marshal default (escapes \\n → \\\\n, producing compact single-line output), but the spec never states this compact-output requirement. Materiality: a design spec that defines persistent data storage should define the stored data format; a test verifying the success path cannot be fully correct without it. Severity Should-fix: an implementer would reasonably infer {name, email, message} from the form, and encoding/json defaults handle newlines — but the spec gap means a different implementer could make different choices (timestamps, field naming, encoding) without violating any stated requirement."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1137,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000019]/RoastPanelSeats[ground]"
+}

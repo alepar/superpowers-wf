@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Load-bearing premise is false: Go's log/slog TextHandler DOES escape newlines in string values. Source (text_handler.go lines 78-79): 'Keys and values are quoted with strconv.Quote if they contain Unicode space characters, non-printing characters, '\"' or '='.' A newline (0x0A) is a non-printing character — the needsQuoting function (line 155-156) returns true for it via `unicode.IsSpace(r) || !unicode.IsPrint(r)`, triggering strconv.Quote which escapes \\n as the literal two-character sequence '\\n', not a raw newline. JSONHandler likewise escapes via JSON encoding. The spec (D7 rationale) says slog 'produces structured JSON or text logs' — both structured handlers escape control characters. The finding's claim conflates the structured TextHandler with the old unstructured default handler (which passes through the log package, where issue #50277 demonstrates lack of escaping). The finding's own evidence cites Go issue #50277, which is about the `log` package, not log/slog's TextHandler. Verified via: https://go.dev/src/log/slog/text_handler.go (lines 78-79, 148-170), https://pkg.go.dev/net/url#URL ('the Path field is stored in decoded form'), and CWE-117/Supabase GHSA-pfwq-rf2r-mjgc confirming the general vulnerability class but not affecting slog structured handlers. Additionally, even if the risk existed, the spec scope (fictional bookshop site, no auth, no admin UI, no SIEM, stderr-only logging) makes log-injection low-materiality: there is no audit trail with operational consequences to corrupt."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1185,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000012]/RoastPanelSeats[ground]"
+}

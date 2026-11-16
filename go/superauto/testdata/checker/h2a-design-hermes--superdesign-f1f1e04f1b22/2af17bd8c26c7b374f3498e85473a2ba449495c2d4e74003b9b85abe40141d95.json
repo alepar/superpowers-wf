@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Immaterial. The spec's package layout (line 268-269) defines embed/static/ with only site.css. That single filename is already publicly known — every page's HTML source renders \u003clink href=\"/static/site.css?v=\u003chash\u003e\"\u003e in the base layout. A directory listing of a single-file directory whose sole file is publicly referenced from every page discloses nothing not already known to any observer. No stated requirement (B1-B12) or security property depends on or is harmed by this default behavior. The finding is literally true about Go's http.FileServer default (confirmed via https://www.alexedwards.net/blog/disable-http-fileserver-directory-listings: 'A nice feature of Go's http.FileServer is that it automatically generates navigable directory listings') but immaterial against the spec's stated requirements and scope."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1300,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000013]/RoastPanelRefute[refute]"
+}

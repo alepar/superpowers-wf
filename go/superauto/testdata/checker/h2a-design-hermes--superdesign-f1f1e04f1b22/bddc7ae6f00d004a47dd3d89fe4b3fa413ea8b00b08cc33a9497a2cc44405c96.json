@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The spec explicitly requires safe HTML output from the Markdown converter at two points: (1) Component contract line 315: 'markdown.Render(input string) template.HTML converts a Markdown string to HTML-safe output for {{.}} in templates.' (2) Key Abstractions / Renderer line 491: 'Owns: the conversion of a Markdown string to safe, escaped HTML (template.HTML).' The finding claims 'the spec never specifies that raw HTML in the input must be escaped,' but the spec's contract explicitly says the output must be 'safe, escaped HTML' — that IS the requirement to escape/sanitize raw HTML. The design specifies WHAT (safe output), not every implementation mechanism. The return type template.HTML is the trust marker that signals the implementation guarantees safety; the contract requires the implementation to deliver on that guarantee. The finding conflates 'mechanism not enumerated' with 'requirement absent.' Additionally, the spec includes CSP default-src 'self' (B7) as defense-in-depth. External grounding confirmed: Go docs state template.HTML 'can carry safe content that is exempted from escaping' (https://pkg.go.dev/html/template — Typed Strings section), and CodeQL confirms 'using them on user-provided values allows for a cross-site scripting vulnerability' (https://codeql.github.com/codeql-query-help/go/go-html-template-escaping-bypass-xss/), so the type behavior is correctly characterized — but the spec's contract already addresses this by requiring the converter to produce safe content."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1326,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000001]/RoastPanelRefute[refute]"
+}

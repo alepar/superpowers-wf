@@ -1,0 +1,140 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "completeness",
+    "findings": [
+      {
+        "claim": "The Markdown converter returns `template.HTML`, which marks output as trusted HTML and bypasses html/template's auto-escaping, but the spec does not require the converter to escape raw HTML in the Markdown input — leaving an XSS vector if event `.md` files contain HTML tags.",
+        "location": "Component contracts: Handler → Markdown: `markdown.Render(input string) template.HTML`",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The spec states the converter 'converts a Markdown string to HTML-safe output' (line 315) but never specifies that raw HTML in the input must be escaped. The return type `template.HTML` tells html/template 'this is safe, do not escape it.' If a user writes `\u003cscript\u003ealert(1)\u003c/script\u003e` in an event `.md` file body and the converter passes it through verbatim, an XSS vulnerability exists. The spec's only mention of escaping is 'safe, escaped HTML' in the Renderer key abstraction (line 491), but this promise is not backed by any specified mechanism or requirement in the Markdown decision (D2) or component contract.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Template execution errors from `html/template.Execute` are returned as Go errors (not panics), so the recovery middleware — which only catches panics — will never see them, and the spec does not specify any handler-level handling of `Execute` errors, leaving a gap where a partially-written template produces a broken page with an implied HTTP 200.",
+        "location": "D8 — Panic recovery: 'Single middleware that wraps every handler... defer/recover in the middleware catches panics' AND template.Render signature returning no error",
+        "category": "completeness",
+        "external": true,
+        "evidence": "D8 (lines 176-186) specifies recovery middleware that catches panics via `defer/recover`. The component contract for Handler → Template (line 303) shows `template.Render(w, r, name string, data any)` — no error return. The Key Abstractions section for Templates (line 504) mentions 'a render error at request time returns HTTP 500 via the recovery middleware if a panic escapes, or logs and writes a plain-text 500 if the template itself fails.' But `html/template.Execute` returns `error` and does NOT panic. See Go docs: 'Execute applies a parsed template to the specified data object, and writes the output to wr. If an error occurs executing the template or writing its output, execution stops, but partial results may already have been written to the output writer.' (https://pkg.go.dev/html/template#Template.Execute). The second half of the spec's error-handling clause ('logs and writes a plain-text 500') describes the needed behavior but is never assigned to any component or handler — each handler calling `template.Render` would need to check errors and take this action individually, and no such requirement exists.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The CSRF double-submit cookie is set without a `SameSite` attribute, leaving the token vulnerable to being sent on cross-site POST requests in browsers that apply the 'Lax + POST' 2-minute exception window — a gap given that `SameSite=Lax` or `SameSite=Strict` is a standard defense-in-depth measure for CSRF cookie tokens.",
+        "location": "CSRF flow: 'Sets `csrf_token=\u003ctoken\u003e` as a session cookie (no expiry)' (line 404)",
+        "category": "completeness",
+        "external": true,
+        "evidence": "The spec describes setting a cookie with no expiry but omits the `SameSite`, `HttpOnly`, and `Secure` attributes. OWASP's CSRF Prevention Cheat Sheet recommends the SameSite attribute as a defense-in-depth measure for stateless double-submit cookies (https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html). Without an explicit `SameSite` attribute, Chrome applies a 2-minute 'Lax + POST' exception where cookies set without SameSite within the last 2 minutes are sent on cross-site POST requests (https://www.chromestatus.com/feature/5088147346030592), creating a timing window where the CSRF token is included in cross-site forged POSTs to /contact.",
+        "kind": "GAP",
+        "spike": "Question: Does the decision to omit SameSite leave a practical CSRF vulnerability given modern browser defaults? Cheapest test: Implement the double-submit cookie without SameSite, run a CSRF PoC (cross-origin form POST) in headless Chrome within 2 minutes of token issuance, and check if the cookie is included. Kill criteria: If the cookie is sent on the cross-site POST, the finding is confirmed and SameSite=Lax must be added."
+      },
+      {
+        "claim": "The JSON schema for messages written to `data/messages.jsonl` is never defined — the spec says 'append one JSON line' but never specifies field names, whether a timestamp is included, or whether the email address is recorded, making the output format ambiguous for anyone reading the file and blocking a complete test assertion.",
+        "location": "absent",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Requirement B4 (line 63) says: 'On success, append one JSON line to data/messages.jsonl and redirect to /contact?sent=1.' D10 (lines 203-212) discusses the write mechanism (O_APPEND) but never the JSON structure. The entire spec (516 lines) contains no JSON schema, field list, or example line for messages.jsonl. The Edge Cases table (line 392) mentions 'Concurrent writes to messages.jsonl' but again no format. A test verifying the success path (Test Strategy, line 415) cannot assert the written JSON content without knowing what constitutes a valid line.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The date format for event front matter is unspecified — the parser must parse dates to sort events by date descending, but without a defined format (YYYY-MM-DD? DD/MM/YYYY? ISO 8601?), the parser cannot be implemented correctly and sorting behavior is undefined for ambiguous dates.",
+        "location": "D9 — Event front matter parsing: 'parse key: value pairs in the front matter block' (line 193) AND Key Abstractions — Event: 'sorting by date descending' (line 483)",
+        "category": "completeness",
+        "external": false,
+        "evidence": "D9 (lines 188-199) describes a simple line-by-line front matter parser that splits on `---` and reads `key: value` lines. The Event key abstraction (line 483) specifies 'sorting by date descending.' But nowhere does the spec define the date format. The front matter line `date: 01/02/2025` could mean January 2 or February 1. Without a format specification, the sort order is implementation-defined (string comparison vs. parsed date comparison), and event `.md` authors don't know what format to use.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The slug construction algorithm from event filenames is never defined — the spec says a slug is 'constructed from the filename' but does not specify whether or how the `.md` extension is stripped, whether spaces are preserved or replaced, whether characters are lowercased or URL-encoded, or whether non-ASCII characters are handled.",
+        "location": "Key Abstractions — Event: 'constructing a `slug` from the filename' (line 483)",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Line 483 states: 'constructing a `slug` from the filename.' The route table (line 323) uses `/events/{slug}` and the edge case table (line 382) covers 'Unknown event slug → 404.' But the transformation from filename to slug is never specified. For a file named 'Summer Book Sale.md', is the slug `Summer Book Sale`, `Summer-Book-Sale`, or `summer-book-sale`? What about filenames with special characters or Unicode? The handler's slug lookup depends on this matching, and the spec provides no algorithm.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The design relies on POSIX atomic-append semantics for concurrent writes to `messages.jsonl` but Go also runs on Windows, where the POSIX `PIPE_BUF` guarantee does not apply to regular files — the spec never declares that only POSIX is supported.",
+        "location": "D10 — Message storage: 'O_APPEND writes of a single \\n-terminated line are atomic on POSIX (the kernel guarantees it for writes up to PIPE_BUF, typically 4096 bytes)' (lines 210-212)",
+        "category": "completeness",
+        "external": true,
+        "evidence": "D10 (lines 210-212) states: 'O_APPEND writes of a single \\n-terminated line are atomic on POSIX (the kernel guarantees it for writes up to PIPE_BUF, typically 4096 bytes).' This conflates two guarantees: PIPE_BUF atomicity applies to pipes and FIFOs, not regular files. POSIX says 'This volume of POSIX.1-2008 does not specify behavior of concurrent writes to a file from multiple processes' (https://pubs.opengroup.org/onlinepubs/9699919799/). While O_APPEND does guarantee atomic file-extent increments on both Linux and Windows for local filesystems, the spec's stated reasoning (PIPE_BUF) is factually incorrect, and a single-process Go server doesn't need concurrent-write guarantees at all — making the whole rationale suspect. The more immediate concern is that the design doesn't declare a platform constraint, and Go supports Windows where `os.OpenFile` with O_APPEND uses the MSVCRT implementation which historically had a race between seek and write (https://github.com/python/cpython/issues/86772 documents this in detail).",
+        "kind": "UNVERIFIED-ASSUMPTION"
+      },
+      {
+        "claim": "The spec does not specify what happens when unsupported Markdown syntax (lists, code blocks, blockquotes, inline code, images) appears in event `.md` files — the converter handles only headings, paragraphs, links, and emphasis, leaving behavior for everything else undefined.",
+        "location": "D2 — Markdown rendering: 'The four constructs (headings, paragraphs, links, emphasis) are mechanically simple' (line 107) AND Renderer key abstraction: 'the converter produces best-effort HTML' (line 496)",
+        "category": "completeness",
+        "external": false,
+        "evidence": "D2 (lines 96-108) defines the converter scope as headings, paragraphs, links, and emphasis only. The Renderer key abstraction (line 496) says 'invalid Markdown degrades gracefully — the converter produces best-effort HTML (e.g., unclosed emphasis spans rendered as text) and never panics.' But 'unsupported syntax' is not the same as 'invalid Markdown.' If an event author writes a bullet list (`* item`), a code block (```), or an image (`![alt](url)`), the spec doesn't say whether these are passed through as text, stripped, or produce garbled output. 'Best-effort' is too vague to verify — a downstream reviewer cannot determine if the implementation's handling is correct.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The event-detail page template data contract (EventDetailData) shows only 'Event event.Event' with 'body pre-rendered to template.HTML' but never explicitly states that the event's title, date, and summary are displayed on the detail page.",
+        "location": "Template data contracts — event-detail.gohtml (lines 360-365)",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Lines 360-365 define `EventDetailData` as embedding `BaseData` and containing `Event event.Event` with the comment 'body pre-rendered to template.HTML.' The `Event` struct has title, date, summary, and body fields (per D9 and Key Abstractions), but the template data contract doesn't state that title, date, and summary are rendered alongside the body. Compare with HomeData (lines 344-349) which explicitly lists `Welcome string` and `Events []event.Event`. An implementer could reasonably render only the Markdown body on the detail page, omitting the metadata.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec does not specify whether the contact form GET handler sets a new CSRF token on every request or reuses an existing cookie — this matters because if the cookie already exists from a prior visit, the handler must decide whether to generate a new token (breaking the double-submit if the old form is still open) or reuse it (allowing token lifetime to extend indefinitely).",
+        "location": "CSRF flow, step 1: 'GET /contact: handler generates a random 32-byte hex token via crypto/rand. Sets csrf_token=\u003ctoken\u003e as a session cookie' (lines 404-405)",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Lines 404-405: 'GET /contact: handler generates a random 32-byte hex token via crypto/rand. Sets csrf_token=\u003ctoken\u003e as a session cookie (no expiry).' The spec doesn't say what happens if a `csrf_token` cookie already exists in the request. Does the handler overwrite it (regenerating)? If so, a user with the contact form open in two tabs will have one tab's hidden field mismatch after the other tab refreshes. Does it reuse it? If so, the token never expires (no expiry cookie) and a leaked token remains valid forever. Either choice has implications the design should address.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "No Content-Type header requirement is specified for HTML responses — while `net/http` detects and sets Content-Type for small responses, the spec should explicitly require `Content-Type: text/html; charset=utf-8` on all page responses to guarantee consistent browser behavior and provide a testable assertion.",
+        "location": "absent",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The spec specifies three security headers (CSP, X-Content-Type-Options, Referrer-Policy) on every response (B7, lines 66-67) but never mentions the Content-Type header. Browsers may interpret responses differently without an explicit charset declaration (e.g., UTF-7 XSS vectors in older IE). While `http.DetectContentType` handles this for small responses, the behavior is length-dependent and should be explicit rather than implicit. The test strategy (line 415) tests for 'security headers on a page, static file, 404, and redirect' but not Content-Type.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The redirect after successful contact form submission does not specify which HTTP 3xx status code to use (302 Found vs. 303 See Other) — 303 is the semantically correct choice for redirect-after-POST but 302 is the Go `http.Redirect` default, and the test strategy requires verifying security headers on a redirect, which depends on which code is used.",
+        "location": "Route table: 'POST /contact: validates, appends JSONL, redirects' (line 326) AND Requirement B4: 'redirect to /contact?sent=1' (line 30)",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Line 30: 'On success, append one JSON line to data/messages.jsonl and redirect to /contact?sent=1.' The route table (line 326): 'validates, appends JSONL, redirects.' No status code is specified. Go's `http.Redirect` defaults to 302 Found. RFC 7231 recommends 303 See Other for redirect-after-POST to prevent the browser from re-submitting the POST on refresh. The test strategy (line 415) mentions 'security headers on... a redirect' — a test needs to know which status code the redirect uses to write a correct assertion.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "Navigating directly to `/contact?sent=1` displays the thank-you notice without having submitted a form — the spec does not discuss whether this is intentional or whether the `sent` flag should be validated against an actual submission.",
+        "location": "Requirement B4: 'redirect to /contact?sent=1, which shows a thank-you notice' (line 30) AND Template data contracts — ContactData: 'Sent bool // true → thank-you message' (line 371)",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Line 30: 'redirect to /contact?sent=1, which shows a thank-you notice.' The template data contract (line 371) shows `Sent bool // true → thank-you message`. The handler presumably reads the `sent` query parameter and sets `Sent` accordingly. But this means anyone navigating directly to `/contact?sent=1` sees the thank-you page regardless of whether they submitted a form. If this is unintended, the design should require the flag to be validated (e.g., only set via a session flag or a one-time token). If it is intentional, the spec should say so.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The spec does not address graceful shutdown — `ListenAndServe` blocks forever, and without SIGTERM/SIGINT handling, inflight requests are dropped when the process is killed, potentially corrupting a concurrent write to `messages.jsonl`.",
+        "location": "Package layout — main.go: 'entry point: flags, server setup, ListenAndServe' (line 233)",
+        "category": "completeness",
+        "external": false,
+        "evidence": "Line 233: 'entry point: flags, server setup, ListenAndServe.' The design uses `ListenAndServe` which does not support graceful shutdown. Go 1.8+ provides `http.Server.Shutdown` for draining inflight requests. Without it, a `SIGTERM` during a `POST /contact` that is mid-write to `messages.jsonl` could produce a truncated JSON line. The non-goals list (line 50) excludes 'deployment config' which is reasonable, but shutdown behavior is a runtime concern, not a deployment concern. F2 (TLS) is called out as a follow-on; graceful shutdown is not mentioned anywhere.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The behavior when `content/events/` directory does not exist (as opposed to being empty) is specified in the Key Abstractions section but not in the Edge Cases table, creating a documentation gap where the primary error-handling reference omits a distinct failure mode.",
+        "location": "Edge cases and error handling table (lines 380-393) — missing `content/events/` directory scenario",
+        "category": "completeness",
+        "external": false,
+        "evidence": "The Edge Cases table (lines 380-393) covers 'Empty content/events/' (line 384) and 'Malformed event .md' (line 383) but not a missing `content/events/` directory. The Key Abstractions — Event (line 487) says 'a missing or empty directory returns an empty slice (not an error).' This behavior is specified in one place but absent from the canonical edge-case reference table. An implementer reading only the table would not know how to handle a missing directory.",
+        "kind": "GAP"
+      },
+      {
+        "claim": "The `version.go` file generated by `go generate` is not listed in the package layout diagram, nor is the generation command documented in a way that ties it to a specific build step — the spec says the constant is 'committed so a plain go build also works' but does not specify where in the source tree the generated file lives.",
+        "location": "D5 — Static file cache busting: 'A go:generate step hashes static/site.css and writes a Go constant' (line 141) AND Package layout (lines 229-281)",
+        "category": "completeness",
+        "external": false,
+        "evidence": "D5 (line 141) specifies that a `go:generate` step writes a Go constant with the content hash. The Self-review Consistency Check (line 465) confirms 'The SHA-256 hash changes only when site.css changes.' But the Package Layout (lines 229-281) does not show a `version.go` file anywhere. The spec later says it goes in 'internal/template/version.go' (line 400) in the Static file caching section, but this is 119 lines after the layout diagram and not cross-referenced. An implementer following only the layout diagram would not know to create or expect this file.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 378,
+  "Instance": "Design#1/DesignRoast#1/RoastCoreScouts[completeness]"
+}

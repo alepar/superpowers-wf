@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "Claim 1 (B5 violation): The spec's Templates error contract at line 504 explicitly documents two failure modes: (a) panic → recovery middleware catches it → renders 500 page with layout, and (b) 'the template itself fails' → logs and writes plain-text 500. When the template engine itself is broken, no template (including error-500.gohtml) can be rendered — B5 is physically impossible to satisfy in this scenario. The plain-text fallback is not a gap; it is a deliberate, documented tradeoff for an unrecoverable catastrophic failure mode where the spec's normal guarantees cannot hold. Claim 2 (security headers bypass): The data flow at lines 288-297 shows the middleware chain is recovery → security → logging → handler. The security middleware sets headers via w.Header().Set() before calling the next handler in the chain. The plain-text 500 response goes through this same middleware stack, so security headers are set regardless of the response body format. No bypass exists. Both claims are refuted by the spec's own design."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1423,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000030]/RoastPanelSeats[ground]"
+}

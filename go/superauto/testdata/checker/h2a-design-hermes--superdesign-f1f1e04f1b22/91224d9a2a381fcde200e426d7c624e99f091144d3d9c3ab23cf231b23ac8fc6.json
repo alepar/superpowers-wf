@@ -1,0 +1,19 @@
+{
+  "State": "super-design/super-roast/super-roast-core-scout/RoastScoutRun",
+  "Output": {
+    "lane": "feasibility",
+    "findings": [
+      {
+        "claim": "The data flow diagram places logging middleware inside recovery middleware, so a handler panic causes the access log line (B8) to be either missing or carry status 0 instead of 500, because the post-ServeHTTP logging code is never reached (panic skips it) and a defer-based approach would capture status 0 before the recovery middleware sets 500.",
+        "location": "Data flow diagram (lines 288-299): recovery → security → logging → handler. Route table lines 321-331, requirement B8 (line 67).",
+        "category": "feasibility",
+        "external": false,
+        "evidence": "The data flow diagram (lines 288-299) shows the middleware chain as Request → recovery → security → logging → handler. In Go's defer/LIFO semantics, when the innermost handler panics, a logging middleware that logs after `next.ServeHTTP()` (without a defer) never reaches its log statement because the panic bypasses code after the call; a defer-based logger would run before the recovery middleware's defer, capturing status 0 on a ResponseWriter wrapper that never saw WriteHeader. The test at https://gohacks.dev/library/go-test-middleware (section \"TestOrderDecidesWhatTheLoggerSees\") directly demonstrates this: 'Logger inside Recover: the panic unwinds through the logger, which never logs the request at all.' Go middleware guides consistently place recovery as the outermost middleware and logging as the next layer inward (https://dev.to/ohugonnot/go-middleware-best-practices-in-production-2026-1ekj: 'Recover must be the outermost layer'). The spec's chain order is the known anti-pattern. An implementer following this design would either lose access-log entries for panic-recovered requests (if logging is post-ServeHTTP without defer) or log status 0 (if defer-based with a default-200 wrapper). Neither satisfies B8 ('one access-log line per request on stderr: method, path, status, duration'), which requires the actual status code.",
+        "kind": "GAP"
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 2186,
+  "Instance": "Design#1/DesignRoast#3/RoastCoreScouts[feasibility]"
+}

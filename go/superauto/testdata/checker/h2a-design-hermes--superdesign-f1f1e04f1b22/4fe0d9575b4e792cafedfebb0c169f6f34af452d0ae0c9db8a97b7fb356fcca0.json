@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "The spec defines event front matter parsing in D9 (lines 188-200) as 'parse key: value pairs in the front matter block' with fields 'title, date, summary.' The Event key abstraction (lines 481-488) specifies 'sorting by date descending.' Requirements B1 ('three newest events') and B2 ('newest first') both depend on correct date ordering. A full-text search of the 516-line spec for date format, ISO 8601, YYYY-MM-DD, RFC 3339, time.Parse, and time.Time returns zero matches. No date format is specified anywhere. The front matter parser treats all values as strings (key: value lines), and the sort order 'by date descending' requires a parseable format. Without specifying the format, event .md authors don't know what to write, the parser doesn't know what Go time layout to use, and string comparison alone produces wrong results for many common date representations (e.g., 'January 2, 2025' vs 'December 31, 2024'). This is material because B1 and B2 cannot be correctly implemented without a defined date format. The fix is trivial: add one sentence specifying the expected format (e.g., 'Dates must be ISO 8601 YYYY-MM-DD') to D9 or the Key Abstractions section."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1133,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000018]/RoastPanelSeats[ground]"
+}

@@ -1,0 +1,81 @@
+{
+  "State": "super-design/super-roast/RoastDedupe",
+  "Output": {
+    "groups": [
+      {
+        "ids": [
+          2,
+          5,
+          8,
+          10,
+          12
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 1,
+        "mergedClaim": "The CSRF cookie specifies the `Secure` attribute, but the server serves plain HTTP (F2 defers HTTPS) — modern browsers reject `Secure` cookies over unencrypted HTTP, so the CSRF token cookie is never stored and every contact form submission fails."
+      },
+      {
+        "ids": [
+          9,
+          13
+        ],
+        "suggestedSeverity": "Blocking",
+        "rank": 2,
+        "mergedClaim": "The route table omits the catch-all handler that the prose claims exists for unmatched paths; Go 1.22's mux returns a plain-text 404 instead of the site's styled 404 page."
+      },
+      {
+        "ids": [
+          0
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 3
+      },
+      {
+        "ids": [
+          7
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 4
+      },
+      {
+        "ids": [
+          1
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 5
+      },
+      {
+        "ids": [
+          3
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 6
+      },
+      {
+        "ids": [
+          6
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 7
+      },
+      {
+        "ids": [
+          4
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 8
+      },
+      {
+        "ids": [
+          11
+        ],
+        "suggestedSeverity": "Should-fix",
+        "rank": 9
+      }
+    ],
+    "notes": "14 raw findings deduplicated into 9 distinct groups. 5 reviewers flagged the CSRF Secure-over-HTTP contradiction (ids 2,5,8,10,12) — the contact form is completely non-functional. 2 flagged the missing catch-all (ids 9,13) — the styled 404 page is unreachable. The slug algorithm has two distinct issues: .md extension not stripped (id 0) and undefined alphanumeric character class for non-ASCII filenames (id 7)."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1717,
+  "Instance": "Design#1/DesignRoast#2"
+}

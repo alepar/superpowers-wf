@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "reproduce",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding observes that navigating directly to `/contact?sent=1` shows the thank-you notice without a form submission, and claims this is a gap because the spec doesn't discuss whether the flag should be validated. The demonstration completes mechanically (navigate to `/contact?sent=1` → `Sent` is set to true via query parameter → thank-you renders), but it never contradicts a stated requirement. The spec at line 30 says 'redirect to /contact?sent=1, which shows a thank-you notice' — this describes the `sent` query parameter as a UI state mechanism, not as a security or submission gate. Requirement B4 (line 63) says 'success appends JSONL and redirects to thank-you' — it describes the success path but does not state that the thank-you is ONLY reachable via that path. The ContactData struct (line 371) defines `Sent bool // true → thank-you message` — again a mechanism, not a gate. The edge cases table (lines 380-393) covers 12 scenarios but omits this one; that omission is a completeness observation, but the reproduce seat requires demonstration 'against a stated requirement,' and no stated requirement promises that the thank-you notice is gated behind an actual submission. The spec is silent on the question; silence is not a contradiction. REJECT because the demonstration does not reach a stated-requirement contradiction, as required by the reproduce seat: 'a mechanism that can happen but never contradicts anything the spec promises is not a completed demonstration.'"
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1481,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000031]/RoastPanelSeats[reproduce]"
+}

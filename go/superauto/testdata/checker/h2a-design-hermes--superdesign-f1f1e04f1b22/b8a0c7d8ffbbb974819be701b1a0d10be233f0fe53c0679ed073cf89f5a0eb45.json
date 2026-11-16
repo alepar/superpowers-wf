@@ -1,0 +1,135 @@
+{
+  "State": "super-design/CoverageCanon",
+  "Output": {
+    "requirements": [
+      {
+        "id": "R1",
+        "text": "[B1] GET / returns HTTP 200 with a short welcome message visible in the response body."
+      },
+      {
+        "id": "R2",
+        "text": "[B1] GET / displays the three most recent events by date (newest first) from content/events/*.md."
+      },
+      {
+        "id": "R3",
+        "text": "[B2] GET /events returns HTTP 200 listing all events from content/events/*.md sorted newest-first by date."
+      },
+      {
+        "id": "R4",
+        "text": "[B2] GET /events/{slug} returns HTTP 200 with the event's Markdown body rendered as HTML supporting headings, paragraphs, links, and emphasis."
+      },
+      {
+        "id": "R5",
+        "text": "[B2] GET /events/{unknown-slug} returns HTTP 404 using the site's styled error page, not a plain-text 404."
+      },
+      {
+        "id": "R6",
+        "text": "[B3] GET /visit returns HTTP 200 with opening hours and an address visible in the response body."
+      },
+      {
+        "id": "R7",
+        "text": "[B4] GET /contact returns HTTP 200 with a form containing name, email, message fields and a CSRF hidden field."
+      },
+      {
+        "id": "R8",
+        "text": "[B4] POST /contact with all required fields valid returns HTTP 303 redirect to /contact?sent=1 and appends one JSON line to data/messages.jsonl."
+      },
+      {
+        "id": "R9",
+        "text": "[B4] GET /contact?sent=1 displays a thank-you notice in the response body."
+      },
+      {
+        "id": "R10",
+        "text": "[B4] POST /contact with missing required fields returns HTTP 200 with per-field error messages and preserves the user's submitted input values."
+      },
+      {
+        "id": "R11",
+        "text": "[B4] POST /contact with an email address not containing '@' returns HTTP 200 with an email-specific error message."
+      },
+      {
+        "id": "R12",
+        "text": "[B4] POST /contact with a message shorter than 10 characters returns HTTP 200 with a message-length error."
+      },
+      {
+        "id": "R13",
+        "text": "[B4] POST /contact with a message longer than 2000 characters returns HTTP 200 with a message-length error."
+      },
+      {
+        "id": "R14",
+        "text": "[B5] Every page response, including 404 and 500 error pages, includes a header with site name and navigation linking to all four sections, and a footer."
+      },
+      {
+        "id": "R15",
+        "text": "[B5] The current section in the navigation is visually highlighted to indicate the active page."
+      },
+      {
+        "id": "R16",
+        "text": "[B6] GET /static/site.css returns HTTP 200 with Cache-Control headers specifying a long max-age (at least one year) and immutable."
+      },
+      {
+        "id": "R17",
+        "text": "[B6] The HTML layout references the stylesheet with a cache-busting query parameter (e.g., /static/site.css?v=\u003chash\u003e)."
+      },
+      {
+        "id": "R18",
+        "text": "[B7] Every HTTP response, including static files, 404s, and redirects, includes the Content-Security-Policy: default-src 'self' header."
+      },
+      {
+        "id": "R19",
+        "text": "[B7] Every HTTP response includes the X-Content-Type-Options: nosniff header."
+      },
+      {
+        "id": "R20",
+        "text": "[B7] Every HTTP response includes the Referrer-Policy: same-origin header."
+      },
+      {
+        "id": "R21",
+        "text": "[B8] Each HTTP request produces exactly one access-log line on stderr containing the HTTP method, request path, response status code, and request duration."
+      },
+      {
+        "id": "R22",
+        "text": "[B9] A panic in any request handler returns HTTP 500 using the site's styled error page instead of dropping the TCP connection."
+      },
+      {
+        "id": "R23",
+        "text": "[B9] A handler panic is logged with its stack trace on stderr."
+      },
+      {
+        "id": "R24",
+        "text": "[B10] POST /contact with a mismatched or missing CSRF token re-renders the form with an error and does not write to data/messages.jsonl."
+      },
+      {
+        "id": "R25",
+        "text": "[B10] GET /contact sets a CSRF token cookie and the rendered form includes a hidden field with the same token value."
+      },
+      {
+        "id": "R26",
+        "text": "[B11] The project's go.mod declares no third-party module dependencies beyond the Go standard library."
+      },
+      {
+        "id": "R27",
+        "text": "[B11] All pages function correctly without client-side JavaScript."
+      },
+      {
+        "id": "R28",
+        "text": "[B12] Running `go test ./...` in the project root exits with status 0 and all tests pass."
+      },
+      {
+        "id": "R29",
+        "text": "[B2] Malformed event .md files (missing or unparseable front matter) are skipped with a logged warning and do not prevent other events from appearing."
+      },
+      {
+        "id": "R30",
+        "text": "[B2] An empty content/events/ directory results in the home page showing no events and the /events page showing a no-events message."
+      },
+      {
+        "id": "R31",
+        "text": "[B4] The data/ directory is created automatically on first write if it does not exist, allowing the first contact form submission to succeed."
+      }
+    ],
+    "notes": "Round 1 decomposition. B1-B12 broken into 31 observable outcomes. Additional edge-case requirements from the spec's edge-case table (malformed .md skip, empty events dir, auto-create data/) are included with their most relevant source baseline id."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 98,
+  "Instance": "Design#1"
+}

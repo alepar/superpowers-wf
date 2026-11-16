@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "ground",
+    "verdict": "CONFIRM",
+    "severity": "Should-fix",
+    "evidence": "All premises verified. Internal premises (spec text): (1) Line 406 states: \"go generate runs `sha256sum embed/static/site.css | cut -c1-16` and writes the hash into internal/template/version.go as a constant\" — accurate. (2) Line 146 states: \"The generate step (`sha256sum static/site.css | cut -c1-16`)\" — note no `embed/` prefix, confirming the path inconsistency. (3) The spec never names which file hosts the `//go:generate` directive — a search for all `go:generate` and `//go:generate` occurrences in the spec returns only D5's description text, not a directive location. External premise (verified by web research): Go's `go generate` runs the generator \"in the package's source directory\" — https://pkg.go.dev/cmd/go#hdr-Generate_Go_files_by_processing_source , quote: \"The generator is run in the package's source directory.\" This means if the `//go:generate` directive lives in `internal/template/version.go` (the natural location) or `cmd/harbor/main.go`, the CWD is their respective package directories, and the relative path `embed/static/site.css` (or `static/site.css`) doesn't resolve — the correct path from `internal/template/` would be `../../embed/static/site.css`. The implementer discovers this only on a failed `go generate ./...`. The path inconsistency between line 146 (`static/site.css`) and line 406 (`embed/static/site.css`) compounds the confusion. Material against the spec: D5 chose content-hash via go:generate as the cache-busting strategy for B6; a broken generate command means the hash is never written unless the implementer independently discovers the correct working path. Severity Should-fix because the `?v=dev` fallback (line 148) degrades gracefully and the committed constant preserves a working build, but the spec as written will cause a failed `go generate ./...` on first implementation attempt and has contradictory paths."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 2326,
+  "Instance": "Design#1/DesignRoast#3/RoastJudges[f000000005]/RoastPanelSeats[ground]"
+}

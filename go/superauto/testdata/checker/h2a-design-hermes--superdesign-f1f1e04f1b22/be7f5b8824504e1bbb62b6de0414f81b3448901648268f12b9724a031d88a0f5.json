@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "REFUTE",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The spec explicitly addresses the working-directory relationship on line 283 ('content/events/ and data/messages.jsonl are runtime data directories that exist on disk alongside (or relative to) the binary'), making the dependency documented rather than implicit. The event abstraction contract on line 487 states 'a missing or empty directory returns an empty slice (not an error)' — this is the documented design behavior, not a silent failure. The edge cases table (line 384) covers empty events with graceful UX ('Home page shows no events; /events page shows \"No upcoming events\"'). Additionally, the spec's non-goals (line 50) explicitly exclude deployment configuration, and a content-path flag would be deployment config. The finding identifies as a gap what the spec already documents as its intended contract and scoped behavior. Checks (b) and (c) both land: the behavior is within the stated contract, and the demand for a configurable path is out of stated scope."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1292,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000024]/RoastPanelRefute[refute]"
+}

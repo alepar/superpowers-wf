@@ -1,0 +1,12 @@
+{
+  "State": "super-design/design-local-s1/LocalBrainstorm",
+  "Output": {
+    "spec": {
+      "path": "/var/home/alepar/AleCode/super-workflow-e2e/runs/h3e-auto-hermes/.worktrees/super-auto/idea-lanternfall-a-five-minute-space/docs/superpowers/specs/idea-lanternfall-a-five-minute-space/h3e-1bf.3-design.md",
+      "goal": "Owns: Screen interface (narrow adapter for tcell), SimulationScreen struct for testing, RestoreFunc type. Defines the Screen interface that wraps tcell.Screen behind a narrow contract: Init(), Fini(), Size(), Write() (io.Writer for Buffer.Present), and Events(). Includes a SimulationScreen that implements Screen in memory for test use, avoiding any real terminal I/O."
+    }
+  },
+  "Run": "superauto-158eea91b436",
+  "Seq": 280,
+  "Instance": "Design#1/Descend#3"
+}

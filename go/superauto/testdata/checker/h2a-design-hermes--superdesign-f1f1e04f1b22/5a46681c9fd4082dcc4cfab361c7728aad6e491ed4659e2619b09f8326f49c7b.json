@@ -1,0 +1,12 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "seat": "refute",
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "REJECT on two grounds. (1) Security headers: the Data flow section explicitly shows the security middleware wraps every handler before it runs — headers are already on the response regardless of whether the handler writes HTML or plain-text. The claim that headers 'would bypass' is incorrect per the spec's own middleware ordering. (2) B5 violation: the plain-text 500 triggers only when 'the template itself fails' (line 504) — a double-fault where the 500 error template cannot render. Templates are embedded and parsed at startup (fatal if parsing fails, line 504). An html/template.Execute error on a simple template (error-500.gohtml using the same base.gohtml every other page uses successfully) is a theoretical path with no practical trigger. All realistic 500s go through the recovery middleware which renders the 500 page with the shared layout (lines 390, 504). The plain-text fallback is a documented last-resort safety net for a condition where B5 is literally impossible to satisfy (the 500 template can't render), not a gap in the design's coverage of its stated requirements. Immaterial to any real outcome."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1503,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000030]/RoastPanelRefute[refute]"
+}

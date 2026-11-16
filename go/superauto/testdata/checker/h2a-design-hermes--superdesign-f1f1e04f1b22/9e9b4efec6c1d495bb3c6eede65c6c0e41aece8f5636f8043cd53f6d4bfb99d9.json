@@ -1,0 +1,172 @@
+{
+  "State": "super-design/Decompose",
+  "Output": {
+    "epic": {
+      "id": "hd1-tf1"
+    },
+    "epicId": "hd1-tf1",
+    "items": [
+      {
+        "title": "Template module + base assets",
+        "description": "owns: `Templates`, `internal/template/`, `embed/templates/base.gohtml`, `embed/templates/error-404.gohtml`, `embed/templates/error-500.gohtml`, `embed/static/site.css`, cache-bust version constant\n\nCreates the template loading and rendering facade, all `.gohtml` template stubs (base layout, error pages, and page-specific stubs), the static stylesheet, the cache-bust version generation (`go:generate` + `internal/template/version.go`), and `go:embed` directives for `embed/templates/` and `embed/static/`.\n\nFiles: `internal/template/template.go`, `internal/template/version.go`, `embed/templates/base.gohtml`, `embed/templates/error-404.gohtml`, `embed/templates/error-500.gohtml`, `embed/templates/home.gohtml` (stub), `embed/templates/events.gohtml` (stub), `embed/templates/event-detail.gohtml` (stub), `embed/templates/visit.gohtml` (stub), `embed/templates/contact.gohtml` (stub), `embed/static/site.css`, `embed/embed.go`\n\n- [ ] `template.New(fsys fs.FS) (*Templates, error)` loads all templates from the embedded FS and returns a Templates instance (or fatals on failure)\n- [ ] `t.Render(w, r, name, data)` executes the named template with the shared base layout\n- [ ] `t.RenderError(w, r, code)` selects error-404 or error-500 template and sets HTTP status\n- [ ] Asset version constant is generated via `go generate` (SHA-256 of site.css, first 16 hex chars)\n- [ ] Base layout includes header (site name \"Harbor Notes\" + nav), footer, and CSS link with `?v=` cache-bust query string\n- [ ] Nav highlights the current section (set via `Section` in template data)\n- [ ] `static/site.css` has basic styling for layout, nav, form, errors\n- [ ] `//go:embed` directives compile templates and static files into the binary\n- [ ] `go test ./internal/template/...` passes",
+        "blockedBy": [],
+        "owns": [
+          "Templates",
+          "internal/template/",
+          "embed/templates/base.gohtml",
+          "embed/templates/error-404.gohtml",
+          "embed/templates/error-500.gohtml",
+          "embed/static/site.css",
+          "cache-bust version constant"
+        ]
+      },
+      {
+        "title": "Event module",
+        "description": "owns: `Event`, `internal/event/`\n\nFront matter parser and event loader. Scans `content/events/*.md`, parses YAML-like front matter (title, date, summary) between `---` markers, constructs slugs from filenames, sorts by date descending.\n\nFiles: `internal/event/event.go`, `internal/event/event_test.go`\n\n- [ ] `Event` struct with Slug, Title, Date, Summary, Body fields\n- [ ] `LoadAll(dir string) ([]Event, error)` scans directory, parses each `.md`, returns sorted slice\n- [ ] Front matter parser: splits on `---`, reads `key: value` lines for title/date/summary\n- [ ] Slug derived from filename (strip `.md` extension)\n- [ ] Sorted by date descending (most recent first)\n- [ ] Malformed files skipped with logged warning (via `log/slog`)\n- [ ] Empty or missing directory returns empty slice (not an error)\n- [ ] I/O errors on read propagate to caller\n- [ ] `go test ./internal/event/...` passes with coverage of: valid parsing, missing front matter, empty directory, date sorting, malformed date",
+        "blockedBy": [],
+        "owns": [
+          "Event",
+          "internal/event/"
+        ]
+      },
+      {
+        "title": "Renderer + Markdown converter",
+        "description": "owns: `Renderer`, `internal/markdown/`\n\nDefines the `Renderer` interface for Markdown-to-HTML conversion and provides a minimal line-by-line converter implementation supporting headings (h1-h6), paragraphs, **bold**, *italic*, and [links](url).\n\nFiles: `internal/markdown/markdown.go`, `internal/markdown/markdown_test.go`\n\n- [ ] `Renderer` interface: `Render(input string) template.HTML`\n- [ ] Concrete `LineByLine` type implementing `Renderer`\n- [ ] Converts `# Heading` → `\u003ch1\u003e`, `## Heading` → `\u003ch2\u003e`, etc. (up to h6)\n- [ ] Converts blank-line-delimited paragraphs → `\u003cp\u003e...\u003c/p\u003e`\n- [ ] Converts `**bold**` → `\u003cstrong\u003ebold\u003c/strong\u003e`\n- [ ] Converts `*italic*` → `\u003cem\u003eitalic\u003c/em\u003e`\n- [ ] Converts `[text](url)` → `\u003ca href=\"url\"\u003etext\u003c/a\u003e`\n- [ ] Output is safe `template.HTML` (HTML-escaped where appropriate)\n- [ ] Invalid/unclosed Markdown degrades gracefully (rendered as text, never panics)\n- [ ] Empty input returns empty `template.HTML`\n- [ ] `go test ./internal/markdown/...` passes",
+        "blockedBy": [],
+        "owns": [
+          "Renderer",
+          "internal/markdown/"
+        ]
+      },
+      {
+        "title": "CSRF module",
+        "description": "owns: `CSRF`, `internal/csrf/`\n\nDouble-submit cookie CSRF protection. Stateless: generates a random token per `GET /contact`, embeds it in a hidden form field, and validates the cookie+field match on `POST /contact`.\n\nFiles: `internal/csrf/csrf.go`, `internal/csrf/csrf_test.go`\n\n- [ ] `SetToken(w http.ResponseWriter) string` generates a 32-byte hex token via `crypto/rand`, sets it as a session cookie (`csrf_token`), returns the token\n- [ ] `Token(r *http.Request) string` extracts the token from the `csrf_token` cookie\n- [ ] `Validate(r *http.Request) bool` reads the cookie and the `csrf_token` form field; returns true if both are present and match\n- [ ] Cookie has `HttpOnly` and `SameSite=Lax` attributes, no expiry (session cookie)\n- [ ] Mismatched or missing token returns false\n- [ ] `go test ./internal/csrf/...` passes with coverage of: match, mismatch, missing cookie, missing form field, token format",
+        "blockedBy": [],
+        "owns": [
+          "CSRF",
+          "internal/csrf/"
+        ]
+      },
+      {
+        "title": "Middleware stack",
+        "description": "owns: `middleware stack`, `internal/middleware/`\n\nSecurity headers, access logging, and panic recovery middleware. All three are thin wrappers around `http.Handler`.\n\nFiles: `internal/middleware/security.go`, `internal/middleware/logging.go`, `internal/middleware/recovery.go`, `internal/middleware/middleware_test.go`\n\n- [ ] Security middleware sets `Content-Security-Policy: default-src 'self'\"`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin` on every response (including static files, 404s, redirects)\n- [ ] Logging middleware wraps an `http.ResponseWriter` to capture the status code (default 200), logs one `slog.Info` line per request: method, path, status, duration (ms)\n- [ ] Recovery middleware uses `defer/recover`; on panic logs the stack trace via `slog.Error` with `debug.Stack()`, then serves the 500 page via `templates.RenderError(w, r, 500)`\n- [ ] All three middleware are applied as wrapping functions: `func(h http.Handler) http.Handler`\n- [ ] Recovery middleware is outermost, then security, then logging innermost\n- [ ] `go test ./internal/middleware/...` passes with coverage of: headers present on response, logging captures status+method+path, recovery catches panic and returns 500",
+        "blockedBy": [],
+        "owns": [
+          "middleware stack",
+          "internal/middleware/"
+        ]
+      },
+      {
+        "title": "Home page handler + template",
+        "description": "consumes: `Templates`, `Event`\n\nblocked-by hd1-tf1.1: consumes template.Render\nblocked-by hd1-tf1.2: consumes event.LoadAll\n\nGET / handler: welcome text + the three newest events.\n\nFiles: `internal/handler/home.go`, `embed/templates/home.gohtml`\n\n- [ ] `GET /` handler: calls `event.LoadAll`, takes the 3 newest, renders via `templates.Render` with `HomeData` (BaseData + Welcome + []Event)\n- [ ] Welcome text hardcoded (no CMS needed)\n- [ ] Replaces `home.gohtml` stub from Template bead with real template\n- [ ] Template embeds `{{template \"base\" .}}` and renders welcome + event list\n- [ ] `go build ./...` compiles (handler links against template and event packages)",
+        "blockedBy": [
+          "Template module + base assets",
+          "Event module"
+        ],
+        "owns": [
+          "internal/handler/home.go",
+          "embed/templates/home.gohtml"
+        ],
+        "consumes": [
+          "Templates",
+          "Event"
+        ]
+      },
+      {
+        "title": "Events page handlers + templates",
+        "description": "consumes: `Templates`, `Event`, `Renderer`\n\nblocked-by hd1-tf1.1: consumes template.Render\nblocked-by hd1-tf1.2: consumes event.LoadAll\nblocked-by hd1-tf1.3: consumes markdown.Render\n\nGET /events and GET /events/{slug} handlers.\n\nFiles: `internal/handler/events.go`, `embed/templates/events.gohtml`, `embed/templates/event-detail.gohtml`\n\n- [ ] `GET /events` handler: calls `event.LoadAll`, renders via `templates.Render` with `EventsData` (BaseData + []Event)\n- [ ] `GET /events/{slug}` handler: calls `event.LoadAll`, finds matching slug, calls `renderer.Render(event.Body)`, renders via `templates.Render` with `EventDetailData` (BaseData + Event with pre-rendered HTML body)\n- [ ] Unknown slug → `templates.RenderError(w, r, 404)` with HTTP 404\n- [ ] Empty events directory → \"No upcoming events\" message on list page\n- [ ] Replaces `events.gohtml` and `event-detail.gohtml` stubs from Template bead with real templates\n- [ ] Both templates embed `{{template \"base\" .}}`\n- [ ] `go build ./...` compiles",
+        "blockedBy": [
+          "Template module + base assets",
+          "Event module",
+          "Renderer + Markdown converter"
+        ],
+        "owns": [
+          "internal/handler/events.go",
+          "embed/templates/events.gohtml",
+          "embed/templates/event-detail.gohtml"
+        ],
+        "consumes": [
+          "Templates",
+          "Event",
+          "Renderer"
+        ]
+      },
+      {
+        "title": "Visit page handler + template",
+        "description": "consumes: `Templates`\n\nblocked-by hd1-tf1.1: consumes template.Render\n\nGET /visit handler: static page with opening hours and address.\n\nFiles: `internal/handler/visit.go`, `embed/templates/visit.gohtml`\n\n- [ ] `GET /visit` handler: renders via `templates.Render` with static content (opening hours, address)\n- [ ] Content hardcoded in template or handler (no dynamic data)\n- [ ] Replaces `visit.gohtml` stub from Template bead with real template\n- [ ] Template embeds `{{template \"base\" .}}`\n- [ ] `go build ./...` compiles",
+        "blockedBy": [
+          "Template module + base assets"
+        ],
+        "owns": [
+          "internal/handler/visit.go",
+          "embed/templates/visit.gohtml"
+        ],
+        "consumes": [
+          "Templates"
+        ]
+      },
+      {
+        "title": "Contact page handler + template",
+        "description": "consumes: `Templates`, `CSRF`\n\nblocked-by hd1-tf1.1: consumes template.Render\nblocked-by hd1-tf1.4: consumes csrf.SetToken / csrf.Validate\n\nGET /contact and POST /contact handler with form validation, CSRF protection, and JSONL message storage.\n\nFiles: `internal/handler/contact.go`, `embed/templates/contact.gohtml`\n\n- [ ] `GET /contact` handler: generates CSRF token via `csrf.SetToken`, renders form via `templates.Render` with `ContactData` (BaseData + Form + Errors + CSRF token)\n- [ ] `GET /contact?sent=1` shows thank-you notice (Sent=true in ContactData)\n- [ ] `POST /contact` handler: validates CSRF via `csrf.Validate`; on mismatch re-renders form with \"Invalid request\" error\n- [ ] Form validation: all fields required (name, email, message); email must contain one `@`; message 10-2000 chars\n- [ ] On validation error: re-renders form with per-field error messages and preserved user input (HTTP 200)\n- [ ] On success: appends one JSON line (`{\"name\":..., \"email\":..., \"message\":..., \"timestamp\":...}`) to `data/messages.jsonl` (creates `data/` dir if missing via `os.MkdirAll`), redirects to `/contact?sent=1` (HTTP 303)\n- [ ] JSONL append uses `os.OpenFile` with `O_APPEND|O_CREATE|O_WRONLY`\n- [ ] Replaces `contact.gohtml` stub from Template bead with real template\n- [ ] Template embeds `{{template \"base\" .}}`; conditionally shows form or thank-you message\n- [ ] `go build ./...` compiles",
+        "blockedBy": [
+          "Template module + base assets",
+          "CSRF module"
+        ],
+        "owns": [
+          "internal/handler/contact.go",
+          "embed/templates/contact.gohtml"
+        ],
+        "consumes": [
+          "Templates",
+          "CSRF"
+        ]
+      },
+      {
+        "title": "Main entry point + integration tests",
+        "description": "consumes: `Templates`, `Event`, `Renderer`, `CSRF`, `middleware stack`\n\nblocked-by hd1-tf1.1: consumes template.New / Templates\nblocked-by hd1-tf1.2: consumes event.LoadAll / Event\nblocked-by hd1-tf1.3: consumes Renderer interface\nblocked-by hd1-tf1.4: consumes csrf.SetToken / csrf.Validate\nblocked-by hd1-tf1.5: consumes security/logging/recovery middleware\nblocked-by hd1-tf1.6: consumes home handler funcs\nblocked-by hd1-tf1.7: consumes events handler funcs\nblocked-by hd1-tf1.8: consumes visit handler funcs\nblocked-by hd1-tf1.9: consumes contact handler funcs\n\nServer assembly, routing, and integration tests covering all pages.\n\nFiles: `cmd/harbor/main.go`, `internal/handler/handler_test.go`, `go.mod`\n\n- [ ] `cmd/harbor/main.go`: parses `-addr` flag (default `:8080`), creates `Templates` instance from embedded FS, creates `Renderer` (LineByLine), assembles middleware chain (recovery outer → security → logging inner), registers all routes on a Go 1.22 `http.ServeMux` (see route table), starts `http.ListenAndServe`\n- [ ] Route table: `GET /` → home, `GET /events` → events list, `GET /events/{slug}` → event detail, `GET /visit` → visit, `GET /contact` → contact form, `POST /contact` → contact submit, `GET /static/` → wrapped `http.FileServer` on embedded FS with `Cache-Control: public, max-age=31536000, immutable`\n- [ ] Unknown paths (mux default) → serve site 404 page\n- [ ] Static file server wrapper sets cache headers on `/static/*` responses\n- [ ] `go.mod` with `module harbornotes` and `go 1.22`\n- [ ] `internal/handler/handler_test.go`: uses `httptest.NewServer` with the same assembled mux; test event `.md` files written to `t.TempDir()`; `data/` dir uses `t.TempDir()`\n- [ ] Integration tests cover: home page status 200 + contains welcome text + 3 newest events; events list status 200 + contains event titles; event detail status 200 + contains rendered body; unknown event slug → 404 + site error page; visit page status 200 + contains hours/address; contact GET → 200 + form with CSRF field; contact POST with valid data → 303 redirect to /contact?sent=1 + JSONL line written; contact POST with missing fields → 200 + per-field errors + preserved input; contact POST with invalid email → 200 + email error; contact POST with short/long message → 200 + message error; contact POST with bad CSRF → 200 + \"Invalid request\"; security headers present on page, static file, 404, and redirect; 500 page served on panic recovery\n- [ ] `go test ./...` passes",
+        "blockedBy": [
+          "Template module + base assets",
+          "Event module",
+          "Renderer + Markdown converter",
+          "CSRF module",
+          "Middleware stack",
+          "Home page handler + template",
+          "Events page handlers + templates",
+          "Visit page handler + template",
+          "Contact page handler + template"
+        ],
+        "owns": [
+          "cmd/harbor/main.go",
+          "internal/handler/handler_test.go",
+          "go.mod"
+        ],
+        "consumes": [
+          "Templates",
+          "Event",
+          "Renderer",
+          "CSRF",
+          "middleware stack"
+        ]
+      },
+      {
+        "title": "Integration sweep: Harbor Notes website",
+        "description": "blocks every leaf; verifies the whole site compiles, serves all pages, and `go test ./...` is green.\n\nblocked-by hd1-tf1.1: consumes all leaves (integration sweep)\nblocked-by hd1-tf1.2: consumes all leaves (integration sweep)\nblocked-by hd1-tf1.3: consumes all leaves (integration sweep)\nblocked-by hd1-tf1.4: consumes all leaves (integration sweep)\nblocked-by hd1-tf1.5: consumes all leaves (integration sweep)\nblocked-by hd1-tf1.6: consumes all leaves (integration sweep)\nblocked-by hd1-tf1.7: consumes all leaves (integration sweep)\nblocked-by hd1-tf1.8: consumes all leaves (integration sweep)\nblocked-by hd1-tf1.9: consumes all leaves (integration sweep)\nblocked-by hd1-tf1.10: consumes all leaves (integration sweep)\n\n- [ ] `go build ./...` compiles with zero errors\n- [ ] `go test ./...` passes with zero failures\n- [ ] `go run ./cmd/harbor -addr :8080` starts and serves all pages\n- [ ] Manual smoke: home, events list, event detail, visit, contact form GET, contact POST success, contact POST validation errors, 404 page, panic recovery → 500 page",
+        "blockedBy": [
+          "Template module + base assets",
+          "Event module",
+          "Renderer + Markdown converter",
+          "CSRF module",
+          "Middleware stack",
+          "Home page handler + template",
+          "Events page handlers + templates",
+          "Visit page handler + template",
+          "Contact page handler + template",
+          "Main entry point + integration tests"
+        ]
+      }
+    ]
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 56,
+  "Instance": "Design#1"
+}

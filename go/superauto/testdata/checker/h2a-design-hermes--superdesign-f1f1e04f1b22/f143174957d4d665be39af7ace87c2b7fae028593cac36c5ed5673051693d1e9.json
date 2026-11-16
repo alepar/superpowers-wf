@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "All internal premises verified against the spec text: D5 chose Option B (go:generate) over Option A (lines 139-144); the fallback at line 148 acknowledges the generate step as a potential burden during development; the implementation at lines 403-406 requires a go:generate directive, generated version.go, committed generated constant, AssetVer field in BaseData (line 341), and template-level injection (lines 504-506); the done-means command (line 54) does not include go generate; the non-goal 'no deployment configuration' (line 430) lists Dockerfile, CI, cloud config — not go:generate. External premise grounded: Go's own source confirms 'Go generate is never run automatically by go build, go test, and so on. It must be run explicitly' (go.dev/src/cmd/go/internal/generate/generate.go, lines 43-44). However, the finding is not material: (1) D5 is an explicit documented architectural decision with rationale — the spec considered both options and deliberately chose automated content-hash over the manual constant it describes as 'fragile if forgotten'; (2) the spec provides a fallback (?v=dev) for the stale-hash scenario the finding flags, so the tradeoff is accepted with mitigation; (3) the 'no deployment configuration' non-goal excludes Dockerfile, CI, and cloud config, not a standard Go build-time tool like go:generate. A behavior the spec explicitly accepts as a tradeoff (with or without mitigation) is not a gap."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 2382,
+  "Instance": "Design#1/DesignRoast#3/RoastJudges[f000000006]/RoastPanelSeats[ground]"
+}

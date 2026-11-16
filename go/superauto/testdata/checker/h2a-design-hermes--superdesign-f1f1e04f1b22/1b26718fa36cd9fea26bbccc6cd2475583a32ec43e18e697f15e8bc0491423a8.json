@@ -1,0 +1,11 @@
+{
+  "State": "super-design/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+  "Output": {
+    "verdict": "REJECT",
+    "severity": "FYI",
+    "evidence": "The finding claims a gap: messages.jsonl has no read mechanism without shell access. The spec explicitly excludes this in two places: B11 ('no admin UI') and the Non-goals section ('No admin UI or CMS'). No stated requirement promises message retrieval — B4 defines only the write path (append JSONL + thank-you redirect). The spec's own 'Done means' assumes command-line access (go run ./cmd/harbor -addr :8080), so the operator who starts the server can also cat data/messages.jsonl. The finding's own evidence acknowledges B11, which makes this a conscious design tradeoff, not an overlooked gap. The REPRODUCE demonstration breaks at the final step: no stated requirement of the spec is contradicted."
+  },
+  "Run": "superdesign-f1f1e04f1b22",
+  "Seq": 1366,
+  "Instance": "Design#1/DesignRoast#1/RoastJudges[f000000026]/RoastPanelSeats[reproduce]"
+}
