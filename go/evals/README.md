@@ -94,9 +94,13 @@ phase), never by `go test`.
 
 3. Drive. Hand the printed prompt to a coordinator session and let it loop; the protocol
    is `COORDINATOR.md` in the super-workflow engine repository (the printed prompt is
-   `coordinator-prompt.md`). The prompt tells the coordinator to answer the `finish/Menu`
-   gate with `answer --gate finish/Menu --value keep`: the menu is reserved for a human,
-   and the coordinator stands in for one only in this throwaway repository.
+   `coordinator-prompt.md`). Use this launch instruction:
+
+   > Drive this workflow run until it ends or asks for a person. Start sub-agents whenever it asks you to. Never answer a question meant for a person yourself.
+
+   At `finish/Menu`, the coordinator asks the person and waits for their reply.
+   It may relay only the answer the person chose; it must not choose an answer itself.
+   This also applies to the throwaway evaluation repository.
 
    The offline CLI tier (`TestCLITierOfflineRun`, `evals/live`) drives the same binary through
    the same paged verbs with the oracle standing in for the subagents, and reads

@@ -34,7 +34,7 @@ const maxSteps = 2000
 // Extend by: a new eval project is a new Table value; the loop does not change.
 type Table struct {
 	Answers map[string]Answer // qualified state to agent answer
-	Gates   map[string]string // qualified state to human-gate answer
+	Gates   map[string]string // qualified state to a simulated person's explicit reply
 }
 
 // Drive runs the loop over x (the engine or the CLI): list Next, answer each
@@ -87,12 +87,23 @@ func (t Table) answer(x wf.Executor, run wf.RunID, env Env, in wf.Instruction) e
 			}
 			return fmt.Errorf("submit for state %q: %w", in.State, err)
 		}
-	case wf.InstructionHumanGate:
+	case wf.InstructionHumanGate, wf.InstructionStopped:
+		// This offline table models the person's reply separately from agent
+		// output. A plain stop is not permission to manufacture a gate answer.
+		if in.Kind == wf.InstructionStopped && in.Question == "" {
+			return fmt.Errorf("state %q stopped without a question for the simulated person", in.State)
+		}
 		v, ok := t.Gates[in.State]
 		if !ok {
 			return fmt.Errorf("oracle has no gate answer for state %q", in.State)
 		}
-		if err := x.Answer(run, in.State, v); err != nil {
+		var err error
+		if in.Child != "" || in.Visit != 0 {
+			err = x.AnswerVisit(run, wf.GateAnswer{Gate: in.State, Child: in.Child, Visit: in.Visit, Value: v})
+		} else {
+			err = x.Answer(run, in.State, v)
+		}
+		if err != nil {
 			return fmt.Errorf("gate answer for state %q: %w", in.State, err)
 		}
 	case wf.InstructionWait:

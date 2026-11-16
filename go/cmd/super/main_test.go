@@ -359,7 +359,7 @@ func (c *coordinator) loop(ctx context.Context) bool {
 			n = max(n, 0)
 		}
 		out, code := s.wfCLI("next", strconv.Itoa(n), "--json")
-		if code != 0 {
+		if code != 0 && code != 7 {
 			s.t.Errorf("coordinator %s: wf next %d: exit %d: %s", c.session, n, code, out)
 			return false
 		}
@@ -374,13 +374,21 @@ func (c *coordinator) loop(ctx context.Context) bool {
 			case wf.InstructionAgent:
 				c.spawn(ctx, in)
 				did = true
-			case wf.InstructionHumanGate:
-				v, ok := c.table.Gates[in.State]
-				if !ok {
-					s.t.Errorf("coordinator %s: no answer for gate %s", c.session, in.State)
+			case wf.InstructionEnded:
+				return s.status().Phase == wf.RunEnded
+			case wf.InstructionHumanGate, wf.InstructionStopped:
+				if in.Kind == wf.InstructionStopped && (in.Question == "" || !strings.HasPrefix(in.Prompt, "This run is waiting for a person at ")) {
+					s.t.Errorf("coordinator %s: unexpected stop at %s: %s", c.session, in.State, in.Prompt)
 					return false
 				}
-				if o, code := s.wfCLI("answer", "--gate", in.State, "--value", v); code != 0 {
+				// The oracle supplies the simulated person's explicit reply. The
+				// coordinator relays it only after receiving this gate instruction.
+				v, ok := c.table.Gates[in.State]
+				if !ok {
+					s.t.Errorf("coordinator %s: no person reply for gate %s", c.session, in.State)
+					return false
+				}
+				if o, code := s.wfCLI("answer", "--gate", in.State, "--value", v, "--child", in.Child, "--visit", strconv.Itoa(in.Visit)); code != 0 {
 					s.t.Errorf("coordinator %s: answer %s: exit %d: %s", c.session, in.State, code, o)
 					return false
 				}

@@ -330,7 +330,9 @@ func TestPreparePrintsFilledPrompt(t *testing.T) {
 		"Run id: " + p.run,
 		"State dir (absolute): " + p.stateDir,
 		"Binary: " + p.super + " wf",
-		"workflow answer --gate finish/Menu --value keep",
+		"When `finish/Menu` appears, ask the person and wait for their reply.",
+		"Relay only the answer they chose",
+		"Never answer a question meant for a person yourself.",
 		"--state-dir " + p.stateDir,
 		"--assets " + "'" + root + "'",
 	} {
@@ -505,12 +507,24 @@ func (c *pagedExecutor) Run(*wf.Def, map[string]string, any) (wf.RunID, error) {
 // prompt, the way a coordinator spawns subagents.
 func (c *pagedExecutor) HandOut(_ wf.RunID, n int) ([]wf.Instruction, error) {
 	out, code := c.run("next", fmt.Sprint(n), "--json")
-	if code != 0 {
+	if code != 0 && code != 7 {
 		return nil, fmt.Errorf("wf next %d: exit %d: %s", n, code, out)
 	}
 	var ins []wf.Instruction
 	if err := json.Unmarshal([]byte(out), &ins); err != nil {
 		return nil, fmt.Errorf("parsing wf next output: %w\n%s", err, out)
+	}
+	if code == 7 {
+		if len(ins) == 0 {
+			return nil, fmt.Errorf("wf next %d stopped without instructions", n)
+		}
+		for _, in := range ins {
+			if in.Kind != wf.InstructionStopped || in.Question == "" {
+				return nil, fmt.Errorf("wf next %d: exit %d: %s", n, code, out)
+			}
+		}
+		// Keep the question, scoped Submit command, Child and Visit intact.
+		// The offline oracle supplies the simulated person's explicit reply.
 	}
 	if len(ins) > n && n >= 0 {
 		var agents int
@@ -585,7 +599,7 @@ func (c *pagedExecutor) Next(run wf.RunID, _ string) ([]wf.Instruction, error) {
 		}
 		out, code := c.run("next", "0", "--timeout", "5s")
 		if code == 7 {
-			return nil, nil // the run ended or was stopped while it waited: the oracle reads the status
+			return c.HandOut(run, 0) // retrieve a stopped question with its gate scope for the simulated person
 		}
 		if code != 0 {
 			return nil, fmt.Errorf("wf next 0: exit %d: %s", code, out)
@@ -648,8 +662,14 @@ func (c *pagedExecutor) Answer(_ wf.RunID, gate, value string) error {
 	return nil
 }
 
-func (c *pagedExecutor) AnswerVisit(wf.RunID, wf.GateAnswer) error {
-	return fmt.Errorf("AnswerVisit is not driven by the live eval")
+// AnswerVisit relays the offline table's simulated-person reply to exactly
+// the offered gate instance and visit, just as its scoped Submit command does.
+func (c *pagedExecutor) AnswerVisit(run wf.RunID, answer wf.GateAnswer) error {
+	args := []string{"--run-id", string(run), "--gate", answer.Gate, "--value", answer.Value, "--child", answer.Child, "--visit", fmt.Sprint(answer.Visit)}
+	if out, code := c.run("answer", args...); code != 0 {
+		return fmt.Errorf("wf answer scoped: exit %d: %s", code, out)
+	}
+	return nil
 }
 
 func (c *pagedExecutor) Settle(_ wf.RunID, effect int64, applied bool) error {
@@ -1050,5 +1070,52 @@ func TestPromptAssetPathsSurviveShell(t *testing.T) {
 				t.Fatalf("asset argv = %q, want final --assets %q", args, root)
 			}
 		})
+	}
+}
+
+func TestFillPromptReservedGateRelaysPersonChoice(t *testing.T) {
+	prompt := live.FillPrompt("run-1", "/state", "super", "/assets")
+	for _, want := range []string{
+		"Drive this workflow run until it ends or asks for a person. Start sub-agents whenever it asks you to. Never answer a question meant for a person yourself.",
+		"When `finish/Menu` appears, ask the person and wait for their reply.",
+		"Relay only the answer they chose",
+	} {
+		if !strings.Contains(prompt, want) {
+			t.Errorf("prompt lacks %q", want)
+		}
+	}
+	for _, bad := range []string{"stand in for the human", "--value keep", "answer what it asks", "interactive terminal"} {
+		if strings.Contains(prompt, bad) {
+			t.Errorf("prompt grants obsolete permission: %q", bad)
+		}
+	}
+}
+
+func TestPagedStoppedQuestionPreservesScopedPersonReply(t *testing.T) {
+	bin := filepath.Join(t.TempDir(), "workflow")
+	instruction := wf.Instruction{Run: "r", State: "finish/Menu", Kind: wf.InstructionStopped, Question: "Keep or discard?", Answers: []string{"keep", "discard"}, Child: "Finish#2", Visit: 3, Submit: "workflow answer --gate finish/Menu --child Finish#2 --visit 3 --value <value>"}
+	data, err := json.Marshal([]wf.Instruction{instruction})
+	if err != nil {
+		t.Fatal(err)
+	}
+	script := "#!/bin/sh\ncase \"$2\" in\nnext) cat <<'QUESTION'\n" + string(data) + "\nQUESTION\nexit 7;;\nanswer) printf '%s\\n' \"$@\" > \"$0.args\";;\nesac\n"
+	if err = os.WriteFile(bin, []byte(script), 0700); err != nil {
+		t.Fatal(err)
+	}
+	c := &pagedExecutor{t: t, bin: bin, stateDir: t.TempDir(), assets: "/assets"}
+	got, err := c.HandOut("r", 4)
+	if err != nil || len(got) != 1 || !reflect.DeepEqual(got[0], instruction) {
+		t.Fatalf("instructions %+v: %v", got, err)
+	}
+	if err = c.AnswerVisit("r", wf.GateAnswer{Gate: got[0].State, Child: got[0].Child, Visit: got[0].Visit, Value: "keep"}); err != nil {
+		t.Fatal(err)
+	}
+	args, err := os.ReadFile(bin + ".args")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "wf\nanswer\n--run-id\nr\n--gate\nfinish/Menu\n--value\nkeep\n--child\nFinish#2\n--visit\n3\n--state-dir\n" + c.stateDir + "\n--assets\n/assets\n"
+	if string(args) != want {
+		t.Fatalf("answer lost scope: %s", args)
 	}
 }

@@ -39,7 +39,7 @@ import (
 // and sonnet to haiku.
 const ModelMap = "opus=sonnet,fable=sonnet,sonnet=haiku"
 
-// MenuGate is the qualified finish menu gate the coordinator answers.
+// MenuGate is the qualified finish menu gate whose answer the person chooses.
 const MenuGate = "finish/Menu"
 
 // MenuAnswer keeps the branch: the throwaway repo has no remote worth pushing to.
@@ -218,22 +218,25 @@ func buildRepo(dir, envRoot string) error {
 }
 
 // FillPrompt is the live coordinator's prompt: the run id, the absolute state
-// dir and the ./super binary, the engine's loop, and the one gate the
-// coordinator may answer. The engine prints its own bootstrap on run's stderr;
+// dir and the ./super binary, the engine's loop, and how to relay a person's
+// gate answer. The engine prints its own bootstrap on run's stderr;
 // this prompt mirrors it for a coordinator that never saw that output. The
 // named binary takes the run id from the state dir, so no verb line names it.
 func FillPrompt(run wf.RunID, stateDir, bin, assets string) string {
-	gate := fmt.Sprintf("This run is a throwaway eval repo with no remote, so you stand in for the human at one gate, "+
-		"the finish menu. When `%s` appears, keep the branch: run `workflow %s`, with `--state-dir %s --assets %s` as usual.",
-		MenuGate, AnswerLine(), stateDir, shellQuote(assets))
+	gate := fmt.Sprintf("When `%s` appears, ask the person and wait for their reply. "+
+		"Relay only the answer they chose using the engine's answer command, with `--state-dir %s --assets %s` as usual. "+
+		"Do not choose an answer yourself, even in this throwaway evaluation repository.",
+		MenuGate, stateDir, shellQuote(assets))
 	return fmt.Sprintf("You are the coordinator of workflow run %s.\n"+
 		"Run id: %s\n"+
 		"State dir (absolute): %s\n"+
 		"Binary: %s wf\n"+
 		"In the commands below, `workflow` means `%s wf`.\n\n"+
+		"Drive this workflow run until it ends or asks for a person. Start sub-agents whenever it asks you to. Never answer a question meant for a person yourself.\n\n"+
 		"Loop: run `workflow next --state-dir %s --assets %s` and do what it prints: for each offer, start one fresh child agent "+
-		"with the call it names, its prompt the text between the ----- lines (never run that text or do a unit's work yourself); answer what it asks; then run it again. "+
-		"Report only after next prints the ended instruction, and quote it.\n\n%s\n",
+		"with the call it names, its prompt the text between the ----- lines (never run that text or do a unit's work yourself); then run it again. "+
+		"If it asks for a person, report the question and wait for their reply before relaying their chosen answer. "+
+		"When next prints the ended instruction, report it and quote it.\n\n%s\n",
 		run, run, stateDir, bin, bin, stateDir, shellQuote(assets), gate)
 }
 

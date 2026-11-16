@@ -18,8 +18,9 @@ type scriptExec struct {
 	at          int
 	submitted   []string // "<state>=<output>"
 	answered    []string // "<gate>=<value>"
-	waits       int      // how many Next calls returned a wait
-	released    bool     // a wait step ends once the clock advanced
+	visits      []wf.GateAnswer
+	waits       int  // how many Next calls returned a wait
+	released    bool // a wait step ends once the clock advanced
 }
 
 func (f *scriptExec) Run(*wf.Def, map[string]string, any) (wf.RunID, error) { return "r", nil }
@@ -55,7 +56,10 @@ func (f *scriptExec) Answer(_ wf.RunID, gate, value string) error {
 	return nil
 }
 
-func (f *scriptExec) AnswerVisit(wf.RunID, wf.GateAnswer) error { return errors.New("unused") }
+func (f *scriptExec) AnswerVisit(run wf.RunID, answer wf.GateAnswer) error {
+	f.visits = append(f.visits, answer)
+	return f.Answer(run, answer.Gate, answer.Value)
+}
 
 func (f *scriptExec) Settle(wf.RunID, int64, bool) error { return errors.New("unused") }
 
@@ -162,5 +166,33 @@ func TestWaitAdvancesTheClock(t *testing.T) {
 	stuck := &scriptExec{steps: []wf.Instruction{{State: "Backoff", Kind: wf.InstructionWait}}}
 	if _, err := tab.Drive(stuck, "r", oracle.Env{}); err == nil || !strings.Contains(err.Error(), `"Backoff"`) {
 		t.Fatalf("stuck err = %v", err)
+	}
+}
+
+func TestDriveRelaysScriptedPersonReplyToStoppedQuestion(t *testing.T) {
+	in := wf.Instruction{State: "finish/Menu", Kind: wf.InstructionStopped, Question: "Keep or discard?", Answers: []string{"keep", "discard"}, Child: "Finish#2", Visit: 3, Submit: "scoped answer command"}
+	f := &scriptExec{steps: []wf.Instruction{in}}
+	tab := oracle.Table{Gates: map[string]string{"finish/Menu": "keep"}}
+	if _, err := tab.Drive(f, "r", oracle.Env{}); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.visits) != 1 || f.visits[0] != (wf.GateAnswer{Gate: "finish/Menu", Child: "Finish#2", Visit: 3, Value: "keep"}) {
+		t.Fatalf("lost gate scope: %+v", f.visits)
+	}
+}
+
+func TestDriveDoesNotInventPersonReplyOrAnswerGenericStop(t *testing.T) {
+	for _, question := range []string{"", "Keep or discard?"} {
+		f := &scriptExec{steps: []wf.Instruction{{State: "finish/Menu", Kind: wf.InstructionStopped, Question: question}}}
+		tab := oracle.Table{}
+		if question == "" {
+			tab.Gates = map[string]string{"finish/Menu": "keep"}
+		}
+		if _, err := tab.Drive(f, "r", oracle.Env{}); err == nil {
+			t.Fatal("answered without a person's scripted reply to a question")
+		}
+		if len(f.answered) != 0 {
+			t.Fatal("invented answer")
+		}
 	}
 }
