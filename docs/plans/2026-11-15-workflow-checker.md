@@ -248,3 +248,25 @@ rebasing onto the landed descent-fixture fix are recorded in the handoff.
   work; the liveness phase, run with the gate repair route removed, fails.
 - A fan-out of the rewound Hermes run's distinct states completes on flash in parallel, and its
   table matches what the full run showed for the states it covers. e2e reports its cost.
+
+## After fan-out campaign 1 (2026-11-16, e2e evidence/workflow-checker/FANOUT-1.md)
+
+The snapshot golden run of the reference workflow passed, and fan-out planned six forks, then
+refused all of them in a minute: Design's output held its spec as a plain string, an absolute path
+under the state root, beside the typed artifact entry for the same file. Relocation rightly won't
+rewrite free text.
+
+F1. **An agent's result never carries a run path.** At `validate` and `done` the engine refuses a
+result in which any string value contains the run's state or workspace root: "leave run paths out
+of your result; the engine already records your artifacts". It is a refusal fixed in place and
+never counts. This holds for every definition, so a run stays relocatable by construction.
+
+F2. **Definitions stop asking for paths.** A field that exists to carry a path the engine already
+knows (the reference workflow's `Plan.Spec`) is removed or becomes content. Lint: an agent output
+type with a field bound from, or documented as, an artifact path is an error; use the artifact.
+
+F3. **The corpora say where else.** `wf check` scans every harvested output for the recorded
+roots of its source run and lists state, field and count. That list is the migration work for the
+super-* entries, found with no model run.
+
+F4. Fan-out's refusal stays, for runs recorded before F1; its message already names the record.
