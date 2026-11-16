@@ -528,6 +528,7 @@ func (c *pagedExecutor) HandOut(_ wf.RunID, n int) ([]wf.Instruction, error) {
 			return nil, fmt.Errorf("wf next %s: missing allocated output", in.Name)
 		}
 		c.outputs[in.Name] = in.Output
+		fakeClaudeChild(c.t, in)
 		args := []string{in.Name, "--harness", "offline", "--session", c.session, "--agent", "agent-" + in.Name}
 		if out, code := c.run("started", args...); code != 0 {
 			return nil, fmt.Errorf("wf started %s: exit %d: %s", in.Name, code, out)
@@ -874,7 +875,9 @@ func TestLiveRunTouchesOnlyPrintedDirs(t *testing.T) {
 	// The coordinator's environment, on the processes it starts (prepare and the
 	// calls of the executor) but not on the oracle, which stands in for the
 	// subagents and runs git in this process.
-	coordEnv = []string{"CLAUDE_CODE_SESSION_ID=fake", "GIT_DIR=" + canaryGit, "HOME=" + canaryHome, "XDG_STATE_HOME=" + canaryState}
+	// The coordinator's Claude Code records live outside the canaries: the
+	// engine reads a child's kickoff there (coordinator protocol J2).
+	coordEnv = []string{"CLAUDE_CODE_SESSION_ID=fake", "CLAUDE_CONFIG_DIR=" + t.TempDir(), "GIT_DIR=" + canaryGit, "HOME=" + canaryHome, "XDG_STATE_HOME=" + canaryState}
 	t.Cleanup(func() { coordEnv = nil })
 
 	p := prepare(t, bin, root)
@@ -968,5 +971,39 @@ func TestPagedNextGoesOnPastAbsorbedHalt(t *testing.T) {
 	ins, err = fakeWf(t, "blocked Build effect 3 settled as not applied").Next("r", "")
 	if err != nil || len(ins) != 0 {
 		t.Fatalf("Next = %+v, %v; want nothing for a held run", ins, err)
+	}
+}
+
+// fakeClaudeChild writes, for a coordinator environment that names a Claude
+// Code session, the transcript a real subagent started with in's brief
+// would leave: the session's own transcript and the child's kickoff. The
+// engine accepts a child's verbs only when the harness's records show such a
+// child (coordinator protocol J2).
+func fakeClaudeChild(t *testing.T, in wf.Instruction) {
+	t.Helper()
+	var session, cfg string
+	for _, kv := range coordEnv {
+		if v, ok := strings.CutPrefix(kv, "CLAUDE_CODE_SESSION_ID="); ok {
+			session = v
+		}
+		if v, ok := strings.CutPrefix(kv, "CLAUDE_CONFIG_DIR="); ok {
+			cfg = v
+		}
+	}
+	if session == "" || cfg == "" {
+		return
+	}
+	project := filepath.Join(cfg, "projects", "-run")
+	sub := filepath.Join(project, session, "subagents")
+	if err := os.MkdirAll(sub, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(project, session+".jsonl"), []byte("{}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	kick, _ := json.Marshal(map[string]any{"type": "user", "message": map[string]any{"role": "user", "content": in.Brief}})
+	name := strings.NewReplacer("/", "-", "#", "-").Replace(in.Name)
+	if err := os.WriteFile(filepath.Join(sub, "agent-"+name+".jsonl"), append(kick, '\n'), 0o644); err != nil {
+		t.Fatal(err)
 	}
 }
