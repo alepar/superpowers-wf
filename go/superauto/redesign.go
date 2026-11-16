@@ -475,7 +475,10 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 			return 3 + in.Cycle
 		},
 		Fixer: rb, Onward: applied, Restart: unfiled,
-		EpicBeads: bd.ListByLabel("sp:{epic}"), Head: git.RevParse("{integrationWorktree}", "HEAD"),
+		// Budget's ceiling: 3 + cycle, and a redesign runs at most two cycles
+		// (the redesign gates' MaxVisits(2)).
+		FixerVisits: ptr(wf.Const(5)),
+		EpicBeads:   bd.ListByLabel("sp:{epic}"), Head: git.RevParse("{integrationWorktree}", "HEAD"),
 		Epic:       func(c wf.Ctx) string { return wf.InputOf[RedesignInput](c).EpicID },
 		Autonomous: wf.Field(opts, func(o *Options) *bool { return &o.Autonomous }).Is(true),
 		Parked:     func(c wf.Ctx) bool { return wf.InputOf[RedesignInput](c).Options.Autonomous },

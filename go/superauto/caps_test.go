@@ -442,9 +442,9 @@ func TestDesignCapDispatchCounts(t *testing.T) {
 	}
 
 	t.Run("PromoReview: three reviews, then stop", func(t *testing.T) {
-		issues := follow(map[string]string{"PromoReview": "ISSUES: repair before fresh review", "PromoRepair": "promotion issues repaired: fresh review"}, nil)
+		issues := follow(map[string]string{"PromoReview": "ISSUES: repair before fresh review", "PromoRepair": "promotion issues repaired: fresh review", "PromoStopWrite": promoIssuesStopCause}, nil)
 		entries, end := capWalk(t, design, "PromoReview", over, issues, map[string]int{})
-		assertWalk(t, entries, end, "DesignStopped", map[string]int{"PromoReview": 3, "PromoRepair": 2, "over:PromoRepair": 1})
+		assertWalk(t, entries, end, "DesignStopped", map[string]int{"PromoReview": 3, "PromoRepair": 2, "over:PromoRepair": 1, "PromoStopWrite": 1})
 	})
 
 	roastLoop := map[string]string{

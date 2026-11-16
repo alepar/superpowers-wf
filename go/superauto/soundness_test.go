@@ -14,17 +14,7 @@ import (
 // definition and state it is in, and for an edge its label. Each is a defect
 // listed for its owner, not accepted: TestSoundnessLint fails on any finding
 // not here and on any entry here that no longer fires.
-var knownUnsound = map[string]string{
-	`cycle-no-measure finish/FindingDecision`:     "the ledger decision loop is bounded by the ledger budget a route closure counts; no MaxVisits or Measure says so",
-	`cycle-no-measure super-code/CloseReady`:      "super-code's round loop ends when the ready set drains or a round makes no progress, counted in closures; no declared measure",
-	`cycle-no-measure superauto/ReportSweep`:      "the sweep repair loop is bounded by the suite and collection budgets read in closures; no declared measure",
-	`cycle-no-measure supercode/FixGateCheck`:     "the fix-gate loop is bounded by FixRoundCap and the ledger budget, counted in closures; no declared measure",
-	`cycle-no-measure redesign-cycle/AmendItems`:  "the redesign amend loop is bounded by the redesign cycle cap and the ledger budget, counted in closures; no declared measure",
-	`cycle-no-measure super-design/CoverageScope`: "the coverage scope-request loop is bounded by the coverage round count in closures; no declared measure",
-	`cycle-no-measure super-design/DesignRoast`:   "the design roast loop: its MaxVisits over edge hands the loop to RoastExit, whose ledger exit can route back through Fix; bounded only by the ledger budget a route closure counts",
-	`cycle-no-measure superauto/CodeRouteBack`:    "the code-roast route-back loop is bounded by the ledger budget counted in closures; no declared measure",
-	`cycle-no-measure task/Rebase`:                "a task's rebase/merge/build-reset loop is bounded only by its conflict and build retries in closures; no declared measure",
-}
+var knownUnsound = map[string]string{}
 
 // soundSite is a finding's site: the rule, the last definition/state of its
 // path (a child linted under several parents is one site) and the edge, by

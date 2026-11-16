@@ -109,6 +109,7 @@ var wantFailureRoutes = []string{
 	"super-design/LedgerKeep: kept: onward => LedgerOnwardGated | blocked -> DesignStopped",
 	"super-design/LedgerKeep: kept: route-back: the fixer => LedgerFixerGated | blocked -> DesignStopped",
 	"super-design/PromoRepair: promotion issues repaired: fresh review => PromoReview | blocked -> DesignStopped",
+	"super-design/PromoStopWrite: blocked: promotion review ISSUES not fixed after three reviews => DesignStopped | blocked -> DesignStopped",
 	"super-design/ScopeAdmission: first scope checkpoint => TripwireFirst | blocked -> DesignStopped",
 	"super-design/ScopeAdmission: later scope checkpoint => TripwireLater | blocked -> DesignStopped",
 	"super-design/Step1File: step-back written => StepCheck | blocked -> StepBranch",

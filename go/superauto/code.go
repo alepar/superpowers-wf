@@ -601,10 +601,14 @@ func Code() wf.Child[CodeInput, CodeResult] {
 
 	// Helper closure pass, then the root check: a closed root ends the run as
 	// drained without a sweep (nothing left to sweep).
+	// The round loop ends when the ready set drains or a round makes no
+	// progress (reduceRound); nullRounds bounds the no-progress retries in
+	// between, and a progress round resets it (converge A3).
+	wf.Measure(closeReady.Cmd, "(open in-tree tasks, nullRetryRounds - nullRounds), lexicographic: a progress round closes at least one task (reduceRound), a null round raises nullRounds, which reduceRound caps at nullRetryRounds per progress round")
 	closeReady.Route(
 		wf.On(TreeOK, closeReady.To(root, "closed eligible epics")),
 		wf.On(TreeBadInput, closeReady.To(blocked, "unknown epic").Ends(endsBadInput)),
-		wf.On(TreeJQUnavailable, closeReady.To(outage, "jq unavailable").Ends(endsEnvironment)),
+		wf.On(TreeJQUnavailable, closeReady.To(outage, "jq not found on PATH: install jq, then resume").Ends(endsEnvironment)),
 	)
 	root.RouteCases(wf.Cases[RootState, codeRootState](func(s codeRootState) codeRootState { return s }, roots,
 		wf.On(rootClosed, root.To(drained, "root closed")),
@@ -631,7 +635,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	probe.Route(
 		wf.On(TreeOK, probe.To(taskMap, "ready listed")),
 		wf.On(TreeBadInput, probe.To(blocked, "unknown epic").Ends(endsBadInput)),
-		wf.On(TreeJQUnavailable, probe.To(outage, "jq unavailable").Ends(endsEnvironment)),
+		wf.On(TreeJQUnavailable, probe.To(outage, "jq not found on PATH: install jq, then resume").Ends(endsEnvironment)),
 	)
 
 	// One round: a ready-set Map over bd ready. The source is re-read at every
@@ -1437,6 +1441,10 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// discarded), rebases it onto the integration branch in the task worktree
 	// and reports the new head and the integration commit it rebased onto; the
 	// merge is then retried at that head (a new effect key) under the merge lock.
+	// Both ways in (Merge, BuildReset) take a rebase only while onceLeft
+	// (rebases, which a RESOLVE zeroes): one per pass, and a pass per RESOLVE
+	// (converge A3).
+	wf.MaxVisits(wf.Const(1).Plus(wf.Count(resolves)), rebase.To(blocker, "rebase already used this pass").With(failedAt["Rebase"].Inc()))
 	rebase.Spec(tieredPromptFile(taskState(d, "Rebase"), SkillPrompt("super-code/rebase-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(impl)}, rebaseParams()...)...),
 		wf.Retry[Rebase](wf.Const(2), rebase.To(blocker, "rebase failed twice").With(failedAt["Rebase"].Inc())).
 			OnClass(wf.Blocked, rebase.To(blocker, "rebase blocked").With(blockedAt["Rebase"].Inc())),

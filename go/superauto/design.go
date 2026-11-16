@@ -533,6 +533,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		Decompose              struct{}
 		PromoReview            struct{}
 		PromoRepair            struct{}
+		PromoStopWrite         struct{}
 		ApplyPromo             struct{}
 		TopSplit               struct{}
 		Descend                struct{}
@@ -727,6 +728,10 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		o.InputSnapshot, err = readScopeSnapshot(c)
 		return o, err
 	}).Observes(cursorTree, scopeSpec, scopeRawTree)
+	// Each request is decided once: every way back from CoverageDisposition
+	// raises coverageScopeIndex, and selectCoverageScope is Done at the end of
+	// the round's requests (converge A3).
+	wf.Measure(covScope, "the round's unique verified scope requests minus coverageScopeIndex: every CoverageDisposition edge back raises the index, and selectCoverageScope returns Done past the last request")
 	scopeArt := wf.NewArtifact[coverageScopeSelection](covScope, "coverage-scope-request", inRecords("coverage-scope-request.json"))
 	orphanAnswers := wf.NewEnum(d, "coverage-orphan-answer", scopeApply, scopeRetain)
 	gapAnswers := wf.NewEnum(d, "coverage-gap-answer", scopePark, scopeStop)
@@ -960,7 +965,9 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 			return 3 + c.Count(redesignCyclesDesign)
 		},
 		Fixer: fix, Onward: graph.Cmd, Restart: tStopped,
-		EpicBeads: designBeads, Head: git.RevParse("{integrationWorktree}", "HEAD"),
+		// Budget's ceiling: 3 + redesignCycles.design, a counter that only rises.
+		FixerVisits: ptr(wf.Const(3).Plus(wf.Count(redesignCyclesDesign))),
+		EpicBeads:   designBeads, Head: git.RevParse("{integrationWorktree}", "HEAD"),
 		Epic: epicIDOf, Autonomous: autonomous,
 		Parked: func(c wf.Ctx) bool { return wf.OptionsOf(c, opts).Autonomous },
 	})
@@ -1000,7 +1007,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		// The edge it takes writes the ledger, not the tracker: its declared
 		// candidate files the fix beads only for render and hash
 		// (declaredOnlyWriters), so a failure here is the ledger file's.
-		OnClass(wf.Blocked, fixClaims.To(tStopped, "ledger write failed: stop").Ends(endsEnvironment)))
+		OnClass(wf.Blocked, fixClaims.To(tStopped, "ledger write failed: make the run's records dir writable, then resume").Ends(endsEnvironment)))
 
 	// ------------------------------------------------ S1: spec, abstractions, tree
 	// LaunchRoot and Sweep read bd: an unavailable read stops the run (the
@@ -1120,14 +1127,8 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		// beads it changed is checked over every bead; its own items must
 		// match their beads.
 		graphGateCheck(boundEpic[designPlan], func(p designPlan, _ wf.Ctx) []WorkItem { return p.Items }))
-	// The third review's ISSUES stops here, on an explicit edge, so the stop can
-	// write PromoStopPath (the cause and the open findings) that the entry folds
-	// into design-status.json. An over-cap edge cannot carry that effect: it is
-	// not built from the review's output. The MaxVisits edges below stay as the
-	// engine backstops.
 	toApply := promo.To(apply, "verdicts settled")
 	toRepair := promo.To(promoRepair, "ISSUES: repair before fresh review")
-	toStop := promo.To(tStopped, promoIssuesStopCause).Ends(endsCap)
 	// The status is a typed enum: the case table below has no Otherwise, so an
 	// off-spec value (ISSUES, empty, unknown) is refused by the engine and the
 	// review retries; it never routes to ApplyPromo. The cases only validate the
@@ -1137,21 +1138,19 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.On(promoComplete, toApply),
 		wf.On(promoIssues, toRepair),
 	))
-	promo.Route(func(o promoOut, c wf.Ctx) wf.Edge[PromoReview] {
-		switch {
-		case o.Status != promoIssues:
-			return toApply
-		case c.Count(promoRepairRound) >= 2:
-			return toStop.With(promoStopEffect(o.Issues))
-		default:
-			return toRepair
-		}
-	}, toApply, toRepair, toStop)
-	// Two repairs follow reviews 1 and 2; a third ISSUES takes toStop, and the
-	// over edge below backs it up: the bd tree is never repaired without a
-	// review after it. The cause and the open findings reach the run output
-	// through PromoStopPath and design-status.json.
-	wf.MaxVisits(wf.Const(2), promoRepair.To(tStopped, promoIssuesStopCause))
+	// The budget is the engine's: two repairs follow reviews 1 and 2, and a
+	// third ISSUES arrives at PromoRepair over its cap. The over edge goes to
+	// PromoStopWrite, which writes PromoStopPath (the cause and the third
+	// review's open findings, folded into design-status.json) on its way to
+	// the stop: the bd tree is never repaired without a review after it.
+	promoStop := wf.NewCompute[PromoStopWrite, promoStopOut](d, func(c wf.Ctx) (promoStopOut, error) {
+		return promoStopOut{Issues: wf.OutputOf(c, promo).Issues}, nil
+	})
+	stop := promoStop.To(tStopped, promoIssuesStopCause).Ends(endsCap)
+	promoStop.Route(func(o promoStopOut, _ wf.Ctx) wf.Edge[PromoStopWrite] {
+		return stop.With(promoStopEffect(o.Issues))
+	}, stop.With(promoStopEffect(nil)))
+	wf.MaxVisits(wf.Const(2), promoRepair.To(promoStop, promoIssuesStopCause))
 	// Backstop: the review is entered at most three times.
 	wf.MaxVisits(wf.Const(3), promo.To(tStopped, promoIssuesStopCause))
 
@@ -1273,7 +1272,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	covInputs.Route(
 		wf.On(DesignJQOK, covInputs.To(covPre.Cmd, "inputs assembled")),
 		wf.On(DesignJQBadInput, covInputs.To(tStopped, "coverage-inputs: bad input").Ends(endsBadInput)),
-		wf.On(DesignJQUnavailable, covInputs.To(tStopped, "coverage-inputs: jq unavailable").Ends(endsEnvironment)),
+		wf.On(DesignJQUnavailable, covInputs.To(tStopped, "coverage-inputs: jq not found on PATH: install jq, then resume").Ends(endsEnvironment)),
 	)
 	// Arrivals 1 and 2 are the two coverage rounds; a third arrival goes to the
 	// sweep (covApply's coverageRound < 1 guard keeps this edge a backstop).
@@ -1281,7 +1280,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	covPre.Route(
 		wf.On(DesignJQOK, covPre.To(covBrief, "mechanical findings computed")),
 		wf.On(DesignJQBadInput, covPre.To(tStopped, "coverage-precheck: bad input").Ends(endsBadInput)),
-		wf.On(DesignJQUnavailable, covPre.To(tStopped, "coverage-precheck: jq unavailable").Ends(endsEnvironment)),
+		wf.On(DesignJQUnavailable, covPre.To(tStopped, "coverage-precheck: jq not found on PATH: install jq, then resume").Ends(endsEnvironment)),
 	)
 	covBriefNext := covBrief.To(covCanon, "reviewer inputs read")
 	covBrief.Then(covBriefNext)
@@ -1355,7 +1354,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	requestChecked := wf.NewCompute[CoverageRequestChecked, bool](d, func(c wf.Ctx) (bool, error) { return wf.EdgeOutcome(c).Failed(), nil })
 	requestToOrphan := requestChecked.To(orphanGate, "verified ORPHAN request presented")
 	requestToGap := requestChecked.To(gapGate, "verified unsafe GAP request presented")
-	requestToStop := requestChecked.To(tStopped, "scope request could not be written").Ends(endsEnvironment)
+	requestToStop := requestChecked.To(tStopped, "scope request could not be written: make the run's records dir writable, then resume").Ends(endsEnvironment)
 	requestChecked.Route(func(failed bool, c wf.Ctx) wf.Edge[CoverageRequestChecked] {
 		if failed {
 			return requestToStop
@@ -1636,6 +1635,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// help). Autonomous parks and proceeds; otherwise the run stops with
 	// capped-blocking.
 	extend := exit.To(designRoast, "extension round (extensionRound < 1)").With(extensionRound.Inc(), roastDesignRound.Inc())
+	wf.Measure(exit, "1 - extensionRound: RoastExit goes back into DesignRoast only on the extension edge, taken while extensionRound < 1, and that edge raises it")
 	toGate := exit.To(capped, "cap spent with Blocking findings")
 	thrashGate := exit.To(capped, "thrash: no further round").Optional()
 	exit.RouteCases(wf.Cases[RoastExit, roastExitKind](func(k roastExitKind) roastExitKind { return k }, exits,
@@ -1715,3 +1715,8 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 // last edge into the stop, so the run ends "stopped, cause: blocked: <cause>"
 // (the 12.3 shape).
 const promoIssuesStopCause = "blocked: promotion review ISSUES not fixed after three reviews"
+
+// promoStopOut is PromoStopWrite's output: the third review's open findings.
+type promoStopOut struct {
+	Issues []string `json:"issues"`
+}

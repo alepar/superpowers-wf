@@ -1298,6 +1298,7 @@ var runFiles = []runFile{
 	{path: runDir + superauto.FindingDecisionPath, producer: design + "LedgerCheck", via: "effect"},
 	{path: runDir + superauto.FindingDecisionsPath, optional: true}, // the human's decision lines (FindingDecision: decide)
 	{path: runDir + superauto.LedgerWorkItemsPath, producer: design + "LedgerCheck", via: "effect"},
+	{path: runDir + superauto.PromoStopPath, producer: design + "PromoStopWrite", via: "effect"},
 	{path: runDir + "collection.json", producer: top + "ReportCollect", via: "argv", evidence: "--receipt"},
 	{path: runDir + "final-readiness.json", producer: top + "ReportInputs", via: "effect"},
 	{path: runDir + "status.json", producer: top + "ReportStatusSnapshot", via: "argv", evidence: "status.json"},

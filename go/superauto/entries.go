@@ -97,8 +97,7 @@ func newEntryPrelude(d *wf.Def, slug wf.Param, base wf.Param, skill string, phas
 
 	trackerProbe := bd.Ready("")
 	tracker := wf.NewCompute[PreflightTracker, bool](d, func(c wf.Ctx) (bool, error) {
-		_, err := wf.Observed(c, trackerProbe)
-		return err == nil, nil
+		return trackerReady(c, trackerProbe)
 	})
 	wf.DoneWhen(tracker, trackerProbe, "bd answers a read-only query: the tracker is installed and initialised")
 	flags := wf.NewCompute[Flags, Options](d, func(c wf.Ctx) (Options, error) {
@@ -129,14 +128,15 @@ func newEntryPrelude(d *wf.Def, slug wf.Param, base wf.Param, skill string, phas
 
 	tracker.Observes(trackerProbe)
 	tracker.Retry(wf.Retry[PreflightTracker](wf.Const(1), tracker.To(stopHard, "PreflightTracker failed x1")).
-		OnClass(wf.Unavailable, tracker.To(stopHard, "tracker read unavailable: stop (hard)")))
+		OnClassBackoff(wf.Unavailable, tracker.To(stopHard, "tracker read unavailable after backoff: check that bd answers in the workspace, then resume"),
+			30*time.Second, time.Minute, 2*time.Minute))
 	workspace.Observes(baseProbe)
 	workspace.Retry(wf.Retry[Workspace](wf.Const(1), workspace.To(stopHard, "Workspace failed x1")).
 		OnClass(wf.Unavailable, workspace.To(stopHard, "base read unavailable: stop (hard)")).
 		OnClass(wf.Blocked, workspace.To(stopHard, "integration worktree not added: stop (hard)")))
 	tracker.RouteCases(wf.Cases[PreflightTracker, bool](func(ok bool) bool { return ok }, trackerOK,
 		wf.On(true, tracker.To(flags, "bd --version and bd list succeed")),
-		wf.On(false, tracker.To(stopHard, "tracker unavailable: stop (hard)").Ends(endsEnvironment)),
+		wf.On(false, tracker.To(stopHard, "bd not usable in the workspace (bd --version or bd ready failed): install bd and run bd init, then resume").Ends(endsEnvironment)),
 	))
 	flags.RouteCases(topNext[Flags, Options](flags.To(workspace, "flags resolved")))
 	workspace.RouteCases(topNext[Workspace, BaseRecord](workspace.To(writeRunMD, "worktree cut, base observed").With(
@@ -145,7 +145,7 @@ func newEntryPrelude(d *wf.Def, slug wf.Param, base wf.Param, skill string, phas
 		// A successor finds its predecessor's run.md carried into its records
 		// (the script leaves it alone) and records the predecessor line.
 		wf.On(true, writeRunMD.To(createRunMD.Cmd, "run.md written").Optional().With(setPredecessor())),
-		wf.On(false, writeRunMD.To(stopHard, "run.md not written: stop (hard)").Ends(endsEnvironment)),
+		wf.On(false, writeRunMD.To(stopHard, "run.md not written: make the run's records dir writable, then resume").Ends(endsEnvironment)),
 	))
 	p.connect = func(next wf.State) {
 		createRunMD.Route(wf.On(MarkerOK, createRunMD.To(next, "run.md registered")))
@@ -424,7 +424,9 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 		Site:   func(wf.Ctx) string { return "final-review" },
 		Budget: func(wf.Ctx) int { return FixRoundCap },
 		Fixer:  reviewRouteBack, Onward: reportEntry, Restart: blocked,
-		EpicBeads: epicBeads, Head: git.RevParse("{integrationWorktree}", "HEAD"),
+		// Budget is FixRoundCap.
+		FixerVisits: ptr(wf.Const(FixRoundCap)),
+		EpicBeads:   epicBeads, Head: git.RevParse("{integrationWorktree}", "HEAD"),
 		Epic:       epicOf,
 		Autonomous: wf.Field(p.opts, func(o *Options) *bool { return &o.Autonomous }).Is(true),
 		Parked:     func(c wf.Ctx) bool { return wf.OptionsOf(c, p.opts).Autonomous },
@@ -658,6 +660,9 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 		wf.On(gateCapped, gateCheck.To(reviewExit.Check, "fix-round cap reached: the ledger exit, then the report")),
 		wf.On(gateAsk, gateCheck.To(fixGate, "not ready with fileable findings: fix round or menu")),
 	))
+	// FixGateCheck asks only while fixRound < FixRoundCap, and every fix round
+	// raises it: the gate is entered at most FixRoundCap times (converge A3).
+	wf.MaxVisits(wf.Const(FixRoundCap), fixGate.To(reviewExit.Check, "fix-round cap reached: the ledger exit, then the report"))
 	fixGate.Answers(
 		wf.On(gateFix, fixGate.To(fixLoop.PunchItems, "fix round").With(fixRound.Inc())),
 		// The human chose the menu over a fix round: no route-back is wanted, so
@@ -715,8 +720,7 @@ func buildSuperRoast(roastChild wf.Child[RoastInput, RoastResult]) *wf.Def {
 	trackerOK := wf.NewEnum(d, "tracker-ok", true, false)
 	trackerProbe := bd.Ready("")
 	tracker := wf.NewCompute[PreflightTracker, bool](d, func(c wf.Ctx) (bool, error) {
-		_, err := wf.Observed(c, trackerProbe)
-		return err == nil, nil
+		return trackerReady(c, trackerProbe)
 	})
 	wf.DoneWhen(tracker, trackerProbe, "bd answers a read-only query: the tracker is installed and initialised")
 	// The roast reads and writes in the workspace itself: {integrationWorktree}
@@ -755,15 +759,16 @@ func buildSuperRoast(roastChild wf.Child[RoastInput, RoastResult]) *wf.Def {
 
 	tracker.Observes(trackerProbe)
 	tracker.Retry(wf.Retry[PreflightTracker](wf.Const(1), tracker.To(stopHard, "PreflightTracker failed x1")).
-		OnClass(wf.Unavailable, tracker.To(stopHard, "tracker read unavailable: stop (hard)")))
+		OnClassBackoff(wf.Unavailable, tracker.To(stopHard, "tracker read unavailable after backoff: check that bd answers in the workspace, then resume"),
+			30*time.Second, time.Minute, 2*time.Minute))
 	tracker.RouteCases(wf.Cases[PreflightTracker, bool](func(ok bool) bool { return ok }, trackerOK,
 		wf.On(true, tracker.To(workspace, "bd --version and bd list succeed")),
-		wf.On(false, tracker.To(stopHard, "tracker unavailable: stop (hard)").Ends(endsEnvironment)),
+		wf.On(false, tracker.To(stopHard, "bd not usable in the workspace (bd --version or bd ready failed): install bd and run bd init, then resume").Ends(endsEnvironment)),
 	))
 	workspace.RouteCases(topNext[Workspace, BaseRecord](workspace.To(runDir, "roast in the workspace")))
 	runDir.RouteCases(wf.Cases[RunDir, wf.RunResult](func(r wf.RunResult) bool { return r.Exit == 0 }, made,
 		wf.On(true, runDir.To(roast, "run dir present")),
-		wf.On(false, runDir.To(stopHard, "run dir not created: stop (hard)").Ends(endsEnvironment)),
+		wf.On(false, runDir.To(stopHard, "run dir not created: make the state dir writable, then resume").Ends(endsEnvironment)),
 	))
 	roast.Exits(
 		wf.OnExit[RoastConverged](roast.To(converged, "converged")),

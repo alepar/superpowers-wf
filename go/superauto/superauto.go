@@ -747,8 +747,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// reads; the compute reads it through Observed.
 	trackerProbe := bd.Ready("")
 	tracker := wf.NewCompute[PreflightTracker, bool](d, func(c wf.Ctx) (bool, error) {
-		_, err := wf.Observed(c, trackerProbe)
-		return err == nil, nil
+		return trackerReady(c, trackerProbe)
 	})
 	wf.DoneWhen(tracker, trackerProbe, "bd answers a read-only query: the tracker is installed and initialised")
 
@@ -1580,7 +1579,9 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			return codeExitBudget(c.Count(collectionGaps), thrash, c.Count(roastCodeRound), c.Count(redesignCyclesCode))
 		},
 		Fixer: codeRouteBack, Onward: drift, Restart: stopRestart,
-		EpicBeads: gateBeads, Head: git.RevParse("{integrationWorktree}", "HEAD"),
+		// codeExitBudget's ceiling: FixRoundCap + redesignCycles.code.
+		FixerVisits: ptr(wf.Const(FixRoundCap).Plus(wf.Count(redesignCyclesCode))),
+		EpicBeads:   gateBeads, Head: git.RevParse("{integrationWorktree}", "HEAD"),
 		Epic:       epicOf,
 		Autonomous: wf.Field(opts, func(o *Options) *bool { return &o.Autonomous }).Is(true),
 		Parked:     func(c wf.Ctx) bool { return wf.OptionsOf(c, opts).Autonomous },
@@ -1696,7 +1697,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// super-code outcome), so it declares neither.
 	tracker.Observes(trackerProbe)
 	tracker.Retry(wf.Retry[PreflightTracker](wf.Const(1), tracker.To(stopHard, "PreflightTracker failed x1")).
-		OnClass(wf.Unavailable, tracker.To(stopHard, "tracker read unavailable: stop (hard)")))
+		OnClassBackoff(wf.Unavailable, tracker.To(stopHard, "tracker read unavailable after backoff: check that bd answers in the workspace, then resume"),
+			30*time.Second, time.Minute, 2*time.Minute))
 	skill.Observes(pluginProbe)
 	skill.Retry(wf.Retry[SkillVersion](wf.Const(1), skill.To(stopHard, "SkillVersion failed x1")).
 		OnClass(wf.Unavailable, skill.To(stopHard, "plugin.json read unavailable: stop (hard)")))
@@ -1718,13 +1720,13 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// ------------------------------------------------ edges: P0-P6
 	tracker.RouteCases(wf.Cases[PreflightTracker, bool](func(ok bool) bool { return ok }, trackerOK,
 		wf.On(true, tracker.To(capability, "bd --version and bd list succeed")),
-		wf.On(false, tracker.To(stopHard, "tracker unavailable: stop (hard)").Ends(endsEnvironment)),
+		wf.On(false, tracker.To(stopHard, "bd not usable in the workspace (bd --version or bd ready failed): install bd and run bd init, then resume").Ends(endsEnvironment)),
 	))
 
 	capability.RouteCases(wf.Cases[PreflightCapability, topCapability](func(k topCapability) topCapability { return k }, capabilities,
 		wf.On(capWorkflow, capability.To(skill, "Workflow tool loaded: codeMechanism=claude-workflow")),
 		wf.On(capSubagents, capability.To(skill, "ordinary subagents (subagents): fallback edges for S3, S4, S5")),
-		wf.On(capNone, capability.To(stopHard, "neither capability: stop (hard)").Ends(endsEnvironment)),
+		wf.On(capNone, capability.To(stopHard, "neither the Workflow tool nor ordinary subagents are available: run in a harness that provides one, then resume").Ends(endsEnvironment)),
 	))
 
 	skill.RouteCases(wf.Cases[SkillVersion, topSkill](func(k topSkill) topSkill { return k }, skills,
@@ -1776,7 +1778,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 
 	writeRunMD.RouteCases(wf.Cases[WriteRunMD, wf.RunResult](func(r wf.RunResult) bool { return r.Exit == 0 }, wrote,
 		wf.On(true, writeRunMD.To(createRunMD.Cmd, "run.md written (phase: design)").Optional().With(setPredecessor())),
-		wf.On(false, writeRunMD.To(stopHard, "run.md not written: stop (hard)").Ends(endsEnvironment)),
+		wf.On(false, writeRunMD.To(stopHard, "run.md not written: make the run's records dir writable, then resume").Ends(endsEnvironment)),
 	))
 
 	createRunMD.Route(wf.On(MarkerOK, createRunMD.To(design, "run.md registered (phase: design)")))
@@ -2138,6 +2140,10 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 
 	sweepGreen := sweepRead.To(statusSnapshot, "green measured pair revalidated")
 	sweepRed := sweepRead.To(sweepFix, "valid failing pair: diagnose without edits")
+	// SweepMeasurementRead diagnoses only while the record holds fewer than two
+	// invocations, and every repair adds one: two diagnoses per instance
+	// (converge A3).
+	wf.MaxVisits(wf.Const(2), sweepFix.To(stalled.Cmd, "two sweep repairs spent").Ends(endsStalled))
 	sweepInvalid := sweepRead.To(stalled.Cmd, "invalid, stale or exhausted measurement").Ends(endsStalled)
 	sweepRead.RouteCases(wf.CasesOpen[SweepMeasurementRead, sweepSuiteRead](func(sweepSuiteRead) bool { return true }, wf.OnRoute(true, func(c wf.Ctx) wf.Edge[SweepMeasurementRead] {
 		check, _ := measurementValue(c)

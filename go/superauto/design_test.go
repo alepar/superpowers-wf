@@ -1048,10 +1048,11 @@ func TestDesignPromoIssuesThreeTimesStopsWithTheCause(t *testing.T) {
 	if n := visitsOf(tr, "PromoRepair"); n != 2 {
 		t.Errorf("PromoRepair entered %d times, want 2 (no repair after the third review)", n)
 	}
-	// The over-cap edge into the stop carries the blocked cause.
+	// The over-cap edge carries the blocked cause to PromoStopWrite, which
+	// writes the open findings on its way to the stop.
 	found := false
 	for _, e := range designState(t, "PromoRepair").Edges {
-		if e.To == "DesignStopped" && e.Label == promoIssuesStopCause {
+		if e.To == "PromoStopWrite" && e.Label == promoIssuesStopCause {
 			found = true
 		}
 	}

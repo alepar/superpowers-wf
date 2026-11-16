@@ -47,6 +47,10 @@ const (
 type LedgerLanding func(c wf.Ctx, e LedgerEntry, beads []bd.Issue, head string) (bead, fixSHA string, ok bool)
 
 // LedgerExitInputs is what a site passes to ledgerExit (spec I3).
+// ledgerDecisionRounds is how many times FindingDecision is asked at one exit
+// before the entries still undecided are kept and filed.
+const ledgerDecisionRounds = 3
+
 type LedgerExitInputs struct {
 	Owner Owner
 	// Site is the site key the attempts are tagged with ("design",
@@ -57,6 +61,11 @@ type LedgerExitInputs struct {
 	// Fixer is the site's fixer, handed the work items at LedgerWorkItemsPath;
 	// nil for escalate-only.
 	Fixer wf.State
+	// FixerVisits is the ceiling Budget enforces on route-backs, declared so
+	// the engine holds it too (converge A3): the fixer gate is entered at most
+	// that many times per instance, and an arrival over it goes onward. Nil
+	// declares none.
+	FixerVisits *wf.Budget
 	// Onward is where an empty work set goes; Restart is the stop every read or
 	// write failure goes to.
 	Onward, Restart wf.State
@@ -342,6 +351,10 @@ func needsBead(l Ledger, ids []string, beads []bd.Issue) []LedgerEntry {
 // the attempt bound and applied. Does not own the fixer's work, the roast round
 // counter or the site's own budget value. Role: builder, one call per site.
 func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
+	// decisionCapped rises when FindingDecision's round cap keeps the rest:
+	// those entries were never decided, so they are parked and the report
+	// lists them under Needs your decision.
+	decisionCapped := d.Counter("ledgerDecisionCapped")
 	if (in.Fixer == nil) != (in.Budget == nil) {
 		panic("superauto: ledgerExit takes a fixer and its budget together, or neither (escalate-only)")
 	}
@@ -432,7 +445,7 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 				}
 				l, kept = applyFindingDecisions(l, in.Owner, dr.Stdout)
 			} else {
-				parked := in.Parked != nil && in.Parked(c)
+				parked := (in.Parked != nil && in.Parked(c)) || c.Count(decisionCapped) > 0
 				for _, e := range l.Entries {
 					if (in.Owner == OwnerAll || e.Owner == in.Owner) && NeedsDecision(e) {
 						k, err := KeepEntry(e, parked)
@@ -493,8 +506,16 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 	declaredWrite := ledgerWriteEffect(ledgerWriteKey("exit-{site}", "{seq}", "{hash}"), NewLedger())
 	var toFixer wf.State
 	if in.Fixer != nil {
-		toFixer = graphGateState[LedgerFixerGated, LedgerFixerGateRepair](d, epic, in.Fixer, in.Restart)
+		fixerGated := graphGateState[LedgerFixerGated, LedgerFixerGateRepair](d, epic, in.Fixer, in.Restart)
+		toFixer = fixerGated
+		if in.FixerVisits != nil {
+			wf.MaxVisits(*in.FixerVisits, fixerGated.To(toOnward, "route-back budget spent: onward"))
+		}
 	}
+	// The decision loop (decide, with entries still undecided, asks again) is
+	// bounded by the human; the cap makes that a declared bound: after
+	// ledgerDecisionRounds rounds the rest are kept and filed.
+	wf.MaxVisits(wf.Const(ledgerDecisionRounds), gate.To(keep, "decision rounds spent: keep and file the rest").With(decisionCapped.Inc()))
 	decl := []wf.Edge[LedgerCheck]{
 		decideBase.With(declaredWrite, coverageFileEffect(wf.KeyOf("finding-decision", "{site}", "{seq}"), inRecords(FindingDecisionPath), "{decision}")),
 		onwardBase.With(declaredWrite),
@@ -583,3 +604,6 @@ func keptBeadDeclared() wf.Effect {
 	t := "ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}"
 	return bd.Create(bd.IssueKey("sp:{epic}", t), designIssueIn("{epic}", t, "{entry.text}\nentry: {entry.id} seq: {entry.seq}", "sp:{epic}"))
 }
+
+// ptr is a pointer to v.
+func ptr[T any](v T) *T { return &v }

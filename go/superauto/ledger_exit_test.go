@@ -391,3 +391,28 @@ func TestEveryLedgerWriteIsEdgeChecked(t *testing.T) {
 		t.Error("the ledger write is not a temp file renamed into place")
 	}
 }
+
+// FindingDecision is asked at most ledgerDecisionRounds times: a person who
+// answers decide without settling anything has the rest kept and filed, and
+// those entries are parked, so the report lists them under Needs your
+// decision (converge A follow-up).
+func TestLedgerExitDecisionRoundsCapKeepsAndParks(t *testing.T) {
+	b := roastIn("b.go:1", "b", "Blocking")
+	l := CapEscalate(codeEntryLedger(b), OwnerCode)
+	r := newExitRun(t, OwnerCode, "final-review", 2, true, false, l)
+	var steps []wftest.Step
+	for range ledgerDecisionRounds {
+		steps = append(steps, wftest.Answer(r.exit.Decision, findingDecide)) // no decision lines: asked again
+	}
+	tr := r.run(steps...)
+	if tr.Terminal() != "ExitDone" {
+		t.Fatalf("terminal %q, route %v", tr.Terminal(), tr.Route())
+	}
+	out := r.ledger()
+	if e := mustEntry(t, out, b.ID); e.Status != StatusEscalated || lastEvent(e) != EventKept || !e.Parked {
+		t.Fatalf("entry %+v, want kept and parked at the cap", e)
+	}
+	if lines := RenderNeedsDecision(out); len(lines) != 1 || !strings.HasPrefix(lines[0], b.ID) {
+		t.Errorf("Needs your decision %v, want the capped entry", lines)
+	}
+}

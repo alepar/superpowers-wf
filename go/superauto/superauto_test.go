@@ -1779,3 +1779,27 @@ func TestResumeDiscoveryCountsOnlyOwnSlug(t *testing.T) {
 		}
 	}
 }
+
+// A tracker read that is unavailable (a held lock, a slow bd) backs off and
+// reads again instead of stopping as "bd not usable" (converge A follow-up);
+// every entry's PreflightTracker backs off three times, then stops saying what
+// to check.
+func TestPreflightTrackerUnavailableBacksOff(t *testing.T) {
+	seen := 0
+	for _, d := range []*wf.Def{Definition(), SuperCode(), SuperRoast()} {
+		walkDefs(wf.Inspect(d), func(v wf.DefView) {
+			for _, st := range v.States {
+				if st.Name != "PreflightTracker" {
+					continue
+				}
+				seen++
+				if st.Retry == nil || len(st.Retry.Backoff["unavailable"]) != 3 || !strings.Contains(st.Retry.ByClass["unavailable"], "check that bd answers") {
+					t.Errorf("%s/PreflightTracker retry %+v: want a three-step unavailable backoff, then a stop that says what to check", v.Name, st.Retry)
+				}
+			}
+		})
+	}
+	if seen < 3 {
+		t.Fatalf("found %d PreflightTracker states, want every entry's", seen)
+	}
+}
