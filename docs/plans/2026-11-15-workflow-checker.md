@@ -270,3 +270,27 @@ roots of its source run and lists state, field and count. That list is the migra
 super-* entries, found with no model run.
 
 F4. Fan-out's refusal stays, for runs recorded before F1; its message already names the record.
+
+## After fan-out campaign 1, step 2 (super-auto)
+
+The snapshot golden run ended in design after 60 minutes, and fan-out refused it at journal record
+1: the run parameter `measurementExecutable` is an absolute path under the workspace.
+
+G1. **Relocatability is a checker property, not something a model run discovers.** `wf check` runs
+fan-out's relocation preflight on the journal of every simulated run it makes, with parameters as
+the client's own CLI would set them. A journal that can't be relocated is a real problem, naming
+the record and field. FO1 and FO2 would both have failed here with no model.
+
+G2. **Parameters that are paths are typed.** A parameter holding a path the run owns or a tool the
+binary ships is declared as a typed path (resolved at use, relative to the workspace, the state
+root or the binary), never an absolute string. `measurementExecutable` is the first; the lint from
+F2 extends to parameters.
+
+G3. **A scope tripwire freezes; it does not end an unattended run.** The same golden run stopped
+at `TripwireFrozen -> DesignStopped` when the tree reached 21 beads against a threshold of 20: the
+second scope fire answers "stop", and in the port that edge is terminal. In an unattended run the
+stop answer freezes the remaining promotions (they stay tasks), records a `Degraded` entry with the
+counts, and design carries on to coverage, roast and code with the tree it has. Ending the run is
+for a person who answers the gate that way in an attended run. This is the loud-failures rule (the
+engine and the definition never halt an unattended run where a declared route can continue)
+applied to the tripwire.
