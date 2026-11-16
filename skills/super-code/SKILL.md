@@ -34,8 +34,9 @@ Unset, the build is not checked and the report's Gates row says so.
   lists each param with its default and source.
 - `--options <file>` (JSON) overrides the option defaults: autonomous, both
   roasts on.
-- If the binary says skillsRoot is required (it was built with `-trimpath`, or
-  the checkout moved), add `--param skillsRoot=<abs path to skills/>`.
+- The binary resolves prompts and scripts; old `skillsRoot` params do not select them.
+- For missing or alternate assets, pass `--assets <abs path to skills/>` on run,
+  `resume --adopt`, and later run-driving commands; emitted commands carry it.
 - After rebuilding the binary, re-run `super install --into .` so the repo
   holds the new one.
 

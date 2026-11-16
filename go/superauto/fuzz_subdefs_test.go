@@ -225,11 +225,11 @@ func with(maps ...map[string]string) map[string]string {
 }
 
 func TestFuzzLocalDesign(t *testing.T) {
-	params := map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "skillsRoot": skillsRootFor(t), "workdir": "/wt"}
+	params := map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "workdir": "/wt"}
 	fuzzSuite{
 		factoryFor: func(seed int64) func() *wftest.Sim {
 			return func() *wftest.Sim {
-				return wftest.New(localDesignHarness(), wftest.WithWorld(trackerVariant(gateVariant(newGateWorld(), seed), seed)), wftest.WithParams(params))
+				return wftest.New(localDesignHarness(), wftest.WithWorld(trackerVariant(gateVariant(newGateWorld(), seed), seed)), wftest.WithAssets(skillsRootFor(t)), wftest.WithParams(params))
 			}
 		},
 		valid: map[string][]any{
@@ -243,8 +243,9 @@ func TestFuzzLocalDesign(t *testing.T) {
 }
 
 func TestFuzzCodeTasks(t *testing.T) {
+	assetsRoot := skillsRootDir(t)
 	params := harnessParams(t)
-	writeRepairPrompt(t, params[SkillsRootParam])
+	writeRepairPrompt(t, assetsRoot)
 	fuzzSuite{
 		// Odd seeds start from a base the task branch is behind, the
 		// fixture of the rebase scenario, so Rebase is reachable.
@@ -255,7 +256,7 @@ func TestFuzzCodeTasks(t *testing.T) {
 				if seed%2 == 1 {
 					wftest.ExitOnce(w, 1, "git", "merge-base", "--is-ancestor")
 				}
-				return wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(params), wftest.WithWorld(gateVariant(withNoLedger(w), seed)))
+				return wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(assetsRoot), wftest.WithParams(params), wftest.WithWorld(gateVariant(withNoLedger(w), seed)))
 			}
 		},
 		valid: map[string][]any{
@@ -280,9 +281,10 @@ func TestFuzzFinish(t *testing.T) {
 	fuzzSuite{
 		factoryFor: func(seed int64) func() *wftest.Sim {
 			return func() *wftest.Sim {
+				assetsRoot := skillsRootDir(t)
 				params := finishParams(t)
-				writeRepairPrompt(t, params[SkillsRootParam])
-				p := filepath.Join(params[SkillsRootParam], "upstream-feedback", "analyst-prompt.md")
+				writeRepairPrompt(t, assetsRoot)
+				p := filepath.Join(assetsRoot, "upstream-feedback", "analyst-prompt.md")
 				if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 					t.Fatal(err)
 				}
@@ -290,11 +292,11 @@ func TestFuzzFinish(t *testing.T) {
 					t.Fatal(err)
 				}
 				params["skillVersion"] = "test"
-				w := finishWorld(params[SkillsRootParam])
+				w := finishWorld(assetsRoot)
 				// The landed branch tip is the reported tip, as in the root-gate
 				// scenarios of entries_test.go.
 				wftest.Set(w, git.RevParse("/wt", "refs/heads/super-auto/demo"), "abc123")
-				return wftest.New(finishHarness(true), wftest.WithOptions(Options{}), wftest.WithParams(params), wftest.WithWorld(gateVariant(w, seed)))
+				return wftest.New(finishHarness(true), wftest.WithOptions(Options{}), wftest.WithAssets(assetsRoot), wftest.WithParams(params), wftest.WithWorld(gateVariant(w, seed)))
 			}
 		},
 		unreachable: map[string]string{"finish/LedgerDecisionGateRepair": ledgerRepairs("finish/")["finish/LedgerDecisionGateRepair"]},
@@ -305,7 +307,7 @@ func TestFuzzFinish(t *testing.T) {
 }
 
 func TestFuzzDesign(t *testing.T) {
-	params := map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "skillsRoot": skillsRootFor(t), "workdir": "/wt"}
+	params := map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "workdir": "/wt"}
 	fuzzSuite{
 		factoryFor: func(seed int64) func() *wftest.Sim {
 			return func() *wftest.Sim {
@@ -340,7 +342,7 @@ func TestFuzzDesign(t *testing.T) {
 						return nil, false
 					}
 				})
-				return wftest.New(designHarness(""), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(params), wftest.WithWorld(w))
+				return wftest.New(designHarness(""), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootFor(t)), wftest.WithParams(params), wftest.WithWorld(w))
 			}
 		},
 		valid: map[string][]any{
@@ -397,7 +399,7 @@ func TestFuzzRedesign(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	params := map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "skillsRoot": root}
+	params := map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}
 	draft := func(status StartStatus, lastGood string) AmendDraft {
 		return AmendDraft{Status: status, LastGood: lastGood, Amend: AmendRecord{Path: "/records/amend-design-1.md", Loop: LoopDesign, Cycle: 1}}
 	}
@@ -408,7 +410,7 @@ func TestFuzzRedesign(t *testing.T) {
 				// A lastGood the agent made up is a ref git cannot resolve.
 				wftest.UnknownFails(w, "git", "rev_parse", "fatal: ambiguous argument: unknown revision")
 				wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.md").In("/wt")), shell.Result{Stdout: string(filed) + "\n"})
-				return wftest.New(redesignHarness(), wftest.WithParams(params), wftest.WithWorld(w))
+				return wftest.New(redesignHarness(), wftest.WithAssets(root), wftest.WithParams(params), wftest.WithWorld(w))
 			}
 		},
 		seeds:       192, // lastGood is pattern-checked now: off-pattern answers are refused, so fewer seeds pass Started
@@ -447,7 +449,7 @@ func TestFuzzRoast(t *testing.T) {
 		factoryFor: func(seed int64) func() *wftest.Sim {
 			return func() *wftest.Sim {
 				r := run(seed)
-				return wftest.New(roastHarness(r.in), wftest.WithParams(map[string]string{"slug": roastTestSlug, "runTag": "tag1", "records": "records", SkillsRootParam: r.skills, "workdir": ".", "integrationWorktree": ".", "base": "main"}), wftest.WithWorld(r.world))
+				return wftest.New(roastHarness(r.in), wftest.WithAssets(r.skills), wftest.WithParams(map[string]string{"slug": roastTestSlug, "runTag": "tag1", "records": "records", "workdir": ".", "integrationWorktree": ".", "base": "main"}), wftest.WithWorld(r.world))
 			}
 		},
 		valid: map[string][]any{

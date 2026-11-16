@@ -83,9 +83,9 @@ func Options() superauto.Options { return superauto.DefaultOptions() }
 // (runTag, repo, base main, tools, the plugin and upstream params). The slug
 // is pinned so the run worktree is .worktrees/super-auto/tinycalc, which the
 // oracle and the verifier read.
-func Params(skillsRoot string) map[string]string {
+func Params() map[string]string {
 	return map[string]string{
-		"slug": "tinycalc", "goal": tinycalc.Idea(), superauto.SkillsRootParam: skillsRoot,
+		"slug": "tinycalc", "goal": tinycalc.Idea(),
 		superauto.SuiteParam: "go test ./...",
 	}
 }
@@ -95,8 +95,8 @@ func Params(skillsRoot string) map[string]string {
 // harness is pinned to claude: ModelMap names Claude models, and evalenv scrubs
 // the markers the run would otherwise detect a harness from.
 func RunArgs(dir, stateDir, skillsRoot string) []string {
-	args := []string{"run", "--state-dir", stateDir, "--workspace", dir, "--harness", "claude", "--model-map", ModelMap}
-	params := Params(skillsRoot)
+	args := []string{"run", "--state-dir", stateDir, "--workspace", dir, "--harness", "claude", "--model-map", ModelMap, "--assets", skillsRoot}
+	params := Params()
 	keys := make([]string, 0, len(params))
 	for k := range params {
 		keys = append(keys, k)
@@ -187,7 +187,7 @@ func Prepare(o PrepareOptions) (Prepared, error) {
 	if run == "" {
 		return p, errors.New("the run subcommand printed no run id")
 	}
-	return Prepared{Dir: dir, StateDir: stateDir, Bin: bin, Run: run, Prompt: FillPrompt(run, stateDir, bin)}, nil
+	return Prepared{Dir: dir, StateDir: stateDir, Bin: bin, Run: run, Prompt: FillPrompt(run, stateDir, bin, o.SkillsRoot)}, nil
 }
 
 // buildRepo writes the fixture into dir with a first commit, a bd tracker and
@@ -222,19 +222,19 @@ func buildRepo(dir, envRoot string) error {
 // coordinator may answer. The engine prints its own bootstrap on run's stderr;
 // this prompt mirrors it for a coordinator that never saw that output. The
 // named binary takes the run id from the state dir, so no verb line names it.
-func FillPrompt(run wf.RunID, stateDir, bin string) string {
+func FillPrompt(run wf.RunID, stateDir, bin, assets string) string {
 	gate := fmt.Sprintf("This run is a throwaway eval repo with no remote, so you stand in for the human at one gate, "+
-		"the finish menu. When `%s` appears, keep the branch: run `workflow %s`, with `--state-dir %s` as usual.",
-		MenuGate, AnswerLine(), stateDir)
+		"the finish menu. When `%s` appears, keep the branch: run `workflow %s`, with `--state-dir %s --assets %s` as usual.",
+		MenuGate, AnswerLine(), stateDir, shellQuote(assets))
 	return fmt.Sprintf("You are the coordinator of workflow run %s.\n"+
 		"Run id: %s\n"+
 		"State dir (absolute): %s\n"+
 		"Binary: %s wf\n"+
 		"In the commands below, `workflow` means `%s wf`.\n\n"+
-		"Loop: run `workflow next --state-dir %s` and do what it prints: for each offer, start one fresh child agent "+
+		"Loop: run `workflow next --state-dir %s --assets %s` and do what it prints: for each offer, start one fresh child agent "+
 		"with the call it names, its prompt the text between the ----- lines (never run that text or do a unit's work yourself); answer what it asks; then run it again. "+
 		"Report only after next prints the ended instruction, and quote it.\n\n%s\n",
-		run, run, stateDir, bin, bin, stateDir, gate)
+		run, run, stateDir, bin, bin, stateDir, shellQuote(assets), gate)
 }
 
 // AnswerLine is the answer verb that keeps the branch, without the state dir
@@ -270,8 +270,8 @@ var KillAndResume = Scenario{
 // ResumePrompt is the whole brief of the fresh session in a resume scenario:
 // the bootstrap prints the run id and the loop, and the loop's own next clears
 // what the dead session left.
-func ResumePrompt(bin, stateDir string) string {
-	return fmt.Sprintf("You are the coordinator of a resumed workflow run. Run `%s next --state-dir %s` and follow what it prints.\n", bin, stateDir)
+func ResumePrompt(bin, stateDir, assets string) string {
+	return fmt.Sprintf("You are the coordinator of a resumed workflow run. Run `%s next --state-dir %s --assets %s` and follow what it prints.\n", bin, stateDir, shellQuote(assets))
 }
 
 // Verify checks the finished run in dir: verify.Verify against the tinycalc
@@ -305,4 +305,9 @@ func menuKept(recs []wf.JournalRecord) bool {
 		}
 	}
 	return false
+}
+
+// shellQuote preserves a literal argument in POSIX shell commands.
+func shellQuote(value string) string {
+	return "'" + strings.ReplaceAll(value, "'", "'\"'\"'") + "'"
 }

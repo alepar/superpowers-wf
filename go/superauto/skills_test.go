@@ -14,7 +14,7 @@ import (
 
 func TestSkillPrompt(t *testing.T) {
 	ref := SkillPrompt("super-roast/judge-seat-prompts.md")
-	if ref != "{skillsRoot}/super-roast/judge-seat-prompts.md" {
+	if ref != "{assets}/super-roast/judge-seat-prompts.md" {
 		t.Fatalf("SkillPrompt = %q", ref)
 	}
 	pr, err := wf.ParsePromptRef(ref)
@@ -31,12 +31,12 @@ func TestSkillPrompt(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "super-roast", "judge-seat-prompts.md"), []byte("seat text"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	got, err := pr.Resolve(map[string]string{SkillsRootParam: root}, t.TempDir())
+	got, err := pr.Resolve(map[string]string{"assets": root}, t.TempDir())
 	if err != nil || got != "seat text" {
 		t.Fatalf("Resolve = %q, %v", got, err)
 	}
 	if _, err := pr.Resolve(nil, t.TempDir()); err == nil || !strings.Contains(err.Error(), "unbound") {
-		t.Errorf("unbound skillsRoot: err = %v", err)
+		t.Errorf("unbound assets: err = %v", err)
 	}
 }
 

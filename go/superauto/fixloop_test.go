@@ -141,7 +141,7 @@ func TestFixLoopLedgerHooks(t *testing.T) {
 		}
 	})
 	tr := wftest.New(d, wftest.WithOptions(exitTestOptions{Autonomous: true}),
-		wftest.WithParams(map[string]string{"records": "records", "workdir": ".", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}), wftest.WithWorld(w), wftest.WithTB(t)).Run(wftest.Resume())
+		wftest.WithAssets(skillsRootFor(t)), wftest.WithParams(map[string]string{"records": "records", "workdir": ".", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}), wftest.WithWorld(w), wftest.WithTB(t)).Run(wftest.Resume())
 	if tr.Terminal() != "FLDone" {
 		t.Fatalf("terminal %q, route %v", tr.Terminal(), tr.Route())
 	}

@@ -123,10 +123,10 @@ func TestGraphGateLint(t *testing.T) {
 			t.Errorf("tree write bypasses the graph gate: %s", b)
 		}
 		for _, s := range v.States {
-			if s.Kind != "agent" || !strings.HasPrefix(s.Prompt, "{skillsRoot}/") {
+			if s.Kind != "agent" || !strings.HasPrefix(s.Prompt, "{assets}/") {
 				continue
 			}
-			rel := strings.TrimPrefix(s.Prompt, "{skillsRoot}/")
+			rel := strings.TrimPrefix(s.Prompt, "{assets}/")
 			if _, ok := notTreeWriters[rel]; ok {
 				continue
 			}

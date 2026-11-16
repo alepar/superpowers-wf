@@ -46,7 +46,7 @@ func buildSkillsDir() string {
 
 var (
 	stubRoot       = absPath(filepath.Join("testdata", "skills"))
-	rootToken      = "{" + superauto.SkillsRootParam + "}"
+	rootToken      = "{assets}"
 	skillPathRE    = regexp.MustCompile(regexp.QuoteMeta(rootToken) + `/[A-Za-z0-9_./-]+`)
 	jsonPromptRE   = regexp.MustCompile(`^[^\s{}]*(\{[A-Za-z][A-Za-z0-9_-]*\}[^\s{}]*)*\.json#/\S*$`)
 	placeholderRE  = regexp.MustCompile(`\{\{\s*([A-Za-z][A-Za-z0-9_.-]*)\s*\}\}`)
@@ -1011,7 +1011,7 @@ func TestReportsEveryNonConformance(t *testing.T) {
 	got := strings.Join(checkRoot(t, root, true), "\n")
 	for _, want := range []string{
 		"script ledger-digest: missing",
-		"prompt file {skillsRoot}/super-code/triage-prompt.md",
+		"prompt file {assets}/super-code/triage-prompt.md",
 		"script already-merged: STUB_EXIT_ALREADY_MERGED=2 exits 0, want 2",
 		"{{NOT_AN_INPUT}}",
 	} {
@@ -1065,10 +1065,10 @@ func TestContractFailsOnUnfilledBracket(t *testing.T) {
 }
 
 // stubCarries reports whether the stub root holds rel: the prompt files and
-// scripts the states run. The files a prose param only names for the agent to
-// read (SKILL.md, design-distillate.md, a script directory) are not stubbed.
+// scripts the states run, plus files and directories bound as asset references.
 func stubCarries(rel string) bool {
-	return strings.HasSuffix(rel, "-prompt.md") || strings.Contains(rel, "/scripts/")
+	return strings.HasSuffix(rel, "-prompt.md") || strings.Contains(rel, "/scripts/") ||
+		rel == "super-design/design-distillate.md" || rel == "subagent-driven-development/scripts"
 }
 
 // referencedPromptFiles lists the prompt files of the skills root the definitions

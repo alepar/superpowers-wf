@@ -37,7 +37,7 @@ func TestBoundSkillFilesShape(t *testing.T) {
 		case p == "":
 			t.Errorf("entry %d is empty", i)
 		case strings.HasPrefix(p, "/"), strings.Contains(p, "{"), strings.Contains(p, "#"), strings.Contains(p, " "):
-			t.Errorf("entry %q is not a clean skillsRoot-relative path", p)
+			t.Errorf("entry %q is not a clean assets-relative path", p)
 		case i > 0 && got[i-1] == p:
 			t.Errorf("entry %q is duplicated", p)
 		}

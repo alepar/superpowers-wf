@@ -212,7 +212,7 @@ func TestFailedCloseGoesToBlocker(t *testing.T) {
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.FailApply(w, "bd", "close", "bd close: database is locked")
 	steps := append(taskScript(headH1), wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessBlocked" {
 		t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -232,7 +232,7 @@ func TestFailedBlockerFilingStopsTheTask(t *testing.T) {
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.FailApply(w, "bd", "create", "bd create: no database")
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).
 		Run(exhaust(2, implRefused)...)
 	if tr.Terminal() != "harnessBlocked" {
 		t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
@@ -259,10 +259,11 @@ func TestFailedWorktreeAddStopsHard(t *testing.T) {
 
 // A gh pr create that exits non-zero is not a pull request: the finish stalls.
 func TestFailedPRStalls(t *testing.T) {
+	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
-	w := finishWorld(params[SkillsRootParam])
+	w := finishWorld(assetsRoot)
 	wftest.Exit(w, 1, "gh", "pr", "create")
-	tr := runFinish(t, w, params, false, wftest.AnswerAt("finish/Menu", "pr"))
+	tr := runFinish(t, w, params, assetsRoot, false, wftest.AnswerAt("finish/Menu", "pr"))
 	if tr.Terminal() != "finishHStalled" {
 		t.Fatalf("terminal %q, want finishHStalled (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -274,10 +275,11 @@ func TestFailedPRStalls(t *testing.T) {
 
 // A merge into the base that fails is not a merge: no cleanup runs, the finish stalls.
 func TestFailedFinishMergeStalls(t *testing.T) {
+	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
-	w := finishWorld(params[SkillsRootParam])
+	w := finishWorld(assetsRoot)
 	wftest.FailApply(w, "git", "merge", "merge: not possible to fast-forward")
-	tr := runFinish(t, w, params, false, wftest.AnswerAt("finish/Menu", "merge"))
+	tr := runFinish(t, w, params, assetsRoot, false, wftest.AnswerAt("finish/Menu", "merge"))
 	if tr.Terminal() != "finishHStalled" {
 		t.Fatalf("terminal %q, want finishHStalled (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -518,7 +520,7 @@ func TestEdgeEffectErrorReachesTheBlocker(t *testing.T) {
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.FailApply(w, "bd", "close", "bd close: database is locked")
 	steps := append(taskScript(headH1), wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessBlocked" {
 		t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -647,7 +649,7 @@ func TestTaskSweepFailureIsBestEffort(t *testing.T) {
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.Exit(w, 2, "bash", "-c", taskSweepScript)
 	steps := append(taskScript(headH1), finishScript()...)
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -661,7 +663,7 @@ func TestProgressLaunchFailureIsBestEffort(t *testing.T) {
 	newTracker(w, trackedBead{ID: "t1"})
 	wftest.Exit(w, 1, "bash", "-c", progressLaunchScript)
 	steps := append(taskScript(headH1), finishScript()...)
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
 	}

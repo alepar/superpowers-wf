@@ -44,7 +44,7 @@ func TestDefinitionLintsAndRenders(t *testing.T) {
 	if d.Name() != "superauto" {
 		t.Fatalf("def name %q, want superauto", d.Name())
 	}
-	if ps := d.Lint(); len(ps) != 0 {
+	if ps := d.Assets(fixtureAssets(t)).Lint(); len(ps) != 0 {
 		t.Fatalf("lint problems: %v", ps)
 	}
 	out := d.Render()
@@ -650,7 +650,7 @@ func fakedDefinition() *wf.Def {
 // topSkillsRoot writes the prompt files the top level and its finish read.
 func topSkillsRoot(t *testing.T) string {
 	t.Helper()
-	root := t.TempDir()
+	root := fixtureAssets(t)
 	for _, f := range []string{"super-design/step-back-prompt.md", "super-auto/scope-filter-prompt.md",
 		"super-auto/conflict-agent-prompt.md", "super-auto/sweep-fix-prompt.md", "super-design/graph-repair-prompt.md", "super-design/tracker-repair-prompt.md",
 		"upstream-feedback/analyst-prompt.md"} {
@@ -689,7 +689,7 @@ func newTopRun(t *testing.T) *topRun {
 	r := &topRun{skills: sk, params: map[string]string{
 		measurementExecutableParam: "/fixture/super", // wftest owns the shell command result
 		"slug":                     "demo", "goal": "demo goal", "runTag": "t1", "tools": "subagents", "skillVersion": "6.8",
-		"records": "/records", SkillsRootParam: sk, "repo": "/repo", "base": "main", "pluginRepo": "o/p", "pluginRef": "v6.8",
+		"records": "/records", "repo": "/repo", "base": "main", "pluginRepo": "o/p", "pluginRef": "v6.8",
 		"upstream-repo": "o/r", SuiteParam: "go test ./...", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "",
 	}}
 	w := newGateWorld()
@@ -733,7 +733,7 @@ func newTopRun(t *testing.T) *topRun {
 
 func (r *topRun) run(t *testing.T, o Options, steps ...wftest.Step) *wftest.Trace {
 	t.Helper()
-	return wftest.New(fakedDefinition(), wftest.WithOptions(o), wftest.WithParams(r.params), wftest.WithWorld(r.world), wftest.WithTB(t)).Run(steps...)
+	return wftest.New(fakedDefinition(), wftest.WithOptions(o), wftest.WithAssets(r.skills), wftest.WithParams(r.params), wftest.WithWorld(r.world), wftest.WithTB(t)).Run(steps...)
 }
 
 // roastFinding is a confirmed finding of a scripted roast report.
@@ -1202,7 +1202,7 @@ func (quietTB) Errorf(string, ...any) {}
 // Settle step is the stop: its mismatch report is dropped.
 func runToFirstInstruction(t *testing.T, r *topRun) []string {
 	t.Helper()
-	sim := wftest.New(fakedDefinition(), wftest.WithOptions(Options{}), wftest.WithParams(r.params), wftest.WithWorld(r.world), wftest.WithTB(quietTB{t}))
+	sim := wftest.New(fakedDefinition(), wftest.WithOptions(Options{}), wftest.WithAssets(r.skills), wftest.WithParams(r.params), wftest.WithWorld(r.world), wftest.WithTB(quietTB{t}))
 	return sim.Run(wftest.Settle(true)).Route()
 }
 
@@ -1331,7 +1331,7 @@ func TestResumeBindsWorkdirAndEpic(t *testing.T) {
 	wftest.Set(r.world, demoLineRead("phase"), shell.Result{Stdout: "code\n"})
 	wftest.Set(r.world, demoLineRead("epic"), shell.Result{Stdout: "E1\n"})
 	wftest.Set(r.world, demoStalledRead(), shell.Result{})
-	sim := wftest.New(fakedDefinition(), wftest.WithParams(r.params), wftest.WithWorld(r.world), wftest.WithTB(quietTB{t}))
+	sim := wftest.New(fakedDefinition(), wftest.WithAssets(r.skills), wftest.WithParams(r.params), wftest.WithWorld(r.world), wftest.WithTB(quietTB{t}))
 	tr := sim.Run(wftest.Settle(true))
 	var spawned, issued string
 	for _, j := range tr.Journal() {
@@ -1488,7 +1488,7 @@ func TestPunchListWrittenByAState(t *testing.T) {
 	}
 	punchFile := filepath.Join(dir, "punch.txt")
 	for _, exit := range []string{"0", "3"} {
-		argv := sub(topPunchScript.Argv, "{skillsRoot}/super-auto/scripts/scope-dispositions", stub, inRecords(RunMDPath), "run.md", inRecords(PunchListPath), punchFile)
+		argv := sub(topPunchScript.Argv, "{assets}/super-auto/scripts/scope-dispositions", stub, inRecords(RunMDPath), "run.md", inRecords(PunchListPath), punchFile)
 		code, _ := run(argv, exit)
 		if want, _ := strconv.Atoi(exit); code != want {
 			t.Errorf("punch script exit %d, want the script's %d", code, want)
@@ -1639,7 +1639,7 @@ func runMDWrites(t *testing.T, w *wftest.World, phase Phase) [][]string {
 func TestResumeAtCodeOnRealRunMD(t *testing.T) {
 	needBash(t)
 	fresh := newTopRun(t)
-	wftest.New(fakedDefinition(), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(fresh.params),
+	wftest.New(fakedDefinition(), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(fresh.skills), wftest.WithParams(fresh.params),
 		wftest.WithWorld(fresh.world), wftest.WithTB(quietTB{t})).Run(designDone())
 	writes := runMDWrites(t, fresh.world, PhaseCode)
 
@@ -1677,7 +1677,7 @@ func TestResumeAtCodeOnRealRunMD(t *testing.T) {
 			t.Fatalf("read codeBuckets.stalled: %v", err)
 		}
 		wftest.Set(r.world, demoStalledRead(), shell.Result{Stdout: string(stalled)})
-		return wftest.New(fakedDefinition(), wftest.WithParams(r.params), wftest.WithWorld(r.world), wftest.WithTB(quietTB{t})).Run(wftest.Settle(true))
+		return wftest.New(fakedDefinition(), wftest.WithAssets(r.skills), wftest.WithParams(r.params), wftest.WithWorld(r.world), wftest.WithTB(quietTB{t})).Run(wftest.Settle(true))
 	}
 	spawned := func(tr *wftest.Trace) string {
 		var s string

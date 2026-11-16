@@ -32,7 +32,7 @@ func TestIssuedInstructionsCarryFreshContextUnderEachHarness(t *testing.T) {
 			if err := reg.Register(r.world); err != nil {
 				t.Fatal(err)
 			}
-			x := wf.NewEngine(wf.MemJournal(), reg, wf.EngineOptions{Defs: []*wf.Def{fakedDefinition()}, Harness: h.harness})
+			x := wf.NewEngine(wf.MemJournal(), reg, wf.EngineOptions{Assets: r.skills, Defs: []*wf.Def{fakedDefinition()}, Harness: h.harness})
 			run, err := x.Run(fakedDefinition(), r.params, Options{Autonomous: true})
 			if err != nil {
 				t.Fatal(err)

@@ -36,9 +36,9 @@ func entryRuns(t *testing.T, harness string, modelMap map[string]string) map[str
 	runs := map[string]evalRun{}
 
 	adir := fixtureRepo(t)
-	auto := driveDefOn(t, table, adir, filepath.Join(adir, ".workflow"), superauto.Definition(), map[string]string{
+	auto := driveDefOn(t, table, adir, filepath.Join(adir, ".workflow"), superauto.Definition(), root, map[string]string{
 		"slug": "tinycalc", "goal": tinycalc.Idea(), "runTag": "t1", "tools": "subagents",
-		"skillVersion": "6.8", "pluginRepo": "offline/none", "pluginRef": "main", superauto.SkillsRootParam: root, "repo": ".", "base": "main",
+		"skillVersion": "6.8", "pluginRepo": "offline/none", "pluginRef": "main", "repo": ".", "base": "main",
 		"sweepCommand": "go test ./...", "test-command": "go test ./...",
 	}, harness, modelMap)
 	if auto.err != nil {
@@ -49,21 +49,21 @@ func entryRuns(t *testing.T, harness string, modelMap map[string]string) map[str
 
 	dir := fixtureRepo(t)
 	state := func(entry string) string { return filepath.Join(dir, ".workflow", entry) }
-	design := driveDefOn(t, table, dir, state(superauto.EntrySuperDesign), superauto.SuperDesign(),
-		entryParams(root, "goal", tinycalc.Idea()), harness, modelMap)
+	design := driveDefOn(t, table, dir, state(superauto.EntrySuperDesign), superauto.SuperDesign(), root,
+		entryParams("goal", tinycalc.Idea()), harness, modelMap)
 	ended(t, design, "Ready")
 	var dr superauto.DesignResult
 	settled(t, design, "Design", &dr)
 	runs[superauto.EntrySuperDesign] = design
 
-	code := driveDefOn(t, table, dir, state(superauto.EntrySuperCode), superauto.SuperCode(),
-		entryParams(root, "epic", dr.EpicID, "goal", "Execute epic "+dr.EpicID, superauto.SuiteParam, "go test ./..."), harness, modelMap)
+	code := driveDefOn(t, table, dir, state(superauto.EntrySuperCode), superauto.SuperCode(), root,
+		entryParams("epic", dr.EpicID, "goal", "Execute epic "+dr.EpicID, superauto.SuiteParam, "go test ./..."), harness, modelMap)
 	ended(t, code, "Drained")
 	runs[superauto.EntrySuperCode] = code
 
 	target := codeOnlyRange(t, dir, "super-auto/tinycalc")
-	roast := driveDefOn(t, table, dir, state(superauto.EntrySuperRoast), superauto.SuperRoast(),
-		entryParams(root, "slug", "tinycalc-roast", "mode", "pr", "target", target), harness, modelMap)
+	roast := driveDefOn(t, table, dir, state(superauto.EntrySuperRoast), superauto.SuperRoast(), root,
+		entryParams("slug", "tinycalc-roast", "mode", "pr", "target", target), harness, modelMap)
 	ended(t, roast, "Converged", "NotConverged")
 	runs[superauto.EntrySuperRoast] = roast
 	return runs

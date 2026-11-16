@@ -21,7 +21,7 @@ type Script[E ~int] struct {
 	Mode   string   // mode flag or subcommand, "" for the plain form
 	Source string   // "superpowers@34fd607:skills/<skill>/scripts/<name>"
 	Exit   string   // name of the exit type; also the registered Enum name
-	Argv   []string // fixed prefix; "{skillsRoot}" is bound from the skillsRoot run param
+	Argv   []string // fixed prefix; "{assets}" is bound from the definition asset root
 	Usage  string   // argument shape Invoke appends after Argv
 	Codes  []E      // every exit code the script documents for this mode
 	Always bool     // true when the script always exits 0 (single-valued Enum)
@@ -109,7 +109,7 @@ const (
 )
 
 func argv(skill, script string, mode ...string) []string {
-	return append([]string{"bash", "{skillsRoot}/" + skill + "/scripts/" + script}, mode...)
+	return append([]string{"bash", "{assets}/" + skill + "/scripts/" + script}, mode...)
 }
 
 // ---------------------------------------------------------------- super-design

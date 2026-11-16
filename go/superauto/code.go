@@ -290,7 +290,7 @@ type (
 // the row names verbatim; TestCodeObligationsCovered pins them.
 var codeObligations = map[string]string{
 	"Mechanism selection":                                                              "comment: prose on both paths; every agent instruction is a subagent spawn, and the coordinator's own limit, passed as n to wf next, is the concurrency window",
-	"Pre-flight, permission probe, script copy":                                        "Preflight (ContextPreflight) + Launch (RunMarkerRegister); script copy is comment: the run binds {skillsRoot} in Script.Argv, no definition step copies files",
+	"Pre-flight, permission probe, script copy":                                        "Preflight (ContextPreflight) + Launch (RunMarkerRegister); script copy is comment: the run binds {assets} in Script.Argv, no definition step copies files",
 	"Round loop, stopReason, no-progress bound":                                        "RoundEnd + progressRounds / nullRounds counters (nullRounds scoped to progressRounds): a no-progress round with a swallowed null retries up to twice (consecutive), the third stops as outage or stalled; a no-progress round without a null stalls at once (6.8 bounded null-retry)",
 	"Concurrency window, hot-file cap":                                                 "Round Map: Requery over bd ready with no Parallel cap; the window is the coordinator's own limit (the n it passes to wf next). Beads declare no write set, so overlapping files are not predicted: a conflicting merge takes the task's one Rebase pass (Merge -> Rebase), a second conflict goes to Blocker",
 	"Single-flight merge, merge priority":                                              "task Merge: wf.Hold(merge, mergeLock) with mergeLock = d.Lock(\"merge\", wf.LockRunKey); the keyed git.Merge rides on the one edge into Merge (MergeGuard, which Review CLEAN, Fix and Rebase rebased all pass) and runs under that lock per wf.Hold's rule (lint hold-effect-outside), then Merge's containment check runs under the same lock; merge priority is comment: ready order from ReadyProbe, nothing reorders it here",
@@ -1592,7 +1592,7 @@ exit $fail`
 // stalled stops.
 func taskWorktreeSweep() wf.Effect {
 	return shell.Effect(wf.KeyOf("task-worktree-sweep", "{epic}", "{invocationId}"), shell.Run("bash", "-c", taskSweepScript, "task-sweep",
-		"{workspace}", "{slug}", topSkillBranchPrefix+"{slug}", "{"+SkillsRootParam+"}/super-code/scripts/remove-task-worktree",
+		"{workspace}", "{slug}", topSkillBranchPrefix+"{slug}", "{assets}/super-code/scripts/remove-task-worktree",
 		inRecords(worktreesKeptPath)).In("{integrationWorktree}"))
 }
 
@@ -1749,7 +1749,7 @@ func reviewerParams() []wf.Input {
 		wf.Bound("DIFF_FILE", taskAbs("diff.patch")),
 		wf.Bound("COMPLETION_KIND", "{completionKind}"),
 		wf.Bound("PLAN_FILE", taskAbs("brief.md")),
-		wf.Bound("SDD_SCRIPTS", "{"+SkillsRootParam+"}/subagent-driven-development/scripts"),
+		wf.Bound("SDD_SCRIPTS", "{assets}/subagent-driven-development/scripts"),
 		wf.Bound("TEST_PATHSPECS", "{testPathspecs}"),
 		wf.Bound("REVIEW_EXCLUDES", reviewExcludeShell()),
 	}

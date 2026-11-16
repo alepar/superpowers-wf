@@ -52,6 +52,7 @@ func TestStandaloneCodeEntryOwnsAcceptance(t *testing.T) {
 	wftest.Exit(w, 0, "bash", "-c", runMDCreateScript)
 	wftest.Set(w, bd.Ready(""), []bd.Issue{})
 	wftest.Set(w, git.MergeBase(".", "main", "HEAD"), "base")
+	assetsRoot := skillsRootDir(t)
 	params := harnessParams(t)
 	params["repo"] = "."
 	params["goal"] = "implement E1"
@@ -60,7 +61,7 @@ func TestStandaloneCodeEntryOwnsAcceptance(t *testing.T) {
 	params["skipPlanRoast"] = "false"
 	params["skipCodeRoast"] = "false"
 	params["autonomous"] = "true"
-	tr := wftest.New(buildSuperCode(child, Finish()), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(wftest.Resume())
+	tr := wftest.New(buildSuperCode(child, Finish()), wftest.WithAssets(assetsRoot), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(wftest.Resume())
 	for _, r := range tr.Journal() {
 		if r.Kind != wf.JournalChildSpawned {
 			continue
@@ -92,7 +93,7 @@ func TestCallerCodeNeverClosesRoot(t *testing.T) {
 					steps = append(steps, wftest.SubmitAt("Sweep", codeSweepOut{Tip: "head", Line: "measured sweep"}))
 				}
 				steps = append(steps, wftest.SubmitAt("FinalRev", cleanReview()))
-				tr := wftest.New(codeHarness(deferred), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+				tr := wftest.New(codeHarness(deferred), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 				if tr.Terminal() != "harnessDrained" {
 					t.Fatalf("caller result lost: %v", tr.Route())
 				}
@@ -221,7 +222,7 @@ type standaloneSnapshotScenario struct {
 // standaloneWorld is the world and params of a standalone super-code run with
 // the given defect: the actual recorded-command and observation boundaries the
 // scenarios below drive.
-func standaloneWorld(t *testing.T, defect string, snapshots ...*standaloneSnapshotScenario) (*wftest.World, map[string]string) {
+func standaloneWorld(t *testing.T, defect string, snapshots ...*standaloneSnapshotScenario) (*wftest.World, map[string]string, string) {
 	t.Helper()
 	id := SuiteIdentity{Available: true, Client: SuiteRepository{Root: "/client", Revision: "client1", Clean: true}, Engine: SuiteRepository{Root: "/engine", Revision: "engine1", Clean: true}, EngineTarget: "/engine/api", ArtifactDirectory: "/client/docs/superpowers/runs/s1"}
 	m := SuiteMeasurement{Before: id, After: id, Command: "go test ./...", Status: "pass", Exit: 0, Tip: "client1", DurationMs: 4200}
@@ -368,22 +369,23 @@ func standaloneWorld(t *testing.T, defect string, snapshots ...*standaloneSnapsh
 		raw, _ := json.Marshal(value)
 		return raw, true
 	})
+	assetsRoot := skillsRootDir(t)
 	params := standaloneEntryParams(t)
 	// The finish step's upstream-feedback analyst needs its repo, version and prompt file.
 	params["skillVersion"], params["upstream-repo"] = "6.8", "o/r"
-	prompt := filepath.Join(params[SkillsRootParam], "upstream-feedback", "analyst-prompt.md")
+	prompt := filepath.Join(assetsRoot, "upstream-feedback", "analyst-prompt.md")
 	if err := os.MkdirAll(filepath.Dir(prompt), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(prompt, []byte("prompt"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	return w, params
+	return w, params, assetsRoot
 }
 
 func standaloneScenario(t *testing.T, defect string, entry bool, snapshots ...*standaloneSnapshotScenario) (*wftest.Trace, *wftest.World) {
 	t.Helper()
-	w, params := standaloneWorld(t, defect, snapshots...)
+	w, params, assetsRoot := standaloneWorld(t, defect, snapshots...)
 	var snapshot *standaloneSnapshotScenario
 	if len(snapshots) > 0 {
 		snapshot = snapshots[0]
@@ -427,7 +429,7 @@ func standaloneScenario(t *testing.T, defect string, entry bool, snapshots ...*s
 		}
 		steps = append(steps, wftest.SubmitAt("UpstreamFeedback", FeedbackDraft{Title: "t", Body: "b"}), wftest.AnswerAt("finish/FeedbackGate", "skip"))
 	}
-	tr := wftest.New(def, wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(def, wftest.WithAssets(assetsRoot), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	return tr, w
 }
 

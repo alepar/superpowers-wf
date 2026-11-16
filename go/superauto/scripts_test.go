@@ -114,7 +114,7 @@ func TestInvokeRoutes(t *testing.T) {
 		wf.On(StepBackBadInput, c.To(bad, "bad input")),
 		wf.On(StepBackRejected, c.To(rej, "rejected")),
 	)
-	for _, p := range d.Lint() {
+	for _, p := range d.Assets(fixtureAssets(t)).Lint() {
 		if p.Rule == wf.RuleBuild {
 			t.Errorf("build problem: %s", p.Msg)
 		}

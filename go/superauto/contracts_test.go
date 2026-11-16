@@ -42,7 +42,7 @@ func TestStubsCompileAndLint(t *testing.T) {
 				t.Errorf("%s: name lacks the stub- prefix", c.name)
 			}
 		}
-		if ps := c.def.Lint(); len(ps) != 0 {
+		if ps := c.def.Assets(fixtureAssets(t)).Lint(); len(ps) != 0 {
 			t.Errorf("%s: lint problems: %v", c.name, ps)
 		}
 		n := 0
@@ -359,13 +359,13 @@ func TestWireNamesOfDataFlowFields(t *testing.T) {
 	}
 }
 
-func TestSkillsRootIsDeclaredParam(t *testing.T) {
-	if !slices.Contains(wf.Inspect(Definition()).Params, SkillsRootParam) || SkillsRootParam != "skillsRoot" {
-		t.Errorf("params %v lack %q", wf.Inspect(Definition()).Params, SkillsRootParam)
+func TestScriptsUseEngineAssets(t *testing.T) {
+	if slices.Contains(wf.Inspect(Definition()).Params, "skillsRoot") {
+		t.Errorf("asset root leaked into params %v", wf.Inspect(Definition()).Params)
 	}
 	for _, s := range ScriptContracts() {
-		if len(s.Argv) < 2 || !strings.HasPrefix(s.Argv[1], "{skillsRoot}/") {
-			t.Errorf("%s: argv %v is not skillsRoot-relative", s.Name, s.Argv)
+		if len(s.Argv) < 2 || !strings.HasPrefix(s.Argv[1], "{assets}/") {
+			t.Errorf("%s: argv %v is not assets-relative", s.Name, s.Argv)
 		}
 	}
 	if len(ScriptContracts()) != len(allScripts()) {

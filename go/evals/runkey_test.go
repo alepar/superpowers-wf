@@ -22,7 +22,7 @@ import (
 func superautoParams(slug string) []string {
 	kv := map[string]string{
 		"slug": slug, "goal": "g", "runTag": "t1", "tools": "workflow", "skillVersion": "v",
-		superauto.SkillsRootParam: "/skills", "repo": ".", "base": "main", "pluginRepo": "p",
+		"repo": ".", "base": "main", "pluginRepo": "p",
 		"pluginRef": "r", "upstream-repo": "u", "test-command": "go test ./...",
 	}
 	keys := make([]string, 0, len(kv))
@@ -45,7 +45,7 @@ func runCLI(cfg wf.MainConfig, args ...string) (code int, stdout, stderr string)
 
 func TestSuperautoStartsUnderRunKey(t *testing.T) {
 	cfg := wf.MainConfig{
-		Defs:     []wf.Registration{{Def: superauto.Definition(), Required: []string{superauto.SkillsRootParam}}},
+		Defs:     []wf.Registration{{Def: superauto.Definition()}},
 		Adapters: wf.NewAdapters(),
 	}
 	dir := t.TempDir()
@@ -76,7 +76,7 @@ func TestSuperautoStartsUnderRunKey(t *testing.T) {
 
 func TestSuperNextFindsRunByKey(t *testing.T) {
 	cfg := wf.MainConfig{
-		Defs:     []wf.Registration{{Def: superauto.Definition(), Required: []string{superauto.SkillsRootParam}}},
+		Defs:     []wf.Registration{{Def: superauto.Definition()}},
 		Adapters: wf.NewAdapters(),
 		Binary:   "super",
 	}

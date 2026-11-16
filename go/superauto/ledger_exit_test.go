@@ -137,7 +137,7 @@ func newExitRun(t *testing.T, owner Owner, site string, budget int, withFixer, a
 
 func (r *exitRun) run(steps ...wftest.Step) *wftest.Trace {
 	return wftest.New(r.def, wftest.WithOptions(exitTestOptions{Autonomous: r.auto}),
-		wftest.WithParams(map[string]string{"records": "records", "workdir": ".", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}),
+		wftest.WithAssets(skillsRootFor(r.t)), wftest.WithParams(map[string]string{"records": "records", "workdir": ".", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}),
 		wftest.WithWorld(r.world), wftest.WithTB(r.t)).Run(steps...)
 }
 

@@ -22,7 +22,7 @@ import (
 
 // roundParams are the run parameters of the roast harness.
 func roundParams() map[string]string {
-	return map[string]string{"slug": roastTestSlug, "runTag": "tag1", "records": "records", SkillsRootParam: "/skills", "workdir": ".", "integrationWorktree": ".", "base": "main"}
+	return map[string]string{"slug": roastTestSlug, "runTag": "tag1", "records": "records", "workdir": ".", "integrationWorktree": ".", "base": "main"}
 }
 
 // pagedRound plays one PR roast round (the round of TestRoastPRConverged) under
@@ -31,7 +31,7 @@ func roundParams() map[string]string {
 func pagedRound(t *testing.T, r *roastRun, n int, script ...wftest.Step) *wftest.Trace {
 	t.Helper()
 	steps := append([]wftest.Step{wftest.SubmitAt("RoastAssembler", r.assembled)}, script...)
-	return wftest.New(roastHarness(r.in), wftest.WithParams(roundParams()),
+	return wftest.New(roastHarness(r.in), wftest.WithAssets(r.skills), wftest.WithParams(roundParams()),
 		wftest.WithWorld(r.world), wftest.WithTB(t), wftest.Cap(n)).Run(steps...)
 }
 
@@ -211,7 +211,7 @@ func TestSuperautoReadySetChangesBetweenNext(t *testing.T) {
 		}
 	})
 	steps := append(append(taskScript(headH1), taskScript(headH3)...), finishScript()...)
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t), wftest.Cap(1)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t), wftest.Cap(1)).Run(steps...)
 
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())

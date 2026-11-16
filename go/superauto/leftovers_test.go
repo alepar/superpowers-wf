@@ -109,7 +109,7 @@ func TestTaskLeftoversAreSetAside(t *testing.T) {
 func TestTaskLeftoversRunsBeforeTheCutInTheWorkspace(t *testing.T) {
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
-	wftest.New(codeHarness(false), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(taskScript(headH1)...)
+	wftest.New(codeHarness(false), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(taskScript(headH1)...)
 	var order []string
 	for _, e := range wftest.Applied(w) {
 		if e.Adapter == "shell" && strings.Contains(argvString(e), "task-leftovers") {

@@ -244,7 +244,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	opts := wf.Options[Options](d)
 
 	// gate I2's status line is report-status's own computed line, never a file read.
-	readyStatus := shell.Observe(shell.Run("bash", "{skillsRoot}/super-auto/scripts/report-status", inRecords(RunMDPath), "--tip", "{tip}").In("{workdir}"))
+	readyStatus := shell.Observe(shell.Run("bash", "{assets}/super-auto/scripts/report-status", inRecords(RunMDPath), "--tip", "{tip}").In("{workdir}"))
 	readyEnum := wf.NewEnum(d, "finish-ready", true, false)
 	scopeEnum := wf.NewEnum(d, "outermost", true, false)
 	menuEnum := wf.NewEnum(d, "menu-answer", MenuAnswers...)
@@ -336,7 +336,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	remove := InvokeBase[CleanupRemove](d, RemoveTaskWorktree, "{worktree}", "{branch}", "{base}")
 	discardRemove := InvokeBase[DiscardRemove](d, RemoveTaskWorktree, "--discard", "{worktree}", "{branch}")
 
-	stopCheck := shell.Observe(shell.Run("bash", "{skillsRoot}/super-code/scripts/stop-run-processes", "--check", "{worktree}").In("."))
+	stopCheck := shell.Observe(shell.Run("bash", "{assets}/super-code/scripts/stop-run-processes", "--check", "{worktree}").In("."))
 	facts := wf.NewCompute[RecordCleanup, CleanupFacts](d, func(c wf.Ctx) (CleanupFacts, error) {
 		// A removed worktree has no status to read and nothing left to retain;
 		// the steps after it then run in the base checkout.

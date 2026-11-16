@@ -90,9 +90,9 @@ func runEval(t *testing.T, table oracle.Table) evalRun { return runEvalAt(t, tab
 func runEvalAt(t *testing.T, table oracle.Table, root string) evalRun {
 	t.Helper()
 	dir := fixtureRepo(t)
-	return driveDef(t, table, dir, filepath.Join(dir, ".workflow"), superauto.Definition(), map[string]string{
+	return driveDef(t, table, dir, filepath.Join(dir, ".workflow"), superauto.Definition(), root, map[string]string{
 		"slug": "tinycalc", "goal": tinycalc.Idea(), "runTag": "t1", "tools": "subagents",
-		"skillVersion": "6.8", "pluginRepo": "offline/none", "pluginRef": "main", superauto.SkillsRootParam: root, "repo": ".", "base": "main",
+		"skillVersion": "6.8", "pluginRepo": "offline/none", "pluginRef": "main", "repo": ".", "base": "main",
 		"sweepCommand": "go test ./...", "test-command": "go test ./...",
 	})
 }
@@ -122,13 +122,13 @@ func fixtureRepo(t *testing.T) string {
 
 // driveDef starts d in dir with params over a FileJournal in stateDir and
 // drives it with table to its end.
-func driveDef(t *testing.T, table oracle.Table, dir, stateDir string, d *wf.Def, params map[string]string) evalRun {
+func driveDef(t *testing.T, table oracle.Table, dir, stateDir string, d *wf.Def, root string, params map[string]string) evalRun {
 	t.Helper()
-	return driveDefOn(t, table, dir, stateDir, d, params, "claude", nil)
+	return driveDefOn(t, table, dir, stateDir, d, root, params, "claude", nil)
 }
 
 // driveDefOn is driveDef on the named harness with an optional --model-map.
-func driveDefOn(t *testing.T, table oracle.Table, dir, stateDir string, d *wf.Def, params map[string]string, harness string, modelMap map[string]string) evalRun {
+func driveDefOn(t *testing.T, table oracle.Table, dir, stateDir string, d *wf.Def, root string, params map[string]string, harness string, modelMap map[string]string) evalRun {
 	t.Helper()
 	if slices.Contains(wf.Inspect(d).Params, "measurementExecutable") {
 		params["measurementExecutable"] = testroot.SuperBinary(t, "../..")
@@ -156,6 +156,7 @@ func driveDefOn(t *testing.T, table oracle.Table, dir, stateDir string, d *wf.De
 	n := 0
 	x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 		Defs:      []*wf.Def{d},
+		Assets:    root,
 		Harness:   harness,
 		ModelMap:  modelMap,
 		Workspace: dir,

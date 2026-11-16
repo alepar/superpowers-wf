@@ -85,11 +85,12 @@ func TestSuiteKeyedIdempotentDetached(t *testing.T) {
 // A runner that died without a result file is replaced by a fresh launch: the
 // keyed, idempotent suite is re-run with no manual verification.
 func TestDeadSuiteRunnerReRunsWithoutManualVerification(t *testing.T) {
+	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
-	w := finishWorld(params[SkillsRootParam])
+	w := finishWorld(assetsRoot)
 	fr := wftest.NewFakeRunner()
 	fr.SetStatus(0, wf.DetachedDead, wf.RunResult{})
-	tr := wftest.New(finishHarness(false), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t),
+	tr := wftest.New(finishHarness(false), wftest.WithAssets(assetsRoot), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t),
 		wftest.WithEffectRunner(fr)).Run(deadPasses(5)...)
 	if got := len(fr.Started()); got != 3 {
 		t.Errorf("launches = %d, want 3: the dead suite launched again twice, then settled", got)
@@ -152,10 +153,11 @@ func TestDeadSuiteRunnerRunsOutTakesOnRed(t *testing.T) {
 // ---------------------------------------------------------------- the sites
 
 func TestFinishSkipsAfterGreenSweepAtSameTip(t *testing.T) {
+	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
-	w := finishWorld(params[SkillsRootParam])
+	w := finishWorld(assetsRoot)
 	suiteExit(w, suiteExitSkipped)
-	tr := runFinish(t, w, params, false, wftest.AnswerAt("finish/Menu", "keep"))
+	tr := runFinish(t, w, params, assetsRoot, false, wftest.AnswerAt("finish/Menu", "keep"))
 	if tr.Terminal() != "finishHKept" {
 		t.Fatalf("terminal %q, want finishHKept; route %v", tr.Terminal(), tr.Route())
 	}
@@ -166,10 +168,11 @@ func TestFinishSkipsAfterGreenSweepAtSameTip(t *testing.T) {
 }
 
 func TestFinishRunsAfterCodeChange(t *testing.T) {
+	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
-	w := finishWorld(params[SkillsRootParam])
+	w := finishWorld(assetsRoot)
 	suiteExit(w, 0)
-	tr := runFinish(t, w, params, false, wftest.AnswerAt("finish/Menu", "keep"))
+	tr := runFinish(t, w, params, assetsRoot, false, wftest.AnswerAt("finish/Menu", "keep"))
 	if tr.Terminal() != "finishHKept" {
 		t.Fatalf("terminal %q, want finishHKept; route %v", tr.Terminal(), tr.Route())
 	}
@@ -186,10 +189,11 @@ func TestFinishRunsAfterCodeChange(t *testing.T) {
 
 func TestStandaloneFinishStallsOnRed(t *testing.T) {
 	for _, code := range []int{1, 124} {
+		assetsRoot := skillsRootDir(t)
 		params := finishParams(t)
-		w := finishWorld(params[SkillsRootParam])
+		w := finishWorld(assetsRoot)
 		suiteExit(w, code)
-		tr := runFinish(t, w, params, false, wftest.Resume())
+		tr := runFinish(t, w, params, assetsRoot, false, wftest.Resume())
 		if tr.Terminal() != "finishHStalled" {
 			t.Fatalf("exit %d: terminal %q, want finishHStalled; route %v", code, tr.Terminal(), tr.Route())
 		}
@@ -210,7 +214,7 @@ func sweepRun(t *testing.T, r *topRun, runner wf.EffectRunner, steps ...wftest.S
 // sweepRunWith is sweepRun with more Sim options (a clock).
 func sweepRunWith(t *testing.T, r *topRun, runner wf.EffectRunner, extra []wftest.Option, steps ...wftest.Step) *wftest.Trace {
 	t.Helper()
-	opts := append([]wftest.Option{wftest.WithOptions(Options{Autonomous: true, SkipCodeRoast: true}), wftest.WithParams(r.params),
+	opts := append([]wftest.Option{wftest.WithOptions(Options{Autonomous: true, SkipCodeRoast: true}), wftest.WithAssets(r.skills), wftest.WithParams(r.params),
 		wftest.WithWorld(r.world), wftest.WithTB(t)}, extra...)
 	if runner != nil {
 		opts = append(opts, wftest.WithEffectRunner(runner))

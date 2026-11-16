@@ -4,7 +4,11 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
+	"sync"
 	"testing"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
 
 // preflightReadyRepo is the one place a scripted entry test gets a repo that
@@ -42,4 +46,51 @@ func writeGitAuthoritySection(t *testing.T, dir string) {
 			t.Fatalf("git %v: %v\n%s", argv, err, out)
 		}
 	}
+}
+
+// fixtureAssets supplies every statically referenced asset. Simulations mock shell
+// commands, so stable placeholder bytes suffice; prompt tests overwrite the files
+// whose contents they exercise.
+var fixtureAssetPaths = sync.OnceValue(func() []string {
+	seen := map[string]bool{}
+	var visit func(wf.DefView)
+	visit = func(v wf.DefView) {
+		for path := range v.Assets {
+			seen[path] = true
+		}
+		for _, child := range v.Children {
+			visit(child)
+		}
+	}
+	for _, r := range Registrations() {
+		visit(wf.Inspect(r.Def))
+	}
+	paths := make([]string, 0, len(seen))
+	for path := range seen {
+		paths = append(paths, path)
+	}
+	return paths
+})
+
+func fixtureAssets(t *testing.T) string {
+	t.Helper()
+	root := t.TempDir()
+	_, source, _, _ := runtime.Caller(0)
+	for _, rel := range fixtureAssetPaths() {
+		path := filepath.Join(root, rel)
+		info, err := os.Stat(filepath.Join(filepath.Dir(source), "..", "..", "skills", rel))
+		if err == nil && info.IsDir() {
+			if err := os.MkdirAll(path, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			continue
+		}
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte("fixture asset "+rel+"\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return root
 }

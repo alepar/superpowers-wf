@@ -46,10 +46,10 @@ func TestSpecEditorsCommit(t *testing.T) {
 	root := "../../skills"
 	walkDefs(topView(t), func(v wf.DefView) {
 		for _, s := range v.States {
-			if s.Kind != "agent" || !strings.HasPrefix(s.Prompt, "{skillsRoot}/") {
+			if s.Kind != "agent" || !strings.HasPrefix(s.Prompt, "{assets}/") {
 				continue
 			}
-			rel := strings.TrimPrefix(s.Prompt, "{skillsRoot}/")
+			rel := strings.TrimPrefix(s.Prompt, "{assets}/")
 			if _, ok := notSpecEditors[rel]; ok {
 				continue
 			}

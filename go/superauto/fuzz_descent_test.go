@@ -23,10 +23,10 @@ import (
 func TestFuzzDescentNoProgressMutation(t *testing.T) {
 	// Pinned before the seam was added (re-pinned for the recovery offer,
 	// loud-failures B2, and for the Blocked routes folded into the
-	// definition default, C4, and for the tracker repairs, graph-gate E2): the seam leaves the production definition as
+	// definition default, C4, tracker repairs, graph-gate E2, and the engine asset binding): the seam leaves the production definition as
 	// it was.
-	if got := localDesign().Def().Hash(); got != "sha256:f72ca0da32ee4d4f" {
-		t.Fatalf("local design hash %s, want the pre-seam sha256:f72ca0da32ee4d4f", got)
+	if got := localDesign().Def().Hash(); got != "sha256:08cd41ee8da3d816" {
+		t.Fatalf("local design hash %s, want the pre-seam sha256:08cd41ee8da3d816", got)
 	}
 	config := descentFuzzConfig(t)
 	fixed := wftest.Fuzz(descentFuzzFactory(t, false, descendDepthCap), config)
@@ -250,8 +250,8 @@ func descentFuzzFactory(t *testing.T, removeNoProgress bool, depthCap int) func(
 			}
 		}
 		child := buildLocalDesign(gate, depthCap)
-		return wftest.New(descentFuzzHarness(child), wftest.WithWorld(world), wftest.WithParams(map[string]string{
-			"records": "/records", "workdir": "/wt", "skillsRoot": skillsRootFor(t),
+		return wftest.New(descentFuzzHarness(child), wftest.WithWorld(world), wftest.WithAssets(skillsRootFor(t)), wftest.WithParams(map[string]string{
+			"records": "/records", "workdir": "/wt",
 			NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "",
 		}))
 	}

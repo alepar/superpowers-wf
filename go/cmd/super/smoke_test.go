@@ -98,15 +98,13 @@ func TestConfigurationSmoke(t *testing.T) {
 		}
 	}
 
-	// skillsRoot is derived from the build checkout.
+	// The CLI exposes the asset override separately from run parameters.
 	help, _ := superRun(t, bin, home, tmp, "run", "--help", "superauto")
-	skillsRootLine := regexp.MustCompile(`(?m)^\s*skillsRoot\s+(\S+)\s+build checkout\s*$`)
-	m := skillsRootLine.FindStringSubmatch(help)
-	if m == nil {
-		t.Fatalf("no skillsRoot line with source `build checkout` in:\n%s", help)
+	if !strings.Contains(help, "-assets") {
+		t.Fatalf("run help lacks --assets override:\n%s", help)
 	}
-	if m[1] != build.SkillsDir {
-		t.Errorf("skillsRoot = %s, want %s", m[1], build.SkillsDir)
+	if regexp.MustCompile(`(?m)^\s*skillsRoot\s+`).MatchString(help) {
+		t.Fatalf("run help still lists skillsRoot as a parameter:\n%s", help)
 	}
 
 	// An offline superauto start: the first agent state binds the fork-owned

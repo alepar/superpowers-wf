@@ -28,7 +28,7 @@ func entryDefs() []*wf.Def { return []*wf.Def{SuperCode(), SuperDesign(), SuperR
 // edge effect checked, and every step after Workspace resolved in the run tree.
 func TestEntriesLintAndCheckEdges(t *testing.T) {
 	for _, d := range entryDefs() {
-		if ps := d.Lint(); len(ps) != 0 {
+		if ps := d.Assets(fixtureAssets(t)).Lint(); len(ps) != 0 {
 			t.Errorf("%s: lint problems: %v", d.Name(), ps)
 		}
 		if d.Render() == "" || d.Mermaid() == "" || d.Hash() == "" {
@@ -270,7 +270,7 @@ func roastInputSpawned(t *testing.T, params map[string]string) RoastInput {
 	t.Helper()
 	w := newGateWorld()
 	wftest.Set(w, bd.Ready(""), []bd.Issue{})
-	tr := wftest.New(buildSuperRoast(fakeRoast()), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).
+	tr := wftest.New(buildSuperRoast(fakeRoast()), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).
 		Run(roastRound(Converged, 0, "docs/r.md"))
 	for _, j := range tr.Journal() {
 		if j.Kind != wf.JournalChildSpawned {
@@ -368,6 +368,7 @@ func designExitEffects(t *testing.T, res DesignResult) (route []string, argvs []
 	wftest.Exit(w, 0, "bash", "-c", runMDCreateScript)
 	wftest.Set(w, bd.Ready(""), []bd.Issue{})
 	wftest.Set(w, git.MergeBase(".", "main", "HEAD"), "base")
+	assetsRoot := skillsRootDir(t)
 	params := harnessParams(t)
 	params["repo"] = "."
 	params["goal"] = "design it"
@@ -376,7 +377,7 @@ func designExitEffects(t *testing.T, res DesignResult) (route []string, argvs []
 	params["skipPlanRoast"] = "false"
 	params["skipCodeRoast"] = "false"
 	params["autonomous"] = "true"
-	tr := wftest.New(buildSuperDesign(fakeDesign()), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).
+	tr := wftest.New(buildSuperDesign(fakeDesign()), wftest.WithAssets(assetsRoot), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).
 		Run(wftest.Resume(), wftest.SubmitAt("fakeDesignRun", res))
 	seen := false
 	for _, j := range tr.Journal() {
@@ -471,12 +472,12 @@ func TestSuperDesignPromoIssuesStopFoldsIntoStatus(t *testing.T) {
 	wftest.Exit(w, 0, "bash", "-c", runMDCreateScript)
 	wftest.Set(w, bd.Ready(""), []bd.Issue{})
 	wftest.Set(w, git.MergeBase(".", "main", "HEAD"), "base")
+	assetsRoot := skillsRootFor(t)
 	params := harnessParams(t)
 	params["repo"] = "."
 	params["goal"] = "design it"
 	params["planOneShot"] = "false"
 	params["tools"] = "native"
-	params["skillsRoot"] = skillsRootFor(t)
 	params["skipPlanRoast"] = "false"
 	params["skipCodeRoast"] = "false"
 	params["autonomous"] = "true"
@@ -485,7 +486,7 @@ func TestSuperDesignPromoIssuesStopFoldsIntoStatus(t *testing.T) {
 		wftest.SubmitAt("PromoReview", promoOut{Status: promoIssues, Issues: []string{"t1 lacks a spec"}}),
 		wftest.SubmitAt("PromoRepair", designPlan{EpicID: "e1"}),
 		wftest.SubmitAt("PromoReview", promoOut{Status: promoIssues, Issues: []string{"t1 lacks a spec", "t2 has no AC"}}))
-	tr := wftest.New(buildSuperDesign(Design()), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(buildSuperDesign(Design()), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(assetsRoot), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 
 	records := t.TempDir()
 	var ran []string
@@ -591,7 +592,7 @@ func TestSuperCodeResultCarriesTheEpic(t *testing.T) {
 	wftest.Exit(w, 0, "bash", "-c", runMDCreateScript)
 	wftest.Set(w, bd.Ready(""), []bd.Issue{})
 	wftest.Set(w, git.MergeBase(".", "main", "HEAD"), "base")
-	tr := wftest.New(buildSuperCode(child, Finish()), wftest.WithParams(entryParamsFor(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(wftest.Resume())
+	tr := wftest.New(buildSuperCode(child, Finish()), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(entryParamsFor(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(wftest.Resume())
 	if got := endedResult(t, tr); got.EpicID != "E1" {
 		t.Errorf("supercode result %+v, want epic E1", got)
 	}
@@ -606,7 +607,7 @@ func TestSuperDesignResultCarriesTheEpic(t *testing.T) {
 	wftest.Exit(w, 0, "bash", "-c", runMDCreateScript)
 	wftest.Set(w, bd.Ready(""), []bd.Issue{})
 	wftest.Set(w, git.MergeBase(".", "main", "HEAD"), "base")
-	tr := wftest.New(buildSuperDesign(child), wftest.WithParams(entryParamsFor(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(wftest.Resume())
+	tr := wftest.New(buildSuperDesign(child), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(entryParamsFor(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(wftest.Resume())
 	if tr.Terminal() != "Ready" {
 		t.Fatalf("route %v", tr.Route())
 	}
@@ -771,7 +772,7 @@ func newSuperCodeReportWorld(t *testing.T, result CodeResult) *superCodeReportWo
 	t.Helper()
 	r := &superCodeReportWorld{world: newGateWorld(), params: standaloneEntryParams(t)}
 	r.params["skillVersion"], r.params["upstream-repo"] = "6.8", "o/r"
-	r.skills = r.params[SkillsRootParam]
+	r.skills = skillsRootDir(t)
 	prompt := filepath.Join(r.skills, "upstream-feedback", "analyst-prompt.md")
 	if err := os.MkdirAll(filepath.Dir(prompt), 0o755); err != nil {
 		t.Fatal(err)
@@ -882,7 +883,7 @@ func (r *superCodeReportWorld) run(t *testing.T, opts Options, result CodeResult
 	s := wf.NewTerminal[CodeDrained](d, wf.Success)
 	wf.Yield(s, func(wf.Ctx) CodeResult { return result })
 	child := wf.Typed[CodeInput, CodeResult](d)
-	return wftest.New(buildSuperCode(child, Finish()), wftest.WithOptions(opts), wftest.WithParams(r.params), wftest.WithWorld(r.world), wftest.WithTB(t)).Run(steps...)
+	return wftest.New(buildSuperCode(child, Finish()), wftest.WithOptions(opts), wftest.WithAssets(r.skills), wftest.WithParams(r.params), wftest.WithWorld(r.world), wftest.WithTB(t)).Run(steps...)
 }
 
 func scMeasurement() *SuiteMeasurement {

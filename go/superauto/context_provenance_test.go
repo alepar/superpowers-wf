@@ -213,7 +213,7 @@ func TestSuperAutoReportCarriesFriction(t *testing.T) {
 // Predecessor field and adds the predecessors' documents, newest first, a
 // stub for one that cannot be read, and a carried status.json never survives
 // a snapshot, not even a failed one. The fake super keeps the CLI's contract:
-// exactly `wf status --run-id <id> --state-dir <dir> --json`.
+// exactly `wf status --run-id <id> --state-dir <dir> --assets <root> --json`.
 func TestStatusSnapshotScriptCarriesPredecessors(t *testing.T) {
 	needBash(t)
 	if _, err := exec.LookPath("node"); err != nil {
@@ -231,7 +231,7 @@ func TestStatusSnapshotScriptCarriesPredecessors(t *testing.T) {
 	}
 	super := filepath.Join(t.TempDir(), "super")
 	fake := `#!/bin/bash
-if [ $# -ne 7 ] || [ "$1 $2 $3" != "wf status --run-id" ] || [ "$5" != --state-dir ] || [ "$6" != "` + state + `" ] || [ "$7" != --json ]; then
+if [ $# -ne 9 ] || [ "$1 $2 $3" != "wf status --run-id" ] || [ "$5" != --state-dir ] || [ "$6" != "` + state + `" ] || [ "$7" != --assets ] || [ "$8" != "assets with spaces" ] || [ "$9" != --json ]; then
   echo "status: unexpected argument \"$3\"" >&2; exit 2
 fi
 case "$4" in x|broken) echo "journal unreadable" >&2; exit 4 ;; r.3) p=r.2 ;; r.2|q.2) p=r ;; q.3) p=x ;; *) p= ;; esac
@@ -242,7 +242,7 @@ printf '{"Run":"%s","Predecessor":"%s","Outcome":"stalled","Terminal":"StopStall
 	}
 	snap := func(run, dir string) string {
 		t.Helper()
-		out, err := exec.Command("bash", "-c", statusSnapshotScript, "status-snapshot", super, run, dir).CombinedOutput()
+		out, err := exec.Command("bash", "-c", statusSnapshotScript, "status-snapshot", super, run, dir, "assets with spaces").CombinedOutput()
 		if err != nil {
 			t.Fatalf("snapshot of %s: %v\n%s", run, err, out)
 		}
@@ -287,7 +287,7 @@ printf '{"Run":"%s","Predecessor":"%s","Outcome":"stalled","Terminal":"StopStall
 	if err := os.WriteFile(filepath.Join(records, statusFileName), []byte(`{"Run":"carried"}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if out, err := exec.Command("bash", "-c", statusSnapshotScript, "status-snapshot", super, "broken", records).CombinedOutput(); err == nil {
+	if out, err := exec.Command("bash", "-c", statusSnapshotScript, "status-snapshot", super, "broken", records, "assets with spaces").CombinedOutput(); err == nil {
 		t.Errorf("a failed own status exited 0:\n%s", out)
 	}
 	if entries, _ := os.ReadDir(records); len(entries) != 0 {

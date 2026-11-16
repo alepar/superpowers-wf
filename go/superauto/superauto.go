@@ -443,14 +443,14 @@ var topLedgerPath = strings.ReplaceAll(FindingsLedgerPath, "{loop}", "code")
 // argv alone cannot say, so it runs through bash -c like the design loop's.
 var topLedgerScript = withArgv(FindingsLedgerScript,
 	"bash", "-c", ledgerCallScript("code"), "ledger",
-	"{skillsRoot}/super-design/scripts/findings-ledger", inRecords(topLedgerPath), inRecords("findings-overrides.md"))
+	"{assets}/super-design/scripts/findings-ledger", inRecords(topLedgerPath), inRecords("findings-overrides.md"))
 
 // topPunchScript writes the punch-list file: the stdout of the projection with
 // --roast-keys, which 6.8 names `…-roast-pr-N-punch-list.txt`. The last command's
 // exit is the script's, so the projection's Exit table still holds.
 var topPunchScript = withArgv(ScopeDispositionsProject,
 	"bash", "-c", `bash "$1" --project "$2" --roast-keys > "$3"`, "punch",
-	"{skillsRoot}/super-auto/scripts/scope-dispositions", inRecords(RunMDPath), inRecords(PunchListPath))
+	"{assets}/super-auto/scripts/scope-dispositions", inRecords(RunMDPath), inRecords(PunchListPath))
 
 // inlinePromptStates are the agent states, keyed by qualified state, that carry
 // an inline PromptText because the 6.8 skills have no prompt file for them; the
@@ -591,7 +591,7 @@ func Definition() *wf.Def {
 func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild wf.Child[CodeInput, CodeResult],
 	roastChild wf.Child[RoastInput, RoastResult], redesignChild wf.Child[RedesignInput, RedesignResult],
 	finishChild wf.Child[FinishInput, FinishResult]) *wf.Def {
-	d := wf.New("superauto").Version(1)
+	d := wf.New("superauto").Version(1).Assets(buildAssets())
 	wf.Typed[EntryInput, EntryResult](d)
 	opts := wf.Options[Options](d)
 	slug := d.Param("slug")
@@ -599,9 +599,6 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	runTag := d.Param("runTag")
 	tools := d.Param("tools")
 	loaded := d.Param("skillVersion")
-	// skillsRoot is bound by the run and resolves every skills-relative script
-	// argv and prompt path; it is read only through those references.
-	d.Param(SkillsRootParam)
 	// Run params the caller passes: the repository, the base branch the run is
 	// cut from, the plugin the skill version is read from, the upstream repo
 	// feedback is filed against and the project's test commands (the sweep at
@@ -902,7 +899,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// come from the Flags computed output, the rest from run params.
 	writeRunMD := shell.Command[WriteRunMD](d, shell.Run("bash", "-c", runMDCreateScript, "run-md", inRecords(RunMDPath), "{slug}",
 		"{planOneShot}", "{skipPlanRoast}", "{skipCodeRoast}", "{autonomous}", "{tools}", "{runTag}",
-		"{skillsRoot}/super-code/scripts/context-preflight", "{goal}", "{base}", "{repo}/"+topWorktreePath+"/docs/superpowers/runs/{slug}/run.md",
+		"{assets}/super-code/scripts/context-preflight", "{goal}", "{base}", "{repo}/"+topWorktreePath+"/docs/superpowers/runs/{slug}/run.md",
 		"super-auto", string(PhaseDesign), "", "fresh"))
 	wrote := wf.NewEnum(d, "run-md-written", true, false)
 	createRunMD := Invoke[CreateRunMD](d, RunMarkerRegister,
@@ -1160,7 +1157,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// Detached because the status verb takes the run's lock, which an inline
 	// command would wait on. Its failure does not stall the report: the gap
 	// line then says the context modes are unverified.
-	statusSnapshot := shell.Command[ReportStatusSnapshot](d, shell.Run("bash", "-c", statusSnapshotScript, "status-snapshot", measurementExecutable, "{run}", "{records}")).
+	statusSnapshot := shell.Command[ReportStatusSnapshot](d, shell.Run("bash", "-c", statusSnapshotScript, "status-snapshot", measurementExecutable, "{run}", "{records}", "{assets}")).
 		Key("status-snapshot", "{run}").Idempotent().Detached(5 * time.Minute)
 	statusFile := shell.Observe(shell.Run("cat", "{records}/"+statusFileName).In("{workdir}"))
 	var sweepRead *wf.Compute[SweepMeasurementRead, sweepSuiteRead]
@@ -1332,7 +1329,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		return latestReview(wf.ChildResult(c, repairCode), wf.ChildResult(c, regression), wf.ChildResult(c, reenter), wf.ChildResult(c, code))
 	}
 	repairCollect := InvokeCollectVerdict[SweepRepairCollect](d, "{reviewVerdict}", inRecords(RunMDPath), "--invocation", "{invocationId}", "--workspace", inRecords(PlanWorkspacePath), "--review", "{reviewArg}")
-	repairIntent := shell.Command[SweepRepairIntent](d, shell.Run("node", "-e", sweepCollectionIntentScript, inRecords(RunMDPath), "{invocationId}", inRecords(PlanWorkspacePath), "{skillsRoot}/super-auto/scripts/collection-records.cjs")).Key("sweep-intent", "{run}", "{invocationId}").Idempotent()
+	repairIntent := shell.Command[SweepRepairIntent](d, shell.Run("node", "-e", sweepCollectionIntentScript, inRecords(RunMDPath), "{invocationId}", inRecords(PlanWorkspacePath), "{assets}/super-auto/scripts/collection-records.cjs")).Key("sweep-intent", "{run}", "{invocationId}").Idempotent()
 	settledValue := func(c wf.Ctx) (sweepRepairRecord, error) {
 		record := wf.ComputedOf(c, repairBeads)
 		record.Invocations = append(record.Invocations, record.Pending)
@@ -1355,7 +1352,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// report-status line, then renders report.md and the handback. The edge out
 	// of it writes report.md.
 	recordsObs := shell.Observe(shell.Run("printf", "%s", "{records}").In("{workdir}"))
-	statusLineObs := shell.Observe(shell.Run("bash", "{skillsRoot}/super-auto/scripts/report-status", inRecords(RunMDPath), "--tip", "{tip}").In("{workdir}"))
+	statusLineObs := shell.Observe(shell.Run("bash", "{assets}/super-auto/scripts/report-status", inRecords(RunMDPath), "--tip", "{tip}").In("{workdir}"))
 	commitsObs := shell.Observe(shell.Run("git", "log", "--format=%H %s", reportRange).In("{integrationWorktree}"))
 	roastResultObs := shell.Observe(shell.Run("bash", "-c", receiptReadScript, "roast-result", "{roastResultPath}").In("{workdir}"))
 	diffObs := shell.Observe(shell.Run(append([]string{"git", "diff", "--stat=4096,4000", reportRange, "--", "."}, reviewPathspec()...)...).In("{integrationWorktree}"))

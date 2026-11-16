@@ -112,7 +112,7 @@ func newEntryPrelude(d *wf.Def, slug wf.Param, base wf.Param, skill string, phas
 	wf.DoneWhen(workspace, git.WorktreeList("{repo}"), "the integration worktree is already listed on its super-auto/ branch")
 	writeRunMD := shell.Command[WriteRunMD](d, shell.Run("bash", "-c", runMDCreateScript, "run-md", inRecords(RunMDPath), "{slug}",
 		"{planOneShot}", "{skipPlanRoast}", "{skipCodeRoast}", "{autonomous}", "{tools}", "{runTag}",
-		"{skillsRoot}/super-code/scripts/context-preflight", "{goal}", "{base}", "{repo}/"+topWorktreePath+"/docs/superpowers/runs/{slug}/run.md",
+		"{assets}/super-code/scripts/context-preflight", "{goal}", "{base}", "{repo}/"+topWorktreePath+"/docs/superpowers/runs/{slug}/run.md",
 		skill, string(phase), epic))
 	createRunMD := Invoke[CreateRunMD](d, RunMarkerRegister,
 		"--skill", "super-auto", "--worktree", "{workspace}/{integrationWorktree}", "--run-md", inRecords(RunMDPath), "--run-tag", "{runTag}")
@@ -160,7 +160,6 @@ type entryParams struct{ slug, runTag, base wf.Param }
 func declareEntryParams(d *wf.Def) entryParams {
 	p := entryParams{slug: d.Param("slug"), runTag: d.Param("runTag")}
 	d.Param("tools")
-	d.Param(SkillsRootParam)
 	d.Param("repo")
 	p.base = d.Param("base")
 	d.RunKey(p.slug)
@@ -173,7 +172,7 @@ func declareEntryParams(d *wf.Def) entryParams {
 func SuperDesign() *wf.Def { return buildSuperDesign(Design()) }
 
 func buildSuperDesign(designChild wf.Child[DesignInput, DesignResult]) *wf.Def {
-	d := wf.New(EntrySuperDesign).Version(1)
+	d := wf.New(EntrySuperDesign).Version(1).Assets(buildAssets())
 	ps := declareEntryParams(d)
 	goal := d.Param("goal")
 	p := newEntryPrelude(d, ps.slug, ps.base, "super-design", PhaseDesign, "")
@@ -303,7 +302,7 @@ type reportEntryOut struct {
 }
 
 func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Child[FinishInput, FinishResult]) *wf.Def {
-	d := wf.New(EntrySuperCode).Version(1)
+	d := wf.New(EntrySuperCode).Version(1).Assets(buildAssets())
 	ps := declareEntryParams(d)
 	epic := d.Param("epic")
 	// run.md's idea line; derived from the epic id by default.
@@ -464,7 +463,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 	reviewRouteBackNext := reviewRouteBack.To(fixLoop.LedgerItems, "route-back: the fix loop")
 	reviewRouteBack.RouteCases(topNext[ReviewRouteBack, bool](reviewRouteBackNext))
 	reenter = fixLoop.ReenterCode
-	statusSnapshot := shell.Command[ReportStatusSnapshot](d, shell.Run("bash", "-c", statusSnapshotScript, "status-snapshot", measurementExecutable, "{run}", "{records}")).
+	statusSnapshot := shell.Command[ReportStatusSnapshot](d, shell.Run("bash", "-c", statusSnapshotScript, "status-snapshot", measurementExecutable, "{run}", "{records}", "{assets}")).
 		Key("status-snapshot", "{run}").Idempotent().Detached(5 * time.Minute)
 	statusFile := shell.Observe(shell.Run("cat", "{records}/"+statusFileName).In("{workdir}"))
 	inputsValue := func(c wf.Ctx) (topReportInputs, error) {
@@ -500,7 +499,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 	// label: a hand-made epic or a sub-epic carries no sp:<epic> label, so the
 	// label list would leave its closed work out of the Changes section.
 	treeBeadsObs := shell.Observe(shell.Run("bash", "-c", epicTreeBeadsScript, "epic-tree-beads", EpicTree.Argv[1], "{epic}").In("{workdir}"))
-	statusLineObs := shell.Observe(shell.Run("bash", "{skillsRoot}/super-auto/scripts/report-status", inRecords(RunMDPath), "--tip", "{tip}").In("{workdir}"))
+	statusLineObs := shell.Observe(shell.Run("bash", "{assets}/super-auto/scripts/report-status", inRecords(RunMDPath), "--tip", "{tip}").In("{workdir}"))
 	commitsObs := shell.Observe(shell.Run("git", "log", "--format=%H %s", reportRange).In("{integrationWorktree}"))
 	diffObs := shell.Observe(shell.Run(append([]string{"git", "diff", "--stat=4096,4000", reportRange, "--", "."}, reviewPathspec()...)...).In("{integrationWorktree}"))
 	renderValue := func(c wf.Ctx) (topReportOut, error) {
@@ -700,7 +699,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 func SuperRoast() *wf.Def { return buildSuperRoast(Roast()) }
 
 func buildSuperRoast(roastChild wf.Child[RoastInput, RoastResult]) *wf.Def {
-	d := wf.New(EntrySuperRoast).Version(1)
+	d := wf.New(EntrySuperRoast).Version(1).Assets(buildAssets())
 	ps := declareEntryParams(d)
 	mode := d.Param("mode")
 	target := d.Param("target")

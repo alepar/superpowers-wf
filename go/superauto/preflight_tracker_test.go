@@ -88,7 +88,7 @@ func TestTrackerReadyClassesTheRealBDErrors(t *testing.T) {
 	t.Run("lock held", func(t *testing.T) {
 		bin, release := fakeBD(t, "Error: failed to open database: database is locked", 1)
 		d := trackerDef()
-		h := newHarness(t, d, bd.Runtime(bd.Config{Bin: bin}))
+		h := newHarness(t, d, skillsRootDir(t), bd.Runtime(bd.Config{Bin: bin}))
 		run := h.run(d, nil)
 		h.next(run)
 		if st := h.status(run); st.Phase == wf.RunEnded || ptBackoffs(t, h, run) != 1 {
@@ -119,7 +119,7 @@ func TestTrackerReadyClassesTheRealBDErrors(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			d := trackerDef()
-			h := newHarness(t, d, bd.Runtime(bd.Config{Bin: bin}))
+			h := newHarness(t, d, skillsRootDir(t), bd.Runtime(bd.Config{Bin: bin}))
 			run := h.run(d, nil)
 			h.next(run)
 			ptEnded(t, h, run, "ptStop")

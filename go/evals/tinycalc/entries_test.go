@@ -24,9 +24,9 @@ import (
 
 // entryParams are the params shared by the three runs: slug tinycalc keeps
 // every run on the integration worktree the oracle knows.
-func entryParams(root string, kv ...string) map[string]string {
+func entryParams(kv ...string) map[string]string {
 	p := map[string]string{"slug": "tinycalc", "runTag": "t1", "tools": "subagents",
-		superauto.SkillsRootParam: root, "repo": ".", "base": "main",
+		"repo": ".", "base": "main",
 		// Finish's upstream-feedback hook reads these two.
 		"skillVersion": "6.8", "upstream-repo": "offline/none"}
 	for i := 0; i+1 < len(kv); i += 2 {
@@ -75,8 +75,8 @@ func TestOfflineEntries(t *testing.T) {
 	dir := fixtureRepo(t)
 	state := func(entry string) string { return filepath.Join(dir, ".workflow", entry) }
 
-	design := driveDef(t, table, dir, state(superauto.EntrySuperDesign), superauto.SuperDesign(),
-		entryParams(root, "goal", tinycalc.Idea()))
+	design := driveDef(t, table, dir, state(superauto.EntrySuperDesign), superauto.SuperDesign(), root,
+		entryParams("goal", tinycalc.Idea()))
 	ended(t, design, "Ready")
 	var dr superauto.DesignResult
 	settled(t, design, "Design", &dr)
@@ -84,8 +84,8 @@ func TestOfflineEntries(t *testing.T) {
 		t.Fatal("superdesign settled with no epic id")
 	}
 
-	code := driveDef(t, table, dir, state(superauto.EntrySuperCode), superauto.SuperCode(),
-		entryParams(root, "epic", dr.EpicID, "goal", "Execute epic "+dr.EpicID, superauto.SuiteParam, "go test ./..."))
+	code := driveDef(t, table, dir, state(superauto.EntrySuperCode), superauto.SuperCode(), root,
+		entryParams("epic", dr.EpicID, "goal", "Execute epic "+dr.EpicID, superauto.SuiteParam, "go test ./..."))
 	ended(t, code, "Drained")
 	var cr superauto.CodeResult
 	settled(t, code, "Code", &cr)
@@ -96,8 +96,8 @@ func TestOfflineEntries(t *testing.T) {
 	// The roast reviews the code alone: super-auto/tinycalc also holds the
 	// design and run records, which a standalone round cannot vouch for.
 	target := codeOnlyRange(t, dir, "super-auto/tinycalc")
-	roast := driveDef(t, table, dir, state(superauto.EntrySuperRoast), superauto.SuperRoast(),
-		entryParams(root, "slug", "tinycalc-roast", "mode", "pr", "target", target))
+	roast := driveDef(t, table, dir, state(superauto.EntrySuperRoast), superauto.SuperRoast(), root,
+		entryParams("slug", "tinycalc-roast", "mode", "pr", "target", target))
 	ended(t, roast, "Converged", "NotConverged")
 	var rr superauto.RoastResult
 	settled(t, roast, "Roast", &rr)

@@ -36,7 +36,7 @@ func runEntry(t *testing.T, entry string, flags ...string) (code int, stderr, st
 	t.Chdir(dir)
 	stateDir = filepath.Join(dir, "state")
 	args := []string{"run", entry, "--workspace", dir, "--state-dir", stateDir,
-		"--param", "skillsRoot=" + build.SkillsDir, "--param", "base=main"}
+		"--assets", build.SkillsDir, "--param", "base=main"}
 	for _, p := range entryRunParams[entry] {
 		args = append(args, "--param", p)
 	}

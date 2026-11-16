@@ -1,10 +1,12 @@
 package superauto
 
 // Owns: the BuildCheckout contract: locating and validating the checkout, and
-// the skillsRoot, skillVersion and pluginRef derived from it.
+// the definition asset root and its version metadata.
 // Does not: test the engine's param resolution beyond explicit-wins.
 
 import (
+	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -58,71 +60,75 @@ func TestBuildCheckoutIsThisFork(t *testing.T) {
 	}
 }
 
-func skillsRootSpecOf(t *testing.T, r wf.Registration) wf.ParamSpec {
-	t.Helper()
-	for _, p := range r.Params {
-		if p.Name == SkillsRootParam {
-			return p
-		}
-	}
-	t.Fatalf("%s has no skillsRoot spec", r.Def.Name())
-	return wf.ParamSpec{}
-}
-
-func TestSkillsRootDerived(t *testing.T) {
-	bc, _ := Build()
-	for _, r := range Registrations() {
-		p := skillsRootSpecOf(t, r)
-		if p.Required || p.Derive == nil || p.Source != "build checkout" {
-			t.Errorf("%s: skillsRoot spec %+v, want derived from the build checkout", r.Def.Name(), p)
-			continue
-		}
-		if got, err := p.Derive(wf.RunContext{}); err != nil || got != bc.SkillsDir {
-			t.Errorf("%s: Derive = %q, %v; want %q", r.Def.Name(), got, err, bc.SkillsDir)
-		}
-	}
-}
-
-func TestSkillsRootRequiredWithoutCheckout(t *testing.T) {
+func TestRegistrationsDoNotAdvertiseAssetRootParam(t *testing.T) {
 	for _, r := range paramsWith(BuildCheckout{}, false) {
-		if p := skillsRootSpecOf(t, r); !p.Required || p.Derive != nil {
-			t.Errorf("%s: skillsRoot spec %+v, want required with no derivation", r.Def.Name(), p)
+		for _, p := range r.Params {
+			if p.Name == "skillsRoot" || p.Name == "assets" {
+				t.Errorf("%s advertises asset root as parameter: %s", r.Def.Name(), p.Name)
+			}
 		}
 	}
 }
 
-func TestExplicitSkillsRootWins(t *testing.T) {
-	root := fakeCheckout(t, true, "9.9.9-test")
-	got, code, er := derive(t, gitRepo(t, "trunk"), EntrySuperAuto, "goal=g", "suite-command=c", SkillsRootParam+"="+filepath.Join(root, "skills"))
+func deriveWithAssets(t *testing.T, ws, root string) (map[string]string, int, string) {
+	t.Helper()
+	state := t.TempDir()
+	cfg := wf.MainConfig{Adapters: wf.NewAdapters(), Binary: "super", Defs: []wf.Registration{registration(t, EntrySuperAuto)}}
+	args := []string{"run", EntrySuperAuto, "--state-dir", state, "--workspace", ws, "--harness", "claude", "--assets", root, "--param", "goal=g", "--param", "suite-command=c"}
+	var out, er bytes.Buffer
+	code := wf.CLI(cfg, args, &out, &er)
 	if code != 0 {
-		t.Fatalf("exit %d: %s", code, er)
+		return nil, code, er.String()
 	}
-	if want := filepath.Join(root, "skills"); got[SkillsRootParam] != want {
-		t.Errorf("skillsRoot = %q, want the explicit %q", got[SkillsRootParam], want)
+	j := wf.FileJournal(state)
+	id := wf.RunID(strings.TrimSpace(out.String()))
+	unlock, err := j.Lock(id)
+	if err != nil {
+		t.Fatal(err)
 	}
+	defer unlock()
+	records, err := j.Records(id)
+	if err != nil || len(records) == 0 {
+		t.Fatalf("records: %v", err)
+	}
+	var started wf.RunStartedData
+	if err := json.Unmarshal(records[0].Data, &started); err != nil {
+		t.Fatal(err)
+	}
+	return started.Params, 0, ""
 }
 
-func TestSkillVersionFollowsEffectiveRoot(t *testing.T) {
+func TestSkillVersionFollowsEffectiveAssets(t *testing.T) {
 	ws := gitRepo(t, "trunk")
 	root := fakeCheckout(t, true, "9.9.9-test")
-	got, code, er := derive(t, ws, EntrySuperAuto, "goal=g", "suite-command=c", SkillsRootParam+"="+filepath.Join(root, "skills"))
+	if err := os.CopyFS(filepath.Join(root, "skills"), os.DirFS(fixtureAssets(t))); err != nil {
+		t.Fatal(err)
+	}
+	got, code, er := deriveWithAssets(t, ws, filepath.Join(root, "skills"))
 	if code != 0 {
 		t.Fatalf("exit %d: %s", code, er)
 	}
 	if got["skillVersion"] != "9.9.9-test" || got["pluginRef"] != "v9.9.9-test" || got["pluginRepo"] != DefaultPluginRepo {
-		t.Errorf("explicit root: skillVersion %q pluginRef %q pluginRepo %q", got["skillVersion"], got["pluginRef"], got["pluginRepo"])
+		t.Fatalf("wrong asset metadata: %v", got)
+	}
+	for _, key := range []string{"skillsRoot", "assets"} {
+		if _, ok := got[key]; ok {
+			t.Errorf("asset root journaled as param %s", key)
+		}
 	}
 	got, code, er = derive(t, ws, EntrySuperAuto, "goal=g", "suite-command=c")
 	if code != 0 {
 		t.Fatalf("exit %d: %s", code, er)
 	}
 	if v := buildVersion(t); got["skillVersion"] != v || got["pluginRef"] != "v"+v {
-		t.Errorf("derived root: skillVersion %q pluginRef %q, want %q", got["skillVersion"], got["pluginRef"], v)
+		t.Errorf("default asset metadata: %v, want %s", got, v)
 	}
-	// A root whose checkout has no plugin.json cannot give a version.
 	bare := fakeCheckout(t, true, "")
-	_, code, er = derive(t, ws, EntrySuperAuto, "goal=g", "suite-command=c", SkillsRootParam+"="+filepath.Join(bare, "skills"))
+	if err := os.CopyFS(filepath.Join(bare, "skills"), os.DirFS(fixtureAssets(t))); err != nil {
+		t.Fatal(err)
+	}
+	_, code, er = deriveWithAssets(t, ws, filepath.Join(bare, "skills"))
 	if code != 2 || !strings.Contains(er, "cannot derive skillVersion (pass --param skillVersion=") {
-		t.Errorf("no plugin.json: exit %d, stderr %q", code, er)
+		t.Errorf("missing asset metadata: exit%d %s", code, er)
 	}
 }

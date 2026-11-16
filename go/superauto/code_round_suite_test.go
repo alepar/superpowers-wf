@@ -48,10 +48,11 @@ func roundSuiteRunWith(t *testing.T, stdout string, tree []bd.Issue, params map[
 	// records dir and the integration worktree).
 	wftest.Set(w, shell.Observe(shell.Run("cat", "/records/suite-receipt.json").In("/wt")), shell.Result{Stdout: string(receipt)})
 	wftest.Set(w, bd.ListByLabel("sp:E1"), tree)
+	assetsRoot := skillsRootDir(t)
 	p := harnessParams(t)
 	p["workdir"] = "/wt" // what super-auto's P5 or the standalone entry binds: the integration worktree
 	// The tracker repair's prompt, which the code harness's skills root lacks.
-	repair := filepath.Join(p[SkillsRootParam], "super-design", "tracker-repair-prompt.md")
+	repair := filepath.Join(assetsRoot, "super-design", "tracker-repair-prompt.md")
 	if err := os.MkdirAll(filepath.Dir(repair), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +63,7 @@ func roundSuiteRunWith(t *testing.T, stdout string, tree []bd.Issue, params map[
 		p[k] = v
 	}
 	steps := append(append(taskScript(headH1), between...), finishScript()...)
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(p), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(assetsRoot), wftest.WithParams(p), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
 	return tr, w
 }
 

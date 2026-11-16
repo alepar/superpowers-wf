@@ -243,6 +243,7 @@ func offlineJournal(t *testing.T) []wf.JournalRecord {
 	n := 0
 	x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
 		Defs:      []*wf.Def{superauto.Definition()},
+		Assets:    stubRoot,
 		Harness:   "claude",
 		Workspace: dir,
 		// {records} binds under the run's directory, as the CLI sets it.
@@ -254,7 +255,7 @@ func offlineJournal(t *testing.T) []wf.JournalRecord {
 		"measurementExecutable": testroot.SuperBinary(t, ".."),
 		"slug":                  "tinycalc", "goal": tinycalc.Idea(), "runTag": "t1", "tools": "subagents",
 		"skillVersion": "6.8", "pluginRepo": "offline/none", "pluginRef": "main",
-		superauto.SkillsRootParam: stubRoot, "repo": ".", "base": "main",
+		"repo": ".", "base": "main",
 		"sweepCommand": "go test ./...", "test-command": "go test ./...",
 	}
 	for f, v := range superauto.StatedEnvFacts() {

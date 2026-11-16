@@ -53,7 +53,7 @@ type harness struct {
 }
 
 // newHarness builds NewEngine over MemJournal, a registry holding rt, and a fixed clock.
-func newHarness(t *testing.T, d *wf.Def, rt wf.AdapterRuntime) *harness {
+func newHarness(t *testing.T, d *wf.Def, assetsRoot string, rt wf.AdapterRuntime) *harness {
 	t.Helper()
 	h := &harness{t: t, j: wf.MemJournal(), reg: wf.NewAdapters(), now: time.Date(2026, 11, 5, 12, 0, 0, 0, time.UTC)}
 	if rt != nil {
@@ -64,7 +64,7 @@ func newHarness(t *testing.T, d *wf.Def, rt wf.AdapterRuntime) *harness {
 	// A run directory, as every real run has: allocated artifacts (the
 	// implementer's evidence) live under its records.
 	runDir := t.TempDir()
-	h.e = wf.NewEngine(h.j, h.reg, wf.EngineOptions{Clock: func() time.Time { return h.now }, Defs: []*wf.Def{d}, RunDir: func(wf.RunID) string { return runDir }})
+	h.e = wf.NewEngine(h.j, h.reg, wf.EngineOptions{Assets: assetsRoot, Clock: func() time.Time { return h.now }, Defs: []*wf.Def{d}, RunDir: func(wf.RunID) string { return runDir }})
 	return h
 }
 

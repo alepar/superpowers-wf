@@ -121,7 +121,7 @@ func ledgerCallScript(loop string) string {
 var (
 	designLedgerScript = withArgv(FindingsLedgerScript,
 		"bash", "-c", ledgerCallScript("design"), "ledger",
-		"{skillsRoot}/super-design/scripts/findings-ledger", inRecords(designLedgerPath), inRecords(designOverridesPath))
+		"{assets}/super-design/scripts/findings-ledger", inRecords(designLedgerPath), inRecords(designOverridesPath))
 )
 
 func withArgv[E ~int](s Script[E], argv ...string) Script[E] {
@@ -625,7 +625,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	})
 	split := wf.NewGate[TopSplit, splitAnswer](d,
 		"Apply the top split (promoted children become epics to descend into), or keep the root flat?", splits, wf.PolicyAnswerable)
-	cursorRead := shell.Observe(shell.Run("bash", "-c", localCursorScript, "local-cursor", "{skillsRoot}/super-design/scripts/descend-cursor", "{epicId}").In("{workdir}"))
+	cursorRead := shell.Observe(shell.Run("bash", "-c", localCursorScript, "local-cursor", "{assets}/super-design/scripts/descend-cursor", "{epicId}").In("{workdir}"))
 	cursorTree := bd.ListByLabel("sp:{epicId}")
 	// bd.Issue deliberately omits dependency rows and metadata. Preserve the
 	// complete scoped graph as well, so edge-only human edits count on resume.
@@ -1048,7 +1048,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// so Decompose labels it and reports the id (designPlan.EpicID), which every
 	// later {epicId} binds.
 	keyabs.Spec(tieredPromptFile(stateOf(d, "KeyAbs"), SkillPrompt("super-design/key-abstractions-prompt.md"), wf.ChildInput(), spec,
-		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("DISTILLATE_PATH", "{skillsRoot}/super-design/design-distillate.md"),
+		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("DISTILLATE_PATH", "{assets}/super-design/design-distillate.md"),
 		wf.Bound("REPO_ROOT", "{workspace}/{integrationWorktree}"), wf.Bound("KEY_ABSTRACTIONS_SO_FAR", "none: this is the root spec"),
 		wf.Bound("spec name", "{slug}-design")),
 		wf.Retry[KeyAbs](wf.Const(2), keyabs.To(tStopped, "key abstractions failed twice")),
@@ -1074,8 +1074,8 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// blocking edge carries its blocked-by reason line (invariant 3).
 	decomposeInputs := []wf.Input{wf.ChildInput(), spec,
 		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("ROOT_EPIC_TITLE", "{slug}"),
-		wf.Bound("GRAPH_SHAPE_SCRIPT", "{skillsRoot}/super-design/scripts/graph-shape"),
-		wf.Bound("EDGE_RULES_PATH", "{skillsRoot}/super-design/edge-rules.md"), networkInput, environmentInput}
+		wf.Bound("GRAPH_SHAPE_SCRIPT", "{assets}/super-design/scripts/graph-shape"),
+		wf.Bound("EDGE_RULES_PATH", "{assets}/super-design/edge-rules.md"), networkInput, environmentInput}
 	decompose.Spec(tieredPromptFile(stateOf(d, "Decompose"), SkillPrompt("super-design/decompose-prompt.md"), decomposeInputs...),
 		wf.Retry[Decompose](wf.Const(2), decompose.To(tStopped, "decomposition failed twice")),
 		// The graph gate reads the filed tree back (graphgate.go): the
@@ -1346,7 +1346,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.Bound("ROUND", "{round}"), wf.Bound("FINDINGS_FILE", inRecords(coverageFindingsPath)),
 		wf.Bound("COVERAGE_LEDGER", inRecords(coverageLedgerPath)), wf.Bound("ROOT_EPIC_ID", "{epicId}"),
 		wf.Bound("DUMP_PATH", inRecords(treeDumpPath)), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)),
-		wf.Bound("EDGE_RULES_PATH", "{skillsRoot}/super-design/edge-rules.md")),
+		wf.Bound("EDGE_RULES_PATH", "{assets}/super-design/edge-rules.md")),
 		wf.Retry[CoverageApply](wf.Const(2), covApply.To(tStopped, "coverage apply failed twice")), graphGateCheck(boundEpic[coverageApplied], nil))
 	covApplyNext := covApply.To(covScope, "ordinary fixes verified: process scope requests")
 	covApply.Then(covApplyNext)
@@ -1407,7 +1407,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	covDisposition.Spec(tieredPromptFile(stateOf(d, "CoverageDisposition"), SkillPrompt("super-design/coverage-disposition-prompt.md"), wf.ChildInput(), spec, wf.Out(covUnion),
 		wf.Bound("DECISIONS_FILE", inRecords(designScopeHistoryPath)), wf.Bound("REQUEST_FILE", scopeArt.Path()),
 		wf.Bound("COVERAGE_LEDGER", inRecords(coverageLedgerPath)), wf.Bound("ROOT_EPIC_ID", "{epicId}"), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)),
-		wf.Bound("EDGE_RULES_PATH", "{skillsRoot}/super-design/edge-rules.md")), wf.Retry[CoverageDisposition](wf.Const(2), covDisposition.To(tStopped, "coverage disposition failed twice")))
+		wf.Bound("EDGE_RULES_PATH", "{assets}/super-design/edge-rules.md")), wf.Retry[CoverageDisposition](wf.Const(2), covDisposition.To(tStopped, "coverage disposition failed twice")))
 	moreScope := covDisposition.To(covScope, "disposition applied: next request")
 	stopScope := covDisposition.To(tStopped, "human scope amendment required").Ends(endsHuman)
 	covDisposition.Route(func(o coverageApplied, c wf.Ctx) wf.Edge[CoverageDisposition] {
@@ -1668,7 +1668,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	judge.Spec(tieredPromptFile(stateOf(d, "GraphJudge"), SkillPrompt("super-design/graph-pass-prompt.md"), wf.ChildInput(), spec,
 		wf.Bound("ROOT_TOPIC", "{slug}"), wf.Bound("GRAPH_SHAPE_OUTPUT", "{graphShape}"),
 		wf.Bound("DUMP_PATH", inRecords(treeDumpPath)),
-		wf.Bound("EDGE_RULES_PATH", "{skillsRoot}/super-design/edge-rules.md")),
+		wf.Bound("EDGE_RULES_PATH", "{assets}/super-design/edge-rules.md")),
 		wf.Retry[GraphJudge](wf.Const(2), judge.To(ready, "graph judge failed: pass skipped")).
 			OnClass(wf.Blocked, judge.To(ready, "graph judge blocked: pass skipped")),
 		graphEdgesCheck("{epicId}"))

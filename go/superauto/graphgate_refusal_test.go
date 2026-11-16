@@ -21,7 +21,7 @@ import (
 func TestGraphGateRefusesDecomposeAndRepairOnTheSameAttempt(t *testing.T) {
 	d := Definition()
 	r := newTopRun(t)
-	r.params[SkillsRootParam] = skillsRootFor(t)
+	r.skills = skillsRootFor(t)
 	// tree is the tracker as the writer agents leave it.
 	var tree []map[string]any
 	gateOnRead(r.world, func(d wf.ObservationDesc) (json.RawMessage, bool) {
@@ -30,7 +30,7 @@ func TestGraphGateRefusesDecomposeAndRepairOnTheSameAttempt(t *testing.T) {
 		}
 		return designScriptReads(d)
 	})
-	h := newHarness(t, d, r.world)
+	h := newHarness(t, d, r.skills, r.world)
 	run, err := h.e.Run(d, r.params, Options{SkipPlanRoast: true})
 	if err != nil {
 		t.Fatal(err)
@@ -183,7 +183,7 @@ func blocks(ids ...string) func(map[string]any) {
 func TestPromotingAnOwnerBeadPassesTheGate(t *testing.T) {
 	d := Definition()
 	r := newTopRun(t)
-	r.params[SkillsRootParam] = skillsRootFor(t)
+	r.skills = skillsRootFor(t)
 	tree := []map[string]any{
 		dumpBead("e1.4", "probes", meta(metaOwns, "ColorDetector", "SyncOutputProbe")),
 		dumpBead("e1.5", "restore", meta(metaOwns, "restore.go")),
@@ -211,7 +211,7 @@ func TestPromotingAnOwnerBeadPassesTheGate(t *testing.T) {
 			}
 		}
 	})
-	h := newHarness(t, d, r.world)
+	h := newHarness(t, d, r.skills, r.world)
 	run, err := h.e.Run(d, r.params, Options{SkipPlanRoast: true})
 	if err != nil {
 		t.Fatal(err)
@@ -265,9 +265,9 @@ func TestGraphGateRepairIsScopedAndGoesOn(t *testing.T) {
 	}
 	w := newGateWorld()
 	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) { return gateRead(d, tree...) })
-	h := newHarness(t, d, w)
+	h := newHarness(t, d, skillsRootFor(t), w)
 	run, err := h.e.Run(d, map[string]string{"epicId": "e1", "workdir": "/wt", "records": "/records", "slug": "demo",
-		SkillsRootParam: skillsRootFor(t), NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}, nil)
+		NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -313,9 +313,9 @@ func TestGraphGateRepairExhaustionNamesTheCause(t *testing.T) {
 	tree := []map[string]any{dumpBead("e1.10", "colors", meta(metaConsumes, "ColorDetector"))}
 	w := newGateWorld()
 	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) { return gateRead(d, tree...) })
-	h := newHarness(t, d, w)
+	h := newHarness(t, d, skillsRootFor(t), w)
 	run, err := h.e.Run(d, map[string]string{"epicId": "e1", "workdir": "/wt", "records": "/records", "slug": "demo",
-		SkillsRootParam: skillsRootFor(t), NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}, nil)
+		NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -351,7 +351,7 @@ func TestGraphGateRepairExhaustionNamesTheCause(t *testing.T) {
 func TestDecomposeRefusesAnEmptyEpicID(t *testing.T) {
 	d := Definition()
 	r := newTopRun(t)
-	r.params[SkillsRootParam] = skillsRootFor(t)
+	r.skills = skillsRootFor(t)
 	tree := []map[string]any{dumpBead("e1.1", "store")}
 	gateOnRead(r.world, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		if gateReadArgs(d) != nil {
@@ -359,7 +359,7 @@ func TestDecomposeRefusesAnEmptyEpicID(t *testing.T) {
 		}
 		return designScriptReads(d)
 	})
-	h := newHarness(t, d, r.world)
+	h := newHarness(t, d, r.skills, r.world)
 	run, err := h.e.Run(d, r.params, Options{SkipPlanRoast: true})
 	if err != nil {
 		t.Fatal(err)
@@ -409,9 +409,9 @@ func TestTrackerRepairIsScoped(t *testing.T) {
 		}
 		return ""
 	})
-	h := newHarness(t, d, world)
+	h := newHarness(t, d, skillsRootFor(t), world)
 	run, err := h.e.Run(d, map[string]string{"epicId": "e1", "workdir": "/wt", "records": "/records", "slug": "demo",
-		SkillsRootParam: skillsRootFor(t), NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}, nil)
+		NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

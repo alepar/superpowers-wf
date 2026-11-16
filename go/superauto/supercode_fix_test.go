@@ -37,7 +37,7 @@ func (r *superCodeReportWorld) runBy(t *testing.T, opts Options, results func(in
 	s := wf.NewTerminal[CodeDrained](d, wf.Success)
 	wf.Yield(s, func(c wf.Ctx) CodeResult { return results(wf.InputOf[CodeInput](c).InvocationID) })
 	child := wf.Typed[CodeInput, CodeResult](d)
-	return wftest.New(buildSuperCode(child, Finish()), wftest.WithOptions(opts), wftest.WithParams(r.params), wftest.WithWorld(r.world), wftest.WithTB(t)).Run(steps...)
+	return wftest.New(buildSuperCode(child, Finish()), wftest.WithOptions(opts), wftest.WithAssets(r.skills), wftest.WithParams(r.params), wftest.WithWorld(r.world), wftest.WithTB(t)).Run(steps...)
 }
 
 func scSpawned(t *testing.T, tr *wftest.Trace) []string {
@@ -445,7 +445,7 @@ func TestFinalRevMergesIntoTheLedger(t *testing.T) {
 	steps := append(taskScript(headH1),
 		wftest.SubmitAt("Sweep", codeSweepOut{Tip: "h1", Line: "sweep @ h1"}),
 		wftest.SubmitAt("FinalRev", review))
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	if !routed(tr, "super-code/FinalRevLedger") {
 		t.Fatalf("FinalRevLedger never ran: %v", tr.Route())
 	}

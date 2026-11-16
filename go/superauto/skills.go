@@ -16,16 +16,15 @@ import (
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
 
-// SkillsRootParam is the run param holding the absolute path of the skills
-// root: derived from the build checkout, required when there is none (a
-// -trimpath binary), and an explicit --param skillsRoot= wins. Script argv and
-// skills-relative prompt paths reference it as "{skillsRoot}" and the run
-// binds it at issue time; no definition reads it directly.
-const SkillsRootParam = "skillsRoot"
+// SkillPrompt names a definition-owned prompt, resolved by the engine.
+func SkillPrompt(rel string) string { return "{assets}/" + rel }
 
-// SkillPrompt is the one helper that resolves a skills-relative prompt: it returns the
-// PromptRef text "{skillsRoot}/<rel>", which PromptFile and PromptFor bind at issue time.
-func SkillPrompt(rel string) string { return "{" + SkillsRootParam + "}/" + rel }
+// buildAssets is resolved by the binary, never inherited from run parameters.
+// A binary without its source checkout requires an explicit --assets root.
+func buildAssets() string {
+	checkout, _ := Build()
+	return checkout.SkillsDir
+}
 
 // inWorktree is the absolute path of a product or spec file inside the run's
 // integration worktree, as the prompts' path parameters want it. Run records
@@ -129,11 +128,8 @@ func paramName(inner string) string {
 //
 // Owns: locating it via runtime.Caller(0) (this file's directory, then
 // ../../skills), validating it (it must hold super-code/scripts and
-// super-design), and the values derived from a checkout: skillsRoot, and
-// skillVersion (the plugin.json version) of the checkout holding the effective
-// skillsRoot.
-// Does not: read run params or override an explicit --param skillsRoot= (the
-// engine's param resolution does that); definitions never consult it.
+// super-design), and its asset root and plugin metadata.
+// Does not: read run params. The engine owns explicit --assets overrides.
 // Extend by: a new build-checkout-derived default is added here; callers never
 // call runtime.Caller or read plugin.json themselves.
 // Role: resolved once per process; immutable; safe from any goroutine. An

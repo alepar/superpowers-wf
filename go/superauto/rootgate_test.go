@@ -94,9 +94,10 @@ func runRootFinish(t *testing.T, review FinalReview, opts any, steps ...wftest.S
 
 func runRootFinishAt(t *testing.T, outermost bool, review FinalReview, opts any, steps ...wftest.Step) (*wftest.Trace, *wftest.World) {
 	t.Helper()
+	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
 	// The feedback analyst's prompt, for an outermost finish.
-	p := filepath.Join(params[SkillsRootParam], "upstream-feedback", "analyst-prompt.md")
+	p := filepath.Join(assetsRoot, "upstream-feedback", "analyst-prompt.md")
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -104,11 +105,11 @@ func runRootFinishAt(t *testing.T, outermost bool, review FinalReview, opts any,
 		t.Fatal(err)
 	}
 	params["skillVersion"] = "test"
-	w := finishWorld(params[SkillsRootParam])
+	w := finishWorld(assetsRoot)
 	if finishWorldSetup != nil {
 		finishWorldSetup(w)
 	}
-	sim := []wftest.Option{wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)}
+	sim := []wftest.Option{wftest.WithAssets(assetsRoot), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)}
 	if opts != nil {
 		sim = append(sim, wftest.WithOptions(opts))
 	}
@@ -197,10 +198,11 @@ func TestAutonomousNotReadyNamesTheOpenEntries(t *testing.T) {
 
 // A discard reports itself without reading bd.
 func TestDiscardRootLineNeedsNoBd(t *testing.T) {
+	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
-	w := finishWorld(params[SkillsRootParam])
+	w := finishWorld(assetsRoot)
 	wftest.Unavailable(w, bd.CloseEligible("E1"))
-	tr := runFinish(t, w, params, false, wftest.AnswerAt("finish/Menu", "discard"), wftest.AnswerAt("finish/ConfirmDiscard", "discard"))
+	tr := runFinish(t, w, params, assetsRoot, false, wftest.AnswerAt("finish/Menu", "discard"), wftest.AnswerAt("finish/ConfirmDiscard", "discard"))
 	if tr.Terminal() != "finishHDiscarded" {
 		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
 	}

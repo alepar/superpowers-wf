@@ -82,7 +82,7 @@ func TestLedgerSmokeConfigurations(t *testing.T) {
 			wftest.Set(w, bd.Ready(""), []bd.Issue{})
 			wftest.Set(w, git.MergeBase(".", "main", "HEAD"), "base")
 			seedLedger(t, w, ".", settled)
-			tr := wftest.New(buildSuperDesign(child), wftest.WithParams(entryParamsFor(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(wftest.Resume())
+			tr := wftest.New(buildSuperDesign(child), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(entryParamsFor(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(wftest.Resume())
 			if tr.Terminal() != "Ready" {
 				t.Fatalf("terminal %q, want Ready; route %v", tr.Terminal(), tr.Route())
 			}

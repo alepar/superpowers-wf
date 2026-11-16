@@ -24,7 +24,7 @@ func promotionStopSeed(t *testing.T) (func() *wftest.Sim, wftest.FuzzConfig) {
 	}
 	factory := func() *wftest.Sim {
 		r := newTopRun(t)
-		r.params[SkillsRootParam] = root
+		r.skills = root
 		// run.md as the stop reads it: still in design, with the epic Decompose filed.
 		wftest.Set(r.world, demoLineRead("phase"), shell.Result{Stdout: "design\n"})
 		wftest.Set(r.world, demoLineRead("epic"), shell.Result{Stdout: "e1\n"})
@@ -59,7 +59,7 @@ func promotionStopSeed(t *testing.T) (func() *wftest.Sim, wftest.FuzzConfig) {
 				tree[0]["labels"] = []string{"sp:e1", "sp:needs-design"}
 			}
 		})
-		return wftest.New(Definition(), wftest.WithParams(r.params), wftest.WithOptions(DefaultOptions()), wftest.WithWorld(r.world))
+		return wftest.New(Definition(), wftest.WithAssets(r.skills), wftest.WithParams(r.params), wftest.WithOptions(DefaultOptions()), wftest.WithWorld(r.world))
 	}
 	config := wftest.FuzzConfig{Seed: 3001, MaxSteps: 32, Prefix: []wftest.FuzzAction{
 		{State: "RootBrainstorm", Kind: wftest.FuzzSubmit, Output: json.RawMessage(`{"spec":{"path":"docs/superpowers/specs/demo/demo-design.md","goal":"demo goal"}}`)},
@@ -105,7 +105,7 @@ func TestFuzzPhase3EndedRoastUnitIsReoffered(t *testing.T) {
 	dir := t.TempDir()
 	factory := func() *wftest.Sim {
 		r := newRoastRunIn(t, dir, settledByFix(designInput(2), designRoundKey), []string{"premortem"}, readyOK, false)
-		return wftest.New(roastHarness(r.in), wftest.WithParams(map[string]string{"slug": roastTestSlug, "runTag": "tag1", "records": "records", SkillsRootParam: r.skills, "workdir": ".", "integrationWorktree": ".", "base": "main"}), wftest.WithWorld(r.world))
+		return wftest.New(roastHarness(r.in), wftest.WithAssets(r.skills), wftest.WithParams(map[string]string{"slug": roastTestSlug, "runTag": "tag1", "records": "records", "workdir": ".", "integrationWorktree": ".", "base": "main"}), wftest.WithWorld(r.world))
 	}
 	result := wftest.Fuzz(factory, wftest.FuzzConfig{Seed: 3003, MaxSteps: 16, Prefix: []wftest.FuzzAction{
 		{State: "RoastTriage", Kind: wftest.FuzzEndedWithoutDone},

@@ -323,13 +323,14 @@ func TestScriptedRunWithBlockingFindingIsNotReady(t *testing.T) {
 // With ready:true and acceptance:pending the finish still stops at the
 // reserved menu: human acceptance is not skipped.
 func TestFinishMenuOffersAcceptanceWhenReadyAndPending(t *testing.T) {
+	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
-	w := finishWorld(params[SkillsRootParam])
+	w := finishWorld(assetsRoot)
 	ready := ComputeReadiness(ReadinessSources{Review: cleanReview(), Suite: greenSuite(), NoCollection: true, FinishFollows: true})
 	if !ready.Ready || ready.Acceptance.State != AcceptancePending {
 		t.Fatalf("setup: %+v", ready)
 	}
-	tr := wftest.New(finishHarnessWith(false, ready), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(wftest.AnswerAt("finish/Menu", "keep"))
+	tr := wftest.New(finishHarnessWith(false, ready), wftest.WithAssets(assetsRoot), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(wftest.AnswerAt("finish/Menu", "keep"))
 	assertRouteOrder(t, tr.Route(), "finish/FinishReady", "finish/VerifyTests", "finish/Menu", "finish/Keep")
 }
 
@@ -343,7 +344,7 @@ func TestFinalRevRejectsInvalidReview(t *testing.T) {
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
 	steps := append(taskScript(headH1), wftest.SubmitAt("Sweep", codeSweepOut{Tip: "h1", Line: "sweep @ h1"}), wftest.SubmitAt("FinalRev", bad))
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() == "harnessDrained" || routeHas(tr, "super-code/ReviewShape") {
 		t.Errorf("invalid review accepted: %v", tr.Route())
 	}

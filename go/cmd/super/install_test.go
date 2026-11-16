@@ -249,7 +249,7 @@ func TestEntriesThroughTheBinary(t *testing.T) {
 		if c.entry != "" {
 			args = append(args, c.entry)
 		}
-		args = append(args, "--state-dir", state, "--workspace", repo, "--harness", "claude", "--param", "skillsRoot="+skillsRoot, "--param", "skillVersion=6.8")
+		args = append(args, "--state-dir", state, "--workspace", repo, "--harness", "claude", "--assets", skillsRoot, "--param", "skillVersion=6.8")
 		for _, p := range c.params {
 			args = append(args, "--param", p)
 		}
@@ -269,15 +269,15 @@ func TestEntriesThroughTheBinary(t *testing.T) {
 		if !strings.HasPrefix(run, def+"-") {
 			t.Errorf("%s: started %q", def, run)
 		}
-		if code, out := cli("next", "--state-dir", state); code != 0 || !strings.Contains(out, "coordinator of workflow run "+run) {
+		if code, out := cli("next", "--state-dir", state, "--assets", skillsRoot); code != 0 || !strings.Contains(out, "coordinator of workflow run "+run) {
 			t.Errorf("%s: next exit %d:\n%s", def, code, out)
 		}
-		if code, out := cli("wf", "status", "--json", "--state-dir", state); code != 0 || !strings.Contains(out, `"Def": "`+def+`"`) && !strings.Contains(out, `"Def":"`+def+`"`) {
+		if code, out := cli("wf", "status", "--json", "--state-dir", state, "--assets", skillsRoot); code != 0 || !strings.Contains(out, `"Def": "`+def+`"`) && !strings.Contains(out, `"Def":"`+def+`"`) {
 			t.Errorf("%s: wf status exit %d:\n%.400s", def, code, out)
 		}
 		// A run that has already ended prints its single ended instruction and
 		// exits 7; every other entry answers with exit 0.
-		code, out = cli("wf", "next", "--state-dir", state, "0", "--json")
+		code, out = cli("wf", "next", "--state-dir", state, "--assets", skillsRoot, "0", "--json")
 		ok := code == 0
 		if c.ended {
 			ok = code == 7 && strings.Contains(out, `"kind": "ended"`)

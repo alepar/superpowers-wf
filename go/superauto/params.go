@@ -15,8 +15,8 @@ import (
 // every param it can, so a caller passes only what the binary cannot know.
 //
 // Owns: the param table of each entry (required, fixed default or derived) and
-// the default options; skillsRoot, skillVersion and pluginRef come from the
-// build checkout (BuildCheckout), not from constants.
+// the default options; skillVersion and pluginRef come from the
+// effective definition asset root, not from constants.
 // Does not: read the world beyond the workspace's current branch, or derive
 // the suite command (a project's test command is the caller's to state).
 // Extend by: a new param is a ParamSpec in the entry's table.
@@ -110,12 +110,10 @@ func measurementExecutableSpec() wf.ParamSpec {
 	return wf.ParamSpec{Name: measurementExecutableParam, Value: "<abs path>", Source: "the running executable", Derive: deriveMeasurementExecutable}
 }
 
-// commonParams are the params every entry takes, around its own: skillsRoot,
-// then the entry's own (which the slug may derive from), then the derived
+// commonParams are the entry's own params (which the slug may derive from), then the derived
 // rest. slugFrom names the param the slug is derived from.
-func commonParams(bc BuildCheckout, ok bool, slugFrom string, own []wf.ParamSpec, base func(wf.RunContext) (string, error)) []wf.ParamSpec {
-	ps := []wf.ParamSpec{skillsRootSpec(bc, ok)}
-	ps = append(ps, own...)
+func commonParams(slugFrom string, own []wf.ParamSpec, base func(wf.RunContext) (string, error)) []wf.ParamSpec {
+	ps := append([]wf.ParamSpec{}, own...)
 	ps = append(ps,
 		wf.ParamSpec{Name: "slug", Value: "<slug>", Source: "kebab-case of " + slugFrom + ", at most 40 chars", Derive: deriveFrom(slugFrom)},
 		wf.ParamSpec{Name: "runTag", Value: "<slug>-<yyyymmddThhmmss>", Source: "slug and the UTC start time", Derive: deriveRunTag},
@@ -126,19 +124,10 @@ func commonParams(bc BuildCheckout, ok bool, slugFrom string, own []wf.ParamSpec
 	return append(ps, envFactParams()...)
 }
 
-// skillsRootSpec is skillsRoot derived from the build checkout, else required.
-func skillsRootSpec(bc BuildCheckout, ok bool) wf.ParamSpec {
-	if !ok {
-		return wf.ParamSpec{Name: SkillsRootParam, Required: true, Value: "<abs path>", Source: "the skills tree the prompts and scripts are read from"}
-	}
-	return wf.ParamSpec{Name: SkillsRootParam, Value: bc.SkillsDir, Source: "build checkout",
-		Derive: func(wf.RunContext) (string, error) { return bc.SkillsDir, nil }}
-}
-
 // deriveSkillVersion is the plugin.json version of the checkout holding the
-// effective skillsRoot, explicit or derived.
+// effective asset root, selected by the definition or --assets.
 func deriveSkillVersion(rc wf.RunContext) (string, error) {
-	return checkoutVersion(rc.Params[SkillsRootParam])
+	return checkoutVersion(rc.Assets)
 }
 
 func derivePluginRef(rc wf.RunContext) (string, error) { return "v" + rc.Params["skillVersion"], nil }
@@ -164,33 +153,40 @@ func Registrations() []wf.Registration {
 
 // paramsWith is Registrations for the given build checkout.
 func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
-	auto := append(commonParams(bc, ok, "goal", []wf.ParamSpec{goalParam, suiteParam, buildParam, measurementExecutableSpec()}, deriveBase),
-		wf.ParamSpec{Name: "skillVersion", Value: "<version>", Source: "plugin.json of the skills root's checkout", Derive: deriveSkillVersion},
+	if !ok {
+		bc = BuildCheckout{}
+	}
+	auto := append(commonParams("goal", []wf.ParamSpec{goalParam, suiteParam, buildParam, measurementExecutableSpec()}, deriveBase),
+		wf.ParamSpec{Name: "skillVersion", Value: "<version>", Source: "plugin.json of the effective asset root's checkout", Derive: deriveSkillVersion},
 		wf.ParamSpec{Name: "pluginRepo", Value: DefaultPluginRepo, Source: "the Superpowers fork the skill version is checked against"},
 		wf.ParamSpec{Name: "pluginRef", Value: "v<version>", Source: "the release tag of that version", Derive: derivePluginRef},
 		wf.ParamSpec{Name: "upstream-repo", Value: DefaultUpstreamRepo, Source: "where approved skill feedback is filed"},
 	)
-	code := commonParams(bc, ok, "epic", []wf.ParamSpec{
+	code := commonParams("epic", []wf.ParamSpec{
 		{Name: "epic", Required: true, Value: "<id>", Source: "the beads epic to execute"},
 		suiteParam, buildParam, measurementExecutableSpec(),
 		{Name: "goal", Value: "<text>", Source: `"Execute epic <epic>", run.md's idea line`,
 			Derive: func(rc wf.RunContext) (string, error) { return "Execute epic " + rc.Params["epic"], nil }},
-		{Name: "skillVersion", Value: "<version>", Source: "plugin.json of the skills root's checkout", Derive: deriveSkillVersion},
+		{Name: "skillVersion", Value: "<version>", Source: "plugin.json of the effective asset root's checkout", Derive: deriveSkillVersion},
 		{Name: "upstream-repo", Value: DefaultUpstreamRepo, Source: "where approved skill feedback is filed"},
 	}, deriveBase)
-	design := commonParams(bc, ok, "goal", []wf.ParamSpec{goalParam}, deriveBase)
-	roast := commonParams(bc, ok, "target", []wf.ParamSpec{
+	design := commonParams("goal", []wf.ParamSpec{goalParam}, deriveBase)
+	roast := commonParams("target", []wf.ParamSpec{
 		{Name: "mode", Required: true, Value: "design|pr", Source: "what is roasted: a design doc or a change"},
 		{Name: "target", Required: true, Value: "<doc>|<base>..<head>|<branch>", Source: "the doc path (design) or the range (pr; a branch is diffed against base)"},
 		{Name: "profile", Value: "", Source: "optional environment profile for the report header and severity; unset, the reporter infers it"},
 	}, deriveRoastBase)
 	opts := DefaultOptions()
-	return []wf.Registration{
+	registrations := []wf.Registration{
 		{Def: Definition(), Params: auto, DefaultOptions: opts, Preflight: []wf.PreflightCheck{GitWritableCheck(), GitAuthorityCheck()}},
 		{Def: SuperCode(), Params: code, DefaultOptions: opts, Preflight: []wf.PreflightCheck{GitWritableCheck(), GitAuthorityCheck()}},
 		{Def: SuperDesign(), Params: design, DefaultOptions: opts, Preflight: []wf.PreflightCheck{GitWritableCheck(), GitAuthorityCheck()}},
 		{Def: SuperRoast(), Params: roast, DefaultOptions: opts},
 	}
+	for i := range registrations {
+		registrations[i].Def.Assets(bc.SkillsDir)
+	}
+	return registrations
 }
 
 // deriveRoastBase is the base of a roast: <base> of a pr target <base>..<head>,

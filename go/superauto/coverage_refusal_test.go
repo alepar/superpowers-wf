@@ -16,9 +16,9 @@ import (
 func TestCoverageRefusalRecoversOnSameAttempt(t *testing.T) {
 	d := Definition()
 	r := newTopRun(t)
-	r.params[SkillsRootParam] = skillsRootFor(t)
+	r.skills = skillsRootFor(t)
 	gateOnRead(r.world, designScriptReads)
-	h := newHarness(t, d, r.world)
+	h := newHarness(t, d, r.skills, r.world)
 	run, err := h.e.Run(d, r.params, Options{SkipPlanRoast: true})
 	if err != nil {
 		t.Fatal(err)

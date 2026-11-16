@@ -45,7 +45,7 @@ func TestDesignLintsAndRenders(t *testing.T) {
 	if d.Name() != "super-design" || strings.HasPrefix(d.Name(), "stub-") {
 		t.Fatalf("def name %q, want super-design", d.Name())
 	}
-	if ps := d.Lint(); len(ps) != 0 {
+	if ps := d.Assets(fixtureAssets(t)).Lint(); len(ps) != 0 {
 		t.Fatalf("lint problems: %v", ps)
 	}
 	out := d.Render()
@@ -213,7 +213,7 @@ func TestDesignSkipAndReviewGuards(t *testing.T) {
 // under a temp skills root and returns it.
 func skillsRootFor(t *testing.T) string {
 	t.Helper()
-	root := t.TempDir()
+	root := fixtureAssets(t)
 	for _, f := range []string{"root-brainstorm", "decompose", "descend", "key-abstractions", "promotion-reviewer", "coverage-reviewer", "coverage-canon", "coverage-union", "coverage-apply", "coverage-disposition", "design-fix", "step-back", "graph-pass", "graph-repair", "tracker-repair", "amend"} {
 		p := filepath.Join(root, "super-design", f+"-prompt.md")
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
@@ -368,8 +368,8 @@ func runDesign(t *testing.T, o Options, w *wftest.World, steps ...wftest.Step) *
 
 func runDesignFrom(t *testing.T, handedIn string, o Options, w *wftest.World, steps ...wftest.Step) *wftest.Trace {
 	t.Helper()
-	params := map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "skillsRoot": skillsRootFor(t), "workdir": "/wt"}
-	return wftest.New(designHarness(handedIn), wftest.WithOptions(o), wftest.WithParams(params),
+	params := map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "workdir": "/wt"}
+	return wftest.New(designHarness(handedIn), wftest.WithOptions(o), wftest.WithAssets(skillsRootFor(t)), wftest.WithParams(params),
 		wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 }
 
@@ -745,7 +745,7 @@ func TestDesignHintsAndPromptFiles(t *testing.T) {
 			if s.Dispatch != "tier=strong" {
 				t.Errorf("%s dispatch %q, want tier=strong", s.Name, s.Dispatch)
 			}
-			if f, ok := files[s.Name]; ok && s.Prompt != "{skillsRoot}/super-design/"+f {
+			if f, ok := files[s.Name]; ok && s.Prompt != "{assets}/super-design/"+f {
 				t.Errorf("%s prompt %q, want the skills-root file %s", s.Name, s.Prompt, f)
 			}
 		case "command":

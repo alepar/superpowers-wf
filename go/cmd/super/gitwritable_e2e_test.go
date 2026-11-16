@@ -75,14 +75,19 @@ func superBin(t *testing.T, bin, dir string, args ...string) (string, string, in
 	return out.String(), er.String(), cmd.ProcessState.ExitCode()
 }
 
-func superautoArgs(t *testing.T, repo, state string, extra ...string) []string {
+func stubAssets(t *testing.T) string {
 	t.Helper()
 	skillsRoot, err := filepath.Abs(filepath.Join("..", "..", "evals", "testdata", "skills"))
 	if err != nil {
 		t.Fatal(err)
 	}
+	return skillsRoot
+}
+
+func superautoArgs(t *testing.T, repo, state string, extra ...string) []string {
+	t.Helper()
 	return append([]string{"run", "superauto", "--state-dir", state, "--workspace", repo,
-		"--param", "skillsRoot=" + skillsRoot, "--param", "skillVersion=6.8",
+		"--assets", stubAssets(t), "--param", "skillVersion=6.8",
 		"--param", "goal=Add a tiny calculator", "--param", "suite-command=true"}, extra...)
 }
 
@@ -143,7 +148,7 @@ func TestWorktreeAddGitErrorIsTheEndedCause(t *testing.T) {
 	if out, stderr, code := superBin(t, bin, repo, superautoArgs(t, repo, state, "--harness", "claude", "--param", "slug=calc")...); code != 0 {
 		t.Fatalf("run: exit %d: %s%s", code, out, stderr)
 	}
-	out, stderr, code := superBin(t, bin, repo, "wf", "next", "--state-dir", state, "0", "--json")
+	out, stderr, code := superBin(t, bin, repo, "wf", "next", "--state-dir", state, "--assets", stubAssets(t), "0", "--json")
 	if code != 7 || !strings.Contains(out, `"terminal": "StopHard"`) {
 		t.Fatalf("wf next: exit %d, want 7 ended at StopHard:\n%s%s", code, out, stderr)
 	}

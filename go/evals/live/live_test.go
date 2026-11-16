@@ -126,7 +126,7 @@ func setup(t *testing.T) (bin, skillsRoot string) {
 // prepared runs `super eval tinycalc prepare` as a process and returns its
 // stdout and the run id, dir and state dir it printed.
 type preparedRun struct {
-	out, run, dir, stateDir, super string
+	out, run, dir, stateDir, super, assets string
 }
 
 func prepare(t *testing.T, bin, skillsRoot string) preparedRun {
@@ -139,7 +139,7 @@ func prepare(t *testing.T, bin, skillsRoot string) preparedRun {
 	if err := cmd.Run(); err != nil {
 		t.Fatalf("eval tinycalc prepare: %v\n%s", err, stderr.String())
 	}
-	p := preparedRun{out: stdout.String(), dir: dir, stateDir: live.DefaultStateDir(dir), super: superBin(t)}
+	p := preparedRun{out: stdout.String(), dir: dir, stateDir: live.DefaultStateDir(dir), super: superBin(t), assets: skillsRoot}
 	// The header lines come first; the prompt after them may hold a line of its own starting "run: ".
 	if v, ok := strings.CutPrefix(strings.SplitN(p.out, "\n", 2)[0], "run: "); ok {
 		p.run = v
@@ -168,7 +168,7 @@ func execBin(t *testing.T, bin string, args ...string) (string, string, int) {
 
 func nextInstructions(t *testing.T, bin string, p preparedRun) []wf.Instruction {
 	t.Helper()
-	out, errOut, code := execBin(t, bin, "wf", "next", "1", "--state-dir", p.stateDir, "--json")
+	out, errOut, code := execBin(t, bin, "wf", "next", "1", "--state-dir", p.stateDir, "--assets", p.assets, "--json")
 	if code != 0 {
 		t.Fatalf("next: exit %d: %s", code, errOut)
 	}
@@ -289,6 +289,11 @@ func TestPrepareOptionsAndModelMapInRunStarted(t *testing.T) {
 	if err := json.Unmarshal(recs[0].Data, &d); err != nil {
 		t.Fatal(err)
 	}
+	for _, key := range []string{"skillsRoot", "assets"} {
+		if _, ok := d.Params[key]; ok {
+			t.Errorf("asset root leaked into run params as %s", key)
+		}
+	}
 	var opts map[string]bool
 	if err := json.Unmarshal(d.Options, &opts); err != nil {
 		t.Fatalf("options %s: %v", d.Options, err)
@@ -327,6 +332,7 @@ func TestPreparePrintsFilledPrompt(t *testing.T) {
 		"Binary: " + p.super + " wf",
 		"workflow answer --gate finish/Menu --value keep",
 		"--state-dir " + p.stateDir,
+		"--assets " + "'" + root + "'",
 	} {
 		if !strings.Contains(p.out, want) {
 			t.Errorf("prepare output lacks %q", want)
@@ -376,11 +382,11 @@ func TestVerifyOnUnrunDirReportsFailuresByName(t *testing.T) {
 	}
 }
 
-// skillsRoot is optional for a binary built from a checkout: the build checkout
+// --assets is optional for a binary built from a checkout: the build checkout
 // (BuildCheckout) supplies it, so omitting it still starts a run.
-func TestRunSuperautoSkillsRootDefaultsToBuildCheckout(t *testing.T) {
+func TestRunSuperautoAssetsDefaultToBuildCheckout(t *testing.T) {
 	bin, root := setup(t)
-	params := live.Params(root)
+	params := live.Params()
 	// The preflights need a repo with a commit carrying the git-authority section.
 	ws := t.TempDir()
 	if err := os.WriteFile(filepath.Join(ws, "AGENTS.md"), []byte(superauto.ApplyGitAuthority("")), 0o644); err != nil {
@@ -396,21 +402,21 @@ func TestRunSuperautoSkillsRootDefaultsToBuildCheckout(t *testing.T) {
 	}
 	args := func(withRoot bool) []string {
 		a := []string{"run", "superauto", "--state-dir", t.TempDir(), "--workspace", ws, "--harness", "claude"}
+		if withRoot {
+			a = append(a, "--assets", root)
+		}
 		for k, v := range params {
-			if k == "skillsRoot" && !withRoot {
-				continue
-			}
 			a = append(a, "--param", k+"="+v)
 		}
 		return a
 	}
 	out, errOut, code := execBin(t, bin, args(false)...)
 	if code != 0 || strings.TrimSpace(out) == "" {
-		t.Errorf("run without skillsRoot: exit %d, stdout %q, stderr %q; want a run id (skillsRoot derives from the build checkout)", code, out, errOut)
+		t.Errorf("run without --assets: exit %d, stdout %q, stderr %q; want a run id (assets derive from the build checkout)", code, out, errOut)
 	}
 	out, errOut, code = execBin(t, bin, args(true)...)
 	if code != 0 || strings.TrimSpace(out) == "" {
-		t.Errorf("run with skillsRoot: exit %d, stdout %q, stderr %q; want a run id", code, out, errOut)
+		t.Errorf("run with --assets: exit %d, stdout %q, stderr %q; want a run id", code, out, errOut)
 	}
 }
 
@@ -455,6 +461,7 @@ type pagedExecutor struct {
 	t           *testing.T
 	bin         string
 	stateDir    string
+	assets      string
 	session     string   // the coordinator session the units are claimed under
 	killAt      string   // when set, the first hand-out of a state containing it kills the coordinator
 	running     []string // claimed and not yet submitted
@@ -466,14 +473,14 @@ type pagedExecutor struct {
 }
 
 func newPaged(t *testing.T, p preparedRun, session string) *pagedExecutor {
-	return &pagedExecutor{t: t, bin: p.super, stateDir: p.stateDir, session: session, outputs: make(map[string]string)}
+	return &pagedExecutor{t: t, bin: p.super, stateDir: p.stateDir, assets: p.assets, session: session, outputs: make(map[string]string)}
 }
 
 // run starts `<bin> wf <verb> ... --state-dir <dir>` and returns its output and exit code.
 func (c *pagedExecutor) run(verb string, args ...string) (string, int) {
 	c.t.Helper()
 	c.calls++
-	argv := append(append([]string{"wf", verb}, args...), "--state-dir", c.stateDir)
+	argv := append(append([]string{"wf", verb}, args...), "--state-dir", c.stateDir, "--assets", c.assets)
 	var stdout, stderr bytes.Buffer
 	cmd := coordCmd(exec.Command(c.bin, argv...))
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
@@ -780,7 +787,7 @@ func TestKillAndResumeScenarioOffline(t *testing.T) {
 	}
 	// Step 3: a fresh session knows only the state dir; the bootstrap names the
 	// run and its loop, and nothing of the dead session.
-	out, errOut, code := execBin(t, p.super, "next", "--state-dir", p.stateDir)
+	out, errOut, code := execBin(t, p.super, "next", "--state-dir", p.stateDir, "--assets", p.assets)
 	if code != 0 {
 		t.Fatalf("bootstrap: exit %d: %s", code, errOut)
 	}
@@ -822,7 +829,7 @@ func TestKillAndResumeScenarioOffline(t *testing.T) {
 	for _, f := range res.Failed {
 		t.Errorf("verify %s: %s", f.Check, f.Detail)
 	}
-	if prompt := live.ResumePrompt(p.super, p.stateDir); !strings.Contains(prompt, p.super+" next --state-dir "+p.stateDir) || strings.Contains(prompt, p.run) {
+	if prompt := live.ResumePrompt(p.super, p.stateDir, p.assets); !strings.Contains(prompt, p.super+" next --state-dir "+p.stateDir) || !strings.Contains(prompt, "--assets "+"'"+p.assets+"'") || strings.Contains(prompt, p.run) {
 		t.Errorf("the resume prompt must name the bootstrap and not the run id: %q", prompt)
 	}
 }
@@ -1005,5 +1012,43 @@ func fakeClaudeChild(t *testing.T, in wf.Instruction) {
 	name := strings.NewReplacer("/", "-", "#", "-").Replace(in.Name)
 	if err := os.WriteFile(filepath.Join(sub, "agent-"+name+".jsonl"), append(kick, '\n'), 0o644); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// Prompts are shell commands: quoting must preserve asset paths literally.
+func TestPromptAssetPathsSurviveShell(t *testing.T) {
+	t.Setenv("USER", "expanded-user")
+	root := filepath.Join(t.TempDir(), "assets $USER $(printf substituted) `printf substituted` 'quoted'")
+	if err := os.Mkdir(root, 0755); err != nil {
+		t.Fatal(err)
+	}
+	filled := live.FillPrompt("run-1", "/state", "workflow", root)
+	for _, tc := range []struct {
+		name, prompt, before, after, prefix string
+	}{
+		{"loop", filled, "Loop: run `", "` and do", ""},
+		{"gate", filled, "with `", "` as usual", "workflow " + live.AnswerLine() + " "},
+		{"resume", live.ResumePrompt("workflow", "/state", root), "Run `", "` and follow", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, tail, ok := strings.Cut(tc.prompt, tc.before)
+			if !ok {
+				t.Fatalf("missing command start in %q", tc.prompt)
+			}
+			command, _, ok := strings.Cut(tail, tc.after)
+			if !ok {
+				t.Fatalf("missing command end in %q", tc.prompt)
+			}
+			cmd := exec.Command("sh", "-c", "workflow() { printf '%s\\0' \"$@\"; }; "+tc.prefix+command)
+			out, err := cmd.CombinedOutput()
+			if err != nil {
+				t.Fatalf("command: %v: %s", err, out)
+			}
+			args := strings.Split(strings.TrimSuffix(string(out), "\x00"), "\x00")
+			i := slices.Index(args, "--assets")
+			if i < 0 || i+2 != len(args) || args[i+1] != root {
+				t.Fatalf("asset argv = %q, want final --assets %q", args, root)
+			}
+		})
 	}
 }

@@ -868,7 +868,7 @@ func TestInvariant13SingleFlightMerge(t *testing.T) {
 		t.Errorf("task has %d git.merge effects, want 1: review, fix and rebase all reach Merge through MergeGuard, whose one edge in carries it", merges)
 	}
 	// The same effect never also rides an edge outside the lock.
-	for _, p := range Code().Def().Lint() {
+	for _, p := range Code().Def().Assets(fixtureAssets(t)).Lint() {
 		if p.Rule == wf.RuleHoldEffectOutside {
 			t.Errorf("lint reports %s: %s", p.Rule, p.Msg)
 		}

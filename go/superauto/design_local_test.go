@@ -21,7 +21,7 @@ func TestDesignDescendIsFreshS1Sub(t *testing.T) {
 	if s.Kind != "sub" || s.Child != "design-local-s1" {
 		t.Fatalf("Descend = %s %s, want local S1 Sub", s.Kind, s.Child)
 	}
-	if ps := d.Lint(); len(ps) != 0 {
+	if ps := d.Assets(fixtureAssets(t)).Lint(); len(ps) != 0 {
 		t.Fatal(ps)
 	}
 	_ = d.Render()
@@ -109,7 +109,7 @@ func localDesignSteps() []wftest.Step {
 
 func runLocalDesign(t *testing.T, w *wftest.World, steps ...wftest.Step) *wftest.Trace {
 	t.Helper()
-	return wftest.New(localDesignHarness(), wftest.WithWorld(w), wftest.WithTB(t), wftest.WithParams(map[string]string{"records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "skillsRoot": skillsRootFor(t), "workdir": "/wt"})).Run(steps...)
+	return wftest.New(localDesignHarness(), wftest.WithWorld(w), wftest.WithTB(t), wftest.WithAssets(skillsRootFor(t)), wftest.WithParams(map[string]string{"records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "workdir": "/wt"})).Run(steps...)
 }
 
 func localMarkerClears(w *wftest.World) int {
@@ -522,7 +522,7 @@ func TestDesignLocalPromotionAtTheDepthCapIsDeclined(t *testing.T) {
 		promoted bool
 	}{{descendDepthCap - 1, true}, {descendDepthCap, false}} {
 		w := newGateWorld()
-		tr := wftest.New(localDesignHarnessAt(tc.depth), wftest.WithWorld(w), wftest.WithTB(t), wftest.WithParams(map[string]string{"records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "skillsRoot": skillsRootFor(t), "workdir": "/wt"})).Run(localDesignSteps()...)
+		tr := wftest.New(localDesignHarnessAt(tc.depth), wftest.WithWorld(w), wftest.WithTB(t), wftest.WithAssets(skillsRootFor(t)), wftest.WithParams(map[string]string{"records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "workdir": "/wt"})).Run(localDesignSteps()...)
 		if tr.Terminal() != "LocalDesignComplete" {
 			t.Fatalf("depth %d: terminal %q, route %v", tc.depth, tr.Terminal(), tr.Route())
 		}

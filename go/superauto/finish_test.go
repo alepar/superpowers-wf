@@ -42,7 +42,7 @@ func TestFinishLintsAndRenders(t *testing.T) {
 	if d.Name() != "finish" {
 		t.Errorf("def name %q", d.Name())
 	}
-	if ps := d.Lint(); len(ps) != 0 {
+	if ps := d.Assets(fixtureAssets(t)).Lint(); len(ps) != 0 {
 		t.Fatalf("lint problems: %v", ps)
 	}
 	out := d.Render()
@@ -163,7 +163,6 @@ func finishHarness(outermost bool) *wf.Def { return finishHarnessWith(outermost,
 // finishHarnessWith runs Finish with the computed review its caller hands over.
 func finishHarnessWith(outermost bool, review FinalReview) *wf.Def {
 	h := wf.New("finish-harness")
-	h.Param(SkillsRootParam)
 	wf.Options[Options](h) // the finish child reads the run's options (autonomy)
 	// The top level binds {workdir} at P5; the harness stands in for it.
 	bind := wf.NewCompute[finishBind, finishBound](h, func(wf.Ctx) (finishBound, error) { return finishBound{Workdir: "/wt"}, nil })
@@ -187,7 +186,7 @@ func finishHarnessWith(outermost bool, review FinalReview) *wf.Def {
 
 func finishParams(t *testing.T) map[string]string {
 	return map[string]string{
-		"records": "/records", SkillsRootParam: t.TempDir(), SuiteParam: "go test ./...", "repo": "/main",
+		"records": "/records", SuiteParam: "go test ./...", "repo": "/main",
 		"runTag": "t1", "upstream-repo": "o/r", "slug": "demo",
 		NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "",
 	}
@@ -252,9 +251,9 @@ func suiteReceiptWith(w *wftest.World, run wf.RunResult, current SuiteIdentity) 
 	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", suiteIdentityScript+`dir=$1; capture; exit 0`, "suite-identity", "/records").In("/wt")), shell.Result{Stdout: string(ib)})
 }
 
-func runFinish(t *testing.T, w *wftest.World, params map[string]string, outermost bool, steps ...wftest.Step) *wftest.Trace {
+func runFinish(t *testing.T, w *wftest.World, params map[string]string, assetsRoot string, outermost bool, steps ...wftest.Step) *wftest.Trace {
 	t.Helper()
-	return wftest.New(finishHarness(outermost), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	return wftest.New(finishHarness(outermost), wftest.WithAssets(assetsRoot), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 }
 
 func appliedOps(w *wftest.World) []string {
@@ -268,9 +267,10 @@ func appliedOps(w *wftest.World) []string {
 // A kept finish leaves the root open (acceptance pending), clears the marker
 // and removes nothing: neither the merge nor the cleanup runs.
 func TestFinishKept(t *testing.T) {
+	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
-	w := finishWorld(params[SkillsRootParam])
-	tr := runFinish(t, w, params, false, wftest.AnswerAt("finish/Menu", "keep"))
+	w := finishWorld(assetsRoot)
+	tr := runFinish(t, w, params, assetsRoot, false, wftest.AnswerAt("finish/Menu", "keep"))
 	if tr.Terminal() != "finishHKept" {
 		t.Fatalf("terminal %q, want finishHKept; route %v", tr.Terminal(), tr.Route())
 	}
@@ -302,9 +302,10 @@ func TestFinishKept(t *testing.T) {
 // stopped processes and the removal and the recorded cleanup facts precede the
 // root close.
 func TestFinishMerged(t *testing.T) {
+	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
-	w := finishWorld(params[SkillsRootParam])
-	tr := runFinish(t, w, params, false, wftest.AnswerAt("finish/Menu", "merge"))
+	w := finishWorld(assetsRoot)
+	tr := runFinish(t, w, params, assetsRoot, false, wftest.AnswerAt("finish/Menu", "merge"))
 	if tr.Terminal() != "finishHMerged" {
 		t.Fatalf("terminal %q, want finishHMerged; route %v", tr.Terminal(), tr.Route())
 	}
@@ -343,9 +344,10 @@ func shellDirs(w *wftest.World) map[string]string {
 // The suite and the steps after the menu run in the integration worktree while
 // it exists; stopping and removing it are base-checkout operations.
 func TestFinishStepsFollowTheWorktree(t *testing.T) {
+	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
-	w := finishWorld(params[SkillsRootParam])
-	if tr := runFinish(t, w, params, false, wftest.AnswerAt("finish/Menu", "keep")); tr.Terminal() != "finishHKept" {
+	w := finishWorld(assetsRoot)
+	if tr := runFinish(t, w, params, assetsRoot, false, wftest.AnswerAt("finish/Menu", "keep")); tr.Terminal() != "finishHKept" {
 		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
 	}
 	got := shellDirs(w)
@@ -359,10 +361,11 @@ func TestFinishStepsFollowTheWorktree(t *testing.T) {
 // Once cleanup removed the worktree, the steps after it run in the base
 // checkout, steered by the Workdir the cleanup facts carry.
 func TestFinishAfterRemovalRunsInTheBase(t *testing.T) {
+	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
-	w := finishWorld(params[SkillsRootParam])
+	w := finishWorld(assetsRoot)
 	wftest.Set(w, fsx.Exists("/wt"), false) // removed: git.Status must not be read
-	tr := runFinish(t, w, params, false, wftest.AnswerAt("finish/Menu", "merge"))
+	tr := runFinish(t, w, params, assetsRoot, false, wftest.AnswerAt("finish/Menu", "merge"))
 	if tr.Terminal() != "finishHMerged" {
 		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
 	}
@@ -395,10 +398,11 @@ func TestFinishAfterRemovalRunsInTheBase(t *testing.T) {
 // A failing suite never reaches the menu: the stalled status is recorded and
 // the finish ends stalled.
 func TestFinishStallsOnFailingSuite(t *testing.T) {
+	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
-	w := finishWorld(params[SkillsRootParam])
+	w := finishWorld(assetsRoot)
 	wftest.Exit(w, 1, "bash", "-c")
-	tr := runFinish(t, w, params, false, wftest.Resume())
+	tr := runFinish(t, w, params, assetsRoot, false, wftest.Resume())
 	if tr.Terminal() != "finishHStalled" {
 		t.Fatalf("terminal %q, want finishHStalled; route %v", tr.Terminal(), tr.Route())
 	}
@@ -412,11 +416,12 @@ func TestFinishStallsOnFailingSuite(t *testing.T) {
 
 // Gate I2 holds back a report whose computed status is stalled.
 func TestFinishNotReadyOnStalledStatus(t *testing.T) {
+	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
-	w := finishWorld(params[SkillsRootParam])
-	sk := params[SkillsRootParam]
+	w := finishWorld(assetsRoot)
+	sk := assetsRoot
 	wftest.Set(w, shell.Observe(shell.Run("bash", sk+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "abc123").In("/wt")), shell.Result{Stdout: "status: stalled at phase report\n"})
-	tr := runFinish(t, w, params, false, wftest.Resume())
+	tr := runFinish(t, w, params, assetsRoot, false, wftest.Resume())
 	if tr.Terminal() != "finishHStalled" {
 		t.Fatalf("terminal %q, want finishHStalled; route %v", tr.Terminal(), tr.Route())
 	}
@@ -449,10 +454,11 @@ func inDir(dir string, argv []string) []string {
 // skipped, and the failed edge stops at OpenPR's Blocked route (FinishStalled)
 // instead of reporting a pull request.
 func TestScenarioFailedPushSkipsPRAndStalls(t *testing.T) {
+	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
-	w := finishWorld(params[SkillsRootParam])
+	w := finishWorld(assetsRoot)
 	wftest.Exit(w, 1, "git", "push")
-	tr := runFinish(t, w, params, false, wftest.AnswerAt("finish/Menu", "pr"))
+	tr := runFinish(t, w, params, assetsRoot, false, wftest.AnswerAt("finish/Menu", "pr"))
 	if tr.Terminal() != "finishHStalled" {
 		t.Fatalf("terminal %q, want finishHStalled (route %v)", tr.Terminal(), tr.Route())
 	}
@@ -509,9 +515,10 @@ func indexContaining(argvs []string, sub string) int {
 // `gh pr create` refuses an unpushed branch), keeps worktree and branch, and
 // closes the root and clears the marker.
 func TestFinishOpenPR(t *testing.T) {
+	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
-	w := finishWorld(params[SkillsRootParam])
-	tr := runFinish(t, w, params, false, wftest.AnswerAt("finish/Menu", "pr"))
+	w := finishWorld(assetsRoot)
+	tr := runFinish(t, w, params, assetsRoot, false, wftest.AnswerAt("finish/Menu", "pr"))
 	if tr.Terminal() != "finishHPR" {
 		t.Fatalf("terminal %q, want finishHPR; route %v", tr.Terminal(), tr.Route())
 	}
@@ -548,9 +555,10 @@ func TestFinishOpenPR(t *testing.T) {
 // the worktree after the processes are verified stopped, and nothing is closed
 // or merged.
 func TestFinishDiscard(t *testing.T) {
+	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
-	w := finishWorld(params[SkillsRootParam])
-	tr := runFinish(t, w, params, false,
+	w := finishWorld(assetsRoot)
+	tr := runFinish(t, w, params, assetsRoot, false,
 		wftest.AnswerAt("finish/Menu", "discard"), wftest.AnswerAt("finish/ConfirmDiscard", "other"),
 		wftest.AnswerAt("finish/Menu", "discard"), wftest.AnswerAt("finish/ConfirmDiscard", "discard"))
 	if tr.Terminal() != "finishHDiscarded" {
@@ -593,10 +601,11 @@ func TestFinishDiscard(t *testing.T) {
 // Invariant 17 on the destructive path: a process that survives the stop keeps
 // the worktree, and the finish records the retained cleanup instead.
 func TestFinishDiscardKeepsWorktreeWhenProcessesSurvive(t *testing.T) {
+	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
-	w := finishWorld(params[SkillsRootParam])
-	wftest.Exit(w, int(StopSurvived), "bash", params[SkillsRootParam]+"/super-code/scripts/stop-run-processes")
-	tr := runFinish(t, w, params, false,
+	w := finishWorld(assetsRoot)
+	wftest.Exit(w, int(StopSurvived), "bash", assetsRoot+"/super-code/scripts/stop-run-processes")
+	tr := runFinish(t, w, params, assetsRoot, false,
 		wftest.AnswerAt("finish/Menu", "discard"), wftest.AnswerAt("finish/ConfirmDiscard", "discard"))
 	if indexContaining(shellArgvs(w), "remove-task-worktree") >= 0 {
 		t.Errorf("the worktree was removed with a surviving process: %q", shellArgvs(w))
@@ -607,9 +616,10 @@ func TestFinishDiscardKeepsWorktreeWhenProcessesSurvive(t *testing.T) {
 // The finish merge targets the base: the effect carries into={base}, so the git
 // runtime refuses a checkout left on another branch and MergeChecked stalls.
 func TestFinishMergeTargetsTheBase(t *testing.T) {
+	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
-	w := finishWorld(params[SkillsRootParam])
-	runFinish(t, w, params, false, wftest.AnswerAt("finish/Menu", "merge"))
+	w := finishWorld(assetsRoot)
+	runFinish(t, w, params, assetsRoot, false, wftest.AnswerAt("finish/Menu", "merge"))
 	var merges []wf.ExternalEffect
 	for _, e := range wftest.Applied(w) {
 		if e.Adapter == "git" && e.Op == "merge" {
@@ -643,10 +653,11 @@ func TestFinishStallsOnExitZeroInvalidReceipt(t *testing.T) {
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
+			assetsRoot := skillsRootDir(t)
 			params := finishParams(t)
-			w := finishWorld(params[SkillsRootParam])
+			w := finishWorld(assetsRoot)
 			suiteReceiptWith(w, tc.run, tc.current)
-			tr := runFinish(t, w, params, false, wftest.Resume())
+			tr := runFinish(t, w, params, assetsRoot, false, wftest.Resume())
 			if tr.Terminal() != "finishHStalled" || slices.Contains(tr.Route(), "finish/Menu") {
 				t.Fatalf("terminal %q, want finishHStalled before the menu; route %v", tr.Terminal(), tr.Route())
 			}
@@ -659,8 +670,9 @@ func TestFinishStallsOnExitZeroInvalidReceipt(t *testing.T) {
 // whose records root holds every source except those in missing.
 func feedbackFactsOf(t *testing.T, missing map[string]bool, adjust ...func(*wftest.World)) FeedbackFactsOut {
 	t.Helper()
+	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
-	p := filepath.Join(params[SkillsRootParam], "upstream-feedback", "analyst-prompt.md")
+	p := filepath.Join(assetsRoot, "upstream-feedback", "analyst-prompt.md")
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -668,12 +680,12 @@ func feedbackFactsOf(t *testing.T, missing map[string]bool, adjust ...func(*wfte
 		t.Fatal(err)
 	}
 	params["skillVersion"] = "test"
-	w := finishWorld(params[SkillsRootParam])
+	w := finishWorld(assetsRoot)
 	feedbackSourcesAre(w, "/wt", "/records", missing)
 	for _, f := range adjust {
 		f(w)
 	}
-	tr := wftest.New(finishHarnessWith(true, readyReview), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t), wftest.WithOptions(Options{Autonomous: true})).
+	tr := wftest.New(finishHarnessWith(true, readyReview), wftest.WithAssets(assetsRoot), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t), wftest.WithOptions(Options{Autonomous: true})).
 		Run(wftest.SubmitAt("UpstreamFeedback", FeedbackDraft{Title: "t", Body: "b"}))
 	var facts FeedbackFactsOut
 	for _, rec := range tr.Journal() {

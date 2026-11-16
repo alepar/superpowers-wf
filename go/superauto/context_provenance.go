@@ -200,7 +200,7 @@ func contextGapsText(statusJSON string, readErr error) string {
 }
 
 // statusSnapshotScript writes `wf status --json` of this run to {records}/status.json.
-// Arguments: the super executable, the run id, the records directory. The
+// Arguments: the super executable, run id, records directory, and asset root. The
 // records directory is <state dir>/runs/<run>/records, so the state dir is
 // three levels up. The run is named with --run-id: under `wf` a positional
 // argument is an extra one, never the run. A carried status.json (a
@@ -216,14 +216,14 @@ sd=$(cd "$3/../../.." && pwd)
 rm -f "$3/status.json"
 t=$(mktemp "$3/status.json.XXXXXX")
 trap 'rm -f "$t" "$t".p*' EXIT
-"$1" wf status --run-id "$2" --state-dir "$sd" --json > "$t"
+"$1" wf status --run-id "$2" --state-dir "$sd" --assets "$4" --json > "$t"
 cur=$t; i=0
 while :; do
  run=$(node -e 'process.stdout.write(JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).Predecessor || "")' "$cur")
  [ -n "$run" ] || break
  i=$((i + 1))
  printf '%s\n' "$run" >> "$t.pruns"
- "$1" wf status --run-id "$run" --state-dir "$sd" --json > "$t.p$i" || { rm -f "$t.p$i"; break; }
+ "$1" wf status --run-id "$run" --state-dir "$sd" --assets "$4" --json > "$t.p$i" || { rm -f "$t.p$i"; break; }
  cur=$t.p$i
 done
 if [ "$i" -gt 0 ]; then

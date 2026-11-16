@@ -127,8 +127,8 @@ func TestGoWorkspaceProxyOff(t *testing.T) {
 // dependencies: the root brainstorm and the decomposition.
 func TestNetworkFactReachesDesignPrompts(t *testing.T) {
 	w := designWorld()
-	params := map[string]string{"slug": "demo", "records": "/records", NetworkParam: "unavailable", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "skillsRoot": skillsRootFor(t), "workdir": "/wt"}
-	tr := wftest.New(designHarness(""), wftest.WithOptions(Options{Autonomous: true}), wftest.WithParams(params),
+	params := map[string]string{"slug": "demo", "records": "/records", NetworkParam: "unavailable", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "workdir": "/wt"}
+	tr := wftest.New(designHarness(""), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootFor(t)), wftest.WithParams(params),
 		wftest.WithWorld(w), wftest.WithTB(t)).Run(designThroughCoverage()[:3]...)
 	seen := map[string]bool{}
 	for _, r := range records(tr, wf.JournalInstructionIssued) {

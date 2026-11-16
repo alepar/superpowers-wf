@@ -107,12 +107,12 @@ func setup(t *testing.T) string {
 // smoke is one prepared run: the throwaway tinycalc repo, its state dir and
 // the marks dir the suite command writes to.
 type smoke struct {
-	t                         *testing.T
-	bin, dir, stateDir, marks string
-	run                       wf.RunID
-	runArgs                   []string   // the ./super run line that started the run
-	mu                        sync.Mutex // the oracle's answers do real git and bd work: one at a time
-	errs                      []string   // problems the subagent goroutines hit
+	t                                 *testing.T
+	bin, dir, stateDir, marks, assets string
+	run                               wf.RunID
+	runArgs                           []string   // the ./super run line that started the run
+	mu                                sync.Mutex // the oracle's answers do real git and bd work: one at a time
+	errs                              []string   // problems the subagent goroutines hit
 }
 
 func (s *smoke) fail(format string, a ...any) {
@@ -198,10 +198,11 @@ func prepare(t *testing.T, bin string) *smoke {
 	if err := os.WriteFile(optsFile, opts, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	params := live.Params(skills)
+	s.assets = skills
+	params := live.Params()
 	params["suite-command"] = "sh " + script
 	params["skillVersion"] = "6.8" // the stub skills root has no plugin.json to derive it from
-	args := []string{"run", "--state-dir", s.stateDir, "--workspace", s.dir, "--options", optsFile, "--harness", "claude", "--model-map", live.ModelMap}
+	args := []string{"run", "--state-dir", s.stateDir, "--workspace", s.dir, "--options", optsFile, "--harness", "claude", "--model-map", live.ModelMap, "--assets", skills}
 	for k, v := range params {
 		args = append(args, "--param", k+"="+v)
 	}
@@ -216,6 +217,9 @@ func prepare(t *testing.T, bin string) *smoke {
 // cli runs ./super with args in the repo and returns stdout (stderr too on a
 // non-zero exit) and the exit code.
 func (s *smoke) cli(args ...string) (string, int) {
+	if len(args) > 0 && (args[0] == "run" || args[0] == "next" || args[0] == "wf") && s.assets != "" && !slices.Contains(args, "--assets") {
+		args = append(slices.Clone(args), "--assets", s.assets)
+	}
 	var stdout, stderr bytes.Buffer
 	cmd := exec.Command(s.bin, args...)
 	cmd.Dir = s.dir
@@ -1117,7 +1121,7 @@ func TestEntryDefaultStateDirectories(t *testing.T) {
 							t.Fatalf("driver %s lacks state directory %s", tc.skill, want)
 						}
 					}
-					args := []string{"run", tc.entry, "--workspace", dir, "--harness", "claude", "--param", "skillsRoot=" + build.SkillsDir, "--param", "base=main"}
+					args := []string{"run", tc.entry, "--workspace", dir, "--harness", "claude", "--assets", build.SkillsDir, "--param", "base=main"}
 					for _, p := range tc.params {
 						args = append(args, "--param", p)
 					}
@@ -1188,7 +1192,7 @@ func TestPhaseOneLinkedDriverContract(t *testing.T) {
 					}
 					return out.String()
 				}
-				args := []string{"run", "superauto", "--workspace", dir, "--harness", harness, "--param", "base=main", "--param", "goal=Contract", "--param", "suite-command=true", "--param", "skillsRoot=" + build.SkillsDir}
+				args := []string{"run", "superauto", "--workspace", dir, "--harness", harness, "--param", "base=main", "--param", "goal=Contract", "--param", "suite-command=true", "--assets", build.SkillsDir}
 				if explicit {
 					args = append(args, "--state-dir", state)
 				}

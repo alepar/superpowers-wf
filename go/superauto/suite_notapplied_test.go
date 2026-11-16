@@ -47,15 +47,16 @@ func openSuiteIntent(recs []wf.JournalRecord, state string) int64 {
 // VerifyTests' Blocked route. Finish then ends stalled with the suite not
 // verified: the run reaches its end with an outcome, never a bare halt.
 func TestFinishNotAppliedSuiteReissuedOnceThenBlocked(t *testing.T) {
+	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
-	w := finishWorld(params[SkillsRootParam])
+	w := finishWorld(assetsRoot)
 	d := finishHarness(false)
 	j, reg := wf.MemJournal(), wf.NewAdapters()
 	if err := reg.Register(w); err != nil {
 		t.Fatal(err)
 	}
 	runDir, fr := t.TempDir(), wftest.NewFakeRunner()
-	e := wf.NewEngine(j, reg, wf.EngineOptions{Defs: []*wf.Def{d}, EffectRunner: fr,
+	e := wf.NewEngine(j, reg, wf.EngineOptions{Assets: assetsRoot, Defs: []*wf.Def{d}, EffectRunner: fr,
 		RunDir: func(wf.RunID) string { return runDir }, Clock: func() time.Time { return time.Date(2026, 11, 13, 12, 0, 0, 0, time.UTC) }})
 	run, err := e.Run(d, params, nil)
 	if err != nil {
@@ -140,14 +141,14 @@ func TestFinishNotAppliedSuiteReissuedOnceThenBlocked(t *testing.T) {
 // super-code run ends with that outcome (its Blocked hand-back), never a bare
 // halt.
 func TestStandaloneNotAppliedSuiteReissuedOnceThenBlocked(t *testing.T) {
-	w, params := standaloneWorld(t, "")
+	w, params, assetsRoot := standaloneWorld(t, "")
 	d := SuperCode()
 	j, reg := wf.MemJournal(), wf.NewAdapters()
 	if err := reg.Register(w); err != nil {
 		t.Fatal(err)
 	}
 	runDir, fr := t.TempDir(), wftest.NewFakeRunner()
-	e := wf.NewEngine(j, reg, wf.EngineOptions{Defs: []*wf.Def{d}, EffectRunner: fr,
+	e := wf.NewEngine(j, reg, wf.EngineOptions{Assets: assetsRoot, Defs: []*wf.Def{d}, EffectRunner: fr,
 		RunDir: func(wf.RunID) string { return runDir }, Clock: func() time.Time { return time.Date(2026, 11, 13, 12, 0, 0, 0, time.UTC) }})
 	run, err := e.Run(d, params, nil)
 	if err != nil {

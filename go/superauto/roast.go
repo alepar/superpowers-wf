@@ -1622,7 +1622,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		wf.On(AssembleArgsNodeUnavailable, assemble.To(hand, "node unavailable: hand assembly")))
 	hand.Dispatch(wf.ModelTier(wf.TierLight))
 	hand.Spec(tieredPromptFile(stateOf(d, "RoastHandAssemble"), SkillPrompt("super-roast/hand-assemble-prompt.md"), wf.ChildInput(), wf.Out(pre), wf.Out(readiness),
-		wf.Bound("ARGS_PATH", inRecords(roastArgsPath)), wf.Bound("ROAST_SKILL_DIR", "{"+SkillsRootParam+"}/super-roast")),
+		wf.Bound("ARGS_PATH", inRecords(roastArgsPath)), wf.Bound("ROAST_SKILL_DIR", "{assets}/super-roast")),
 		wf.Retry[RoastHandAssemble](wf.Const(1), hand.To(degraded, "degraded: hand assembly failed")).
 			OnClass(wf.Blocked, hand.To(degraded, "hand assembly blocked: degraded")))
 	handNext := hand.To(facts, "args assembled by hand")

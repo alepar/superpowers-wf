@@ -51,7 +51,7 @@ func TestRoastLintsAndRenders(t *testing.T) {
 	if d.Name() != "super-roast" {
 		t.Errorf("name %q", d.Name())
 	}
-	if ps := d.Lint(); len(ps) != 0 {
+	if ps := d.Assets(fixtureAssets(t)).Lint(); len(ps) != 0 {
 		t.Fatalf("lint problems: %v", ps)
 	}
 	out := d.Render()
@@ -457,8 +457,8 @@ type roastRun struct {
 	// beforeRead, when set, runs before every fsx.read_json read answers, so a
 	// test can write the file a stand-in agent was told to write.
 	beforeRead func()
-	// skills is the skills root param; "/skills" unless a test needs the prompt
-	// files an agent state binds to exist.
+	// skills is the explicit asset root used by this simulation. Tests may
+	// overwrite prompt files to exercise their contents.
 	skills string
 	// reads records every observation the world answers, for tests that pin
 	// what a route reads.
@@ -545,7 +545,7 @@ func newRoastRunIn(t *testing.T, dir string, in RoastInput, roster []string, rea
 	}
 	asmDir, _ := filepath.Abs(asmRel) // the assembler relays its OUT_DIR as given: absolute
 	w := newGateWorld()
-	rr := &roastRun{t: t, in: in, skills: "/skills", args: args, world: w, assembled: RoastAssembled{Dir: asmDir, Fits: "yes"}}
+	rr := &roastRun{t: t, in: in, skills: fixtureAssets(t), args: args, world: w, assembled: RoastAssembled{Dir: asmDir, Fits: "yes"}}
 	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		path, _ := d.Args["path"].(string)
 		rr.reads = append(rr.reads, d)
@@ -660,7 +660,7 @@ func (r *roastRun) run(steps ...wftest.Step) *wftest.Trace {
 			steps = append([]wftest.Step{wftest.SubmitAt("RoastAssembler", r.assembled)}, steps...)
 		}
 	}
-	return wftest.New(roastHarness(r.in), wftest.WithParams(map[string]string{"slug": roastTestSlug, "runTag": "tag1", "records": "records", SkillsRootParam: r.skills, "workdir": ".", "integrationWorktree": ".", "base": "main"}),
+	return wftest.New(roastHarness(r.in), wftest.WithAssets(r.skills), wftest.WithParams(map[string]string{"slug": roastTestSlug, "runTag": "tag1", "records": "records", "workdir": ".", "integrationWorktree": ".", "base": "main"}),
 		wftest.WithWorld(r.world), wftest.WithTB(r.t)).Run(steps...)
 }
 
@@ -1768,7 +1768,7 @@ func TestRoastAssembleBriefBindsRecordsWorkspace(t *testing.T) {
 // running with unavailable readiness.
 func TestAssemblyFailureLeavesReadinessUnavailable(t *testing.T) {
 	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
-	wftest.Exit(r.world, 4, "bash", "/skills/super-code/scripts/dispatch-text")
+	wftest.Exit(r.world, 4, "bash", r.skills+"/super-code/scripts/dispatch-text")
 	r.noAssembler = true // dispatch-text failed, so no assembler instruction is issued
 	r.run(wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{}, Domains: []string{}}))
 	got := readinessArg(t, r)
@@ -1857,7 +1857,11 @@ func TestDegradedRoundCarriesReviewInputsCause(t *testing.T) {
 		if c.failing == "report write" {
 			code = 1
 		}
-		wftest.Exit(r.world, code, c.argv...)
+		argv := slices.Clone(c.argv)
+		for i := range argv {
+			argv[i] = strings.ReplaceAll(argv[i], "/skills/", r.skills+"/")
+		}
+		wftest.Exit(r.world, code, argv...)
 		tr := r.run(c.steps...)
 		if !routed(tr, "super-roast/RoastDegraded") {
 			t.Fatalf("%s: route %v does not end in RoastDegraded", c.name, tr.Route())
@@ -1927,8 +1931,8 @@ func TestRoastConvergesOnRound2(t *testing.T) {
 // The stub assemble-args writes the real reviewReadiness shape, from the flag
 // or its unknown default.
 func TestStubAssembleArgsWritesRealReadinessShape(t *testing.T) {
-	// skillsRootFor holds prompt files only; the stub scripts live in the evals
-	// fixture, a sibling directory of this package.
+	// Executable stub scripts live in the evals fixture, a sibling directory
+	// of this package.
 	script := filepath.Join("..", "evals", "testdata", "skills", "super-roast", "scripts", "assemble-args")
 	if _, err := exec.LookPath("bash"); err != nil {
 		t.Skip("bash is not installed")
