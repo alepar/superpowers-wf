@@ -389,7 +389,8 @@ func TestReadsEngineWrittenJournal(t *testing.T) {
 
 	state := t.TempDir()
 	j := wf.FileJournal(state)
-	e := wf.NewEngine(j, nil, wf.EngineOptions{Defs: []*wf.Def{d}})
+	workspace := t.TempDir()
+	e := wf.NewEngine(j, nil, wf.EngineOptions{Defs: []*wf.Def{d}, Workspace: workspace, StateRoot: state})
 	run, err := e.Run(d, map[string]string{"slug": "demo"}, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -405,6 +406,10 @@ func TestReadsEngineWrittenJournal(t *testing.T) {
 	recs, err := verify.ReadJournal(state, run)
 	if err != nil {
 		t.Fatal(err)
+	}
+	var start wf.RunStartedData
+	if err := json.Unmarshal(recs[0].Data, &start); err != nil || start.Workspace != workspace {
+		t.Fatalf("decoded workspace = %q, want %q (%v)", start.Workspace, workspace, err)
 	}
 	// The mini definition's agent state stands in for the Design Sub: the
 	// accepted output of the surface's EpicState carries the epic id.

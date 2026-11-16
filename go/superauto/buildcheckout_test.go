@@ -80,14 +80,8 @@ func deriveWithAssets(t *testing.T, ws, root string) (map[string]string, int, st
 	if code != 0 {
 		return nil, code, er.String()
 	}
-	j := wf.FileJournal(state)
 	id := wf.RunID(strings.TrimSpace(out.String()))
-	unlock, err := j.Lock(id)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer unlock()
-	records, err := j.Records(id)
+	records, err := wf.ReadJournal(state, id)
 	if err != nil || len(records) == 0 {
 		t.Fatalf("records: %v", err)
 	}

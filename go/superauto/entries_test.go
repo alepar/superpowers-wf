@@ -139,14 +139,8 @@ func derive(t *testing.T, ws string, entry string, params ...string) (map[string
 	if code := wf.CLI(cfg, args, &out, &er); code != 0 {
 		return nil, code, er.String()
 	}
-	j := wf.FileJournal(state)
 	run := wf.RunID(strings.TrimSpace(out.String()))
-	unlock, err := j.Lock(run)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer unlock()
-	recs, err := j.Records(run)
+	recs, err := wf.ReadJournal(state, run)
 	if err != nil || len(recs) == 0 {
 		t.Fatalf("records of %s: %v", run, err)
 	}

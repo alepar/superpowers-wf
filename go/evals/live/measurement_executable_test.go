@@ -15,13 +15,7 @@ import (
 func TestPrepareMeasurementExecutableBinding(t *testing.T) {
 	bin, root := setup(t)
 	p := prepare(t, bin, root)
-	j := wf.FileJournal(p.stateDir)
-	unlock, err := j.Lock(wf.RunID(p.run))
-	if err != nil {
-		t.Fatal(err)
-	}
-	records, err := j.Records(wf.RunID(p.run))
-	unlock()
+	records, err := wf.ReadJournal(p.stateDir, wf.RunID(p.run))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,12 +33,7 @@ func TestPrepareMeasurementExecutableBinding(t *testing.T) {
 	if _, err := table.Drive(newPaged(t, p, "measurement"), wf.RunID(p.run), offlineEnv(p)); err != nil {
 		t.Fatal(err)
 	}
-	unlock, err = j.Lock(wf.RunID(p.run))
-	if err != nil {
-		t.Fatal(err)
-	}
-	records, err = j.Records(wf.RunID(p.run))
-	unlock()
+	records, err = wf.ReadJournal(p.stateDir, wf.RunID(p.run))
 	if err != nil {
 		t.Fatal(err)
 	}

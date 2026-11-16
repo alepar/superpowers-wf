@@ -77,15 +77,9 @@ type Facts struct {
 	Branch   string // the run branch: BranchPrefix plus the BranchParam value
 }
 
-// ReadJournal returns the run's records from the FileJournal under stateDir.
+// ReadJournal returns decoded records through the engine's journal reader.
 func ReadJournal(stateDir string, run wf.RunID) ([]wf.JournalRecord, error) {
-	j := wf.FileJournal(stateDir)
-	unlock, err := j.Lock(run)
-	if err != nil {
-		return nil, err
-	}
-	defer unlock()
-	return j.Records(run)
+	return wf.ReadJournal(stateDir, run)
 }
 
 func decode[T any](r wf.JournalRecord) (T, error) {
