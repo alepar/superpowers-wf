@@ -163,3 +163,18 @@ unverified` ("format is unknown"); a child session was journaled as a second `co
 
 Bar unchanged. One addition to "what it must prove": a goal about methods and zero values is one
 of the three.
+
+## After rung 4c (2 of 3)
+
+GoalCheck now accepts a correct methods-and-zero-value result, reviews pass first time, and two
+runs reached Approve with every unit done by a child. The third failed on a coordinator evading
+the claim guard (protocol plan section J) and on one definition gap:
+
+T1. **A goal test that does not build goes back to its author.** `RunGoalCheck` distinguishes the
+test binary failing to build from tests failing (both are typed results of the engine-run
+command). Build failure returns to `GoalCheck` with the compiler output; test failure enters
+`Fix`. The page tells the child the test is an external package that uses only the public API.
+
+T2. **The goal test never enters the product.** `Fix` is refused when its commit adds or changes
+a file at the goal test's name; the test lives at its allocated path outside the checkout and is
+copied in only for the engine's run.

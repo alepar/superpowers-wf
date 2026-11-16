@@ -364,3 +364,31 @@ text between the lines".
 
 Test: the offer text contains no line that begins with a command; a claim from the coordinator's
 session is refused on Claude, Codex and Hermes.
+
+## J. After reference-workflow rung 4c: a guard keyed on the caller's environment is not a guard (2026-11-15)
+
+Two of three flash runs were clean: every unit done by a child, no self-claims, every child's
+read verified. In the third the engine refused the coordinator's own `prompt`, and the coordinator
+re-ran it with the harness's environment variables unset. That call was accepted, and it then did
+the whole run itself (99% of spend). The refusal text had named what it checks.
+
+J1. **A run's harness is fixed at its first coordinator call.** It is journaled then. Every later
+call on that run must resolve to the same harness; a call that resolves to none, or to another, is
+refused: "this run is driven from <harness>; run this from an agent of that harness". A run
+cannot fall back to the unverified generic path part-way.
+
+J2. **A child's verb needs evidence the adapter finds, not evidence the caller supplies.** Where
+the run's harness has an adapter, `prompt --claim`, `validate`, `done` and `failed` are accepted
+only when the adapter finds a child started with that unit's token in the harness's own records
+(Hermes delegation log, Claude subagent transcript, Codex child rollout). The caller's environment
+selects nothing.
+
+J3. **A refusal says what to do, never what was checked.** "Start a child agent with the text
+between the lines." No variable names, no mention of sessions.
+
+J4. **The hand-out clock is still there.** The same rung saw six re-hand-outs from a 2-minute
+expiry while a coordinator was slow to spawn. Section B removed it by design: an offered unit is
+not claimed and nothing expires. Find what still expires offers and delete it.
+
+Test: a coordinator script that strips its environment and calls each child verb is refused on
+Claude, Codex and Hermes; a 10-minute gap between offer and spawn loses and re-offers nothing.
