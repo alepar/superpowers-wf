@@ -57,14 +57,20 @@ func TestFuzzDescentNoProgressMutation(t *testing.T) {
 	if mutated.Finding == nil || mutated.Finding.Rule != "loops-unbounded" {
 		t.Fatalf("removing no-progress did not expose bounded repeated descent: %s", mutated)
 	}
-	if len(mutated.Refusals) != 0 || mutated.Agents != 20 {
-		t.Fatalf("mutation did not accept five complete local passes: %s", mutated)
+	if len(mutated.Refusals) != 0 || mutated.Agents <= config.MaxSteps {
+		t.Fatalf("mutation stopped before repeating valid local passes beyond the old global bound: %s", mutated)
 	}
-	if got := descentAdmissions(t, mutated); !slices.Equal(got, []int{1, 2, 3, 4, 5, 6}) {
-		t.Fatalf("mutant admitted depths %v, want [1 2 3 4 5 6]", got)
+	depths := descentAdmissions(t, mutated)
+	if len(depths) <= descendDepthCap {
+		t.Fatalf("mutant did not descend beyond the production cap: %v", depths)
 	}
-	if promotes, clears := descentEffects(t, mutated); promotes != 5 || clears != 5 {
-		t.Fatalf("five completed passes caused %d promotions and %d marker clears", promotes, clears)
+	for i, depth := range depths {
+		if depth != i+1 {
+			t.Fatalf("mutant descent skipped or repeated a depth: %v", depths)
+		}
+	}
+	if promotes, clears := descentEffects(t, mutated); promotes <= descendDepthCap || clears != promotes {
+		t.Fatalf("repeated descent caused %d promotions and %d marker clears", promotes, clears)
 	}
 }
 
@@ -100,7 +106,13 @@ func descentEffects(t *testing.T, result *wftest.FuzzResult) (promotes, clears i
 func descentFuzzConfig(t *testing.T) wftest.FuzzConfig {
 	t.Helper()
 	config := wftest.FuzzConfig{Seed: 2002, MaxSteps: 20}
-	for depth := 1; depth <= 5; depth++ {
+	// Keep the hostile copy valid until the parent exhausts its own bound.
+	// Each local child gets an independent budget; a fixed 20-action prefix
+	// would fall through to random schema output before testing the cycle.
+	// The engine allows 32 journal records per step for each instance.
+	// Every descent records a parent spawn, so this many complete passes
+	// covers the parent journal budget even though its children keep settling.
+	for depth := 1; depth <= config.MaxSteps*32+1; depth++ {
 		id := "e1" + strings.Repeat(".1", depth)
 		for _, output := range []any{
 			brainstormOut{Spec: Spec{Goal: "Buffer methods"}},
