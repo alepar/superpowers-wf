@@ -144,7 +144,7 @@ func (a tinycalc) assembler(in wf.Instruction, env Env) (json.RawMessage, error)
 		return nil, err
 	}
 	if m := assembleDirRE.FindSubmatch(text); m != nil {
-		return reply(in, map[string]any{"dir": string(m[1]), "exit": 0, "fits": "yes", "cause": ""})
+		return reply(in, map[string]any{"exit": 0, "fits": "yes", "cause": ""})
 	}
 	param := func(re *regexp.Regexp, name string) (string, error) {
 		m := re.FindSubmatch(text)
@@ -178,7 +178,14 @@ func (a tinycalc) assembler(in wf.Instruction, env Env) (json.RawMessage, error)
 		return nil, fmt.Errorf("%s: %w", out, err)
 	}
 	if out, err := run(worktree, "bash", "-c", selection); err != nil {
-		return reply(in, map[string]any{"dir": outDir, "exit": 2, "fits": "unavailable", "cause": "review input selection: " + out})
+		// Report the evidence gap using artifact/worktree-relative names, as
+		// the assembler prompt requires. Runtime roots stay out of results.
+		out = strings.ReplaceAll(out, filepath.Dir(path)+string(filepath.Separator), "records/")
+		out = strings.ReplaceAll(out, worktree+string(filepath.Separator), "")
+		if env.Dir != "" {
+			out = strings.ReplaceAll(out, env.Dir+string(filepath.Separator), "")
+		}
+		return reply(in, map[string]any{"exit": 2, "fits": "unavailable", "cause": "review input selection: " + out})
 	}
 	// Step 3: the digest, one heading per section; the diffstat section is the file the selection wrote.
 	digest := "## diffstat\n" + readOr(filepath.Join(outDir, "diffstat.txt"), "none") + "\n"
@@ -200,7 +207,7 @@ func (a tinycalc) assembler(in wf.Instruction, env Env) (json.RawMessage, error)
 	if m := fitsRE.FindSubmatch(stdout); m != nil {
 		fits = strings.TrimSpace(string(m[1]))
 	}
-	return reply(in, map[string]any{"dir": outDir, "exit": code, "fits": fits, "cause": ""})
+	return reply(in, map[string]any{"exit": code, "fits": fits, "cause": ""})
 }
 
 func readOr(path, fallback string) string {
@@ -439,7 +446,7 @@ func (a tinycalc) rootBrainstorm(in wf.Instruction, env Env) (json.RawMessage, e
 	if _, err := commit(wt, "tinycalc: design spec", path); err != nil {
 		return nil, err
 	}
-	return json.Marshal(map[string]any{"spec": map[string]any{"path": path, "goal": goal}})
+	return json.Marshal(map[string]any{"spec": map[string]any{"goal": goal}})
 }
 
 // keyAbs answers as the prompt's Output says: the Key abstractions section as

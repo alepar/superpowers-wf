@@ -118,7 +118,6 @@ type RunMD struct {
 
 // Spec is the committed design spec (S1 output).
 type Spec struct {
-	Path string `json:"path"`
 	Goal string `json:"goal"`
 }
 
@@ -181,7 +180,6 @@ type ScopeFilter struct {
 
 // AmendRecord is a redesign cycle's amend record (amend-check exit 0).
 type AmendRecord struct {
-	Path  string   `json:"path"`
 	Loop  LoopKind `json:"loop" pattern:"^[a-z][a-z0-9-]*$"`
 	Cycle int      `json:"cycle"`
 }

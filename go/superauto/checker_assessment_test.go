@@ -90,7 +90,7 @@ func checkerProgress(entry string) map[string][]json.RawMessage {
 	}
 	if entry == EntrySuperAuto || entry == EntrySuperDesign {
 		for name, value := range map[string]any{
-			"RootBrainstorm": brainstormOut{Spec: Spec{Path: "docs/superpowers/specs/demo/demo-design.md", Goal: "demo goal"}},
+			"RootBrainstorm": brainstormOut{Spec: Spec{Goal: "demo goal"}},
 			"KeyAbs":         keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends demo.\n"},
 			"Decompose":      designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1"}}},
 			"PromoReview":    promoOut{Status: promoComplete},

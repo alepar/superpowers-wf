@@ -56,7 +56,7 @@ func TestCoverageRefusalRecoversOnSameAttempt(t *testing.T) {
 		}
 	}
 
-	accepted("RootBrainstorm", brainstormOut{Spec: Spec{Path: "docs/superpowers/specs/demo/demo-design.md", Goal: "demo goal"}})
+	accepted("RootBrainstorm", brainstormOut{Spec: Spec{Goal: "demo goal"}})
 	accepted("KeyAbs", keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends demo.\n"})
 	accepted("Decompose", designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1"}}})
 	accepted("PromoReview", promoOut{Status: promoComplete})

@@ -59,7 +59,7 @@ func site2World(t *testing.T, l *Ledger, diff string) *wftest.World {
 
 func claimedDraft(lastGood string, claimed ...string) wftest.Step {
 	return wftest.SubmitAt("Started", AmendDraft{Status: AmendWritten, LastGood: lastGood, Claimed: claimed,
-		Amend: AmendRecord{Path: "/records/amend-design-1.md", Loop: LoopDesign, Cycle: 1}})
+		Amend: AmendRecord{Loop: LoopDesign, Cycle: 1}})
 }
 
 // Spec Tests II termination: an Amend Mode designer that commits nothing is

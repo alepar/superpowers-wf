@@ -150,5 +150,5 @@ Task tool (general-purpose), model tier: strong:
     row is affected. Omit `requirements:` only when the root spec has no `## Requirement baseline`. Keys are copied verbatim from the ledger rows,
     without any `rN ` prefix. `supersedes: none` (or no `supersedes:` field) lists nothing.
 
-    FINAL ANSWER: your structured result is the whole answer. Return every field your schema or output template defines, in full, and add no prose summary beside it. Return the amend record path.
+    FINAL ANSWER: your structured result is the whole answer. Return every field your schema or output template defines, in full, and add no prose summary beside it. The `amend` result contains `loop` and `cycle`; the engine records the amend artifact location.
 ```

@@ -1,7 +1,7 @@
 # Hand-assembly prompt (super-roast args, when the assembler script cannot run)
 
 You assemble super-roast's engine args by hand, because `assemble-args` reported that node is
-unavailable. You write one JSON file and return its path. You review nothing, dispatch nothing and
+unavailable. You write one JSON file and acknowledge completion. You review nothing, dispatch nothing and
 run no scout: the pipeline reads your file and runs the round from it. **Model tier: light** (harness {{harness}}; tier map {{resolvedModels}}).
 
 ## Inputs
@@ -114,9 +114,7 @@ that a scout does not re-raise what the prior round settled; round 1 scouts get 
 
 ## Output contract
 
-Return one JSON object, nothing else:
-
-- `argsPath`: the path you wrote, exactly `[ARGS_PATH]`.
+Return the empty JSON object `{}`, nothing else. The engine already knows `[ARGS_PATH]`.
 
 The file at that path is the real deliverable: the pipeline reads `profile`, `priorReport`, `punchListed`,
 `prompts`, `config` and `reviewReadiness` back from it.

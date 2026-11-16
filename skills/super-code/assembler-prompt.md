@@ -14,6 +14,14 @@ Parameters: [CONSUMER], [INSTANCE], [OUT_DIR], [WORKTREE], [BASE], [HEAD], [SECT
 `name: definition` line per digest section), [CLUSTERS] (yes or no), [THRESHOLD] (tokens),
 [ASSEMBLED_SIZE] (the size script's command), [REVIEW_INPUTS] (the selection command), [LEDGER], [WORKSPACE], [SPEC_PATHS].
 
+## Result contract
+
+With an engine output schema, the result is exactly `exit`, `fits`, and `cause`. The engine records the assembly location. With a legacy coordinator and no engine schema, also return `clusterFits`, `clusters`, and `dir` equal to `[OUT_DIR]`. Apply this contract on both success and early failure.
+
+Describe a failure by the failed operation and evidence gap, using repository-relative file names or artifact names in `cause`.
+
+## Procedure
+
 1. `cd [WORKTREE]`. Review consumers (`final-review`, `roast-code`) receive captured commit
    identities as [BASE] and [HEAD]; verify both with `git rev-parse --verify <sha>^{commit}`.
    Other consumers resolve command-valued inputs once before collecting their data.
@@ -24,7 +32,7 @@ Parameters: [CONSUMER], [INSTANCE], [OUT_DIR], [WORKTREE], [BASE], [HEAD], [SECT
    `review-inputs.json` (changed paths and path-to-slice mapping) and
    `generated-input-provenance.md`. These are the authoritative selected inputs for steps 3–5.
    On any nonzero exit, preserve those outputs and relay `exit: 2`, `fits: unavailable`,
-   `clusterFits: []`, `clusters: 0`, `dir: [OUT_DIR]`, with `cause` prefixed
+   with `cause` prefixed
    `review input selection:` and the command's explicit evidence gap. If the sidecar has
    `status:unavailable`, `sourceAvailable:true`, `wholeRangeReady:false`, zero omissions and
    the matching full base/head, start the cause exactly `review input selection: provenance
@@ -53,8 +61,8 @@ Parameters: [CONSUMER], [INSTANCE], [OUT_DIR], [WORKTREE], [BASE], [HEAD], [SECT
    `fits: no`, re-cluster once by subdirectory each cluster printed as `cluster-fits: <name> no`
    (update `clusters.json`), then run
    `[ASSEMBLED_SIZE] [OUT_DIR] --threshold [THRESHOLD] --clusters-required`.
-7. Relay the LAST run of the size script unchanged: `exit` is its exit code (any exit code, including
-   3 and 4, is relayed, not fixed), `fits` its `fits:` line verbatim, `clusterFits` its
-   `cluster-fits:` lines verbatim (an empty list when it printed none), `clusters` the number of
-   clusters in `clusters.json` (0 when none), `dir` is [OUT_DIR]. Set `cause` only when you could not
-   finish a step, naming it.
+7. Return the result contract above using the LAST run of the size script: `exit` is its exit code (any exit code, including
+   3 and 4, is relayed, not fixed), `fits` its `fits:` line verbatim. For the legacy coordinator, `clusterFits` is its
+   `cluster-fits:` lines verbatim (an empty list when none), and `clusters` is the number in
+   `clusters.json` (0 when none). On an early selection failure, these are `[]` and `0`.
+   Set `cause` only when you could not finish a step, naming it.

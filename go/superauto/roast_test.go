@@ -443,7 +443,8 @@ type roastRun struct {
 	world *wftest.World
 	// assembled is what the PR round's mechanical assembler relays; run
 	// answers the RoastAssembler instruction with it ahead of the other steps.
-	assembled RoastAssembled
+	assembled   RoastAssembled
+	assemblyDir string
 	// dirty is what git status reports for the design round's worktree.
 	dirty []string
 	// diff is what the standalone range read (git diff --name-only) answers; the
@@ -559,7 +560,7 @@ func newRoastRunWithRecords(t *testing.T, in RoastInput, roster []string, ready 
 	}
 	asmDir, _ := filepath.Abs(asmRel) // the assembler relays its OUT_DIR as given: absolute
 	w := newGateWorld()
-	rr := &roastRun{t: t, in: in, skills: assets, args: args, world: w, assembled: RoastAssembled{Dir: asmDir, Fits: "yes"}}
+	rr := &roastRun{t: t, in: in, skills: assets, args: args, world: w, assemblyDir: asmDir, assembled: RoastAssembled{Fits: "yes"}}
 	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		path, _ := d.Args["path"].(string)
 		rr.reads = append(rr.reads, d)
@@ -665,9 +666,9 @@ func itoa(n int) string { b, _ := json.Marshal(n); return string(b) }
 
 func (r *roastRun) run(steps ...wftest.Step) *wftest.Trace {
 	if r.in.Mode == ModePR && !r.noAssembler {
-		// A refused assembly (no dir) spends its attempt only after the open resubmissions.
+		// A refused assembly (no fits outcome) spends its attempt only after the open resubmissions.
 		n := 1
-		if r.assembled.Dir == "" {
+		if r.assembled.Fits == "" {
 			n = refusedSubmissions
 		}
 		for range n {
@@ -1609,10 +1610,10 @@ func prEvidence(a RoastAssembled, sel RoastSelection, selErr error) roastEvidenc
 }
 
 func TestReadinessOfTable(t *testing.T) {
-	asm := RoastAssembled{Dir: "d", Fits: "yes"}
+	asm := RoastAssembled{Fits: "yes"}
 	sel := RoastSelection{Status: "complete", Base: rdBase, Head: rdHead}
 	complete := RoastReadiness{Coverage: "complete", Provenance: "available",
-		Basis: "d/review-inputs.json: status complete, no gaps, captured basesha..headsha"}
+		Basis: "review-inputs.json: status complete, no gaps, captured basesha..headsha"}
 	unavail := func(cause string) RoastReadiness {
 		return RoastReadiness{Coverage: "unknown", Provenance: "unavailable", Basis: "assembler: unavailable — " + cause}
 	}
@@ -1630,23 +1631,23 @@ func TestReadinessOfTable(t *testing.T) {
 	}{
 		{"complete", prEvidence(asm, sel, nil), complete},
 		{"outOfRange does not change it", prEvidence(asm, withOOR, nil), complete},
-		{"fits never changes it", prEvidence(RoastAssembled{Dir: "d", Fits: "no"}, sel, nil), complete},
+		{"fits never changes it", prEvidence(RoastAssembled{Fits: "no"}, sel, nil), complete},
 		{"gaps", prEvidence(asm, RoastSelection{Status: "complete", Base: rdBase, Head: rdHead, Gaps: []string{"g"}}, nil),
-			unavail("d/review-inputs.json: 1 gaps")},
+			unavail("review-inputs.json: 1 gaps")},
 		{"status unavailable", prEvidence(asm, RoastSelection{Status: "unavailable", Base: rdBase, Head: rdHead}, nil),
-			unavail(`d/review-inputs.json: status "unavailable"`)},
+			unavail(`review-inputs.json: status "unavailable"`)},
 		{"base mismatch", prEvidence(asm, RoastSelection{Status: "complete", Base: "other", Head: rdHead}, nil),
-			unavail("d/review-inputs.json: covers other..headsha, not the captured basesha..headsha")},
+			unavail("review-inputs.json: covers other..headsha, not the captured basesha..headsha")},
 		{"head mismatch", prEvidence(asm, RoastSelection{Status: "complete", Base: rdBase, Head: "other"}, nil),
-			unavail("d/review-inputs.json: covers basesha..other, not the captured basesha..headsha")},
+			unavail("review-inputs.json: covers basesha..other, not the captured basesha..headsha")},
 		{"selection unreadable", prEvidence(asm, RoastSelection{}, errors.New("no file")),
 			unavail("review-inputs.json unreadable: no file")},
-		{"assembler exit nonzero", prEvidence(RoastAssembled{Dir: "d", Exit: 3, Cause: "size script failed"}, sel, nil),
+		{"assembler exit nonzero", prEvidence(RoastAssembled{Exit: 3, Cause: "size script failed"}, sel, nil),
 			unavail("size script failed")},
-		{"exit nonzero without cause", prEvidence(RoastAssembled{Dir: "d", Exit: 3}, sel, nil), unavail("assembler exit 3")},
-		{"bounded provenance", prEvidence(RoastAssembled{Dir: "d", Exit: 2, Cause: rdBounded}, sel, nil),
+		{"exit nonzero without cause", prEvidence(RoastAssembled{Exit: 3}, sel, nil), unavail("assembler exit 3")},
+		{"bounded provenance", prEvidence(RoastAssembled{Exit: 2, Cause: rdBounded}, sel, nil),
 			RoastReadiness{Coverage: "bounded", Provenance: "unavailable", Basis: rdBounded}},
-		{"other selection failure", prEvidence(RoastAssembled{Dir: "d", Exit: 2, Cause: "review input selection: unreadable"}, sel, nil),
+		{"other selection failure", prEvidence(RoastAssembled{Exit: 2, Cause: "review input selection: unreadable"}, sel, nil),
 			unavail("review input selection: unreadable")},
 		{"assembly did not run", notRan, unavail("the assembly did not run")},
 	}
@@ -1710,14 +1711,14 @@ func TestAssembleArgsGetsFreshReadiness(t *testing.T) {
 	r1.run(wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{}, Domains: []string{}}))
 	got1 := readinessArg(t, r1)
 	if want := (RoastReadiness{Coverage: "complete", Provenance: "available",
-		Basis: r1.assembled.Dir + "/review-inputs.json: status complete, no gaps, captured basesha..headsha"}); got1 != want {
+		Basis: "review-inputs.json: status complete, no gaps, captured basesha..headsha"}); got1 != want {
 		t.Errorf("round 1 readiness %+v, want %+v", got1, want)
 	}
 
 	// Round 2's assembler hits the typed provenance gap: its readiness is its
 	// own, not round 1's complete one.
 	r2 := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
-	r2.assembled = RoastAssembled{Dir: r2.assembled.Dir, Exit: 2, Fits: "unavailable", Cause: rdBounded}
+	r2.assembled = RoastAssembled{Exit: 2, Fits: "unavailable", Cause: rdBounded}
 	r2.run(wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{}, Domains: []string{}}))
 	if got2, want := readinessArg(t, r2), (RoastReadiness{Coverage: "bounded", Provenance: "unavailable", Basis: rdBounded}); got2 != want {
 		t.Errorf("round 2 readiness %+v, want %+v", got2, want)
@@ -1766,9 +1767,12 @@ func TestRoastAssembleBriefBindsRecordsWorkspace(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if strings.Contains(string(brief), "Return dir,") {
+		t.Fatalf("generated brief overrides engine result schema with legacy fields: %s", brief)
+	}
 	outDir := ws + "/assembled/roast-code-tag1-r2"
-	if outDir != r.assembled.Dir {
-		t.Fatalf("the brief's OUT_DIR %s is not the dir the round's readiness reads %s", outDir, r.assembled.Dir)
+	if outDir != r.assemblyDir {
+		t.Fatalf("the brief's OUT_DIR %s is not the dir the round's readiness reads %s", outDir, r.assemblyDir)
 	}
 	mustContain(t, "assemble brief", string(brief),
 		"[OUT_DIR] = "+outDir+";", "[LEDGER] = "+ws+"/progress.md;", "[WORKSPACE] = "+ws+";",
@@ -1792,7 +1796,7 @@ func TestAssemblyFailureLeavesReadinessUnavailable(t *testing.T) {
 	}
 
 	dead := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
-	dead.assembled = RoastAssembled{} // names no dir: refused, and the one retry is spent
+	dead.assembled = RoastAssembled{} // names no fits outcome: refused, and the one retry is spent
 	tr := dead.run(wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{}, Domains: []string{}}))
 	if !routed(tr, "super-roast/RoastReadinessFacts") {
 		t.Fatalf("a dead assembler did not reach RoastReadinessFacts: %v", tr.Route())
@@ -1831,7 +1835,7 @@ func TestFailedAssemblyRelayRoutesToAssemblerLost(t *testing.T) {
 	want := readinessOf(roastEvidence{Mode: ModePR, AssemblerRan: true, Assembled: RoastAssembled{Exit: 2, Cause: cause}})
 	unready := map[string]any{"coverage": want.Coverage, "provenance": want.Provenance, "basis": want.Basis}
 	r := newRoastRun(t, prInput(2), []string{"correctness"}, unready, true)
-	r.assembled = RoastAssembled{Dir: r.assembled.Dir, Exit: 2, Fits: "unavailable", Cause: cause}
+	r.assembled = RoastAssembled{Exit: 2, Fits: "unavailable", Cause: cause}
 	tr := r.run(prRound(panelSteps(true, false, true), okReport)...)
 	if incs := assemblerIncs(tr); !slices.Contains(incs, "assemblerLost") || slices.Contains(incs, "assembled") {
 		t.Errorf("a failed assembly relay incremented %v, want assemblerLost and never assembled", incs)
@@ -1866,7 +1870,7 @@ func TestDegradedRoundCarriesReviewInputsCause(t *testing.T) {
 		{"report write failed", "report write", []string{"bash", "-c", roastWriteReportScript}, prRound(panelSteps(true, false, true), okReport), ""},
 	} {
 		r := newRoastRun(t, prInput(2), []string{"correctness"}, unready, true)
-		r.assembled = RoastAssembled{Dir: r.assembled.Dir, Exit: 2, Fits: "unavailable", Cause: cause}
+		r.assembled = RoastAssembled{Exit: 2, Fits: "unavailable", Cause: cause}
 		code := 2
 		if c.failing == "report write" {
 			code = 1
@@ -2137,7 +2141,7 @@ func TestHandAssembleArgsPathIsWhatFactsReads(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	tr := r.run(wftest.SubmitAt("RoastHandAssemble", RoastHandArgs{ArgsPath: argsFile}),
+	tr := r.run(wftest.SubmitAt("RoastHandAssemble", RoastHandArgs{}),
 		wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{}, Domains: []string{}}))
 	if !routed(tr, "super-roast/RoastHandAssemble") || !routed(tr, "super-roast/RoastRunFacts") {
 		t.Fatalf("exit 4 did not go hand assembly -> facts: %v", tr.Route())

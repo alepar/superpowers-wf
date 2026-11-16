@@ -106,8 +106,8 @@ const roastArgsPath = "{slug}-roast-{mode}-{round}-args.json"
 // Path of the file dispatch-text writes for one PR round: the text the
 // mechanical assembler agent is told to read and follow.
 // roastAssembleDir is dispatch-text's OUT_DIR for the round's assembly: the
-// assembler relays it as an absolute path, but the selection it wrote is read
-// from this fixed place in the run tree.
+// engine reads the selection from this fixed place in the run tree; the
+// assembler returns only the outcome, never this location.
 const roastAssembleDir = PlanWorkspacePath + "/assembled/roast-code-{runTag}-r{round}"
 
 const roastAssemblePath = "{slug}-roast-{mode}-{round}-assemble.md"
@@ -369,10 +369,9 @@ func assemblyFailed(r RoastAssembled) bool {
 }
 
 // RoastAssembled is the mechanical assembler agent's relay of dispatch-text's
-// assembly: the directory it wrote, the size script's exit code and fits line,
+// assembly: the size script's exit code and fits line,
 // and a cause when a step could not finish.
 type RoastAssembled struct {
-	Dir   string `json:"dir"`
 	Exit  int    `json:"exit"`
 	Fits  string `json:"fits"`
 	Cause string `json:"cause"`
@@ -393,10 +392,9 @@ type RoastReadinessOut struct {
 	ReadinessJSON string `json:"readinessJson"`
 }
 
-// RoastHandArgs is the hand-assembled engine args (assemble-args exit 4).
-type RoastHandArgs struct {
-	ArgsPath string `json:"argsPath"`
-}
+// RoastHandArgs acknowledges hand assembly (assemble-args exit 4). The next
+// state reads the known args file; its location is not an agent result.
+type RoastHandArgs struct{}
 
 // RoastFacts are the prompt placeholders the assembled args and the plan
 // supply. Their JSON names are the {{NAME}} tokens of the scout and reporter
@@ -566,7 +564,7 @@ func readinessOf(e roastEvidence) RoastReadiness {
 	case e.SelectionErr != nil:
 		return unavailable("review-inputs.json unreadable: " + e.SelectionErr.Error())
 	}
-	sel, file := e.Selection, e.Assembled.Dir+"/review-inputs.json"
+	sel, file := e.Selection, "review-inputs.json"
 	switch {
 	case sel.Status != "complete":
 		return unavailable(fmt.Sprintf("%s: status %q", file, sel.Status))
@@ -1599,11 +1597,11 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		wf.Retry[RoastAssembler](wf.Const(1), assembler.To(readiness, "assembler dead: readiness unavailable").With(assemblerDead.Inc(), assemblerLost.Inc())).
 			OnClass(wf.Blocked, assembler.To(readiness, "assembler blocked: readiness unavailable").With(assemblerDead.Inc(), assemblerLost.Inc())),
 		wf.Checkf("assembly-result", func(r RoastAssembled, _ wf.Ctx) error {
-			if r.Dir == "" {
-				return fmt.Errorf("the assembly result names no dir")
+			if r.Fits == "" {
+				return fmt.Errorf("the assembly result names no fits outcome")
 			}
 			return nil
-		}).Accepts(RoastAssembled{Dir: "/records/assembly"}).Refuses(RoastAssembled{}, "the assembly result names no dir"))
+		}).Accepts(RoastAssembled{Fits: "yes"}).Refuses(RoastAssembled{}, "the assembly result names no fits outcome"))
 	assembledNext := assembler.To(readiness, "assembly relayed").With(assembled.Inc())
 	failedNext := assembler.To(readiness, "assembly failed: readiness unavailable").With(assemblyFailedRelay.Inc(), assemblerLost.Inc())
 	assembler.Route(func(r RoastAssembled, _ wf.Ctx) wf.Edge[RoastAssembler] {

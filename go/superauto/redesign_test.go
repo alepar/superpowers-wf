@@ -253,7 +253,7 @@ func redesignLedgerReads(d wf.ObservationDesc) (json.RawMessage, bool) {
 
 func amendDraft(status StartStatus, lastGood string) wftest.Step {
 	return wftest.SubmitAt("Started", AmendDraft{Status: status, LastGood: lastGood,
-		Amend: AmendRecord{Path: "/records/amend-design-1.md", Loop: LoopDesign, Cycle: 1}})
+		Amend: AmendRecord{Loop: LoopDesign, Cycle: 1}})
 }
 
 // planOut is amend-file-beads's successful output for plan.

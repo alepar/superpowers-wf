@@ -328,7 +328,7 @@ var (
 // one-round coverage loop that changed nothing.
 func designThroughCoverage() []wftest.Step {
 	return []wftest.Step{
-		wftest.SubmitAt("RootBrainstorm", brainstormOut{Spec: Spec{Path: "docs/superpowers/specs/demo/demo-design.md", Goal: "demo goal"}}),
+		wftest.SubmitAt("RootBrainstorm", brainstormOut{Spec: Spec{Goal: "demo goal"}}),
 		wftest.SubmitAt("KeyAbs", keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends demo.\n"}),
 		wftest.SubmitAt("Decompose", designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1"}}}),
 		wftest.SubmitAt("PromoReview", promoOut{Status: promoComplete, Split: true, Promoted: []string{"c1"}}),
@@ -879,7 +879,7 @@ func TestKeyAbsEdgeAppliesTheSection(t *testing.T) {
 
 func TestKeyAbsAnswerWithoutHeadingRefused(t *testing.T) {
 	tr := runDesign(t, Options{}, designWorld(),
-		wftest.SubmitAt("RootBrainstorm", brainstormOut{Spec: Spec{Path: "docs/superpowers/specs/demo/demo-design.md", Goal: "demo goal"}}),
+		wftest.SubmitAt("RootBrainstorm", brainstormOut{Spec: Spec{Goal: "demo goal"}}),
 		wftest.SubmitAt("KeyAbs", keyAbsOut{Section: "abstractions: none"}))
 	wftest.AssertClass(t, tr, "KeyAbs", wf.Refused)
 }
@@ -950,7 +950,7 @@ func TestDesignDegradedRoastKeysAreUnreadable(t *testing.T) {
 // says ISSUES with the given findings.
 func promoIssuesSteps() []wftest.Step {
 	return []wftest.Step{
-		wftest.SubmitAt("RootBrainstorm", brainstormOut{Spec: Spec{Path: "docs/superpowers/specs/demo/demo-design.md", Goal: "demo goal"}}),
+		wftest.SubmitAt("RootBrainstorm", brainstormOut{Spec: Spec{Goal: "demo goal"}}),
 		wftest.SubmitAt("KeyAbs", keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends demo.\n"}),
 		wftest.SubmitAt("Decompose", designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1"}}}),
 		wftest.SubmitAt("PromoReview", promoOut{Status: promoIssues, Issues: []string{"t1 lacks a spec"}}),
@@ -1011,7 +1011,7 @@ func TestDesignPromoIssuesRepairThenPromotion(t *testing.T) {
 func TestDesignPromoOffSpecStatusRefusedNotApplied(t *testing.T) {
 	for _, bad := range []promoStatus{"ISSUES", ""} {
 		steps := script(
-			wftest.SubmitAt("RootBrainstorm", brainstormOut{Spec: Spec{Path: "docs/superpowers/specs/demo/demo-design.md", Goal: "demo goal"}}),
+			wftest.SubmitAt("RootBrainstorm", brainstormOut{Spec: Spec{Goal: "demo goal"}}),
 			wftest.SubmitAt("KeyAbs", keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends demo.\n"}),
 			wftest.SubmitAt("Decompose", designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1"}}}),
 			exhaust(2, wftest.SubmitAt("PromoReview", promoOut{Status: bad, Issues: []string{"x"}})),

@@ -100,7 +100,7 @@ func localDesignHarnessAt(depth int) *wf.Def {
 
 func localDesignSteps() []wftest.Step {
 	return []wftest.Step{
-		wftest.SubmitAt("LocalBrainstorm", brainstormOut{Spec: Spec{Path: "docs/child-design.md", Goal: "child"}}),
+		wftest.SubmitAt("LocalBrainstorm", brainstormOut{Spec: Spec{Goal: "child"}}),
 		wftest.SubmitAt("LocalKeyAbs", keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends Thing."}),
 		wftest.SubmitAt("LocalDecompose", designPlan{EpicID: "child"}),
 		wftest.SubmitAt("LocalPromoReview", promoOut{Status: promoComplete, Promoted: []string{"grandchild"}}),

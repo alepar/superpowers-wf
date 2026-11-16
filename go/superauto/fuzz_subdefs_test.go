@@ -216,7 +216,7 @@ func TestFuzzLocalDesign(t *testing.T) {
 			}
 		},
 		valid: map[string][]any{
-			"LocalBrainstorm":  {brainstormOut{Spec: Spec{Path: "docs/child-design.md", Goal: "child"}}},
+			"LocalBrainstorm":  {brainstormOut{Spec: Spec{Goal: "child"}}},
 			"LocalKeyAbs":      {keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends Thing."}},
 			"LocalDecompose":   {designPlan{EpicID: "child"}},
 			"LocalPromoReview": {promoOut{Status: promoComplete, Promoted: []string{"grandchild"}}, promoOut{Status: promoIssues}},
@@ -329,7 +329,7 @@ func TestFuzzDesign(t *testing.T) {
 			}
 		},
 		valid: map[string][]any{
-			"RootBrainstorm":  {brainstormOut{Spec: Spec{Path: "docs/superpowers/specs/demo/demo-design.md", Goal: "demo goal"}}},
+			"RootBrainstorm":  {brainstormOut{Spec: Spec{Goal: "demo goal"}}},
 			"KeyAbs":          {keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends demo.\n"}},
 			"Decompose":       {designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1"}}}},
 			"PromoReview":     {promoOut{Status: promoComplete, Split: true, Promoted: []string{"c1"}}, promoOut{Status: promoIssues, Issues: []string{"t1 lacks a spec"}}},
@@ -384,7 +384,7 @@ func TestFuzzRedesign(t *testing.T) {
 	}
 	params := map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}
 	draft := func(status StartStatus, lastGood string) AmendDraft {
-		return AmendDraft{Status: status, LastGood: lastGood, Amend: AmendRecord{Path: "/records/amend-design-1.md", Loop: LoopDesign, Cycle: 1}}
+		return AmendDraft{Status: status, LastGood: lastGood, Amend: AmendRecord{Loop: LoopDesign, Cycle: 1}}
 	}
 	fuzzSuite{
 		factoryFor: func(seed int64) func() *wftest.Sim {
