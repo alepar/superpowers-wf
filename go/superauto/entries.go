@@ -313,7 +313,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 	// status snapshot runs the measurement executable.
 	d.Param("skillVersion")
 	d.Param("upstream-repo")
-	d.Param(measurementExecutableParam)
+	d.Param(measurementExecutableParam).Path(wf.WorkspaceRelative)
 	p := newEntryPrelude(d, ps.slug, ps.base, "super-code", PhaseCode, "{epic}")
 	wf.Typed[EntryInput, EntryResult](d)
 	type (

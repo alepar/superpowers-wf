@@ -87,10 +87,11 @@ func deriveRunTag(rc wf.RunContext) (string, error) {
 func deriveBase(rc wf.RunContext) (string, error) { return currentBranch(rc.Workspace) }
 
 // measurementExecutableParam is persisted at run start, outside the definition
-// hash and slug run key: the absolute path of the running super binary, which
+// hash and slug run key: a typed path to the running super binary, which
 // the status snapshot runs `wf status` with. Direct engine embeddings supply it
 // explicitly. Keep that executable available for the lifetime of the run,
-// including resume.
+// including resume. Owned paths are stored relative and resolve in the current
+// workspace/run; external drivers retain their pinned location.
 const measurementExecutableParam = "measurementExecutable"
 
 const measurementExecutable = "{" + measurementExecutableParam + "}"
@@ -107,7 +108,7 @@ func deriveMeasurementExecutable(wf.RunContext) (string, error) {
 }
 
 func measurementExecutableSpec() wf.ParamSpec {
-	return wf.ParamSpec{Name: measurementExecutableParam, Value: "<abs path>", Source: "the running executable", Derive: deriveMeasurementExecutable}
+	return wf.ParamSpec{Name: measurementExecutableParam, Value: "<executable path>", Source: "the running executable", Derive: deriveMeasurementExecutable}
 }
 
 // commonParams are the entry's own params (which the slug may derive from), then the derived

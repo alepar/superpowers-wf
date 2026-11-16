@@ -610,7 +610,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	d.Param("upstream-repo")
 	suiteCommand := d.Param(SuiteParam).Alias("sweepCommand", "test-command")
 	buildCommand := d.Param(BuildParam)
-	d.Param(measurementExecutableParam)
+	d.Param(measurementExecutableParam).Path(wf.WorkspaceRelative)
 	d.RunKey(slug)
 
 	roastCodeRound := d.Counter(roastCodeRoundName)

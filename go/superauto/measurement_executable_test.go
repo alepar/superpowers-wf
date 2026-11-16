@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"slices"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -20,10 +20,13 @@ func TestMeasurementExecutableBinding(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Only superauto runs the binary (the status snapshot); super-code measures
-	// with the suite script alone and takes no executable.
-	for _, entry := range []string{EntrySuperAuto} {
+	// Both entries run the binary for status snapshots; suite measurement itself
+	// is produced by the suite script.
+	for _, entry := range []string{EntrySuperAuto, EntrySuperCode} {
 		key := "goal=measure"
+		if entry == EntrySuperCode {
+			key = "epic=e1"
+		}
 		params, code, stderr := derive(t, ws, entry, key, "suite-command=true")
 		if code != 0 {
 			t.Fatalf("%s: %d %s", entry, code, stderr)
@@ -52,13 +55,27 @@ func TestMeasurementExecutableRepairBinding(t *testing.T) {
 			t.Fatal(err)
 		}
 		argv, ok := intent.Effect.Args["argv"].([]any)
-		if !ok || !slices.Contains(argv, any("/external driver/super")) || intent.Effect.Args["dir"] != topWT {
+		if !ok || len(argv) < 5 || !reflect.DeepEqual(argv[4], map[string]any{"$wf.pathParam": measurementExecutableParam}) || intent.Effect.Args["dir"] != topWT {
 			t.Fatalf("snapshot binding: %s", record.Data)
 		}
 		seen = true
 	}
 	if !seen {
 		t.Fatalf("status snapshot never ran: %v", tr.Route())
+	}
+	applied := false
+	for _, effect := range wftest.Applied(r.world) {
+		argv, ok := effect.Args["argv"].([]any)
+		if !ok || len(argv) < 5 || argv[3] != "status-snapshot" {
+			continue
+		}
+		if argv[4] != "/external driver/super" {
+			t.Fatalf("applied executable = %v", argv[4])
+		}
+		applied = true
+	}
+	if !applied {
+		t.Fatal("status snapshot never reached adapter")
 	}
 }
 
@@ -99,5 +116,27 @@ func TestMeasurementExecutableDefinitionIdentity(t *testing.T) {
 		if strings.Contains(first.Render(), "{workspace}/.superpowers/bin/super") {
 			t.Fatal("measurement still assumes workspace installation")
 		}
+	}
+}
+
+// A shipped executable inside the workspace must be durable-relative so a
+// snapshot fork can resolve it against its own workspace.
+func TestOwnedMeasurementExecutableStoredRelative(t *testing.T) {
+	for _, entry := range []string{EntrySuperAuto, EntrySuperCode} {
+		t.Run(entry, func(t *testing.T) {
+			ws := gitRepo(t, "main")
+			name := "goal=measure"
+			if entry == EntrySuperCode {
+				name = "epic=e1"
+			}
+			exe := filepath.Join(ws, ".superpowers", "bin", "super")
+			params, code, stderr := derive(t, ws, entry, name, "suite-command=true", "measurementExecutable="+exe)
+			if code != 0 {
+				t.Fatalf("derive: %d %s", code, stderr)
+			}
+			if got := params[measurementExecutableParam]; got != ".superpowers/bin/super" {
+				t.Fatalf("owned executable persisted as %q, want workspace-relative path", got)
+			}
+		})
 	}
 }
