@@ -294,3 +294,34 @@ counts, and design carries on to coverage, roast and code with the tree it has. 
 for a person who answers the gate that way in an attended run. This is the loud-failures rule (the
 engine and the definition never halt an unattended run where a declared route can continue)
 applied to the tripwire.
+
+### G3, replaced by the user's ruling (2026-11-16, vision pane)
+
+"make it configurable per run, with ability to bump the limit up with confirmation from human
+(e.g. explain the reason why so many tasks and ask for extension) and then resume the run."
+
+The scope limit is a budget a person owns, set per run and extended only by a person:
+
+- **Per-run limits.** `scope-epics` and `scope-depth` are run parameters (defaults 10 and 3, today's
+  first thresholds). A person who expects a large idea sets them at launch and is never asked.
+- **At the limit the run asks, with the reason.** When the tree would pass a limit, design does two
+  things before the gate: a Compute builds the facts (epics and tasks by depth, the largest
+  subtrees, how many promotions are still pending, spend and time so far), and a light agent step
+  writes one paragraph on why the idea needs this many and proposes a new limit. The gate
+  `ScopeExtension` is reserved for a person. Its question shows the facts, the reason and the
+  proposed limit, and its choices are:
+  - `extend`: accept the proposed limit (a person may give another number with the answer);
+  - `freeze`: no more decomposition; pending promotions stay tasks; design goes on to coverage,
+    roast and code with this tree, recorded as `Degraded` with the counts;
+  - `stop`: end the run here.
+- **Then the run resumes.** `extend` and `freeze` both continue the same run from where it paused.
+  The limit in force and every extension are journaled and shown in the report.
+- **No automatic answer.** The first-fire "continue" and second-fire "stop" policies and the
+  doubling rule are removed. This is a person's decision in every mode, so an unattended run waits
+  at this gate (the person-handoff instruction of protocol K3) until someone answers; a launch that
+  must not wait sets its limits high enough at the start.
+
+Tests: a run with `scope-epics=4` on a tree of 6 pauses at the gate with the facts and reason;
+`extend` resumes and designs the rest; `freeze` resumes into coverage with the pending promotions
+as tasks and a `Degraded` record; the limit parameters are in the definition hash's inputs and the
+report.
