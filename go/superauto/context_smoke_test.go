@@ -15,7 +15,7 @@ import (
 // CLAUDE_CODE_ENTRYPOINT or CODEX_THREAD_ID). Every handed-out agent
 // instruction must carry context: fresh, and the spawn line next prints
 // for it must be that harness's fresh-context spawn call carrying the unit's
-// one-line brief.
+// complete brief.
 func TestIssuedInstructionsCarryFreshContextUnderEachHarness(t *testing.T) {
 	for _, h := range []struct {
 		harness, spawnForm string
@@ -69,14 +69,22 @@ func TestIssuedInstructionsCarryFreshContextUnderEachHarness(t *testing.T) {
 			for _, in := range agents {
 				// The offer names the spawn call; the brief follows between
 				// its lines (coordinator protocol I1).
-				var line string
+				var line, brief string
 				lines := strings.Split(out, "\n")
 				for i, l := range lines {
-					if strings.HasPrefix(l, "start a child agent for "+in.Name+" with ") && i+2 < len(lines) {
-						line = l + "\n" + lines[i+2]
+					if strings.HasPrefix(l, "start a child agent for "+in.Name+" with ") && i+2 < len(lines) && lines[i+1] == "-----" {
+						line = l
+						for end := i + 2; end < len(lines); end++ {
+							if lines[end] == "-----" {
+								brief = strings.Join(lines[i+2:end], "\n")
+								break
+							}
+						}
+						break
 					}
 				}
-				if !strings.Contains(line, h.spawnForm) || !strings.Contains(line, "--claim") || strings.Contains(line, "fork\"") {
+				command, ok := wf.BriefCommand(brief)
+				if !strings.Contains(line, h.spawnForm) || strings.Contains(line, "fork\"") || brief != in.Brief || !ok || !strings.Contains(command, "--claim") {
 					t.Errorf("%s spawn line of %s does not map context: fresh to %q with its brief:\n%s", h.harness, in.Name, h.spawnForm, out)
 				}
 			}
