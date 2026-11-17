@@ -20,6 +20,8 @@
 #
 # TEST_SUITE_FORCE_FAIL=<name> treats that suite as failed without running it
 # (demonstrates stop-on-failure); it applies to NEEDS suites too.
+# TEST_SUITE_CHECKER_MUTATION=1 appends the fork's checker mutation measurement.
+# Its report records survivors and inconclusive cases; it sets no kill-rate gate.
 #
 # Every shipped tests/ directory is a SUITES row or named here with its reason:
 #   - tests/explicit-skill-requests and tests/opencode drive a live harness CLI or a model
@@ -83,6 +85,10 @@ SUITES=(
   'test-sdd-workspace.sh|bash tests/claude-code/test-sdd-workspace.sh'
   'test-worktree-path-policy.sh|bash tests/claude-code/test-worktree-path-policy.sh'
 )
+
+if [ "${TEST_SUITE_CHECKER_MUTATION:-0}" = 1 ]; then
+  SUITES+=('checker-mutation|bash scripts/checker-mutation')
+fi
 
 # Probes: exit 0 when the host precondition holds.
 have_shasum() { command -v shasum >/dev/null 2>&1; }

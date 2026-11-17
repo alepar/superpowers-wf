@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Measure the four fork entries with the linked engine's mutation driver.
+# Results are evidence, not a kill-rate threshold: survivors need triage and
+# inconclusive cases remain inconclusive. Driver failures still fail the suite.
+set -euo pipefail
+
+repo=$(cd "$(dirname "$0")/.." && pwd)
+bash "$repo/go/scripts/link-engine"
+engine=$(cd "$repo/go/.engine" && pwd -P)
+driver="$(cd "$engine/../../.." && pwd)/scripts/checker-mutation"
+if [ ! -f "$driver/campaign.py" ] || [ ! -f "$driver/summarize.py" ]; then
+  echo "checker-mutation: linked engine has no mutation driver at $driver" >&2
+  exit 2
+fi
+
+mkdir -p "$repo/evidence"
+out=$(mktemp -d "$repo/evidence/checker-mutation.XXXXXX")
+echo "checker-mutation: evidence $out"
+python3 "$driver/campaign.py" --engine "$engine" --fork "$repo/go" --out "$out" --only '^super'
+python3 "$driver/summarize.py" --input "$out" --out "$out/report"
+echo "checker-mutation: report $out/report/report.md"
