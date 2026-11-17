@@ -151,3 +151,44 @@ Total: about 1.5 sessions.
 - A failing sweep shows its failure in the report.
 - e2e reports the judge seats per round before and after D2, and a fan-out larger than the cap
   completes with no expiries. Main or e2e confirms.
+
+## E. Two judges first, the third only as a tiebreaker (user ruling, 2026-11-16, vision pane)
+
+"three judge panels run two judges first: ground and reproduce. if they agree, the third judge
+doesnt run. only if they disagree, refute is used as a tiebreaker. and reproduce focuses on
+building a one off test / main method that exposes the issue; while ground focuses on
+reading/looking up relevant code/documentation and reasoning through that."
+
+E1. **Two seats, then maybe one.** For a group that gets a full panel (D2: Blocking or
+Should-fix), `ground` and `reproduce` run first, in parallel and in fresh contexts. A Compute
+compares their rows. If they agree, the group is settled and `refute` never runs. If they
+disagree, `refute` runs as the tiebreaker and the majority of three decides, as today.
+
+E2. **What agreement means.** Both return the same verdict from the closed set (confirmed or
+rejected) and their severities fall on the same side of the must-fix line. Anything else is a
+disagreement, including a seat that returns `inconclusive` (for example a reproduce seat that
+could not build its case). A seat that dies or is given up on counts as a disagreement too, so a
+lost seat never settles a group by default.
+
+E3. **The two seats do different work.**
+- `ground` reads: the code and documentation the finding touches, callers and tests, the spec.
+  It reasons from what is written and cites file and line for each step. It runs nothing.
+- `reproduce` builds: a one-off test or a small main that exposes the issue, in the seat's scratch
+  directory, never in the tree under review. Its evidence is the command it ran and the output.
+  It returns `confirmed` only with a failing run it can show, `rejected` when a fair attempt
+  passes, and `inconclusive` when it could not construct a case.
+- In design mode there is no code to run: `reproduce` builds a concrete worked scenario against
+  the spec text (inputs, the steps the design prescribes, the wrong outcome) and the same rules
+  apply. (This line is the vision tab's addition; the ruling spoke of code.)
+- `refute` is unchanged: it argues the finding is wrong, given both earlier rows.
+
+E4. **Minor and Nit groups** keep their single seat (D2), which is `ground`.
+
+E5. **Measure before and after.** From the harvested judge outputs of the kept runs, with no
+model run: how often `ground` and `reproduce` agreed, by mode and severity, and so how many
+`refute` seats the rule would have saved. After it lands, e2e-flash repeats the standalone PR
+roast on the same range and reports seats, cost and whether any verdict changed.
+
+Tests: agreement skips refute; a split runs it and the majority holds; an inconclusive or dead
+seat forces it; a reproduce row marked confirmed with no command and output is refused. The panel
+states carry accepting and refusing examples and pass `wf check`.
