@@ -171,6 +171,7 @@ func descentFuzzFactory(t *testing.T, removeNoProgress bool, depthCap int) func(
 						metadata = map[string]any{}
 					}
 					metadata[metaOwns] = []string{"Buffer methods"}
+					metadata[metaSize] = promotedSizeForTest()
 					row["metadata"] = metadata
 				}
 				out = append(out, row)

@@ -163,6 +163,7 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 		wf.ParamSpec{Name: "pluginRef", Value: "v<version>", Source: "the release tag of that version", Derive: derivePluginRef},
 		wf.ParamSpec{Name: "upstream-repo", Value: DefaultUpstreamRepo, Source: "where approved skill feedback is filed"},
 	)
+	auto = append(auto, leafSizeParamSpecs()...)
 	code := commonParams("epic", []wf.ParamSpec{
 		{Name: "epic", Required: true, Value: "<id>", Source: "the beads epic to execute"},
 		suiteParam, buildParam, measurementExecutableSpec(),
@@ -172,6 +173,7 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 		{Name: "upstream-repo", Value: DefaultUpstreamRepo, Source: "where approved skill feedback is filed"},
 	}, deriveBase)
 	design := commonParams("goal", []wf.ParamSpec{goalParam}, deriveBase)
+	design = append(design, leafSizeParamSpecs()...)
 	roast := commonParams("target", []wf.ParamSpec{
 		{Name: "mode", Required: true, Value: "design|pr", Source: "what is roasted: a design doc or a change"},
 		{Name: "target", Required: true, Value: "<doc>|<base>..<head>|<branch>", Source: "the doc path (design) or the range (pr; a branch is diffed against base)"},
@@ -179,9 +181,9 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 	}, deriveRoastBase)
 	opts := DefaultOptions()
 	registrations := []wf.Registration{
-		{Def: Definition(), Params: auto, DefaultOptions: opts, Preflight: []wf.PreflightCheck{GitWritableCheck(), GitAuthorityCheck()}},
+		{Def: Definition(), Params: auto, DefaultOptions: opts, Preflight: []wf.PreflightCheck{leafSizePreflight(), GitWritableCheck(), GitAuthorityCheck()}},
 		{Def: SuperCode(), Params: code, DefaultOptions: opts, Preflight: []wf.PreflightCheck{GitWritableCheck(), GitAuthorityCheck()}},
-		{Def: SuperDesign(), Params: design, DefaultOptions: opts, Preflight: []wf.PreflightCheck{GitWritableCheck(), GitAuthorityCheck()}},
+		{Def: SuperDesign(), Params: design, DefaultOptions: opts, Preflight: []wf.PreflightCheck{leafSizePreflight(), GitWritableCheck(), GitAuthorityCheck()}},
 		{Def: SuperRoast(), Params: roast, DefaultOptions: opts},
 	}
 	for i := range registrations {

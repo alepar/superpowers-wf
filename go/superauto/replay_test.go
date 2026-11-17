@@ -13,6 +13,7 @@ import (
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
 )
 
 // keptJournal loads a kept e2e run's journal from testdata/replay: gzipped
@@ -49,10 +50,13 @@ func keptJournal(t *testing.T, name string) []wf.JournalRecord {
 	return recs
 }
 
-// The kept h3 run died after a promotion. Its legacy answer must now be
-// refused before any promotion effects, with the original journal unchanged.
+// The kept h3 run died after a promotion. Full replay now refuses its unsized
+// decomposition; its original promotion answer is independently refused by the
+// production promotion contract, with the original journal unchanged.
 func TestReplayH3RefusesLegacyPromotion(t *testing.T) {
-	rep, err := wf.ReplayWith(keptJournal(t, "h3-auto-hermes"), Definition(), "", wf.ReplayOptions{Observe: noCarriedRounds, SameKey: true})
+	journal := keptJournal(t, "h3-auto-hermes")
+	requireKeptLegacyPromotionRefused(t, journal)
+	rep, err := wf.ReplayWith(journal, Definition(), "", wf.ReplayOptions{Observe: noCarriedRounds, SameKey: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -82,8 +86,11 @@ func TestReplayH3RefusesLegacyPromotion(t *testing.T) {
 	if rep.Died != "Design / PromoGated" {
 		t.Fatalf("the kept run died at %q, want Design / PromoGated:\n%s", rep.Died, rep)
 	}
-	if rep.Stop.Kind != "unit" || !strings.HasSuffix(rep.Stop.State, "PromoReview") || !strings.Contains(rep.String(), "undecodable submission: json: unknown field") {
-		t.Fatalf("legacy promotion was not refused before effects:\n%s", rep)
+	// The complete replay now stops before promotion: historical decompositions
+	// predate sp_size. The original promotion output is checked separately above
+	// rather than inventing size declarations for the recorded run.
+	if rep.Stop.Kind != "unit" || rep.Stop.State != "Decompose" || rep.Verdict != wf.VerdictInconclusive || !strings.Contains(rep.String(), "decompose-size: decompose size:") || !strings.Contains(rep.String(), "has no declaration") {
+		t.Fatalf("historical decomposition without size was not refused precisely:\n%s", rep)
 	}
 
 	t.Log(rep)
@@ -104,10 +111,12 @@ func noCarriedRounds(d wf.ObservationDesc) (json.RawMessage, bool) {
 }
 
 // The kept h3c run promoted a sweep and later failed at SweepWire. Its old
-// independent split/promoted answer is now refused at PromoReview; the recorded
-// journal stays unchanged. Check the original SweepWire leaf set separately.
+// independent split/promoted answer is refused by the production promotion
+// contract, while full replay stops at its unsized decomposition. The journal
+// stays unchanged. Check the original SweepWire leaf set separately.
 func TestReplayH3cRefusesLegacyPromotion(t *testing.T) {
 	journal := keptJournal(t, "h3c-auto-hermes")
+	requireKeptLegacyPromotionRefused(t, journal)
 	bare, err := wf.Replay(journal, Definition(), "")
 	if err != nil {
 		t.Fatal(err)
@@ -124,9 +133,8 @@ func TestReplayH3cRefusesLegacyPromotion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if rep.Stop.Kind != "unit" || !strings.HasSuffix(rep.Stop.State, "PromoReview") || rep.Verdict != wf.VerdictInconclusive ||
-		!strings.Contains(rep.String(), "inconclusive: recorded result refused by undecodable submission: json: unknown field") {
-		t.Fatalf("the recorded legacy promotion was not refused at PromoReview:\n%s", rep)
+	if rep.Stop.Kind != "unit" || rep.Stop.State != "Decompose" || rep.Verdict != wf.VerdictInconclusive || !strings.Contains(rep.String(), "decompose-size: decompose size:") || !strings.Contains(rep.String(), "has no declaration") {
+		t.Fatalf("historical decomposition without size was not refused precisely:\n%s", rep)
 	}
 	for _, k := range rep.Injected {
 		if !strings.Contains(k, `"carried-rounds"`) {
@@ -173,5 +181,71 @@ func TestReplayH3cRefusesLegacyPromotion(t *testing.T) {
 		if is.Status == bd.Closed || is.ID == "h3c-ju3.13" || is.Parent == "h3c-ju3.13" {
 			t.Errorf("leaf %s (%s, parent %s) should not block the sweep", is.ID, is.Status, is.Parent)
 		}
+	}
+}
+
+// The historical decomposition cannot satisfy today's declaration contract.
+// Feed the exact accepted PromoReview bytes to the production promotion schema
+// and check directly, without rewriting or synthesizing historical answers.
+func requireKeptLegacyPromotionRefused(t *testing.T, journal []wf.JournalRecord) {
+	t.Helper()
+	var original json.RawMessage
+	for _, record := range journal {
+		if record.Kind != wf.JournalAccepted || record.State != "PromoReview" {
+			continue
+		}
+		var accepted wf.AcceptedData
+		if err := json.Unmarshal(record.Data, &accepted); err != nil {
+			t.Fatal(err)
+		}
+		var shape map[string]json.RawMessage
+		if err := json.Unmarshal(accepted.Output, &shape); err != nil {
+			t.Fatal(err)
+		}
+		if _, legacy := shape["promoted"]; legacy {
+			original = accepted.Output
+			break
+		}
+	}
+	if len(original) == 0 {
+		t.Fatal("kept journal has no accepted PromoReview output with the legacy promoted field")
+	}
+	d := wf.New("kept-promotion-output")
+	type KeptPromoReview struct{}
+	type PromotionApplied struct{}
+	a := wf.NewAgent[KeptPromoReview, promoOut](d)
+	end := wf.NewTerminal[PromotionApplied](d, wf.Success)
+	a.Spec(wf.PromptText("review"), wf.Retry[KeptPromoReview](wf.Const(2), a.To(end, "exhausted")), promotionGateCheck("{epicId}"))
+	a.Then(a.To(end, "accepted").With(shell.Effect(wf.KeyOf("legacy-promotion"), shell.Run("bd", "update", "legacy-task", "-t", "epic"))))
+	world := newGateWorld()
+	h := newHarness(t, d, skillsRootDir(t), world)
+	run := h.run(d, map[string]string{"epicId": "root", "workdir": "/work", HostOSParam: "linux", HostArchParam: "amd64", NetworkParam: "available", DevicesParam: ""})
+	ins := h.next(run)[0]
+	result, err := h.e.Validate(run, ins.Name, wf.Submission{Output: original})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Class != wf.Refused || !strings.Contains(strings.Join(result.Refusal, "; "), "undecodable submission: json: unknown field") {
+		t.Fatalf("original accepted PromoReview bytes were not refused by current promotion schema: %+v", result)
+	}
+	next := h.next(run)
+	if len(next) != 1 || next[0].Token != ins.Token || next[0].State != ins.State {
+		t.Fatalf("legacy promotion changed the offered unit: before %+v, after %+v", ins, next)
+	}
+	// Also exercise the committing submission API: a schema refusal must
+	// not reach the acceptance edge's promotion effect.
+	submitted, err := h.e.Submit(run, wf.Submission{Token: ins.Token, Output: original})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if submitted.Class != wf.Refused || !strings.Contains(strings.Join(submitted.Refusal, "; "), "undecodable submission: json: unknown field") {
+		t.Fatalf("committing original PromoReview bytes did not refuse them: %+v", submitted)
+	}
+	next = h.next(run)
+	if len(next) != 1 || next[0].State != ins.State {
+		t.Fatalf("legacy promotion escaped the review state: %+v", next)
+	}
+	if effects := wftest.Applied(world); len(effects) != 0 {
+		t.Fatalf("legacy promotion caused effects: %+v", effects)
 	}
 }

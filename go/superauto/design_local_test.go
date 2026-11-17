@@ -282,7 +282,7 @@ func testDesignNestedVisits(t *testing.T, missingDepth bool, policy ...string) {
 	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		if args := gateReadArgs(d); args != nil {
 			if len(args) > 9 && args[9] == "e1.1" {
-				return gateRead(d, map[string]any{"id": "e1.1.1", "parent": "e1.1", "issue_type": "task"})
+				return gateRead(d, map[string]any{"id": "e1.1.1", "parent": "e1.1", "issue_type": "task", "title": "t1", "metadata": map[string]any{metaSize: leafSizeForTest()}})
 			}
 			return gateRead(d)
 		}
@@ -477,11 +477,14 @@ func TestDesignLocalCopyOfItselfIsRefused(t *testing.T) {
 	w := newGateWorld()
 	reads := 0
 	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
-		if gateReadArgs(d) == nil {
+		args := gateReadArgs(d)
+		if args == nil {
 			return nil, false
 		}
-		reads++
-		if reads == 1 {
+		if len(args) <= 9 {
+			reads++
+		}
+		if reads <= 1 {
 			return gateRead(d,
 				dumpBead("child", "Buffer methods", func(b map[string]any) { b["issue_type"], b["parent"] = "epic", "root" }, meta(metaOwns, "buffer.go")),
 				dumpBead("child.1", "Buffer methods", func(b map[string]any) { b["parent"] = "child" }, meta(metaOwns, "buffer.go")))
@@ -550,7 +553,7 @@ func localPromotionWorld() *wftest.World {
 	w := newGateWorld()
 	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		if args := gateReadArgs(d); len(args) > 9 {
-			return gateRead(d, map[string]any{"id": "grandchild", "parent": "child", "issue_type": "task"})
+			return gateRead(d, map[string]any{"id": "grandchild", "parent": "child", "issue_type": "task", "title": "t1", "metadata": map[string]any{metaSize: leafSizeForTest()}})
 		}
 		return soundGateRead(d)
 	})

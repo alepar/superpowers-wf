@@ -58,7 +58,7 @@ func TestCoverageRefusalRecoversOnSameAttempt(t *testing.T) {
 
 	accepted("RootBrainstorm", brainstormOut{Spec: Spec{Goal: "demo goal"}})
 	accepted("KeyAbs", keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends demo.\n"})
-	accepted("Decompose", designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1"}}})
+	accepted("Decompose", designPlan{EpicID: "e1"})
 	accepted("PromoReview", promoOut{Status: promoComplete})
 	for _, in := range h.next(run) {
 		if in.Kind == wf.InstructionHumanGate && strings.HasSuffix(in.State, "TopSplit") {

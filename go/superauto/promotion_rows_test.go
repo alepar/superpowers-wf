@@ -35,7 +35,7 @@ func TestPromotionRefusesContradictoryLegacyList(t *testing.T) {
 func promotionRowsForTest(ids []string) []promoRow {
 	rows := make([]promoRow, 0, len(ids))
 	for _, id := range ids {
-		rows = append(rows, promoRow{ID: id, Verdict: promoPromote, Test: promoSize, Reason: "multiple subsystems"})
+		rows = append(rows, promoRow{ID: id, Verdict: promoPromote, Test: promoSize, Reason: "nine declared files exceed the leaf cap", Size: promotedSizeForTest()})
 	}
 	return rows
 }
@@ -81,7 +81,7 @@ func TestPromotionRowsCoverageAndTests(t *testing.T) {
 func leafRowsForTest(ids ...string) []promoRow {
 	rows := make([]promoRow, 0, len(ids))
 	for _, id := range ids {
-		rows = append(rows, promoRow{ID: id, Verdict: promoLeaf, Test: promoNone, Reason: "single feature"})
+		rows = append(rows, promoRow{ID: id, Verdict: promoLeaf, Test: promoNone, Reason: "single feature", Size: leafSizeForTest()})
 	}
 	return rows
 }

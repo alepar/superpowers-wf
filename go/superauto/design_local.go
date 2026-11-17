@@ -185,6 +185,9 @@ func localDesign() wf.Child[LocalDesignInput, LocalDesignResult] {
 // hash, so only the 2b descent mutation test passes anything else.
 func buildLocalDesign(gate func(gateTree) []gateFinding, depthCap int) wf.Child[LocalDesignInput, LocalDesignResult] {
 	d := wf.New("design-local-s1")
+	limitsOf := declareLeafSizeParams(d)
+	type LocalLeafSizeLimits struct{}
+	sizeLimits := wf.NewCompute[LocalLeafSizeLimits, sizeLimitsOutput](d, func(c wf.Ctx) (sizeLimitsOutput, error) { l, err := limitsOf(c); return sizeLimitsValue(l), err })
 	promotionEnums(d)
 	repairRound := d.Counter("localRepairRound")
 	type (
@@ -197,17 +200,33 @@ func buildLocalDesign(gate func(gateTree) []gateFinding, depthCap int) wf.Child[
 		LocalClear       struct{}
 	)
 	brainstorm := wf.NewAgent[LocalBrainstorm, brainstormOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
+	sizeLimits.Then(sizeLimits.To(brainstorm, "leaf limits resolved"))
 	spec := wf.NewArtifact[Spec](brainstorm, "local-spec", "{localSpecPath}")
 	keyabs := wf.NewAgent[LocalKeyAbs, keyAbsOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	decompose := wf.NewAgent[LocalDecompose, designPlan](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	promo := wf.NewAgent[LocalPromoReview, promoOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
+	promoTree := shell.Observe(shell.Run("bash", "-c", localPromotionTreeScript, "graph-gate-tree", "{treeRootId}", "{"+HostOSParam+"}", "{"+HostArchParam+"}", "{"+NetworkParam+"}", "{"+DevicesParam+"}", "{localEpicId}").In("{workdir}"))
 	promote := wf.NewCompute[LocalPromote, applyOut](d, func(c wf.Ctx) (applyOut, error) {
-		o := promotionDecision(wf.OutputOf(c, promo))
-		if wf.InputOf[LocalDesignInput](c).LocalDepth+1 > depthCap {
-			return applyOut{Capped: o.Promoted}, nil
+		tree, err := readGateTree(c, promoTree)
+		if err != nil {
+			return applyOut{}, err
 		}
-		return applyOut{Promoted: o.Promoted}, nil
+		limits, err := limitsOf(c)
+		if err != nil {
+			return applyOut{}, err
+		}
+		o, err := sizedPromotionDecision(wf.OutputOf(c, promo), tree, wf.InputOf[LocalDesignInput](c).LocalEpicID, limits)
+		if err != nil {
+			return applyOut{}, err
+		}
+		if wf.InputOf[LocalDesignInput](c).LocalDepth+1 > depthCap {
+			o.Capped = o.Promoted
+			o.Promoted = nil
+			return o, nil
+		}
+		return o, nil
 	})
+	promote.Observes(promoTree)
 	clear := wf.NewCompute[LocalClear, bool](d, func(wf.Ctx) (bool, error) { return true, nil })
 	done := wf.NewTerminal[LocalDesignComplete](d, wf.Success)
 	stopped := wf.NewTerminal[LocalDesignStopped](d, wf.Stopped)
@@ -237,12 +256,12 @@ func buildLocalDesign(gate func(gateTree) []gateFinding, depthCap int) wf.Child[
 		shell.Effect(wf.KeyOf("local-abs-sync", "{localEpicId}"), shell.Run("bash", "-c", localAbsSyncScript, "sync", "{localSpecPath}", "{treeRootId}", "{localEpicId}").In("{workdir}")))
 	keyabs.Then(absNext)
 	inputs := func() []wf.Input {
-		return []wf.Input{wf.ChildInput(), spec, wf.Bound("SPEC_FILE_PATH", inWorktree("{localSpecPath}")), wf.Bound("ROOT_EPIC_TITLE", "{localEpicId}"), wf.Bound("GRAPH_SHAPE_SCRIPT", "{assets}/super-design/scripts/graph-shape"), wf.Bound("EDGE_RULES_PATH", "{assets}/super-design/edge-rules.md"), networkInput, environmentInput}
+		return []wf.Input{wf.ChildInput(), spec, leafFilesInput, leafCriteriaInput, leafInterfacesInput, wf.Bound("SPEC_FILE_PATH", inWorktree("{localSpecPath}")), wf.Bound("ROOT_EPIC_TITLE", "{localEpicId}"), wf.Bound("GRAPH_SHAPE_SCRIPT", "{assets}/super-design/scripts/graph-shape"), wf.Bound("EDGE_RULES_PATH", "{assets}/super-design/edge-rules.md"), networkInput, environmentInput}
 	}
 	// The graph gate over the whole tree (graphgate.go): a local level is
 	// where a promoted task re-decomposes into a copy of itself (hermes-ds 2b).
 	localGate := graphGateCheckWith(gate, func(designPlan) string { return "{treeRootId}" }, func(p designPlan, _ wf.Ctx) []WorkItem { return p.Items }, designPlan{EpicID: "example-root"})
-	decompose.Spec(tieredPromptFile(stateOf(d, "LocalDecompose"), SkillPrompt("super-design/decompose-prompt.md"), inputs()...), wf.Retry[LocalDecompose](wf.Const(2), decompose.To(stopped, "local decomposition failed")), localGate)
+	decompose.Spec(tieredPromptFile(stateOf(d, "LocalDecompose"), SkillPrompt("super-design/decompose-prompt.md"), inputs()...), wf.Retry[LocalDecompose](wf.Const(2), decompose.To(stopped, "local decomposition failed")), decompositionSizeCheck(func(designPlan) string { return "{treeRootId}" }, "{localEpicId}"), localGate)
 	localTreePath := inRecords("{localEpicId}-tree.json")
 	dump := func(key wf.Key) wf.Effect {
 		return shell.Effect(key, shell.Run("bash", "-c", treeDumpScript, "local-tree-dump", "sp:{treeRootId}", localTreePath).In("{workdir}"))
@@ -251,15 +270,15 @@ func buildLocalDesign(gate func(gateTree) []gateFinding, depthCap int) wf.Child[
 	localIssue := designIssueIn("{localEpicId}", "{work.title}", "{work.description}", "sp:{treeRootId}")
 	localIssue.RootLabel = "sp:{treeRootId}"
 	decompose.Route(func(designPlan, wf.Ctx) wf.Edge[LocalDecompose] { return treeNext }, treeNext.With(bd.Create(bd.IssueKey("sp:{treeRootId}", "{work.title}"), localIssue)))
-	promo.Spec(tieredPromptFile(stateOf(d, "LocalPromoReview"), SkillPrompt("super-design/promotion-reviewer-prompt.md"), wf.ChildInput(), spec,
-		wf.Bound("SPEC_FILE_PATH", inWorktree("{localSpecPath}")), wf.Bound("spec name", "{localEpicId}"), wf.Bound("for each child task", "Read "+localTreePath+"; judge only direct children of {localEpicId}, with their dependency ids"), wf.Bound("chain of ## Goal sections", "Read ancestorSpecs and rootSpec in the local input"), wf.Bound("specs of already-designed siblings", "Read siblingSpecs in the local input")), wf.Retry[LocalPromoReview](wf.Const(2), promo.To(stopped, "local promotion review failed")), promotionGateCheck("{treeRootId}", "{localEpicId}"))
+	promo.Spec(tieredPromptFile(stateOf(d, "LocalPromoReview"), SkillPrompt("super-design/promotion-reviewer-prompt.md"), wf.ChildInput(), spec, leafFilesInput, leafCriteriaInput, leafInterfacesInput,
+		wf.Bound("SPEC_FILE_PATH", inWorktree("{localSpecPath}")), wf.Bound("spec name", "{localEpicId}"), wf.Bound("for each child task", "Read "+localTreePath+"; judge only direct children of {localEpicId}, with their dependency ids"), wf.Bound("chain of ## Goal sections", "Read ancestorSpecs and rootSpec in the local input"), wf.Bound("specs of already-designed siblings", "Read siblingSpecs in the local input")), wf.Retry[LocalPromoReview](wf.Const(2), promo.To(stopped, "local promotion review failed")), promotionGateCheckWithLimits("{treeRootId}", limitsOf, "{localEpicId}"))
 	statuses := wf.NewEnum(d, "local-promo-status", promoComplete, promoIssues)
 	repair := repairState[LocalRepair](d, "LocalRepair", promo, stopped, repairRound, inputs(),
 		"Repair only the preceding promotion review ISSUES. Adopt all existing local children by title and spec; never duplicate or create a sweep.",
 		"local repair failed", "local issues repaired: fresh review",
 		func(c wf.Ctx) wf.Effect {
 			return dump(wf.KeyOf("local-tree-repair", wf.InputOf[LocalDesignInput](c).LocalEpicID, fmt.Sprint(c.Count(repairRound))))
-		}, dump(wf.KeyOf("local-tree-repair", "{localEpicId}", "{round}")), localGate)
+		}, dump(wf.KeyOf("local-tree-repair", "{localEpicId}", "{round}")), decompositionSizeCheck(func(designPlan) string { return "{treeRootId}" }, "{localEpicId}"), localGate)
 	promo.RouteCases(wf.Cases[LocalPromoReview, promoOut](func(o promoOut) promoStatus { return o.Status }, statuses, wf.On(promoComplete, promo.To(promote, "local verdicts complete")), wf.On(promoIssues, promo.To(repair, "ISSUES: repair before fresh review"))))
 	// Two repairs follow reviews 1 and 2; the third review's ISSUES takes the over
 	// edge straight to the stop, as at the root: no repair goes unreviewed.
@@ -279,7 +298,7 @@ func buildLocalDesign(gate func(gateTree) []gateFinding, depthCap int) wf.Child[
 			Cause: fmt.Sprintf("descent depth cap %d: promotions declined, kept as tasks", depthCap), Epic: epic, Declined: capped})
 	}
 	promote.Route(func(o applyOut, c wf.Ctx) wf.Edge[LocalPromote] {
-		effects := []wf.Effect{}
+		effects := sizeCorrectionEffects(o)
 		for i, id := range o.Promoted {
 			effects = append(effects, promotion(id, wf.InputOf[LocalDesignInput](c).LocalDepth+1, i+1))
 		}
@@ -287,7 +306,7 @@ func buildLocalDesign(gate func(gateTree) []gateFinding, depthCap int) wf.Child[
 			effects = append(effects, capRecord(wf.InputOf[LocalDesignInput](c).LocalEpicID, o.Capped))
 		}
 		return promoteBase.With(effects...)
-	}, promoteBase.With(promotion("{id}", 2, 1)), promoteBase.With(capRecord("{localEpicId}", nil)))
+	}, promoteBase.With(bd.SetMetadata(wf.KeyOf("promotion-size", "{id}", "{size}"), "{id}", map[string]string{metaSize: "{size}"}), promotion("{id}", 2, 1)), promoteBase.With(capRecord("{localEpicId}", nil)))
 	clearNext := clear.To(done, "clear completed local marker last").With(shell.Effect(wf.KeyOf("local-designed", "{localEpicId}"), shell.Run("bd", "update", "{localEpicId}", "--remove-label", "sp:needs-design").In("{workdir}")))
 	clear.Then(clearNext)
 	return wf.Typed[LocalDesignInput, LocalDesignResult](d)

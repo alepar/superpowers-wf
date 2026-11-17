@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
@@ -456,8 +457,14 @@ func (a tinycalc) keyAbs(in wf.Instruction, env Env) (json.RawMessage, error) {
 	return reply(in, map[string]any{"keyAbstractions": "## Key abstractions\n\nNo new abstractions; extends tinycalc.\n"})
 }
 
-// promotionReview judges every filed direct child, including the integration
-// sweep. The prescribed tinycalc children each deliver one feature.
+type taskSize struct {
+	Files         []string `json:"files"`
+	Criteria      int      `json:"criteria"`
+	Interfaces    []string `json:"interfaces"`
+	OpenQuestions []string `json:"open_questions"`
+}
+
+// promotionReview judges every filed direct child from its persisted scope.
 func (a tinycalc) promotionReview(in wf.Instruction, env Env) (json.RawMessage, error) {
 	epic, err := a.epicID(env, "tinycalc")
 	if err != nil {
@@ -468,18 +475,48 @@ func (a tinycalc) promotionReview(in wf.Instruction, env Env) (json.RawMessage, 
 		return nil, fmt.Errorf("bd children: %w", err)
 	}
 	var children []struct {
-		ID     string `json:"id"`
-		Status string `json:"status"`
+		ID       string                     `json:"id"`
+		Status   string                     `json:"status"`
+		Metadata map[string]json.RawMessage `json:"metadata"`
 	}
 	if err := json.Unmarshal(raw, &children); err != nil {
 		return nil, fmt.Errorf("bd children output: %w", err)
+	}
+	limits := []int{8, 12, 6}
+	for i, key := range []string{"LEAF_MAX_FILES", "LEAF_MAX_CRITERIA", "LEAF_MAX_INTERFACES"} {
+		if raw := in.Inputs[key]; raw != "" {
+			n, err := strconv.Atoi(raw)
+			if err != nil || n < 1 {
+				return nil, fmt.Errorf("invalid %s: %q", key, raw)
+			}
+			limits[i] = n
+		}
 	}
 	rows := make([]map[string]string, 0, len(children))
 	for _, child := range children {
 		if child.Status == "closed" {
 			continue
 		}
-		rows = append(rows, map[string]string{"id": child.ID, "verdict": "leaf", "test": "none", "reason": "one prescribed tinycalc feature or integration sweep"})
+		raw := child.Metadata["sp_size"]
+		// bd may return metadata JSON as an object or as the stored JSON string.
+		var encoded string
+		if json.Unmarshal(raw, &encoded) == nil {
+			raw = []byte(encoded)
+		}
+		var size taskSize
+		if err := json.Unmarshal(raw, &size); err != nil {
+			return nil, fmt.Errorf("%s sp_size: %w", child.ID, err)
+		}
+		if size.Files == nil || size.Criteria < 1 || size.Interfaces == nil || size.OpenQuestions == nil {
+			return nil, fmt.Errorf("%s has incomplete sp_size", child.ID)
+		}
+		verdict, test := "leaf", "none"
+		if len(size.OpenQuestions) > 0 {
+			verdict, test = "promote", "open-questions"
+		} else if len(size.Files) > limits[0] || size.Criteria > limits[1] || len(size.Interfaces) > limits[2] {
+			verdict, test = "promote", "size"
+		}
+		rows = append(rows, map[string]string{"id": child.ID, "verdict": verdict, "test": test, "reason": "declared files, acceptance criteria, interfaces and open questions checked against leaf limits"})
 	}
 	return reply(in, map[string]any{"status": "complete", "rows": rows})
 }
@@ -488,7 +525,7 @@ func (a tinycalc) promotionReview(in wf.Instruction, env Env) (json.RawMessage, 
 // root epic gets its sp:<id> label, each prescribed leaf is created under it
 // with the flag triple, the Mul-blocked-by-Add edge and its reason line are
 // added, and the Integration sweep: leaf is filed blocked by every leaf. It
-// reports the epic id and no items.
+// reports each item with the same concrete size declaration persisted on its bead.
 func (a tinycalc) decompose(in wf.Instruction, env Env) (json.RawMessage, error) {
 	epic, err := a.epicID(env, "tinycalc")
 	if err != nil {
@@ -498,22 +535,35 @@ func (a tinycalc) decompose(in wf.Instruction, env Env) (json.RawMessage, error)
 	if _, err := env.RunBd("update", epic, "--add-label", label); err != nil {
 		return nil, fmt.Errorf("labelling the epic: %w", err)
 	}
-	create := func(title, desc string) (string, error) {
+	items := []map[string]any{}
+	create := func(title, desc string, size taskSize, blockedBy []string) (string, error) {
 		out, err := env.RunBd("create", title, "--silent", "-d", desc, "-t", "task", "--parent", epic, "--no-inherit-labels", "-l", label)
 		if err != nil {
 			return "", fmt.Errorf("bd create %q: %w", title, err)
 		}
-		return strings.TrimSpace(string(out)), nil
+		id := strings.TrimSpace(string(out))
+		raw, err := json.Marshal(size)
+		if err != nil {
+			return "", err
+		}
+		if _, err := env.RunBd("update", id, "--set-metadata", "sp_size="+string(raw)); err != nil {
+			return "", fmt.Errorf("sizing %s: %w", id, err)
+		}
+		items = append(items, map[string]any{"title": title, "description": desc, "blockedBy": blockedBy, "size": size})
+		return id, nil
 	}
 	ids := map[string]string{}
 	for _, title := range a.exp.Leaves {
 		desc := "Acceptance: " + title + "; see the idea."
+		blockedBy := []string{}
 		for _, e := range a.exp.Edges {
 			if e.Dependent == title {
+				blockedBy = append(blockedBy, e.Blocker)
 				desc += "\nblocked-by " + ids[e.Blocker] + ": consumes " + strings.TrimSuffix(e.Blocker, " with tests")
 			}
 		}
-		id, err := create(title, desc)
+		size := taskSize{Files: []string{"calc.go", "calc_test.go"}, Criteria: 2, Interfaces: []string{strings.TrimSuffix(title, " with tests")}, OpenQuestions: []string{}}
+		id, err := create(title, desc, size, blockedBy)
 		if err != nil {
 			return nil, err
 		}
@@ -530,7 +580,7 @@ func (a tinycalc) decompose(in wf.Instruction, env Env) (json.RawMessage, error)
 	for _, title := range a.exp.Leaves {
 		sweepDesc += "\nblocked-by " + ids[title] + ": consumes all leaves (integration sweep)"
 	}
-	sweep, err := create(a.exp.SweepPrefix+" tinycalc", sweepDesc)
+	sweep, err := create(a.exp.SweepPrefix+" tinycalc", sweepDesc, taskSize{Files: []string{}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}}, a.exp.Leaves)
 	if err != nil {
 		return nil, err
 	}
@@ -539,7 +589,7 @@ func (a tinycalc) decompose(in wf.Instruction, env Env) (json.RawMessage, error)
 			return nil, fmt.Errorf("bd dep add: %w", err)
 		}
 	}
-	return reply(in, map[string]any{"epicId": epic})
+	return reply(in, map[string]any{"epicId": epic, "items": items})
 }
 
 type beadRow struct {

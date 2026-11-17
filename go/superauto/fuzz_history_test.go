@@ -29,7 +29,7 @@ func promotionStopSeed(t *testing.T) (func() *wftest.Sim, wftest.FuzzConfig) {
 		wftest.Set(r.world, demoLineRead("phase"), shell.Result{Stdout: "design\n"})
 		wftest.Set(r.world, demoLineRead("epic"), shell.Result{Stdout: "e1\n"})
 		tree := []map[string]any{
-			dumpBead("e1.1", "detector", meta(metaOwns, "ColorDetector")),
+			dumpBead("e1.1", "detector", meta(metaOwns, "ColorDetector"), func(b map[string]any) { b["metadata"].(map[string]any)[metaSize] = promotedSizeForTest() }),
 			dumpBead("e1.2", "scene", meta(metaConsumes, "ColorDetector"), blocks("e1.1")),
 		}
 		gateOnRead(r.world, func(d wf.ObservationDesc) (json.RawMessage, bool) {
@@ -61,18 +61,28 @@ func promotionStopSeed(t *testing.T) (func() *wftest.Sim, wftest.FuzzConfig) {
 		})
 		return wftest.New(Definition(), wftest.WithAssets(r.skills), wftest.WithParams(r.params), wftest.WithOptions(DefaultOptions()), wftest.WithWorld(r.world))
 	}
+	// This is a current-schema synthetic witness of the historical graph,
+	// not a mutation of the kept outputs. Declare the scope used to promote
+	// the owner and persist the identical declarations in the tracker above.
+	decomposition, err := json.Marshal(designPlan{EpicID: "e1", Items: []WorkItem{
+		{Title: "detector", Owns: []string{"ColorDetector"}, Size: promotedSizeForTest()},
+		{Title: "scene", Consumes: []string{"ColorDetector"}, BlockedBy: []string{"detector"}, Size: leafSizeForTest()},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
 	config := wftest.FuzzConfig{Seed: 3001, MaxSteps: 32, Prefix: []wftest.FuzzAction{
 		{State: "RootBrainstorm", Kind: wftest.FuzzSubmit, Output: json.RawMessage(`{"spec":{"path":"docs/superpowers/specs/demo/demo-design.md","goal":"demo goal"}}`)},
 		{State: "KeyAbs", Kind: wftest.FuzzSubmit, Output: json.RawMessage(`{"keyAbstractions":"## Key abstractions\n\nNo new abstractions; extends demo."}`)},
-		{State: "Decompose", Kind: wftest.FuzzSubmit, Output: json.RawMessage(`{"epicId":"e1","items":[{"title":"detector","owns":["ColorDetector"]},{"title":"scene","consumes":["ColorDetector"],"blockedBy":["detector"]}]}`)},
+		{State: "Decompose", Kind: wftest.FuzzSubmit, Output: decomposition},
 		{State: "PromoReview", Kind: wftest.FuzzSubmit, Output: json.RawMessage(`{"status":"complete","rows":[{"id":"e1.1","verdict":"promote","test":"size","reason":"detector and probe"},{"id":"e1.2","verdict":"leaf","test":"none","reason":"one scene feature"}],"issues":[]}`)},
 	}}
 	return factory, config
 }
 
-// Must pass since graph gate D1/D2 (client e23b745d): the same four accepted
-// outputs that stopped rung 3 at PromoGated now pass the promotion gate, and
-// no graph gate ends the run.
+// Since graph gate D1/D2 (client e23b745d), this minimized synthetic witness
+// must pass PromoGated. Its four outputs use the current size contract; the
+// historical graph is retained, and the kept source outputs are untouched.
 func TestFuzzRung3PromotionStop(t *testing.T) {
 	factory, config := promotionStopSeed(t)
 	result := wftest.Fuzz(factory, config)
@@ -80,7 +90,7 @@ func TestFuzzRung3PromotionStop(t *testing.T) {
 		t.Fatal(result.Minimize(factory).String())
 	}
 	if result.Agents < 4 {
-		t.Fatalf("seed did not replay the four historical outputs: %s", result)
+		t.Fatalf("seed did not submit all four synthetic graph witness outputs: %s", result)
 	}
 	passed := false
 	for _, r := range result.Trace.Journal() {

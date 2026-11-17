@@ -38,6 +38,7 @@ const (
 )
 
 type promoRow struct {
+	Size      *TaskSize    `json:"size,omitempty"`
 	ID        string       `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 	Verdict   promoVerdict `json:"verdict"`
 	Test      promoTest    `json:"test"`

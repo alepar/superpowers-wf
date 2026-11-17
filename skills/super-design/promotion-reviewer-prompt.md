@@ -17,8 +17,10 @@ including structural sweep children (as leaves). Each row has `id`, `verdict`
 (`leaf`, `promote`, or `split`), `test` (`none`, `size`, `open-questions`, or
 `bottleneck`), and a one-line `reason`. A leaf uses test `none`; a promotion uses
 `size` or `open-questions`; a split uses `bottleneck` and adds `artifact` and
-`remainder`, naming both halves. Return rows in dependency order. The engine
-computes promotions from these verdicts; there is no separate promoted list or
+`remainder`, naming both halves. Return rows in dependency order. An optional row `size` is a COMPLETE corrected declaration with `files`, `criteria`,
+`interfaces` and `open_questions`; omission accepts the persisted declaration. Explain
+any correction in `reason`. The engine
+computes promotions from the accepted or corrected size, not the proposed verdict; there is no separate promoted list or
 split flag. `issues` carries every ISSUES finding with its evidence for
 the separate repair unit. Reviews are read-only; the engine applies promotions
 and clears the local marker after checked effects succeed.
@@ -39,7 +41,8 @@ Task tool (general-purpose):
 
     ## Child task list
     [for each child task: id/title, short description, files-touched hint, and the ids it
-    depends on — deps are required input: the SPLIT test below counts each task's dependents
+    depends on, plus its persisted size {files, criteria, interfaces, open_questions}
+    — deps are required input: the SPLIT test below counts each task's dependents
     from them]
 
     ## Ancestor goals (root → this spec)
@@ -50,14 +53,26 @@ Task tool (general-purpose):
 
     ## Per-task verdict
 
-    For each child task, return `LEAF`, `PROMOTE`, or `SPLIT` with a one-line rationale. Either
-    test triggers `PROMOTE`:
+    Verify each persisted declaration against the provided spec and task scope:
+    `files` is the complete list of concrete repo-relative paths created or changed,
+    including tests; `criteria` is the positive acceptance checklist count;
+    `interfaces` lists added public symbols, commands or endpoints; `open_questions`
+    lists unanswered design decisions. Ownership symbols/config fields are not file
+    paths. Correct missing files, inaccurate counts and unsupported questions with a
+    COMPLETE `size` object in the row, explaining the evidence in `reason`. Omit
+    `size` when accepting the persisted declaration; partial corrections are invalid.
+    Insufficient evidence is an ISSUES finding, not permission to invent scope.
 
-    - **Uncertainty test:** implementing this task would force design decisions the spec doesn't
-      answer.
-    - **Size test:** the task delivers more than one feature, or spans more than one subsystem.
-      A LEAF delivers one feature in one subsystem; tightly coupled files (heavy mutual calls or imports)
-      staying together in one task do not fail this test.
+    Apply this classification at root and local levels, in this order:
+    - Any `open_questions`: `promote`, test `open-questions` (list the questions).
+    - Otherwise files > [LEAF_MAX_FILES], criteria > [LEAF_MAX_CRITERIA], or
+      interfaces > [LEAF_MAX_INTERFACES]: `promote`, test `size`.
+    - Otherwise: `leaf`, test `none`. Equality is within the caps.
+
+    The engine's computed classification is authoritative. Feature/subsystem count,
+    tight coupling, deadline pressure and the author's preferred verdict do not
+    change it. Structural integration sweeps remain leaves: they own no implementation
+    files themselves; their dependency set is not their changed-file set.
 
     `SPLIT` is narrower and fires only when BOTH hold — do not size-police tasks that gate
     nothing:
@@ -69,7 +84,9 @@ Task tool (general-purpose):
 
     A `SPLIT` verdict's rationale MUST name both halves: the minimal unblocking artifact, and
     the deferrable remainder. A task that gates ≥2 dependents but is already minimal is a
-    `LEAF` — gating alone is not a finding.
+    `LEAF` when within the caps and without open questions — gating alone is not a
+    finding. A `split/bottleneck` row proposes those two halves; it cannot suppress
+    promotion when the accepted size exceeds a cap or contains an open question.
 
     ## Decomposition verdict
 
@@ -87,16 +104,14 @@ Task tool (general-purpose):
 
     ## Output format (structured, no prose essay)
 
-    ### Per-task verdicts
-    <task-id/title> — LEAF|PROMOTE|SPLIT — <one-line rationale; for SPLIT: "artifact: <the
-    minimal unblocking piece> / remainder: <what defers>">
-    (one line per child task)
-
-    ### Decomposition verdict
-    complete|issues
-    - (if issues) <what's missing/wrong/duplicated> — <evidence>
+    Return JSON: {"status":"complete" or "issues","rows":[...],"issues":[...]}.
+    One row per open direct child, including the structural sweep, in dependency
+    order: {"id":...,"verdict":"leaf"|"promote"|"split",
+    "test":"none"|"size"|"open-questions"|"bottleneck","reason":...}.
+    A split adds `artifact` and `remainder`. A correction adds the complete `size`
+    object; omission accepts the persisted size. `issues` contains decomposition
+    findings with evidence. There is no separate promoted-id list.
 ```
 
-**Reviewer returns:** per-task `LEAF`/`PROMOTE`/`SPLIT` verdicts with rationale (`SPLIT` names
-the unblocking artifact and the deferrable remainder), plus a decomposition verdict
-(`complete`/`issues` with evidence) for the child set as a whole.
+**Reviewer returns:** one checked row per child, optional complete size corrections,
+and a decomposition verdict with evidence. The engine computes promotions.

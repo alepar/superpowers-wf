@@ -38,6 +38,7 @@ const (
 	metaConsumes = "sp_consumes"
 	metaReplaces = "sp_replaces"
 	metaNeeds    = "sp_needs"
+	metaSize     = "sp_size"
 )
 
 // Labels of beads that are not tasks of the tree: a blocker bead (Code files
@@ -56,6 +57,7 @@ type gateBead struct {
 	SupersededBy                    string   // a closed bead's replacement (bd `supersedes` dependency)
 	Owns, Consumes, Needs           []string
 	Replaces                        []StubReplacement
+	Size                            *TaskSize
 	content                         string // the dump row's stable content (stableRow); "" for a bead built in code
 }
 
@@ -771,6 +773,9 @@ func parseGateDump(raw []byte) (gateTree, error) {
 				}
 			}
 		}
+		if err == nil {
+			b.Size, err = metaTaskSize(is.Metadata)
+		}
 		if err != nil {
 			return gateTree{}, fmt.Errorf("graph gate: bead %s: %w", is.ID, err)
 		}
@@ -793,6 +798,23 @@ func metaList[T any](m map[string]json.RawMessage, k string) ([]T, error) {
 	var out []T
 	if err := json.Unmarshal(raw, &out); err != nil {
 		return nil, fmt.Errorf("metadata %s is not a JSON array: %w", k, err)
+	}
+	return out, nil
+}
+
+// metaTaskSize preserves unknown sizes and accepts both tracker metadata encodings.
+func metaTaskSize(m map[string]json.RawMessage) (*TaskSize, error) {
+	raw, ok := m[metaSize]
+	if !ok || strings.TrimSpace(string(raw)) == "null" {
+		return nil, nil
+	}
+	var encoded string
+	if json.Unmarshal(raw, &encoded) == nil {
+		raw = []byte(encoded)
+	}
+	var out *TaskSize
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return nil, fmt.Errorf("metadata %s is not a JSON object: %w", metaSize, err)
 	}
 	return out, nil
 }

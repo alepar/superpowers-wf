@@ -480,13 +480,20 @@ func stateNameOf[S any]() string {
 // of a task that owns one file: decomposing it again only copies it (no-progress,
 // hermes-ds 2b).
 func promotionGateCheck(epic string, parent ...string) wf.Check[promoOut] {
+	return promotionGateCheckWithLimits(epic, func(wf.Ctx) (leafSizeLimits, error) { return defaultLeafSizeLimits(), nil }, parent...)
+}
+
+func promotionGateCheckWithLimits(epic string, limitsOf func(wf.Ctx) (leafSizeLimits, error), parent ...string) wf.Check[promoOut] {
 	obs := gateTreeObs(epic)
 	if len(parent) > 0 {
 		obs = shell.Observe(shell.Run("bash", "-c", localPromotionTreeScript, "graph-gate-tree", epic,
 			"{"+HostOSParam+"}", "{"+HostArchParam+"}", "{"+NetworkParam+"}", "{"+DevicesParam+"}", parent[0]).In("{workdir}"))
 	}
 	good := promoOut{Status: promoComplete, Rows: []promoRow{{ID: "example-task", Verdict: promoLeaf, Test: promoNone, Reason: "one feature"}}}
-	promoted := promoOut{Status: promoComplete, Rows: []promoRow{{ID: "example-task", Verdict: promoPromote, Test: promoSize, Reason: "multiple subsystems"}}}
+	promoted := promoOut{Status: promoComplete, Rows: []promoRow{{ID: "example-task", Verdict: promoPromote, Test: promoSize, Reason: "multiple subsystems", Size: &TaskSize{Files: []string{"worker.go"}, Criteria: 13, Interfaces: []string{}, OpenQuestions: []string{}}}}}
+	issues := promoted
+	issues.Status = promoIssues
+	issues.Issues = []string{"repair the single-file decomposition before promotion"}
 	return wf.Checkf("graph-gate-promotion", func(o promoOut, c wf.Ctx) error {
 		tree, err := readGateTree(c, obs)
 		if err != nil {
@@ -499,19 +506,35 @@ func promotionGateCheck(epic string, parent ...string) wf.Check[promoOut] {
 		if err := validatePromotionRows(o, tree, reviewed); err != nil {
 			return err
 		}
-		if added := promotionFindings(tree, promotionDecision(o).Promoted); len(added) > 0 {
-			return fmt.Errorf("the graph gate refuses the tree these promotions would make. Keep each task it names a leaf and resubmit:\n%s", strings.Join(added, "\n"))
+		limits, err := limitsOf(c)
+		if err != nil {
+			return err
+		}
+		decision, err := sizedPromotionDecision(o, tree, reviewed, limits)
+		if err != nil {
+			return err
+		}
+		// ISSUES goes to decomposition repair, so no promotion is applied.
+		// Validate its declarations above, but do not block the repair on
+		// findings caused only by a hypothetical promotion.
+		if o.Status == promoIssues {
+			return nil
+		}
+		if added := promotionFindings(tree, decision.Promoted); len(added) > 0 {
+			return fmt.Errorf("the graph gate refuses the tree these promotions would make. Repair the decomposition, or correct the size declaration with evidence, and resubmit:\n%s", strings.Join(added, "\n"))
 		}
 		return nil
 	}).ObservesFrom(func(promoOut) []wf.Reader { return []wf.Reader{obs} }).
 		Accepts(good, wf.ExampleObserved(obs, shell.Result{Stdout: promotionExampleTree})).
 		Accepts(promoted, wf.ExampleObserved(obs, shell.Result{Stdout: promotionExampleTree})).
+		Accepts(issues, wf.ExampleObserved(obs, shell.Result{Stdout: strings.ReplaceAll(promotionExampleTree, "Worker", "worker.go")})).
+		Refuses(promoOut{Status: promoIssues, Rows: []promoRow{{ID: "example-task", Verdict: promoLeaf, Test: promoNone, Reason: "contradictory leaf", Size: promoted.Rows[0].Size}}}, "promotion size: example-task requires verdict promote and test size", wf.ExampleObserved(obs, shell.Result{Stdout: promotionExampleTree})).
 		Refuses(promoOut{Status: promoComplete, Rows: []promoRow{{ID: "example-task", Verdict: promoLeaf, Test: promoSize, Reason: "conflicting size claim"}}}, `promotion verdicts: leaf needs test none: example-task; expected direct child ids: ["example-task"]`, wf.ExampleObserved(obs, shell.Result{Stdout: promotionExampleTree})).
 		Refuses(promoOut{Status: promoComplete}, `promotion verdicts: missing verdict rows; expected direct child ids: ["example-task"]`, wf.ExampleObserved(obs, shell.Result{Stdout: promotionExampleTree})).
-		Refuses(promoted, "the graph gate refuses the tree these promotions would make. Keep each task it names a leaf and resubmit:\ngate: no-progress promoted task owns one file worker.go · example-task \"worker\"", wf.ExampleObserved(obs, shell.Result{Stdout: strings.ReplaceAll(promotionExampleTree, "Worker", "worker.go")}))
+		Refuses(promoted, "the graph gate refuses the tree these promotions would make. Repair the decomposition, or correct the size declaration with evidence, and resubmit:\ngate: no-progress promoted task owns one file worker.go · example-task \"worker\"", wf.ExampleObserved(obs, shell.Result{Stdout: strings.ReplaceAll(promotionExampleTree, "Worker", "worker.go")}))
 }
 
-const promotionExampleTree = `{"root":"example-root","reviewParent":"example-root","tree":[{"id":"example-root","issue_type":"epic"},{"id":"example-task","title":"worker","parent":"example-root","issue_type":"task","metadata":{"sp_owns":["Worker"]}}]}`
+const promotionExampleTree = `{"root":"example-root","reviewParent":"example-root","tree":[{"id":"example-root","issue_type":"epic"},{"id":"example-task","title":"worker","parent":"example-root","issue_type":"task","metadata":{"sp_owns":["Worker"],"sp_size":{"files":["worker.go"],"criteria":1,"interfaces":[],"open_questions":[]}}}]}`
 
 // promotionFindings is the gate lines the tree would gain if the promoted
 // beads became epics.
@@ -643,8 +666,11 @@ func factsEffect(key wf.Key, f beadFacts) wf.Effect {
 	}
 	// The typed adapter builds the argv: the agent-written lists are only the
 	// part after each key's '=' (reference workflow S3a).
-	return bd.SetMetadata(key, f.ID, map[string]string{
-		metaOwns: enc(f.Owns), metaConsumes: enc(f.Consumes), metaReplaces: enc(f.Replaces)})
+	values := map[string]string{metaOwns: enc(f.Owns), metaConsumes: enc(f.Consumes), metaReplaces: enc(f.Replaces)}
+	if f.Size != nil {
+		values[metaSize] = enc(f.Size)
+	}
+	return bd.SetMetadata(key, f.ID, values)
 }
 
 // repointDependents is a blocker edge onto each superseded bead's replacement
@@ -687,8 +713,8 @@ func inheritFacts(t gateTree, sup []beadReplacement, facts []beadFacts) []beadFa
 		if i < 0 {
 			continue
 		}
-		if old := t.Beads[i]; len(old.Owns)+len(old.Consumes)+len(old.Replaces) > 0 {
-			out = append(out, beadFacts{ID: r.Replacement, Owns: old.Owns, Consumes: old.Consumes, Replaces: old.Replaces})
+		if old := t.Beads[i]; len(old.Owns)+len(old.Consumes)+len(old.Replaces) > 0 || old.Size != nil {
+			out = append(out, beadFacts{ID: r.Replacement, Owns: old.Owns, Consumes: old.Consumes, Replaces: old.Replaces, Size: old.Size})
 		}
 	}
 	return out

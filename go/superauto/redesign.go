@@ -187,6 +187,7 @@ type WorkItem struct {
 	Owns     []string          `json:"owns,omitempty"`
 	Consumes []string          `json:"consumes,omitempty"`
 	Replaces []StubReplacement `json:"replaces,omitempty"`
+	Size     *TaskSize         `json:"size,omitempty"`
 }
 
 // BeadPlan is the bead list amend-file-beads parses from the amend record.
@@ -221,6 +222,7 @@ type beadFacts struct {
 	Owns     []string          `json:"owns,omitempty"`
 	Consumes []string          `json:"consumes,omitempty"`
 	Replaces []StubReplacement `json:"replaces,omitempty"`
+	Size     *TaskSize         `json:"size,omitempty"`
 }
 
 // Started is state `started`: the cycle begins. The Amend Mode designer
@@ -854,8 +856,8 @@ func resolveBeadWiring(plan BeadPlan, beads, tree []bd.Issue, in RedesignInput) 
 	}
 	out := beadWiring{Deps: deps}
 	for _, it := range plan.Items {
-		if len(it.Owns)+len(it.Consumes)+len(it.Replaces) > 0 {
-			out.Facts = append(out.Facts, beadFacts{ID: ids[it.Title], Owns: it.Owns, Consumes: it.Consumes, Replaces: it.Replaces})
+		if len(it.Owns)+len(it.Consumes)+len(it.Replaces) > 0 || it.Size != nil {
+			out.Facts = append(out.Facts, beadFacts{ID: ids[it.Title], Owns: it.Owns, Consumes: it.Consumes, Replaces: it.Replaces, Size: it.Size})
 		}
 	}
 	if in.Loop != LoopDesign {

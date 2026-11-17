@@ -49,8 +49,8 @@ func TestGraphGateRefusesDecomposeAndRepairOnTheSameAttempt(t *testing.T) {
 		dumpBead("e1.2", "api", meta(metaConsumes, "store.Store", "util.Retry")),
 	}
 	broken := designPlan{EpicID: "e1", Items: []WorkItem{
-		{Title: "store", Owns: []string{"store.Store"}},
-		{Title: "api", Consumes: []string{"store.Store", "util.Retry"}},
+		{Size: leafSizeForTest(), Title: "store", Owns: []string{"store.Store"}},
+		{Size: leafSizeForTest(), Title: "api", Consumes: []string{"store.Store", "util.Retry"}},
 	}}
 	first := refusedOpen("Decompose", broken,
 		`gate: no-producer util.Retry · e1.2 "api"`,
@@ -63,8 +63,8 @@ func TestGraphGateRefusesDecomposeAndRepairOnTheSameAttempt(t *testing.T) {
 	}
 	refusedOpen("Decompose", broken, `gate: facts sp_owns e1.1 "store" · result ["store.Store"], bead ["store.Store","util.Retry"]`)
 	closed := designPlan{EpicID: "e1", Items: []WorkItem{
-		{Title: "store", Owns: []string{"store.Store", "util.Retry"}},
-		{Title: "api", Consumes: []string{"store.Store", "util.Retry"}, BlockedBy: []string{"store"}},
+		{Size: leafSizeForTest(), Title: "store", Owns: []string{"store.Store", "util.Retry"}},
+		{Size: leafSizeForTest(), Title: "api", Consumes: []string{"store.Store", "util.Retry"}, BlockedBy: []string{"store"}},
 	}}
 	if second := accepted("Decompose", closed); second.Token != first.Token {
 		t.Errorf("accepted on token %q, want the refused attempt's %q", second.Token, first.Token)
@@ -75,8 +75,8 @@ func TestGraphGateRefusesDecomposeAndRepairOnTheSameAttempt(t *testing.T) {
 	tree = append(tree[:1:1], dumpBead("e1.2", "api", meta(metaConsumes, "store.Store", "util.Retry", "transport"), blocks("e1.1")),
 		dumpBead("e1.3", "transport", meta(metaOwns, "transport"), blocks("e1.2")))
 	repair := designPlan{EpicID: "e1", Items: []WorkItem{
-		{Title: "api", Consumes: []string{"store.Store", "util.Retry", "transport"}},
-		{Title: "transport", Owns: []string{"transport"}},
+		{Size: leafSizeForTest(), Title: "api", Consumes: []string{"store.Store", "util.Retry", "transport"}},
+		{Size: leafSizeForTest(), Title: "transport", Owns: []string{"transport"}},
 	}}
 	r1 := refusedOpen("PromoRepair", repair, `gate: producer-after-consumer transport · e1.2 "api"; e1.3 "transport"`)
 	tree = append(tree[:1:1], dumpBead("e1.2", "api", meta(metaConsumes, "store.Store", "util.Retry", "transport"), blocks("e1.1", "e1.3")),
@@ -155,7 +155,7 @@ func refuseOpenAt(t *testing.T, h *harness, run wf.RunID, state string, out any,
 // dumpBead is a bd list --json row of an open task under e1.
 func dumpBead(id, title string, mods ...func(map[string]any)) map[string]any {
 	b := map[string]any{"id": id, "title": title, "status": "open", "issue_type": "task", "parent": "e1", "labels": []string{"sp:e1"},
-		"metadata": map[string]any{}}
+		"metadata": map[string]any{metaSize: leafSizeForTest()}}
 	for _, m := range mods {
 		m(b)
 	}
@@ -219,10 +219,10 @@ func TestPromotingAnOwnerBeadPassesTheGate(t *testing.T) {
 	acceptAt(t, h, run, "RootBrainstorm", brainstormOut{Spec: Spec{Goal: "demo goal"}})
 	acceptAt(t, h, run, "KeyAbs", keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends demo.\n"})
 	acceptAt(t, h, run, "Decompose", designPlan{EpicID: "e1", Items: []WorkItem{
-		{Title: "probes", Owns: []string{"ColorDetector", "SyncOutputProbe"}},
-		{Title: "restore", Owns: []string{"restore.go"}},
-		{Title: "colors", Consumes: []string{"ColorDetector"}, BlockedBy: []string{"probes"}},
-		{Title: "sync", Consumes: []string{"SyncOutputProbe"}, BlockedBy: []string{"probes"}},
+		{Size: leafSizeForTest(), Title: "probes", Owns: []string{"ColorDetector", "SyncOutputProbe"}},
+		{Size: leafSizeForTest(), Title: "restore", Owns: []string{"restore.go"}},
+		{Size: leafSizeForTest(), Title: "colors", Consumes: []string{"ColorDetector"}, BlockedBy: []string{"probes"}},
+		{Size: leafSizeForTest(), Title: "sync", Consumes: []string{"SyncOutputProbe"}, BlockedBy: []string{"probes"}},
 	}})
 	refuseOpenAt(t, h, run, "PromoReview", promoOut{Status: promoComplete, Rows: append(promotionRowsForTest([]string{"e1.4", "e1.5"}), leafRowsForTest("e1.10", "e1.11")...)},
 		`gate: no-progress promoted task owns one file restore.go · e1.5 "restore"`)
@@ -366,8 +366,8 @@ func TestDecomposeRefusesAnEmptyEpicID(t *testing.T) {
 	}
 	acceptAt(t, h, run, "RootBrainstorm", brainstormOut{Spec: Spec{Goal: "demo goal"}})
 	acceptAt(t, h, run, "KeyAbs", keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends demo.\n"})
-	first := refuseOpenAt(t, h, run, "Decompose", designPlan{Items: []WorkItem{{Title: "store"}}}, "decompose-epic-id", "epicId is empty")
-	if got := acceptAt(t, h, run, "Decompose", designPlan{EpicID: "e1", Items: []WorkItem{{Title: "store"}}}); got.Token != first.Token {
+	first := refuseOpenAt(t, h, run, "Decompose", designPlan{Items: []WorkItem{{Size: leafSizeForTest(), Title: "store"}}}, "decompose-epic-id", "epicId is empty")
+	if got := acceptAt(t, h, run, "Decompose", designPlan{EpicID: "e1", Items: []WorkItem{{Size: leafSizeForTest(), Title: "store"}}}); got.Token != first.Token {
 		t.Errorf("accepted on token %q, want the refused attempt's %q", got.Token, first.Token)
 	}
 	if st := h.status(run); st.Phase == wf.RunEnded {

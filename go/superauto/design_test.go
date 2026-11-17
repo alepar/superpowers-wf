@@ -330,7 +330,7 @@ func designThroughCoverage() []wftest.Step {
 	return []wftest.Step{
 		wftest.SubmitAt("RootBrainstorm", brainstormOut{Spec: Spec{Goal: "demo goal"}}),
 		wftest.SubmitAt("KeyAbs", keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends demo.\n"}),
-		wftest.SubmitAt("Decompose", designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1"}}}),
+		wftest.SubmitAt("Decompose", designPlan{EpicID: "e1"}),
 		wftest.SubmitAt("PromoReview", promoOut{Status: promoComplete, Rows: []promoRow{}}),
 		wftest.SubmitAt("CoverageCanon", coverageCanonSample),
 		wftest.SubmitAt("CoverageReview", coverageReviewSample),
@@ -952,14 +952,14 @@ func promoIssuesSteps() []wftest.Step {
 	return []wftest.Step{
 		wftest.SubmitAt("RootBrainstorm", brainstormOut{Spec: Spec{Goal: "demo goal"}}),
 		wftest.SubmitAt("KeyAbs", keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends demo.\n"}),
-		wftest.SubmitAt("Decompose", designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1"}}}),
+		wftest.SubmitAt("Decompose", designPlan{EpicID: "e1"}),
 		wftest.SubmitAt("PromoReview", promoOut{Status: promoIssues, Issues: []string{"t1 lacks a spec"}}),
 	}
 }
 
 func TestDesignPromoIssuesRepairThenPromotion(t *testing.T) {
 	steps := append(promoIssuesSteps(),
-		wftest.SubmitAt("PromoRepair", designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1"}}}),
+		wftest.SubmitAt("PromoRepair", designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1", Size: leafSizeForTest()}}}),
 		wftest.SubmitAt("PromoReview", promoOut{Status: promoComplete, Rows: promotionRowsForTest([]string{"c1"})}),
 	)
 	steps = append(steps, designThroughCoverage()[4:]...)
@@ -967,11 +967,12 @@ func TestDesignPromoIssuesRepairThenPromotion(t *testing.T) {
 	w := designWorld(bd.Issue{ID: "l1"})
 	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		if gateReadArgs(d) != nil {
-			return gateRead(d, map[string]any{"id": "c1", "parent": "e1", "issue_type": "task"})
+			return gateRead(d, map[string]any{"id": "c1", "parent": "e1", "issue_type": "task", "title": "t1", "metadata": map[string]any{metaSize: leafSizeForTest()}})
 		}
 		return designScriptReads(d)
 	})
-	steps[3] = wftest.SubmitAt("PromoReview", promoOut{Status: promoIssues, Rows: []promoRow{{ID: "c1", Verdict: promoLeaf, Test: promoNone, Reason: "single feature"}}, Issues: []string{"t1 lacks a spec"}})
+	steps[2] = wftest.SubmitAt("Decompose", designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1", Size: leafSizeForTest()}}})
+	steps[3] = wftest.SubmitAt("PromoReview", promoOut{Status: promoIssues, Rows: leafRowsForTest("c1"), Issues: []string{"t1 lacks a spec"}})
 	tr := runDesign(t, Options{Autonomous: true, SkipPlanRoast: true}, w, steps...)
 
 	if got := tr.Terminal(); got != "DesignReady" {
@@ -1020,7 +1021,7 @@ func TestDesignPromoOffSpecStatusRefusedNotApplied(t *testing.T) {
 		steps := script(
 			wftest.SubmitAt("RootBrainstorm", brainstormOut{Spec: Spec{Goal: "demo goal"}}),
 			wftest.SubmitAt("KeyAbs", keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends demo.\n"}),
-			wftest.SubmitAt("Decompose", designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1"}}}),
+			wftest.SubmitAt("Decompose", designPlan{EpicID: "e1"}),
 			exhaust(2, wftest.SubmitAt("PromoReview", promoOut{Status: bad, Issues: []string{"x"}})),
 		)
 		tr := runDesign(t, Options{Autonomous: true}, designWorld(), steps...)

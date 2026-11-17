@@ -92,7 +92,7 @@ func checkerProgress(entry string) map[string][]json.RawMessage {
 		for name, value := range map[string]any{
 			"RootBrainstorm": brainstormOut{Spec: Spec{Goal: "demo goal"}},
 			"KeyAbs":         keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends demo.\n"},
-			"Decompose":      designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1"}}},
+			"Decompose":      designPlan{EpicID: "e1"},
 			"PromoReview":    promoOut{Status: promoComplete},
 			"CoverageCanon":  coverageCanonSample, "CoverageReview": coverageReviewSample,
 			"CoverageReview2": coverageReviewSample, "CoverageUnion": coverageUnionSample,

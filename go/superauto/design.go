@@ -186,8 +186,9 @@ type (
 	}
 	// applyOut is what ApplyPromo hands TopSplit to present.
 	applyOut struct {
-		Split    bool     `json:"split"`
-		Promoted []string `json:"promoted" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
+		Corrections []sizeCorrection `json:"corrections,omitempty"`
+		Split       bool             `json:"split"`
+		Promoted    []string         `json:"promoted" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 		// Capped is the promotions declined at the descent depth cap
 		// (descendDepthCap): they stay tasks, recorded as degraded.
 		Capped []string `json:"capped,omitempty"`
@@ -491,6 +492,9 @@ func Design() wf.Child[DesignInput, DesignResult] { return buildDesign(Roast()) 
 // design roast and its redesign cycles run; Design passes the real one.
 func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignInput, DesignResult] {
 	d := wf.New("super-design")
+	limitsOf := declareLeafSizeParams(d)
+	type LeafSizeLimits struct{}
+	sizeLimits := wf.NewCompute[LeafSizeLimits, sizeLimitsOutput](d, func(c wf.Ctx) (sizeLimitsOutput, error) { l, err := limitsOf(c); return sizeLimitsValue(l), err })
 	opts := wf.Options[Options](d)
 	autonomous := wf.Field(opts, func(o *Options) *bool { return &o.Autonomous }).Is(true)
 	planOneShot := wf.Field(opts, func(o *Options) *bool { return &o.PlanOneShot }).Is(true)
@@ -600,6 +604,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	launch := wf.NewCompute[Launch, bool](d, func(c wf.Ctx) (bool, error) {
 		return wf.InputOf[DesignInput](c).EpicID != "", nil
 	})
+	sizeLimits.Then(sizeLimits.To(launch, "leaf limits resolved"))
 	launchRoot := wf.NewCompute[LaunchRoot, bool](d, func(c wf.Ctx) (bool, error) {
 		root, err := wf.Observed(c, bd.Show("{epic}"))
 		if err != nil {
@@ -624,10 +629,20 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		return wf.InputOf[DesignInput](c).EpicID
 	}
 	promo := wf.NewAgent[PromoReview, promoOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
+	promoTree := gateTreeObs("{epicId}")
 	apply := wf.NewCompute[ApplyPromo, applyOut](d, func(c wf.Ctx) (applyOut, error) {
 		o := wf.OutputOf(c, promo)
-		return promotionDecision(o), nil
+		tree, err := readGateTree(c, promoTree)
+		if err != nil {
+			return applyOut{}, err
+		}
+		limits, err := limitsOf(c)
+		if err != nil {
+			return applyOut{}, err
+		}
+		return sizedPromotionDecision(o, tree, tree.Root, limits)
 	})
+	apply.Observes(promoTree)
 	split := wf.NewGate[TopSplit, splitAnswer](d,
 		"Apply the top split (promoted children become epics to descend into), or keep the root flat?", splits, wf.PolicyAnswerable)
 	cursorRead := shell.Observe(shell.Run("bash", "-c", localCursorScript, "local-cursor", "{assets}/super-design/scripts/descend-cursor", "{epicId}").In("{workdir}"))
@@ -1077,7 +1092,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 
 	// DECOMPOSE: every bead carries the flag triple (invariant 2); every
 	// blocking edge carries its blocked-by reason line (invariant 3).
-	decomposeInputs := []wf.Input{wf.ChildInput(), spec,
+	decomposeInputs := []wf.Input{wf.ChildInput(), spec, leafFilesInput, leafCriteriaInput, leafInterfacesInput,
 		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("ROOT_EPIC_TITLE", "{slug}"),
 		wf.Bound("GRAPH_SHAPE_SCRIPT", "{assets}/super-design/scripts/graph-shape"),
 		wf.Bound("EDGE_RULES_PATH", "{assets}/super-design/edge-rules.md"), networkInput, environmentInput}
@@ -1098,6 +1113,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		// The epic is the reported one: an empty id is refused above, and the
 		// gate reads nothing for it (a "{epicId}" fallback would halt the run
 		// binding it, before any check could refuse the answer).
+		decompositionSizeCheck(func(p designPlan) string { return strings.TrimSpace(p.EpicID) }),
 		graphGateCheck(func(p designPlan) string { return strings.TrimSpace(p.EpicID) }, func(p designPlan, _ wf.Ctx) []WorkItem { return p.Items }, designPlan{EpicID: "example-root"}))
 	// The agent files the tree through bd (the prompt says how), so the edge that
 	// runs carries no per-item effects. The declared candidate keeps the typed
@@ -1113,12 +1129,12 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 
 	// PROMO_REVIEW: ISSUES are fixed and re-reviewed; promotion happens only
 	// when the verdicts settle complete (D2 §3 gates).
-	promo.Spec(tieredPromptFile(stateOf(d, "PromoReview"), SkillPrompt("super-design/promotion-reviewer-prompt.md"), wf.ChildInput(), spec,
+	promo.Spec(tieredPromptFile(stateOf(d, "PromoReview"), SkillPrompt("super-design/promotion-reviewer-prompt.md"), wf.ChildInput(), spec, leafFilesInput, leafCriteriaInput, leafInterfacesInput,
 		wf.Bound("spec name", "{slug}-design"), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)),
 		wf.Bound("for each child task", "the children of {epicId} in "+inRecords(treeDumpPath)),
 		wf.Bound("chain of ## Goal sections", "the root spec's ## Goal: this level is the root"),
 		wf.Bound("specs of already-designed siblings", "none — this is the first child")),
-		wf.Retry[PromoReview](wf.Const(2), promo.To(tStopped, "promotion review failed twice")), promotionGateCheck("{epicId}"))
+		wf.Retry[PromoReview](wf.Const(2), promo.To(tStopped, "promotion review failed twice")), promotionGateCheckWithLimits("{epicId}", limitsOf))
 	// The repair's check reads its own previous output, so the variable is
 	// declared before the state it holds.
 	var promoRepair *wf.Agent[PromoRepair, designPlan]
@@ -1131,6 +1147,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		// The gate reads the whole tree, so a repair that reports only the
 		// beads it changed is checked over every bead; its own items must
 		// match their beads.
+		decompositionSizeCheck(boundEpic[designPlan]),
 		graphGateCheck(boundEpic[designPlan], func(p designPlan, _ wf.Ctx) []WorkItem { return p.Items }, designPlan{EpicID: "example-root"}))
 	toApply := promo.To(apply, "verdicts settled")
 	toRepair := promo.To(promoRepair, "ISSUES: repair before fresh review")
@@ -1168,15 +1185,16 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	applyChk := graphGateState[PromoGated, PromoGateRepair](d, "{epicId}", split, tStopped)
 	applyBase := apply.To(applyChk, "promotions applied")
 	applyDeclared := applyBase.With(
+		bd.SetMetadata(wf.KeyOf("promotion-size", "{id}", "{size}"), "{id}", map[string]string{metaSize: "{size}"}),
 		shell.Effect(wf.KeyOf("promote", "{id}"), shell.Run("bd", "update", "{id}", "-t", "epic",
 			"--set-metadata", "sp_depth={depth}", "--set-metadata", "sp_order={order}", "--add-label", "sp:needs-design").In(".")))
 	apply.Retry(wf.Retry[ApplyPromo](wf.Const(1), apply.To(tStopped, "promotions not applied")).
 		OnClass(wf.Blocked, apply.To(trackerRepair[ApplyPromoTrackerRefused, ApplyPromoTrackerRepair](d, "{epicId}", apply, tStopped), TrackerRefusedLabel)))
 	apply.Route(func(o applyOut, _ wf.Ctx) wf.Edge[ApplyPromo] {
-		effs := make([]wf.Effect, len(o.Promoted))
+		effs := sizeCorrectionEffects(o)
 		for i, id := range o.Promoted {
-			effs[i] = shell.Effect(wf.KeyOf("promote", id), shell.Run("bd", "update", id, "-t", "epic",
-				"--set-metadata", "sp_depth=1", "--set-metadata", fmt.Sprintf("sp_order=%d", i+1), "--add-label", "sp:needs-design").In("."))
+			effs = append(effs, shell.Effect(wf.KeyOf("promote", id), shell.Run("bd", "update", id, "-t", "epic",
+				"--set-metadata", "sp_depth=1", "--set-metadata", fmt.Sprintf("sp_order=%d", i+1), "--add-label", "sp:needs-design").In(".")))
 		}
 		return applyBase.With(effs...)
 	}, applyDeclared)

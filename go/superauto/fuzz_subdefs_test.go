@@ -106,7 +106,26 @@ func gateVariant(w *wftest.World, seed int64) *wftest.World {
 	wftest.WrapRead(w, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
 		return func(d wf.ObservationDesc) (json.RawMessage, bool) {
 			if gateReadArgs(d) != nil && draw.Intn(5) == 0 {
-				return gateRead(d, dumpBead("e1.10", "colors", meta(metaConsumes, "ColorDetector")))
+				raw, ok := next(d)
+				if !ok {
+					return raw, ok
+				}
+				var result shell.Result
+				var dump map[string]any
+				if json.Unmarshal(raw, &result) != nil || json.Unmarshal([]byte(result.Stdout), &dump) != nil {
+					return raw, ok
+				}
+				// Preserve the reviewed children and their size declarations.
+				// A dangling consumer outside their direct-child set exposes
+				// graph repairs without corrupting the numeric sizing input.
+				rows, _ := dump["tree"].([]any)
+				broken := dumpBead("fault.consumer", "colors", meta(metaConsumes, "ColorDetector"))
+				broken["parent"] = "fault.parent"
+				dump["tree"] = append(rows, broken)
+				body, _ := json.Marshal(dump)
+				result.Stdout = string(body)
+				raw, _ = json.Marshal(result)
+				return raw, true
 			}
 			return next(d)
 		}
@@ -309,7 +328,7 @@ func TestFuzzDesign(t *testing.T) {
 				w := designWorld(leaves...)
 				gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 					if args := gateReadArgs(d); args != nil {
-						return gateRead(d, map[string]any{"id": "c1", "parent": args[4], "issue_type": "task"})
+						return gateRead(d, map[string]any{"id": "c1", "parent": args[4], "issue_type": "task", "title": "t1", "metadata": map[string]any{metaSize: leafSizeForTest()}})
 					}
 					return designScriptReads(d)
 				})
@@ -338,9 +357,9 @@ func TestFuzzDesign(t *testing.T) {
 		valid: map[string][]any{
 			"RootBrainstorm":  {brainstormOut{Spec: Spec{Goal: "demo goal"}}},
 			"KeyAbs":          {keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends demo.\n"}},
-			"Decompose":       {designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1"}}}},
+			"Decompose":       {designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1", Size: leafSizeForTest()}}}},
 			"PromoReview":     {promoOut{Status: promoComplete}, promoOut{Status: promoComplete, Rows: promotionRowsForTest([]string{"c1"})}, promoOut{Status: promoIssues, Rows: leafRowsForTest("c1"), Issues: []string{"t1 lacks a spec"}}},
-			"PromoRepair":     {designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1"}}}},
+			"PromoRepair":     {designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1", Size: leafSizeForTest()}}}},
 			"CoverageCanon":   {coverageCanonSample},
 			"CoverageReview":  {coverageReviewSample},
 			"CoverageReview2": {coverageReviewSample},
