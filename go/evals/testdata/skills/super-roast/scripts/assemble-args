@@ -14,7 +14,7 @@ while [ $# -gt 0 ]; do
     --out) out="$2"; shift ;;
     --review-readiness) readiness="$2"; shift
       case "$readiness" in @*) readiness="$(cat "${readiness#@}")" ;; esac ;;
-    --seats-safe) ;;
+    --seats-safe|--quiet) ;;
     --*) shift ;;
   esac
   shift

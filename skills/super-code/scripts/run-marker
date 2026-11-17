@@ -20,6 +20,8 @@
 # Session id: $CLAUDE_CODE_SESSION_ID, else $CODEX_THREAD_ID, else --session.
 # Live = refreshed within 14 days AND (run_md set: file exists, first `phase:` line is not `done`;
 # else: ledger set and exists).
+# Registration status names the session and storage outcome, never an absolute path:
+# the workflow journals stdout as untyped text. Marker contents retain full paths.
 # Exit codes: register/clear/prune always 0 (one status line on stdout); get 0 = hit (prints
 # `key: <session id or fallback path>` then every marker line), 1 = nothing, 2 = bad usage.
 set -euo pipefail
@@ -97,8 +99,6 @@ write_marker() {
   mv -f "$p.tmp.$$" "$p" || { rm -f "$p.tmp.$$"; return 1; }
 }
 
-oneline() { printf '%s' "$1" | tr '\n' ' ' | sed 's/[[:space:]]*$//'; }
-
 prune_store() { # prune_store [keep-session]; echoes the count
   local d f n=0
   d=$(store_dir)
@@ -139,7 +139,7 @@ cmd_register() {
   worktree=$(canon_dir "$worktree")
   [ -z "$run_md" ] || run_md=$(canon_file "$run_md")
   [ -z "$ledger" ] || ledger=$(canon_file "$ledger")
-  local store fb started="" prev err
+  local store fb started="" prev
   store="$(store_dir)/$sid"
   fb="$worktree/.superpowers/run-marker-$sid"
   if [ -f "$store" ]; then started=$(field "$store" started); fi
@@ -155,7 +155,7 @@ cmd_register() {
   fi
   [ -n "$started" ] || started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
-  if err=$(write_marker "$store" 2>&1); then
+  if write_marker "$store" >/dev/null 2>&1; then
     local f
     prune_store "$sid" > /dev/null
     if [ -n "$run_md" ]; then
@@ -165,21 +165,19 @@ cmd_register() {
         [ "$(field "$f" run_md)" != "$run_md" ] || rm -f "$f"
       done
     fi
-    echo "run-marker: registered $sid ($store)"
+    echo "run-marker: registered $sid"
     return 0
   fi
-  local reason
-  reason=$(oneline "$err")
-  if err=$(write_marker "$fb" 2>&1); then
+  if write_marker "$fb" >/dev/null 2>&1; then
     local gi="$worktree/.superpowers/.gitignore"
     local pat
     for pat in 'run-marker-*' '.gitignore'; do
       grep -qxF -- "$pat" "$gi" 2>/dev/null || printf '%s\n' "$pat" >> "$gi" 2>/dev/null || true
     done
-    echo "run-marker: info: wrote fallback $fb — $reason"
+    echo "run-marker: info: wrote fallback for $sid — primary store unavailable"
     return 0
   fi
-  echo "run-marker: register failed — $(oneline "$err")"
+  echo "run-marker: register failed — primary and worktree stores unavailable"
 }
 
 cmd_clear() {

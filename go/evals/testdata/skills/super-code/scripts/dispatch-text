@@ -6,9 +6,10 @@
 set -euo pipefail
 . "$(dirname "$0")/../../_stub/lib.sh"
 stub_begin dispatch-text
-out=""; base=""; head=""; kind=""; ledger=""; runtag=""; consumer=""; instance=""
+out=""; base=""; head=""; kind=""; ledger=""; runtag=""; consumer=""; instance=""; quiet=false
 while [ $# -gt 0 ]; do
   case "$1" in
+    --quiet) quiet=true ;;
     --out) out="$2"; shift ;;
     --ledger) ledger="$2"; shift ;;
     --run-tag) runtag="$2"; shift ;;
@@ -33,7 +34,7 @@ if [ "$kind" = assemble ] && [ -n "$out" ]; then
   mkdir -p "$dir/slices"
   printf '{"base":"%s","head":"%s","status":"complete","gaps":[],"outOfRange":[]}\n' "$base" "$head" > "$dir/review-inputs.json"
   printf 'stub assembly\ndir: %s\n' "$dir" > "$out"
-  echo "$out"
+  if [ "$quiet" != true ]; then echo "$out"; fi
 else
   echo "stub dispatch text"
 fi

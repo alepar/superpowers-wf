@@ -1,0 +1,38 @@
+{
+  "Source": "/var/home/alepar/AleCode/super-workflow-e2e/evidence/workflow-checker/fanout2/repeat/run-b/journal.jsonl",
+  "SHA256": "17e3aeb7bfdca36a37c1418dbc77e8e0fa83e4a2b3f6b462fa6d13ce2654b604",
+  "Roots": {
+    "Workspace": "/var/home/alepar/AleCode/super-workflow-e2e/runs/fo2-golden-b2",
+    "State": "/var/home/alepar/AleCode/super-workflow-e2e/runs/fo2-golden-b2/.superpowers/state/superauto"
+  },
+  "Record": {
+    "RelativePaths": true,
+    "Seq": 947,
+    "Kind": 4,
+    "Run": "superauto-158eea91b436",
+    "Instance": "Design#1/DesignRoast#1",
+    "State": "RoastAssembleArgs",
+    "Attempt": 1,
+    "Class": 1,
+    "DefHash": "sha256:0cc3f44158b54ef1",
+    "At": "2026-11-17T12:31:59.918015196-08:00",
+    "Data": {
+      "Output": {
+        "Exit": 0,
+        "Stdout": "args: /var/home/alepar/AleCode/super-workflow-e2e/runs/fo2-golden-b2/.superpowers/state/superauto/runs/superauto-158eea91b436/records/idea-lanternfall-a-five-minute-space-roast-design-1-args.json\n",
+        "Stderr": "round: 1 (round 1: high recall) \u00b7 core premortem, completeness, yagni, failure-mode, feasibility \u00b7 widen security, maintainer \u00b7 domain template\n"
+      },
+      "Computed": true,
+      "Plan": {
+        "Steps": [
+          {
+            "From": "RoastAssembleArgs",
+            "Index": 0,
+            "To": "RoastRunFacts",
+            "Label": "args assembled"
+          }
+        ]
+      }
+    }
+  }
+}

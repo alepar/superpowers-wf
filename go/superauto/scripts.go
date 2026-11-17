@@ -489,7 +489,7 @@ func (e DispatchExit) String() string {
 // loaded, 4 node unavailable". Lane A §3 row: S4.
 var DispatchTextAssemble = Script[DispatchExit]{
 	Name: "dispatch-text", Mode: "assemble", Source: code + "dispatch-text", Exit: "DispatchExit",
-	Argv:  argv("super-code", "dispatch-text"),
+	Argv:  argv("super-code", "dispatch-text", "--quiet"),
 	Usage: "--ledger LEDGER [--stdout | --out FILE] assemble --consumer final-review|roast-code|history|assess --instance I [--threshold N] [--base SHA] [--head SHA] [--spec P1,P2]",
 	Codes: []DispatchExit{DispatchOK, DispatchBadInput, DispatchNoCoordinator, DispatchNodeUnavailable},
 }
@@ -816,7 +816,7 @@ func (e AssembleArgsExit) String() string {
 // ok, 2 bad input, 3 prompt-file drift, 4 node unavailable".
 var AssembleArgs = Script[AssembleArgsExit]{
 	Name: "assemble-args", Source: roast + "assemble-args", Exit: "AssembleArgsExit",
-	Argv:  argv("super-roast", "assemble-args"),
+	Argv:  argv("super-roast", "assemble-args", "--quiet"),
 	Usage: "--mode pr|design --inputs INPUTS [--iteration N] [--prior-report PATH] [--exclude GLOB]... ...",
 	Codes: []AssembleArgsExit{AssembleArgsOK, AssembleArgsBadInput, AssembleArgsPromptDrift, AssembleArgsNodeUnavailable},
 }

@@ -64,13 +64,14 @@ kinds and options:
                     --unreviewed F holds one unreviewed entry per line)
 
 common options:
+  --quiet             omit the output-path announcement after writing dispatch text
   --plan <file>        the plan file (default: <ledger dir>/<epic>-plan.md)
   --test-paths P1,P2   config.testPaths, when the run set one
   --run-tag T          groups the enclosing run (default: the Launch: line's runTag, else the epic)
   --invocation-id I     must match the persisted Launch invocationId for review output
   --epic, --branch, --worktree, --merge-check   override the Launch: line`
 
-const FLAGS = new Set(['stdout', 'reentry', 'recut', 'stacked', 'seam-cleared', 'capped', 'help', 'read'])
+const FLAGS = new Set(['stdout', 'quiet', 'reentry', 'recut', 'stacked', 'seam-cleared', 'capped', 'help', 'read'])
 function fail(msg) { process.stderr.write(`dispatch-text: ${msg}\n`); process.exit(2) }
 function parse(argv) {
   const o = { _: [] }
@@ -715,4 +716,4 @@ if (o.stdout) { process.stdout.write(text + '\n'); process.exit(0) }
 const out = o.out || join(ws, 'dispatch', `${label}.${kind === 'check-evidence' ? 'json' : 'md'}`)
 mkdirSync(dirname(out), { recursive: true })
 writeFileSync(out, text + '\n')
-console.log(out)
+if (!o.quiet) console.log(out)

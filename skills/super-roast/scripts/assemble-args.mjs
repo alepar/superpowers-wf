@@ -38,7 +38,8 @@ const USAGE = `usage: assemble-args --mode pr|design --inputs <header inputs> [o
   --seats-safe                    add prompts.seatsSafe (static-review wording for seat retries)
   --report-dir <dir> --topic <slug> [--date YYYY-MM-DD]
                                   print the report path the orchestrator writes to
-  --out <file>                    write args JSON here (default: stdout)`
+  --out <file>                    write args JSON here (default: stdout)
+  --quiet                         omit output-path announcements (use with --out)`
 
 const die = (code, msg) => { process.stderr.write(`assemble-args: ${msg}\n`); process.exit(code) }
 const drift = msg => die(3, `prompt-file drift: ${msg}`)
@@ -51,11 +52,12 @@ for (let i = 0; i < argv.length; i++) {
   const a = argv[i]
   if (a === '--help' || a === '-h') { console.log(USAGE); process.exit(0) }
   if (a === '--seats-safe') { opt.seatsSafe = true; continue }
+  if (a === '--quiet') { opt.quiet = true; continue }
   if (!a.startsWith('--') || i + 1 >= argv.length) die(2, `bad argument '${a}'\n${USAGE}`)
   if (a === '--exclude') { excludes.push(argv[++i]); continue }
   opt[a.slice(2).replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = argv[++i]
 }
-const known = ['mode','inputs','iteration','priorReport','punchListed','profile','spec','context','repo','base','head','diffStat','artifact','independence','reviewReadiness','config','harness','resolvedModels','seatsSafe','reportDir','topic','date','out']
+const known = ['mode','inputs','iteration','priorReport','punchListed','profile','spec','context','repo','base','head','diffStat','artifact','independence','reviewReadiness','config','harness','resolvedModels','seatsSafe','reportDir','topic','date','out','quiet']
 for (const k of Object.keys(opt)) if (!known.includes(k)) die(2, `unknown option --${k.replace(/[A-Z]/g, c => '-' + c.toLowerCase())}`)
 const textArg = v => v?.startsWith('@') ? readFileSync(v.slice(1), 'utf8') : v
 
@@ -342,8 +344,8 @@ const report = opt.reportDir ? (() => {
 
 if (opt.out) writeFileSync(opt.out, json + '\n')
 if (!opt.out) process.stdout.write(json + '\n')
-else console.log(`args: ${opt.out}`)
-if (report) console.log(`report: ${report}`)
+else if (!opt.quiet) console.log(`args: ${opt.out}`)
+if (report && !opt.quiet) console.log(`report: ${report}`)
 const roster = config[rosterKey]
 const conditional = Object.keys(prompts.scouts).filter(n => !roster.includes(n) && !(config.widenLenses ?? []).includes(n))
 process.stderr.write(`round: ${iteration} (${late ? 'late: materiality bar + regression' : 'round 1: high recall'}) · core ${roster.join(', ')}` +
