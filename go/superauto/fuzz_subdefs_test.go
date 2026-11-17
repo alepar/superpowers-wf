@@ -378,6 +378,7 @@ func TestFuzzDesign(t *testing.T) {
 		}),
 		seeds: 192,
 		unreachable: map[string]string{
+			"super-design/CursorGateRepair":                          "fixture limit: this world has no pending task for cursor correction; graph refusal after correction is exercised by TestCursorAutomaticSizeRepair/graph_refusal",
 			"super-design/ScopeReason":                               "the small fixed tree stays within scope budgets; exceeded-budget routes are exercised by TestScopeFlatTreeWaitsForPersonInEveryMode and TestReservedScopeGateDelivery",
 			"super-design/design-local-s1/LocalBrainstorm":           "the plain design world has no needs-design epic to descend into; fuzzed by TestFuzzLocalDesign",
 			"super-design/design-local-s1/LocalKeyAbs":               "as LocalBrainstorm",

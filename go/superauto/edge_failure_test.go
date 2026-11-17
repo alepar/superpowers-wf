@@ -94,6 +94,7 @@ var wantFailureRoutes = []string{
 	"super-design/CoverageRetainDecision: retain answer recorded => CoverageDisposition | blocked -> DesignStopped",
 	"super-design/CoverageStopDecision: stop answer recorded => CoverageDisposition | blocked -> DesignStopped",
 	"super-design/CoverageUnion: two reviews unioned (a degraded round is advisory) => CoverageTally | blocked -> DesignStopped",
+	"super-design/CursorRepair: cursor task corrected: check tree => CursorRepairGated | blocked -> CursorRepairHold",
 	"super-design/Decompose: tree filed => PromoReview | blocked -> DesignStopped",
 	"super-design/DesignFixClaims: fixed: re-roast => DesignRoast | blocked -> DesignStopped",
 	"super-design/DesignFixItems: work items written => Fix | blocked -> DesignStopped",

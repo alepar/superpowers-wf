@@ -1290,7 +1290,10 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// Every tree, including a flat or settled tree, passes the budget before
 	// descent or coverage. A person owns every increase; no local hard cap
 	// silently cancels an approved extension.
-	cursor.Retry(wf.Retry[DescendCursor](wf.Const(2), cursor.To(tStopped, "descent cursor failed")))
+	cursorRecovery := wireCursorRecovery(d, cursor, cursorRead, limitsOf, func(c wf.Ctx) bool { return c.Count(scopeFreezePass) > 0 }, tStopped)
+	cursor.Retry(wf.Retry[DescendCursor](wf.Const(2), cursor.To(cursorRecovery, "descent cursor inconsistent: repair")).
+		OnClass(wf.Blocked, cursor.To(cursorRecovery, "descent cursor blocked: repair")).
+		OnClass(wf.Unavailable, cursor.To(cursorRecovery, "descent cursor unavailable: repair")))
 	wf.Measure(cursor, "remaining finite work within the person-owned scope budget; any budget increase crosses Reserved ScopeExtension, and the graph gate refuses no-progress decomposition")
 	cursor.Then(cursor.To(admission, "check scope before descent or coverage"))
 	admit := admission.To(descend, "scope admitted: selected local S1")
@@ -1477,7 +1480,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.Bound("COVERAGE_LEDGER", inRecords(coverageLedgerPath)), wf.Bound("ROOT_EPIC_ID", "{epicId}"),
 		wf.Bound("DUMP_PATH", inRecords(treeDumpPath)), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)),
 		wf.Bound("EDGE_RULES_PATH", "{assets}/super-design/edge-rules.md")),
-		wf.Retry[CoverageApply](wf.Const(2), covApply.To(tStopped, "coverage apply failed twice")), graphGateCheck(boundEpic[coverageApplied], nil, coverageApplied{}), frozenScopeCheck(scopeRawTree, coverageApplied{}))
+		wf.Retry[CoverageApply](wf.Const(2), covApply.To(tStopped, "coverage apply failed twice")), graphGateCheck(boundEpic[coverageApplied], nil, coverageApplied{}), cursorWriterCheck(limitsOf, func(c wf.Ctx) bool { return c.Count(scopeFreezePass) > 0 }, coverageApplied{}), frozenScopeCheck(scopeRawTree, coverageApplied{}))
 	covApplyNext := covApply.To(covScope, "ordinary fixes verified: process scope requests")
 	covApply.Then(covApplyNext)
 	scopeDone := covScope.To(covSettled, "scope requests disposed")
@@ -1537,7 +1540,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	covDisposition.Spec(tieredPromptFile(stateOf(d, "CoverageDisposition"), SkillPrompt("super-design/coverage-disposition-prompt.md"), wf.As("decompositionFrozen", wf.Out(frozen)), wf.ChildInput(), spec, wf.Out(covUnion),
 		wf.Bound("DECISIONS_FILE", inRecords(designScopeHistoryPath)), wf.Bound("REQUEST_FILE", scopeArt.Path()),
 		wf.Bound("COVERAGE_LEDGER", inRecords(coverageLedgerPath)), wf.Bound("ROOT_EPIC_ID", "{epicId}"), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)),
-		wf.Bound("EDGE_RULES_PATH", "{assets}/super-design/edge-rules.md")), wf.Retry[CoverageDisposition](wf.Const(2), covDisposition.To(tStopped, "coverage disposition failed twice")), frozenScopeCheck(scopeRawTree, coverageApplied{}))
+		wf.Bound("EDGE_RULES_PATH", "{assets}/super-design/edge-rules.md")), wf.Retry[CoverageDisposition](wf.Const(2), covDisposition.To(tStopped, "coverage disposition failed twice")), cursorWriterCheck(limitsOf, func(c wf.Ctx) bool { return c.Count(scopeFreezePass) > 0 }, coverageApplied{}), frozenScopeCheck(scopeRawTree, coverageApplied{}))
 	moreScope := covDisposition.To(covScope, "disposition applied: next request")
 	stopScope := covDisposition.To(tStopped, "human scope amendment required").Ends(endsHuman)
 	covDisposition.Route(func(o coverageApplied, c wf.Ctx) wf.Edge[CoverageDisposition] {

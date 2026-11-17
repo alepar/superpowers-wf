@@ -29,7 +29,7 @@ func treeWriteEffect(e string) bool {
 			return false
 		}
 	}
-	for _, p := range []string{"bd.create ", "bd.dep_add ", "bd.supersede ", "shell.run key=promote/", "shell.run key=local-promote/"} {
+	for _, p := range []string{"bd.create ", "bd.dep_add ", "bd.supersede ", "shell.run key=promote/", "shell.run key=local-promote/", "shell.run key=cursor-correction/"} {
 		if strings.HasPrefix(e, p) {
 			return true
 		}
