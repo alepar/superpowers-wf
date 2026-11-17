@@ -52,7 +52,7 @@ func scSpawned(t *testing.T, tr *wftest.Trace) []string {
 			continue
 		}
 		var in CodeInput
-		if err := json.Unmarshal(sp.Input, &in); err != nil {
+		if err := tr.DecodeValue(sp.Input, &in); err != nil {
 			t.Fatal(err)
 		}
 		out = append(out, in.InvocationID)

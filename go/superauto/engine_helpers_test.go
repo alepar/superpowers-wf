@@ -1,6 +1,7 @@
 package superauto
 
 import (
+	"os"
 	"testing"
 	"time"
 
@@ -64,7 +65,11 @@ func newHarness(t *testing.T, d *wf.Def, assetsRoot string, rt wf.AdapterRuntime
 	// A run directory, as every real run has: allocated artifacts (the
 	// implementer's evidence) live under its records.
 	runDir := t.TempDir()
-	h.e = wf.NewEngine(h.j, h.reg, wf.EngineOptions{Assets: assetsRoot, Clock: func() time.Time { return h.now }, Defs: []*wf.Def{d}, RunDir: func(wf.RunID) string { return runDir }})
+	workspace, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.e = wf.NewEngine(h.j, h.reg, wf.EngineOptions{Workspace: workspace, Assets: assetsRoot, Clock: func() time.Time { return h.now }, Defs: []*wf.Def{d}, RunDir: func(wf.RunID) string { return runDir }})
 	return h
 }
 

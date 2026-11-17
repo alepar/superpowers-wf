@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -107,11 +108,16 @@ var (
 )
 
 // ledgerCallScript runs findings-ledger for loop: $1 the script, $2 the
-// ledger, $3 the overrides file; the round's --report flags arrive on stdin
+// ledger, $3 the overrides file, $4 the records directory; the round's --report flags arrive on stdin
 // (the reports value) and are split into words, never globbed or evaluated
 // (reference workflow S3a: a value is never shell text).
 func ledgerCallScript(loop string) string {
-	return `read -r -a reports || true; : >> "$3"; bash "$1" --loop ` + loop + ` --out "$2" "${reports[@]}" --overrides "$3"`
+	return `read -r -a reports || true
+for ((i=1; i<${#reports[@]}; i+=2)); do
+ pair=${reports[i]}
+ reports[i]="${pair%%=*}=$4/${pair#*=}"
+done
+: >> "$3"; bash "$1" --loop ` + loop + ` --out "$2" "${reports[@]}" --overrides "$3"`
 }
 
 // The step script below runs through bash -c because its argv cannot say what
@@ -121,7 +127,7 @@ func ledgerCallScript(loop string) string {
 var (
 	designLedgerScript = withArgv(FindingsLedgerScript,
 		"bash", "-c", ledgerCallScript("design"), "ledger",
-		"{assets}/super-design/scripts/findings-ledger", inRecords(designLedgerPath), inRecords(designOverridesPath))
+		"{assets}/super-design/scripts/findings-ledger", inRecords(designLedgerPath), inRecords(designOverridesPath), inRecords(""))
 )
 
 func withArgv[E ~int](s Script[E], argv ...string) Script[E] {
@@ -225,7 +231,7 @@ type (
 	// round that just ended: one --report flag per round so far, the latest
 	// report and the round.
 	reportsOut struct {
-		Pairs      []string `json:"pairs"` // ROUND=PATH, accumulated across rounds
+		Pairs      []string `json:"pairs"` // ROUND=records-relative filename, accumulated across rounds
 		Reports    string   `json:"reports" pattern:"^(--report [A-Za-z0-9_./@+:=-]+( --report [A-Za-z0-9_./@+:=-]+)*)?$"`
 		ReportPath string   `json:"reportPath" pattern:"^[^-\\x00\\n][^\\x00\\n]*$"`
 		// ReportJSONPath is the typed result beside the report the loop reads.
@@ -828,7 +834,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	reportsArg = wf.NewCompute[ReportsArg, reportsOut](d, func(c wf.Ctx) (reportsOut, error) {
 		round := wf.InputOf[DesignInput](c).RoundBase + c.Count(roastDesignRound)
 		path := wf.ChildResult(c, designRoast).Report.Path
-		out := reportsOut{Round: round, Mode: "design", ReportPath: path, ReportJSONPath: roastReportJSONPathOf(path)}
+		out := reportsOut{Round: round, Mode: "design", ReportPath: wf.PathTemplate(path), ReportJSONPath: wf.PathTemplate(roastReportJSONPathOf(path))}
 		prefix := fmt.Sprintf("%d=", round)
 		for _, p := range wf.ComputedOf(c, reportsArg).Pairs {
 			if !strings.HasPrefix(p, prefix) {
@@ -836,7 +842,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 			}
 		}
 		if path != "" {
-			out.Pairs = append(out.Pairs, prefix+path)
+			out.Pairs = append(out.Pairs, prefix+filepath.Base(path))
 		}
 		flags := make([]string, len(out.Pairs))
 		for i, p := range out.Pairs {
@@ -1583,7 +1589,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// re-roast; the round counter rises on the edge back into the roast.
 	fix.Spec(tieredPromptFile(stateOf(d, "Fix"), SkillPrompt("super-design/design-fix-prompt.md"), wf.ChildInput(), ledger,
 		wf.Bound("OVERRIDES_PATH", inRecords(designOverridesPath)), wf.Bound("STEP_BACK_PATH", inRecords(designStepBackPath)),
-		wf.Bound("REPORT_PATHS", "{reports}"), wf.Bound("ROOT_EPIC_ID", "{epicId}"),
+		wf.Bound("REPORT_PATHS", "{reports}"), wf.Bound("RECORDS_PATH", inRecords("")), wf.Bound("ROOT_EPIC_ID", "{epicId}"),
 		wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)), wf.Bound("LEDGER_WORK_ITEMS", inRecords(LedgerWorkItemsPath))),
 		wf.Retry[Fix](wf.Const(2), fix.To(tStopped, "fix failed twice")), graphGateCheck(boundEpic[fixOut], nil, fixOut{}))
 	// The agent files the fix tasks itself (the prompt says so; fixOut carries no

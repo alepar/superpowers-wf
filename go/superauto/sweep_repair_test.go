@@ -955,12 +955,24 @@ func TestSweepReceiptVerboseEffects(t *testing.T) {
 			if err := os.MkdirAll(runDir, 0755); err != nil {
 				t.Fatal(err)
 			}
-			effect := tc.effect.(wf.ExternalEffect)
-			argv := append([]string(nil), effect.Args["argv"].([]string)...)
-			for i := range argv {
-				argv[i] = strings.ReplaceAll(argv[i], "{records}/", runDir+"/")
+			// Bind authoring templates through the engine before exercising the
+			// shell runtime directly, just as production effect dispatch does.
+			d := wf.New("receipt-effect")
+			d.Param("records")
+			d.Param("workdir")
+			type prepare struct{}
+			type done struct{}
+			start := wf.NewCompute[prepare, bool](d, func(wf.Ctx) (bool, error) { return true, nil })
+			end := wf.NewTerminal[done](d, wf.Success)
+			edge := start.To(end, "persist").With(tc.effect)
+			start.Route(func(bool, wf.Ctx) wf.Edge[prepare] { return edge }, edge)
+			world := wftest.NewWorld()
+			wftest.New(d, wftest.WithWorld(world), wftest.WithWorkspace(dir), wftest.WithParams(map[string]string{"records": runDir, "workdir": dir}), wftest.WithTB(t)).Run(wftest.Resume())
+			applied := wftest.Applied(world)
+			if len(applied) != 1 {
+				t.Fatalf("receipt effect was not dispatched: %v", applied)
 			}
-			effect.Args["argv"], effect.Args["dir"] = argv, dir
+			effect := applied[0]
 			runtime := shell.Runtime(shell.Config{})
 			want, _ := json.Marshal(tc.payload)
 			key := effect.KeyID()

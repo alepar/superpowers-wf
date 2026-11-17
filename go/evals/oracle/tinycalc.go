@@ -592,12 +592,20 @@ func tableTest(name, expr string) string {
 }`, name, expr)
 }
 
-// taskBead is the bead an instruction names: the item input is the tracker's
-// own record of it.
+// taskBead reads the explicit task ID and, for Implement, the TaskBrief
+// output. Review and Rebase carry only the typed child item, not a bd record.
 func taskBead(in wf.Instruction) (id, title string, err error) {
-	m := item(in)
-	id, _ = m["ID"].(string)
-	title, _ = m["Title"].(string)
+	id = in.Inputs["TASK_ID"]
+	if id == "" {
+		id, _ = item(in)["id"].(string)
+	}
+	if raw := in.Inputs["TaskBrief"]; raw != "" {
+		var brief beadRow
+		if err := json.Unmarshal([]byte(raw), &brief); err != nil {
+			return "", "", fmt.Errorf("TaskBrief: %w", err)
+		}
+		title = brief.Title
+	}
 	if id == "" {
 		return "", "", fmt.Errorf("the instruction has no task: inputs %v", in.Inputs)
 	}
@@ -652,10 +660,23 @@ func (a tinycalc) implement(in wf.Instruction, env Env) (json.RawMessage, error)
 // resolved keeping both sides: the integration version of each file plus this
 // task's function and test.
 func (a tinycalc) rebase(in wf.Instruction, env Env) (json.RawMessage, error) {
-	_, title, err := taskBead(in)
+	id, _, err := taskBead(in)
 	if err != nil {
 		return nil, err
 	}
+	// Rebase has no TaskBrief output: resolve the typed task ID through bd.
+	out, err := env.RunBd("show", id, "--json")
+	if err != nil {
+		return nil, fmt.Errorf("bd show %s: %w", id, err)
+	}
+	var rows []beadRow
+	if err := json.Unmarshal(out, &rows); err != nil {
+		return nil, fmt.Errorf("bd show %s output: %w", id, err)
+	}
+	if len(rows) != 1 || rows[0].ID != id {
+		return nil, fmt.Errorf("bd show %s returned no matching task", id)
+	}
+	title := rows[0].Title
 	name, _, _ := strings.Cut(title, " ")
 	code, ok := funcCode[name]
 	if !ok {

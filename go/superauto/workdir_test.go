@@ -1,6 +1,7 @@
 package superauto
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -34,6 +35,11 @@ func treeViolations(def string, states []wf.StateView, exempt map[string]string,
 		var bad []string
 		check := func(what, line string) {
 			steps++
+			// Inspect renders path templates with Go quoting. Strip only the
+			// marker at the start of a quoted value; retain the root and suffix
+			// for the same directory checks used for ordinary paths.
+			marker := strings.TrimSuffix(fmt.Sprintf("%q", wf.PathTemplate("x")), `x"`)
+			line = strings.ReplaceAll(line, marker, `"`)
 			switch {
 			case strings.HasPrefix(line, "shell.run"):
 				// A record read names {records}/... absolutely and needs no directory.
@@ -130,10 +136,13 @@ func TestTreeViolationsAreDetected(t *testing.T) {
 	d := wf.New("probe")
 	c := wf.NewCompute[S, bool](d, func(wf.Ctx) (bool, error) { return true, nil })
 	c.Observes(fsx.Exists("a.md"), shell.Observe(shell.Run("x")), git.Head("."),
-		fsx.Exists("{workdir}/ok.md"), shell.Observe(shell.Run("y").In("{workdir}")), git.Head("{integrationWorktree}"))
+		fsx.Exists("{workdir}/ok.md"), shell.Observe(shell.Run("y").In("{workdir}")), git.Head("{integrationWorktree}"),
+		fsx.Exists(wf.PathTemplate("{workdir}/typed.md")), fsx.Exists(wf.PathTemplate("{records}/typed.md")),
+		shell.Observe(shell.Run("cat", wf.PathTemplate("{records}/typed.md"))),
+		fsx.Exists(wf.PathTemplate("outside.md")))
 	found, _ := treeViolations("probe", wf.Inspect(d).States, nil, map[string]bool{})
-	if len(found) != 3 {
-		t.Fatalf("violations %q, want exactly the fsx path, the shell dir and the git worktree", found)
+	if len(found) != 4 {
+		t.Fatalf("violations %q, want the ordinary and typed fsx paths, the shell dir and the git worktree", found)
 	}
 	for i, want := range []string{"fsx.exists", "shell.run", "git.head"} {
 		if !strings.Contains(found[i], want) {

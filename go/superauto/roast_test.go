@@ -251,7 +251,7 @@ func roastResultOf(t *testing.T, tr *wftest.Trace) RoastResult {
 			continue
 		}
 		var res RoastResult
-		if err := json.Unmarshal(d.Result, &res); err != nil {
+		if err := tr.DecodeValue(d.Result, &res); err != nil {
 			t.Fatal(err)
 		}
 		return res
@@ -815,12 +815,12 @@ func TestRoastPRConverged(t *testing.T) {
 	// The assemble-args call: PR source flags, the args path, and the prior report.
 	line := strings.Join(shellArgv(r.world, "assemble-args"), " ")
 	mustContain(t, "assemble-args argv", line, "--mode pr", "--inputs headsha vs basesha", "--iteration 2",
-		"--out records/s1-roast-pr-2-args.json", "--repo . --base main --head feat",
-		"--prior-report docs/prior.md")
+		"--out "+absoluteTestPath(t, "records/s1-roast-pr-2-args.json"), "--repo . --base main --head feat",
+		"--prior-report "+absoluteTestPath(t, "docs/prior.md"))
 	// The dispatch-text call that precedes it: this round's captured range.
 	mustContain(t, "dispatch-text argv", strings.Join(shellArgv(r.world, "dispatch-text"), " "),
-		"--ledger records/sdd/-plan/progress.md", "--run-tag tag1",
-		"--out records/s1-roast-pr-2-assemble.md", "assemble --consumer roast-code --instance r2",
+		"--ledger "+absoluteTestPath(t, "records/sdd/-plan/progress.md"), "--run-tag tag1",
+		"--out "+absoluteTestPath(t, "records/s1-roast-pr-2-assemble.md"), "assemble --consumer roast-code --instance r2",
 		"--base basesha --head headsha") // the captured commits, never the input ref or the base branch param
 }
 
@@ -966,6 +966,30 @@ func TestRoastJudgesIgnoreStaleFindings(t *testing.T) {
 	}
 	if n := len(issued(t, tr, "RoastSeatJudge")); n != 3 {
 		t.Errorf("%d seat instructions, want 3 (f1 only, none for the stale f7)", n)
+	}
+	panels := 0
+	for _, record := range tr.Journal() {
+		if record.Kind != wf.JournalChildSpawned {
+			continue
+		}
+		var spawned wf.ChildSpawnedData
+		if err := json.Unmarshal(record.Data, &spawned); err != nil {
+			t.Fatal(err)
+		}
+		if spawned.Def != "super-roast-judge-panel" {
+			continue
+		}
+		panels++
+		var input fsx.File
+		if err := tr.DecodeValue(spawned.Input, &input); err != nil {
+			t.Fatal(err)
+		}
+		if input.Name != "f000000001.json" || input.Path != "" {
+			t.Errorf("judge input retains unnecessary source path: %+v", input)
+		}
+	}
+	if panels != 1 {
+		t.Errorf("%d judge panels, want 1", panels)
 	}
 }
 
@@ -1530,7 +1554,7 @@ func TestRoastDesignConverged(t *testing.T) {
 	}
 	mustContain(t, "core lens prompt", issued(t, tr, "RoastScoutRun")[0].Prompt, "SCOUT premortem")
 	mustContain(t, "design assemble-args argv", strings.Join(shellArgv(r.world, "assemble-args"), " "),
-		"--mode design", "--inputs docs/spec.md", "--spec docs/spec.md")
+		"--mode design", "--inputs docs/spec.md", "--spec "+absoluteTestPath(t, "docs/spec.md"))
 	if shellArgv(r.world, "dispatch-text") != nil {
 		t.Error("a design round ran dispatch-text assemble")
 	}
@@ -1899,7 +1923,7 @@ func settledRoastResult(t *testing.T, tr *wftest.Trace) RoastResult {
 			continue
 		}
 		var res RoastResult
-		if err := json.Unmarshal(d.Result, &res); err != nil {
+		if err := tr.DecodeValue(d.Result, &res); err != nil {
 			t.Fatal(err)
 		}
 		return res
@@ -2344,7 +2368,7 @@ func settledRoastReport(t *testing.T, tr *wftest.Trace) wf.Ref[RoastReport] {
 		var res struct {
 			Report wf.Ref[RoastReport] `json:"report"`
 		}
-		if err := json.Unmarshal(d.Result, &res); err != nil {
+		if err := tr.DecodeValue(d.Result, &res); err != nil {
 			t.Fatal(err)
 		}
 		return res.Report
@@ -2368,7 +2392,7 @@ func TestRoastDegradedResultNamesOnlyAWrittenReport(t *testing.T) {
 
 	ok := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, true)
 	tr = ok.run(prRound(panelSteps(true, false, true), okReport)...)
-	if want := "records/" + roastTestSlug + "-roast-pr-2.md"; settledRoastReport(t, tr).Path != want {
+	if want := absoluteTestPath(t, "records/"+roastTestSlug+"-roast-pr-2.md"); settledRoastReport(t, tr).Path != want {
 		t.Errorf("written round names report %q, want %q", settledRoastReport(t, tr).Path, want)
 	}
 }
@@ -2777,4 +2801,13 @@ func TestRoastSeverityDroppedGroupIsUnjudged(t *testing.T) {
 	if len(l.Rounds) != 1 || !slices.Contains(l.Rounds[0].Unjudged, RoastID(sfA.Location, sfA.Claim)) {
 		t.Errorf("rounds %+v, want the Nit group's id in Unjudged", l.Rounds)
 	}
+}
+
+func absoluteTestPath(t *testing.T, value string) string {
+	t.Helper()
+	result, err := filepath.Abs(value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return result
 }

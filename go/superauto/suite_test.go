@@ -336,6 +336,9 @@ func (r *scriptRepo) suite(f SuiteFlags, cmd string) (int, string) {
 	r.t.Helper()
 	argv := slices.Clone(helperArgv(r.t, f))
 	for i, a := range argv {
+		if a == wf.PathTemplate("{records}") {
+			a = "{records}" // this shell-only test substitutes the typed argument directly
+		}
 		a = strings.ReplaceAll(a, "{suite-command}", "echo run >> "+r.log+"; "+cmd)
 		a = strings.ReplaceAll(a, "{records}", r.records)
 		argv[i] = strings.ReplaceAll(a, "{slug}", "demo")

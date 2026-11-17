@@ -436,7 +436,7 @@ func TestDesignHandsOffReady(t *testing.T) {
 			ledgerStdin, _ = e.Args["stdin"].(string)
 		}
 	}
-	if !strings.Contains(ledgerStdin, "--report 1=/records/demo-roast-design-1.md") {
+	if !strings.Contains(ledgerStdin, "--report 1=demo-roast-design-1.md") {
 		t.Errorf("ledger stdin %q lacks round 1's report", ledgerStdin)
 	}
 	if res := designResultOf(t, tr); res.Outcome != DesignReadyOutcome || res.EpicID != "e1" {
@@ -608,7 +608,7 @@ func designResultOf(t *testing.T, tr *wftest.Trace) DesignResult {
 			continue
 		}
 		var res DesignResult
-		if err := json.Unmarshal(d.Result, &res); err != nil {
+		if err := tr.DecodeValue(d.Result, &res); err != nil {
 			t.Fatal(err)
 		}
 		return res

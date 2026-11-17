@@ -164,7 +164,7 @@ func TestScenarioInvalidRetryOnceBlocked(t *testing.T) {
 	for _, r := range records(tr, wf.JournalChildSettled) {
 		var d wf.ChildSettledData
 		if json.Unmarshal(r.Data, &d) == nil && d.State == "harnessRun" {
-			if err := json.Unmarshal(d.Result, &res); err != nil {
+			if err := tr.DecodeValue(d.Result, &res); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -208,7 +208,7 @@ func TestScenarioUnlandedRoundEndsBlocked(t *testing.T) {
 			t.Fatal(err)
 		}
 		var out codeRoundOut
-		if err := json.Unmarshal(d.Output, &out); err != nil {
+		if err := tr.DecodeValue(d.Output, &out); err != nil {
 			t.Fatal(err)
 		}
 		verdicts = append(verdicts, string(out.Round))

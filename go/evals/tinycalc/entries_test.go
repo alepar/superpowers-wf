@@ -45,7 +45,7 @@ func settled(t *testing.T, r evalRun, state string, into any) {
 	for _, rec := range recs {
 		var d wf.ChildSettledData
 		if rec.Kind == wf.JournalChildSettled && json.Unmarshal(rec.Data, &d) == nil && d.State == state {
-			if err := json.Unmarshal(d.Result, into); err != nil {
+			if err := wf.DecodeRunValue(recs, filepath.Join(r.stateDir, "runs", string(r.run)), d.Result, into); err != nil {
 				t.Fatal(err)
 			}
 			return

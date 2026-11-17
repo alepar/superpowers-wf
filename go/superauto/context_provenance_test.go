@@ -144,7 +144,7 @@ func reportInputsComputed(t *testing.T, tr *wftest.Trace) topReportInputs {
 			t.Fatal(err)
 		}
 		var out topReportInputs
-		if err := json.Unmarshal(d.Output, &out); err != nil {
+		if err := tr.DecodeValue(d.Output, &out); err != nil {
 			t.Fatal(err)
 		}
 		return out

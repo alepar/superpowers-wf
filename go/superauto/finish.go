@@ -280,7 +280,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	friction := feedbackSource{"friction log", shell.Observe(shell.Run("cat", inRecords(feedbackFrictionPath)))}
 	ledger := feedbackSource{FindingsPath, shell.Observe(shell.Run("cat", inRecords(FindingsPath)))}
 	metrics := feedbackSource{"run metrics", shell.Observe(shell.Run("cat", inRecords(feedbackMetricsPath)))}
-	roastLines := feedbackSource{"roast lines", shell.Observe(shell.Run("bash", "-c", feedbackRoastScript, "feedback-roast", "{records}").In("{workdir}"))}
+	roastLines := feedbackSource{"roast lines", shell.Observe(shell.Run("bash", "-c", feedbackRoastScript, "feedback-roast", wf.PathTemplate("{records}")).In("{workdir}"))}
 	graph := feedbackSource{"graph dump", shell.Observe(shell.Run("cat", inRecords(treeDumpPath)))}
 	statusText := shell.Observe(shell.Run("cat", inRecords(statusFileName)))
 	feedbackFacts := wf.NewCompute[FeedbackFacts, FeedbackFactsOut](d, func(c wf.Ctx) (FeedbackFactsOut, error) {
@@ -332,11 +332,11 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	confirm := wf.NewGate[ConfirmDiscard, ConfirmAnswer](d,
 		"Type the word discard to abandon this branch and its worktree.", confirmEnum, wf.Reserved)
 	discard := wf.NewCompute[Discard, FinishOutcome](d, func(wf.Ctx) (FinishOutcome, error) { return FinishDiscardedOutcome, nil })
-	stop := InvokeBase[CleanupStop](d, StopRunProcesses, "{worktree}")
-	remove := InvokeBase[CleanupRemove](d, RemoveTaskWorktree, "{worktree}", "{branch}", "{base}")
-	discardRemove := InvokeBase[DiscardRemove](d, RemoveTaskWorktree, "--discard", "{worktree}", "{branch}")
+	stop := InvokeBase[CleanupStop](d, StopRunProcesses, wf.PathTemplate("{worktree}"))
+	remove := InvokeBase[CleanupRemove](d, RemoveTaskWorktree, wf.PathTemplate("{worktree}"), "{branch}", "{base}")
+	discardRemove := InvokeBase[DiscardRemove](d, RemoveTaskWorktree, "--discard", wf.PathTemplate("{worktree}"), "{branch}")
 
-	stopCheck := shell.Observe(shell.Run("bash", "{assets}/super-code/scripts/stop-run-processes", "--check", "{worktree}").In("."))
+	stopCheck := shell.Observe(shell.Run("bash", "{assets}/super-code/scripts/stop-run-processes", "--check", wf.PathTemplate("{worktree}")).In("."))
 	facts := wf.NewCompute[RecordCleanup, CleanupFacts](d, func(c wf.Ctx) (CleanupFacts, error) {
 		// A removed worktree has no status to read and nothing left to retain;
 		// the steps after it then run in the base checkout.

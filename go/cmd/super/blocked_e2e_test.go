@@ -58,11 +58,14 @@ func (s *smoke) beadByTitle(title string) bdIssue {
 	return bdIssue{}
 }
 
-// taskTitle is the title of the bead a task unit works on.
+// taskTitle reads the explicit brief output carried by an Implement unit.
 func (s *smoke) taskTitle(in wf.Instruction) string {
-	var item struct{ Title string }
-	_ = json.Unmarshal([]byte(s.inputsOf(in.Name)["item"]), &item)
-	return item.Title
+	s.t.Helper()
+	var brief struct{ Title string }
+	if err := json.Unmarshal([]byte(s.inputsOf(in.Name)["TaskBrief"]), &brief); err != nil {
+		s.t.Fatalf("task brief for %s: %v", in.Name, err)
+	}
+	return brief.Title
 }
 
 // implemented is the titles of the tasks whose Implement unit was handed out
@@ -72,9 +75,7 @@ func (s *smoke) implemented() []string {
 	for _, r := range s.journal() {
 		var d wf.HandedOutData
 		if r.Kind == wf.JournalHandedOut && json.Unmarshal(r.Data, &d) == nil && strings.HasSuffix(r.State, "Implement") {
-			var item struct{ Title string }
-			_ = json.Unmarshal([]byte(s.inputsOf(d.Name)["item"]), &item)
-			out = append(out, item.Title)
+			out = append(out, s.taskTitle(wf.Instruction{Name: d.Name}))
 		}
 	}
 	return out

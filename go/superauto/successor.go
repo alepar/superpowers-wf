@@ -150,7 +150,7 @@ func setPredecessor() wf.Effect {
 // predecessor's) and that report's path, or nothing. No braces: the engine
 // reads them as placeholders.
 const carriedRoundsScript = `n=$(ls -1 "$1" 2>/dev/null | sed -n "s/^$2-roast-$3-\([0-9][0-9]*\)\.md$/\1/p" | sort -n | tail -1)
-[ -z "$n" ] || printf '%s %s%s-roast-%s-%s.md\n' "$n" "$1" "$2" "$3" "$n"`
+[ -z "$n" ] || printf '%s %s/%s-roast-%s-%s.md\n' "$n" "$1" "$2" "$3" "$n"`
 
 // parseCarriedRounds reads carriedRoundsScript's output: the round and the
 // carried report's path.

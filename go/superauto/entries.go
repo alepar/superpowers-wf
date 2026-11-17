@@ -115,7 +115,7 @@ func newEntryPrelude(d *wf.Def, slug wf.Param, base wf.Param, skill string, phas
 		"{assets}/super-code/scripts/context-preflight", "{goal}", "{base}", "{repo}/"+topWorktreePath+"/docs/superpowers/runs/{slug}/run.md",
 		skill, string(phase), epic))
 	createRunMD := Invoke[CreateRunMD](d, RunMarkerRegister,
-		"--skill", "super-auto", "--worktree", "{workspace}/{integrationWorktree}", "--run-md", inRecords(RunMDPath), "--run-tag", "{runTag}")
+		"--skill", "super-auto", "--worktree", wf.PathTemplate("{integrationWorktree}"), "--run-md", inRecords(RunMDPath), "--run-tag", "{runTag}")
 	stopHard := wf.NewTerminal[StopHard](d, wf.Stopped)
 
 	p := entryPrelude{start: tracker, opts: opts, stopHard: stopHard,
@@ -463,9 +463,9 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 	reviewRouteBackNext := reviewRouteBack.To(fixLoop.LedgerItems, "route-back: the fix loop")
 	reviewRouteBack.RouteCases(topNext[ReviewRouteBack, bool](reviewRouteBackNext))
 	reenter = fixLoop.ReenterCode
-	statusSnapshot := shell.Command[ReportStatusSnapshot](d, shell.Run("bash", "-c", statusSnapshotScript, "status-snapshot", measurementExecutable, "{run}", "{records}", "{assets}")).
+	statusSnapshot := shell.Command[ReportStatusSnapshot](d, shell.Run("bash", "-c", statusSnapshotScript, "status-snapshot", measurementExecutable, "{run}", wf.PathTemplate("{records}"), "{assets}")).
 		Key("status-snapshot", "{run}").Idempotent().Detached(5 * time.Minute)
-	statusFile := shell.Observe(shell.Run("cat", "{records}/"+statusFileName).In("{workdir}"))
+	statusFile := shell.Observe(shell.Run("cat", inRecords(statusFileName)).In("{workdir}"))
 	inputsValue := func(c wf.Ctx) (topReportInputs, error) {
 		status, serr := wf.Observed(c, statusFile)
 		if serr == nil && status.Exit != 0 {
@@ -494,7 +494,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 		return topReportHead{Tip: strings.TrimSpace(tip)}, nil
 	})
 	head.Observes(headObs)
-	recordsObs := shell.Observe(shell.Run("printf", "%s", "{records}").In("{workdir}"))
+	recordsObs := shell.Observe(shell.Run("printf", "%s", wf.PathTemplate("{records}")).In("{workdir}"))
 	// The epic's tree by parent-child links (scripts/epic-tree), not by the sp:
 	// label: a hand-made epic or a sub-epic carries no sp:<epic> label, so the
 	// label list would leave its closed work out of the Changes section.

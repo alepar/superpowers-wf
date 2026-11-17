@@ -3,6 +3,7 @@ package superauto
 import (
 	"encoding/json"
 	"fmt"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
@@ -443,7 +444,7 @@ var topLedgerPath = strings.ReplaceAll(FindingsLedgerPath, "{loop}", "code")
 // argv alone cannot say, so it runs through bash -c like the design loop's.
 var topLedgerScript = withArgv(FindingsLedgerScript,
 	"bash", "-c", ledgerCallScript("code"), "ledger",
-	"{assets}/super-design/scripts/findings-ledger", inRecords(topLedgerPath), inRecords("findings-overrides.md"))
+	"{assets}/super-design/scripts/findings-ledger", inRecords(topLedgerPath), inRecords("findings-overrides.md"), inRecords(""))
 
 // topPunchScript writes the punch-list file: the stdout of the projection with
 // --roast-keys, which 6.8 names `…-roast-pr-N-punch-list.txt`. The last command's
@@ -840,11 +841,13 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			return topResumeRecord{Key: resumeMany}, err
 		}
 		rec.RoundBase, rec.CarriedReport = parseCarriedRounds(cr.Stdout)
+		rec.CarriedReport = wf.PathTemplate(rec.CarriedReport)
 		dr, err := wf.Observed(c, carriedDesignRounds)
 		if err != nil {
 			return topResumeRecord{Key: resumeMany}, err
 		}
 		rec.DesignRoundBase, rec.CarriedDesignReport = parseCarriedRounds(dr.Stdout)
+		rec.CarriedDesignReport = wf.PathTemplate(rec.CarriedDesignReport)
 		return rec, nil
 	})
 	// codeRoundBase is the carried rounds this run numbers its code-roast
@@ -903,13 +906,13 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		"super-auto", string(PhaseDesign), "", "fresh"))
 	wrote := wf.NewEnum(d, "run-md-written", true, false)
 	createRunMD := Invoke[CreateRunMD](d, RunMarkerRegister,
-		"--skill", "super-auto", "--worktree", "{workspace}/{integrationWorktree}", "--run-md", inRecords(RunMDPath), "--run-tag", "{runTag}")
+		"--skill", "super-auto", "--worktree", wf.PathTemplate("{integrationWorktree}"), "--run-md", inRecords(RunMDPath), "--run-tag", "{runTag}")
 
 	// ------------------------------------------------ S1-S3: design, code
 	design = wf.NewSub[Design](d, designChild, func(c wf.Ctx) DesignInput {
 		r := wf.ComputedOf(c, resume)
 		return DesignInput{Goal: c.Param(goal), Run: wf.RefOf(c, rmCreate), Options: wf.OptionsOf(c, opts),
-			IntegrationWorktree: worktreeOf(c), RoundBase: r.DesignRoundBase, CarriedReport: r.CarriedDesignReport}
+			IntegrationWorktree: worktreeOf(c), RoundBase: r.DesignRoundBase, CarriedReport: wf.PathTemplate(r.CarriedDesignReport)}
 	})
 	codeInput := func(invocation func(c wf.Ctx) string) func(c wf.Ctx) CodeInput {
 		return func(c wf.Ctx) CodeInput {
@@ -986,7 +989,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	roundArg = wf.NewCompute[RoundArg, reportsOut](d, func(c wf.Ctx) (reportsOut, error) {
 		round := codeRoundBase(c) + c.Count(roastCodeRound)
 		path := wf.ChildResult(c, roastCode).Report.Path
-		out := reportsOut{Round: round, Mode: string(ModePR), ReportPath: path, ReportJSONPath: roastReportJSONPathOf(path)}
+		out := reportsOut{Round: round, Mode: string(ModePR), ReportPath: wf.PathTemplate(path), ReportJSONPath: wf.PathTemplate(roastReportJSONPathOf(path))}
 		prefix := fmt.Sprintf("%d=", round)
 		for _, p := range wf.ComputedOf(c, roundArg).Pairs {
 			if !strings.HasPrefix(p, prefix) {
@@ -994,7 +997,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			}
 		}
 		if path != "" {
-			out.Pairs = append(out.Pairs, prefix+path)
+			out.Pairs = append(out.Pairs, prefix+filepath.Base(path))
 		}
 		flags := make([]string, len(out.Pairs))
 		for i, p := range out.Pairs {
@@ -1157,9 +1160,9 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// Detached because the status verb takes the run's lock, which an inline
 	// command would wait on. Its failure does not stall the report: the gap
 	// line then says the context modes are unverified.
-	statusSnapshot := shell.Command[ReportStatusSnapshot](d, shell.Run("bash", "-c", statusSnapshotScript, "status-snapshot", measurementExecutable, "{run}", "{records}", "{assets}")).
+	statusSnapshot := shell.Command[ReportStatusSnapshot](d, shell.Run("bash", "-c", statusSnapshotScript, "status-snapshot", measurementExecutable, "{run}", wf.PathTemplate("{records}"), "{assets}")).
 		Key("status-snapshot", "{run}").Idempotent().Detached(5 * time.Minute)
-	statusFile := shell.Observe(shell.Run("cat", "{records}/"+statusFileName).In("{workdir}"))
+	statusFile := shell.Observe(shell.Run("cat", inRecords(statusFileName)).In("{workdir}"))
 	var sweepRead *wf.Compute[SweepMeasurementRead, sweepSuiteRead]
 	// reviewOf is the newest code invocation's typed final review (set once
 	// the repair invocation is defined).
@@ -1191,8 +1194,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}
 		if pairs := wf.ComputedOf(c, roundArg).Pairs; len(pairs) > 0 {
 			_, path, _ := strings.Cut(pairs[len(pairs)-1], "=")
-			out.LastRoastReport = path
-			out.RoastResultPath = roastReportJSONPathOf(path)
+			out.LastRoastReport = inRecords(path)
+			out.RoastResultPath = inRecords(roastReportJSONPathOf(path))
 		}
 		collection, err := wf.Observed(c, collectionFile)
 		if err != nil {
@@ -1351,7 +1354,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	// evidence excluded), the closed beads of the epic and the computed
 	// report-status line, then renders report.md and the handback. The edge out
 	// of it writes report.md.
-	recordsObs := shell.Observe(shell.Run("printf", "%s", "{records}").In("{workdir}"))
+	recordsObs := shell.Observe(shell.Run("printf", "%s", wf.PathTemplate("{records}")).In("{workdir}"))
 	statusLineObs := shell.Observe(shell.Run("bash", "{assets}/super-auto/scripts/report-status", inRecords(RunMDPath), "--tip", "{tip}").In("{workdir}"))
 	commitsObs := shell.Observe(shell.Run("git", "log", "--format=%H %s", reportRange).In("{integrationWorktree}"))
 	roastResultObs := shell.Observe(shell.Run("bash", "-c", receiptReadScript, "roast-result", "{roastResultPath}").In("{workdir}"))

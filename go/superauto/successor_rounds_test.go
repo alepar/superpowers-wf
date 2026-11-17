@@ -26,7 +26,7 @@ func TestCarriedRoundsScript(t *testing.T) {
 		}
 	}
 	run := func(d string) string {
-		out, err := exec.Command("bash", "-c", carriedRoundsScript, "carried-rounds", d+"/", "demo", "pr").Output()
+		out, err := exec.Command("bash", "-c", carriedRoundsScript, "carried-rounds", d, "demo", "pr").Output()
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -39,7 +39,7 @@ func TestCarriedRoundsScript(t *testing.T) {
 		t.Errorf("an absent records dir printed %q", got)
 	}
 	// spw-666: the design roast's rounds, from its own report names.
-	design, err := exec.Command("bash", "-c", carriedRoundsScript, "carried-rounds", dir+"/", "demo", "design").Output()
+	design, err := exec.Command("bash", "-c", carriedRoundsScript, "carried-rounds", dir, "demo", "design").Output()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,17 +55,17 @@ func TestCarriedRoundsScript(t *testing.T) {
 // is spent from zero.
 func TestSuccessorNumbersRoundsAfterCarriedOnes(t *testing.T) {
 	r := newTopRun(t)
-	wftest.Set(r.world, shell.Observe(shell.Run("bash", "-c", carriedRoundsScript, "carried-rounds", "/records/", "demo", "pr")), shell.Result{Stdout: "2 /records/demo-roast-pr-2.md\n"})
+	wftest.Set(r.world, shell.Observe(shell.Run("bash", "-c", carriedRoundsScript, "carried-rounds", "/records", "demo", "pr")), shell.Result{Stdout: "2 /records/demo-roast-pr-2.md\n"})
 	r.verdictClean(topReport1)
 	tr := r.run(t, Options{Autonomous: true}, append([]wftest.Step{designDone(), codeDrained(), roastRound(Converged, 0, topReport1)}, reportSteps()...)...)
 	if tr.Terminal() != "Done" {
 		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
 	}
-	var in RoastInput
+	var in durableRoastInput
 	for _, j := range tr.Journal() {
 		if j.Kind == wf.JournalChildSpawned && j.State == "RoastCode" {
 			var spawn struct {
-				Input RoastInput `json:"input"`
+				Input durableRoastInput `json:"input"`
 			}
 			_ = json.Unmarshal(j.Data, &spawn)
 			in = spawn.Input
@@ -73,7 +73,7 @@ func TestSuccessorNumbersRoundsAfterCarriedOnes(t *testing.T) {
 	}
 	// Its first round's prior is the carried round's report: a round past 1
 	// always has one (assemble-args refuses one without).
-	if in.Iteration != 3 || in.Cap != 2+3 || in.Prior.Path != "/records/demo-roast-pr-2.md" {
+	if in.Iteration != 3 || in.Cap != 2+3 || externalFixturePath(t, in.Prior.Path) != "/records/demo-roast-pr-2.md" {
 		t.Errorf("code roast input iteration %d cap %d prior %q, want 3, 5 and the carried round-2 report", in.Iteration, in.Cap, in.Prior.Path)
 	}
 	for _, j := range tr.Journal() {
@@ -98,20 +98,26 @@ func TestSuccessorNumbersRoundsAfterCarriedOnes(t *testing.T) {
 // carried report as its prior, so no {slug}-roast-design-<N> file is reused.
 func TestSuccessorNumbersDesignRoundsAfterCarriedOnes(t *testing.T) {
 	r := newTopRun(t)
-	wftest.Set(r.world, shell.Observe(shell.Run("bash", "-c", carriedRoundsScript, "carried-rounds", "/records/", "demo", "design")), shell.Result{Stdout: "2 /records/demo-roast-design-2.md\n"})
+	wftest.Set(r.world, shell.Observe(shell.Run("bash", "-c", carriedRoundsScript, "carried-rounds", "/records", "demo", "design")), shell.Result{Stdout: "2 /records/demo-roast-design-2.md\n"})
 	r.verdictClean(topReport1)
 	tr := r.run(t, Options{Autonomous: true}, append([]wftest.Step{designDone(), codeDrained(), roastRound(Converged, 0, topReport1)}, reportSteps()...)...)
-	var din DesignInput
+	var din struct {
+		RoundBase     int             `json:"roundBase"`
+		CarriedReport json.RawMessage `json:"carriedReport"`
+	}
 	for _, j := range tr.Journal() {
 		if j.Kind == wf.JournalChildSpawned && j.State == "Design" {
 			var spawn struct {
-				Input DesignInput `json:"input"`
+				Input struct {
+					RoundBase     int             `json:"roundBase"`
+					CarriedReport json.RawMessage `json:"carriedReport"`
+				} `json:"input"`
 			}
 			_ = json.Unmarshal(j.Data, &spawn)
 			din = spawn.Input
 		}
 	}
-	if din.RoundBase != 2 || din.CarriedReport != "/records/demo-roast-design-2.md" {
+	if din.RoundBase != 2 || externalFixturePath(t, din.CarriedReport) != "/records/demo-roast-design-2.md" {
 		t.Fatalf("design input round base %d, carried %q; want 2 and the round-2 report", din.RoundBase, din.CarriedReport)
 	}
 
@@ -135,17 +141,42 @@ func TestSuccessorNumbersDesignRoundsAfterCarriedOnes(t *testing.T) {
 	params := map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "workdir": "/wt"}
 	dt := wftest.New(d, wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootFor(t)), wftest.WithParams(params),
 		wftest.WithWorld(designWorld(bd.Issue{ID: "l1"})), wftest.WithTB(t)).Run(steps...)
-	var rin RoastInput
+	var rin durableRoastInput
 	for _, j := range dt.Journal() {
 		if j.Kind == wf.JournalChildSpawned && j.State == "DesignRoast" {
 			var spawn struct {
-				Input RoastInput `json:"input"`
+				Input durableRoastInput `json:"input"`
 			}
 			_ = json.Unmarshal(j.Data, &spawn)
 			rin = spawn.Input
 		}
 	}
-	if rin.Iteration != 3 || rin.Cap != 2+3 || rin.Prior.Path != "/records/demo-roast-design-2.md" {
+	if rin.Iteration != 3 || rin.Cap != 2+3 || externalFixturePath(t, rin.Prior.Path) != "/records/demo-roast-design-2.md" {
 		t.Errorf("design roast input iteration %d cap %d prior %q, want 3, 5 and the carried round-2 report (route %v)", rin.Iteration, rin.Cap, rin.Prior.Path, dt.Route())
 	}
+}
+
+// These simulations pin /records outside their workspace. Journal references
+// therefore retain explicit external ownership rather than a plain path string.
+type durableRoastInput struct {
+	Iteration int                            `json:"round"`
+	Cap       int                            `json:"cap"`
+	Prior     struct{ Path json.RawMessage } `json:"prior"`
+}
+
+func externalFixturePath(t *testing.T, raw json.RawMessage) string {
+	t.Helper()
+	var value struct {
+		Path struct {
+			Base string `json:"base"`
+			Path string `json:"path"`
+		} `json:"$wf.path"`
+	}
+	if err := json.Unmarshal(raw, &value); err != nil {
+		t.Fatal(err)
+	}
+	if value.Path.Base != "external" {
+		t.Fatalf("expected explicitly pinned fixture path: %s", raw)
+	}
+	return value.Path.Path
 }

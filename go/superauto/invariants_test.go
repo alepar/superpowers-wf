@@ -1,7 +1,6 @@
 package superauto
 
 import (
-	"encoding/json"
 	"fmt"
 	"reflect"
 	"regexp"
@@ -707,12 +706,16 @@ func snapshotWriteAllowed(effect string) bool {
 	if !strings.HasPrefix(effect, prefix) || !strings.HasSuffix(effect, suffix) {
 		return false
 	}
-	var argv []string
-	if json.Unmarshal([]byte(strings.TrimSuffix(strings.TrimPrefix(effect, prefix), suffix)), &argv) != nil {
-		return false
+	// Inspector strings use Go quoting (%q), not JSON: typed paths contain
+	// a control-byte marker rendered as \x1e. Compare the complete argv so
+	// recognizing that marker cannot authorize a different script or path.
+	argv := []string{"bash", "-c", codeSnapshotScript, "code-snapshot",
+		inRecords(RunMDPath), "{snapshotKey}", inRecords("{codeProgressPath}"), inRecords(worktreesKeptPath), inRecords(PlanWorkspacePath + "/{epic}-plan.md")}
+	quoted := make([]string, len(argv))
+	for i, arg := range argv {
+		quoted[i] = fmt.Sprintf("%q", arg)
 	}
-	return slices.Equal(argv, []string{"bash", "-c", codeSnapshotScript, "code-snapshot",
-		inRecords(RunMDPath), "{snapshotKey}", inRecords("{codeProgressPath}"), inRecords(worktreesKeptPath), inRecords(PlanWorkspacePath + "/{epic}-plan.md")})
+	return effect == prefix+"["+strings.Join(quoted, ", ")+"]"+suffix
 }
 
 func TestSnapshotWriteFenceRejectsOtherDestinations(t *testing.T) {
@@ -723,7 +726,7 @@ func TestSnapshotWriteFenceRejectsOtherDestinations(t *testing.T) {
 		t.Fatalf("bounded snapshot rejected: %s", effect)
 	}
 	for _, changed := range []string{
-		strings.Replace(effect, inRecords(RunMDPath), "arbitrary/run.md", 1),
+		strings.Replace(effect, fmt.Sprintf("%q", inRecords(RunMDPath)), fmt.Sprintf("%q", inRecords("../arbitrary/run.md")), 1),
 		strings.Replace(effect, "{codeProgressPath}", "arbitrary/progress.md", 1),
 		strings.Replace(effect, `dir=""`, `dir="/another/tree"`, 1),
 		strings.Replace(effect, "code-snapshot/{invocationId}", "another-operation/{invocationId}", 1),

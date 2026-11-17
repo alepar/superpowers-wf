@@ -33,8 +33,8 @@ func loadReportFixture(t *testing.T) ReportInput {
 // The files the fixture's run wrote, resolved from the contract constants the
 // way their writers resolve them (the fixture's records root is /rec).
 var (
-	fixtureReviewPath  = strings.NewReplacer("{records}", "/rec", "{epic}", "spw-tc4", "{invocationId}", "inv1").Replace(inRecords(FinalReviewPath))
-	fixtureRoastPath   = strings.NewReplacer("{records}", "/rec", "{slug}", "spw-tc4", "{mode}", "pr", "{round}", "2").Replace(inRecords(RoastReportPath))
+	fixtureReviewPath  = strings.NewReplacer("{records}", "/rec", "{epic}", "spw-tc4", "{invocationId}", "inv1").Replace("{records}/" + FinalReviewPath)
+	fixtureRoastPath   = strings.NewReplacer("{records}", "/rec", "{slug}", "spw-tc4", "{mode}", "pr", "{round}", "2").Replace("{records}/" + RoastReportPath)
 	fixtureReceiptPath = resolveRecords("/rec", SuiteReceiptPath)
 )
 

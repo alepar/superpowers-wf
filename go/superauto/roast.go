@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"strconv"
@@ -1198,7 +1199,19 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			RosterKey: "coreLanes", InputsText: head + " vs " + base, Dir: ".",
 			Route: roastRouteOf(in.Mode, in.Readiness)}
 		if in.Mode == ModeDesign {
-			plan.RosterKey, plan.InputsText = "coreLenses", in.Target.Path
+			root, err := wf.ResolvePath(c, wf.PathTemplate("{integrationWorktree}"))
+			if err != nil {
+				return RoastPlan{}, err
+			}
+			target := in.Target.Path
+			if !filepath.IsAbs(target) {
+				target = filepath.Join(root, target)
+			}
+			relative, err := filepath.Rel(root, target)
+			if err != nil {
+				return RoastPlan{}, err
+			}
+			plan.RosterKey, plan.InputsText = "coreLenses", filepath.ToSlash(relative)
 		}
 		return plan, nil
 	})
@@ -1252,6 +1265,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		plan := wf.ComputedOf(c, pre)
 		ev := roastEvidence{Mode: plan.Mode, Base: plan.Base, Head: plan.Head, Target: wf.InputOf[RoastInput](c).Target.Path}
 		if plan.Mode == ModeDesign {
+			ev.Target = plan.InputsText // git status paths and display names are worktree-relative
 			sha, headErr := wf.Observed(c, treeHead)
 			st, statusErr := wf.Observed(c, treeStatus)
 			ev.TreeSHA, ev.DirtyPaths, ev.GitErr = sha, st.Paths, errors.Join(headErr, statusErr)
@@ -1377,7 +1391,8 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		shell.Run("bash", "-c", roastWriteFindingsScript, "roast-write-findings", inRecords(roastFindingsDir)).WithStdin("{findingFiles}")).
 		Key("roast-write-findings", "{slug}", "{mode}", "{round}").Idempotent()
 	judges := wf.NewMap[RoastJudges, fsx.File, string, RoastPanelVerdict](d,
-		wf.FromObservation(fsx.Glob(inRecords(roastFindingsDir), "f*.json")),
+		wf.FromObservation(fsx.Glob(inRecords(roastFindingsDir), "f*.json")).
+			Project("judge-name", func(f fsx.File) fsx.File { return fsx.File{Name: f.Name} }),
 		func(f fsx.File) string { return strings.TrimSuffix(f.Name, ".json") }, judgePanelChild())
 	readinessArg := fsx.ReadJSON[RoastReadiness](inRecords(roastArgsPath), "/reviewReadiness")
 	coverage := wf.NewCompute[RoastRouteCoverage, RoastCoverage](d, func(c wf.Ctx) (RoastCoverage, error) {
@@ -1526,7 +1541,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		if degraded {
 			confirmed = keptReportFindings(judgedConfirmed(wf.ComputedOf(c, judgeItems).Findings, wf.Joined(c, judges)))
 		}
-		return RoastEnforced{Verdict: roastVerdict(in.Iteration, plan.Cap, degraded, cov), Path: path, ReportMarkdown: md,
+		return RoastEnforced{Verdict: roastVerdict(in.Iteration, plan.Cap, degraded, cov), Path: wf.PathTemplate(path), ReportMarkdown: md,
 			ReportPayload: string(js) + "\n" + md, Confirmed: confirmed}, nil
 	})
 	writeReport := shell.Command[RoastWriteReport](d,

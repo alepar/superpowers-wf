@@ -71,7 +71,7 @@ func TestStandaloneCodeEntryOwnsAcceptance(t *testing.T) {
 			t.Fatal(err)
 		}
 		var in CodeInput
-		if err := json.Unmarshal(spawned.Input, &in); err != nil {
+		if err := tr.DecodeValue(spawned.Input, &in); err != nil {
 			t.Fatal(err)
 		}
 		if in.RootAcceptance != "super-code" || in.DeferSweep {
@@ -123,7 +123,7 @@ func TestCallerCodeFactoriesRetainAcceptance(t *testing.T) {
 			continue
 		}
 		var in CodeInput
-		if err := json.Unmarshal(child.Input, &in); err != nil {
+		if err := tr.DecodeValue(child.Input, &in); err != nil {
 			t.Fatal(err)
 		}
 		if in.RootAcceptance != "caller" {
@@ -149,7 +149,7 @@ func TestStandaloneCodeHistoricalRootKeepsMissingEvidence(t *testing.T) {
 		}
 		seen = true
 		var result CodeResult
-		if err := json.Unmarshal(out.Result, &result); err != nil {
+		if err := tr.DecodeValue(out.Result, &result); err != nil {
 			t.Fatal(err)
 		}
 		if result.ReviewVerdict != "not-run" || result.ReviewArg != "none" || result.Review.Path != "" {
@@ -197,7 +197,7 @@ func TestCallerCodeRepairFactoryRetainsAcceptance(t *testing.T) {
 			continue
 		}
 		var in CodeInput
-		if err := json.Unmarshal(child.Input, &in); err != nil {
+		if err := tr.DecodeValue(child.Input, &in); err != nil {
 			t.Fatal(err)
 		}
 		if in.RootAcceptance != "caller" {
@@ -461,7 +461,7 @@ func TestStandaloneCodeAcceptedRootStaysOpenRuntime(t *testing.T) {
 					t.Fatal(err)
 				}
 				var result CodeResult
-				if err := json.Unmarshal(child.Result, &result); err != nil {
+				if err := tr.DecodeValue(child.Result, &result); err != nil {
 					t.Fatal(err)
 				}
 				settled = true
@@ -604,7 +604,7 @@ func TestStandaloneMeasurementFactsPersistBeforeRouting(t *testing.T) {
 				var child wf.ChildSettledData
 				_ = json.Unmarshal(record.Data, &child)
 				var result CodeResult
-				_ = json.Unmarshal(child.Result, &result)
+				_ = tr.DecodeValue(child.Result, &result)
 				if result.EpicID != "E1" {
 					continue
 				}
@@ -725,7 +725,7 @@ func standaloneSettled(t *testing.T, tr *wftest.Trace) CodeResult {
 			t.Fatal(err)
 		}
 		var result CodeResult
-		if err := json.Unmarshal(child.Result, &result); err != nil {
+		if err := tr.DecodeValue(child.Result, &result); err != nil {
 			t.Fatal(err)
 		}
 		if result.EpicID == "E1" {

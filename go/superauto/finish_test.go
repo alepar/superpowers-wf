@@ -437,7 +437,7 @@ func demoPath(p string) string { return strings.ReplaceAll(p, "{slug}", "demo") 
 
 // rec is the absolute path of a run record in tests, where the harnesses bind
 // {records} to /records through the "records" param.
-func rec(p string) string { return "/records/" + demoPath(p) }
+func rec(p string) string { return filepath.Join("/records", demoPath(p)) }
 
 // inDir binds the test's {records} (/records) to dir/records in an argv about
 // to run for real.

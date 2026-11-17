@@ -1094,8 +1094,8 @@ func TestAmendSpecPathspecMatchesTheSpecDir(t *testing.T) {
 			t.Errorf("run record %q matches the amend pathspec %q", record, pathspec)
 		}
 	}
-	if got := inRecords(RunMDPath); got != "{records}/run.md" {
-		t.Errorf("inRecords(RunMDPath) = %q, want {records}/run.md", got)
+	if got := inRecords(RunMDPath); got != wf.PathTemplate("{records}/run.md") {
+		t.Errorf("inRecords(RunMDPath) = %q, want typed {records}/run.md", got)
 	}
 }
 
@@ -1110,7 +1110,7 @@ func designRoastInputs(t *testing.T, tr *wftest.Trace) []RoastInput {
 		var spawn struct {
 			Input RoastInput `json:"input"`
 		}
-		if err := json.Unmarshal(j.Data, &spawn); err != nil {
+		if err := tr.DecodeValue(j.Data, &spawn); err != nil {
 			t.Fatalf("DesignRoast spawn record %s: %v", j.Data, err)
 		}
 		ins = append(ins, spawn.Input)

@@ -56,7 +56,7 @@ func TestFinishNotAppliedSuiteReissuedOnceThenBlocked(t *testing.T) {
 		t.Fatal(err)
 	}
 	runDir, fr := t.TempDir(), wftest.NewFakeRunner()
-	e := wf.NewEngine(j, reg, wf.EngineOptions{Assets: assetsRoot, Defs: []*wf.Def{d}, EffectRunner: fr,
+	e := wf.NewEngine(j, reg, wf.EngineOptions{Workspace: absoluteTestPath(t, "."), Assets: assetsRoot, Defs: []*wf.Def{d}, EffectRunner: fr,
 		RunDir: func(wf.RunID) string { return runDir }, Clock: func() time.Time { return time.Date(2026, 11, 13, 12, 0, 0, 0, time.UTC) }})
 	run, err := e.Run(d, params, nil)
 	if err != nil {
@@ -148,7 +148,7 @@ func TestStandaloneNotAppliedSuiteReissuedOnceThenBlocked(t *testing.T) {
 		t.Fatal(err)
 	}
 	runDir, fr := t.TempDir(), wftest.NewFakeRunner()
-	e := wf.NewEngine(j, reg, wf.EngineOptions{Assets: assetsRoot, Defs: []*wf.Def{d}, EffectRunner: fr,
+	e := wf.NewEngine(j, reg, wf.EngineOptions{Workspace: absoluteTestPath(t, "."), Assets: assetsRoot, Defs: []*wf.Def{d}, EffectRunner: fr,
 		RunDir: func(wf.RunID) string { return runDir }, Clock: func() time.Time { return time.Date(2026, 11, 13, 12, 0, 0, 0, time.UTC) }})
 	run, err := e.Run(d, params, nil)
 	if err != nil {
@@ -207,7 +207,7 @@ func TestStandaloneNotAppliedSuiteReissuedOnceThenBlocked(t *testing.T) {
 				t.Fatal(err)
 			}
 			var res CodeResult
-			if json.Unmarshal(child.Result, &res) == nil && res.EpicID == "E1" {
+			if wf.DecodeRunValue(records(), runDir, child.Result, &res) == nil && res.EpicID == "E1" {
 				result = &res
 			}
 		}

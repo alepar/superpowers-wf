@@ -239,7 +239,7 @@ func TestNoSkipCodeRoastRunsTheRoast(t *testing.T) {
 			t.Fatal(err)
 		}
 		var in RoastInput
-		if err := json.Unmarshal(d.Input, &in); err != nil {
+		if err := tr.DecodeValue(d.Input, &in); err != nil {
 			t.Fatal(err)
 		}
 		if in.Profile != "" || strings.Contains(string(d.Input), `"profile"`) {
@@ -695,7 +695,7 @@ func newTopRunWithAssets(t *testing.T, sk string) *topRun {
 
 func newTopRunWithRecords(t *testing.T, sk, root string) *topRun {
 	t.Helper()
-	rec := func(p string) string { return root + "/" + demoPath(p) }
+	rec := func(p string) string { return filepath.Join(root, demoPath(p)) }
 	r := &topRun{skills: sk, params: map[string]string{
 		measurementExecutableParam: "/fixture/super", // wftest owns the shell command result
 		"slug":                     "demo", "goal": "demo goal", "runTag": "t1", "tools": "subagents", "skillVersion": "6.8",
@@ -706,8 +706,8 @@ func newTopRunWithRecords(t *testing.T, sk, root string) *topRun {
 	wftest.Set(w, bd.Ready(""), []bd.Issue{})
 	noLedgerYet(w, root, topWT, "tip1")
 	// No carried code-roast rounds: a run with no predecessor.
-	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", carriedRoundsScript, "carried-rounds", root+"/", "demo", "pr")), shell.Result{})
-	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", carriedRoundsScript, "carried-rounds", root+"/", "demo", "design")), shell.Result{})
+	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", carriedRoundsScript, "carried-rounds", root, "demo", "pr")), shell.Result{})
+	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", carriedRoundsScript, "carried-rounds", root, "demo", "design")), shell.Result{})
 	wftest.Set(w, bd.CloseEligible("E1"), []string{"E1"})
 	wftest.Set(w, gh.PluginJSON("o/p", "v6.8"), gh.Plugin{Name: "superpowers", Version: "6.8"})
 	wftest.Set(w, git.WorktreeList("/repo"), []git.Worktree{})
@@ -1028,7 +1028,7 @@ func TestCodeRoastNotConvergedTakesFixRound(t *testing.T) {
 			ledgerStdin, _ = e.Args["stdin"].(string)
 		}
 	}
-	if !strings.Contains(ledgerStdin, "--report 1="+topReport1) {
+	if !strings.Contains(ledgerStdin, "--report 1="+filepath.Base(topReport1)) {
 		t.Errorf("ledger stdin %q lacks round 1's report", ledgerStdin)
 	}
 }
@@ -1348,7 +1348,11 @@ func TestResumeBindsWorkdirAndEpic(t *testing.T) {
 	for _, j := range tr.Journal() {
 		switch j.Kind.String() {
 		case "child_spawned":
-			spawned += string(j.Data)
+			var decoded json.RawMessage
+			if err := tr.DecodeValue(j.Data, &decoded); err != nil {
+				t.Fatal(err)
+			}
+			spawned += string(decoded)
 		case "instruction_issued":
 			issued += string(j.Data)
 		}
@@ -1356,7 +1360,7 @@ func TestResumeBindsWorkdirAndEpic(t *testing.T) {
 	if !strings.Contains(spawned, `"epic":"E1"`) || !strings.Contains(spawned, `"worktree":"`+topWT+`"`) {
 		t.Errorf("the Code Sub was spawned with %s, want the recorded epic E1 and worktree %s", spawned, topWT)
 	}
-	if !strings.Contains(issued, "Work in "+topWT+".") {
+	if !strings.Contains(issued, "Work in "+absoluteTestPath(t, topWT)+".") {
 		t.Errorf("the code agent was not told to work in %s: %.200s", topWT, issued)
 	}
 }
@@ -1579,7 +1583,7 @@ func TestCollectArgvCompletesAgainstRealScript(t *testing.T) {
 	flag := func(name string) string { return collect[slices.Index(collect, name)+1] }
 	// The review argument must be what the real stamp script prints for this
 	// invocation's final-review path: absolute, never records-relative.
-	stampPath := strings.NewReplacer("{records}", fakeRecords, "{epic}", "demo-1", "{invocationId}", flag("--invocation")).Replace(inRecords(FinalReviewPath))
+	stampPath := strings.NewReplacer("{records}", fakeRecords, "{epic}", "demo-1", "{invocationId}", flag("--invocation")).Replace("{records}/" + FinalReviewPath)
 	stamp, err := exec.Command("bash", "-c", codeReviewStampScript, "review-stamp", stampPath).Output()
 	if err != nil {
 		t.Fatal(err)
@@ -1724,7 +1728,7 @@ func roastInputsSpawned(t *testing.T, tr *wftest.Trace) []RoastInput {
 		var spawn struct {
 			Input RoastInput `json:"input"`
 		}
-		if err := json.Unmarshal(j.Data, &spawn); err != nil {
+		if err := tr.DecodeValue(j.Data, &spawn); err != nil {
 			t.Fatalf("RoastCode spawn record %s: %v", j.Data, err)
 		}
 		ins = append(ins, spawn.Input)

@@ -275,7 +275,7 @@ func roastInputSpawned(t *testing.T, params map[string]string) RoastInput {
 			t.Fatal(err)
 		}
 		var in RoastInput
-		if err := json.Unmarshal(d.Input, &in); err != nil {
+		if err := tr.DecodeValue(d.Input, &in); err != nil {
 			t.Fatal(err)
 		}
 		return in
@@ -388,7 +388,7 @@ func designExitEffects(t *testing.T, res DesignResult) (route []string, argvs []
 		seen = true
 		raw, _ := json.Marshal(d.Effect.Args)
 		var a struct{ Argv []string }
-		if err := json.Unmarshal(raw, &a); err != nil || len(a.Argv) == 0 {
+		if err := tr.DecodeValue(raw, &a); err != nil || len(a.Argv) == 0 {
 			t.Fatalf("effect %s args %s carry no argv", d.Effect.Key, raw)
 		}
 		argvs = append(argvs, a.Argv)
@@ -500,7 +500,7 @@ func TestSuperDesignPromoIssuesStopFoldsIntoStatus(t *testing.T) {
 			Argv  []string
 			Stdin string
 		}
-		if err := json.Unmarshal(raw, &a); err != nil || len(a.Argv) == 0 {
+		if err := tr.DecodeValue(raw, &a); err != nil || len(a.Argv) == 0 {
 			t.Fatalf("effect %s args %s carry no argv", d.Effect.Key, raw)
 		}
 		for i, s := range a.Argv {
@@ -923,7 +923,7 @@ func finishInputOf(t *testing.T, tr *wftest.Trace) FinishInput {
 			continue
 		}
 		var in FinishInput
-		if err := json.Unmarshal(sp.Input, &in); err != nil {
+		if err := tr.DecodeValue(sp.Input, &in); err != nil {
 			t.Fatal(err)
 		}
 		return in

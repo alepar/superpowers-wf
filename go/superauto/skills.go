@@ -29,12 +29,12 @@ func buildAssets() string {
 // inWorktree is the absolute path of a product or spec file inside the run's
 // integration worktree, as the prompts' path parameters want it. Run records
 // are never in the worktree; they use inRecords.
-func inWorktree(p string) string { return "{workspace}/{integrationWorktree}/" + p }
+func inWorktree(p string) string { return wf.PathTemplate("{integrationWorktree}/" + p) }
 
 // inRecords is the absolute path of a run record under the run's records root
 // ({records}, bound by the engine). Records-relative constants only: never a
 // spec or a product path, which live in the worktree and use inWorktree.
-func inRecords(p string) string { return "{records}/" + p }
+func inRecords(p string) string { return wf.PathTemplate("{records}/" + p) }
 
 // treeDumpPath is the task-tree dump the design and fix prompts read: the output of
 // `bd list --label sp:<epic> --all --json --limit 0`, written by treeDumpEffect.

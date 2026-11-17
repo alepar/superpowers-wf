@@ -489,7 +489,7 @@ func TestLedgerIOMissingFileIsEmpty(t *testing.T) {
 	if len(l.Entries) != 0 {
 		t.Errorf("missing file read as %+v", l)
 	}
-	if got := inRecords(FindingsPath); got != "{records}/findings.json" {
+	if got := inRecords(FindingsPath); got != wf.PathTemplate("{records}/findings.json") {
 		t.Errorf("path %q", got)
 	}
 }

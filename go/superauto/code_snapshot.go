@@ -37,7 +37,7 @@ const evidenceFile = "sweep-evidence.hex"
 // sweepEvidencePath resolves the evidence file beside the progress ledger at
 // progressPath (relative to the records root), as codeSnapshotScript writes it.
 func sweepEvidencePath(records, progressPath string) string {
-	return resolveRecords(records, inRecords(path.Dir(progressPath)+"/"+evidenceFile))
+	return path.Join(records, path.Dir(progressPath), evidenceFile)
 }
 
 // snapshotCode formats only fields Code owns. Cleanup/process/slowness facts

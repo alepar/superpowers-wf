@@ -110,7 +110,7 @@ const progressLaunchScript = `mkdir -p "$(dirname "$1")" && printf 'Launch: mech
 // launchLedgerEffect appends the Launch line when a launch of super-code starts.
 func launchLedgerEffect() wf.Effect {
 	return shell.Effect(wf.KeyOf("progress-launch", "{epic}", "{invocationId}"), shell.Run("bash", "-c", progressLaunchScript, "progress-launch",
-		inRecords("{codeProgressPath}"), "{epic}", topSkillBranchPrefix+"{slug}", "{workspace}/{worktree}", "{runTag}", "{invocationId}"))
+		inRecords("{codeProgressPath}"), "{epic}", topSkillBranchPrefix+"{slug}", wf.PathTemplate("{worktree}"), "{runTag}", "{invocationId}"))
 }
 
 // runFieldReadScript prints the value of the first `field:` line of run.md:

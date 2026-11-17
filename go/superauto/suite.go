@@ -116,6 +116,6 @@ func SuiteStep[S any](d *wf.Def, f SuiteFlags) *wf.Command[S] {
 	if f.Round {
 		key = append(key, "round", "{ledgerRound}")
 	}
-	return shell.Command[S](d, shell.Run("bash", "-c", suiteScript, "suite", "{suite-command}", "{records}", skip)).
+	return shell.Command[S](d, shell.Run("bash", "-c", suiteScript, "suite", "{suite-command}", wf.PathTemplate("{records}"), skip)).
 		Key(key...).Idempotent().Detached(60 * time.Minute)
 }

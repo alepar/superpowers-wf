@@ -272,7 +272,19 @@ func registeredCheckerFactory(t *testing.T, registration wf.Registration) func()
 		wftest.Set(world, git.RevParse(runParams["integrationWorktree"], "HEAD"), checkExampleHead)
 		wftest.Set(world, git.RevParse(runParams["integrationWorktree"], "main"), checkExampleBase)
 		wftest.Set(world, git.MergeBase(runParams["integrationWorktree"], "main", "HEAD"), checkExampleBase)
-		return wftest.New(registration.Def, wftest.WithAssets(assets), wftest.WithOptions(registration.DefaultOptions), wftest.WithParams(runParams), wftest.WithWorld(world))
+		// Keep the scenario's explicit repository and records inputs: the World
+		// keys its observations by those values. Derive omitted CLI parameters
+		// against the actual simulated workspace, never /fixture/super.
+		workspace, err := os.Getwd()
+		if err != nil {
+			t.Fatal(err)
+		}
+		runParams = maps.Clone(runParams)
+		delete(runParams, measurementExecutableParam)
+		if err := registration.ResolveRunParams(runParams, wf.RunContext{Assets: assets, Workspace: workspace}); err != nil {
+			t.Fatal(err)
+		}
+		return wftest.New(registration.Def, wftest.WithWorkspace(workspace), wftest.WithAssets(assets), wftest.WithOptions(registration.DefaultOptions), wftest.WithParams(runParams), wftest.WithWorld(world))
 	}
 }
 

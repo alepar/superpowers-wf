@@ -825,13 +825,13 @@ func TestCodeDrainedScripted(t *testing.T) {
 	for _, r := range records(tr, wf.JournalChildSettled) {
 		var d wf.ChildSettledData
 		if json.Unmarshal(r.Data, &d) == nil && d.State == "harnessRun" {
-			if err := json.Unmarshal(d.Result, &res); err != nil {
+			if err := tr.DecodeValue(d.Result, &res); err != nil {
 				t.Fatal(err)
 			}
 		}
 	}
 	want := CodeResult{
-		Outcome: CodeDrainedOutcome, Ledger: wf.Ref[CodeLedger]{Path: "run.md#codeBuckets"},
+		Outcome: CodeDrainedOutcome, Ledger: wf.Ref[CodeLedger]{Path: "/records/run.md#codeBuckets"},
 		Counts: CodeLedger{Closed: 1, StopReason: "drained", Completed: []string{"t1"}, Escalated: []string{}, PendingRetry: []string{}, Parked: []string{}}, Review: wf.Ref[FinalReview]{Path: "/records/sdd/E1-plan/final-review-.md"}, ReviewVerdict: "ready", ReviewArg: "/records/sdd/E1-plan/final-review-.md", EpicID: "E1", Sweep: "sweep @ h1",
 	}
 	// The typed review travels with the result; Readiness has not run for a caller.
@@ -1115,7 +1115,7 @@ func TestCodeBlockerCarriesReason(t *testing.T) {
 		var d wf.ChildSettledData
 		if json.Unmarshal(r.Data, &d) == nil && d.State == "harnessRun" {
 			var res CodeResult
-			if err := json.Unmarshal(d.Result, &res); err != nil {
+			if err := tr.DecodeValue(d.Result, &res); err != nil {
 				t.Fatal(err)
 			}
 			if res.Counts.Blocked != 1 || res.Counts.StopReason != "blocked" {
@@ -1320,7 +1320,7 @@ func TestTaskPromptsGetEveryBracketParameter(t *testing.T) {
 		if !strings.HasSuffix(ins.Workspace, ".worktrees/super-auto/s1--task-t1") {
 			t.Errorf("%s workspace %q, want the task worktree", state, ins.Workspace)
 		}
-		if got := ins.Inputs["WORKTREE"]; !strings.HasSuffix(got, "/"+ins.Workspace) {
+		if got := ins.Inputs["WORKTREE"]; got != ins.Workspace {
 			t.Errorf("%s WORKTREE %q, want the absolute task worktree %q", state, got, ins.Workspace)
 		}
 	}
@@ -1498,7 +1498,7 @@ func TestMergeConflictTakesRebaseThenLands(t *testing.T) {
 	}
 	rebase := firstIssued(t, tr)["Rebase"]
 	if rebase.Inputs["BRANCH"] != "task-t1" || rebase.Inputs["INTEGRATION_BRANCH"] != "super-auto/s1" ||
-		!strings.HasSuffix(rebase.Inputs["WORKTREE"], "/"+rebase.Workspace) || !strings.HasSuffix(rebase.Workspace, ".worktrees/super-auto/s1--task-t1") {
+		rebase.Inputs["WORKTREE"] != rebase.Workspace || !strings.HasSuffix(rebase.Workspace, ".worktrees/super-auto/s1--task-t1") {
 		t.Errorf("Rebase inputs %v in %q, want task-t1 onto super-auto/s1 in the task worktree", rebase.Inputs, rebase.Workspace)
 	}
 	if strings.Contains(rebase.Prompt, "[BRANCH]") || strings.Contains(rebase.Prompt, "[INTEGRATION_BRANCH]") || strings.Contains(rebase.Prompt, "[WORKTREE]") {
@@ -1611,7 +1611,7 @@ func newCodeEngine(t *testing.T, w *wftest.World) *codeEngine {
 		t.Fatal(err)
 	}
 	h := codeHarness(false)
-	ce.e = wf.NewEngine(ce.j, reg, wf.EngineOptions{Assets: skillsRootDir(t), Defs: []*wf.Def{h}, Clock: func() time.Time { return ce.now }})
+	ce.e = wf.NewEngine(ce.j, reg, wf.EngineOptions{Workspace: absoluteTestPath(t, "."), Assets: skillsRootDir(t), Defs: []*wf.Def{h}, Clock: func() time.Time { return ce.now }})
 	run, err := ce.e.Run(h, harnessParams(t), nil)
 	if err != nil {
 		t.Fatal(err)

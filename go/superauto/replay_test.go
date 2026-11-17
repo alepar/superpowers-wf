@@ -75,8 +75,10 @@ func TestReplayH3PassesThePromotionGate(t *testing.T) {
 		t.Fatalf("injected %q, want both the pr and the design carried-rounds reads", rep.Injected)
 	}
 	for _, k := range rep.Rebound {
-		if !strings.Contains(k, "key-abstractions-apply/") {
-			t.Fatalf("rebound an effect other than the key-abstractions apply (the one S3a moved to stdin): %s", k)
+		// Typed directory arguments now canonicalize the trailing slash;
+		// sweep-reset still removes the same records/sweep-repair.json.
+		if !strings.Contains(k, "key-abstractions-apply/") && !strings.HasPrefix(k, "shell.run key=sweep-reset/") {
+			t.Fatalf("unexpected rebound effect (only key-abstractions stdin migration and sweep-reset directory normalization are allowed): %s", k)
 		}
 	}
 	if rep.Died != "Design / PromoGated" {
@@ -159,8 +161,9 @@ func TestReplayH3cPassesSweepWire(t *testing.T) {
 	}
 	t.Log(rep)
 	for _, k := range rep.Rebound {
-		if !strings.Contains(k, "key-abstractions-apply/") && !strings.Contains(k, "local-abs-apply/") {
-			t.Fatalf("rebound an effect other than a key-abstractions apply (the one S3a moved to stdin): %s", k)
+		// PathTemplate canonicalizes the records-directory trailing slash.
+		if !strings.Contains(k, "key-abstractions-apply/") && !strings.Contains(k, "local-abs-apply/") && !strings.HasPrefix(k, "shell.run key=sweep-reset/") {
+			t.Fatalf("unexpected rebound effect (only key-abstractions stdin migration and sweep-reset directory normalization are allowed): %s", k)
 		}
 	}
 	if rep.Died != "Design / SweepWire" || rep.Verdict != wf.VerdictInconclusive {

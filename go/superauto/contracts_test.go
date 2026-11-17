@@ -530,8 +530,12 @@ func TestSpecPathIsOutsideTheRunRecords(t *testing.T) {
 		t.Fatalf("SpecPath = %q", SpecPath)
 	}
 	const ws, wt, records = "/ws", ".worktrees/super-auto/demo", "/state/superauto/runs/demo-1/records"
-	resolve := strings.NewReplacer("{workspace}", ws, "{integrationWorktree}", wt, "{records}", records, "{slug}", "demo")
-	spec := resolve.Replace(inWorktree(SpecPath))
+	// The static contract is a typed integration-worktree path. Its relative
+	// worktree root resolves beneath the workspace at runtime.
+	if got, want := inWorktree(SpecPath), wf.PathTemplate("{integrationWorktree}/"+SpecPath); got != want {
+		t.Fatalf("spec template = %q, want %q", got, want)
+	}
+	spec := filepath.Join(ws, wt, strings.ReplaceAll(SpecPath, "{slug}", "demo"))
 	if want := "/ws/.worktrees/super-auto/demo/docs/superpowers/specs/demo/demo-design.md"; spec != want {
 		t.Errorf("the spec resolves to %q, want %q", spec, want)
 	}

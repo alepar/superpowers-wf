@@ -5,7 +5,8 @@ You fix the confirmed findings of one design roast round: one task per finding, 
 ## Inputs
 
 - The run input (goal and options), the spec, and the findings ledger for the design loop: every roast round's confirmed findings, with their status and the open Blocking count.
-- `[REPORT_PATHS]`: the design roast reports of every round so far, as `--report <round>=<path>` flags; paths are relative to the integration worktree. The latest round's report holds this round's confirmed findings.
+- `[REPORT_PATHS]`: the design roast reports of every round so far, as `--report <round>=<path>` flags; each path is relative to `[RECORDS_PATH]`. The latest round's report holds this round's confirmed findings.
+- `[RECORDS_PATH]`: the current run's records directory. Join it with each report filename before reading the report.
 - `[STEP_BACK_PATH]`: this round's step-back file. Its `clusters:` lines name groups of findings with one `rule:` each; its `pattern:` line names a recurrence.
 - `[OVERRIDES_PATH]`: the findings overrides file. One key per line, the key of a finding you dissolved.
 - `[ROOT_EPIC_ID]`: the root epic; its descendants carry the label `sp:[ROOT_EPIC_ID]`.

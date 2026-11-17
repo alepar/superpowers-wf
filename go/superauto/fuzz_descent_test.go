@@ -23,10 +23,11 @@ import (
 func TestFuzzDescentNoProgressMutation(t *testing.T) {
 	// Pinned before the seam was added (re-pinned for the recovery offer,
 	// loud-failures B2, and for the Blocked routes folded into the
-	// definition default, C4, tracker repairs, graph-gate E2, and the engine asset binding): the seam leaves the production definition as
-	// it was.
-	if got := localDesign().Def().Hash(); got != "sha256:08cd41ee8da3d816" {
-		t.Fatalf("local design hash %s, want the pre-seam sha256:08cd41ee8da3d816", got)
+	// definition default, C4, tracker repairs, graph-gate E2, the engine
+	// asset binding, and typed path templates): the seam leaves the
+	// production definition as it was.
+	if got := localDesign().Def().Hash(); got != "sha256:f778160dde271953" {
+		t.Fatalf("local design hash %s, want the pre-seam sha256:f778160dde271953", got)
 	}
 	config := descentFuzzConfig(t)
 	fixed := wftest.Fuzz(descentFuzzFactory(t, false, descendDepthCap), config)
@@ -147,7 +148,7 @@ func descentAdmissions(t *testing.T, result *wftest.FuzzResult) []int {
 			continue
 		}
 		var input LocalDesignInput
-		if err := json.Unmarshal(spawn.Input, &input); err != nil {
+		if err := result.Trace.DecodeValue(spawn.Input, &input); err != nil {
 			t.Fatal(err)
 		}
 		depths = append(depths, input.LocalDepth)

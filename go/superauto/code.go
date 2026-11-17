@@ -364,7 +364,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	ledger := Invoke[LedgerRead](d, LedgerDigest, inRecords("{codeProgressPath}"))
 	pathsEdge := paths.To(pre.Cmd, "paths resolved")
 	paths.Then(pathsEdge)
-	launch := Invoke[Launch](d, RunMarkerRegister, "--skill", "super-code", "--worktree", "{workspace}/{worktree}", "--epic", "{epic}", "--run-tag", "{runTag}")
+	launch := Invoke[Launch](d, RunMarkerRegister, "--skill", "super-code", "--worktree", wf.PathTemplate("{worktree}"), "--epic", "{epic}", "--run-tag", "{runTag}")
 	closeReady := Invoke[CloseReady](d, CloseInTreeEpics, "{epic}", "--exclude-root")
 	root := wf.NewCompute[RootState, codeRootState](d, func(c wf.Ctx) (codeRootState, error) {
 		b, err := wf.Observed(c, bd.Show(wf.InputOf[CodeInput](c).EpicID))
@@ -439,7 +439,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 			return codeReviewOut{}, err
 		}
 		return codeReviewOut{
-			Path:    stampedReviewPath(stamped.Stdout),
+			Path:    wf.PathTemplate(stampedReviewPath(stamped.Stdout)),
 			Verdict: verdictText(archiveReview(review)),
 			Review:  review,
 		}, nil
@@ -470,7 +470,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		in := wf.InputOf[CodeInput](c)
 		if evidence.Current.Client.Root != "" {
 			out.Identity = evidence.Current
-			out.Path = stampedReviewPath(previous.Stdout)
+			out.Path = wf.PathTemplate(stampedReviewPath(previous.Stdout))
 		}
 		out.Valid = c.Count(standaloneMeasurementFailures) == 0 && evidence.Green() && evidence.Measurement.Command == c.Param(suite) && previous.Exit == 0 && !in.DeferSweep
 		return out, nil
@@ -538,7 +538,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 			// settled. Reconciliation is keyed, so repeating the latest join is safe.
 			tally = tallyRound(tally, wf.Joined(c, taskMap), tally.Round)
 			rev := wf.ComputedOf(c, shape)
-			reviewArg, verdict := rev.Path, rev.Verdict
+			reviewArg, verdict := wf.PathTemplate(rev.Path), rev.Verdict
 			var reviewResult *FinalReview
 			standalone := standaloneCodeOwner(wf.InputOf[CodeInput](c).RootAcceptance)
 			if rev.Path == "" {
@@ -559,9 +559,13 @@ func Code() wf.Child[CodeInput, CodeResult] {
 			if standaloneCodeOwner(input.RootAcceptance) {
 				sweepOut = wf.ComputedOf(c, source).codeSweepOut
 			}
+			ledgerPath := input.LedgerPath
+			if ledgerPath != "" {
+				ledgerPath = inRecords(ledgerPath)
+			}
 			return CodeResult{
 				Outcome:       o,
-				Ledger:        wf.Ref[CodeLedger]{Path: wf.InputOf[CodeInput](c).LedgerPath},
+				Ledger:        wf.Ref[CodeLedger]{Path: ledgerPath},
 				Counts:        codeCounts(tally, string(o)),
 				Sweep:         codeSweepLine(input, sweepOut),
 				Measurement:   sweepOut.Measurement,
@@ -1022,7 +1026,7 @@ fi`
 // workspace.
 func taskLeftovers() wf.Effect {
 	return shell.Effect(wf.KeyOf("task-leftovers", "{id}", "{run}"),
-		shell.Run("bash", "-c", taskLeftoversScript, "task-leftovers", "{taskWorktree}", "task-{id}", "{taskBase}", "task-{id}-prev-{run}", "{workspace}").In("{integrationWorktree}"))
+		shell.Run("bash", "-c", taskLeftoversScript, "task-leftovers", wf.PathTemplate("{taskWorktree}"), "task-{id}", "{taskBase}", "task-{id}-prev-{run}", wf.PathTemplate("{workspace}")).In("{integrationWorktree}"))
 }
 
 // blockerKey is the idempotency key of a task's blocker bead in this run; the
@@ -1595,7 +1599,7 @@ exit $fail`
 // stalled stops.
 func taskWorktreeSweep() wf.Effect {
 	return shell.Effect(wf.KeyOf("task-worktree-sweep", "{epic}", "{invocationId}"), shell.Run("bash", "-c", taskSweepScript, "task-sweep",
-		"{workspace}", "{slug}", topSkillBranchPrefix+"{slug}", "{assets}/super-code/scripts/remove-task-worktree",
+		wf.PathTemplate("{workspace}"), "{slug}", topSkillBranchPrefix+"{slug}", "{assets}/super-code/scripts/remove-task-worktree",
 		inRecords(worktreesKeptPath)).In("{integrationWorktree}"))
 }
 

@@ -68,18 +68,18 @@ node -e 'process.stdout.write(Buffer.from(require("node:fs").readFileSync(0, "ut
 func persistSuiteReceipt(receipt wf.RunResult) wf.Effect {
 	b, _ := json.Marshal(receipt)
 	return shell.Effect(wf.KeyOf("suite-receipt", "{run}", fmt.Sprintf("%x", sha256.Sum256(b))),
-		shell.Run("bash", "-c", suiteReceiptScript, "suite-receipt", SuiteReceiptPath).WithStdin(base64.StdEncoding.EncodeToString(b)).In("{workdir}"))
+		shell.Run("bash", "-c", suiteReceiptScript, "suite-receipt", wf.PathTemplate(SuiteReceiptPath)).WithStdin(base64.StdEncoding.EncodeToString(b)).In("{workdir}"))
 }
 
 // ObserveSuiteReceipt reads the receipt file.
 func ObserveSuiteReceipt() wf.Observation[shell.Result] {
-	return shell.Observe(shell.Run("cat", SuiteReceiptPath).In("{workdir}"))
+	return shell.Observe(shell.Run("cat", wf.PathTemplate(SuiteReceiptPath)).In("{workdir}"))
 }
 
 // ObserveSuiteIdentity is the read-only identity observation of the checkout
 // the workflow runs in (the same capture the suite script measures with).
 func ObserveSuiteIdentity() wf.Observation[shell.Result] {
-	return shell.Observe(shell.Run("bash", "-c", suiteIdentityScript+`dir=$1; capture; exit 0`, "suite-identity", "{records}").In("{workdir}"))
+	return shell.Observe(shell.Run("bash", "-c", suiteIdentityScript+`dir=$1; capture; exit 0`, "suite-identity", wf.PathTemplate("{records}")).In("{workdir}"))
 }
 
 // SuiteEvidence is a receipt's measurement read against the identity observed
