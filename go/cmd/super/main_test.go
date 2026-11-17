@@ -241,7 +241,7 @@ func (s *smoke) cli(args ...string) (string, int) {
 
 // wfCLI runs `./super wf <verb> ...` against the run's state dir.
 func (s *smoke) wfCLI(verb string, args ...string) (string, int) {
-	return s.cli(append([]string{"wf", verb, "--state-dir", s.stateDir, "--run-id", string(s.run)}, args...)...)
+	return s.cli(append(append([]string{"wf", verb}, args...), "--state-dir", s.stateDir, "--run-id", string(s.run))...)
 }
 
 func (s *smoke) status() wf.RunStatus {
@@ -297,7 +297,7 @@ type role struct {
 }
 
 // coordinator is the fake coordinator: it hands out units, claims each with
-// wf started and spawns a subagent goroutine for it, answers gates and sleeps
+// wf dev started and spawns a subagent goroutine for it, answers gates and sleeps
 // through waits. Everything goes through ./super.
 type coordinator struct {
 	s         *smoke
@@ -445,12 +445,12 @@ func (c *coordinator) spawn(ctx context.Context, in wf.Instruction) {
 	if err := os.WriteFile(transcript, nil, 0o644); err != nil {
 		s.t.Fatal(err)
 	}
-	o, code := s.wfCLI("started", in.Name, "--harness", c.harness, "--session", session, "--agent", agent, "--transcript", transcript)
+	o, code := s.wfCLI("dev", "started", in.Name, "--harness", c.harness, "--session", session, "--agent", agent, "--transcript", transcript)
 	if code == 4 && strings.Contains(o, "retired") {
 		return // a panel settled on quorum between hand-out and claim: nothing to spawn
 	}
 	if code != 0 {
-		s.t.Errorf("coordinator %s: wf started %s: exit %d: %s", c.session, in.Name, code, o)
+		s.t.Errorf("coordinator %s: wf dev started %s: exit %d: %s", c.session, in.Name, code, o)
 		return
 	}
 	if r.session == "" {
@@ -1211,7 +1211,7 @@ func TestPhaseOneLinkedDriverContract(t *testing.T) {
 				}
 				run := wf.RunID(strings.TrimSpace(cli(args...)))
 				call := func(verb string, args ...string) string {
-					return cli(append([]string{"wf", verb, "--state-dir", state, "--run-id", string(run)}, args...)...)
+					return cli(append(append([]string{"wf", verb}, args...), "--state-dir", state, "--run-id", string(run))...)
 				}
 				raw, err := os.ReadFile(filepath.Join(state, "run-id"))
 				if err != nil || strings.TrimSpace(string(raw)) != string(run) {
@@ -1251,7 +1251,7 @@ func TestPhaseOneLinkedDriverContract(t *testing.T) {
 					t.Fatal(err)
 				}
 				for i := 0; i < 2; i++ {
-					call("started", in.Name, "--harness", harness, "--session", "s1", "--agent", "a1", "--transcript", transcript)
+					call("dev", "started", in.Name, "--harness", harness, "--session", "s1", "--agent", "a1", "--transcript", transcript)
 				}
 				if repeated := fullPrompt(t, call("prompt", "--claim", handedClaim(t, in), "--json")); !strings.Contains(repeated, in.Output) {
 					t.Fatal("metadata attachment changed allocated path")
@@ -1282,7 +1282,7 @@ func TestPhaseOneLinkedDriverContract(t *testing.T) {
 					t.Fatal(err)
 				}
 				// The prompt fetch claims the unit (one attempt_started with no
-				// agent); the first wf started after it attaches its metadata as a
+				// agent); the first wf dev started after it attaches its metadata as a
 				// late metadata_attached, and the repeat journals nothing.
 				var claims []wf.AttemptStartedData
 				var attached []wf.MetadataAttachedData

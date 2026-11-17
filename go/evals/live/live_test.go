@@ -454,7 +454,7 @@ var errKilled = errors.New("the coordinator session was killed")
 
 // pagedExecutor is a wf.Executor over the ./super binary that follows the
 // paged protocol of the coordinator prompt, one process per call: `wf next <n>`
-// hands out units, `wf started` (the manual override) attaches each one's
+// hands out units, `wf dev started` (the manual override) attaches each one's
 // session and `wf prompt` fetches its prompt, `wf done` submits, `wf next 0
 // --wait` blocks when nothing is due and `wf status --json` reports. The run id is never passed: ./super reads it from
 // the state dir. The oracle drives it like any Executor; a unit's name stands
@@ -487,6 +487,12 @@ func (c *pagedExecutor) run(verb string, args ...string) (string, int) {
 	argv := append(append([]string{"wf", verb}, args...), "--state-dir", c.stateDir, "--assets", c.assets)
 	var stdout, stderr bytes.Buffer
 	cmd := coordCmd(exec.Command(c.bin, argv...))
+	// Synthetic identities are an explicit operator fixture, not an agent
+	// fallback. Keep the actual coordinator environment for every other call.
+	if verb == "dev" && len(args) > 0 && args[0] == "started" {
+		cmd.Env = append(os.Environ(), coordEnv...)
+		cmd.Env = append(cmd.Env, "CLAUDECODE=", "CLAUDE_CODE_ENTRYPOINT=", "CLAUDE_CODE_SESSION_ID=", "CODEX_THREAD_ID=", "CODEX_SESSION_ID=", "HERMES_SESSION_ID=", "HERMES_DELEGATED_CHILD_CONTEXT=")
+	}
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	err := cmd.Run()
 	code := 0
@@ -558,8 +564,8 @@ func (c *pagedExecutor) HandOut(_ wf.RunID, n int) ([]wf.Instruction, error) {
 		c.claims[in.Name] = claim[1]
 		fakeClaudeChild(c.t, in)
 		args := []string{in.Name, "--harness", "offline", "--session", c.session, "--agent", "agent-" + in.Name}
-		if out, code := c.run("started", args...); code != 0 {
-			return nil, fmt.Errorf("wf started %s: exit %d: %s", in.Name, code, out)
+		if out, code := c.run("dev", append([]string{"started"}, args...)...); code != 0 {
+			return nil, fmt.Errorf("wf dev started %s: exit %d: %s", in.Name, code, out)
 		}
 		c.claimed = append(c.claimed, in.Name)
 		c.running = append(c.running, in.Name)

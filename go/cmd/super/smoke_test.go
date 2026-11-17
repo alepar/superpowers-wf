@@ -121,7 +121,7 @@ func TestConfigurationSmoke(t *testing.T) {
 	if !strings.Contains(next, `"state": "super-design/RootBrainstorm"`) || !strings.Contains(next, unit) {
 		t.Fatalf("the first agent state is not super-design/RootBrainstorm:\n%s", next)
 	}
-	superRun(t, bin, home, evalDir, "wf", "started", "--state-dir", state, unit,
+	superRun(t, bin, home, evalDir, "wf", "dev", "started", "--state-dir", state, unit,
 		"--harness", "smoke", "--session", "s1", "--agent", "a1", "--transcript", filepath.Join(tmp, "transcript"))
 	// The full rendered prompt (--json); the child is shown one page under
 	// 2 KB that names the body file holding it (E1).
