@@ -42,27 +42,21 @@ with a friction log invoked the roast, is appended to that log.
      (fable). It returns groups of ids; assemble the merged findings and split them into severe
      (Blocking/Should-fix) and the remainder by the engine's `mergeGroup` and cap rules
      (`go/superauto/roast.go`). A raw finding no group claims is kept as a Nit, ranked last.
-     `config.remainderCap` (default 50) keeps the first N of the ranked Nit/FYI list and records
-     the overflow as `beyondCap`. If dedupe fails twice, pass every raw finding to the reporter
-     as a `not-verified:dedupe-failed` packet.
-  3. Every severe finding gets the 3-seat panel (reproduce/refute/ground, sonnet) in parallel,
-     with `suggestedSeverity` and `previouslyRejected` removed from the finding JSON each seat
-     sees — uncapped by default in both modes. Only when `config.panelCap` is set does it apply
-     exactly as in the engine: the top `panelCap` severe findings get panels and the rest go to
-     the report's "Not verified (beyond panel cap)" section unjudged, never dropped. Re-dispatch
-     any seat that returns nothing, once. **Moderation-safe retry:** a seat whose provider
-     rejects the dispatch on content-policy grounds (a refusal message, not a null) is
-     re-dispatched once with the static-review wording: present the artifact as text to be
-     analysed for correctness, drop the adversarial verbs ("break", "attack", "exploit") from
-     the seat framing, keep the seat's method and output contract unchanged; a second rejection
-     is a dead seat (coverage loss, reported). The engine does the same through the optional
-     `prompts.seatsSafe.<seat>` strings. For each remaining finding, dispatch a single
-     refute-seat spot check; a spot check that CONFIRMs at Blocking/Should-fix is promoted —
-     dispatch the reproduce and ground seats for it and reuse the spot check's verdict as its
-     refute vote.
+     Nit/FYI groups remain unjudged. If dedupe fails twice, keep every raw finding without
+     a suggested severity, send it through full judging, and mark coverage degraded.
+  3. Each severe finding gets independent ground and reproduce seats first, without a
+     panel cap. Judges receive the finding without suggestedSeverity, previouslyRejected
+     or lane labels. Ground reads and cites; reproduce runs a scratch test/main in PR
+     mode, or builds a worked scenario in design mode. Apply the evidence contract in
+     judge-seat-prompts.md. Matching CONFIRM/REJECT verdicts with severities on the same
+     side of the must-fix line settle directly. Otherwise dispatch refute with the earlier
+     rows, including when a seat is inconclusive or lost. Two decisive votes are needed
+     for the full-panel verdict; two confirming must-fix votes are needed for must-fix
+     severity. Retry a dead seat once, then retain its absence as unresolved evidence.
+     Nit/FYI groups remain unjudged and counted; they get no seat.
   4. Compute what the engine computes before the reporter — the coverage object (every field
-     `{{COVERAGE_JSON}}` carries, including `lowCoverage`, `panelCappedTag`,
-     `convergenceEligible`, `reviewReadiness`), the coverage line, the seat-agreement line, and each packet's
+     `{{COVERAGE_JSON}}` carries, including `lowCoverage`, `panelCapped`,
+     `converged`, `readinessComplete`), the coverage line, the seat-agreement line, and each packet's
      `defaultRoute` — by the engine's rules (`go/superauto/roast.go`) over the
      collected results. Persist the coverage object next to the report. A manual run without it writes
      `coverage: unavailable — manual run, no coverage object` and `[low coverage]` on the
@@ -163,27 +157,26 @@ and passed through verbatim otherwise (a caller running a whole-branch roast aft
 loop's cap tripped passes `post-cap audit`), and `args.inputs` (the spec paths, or
 `branch@sha vs base@sha [+dirty]`, or `PR#` string the pre-flight step recorded).
 
-`{{COVERAGE_JSON}}` carries the coverage object the script computes **before** the reporter
-call — scout dispatch/dead counts, `unknownLanes`, `domainsDropped`, the raw→deduped funnel,
-`dedupeOrphans`, `beyondCap`, `beyondPanelCap`, `dedupeDead`, panel/spot/promoted counts,
-`judgeLost`, `spotLost`, and the qualifier inputs `lowCoverage`, `panelCappedTag`,
-`emptyLateRound`, `convergenceEligible`, and `reviewReadiness`. `emptyLateRound` describes a
-late round with every scout alive and zero raw findings; it does not establish source readiness.
-`convergenceEligible` additionally requires affirmative `reviewReadiness` and no panel cap.
-A late round has a nonempty prior report and an iteration number ≥ 2 or the exact label
-`post-cap audit`; iteration 1 stays ineligible even if reconstructed args carry a prior report.
-The engine preserves a reporter-added `[low coverage]` on every round. Only panel-tier seat losses, a lost judge dispatch, a dead triage, scout
-or dedupe set `lowCoverage`; a lost Nit spot check is counted (`spotLost`) and does not. `{{COVERAGE_LINE}}` and `{{SEAT_AGREEMENT}}` are the
-engine-rendered header lines (the latter empty when no full panel exists). Each packet in
-`{{PACKETS_JSON}}` is `{finding, votes, tier, valid, preExisting, defaultRoute}` (`preExisting`
-only on judged packets). `tier` is `panel`, `spot`, `promoted`, `beyond-cap`, `dedupe-failed` or
-`judge-lost`. A merged finding also carries `lanes` (every member's `category`), which the
-engine strips before the seats see it. `defaultRoute` is one of `confirmed`, `rejected`, `unverified-nit`,
-`not-verified` (beyond the panel cap), `not-verified:dedupe-failed` (dedupe died; the raw finding
-passes through unjudged), `not-verified:judge-lost` (its judge dispatch threw),
-`not-verified:dead-spot` (its spot check returned nothing twice), `escalate:dead-seat`,
-`escalate:external-unverified`, `escalate:unsettled-panel`. Escalate and not-verified routes are
-final.
+`{{COVERAGE_JSON}}` carries the Go definition's computed coverage before the reporter:
+`qualifiers`, `blocking`, `panelCapped`, `readinessComplete`, `lowCoverage`, `converged`,
+`notVerifiedCount`, `confirmedFindings`, `rejectedFindings`, `overflowedFindings`,
+`unjudgedFindings`, `openConfirmed`, and optional `known` / `readinessGap`.
+Lost seats lower coverage even if the remaining votes recover a majority. Nit/FYI
+are unjudged and counted; they get no spot checks. Convergence requires complete readiness,
+no open confirmed findings, no Blocking findings, no panel cap, no coverage loss and no
+reporter fallback. Iterative callers also require round ≥ 2; the standalone entry marks
+its review `singlePass`, allowing a clean first round to converge without inventing a
+second round or changing its report's iteration number.
+
+`{{COVERAGE_LINE}}` and `{{SEAT_AGREEMENT}}` are engine-rendered header lines. Each packet in
+`{{PACKETS_JSON}}` is `{finding, votes, tier, valid, severity, defaultRoute}`; `severity` is
+the engine-selected confirming severity and is omitted for other routes. `tier` is `panel`
+or `unjudged`; `defaultRoute` is `confirmed`, `rejected`, `unverified` or `unjudged`.
+Votes preserve seat identity and evidence, including reproduction fields and any
+`preExisting` flag. A merged finding carries its member lanes for the reporter; initial
+judges see a blind finding without lanes or suggested severity. Refute also sees the
+actual initial vote rows. The reporter follows the engine's default route and reports
+every unresolved finding.
 
 `prompts.triage` carries no tokens — it needs no runtime substitution and is used as a plain
 string. Its `lanes` schema is an enum built at runtime from the conditional lane keys in

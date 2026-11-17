@@ -29,6 +29,10 @@ func TestEveryAgentPromptBindsScratch(t *testing.T) {
 			if v.Name == "task" {
 				dir += "-{id}"
 			}
+			if v.Name == "super-roast-judge-seat" {
+				// Executable probes must not share files across findings or seats.
+				dir += "-{mode}-{round}-{finding.id}-{name}"
+			}
 			dir += "/`"
 			if !strings.Contains(got, "Use only "+dir+" and your task worktree; never delete a file you did not create; never touch the coordinator's files.") {
 				t.Errorf("%s does not bind its SCRATCH dir %s; got %q", s.Path, dir, got)

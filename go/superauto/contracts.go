@@ -274,17 +274,19 @@ func (s ReadinessSource) orRunBacked() ReadinessSource {
 
 // RoastInput is the input of the super-roast sub-definition (S2, S4).
 type RoastInput struct {
-	Mode      RoastMode           `json:"mode" pattern:"^[a-z][a-z0-9-]*$"`
-	Readiness ReadinessSource     `json:"readinessSource,omitempty"` // empty = run-backed
-	Target    wf.Ref[Spec]        `json:"target"`
-	Head      string              `json:"head" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
-	Iteration int                 `json:"round"`
-	EpicID    string              `json:"epic" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
-	Prior     wf.Ref[RoastReport] `json:"prior"`
-	PunchList wf.Ref[PunchList]   `json:"punchList"`
-	Run       wf.Ref[RunMD]       `json:"run"`
-	Options   Options             `json:"options"`
-	Cap       int                 `json:"cap"` // the caller's iteration cap (D3 invariant 16)
+	// SinglePass allows a clean standalone review to converge without a prior fix round.
+	SinglePass bool                `json:"singlePass,omitempty"`
+	Mode       RoastMode           `json:"mode" pattern:"^[a-z][a-z0-9-]*$"`
+	Readiness  ReadinessSource     `json:"readinessSource,omitempty"` // empty = run-backed
+	Target     wf.Ref[Spec]        `json:"target"`
+	Head       string              `json:"head" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
+	Iteration  int                 `json:"round"`
+	EpicID     string              `json:"epic" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
+	Prior      wf.Ref[RoastReport] `json:"prior"`
+	PunchList  wf.Ref[PunchList]   `json:"punchList"`
+	Run        wf.Ref[RunMD]       `json:"run"`
+	Options    Options             `json:"options"`
+	Cap        int                 `json:"cap"` // the caller's iteration cap (D3 invariant 16)
 	// Disposition is the caller's fix-loop record: the earlier rounds'
 	// confirmed findings (the previous RoastResult.Disposition) and the keys
 	// its fixer's typed result names as applied or a deferral record covers.

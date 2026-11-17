@@ -144,17 +144,17 @@ func TestRoastConvergedRule(t *testing.T) {
 		{"low coverage", 2, false, RoastCoverage{ReadinessComplete: true, LowCoverage: true}, false},
 	}
 	for _, c := range cases {
-		if got := roastConverged(c.round, c.degraded, c.cov); got != c.want {
+		if got := roastConverged(RoastInput{Iteration: c.round}, c.degraded, c.cov); got != c.want {
 			t.Errorf("%s: converged=%v, want %v", c.name, got, c.want)
 		}
 	}
-	if v := roastVerdict(3, 3, false, RoastCoverage{Blocking: 1}); v != Capped {
+	if v := roastVerdict(RoastInput{Iteration: 3, Cap: 3}, false, RoastCoverage{Blocking: 1}); v != Capped {
 		t.Errorf("at cap: %v", v)
 	}
-	if v := roastVerdict(1, 3, false, ok); v != NotConverged {
+	if v := roastVerdict(RoastInput{Iteration: 1, Cap: 3}, false, ok); v != NotConverged {
 		t.Errorf("round 1: %v", v)
 	}
-	if v := roastVerdict(2, 3, true, ok); v != Degraded {
+	if v := roastVerdict(RoastInput{Iteration: 2, Cap: 3}, true, ok); v != Degraded {
 		t.Errorf("degraded: %v", v)
 	}
 }
@@ -185,16 +185,16 @@ func TestRoastRoundTwoWithOpenConfirmedDoesNotConverge(t *testing.T) {
 	if cov.Blocking != 0 || cov.OpenConfirmed != 9 {
 		t.Fatalf("blocking %d, open %d; want 0, 9", cov.Blocking, cov.OpenConfirmed)
 	}
-	if roastConverged(2, false, cov) {
+	if roastConverged(RoastInput{Iteration: 2}, false, cov) {
 		t.Error("round 2 with nine open confirmed findings converged")
 	}
-	if v := roastVerdict(2, 3, false, cov); v != NotConverged {
+	if v := roastVerdict(RoastInput{Iteration: 2, Cap: 3}, false, cov); v != NotConverged {
 		t.Errorf("verdict %v, want not-converged", v)
 	}
 	// One confirmed finding unapplied is enough.
 	items, j = openRound(1)
 	cov = RoastCoverage{ReadinessComplete: true, OpenConfirmed: len(openConfirmed(judgedConfirmed(items, j), FindingDisposition{}))}
-	if roastConverged(2, false, cov) {
+	if roastConverged(RoastInput{Iteration: 2}, false, cov) {
 		t.Error("round 2 with one open confirmed finding converged")
 	}
 }
@@ -364,7 +364,7 @@ func TestOpenConfirmedLeavesWhenAppliedOrDeferred(t *testing.T) {
 	// Settled findings let a clean round 2 converge.
 	settled := FindingDisposition{Confirmed: fs[:2], Applied: d.Applied, Deferred: d.Deferred}
 	cov := RoastCoverage{ReadinessComplete: true, OpenConfirmed: len(openConfirmed(nil, settled))}
-	if !roastConverged(2, false, cov) {
+	if !roastConverged(RoastInput{Iteration: 2}, false, cov) {
 		t.Error("all confirmed findings settled, round 2 did not converge")
 	}
 }
@@ -521,7 +521,7 @@ func roastFixtureArgs(in RoastInput, roster []string, ready map[string]any) map[
 		prompts["scoutDomainTemplate"] = "DOMAIN-TEMPLATE category domain:{{DOMAIN}} prior: {{PRIOR_REPORT}}"
 	}
 	args := map[string]any{
-		"profile": "PROFILE-TEXT", "priorReport": "PRIOR-REPORT-TEXT", "punchListed": "",
+		"mode": string(in.Mode), "profile": "PROFILE-TEXT", "priorReport": "PRIOR-REPORT-TEXT", "punchListed": "",
 		"prompts": prompts,
 		"config":  map[string]any{key: roster},
 	}
@@ -731,9 +731,9 @@ func panelSteps(ground, reproduce, refute bool) []wftest.Step {
 func panelStepsAt(sev string, ground, reproduce, refute bool) []wftest.Step {
 	vote := func(confirm bool) RoastSeatVote {
 		if confirm {
-			return RoastSeatVote{Verdict: "CONFIRM", Severity: sev, Evidence: "seat evidence"}
+			return RoastSeatVote{Verdict: "CONFIRM", Severity: sev, Evidence: "seat evidence", Command: "go run probe.go", Output: "panic: nil pointer dereference", Scenario: "Input nil; specified dereference produces panic instead of error"}
 		}
-		return RoastSeatVote{Verdict: "REJECT", Severity: "FYI", Evidence: "seat evidence"}
+		return RoastSeatVote{Verdict: "REJECT", Severity: "FYI", Evidence: "seat evidence", Command: "go run probe.go", Output: "panic: nil pointer dereference", Scenario: "Input nil; specified dereference produces panic instead of error"}
 	}
 	return []wftest.Step{
 		wftest.SubmitAt("RoastSeatJudge", vote(ground)),
@@ -1211,7 +1211,7 @@ func TestRoastFindingsFlowIntoDedupeAndVerdict(t *testing.T) {
 	for i, name := range []string{"ground", "reproduce", "refute"} {
 		mustContain(t, "seat prompt", seats[i].Prompt, "SEAT "+name+" judges:", `"id":"f1"`, `"claim":"claim a"`,
 			`"evidence":"[a.go:1] evidence a`, "a.go:1")
-		for _, hidden := range []string{"suggestedSeverity", `"lanes"`, "Should-fix"} {
+		for _, hidden := range []string{"suggestedSeverity", `"lanes"`} {
 			if strings.Contains(seats[i].Prompt, hidden) {
 				t.Errorf("seat %s saw %q:\n%s", name, hidden, seats[i].Prompt)
 			}
@@ -1408,11 +1408,11 @@ func TestRoastSeatVoteFollowsTheContract(t *testing.T) {
 		}
 		return r.run(steps...)
 	}
-	wftest.AssertClass(t, seatRun(RoastSeatVote{Verdict: "maybe", Severity: "Nit", Evidence: "e"}), "RoastSeatJudge", wf.Refused)
+	wftest.AssertClass(t, seatRun(RoastSeatVote{Verdict: "maybe", Severity: "Nit", Evidence: "e", Command: "go run probe.go", Output: "panic: nil pointer dereference", Scenario: "Input nil; specified dereference produces panic instead of error"}), "RoastSeatJudge", wf.Refused)
 	wftest.AssertClass(t, seatRun(RoastSeatVote{Verdict: "CONFIRM", Severity: "Nit"}), "RoastSeatJudge", wf.Refused)
-	wftest.AssertClass(t, seatRun(RoastSeatVote{Verdict: "CONFIRM", Severity: "Major", Evidence: "e"}), "RoastSeatJudge", wf.Refused)
+	wftest.AssertClass(t, seatRun(RoastSeatVote{Verdict: "CONFIRM", Severity: "Major", Evidence: "e", Command: "go run probe.go", Output: "panic: nil pointer dereference", Scenario: "Input nil; specified dereference produces panic instead of error"}), "RoastSeatJudge", wf.Refused)
 	// The 6.8 prompt does not ask for a seat name: a vote without one is accepted.
-	wftest.AssertClass(t, seatRun(RoastSeatVote{Verdict: "CONFIRM", Severity: "Nit", Evidence: "e"}), "RoastSeatJudge", wf.Accepted)
+	wftest.AssertClass(t, seatRun(RoastSeatVote{Verdict: "CONFIRM", Severity: "Nit", Evidence: "e", Command: "go run probe.go", Output: "panic: nil pointer dereference", Scenario: "Input nil; specified dereference produces panic instead of error"}), "RoastSeatJudge", wf.Accepted)
 }
 
 func TestRoastDedupeGroupsAreChecked(t *testing.T) {
@@ -1458,9 +1458,9 @@ func TestRoastUnverifiedSeatIsNotARejection(t *testing.T) {
 		wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{}, Domains: []string{}}),
 		wftest.SubmitAt("RoastScoutRun", RoastScoutResult{Findings: []RoastScoutFinding{sfA}}),
 		wftest.SubmitAt("RoastDedupe", groupOf(group("Should-fix", 1, 0))),
-		wftest.SubmitAt("RoastSeatJudge", RoastSeatVote{Verdict: "CONFIRM", Severity: "Should-fix", Evidence: "e"}),
-		wftest.SubmitAt("RoastSeatJudge", RoastSeatVote{Verdict: "REJECT", Severity: "FYI", Evidence: "e"}),
-		wftest.SubmitAt("RoastSeatJudge", RoastSeatVote{Verdict: "UNVERIFIED", Severity: "FYI", Evidence: "e"}),
+		wftest.SubmitAt("RoastSeatJudge", RoastSeatVote{Verdict: "CONFIRM", Severity: "Should-fix", Evidence: "e", Command: "go run probe.go", Output: "panic: nil pointer dereference", Scenario: "Input nil; specified dereference produces panic instead of error"}),
+		wftest.SubmitAt("RoastSeatJudge", RoastSeatVote{Verdict: "REJECT", Severity: "FYI", Evidence: "e", Command: "go run probe.go", Output: "panic: nil pointer dereference", Scenario: "Input nil; specified dereference produces panic instead of error"}),
+		wftest.SubmitAt("RoastSeatJudge", RoastSeatVote{Verdict: "UNVERIFIED", Severity: "FYI", Evidence: "e", Command: "go run probe.go", Output: "panic: nil pointer dereference", Scenario: "Input nil; specified dereference produces panic instead of error"}),
 		wftest.SubmitAt("RoastReporter", okReport),
 	)
 	rep := issued(t, tr, "RoastReporter")
@@ -1504,8 +1504,9 @@ func TestRoastDeadSeatCastsNoVote(t *testing.T) {
 		wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{}, Domains: []string{}}),
 		wftest.SubmitAt("RoastScoutRun", RoastScoutResult{Findings: []RoastScoutFinding{sfA}}),
 		wftest.SubmitAt("RoastDedupe", groupOf(group("Should-fix", 1, 0))),
-		wftest.SubmitAt("RoastSeatJudge", RoastSeatVote{Verdict: "CONFIRM", Severity: "Should-fix", Evidence: "e"}),
+		wftest.SubmitAt("RoastSeatJudge", RoastSeatVote{Verdict: "CONFIRM", Severity: "Should-fix", Evidence: "e", Command: "go run probe.go", Output: "panic: nil pointer dereference", Scenario: "Input nil; specified dereference produces panic instead of error"}),
 		exhaust(2, wftest.SubmitAt("RoastSeatJudge", wrong)),
+		wftest.SubmitAt("RoastSeatJudge", RoastSeatVote{Verdict: "REJECT", Severity: "FYI", Evidence: "refutation"}),
 		wftest.SubmitAt("RoastReporter", okReport),
 	)...)
 	if !routed(tr, "super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatDead") {
@@ -1515,7 +1516,7 @@ func TestRoastDeadSeatCastsNoVote(t *testing.T) {
 	if len(rep) != 1 {
 		t.Fatalf("%d reporter instructions", len(rep))
 	}
-	mustContain(t, "reporter prompt", rep[0].Prompt, `"defaultRoute":"unverified"`, `"valid":1`, `"notVerifiedCount":1`)
+	mustContain(t, "reporter prompt", rep[0].Prompt, `"defaultRoute":"unverified"`, `"valid":2`, `"notVerifiedCount":1`)
 	if strings.Contains(rep[0].Prompt, "seat agreement: f1") {
 		t.Errorf("a two-vote panel was reported as a full panel:\n%s", rep[0].Prompt)
 	}
@@ -2276,9 +2277,9 @@ func TestRoastSplitUsesOneRefute(t *testing.T) {
 			r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
 			vote := func(v bool) RoastSeatVote {
 				if v {
-					return RoastSeatVote{Verdict: "CONFIRM", Severity: "Should-fix", Evidence: "e"}
+					return RoastSeatVote{Verdict: "CONFIRM", Severity: "Should-fix", Evidence: "e", Command: "go run probe.go", Output: "panic: nil pointer dereference", Scenario: "Input nil; specified dereference produces panic instead of error"}
 				}
-				return RoastSeatVote{Verdict: "REJECT", Severity: "FYI", Evidence: "e"}
+				return RoastSeatVote{Verdict: "REJECT", Severity: "FYI", Evidence: "e", Command: "go run probe.go", Output: "panic: nil pointer dereference", Scenario: "Input nil; specified dereference produces panic instead of error"}
 			}
 			steps := []wftest.Step{wftest.SubmitAt("RoastSeatJudge", vote(true)), wftest.SubmitAt("RoastSeatJudge", vote(false)), wftest.SubmitAt("RoastSeatJudge", vote(confirm))}
 			tr := r.run(prRound(steps, okReport)...)
@@ -2786,7 +2787,7 @@ func TestRoastRoundExitRecordsMarkWithNothingConfirmed(t *testing.T) {
 	}
 }
 
-// Review fix: a scout that re-reports a claimed finding at Nit sends its group
+// Review fix: a scout that re-reports a claimed finding at FYI sends its group
 // below the judges; the round's mark names it unjudged, so the round settles
 // no claim on it.
 func TestRoastSeverityDroppedGroupIsUnjudged(t *testing.T) {

@@ -732,7 +732,7 @@ func buildSuperRoast(roastChild wf.Child[RoastInput, RoastResult]) *wf.Def {
 	runDir := shell.Command[RunDir](d, shell.Run("mkdir", "-p", inRecords(""))).In("{workdir}")
 	made := wf.NewEnum(d, "run-dir-made", true, false)
 	roast := wf.NewSub[Roast](d, roastChild, func(c wf.Ctx) RoastInput {
-		in := RoastInput{Mode: RoastMode(c.Param(mode)), Head: "HEAD", Iteration: 1, Cap: RoastDefaultCap,
+		in := RoastInput{Mode: RoastMode(c.Param(mode)), Head: "HEAD", Iteration: 1, Cap: RoastDefaultCap, SinglePass: true,
 			Options: wf.OptionsOf(c, opts), Profile: c.Param(profile)}
 		t := c.Param(target)
 		switch in.Mode {
