@@ -182,7 +182,7 @@ E3. **The two seats do different work.**
   apply. (This line is the vision tab's addition; the ruling spoke of code.)
 - `refute` is unchanged: it argues the finding is wrong, given both earlier rows.
 
-E4. **Minor and Nit groups** keep their single seat (D2), which is `ground`.
+E4. **Below Should-fix nothing changes.** Nit groups stay unjudged and counted, as today (the roast schema has no Minor). An earlier draft of this line gave them a `ground` seat; that would have nearly doubled the judge seats on the measured PR range and is withdrawn.
 
 E5. **Measure before and after.** From the harvested judge outputs of the kept runs, with no
 model run: how often `ground` and `reproduce` agreed, by mode and severity, and so how many
