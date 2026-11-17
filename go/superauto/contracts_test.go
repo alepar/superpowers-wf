@@ -178,7 +178,7 @@ var wireTypes = []reflect.Type{
 	reflect.TypeFor[gateOut](), reflect.TypeFor[gateRepairOut](), reflect.TypeFor[roundSuiteRedOut](), reflect.TypeFor[promoStopOut](),
 	reflect.TypeFor[RootGate](), reflect.TypeFor[rootPendingOut](),
 	reflect.TypeFor[LocalDesignInput](), reflect.TypeFor[LocalDesignResult](), reflect.TypeFor[localDesignSelection](),
-	reflect.TypeFor[tripwireCheckpoint](), reflect.TypeFor[coverageScopeRequest](), reflect.TypeFor[coverageScopeSelection](), reflect.TypeFor[coverageScopeDisposition](),
+	reflect.TypeFor[scopeCheckpoint](), reflect.TypeFor[scopeLimits](), reflect.TypeFor[scopeProposal](), reflect.TypeFor[scopeDecision](), reflect.TypeFor[coverageScopeRequest](), reflect.TypeFor[coverageScopeSelection](), reflect.TypeFor[coverageScopeDisposition](),
 	reflect.TypeFor[Options](), reflect.TypeFor[RunMD](), reflect.TypeFor[Spec](), reflect.TypeFor[EpicRecord](),
 	reflect.TypeFor[BaseRecord](), reflect.TypeFor[topResumeRecord](), reflect.TypeFor[WorktreeRecord](), reflect.TypeFor[FindingsLedger](), reflect.TypeFor[Ledger](), reflect.TypeFor[LedgerEntry](), reflect.TypeFor[LedgerEvent](), reflect.TypeFor[ledgerCheckOut](), reflect.TypeFor[amendDeltaOut](), reflect.TypeFor[amendItemsOut](), reflect.TypeFor[int](), reflect.TypeFor[ledgerDecidedOut](), reflect.TypeFor[RoundMark](),
 	reflect.TypeFor[RoastReport](), reflect.TypeFor[PunchList](), reflect.TypeFor[StepBackRecord](),

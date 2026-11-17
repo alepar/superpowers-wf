@@ -22,7 +22,7 @@ import (
 // Removing only no-progress must let real local S1 passes descend repeatedly.
 func TestFuzzDescentNoProgressMutation(t *testing.T) {
 	config := descentFuzzConfig(t)
-	fixed := wftest.Fuzz(descentFuzzFactory(t, false, descendDepthCap), config)
+	fixed := wftest.Fuzz(descentFuzzFactory(t, false), config)
 	if fixed.Finding != nil {
 		t.Fatalf("guarded seed: %s", fixed)
 	}
@@ -35,18 +35,9 @@ func TestFuzzDescentNoProgressMutation(t *testing.T) {
 	if promotes, clears := descentEffects(t, fixed); promotes != 0 || clears != 0 {
 		t.Fatalf("refused copy caused %d promotions and %d marker clears", promotes, clears)
 	}
-	// The descent ends by no-progress plus the depth cap (plan E3). With
-	// no-progress removed the cap alone still bounds it: the descent stops
-	// at the cap with the declined promotion recorded.
-	capped := wftest.Fuzz(descentFuzzFactory(t, true, descendDepthCap), config)
-	if capped.Finding != nil {
-		t.Fatalf("the depth cap did not bound the descent: %s", capped)
-	}
-	if got := descentAdmissions(t, capped); !slices.Equal(got, []int{1, 2, 3, 4}) {
-		t.Fatalf("capped mutant admitted depths %v, want [1 2 3 4]", got)
-	}
-	// With both guards lifted the driver finds the unbounded descent.
-	mutated := wftest.Fuzz(descentFuzzFactory(t, true, 1<<20), config)
+	// Without no-progress the local pass can repeat forever. The parent owns
+	// the separate person budget, tested by the scope-extension scenarios.
+	mutated := wftest.Fuzz(descentFuzzFactory(t, true), config)
 	if mutated.Finding == nil || mutated.Finding.Rule != "loops-unbounded" {
 		t.Fatalf("removing no-progress did not expose bounded repeated descent: %s", mutated)
 	}
@@ -54,15 +45,15 @@ func TestFuzzDescentNoProgressMutation(t *testing.T) {
 		t.Fatalf("mutation stopped before repeating valid local passes beyond the old global bound: %s", mutated)
 	}
 	depths := descentAdmissions(t, mutated)
-	if len(depths) <= descendDepthCap {
-		t.Fatalf("mutant did not descend beyond the production cap: %v", depths)
+	if len(depths) <= 4 {
+		t.Fatalf("mutant did not descend beyond the former cap: %v", depths)
 	}
 	for i, depth := range depths {
 		if depth != i+1 {
 			t.Fatalf("mutant descent skipped or repeated a depth: %v", depths)
 		}
 	}
-	if promotes, clears := descentEffects(t, mutated); promotes <= descendDepthCap || clears != promotes {
+	if promotes, clears := descentEffects(t, mutated); promotes <= 4 || clears != promotes {
 		t.Fatalf("repeated descent caused %d promotions and %d marker clears", promotes, clears)
 	}
 }
@@ -148,7 +139,7 @@ func descentAdmissions(t *testing.T, result *wftest.FuzzResult) []int {
 	return depths
 }
 
-func descentFuzzFactory(t *testing.T, removeNoProgress bool, depthCap int) func() *wftest.Sim {
+func descentFuzzFactory(t *testing.T, removeNoProgress bool) func() *wftest.Sim {
 	t.Helper()
 	return func() *wftest.Sim {
 		// Start after root promotion. Only the local-copy rule is under test;
@@ -255,7 +246,7 @@ func descentFuzzFactory(t *testing.T, removeNoProgress bool, depthCap int) func(
 				return slices.DeleteFunc(graphGate(tree), func(f gateFinding) bool { return f.Kind == gateNoProgress })
 			}
 		}
-		child := buildLocalDesign(gate, depthCap)
+		child := buildLocalDesign(gate)
 		return wftest.New(descentFuzzHarness(child), wftest.WithWorld(world), wftest.WithAssets(skillsRootFor(t)), wftest.WithParams(map[string]string{
 			"records": "/records", "workdir": "/wt",
 			NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "",

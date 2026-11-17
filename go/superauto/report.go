@@ -97,6 +97,8 @@ type ReportInput struct {
 	// as each sandbox escalation (frictionLines). Its section, after Needs
 	// your decision and outside the body cap, shows only when it has lines.
 	Friction []string `json:"friction,omitempty"`
+	// Scope shows the person's initial/current budgets and recorded decisions.
+	Scope []string `json:"scope,omitempty"`
 	// Resume is the hand-back's resume line (heldResumeLine), shown after the
 	// held items in Needs your decision and never cut; "" when nothing is held.
 	Resume string `json:"resume,omitempty"`
@@ -460,6 +462,9 @@ func decisionSection(esc []string, resume, rec string) reportSection {
 // appear here.
 func detailLines(in ReportInput, rec string) []string {
 	out := []string{"- run state: " + rec + "/" + RunMDPath}
+	for _, line := range in.Scope {
+		out = append(out, "- design scope: "+oneLine(line))
+	}
 	for _, r := range []RecordRef{{"final review", in.FinalReviewPath}, {"roast report", in.RoastReportPath}, {"suite receipt", in.SuiteReceiptPath}, {"sweep evidence", in.SweepEvidencePath}} {
 		if r.Path != "" {
 			out = append(out, fmt.Sprintf("- %s: %s", r.Label, r.Path))

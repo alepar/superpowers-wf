@@ -1310,7 +1310,10 @@ var runFiles = []runFile{
 	{path: runDir + "coverage-findings-round-{prevRound}.md", producer: design + "CoverageUnion", via: "effect", evidence: "coverage-findings-round-{round}.md"},
 	// coverage-precheck documents an absent ledger in round 1 (its header: "an absent file is no history").
 	{path: runDir + "coverage-ledger.md", optional: true},
-	{path: runDir + "design-scope-checkpoint.json", producer: design + "ScopeAdmission", via: "effect"},
+	{path: runDir + "design-scope-usage-{run}-{checkpoint}.json", producer: design + "ScopeUsage", via: "argv"},
+	{path: runDir + "design-scope-proposal.json", producer: design + "ScopeReason", via: "effect"},
+	{path: runDir + "design-scope-{run}-decisions.jsonl", producer: design + "ScopeStart", via: "effect"},
+	{path: runDir + "design-scope-checkpoint.json", producer: design + "ScopeMeasured", via: "effect"},
 	{path: runDir + "coverage-scope-request.json", producer: design + "CoverageScope", via: "effect"},
 	{path: runDir + "design-scope-decisions.jsonl", producer: design + "CoverageApplyDecision", via: "effect"},
 	{path: runDir + "tree-dump.json", producer: design + "Decompose", via: "effect"},

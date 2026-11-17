@@ -197,7 +197,7 @@ func TestDesignSkipAndReviewGuards(t *testing.T) {
 			skip = true
 		}
 	}
-	for _, e := range designState(t, "DesignReadyState").Edges {
+	for _, e := range designState(t, "ScopeAdmission").Edges {
 		if e.To == "DesignReview" && strings.Contains(e.When, "PlanOneShot=true") && strings.Contains(e.When, "not Autonomous=true") {
 			review = true
 		}
@@ -214,7 +214,7 @@ func TestDesignSkipAndReviewGuards(t *testing.T) {
 func skillsRootFor(t *testing.T) string {
 	t.Helper()
 	root := fixtureAssets(t)
-	for _, f := range []string{"root-brainstorm", "decompose", "descend", "key-abstractions", "promotion-reviewer", "coverage-reviewer", "coverage-canon", "coverage-union", "coverage-apply", "coverage-disposition", "design-fix", "step-back", "graph-pass", "graph-repair", "tracker-repair", "amend"} {
+	for _, f := range []string{"scope-reason", "root-brainstorm", "decompose", "descend", "key-abstractions", "promotion-reviewer", "coverage-reviewer", "coverage-canon", "coverage-union", "coverage-apply", "coverage-disposition", "design-fix", "step-back", "graph-pass", "graph-repair", "tracker-repair", "amend"} {
 		p := filepath.Join(root, "super-design", f+"-prompt.md")
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 			t.Fatal(err)
@@ -267,7 +267,30 @@ func designWorld(leaves ...bd.Issue) *wftest.World {
 	w := newGateWorld()
 	wftest.Set(w, bd.ListByLabel("sp:e1"), append([]bd.Issue{}, leaves...))
 	// The read-only scripts whose stdout the reviewers' and the judge's prompts hold.
-	gateOnRead(w, designScriptReads)
+	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		argv, _ := json.Marshal(d.Args["argv"])
+		if d.Adapter == "shell" && strings.Contains(string(argv), `"scope-tree"`) {
+			rows := []map[string]any{}
+			rootFound := false
+			for _, leaf := range leaves {
+				if leaf.ID == "e1" {
+					rootFound = true
+				}
+				row := map[string]any{"id": leaf.ID, "parent": leaf.Parent, "issue_type": leaf.Type, "status": leaf.Status, "title": leaf.Title, "labels": leaf.Labels, "metadata": map[string]any{"sp_size": map[string]any{"files": []string{leaf.ID + ".go"}}}}
+				if leaf.ID != "e1" && leaf.Parent == "" {
+					row["parent"] = "e1"
+				}
+				rows = append(rows, row)
+			}
+			if !rootFound {
+				rows = append(rows, map[string]any{"id": "e1", "issue_type": "epic", "status": "open"})
+			}
+			raw, _ := json.Marshal(rows)
+			out, _ := json.Marshal(shell.Result{Stdout: string(raw)})
+			return out, true
+		}
+		return designScriptReads(d)
+	})
 	return w
 }
 
@@ -292,7 +315,11 @@ func designScriptReads(d wf.ObservationDesc) (json.RawMessage, bool) {
 		return redesignLedgerReads(d)
 	}
 	if strings.Contains(string(argv), "scope-tree") {
-		out, _ := json.Marshal(shell.Result{Stdout: "[]"})
+		out, _ := json.Marshal(shell.Result{Stdout: `[{"id":"e1","issue_type":"epic","status":"open"}]`})
+		return out, true
+	}
+	if strings.Contains(string(argv), `"scope-history"`) || strings.Contains(string(argv), `"scope-usage"`) {
+		out, _ := json.Marshal(shell.Result{})
 		return out, true
 	}
 	if strings.Contains(string(argv), ".report.json") {
@@ -368,7 +395,15 @@ func runDesign(t *testing.T, o Options, w *wftest.World, steps ...wftest.Step) *
 
 func runDesignFrom(t *testing.T, handedIn string, o Options, w *wftest.World, steps ...wftest.Step) *wftest.Trace {
 	t.Helper()
-	params := map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "workdir": "/wt"}
+	return runDesignWithParams(t, handedIn, o, w, nil, steps...)
+}
+
+func runDesignWithParams(t *testing.T, handedIn string, o Options, w *wftest.World, overrides map[string]string, steps ...wftest.Step) *wftest.Trace {
+	t.Helper()
+	params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "workdir": "/wt"}
+	for k, v := range overrides {
+		params[k] = v
+	}
 	return wftest.New(designHarness(handedIn), wftest.WithOptions(o), wftest.WithAssets(skillsRootFor(t)), wftest.WithParams(params),
 		wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 }
@@ -742,8 +777,12 @@ func TestDesignHintsAndPromptFiles(t *testing.T) {
 	for _, s := range designView(t).States {
 		switch s.Kind {
 		case "agent":
-			if s.Dispatch != "tier=strong" {
-				t.Errorf("%s dispatch %q, want tier=strong", s.Name, s.Dispatch)
+			wantTier := "tier=strong"
+			if s.Name == "ScopeReason" {
+				wantTier = "tier=light"
+			}
+			if s.Dispatch != wantTier {
+				t.Errorf("%s dispatch %q, want %s", s.Name, s.Dispatch, wantTier)
 			}
 			if f, ok := files[s.Name]; ok && s.Prompt != "{assets}/super-design/"+f {
 				t.Errorf("%s prompt %q, want the skills-root file %s", s.Name, s.Prompt, f)

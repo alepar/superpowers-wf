@@ -69,7 +69,7 @@ func TestSuiteIsOnlyDetachedEffect(t *testing.T) {
 	slices.Sort(got)
 	// ReportStatusSnapshot is the other detached command: wf status takes the
 	// run's lock, which an inline command would wait on.
-	if want := []string{"ReportStatusSnapshot", "ReportSweep", "finish/VerifyTests", "super-code/RoundSuite", "super-code/StandaloneSuite"}; !slices.Equal(got, want) {
+	if want := []string{"ReportStatusSnapshot", "ReportSweep", "finish/VerifyTests", "super-code/RoundSuite", "super-code/StandaloneSuite", "super-design/ScopeUsage"}; !slices.Equal(got, want) {
 		t.Errorf("detached states %v, want exactly %v", got, want)
 	}
 }

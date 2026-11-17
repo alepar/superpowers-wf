@@ -174,6 +174,7 @@ func SuperDesign() *wf.Def { return buildSuperDesign(Design()) }
 func buildSuperDesign(designChild wf.Child[DesignInput, DesignResult]) *wf.Def {
 	d := wf.New(EntrySuperDesign).Version(1).Assets(buildAssets())
 	ps := declareEntryParams(d)
+	d.Param(measurementExecutableParam).Path(wf.WorkspaceRelative)
 	goal := d.Param("goal")
 	p := newEntryPrelude(d, ps.slug, ps.base, "super-design", PhaseDesign, "")
 	wf.Typed[EntryInput, EntryResult](d)
@@ -247,6 +248,15 @@ func promoStopEffect(issues []string) wf.Effect {
 const designStatusScript = `mkdir -p "$(dirname "$1")" && t=$(mktemp "$1.XXXXXX") || exit 1
 extra='{}'; if [ "$3" = stopped ] && [ -f "$4" ]; then extra=$(cat "$4") || exit 1; fi
 if [ "$3" = stopped ] && [ -n "${5:-}" ] && [ -f "$5" ]; then extra=$(jq -c --argjson a "$extra" '$a + .' "$5") || exit 1; fi
+if [ -n "${6:-}" ] && [ -f "$6" ]; then
+ scope=$(jq -sc '
+  (map(select(.id == "scope-initial") | .record) | last) as $initial
+  | if $initial == null then null else
+    (map(select(.id | startswith("scope/")) | .record)) as $decisions
+    | {initial: $initial, limits: (reduce $decisions[] as $d ($initial; if $d.answer == "extend" then .[$d.dimension] = $d.value else . end)), frozen: any($decisions[]; .answer == "freeze"), decisions: $decisions}
+    end' "$6") || exit 1
+ if [ "$scope" != null ]; then extra=$(jq -cn --argjson extra "$extra" --argjson scope "$scope" '$extra + {scope: $scope}') || exit 1; fi
+fi
 jq -n --arg epic "$2" --arg outcome "$3" --argjson extra "$extra" '{epic: $epic, outcome: $outcome} + $extra' > "$t" && chmod 644 "$t" && mv "$t" "$1" || { rm -f "$t"; exit 1; }`
 
 // designEpicRecord is the superdesign exit effects: the epic into run.md and
@@ -255,7 +265,7 @@ func designEpicRecord(outcome string) []wf.Effect {
 	return []wf.Effect{
 		topSetField("epic", "{epicId}"),
 		shell.Effect(wf.KeyOf("design-status", "{slug}"), shell.Run("bash", "-c", designStatusScript, "design-status",
-			inRecords(DesignStatusPath), "{epicId}", outcome, inRecords(PromoStopPath), inRecords(GraphGateStopPath))),
+			inRecords(DesignStatusPath), "{epicId}", outcome, inRecords(PromoStopPath), inRecords(GraphGateStopPath), inRecords(scopeBudgetHistoryPath))),
 	}
 }
 
@@ -550,6 +560,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 			in.SuiteReceiptPath = resolveRecords(records, SuiteReceiptPath)
 		}
 		reportLedger(c, &in)
+		reportScope(c, &in)
 		if result.Measurement != nil {
 			in.SweepEvidencePath = sweepEvidencePath(records, strings.ReplaceAll(ProgressLedgerPath, "{epic}", c.Param(epic)))
 		}
@@ -566,7 +577,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 		return topReportOut{Report: composeReport(in), Handback: composeHandback(in)}, nil
 	}
 	render := wf.NewCompute[ReportRender, topReportOut](d, renderValue)
-	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, treeBeadsObs, blockerBeads, reportLedgerObs, verifyElsewhere("{epic}"))
+	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, treeBeadsObs, blockerBeads, reportLedgerObs, reportScopeObs, verifyElsewhere("{epic}"))
 	report := Invoke[Report](d, ReportStatus, inRecords(RunMDPath), "--tip", "{tip}")
 
 	reportArt := wf.NewArtifact[FinalReport](render, "report", inRecords(ReportPath))

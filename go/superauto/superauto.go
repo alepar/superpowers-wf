@@ -1407,6 +1407,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			in.SuiteReceiptPath = resolveRecords(records, SuiteReceiptPath)
 		}
 		reportLedger(c, &in)
+		reportScope(c, &in)
 		results := []CodeResult{wf.ChildResult(c, repairCode), wf.ChildResult(c, regression), wf.ChildResult(c, reenter), wf.ChildResult(c, code)}
 		for _, r := range results {
 			if r.Measurement != nil {
@@ -1459,7 +1460,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		return topReportOut{Report: composeReport(in), Handback: composeHandback(in)}, nil
 	}
 	render := wf.NewCompute[ReportRender, topReportOut](d, renderValue)
-	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, gateBeads, roastResultObs, statusFile, blockerBeads, reportLedgerObs, verifyElsewhere("{epicId}"))
+	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, gateBeads, roastResultObs, statusFile, blockerBeads, reportLedgerObs, reportScopeObs, verifyElsewhere("{epicId}"))
 	// Rendering may add run artifacts, but may not silently change either tested
 	// product input before the successful report. The fresh shared observation
 	// journals its proof without mutating the captured measurement.

@@ -519,14 +519,13 @@ func TestDesignLocalCopyOfItselfIsRefused(t *testing.T) {
 	}
 }
 
-// E3: at the descent depth cap a promotion is declined, not applied: the
-// bead stays a task and the decision is recorded as degraded. Below the cap
-// the promotion applies.
-func TestDesignLocalPromotionAtTheDepthCapIsDeclined(t *testing.T) {
+// G3: parent admission owns the depth budget. An admitted local pass must
+// honor a person-approved extension beyond the former fixed cap.
+func TestDesignLocalPromotionHonorsExtendedDepth(t *testing.T) {
 	for _, tc := range []struct {
 		depth    int
 		promoted bool
-	}{{descendDepthCap - 1, true}, {descendDepthCap, false}} {
+	}{{3, true}, {4, true}, {8, true}} {
 		w := localPromotionWorld()
 		tr := wftest.New(localDesignHarnessAt(tc.depth), wftest.WithWorld(w), wftest.WithTB(t), wftest.WithAssets(skillsRootFor(t)), wftest.WithParams(map[string]string{"records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "workdir": "/wt"})).Run(localDesignSteps()...)
 		if tr.Terminal() != "LocalDesignComplete" {

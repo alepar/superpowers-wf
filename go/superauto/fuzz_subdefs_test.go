@@ -227,7 +227,7 @@ func with(maps ...map[string]string) map[string]string {
 }
 
 func TestFuzzLocalDesign(t *testing.T) {
-	params := map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "workdir": "/wt"}
+	params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "workdir": "/wt"}
 	fuzzSuite{
 		factoryFor: func(seed int64) func() *wftest.Sim {
 			return func() *wftest.Sim {
@@ -309,7 +309,7 @@ func TestFuzzFinish(t *testing.T) {
 }
 
 func TestFuzzDesign(t *testing.T) {
-	params := map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "workdir": "/wt"}
+	params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "workdir": "/wt"}
 	fuzzSuite{
 		factoryFor: func(seed int64) func() *wftest.Sim {
 			return func() *wftest.Sim {
@@ -378,6 +378,7 @@ func TestFuzzDesign(t *testing.T) {
 		}),
 		seeds: 192,
 		unreachable: map[string]string{
+			"super-design/ScopeReason":                               "the small fixed tree stays within scope budgets; exceeded-budget routes are exercised by TestScopeFlatTreeWaitsForPersonInEveryMode and TestReservedScopeGateDelivery",
 			"super-design/design-local-s1/LocalBrainstorm":           "the plain design world has no needs-design epic to descend into; fuzzed by TestFuzzLocalDesign",
 			"super-design/design-local-s1/LocalKeyAbs":               "as LocalBrainstorm",
 			"super-design/design-local-s1/LocalDecompose":            "as LocalBrainstorm",
@@ -408,7 +409,7 @@ func TestFuzzRedesign(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	params := map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}
+	params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}
 	draft := func(status StartStatus, lastGood string) AmendDraft {
 		return AmendDraft{Status: status, LastGood: lastGood, Amend: AmendRecord{Loop: LoopDesign, Cycle: 1}}
 	}

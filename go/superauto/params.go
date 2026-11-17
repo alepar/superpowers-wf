@@ -172,8 +172,10 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 		{Name: "skillVersion", Value: "<version>", Source: "plugin.json of the effective asset root's checkout", Derive: deriveSkillVersion},
 		{Name: "upstream-repo", Value: DefaultUpstreamRepo, Source: "where approved skill feedback is filed"},
 	}, deriveBase)
-	design := commonParams("goal", []wf.ParamSpec{goalParam}, deriveBase)
+	design := commonParams("goal", []wf.ParamSpec{goalParam, measurementExecutableSpec()}, deriveBase)
 	design = append(design, leafSizeParamSpecs()...)
+	auto = append(auto, scopeParamSpecs()...)
+	design = append(design, scopeParamSpecs()...)
 	roast := commonParams("target", []wf.ParamSpec{
 		{Name: "mode", Required: true, Value: "design|pr", Source: "what is roasted: a design doc or a change"},
 		{Name: "target", Required: true, Value: "<doc>|<base>..<head>|<branch>", Source: "the doc path (design) or the range (pr; a branch is diffed against base)"},
@@ -204,4 +206,13 @@ func deriveRoastBase(rc wf.RunContext) (string, error) {
 		}
 	}
 	return currentBranch(rc.Workspace)
+}
+
+// scopeParamSpecs exposes person-owned budgets on entries that perform design.
+func scopeParamSpecs() []wf.ParamSpec {
+	return []wf.ParamSpec{
+		{Name: "scope-epics", Value: "10", Source: "maximum epic count before asking a person for extension"},
+		{Name: "scope-depth", Value: "3", Source: "maximum nested epic depth before asking a person for extension"},
+		{Name: "scope-files", Value: "80", Source: "maximum declared file scopes before asking a person for extension"},
+	}
 }

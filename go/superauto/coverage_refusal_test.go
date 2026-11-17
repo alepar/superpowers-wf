@@ -5,7 +5,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
 )
 
 // TestCoverageRefusalRecoversOnSameAttempt drives the real super-auto
@@ -18,6 +20,7 @@ func TestCoverageRefusalRecoversOnSameAttempt(t *testing.T) {
 	r := newTopRun(t)
 	r.skills = skillsRootFor(t)
 	gateOnRead(r.world, designScriptReads)
+	wftest.Set(r.world, bd.ListByLabel("sp:e1"), []bd.Issue{{ID: "e1", Type: "epic", Status: bd.Open}})
 	h := newHarness(t, d, r.skills, r.world)
 	run, err := h.e.Run(d, r.params, Options{SkipPlanRoast: true})
 	if err != nil {
@@ -45,6 +48,16 @@ func TestCoverageRefusalRecoversOnSameAttempt(t *testing.T) {
 		var open []string
 		for _, in := range ins {
 			open = append(open, string(in.Kind)+":"+in.State)
+		}
+		unlock, err := h.j.Lock(run)
+		if err == nil {
+			recs, _ := h.j.Records(run)
+			unlock()
+			for _, rec := range recs {
+				if rec.Kind == wf.JournalRefused {
+					t.Log(string(rec.Data))
+				}
+			}
 		}
 		t.Fatalf("no open %s instruction; open: %v", state, open)
 		return wf.SubmitResult{}, wf.Instruction{}

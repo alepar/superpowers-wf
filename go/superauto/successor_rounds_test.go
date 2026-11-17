@@ -138,7 +138,7 @@ func TestSuccessorNumbersDesignRoundsAfterCarriedOnes(t *testing.T) {
 		roastRound(Converged, 0, "/records/demo-roast-design-3.md"),
 		wftest.SubmitAt("GraphJudge", graphProposal{Applied: 1, Proposed: 1}),
 	)
-	params := map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "workdir": "/wt"}
+	params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "workdir": "/wt"}
 	dt := wftest.New(d, wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootFor(t)), wftest.WithParams(params),
 		wftest.WithWorld(designWorld(bd.Issue{ID: "l1"})), wftest.WithTB(t)).Run(steps...)
 	var rin durableRoastInput

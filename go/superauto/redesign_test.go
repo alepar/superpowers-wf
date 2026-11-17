@@ -271,7 +271,7 @@ func runRedesign(t *testing.T, w *wftest.World, filed shell.Result, steps ...wft
 	t.Helper()
 	root := skillsRootFor(t)
 	wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.md").In("/wt")), filed)
-	params := map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}
+	params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}
 	return wftest.New(redesignHarness(), wftest.WithAssets(root), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 }
 
@@ -1151,7 +1151,7 @@ func TestDesignRoastResetsCarriedFindingsOnlyAfterAppliedRedesign(t *testing.T) 
 			steps := append(designThroughCoverage(), firstRound, redesignStep)
 			steps = append(steps, c.steps...)
 			steps = append(steps, roastRound(Converged, 0, "/records/demo-roast-design-3.md"), wftest.SubmitAt("GraphJudge", graphProposal{Applied: 1, Proposed: 1}))
-			params := map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "workdir": "/wt"}
+			params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "workdir": "/wt"}
 			tr := wftest.New(designHarness(""), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(root), wftest.WithParams(params),
 				wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 			ins := designRoastInputs(t, tr)

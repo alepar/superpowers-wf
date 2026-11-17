@@ -18,91 +18,6 @@ import (
 	"testing"
 )
 
-func TestDesignTripwirePolicyAndReplay(t *testing.T) {
-	v := designView(t)
-	for _, name := range []string{"TripwireFirst", "TripwireLater"} {
-		s := designState(t, name)
-		if s.Kind != "gate" {
-			t.Fatalf("%s is %s", name, s.Kind)
-		}
-	}
-	for _, e := range designState(t, "DescendCursor").Edges {
-		if e.To == "Descend" {
-			t.Fatal("cursor bypasses scope admission")
-		}
-	}
-	rules := ""
-	for _, p := range v.Policy {
-		rules += p.Gate + "/" + p.Answer + "/" + p.When + "\n"
-	}
-	for _, want := range []string{"TripwireFirst/continue/Autonomous=true", "TripwireLater/stop/Autonomous=true"} {
-		if !strings.Contains(rules, want) {
-			t.Errorf("missing %s", want)
-		}
-	}
-}
-
-func tripwireWorld(depth, count int) *wftest.World {
-	return changingTripwireWorld(func() (int, int) { return depth, count })
-}
-
-func changingTripwireWorld(cursor func() (int, int)) *wftest.World {
-	w := designWorld(
-		bd.Issue{ID: "e1", Type: "epic", Status: bd.Open, Labels: []string{"sp:e1"}},
-		bd.Issue{ID: "local", Parent: "e1", Type: "epic", Status: bd.Open, Labels: []string{"sp:e1", "sp:needs-design"}},
-	)
-	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
-		argv, _ := json.Marshal(d.Args["argv"])
-		if d.Adapter == "shell" && strings.Contains(string(argv), "local-cursor") {
-			depth, count := cursor()
-			text := fmt.Sprintf("next: local · depth: %d · count: %d · tripwire: fire\n[{\"id\":\"local\",\"description\":\"local goal\",\"metadata\":{\"sp_depth\":%d}}]", depth, count, depth)
-			b, _ := json.Marshal(shell.Result{Stdout: text})
-			return b, true
-		}
-		if d.Adapter == "shell" && strings.Contains(string(argv), "scope-tree") {
-			b, _ := json.Marshal(shell.Result{Stdout: `[{"id":"e1","issue_type":"epic","status":"open","labels":["sp:e1"]},{"id":"local","parent":"e1","issue_type":"epic","status":"open","labels":["sp:e1","sp:needs-design"]}]`})
-			return b, true
-		}
-		return designScriptReads(d)
-	})
-	return w
-}
-
-func TestDesignTripwireContinuesLocalThenStopsNextFire(t *testing.T) {
-	depth, count := 3, 4
-	w := changingTripwireWorld(func() (int, int) { return depth, count })
-	wftest.OnApply(w, func(e wf.ExternalEffect) {
-		argv := argvString(e)
-		if strings.Contains(argv, "--remove-label sp:needs-design") {
-			depth, count = 6, 21
-		}
-	})
-	steps := append(designThroughCoverage()[:4],
-		wftest.SubmitAt("LocalBrainstorm", brainstormOut{Spec: Spec{Goal: "local"}}),
-		wftest.SubmitAt("LocalKeyAbs", keyAbsOut{Section: "## Key abstractions\nNo new abstractions."}),
-		wftest.SubmitAt("LocalDecompose", designPlan{EpicID: "local"}),
-		wftest.SubmitAt("LocalPromoReview", promoOut{Status: promoComplete}),
-		wftest.CrashAt(wf.JournalAutoAnswered), wftest.Resume())
-	tr := runDesign(t, Options{Autonomous: true}, w, steps...)
-	if tr.Terminal() != "DesignStopped" || visitsOf(tr, "Descend") != 1 || visitsOf(tr, "TripwireFirst") != 1 || visitsOf(tr, "TripwireLater") != 1 {
-		t.Fatalf("route %v", tr.Route())
-	}
-	// The continuation's durable counter must survive the crash on the later
-	// answer: there is exactly one first continuation and one stop.
-	if got := strings.Join(autoAnswered(t, tr), ","); got != "apply,continue,stop" {
-		t.Fatalf("answers %s", got)
-	}
-	records := 0
-	for _, e := range wftest.Applied(w) {
-		if strings.Contains(argvString(e), "scope-record") {
-			records++
-		}
-	}
-	if records != 2 {
-		t.Fatalf("checkpoint records %d", records)
-	}
-}
-
 func scopeShellEnv(t *testing.T, dir string) []string {
 	t.Helper()
 	return append(os.Environ(), "HOME="+dir, "XDG_CONFIG_HOME="+dir, "XDG_DATA_HOME="+dir, "XDG_STATE_HOME="+dir, "XDG_CACHE_HOME="+dir)
@@ -224,43 +139,6 @@ func TestDesignCoverageScopeHumanInputReread(t *testing.T) {
 	}
 }
 
-func TestDesignTripwireInteractiveWaitAndStop(t *testing.T) {
-	steps := append(designThroughCoverage()[:4], wftest.AnswerAt("TopSplit", "apply"))
-	tr := runDesign(t, Options{}, tripwireWorld(3, 4), steps...)
-	if visitsOf(tr, "TripwireFirst") != 1 || visitsOf(tr, "Descend") != 0 || tr.Terminal() != "" {
-		t.Fatalf("scope did not wait before admission: %v", tr.Route())
-	}
-	s := designState(t, "TripwireFirst")
-	for _, want := range []string{"bd children <id> --json", "only if empty", "before answering continue", "designed", "unexplored"} {
-		if !strings.Contains(s.Question, want) {
-			t.Errorf("question lacks %q", want)
-		}
-	}
-	if len(s.Presents) == 0 {
-		t.Fatal("gate presents no checkpoint")
-	}
-	steps = append(steps, wftest.AnswerAt("TripwireFirst", "stop"))
-	tr = runDesign(t, Options{}, tripwireWorld(3, 4), steps...)
-	if tr.Terminal() != "DesignStopped" || visitsOf(tr, "Descend") != 0 {
-		t.Fatal(tr.Route())
-	}
-}
-
-func TestDesignTripwireAutonomousReplay(t *testing.T) {
-	// At raw depth 6 the first continue doubles to 6/20; the second fire must
-	// stop, including restart immediately after the auto-answer was journaled.
-	steps := append(designThroughCoverage()[:4], wftest.CrashAt(wf.JournalAutoAnswered), wftest.Resume())
-	// The first auto-answer is TopSplit. Further resume retains its answer too.
-	tr := runDesign(t, Options{Autonomous: true}, tripwireWorld(6, 21), steps...)
-	if tr.Terminal() != "DesignStopped" || visitsOf(tr, "TripwireFirst") != 1 || visitsOf(tr, "TripwireLater") != 1 || visitsOf(tr, "Descend") != 0 {
-		t.Fatalf("incorrect replay: %v", tr.Route())
-	}
-	answers := strings.Join(autoAnswered(t, tr), ",")
-	if answers != "apply,continue,stop" {
-		t.Fatalf("answers %s", answers)
-	}
-}
-
 func TestDesignCoverageScopeInteractiveAndAutonomous(t *testing.T) {
 	for _, kind := range []string{"ORPHAN", "GAP"} {
 		t.Run(kind, func(t *testing.T) {
@@ -324,9 +202,6 @@ func TestDesignCoverageRequestsRejectInvalidAndDeduplicate(t *testing.T) {
 	if sel, err := selectCoverageScope([]coverageScopeRequest{slot}, 1, 0); err != nil || sel.Identity != "r1/GAP/B1" {
 		t.Fatalf("bare Bn GAP: %+v %v", sel, err)
 	}
-	if d, c := tripwireThresholds(1); d != 6 || c != 20 {
-		t.Fatalf("thresholds %d %d", d, c)
-	}
 }
 
 func TestDesignCoverageSnapshotIncludesDependencyOnlyEdits(t *testing.T) {
@@ -340,9 +215,9 @@ func TestDesignCoverageSnapshotIncludesDependencyOnlyEdits(t *testing.T) {
 	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		argv, _ := json.Marshal(d.Args["argv"])
 		if d.Adapter == "shell" && strings.Contains(string(argv), "scope-tree") {
-			text := `[{"id":"task","dependencies":[]}]`
+			text := `[{"id":"e1","issue_type":"epic"},{"id":"task","parent":"e1","issue_type":"task","metadata":{"sp_size":{"files":["task.go"]}},"dependencies":[]}]`
 			if changed {
-				text = `[{"id":"task","dependencies":[{"depends_on_id":"producer"}]}]`
+				text = `[{"id":"e1","issue_type":"epic"},{"id":"task","parent":"e1","issue_type":"task","metadata":{"sp_size":{"files":["task.go"]}},"dependencies":[{"depends_on_id":"producer"}]}]`
 			}
 			b, _ := json.Marshal(shell.Result{Stdout: text})
 			return b, true
@@ -394,6 +269,15 @@ func TestDesignScopeLargePayloadPersistence(t *testing.T) {
 	}
 	tree := []bd.Issue{{ID: "e1", Type: "epic", Status: bd.Open, Labels: []string{"sp:e1"}}, {ID: "local", Parent: "e1", Type: "epic", Status: bd.Open, Description: payload, Labels: []string{"sp:e1", "sp:needs-design"}}}
 	rawTree, _ := json.Marshal(tree)
+	var rawRows []map[string]any
+	if err := json.Unmarshal(rawTree, &rawRows); err != nil {
+		t.Fatal(err)
+	}
+	for i, row := range rawRows {
+		row["id"], row["issue_type"], row["parent"], row["status"], row["labels"] = tree[i].ID, tree[i].Type, tree[i].Parent, tree[i].Status, tree[i].Labels
+		row["metadata"] = map[string]any{"sp_size": map[string]any{"files": []string{"local.go"}}}
+	}
+	rawTree, _ = json.Marshal(rawRows)
 	var effects []wf.ExternalEffect
 	capture := func(w *wftest.World, tripwire bool) {
 		gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
@@ -412,15 +296,15 @@ func TestDesignScopeLargePayloadPersistence(t *testing.T) {
 		})
 		wftest.OnApply(w, func(e wf.ExternalEffect) {
 			a := argvOf(e)
-			if len(a) > 3 && (a[3] == "checkpoint" || a[3] == "request" || a[3] == "scope-record") {
+			if len(a) > 3 && (a[3] == "checkpoint" || a[3] == "request" || a[3] == "scope-record") && !(len(a) > 5 && a[5] == "scope-initial") {
 				effects = append(effects, e)
 			}
 		})
 	}
 	w := designWorld(tree...)
 	capture(w, true)
-	steps := append(designThroughCoverage()[:4], wftest.AnswerAt("TopSplit", "apply"), wftest.AnswerAt("TripwireFirst", "stop"))
-	runDesign(t, Options{}, w, steps...)
+	steps := append(designThroughCoverage()[:4], wftest.AnswerAt("TopSplit", "apply"), wftest.SubmitAt("ScopeReason", scopeProposal{Reason: "The tree needs two epics.", Proposed: 20}), wftest.AnswerAt("ScopeExtension", "stop"))
+	runDesignWithParams(t, "", Options{}, w, map[string]string{"scope-epics": "1"}, steps...)
 	for _, answer := range []string{"apply", "retain", "park", "stop"} {
 		kind, gate := "ORPHAN", "CoverageOrphan"
 		if answer == "park" || answer == "stop" {
@@ -448,7 +332,7 @@ func TestDesignScopeLargePayloadPersistence(t *testing.T) {
 			args[4] = path
 			e.Args["argv"], e.Args["dir"] = args, dir
 			runtime := shell.Runtime(shell.Config{})
-			wantKeys := []string{"scope-checkpoint/1", "design-scope/tripwire-1", "scope-request/r1/ORPHAN/R7", "design-scope/r1/ORPHAN/R7", "scope-request/r1/ORPHAN/R7", "design-scope/r1/ORPHAN/R7", "scope-request/r1/GAP/R7", "design-scope/r1/GAP/R7", "scope-request/r1/GAP/R7", "design-scope/r1/GAP/R7"}
+			wantKeys := []string{"scope-checkpoint/1", "design-scope/scope-1", "scope-request/r1/ORPHAN/R7", "design-scope/r1/ORPHAN/R7", "scope-request/r1/ORPHAN/R7", "design-scope/r1/ORPHAN/R7", "scope-request/r1/GAP/R7", "design-scope/r1/GAP/R7", "scope-request/r1/GAP/R7", "design-scope/r1/GAP/R7"}
 			if e.KeyID() != wantKeys[i] {
 				t.Fatalf("writer key=%q, want %q", e.KeyID(), wantKeys[i])
 			}
@@ -504,7 +388,7 @@ func TestDesignScopeLargePayloadPersistence(t *testing.T) {
 					Request coverageScopeRequest `json:"scopeRequest"`
 					ID      string               `json:"id"`
 					Record  struct {
-						Snapshot tripwireCheckpoint   `json:"snapshot"`
+						RawTree  string               `json:"rawTree"`
 						Input    string               `json:"scopeInputSnapshot"`
 						Request  coverageScopeRequest `json:"scopeRequest"`
 						Decision string               `json:"scopeDecision"`
@@ -524,7 +408,7 @@ func TestDesignScopeLargePayloadPersistence(t *testing.T) {
 					}
 				case "scope-record":
 					if i == 1 {
-						if doc.ID != "tripwire/1" || doc.Record.Snapshot.RawTree != string(rawTree) {
+						if doc.ID != "scope/1" || doc.Record.RawTree != string(rawTree) {
 							t.Fatal("tripwire decision lost identity/snapshot")
 						}
 					} else {
@@ -589,11 +473,11 @@ func TestDesignScopePersistenceFailureStopsConsumers(t *testing.T) {
 			steps = append(steps, wftest.AnswerAt("TopSplit", "apply"))
 			script, marker, consumer := scopePresentScript, "request", "CoverageOrphan"
 			if target == "checkpoint" || target == "tripwire-record" {
-				w = tripwireWorld(3, 4)
-				marker, consumer = "checkpoint", "TripwireFirst"
+				w = flatScopeWorld(t, 81)
+				marker, consumer = "checkpoint", "ScopeReason"
 				if target == "tripwire-record" {
-					script, marker, consumer = scopeRecordScript, "scope-record", "TripwireFrozen"
-					steps = append(steps, wftest.AnswerAt("TripwireFirst", "stop"))
+					script, marker, consumer = scopeRecordScript, "scope-record", "ScopeFrozen"
+					steps = append(steps, wftest.SubmitAt("ScopeReason", scopeProposal{Reason: "The files exceed scope.", Proposed: 100}), wftest.AnswerAt("ScopeExtension", "freeze"))
 				}
 			} else {
 				rest := designThroughCoverage()[4:]
@@ -604,7 +488,12 @@ func TestDesignScopePersistenceFailureStopsConsumers(t *testing.T) {
 					steps = append(steps, wftest.AnswerAt("CoverageOrphan", "apply"))
 				}
 			}
-			wftest.Exit(w, 42, "bash", "-c", script, marker)
+			args := []string{"bash", "-c", script, marker}
+
+			if target == "coverage-record" {
+				args = append(args, "/records/"+designScopeHistoryPath, "r1/ORPHAN/task")
+			}
+			wftest.Exit(w, 42, args...)
 			tr := runDesign(t, Options{}, w, steps...)
 			if tr.Terminal() != "DesignStopped" || visitsOf(tr, consumer) != 0 {
 				t.Fatalf("failed %s advanced to %s: %v", target, consumer, tr.Route())

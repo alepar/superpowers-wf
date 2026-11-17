@@ -566,7 +566,8 @@ func TestDesignCapDispatchCounts(t *testing.T) {
 				"CoverageReview2": "reviewer 2 returned", "CoverageUnion": "two reviews unioned (a degraded round is advisory)",
 				"CoverageTally": "requirements tallied", "CoverageDiverge": "divergence computed",
 				"CoverageApply": "ordinary fixes verified: process scope requests", "CoverageScope": "scope requests disposed",
-				"DescendCursor": "no eligible epic: tree settled",
+				"DescendCursor":  "check scope before descent or coverage",
+				"ScopeAdmission": "scope admitted: tree settled",
 			}
 			return func(state string, _ int, c map[string]int) string {
 				if state != "CoverageSettled" {

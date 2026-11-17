@@ -59,20 +59,6 @@ if [ "$next" != none ]; then
  bd show "$next" --json
 fi`
 
-// descendDepthCap is the deepest sp_depth a promotion may reach (plan E3).
-// hermes-ds 2b descended five levels with no progress; the deepest real tree
-// so far is three. A promotion past it is declined: the bead stays a task and
-// the decision is recorded as degraded in the design scope history.
-const descendDepthCap = 4
-
-// depthCapRecord is the design scope record of promotions declined at the cap.
-type depthCapRecord struct {
-	Degraded bool     `json:"degraded"`
-	Cause    string   `json:"cause"`
-	Epic     string   `json:"epic" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
-	Declined []string `json:"declined"`
-}
-
 func readLocalSelection(stdout string, in DesignInput, root string, rootSpec wf.Ref[Spec], tree []bd.Issue) (localDesignSelection, error) {
 	line, payload, _ := strings.Cut(stdout, "\n")
 	var next, tripwire string
@@ -176,14 +162,14 @@ updated=$(OLD="$old" SECTION="$section" ID="$3" awk 'BEGIN {
 bd update "$2" --description "$updated"`
 
 func localDesign() wf.Child[LocalDesignInput, LocalDesignResult] {
-	return buildLocalDesign(graphGate, descendDepthCap)
+	return buildLocalDesign(graphGate)
 }
 
 // buildLocalDesign builds the local child over the given graph-gate rules
-// and descent depth cap (a mutation test lifts both).
+// (a mutation test lifts no-progress).
 // Production passes graphGate; the rules are not part of the definition's
 // hash, so only the 2b descent mutation test passes anything else.
-func buildLocalDesign(gate func(gateTree) []gateFinding, depthCap int) wf.Child[LocalDesignInput, LocalDesignResult] {
+func buildLocalDesign(gate func(gateTree) []gateFinding) wf.Child[LocalDesignInput, LocalDesignResult] {
 	d := wf.New("design-local-s1")
 	limitsOf := declareLeafSizeParams(d)
 	type LocalLeafSizeLimits struct{}
@@ -218,11 +204,6 @@ func buildLocalDesign(gate func(gateTree) []gateFinding, depthCap int) wf.Child[
 		o, err := sizedPromotionDecision(wf.OutputOf(c, promo), tree, wf.InputOf[LocalDesignInput](c).LocalEpicID, limits)
 		if err != nil {
 			return applyOut{}, err
-		}
-		if wf.InputOf[LocalDesignInput](c).LocalDepth+1 > depthCap {
-			o.Capped = o.Promoted
-			o.Promoted = nil
-			return o, nil
 		}
 		return o, nil
 	})
@@ -293,20 +274,13 @@ func buildLocalDesign(gate func(gateTree) []gateFinding, depthCap int) wf.Child[
 	promotion := func(id string, depth, order int) wf.Effect {
 		return shell.Effect(wf.KeyOf("local-promote", "{localEpicId}", id), shell.Run("bd", "update", id, "-t", "epic", "--set-metadata", fmt.Sprintf("sp_depth=%d", depth), "--set-metadata", fmt.Sprintf("sp_order=%d", order), "--add-label", "sp:needs-design").In("{workdir}"))
 	}
-	capRecord := func(epic string, capped []string) wf.Effect {
-		return scopeRecordEffect("depth-cap-"+epic, "depth-cap/"+epic, depthCapRecord{Degraded: true,
-			Cause: fmt.Sprintf("descent depth cap %d: promotions declined, kept as tasks", depthCap), Epic: epic, Declined: capped})
-	}
 	promote.Route(func(o applyOut, c wf.Ctx) wf.Edge[LocalPromote] {
 		effects := sizeCorrectionEffects(o)
 		for i, id := range o.Promoted {
 			effects = append(effects, promotion(id, wf.InputOf[LocalDesignInput](c).LocalDepth+1, i+1))
 		}
-		if len(o.Capped) > 0 {
-			effects = append(effects, capRecord(wf.InputOf[LocalDesignInput](c).LocalEpicID, o.Capped))
-		}
 		return promoteBase.With(effects...)
-	}, promoteBase.With(bd.SetMetadata(wf.KeyOf("promotion-size", "{id}", "{size}"), "{id}", map[string]string{metaSize: "{size}"}), promotion("{id}", 2, 1)), promoteBase.With(capRecord("{localEpicId}", nil)))
+	}, promoteBase.With(bd.SetMetadata(wf.KeyOf("promotion-size", "{id}", "{size}"), "{id}", map[string]string{metaSize: "{size}"}), promotion("{id}", 2, 1)))
 	clearNext := clear.To(done, "clear completed local marker last").With(shell.Effect(wf.KeyOf("local-designed", "{localEpicId}"), shell.Run("bd", "update", "{localEpicId}", "--remove-label", "sp:needs-design").In("{workdir}")))
 	clear.Then(clearNext)
 	return wf.Typed[LocalDesignInput, LocalDesignResult](d)

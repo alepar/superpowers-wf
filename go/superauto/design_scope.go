@@ -11,35 +11,12 @@ import (
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
 
-type tripwireAnswer string
-
-const (
-	tripwireContinue tripwireAnswer = "continue"
-	tripwireStop     tripwireAnswer = "stop"
-)
-
-type tripwireCheckpoint struct {
-	Checkpoint     int                  `json:"checkpoint"`
-	DepthThreshold int                  `json:"depthThreshold"`
-	CountThreshold int                  `json:"countThreshold"`
-	Selection      localDesignSelection `json:"selection"`
-	Tree           []bd.Issue           `json:"tree"`
-	RawTree        string               `json:"rawTree"`
-}
-
-func tripwireThresholds(continues int) (int, int) {
-	depth, count := 3, 10
-	for i := 0; i < continues; i++ {
-		depth *= 2
-		count *= 2
-	}
-	return depth, count
-}
-
-const tripwireQuestion = `The design scope checkpoint fired. Read the presented checkpoint and tree: unmarked epics are designed; sp:needs-design marks unexplored/wants-promotion. Continue doubles the next thresholds; stop freezes remaining empty-child promotions. To prune, make the human-selected graph edits before answering continue: inspect bd children <id> --json, and only if empty run bd update <id> -t task --remove-label sp:needs-design --add-label sp:demoted-by-session, recording the reason in its full description. Use bd delete <id> only for a branch the human selected for deletion, after inspecting its children/dependents. No agent may choose a prune on the human's behalf. The cursor and tree are read again after continue.`
-
-const tripwireCheckpointPath = "design-scope-checkpoint.json"
+const scopeCheckpointPath = "design-scope-checkpoint.json"
 const designScopeHistoryPath = "design-scope-decisions.jsonl"
+
+// Successors carry records but own a new budget. A run-specific file prevents
+// inherited decisions and keyed append deduplication from changing that budget.
+const scopeBudgetHistoryPath = "design-scope-{run}-decisions.jsonl"
 
 // A replaceable presented checkpoint plus append-only keyed history. The engine
 // journals the same snapshot and keyed effects, so replay cannot grant a new fire.
@@ -64,11 +41,23 @@ if [ "$found" = false ]; then
 fi`
 
 func scopeRecordEffect(key, identity string, value any) wf.Effect {
+	return scopeRecordEffectAt(designScopeHistoryPath, "scope-record", key, identity, value)
+}
+
+func scopeBudgetRecordEffect(key, identity string, value any) wf.Effect {
+	marker := "scope-record"
+	if identity == "scope-initial" {
+		marker = "scope-initial-record"
+	}
+	return scopeRecordEffectAt(scopeBudgetHistoryPath, marker, key, identity, value)
+}
+
+func scopeRecordEffectAt(path, marker, key, identity string, value any) wf.Effect {
 	b, _ := json.Marshal(struct {
 		ID     string `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 		Record any    `json:"record"`
 	}{identity, value})
-	return shell.Effect(wf.KeyOf("design-scope", key), shell.Run("bash", "-c", scopeRecordScript, "scope-record", inRecords(designScopeHistoryPath), identity).WithStdin(base64.StdEncoding.EncodeToString(b)).In("{workdir}"))
+	return shell.Effect(wf.KeyOf("design-scope", key), shell.Run("bash", "-c", scopeRecordScript, marker, inRecords(path), identity).WithStdin(base64.StdEncoding.EncodeToString(b)).In("{workdir}"))
 }
 
 // Guard every demotion against the current tracker, including restart after a

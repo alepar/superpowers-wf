@@ -97,7 +97,7 @@ func TestSizingCorrectionPersistsBeforePromotion(t *testing.T) {
 				return designScriptReads(d)
 			})
 			row := promoRow{ID: id, Verdict: promoPromote, Test: promoSize, Reason: "thirteen independent acceptance criteria", Size: workflowSize(13)}
-			params := map[string]string{"slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "workdir": "/wt"}
+			params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "workdir": "/wt"}
 			wantInputs := map[string]string{"LEAF_MAX_FILES": "8", "LEAF_MAX_CRITERIA": "12", "LEAF_MAX_INTERFACES": "6"}
 			if tc.custom {
 				row.Verdict = promoLeaf

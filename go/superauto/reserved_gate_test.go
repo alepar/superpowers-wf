@@ -31,6 +31,18 @@ func TestReservedFinishGateDelivery(t *testing.T) {
 	}
 }
 
+func TestReservedScopeGateDelivery(t *testing.T) {
+	factory := func() *wftest.Sim {
+		params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", "workdir": "/wt", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}
+		return wftest.New(designHarness(""), wftest.WithAssets(skillsRootFor(t)), wftest.WithParams(params), wftest.WithOptions(Options{Autonomous: true}), wftest.WithWorld(flatScopeWorld(t, 81)))
+	}
+	steps := append(designThroughCoverage()[:4], wftest.SubmitAt("ScopeReason", scopeProposal{Reason: "The required tree declares 81 files.", Proposed: 90}))
+	report := wftest.CheckReservedGateDelivery(factory, "super-design/ScopeExtension", "extend", steps...)
+	if report.PositiveControls != 8 || len(report.FixtureGaps) > 0 || len(report.Problems) > 0 {
+		t.Fatal(report)
+	}
+}
+
 // All four entry graphs must use the actual finish gates covered above. A new
 // Reserved gate needs an explicit executable delivery scenario, not an exemption.
 func TestEveryRegisteredReservedGateHasDeliveryScenario(t *testing.T) {
@@ -43,6 +55,7 @@ func TestEveryRegisteredReservedGateHasDeliveryScenario(t *testing.T) {
 	if len(tested) != 2 {
 		t.Fatalf("add delivery scenarios for changed finish gates: %v", tested)
 	}
+	tested["ScopeExtension"] = designState(t, "ScopeExtension")
 	for _, entry := range Registrations() {
 		var walk func(wf.DefView)
 		walk = func(def wf.DefView) {
@@ -51,7 +64,7 @@ func TestEveryRegisteredReservedGateHasDeliveryScenario(t *testing.T) {
 					continue
 				}
 				want, ok := tested[state.Name]
-				if !ok || !strings.HasSuffix(state.Path, "/finish/"+state.Name) || state.Question != want.Question || !reflect.DeepEqual(state.Cases, want.Cases) {
+				if !ok || !strings.HasSuffix(state.Path, "/"+want.Path) || state.Question != want.Question || !reflect.DeepEqual(state.Cases, want.Cases) {
 					t.Errorf("%s: reserved gate needs delivery scenario: %s", entry.Def.Name(), state.Path)
 				}
 			}
