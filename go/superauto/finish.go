@@ -562,7 +562,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	drafted := feedback.To(gate, "drafted")
 	feedback.Then(drafted)
 
-	gate.Answers(
+	gate.EquivalentAnswers("Parking and skipping both retain the draft without filing it and continue to the finish menu; the recorded answer preserves the choice.").Answers(
 		wf.On(FeedbackFile, gate.To(menu, "file").Optional().With(
 			gh.IssueCreate(wf.KeyOf("upstream-feedback", "{runTag}"), "{upstream-repo}", "{draft-title}", "{draft-body}"))),
 		wf.On(FeedbackPark, gate.To(menu, "park")),

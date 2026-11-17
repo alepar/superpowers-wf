@@ -1358,7 +1358,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	}
 	extendEdge := scopeGate.To(extended, "person extended budget: read accepted number")
 	freezeEdge := scopeGate.To(frozen, "person froze decomposition: continue with current tree")
-	stopEdge := scopeGate.To(tStopped, "person stopped scope expansion").Ends(endsHuman)
+	stopEdge := scopeGate.To(tStopped, "person stopped scope expansion").Ends(wf.Stopped, endsHuman)
 	scopeGate.Answers(
 		wf.On(extendScope, extendEdge),
 		wf.OnRoute(freezeScope, func(c wf.Ctx) wf.Edge[ScopeExtension] {
@@ -1788,7 +1788,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.On(exitThrash, thrashGate),
 	))
 	capped.Answers(
-		wf.On(cappedStop, capped.To(tCapped, "capped-blocking: stop").Ends(endsCap)),
+		wf.On(cappedStop, capped.To(tCapped, "capped-blocking: stop").Ends(wf.Stopped, endsCap)),
 		wf.On(cappedProceed, capped.To(designExit.Check, "park and proceed: the ledger exit")),
 	)
 

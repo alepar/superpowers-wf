@@ -1630,7 +1630,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		return wf.ComputedOf(c, enforce).Verdict, nil
 	})
 	converged := wf.NewTerminal[RoastConverged](d, wf.Success)
-	notConverged := wf.NewTerminal[RoastNotConverged](d, wf.Success)
+	notConverged := wf.NewTerminal[RoastNotConverged](d, wf.Success).Intent("The review successfully produced a report of unresolved findings; success does not mean convergence.")
 	capped := wf.NewTerminal[RoastCapped](d, wf.Stopped)
 	degraded := wf.NewTerminal[RoastDegraded](d, wf.Stopped)
 

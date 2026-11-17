@@ -1736,7 +1736,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		wf.On(skillStale, skill.To(stale, "stale: restart or follow the cache")),
 	))
 	stale.Answers(
-		wf.On(staleRestart, stale.To(stopRestart, "restart on the updated plugin").Ends(endsRestart)),
+		wf.On(staleRestart, stale.To(stopRestart, "restart on the updated plugin").Ends(wf.Stopped, endsRestart)),
 		wf.On(staleFollow, stale.To(resume, "follow the cached skill source (skillSource: written at P6)")),
 	)
 
