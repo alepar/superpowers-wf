@@ -113,6 +113,10 @@ func TestConfigurationSmoke(t *testing.T) {
 	superRun(t, bin, home, tmp, "eval", "tinycalc", "prepare", "--skills-root", build.SkillsDir, "--super-bin", bin, "--dir", evalDir)
 	state := evalDir + ".state"
 	next, _ := superRun(t, bin, home, evalDir, "wf", "next", "--state-dir", state, "1", "--json")
+	var offers []wf.Instruction
+	if err := json.Unmarshal([]byte(next), &offers); err != nil || len(offers) != 1 {
+		t.Fatalf("handout: %s %v", next, err)
+	}
 	const unit = "Design/RootBrainstorm#1"
 	if !strings.Contains(next, `"state": "super-design/RootBrainstorm"`) || !strings.Contains(next, unit) {
 		t.Fatalf("the first agent state is not super-design/RootBrainstorm:\n%s", next)
@@ -121,7 +125,7 @@ func TestConfigurationSmoke(t *testing.T) {
 		"--harness", "smoke", "--session", "s1", "--agent", "a1", "--transcript", filepath.Join(tmp, "transcript"))
 	// The full rendered prompt (--json); the child is shown one page under
 	// 2 KB that names the body file holding it (E1).
-	fetched, _ := superRun(t, bin, home, evalDir, "wf", "prompt", "--state-dir", state, unit, "--json")
+	fetched, _ := superRun(t, bin, home, evalDir, "wf", "prompt", "--state-dir", state, "--claim", handedClaim(t, offers[0]), "--json")
 	var fetch wf.PromptFetch
 	if err := json.Unmarshal([]byte(fetched), &fetch); err != nil {
 		t.Fatalf("wf prompt --json: %v\n%s", err, fetched)

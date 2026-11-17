@@ -455,7 +455,7 @@ func (c *coordinator) spawn(ctx context.Context, in wf.Instruction) {
 		c.startedMu.Unlock()
 	}
 	if r.orphan {
-		if o, code := s.wfCLI("prompt", in.Name); code != 0 {
+		if o, code := s.wfCLI("prompt", "--claim", handedClaim(s.t, in)); code != 0 {
 			s.fail("wf prompt %s: exit %d: %s", in.Name, code, o)
 		}
 		c.orphans.Add(1)
@@ -485,7 +485,7 @@ func (c *coordinator) subagent(ctx context.Context, in wf.Instruction, r role, t
 		var code int
 		// --json: the whole prompt; a child is shown one page naming its body file.
 		var raw string
-		if raw, code = s.wfCLI("prompt", in.Name, "--json"); code != 0 {
+		if raw, code = s.wfCLI("prompt", "--claim", handedClaim(s.t, in), "--json"); code != 0 {
 			s.fail("wf prompt %s: exit %d: %s", in.Name, code, raw)
 			return
 		}
@@ -500,7 +500,7 @@ func (c *coordinator) subagent(ctx context.Context, in wf.Instruction, r role, t
 		return
 	}
 	if r.blocked != "" {
-		o, code := s.wfCLI("failed", in.Name, "--class", "blocked", "--reason", r.blocked)
+		o, code := s.wfCLI("failed", "--claim", handedClaim(s.t, in), "--class", "blocked", "--reason", r.blocked)
 		c.running.Add(-1)
 		if code != 0 {
 			s.fail("wf failed %s --class blocked: exit %d: %s", in.Name, code, o)
@@ -556,7 +556,7 @@ func (c *coordinator) subagent(ctx context.Context, in wf.Instruction, r role, t
 		return // the coordinator was killed before the subagent finished
 	}
 	os.Chtimes(transcript, time.Now(), time.Now())
-	o, code := s.wfCLI("done", in.Name)
+	o, code := s.wfCLI("done", "--claim", handedClaim(s.t, in))
 	if r.session == "" {
 		c.running.Add(-1)
 	}
@@ -1220,7 +1220,7 @@ func TestPhaseOneLinkedDriverContract(t *testing.T) {
 				if in.Output == "" || !strings.Contains(in.Output, filepath.Join(state, "runs", string(run), "out")+string(os.PathSeparator)) {
 					t.Fatalf("allocated output outside selected state: %+v", in)
 				}
-				prompt := fullPrompt(t, call("prompt", in.Name, "--json"))
+				prompt := fullPrompt(t, call("prompt", "--claim", handedClaim(t, in), "--json"))
 				if !strings.Contains(prompt, in.Output) {
 					t.Fatal("prompt lost allocated output")
 				}
@@ -1248,20 +1248,20 @@ func TestPhaseOneLinkedDriverContract(t *testing.T) {
 				for i := 0; i < 2; i++ {
 					call("started", in.Name, "--harness", harness, "--session", "s1", "--agent", "a1", "--transcript", transcript)
 				}
-				if repeated := fullPrompt(t, call("prompt", in.Name, "--json")); !strings.Contains(repeated, in.Output) {
+				if repeated := fullPrompt(t, call("prompt", "--claim", handedClaim(t, in), "--json")); !strings.Contains(repeated, in.Output) {
 					t.Fatal("metadata attachment changed allocated path")
 				}
 				// Missing allocated data: validate's exit-5 refusal names the path
 				// and records nothing, so the attempt stays the child's (C5).
 				var missingOut, missingErr bytes.Buffer
-				if code := wf.CLI(config(), []string{"wf", "validate", "--state-dir", state, "--run-id", string(run), in.Name}, &missingOut, &missingErr); code != 5 || !strings.Contains(missingErr.String(), "no output file at "+in.Output) {
+				if code := wf.CLI(config(), []string{"wf", "validate", "--state-dir", state, "--run-id", string(run), "--claim", handedClaim(t, in)}, &missingOut, &missingErr); code != 5 || !strings.Contains(missingErr.String(), "no output file at "+in.Output) {
 					t.Fatalf("missing output accepted: exit %d %s%s", code, missingOut.String(), missingErr.String())
 				}
 				// The root brainstorm's real typed output settles this allocated attempt.
 				if err := os.WriteFile(in.Output, []byte(`{"Spec":{"Goal":"Contract"}}`), 0600); err != nil {
 					t.Fatal(err)
 				}
-				call("done", in.Name)
+				call("done", "--claim", handedClaim(t, in))
 				call("next", "1") // coordinator consumes the submitted typed result
 				accepted := false
 				for _, u := range status().Units {
@@ -1345,4 +1345,14 @@ func fullPrompt(t *testing.T, raw string) string {
 		t.Fatalf("wf prompt --json: %v\n%s", err, raw)
 	}
 	return fetch.Prompt
+}
+
+// handedClaim is the capability the simulated child received in its task text.
+func handedClaim(t *testing.T, in wf.Instruction) string {
+	t.Helper()
+	match := regexp.MustCompile(`--claim\s+([a-f0-9]+)`).FindStringSubmatch(in.Brief)
+	if len(match) != 2 {
+		t.Fatalf("handout has no claim: %+v", in)
+	}
+	return match[1]
 }

@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -470,12 +471,13 @@ type pagedExecutor struct {
 	models      []string // dispatch.model of every agent instruction seen
 	claimed     []string // every unit claimed, in order
 	calls       int
+	claims      map[string]string // handed claim by unit name
 	outputs     map[string]string // allocated output by full handed unit name
 	beat        bool              // a heartbeat active was sent
 }
 
 func newPaged(t *testing.T, p preparedRun, session string) *pagedExecutor {
-	return &pagedExecutor{t: t, bin: p.super, stateDir: p.stateDir, assets: p.assets, session: session, outputs: make(map[string]string)}
+	return &pagedExecutor{t: t, bin: p.super, stateDir: p.stateDir, assets: p.assets, session: session, outputs: make(map[string]string), claims: make(map[string]string)}
 }
 
 // run starts `<bin> wf <verb> ... --state-dir <dir>` and returns its output and exit code.
@@ -549,6 +551,11 @@ func (c *pagedExecutor) HandOut(_ wf.RunID, n int) ([]wf.Instruction, error) {
 			return nil, fmt.Errorf("wf next %s: missing allocated output", in.Name)
 		}
 		c.outputs[in.Name] = in.Output
+		claim := regexp.MustCompile(`--claim\s+([a-f0-9]+)`).FindStringSubmatch(in.Brief)
+		if len(claim) != 2 {
+			return nil, fmt.Errorf("handout has no claim: %s", in.Brief)
+		}
+		c.claims[in.Name] = claim[1]
 		fakeClaudeChild(c.t, in)
 		args := []string{in.Name, "--harness", "offline", "--session", c.session, "--agent", "agent-" + in.Name}
 		if out, code := c.run("started", args...); code != 0 {
@@ -559,7 +566,7 @@ func (c *pagedExecutor) HandOut(_ wf.RunID, n int) ([]wf.Instruction, error) {
 		// --json: the full rendered prompt and every input value. A child is
 		// shown one page naming the body file, and the Inputs block leaves out
 		// the inputs a token consumed.
-		raw, code := c.run("prompt", in.Name, "--json")
+		raw, code := c.run("prompt", "--claim", c.claims[in.Name], "--json")
 		if code != 0 {
 			return nil, fmt.Errorf("wf prompt %s: exit %d: %s", in.Name, code, raw)
 		}
@@ -634,7 +641,7 @@ func (c *pagedExecutor) Submit(_ wf.RunID, s wf.Submission) (wf.SubmitResult, er
 	if err := os.WriteFile(file, s.Output, 0o644); err != nil {
 		return res, err
 	}
-	out, code := c.run("done", s.Token)
+	out, code := c.run("done", "--claim", c.claims[s.Token])
 	if code != 0 {
 		return res, fmt.Errorf("wf done %s: exit %d: %s", s.Token, code, out)
 	}
@@ -647,7 +654,7 @@ func (c *pagedExecutor) Submit(_ wf.RunID, s wf.Submission) (wf.SubmitResult, er
 
 func (c *pagedExecutor) Fail(_ wf.RunID, name, reason string) (wf.SubmitResult, error) {
 	var res wf.SubmitResult
-	out, code := c.run("failed", name, "--reason", reason)
+	out, code := c.run("failed", "--claim", c.claims[name], "--reason", reason)
 	if code != 0 {
 		return res, fmt.Errorf("wf failed %s: exit %d: %s", name, code, out)
 	}
