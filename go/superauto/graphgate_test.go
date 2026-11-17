@@ -239,7 +239,11 @@ func gateRead(d wf.ObservationDesc, tree ...map[string]any) (json.RawMessage, bo
 	if tree == nil {
 		tree = []map[string]any{}
 	}
-	dump, _ := json.Marshal(map[string]any{"root": argv[4], "os": "linux", "arch": "amd64", "network": "available", "devices": "", "tree": tree})
+	parent := argv[4]
+	if len(argv) > 9 {
+		parent = argv[9]
+	}
+	dump, _ := json.Marshal(map[string]any{"root": argv[4], "reviewParent": parent, "os": "linux", "arch": "amd64", "network": "available", "devices": "", "tree": tree})
 	out, _ := json.Marshal(shell.Result{Stdout: string(dump)})
 	return out, true
 }

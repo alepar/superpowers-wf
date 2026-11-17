@@ -103,7 +103,7 @@ func localDesignSteps() []wftest.Step {
 		wftest.SubmitAt("LocalBrainstorm", brainstormOut{Spec: Spec{Goal: "child"}}),
 		wftest.SubmitAt("LocalKeyAbs", keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends Thing."}),
 		wftest.SubmitAt("LocalDecompose", designPlan{EpicID: "child"}),
-		wftest.SubmitAt("LocalPromoReview", promoOut{Status: promoComplete, Promoted: []string{"grandchild"}}),
+		wftest.SubmitAt("LocalPromoReview", promoOut{Status: promoComplete, Rows: promotionRowsForTest([]string{"grandchild"})}),
 	}
 }
 
@@ -126,7 +126,7 @@ func localMarkerClears(w *wftest.World) int {
 func TestDesignLocalFailuresRetainMarker(t *testing.T) {
 	for _, point := range []string{"commit", "sync", "promotion"} {
 		t.Run(point, func(t *testing.T) {
-			w := newGateWorld()
+			w := localPromotionWorld()
 			steps := localDesignSteps()
 			switch point {
 			case "commit":
@@ -166,7 +166,7 @@ func TestDesignLocalFailuresRetainMarker(t *testing.T) {
 func TestDesignLocalResumeDoesNotDuplicateEffects(t *testing.T) {
 	for i, point := range []string{"commit", "sync", "promotion"} {
 		t.Run(point, func(t *testing.T) {
-			w := newGateWorld()
+			w := localPromotionWorld()
 			steps := localDesignSteps()
 			after := []int{1, 2, 4}[i]
 			adapter, op := "shell", "run"
@@ -280,8 +280,11 @@ func testDesignNestedVisits(t *testing.T, missingDepth bool, policy ...string) {
 		}
 	})
 	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
-		if out, ok := soundGateRead(d); ok {
-			return out, true
+		if args := gateReadArgs(d); args != nil {
+			if len(args) > 9 && args[9] == "e1.1" {
+				return gateRead(d, map[string]any{"id": "e1.1.1", "parent": "e1.1", "issue_type": "task"})
+			}
+			return gateRead(d)
 		}
 		if d.Adapter == "bd" && d.Op == "list" {
 			rows := []bd.Issue{}
@@ -358,7 +361,7 @@ func testDesignNestedVisits(t *testing.T, missingDepth bool, policy ...string) {
 		steps = append(steps, wftest.SubmitAt("LocalBrainstorm", brainstormOut{Spec: Spec{Goal: id}}),
 			wftest.SubmitAt("LocalKeyAbs", keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions."}),
 			wftest.SubmitAt("LocalDecompose", designPlan{EpicID: id}),
-			wftest.SubmitAt("LocalPromoReview", promoOut{Status: promoComplete, Promoted: promoted}))
+			wftest.SubmitAt("LocalPromoReview", promoOut{Status: promoComplete, Rows: promotionRowsForTest(promoted)}))
 	}
 	steps = append(steps, designThroughCoverage()[4:]...)
 	// The root has several leaves, so model adoption of its single sweep.
@@ -521,7 +524,7 @@ func TestDesignLocalPromotionAtTheDepthCapIsDeclined(t *testing.T) {
 		depth    int
 		promoted bool
 	}{{descendDepthCap - 1, true}, {descendDepthCap, false}} {
-		w := newGateWorld()
+		w := localPromotionWorld()
 		tr := wftest.New(localDesignHarnessAt(tc.depth), wftest.WithWorld(w), wftest.WithTB(t), wftest.WithAssets(skillsRootFor(t)), wftest.WithParams(map[string]string{"records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "workdir": "/wt"})).Run(localDesignSteps()...)
 		if tr.Terminal() != "LocalDesignComplete" {
 			t.Fatalf("depth %d: terminal %q, route %v", tc.depth, tr.Terminal(), tr.Route())
@@ -539,4 +542,17 @@ func TestDesignLocalPromotionAtTheDepthCapIsDeclined(t *testing.T) {
 			t.Errorf("depth %d: promoted %v, cap recorded %v; want promoted %v", tc.depth, promoted, recorded, tc.promoted)
 		}
 	}
+}
+
+// This local decomposition files grandchild before its review. Other graph
+// observations remain empty because these tests isolate the promotion effects.
+func localPromotionWorld() *wftest.World {
+	w := newGateWorld()
+	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		if args := gateReadArgs(d); len(args) > 9 {
+			return gateRead(d, map[string]any{"id": "grandchild", "parent": "child", "issue_type": "task"})
+		}
+		return soundGateRead(d)
+	})
+	return w
 }

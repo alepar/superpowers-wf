@@ -479,26 +479,39 @@ func stateNameOf[S any]() string {
 // answer, in place, not on ApplyPromo. The one promotion the gate refuses is
 // of a task that owns one file: decomposing it again only copies it (no-progress,
 // hermes-ds 2b).
-func promotionGateCheck(epic string) wf.Check[promoOut] {
+func promotionGateCheck(epic string, parent ...string) wf.Check[promoOut] {
 	obs := gateTreeObs(epic)
+	if len(parent) > 0 {
+		obs = shell.Observe(shell.Run("bash", "-c", localPromotionTreeScript, "graph-gate-tree", epic,
+			"{"+HostOSParam+"}", "{"+HostArchParam+"}", "{"+NetworkParam+"}", "{"+DevicesParam+"}", parent[0]).In("{workdir}"))
+	}
+	good := promoOut{Status: promoComplete, Rows: []promoRow{{ID: "example-task", Verdict: promoLeaf, Test: promoNone, Reason: "one feature"}}}
+	promoted := promoOut{Status: promoComplete, Rows: []promoRow{{ID: "example-task", Verdict: promoPromote, Test: promoSize, Reason: "multiple subsystems"}}}
 	return wf.Checkf("graph-gate-promotion", func(o promoOut, c wf.Ctx) error {
-		if len(o.Promoted) == 0 {
-			return nil
-		}
 		tree, err := readGateTree(c, obs)
 		if err != nil {
 			return err
 		}
-		if added := promotionFindings(tree, o.Promoted); len(added) > 0 {
-			return fmt.Errorf("the graph gate refuses the tree these promotions would make. Keep each task it names a task (drop it from promoted) and resubmit:\n%s", strings.Join(added, "\n"))
+		reviewed := tree.Root
+		if len(parent) > 0 {
+			reviewed = tree.ReviewParent
+		}
+		if err := validatePromotionRows(o, tree, reviewed); err != nil {
+			return err
+		}
+		if added := promotionFindings(tree, promotionDecision(o).Promoted); len(added) > 0 {
+			return fmt.Errorf("the graph gate refuses the tree these promotions would make. Keep each task it names a leaf and resubmit:\n%s", strings.Join(added, "\n"))
 		}
 		return nil
 	}).ObservesFrom(func(promoOut) []wf.Reader { return []wf.Reader{obs} }).
-		Accepts(promoOut{Status: promoComplete}, wf.ExampleObserved(obs, shell.Result{Stdout: graphCheckGoodTree})).
-		Refuses(promoOut{Status: promoComplete, Promoted: []string{"example-task"}},
-			"the graph gate refuses the tree these promotions would make. Keep each task it names a task (drop it from promoted) and resubmit:\ngate: no-progress promoted task owns one file worker.go · example-task \"worker\"",
-			wf.ExampleObserved(obs, shell.Result{Stdout: strings.ReplaceAll(graphCheckGoodTree, "Worker", "worker.go")}))
+		Accepts(good, wf.ExampleObserved(obs, shell.Result{Stdout: promotionExampleTree})).
+		Accepts(promoted, wf.ExampleObserved(obs, shell.Result{Stdout: promotionExampleTree})).
+		Refuses(promoOut{Status: promoComplete, Rows: []promoRow{{ID: "example-task", Verdict: promoLeaf, Test: promoSize, Reason: "conflicting size claim"}}}, `promotion verdicts: leaf needs test none: example-task; expected direct child ids: ["example-task"]`, wf.ExampleObserved(obs, shell.Result{Stdout: promotionExampleTree})).
+		Refuses(promoOut{Status: promoComplete}, `promotion verdicts: missing verdict rows; expected direct child ids: ["example-task"]`, wf.ExampleObserved(obs, shell.Result{Stdout: promotionExampleTree})).
+		Refuses(promoted, "the graph gate refuses the tree these promotions would make. Keep each task it names a leaf and resubmit:\ngate: no-progress promoted task owns one file worker.go · example-task \"worker\"", wf.ExampleObserved(obs, shell.Result{Stdout: strings.ReplaceAll(promotionExampleTree, "Worker", "worker.go")}))
 }
+
+const promotionExampleTree = `{"root":"example-root","reviewParent":"example-root","tree":[{"id":"example-root","issue_type":"epic"},{"id":"example-task","title":"worker","parent":"example-root","issue_type":"task","metadata":{"sp_owns":["Worker"]}}]}`
 
 // promotionFindings is the gate lines the tree would gain if the promoted
 // beads became epics.

@@ -144,6 +144,7 @@ func TestIndependentCheckContracts(t *testing.T) {
 	checkExampleContract(t, FinalReviewCheck())
 	checkExampleContract(t, graphGateCheck(boundEpic[designPlan], nil, designPlan{EpicID: "example-root"}))
 	checkExampleContract(t, promotionGateCheck("{epicId}"))
+	checkExampleContract(t, promotionGateCheck("{epicId}", "example-root"))
 	checkExampleContract(t, graphEdgesCheck("{epicId}"))
 	checkExampleContract(t, taskHeadCheck(func(o codeRebaseOut) git.HeadFacts { return git.HeadFacts{Head: o.Head, Onto: o.Onto} }, codeRebaseOut{Status: rebaseDone, Head: checkExampleHead, Onto: checkExampleBase}, codeRebaseOut{Status: rebaseDone}))
 	checkExampleContract(t, supersededEvidence)

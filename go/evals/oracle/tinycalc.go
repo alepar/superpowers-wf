@@ -27,7 +27,7 @@ func TinyCalc(exp verify.Expectation) Table {
 		"super-design/RootBrainstorm":  a.rootBrainstorm,
 		"super-design/KeyAbs":          a.keyAbs,
 		"super-design/Decompose":       a.decompose,
-		"super-design/PromoReview":     a.fixed(map[string]any{"status": "complete"}),
+		"super-design/PromoReview":     a.promotionReview,
 		"super-design/Descend":         a.fixed(map[string]any{"status": "done"}),
 		"super-design/CoverageCanon":   a.coverageCanon,
 		"super-design/CoverageReview":  a.coverageReview,
@@ -454,6 +454,34 @@ func (a tinycalc) rootBrainstorm(in wf.Instruction, env Env) (json.RawMessage, e
 // root epic on the way out.
 func (a tinycalc) keyAbs(in wf.Instruction, env Env) (json.RawMessage, error) {
 	return reply(in, map[string]any{"keyAbstractions": "## Key abstractions\n\nNo new abstractions; extends tinycalc.\n"})
+}
+
+// promotionReview judges every filed direct child, including the integration
+// sweep. The prescribed tinycalc children each deliver one feature.
+func (a tinycalc) promotionReview(in wf.Instruction, env Env) (json.RawMessage, error) {
+	epic, err := a.epicID(env, "tinycalc")
+	if err != nil {
+		return nil, err
+	}
+	raw, err := env.RunBd("children", epic, "--json")
+	if err != nil {
+		return nil, fmt.Errorf("bd children: %w", err)
+	}
+	var children []struct {
+		ID     string `json:"id"`
+		Status string `json:"status"`
+	}
+	if err := json.Unmarshal(raw, &children); err != nil {
+		return nil, fmt.Errorf("bd children output: %w", err)
+	}
+	rows := make([]map[string]string, 0, len(children))
+	for _, child := range children {
+		if child.Status == "closed" {
+			continue
+		}
+		rows = append(rows, map[string]string{"id": child.ID, "verdict": "leaf", "test": "none", "reason": "one prescribed tinycalc feature or integration sweep"})
+	}
+	return reply(in, map[string]any{"status": "complete", "rows": rows})
 }
 
 // decompose files the tree itself through bd, as the real agent does: the

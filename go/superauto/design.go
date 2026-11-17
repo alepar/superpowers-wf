@@ -178,13 +178,11 @@ type (
 	keyAbsOut struct {
 		Section string `json:"keyAbstractions"`
 	}
-	// promoOut is the promotion reviewer's settled verdicts: whether the root
-	// splits and the ids of the children promoted to epics.
+	// promoOut records one checked verdict for each direct child.
 	promoOut struct {
-		Status   promoStatus `json:"status"`
-		Split    bool        `json:"split"`
-		Promoted []string    `json:"promoted" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
-		Issues   []string    `json:"issues,omitempty"`
+		Status promoStatus `json:"status"`
+		Rows   []promoRow  `json:"rows"`
+		Issues []string    `json:"issues,omitempty"`
 	}
 	// applyOut is what ApplyPromo hands TopSplit to present.
 	applyOut struct {
@@ -501,6 +499,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	handedIn := wf.NewEnum(d, "handed-in-root", true, false)
 	closable := wf.NewEnum(d, "root-closable", true, false)
 	promos := wf.NewEnum(d, "promo-status", promoComplete, promoIssues)
+	promotionEnums(d)
 	splits := wf.NewEnum(d, "split-answer", splitApply, splitDecline)
 	descends := wf.NewEnum(d, "descend-status", descendMore, descendDone, descendFrozen)
 	branches := wf.NewEnum(d, "step-branch", branchLocal, branchRedesign, branchThrash)
@@ -627,7 +626,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	promo := wf.NewAgent[PromoReview, promoOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	apply := wf.NewCompute[ApplyPromo, applyOut](d, func(c wf.Ctx) (applyOut, error) {
 		o := wf.OutputOf(c, promo)
-		return applyOut{Split: o.Split, Promoted: o.Promoted}, nil
+		return promotionDecision(o), nil
 	})
 	split := wf.NewGate[TopSplit, splitAnswer](d,
 		"Apply the top split (promoted children become epics to descend into), or keep the root flat?", splits, wf.PolicyAnswerable)

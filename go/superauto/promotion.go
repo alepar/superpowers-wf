@@ -1,0 +1,115 @@
+package superauto
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+)
+
+// A legacy promoted list is a second, contradictory source of truth. Refuse it
+// even when valid rows accompany it, rather than silently discarding it.
+func (o *promoOut) UnmarshalJSON(raw []byte) error {
+	type output promoOut
+	var decoded output
+	d := json.NewDecoder(bytes.NewReader(raw))
+	d.DisallowUnknownFields()
+	if err := d.Decode(&decoded); err != nil {
+		return err
+	}
+	*o = promoOut(decoded)
+	return nil
+}
+
+type promoVerdict string
+type promoTest string
+
+const (
+	promoLeaf       promoVerdict = "leaf"
+	promoPromote    promoVerdict = "promote"
+	promoSplit      promoVerdict = "split"
+	promoNone       promoTest    = "none"
+	promoSize       promoTest    = "size"
+	promoQuestions  promoTest    = "open-questions"
+	promoBottleneck promoTest    = "bottleneck"
+)
+
+type promoRow struct {
+	ID        string       `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
+	Verdict   promoVerdict `json:"verdict"`
+	Test      promoTest    `json:"test"`
+	Reason    string       `json:"reason"`
+	Artifact  string       `json:"artifact,omitempty"`
+	Remainder string       `json:"remainder,omitempty"`
+}
+
+func promotionEnums(d *wf.Def) {
+	wf.NewEnum(d, "promotion-verdict", promoLeaf, promoPromote, promoSplit)
+	wf.NewEnum(d, "promotion-test", promoNone, promoSize, promoQuestions, promoBottleneck)
+}
+
+func promotionDecision(o promoOut) applyOut {
+	var out applyOut
+	for _, row := range o.Rows {
+		if row.Verdict == promoPromote {
+			out.Promoted = append(out.Promoted, row.ID)
+		}
+		out.Split = out.Split || row.Verdict == promoSplit
+	}
+	return out
+}
+
+func validatePromotionRows(o promoOut, tree gateTree, parent string) error {
+	var expected []string
+	for _, b := range tree.Beads {
+		if b.Parent == parent && b.open() {
+			expected = append(expected, b.ID)
+		}
+	}
+	slices.Sort(expected)
+	fail := func(reason string) error {
+		return fmt.Errorf("promotion verdicts: %s; expected direct child ids: %s", reason, jsonList(expected))
+	}
+	seen := map[string]bool{}
+	for _, row := range o.Rows {
+		if seen[row.ID] || !slices.Contains(expected, row.ID) {
+			return fail("duplicate or unexpected id " + row.ID)
+		}
+		seen[row.ID] = true
+		for _, b := range tree.Beads {
+			if b.ID == row.ID && structuralKind(b) != "" && row.Verdict != promoLeaf {
+				return fail("structural child must remain a leaf: " + row.ID)
+			}
+		}
+		if strings.TrimSpace(row.Reason) == "" {
+			return fail("missing reason for " + row.ID)
+		}
+		switch row.Verdict {
+		case promoLeaf:
+			if row.Test != promoNone {
+				return fail("leaf needs test none: " + row.ID)
+			}
+		case promoPromote:
+			if row.Test != promoSize && row.Test != promoQuestions {
+				return fail("promote needs test size or open-questions: " + row.ID)
+			}
+		case promoSplit:
+			if row.Test != promoBottleneck || strings.TrimSpace(row.Artifact) == "" || strings.TrimSpace(row.Remainder) == "" {
+				return fail("split needs test bottleneck and both artifact and remainder: " + row.ID)
+			}
+		default:
+			return fail("unknown verdict for " + row.ID)
+		}
+	}
+	if len(seen) != len(expected) {
+		return fail("missing verdict rows")
+	}
+	return nil
+}
+
+// The complete root tree still backs graph checks; only the review coverage
+// selects the local parent. The parent is bound by the engine, not the answer.
+const localPromotionTreeScript = gateTreeScript + ` | jq --arg reviewParent "$6" '. + {reviewParent: $reviewParent}'`

@@ -331,7 +331,7 @@ func designThroughCoverage() []wftest.Step {
 		wftest.SubmitAt("RootBrainstorm", brainstormOut{Spec: Spec{Goal: "demo goal"}}),
 		wftest.SubmitAt("KeyAbs", keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends demo.\n"}),
 		wftest.SubmitAt("Decompose", designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1"}}}),
-		wftest.SubmitAt("PromoReview", promoOut{Status: promoComplete, Split: true, Promoted: []string{"c1"}}),
+		wftest.SubmitAt("PromoReview", promoOut{Status: promoComplete, Rows: []promoRow{}}),
 		wftest.SubmitAt("CoverageCanon", coverageCanonSample),
 		wftest.SubmitAt("CoverageReview", coverageReviewSample),
 		wftest.SubmitAt("CoverageReview2", coverageReviewSample),
@@ -960,11 +960,18 @@ func promoIssuesSteps() []wftest.Step {
 func TestDesignPromoIssuesRepairThenPromotion(t *testing.T) {
 	steps := append(promoIssuesSteps(),
 		wftest.SubmitAt("PromoRepair", designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1"}}}),
-		wftest.SubmitAt("PromoReview", promoOut{Status: promoComplete, Split: true, Promoted: []string{"c1"}}),
+		wftest.SubmitAt("PromoReview", promoOut{Status: promoComplete, Rows: promotionRowsForTest([]string{"c1"})}),
 	)
 	steps = append(steps, designThroughCoverage()[4:]...)
 	steps = append(steps, wftest.SubmitAt("GraphJudge", graphProposal{}))
 	w := designWorld(bd.Issue{ID: "l1"})
+	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		if gateReadArgs(d) != nil {
+			return gateRead(d, map[string]any{"id": "c1", "parent": "e1", "issue_type": "task"})
+		}
+		return designScriptReads(d)
+	})
+	steps[3] = wftest.SubmitAt("PromoReview", promoOut{Status: promoIssues, Rows: []promoRow{{ID: "c1", Verdict: promoLeaf, Test: promoNone, Reason: "single feature"}}, Issues: []string{"t1 lacks a spec"}})
 	tr := runDesign(t, Options{Autonomous: true, SkipPlanRoast: true}, w, steps...)
 
 	if got := tr.Terminal(); got != "DesignReady" {
@@ -1157,6 +1164,7 @@ func TestDesignGraphPassAppliesJudgeEdges(t *testing.T) {
 		roastRound(Converged, 0, "/records/demo-roast-design-1.md"),
 		wftest.SubmitAt("GraphJudge", graphProposal{Proposed: 1, Adds: []graphEdge{{Dependent: "e1.2", Blocker: "e1.1", Artifact: "Api"}}}),
 	)
+	steps[3] = wftest.SubmitAt("PromoReview", promoOut{Status: promoComplete, Rows: leafRowsForTest("e1.1", "e1.2")})
 	w := designWorld(bd.Issue{ID: "l1"})
 	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		if gateReadArgs(d) != nil {

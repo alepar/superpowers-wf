@@ -212,14 +212,14 @@ func TestFuzzLocalDesign(t *testing.T) {
 	fuzzSuite{
 		factoryFor: func(seed int64) func() *wftest.Sim {
 			return func() *wftest.Sim {
-				return wftest.New(localDesignHarness(), wftest.WithWorld(trackerVariant(gateVariant(newGateWorld(), seed), seed)), wftest.WithAssets(skillsRootFor(t)), wftest.WithParams(params))
+				return wftest.New(localDesignHarness(), wftest.WithWorld(trackerVariant(gateVariant(localPromotionWorld(), seed), seed)), wftest.WithAssets(skillsRootFor(t)), wftest.WithParams(params))
 			}
 		},
 		valid: map[string][]any{
 			"LocalBrainstorm":  {brainstormOut{Spec: Spec{Goal: "child"}}},
 			"LocalKeyAbs":      {keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends Thing."}},
 			"LocalDecompose":   {designPlan{EpicID: "child"}},
-			"LocalPromoReview": {promoOut{Status: promoComplete, Promoted: []string{"grandchild"}}, promoOut{Status: promoIssues}},
+			"LocalPromoReview": {promoOut{Status: promoComplete}, promoOut{Status: promoComplete, Rows: promotionRowsForTest([]string{"grandchild"})}, promoOut{Status: promoIssues, Rows: leafRowsForTest("grandchild")}},
 			"LocalRepair":      {designPlan{EpicID: "child"}},
 		},
 	}.run(t)
@@ -306,7 +306,14 @@ func TestFuzzDesign(t *testing.T) {
 				case seed%4 == 2:
 					leaves = []bd.Issue{{ID: "l1"}, {ID: "l2"}}
 				}
-				w := trackerVariant(gateVariant(designWorld(leaves...), seed), seed)
+				w := designWorld(leaves...)
+				gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+					if args := gateReadArgs(d); args != nil {
+						return gateRead(d, map[string]any{"id": "c1", "parent": args[4], "issue_type": "task"})
+					}
+					return designScriptReads(d)
+				})
+				w = trackerVariant(gateVariant(w, seed), seed)
 				// A drawn epicId is pattern-valid (an id) but names no epic
 				// the world knows: it reads as the fixture's tree, e1's.
 				wftest.WrapRead(w, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
@@ -332,7 +339,7 @@ func TestFuzzDesign(t *testing.T) {
 			"RootBrainstorm":  {brainstormOut{Spec: Spec{Goal: "demo goal"}}},
 			"KeyAbs":          {keyAbsOut{Section: "## Key abstractions\n\nNo new abstractions; extends demo.\n"}},
 			"Decompose":       {designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1"}}}},
-			"PromoReview":     {promoOut{Status: promoComplete, Split: true, Promoted: []string{"c1"}}, promoOut{Status: promoIssues, Issues: []string{"t1 lacks a spec"}}},
+			"PromoReview":     {promoOut{Status: promoComplete}, promoOut{Status: promoComplete, Rows: promotionRowsForTest([]string{"c1"})}, promoOut{Status: promoIssues, Rows: leafRowsForTest("c1"), Issues: []string{"t1 lacks a spec"}}},
 			"PromoRepair":     {designPlan{EpicID: "e1", Items: []WorkItem{{Title: "t1"}}}},
 			"CoverageCanon":   {coverageCanonSample},
 			"CoverageReview":  {coverageReviewSample},

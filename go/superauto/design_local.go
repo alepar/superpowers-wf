@@ -185,6 +185,7 @@ func localDesign() wf.Child[LocalDesignInput, LocalDesignResult] {
 // hash, so only the 2b descent mutation test passes anything else.
 func buildLocalDesign(gate func(gateTree) []gateFinding, depthCap int) wf.Child[LocalDesignInput, LocalDesignResult] {
 	d := wf.New("design-local-s1")
+	promotionEnums(d)
 	repairRound := d.Counter("localRepairRound")
 	type (
 		LocalBrainstorm  struct{}
@@ -201,7 +202,7 @@ func buildLocalDesign(gate func(gateTree) []gateFinding, depthCap int) wf.Child[
 	decompose := wf.NewAgent[LocalDecompose, designPlan](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	promo := wf.NewAgent[LocalPromoReview, promoOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	promote := wf.NewCompute[LocalPromote, applyOut](d, func(c wf.Ctx) (applyOut, error) {
-		o := wf.OutputOf(c, promo)
+		o := promotionDecision(wf.OutputOf(c, promo))
 		if wf.InputOf[LocalDesignInput](c).LocalDepth+1 > depthCap {
 			return applyOut{Capped: o.Promoted}, nil
 		}
@@ -251,7 +252,7 @@ func buildLocalDesign(gate func(gateTree) []gateFinding, depthCap int) wf.Child[
 	localIssue.RootLabel = "sp:{treeRootId}"
 	decompose.Route(func(designPlan, wf.Ctx) wf.Edge[LocalDecompose] { return treeNext }, treeNext.With(bd.Create(bd.IssueKey("sp:{treeRootId}", "{work.title}"), localIssue)))
 	promo.Spec(tieredPromptFile(stateOf(d, "LocalPromoReview"), SkillPrompt("super-design/promotion-reviewer-prompt.md"), wf.ChildInput(), spec,
-		wf.Bound("SPEC_FILE_PATH", inWorktree("{localSpecPath}")), wf.Bound("spec name", "{localEpicId}"), wf.Bound("for each child task", "Read "+localTreePath+"; judge only direct children of {localEpicId}, with their dependency ids"), wf.Bound("chain of ## Goal sections", "Read ancestorSpecs and rootSpec in the local input"), wf.Bound("specs of already-designed siblings", "Read siblingSpecs in the local input")), wf.Retry[LocalPromoReview](wf.Const(2), promo.To(stopped, "local promotion review failed")), promotionGateCheck("{treeRootId}"))
+		wf.Bound("SPEC_FILE_PATH", inWorktree("{localSpecPath}")), wf.Bound("spec name", "{localEpicId}"), wf.Bound("for each child task", "Read "+localTreePath+"; judge only direct children of {localEpicId}, with their dependency ids"), wf.Bound("chain of ## Goal sections", "Read ancestorSpecs and rootSpec in the local input"), wf.Bound("specs of already-designed siblings", "Read siblingSpecs in the local input")), wf.Retry[LocalPromoReview](wf.Const(2), promo.To(stopped, "local promotion review failed")), promotionGateCheck("{treeRootId}", "{localEpicId}"))
 	statuses := wf.NewEnum(d, "local-promo-status", promoComplete, promoIssues)
 	repair := repairState[LocalRepair](d, "LocalRepair", promo, stopped, repairRound, inputs(),
 		"Repair only the preceding promotion review ISSUES. Adopt all existing local children by title and spec; never duplicate or create a sweep.",

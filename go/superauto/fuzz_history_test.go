@@ -65,7 +65,7 @@ func promotionStopSeed(t *testing.T) (func() *wftest.Sim, wftest.FuzzConfig) {
 		{State: "RootBrainstorm", Kind: wftest.FuzzSubmit, Output: json.RawMessage(`{"spec":{"path":"docs/superpowers/specs/demo/demo-design.md","goal":"demo goal"}}`)},
 		{State: "KeyAbs", Kind: wftest.FuzzSubmit, Output: json.RawMessage(`{"keyAbstractions":"## Key abstractions\n\nNo new abstractions; extends demo."}`)},
 		{State: "Decompose", Kind: wftest.FuzzSubmit, Output: json.RawMessage(`{"epicId":"e1","items":[{"title":"detector","owns":["ColorDetector"]},{"title":"scene","consumes":["ColorDetector"],"blockedBy":["detector"]}]}`)},
-		{State: "PromoReview", Kind: wftest.FuzzSubmit, Output: json.RawMessage(`{"status":"complete","split":false,"promoted":["e1.1"],"issues":[]}`)},
+		{State: "PromoReview", Kind: wftest.FuzzSubmit, Output: json.RawMessage(`{"status":"complete","rows":[{"id":"e1.1","verdict":"promote","test":"size","reason":"detector and probe"},{"id":"e1.2","verdict":"leaf","test":"none","reason":"one scene feature"}],"issues":[]}`)},
 	}}
 	return factory, config
 }

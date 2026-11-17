@@ -128,9 +128,10 @@ type gateEnv struct {
 // gateTree is what the gate reads: the root epic, the environment and every
 // bead labelled sp:<root>, open and closed.
 type gateTree struct {
-	Root  string
-	Env   gateEnv
-	Beads []gateBead
+	Root         string
+	ReviewParent string
+	Env          gateEnv
+	Beads        []gateBead
 }
 
 // gateKind is the rule a gate finding breaks.
@@ -672,12 +673,13 @@ func (w waits) cycles(open []gateBead) [][]string {
 // gateDump is the JSON the gate's observation prints: the environment facts
 // and the tree dump (`bd list --label sp:<root> --all --json --limit 0`).
 type gateDump struct {
-	Root    string        `json:"root"`
-	OS      string        `json:"os"`
-	Arch    string        `json:"arch"`
-	Network string        `json:"network"`
-	Devices string        `json:"devices"` // comma-separated, as the param holds it
-	Tree    []bdDumpIssue `json:"tree"`
+	ReviewParent string        `json:"reviewParent"`
+	Root         string        `json:"root"`
+	OS           string        `json:"os"`
+	Arch         string        `json:"arch"`
+	Network      string        `json:"network"`
+	Devices      string        `json:"devices"` // comma-separated, as the param holds it
+	Tree         []bdDumpIssue `json:"tree"`
 }
 
 // gateRows is the dump's rows as raw JSON, for stableRow.
@@ -740,7 +742,7 @@ func parseGateDump(raw []byte) (gateTree, error) {
 	if err := json.Unmarshal(raw, &rows); err != nil || len(rows.Tree) != len(d.Tree) {
 		return gateTree{}, fmt.Errorf("graph gate: the tree dump's rows do not decode: %v", err)
 	}
-	t := gateTree{Root: d.Root, Env: gateEnv{OS: d.OS, Arch: d.Arch, Network: d.Network}}
+	t := gateTree{Root: d.Root, ReviewParent: d.ReviewParent, Env: gateEnv{OS: d.OS, Arch: d.Arch, Network: d.Network}}
 	for _, dv := range strings.Split(d.Devices, ",") {
 		if dv = strings.TrimSpace(dv); dv != "" {
 			t.Env.Devices = append(t.Env.Devices, dv)

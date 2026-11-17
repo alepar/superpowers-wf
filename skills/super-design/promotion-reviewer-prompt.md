@@ -12,8 +12,14 @@ do not dispatch a reviewer or spawn agents. A local S1 input identifies the
 selected level with `localEpicId` and its tree with `treeRootId`. The bound tree
 snapshot supplies the local children and their deps; root-only phases are outside
 this review. Return the engine's JSON schema: `status` is `complete` or `issues`,
-`split` reports a split, `promoted` lists the local child ids to promote in
-dependency order, and `issues` carries every ISSUES finding with its evidence for
+`rows` contains exactly one row for every open direct child of the selected parent,
+including structural sweep children (as leaves). Each row has `id`, `verdict`
+(`leaf`, `promote`, or `split`), `test` (`none`, `size`, `open-questions`, or
+`bottleneck`), and a one-line `reason`. A leaf uses test `none`; a promotion uses
+`size` or `open-questions`; a split uses `bottleneck` and adds `artifact` and
+`remainder`, naming both halves. Return rows in dependency order. The engine
+computes promotions from these verdicts; there is no separate promoted list or
+split flag. `issues` carries every ISSUES finding with its evidence for
 the separate repair unit. Reviews are read-only; the engine applies promotions
 and clears the local marker after checked effects succeed.
 

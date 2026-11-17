@@ -71,7 +71,7 @@ func TestGraphGateRefusesDecomposeAndRepairOnTheSameAttempt(t *testing.T) {
 	}
 
 	// Item 95: the repair files the transport owner blocked by its consumer.
-	accepted("PromoReview", promoOut{Status: promoIssues, Issues: []string{"api has no transport"}})
+	accepted("PromoReview", promoOut{Status: promoIssues, Rows: leafRowsForTest("e1.1", "e1.2"), Issues: []string{"api has no transport"}})
 	tree = append(tree[:1:1], dumpBead("e1.2", "api", meta(metaConsumes, "store.Store", "util.Retry", "transport"), blocks("e1.1")),
 		dumpBead("e1.3", "transport", meta(metaOwns, "transport"), blocks("e1.2")))
 	repair := designPlan{EpicID: "e1", Items: []WorkItem{
@@ -224,9 +224,9 @@ func TestPromotingAnOwnerBeadPassesTheGate(t *testing.T) {
 		{Title: "colors", Consumes: []string{"ColorDetector"}, BlockedBy: []string{"probes"}},
 		{Title: "sync", Consumes: []string{"SyncOutputProbe"}, BlockedBy: []string{"probes"}},
 	}})
-	refuseOpenAt(t, h, run, "PromoReview", promoOut{Status: promoComplete, Split: true, Promoted: []string{"e1.4", "e1.5"}},
+	refuseOpenAt(t, h, run, "PromoReview", promoOut{Status: promoComplete, Rows: append(promotionRowsForTest([]string{"e1.4", "e1.5"}), leafRowsForTest("e1.10", "e1.11")...)},
 		`gate: no-progress promoted task owns one file restore.go · e1.5 "restore"`)
-	acceptAt(t, h, run, "PromoReview", promoOut{Status: promoComplete, Split: true, Promoted: []string{"e1.4"}})
+	acceptAt(t, h, run, "PromoReview", promoOut{Status: promoComplete, Rows: append(promotionRowsForTest([]string{"e1.4"}), leafRowsForTest("e1.5", "e1.10", "e1.11")...)})
 	ins := h.next(run)
 	if !slices.Equal(promoted, []string{"e1.4"}) {
 		t.Fatalf("promoted %v, want the owner bead e1.4 retyped by ApplyPromo", promoted)
