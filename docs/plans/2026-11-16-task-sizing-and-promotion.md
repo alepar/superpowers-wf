@@ -99,3 +99,18 @@ list the id as promoted become refusing examples.
 - A fresh flash design run on the Lanternfall brief ends with a tree whose epic count and depth
   are within the range of the Claude and Codex runs in the audit, without touching the scope gate.
 - The report shows declared against actual files per task.
+
+## Two clarifications (2026-11-16, asked by the implementer)
+
+- **B5, the size budget.** Run parameter `scope-files`, default 80 declared files in total. The
+  audit's complete trees run from about 30 to 70 (9 to 23 leaves at a median of 3 file scopes), so
+  80 lets every observed tree through and stops one that has doubled. It is extended the same way
+  as the other limits: the one `ScopeExtension` gate fires when any limit (epics, depth, files) is
+  passed, shows all three against their limits, and `extend` takes a number for the limit that
+  fired.
+- **B4, an epic under the size cap with open questions.** Open questions always buy a design pass.
+  So an item gets its own nested design when its summed size is over `epic-max-files` or its
+  `open_questions` list is non-empty; otherwise its children are designed in the parent's pass.
+  The nested pass exists to answer those questions. One it can't answer from the spec and the
+  codebase becomes a question for a person through the existing hold (a blocker bead the person
+  owns), and the rest of the tree carries on. There is no separate clarify step.
