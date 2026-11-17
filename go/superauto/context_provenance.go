@@ -103,6 +103,7 @@ func claimedOrSettled(state string) bool {
 // its predecessors' friction and metrics; Unreadable marks one whose status
 // could not be read.
 type runSnapshot struct {
+	PromptDelivery                         []struct{ Unit, Coverage string }
 	Run, Outcome, Terminal, Cause, Started string
 	Tokens                                 int
 	Progress                               struct{ Done, Total int }
@@ -147,6 +148,9 @@ func frictionLines(statusJSON string) []string {
 		}
 		if r.Unreadable {
 			out = append(out, prefix+"status unreadable: its friction and metrics were not carried")
+		}
+		for _, d := range r.PromptDelivery {
+			out = append(out, prefix+d.Unit+": "+d.Coverage)
 		}
 		for _, d := range r.Degraded {
 			out = append(out, fmt.Sprintf("%s%s: %s: %s -> %s", prefix, d.Unit, d.Kind, d.Cause, d.Action))
