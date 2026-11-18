@@ -133,3 +133,74 @@ func selectCoverageScope(requests []coverageScopeRequest, round, index int) (cov
 	r := unique[index]
 	return coverageScopeSelection{Round: round, Identity: fmt.Sprintf("r%d/%s/%s", round, r.Kind, r.Subject), Request: r}, nil
 }
+
+// coverageLedgerRead reads the coverage ledger the disposition writes.
+func coverageLedgerRead() wf.Observation[shell.Result] {
+	return shell.Observe(shell.Run("bash", "-c", receiptReadScript, "coverage-ledger", inRecords(coverageLedgerPath)))
+}
+
+// degradedGapLedgerCheck refuses a degraded GAP disposition whose ledger line
+// does not carry the unmet requirement (F3 review): CoverageDisposition's
+// degraded result advances to the next request, so the ledger line is where
+// an unmet baseline row stays visible. The request's latest ledger line must
+// carry "requirement unmet — <row id>:", and, when it records a missing
+// decision, the request's evidence.
+func degradedGapLedgerCheck[S any](scope *wf.Compute[S, coverageScopeSelection]) wf.Check[coverageApplied] {
+	obs := coverageLedgerRead()
+	sel := coverageScopeSelection{Round: 1, Identity: "r1/GAP/B1", Request: coverageScopeRequest{Kind: "GAP", Subject: "B1", Evidence: "no task delivers B1"}}
+	good := "L3 · r1 · GAP · B1 · degraded — requirement unmet — B1: no production task; scope decision missing for r1/GAP/B1; evidence: no task delivers B1\n"
+	return wf.Checkf("degraded-gap-ledger", func(o coverageApplied, c wf.Ctx) error {
+		if !o.Degraded {
+			return nil
+		}
+		r, err := wf.Observed(c, obs)
+		if err != nil {
+			return err
+		}
+		return checkDegradedGapLedger(wf.ComputedOf(c, scope), r.Stdout)
+	}).Observes(obs).
+		Accepts(coverageApplied{Degraded: true}, wf.ExampleComputedOf(scope, sel), wf.ExampleObserved(obs, shell.Result{Stdout: good})).
+		Refuses(coverageApplied{Degraded: true}, "degraded GAP r1/GAP/B1: its ledger line does not carry \"requirement unmet — B1:\"", wf.ExampleComputedOf(scope, sel),
+			wf.ExampleObserved(obs, shell.Result{Stdout: "L3 · r1 · GAP · B1 · degraded — scope decision missing for r1/GAP/B1\n"}))
+}
+
+func checkDegradedGapLedger(sel coverageScopeSelection, ledger string) error {
+	if sel.Request.Kind != "GAP" {
+		return nil
+	}
+	// The request's row is the latest whose identity columns are exactly
+	// r<N> · GAP · <subject> (a corrected row supersedes an incomplete one);
+	// a row quoting the identity elsewhere is not it.
+	rest := ""
+	found := false
+	for _, l := range strings.Split(ledger, "\n") {
+		cols := strings.SplitN(strings.TrimSpace(l), " · ", 5)
+		if len(cols) == 5 && cols[1] == fmt.Sprintf("r%d", sel.Round) && cols[2] == "GAP" && cols[3] == sel.Request.Subject {
+			rest, found = cols[4], true
+		}
+	}
+	if !found {
+		return fmt.Errorf("degraded GAP %s: no ledger line", sel.Identity)
+	}
+	disposition, text, _ := strings.Cut(rest, " — ")
+	unmet := "requirement unmet — " + sel.Request.Subject + ":"
+	_, after, ok := strings.Cut(text, unmet)
+	reason, _, _ := strings.Cut(after, ";")
+	reason = strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(reason), "treeChanged=false"))
+	reason = strings.TrimSpace(strings.TrimSuffix(reason, "treeChanged=true"))
+	if !ok || reason == "" {
+		return fmt.Errorf("degraded GAP %s: its ledger line does not carry %q with a reason", sel.Identity, unmet+" <reason>")
+	}
+	// A degraded disposition is the missing-decision one: it names the lookup
+	// and carries the request's evidence. An escalated park or stop row needs
+	// only the unmet row and its reason.
+	if strings.TrimSpace(disposition) == "degraded" {
+		if !strings.Contains(text, "scope decision missing for "+sel.Identity) {
+			return fmt.Errorf("degraded GAP %s: a degraded row must carry \"scope decision missing for %s\"", sel.Identity, sel.Identity)
+		}
+		if !strings.Contains(text, "evidence: "+firstLine(strings.TrimSpace(sel.Request.Evidence))) {
+			return fmt.Errorf("degraded GAP %s: a missing decision's ledger line must carry the request's evidence", sel.Identity)
+		}
+	}
+	return nil
+}

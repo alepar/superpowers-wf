@@ -332,7 +332,7 @@ func TestFuzzDesign(t *testing.T) {
 					}
 					return designScriptReads(d)
 				})
-				w = trackerVariant(gateVariant(w, seed), seed)
+				w = sizeVariant(trackerVariant(gateVariant(w, seed), seed), seed)
 				// A drawn epicId is pattern-valid (an id) but names no epic
 				// the world knows: it reads as the fixture's tree, e1's.
 				wftest.WrapRead(w, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
@@ -376,9 +376,10 @@ func TestFuzzDesign(t *testing.T) {
 		known: with(fakeRoastStops, map[string]string{
 			`ends-silent super-design/PromoReview edge "blocked: promotion review ISSUES not fixed after three reviews" -> DesignStopped`: "wf-graph-soundness A1: a counted stop chosen by the route closure needs Ends(reason)",
 		}),
-		seeds: 192,
+		seeds: fuzzDesignSeeds + 16,
 		unreachable: map[string]string{
 			"super-design/CursorGateRepair":                          "fixture limit: this world has no pending task for cursor correction; graph refusal after correction is exercised by TestCursorAutomaticSizeRepair/graph_refusal",
+			"super-design/ScopeSizeGateRepair":                       "fixture limit: the sound fixture tree never refuses after a size repair; that refusal is exercised by TestScopeSizeRepairGraphRefusal",
 			"super-design/ScopeReason":                               "the small fixed tree stays within scope budgets; exceeded-budget routes are exercised by TestScopeFlatTreeWaitsForPersonInEveryMode and TestReservedScopeGateDelivery",
 			"super-design/design-local-s1/LocalBrainstorm":           "the plain design world has no needs-design epic to descend into; fuzzed by TestFuzzLocalDesign",
 			"super-design/design-local-s1/LocalKeyAbs":               "as LocalBrainstorm",
@@ -479,3 +480,45 @@ func TestFuzzRoast(t *testing.T) {
 		},
 	}.run(t)
 }
+
+// sizeVariant: the seeds past fuzzDesignSeeds (added, so the original seeds
+// keep their paths) read a scope tree with a ledger-kept leaf that
+// has no sp_size until a size is written (the Codex baseline), so
+// ScopeAdmission routes to ScopeSizeRepair.
+func sizeVariant(w *wftest.World, seed int64) *wftest.World {
+	if seed < fuzzDesignSeeds {
+		return w
+	}
+	sized := false
+	wftest.OnApply(w, func(e wf.ExternalEffect) {
+		// Only the size repair's write for the injected leaf counts: design
+		// writes other beads' sizes on the way.
+		if id, _, ok := scopeSizeWritten(e); ok && id == "e1.k1" {
+			sized = true
+		}
+	})
+	wftest.WrapRead(w, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
+		return func(d wf.ObservationDesc) (json.RawMessage, bool) {
+			raw, ok := next(d)
+			args, _ := json.Marshal(d.Args["argv"])
+			if sized || !ok || d.Adapter != "shell" || !strings.Contains(string(args), `"scope-tree"`) {
+				return raw, ok
+			}
+			var res shell.Result
+			var rows []map[string]any
+			if json.Unmarshal(raw, &res) != nil || json.Unmarshal([]byte(res.Stdout), &rows) != nil {
+				return raw, ok
+			}
+			rows = append(rows, map[string]any{"id": "e1.k1", "parent": "e1", "issue_type": "task", "status": "open", "title": "ledger-kept: [k1] 000000000001 [Nit] spec"})
+			out, _ := json.Marshal(rows)
+			res.Stdout = string(out)
+			b, _ := json.Marshal(res)
+			return b, true
+		}
+	})
+	return w
+}
+
+// fuzzDesignSeeds are TestFuzzDesign's original seeds; sizeVariant runs on
+// the 16 after them.
+const fuzzDesignSeeds = 192

@@ -334,8 +334,13 @@ func TestAmendFixAdoptsRecordedB3Shape(t *testing.T) {
 	// Adopt accepts states B3 never visited: the filing hold (spw-yqz), the
 	// amend roast's report record and its listing hold (spw-ftp), and the
 	// Code2 repairs of tracker writes made outside the run (the External*
-	// states, the task's Closed* states and TaskLeftClosed).
-	if !slices.Equal(added, []string{"redesign-cycle/AmendRoastSettled", "redesign-cycle/AmendRoastSettledHold", "redesign-cycle/BeadsFiledHold", "super-code/ExternalChange", "super-code/ExternalRecord", "super-code/ExternalReopen", "super-code/ExternalRepair", "task/ClosedCheck", "task/ClosedReopen", "task/ClosedUnmerged", "task/TaskLeftClosed"}) {
+	// states, the task's Closed* states and TaskLeftClosed), and the scope
+	// size repair with its gate and hold (sizing fix b).
+	slices.Sort(added)
+	if !slices.Equal(added, []string{"redesign-cycle/AmendRoastSettled", "redesign-cycle/AmendRoastSettledHold", "redesign-cycle/BeadsFiledHold",
+		"super-code/ExternalChange", "super-code/ExternalRecord", "super-code/ExternalReopen", "super-code/ExternalRepair",
+		"super-design/ScopeSizeGateRepair", "super-design/ScopeSizeGated", "super-design/ScopeSizeHold", "super-design/ScopeSizeRepair",
+		"task/ClosedCheck", "task/ClosedReopen", "task/ClosedUnmerged", "task/TaskLeftClosed"}) {
 		t.Errorf("shape entries added since B3: %v", added)
 	}
 }

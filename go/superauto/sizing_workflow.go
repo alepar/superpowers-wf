@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
+	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
@@ -199,3 +201,113 @@ func leafSizePreflight() wf.PreflightCheck {
 		return nil
 	}}
 }
+
+// scopeSizeRepairOut is ScopeSizeRepair's output: one complete size for each
+// leaf ScopeAdmission found without sp_size.
+type scopeSizeRepairOut struct {
+	Sizes []sizeCorrection `json:"sizes"`
+}
+
+type scopeSizeHoldAnswer string
+
+const (
+	scopeSizeRetry scopeSizeHoldAnswer = "retry"
+	scopeSizeStop  scopeSizeHoldAnswer = "stop"
+)
+
+const scopeSizeHoldQuestion = "Scope admission found leaves with no sp_size, and the size repair or the graph gate after it could not settle them. Read the ScopeAdmission output (malformedSize lists each bead whose sp_size cannot be read, with its raw value) and the ScopeSizeRepair journal reasons (a repair line \"skip <id>: present but not a complete size: <raw>\" names a bead whose existing sp_size the repair will not overwrite) and, when the graph gate refused the tree, its findings in " + GraphGateStopPath + " in the run records. Set each listed bead's sp_size (bd update <id> --set-metadata 'sp_size={...}') and fix any refused graph rule, then retry: the tree is checked again before admission. Stop ends design. Only a person may answer."
+
+// scopeSizeRepairCheck refuses a repair that does not declare exactly the
+// missing leaves, each with a complete valid size.
+func scopeSizeRepairCheck[S any](admission *wf.Compute[S, scopeCheckpoint]) wf.Check[scopeSizeRepairOut] {
+	ok := scopeSizeRepairOut{Sizes: []sizeCorrection{{ID: "t", Size: TaskSize{Files: []string{"worker.go"}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}}}}}
+	missing := scopeCheckpoint{scopeFacts: scopeFacts{MissingSize: []string{"t"}}}
+	return wf.Checkf("scope-size-repair", func(o scopeSizeRepairOut, c wf.Ctx) error {
+		return checkScopeSizes(o, wf.ComputedOf(c, admission).MissingSize)
+	}).Accepts(ok, wf.ExampleComputedOf(admission, missing)).
+		Refuses(scopeSizeRepairOut{}, "scope size repair: t has no size", wf.ExampleComputedOf(admission, missing))
+}
+
+func checkScopeSizes(o scopeSizeRepairOut, missing []string) error {
+	seen := map[string]bool{}
+	for _, s := range o.Sizes {
+		if !slices.Contains(missing, s.ID) {
+			return fmt.Errorf("scope size repair: %s is not a leaf missing its size", s.ID)
+		}
+		if seen[s.ID] {
+			return fmt.Errorf("scope size repair: %s declared twice", s.ID)
+		}
+		seen[s.ID] = true
+		if err := validateTaskSize(s.Size); err != nil {
+			return fmt.Errorf("scope size repair: %s: %w", s.ID, err)
+		}
+	}
+	for _, id := range missing {
+		if !seen[id] {
+			return fmt.Errorf("scope size repair: %s has no size", id)
+		}
+	}
+	return nil
+}
+
+// scopeSizeEffects writes each declared size with scopeSizeWriteScript, keyed
+// by bead and size. The repair declared against an earlier admission's tree,
+// so each write is conditioned on the bead as it is now.
+func scopeSizeEffects(o scopeSizeRepairOut, epic string) []wf.Effect {
+	var effs []wf.Effect
+	for _, s := range o.Sizes {
+		raw, _ := json.Marshal(s.Size)
+		effs = append(effs, scopeSizeWrite(s.ID, epic, string(raw)))
+	}
+	return effs
+}
+
+func scopeSizeWrite(id, epic, size string) wf.Effect {
+	return shell.Effect(wf.KeyOf("scope-size", id, size),
+		shell.Run("bash", "-c", scopeSizeWriteScript, "scope-size", id, epic, size).In("{workdir}"))
+}
+
+// scopeSizeWriteScript writes size $3 on bead $1 only while that is still
+// what ScopeAdmission would count, and never over anything a person or tool
+// wrote: the bead is in run $2 (its parent chain reaches the epic), not
+// closed, not a structural record, a leaf (no open children, as admission
+// counts them), and its raw sp_size is absent, JSON null or exactly the
+// "null" string bd stores. Any other present value, complete or not ({},
+// files:null, malformed), is left untouched and reported as "present but not
+// a complete size: <raw>"; admission's own classification then keeps it
+// missing, the repair skips it again, and ScopeSizeHold names it for a
+// person. It prints the bead id after a write.
+//
+// Known residual race: bd has no compare-and-set for metadata, so a size a
+// person writes between the final bd show and the bd update is overwritten.
+// The window is kept to those two adjacent calls, and the update requires
+// the status that show observed (--if-status), so a status change in it is
+// caught (exit 13 is a skip). spw-8ox tracks a bd metadata compare-and-set
+// that would close it.
+var scopeSizeWriteScript = `set -euo pipefail
+id=$1 epic=$2 size=$3
+one() { jq -c 'if type == "array" then .[0] else . end'; }
+skip() { printf 'skip %s: %s\n' "$id" "$1"; exit 0; }
+[ "$(bd children "$id" --json | jq '[.[] | select(.status != "closed")] | length')" = 0 ] || skip "has open children"
+parent=$(bd show "$id" --json | one | jq -r '.parent // ""')
+p=$parent n=0
+while [ "$p" != "$epic" ]; do
+  { [ -n "$p" ] && [ "$n" -lt 32 ]; } || skip "not under $epic"
+  p=$(bd show "$p" --json | one | jq -r '.parent // ""'); n=$((n + 1))
+done
+row=$(bd show "$id" --json | one)
+[ "$(printf '%s' "$row" | jq -r '.parent // ""')" = "$parent" ] || skip "moved"
+status=$(printf '%s' "$row" | jq -r '.status // ""')
+case $status in open|in_progress) ;; *) skip "status $status" ;; esac
+printf '%s' "$row" | jq -e '[.labels[]? | select(startswith("sp-kind:") or . == "` + labelBlocker + `" or . == "` + labelVerifyElsewhere + `")] | length == 0' >/dev/null || skip structural
+case $(printf '%s' "$row" | jq -r '.title // ""') in "` + sweepTitlePrefix + `"*|` + strings.Join(structuralFixPrefixes, "*|") + `*) skip structural ;; esac
+if [ "$(printf '%s' "$row" | jq -r '.issue_type // ""')" = epic ]; then
+  printf '%s' "$row" | jq -e '(.labels // []) | index("sp:needs-design")' >/dev/null || skip "an epic not pending design"
+fi
+raw=$(printf '%s' "$row" | jq -c '.metadata.sp_size')
+case $raw in null|'"null"') ;; *) skip "present but not a complete size: $raw" ;; esac
+rc=0
+bd update "$id" --if-status "$status" --set-metadata "sp_size=$size" >/dev/null || rc=$?
+[ "$rc" != 13 ] || skip "status changed at the write"
+[ "$rc" = 0 ] || exit "$rc"
+printf '%s\n' "$id"`

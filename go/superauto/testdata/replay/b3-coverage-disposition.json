@@ -1,0 +1,18 @@
+{
+  "source": "super-workflow-e2e/evidence/fanout-sweep/fo2-golden-b3/probes/0005 (B3 at offer 246, Design/CoverageDisposition#1); decision lines and request trimmed to the fields the lookup reads",
+  "journalSha256": "712f14c60b9ce20d086b673eee675616d365068ccd387097656aca36f3018ea2",
+  "decisions": "{\"id\":\"r1/GAP/B12\",\"record\":{\"done\":false,\"scopeRound\":1,\"scopeIdentity\":\"r1/GAP/B12\",\"scopeDecision\":\"park\"}}\n",
+  "request": {
+    "scopeIdentity": "r1/GAP/B12",
+    "scopeRound": 1,
+    "scopeRequest": {
+      "kind": "GAP",
+      "subject": "B12"
+    }
+  },
+  "refused": "abandoned: scopeDecision missing for r1/GAP/B12 in design-scope-decisions.jsonl — stop per prompt instruction: missing decision stops the application, do not infer consent",
+  "golden": {
+    "treeChanged": false,
+    "degraded": true
+  }
+}

@@ -554,6 +554,10 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		DescendCursor          struct{}
 		ScopeStart             struct{}
 		ScopeAdmission         struct{}
+		ScopeSizeRepair        struct{}
+		ScopeSizeGated         struct{}
+		ScopeSizeGateRepair    struct{}
+		ScopeSizeHold          struct{}
 		ScopeUsage             struct{}
 		ScopeMeasured          struct{}
 		ScopeReason            struct{}
@@ -718,8 +722,10 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		if err != nil {
 			return scopeCheckpoint{}, err
 		}
-		if len(facts.MissingSize) > 0 {
-			return scopeCheckpoint{}, fmt.Errorf("declared file budget unavailable: missing sp_size for %s", strings.Join(facts.MissingSize, ", "))
+		if len(facts.MissingSize) > 0 || len(facts.MalformedSize) > 0 {
+			// Data, not an error: retrying the same tree cannot change it, and
+			// ScopeSizeRepair declares the sizes (Codex baseline 2026-11-17).
+			return scopeCheckpoint{scopeFacts: facts, RawTree: raw, Budget: budget, Selection: wf.ComputedOf(c, cursor)}, nil
 		}
 		o := scopeCheckpoint{scopeFacts: facts, RawTree: raw, Budget: budget, Checkpoint: c.Count(scopeDecisions) + 1, Selection: wf.ComputedOf(c, cursor)}
 		if !budget.Frozen {
@@ -1312,7 +1318,39 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		return startNext.With(scopeBudgetRecordEffect("scope-initial", "scope-initial", o))
 	}, startNext.With(scopeBudgetRecordEffect("scope-initial", "scope-initial", scopeLimits{})))
 	scopeStart.Retry(wf.Retry[ScopeStart](wf.Const(1), scopeStart.To(tStopped, "invalid scope limits")))
+	// A leaf without sp_size is a repair, never a stop: ScopeSizeRepair
+	// declares each missing size, the run writes them, the graph gate checks
+	// the tree and admission runs again. Two repairs that leave sizes missing,
+	// or a repair that fails, hold for a person.
+	sizeAnswers := wf.NewEnum(d, "scope-size-hold-answer", scopeSizeRetry, scopeSizeStop)
+	sizeHold := wf.NewGate[ScopeSizeHold, scopeSizeHoldAnswer](d, scopeSizeHoldQuestion, sizeAnswers, wf.Reserved)
+	sizeRepair := wf.NewAgent[ScopeSizeRepair, scopeSizeRepairOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
+	sizeGated := graphGateState[ScopeSizeGated, ScopeSizeGateRepair](d, "{epicId}", admission, sizeHold)
+	// A person's retry re-checks the tree first: the sizes may already be
+	// written, and a graph refusal still standing must not be admitted past.
+	sizeHold.Answers(wf.On(scopeSizeRetry, sizeHold.To(sizeGated, "sizes declared by a person: check the tree, then admit again")),
+		wf.On(scopeSizeStop, sizeHold.To(tStopped, "person stopped on undeclared leaf sizes").Ends(wf.Stopped, endsHuman)))
+	sizeRepair.Spec(tieredPromptFile(stateOf(d, "ScopeSizeRepair"), SkillPrompt("super-design/size-repair-prompt.md"),
+		wf.As("SCOPE_FACTS", wf.Out(admission)), wf.Bound("ROOT_EPIC_ID", "{epicId}")),
+		wf.Retry[ScopeSizeRepair](wf.Const(2), sizeRepair.To(sizeHold, "size repair failed twice: hold for a person")).
+			OnClass(wf.Blocked, sizeRepair.To(sizeHold, "size repair blocked: hold for a person")),
+		scopeSizeRepairCheck(admission))
+	sizesDeclared := sizeRepair.To(sizeGated, "leaf sizes declared: check the tree")
+	sizeRepair.Route(func(o scopeSizeRepairOut, c wf.Ctx) wf.Edge[ScopeSizeRepair] {
+		return sizesDeclared.With(scopeSizeEffects(o, epicIDOf(c))...)
+	}, sizesDeclared.With(scopeSizeWrite("{id}", "{epicId}", "{size}")))
+	toSizeRepair := admission.To(sizeRepair, "leaves without sp_size: declare their sizes")
+	wf.MaxVisits(wf.Const(2), sizeRepair.To(sizeHold, "leaf sizes still missing after two repairs: hold for a person"))
+	// An unreadable size is not the repair's to replace: a person reads the
+	// bead and its raw value at the hold. Missing sizes are repaired first.
+	toSizeHold := admission.To(sizeHold, "leaf sizes present but unreadable: hold for a person")
 	admission.Route(func(o scopeCheckpoint, c wf.Ctx) wf.Edge[ScopeAdmission] {
+		if len(o.MissingSize) > 0 {
+			return toSizeRepair
+		}
+		if len(o.MalformedSize) > 0 {
+			return toSizeHold
+		}
 		if o.Dimension != "" {
 			return fire
 		}
@@ -1335,7 +1373,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 			return admitSweep
 		}
 		return admitCoverage
-	}, admit, admit.With(scopeFinalInvalidated.Inc()), admitCoverage, admitSweep, admitFrozen, admitFinalReady, admitFinalReview, fire)
+	}, admit, admit.With(scopeFinalInvalidated.Inc()), admitCoverage, admitSweep, admitFrozen, admitFinalReady, admitFinalReview, fire, toSizeRepair, toSizeHold)
 	admission.Retry(wf.Retry[ScopeAdmission](wf.Const(2), admission.To(tStopped, "scope facts or declarations unavailable")))
 	scopeUsage.Retry(wf.Retry[ScopeUsage](wf.Const(1), scopeUsage.To(measured, "scope usage unavailable")).
 		OnClass(wf.Blocked, scopeUsage.To(measured, "scope usage blocked: disclose unavailable")))
@@ -1540,7 +1578,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	covDisposition.Spec(tieredPromptFile(stateOf(d, "CoverageDisposition"), SkillPrompt("super-design/coverage-disposition-prompt.md"), wf.As("decompositionFrozen", wf.Out(frozen)), wf.ChildInput(), spec, wf.Out(covUnion),
 		wf.Bound("DECISIONS_FILE", inRecords(designScopeHistoryPath)), wf.Bound("REQUEST_FILE", scopeArt.Path()),
 		wf.Bound("COVERAGE_LEDGER", inRecords(coverageLedgerPath)), wf.Bound("ROOT_EPIC_ID", "{epicId}"), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)),
-		wf.Bound("EDGE_RULES_PATH", "{assets}/super-design/edge-rules.md")), wf.Retry[CoverageDisposition](wf.Const(2), covDisposition.To(tStopped, "coverage disposition failed twice")), cursorWriterCheck(limitsOf, func(c wf.Ctx) bool { return c.Count(scopeFreezePass) > 0 }, coverageApplied{}), frozenScopeCheck(scopeRawTree, coverageApplied{}))
+		wf.Bound("EDGE_RULES_PATH", "{assets}/super-design/edge-rules.md")), wf.Retry[CoverageDisposition](wf.Const(2), covDisposition.To(tStopped, "coverage disposition failed twice")), cursorWriterCheck(limitsOf, func(c wf.Ctx) bool { return c.Count(scopeFreezePass) > 0 }, coverageApplied{}), frozenScopeCheck(scopeRawTree, coverageApplied{}), degradedGapLedgerCheck(covScope))
 	moreScope := covDisposition.To(covScope, "disposition applied: next request")
 	stopScope := covDisposition.To(tStopped, "human scope amendment required").Ends(endsHuman)
 	covDisposition.Route(func(o coverageApplied, c wf.Ctx) wf.Edge[CoverageDisposition] {

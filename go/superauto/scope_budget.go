@@ -126,6 +126,16 @@ type scopeFacts struct {
 	LargestSubtrees   []scopeSubtree    `json:"largestSubtrees"`
 	PendingPromotions int               `json:"pendingPromotions"`
 	MissingSize       []string          `json:"missingSize"`
+	// MalformedSize lists leaves whose sp_size is present but unreadable
+	// (malformed text, a non-object, an empty file path). Like MissingSize
+	// it is data, not an error: only a person can say what was meant, so
+	// admission holds for one instead of retrying into a stop.
+	MalformedSize []scopeMalformedSize `json:"malformedSize,omitempty"`
+}
+
+type scopeMalformedSize struct {
+	ID  string `json:"id"`
+	Raw string `json:"raw"`
 }
 
 // collectScopeFacts reads one root-scoped tracker snapshot. File scope sums
@@ -199,34 +209,19 @@ func collectScopeFacts(root, raw string) (scopeFacts, error) {
 		if row.IssueType == "epic" && !slices.Contains(row.Labels, "sp:needs-design") {
 			continue
 		}
-		v := row.Metadata["sp_size"]
-		if len(v) == 0 || string(v) == "null" {
+		files, declared, err := scopeSizeFiles(row.Metadata["sp_size"])
+		if err == nil && slices.ContainsFunc(files, func(file string) bool { return strings.TrimSpace(file) == "" }) {
+			err = fmt.Errorf("empty file scope")
+		}
+		if err != nil {
+			f.MalformedSize = append(f.MalformedSize, scopeMalformedSize{ID: row.ID, Raw: string(row.Metadata["sp_size"])})
+			continue
+		}
+		if !declared {
 			f.MissingSize = append(f.MissingSize, row.ID)
 			continue
 		}
-		if v[0] == '"' {
-			var encoded string
-			if err := json.Unmarshal(v, &encoded); err != nil {
-				return scopeFacts{}, err
-			}
-			v = []byte(encoded)
-		}
-		var size struct {
-			Files []string `json:"files"`
-		}
-		if err := json.Unmarshal(v, &size); err != nil {
-			return scopeFacts{}, fmt.Errorf("scope size %s: %w", row.ID, err)
-		}
-		if size.Files == nil {
-			f.MissingSize = append(f.MissingSize, row.ID)
-			continue
-		}
-		for _, file := range size.Files {
-			if strings.TrimSpace(file) == "" {
-				return scopeFacts{}, fmt.Errorf("scope size %s: empty file scope", row.ID)
-			}
-		}
-		f.Counts.Files += len(size.Files)
+		f.Counts.Files += len(files)
 	}
 	for _, d := range depths {
 		f.ByDepth = append(f.ByDepth, d)
@@ -246,4 +241,29 @@ func collectScopeFacts(root, raw string) (scopeFacts, error) {
 	}
 	slices.Sort(f.MissingSize)
 	return f, nil
+}
+
+// scopeSizeFiles classifies a bead's sp_size as admission counts it: missing
+// (absent, null, the "null" string bd stores, or an object without a files
+// list) or declared with its files; anything else is an error. The size
+// repair's write script does not mirror it: it writes only over an absent or
+// null size and leaves any other present value to a person.
+func scopeSizeFiles(v json.RawMessage) (files []string, declared bool, err error) {
+	if len(v) == 0 || string(v) == "null" {
+		return nil, false, nil
+	}
+	if v[0] == '"' {
+		var encoded string
+		if err := json.Unmarshal(v, &encoded); err != nil {
+			return nil, false, err
+		}
+		v = []byte(encoded)
+	}
+	var size struct {
+		Files []string `json:"files"`
+	}
+	if err := json.Unmarshal(v, &size); err != nil {
+		return nil, false, err
+	}
+	return size.Files, size.Files != nil, nil
 }

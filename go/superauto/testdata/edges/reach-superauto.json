@@ -1,10 +1,10 @@
 {
  "definition": "superauto",
- "hash": "sha256:3b58b41715f0c6c9",
+ "hash": "sha256:ba0c80aee6e7f856",
  "agents": {
-  "total": 102,
+  "total": 104,
   "noStub": 34,
-  "withStubs": 68
+  "withStubs": 70
  },
  "ranking": [
   {
@@ -303,6 +303,19 @@
    "agents": [
     "superauto/redesign-cycle/BeadsWireTrackerRepair",
     "superauto/redesign-cycle/RedesignGateRepair"
+   ]
+  },
+  {
+   "edge": "superauto/super-design/ScopeAdmission/edge[7]",
+   "from": "superauto/super-design/ScopeAdmission",
+   "to": "ScopeSizeRepair",
+   "label": "leaves without sp_size: declare their sizes",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 2,
+   "agents": [
+    "superauto/super-design/ScopeSizeGateRepair",
+    "superauto/super-design/ScopeSizeRepair"
    ]
   },
   {
@@ -963,6 +976,18 @@
    "unblocks": 1,
    "agents": [
     "superauto/super-design/PromoGateRepair"
+   ]
+  },
+  {
+   "edge": "superauto/super-design/ScopeSizeGated/edge[1]",
+   "from": "superauto/super-design/ScopeSizeGated",
+   "to": "ScopeSizeGateRepair",
+   "label": "graph gate refused: repair the tree",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superauto/super-design/ScopeSizeGateRepair"
    ]
   },
   {

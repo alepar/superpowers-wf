@@ -31,7 +31,7 @@ func treeWriteEffect(e string) bool {
 	}
 	// shell.run key=bd/ is a create keyed as bd.Create keys it (the kept
 	// bead filed with its size, keptCreate).
-	for _, p := range []string{"bd.create ", "bd.dep_add ", "bd.supersede ", "shell.run key=promote/", "shell.run key=local-promote/", "shell.run key=cursor-correction/", "shell.run key=bd/"} {
+	for _, p := range []string{"bd.create ", "bd.dep_add ", "bd.supersede ", "shell.run key=promote/", "shell.run key=local-promote/", "shell.run key=cursor-correction/", "shell.run key=bd/", "shell.run key=scope-size/"} {
 		if strings.HasPrefix(e, p) {
 			return true
 		}

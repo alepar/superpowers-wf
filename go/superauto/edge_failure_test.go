@@ -118,6 +118,7 @@ var wantFailureRoutes = []string{
 	"super-design/ScopeFrozen: frozen final scope: recheck current tree => DescendCursor | blocked -> DesignStopped",
 	"super-design/ScopeMeasured: scope checkpoint ready: explain extension => ScopeReason | blocked -> DesignStopped",
 	"super-design/ScopeReason: person decides scope => ScopeExtension | blocked -> DesignStopped",
+	"super-design/ScopeSizeRepair: leaf sizes declared: check the tree => ScopeSizeGated | blocked -> ScopeSizeHold",
 	"super-design/ScopeStart: initial scope limits recorded => DescendCursor | blocked -> DesignStopped",
 	"super-design/Step1File: step-back written => StepCheck | blocked -> StepBranch",
 	"super-design/StepKeys: report keys written => StepLedger | blocked -> DesignStopped",

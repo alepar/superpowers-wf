@@ -1,10 +1,10 @@
 {
  "definition": "superdesign",
- "hash": "sha256:02710a3506e647de",
+ "hash": "sha256:a42848ee5cb5f03e",
  "agents": {
-  "total": 57,
+  "total": 59,
   "noStub": 34,
-  "withStubs": 23
+  "withStubs": 25
  },
  "ranking": [
   {
@@ -161,6 +161,42 @@
    "unblocks": 1,
    "agents": [
     "superdesign/super-design/PromoGateRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/ScopeAdmission/edge[7]",
+   "from": "superdesign/super-design/ScopeAdmission",
+   "to": "ScopeSizeRepair",
+   "label": "leaves without sp_size: declare their sizes",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/ScopeSizeRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/ScopeAdmission/edge[8]",
+   "from": "superdesign/super-design/ScopeAdmission",
+   "to": "ScopeSizeHold",
+   "label": "leaf sizes present but unreadable: hold for a person",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/ScopeSizeGateRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/ScopeSizeGated/edge[1]",
+   "from": "superdesign/super-design/ScopeSizeGated",
+   "to": "ScopeSizeGateRepair",
+   "label": "graph gate refused: repair the tree",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/ScopeSizeGateRepair"
    ]
   },
   {

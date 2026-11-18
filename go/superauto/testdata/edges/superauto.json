@@ -1,6 +1,6 @@
 {
  "definition": "superauto",
- "hash": "sha256:3b58b41715f0c6c9",
+ "hash": "sha256:ba0c80aee6e7f856",
  "sources": {
   "journals": [
    "bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
@@ -195,40 +195,40 @@
   "checker": "wftest.Check MaxRuns=8 Seeds=4 MaxSteps=16 (TestRegisteredWorkflowCheck)"
  },
  "summary": {
-  "states": 563,
-  "edges": 1568,
-  "denominator": 1567,
+  "states": 567,
+  "edges": 1585,
+  "denominator": 1583,
   "triggers": {
-   "derived": 1481,
-   "n/a": 1,
+   "derived": 1497,
+   "n/a": 2,
    "recorded": 38,
    "unknown": 48
   },
   "drivers": {
-   "budget": 44,
+   "budget": 45,
    "child-exit": 98,
    "command-exit": 155,
-   "failure-class": 366,
-   "observation": 432,
-   "person-gate": 48,
-   "retry-exhausted": 298,
-   "unit-result": 126
+   "failure-class": 370,
+   "observation": 436,
+   "person-gate": 50,
+   "retry-exhausted": 301,
+   "unit-result": 128
   },
   "covered": {
-   "any": 365,
-   "checker": 115,
+   "any": 366,
+   "checker": 117,
    "recorded": 358,
    "replay": 42
   },
   "tiers": {
    "engine": {
-    "edges": 1171,
-    "known": 1125,
-    "covered": 281
+    "edges": 1178,
+    "known": 1132,
+    "covered": 282
    },
    "model": {
-    "edges": 396,
-    "known": 394,
+    "edges": 405,
+    "known": 403,
     "covered": 84
    }
   }
@@ -585,7 +585,7 @@
       }
      ],
      "coverage": {
-      "checker": false,
+      "checker": true,
       "recorded": 2
      }
     },
@@ -1080,7 +1080,7 @@
       }
      },
      "coverage": {
-      "checker": false
+      "checker": true
      }
     },
     {
@@ -3183,7 +3183,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1699",
+      "source": "go/superauto/design.go:1737",
       "step": {
        "op": "settle",
        "state": "superauto/StepBack",
@@ -12034,7 +12034,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@109",
-      "source": "go/superauto/design.go:1299",
+      "source": "go/superauto/design.go:1305",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/ScopeAdmission",
@@ -12095,7 +12095,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@158",
-      "source": "go/superauto/design.go:1300",
+      "source": "go/superauto/design.go:1306",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/ScopeAdmission",
@@ -12153,7 +12153,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fo2-b3-rewind-hermes/state/runs/superauto-158eea91b436/journal.jsonl@385",
-      "source": "go/superauto/design.go:1301",
+      "source": "go/superauto/design.go:1307",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/ScopeAdmission",
@@ -12211,7 +12211,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1302"
+      "source": "go/superauto/design.go:1308"
      },
      "coverage": {
       "checker": true
@@ -12230,7 +12230,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1303"
+      "source": "go/superauto/design.go:1309"
      },
      "coverage": {
       "checker": false
@@ -12249,7 +12249,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fo2-scope-a3/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@229",
-      "source": "go/superauto/design.go:1304",
+      "source": "go/superauto/design.go:1310",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/ScopeAdmission",
@@ -12307,7 +12307,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fo2-scope-a3/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@108",
-      "source": "go/superauto/design.go:1305",
+      "source": "go/superauto/design.go:1311",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/ScopeAdmission",
@@ -12345,9 +12345,71 @@
     {
      "id": "superauto/super-design/ScopeAdmission/edge[7]",
      "from": "superauto/super-design/ScopeAdmission",
+     "to": "ScopeSizeRepair",
+     "label": "leaves without sp_size: declare their sizes",
+     "index": 7,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "some leaf has no sp_size (missingSize non-empty)",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/design.go admission.Route",
+      "step": {
+       "op": "compute",
+       "state": "superauto/super-design/ScopeAdmission",
+       "output": {
+        "missingSize": [
+         "\u003cleaf id\u003e"
+        ]
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/ScopeAdmission/edge[8]",
+     "from": "superauto/super-design/ScopeAdmission",
+     "to": "ScopeSizeHold",
+     "label": "leaf sizes present but unreadable: hold for a person",
+     "index": 8,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "no leaf misses sp_size, some leaf's sp_size is unreadable (malformedSize non-empty)",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/design.go admission.Route",
+      "step": {
+       "op": "compute",
+       "state": "superauto/super-design/ScopeAdmission",
+       "output": {
+        "missingSize": [],
+        "malformedSize": [
+         {
+          "id": "\u003cleaf id\u003e",
+          "raw": "\u003cunreadable sp_size\u003e"
+         }
+        ]
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/ScopeAdmission/edge[9]",
+     "from": "superauto/super-design/ScopeAdmission",
      "to": "DesignStopped",
      "label": "scope facts or declarations unavailable",
-     "index": 7,
+     "index": 9,
      "driver": "retry-exhausted",
      "tier": "engine",
      "guard": "retry exhausted",
@@ -12379,11 +12441,11 @@
      }
     },
     {
-     "id": "superauto/super-design/ScopeAdmission/edge[8]",
+     "id": "superauto/super-design/ScopeAdmission/edge[10]",
      "from": "superauto/super-design/ScopeAdmission",
      "to": "DesignStopped",
      "label": "default blocked route",
-     "index": 8,
+     "index": 10,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class blocked",
@@ -12830,7 +12892,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fo2-scope-a3/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@132",
-      "source": "go/superauto/design.go:1363",
+      "source": "go/superauto/design.go:1401",
       "step": {
        "op": "answer",
        "state": "superauto/super-design/ScopeExtension",
@@ -12871,7 +12933,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1364",
+      "source": "go/superauto/design.go:1402",
       "step": {
        "op": "answer",
        "state": "superauto/super-design/ScopeExtension",
@@ -13071,7 +13133,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1382"
+      "source": "go/superauto/design.go:1420"
      },
      "coverage": {
       "checker": false
@@ -13094,7 +13156,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fo2-scope-a3/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@136",
-      "source": "go/superauto/design.go:1383",
+      "source": "go/superauto/design.go:1421",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/ScopeFrozen",
@@ -14801,7 +14863,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@418",
-      "source": "go/superauto/design.go:1486",
+      "source": "go/superauto/design.go:1524",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/CoverageScope",
@@ -14909,7 +14971,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fo2-golden-b2/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@649",
-      "source": "go/superauto/design.go:1500",
+      "source": "go/superauto/design.go:1538",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/CoverageScope",
@@ -14970,7 +15032,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@255",
-      "source": "go/superauto/design.go:1501",
+      "source": "go/superauto/design.go:1539",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/CoverageScope",
@@ -15759,7 +15821,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@284",
-      "source": "go/superauto/design.go:1544",
+      "source": "go/superauto/design.go:1582",
       "step": {
        "op": "submit",
        "state": "superauto/super-design/CoverageDisposition",
@@ -15815,7 +15877,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1545"
+      "source": "go/superauto/design.go:1583"
      },
      "coverage": {
       "checker": false
@@ -15878,7 +15940,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@420",
-      "source": "go/superauto/design.go:1563",
+      "source": "go/superauto/design.go:1601",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/CoverageSettled",
@@ -15959,7 +16021,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@505",
-      "source": "go/superauto/design.go:1564",
+      "source": "go/superauto/design.go:1602",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/CoverageSettled",
@@ -16050,7 +16112,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@474",
-      "source": "go/superauto/design.go:1568",
+      "source": "go/superauto/design.go:1606",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/CoverageSettled",
@@ -16239,7 +16301,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz@512",
-      "source": "go/superauto/design.go:1585",
+      "source": "go/superauto/design.go:1623",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/Sweep",
@@ -16540,7 +16602,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "guarded by a predicate closure; recorded at bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@516",
-      "source": "go/superauto/design.go:1617",
+      "source": "go/superauto/design.go:1655",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/RoastOffer",
@@ -16587,7 +16649,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1619"
+      "source": "go/superauto/design.go:1657"
      },
      "coverage": {
       "checker": false
@@ -17499,7 +17561,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fo2-b3-rewind-hermes/state/runs/superauto-158eea91b436/journal.jsonl@2907",
-      "source": "go/superauto/design.go:1699",
+      "source": "go/superauto/design.go:1737",
       "step": {
        "op": "settle",
        "state": "superauto/super-design/StepCheck",
@@ -17539,7 +17601,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1700",
+      "source": "go/superauto/design.go:1738",
       "step": {
        "op": "settle",
        "state": "superauto/super-design/StepCheck",
@@ -17691,7 +17753,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@1344",
-      "source": "go/superauto/design.go:1711",
+      "source": "go/superauto/design.go:1749",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/StepBranch",
@@ -17729,7 +17791,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1712",
+      "source": "go/superauto/design.go:1750",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/StepBranch",
@@ -18295,7 +18357,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1779",
+      "source": "go/superauto/design.go:1817",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/RoastExit",
@@ -18320,7 +18382,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1781",
+      "source": "go/superauto/design.go:1819",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/RoastExit",
@@ -22689,6 +22751,489 @@
    ]
   },
   {
+   "path": "superauto/super-design/ScopeSizeHold",
+   "kind": "gate",
+   "default": {
+    "op": "answer",
+    "state": "superauto/super-design/ScopeSizeHold",
+    "value": "retry"
+   },
+   "defaultEdge": "superauto/super-design/ScopeSizeHold/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superauto/super-design/ScopeSizeHold/edge[0]",
+     "from": "superauto/super-design/ScopeSizeHold",
+     "to": "ScopeSizeGated",
+     "label": "sizes declared by a person: check the tree, then admit again",
+     "index": 0,
+     "driver": "person-gate",
+     "tier": "model",
+     "guard": "case scope-size-hold-answer = retry",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "answer",
+       "state": "superauto/super-design/ScopeSizeHold",
+       "value": "retry"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/ScopeSizeHold/edge[1]",
+     "from": "superauto/super-design/ScopeSizeHold",
+     "to": "DesignStopped",
+     "label": "person stopped on undeclared leaf sizes",
+     "index": 1,
+     "driver": "person-gate",
+     "tier": "model",
+     "guard": "case scope-size-hold-answer = stop",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "answer",
+       "state": "superauto/super-design/ScopeSizeHold",
+       "value": "stop"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/ScopeSizeHold/edge[2]",
+     "from": "superauto/super-design/ScopeSizeHold",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "reserved gate has total static unguarded answers and no external effects"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/super-design/ScopeSizeRepair",
+   "kind": "agent",
+   "output": "scopeSizeRepairOut",
+   "retry": "2",
+   "maxVisits": "2",
+   "default": {
+    "op": "submit",
+    "state": "superauto/super-design/ScopeSizeRepair",
+    "partial": true
+   },
+   "defaultEdge": "superauto/super-design/ScopeSizeRepair/edge[2]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superauto/super-design/ScopeSizeRepair",
+      "output": {
+       "sizes": null
+      },
+      "refusal": "scope size repair: t has no size"
+     },
+     "note": "check scope-size-repair refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-design/ScopeSizeRepair",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-design/ScopeSizeRepair",
+      "class": "transient",
+      "times": 2
+     },
+     "edge": "superauto/super-design/ScopeSizeRepair/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-design/ScopeSizeRepair",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superauto/super-design/ScopeSizeRepair/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superauto/super-design/ScopeSizeRepair/edge[0]",
+     "from": "superauto/super-design/ScopeSizeRepair",
+     "to": "ScopeSizeHold",
+     "label": "size repair failed twice: hold for a person",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/ScopeSizeRepair",
+       "class": "transient",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/ScopeSizeRepair/edge[1]",
+     "from": "superauto/super-design/ScopeSizeRepair",
+     "to": "ScopeSizeHold",
+     "label": "size repair blocked: hold for a person",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/ScopeSizeRepair",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/ScopeSizeRepair/edge[2]",
+     "from": "superauto/super-design/ScopeSizeRepair",
+     "to": "ScopeSizeGated",
+     "label": "leaf sizes declared: check the tree",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "effects": [
+      "shell.run key=scope-size/{id}/{size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nid=$1 epic=$2 size=$3\\none() { jq -c 'if type == \\\"array\\\" then .[0] else . end'; }\\nskip() { printf 'skip %s: %s\\\\n' \\\"$id\\\" \\\"$1\\\"; exit 0; }\\n[ \\\"$(bd children \\\"$id\\\" --json | jq '[.[] | select(.status != \\\"closed\\\")] | length')\\\" = 0 ] || skip \\\"has open children\\\"\\nparent=$(bd show \\\"$id\\\" --json | one | jq -r '.parent // \\\"\\\"')\\np=$parent n=0\\nwhile [ \\\"$p\\\" != \\\"$epic\\\" ]; do\\n  { [ -n \\\"$p\\\" ] \u0026\u0026 [ \\\"$n\\\" -lt 32 ]; } || skip \\\"not under $epic\\\"\\n  p=$(bd show \\\"$p\\\" --json | one | jq -r '.parent // \\\"\\\"'); n=$((n + 1))\\ndone\\nrow=$(bd show \\\"$id\\\" --json | one)\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\\" = \\\"$parent\\\" ] || skip \\\"moved\\\"\\nstatus=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\ncase $status in open|in_progress) ;; *) skip \\\"status $status\\\" ;; esac\\nprintf '%s' \\\"$row\\\" | jq -e '[.labels[]? | select(startswith(\\\"sp-kind:\\\") or . == \\\"blocker\\\" or . == \\\"verify-elsewhere\\\")] | length == 0' \u003e/dev/null || skip structural\\ncase $(printf '%s' \\\"$row\\\" | jq -r '.title // \\\"\\\"') in \\\"Integration sweep:\\\"*|fix-code-*|fix-design-*|fix-regression-*|fix-final-*) skip structural ;; esac\\nif [ \\\"$(printf '%s' \\\"$row\\\" | jq -r '.issue_type // \\\"\\\"')\\\" = epic ]; then\\n  printf '%s' \\\"$row\\\" | jq -e '(.labels // []) | index(\\\"sp:needs-design\\\")' \u003e/dev/null || skip \\\"an epic not pending design\\\"\\nfi\\nraw=$(printf '%s' \\\"$row\\\" | jq -c '.metadata.sp_size')\\ncase $raw in null|'\\\"null\\\"') ;; *) skip \\\"present but not a complete size: $raw\\\" ;; esac\\nrc=0\\nbd update \\\"$id\\\" --if-status \\\"$status\\\" --set-metadata \\\"sp_size=$size\\\" \u003e/dev/null || rc=$?\\n[ \\\"$rc\\\" != 13 ] || skip \\\"status changed at the write\\\"\\n[ \\\"$rc\\\" = 0 ] || exit \\\"$rc\\\"\\nprintf '%s\\\\n' \\\"$id\\\"\", \"scope-size\", \"{id}\", \"{epicId}\", \"{size}\"] dir=\"{workdir}\""
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superauto/super-design/ScopeSizeRepair",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/ScopeSizeRepair/edge[3]",
+     "from": "superauto/super-design/ScopeSizeRepair",
+     "to": "ScopeSizeHold",
+     "label": "leaf sizes still missing after two repairs: hold for a person",
+     "index": 3,
+     "driver": "budget",
+     "tier": "model",
+     "guard": "MaxVisits 2 spent",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "visit",
+       "state": "superauto/super-design/ScopeSizeRepair",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/super-design/ScopeSizeGated",
+   "kind": "compute",
+   "output": "gateOut",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superauto/super-design/ScopeSizeGated",
+    "value": "false",
+    "partial": true
+   },
+   "defaultEdge": "superauto/super-design/ScopeSizeGated/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superauto/super-design/ScopeSizeGated/edge[0]",
+     "from": "superauto/super-design/ScopeSizeGated",
+     "to": "ScopeAdmission",
+     "label": "graph gate: tree sound",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case graph-gate/ScopeSizeGated = false",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superauto/super-design/ScopeSizeGated",
+       "value": "false",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/ScopeSizeGated/edge[1]",
+     "from": "superauto/super-design/ScopeSizeGated",
+     "to": "ScopeSizeGateRepair",
+     "label": "graph gate refused: repair the tree",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case graph-gate/ScopeSizeGated = true",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=graph-gate-stop/{slug}/ScopeSizeGated argv=[\"bash\", \"-c\", \"mkdir -p \\\"$(dirname \\\"$1\\\")\\\" \u0026\u0026 t=$(mktemp \\\"$1.XXXXXX\\\") || exit 1\\nbase64 -d | jq --arg cause \\\"$2\\\" '{cause: $cause, issues: .}' \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"graph-gate-stop\", \"\\x1ewf.path:{records}/graph-gate-stop.json\", \"blocked: the graph gate refused the task tree (graph-gate-stop.json)\"] dir=\"\" stdin=\"W10=\""
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superauto/super-design/ScopeSizeGated",
+       "value": "true",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/ScopeSizeGated/edge[2]",
+     "from": "superauto/super-design/ScopeSizeGated",
+     "to": "ScopeSizeHold",
+     "label": "blocked: the graph gate could not read the task tree",
+     "index": 2,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/ScopeSizeGated",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/ScopeSizeGated/edge[3]",
+     "from": "superauto/super-design/ScopeSizeGated",
+     "to": "ScopeSizeHold",
+     "label": "blocked: the task tree is unreadable for the graph gate",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/ScopeSizeGated",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/ScopeSizeGated/edge[4]",
+     "from": "superauto/super-design/ScopeSizeGated",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/ScopeSizeGated",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/super-design/ScopeSizeGateRepair",
+   "kind": "agent",
+   "output": "gateRepairOut",
+   "retry": "2",
+   "default": {
+    "op": "submit",
+    "state": "superauto/super-design/ScopeSizeGateRepair",
+    "partial": true
+   },
+   "defaultEdge": "superauto/super-design/ScopeSizeGateRepair/edge[2]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superauto/super-design/ScopeSizeGateRepair",
+      "output": {
+       "summary": "repaired tree"
+      },
+      "refusal": "the graph gate refused the task tree: gate: no-producer Worker · example-task \"worker\"\nFix it with bd, keep each bead's metadata (sp_owns, sp_consumes, sp_replaces, sp_needs) in line with it, then resubmit.\n- producer-after-consumer / missing-edge: the consumer is blocked by the producer, directly or through a chain, and the producer never waits on the consumer (turn the edge round, or move the boundary to an earlier bead);\n- no-producer: give the boundary one owner bead, or drop it from sp_consumes when it already exists outside the tree;\n- two-owners / seam-tests: one bead owns each file, symbol or replaced stub's tests (or a `Split file:` bead);\n- dangling-dependency: block the dependent on the superseded bead's replacement (bd dep add) or remove the edge;\n- no-progress: demote the epic back to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close its copy-of-itself child (bd close); never promote a task that owns one file;\n- dropped-part: a decomposed epic's children own all of its sp_owns between them: give the part to one child, or drop it from the epic's sp_owns when no child needs it;\n- structural: a sweep, blocker, fix or verify-elsewhere bead is the workflow's own, never design material: demote it to a task (bd update \u003cid\u003e -t task --remove-label sp:needs-design) and close the children it was given (bd close);\n- cycle / outside-tree: break the cycle; file every task under the root epic with the flag triple;\n- environment: split the task. It keeps the criterion in the form this environment can prove (and sp_needs it meets); the rest becomes a bead labelled `verify-elsewhere` with no parent (-l verify-elsewhere -l verify-for:\u003croot-epic-id\u003e) that states the exact evidence still owed.\ngate: no-producer Worker · example-task \"worker\""
+     },
+     "note": "check graph-gate refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-design/ScopeSizeGateRepair",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-design/ScopeSizeGateRepair",
+      "class": "transient",
+      "times": 2
+     },
+     "edge": "superauto/super-design/ScopeSizeGateRepair/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/super-design/ScopeSizeGateRepair",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superauto/super-design/ScopeSizeGateRepair/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superauto/super-design/ScopeSizeGateRepair/edge[0]",
+     "from": "superauto/super-design/ScopeSizeGateRepair",
+     "to": "ScopeSizeHold",
+     "label": "blocked: the graph gate refused the task tree (graph-gate-stop.json)",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/ScopeSizeGateRepair",
+       "class": "transient",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/ScopeSizeGateRepair/edge[1]",
+     "from": "superauto/super-design/ScopeSizeGateRepair",
+     "to": "ScopeSizeHold",
+     "label": "blocked: the graph gate refused the task tree (graph-gate-stop.json)",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/super-design/ScopeSizeGateRepair",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/super-design/ScopeSizeGateRepair/edge[2]",
+     "from": "superauto/super-design/ScopeSizeGateRepair",
+     "to": "ScopeAdmission",
+     "label": "graph gate: tree repaired",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "effects": [
+      "shell.run key=graph-gate-clear/{slug}/ScopeSizeGated argv=[\"rm\", \"-f\", \"\\x1ewf.path:{records}/graph-gate-stop.json\"] dir=\"\""
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superauto/super-design/ScopeSizeGateRepair",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "superauto/super-design/CoverageRequestChecked",
    "kind": "compute",
    "output": "bool",
@@ -22714,7 +23259,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fo2-golden-b2/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@654",
-      "source": "go/superauto/design.go:1488",
+      "source": "go/superauto/design.go:1526",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/CoverageRequestChecked",
@@ -22752,7 +23297,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@260",
-      "source": "go/superauto/design.go:1489",
+      "source": "go/superauto/design.go:1527",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/CoverageRequestChecked",
@@ -22790,7 +23335,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1490"
+      "source": "go/superauto/design.go:1528"
      },
      "coverage": {
       "checker": false
@@ -23269,7 +23814,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@1969",
-      "source": "go/superauto/design.go:1759",
+      "source": "go/superauto/design.go:1797",
       "step": {
        "op": "compute",
        "state": "superauto/super-design/AmendRounds",

@@ -175,3 +175,138 @@ func TestKeptCreateAgainstRealBd(t *testing.T) {
 		t.Errorf("the adapter-filed bead was not sized: %v", tree())
 	}
 }
+
+// Sizing fix b review: the size repair declared against an earlier
+// admission's tree, so each write is conditioned on the bead as it is now.
+// Against a real bd tracker, an unsized leaf in the run is sized (also under
+// a subepic), while a leaf a person sized in the meantime keeps that size,
+// and a leaf moved under another epic, a closed leaf and a leaf that gained a
+// child are not written.
+func TestScopeSizeWriteAgainstRealBd(t *testing.T) {
+	for _, tool := range []string{"bd", "git", "jq"} {
+		if _, err := exec.LookPath(tool); err != nil {
+			t.Skipf("%s not on PATH", tool)
+		}
+	}
+	dir := t.TempDir()
+	t.Setenv("HOME", t.TempDir())
+	bdIn := func(args ...string) string {
+		t.Helper()
+		cmd := exec.Command("bd", args...)
+		cmd.Dir = dir
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("bd %v: %v: %s", args, err, out)
+		}
+		return string(out)
+	}
+	for _, c := range [][]string{{"git", "init", "-q"}, {"bd", "init", "--quiet", "--prefix", "ts"}} {
+		cmd := exec.Command(c[0], c[1:]...)
+		cmd.Dir = dir
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%v: %v: %s", c, err, out)
+		}
+	}
+	create := func(title string, args ...string) string {
+		var is struct {
+			ID string `json:"id"`
+		}
+		_ = json.Unmarshal([]byte(bdIn(append([]string{"create", title, "--json"}, args...)...)), &is)
+		return is.ID
+	}
+	epic := create("E", "--type", "epic")
+	other := create("F", "--type", "epic")
+	sub := create("S", "--type", "epic", "--parent", epic)
+	leaf := create("leaf", "--parent", epic)
+	nested := create("nested", "--parent", sub)
+	filled := create("filled", "--parent", epic)
+	moved := create("moved", "--parent", epic)
+	closed := create("closed", "--parent", epic)
+	parent := create("parent", "--parent", epic)
+	closedKids := create("closed-children", "--parent", epic)
+	working := create("in-progress", "--parent", epic)
+	stored := create("stored-null", "--parent", epic)
+	// Present but not a complete size: never overwritten, whatever admission
+	// makes of it (final review: {"Files":...} is declared in Go, false is
+	// unreadable, files:[null] is declared).
+	present := map[string]string{}
+	for _, raw := range []string{`{}`, `{"files":null,"criteria":1}`, `{"Files":["a.go","b.go","c.go"]}`, `false`, `{"files":[null]}`, `"not json"`, `<absent>`, `"<absent>"`} {
+		id := create("present "+raw, "--parent", epic)
+		bdIn("update", id, "--set-metadata", "sp_size="+raw)
+		present[id] = raw
+	}
+	const size = `{"files":["a.go"],"criteria":1,"interfaces":[],"open_questions":[]}`
+	// Edits between the admission's observation and the write.
+	bdIn("update", filled, "--set-metadata", `sp_size={"files":["a.go","b.go","c.go"],"criteria":2,"interfaces":[],"open_questions":[]}`)
+	bdIn("update", moved, "--parent", other)
+	bdIn("close", closed)
+	create("child", "--parent", parent)
+	// A leaf as admission counts it, an in_progress leaf, a stored null.
+	bdIn("close", create("done-child", "--parent", closedKids))
+	bdIn("update", working, "--status", "in_progress")
+	bdIn("update", stored, "--set-metadata", "sp_size=null")
+	write := func(id string) string {
+		t.Helper()
+		argv := argvOf(scopeSizeWrite(id, epic, size).(wf.ExternalEffect))
+		cmd := exec.Command(argv[0], argv[1:]...)
+		cmd.Dir = dir
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("write %s: %v: %s", id, err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	sizeOf := func(id string) *TaskSize {
+		t.Helper()
+		var rows []struct {
+			Metadata map[string]json.RawMessage `json:"metadata"`
+		}
+		_ = json.Unmarshal([]byte(bdIn("show", id, "--json")), &rows)
+		if len(rows) != 1 {
+			t.Fatalf("show %s", id)
+		}
+		s, err := metaTaskSize(rows[0].Metadata)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	rawOf := func(id string) string {
+		t.Helper()
+		var rows []struct {
+			Metadata map[string]json.RawMessage `json:"metadata"`
+		}
+		_ = json.Unmarshal([]byte(bdIn("show", id, "--json")), &rows)
+		return string(rows[0].Metadata["sp_size"])
+	}
+	before := map[string]string{}
+	for id := range present {
+		before[id] = rawOf(id)
+	}
+	for id, raw := range present {
+		if got := write(id); !strings.HasPrefix(got, "skip "+id+": present but not a complete size: ") {
+			t.Errorf("sp_size %s: printed %q, want a present-size skip", raw, got)
+		}
+		if after := rawOf(id); after != before[id] {
+			t.Errorf("sp_size %s was overwritten: %s", raw, after)
+		}
+	}
+	for _, id := range []string{leaf, nested, closedKids, working, stored} {
+		if got := write(id); got != id || sizeOf(id) == nil || sizeOf(id).Criteria != 1 {
+			t.Errorf("%s: printed %q, size %+v", id, got, sizeOf(id))
+		}
+	}
+	for _, tc := range []struct{ id, why string }{{filled, "present but not a complete size"}, {moved, "not under"}, {closed, "status closed"}, {parent, "has open children"}} {
+		if got := write(tc.id); !strings.HasPrefix(got, "skip "+tc.id) || !strings.Contains(got, tc.why) {
+			t.Errorf("%s: printed %q, want a skip for %s", tc.id, got, tc.why)
+		}
+	}
+	if s := sizeOf(filled); s == nil || len(s.Files) != 3 {
+		t.Errorf("the person's size was overwritten: %+v", s)
+	}
+	for _, id := range []string{moved, closed, parent} {
+		if s := sizeOf(id); s != nil {
+			t.Errorf("%s was written: %+v", id, s)
+		}
+	}
+}

@@ -62,6 +62,7 @@ func TestEveryRegisteredReservedGateHasDeliveryScenario(t *testing.T) {
 	tested["CursorRepairHold"] = designState(t, "CursorRepairHold")
 	tested["BeadsFiledHold"] = redesignState(t, "BeadsFiledHold")
 	tested["AmendRoastSettledHold"] = redesignState(t, "AmendRoastSettledHold")
+	tested["ScopeSizeHold"] = designState(t, "ScopeSizeHold")
 	for _, entry := range Registrations() {
 		var walk func(wf.DefView)
 		walk = func(def wf.DefView) {
@@ -133,6 +134,20 @@ func TestReservedAmendRoastSettledHoldDelivery(t *testing.T) {
 	}
 	degraded := wftest.SubmitAt("fakeRoastRound", RoastResult{Verdict: Degraded, Findings: wf.Ref[FindingsLedger]{Path: "/records/demo-roast-design-3-findings.json"}})
 	report := wftest.CheckReservedGateDelivery(factory, "redesign-cycle/AmendRoastSettledHold", string(amendSettledStop), amendDraft(AmendWritten, "last-good"), degraded)
+	if report.PositiveControls != 8 || len(report.FixtureGaps) > 0 || len(report.Problems) > 0 {
+		t.Fatal(report)
+	}
+}
+
+// A size repair that fails twice holds at ScopeSizeHold; the person's stop
+// ends design.
+func TestReservedScopeSizeHoldDelivery(t *testing.T) {
+	factory := func() *wftest.Sim {
+		params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", "workdir": "/wt", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}
+		return wftest.New(designHarness(""), wftest.WithAssets(skillsRootFor(t)), wftest.WithParams(params), wftest.WithOptions(Options{Autonomous: true}), wftest.WithWorld(missingSizeWorld(t)))
+	}
+	steps := append(designThroughCoverage()[:4], exhaust(2, wftest.SubmitAt("ScopeSizeRepair", scopeSizeRepairOut{}))...)
+	report := wftest.CheckReservedGateDelivery(factory, "super-design/ScopeSizeHold", string(scopeSizeStop), steps...)
 	if report.PositiveControls != 8 || len(report.FixtureGaps) > 0 || len(report.Problems) > 0 {
 		t.Fatal(report)
 	}

@@ -195,14 +195,16 @@ func TestScopeMissingDeclarationRefusesAdmission(t *testing.T) {
 	if visitsOf(tr, "CoverageRound") != 0 || visitsOf(tr, "Descend") != 0 || visitsOf(tr, "ScopeAdmission") == 0 {
 		t.Fatalf("undeclared work admitted: %v", tr.Route())
 	}
+	// Not admitted and not stopped: the missing declaration goes to the size
+	// repair, which is handed the leaf by id.
 	found := false
 	for _, r := range tr.Journal() {
-		if strings.Contains(string(r.Data), "missing sp_size for t1") {
+		if r.State == "ScopeAdmission" && strings.Contains(string(r.Data), `"missingSize":["t1"]`) {
 			found = true
 		}
 	}
-	if !found {
-		t.Fatal("missing declaration did not produce an explicit refusal")
+	if !found || visitsOf(tr, "ScopeSizeRepair") != 1 || tr.Terminal() != "" {
+		t.Fatalf("missing declaration did not reach the size repair (found %v, terminal %q): %v", found, tr.Terminal(), tr.Route())
 	}
 }
 
@@ -437,4 +439,35 @@ func TestScopeUsageFailureStillWaitsForPerson(t *testing.T) {
 		return
 	}
 	t.Fatal("no checkpoint presented")
+}
+
+// Sizing fix b, final delta: an unreadable size (malformed text, false, an
+// empty file path) is data. Admission lists it with its raw value and holds
+// for a person; it never retries into DesignStopped, and the repair does not
+// overwrite it.
+func TestScopeMalformedSizeHoldsForAPerson(t *testing.T) {
+	for _, raw := range []string{`"{not json"`, `false`, `{"files":[""]}`} {
+		w := flatScopeWorld(t, 1)
+		tree := `[{"id":"e1","issue_type":"epic","status":"open"},{"id":"t1","parent":"e1","issue_type":"task","status":"open","metadata":{"sp_size":` + raw + `}}]`
+		wftest.WrapRead(w, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
+			return func(d wf.ObservationDesc) (json.RawMessage, bool) {
+				args, _ := json.Marshal(d.Args["argv"])
+				if strings.Contains(string(args), `"scope-tree"`) {
+					b, _ := json.Marshal(shell.Result{Stdout: tree})
+					return b, true
+				}
+				return next(d)
+			}
+		})
+		tr := runDesign(t, Options{Autonomous: true}, w, designThroughCoverage()[:4]...)
+		found := false
+		for _, r := range tr.Journal() {
+			if r.State == "ScopeAdmission" && strings.Contains(string(r.Data), `"malformedSize":[{"id":"t1","raw":`) {
+				found = true
+			}
+		}
+		if !found || visitsOf(tr, "ScopeSizeHold") != 1 || visitsOf(tr, "ScopeSizeRepair") != 0 || tr.Terminal() != "" || visitsOf(tr, "CoverageRound") != 0 {
+			t.Errorf("sp_size %s: found %v, terminal %q: %v", raw, found, tr.Terminal(), tr.Route())
+		}
+	}
 }

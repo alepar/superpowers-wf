@@ -12,7 +12,9 @@ import (
 	"testing"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
 )
 
 // codexScopeRecording is the Codex baseline (2026-11-17) trimmed from its
@@ -225,4 +227,191 @@ func must(b []byte, err error) []byte {
 		panic(err)
 	}
 	return b
+}
+
+// missingSizeWorld answers the scope tree with rows (a JSON array as the
+// scope-tree script prints it) and applies each bd set_metadata of sp_size to
+// it, so the next admission reads what the repair declared.
+func missingSizeWorldWith(t *testing.T, rows string) *wftest.World {
+	t.Helper()
+	w := flatScopeWorld(t, 1)
+	var tree []map[string]any
+	if err := json.Unmarshal([]byte(rows), &tree); err != nil {
+		t.Fatal(err)
+	}
+	wftest.OnApply(w, func(e wf.ExternalEffect) {
+		id, size, ok := scopeSizeWritten(e)
+		if !ok {
+			return
+		}
+		for _, row := range tree {
+			if row["id"] == id {
+				meta, _ := row["metadata"].(map[string]any)
+				if meta == nil {
+					meta = map[string]any{}
+				}
+				meta[metaSize] = size
+				row["metadata"] = meta
+			}
+		}
+	})
+	wftest.WrapRead(w, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
+		return func(d wf.ObservationDesc) (json.RawMessage, bool) {
+			if args, _ := json.Marshal(d.Args["argv"]); strings.Contains(string(args), `"scope-tree"`) {
+				cur, _ := json.Marshal(tree)
+				b, _ := json.Marshal(shell.Result{Stdout: string(cur)})
+				return b, true
+			}
+			return next(d)
+		}
+	})
+	return w
+}
+
+func missingSizeWorld(t *testing.T) *wftest.World {
+	return missingSizeWorldWith(t, `[{"id":"e1","issue_type":"epic","status":"open"},{"id":"t1","parent":"e1","issue_type":"task","status":"open"}]`)
+}
+
+// Codex baseline, sizing fix b: the recorded tree ScopeAdmission stopped on
+// (four leaves without sp_size) now goes to the size repair; once the
+// declared sizes are written, admission passes and design goes on. It never
+// reaches DesignStopped.
+func TestScopeAdmissionRepairsRecordedMissingSizes(t *testing.T) {
+	rec := loadCodexScopeRecording(t)
+	tree := strings.ReplaceAll(rec.Tree, rec.Epic, "e1") // the harness's epic, same structure
+	w := missingSizeWorldWith(t, tree)
+	facts, err := collectScopeFacts("e1", tree)
+	if err != nil || !slices.Equal(facts.MissingSize, []string{"e1.18", "e1.19", "e1.20", "e1.21"}) {
+		t.Fatalf("recorded missing sizes %v %v", facts.MissingSize, err)
+	}
+	var repair scopeSizeRepairOut
+	for _, id := range facts.MissingSize {
+		repair.Sizes = append(repair.Sizes, sizeCorrection{ID: id, Size: TaskSize{Files: []string{"internal/term/term.go"}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}}})
+	}
+	tr := runDesign(t, Options{Autonomous: true}, w, append(designThroughCoverage()[:4], wftest.SubmitAt("ScopeSizeRepair", repair))...)
+	route := tr.Route()
+	if tr.Terminal() == "DesignStopped" || visitsOf(tr, "ScopeSizeRepair") != 1 || visitsOf(tr, "ScopeAdmission") < 2 {
+		t.Fatalf("terminal %q; route %v", tr.Terminal(), route)
+	}
+	last := slices.Index(route, "super-design/ScopeSizeRepair")
+	if next := route[last+1:]; !slices.Contains(next, "super-design/ScopeAdmission") || slices.Contains(next, "super-design/ScopeSizeRepair") {
+		t.Fatalf("after the repair: %v", next)
+	}
+	// The second admission admitted: design went on past ScopeAdmission.
+	lastAdmission := -1
+	for i, st := range route {
+		if st == "super-design/ScopeAdmission" {
+			lastAdmission = i
+		}
+	}
+	if after := route[lastAdmission+1:]; len(after) == 0 {
+		t.Fatalf("design did not go on after admission: %v", route)
+	}
+}
+
+// The repair's output is checked against the admission's missing list.
+func TestScopeSizeRepairCheck(t *testing.T) {
+	good := TaskSize{Files: []string{"a.go"}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}}
+	for _, tc := range []struct {
+		name string
+		out  scopeSizeRepairOut
+		ok   bool
+	}{
+		{"all declared", scopeSizeRepairOut{Sizes: []sizeCorrection{{"a", good}, {"b", good}}}, true},
+		{"one missing", scopeSizeRepairOut{Sizes: []sizeCorrection{{"a", good}}}, false},
+		{"extra id", scopeSizeRepairOut{Sizes: []sizeCorrection{{"a", good}, {"b", good}, {"c", good}}}, false},
+		{"twice", scopeSizeRepairOut{Sizes: []sizeCorrection{{"a", good}, {"a", good}, {"b", good}}}, false},
+		{"invalid size", scopeSizeRepairOut{Sizes: []sizeCorrection{{"a", good}, {"b", TaskSize{Files: []string{"*.go"}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}}}}}, false},
+	} {
+		if err := checkScopeSizes(tc.out, []string{"a", "b"}); (err == nil) != tc.ok {
+			t.Errorf("%s: %v", tc.name, err)
+		}
+	}
+}
+
+// A size repair whose tree the graph gate refuses goes to the gate's repair
+// agent, then admission runs again; it never stops design.
+func TestScopeSizeRepairGraphRefusal(t *testing.T) {
+	w := missingSizeWorld(t)
+	sized, refused := false, false
+	wftest.WrapRead(w, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
+		return func(d wf.ObservationDesc) (json.RawMessage, bool) {
+			if gateReadArgs(d) != nil && sized && !refused {
+				refused = true
+				// t1 consumes a part no bead owns: one gate finding.
+				return gateRead(d, map[string]any{"id": "t1", "parent": "e1", "issue_type": "task", "status": "open", "title": "t1",
+					"metadata": map[string]any{metaConsumes: []string{"Unowned"}, metaSize: leafSizeForTest()}})
+			}
+			return next(d)
+		}
+	})
+	wftest.FailApplyIf(w, func(e wf.ExternalEffect) string {
+		if id, _, ok := scopeSizeWritten(e); ok && id == "t1" {
+			sized = true
+		}
+		return ""
+	})
+	repair := scopeSizeRepairOut{Sizes: []sizeCorrection{{ID: "t1", Size: TaskSize{Files: []string{"t1.go"}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}}}}}
+	tr := runDesign(t, Options{Autonomous: true}, w, append(designThroughCoverage()[:4],
+		wftest.SubmitAt("ScopeSizeRepair", repair),
+		wftest.SubmitAt("ScopeSizeGateRepair", gateRepairOut{Summary: "gave Unowned an owner"}))...)
+	if !refused || visitsOf(tr, "ScopeSizeGateRepair") != 1 || tr.Terminal() == "DesignStopped" {
+		t.Fatalf("refused %v, terminal %q; route %v", refused, tr.Terminal(), tr.Route())
+	}
+	route := tr.Route()
+	if i := slices.Index(route, "super-design/ScopeSizeGateRepair"); i < 0 || !slices.Contains(route[i:], "super-design/ScopeAdmission") {
+		t.Fatalf("the gate repair did not return to admission: %v", route)
+	}
+}
+
+// scopeSizeWritten is the bead id and size a guarded scope-size write
+// applies, as a test world records it; false for any other effect.
+func scopeSizeWritten(e wf.ExternalEffect) (string, string, bool) {
+	a := argvOf(e)
+	if e.Adapter != "shell" || len(a) != 7 || a[3] != "scope-size" {
+		return "", "", false
+	}
+	return a[4], a[6], true
+}
+
+// Sizing fix b review: when the graph gate keeps refusing after a size
+// repair and its repair is spent, the run holds; a person's retry checks the
+// tree again (ScopeSizeGated) before any admission, so a standing graph
+// refusal is never admitted past.
+func TestScopeSizeHoldRetryRechecksTheTree(t *testing.T) {
+	w := missingSizeWorld(t)
+	sized := false
+	wftest.WrapRead(w, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
+		return func(d wf.ObservationDesc) (json.RawMessage, bool) {
+			if gateReadArgs(d) != nil && sized {
+				// t1 consumes a part no bead owns, on every read.
+				return gateRead(d, map[string]any{"id": "t1", "parent": "e1", "issue_type": "task", "status": "open", "title": "t1",
+					"metadata": map[string]any{metaConsumes: []string{"Unowned"}, metaSize: leafSizeForTest()}})
+			}
+			return next(d)
+		}
+	})
+	wftest.FailApplyIf(w, func(e wf.ExternalEffect) string {
+		if id, _, ok := scopeSizeWritten(e); ok && id == "t1" {
+			sized = true
+		}
+		return ""
+	})
+	repair := scopeSizeRepairOut{Sizes: []sizeCorrection{{ID: "t1", Size: TaskSize{Files: []string{"t1.go"}, Criteria: 1, Interfaces: []string{}, OpenQuestions: []string{}}}}}
+	steps := append(designThroughCoverage()[:4], wftest.SubmitAt("ScopeSizeRepair", repair))
+	steps = append(steps, exhaust(2, wftest.SubmitAt("ScopeSizeGateRepair", gateRepairOut{Summary: "claims a fix"}))...)
+	steps = append(steps, wftest.AnswerAt("super-design/ScopeSizeHold", string(scopeSizeRetry)))
+	tr := runDesign(t, Options{Autonomous: true}, w, steps...)
+	route := tr.Route()
+	hold := slices.Index(route, "super-design/ScopeSizeHold")
+	if hold < 0 || tr.Terminal() == "DesignStopped" {
+		t.Fatalf("no hold (terminal %q): %v", tr.Terminal(), route)
+	}
+	after := route[hold+1:]
+	if len(after) == 0 || after[0] != "super-design/ScopeSizeGated" {
+		t.Fatalf("the retry did not recheck the tree first: %v", after)
+	}
+	if i := slices.Index(after, "super-design/ScopeAdmission"); i >= 0 {
+		t.Errorf("admitted past a standing graph refusal: %v", after)
+	}
 }
