@@ -54,7 +54,7 @@ func runEntry(t *testing.T, entry string, flags ...string) (code int, stderr, st
 func TestEveryEntryModelTiersResolveUnderClaudeAndCodex(t *testing.T) {
 	evalenv.Isolate(t)
 	for entry := range entryRunParams {
-		for harness, want := range map[string]string{"claude": "opus", "codex": "gpt-6-astra"} {
+		for harness, want := range map[string]string{"claude": "opus", "codex": "gpt-6.2-astra"} {
 			t.Run(entry+"/"+harness, func(t *testing.T) {
 				code, stderr, state := runEntry(t, entry, "--harness", harness)
 				if code != 0 {
