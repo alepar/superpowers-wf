@@ -1,6 +1,8 @@
 package superauto
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
 	"path"
 	"strings"
@@ -12,6 +14,37 @@ type TaskSize struct {
 	Criteria      int      `json:"criteria"`
 	Interfaces    []string `json:"interfaces"`
 	OpenQuestions []string `json:"open_questions"`
+}
+
+// UnmarshalJSON accepts the size object, and the same object JSON-encoded
+// once as a string: `bd update --set-metadata 'sp_size={...}'` stores that
+// string, and an agent that reads it back and echoes it into its result
+// (baseline 2026-11-17, Opus PromoRepair) must not be refused for the
+// encoding. This is the only unwrap: the inner value must be an object, so a
+// quoted "null" or a twice-encoded object is refused. A literal null leaves
+// the size unset, as encoding/json does for any value.
+func (s *TaskSize) UnmarshalJSON(b []byte) error {
+	b = bytes.TrimSpace(b)
+	if string(b) == "null" {
+		return nil
+	}
+	if len(b) > 0 && b[0] == '"' {
+		var quoted string
+		if err := json.Unmarshal(b, &quoted); err != nil {
+			return err
+		}
+		b = bytes.TrimSpace([]byte(quoted))
+	}
+	if len(b) == 0 || b[0] != '{' {
+		return fmt.Errorf("task size: want a JSON object (or one JSON-encoded as a string), got %.40q", b)
+	}
+	type plain TaskSize
+	var out plain
+	if err := json.Unmarshal(b, &out); err != nil {
+		return err
+	}
+	*s = TaskSize(out)
+	return nil
 }
 
 type leafSizeLimits struct {

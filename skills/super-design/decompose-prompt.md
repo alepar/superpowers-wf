@@ -49,7 +49,8 @@ returning a corrected `size` alone does not persist it. Use
 with the complete declaration, preserving unrelated metadata. Change other lists
 with their own `--set-metadata 'sp_owns=[...]'` flags. Read the stored metadata back
 and ensure each returned item's `size` equals its bead's `sp_size` exactly, for
-new, adopted and repaired children alike. The structural integration sweep also
+new, adopted and repaired children alike. `bd` may hand `sp_size` back as a JSON
+string; the result's `size` is always the object itself, never that string. The structural integration sweep also
 persists `sp_size`: empty `files`, `interfaces` and `open_questions`, and its own
 positive acceptance count; never copy its dependents' files into it. The graph
 and sizing gates read these facts back from the tracker and refuse missing or

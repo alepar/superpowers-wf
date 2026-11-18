@@ -293,6 +293,10 @@ func redesignCheckerHarness(root string) *wf.Def {
 // definition must therefore carry every recorded entry unchanged: states,
 // terminal yields, entry states and seams alike; BeadsFiledHold,
 // AmendRoastSettled and AmendRoastSettledHold are the only additions.
+//
+// The held baseline runs bl-opus and bl-codex (super-workflow-e2e/runs, run
+// superauto-158eea91b436) recorded the same definition hash and a
+// byte-identical shape, so this check covers their adoption too.
 func TestAmendFixAdoptsRecordedB3Shape(t *testing.T) {
 	rec := loadAmendRecording(t)
 	if len(rec.Shape) < 300 || rec.Shape["redesign-cycle/BeadsFiled"] != "compute beadFiling" {

@@ -28,6 +28,7 @@ derived.
 ## Options
 - `--param k=v` overrides a default. `.superpowers/bin/super run --help superdesign`
   lists each param with its default and source.
+- A fix-loop depth the person names: `--param depth=quick|standard|deep|<N cycles>`.
 - `--options <file>` (JSON) overrides the option defaults: autonomous, both
   roasts on.
 - The binary resolves prompts and scripts; old `skillsRoot` params do not select them.

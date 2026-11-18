@@ -138,6 +138,7 @@ func newEntryPrelude(d *wf.Def, slug wf.Param, base wf.Param, skill string, phas
 		wf.On(true, tracker.To(flags, "bd --version and bd list succeed")),
 		wf.On(false, tracker.To(stopHard, "bd not usable in the workspace (bd --version or bd ready failed): install bd and run bd init, then resume").Ends(endsEnvironment)),
 	))
+	d.Param(DepthParam)
 	flags.RouteCases(topNext[Flags, Options](flags.To(workspace, "flags resolved")))
 	workspace.RouteCases(topNext[Workspace, BaseRecord](workspace.To(writeRunMD, "worktree cut, base observed").With(
 		git.WorktreeAdd(wf.KeyOf("worktree", "{slug}"), topWorktreePath, topSkillBranchPrefix+"{slug}", "{base}"))))

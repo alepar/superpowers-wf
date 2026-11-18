@@ -802,19 +802,18 @@ func metaList[T any](m map[string]json.RawMessage, k string) ([]T, error) {
 	return out, nil
 }
 
-// metaTaskSize preserves unknown sizes and accepts both tracker metadata encodings.
+// metaTaskSize preserves unknown sizes: a missing or null sp_size is nil,
+// whether null is literal or the string bd stores for --set-metadata
+// 'sp_size=null'. Both encodings of a declared size (the object, or the
+// object as a JSON string) decode through TaskSize's single unwrap.
 func metaTaskSize(m map[string]json.RawMessage) (*TaskSize, error) {
 	raw, ok := m[metaSize]
-	if !ok || strings.TrimSpace(string(raw)) == "null" {
+	if v := strings.TrimSpace(string(raw)); !ok || v == "null" || v == `"null"` {
 		return nil, nil
 	}
-	var encoded string
-	if json.Unmarshal(raw, &encoded) == nil {
-		raw = []byte(encoded)
-	}
-	var out *TaskSize
+	var out TaskSize
 	if err := json.Unmarshal(raw, &out); err != nil {
-		return nil, fmt.Errorf("metadata %s is not a JSON object: %w", metaSize, err)
+		return nil, fmt.Errorf("metadata %s: %w", metaSize, err)
 	}
-	return out, nil
+	return &out, nil
 }

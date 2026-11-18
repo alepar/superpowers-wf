@@ -599,6 +599,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	goal := d.Param("goal")
 	runTag := d.Param("runTag")
 	tools := d.Param("tools")
+	d.Param(DepthParam)
 	loaded := d.Param("skillVersion")
 	// Run params the caller passes: the repository, the base branch the run is
 	// cut from, the plugin the skill version is read from, the upstream repo

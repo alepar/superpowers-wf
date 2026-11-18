@@ -164,6 +164,7 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 		wf.ParamSpec{Name: "upstream-repo", Value: DefaultUpstreamRepo, Source: "where approved skill feedback is filed"},
 	)
 	auto = append(auto, leafSizeParamSpecs()...)
+	auto = append(auto, depthParamSpec)
 	code := commonParams("epic", []wf.ParamSpec{
 		{Name: "epic", Required: true, Value: "<id>", Source: "the beads epic to execute"},
 		suiteParam, buildParam, measurementExecutableSpec(),
@@ -171,9 +172,11 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 			Derive: func(rc wf.RunContext) (string, error) { return "Execute epic " + rc.Params["epic"], nil }},
 		{Name: "skillVersion", Value: "<version>", Source: "plugin.json of the effective asset root's checkout", Derive: deriveSkillVersion},
 		{Name: "upstream-repo", Value: DefaultUpstreamRepo, Source: "where approved skill feedback is filed"},
+		depthParamSpec,
 	}, deriveBase)
 	design := commonParams("goal", []wf.ParamSpec{goalParam, measurementExecutableSpec()}, deriveBase)
 	design = append(design, leafSizeParamSpecs()...)
+	design = append(design, depthParamSpec)
 	auto = append(auto, scopeParamSpecs()...)
 	design = append(design, scopeParamSpecs()...)
 	roast := commonParams("target", []wf.ParamSpec{
@@ -183,9 +186,9 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 	}, deriveRoastBase)
 	opts := DefaultOptions()
 	registrations := []wf.Registration{
-		{Def: Definition(), Params: auto, DefaultOptions: opts, Preflight: []wf.PreflightCheck{leafSizePreflight(), GitWritableCheck(), GitAuthorityCheck()}},
-		{Def: SuperCode(), Params: code, DefaultOptions: opts, Preflight: []wf.PreflightCheck{GitWritableCheck(), GitAuthorityCheck()}},
-		{Def: SuperDesign(), Params: design, DefaultOptions: opts, Preflight: []wf.PreflightCheck{leafSizePreflight(), GitWritableCheck(), GitAuthorityCheck()}},
+		{Def: Definition(), Params: auto, DefaultOptions: opts, Preflight: []wf.PreflightCheck{leafSizePreflight(), depthPreflight(), GitWritableCheck(), GitAuthorityCheck()}},
+		{Def: SuperCode(), Params: code, DefaultOptions: opts, Preflight: []wf.PreflightCheck{depthPreflight(), GitWritableCheck(), GitAuthorityCheck()}},
+		{Def: SuperDesign(), Params: design, DefaultOptions: opts, Preflight: []wf.PreflightCheck{leafSizePreflight(), depthPreflight(), GitWritableCheck(), GitAuthorityCheck()}},
 		{Def: SuperRoast(), Params: roast, DefaultOptions: opts},
 	}
 	for i := range registrations {
