@@ -41,6 +41,18 @@ const (
 	EntrySuperRoast  = "superroast"
 )
 
+// What each entry's units do beyond the workflow commands (wf Def.Describe):
+// the coordinator bootstrap and every spawn brief state it, so a permission
+// checker reading only that context sees the expected work. One phrase of at
+// most 128 characters; the driver skills' "What this run does" says the same
+// at length (spw-zah). A development run pushes or merges into the base only
+// when the person chooses that at the finish menu.
+const (
+	describeDevelopment = "use the repo's bd tracker, git in the run's branch and worktrees, and its build and tests; push only at the finish choice"
+	describeDesign      = "write and commit the spec, and file the bd task tree, as prompted, with git in the run's branch and worktree; never push"
+	describeRoast       = "review the target read-only; write only assigned scratch and run records; never commit, push or change the tracker"
+)
+
 // RoastDefaultCap is the iteration cap of a standalone roast, the cap
 // super-design and super-auto give their first round.
 const RoastDefaultCap = 3
@@ -173,7 +185,7 @@ func declareEntryParams(d *wf.Def) entryParams {
 func SuperDesign() *wf.Def { return buildSuperDesign(Design()) }
 
 func buildSuperDesign(designChild wf.Child[DesignInput, DesignResult]) *wf.Def {
-	d := wf.New(EntrySuperDesign).Version(1).Assets(buildAssets())
+	d := wf.New(EntrySuperDesign).Version(1).Assets(buildAssets()).Describe(describeDesign)
 	ps := declareEntryParams(d)
 	d.Param(measurementExecutableParam).Path(wf.WorkspaceRelative)
 	goal := d.Param("goal")
@@ -313,7 +325,7 @@ type reportEntryOut struct {
 }
 
 func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Child[FinishInput, FinishResult]) *wf.Def {
-	d := wf.New(EntrySuperCode).Version(1).Assets(buildAssets())
+	d := wf.New(EntrySuperCode).Version(1).Assets(buildAssets()).Describe(describeDevelopment)
 	ps := declareEntryParams(d)
 	epic := d.Param("epic")
 	// run.md's idea line; derived from the epic id by default.
@@ -711,7 +723,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 func SuperRoast() *wf.Def { return buildSuperRoast(Roast()) }
 
 func buildSuperRoast(roastChild wf.Child[RoastInput, RoastResult]) *wf.Def {
-	d := wf.New(EntrySuperRoast).Version(1).Assets(buildAssets())
+	d := wf.New(EntrySuperRoast).Version(1).Assets(buildAssets()).Describe(describeRoast)
 	ps := declareEntryParams(d)
 	mode := d.Param("mode")
 	target := d.Param("target")

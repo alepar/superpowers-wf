@@ -592,7 +592,7 @@ func Definition() *wf.Def {
 func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild wf.Child[CodeInput, CodeResult],
 	roastChild wf.Child[RoastInput, RoastResult], redesignChild wf.Child[RedesignInput, RedesignResult],
 	finishChild wf.Child[FinishInput, FinishResult]) *wf.Def {
-	d := wf.New("superauto").Version(1).Assets(buildAssets())
+	d := wf.New("superauto").Version(1).Assets(buildAssets()).Describe(describeDevelopment)
 	wf.Typed[EntryInput, EntryResult](d)
 	opts := wf.Options[Options](d)
 	slug := d.Param("slug")
