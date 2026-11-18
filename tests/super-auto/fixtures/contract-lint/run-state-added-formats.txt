@@ -7,3 +7,4 @@
 productDone: <sha> — <each quoted element of the user's request: its landed change and passing check>
 agentChecks:
 predecessor: <run id>
+models: <tier>=<model> …
