@@ -1285,6 +1285,8 @@ var runFiles = []runFile{
 	// The amend-check wrapper writes the reject: lines the re-dispatch reads, and expands the spec glob (the path
 	// prefix before its `*`) into the root and nested specs it checks.
 	{path: runDir + "amend-{loop}-{cycle}-rejects.txt", producer: design + "redesign-cycle/AmendChecked", via: "argv"},
+	// The canonical open set the amend designer and amend-check both read (B3, 2026-11-18).
+	{path: runDir + "amend-{loop}-{cycle}-open.tsv", producer: design + "redesign-cycle/AmendItems", via: "effect"},
 	{path: "docs/superpowers/specs/{slug}/*-design.md", producer: design + "redesign-cycle/AmendChecked", via: "argv", evidence: "*-design.md"},
 	{path: runDir + superauto.ReportPath, producer: top + "ReportRender", via: "effect", artifact: "report"},
 	{path: runDir + superauto.FinalReviewPath, producer: code + "FinalRev", via: "effect", artifact: "final-review"},

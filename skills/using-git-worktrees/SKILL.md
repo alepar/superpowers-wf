@@ -18,10 +18,12 @@ Ensure work happens in an isolated workspace. Prefer your platform's native work
 **Before creating anything, check if you are already in an isolated workspace.**
 
 ```bash
-GIT_DIR=$(cd "$(git rev-parse --git-dir)" 2>/dev/null && pwd -P)
-GIT_COMMON=$(cd "$(git rev-parse --git-common-dir)" 2>/dev/null && pwd -P)
-BRANCH=$(git branch --show-current)
+git rev-parse --path-format=absolute --git-dir
+git rev-parse --path-format=absolute --git-common-dir
+git branch --show-current
 ```
+
+Run each as its own command and note what it prints: `GIT_DIR`, `GIT_COMMON` and `BRANCH`.
 
 **Submodule guard:** `GIT_DIR != GIT_COMMON` is also true inside git submodules. Before concluding "already in a worktree," verify you are not in a submodule:
 
@@ -89,34 +91,24 @@ git check-ignore -q .worktrees 2>/dev/null || git check-ignore -q worktrees 2>/d
 
 #### Create the Worktree
 
-```bash
-# Determine path based on chosen location
-path="$LOCATION/$BRANCH_NAME"
+The path is the chosen location and the branch name, written out as one absolute path:
 
-git worktree add "$path" -b "$BRANCH_NAME"
-cd "$path"
+```bash
+git worktree add "<location>/<branch-name>" -b <branch-name>
+cd "<location>/<branch-name>"
 ```
 
 **Sandbox fallback:** If `git worktree add` fails with a permission error (sandbox denial), tell the user the sandbox blocked worktree creation and you're working in the current directory instead. Then run setup and baseline tests in place.
 
 ## Step 2: Project Setup
 
-Auto-detect and run appropriate setup:
+Auto-detect and run appropriate setup: for each manifest the project root has, run its command.
 
-```bash
-# Node.js
-if [ -f package.json ]; then npm install; fi
-
-# Rust
-if [ -f Cargo.toml ]; then cargo build; fi
-
-# Python
-if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-if [ -f pyproject.toml ]; then poetry install; fi
-
-# Go
-if [ -f go.mod ]; then go mod download; fi
-```
+- `package.json` (Node.js): `npm install`
+- `Cargo.toml` (Rust): `cargo build`
+- `requirements.txt` (Python): `pip install -r requirements.txt`
+- `pyproject.toml` (Python): `poetry install`
+- `go.mod` (Go): `go mod download`
 
 ## Step 3: Verify Clean Baseline
 

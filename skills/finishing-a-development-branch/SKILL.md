@@ -55,12 +55,30 @@ summary in hand.
 ## Step 2: Detect Environment
 
 ```bash
-GIT_DIR=$(cd "$(git rev-parse --git-dir)" 2>/dev/null && pwd -P)
-GIT_COMMON=$(cd "$(git rev-parse --git-common-dir)" 2>/dev/null && pwd -P)
-# Capture now, while still inside the workspace — Step 5 changes directory
-# before cleanup (Step 6) needs this value
-WORKTREE_PATH=$(git rev-parse --show-toplevel)
+git rev-parse --path-format=absolute --git-dir
+git rev-parse --path-format=absolute --git-common-dir
+git rev-parse --show-toplevel
 ```
+
+Run each as its own command and note what it prints: `GIT_DIR`, `GIT_COMMON` and `WORKTREE_PATH`.
+Capture them now, while still inside the workspace: Step 5 changes directory before cleanup (Step
+6) needs them.
+
+Then find the **main checkout**, where Steps 5 and 6 merge, delete branches and remove worktrees.
+The parent of `GIT_COMMON` is not necessarily it (a repository made with `--separate-git-dir` keeps
+its metadata anywhere, even inside another checkout). Take the path on the first `worktree` line of
+the list, then verify it:
+
+```bash
+git worktree list --porcelain
+git -C "<main checkout>" rev-parse --path-format=absolute --git-dir --git-common-dir --show-toplevel
+```
+
+The second command must exit 0 and print exactly three lines: `GIT_COMMON`, `GIT_COMMON` again (a
+linked worktree's own git dir differs, so this rules one out), then `<main checkout>` itself. If
+it fails or prints anything else, stop and ask your human partner for the path of this
+repository's main checkout, and verify that path the same way. Never merge, delete a branch or
+remove a worktree from a checkout that has not passed this check.
 
 This determines which menu to show and how cleanup works:
 
@@ -112,10 +130,10 @@ is theirs.
 
 ### Option 1: Merge Locally
 
+Go to the verified main checkout (Step 2) for CWD safety:
+
 ```bash
-# Get main repo root for CWD safety
-MAIN_ROOT=$(git -C "$(git rev-parse --git-common-dir)/.." rev-parse --show-toplevel)
-cd "$MAIN_ROOT"
+cd "<main checkout>"
 
 # Merge first — verify success before removing anything
 git checkout <base-branch>
@@ -178,9 +196,10 @@ Type 'discard' to confirm.
 Wait for that exact confirmation. When it arrives:
 
 ```bash
-MAIN_ROOT=$(git -C "$(git rev-parse --git-common-dir)/.." rev-parse --show-toplevel)
-cd "$MAIN_ROOT"
+cd "<main checkout>"
 ```
+
+That is the main checkout verified in Step 2.
 
 Then clean up the worktree (Step 6) and force-delete the branch:
 
@@ -198,13 +217,14 @@ after the removal preconditions below are satisfied; delivery may finish
 with cleanup pending.
 
 Worktree removal must run from outside the worktree. Option 1 and the
-discard path have already changed directory to the main repo root; Options
+discard path have already changed directory to the main checkout; Options
 2 and 3 have not, so `cd` there first:
 
 ```bash
-MAIN_ROOT=$(git -C "$(git rev-parse --git-common-dir)/.." rev-parse --show-toplevel)
-cd "$MAIN_ROOT"
+cd "<main checkout>"
 ```
+
+That is the main checkout verified in Step 2.
 
 Use the `GIT_DIR`/`GIT_COMMON`/`WORKTREE_PATH` values captured in Step 2,
 from before any directory change.
@@ -239,7 +259,7 @@ still needs, so it can record cleanup pending and archive required evidence.
 
 **Before deleting the branch:** if the feature branch is still checked out in a worktree, `git
 branch -d` fails. Leave that worktree first — via your platform's workspace-exit tool if it has one,
-otherwise from the main repo root — then delete. This bites specifically on the path
+otherwise from the main checkout — then delete. This bites specifically on the path
 `using-git-worktrees` prefers: a native worktree tool places the workspace outside `.worktrees/`,
 where the rule below declines to clean it up, and the branch stays checked out.
 
@@ -249,7 +269,7 @@ where the rule below declines to clean it up, and the branch stays checked out.
 created this worktree — after the preconditions pass, remove it:
 
 ```bash
-git worktree remove "$WORKTREE_PATH"
+git worktree remove "<WORKTREE_PATH>"
 git worktree prune  # Self-healing: clean up any stale registrations
 ```
 
@@ -259,7 +279,7 @@ or scratch work. Never `--force` on your own initiative. Show your human
 partner what is at stake and ask:
 
 ```bash
-git -C "$WORKTREE_PATH" status --porcelain -uall
+git -C "<WORKTREE_PATH>" status --porcelain -uall
 ```
 
 ```
@@ -268,7 +288,7 @@ Worktree removal refused — these files were never committed:
 <file list>
 
 1. Commit them to <branch> before cleanup
-2. Move them into <main repo root>
+2. Move them into <main checkout>
 3. Delete them (unrecoverable)
 
 Which?

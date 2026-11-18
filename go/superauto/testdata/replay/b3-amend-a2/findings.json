@@ -1,0 +1,738 @@
+{
+  "version": 2,
+  "seq": 54,
+  "entries": [
+    {
+      "id": "9c24ae7a4bed",
+      "severity": "Should-fix",
+      "anchor": "§terminal lifecycle: \"letterbox a fixed logical canvas",
+      "text": "The spec gives contradictory handling for terminals smaller than 80x24 — one section says show a 'terminal too small' message, another says fall back to flat scrolling text.",
+      "keys": [
+        "[Should-fix] §Terminal lifecycle: \"Letterbox a fixed logical canvas; show 'terminal too small' below 80x24 while the clock keeps running\" vs. §Scene 1: Opening crawl: \"Minimum size: 80x24. Below that, fall back to flat scrolling text (no perspective).\""
+      ],
+      "source": "design-roast",
+      "owner": "design",
+      "status": "applied",
+      "fixSha": "c52f4d7c4e37ce1a5a89d26ef41d8b8c0d59ecb9",
+      "history": [
+        {
+          "seq": 1,
+          "round": 1,
+          "source": "design-roast",
+          "event": "merged",
+          "severity": "Should-fix"
+        },
+        {
+          "seq": 6,
+          "round": 1,
+          "source": "design-roast",
+          "event": "claimed",
+          "severity": "Should-fix"
+        },
+        {
+          "seq": 16,
+          "round": 1,
+          "source": "design-roast",
+          "event": "claimed",
+          "severity": "Should-fix"
+        },
+        {
+          "seq": 36,
+          "round": 1,
+          "source": "design-roast",
+          "event": "applied",
+          "severity": "Should-fix"
+        }
+      ]
+    },
+    {
+      "id": "58819279c2a3",
+      "severity": "Should-fix",
+      "anchor": "§sub-cell rendering — \"half blocks (▀ ▄): double vertical resolution... braille (u+2800): 2x4 dots for starfield. ascii fallback (.+*#): when --ascii is set or colour is unavailable.\" and §colour detection — \"respect no_color → monochrome.\"",
+      "text": "The spec requires half-block characters and braille for rendering but does not define a fallback for terminals without Unicode support, violating cross-platform requirements.",
+      "keys": [
+        "[Should-fix] §Sub-cell rendering — \"Half blocks (▀ ▄): double vertical resolution... Braille (U+2800): 2x4 dots for starfield. ASCII fallback (.+*#): when --ascii is set or colour is unavailable.\" and §Colour detection — \"Respect NO_COLOR → monochrome.\""
+      ],
+      "source": "design-roast",
+      "owner": "design",
+      "status": "applied",
+      "fixSha": "c52f4d7c4e37ce1a5a89d26ef41d8b8c0d59ecb9",
+      "history": [
+        {
+          "seq": 2,
+          "round": 1,
+          "source": "design-roast",
+          "event": "merged",
+          "severity": "Should-fix"
+        },
+        {
+          "seq": 7,
+          "round": 1,
+          "source": "design-roast",
+          "event": "claimed",
+          "severity": "Should-fix"
+        },
+        {
+          "seq": 17,
+          "round": 1,
+          "source": "design-roast",
+          "event": "claimed",
+          "severity": "Should-fix"
+        },
+        {
+          "seq": 37,
+          "round": 1,
+          "source": "design-roast",
+          "event": "applied",
+          "severity": "Should-fix"
+        }
+      ]
+    },
+    {
+      "id": "bd3891bac9be",
+      "severity": "Should-fix",
+      "anchor": "§cli surface — --speed flag in table",
+      "text": "The --speed CLI flag has no defined effect on the timing model or player loop, making the flag unimplementable as specified.",
+      "keys": [
+        "[Should-fix] §CLI surface — --speed flag in table; §Timing model pseudocode"
+      ],
+      "source": "design-roast",
+      "owner": "design",
+      "status": "applied",
+      "fixSha": "c52f4d7c4e37ce1a5a89d26ef41d8b8c0d59ecb9",
+      "history": [
+        {
+          "seq": 3,
+          "round": 1,
+          "source": "design-roast",
+          "event": "merged",
+          "severity": "Should-fix"
+        },
+        {
+          "seq": 8,
+          "round": 1,
+          "source": "design-roast",
+          "event": "claimed",
+          "severity": "Should-fix"
+        },
+        {
+          "seq": 18,
+          "round": 1,
+          "source": "design-roast",
+          "event": "claimed",
+          "severity": "Should-fix"
+        },
+        {
+          "seq": 38,
+          "round": 1,
+          "source": "design-roast",
+          "event": "applied",
+          "severity": "Should-fix"
+        }
+      ]
+    },
+    {
+      "id": "67b225f6a1af",
+      "severity": "Should-fix",
+      "anchor": "§stack: go + tcell — \"tcell provides: ... cross-platform terminal handling ... no additional terminal library is needed\" and §terminal lifecycle — \"enter alternate screen and raw mode at start\"",
+      "text": "tcell is a single point of failure with no fallback if it fails to initialise — the spec never mentions tcell's InitScreen can fail with ErrNoScreen.",
+      "keys": [
+        "[Should-fix] §Stack: Go + tcell — \"tcell provides: ... Cross-platform terminal handling ... No additional terminal library is needed\" and §Terminal lifecycle — \"Enter alternate screen and raw mode at start\"",
+        "[Nit] §Stack: Go + tcell — \"tcell provides: ... Cross-platform terminal handling ... No additional terminal library is needed\" and §Terminal lifecycle — \"Enter alternate screen and raw mode at start\""
+      ],
+      "source": "design-roast",
+      "owner": "design",
+      "status": "applied",
+      "fixSha": "c52f4d7c4e37ce1a5a89d26ef41d8b8c0d59ecb9",
+      "history": [
+        {
+          "seq": 4,
+          "round": 1,
+          "source": "design-roast",
+          "event": "merged",
+          "severity": "Should-fix"
+        },
+        {
+          "seq": 9,
+          "round": 1,
+          "source": "design-roast",
+          "event": "claimed",
+          "severity": "Should-fix"
+        },
+        {
+          "seq": 19,
+          "round": 1,
+          "source": "design-roast",
+          "event": "claimed",
+          "severity": "Should-fix"
+        },
+        {
+          "seq": 39,
+          "round": 1,
+          "source": "design-roast",
+          "event": "applied",
+          "severity": "Should-fix"
+        }
+      ]
+    },
+    {
+      "id": "07afad036422",
+      "severity": "Blocking",
+      "anchor": "B8",
+      "text": "The timing model pseudocode incorporates --speed but omits --seek entirely, so an implementer following the pseudocode would not offset film time for seek; the spec provides no resolution among multiple competing interpretations of how seek maps onto the timing model.",
+      "keys": [
+        "[Blocking] §Timing model (lines 87-98: pseudocode defining `t = wall * speed` with no seek offset), §CLI surface (line 153: `--seek` flag), §Requirements B8 (line 59: `--seek \u003cmm:ss\u003e` starts from that point), §Key abstractions — Timeline (line 339: \"Hides: seek offset application\")",
+        "[Should-fix] §Timing model (lines 87-98: pseudocode defining `t = wall * speed` with no seek offset), §CLI surface (line 153: `--seek` flag), §Requirements B8 (line 59: `--seek \u003cmm:ss\u003e` starts from that point), §Key abstractions — Timeline (line 339: \"Hides: seek offset application\")"
+      ],
+      "source": "design-roast",
+      "owner": "design",
+      "status": "applied",
+      "fixSha": "c52f4d7c4e37ce1a5a89d26ef41d8b8c0d59ecb9",
+      "history": [
+        {
+          "seq": 10,
+          "round": 2,
+          "source": "design-roast",
+          "event": "merged",
+          "severity": "Blocking"
+        },
+        {
+          "seq": 20,
+          "round": 2,
+          "source": "design-roast",
+          "event": "claimed",
+          "severity": "Blocking"
+        },
+        {
+          "seq": 40,
+          "round": 2,
+          "source": "design-roast",
+          "event": "applied",
+          "severity": "Blocking"
+        }
+      ]
+    },
+    {
+      "id": "e0a125bb9c76",
+      "severity": "Blocking",
+      "anchor": "§timing model (line 85: \"leaving the frame-rate clock unchanged so frame pacing stays consistent\", line 95: `n = max(n + 1, floor(t / period) + 1)` where `t = wall * speed` on line 93, line 112: \"target 24 fps (period ≈ 41.7 ms)\")",
+      "text": "The timing model pseudocode uses film-time-scaled `t` (where `t = wall * speed`) in the frame counter formula `floor(t / PERIOD)` instead of wall-clock `wall`, causing the effective frame rate to drop or skip at speeds above 1.0, contradicting the prose claim that frame pacing stays consistent.",
+      "keys": [
+        "[Blocking] §Timing model (line 85: \"leaving the frame-rate clock unchanged so frame pacing stays consistent\", line 95: `n = max(n + 1, floor(t / PERIOD) + 1)` where `t = wall * speed` on line 93, line 112: \"Target 24 fps (period ≈ 41.7 ms)\"); §Timing model: absolute deadlines, monotonic clock — pseudocode line `n = max(n + 1, floor(t / PERIOD) + 1)` where `t = wall * speed`; §Timing model: absolute deadlines, monotonic clock — lines 85-98",
+        "[Should-fix] §Timing model (line 85: \"leaving the frame-rate clock unchanged so frame pacing stays consistent\", line 95: `n = max(n + 1, floor(t / PERIOD) + 1)` where `t = wall * speed` on line 93, line 112: \"Target 24 fps (period ≈ 41.7 ms)\"); §Timing model: absolute deadlines, monotonic clock — pseudocode line `n = max(n + 1, floor(t / PERIOD) + 1)` where `t = wall * speed`"
+      ],
+      "source": "design-roast",
+      "owner": "design",
+      "status": "applied",
+      "fixSha": "c52f4d7c4e37ce1a5a89d26ef41d8b8c0d59ecb9",
+      "history": [
+        {
+          "seq": 11,
+          "round": 2,
+          "source": "design-roast",
+          "event": "merged",
+          "severity": "Blocking"
+        },
+        {
+          "seq": 21,
+          "round": 2,
+          "source": "design-roast",
+          "event": "claimed",
+          "severity": "Blocking"
+        },
+        {
+          "seq": 41,
+          "round": 2,
+          "source": "design-roast",
+          "event": "applied",
+          "severity": "Blocking"
+        }
+      ]
+    },
+    {
+      "id": "7f4128c6cf0a",
+      "severity": "Should-fix",
+      "anchor": "§sub-cell rendering — unicode detection paragraph (lines 131-132)",
+      "text": "Unicode detection via LANG/LC_ALL/LC_CTYPE/TERM is Unix-only and will silently fall back to ASCII on Windows terminals that natively support Unicode through tcell, violating the cross-platform requirement.",
+      "keys": [
+        "[Should-fix] §Sub-cell rendering — Unicode detection paragraph (lines 131-132)"
+      ],
+      "source": "design-roast",
+      "owner": "design",
+      "status": "applied",
+      "fixSha": "c52f4d7c4e37ce1a5a89d26ef41d8b8c0d59ecb9",
+      "history": [
+        {
+          "seq": 12,
+          "round": 2,
+          "source": "design-roast",
+          "event": "merged",
+          "severity": "Should-fix"
+        },
+        {
+          "seq": 22,
+          "round": 2,
+          "source": "design-roast",
+          "event": "claimed",
+          "severity": "Should-fix"
+        },
+        {
+          "seq": 42,
+          "round": 2,
+          "source": "design-roast",
+          "event": "applied",
+          "severity": "Should-fix"
+        }
+      ]
+    },
+    {
+      "id": "c36edb4bc737",
+      "severity": "Should-fix",
+      "anchor": "§sub-cell rendering, unicode detection (line 131): \"detect unicode support at startup by checking the lang environment variable (unicode when lang contains utf-8 or utf8, or when lc_all/lc_ctype contains utf-8/utf8), and the term variable (known unicode-capable terminals such as xterm*, tmux*, screen*, vte*, alacritty, kitty, wezterm, ghostty, foot).\"",
+      "text": "Unicode detection via LANG produces false positives when LANG indicates UTF-8 but the terminal lacks Unicode rendering capability, causing half-blocks and Braille to render as mojibake on terminals that cannot display them.",
+      "keys": [
+        "[Should-fix] §Sub-cell rendering, Unicode detection (line 131): \"Detect Unicode support at startup by checking the LANG environment variable (Unicode when LANG contains UTF-8 or utf8, or when LC_ALL/LC_CTYPE contains UTF-8/utf8), and the TERM variable (known Unicode-capable terminals such as xterm*, tmux*, screen*, vte*, alacritty, kitty, wezterm, ghostty, foot).\""
+      ],
+      "source": "design-roast",
+      "owner": "design",
+      "status": "applied",
+      "fixSha": "c52f4d7c4e37ce1a5a89d26ef41d8b8c0d59ecb9",
+      "history": [
+        {
+          "seq": 13,
+          "round": 2,
+          "source": "design-roast",
+          "event": "merged",
+          "severity": "Should-fix"
+        },
+        {
+          "seq": 23,
+          "round": 2,
+          "source": "design-roast",
+          "event": "claimed",
+          "severity": "Should-fix"
+        },
+        {
+          "seq": 43,
+          "round": 2,
+          "source": "design-roast",
+          "event": "applied",
+          "severity": "Should-fix"
+        }
+      ]
+    },
+    {
+      "id": "648039c01a92",
+      "severity": "Should-fix",
+      "anchor": "§sub-cell rendering, unicode detection (line 131): \"checking the lang environment variable (unicode when lang contains utf-8 or utf8, or when lc_all/lc_ctype contains utf-8/utf8)\"",
+      "text": "Unicode detection does not respect POSIX locale hierarchy (LC_ALL \u003e LC_CTYPE \u003e LANG), so LC_ALL=C with LANG=en_US.UTF-8 causes false-positive Unicode routing and garbled output.",
+      "keys": [
+        "[Should-fix] §Sub-cell rendering, Unicode detection (line 131): \"checking the LANG environment variable (Unicode when LANG contains UTF-8 or utf8, or when LC_ALL/LC_CTYPE contains UTF-8/utf8)\""
+      ],
+      "source": "design-roast",
+      "owner": "design",
+      "status": "applied",
+      "fixSha": "c52f4d7c4e37ce1a5a89d26ef41d8b8c0d59ecb9",
+      "history": [
+        {
+          "seq": 14,
+          "round": 2,
+          "source": "design-roast",
+          "event": "merged",
+          "severity": "Should-fix"
+        },
+        {
+          "seq": 24,
+          "round": 2,
+          "source": "design-roast",
+          "event": "claimed",
+          "severity": "Should-fix"
+        },
+        {
+          "seq": 44,
+          "round": 2,
+          "source": "design-roast",
+          "event": "applied",
+          "severity": "Should-fix"
+        }
+      ]
+    },
+    {
+      "id": "2629a9e32fe8",
+      "severity": "Should-fix",
+      "anchor": "B5",
+      "text": "The spec never defines the dimensions of its \"fixed logical canvas\" nor whether scenes render onto that canvas or at the live terminal size, leaving every scene's coordinate origin, the resize path (B5), and the 80x24/120x40 golden-frame expectations to implementer guesswork.",
+      "keys": [
+        "[Should-fix] §Terminal lifecycle (line 148); §Requirements B5 (line 55); §Scenes Scene 2 (line 187); §Testing golden frames (line 247); §Terminal lifecycle (line 148: 'Letterbox a fixed logical canvas; show \"terminal too small\" below 80x24 while the clock keeps running'), vs §Rendering pipeline (line 106: 'scene_at(t) → render(t, w, h) → cell buffer → diff against previous → byte buffer → one write() → terminal'), §Key abstractions walk-through (line 351: 'calls Scene.Render(t, w, h, palette)'), §Testing golden frames (line 247: 'at 80x24 and 120x24'), §Requirements B3 (line 54); §Terminal lifecycle (line 148: 'Letterbox a fixed logical canvas; show \"terminal too small\" below 80x24 ... This policy applies to every scene') vs §Rendering pipeline (line 106: `render(t, w, h)`) vs §Scenes (Scene 1, line 181: 'Minimum size: 80x24. Below this size the global terminal-too-small policy applies') vs §Testing (line 247: golden frames 'at 80x24 and 120x40'); §Terminal lifecycle ('Letterbox a fixed logical canvas; show \"terminal too small\" below 80x24 while the clock keeps running. This policy applies to every scene — the film does not render below 80x24.') vs Requirements B5 ('Resizing the terminal mid-film re-lays out the current scene; it doesn't crash or garble') and §Testing #2 ('Sample ~10–20 fixed t values at 80x24 and 120x40')",
+        "[Should-fix] §Terminal lifecycle (line 148); §Requirements B5 (line 55); §Scenes Scene 2 (line 187); §Testing golden frames (line 247)",
+        "[Should-fix] §Rendering pipeline (line 106); §Key abstractions walk-through (line 351); CellBuffer lifecycle (line 319); §Requirements B5 (line 56)"
+      ],
+      "source": "amend-roast",
+      "owner": "design",
+      "status": "open",
+      "history": [
+        {
+          "seq": 25,
+          "round": 3,
+          "source": "amend-roast",
+          "event": "merged",
+          "severity": "Should-fix"
+        },
+        {
+          "seq": 45,
+          "round": 3,
+          "source": "amend-roast",
+          "event": "attempt",
+          "severity": "Should-fix",
+          "site": "amend-design-1"
+        }
+      ]
+    },
+    {
+      "id": "210a7b0db2ff",
+      "severity": "Blocking",
+      "anchor": "B6",
+      "text": "Requirement B6's clean exit via q or Esc has no mechanism: the only specified player loop never reads input and no section describes how key events are interleaved with the absolute-deadline sleep, so a literal implementation cannot quit with q or Esc (tcell's PollEvent blocks indefinitely).",
+      "keys": [
+        "[Blocking] §Timing model (lines 88-98: loop body is wall/t computation, frame-counter update, render, `sleep_until(start + n * PERIOD)` — no event polling) vs §Terminal lifecycle (line 144: 'In raw mode, Ctrl-C arrives as a key: handle it alongside `q` and `Esc`') vs Requirements B6 (line 58: 'Ctrl-C or q exits cleanly at any time'); §Timing model pseudocode (loop contains only render + sleep_until), §Key abstractions Walk-through ('Each tick: player reads monotonic clock, calls Timeline.SceneAt(t), ... writes the byte output'), §Terminal lifecycle ('In raw mode, Ctrl-C arrives as a key: handle it alongside q and Esc' — with no loop or component named that consumes events), requirement B6",
+        "[Should-fix] §Timing model (lines 88-98); §Terminal lifecycle (line 144); §Requirements B6 (line 57)"
+      ],
+      "source": "amend-roast",
+      "owner": "design",
+      "status": "open",
+      "history": [
+        {
+          "seq": 26,
+          "round": 3,
+          "source": "amend-roast",
+          "event": "merged",
+          "severity": "Blocking"
+        },
+        {
+          "seq": 46,
+          "round": 3,
+          "source": "amend-roast",
+          "event": "attempt",
+          "severity": "Blocking",
+          "site": "amend-design-1"
+        }
+      ]
+    },
+    {
+      "id": "4f0abe01c0a8",
+      "severity": "Should-fix",
+      "anchor": "§scenes — scene 2: starfield and flyby (0:50–1:50), lines 186–190: 'respawn when z crosses the near plane'",
+      "text": "The starfield closed-form z(t) = (z0 - v*t) mod depth contradicts the stated respawn policy and drives the projection through a singularity: every star is carried to exactly z=0, where the projection sx = cx + f*x/z and sy = cy + f*y/z*aspect are undefined (division by zero; 0/0 is NaN when x or y is 0), and the modulo then wraps the star to z=depth (the far plane, screen centre) — while the prose says stars 'respawn when z crosses the near plane', which the formula never implements (it contains no near-plane constant at all).",
+      "keys": [
+        "[Should-fix] §Scenes — Scene 2: Starfield and flyby (0:50–1:50), lines 186–190: 'Respawn when z crosses the near plane'; 'Project: sx = cx + f * x / z, sy = cy + f * y / z * aspect'; 'Stars are a pure function of film time: closed-form z(t) = z0 - v*t mod depth'"
+      ],
+      "source": "amend-roast",
+      "owner": "design",
+      "status": "open",
+      "history": [
+        {
+          "seq": 27,
+          "round": 3,
+          "source": "amend-roast",
+          "event": "merged",
+          "severity": "Should-fix"
+        },
+        {
+          "seq": 47,
+          "round": 3,
+          "source": "amend-roast",
+          "event": "attempt",
+          "severity": "Should-fix",
+          "site": "amend-design-1"
+        }
+      ]
+    },
+    {
+      "id": "94165c50e781",
+      "severity": "Should-fix",
+      "anchor": "B5",
+      "text": "The diff-against-previous-frame pipeline step has no defined behavior when the terminal resizes or screen state is lost: the prior frame's CellBuffer holds the old (w, h) and no reset/re-key or forced full-repaint trigger is specified, risking out-of-range access, crashes, or stale/garbled output that violate B5.",
+      "keys": [
+        "[Should-fix] §Rendering pipeline (line 106: 'render(t, w, h) → cell buffer → diff against previous → byte buffer → one write()'), §Key abstractions walk-through (line 351: 'diffs against the previous frame's CellBuffer') and CellBuffer lifecycle (line 319: 'the player may reuse a pair via reset-and-swap') vs §Requirements B5 (line 56: 'Resizing the terminal mid-film re-lays out the current scene; it doesn't crash or garble'); §Rendering pipeline ('diff against previous → byte buffer', 'Overwrite cells with CUP positioning; never clear the screen between frames'), §Terminal lifecycle (signal list is only SIGINT/SIGTERM/SIGHUP; no repaint policy, no mention of tcell Suspend/Resume or Sync), requirement B5",
+        "[Should-fix] §Terminal lifecycle (line 148); §Requirements B5 (line 55); §Scenes Scene 2 (line 187); §Testing golden frames (line 247)",
+        "[Should-fix] §Rendering pipeline (line 106); §Key abstractions walk-through (line 351); CellBuffer lifecycle (line 319); §Requirements B5 (line 56)"
+      ],
+      "source": "amend-roast",
+      "owner": "design",
+      "status": "open",
+      "history": [
+        {
+          "seq": 28,
+          "round": 3,
+          "source": "amend-roast",
+          "event": "merged",
+          "severity": "Should-fix"
+        },
+        {
+          "seq": 48,
+          "round": 3,
+          "source": "amend-roast",
+          "event": "attempt",
+          "severity": "Should-fix",
+          "site": "amend-design-1"
+        }
+      ]
+    },
+    {
+      "id": "48dbc823af7e",
+      "severity": "Should-fix",
+      "anchor": "B7",
+      "text": "Requirement B7's dumb-terminal clause is unsatisfiable as designed: tcell requires absolute cursor addressing (cup) and its documented failure for a terminal lacking it — which its own docs say 'occurs most often with dumb' — is ErrTermNotFound at InitScreen, and the design's only InitScreen-failure behavior is 'print the error to stderr and exit non-zero (exit code 1)', with no alternate output mode anywhere (the renderer is CUP-positioning-based), so on TERM=dumb the program exits instead of 'working ... by degrading to monochrome' as B7 requires.",
+      "keys": [
+        "[Should-fix] Requirements B7 ('Works without color (NO_COLOR or a dumb terminal) by degrading to monochrome') vs §Terminal lifecycle ('If tcell.InitScreen fails (unsupported `$TERM`, ...): print the error to stderr and exit non-zero (exit code 1)') and §Rendering pipeline ('Overwrite cells with CUP positioning; never clear the screen between frames')",
+        "[Should-fix] §Requirements B7 (line 57) vs §Terminal lifecycle (lines 146-147) and §Rendering pipeline (line 112)"
+      ],
+      "source": "amend-roast",
+      "owner": "design",
+      "status": "open",
+      "history": [
+        {
+          "seq": 29,
+          "round": 3,
+          "source": "amend-roast",
+          "event": "merged",
+          "severity": "Should-fix"
+        },
+        {
+          "seq": 49,
+          "round": 3,
+          "source": "amend-roast",
+          "event": "attempt",
+          "severity": "Should-fix",
+          "site": "amend-design-1"
+        }
+      ]
+    },
+    {
+      "id": "41708d8105ed",
+      "severity": "Should-fix",
+      "anchor": "Scene.Render",
+      "text": "The Scene abstraction forbids scenes from knowing the colour mode while the scene descriptions require branching on colour/glyph availability, and the Palette — said to own the colour-mode decision and the --ascii state — documents no query method, so scenes cannot implement the required tier branching as designed.",
+      "keys": [
+        "[Should-fix] §Key abstractions — Scene (lines 306-312: \"Must not: know about the timeline, player loop, terminal output, or colour mode\"; walk-through line 351: \"Scene.Render(t, w, h, palette)\"; Palette lines 330-336: \"Owns: the colour mode decision ... and the --ascii flag state\", \"used by every Scene.Render implementation ... the player passes it down through the render call chain\") vs §Scenes — Scene 1 (line 179: \"Render at half-block resolution when colour is available; otherwise use density glyphs (.+*#)\"), Scene 2 (line 189) and Scene 4 (line 223: \"shade blocks at varying brightness\"); §Key abstractions — Palette and Variation (lines 330–336, 348: 'Colour depth → Palette abstracts detection and quantisation; callers never branch on colour mode') vs §Scenes — Scene 1 (line 179: 'Render at half-block resolution when colour is available; otherwise use density glyphs (.+*#)') and §Sub-cell rendering (lines 129–130)"
+      ],
+      "source": "amend-roast",
+      "owner": "design",
+      "status": "open",
+      "history": [
+        {
+          "seq": 30,
+          "round": 3,
+          "source": "amend-roast",
+          "event": "merged",
+          "severity": "Should-fix"
+        },
+        {
+          "seq": 50,
+          "round": 3,
+          "source": "amend-roast",
+          "event": "attempt",
+          "severity": "Should-fix",
+          "site": "amend-design-1"
+        }
+      ]
+    },
+    {
+      "id": "b290e4267f5f",
+      "severity": "Should-fix",
+      "anchor": "B1",
+      "text": "The --fps flag is listed in the CLI surface table but never connected to the timing model: the player-loop pseudocode uses an undefined constant PERIOD in the frame counter and deadlines and nothing derives it from --fps (test flag --duration-override has the same gap with DURATION), so the flag's effect is undefined and no requirement or test consumes it.",
+      "keys": [
+        "[Should-fix] §CLI surface (line 157: '`--fps` | `24` | Target frames per second') vs §Timing model (pseudocode lines 87–99, PERIOD used in `floor(wall / PERIOD)` and `sleep_until(start + n * PERIOD)` but never defined; line 113: 'Target 24 fps (period ≈ 41.7 ms)'); §CLI surface (line 157: '--fps | 24 | Target frames per second'), §Timing model (lines 96–98: 'n = max(n + 1, floor(wall / PERIOD) + 1)', 'sleep_until(start + n * PERIOD)'), §Rendering pipeline (line 113: 'Target 24 fps (period ≈ 41.7 ms)'), §Requirements B1–B12 (lines 52–63), §Testing/§Test flags (lines 243–260); §CLI surface (line 157: `--fps | 24 | Target frames per second`) vs §Timing model (lines 88-98: pseudocode uses bare `PERIOD` in `floor(wall / PERIOD)` and `sleep_until(start + n * PERIOD)`; line 85: 'leaving the frame-rate clock (PERIOD, frame deadlines) unchanged'); also §Testing test flags (line 257: `--duration-override`) vs the `DURATION` constant used at line 95"
+      ],
+      "source": "amend-roast",
+      "owner": "design",
+      "status": "open",
+      "history": [
+        {
+          "seq": 31,
+          "round": 3,
+          "source": "amend-roast",
+          "event": "merged",
+          "severity": "Should-fix"
+        },
+        {
+          "seq": 51,
+          "round": 3,
+          "source": "amend-roast",
+          "event": "attempt",
+          "severity": "Should-fix",
+          "site": "amend-design-1"
+        }
+      ]
+    },
+    {
+      "id": "ae451ce0cd8a",
+      "severity": "Should-fix",
+      "anchor": "§sub-cell rendering, unicode detection (line 132: 'consulting tcell's built-in charset capability, which reads the terminal's actual encoding (unix locale via terminfo, windows utf-16 via writeconsolew) with no environment-variable parsing')",
+      "text": "The revised Unicode detection rests on a false premise about its own mechanism: tcell v2 does not read 'the terminal's actual encoding' or consult terminfo for charset — its 'built-in charset capability' is derived from the LC_ALL/LC_CTYPE/LANG environment variables (defaulting to UTF-8 when they are unset or carry no charset suffix), so the spec's 'with no environment-variable parsing' is wrong and the detection still returns 'Unicode' for any terminal whose locale environment says UTF-8 regardless of whether the terminal's font/emulator can actually render U+2580/U+2800 — the same false-positive mojibake path the revision was meant to close.",
+      "keys": [
+        "[Should-fix] §Sub-cell rendering, Unicode detection (line 132: 'consulting tcell's built-in charset capability, which reads the terminal's actual encoding (Unix locale via terminfo, Windows UTF-16 via WriteConsoleW) with no environment-variable parsing')"
+      ],
+      "source": "amend-roast",
+      "owner": "design",
+      "status": "open",
+      "history": [
+        {
+          "seq": 32,
+          "round": 3,
+          "source": "amend-roast",
+          "event": "merged",
+          "severity": "Should-fix"
+        },
+        {
+          "seq": 52,
+          "round": 3,
+          "source": "amend-roast",
+          "event": "attempt",
+          "severity": "Should-fix",
+          "site": "amend-design-1"
+        }
+      ]
+    },
+    {
+      "id": "f25782cdd4e1",
+      "severity": "Should-fix",
+      "anchor": "§scene 2 starfield (line 189: 'depth glyph ramp: `·` → `.` → `+` → `*` (farthest to nearest)') vs §sub-cell rendering (line 129: 'ascii fallback (`.+*#`): when `--ascii` is set, colour is unavailable, or unicode support is unavailable')",
+      "text": "The starfield depth ramp's faintest tier is U+00B7 MIDDLE DOT, a non-ASCII rune emitted inside the tier the spec defines as the ASCII fallback (\".+*#\"), so ASCII-only terminals still receive a rune their character set cannot represent — the exact mojibake failure the fallback tier exists to prevent.",
+      "keys": [
+        "[Should-fix] §Scene 2 Starfield (line 189: 'Depth glyph ramp: `·` → `.` → `+` → `*` (farthest to nearest)') vs §Sub-cell rendering (line 129: 'ASCII fallback (`.+*#`): when `--ascii` is set, colour is unavailable, or Unicode support is unavailable'); §Scenes — Scene 2: Starfield and flyby (line 189: 'Depth glyph ramp: `·` → `.` → `+` → `*` (farthest to nearest)') vs §Sub-cell rendering — ASCII fallback (line 129: 'ASCII fallback (.+*#): when --ascii is set, colour is unavailable, or Unicode support is unavailable')"
+      ],
+      "source": "amend-roast",
+      "owner": "design",
+      "status": "open",
+      "history": [
+        {
+          "seq": 33,
+          "round": 3,
+          "source": "amend-roast",
+          "event": "merged",
+          "severity": "Should-fix"
+        },
+        {
+          "seq": 53,
+          "round": 3,
+          "source": "amend-roast",
+          "event": "attempt",
+          "severity": "Should-fix",
+          "site": "amend-design-1"
+        }
+      ]
+    },
+    {
+      "id": "84e24d4cec3e",
+      "severity": "Should-fix",
+      "anchor": "§sub-cell rendering, line 128 ('braille (u+2800): 2x4 dots for starfield') and line 129 ('ascii fallback (.+*#): when --ascii is set, colour is unavailable, or unicode support is unavailable') vs §scenes — scene 2, line 189 ('depth glyph ramp: `·` → `.` → `+` → `*` (farthest to nearest)')",
+      "text": "The starfield's star glyphs are specified twice with mutually exclusive rendering methods — 'Braille (U+2800): 2x4 dots for starfield' (§Sub-cell rendering) and 'Depth glyph ramp: · → . → + → * (farthest to nearest)' (§Scenes, Scene 2) — with no condition stating when each applies, and the ASCII-fallback glyph list in §Sub-cell rendering ('.+*#') differs from Scene 2's ramp ('·', '.', '+', '*'), so a scene renderer cannot determine which representation to draw.",
+      "keys": [
+        "[Should-fix] §Sub-cell rendering, line 128 ('Braille (U+2800): 2x4 dots for starfield') and line 129 ('ASCII fallback (.+*#): when --ascii is set, colour is unavailable, or Unicode support is unavailable') vs §Scenes — Scene 2, line 189 ('Depth glyph ramp: `·` → `.` → `+` → `*` (farthest to nearest)')"
+      ],
+      "source": "amend-roast",
+      "owner": "design",
+      "status": "open",
+      "history": [
+        {
+          "seq": 34,
+          "round": 3,
+          "source": "amend-roast",
+          "event": "merged",
+          "severity": "Should-fix"
+        },
+        {
+          "seq": 54,
+          "round": 3,
+          "source": "amend-roast",
+          "event": "attempt",
+          "severity": "Should-fix",
+          "site": "amend-design-1"
+        }
+      ]
+    }
+  ],
+  "rounds": [
+    {
+      "seq": 5,
+      "source": "design-roast",
+      "round": 1,
+      "unjudged": [
+        "736b3570fcea",
+        "386bfda2546c",
+        "2373bc5c6563",
+        "6d8067fbc73e",
+        "548c5efab3f8",
+        "94ec3bbbbe3a",
+        "92fb87cf4f07",
+        "d387cb5d06a2",
+        "86acf77a1156",
+        "2fe1efc31438",
+        "893cb24ed0c0",
+        "9be7bed73809",
+        "131a493ab188",
+        "8089d512e89f",
+        "56888709c70c",
+        "96cb8faa89de",
+        "3f58a9bc39f8",
+        "b48678d7341b",
+        "91669fbc303d",
+        "61a177c177c8",
+        "7f2c13657a1d",
+        "dd31cb7e19f7",
+        "517f8bc4dc62",
+        "e2d3bae8fd2b",
+        "da2f0340ceda",
+        "b8ac99d19380",
+        "ca9810ff26a2",
+        "4ff7d7e135f2",
+        "38ff3f42ded7",
+        "e46d62f5393c",
+        "acdc2d038eea",
+        "2f0e136f8784",
+        "abbc21f92ba8",
+        "e1c891d624d4",
+        "c34ba62407d6",
+        "d890033b10e4",
+        "cf9b76fdc569",
+        "9fb6e861edbc",
+        "c97026e89ba2",
+        "75bd4ae69d98",
+        "5a86aed32415",
+        "cf4413434f48",
+        "6429797cb26d",
+        "0b14474279ca",
+        "b9f3e6a2318f",
+        "df8eda6b60b3",
+        "8347b082aebd",
+        "93b4e72d79e8"
+      ]
+    },
+    {
+      "seq": 15,
+      "source": "design-roast",
+      "round": 2,
+      "unjudged": [
+        "6a659abf730c"
+      ]
+    },
+    {
+      "seq": 35,
+      "source": "amend-roast",
+      "round": 3,
+      "unjudged": [
+        "81ff110ced1a",
+        "1386ec5f71f8",
+        "1baff07c5746"
+      ]
+    }
+  ],
+  "counts": {
+    "Nit": 3
+  },
+  "routeBacks": {
+    "amend-design-1": 1
+  }
+}

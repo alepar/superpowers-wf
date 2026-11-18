@@ -89,6 +89,35 @@ type AmendDraft struct {
 type amendItemsOut struct {
 	Items    string `json:"items"`
 	StartSeq int    `json:"startSeq"`
+	// Open is the design loop's canonical open set (B3, 2026-11-18): the
+	// open items of findings.json, each by id and keys. AmendItems writes it
+	// to amendOpenPath, which the designer is handed and amend-check reads in
+	// place of the Markdown ledger's rows. Empty for the code loop, whose
+	// check still reads the Markdown ledger.
+	Open string `json:"open,omitempty"`
+}
+
+// amendOpenHeader opens every canonical open set, so a set with no items is
+// still a published file: amend-check reads a present file as the whole open
+// set and falls back to the Markdown ledger only when it is absent.
+const amendOpenHeader = "#\tamend open set: one open item per line, its id then its keys\n"
+
+// amendOpenFile renders the canonical open set amend-check's --open reads:
+// the header, then one open item per line, its id then each of its keys,
+// tab-separated (a tab or newline inside a key is a space). An entry with no
+// keys is its id alone.
+func amendOpenFile(entries []LedgerEntry) string {
+	var b strings.Builder
+	b.WriteString(amendOpenHeader)
+	flat := strings.NewReplacer("\t", " ", "\r", " ", "\n", " ")
+	for _, e := range entries {
+		b.WriteString(e.ID)
+		for _, k := range e.Keys {
+			b.WriteString("\t" + flat.Replace(k))
+		}
+		b.WriteString("\n")
+	}
+	return b.String()
 }
 
 // amendDeltaOut is the amend roast's Delta (specDelta over lastGood..HEAD with
@@ -330,11 +359,15 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		if c.Count(routeBacks) > 0 {
 			start = wf.ComputedOf(c, items).StartSeq
 		}
-		return amendItemsOut{Items: WorkItems(l.OpenSet(OwnerDesign)), StartSeq: start}, nil
+		out := amendItemsOut{Items: WorkItems(l.OpenSet(OwnerDesign)), StartSeq: start}
+		if wf.InputOf[RedesignInput](c).Loop == LoopDesign {
+			out.Open = amendOpenFile(l.OpenSet(OwnerDesign))
+		}
+		return out, nil
 	})
 	started := wf.NewAgent[Started, AmendDraft](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	chk := Invoke[AmendChecked](d, amendCheckOverSpecs,
-		"--loop", "{loop}", "--amend", inRecords(AmendPath), "--ledger", inRecords(FindingsLedgerPath))
+		"--loop", "{loop}", "--amend", inRecords(AmendPath), "--ledger", inRecords(FindingsLedgerPath), "--open", inRecords(amendOpenPath))
 	committed := wf.NewCompute[SpecsCommitted, bool](d, func(c wf.Ctx) (bool, error) {
 		if r := wf.EdgeOutcome(c); r.Failed() {
 			return false, errors.New("the specs commit on the edge into this state failed")
@@ -638,12 +671,26 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	itemsBase := items.To(started, "work items written")
 	// A route-back keeps the exit's work items (its route-back entries); only
 	// the first attempt writes the open design entries.
+	// Every attempt of the design loop writes its open set, empty or not,
+	// replacing the cycle's earlier one; the designer and amend-check both
+	// read it. The code loop writes none (its check reads the Markdown ledger).
+	openFile := func(attempt, content string) wf.Effect {
+		return coverageFileEffect(wf.KeyOf("amend-open", "amend-{loop}-{cycle}", attempt), inRecords(amendOpenPath), content)
+	}
+	workFile := func(attempt, content string) wf.Effect {
+		return coverageFileEffect(wf.KeyOf("ledger-work", "amend-{loop}-{cycle}", attempt), inRecords(LedgerWorkItemsPath), content)
+	}
 	items.Route(func(o amendItemsOut, c wf.Ctx) wf.Edge[AmendItems] {
-		if c.Count(routeBacks) > 0 {
-			return itemsBase
+		var effs []wf.Effect
+		if c.Count(routeBacks) == 0 {
+			effs = append(effs, workFile("0", o.Items))
 		}
-		return itemsBase.With(coverageFileEffect(wf.KeyOf("ledger-work", "amend-{loop}-{cycle}", "0"), inRecords(LedgerWorkItemsPath), o.Items))
-	}, itemsBase, itemsBase.With(coverageFileEffect(wf.KeyOf("ledger-work", "amend-{loop}-{cycle}", "{attempt}"), inRecords(LedgerWorkItemsPath), "{items}")))
+		if o.Open != "" {
+			effs = append(effs, openFile(fmt.Sprint(c.Count(routeBacks)), o.Open))
+		}
+		return itemsBase.With(effs...)
+	}, itemsBase, itemsBase.With(workFile("{attempt}", "{items}")), itemsBase.With(openFile("{attempt}", "{open}")),
+		itemsBase.With(workFile("{attempt}", "{items}"), openFile("{attempt}", "{open}")))
 
 	// started
 	toCheck := started.To(chk.Cmd, "amend written")
@@ -656,6 +703,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		wf.Bound("SPEC_PATHS", "the root spec "+inWorktree(SpecPath)+", then every nested spec matching "+inWorktree(amendSpecPathspec)),
 		wf.Bound("ROOT_SPEC_PATH", inWorktree(SpecPath)), wf.Bound("AMEND_RECORD_PATH", inRecords(AmendPath)),
 		wf.Bound("LEDGER_PATH", inRecords(FindingsLedgerPath)),
+		wf.Bound("OPEN_ITEMS", inRecords(amendOpenPath)),
 		wf.Bound("STEP_BACK_PATH", "the step-back record of round {round} in "+inRecords("")+
 			" ({slug}-roast-<mode>-{round}-step-back.md; mode design for the design loop, pr for the code loop)"),
 		wf.Bound("TASK_TREE_DUMP_PATH", inRecords(treeDumpPath)),
@@ -840,6 +888,9 @@ const (
 	// amendRejectsPath holds the reject: lines of the latest amend-check run,
 	// truncated on every run, so the re-dispatch's REJECTS reads the failed run.
 	amendRejectsPath = "amend-{loop}-{cycle}-rejects.txt"
+	// amendOpenPath holds the attempt's canonical open set (amendOpenFile),
+	// rewritten on every attempt; absent for the code loop.
+	amendOpenPath = "amend-{loop}-{cycle}-open.tsv"
 )
 
 // amendCheckSpecsScript runs amend-check over the spec set. $1 amend-check,

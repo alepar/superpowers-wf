@@ -87,7 +87,8 @@ produce. For a command, that is a `settle` with exit code and stdout.
     that run's output, and `reason` cites `journal@seq`.
   - `unknown`: an opaque route closure or predicate that no recording reaches.
     `trigger.source` gives the `file:line` where the label is declared.
-  - `unreachable`: declared unreachable by design, with a reason.
+  - `unreachable`: declared unreachable by design, with a reason: by the definition (wf's
+    `Unreachable`) or by hand in `deadEdges`, which keeps the definition hash unchanged.
   - `n/a`: an inherited default edge that the engine rules inapplicable.
 - `world` says what a world with real effects needs for the step, since it
   cannot be injected there:

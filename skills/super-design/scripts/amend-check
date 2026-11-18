@@ -1,10 +1,15 @@
 #!/usr/bin/env bash
 # Validates one amend record before Amend Mode, or a resume, acts on it.
 #
-#   amend-check --loop code|design --amend AMEND_FILE --ledger LEDGER_FILE --specs SPEC... [--base REV]
+#   amend-check --loop code|design --amend AMEND_FILE --ledger LEDGER_FILE [--open OPEN_FILE] --specs SPEC... [--base REV]
 #
 # AMEND_FILE: the amend designer's record, `amend-<loop>-<K>.md`. LEDGER_FILE: the findings ledger
-# findings-ledger wrote. SPEC...: the spec paths the designer may edit; the first is the root spec.
+# findings-ledger wrote. OPEN_FILE: the canonical open set, when the run wrote one: one open item per
+# line, `<id>[\t<key>...]` (lines starting `#` are comments; the run writes a header line, so a set
+# with no items is still a file), the same file the amend designer is handed. When OPEN_FILE exists it
+# alone decides what is open, even when it lists nothing, and LEDGER_FILE's rows are not read (B3,
+# 2026-11-18: the two had drifted apart and the check rejected the designer's exact keys). Only an
+# absent OPEN_FILE falls back to LEDGER_FILE (the code loop writes none). SPEC...: the spec paths the designer may edit; the first is the root spec.
 # REV: the git revision the spec diff is taken against (default HEAD); the specs are compared in
 # the working tree, so the check runs before anything is committed.
 #
@@ -19,7 +24,14 @@
 #   supersedes: - <old bead id> -> <work: title that replaces it>   (design loop only; `supersedes: none` or absent lists nothing)
 #   unchanged: - <bullet>
 # Keys are canonical `[SEV] <location>` (a leading `rN ` is stripped everywhere; `; ` multi-location
-# keys are kept whole). Open ledger rows are those with status `open` or `open (returned rN)`, roast
+# keys are kept whole). owners: lists each open item once.
+# With OPEN_FILE (the canonical path) items are named by id: an owners: key is an item's id, or one of
+# its keys matched exactly as a whole; a covers: field is one exact whole key, or else a comma-separated
+# list of ids. A key two items hold is ambiguous and rejects with both ids. Nothing is normalised.
+# Without it (the Markdown ledger fallback), each open row is an item whose key is its name; a key
+# resolves by an exact match, else by a normalised one (backticks, straight and curly quotes as one
+# character, runs of whitespace as one space) that one row holds, ambiguous when two do; covers:
+# splits its keys before each `[`. Open ledger rows are those with status `open` or `open (returned rN)`, roast
 # and final-review alike. `covers:` is the last ` | ` field of a work: line, so a ` | ` inside a key
 # is safe; its keys split only on `, [`.
 # Rules, checked in this order, each printing `reject: <rule>: <detail>`:
@@ -57,13 +69,14 @@
 # Exit 0 ok, 3 rejected, 2 bad input; a git failure is exit 2, never a reject.
 set -euo pipefail
 
-usage() { echo "usage: amend-check --loop code|design --amend AMEND_FILE --ledger LEDGER_FILE --specs SPEC... [--base REV]" >&2; exit 2; }
-loop='' amend='' ledger='' base=HEAD specs=()
+usage() { echo "usage: amend-check --loop code|design --amend AMEND_FILE --ledger LEDGER_FILE [--open OPEN_FILE] --specs SPEC... [--base REV]" >&2; exit 2; }
+loop='' amend='' ledger='' openset='' base=HEAD specs=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --loop) [ $# -ge 2 ] || usage; loop=$2; shift 2 ;;
     --amend) [ $# -ge 2 ] || usage; amend=$2; shift 2 ;;
     --ledger) [ $# -ge 2 ] || usage; ledger=$2; shift 2 ;;
+    --open) [ $# -ge 2 ] || usage; openset=$2; shift 2 ;;
     --base) [ $# -ge 2 ] || usage; base=$2; shift 2 ;;
     --specs)
       shift
@@ -74,7 +87,8 @@ done
 case "$loop" in code|design) ;; *) usage ;; esac
 [ -n "$amend" ] && [ -n "$ledger" ] && [ "${#specs[@]}" -gt 0 ] || usage
 [ -f "$amend" ] || { echo "amend file not found: $amend" >&2; exit 2; }
-[ -f "$ledger" ] || { echo "ledger not found: $ledger" >&2; exit 2; }
+[ -n "$openset" ] && [ -f "$openset" ] || openset=''
+[ -n "$openset" ] || [ -f "$ledger" ] || { echo "ledger not found: $ledger" >&2; exit 2; }
 for sp in "${specs[@]}"; do [ -f "$sp" ] || { echo "spec not found: $sp" >&2; exit 2; }; done
 
 tmp=$(mktemp -d)
@@ -103,7 +117,10 @@ for sp in "${specs[@]}"; do
   fi
 done
 
-# --- parse the ledger's open keys ---
+# --- the open items: open.txt holds `<item>\t<display key>\t<alias>...` per item ---
+if [ -n "$openset" ]; then
+  awk -F'\t' '{ sub(/\r$/, ""); if ($1 == "" || substr($1, 1, 1) == "#") next; line = $1 "\t" (NF >= 2 ? $2 : $1); for (i = 2; i <= NF; i++) line = line "\t" $i; print line }' "$openset" > "$tmp/open.txt"
+else
 awk '
   function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t\r]+$/, "", s); return s }
   /^- / {
@@ -118,10 +135,13 @@ awk '
     status = trim(p ? substr(rest, 1, p - 1) : rest)
     if (status == "open" || status ~ /^open \(returned r[0-9]+\)$/) { key = trim(key); sub(/^r[0-9]+ /, "", key); print key }
   }
-' "$ledger" | awk '!seen[$0]++' > "$tmp/open.txt"
+' "$ledger" | awk '!seen[$0]++ { print $0 "\t" $0 "\t" $0 }' > "$tmp/open.txt"
+# (the ledger fallback has no ids: each open row is its own item, its key its id)
+fi
 
+canon=0; [ -z "$openset" ] || canon=1
 # --- parse the record into owners.txt, amended.txt, work.txt (tab-separated); malformed lines reject ---
-awk -v dir="$tmp" '
+awk -v dir="$tmp" -v canon="$canon" '
   function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t\r]+$/, "", s); return s }
   function stripr(k) { k = trim(k); sub(/^r[0-9]+ /, "", k); return k }
   function reject(r) { print "reject: " r >> (dir "/rejects.parse") }
@@ -164,8 +184,11 @@ awk -v dir="$tmp" '
     if (!last) { print title "\t" >> (dir "/work.txt"); return }
     c = substr(item, p + 1)
     nk = 0
-    while (match(c, /,[ \t]*(r[0-9]+ )?\[/)) { addkey(title, substr(c, 1, RSTART - 1)); c = substr(c, RSTART + 1) }
-    addkey(title, c)
+    if (canon) addkey(title, c) # resolved whole, or as a list of ids, by the checks
+    else {
+      while (match(c, /,[ \t]*(r[0-9]+ )?\[/)) { addkey(title, substr(c, 1, RSTART - 1)); c = substr(c, RSTART + 1) }
+      addkey(title, c)
+    }
     if (nk == 0) print title "\t" >> (dir "/work.txt")
   }
   function supersede(item,   p1, p2, p, l, id, title) {
@@ -213,21 +236,67 @@ while IFS=$'\t' read -r sp sec; do
 done < "$tmp/amended.txt" > "$tmp/amended.norm"
 
 # --- checks 1-3: owners both ways, work covers, reverse rule ---
-awk -F'\t' -v loop="$loop" -v dir="$tmp" '
+# Bytes, not characters: norm() names the curly quotes by their UTF-8 bytes.
+LC_ALL=C awk -F'\t' -v loop="$loop" -v dir="$tmp" -v canon="$canon" '
   function reject(r) { print "reject: " r >> (dir "/rejects") }
-  FILENAME == ARGV[1] { open[$0] = 1; order[++no] = $0; next }
-  FILENAME == ARGV[2] { if (($1 in okind) && !($1 in dup)) { dup[$1] = 1; reject("owners: duplicate key: " $1) } okind[$1] = $2; ospec[$1] = $3; osec[$1] = $4; oorder[++nw] = $1; next }
+  function norm(k) { k = stripr(k); gsub(/[`"\047]|\342\200[\230\231\234\235]/, "\047", k); gsub(/[ \t]+/, " ", k); return k }
+  function stripr(k) { sub(/^[ \t]+/, "", k); sub(/[ \t\r]+$/, "", k); sub(/^r[0-9]+ /, "", k); return k }
+  # resolve(k): the item k names, "" for none; an ambiguous k sets amb to its candidates. Canonical:
+  # an id, else an exact whole key. Fallback: an exact key, else a normalised one. Each index keeps
+  # its own seen pairs.
+  function add(map, cnt, cand, seen, k, it) { if ((k SUBSEP it) in seen) return; seen[k SUBSEP it] = 1; cnt[k]++; map[k] = it; cand[k] = (cand[k] == "" ? it : cand[k] ", " it) }
+  function resolve(k,   n) {
+    amb = ""; k = stripr(k)
+    if (canon && (k in isid)) return k
+    if (k in ecnt) { if (ecnt[k] == 1) return emap[k]; amb = ecand[k]; return "" }
+    if (canon) return ""
+    n = norm(k)
+    if (n in ncnt) { if (ncnt[n] == 1) return nmap[n]; amb = ncand[n]; return "" }
+    return ""
+  }
+  # cover(title, field): a canonical covers: field is one exact whole key, else a comma-separated list
+  # of ids; a fallback field is one key.
+  function cover(field,   it, n, j, tok) {
+    it = resolve(field)
+    if (amb != "") { reject("work: ambiguous covers key, held by " amb " (name the item by its id): " field); return }
+    if (it != "") { covered[it] = 1; return }
+    if (!canon) return
+    # not a whole key: a list of ids, every token valid or none credited
+    n = split(field, tok, ",")
+    for (j = 1; j <= n; j++) {
+      t = stripr(tok[j])
+      if (t == "") { reject("work: covers: an empty id in: " field); return }
+      if (!(t in isid)) { reject("work: covers: not an open item id: " t " (in: " field ")"); return }
+    }
+    for (j = 1; j <= n; j++) covered[stripr(tok[j])] = 1
+  }
+  FILENAME == ARGV[1] {
+    order[++no] = $1; disp[$1] = $2; isid[$1] = 1
+    for (f = 3; f <= NF; f++) { add(emap, ecnt, ecand, eseen, stripr($f), $1); add(nmap, ncnt, ncand, nseen, norm($f), $1) }
+    next
+  }
+  FILENAME == ARGV[2] {
+    it = resolve($1)
+    if (amb != "") { reject("owners: ambiguous key, held by " amb " (name the item by its id): " $1); next }
+    if (it == "") { bad[++nb] = $1; next }
+    if ((it in okind) && !(it in dup)) { dup[it] = 1; reject("owners: duplicate key: " $1) }
+    okind[it] = $2; ospec[it] = $3; osec[it] = $4; next
+  }
   FILENAME == ARGV[3] { amended[$1 SUBSEP $2] = 1; next }
-  FILENAME == ARGV[4] { if ($2 == "") nocover[$1] = 1; else covered[$2] = 1; titles[++nt] = $1; next }
+  FILENAME == ARGV[4] {
+    if ($2 == "") nocover[$1] = 1
+    else cover($2)
+    titles[++nt] = $1; next
+  }
   END {
-    for (i = 1; i <= no; i++) if (!(order[i] in okind)) reject("owners: open item missing from owners: " order[i])
-    for (i = 1; i <= nw; i++) if (!(oorder[i] in open)) reject("owners: not an open ledger key: " oorder[i])
+    for (i = 1; i <= no; i++) if (!(order[i] in okind)) reject("owners: open item missing from owners: " disp[order[i]])
+    for (i = 1; i <= nb; i++) reject("owners: not an open ledger key: " bad[i])
     for (i = 1; i <= nt; i++) if ((titles[i] in nocover) && !(titles[i] in shown)) { shown[titles[i]] = 1; reject("work: no covers: " titles[i]) }
     for (i = 1; i <= no; i++) {
       k = order[i]
       if (!(k in okind) || okind[k] == "disputed" || (k in covered)) continue
       if (loop == "design" && okind[k] == "owner" && ((ospec[k] SUBSEP osec[k]) in amended)) continue
-      reject("reverse: open item not covered by a work: line: " k)
+      reject("reverse: open item not covered by a work: line: " disp[k])
     }
   }
 ' "$tmp/open.txt" "$tmp/owners.norm" "$tmp/amended.norm" "$tmp/work.txt"

@@ -34,9 +34,9 @@ type usageErr struct{ msg string }
 
 func (e *usageErr) Error() string { return e.msg }
 
-// install copies the driver skills from the skills root into the repo for both
-// harnesses, copies the running binary next to them and ignores it in git. It
-// touches nothing outside the repo and is idempotent.
+// install copies the driver skills and their companion skills from the skills
+// root into the repo for both harnesses, copies the running binary next to them
+// and ignores it in git. It touches nothing outside the repo and is idempotent.
 func install(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet(installVerb, flag.ContinueOnError)
 	fs.SetOutput(stderr)
@@ -74,27 +74,21 @@ func install(args []string, stdout, stderr io.Writer) int {
 		}
 		return 6
 	}
-	fmt.Fprintln(stdout, "install does not commit: commit the git-authority section (AGENTS.md, and CLAUDE.md if listed above) before `.superpowers/bin/super run`; the preflight reads the committed base ref.")
+	fmt.Fprintln(stdout, "install does not commit: commit the installed skills with "+installManifest+" (which records the files install owns, so a later install may update or remove them), and the git-authority section (AGENTS.md, and CLAUDE.md if listed above) before `.superpowers/bin/super run`; the preflight reads the committed base ref.")
 	return 0
 }
 
-// installInto does the install into repo with the binary at exe and the driver
-// skills read from root, and returns the paths it wrote, relative to repo. It
-// reads every driver skill before writing anything.
+// installInto does the install into repo with the binary at exe and the skills
+// read from root, and returns what it changed, relative to repo (see
+// installSkills for how skills are reported). It reads every skill and checks
+// every skill destination before writing anything.
 func installInto(repo, exe, root string) ([]string, error) {
 	if root == "" {
 		return nil, &usageErr{"no skills root: pass --skills-root <dir>"}
 	}
-	contents := make([][]byte, len(driverSkills))
-	for i, d := range driverSkills {
-		raw, err := os.ReadFile(filepath.Join(root, d.Skill, "SKILL.md"))
-		if errors.Is(err, os.ErrNotExist) {
-			return nil, &usageErr{fmt.Sprintf("%s has no %s/SKILL.md", root, d.Skill)}
-		}
-		if err != nil {
-			return nil, err
-		}
-		contents[i] = raw
+	files, err := readSkills(root)
+	if err != nil {
+		return nil, err
 	}
 	st, err := os.Stat(repo)
 	if err != nil {
@@ -103,15 +97,9 @@ func installInto(repo, exe, root string) ([]string, error) {
 	if !st.IsDir() {
 		return nil, fmt.Errorf("%s is not a directory", repo)
 	}
-	var written []string
-	for i, d := range driverSkills {
-		for _, dir := range skillDirs {
-			dst := filepath.Join(dir, d.Skill, "SKILL.md")
-			if err := writeFile(filepath.Join(repo, dst), contents[i], 0o644); err != nil {
-				return written, err
-			}
-			written = append(written, dst)
-		}
+	written, err := installSkills(repo, files)
+	if err != nil {
+		return written, err
 	}
 	if err := copyBinary(exe, filepath.Join(repo, installBinPath)); err != nil {
 		return written, err

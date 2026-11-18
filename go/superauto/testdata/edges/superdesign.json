@@ -9,14 +9,53 @@
    "p1r3-design-codex/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
    "p1r4-design-claude/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
    "p1r5-design-codex/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
-   "fanout-sweep/manufacture/r2/0272-superdesign-super-design-redesign-cycle-LedgerOnwardGateRepair-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r2/0273-superdesign-super-design-redesign-cycle-RedesignGateRepair-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r2/0274-superdesign-super-design-redesign-cycle-RedesignGateRepair-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r2/0275-superdesign-super-design-redesign-cycle-RedesignGateRepair-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r2/0276-superdesign-super-design-redesign-cycle-super-roast-RoastHandAssemble-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r2/0277-superdesign-super-design-redesign-cycle-super-roast-RoastHandAssemble-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r2/0278-superdesign-super-design-redesign-cycle-super-roast-RoastHandAssemble-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r2/0279-superdesign-super-design-super-roast-RoastHandAssemble-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl"
+   "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageReview/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageReview2/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageUnion/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/claude/superdesign-super-design-Decompose/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/claude/superdesign-super-design-KeyAbs/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/claude/superdesign-super-design-PromoRepair/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/claude/superdesign-super-design-PromoReview/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/claude/superdesign-super-design-RootBrainstorm/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/codex/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/codex/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/codex/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/codex/superdesign-super-design-CoverageReview/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/codex/superdesign-super-design-CoverageReview2/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/codex/superdesign-super-design-CoverageUnion/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/codex/superdesign-super-design-Decompose/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/codex/superdesign-super-design-KeyAbs/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/codex/superdesign-super-design-PromoRepair/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/codex/superdesign-super-design-PromoReview/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/codex/superdesign-super-design-RootBrainstorm/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/hermes/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/hermes/superdesign-super-design-CoverageReview/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/hermes/superdesign-super-design-CoverageReview2/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/hermes/superdesign-super-design-CoverageUnion/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/hermes/superdesign-super-design-Decompose/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/hermes/superdesign-super-design-KeyAbs/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/hermes/superdesign-super-design-PromoRepair/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/hermes/superdesign-super-design-PromoReview/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/hermes/superdesign-super-design-RootBrainstorm/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/worlds/superdesign-super-design-CoverageApply/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/worlds/superdesign-super-design-CoverageCanon/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/worlds/superdesign-super-design-CoverageDisposition/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/worlds/superdesign-super-design-CoverageReview/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/worlds/superdesign-super-design-CoverageReview2/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/worlds/superdesign-super-design-CoverageUnion/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/worlds/superdesign-super-design-Decompose/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/worlds/superdesign-super-design-KeyAbs/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/worlds/superdesign-super-design-PromoRepair/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/worlds/superdesign-super-design-PromoReview/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/m2/worlds/superdesign-super-design-RootBrainstorm/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/t-rules/codex/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/t-rules/codex/superdesign-super-design-Decompose/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+   "fanout-sweep/models/t-rules/codex/superdesign-super-design-PromoRepair/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl"
   ],
   "journalRoots": [
    "runs",
@@ -31,8 +70,8 @@
   "triggers": {
    "derived": 693,
    "n/a": 2,
-   "recorded": 10,
-   "unknown": 24
+   "recorded": 11,
+   "unknown": 23
   },
   "drivers": {
    "budget": 23,
@@ -45,15 +84,15 @@
    "unit-result": 69
   },
   "covered": {
-   "any": 99,
+   "any": 100,
    "checker": 79,
-   "recorded": 72
+   "recorded": 80
   },
   "tiers": {
    "engine": {
     "edges": 504,
-    "known": 483,
-    "covered": 76
+    "known": 484,
+    "covered": 77
    },
    "model": {
     "edges": 223,
@@ -154,7 +193,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 14
+      "recorded": 53
      }
     },
     {
@@ -235,7 +274,7 @@
        }
       },
       {
-       "source": "fanout-sweep/manufacture/r2/0272-superdesign-super-design-redesign-cycle-LedgerOnwardGateRepair-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
        "seq": 9,
        "step": {
         "op": "compute",
@@ -251,7 +290,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 14
+      "recorded": 53
      }
     }
    ]
@@ -368,7 +407,7 @@
      },
      "examples": [
       {
-       "source": "fanout-sweep/manufacture/r2/0272-superdesign-super-design-redesign-cycle-LedgerOnwardGateRepair-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
        "seq": 14,
        "step": {
         "op": "compute",
@@ -384,7 +423,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 8
+      "recorded": 47
      }
     }
    ]
@@ -435,7 +474,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 13
+      "recorded": 52
      }
     },
     {
@@ -528,7 +567,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 11
+      "recorded": 50
      }
     }
    ]
@@ -821,7 +860,7 @@
      },
      "examples": [
       {
-       "source": "fanout-sweep/manufacture/r2/0272-superdesign-super-design-redesign-cycle-LedgerOnwardGateRepair-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
        "seq": 32,
        "step": {
         "op": "compute",
@@ -837,7 +876,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 8
+      "recorded": 47
      }
     },
     {
@@ -934,7 +973,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 13
+      "recorded": 52
      }
     },
     {
@@ -1240,7 +1279,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 13
+      "recorded": 48
      }
     },
     {
@@ -1276,7 +1315,7 @@
     "op": "submit",
     "state": "superdesign/super-design/KeyAbs",
     "path": "Design#1",
-    "outputRef": "fanout-sweep/manufacture/r2/0272-superdesign-super-design-redesign-cycle-LedgerOnwardGateRepair-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@53 (10263 bytes, sha256:17d6473cb4b14ffb)"
+    "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@53 (10263 bytes, sha256:17d6473cb4b14ffb)"
    },
    "defaultEdge": "superdesign/super-design/KeyAbs/edge[1]",
    "defaultSource": "recorded",
@@ -1371,39 +1410,39 @@
      },
      "examples": [
       {
-       "source": "fanout-sweep/manufacture/r2/0272-superdesign-super-design-redesign-cycle-LedgerOnwardGateRepair-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
        "seq": 53,
        "step": {
         "op": "submit",
         "state": "superdesign/super-design/KeyAbs",
         "path": "Design#1",
-        "outputRef": "fanout-sweep/manufacture/r2/0272-superdesign-super-design-redesign-cycle-LedgerOnwardGateRepair-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@53 (10263 bytes, sha256:17d6473cb4b14ffb)"
+        "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@53 (10263 bytes, sha256:17d6473cb4b14ffb)"
        }
       },
       {
-       "source": "fanout-sweep/manufacture/r2/0273-superdesign-super-design-redesign-cycle-RedesignGateRepair-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
        "seq": 53,
        "step": {
         "op": "submit",
         "state": "superdesign/super-design/KeyAbs",
         "path": "Design#1",
-        "outputRef": "fanout-sweep/manufacture/r2/0273-superdesign-super-design-redesign-cycle-RedesignGateRepair-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@53 (10263 bytes, sha256:17d6473cb4b14ffb)"
+        "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@53 (10263 bytes, sha256:17d6473cb4b14ffb)"
        }
       },
       {
-       "source": "fanout-sweep/manufacture/r2/0274-superdesign-super-design-redesign-cycle-RedesignGateRepair-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
        "seq": 53,
        "step": {
         "op": "submit",
         "state": "superdesign/super-design/KeyAbs",
         "path": "Design#1",
-        "outputRef": "fanout-sweep/manufacture/r2/0274-superdesign-super-design-redesign-cycle-RedesignGateRepair-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@53 (10263 bytes, sha256:17d6473cb4b14ffb)"
+        "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@53 (10263 bytes, sha256:17d6473cb4b14ffb)"
        }
       }
      ],
      "coverage": {
       "checker": true,
-      "recorded": 8
+      "recorded": 39
      }
     },
     {
@@ -1438,10 +1477,11 @@
    "default": {
     "op": "submit",
     "state": "superdesign/super-design/Decompose",
-    "partial": true
+    "path": "Design#1",
+    "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@69 (40512 bytes, sha256:d66b67456e2017af)"
    },
    "defaultEdge": "superdesign/super-design/Decompose/edge[1]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "outcomes": [
     {
      "outcome": "refused",
@@ -1535,8 +1575,41 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 69,
+       "step": {
+        "op": "submit",
+        "state": "superdesign/super-design/Decompose",
+        "path": "Design#1",
+        "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@69 (40512 bytes, sha256:d66b67456e2017af)"
+       }
+      },
+      {
+       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 69,
+       "step": {
+        "op": "submit",
+        "state": "superdesign/super-design/Decompose",
+        "path": "Design#1",
+        "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@69 (40512 bytes, sha256:d66b67456e2017af)"
+       }
+      },
+      {
+       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 69,
+       "step": {
+        "op": "submit",
+        "state": "superdesign/super-design/Decompose",
+        "path": "Design#1",
+        "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@69 (40512 bytes, sha256:d66b67456e2017af)"
+       }
+      }
+     ],
      "coverage": {
-      "checker": true
+      "checker": true,
+      "recorded": 34
      }
     },
     {
@@ -1699,11 +1772,31 @@
          "promoted": []
         }
        }
+      },
+      {
+       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 81,
+       "step": {
+        "op": "submit",
+        "state": "superdesign/super-design/PromoReview",
+        "path": "Design#1",
+        "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@81 (3509 bytes, sha256:5837fa391e79fa54)"
+       }
+      },
+      {
+       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 81,
+       "step": {
+        "op": "submit",
+        "state": "superdesign/super-design/PromoReview",
+        "path": "Design#1",
+        "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@81 (3509 bytes, sha256:5837fa391e79fa54)"
+       }
       }
      ],
      "coverage": {
       "checker": true,
-      "recorded": 4
+      "recorded": 29
      }
     },
     {
@@ -1763,11 +1856,21 @@
          ]
         }
        }
+      },
+      {
+       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-PromoRepair/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 81,
+       "step": {
+        "op": "submit",
+        "state": "superdesign/super-design/PromoReview",
+        "path": "Design#1",
+        "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-PromoRepair/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@81 (3423 bytes, sha256:5815a645dc18fc9c)"
+       }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 1
+      "recorded": 6
      }
     },
     {
@@ -1823,10 +1926,50 @@
    "default": {
     "op": "compute",
     "state": "superdesign/super-design/ApplyPromo",
-    "partial": true
+    "path": "Design#1",
+    "output": {
+     "corrections": [
+      {
+       "id": "blc-v3i.12",
+       "size": {
+        "criteria": 4,
+        "files": [
+         "internal/terminal/configuration_test.go",
+         "scripts/terminal_smoke.py",
+         "docs/validation/terminal-matrix.md"
+        ],
+        "interfaces": [
+         "scripts/terminal_smoke.py"
+        ],
+        "open_questions": []
+       }
+      },
+      {
+       "id": "blc-v3i.13",
+       "size": {
+        "criteria": 7,
+        "files": [
+         "main.go",
+         "main_test.go",
+         "args.go",
+         "args_test.go",
+         "signals_unix.go",
+         "signals_windows.go",
+         "README.md"
+        ],
+        "interfaces": [
+         "lanternfall"
+        ],
+        "open_questions": []
+       }
+      }
+     ],
+     "promoted": null,
+     "split": false
+    }
    },
    "defaultEdge": "superdesign/super-design/ApplyPromo/edge[0]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "superdesign/super-design/ApplyPromo/edge[0]",
@@ -1850,8 +1993,60 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 85,
+       "step": {
+        "op": "compute",
+        "state": "superdesign/super-design/ApplyPromo",
+        "path": "Design#1",
+        "output": {
+         "corrections": [
+          {
+           "id": "blc-v3i.12",
+           "size": {
+            "criteria": 4,
+            "files": [
+             "internal/terminal/configuration_test.go",
+             "scripts/terminal_smoke.py",
+             "docs/validation/terminal-matrix.md"
+            ],
+            "interfaces": [
+             "scripts/terminal_smoke.py"
+            ],
+            "open_questions": []
+           }
+          },
+          {
+           "id": "blc-v3i.13",
+           "size": {
+            "criteria": 7,
+            "files": [
+             "main.go",
+             "main_test.go",
+             "args.go",
+             "args_test.go",
+             "signals_unix.go",
+             "signals_windows.go",
+             "README.md"
+            ],
+            "interfaces": [
+             "lanternfall"
+            ],
+            "open_questions": []
+           }
+          }
+         ],
+         "promoted": null,
+         "split": false
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": true
+      "checker": true,
+      "recorded": 25
      }
     },
     {
@@ -1908,10 +2103,11 @@
    "default": {
     "op": "answer",
     "state": "superdesign/super-design/TopSplit",
+    "path": "Design#1",
     "value": "apply"
    },
    "defaultEdge": "superdesign/super-design/TopSplit/edge[0]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "superdesign/super-design/TopSplit/edge[0]",
@@ -1930,8 +2126,21 @@
        "value": "apply"
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 96,
+       "step": {
+        "op": "answer",
+        "state": "superdesign/super-design/TopSplit",
+        "path": "Design#1",
+        "value": "apply"
+       }
+      }
+     ],
      "coverage": {
-      "checker": true
+      "checker": true,
+      "recorded": 25
      }
     },
     {
@@ -1991,10 +2200,41 @@
    "default": {
     "op": "compute",
     "state": "superdesign/super-design/DescendCursor",
-    "partial": true
+    "path": "Design#1",
+    "output": {
+     "count": 1,
+     "depth": 0,
+     "local": {
+      "ancestorSpecs": null,
+      "goal": "",
+      "integrationWorktree": "",
+      "localDepth": 0,
+      "localEpicId": "",
+      "localSpecPath": "",
+      "options": {
+       "autonomous": false,
+       "planOneShot": false,
+       "skipCodeRoast": false,
+       "skipPlanRoast": false
+      },
+      "rootSpec": {
+       "Hash": "",
+       "Path": ""
+      },
+      "run": {
+       "Hash": "",
+       "Path": ""
+      },
+      "siblingSpecs": null,
+      "treeRootId": ""
+     },
+     "next": "",
+     "status": "done",
+     "tripwire": false
+    }
    },
    "defaultEdge": "superdesign/super-design/DescendCursor/edge[3]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "superdesign/super-design/DescendCursor/edge[0]",
@@ -2083,8 +2323,51 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 106,
+       "step": {
+        "op": "compute",
+        "state": "superdesign/super-design/DescendCursor",
+        "path": "Design#1",
+        "output": {
+         "count": 1,
+         "depth": 0,
+         "local": {
+          "ancestorSpecs": null,
+          "goal": "",
+          "integrationWorktree": "",
+          "localDepth": 0,
+          "localEpicId": "",
+          "localSpecPath": "",
+          "options": {
+           "autonomous": false,
+           "planOneShot": false,
+           "skipCodeRoast": false,
+           "skipPlanRoast": false
+          },
+          "rootSpec": {
+           "Hash": "",
+           "Path": ""
+          },
+          "run": {
+           "Hash": "",
+           "Path": ""
+          },
+          "siblingSpecs": null,
+          "treeRootId": ""
+         },
+         "next": "",
+         "status": "done",
+         "tripwire": false
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": true
+      "checker": true,
+      "recorded": 25
      }
     }
    ]
@@ -2176,10 +2459,15 @@
    "default": {
     "op": "compute",
     "state": "superdesign/super-design/ScopeStart",
-    "partial": true
+    "path": "Design#1",
+    "output": {
+     "depth": 3,
+     "epics": 10,
+     "files": 80
+    }
    },
    "defaultEdge": "superdesign/super-design/ScopeStart/edge[0]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "superdesign/super-design/ScopeStart/edge[0]",
@@ -2202,8 +2490,25 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 99,
+       "step": {
+        "op": "compute",
+        "state": "superdesign/super-design/ScopeStart",
+        "path": "Design#1",
+        "output": {
+         "depth": 3,
+         "epics": 10,
+         "files": 80
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": true
+      "checker": true,
+      "recorded": 25
      }
     },
     {
@@ -2263,10 +2568,10 @@
     "op": "compute",
     "state": "superdesign/super-design/ScopeAdmission",
     "path": "Design#1",
-    "outputRef": "bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@158 (73105 bytes, sha256:0ad969a1f4f60649)"
+    "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@111 (54255 bytes, sha256:24174bf458427379)"
    },
    "defaultEdge": "superdesign/super-design/ScopeAdmission/edge[1]",
-   "defaultSource": "recorded via superauto/super-design/ScopeAdmission",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "superdesign/super-design/ScopeAdmission/edge[0]",
@@ -2301,12 +2606,51 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1306"
+      "status": "recorded",
+      "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@111",
+      "source": "go/superauto/design.go:1306",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/super-design/ScopeAdmission",
+       "path": "Design#1",
+       "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@111 (54255 bytes, sha256:24174bf458427379)"
+      }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 111,
+       "step": {
+        "op": "compute",
+        "state": "superdesign/super-design/ScopeAdmission",
+        "path": "Design#1",
+        "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@111 (54255 bytes, sha256:24174bf458427379)"
+       }
+      },
+      {
+       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 111,
+       "step": {
+        "op": "compute",
+        "state": "superdesign/super-design/ScopeAdmission",
+        "path": "Design#1",
+        "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@111 (54255 bytes, sha256:d766588a0b971e8b)"
+       }
+      },
+      {
+       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 111,
+       "step": {
+        "op": "compute",
+        "state": "superdesign/super-design/ScopeAdmission",
+        "path": "Design#1",
+        "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@111 (54255 bytes, sha256:d59c97b7a878777a)"
+       }
+      }
+     ],
      "coverage": {
-      "checker": true
+      "checker": true,
+      "recorded": 25
      }
     },
     {
@@ -3201,11 +3545,24 @@
          "prevRound": 1
         }
        }
+      },
+      {
+       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 114,
+       "step": {
+        "op": "compute",
+        "state": "superdesign/super-design/CoverageRound",
+        "path": "Design#1",
+        "output": {
+         "prevRound": 1,
+         "round": 1
+        }
+       }
       }
      ],
      "coverage": {
       "checker": true,
-      "recorded": 4
+      "recorded": 29
      }
     },
     {
@@ -3303,7 +3660,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 4
+      "recorded": 29
      }
     },
     {
@@ -3467,7 +3824,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 4
+      "recorded": 29
      }
     },
     {
@@ -3607,7 +3964,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 4
+      "recorded": 29
      }
     },
     {
@@ -3794,7 +4151,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 4
+      "recorded": 25
      }
     },
     {
@@ -3956,7 +4313,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 4
+      "recorded": 21
      }
     },
     {
@@ -4118,7 +4475,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 4
+      "recorded": 17
      }
     },
     {
@@ -4278,11 +4635,21 @@
          "findings": 6
         }
        }
+      },
+      {
+       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 167,
+       "step": {
+        "op": "submit",
+        "state": "superdesign/super-design/CoverageUnion",
+        "path": "Design#1",
+        "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@167 (8776 bytes, sha256:426c47fbf5135fb5)"
+       }
       }
      ],
      "coverage": {
       "checker": true,
-      "recorded": 1
+      "recorded": 10
      }
     },
     {
@@ -4378,7 +4745,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 4
+      "recorded": 13
      }
     },
     {
@@ -4498,7 +4865,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 4
+      "recorded": 13
      }
     },
     {
@@ -4701,7 +5068,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 3
+      "recorded": 7
      }
     },
     {
@@ -4737,20 +5104,9 @@
     "op": "compute",
     "state": "superdesign/super-design/CoverageScope",
     "path": "Design#1",
-    "output": {
-     "done": true,
-     "scopeRound": 1,
-     "scopeIdentity": "",
-     "scopeRequest": {
-      "kind": "",
-      "subject": "",
-      "evidence": "",
-      "proposal": ""
-     },
-     "scopeInputSnapshot": ""
-    }
+    "outputRef": "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@234 (112569 bytes, sha256:82bbc51964b0e4dc)"
    },
-   "defaultEdge": "superdesign/super-design/CoverageScope/edge[0]",
+   "defaultEdge": "superdesign/super-design/CoverageScope/edge[2]",
    "defaultSource": "recorded",
    "edges": [
     {
@@ -4890,11 +5246,31 @@
         "path": "Design#1",
         "outputRef": "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@234 (112569 bytes, sha256:82bbc51964b0e4dc)"
        }
+      },
+      {
+       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 203,
+       "step": {
+        "op": "compute",
+        "state": "superdesign/super-design/CoverageScope",
+        "path": "Design#1",
+        "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@203 (107567 bytes, sha256:6c7d2bbf325ce227)"
+       }
+      },
+      {
+       "source": "fanout-sweep/models/m2/codex/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 203,
+       "step": {
+        "op": "compute",
+        "state": "superdesign/super-design/CoverageScope",
+        "path": "Design#1",
+        "outputRef": "fanout-sweep/models/m2/codex/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@203 (107567 bytes, sha256:6c7d2bbf325ce227)"
+       }
       }
      ],
      "coverage": {
       "checker": false,
-      "recorded": 1
+      "recorded": 5
      }
     },
     {
@@ -5066,7 +5442,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 1
+      "recorded": 5
      }
     },
     {
@@ -5295,10 +5671,11 @@
    "default": {
     "op": "compute",
     "state": "superdesign/super-design/CoverageParkDecision",
-    "partial": true
+    "path": "Design#1",
+    "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@217 (107611 bytes, sha256:1863224f5864eda2)"
    },
    "defaultEdge": "superdesign/super-design/CoverageParkDecision/edge[1]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "superdesign/super-design/CoverageParkDecision/edge[0]",
@@ -5344,8 +5721,41 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 217,
+       "step": {
+        "op": "compute",
+        "state": "superdesign/super-design/CoverageParkDecision",
+        "path": "Design#1",
+        "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@217 (107611 bytes, sha256:1863224f5864eda2)"
+       }
+      },
+      {
+       "source": "fanout-sweep/models/m2/codex/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 217,
+       "step": {
+        "op": "compute",
+        "state": "superdesign/super-design/CoverageParkDecision",
+        "path": "Design#1",
+        "outputRef": "fanout-sweep/models/m2/codex/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@217 (107611 bytes, sha256:1863224f5864eda2)"
+       }
+      },
+      {
+       "source": "fanout-sweep/models/m2/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 217,
+       "step": {
+        "op": "compute",
+        "state": "superdesign/super-design/CoverageParkDecision",
+        "path": "Design#1",
+        "outputRef": "fanout-sweep/models/m2/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@217 (107611 bytes, sha256:1863224f5864eda2)"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 4
      }
     },
     {
@@ -10624,11 +11034,13 @@
    "default": {
     "op": "compute",
     "state": "superdesign/super-design/PromoGated",
-    "value": "false",
-    "partial": true
+    "path": "Design#1",
+    "output": {
+     "refused": false
+    }
    },
    "defaultEdge": "superdesign/super-design/PromoGated/edge[0]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "superdesign/super-design/PromoGated/edge[0]",
@@ -10649,8 +11061,23 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
+       "seq": 93,
+       "step": {
+        "op": "compute",
+        "state": "superdesign/super-design/PromoGated",
+        "path": "Design#1",
+        "output": {
+         "refused": false
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": true
+      "checker": true,
+      "recorded": 25
      }
     },
     {
@@ -12169,7 +12596,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 1
+      "recorded": 5
      }
     },
     {

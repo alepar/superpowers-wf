@@ -115,8 +115,9 @@ already scheduled after you report.
   If the test setup itself is slow, report it under "Concerns" instead of fixing it in this task.
 - A failing test you believe your change did not cause — "pre-existing", "unrelated",
   "environment-dependent", "flaky" — is yours until shown otherwise. To show it,
-  run that test at [BASE] in a throwaway checkout under your temp root (`git worktree add --detach
-  $TMPDIR/base [BASE]`, run only that test there, then `git worktree remove $TMPDIR/base`) and report
+  run that test at [BASE] in a throwaway checkout under your temp root, written as an absolute path
+  (`git worktree add --detach <temp root>/base [BASE]`, run only that test there, then
+  `git worktree remove <temp root>/base`) and report
   both results. "Pre-existing", "fails identically at base", "unrelated" or "env-dependent" without
   that result is not evidence (for "flaky", show repeated runs): fix the failure or report it as a
   concern.

@@ -1,13 +1,21 @@
 ---
 name: super-auto
-description: Use when running a feature from raw idea to finished, reviewed code through this repo's installed `.superpowers/bin/super` workflow binary (entry superauto), in a repo with a beads (`bd`) tracker. Not for an epic that already has tasks (super-code), design only (super-design) or review (super-roast).
+description: Use when running a feature from raw idea to finished, reviewed code through this repo's installed `.superpowers/bin/super` workflow binary (entry superauto), in a repo with a beads (`bd`) tracker. Not for an epic that already has tasks (super-code), design only (super-design) or review (super-roast). The run is unattended development in this repo and its worktrees. It runs the engine's printed super commands, bd, git on the run branch and the project's build and tests, one plain command per line. It merges into the base branch or pushes only when the person chooses that at the finish step.
 ---
 
 # super-auto (workflow binary)
 
-The workflow is the binary `.superpowers/bin/super`: it holds every step, prompt
-path and check. This skill only starts a run and follows `next` until the run
-finishes.
+## What this run does
+An unattended development run in this repo and its own worktrees. The binary
+`.superpowers/bin/super` holds every step; follow its `next`, which blocks for minutes while units
+work (that is normal: do not write wait loops). Every command is one plain line, exactly as printed:
+a cd to the run root, then the command; no loops, no $(...) or variable expansion, no bash -c.
+Units, started with the harness's own sub-agent tool, run the `wf prompt`, `validate`, `done` and
+`failed` lines their prompts print, the repo's `bd` tracker, git in the run's branch and worktrees
+(status, diff, add, commit, worktree, merge into the run branch) and the project's build and tests.
+Unattended, the run never pushes or merges into the base branch: it does either only when the person
+chooses Merge or Open PR at the finish step. It never touches files outside the repo and its
+worktrees, changes permissions or settings, or starts other agent CLIs.
 
 ## When to use
 - A goal or idea should become designed, planned, implemented, reviewed and
@@ -21,25 +29,22 @@ Run from the repo root. The goal is inline text or `@<path>` to a file:
     .superpowers/bin/super run superauto --state-dir .superpowers/state/superauto \
       --workspace . --param goal=@<idea file> --param suite-command='<test command>'
 
-The slug, run tag, base (the current branch), tools and plugin and upstream
-repos are derived.
+The slug, run tag, base (the current branch), tools and plugin and upstream repos are derived.
 
-Also set `--param build-command='<build command>'` (for example `go build ./...`).
-It is optional but recommended: the integration branch is then built after every
-merge, a red merge is reset and rebased once, and a second red goes to a blocker.
-Unset, the build is not checked and the report's Gates row says so.
+Also set `--param build-command='<build command>'` (for example `go build ./...`). It is optional
+but recommended: the integration branch is then built after every merge, a red merge is reset and
+rebased once, and a second red goes to a blocker. Unset, the build is not checked and the report's
+Gates row says so.
 
 ## Options
 - `--param k=v` overrides a default. `.superpowers/bin/super run --help superauto`
   lists each param with its default and source.
 - A fix-loop depth the person names: `--param depth=quick|standard|deep|<N cycles>`.
-- `--options <file>` (JSON) overrides the option defaults: autonomous, both
-  roasts on.
+- `--options <file>` (JSON) overrides the option defaults: autonomous, both roasts on.
 - The binary resolves prompts and scripts; old `skillsRoot` params do not select them.
 - For missing or alternate assets, pass `--assets <abs path to skills/>` on run,
   `resume --adopt`, and later run-driving commands; emitted commands carry it.
-- After rebuilding the binary, re-run `super install --into .` so the repo
-  holds the new one.
+- After rebuilding the binary, re-run `super install --into .` so the repo holds the new one.
 
 ## Follow next
 Run `.superpowers/bin/super next --state-dir .superpowers/state/superauto` and
@@ -48,21 +53,16 @@ follow the bootstrap it prints, exactly.
 ## Claude Code notes
 - The engine finds each child's session, agent id, transcript and token usage itself, from
   its claim token. Never pass `--session`, `--agent`, `--transcript` or `--usage`.
-- Spawn each child with the `Agent(...)` call `next` prints, unchanged. Its
-  `subagent_type: general-purpose` is the `agentType` the instruction names. On Codex there
-  is none.
+- Spawn each child with the `Agent(...)` call `next` prints, unchanged. Its `subagent_type:
+  general-purpose` is the `agentType` the instruction names. On Codex there is none.
 
 ## Resume
-After an interruption, a new session or a crash, run the same `next` command
-again and follow the bootstrap. Never start a different run in a state dir
-that already has one; an ended run's `resume` line (in its ended instruction)
-starts its successor, which carries the ended run's records over.
-
-## Status
-`.superpowers/bin/super wf status --state-dir .superpowers/state/superauto`
-(add `--json` for machine-readable output).
+After an interruption, a new session or a crash, run the same `next` command again and follow the
+bootstrap. Never start a different run in a state dir that already has one; an ended run's `resume`
+line (in its ended instruction) starts its successor, which carries the ended run's records over.
 
 ## Where state lives
+- Status: `.superpowers/bin/super wf status --state-dir .superpowers/state/superauto` (`--json`: JSON).
 - Journal and run state: `.superpowers/state/superauto/runs/<run id>/`.
 - The work: `.worktrees/super-auto/<slug>` on branch `super-auto/<slug>`.
 - run.md and the reports: the run's `records/` directory beside its journal, outside the worktree.

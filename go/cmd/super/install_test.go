@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"io/fs"
 	"os"
@@ -26,6 +27,25 @@ func skillsRootWith(t *testing.T, omit ...string) string {
 			continue
 		}
 		if err := writeFile(filepath.Join(root, d.Skill, "SKILL.md"), []byte("---\nname: "+d.Skill+"\n---\nbody of "+d.Skill+"\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		// A driver's prompt stays in the skills root: the binary reads it there.
+		if err := writeFile(filepath.Join(root, d.Skill, "a-prompt.md"), []byte("prompt\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return root
+}
+
+// withCompanion adds to root a companion skill "helper" with a prompt and an
+// executable script, and a directory without a SKILL.md, which is no skill.
+func withCompanion(t *testing.T, root string) string {
+	t.Helper()
+	for _, f := range []struct {
+		rel  string
+		mode os.FileMode
+	}{{"helper/SKILL.md", 0o644}, {"helper/helper-prompt.md", 0o644}, {"helper/scripts/run", 0o755}, {"notes/README.md", 0o644}} {
+		if err := writeFile(filepath.Join(root, f.rel), []byte("content of "+f.rel+"\n"), f.mode); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -64,14 +84,15 @@ func files(t *testing.T, dir string) []string {
 func TestInstallWritesSkillsBinaryAndIgnore(t *testing.T) {
 	repo := t.TempDir()
 	exe := fakeExe(t)
-	root := skillsRootWith(t)
+	root := withCompanion(t, skillsRootWith(t))
 	var want []string
 	for _, dir := range skillDirs {
 		for _, d := range driverSkills {
 			want = append(want, dir+"/"+d.Skill+"/SKILL.md")
 		}
+		want = append(want, dir+"/helper/SKILL.md", dir+"/helper/helper-prompt.md", dir+"/helper/scripts/run")
 	}
-	want = append(want, ".gitignore", ".superpowers/bin/super", "AGENTS.md")
+	want = append(want, ".gitignore", ".superpowers/bin/super", ".superpowers/install-manifest.json", "AGENTS.md")
 	slices.Sort(want)
 	for round := range 2 { // the second install changes nothing
 		written, err := installInto(repo, exe, root)
@@ -81,12 +102,21 @@ func TestInstallWritesSkillsBinaryAndIgnore(t *testing.T) {
 		if got := files(t, repo); !slices.Equal(got, want) {
 			t.Fatalf("round %d: files\n%v\nwant\n%v", round, got, want)
 		}
-		wantWritten := len(want)
-		if round > 0 {
-			wantWritten-- // the current AGENTS.md section is not rewritten
+		// A driver's SKILL.md is reported by path, a companion by its directory;
+		// a current skill, manifest or AGENTS.md section is not rewritten.
+		wantWritten := []string{".superpowers/bin/super", ".gitignore"}
+		if round == 0 {
+			for _, dir := range skillDirs {
+				for _, d := range driverSkills {
+					wantWritten = append(wantWritten, dir+"/"+d.Skill+"/SKILL.md")
+				}
+				wantWritten = append(wantWritten, dir+"/helper/")
+			}
+			wantWritten = append(wantWritten, ".superpowers/install-manifest.json", "AGENTS.md")
 		}
-		if len(written) != wantWritten {
-			t.Errorf("round %d: install reported %v", round, written)
+		slices.Sort(wantWritten)
+		if slices.Sort(written); !slices.Equal(written, wantWritten) {
+			t.Errorf("round %d: install reported\n%v\nwant\n%v", round, written, wantWritten)
 		}
 		ignore, _ := os.ReadFile(filepath.Join(repo, ".gitignore"))
 		if string(ignore) != ".superpowers/bin/\n.superpowers/state/\n.worktrees/\n" {
@@ -104,6 +134,19 @@ func TestInstallWritesSkillsBinaryAndIgnore(t *testing.T) {
 		agents, _ := os.ReadFile(filepath.Join(repo, ".agents/skills", d.Skill, "SKILL.md"))
 		if !bytes.Equal(claude, src) || !bytes.Equal(agents, src) || len(src) == 0 {
 			t.Errorf("%s: harness copies differ from the source or are empty", d.Skill)
+		}
+	}
+	for _, dir := range skillDirs {
+		for _, rel := range []string{"helper/SKILL.md", "helper/helper-prompt.md", "helper/scripts/run"} {
+			src, _ := os.ReadFile(filepath.Join(root, rel))
+			got, _ := os.ReadFile(filepath.Join(repo, dir, rel))
+			if !bytes.Equal(got, src) {
+				t.Errorf("%s/%s differs from the source", dir, rel)
+			}
+		}
+		st, err := os.Stat(filepath.Join(repo, dir, "helper/scripts/run"))
+		if err != nil || st.Mode().Perm() != 0o755 {
+			t.Errorf("%s: the companion's script lost its mode: %v %v", dir, st, err)
 		}
 	}
 }
@@ -395,7 +438,297 @@ func TestInstallVerbPrintsFilesAndCommitReminder(t *testing.T) {
 		t.Fatalf("exit %d: %s", code, errb.String())
 	}
 	lines := strings.Split(out.String(), "\n")
-	if !slices.Contains(lines, "AGENTS.md") || !strings.Contains(out.String(), "commit") {
+	if !slices.Contains(lines, "AGENTS.md") || !strings.Contains(out.String(), "commit the installed skills with "+installManifest) {
 		t.Errorf("output %q", out.String())
+	}
+}
+
+// writeTree writes each rel -> content under dir (scripts/ files executable).
+func writeTree(t *testing.T, dir string, tree map[string]string) {
+	t.Helper()
+	for rel, content := range tree {
+		mode := os.FileMode(0o644)
+		if strings.Contains(rel, "/scripts/") {
+			mode = 0o755
+		}
+		if err := writeFile(filepath.Join(dir, rel), []byte(content), mode); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// A skill destination install does not own (or a symlink on the way to one)
+// is a conflict: install writes nothing at all, names every conflicting path,
+// and the project's files, and anything a symlink points at, stay as they were.
+func TestInstallRefusesUnownedSkillFilesAndSymlinks(t *testing.T) {
+	root := withCompanion(t, skillsRootWith(t))
+	repo := t.TempDir()
+	writeTree(t, repo, map[string]string{".agents/skills/helper/SKILL.md": "the project's own helper\n"})
+	shared := t.TempDir()
+	writeTree(t, shared, map[string]string{"SKILL.md": "a shared install\n"})
+	if err := os.MkdirAll(filepath.Join(repo, ".claude/skills"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(shared, filepath.Join(repo, ".claude/skills/helper")); err != nil {
+		t.Fatal(err)
+	}
+	before := files(t, repo)
+	written, err := installInto(repo, fakeExe(t), root)
+	if err == nil || len(written) != 0 {
+		t.Fatalf("install did not refuse: %v %v", written, err)
+	}
+	for _, want := range []string{".agents/skills/helper/SKILL.md: exists and was not written by install", ".claude/skills/helper: is a symlink"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("the refusal does not name %q:\n%v", want, err)
+		}
+	}
+	if got := files(t, repo); !slices.Equal(got, before) {
+		t.Errorf("install wrote %v", got)
+	}
+	if raw, _ := os.ReadFile(filepath.Join(repo, ".agents/skills/helper/SKILL.md")); string(raw) != "the project's own helper\n" {
+		t.Errorf("the project's file changed: %q", raw)
+	}
+	if got := files(t, shared); !slices.Equal(got, []string{"SKILL.md"}) {
+		t.Errorf("install wrote through the symlink: %v", got)
+	}
+	// An installed file changed locally is the project's now: a re-install
+	// refuses it rather than overwrite it.
+	repo = t.TempDir()
+	if _, err := installInto(repo, fakeExe(t), root); err != nil {
+		t.Fatal(err)
+	}
+	writeTree(t, repo, map[string]string{".claude/skills/helper/helper-prompt.md": "edited\n"})
+	if _, err := installInto(repo, fakeExe(t), root); err == nil || !strings.Contains(err.Error(), ".claude/skills/helper/helper-prompt.md:") {
+		t.Errorf("a locally changed file was not refused: %v", err)
+	}
+	if raw, _ := os.ReadFile(filepath.Join(repo, ".claude/skills/helper/helper-prompt.md")); string(raw) != "edited\n" {
+		t.Errorf("the local change was lost: %q", raw)
+	}
+}
+
+// A repo installed before the manifest existed holds driver SKILL.md files an
+// earlier install wrote. Without a manifest, one holding a released version is
+// replaced and one already identical adopted; one holding anything else is
+// the project's and a conflict. Once a manifest exists, an unrecorded driver
+// file is never taken on its content.
+func TestInstallAdoptsPreManifestInstall(t *testing.T) {
+	saved := releasedDriverSHA256
+	t.Cleanup(func() { releasedDriverSHA256 = saved })
+	releasedDriverSHA256 = map[string][]string{"super-code": {digest([]byte("a released super-code\n"))}}
+	root := withCompanion(t, skillsRootWith(t))
+	same, _ := os.ReadFile(filepath.Join(root, "helper/SKILL.md"))
+	want, _ := os.ReadFile(filepath.Join(root, "super-code/SKILL.md"))
+
+	repo := t.TempDir()
+	writeTree(t, repo, map[string]string{
+		".claude/skills/super-code/SKILL.md": "a released super-code\n",
+		".agents/skills/helper/SKILL.md":     string(same),
+	})
+	if _, err := installInto(repo, fakeExe(t), root); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := os.ReadFile(filepath.Join(repo, ".claude/skills/super-code/SKILL.md")); !bytes.Equal(got, want) {
+		t.Errorf("the released driver was not replaced: %q", got)
+	}
+
+	for _, c := range []struct {
+		name     string
+		manifest bool
+		driver   string
+	}{
+		{"unknown text, no manifest", false, "the project's own super-code\n"},
+		{"released text, manifest present", true, "a released super-code\n"},
+	} {
+		repo := t.TempDir()
+		if c.manifest {
+			if _, err := installInto(repo, fakeExe(t), root); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Remove(filepath.Join(repo, ".claude/skills/super-code/SKILL.md")); err != nil {
+				t.Fatal(err)
+			}
+			raw, _ := os.ReadFile(filepath.Join(repo, installManifest))
+			var m manifest
+			if err := json.Unmarshal(raw, &m); err != nil {
+				t.Fatal(err)
+			}
+			delete(m.Files, ".claude/skills/super-code/SKILL.md")
+			out, _ := json.Marshal(m)
+			writeTree(t, repo, map[string]string{installManifest: string(out)})
+		}
+		writeTree(t, repo, map[string]string{".claude/skills/super-code/SKILL.md": c.driver})
+		_, err := installInto(repo, fakeExe(t), root)
+		if err == nil || !strings.Contains(err.Error(), ".claude/skills/super-code/SKILL.md: exists and was not written by install") {
+			t.Errorf("%s: not a conflict: %v", c.name, err)
+		}
+		if got, _ := os.ReadFile(filepath.Join(repo, ".claude/skills/super-code/SKILL.md")); string(got) != c.driver {
+			t.Errorf("%s: the driver file changed: %q", c.name, got)
+		}
+	}
+}
+
+// The released-driver table names every driver, each hash a sha256.
+func TestReleasedDriverSHA256(t *testing.T) {
+	for _, d := range driverSkills {
+		if len(releasedDriverSHA256[d.Skill]) == 0 {
+			t.Errorf("%s has no released versions", d.Skill)
+		}
+		for _, h := range releasedDriverSHA256[d.Skill] {
+			if !sha256Re.MatchString(h) {
+				t.Errorf("%s: %q is no sha256", d.Skill, h)
+			}
+		}
+	}
+}
+
+// A manifest install did not write is refused before install reads or
+// changes anything on its word: a key outside a harness skill directory (even
+// one naming an absent file, or a file whose digest it matches), a key that is
+// not canonical, a bad hash or version, an unknown field.
+func TestInstallRefusesInvalidManifest(t *testing.T) {
+	root := withCompanion(t, skillsRootWith(t))
+	notes := "keep me\n"
+	h := digest([]byte(notes))
+	for name, body := range map[string]string{
+		"absent file outside":   `{"version":1,"files":{"notes/nonexistent.md":{"sha256":"` + h + `","exec":false}}}`,
+		"matching file outside": `{"version":1,"files":{"notes/keep.md":{"sha256":"` + h + `","exec":false}}}`,
+		"skills dir itself":     `{"version":1,"files":{".claude/skills/keep.md":{"sha256":"` + h + `","exec":false}}}`,
+		"dot-dot":               `{"version":1,"files":{".claude/skills/x/../../../notes/keep.md":{"sha256":"` + h + `","exec":false}}}`,
+		"absolute":              `{"version":1,"files":{"/etc/passwd":{"sha256":"` + h + `","exec":false}}}`,
+		"bad hash":              `{"version":1,"files":{".claude/skills/helper/SKILL.md":{"sha256":"abc","exec":false}}}`,
+		"bad version":           `{"version":2,"files":{}}`,
+		"no files":              `{"version":1}`,
+		"unknown field":         `{"version":1,"files":{},"owner":"x"}`,
+		"not json":              `files: none`,
+		"trailing data":         `{"version":1,"files":{}} {"version":1,"files":{"notes/keep.md":{"sha256":"` + h + `","exec":false}}}`,
+	} {
+		repo := t.TempDir()
+		writeTree(t, repo, map[string]string{"notes/keep.md": notes, installManifest: body})
+		before := files(t, repo)
+		written, err := installInto(repo, fakeExe(t), root)
+		if err == nil || !strings.Contains(err.Error(), "is not install's manifest") || len(written) != 0 {
+			t.Errorf("%s: install accepted it: %v %v", name, written, err)
+		}
+		if got := files(t, repo); !slices.Equal(got, before) {
+			t.Errorf("%s: install wrote %v", name, got)
+		}
+		if raw, _ := os.ReadFile(filepath.Join(repo, "notes/keep.md")); string(raw) != notes {
+			t.Errorf("%s: the project's file changed", name)
+		}
+	}
+}
+
+// The executable bit is part of what install owns: a locally changed bit on a
+// script still shipped is a conflict, not silently reset, and on a script
+// retired by the next version keeps the file.
+func TestInstallTracksTheExecutableBit(t *testing.T) {
+	root := withCompanion(t, skillsRootWith(t))
+	repo := t.TempDir()
+	if _, err := installInto(repo, fakeExe(t), root); err != nil {
+		t.Fatal(err)
+	}
+	script := filepath.Join(repo, ".claude/skills/helper/scripts/run")
+	if err := os.Chmod(script, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := installInto(repo, fakeExe(t), root); err == nil || !strings.Contains(err.Error(), ".claude/skills/helper/scripts/run: exists and was not written by install") {
+		t.Errorf("a changed executable bit was not a conflict: %v", err)
+	}
+	if st, _ := os.Stat(script); st.Mode().Perm() != 0o644 {
+		t.Errorf("the local mode was reset: %v", st.Mode())
+	}
+	v2 := skillsRootWith(t)
+	writeTree(t, v2, map[string]string{"helper/SKILL.md": "content of helper/SKILL.md\n", "helper/helper-prompt.md": "content of helper/helper-prompt.md\n"})
+	written, err := installInto(repo, fakeExe(t), v2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(script); err != nil {
+		t.Errorf("the retired script, its bit changed locally, was removed: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(repo, ".agents/skills/helper/scripts")); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the unchanged retired script's directory is left: %v", err)
+	}
+	if !slices.Contains(written, "kept: .claude/skills/helper/scripts/run (no longer installed, but changed locally)") {
+		t.Errorf("the kept script is not reported: %v", written)
+	}
+}
+
+// Upgrading from one skills version to the next removes what the new version
+// no longer ships (an auxiliary file, a whole retired skill) from both
+// harnesses when unchanged, keeps and reports a removed file changed locally,
+// and replaces what changed.
+func TestInstallUpgradeRemovesRetiredSkillFiles(t *testing.T) {
+	v1 := withCompanion(t, skillsRootWith(t))
+	writeTree(t, v1, map[string]string{
+		"helper/old-prompt.md":     "retired prompt\n",
+		"retired/SKILL.md":         "---\nname: retired\n---\n",
+		"retired/retired-notes.md": "notes\n",
+	})
+	repo := t.TempDir()
+	if _, err := installInto(repo, fakeExe(t), v1); err != nil {
+		t.Fatal(err)
+	}
+	writeTree(t, repo, map[string]string{".agents/skills/retired/retired-notes.md": "my notes\n"})
+	v2 := withCompanion(t, skillsRootWith(t))
+	writeTree(t, v2, map[string]string{"helper/SKILL.md": "---\nname: helper\n---\nversion 2\n"})
+	written, err := installInto(repo, fakeExe(t), v2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var want []string
+	for _, dir := range skillDirs {
+		for _, d := range driverSkills {
+			want = append(want, dir+"/"+d.Skill+"/SKILL.md")
+		}
+		want = append(want, dir+"/helper/SKILL.md", dir+"/helper/helper-prompt.md", dir+"/helper/scripts/run")
+	}
+	want = append(want, ".agents/skills/retired/retired-notes.md", ".gitignore", ".superpowers/bin/super", ".superpowers/install-manifest.json", "AGENTS.md")
+	slices.Sort(want)
+	if got := files(t, repo); !slices.Equal(got, want) {
+		t.Errorf("files after the upgrade\n%v\nwant\n%v", got, want)
+	}
+	if _, err := os.Stat(filepath.Join(repo, ".claude/skills/retired")); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the retired skill's emptied directory is left: %v", err)
+	}
+	if raw, _ := os.ReadFile(filepath.Join(repo, ".claude/skills/helper/SKILL.md")); !strings.Contains(string(raw), "version 2") {
+		t.Errorf("the changed SKILL.md was not replaced: %q", raw)
+	}
+	if !slices.Contains(written, "kept: .agents/skills/retired/retired-notes.md (no longer installed, but changed locally)") {
+		t.Errorf("the kept file is not reported: %v", written)
+	}
+	raw, _ := os.ReadFile(filepath.Join(repo, installManifest))
+	if strings.Contains(string(raw), "retired") || strings.Contains(string(raw), "old-prompt") {
+		t.Errorf("the manifest still lists retired files:\n%s", raw)
+	}
+	// The next install is quiet: nothing left to remove or report.
+	written, err = installInto(repo, fakeExe(t), v2)
+	if err != nil || len(written) != 2 {
+		t.Errorf("a repeat upgrade reported %v (%v)", written, err)
+	}
+}
+
+// Installed as project skills, companions answer to bare names only: a
+// plugin-qualified name of an installed skill is rewritten to the bare name in
+// every installed Markdown copy; one naming no installed skill is left.
+func TestInstallNamesCompanionsBare(t *testing.T) {
+	root := withCompanion(t, skillsRootWith(t))
+	writeTree(t, root, map[string]string{
+		"other/SKILL.md":   "---\nname: other\n---\nThen invoke superpowers:helper, not superpowers:absent.\n",
+		"other/scripts/go": "echo superpowers:helper\n",
+	})
+	repo := t.TempDir()
+	if _, err := installInto(repo, fakeExe(t), root); err != nil {
+		t.Fatal(err)
+	}
+	for _, dir := range skillDirs {
+		raw, _ := os.ReadFile(filepath.Join(repo, dir, "other/SKILL.md"))
+		if !strings.Contains(string(raw), "Then invoke helper, not superpowers:absent.") {
+			t.Errorf("%s: %q", dir, raw)
+		}
+		script, _ := os.ReadFile(filepath.Join(repo, dir, "other/scripts/go"))
+		if string(script) != "echo superpowers:helper\n" {
+			t.Errorf("%s: a script was rewritten: %q", dir, script)
+		}
 	}
 }

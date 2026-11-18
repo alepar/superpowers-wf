@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:258422b5b7cd6224",
+ "hash": "sha256:c2c2764c03cab02c",
  "sources": {
   "journals": [
    "flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
@@ -19,7 +19,24 @@
    "fanout-sweep/c971415d/flash-code-3b/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/c971415d/flash-code-3b/probes/0002/state/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/c971415d/flash-code-3b/probes/0003/state/runs/supercode-5aa8e9e06936/journal.jsonl",
-   "fanout-sweep/code-3b/journal.jsonl"
+   "fanout-sweep/code-3b/journal.jsonl",
+   "fanout-sweep/manufacture/smoke3/0544-supercode-super-code-task-Implement-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/models/m1/claude/supercode-super-code-task-Implement/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/models/m1/codex/supercode-super-code-task-Implement/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/models/m1/hermes/supercode-super-code-task-Implement/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/models/m1/worlds/supercode-super-code-task-Implement/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/models/m3/claude/supercode-super-code-task-Fix/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/models/m3/claude/supercode-super-code-task-Implement/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/models/m3/claude/supercode-super-code-task-Review/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/models/m3/codex/supercode-super-code-task-Fix/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/models/m3/codex/supercode-super-code-task-Implement/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/models/m3/codex/supercode-super-code-task-Review/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/models/m3/hermes/supercode-super-code-task-Fix/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/models/m3/hermes/supercode-super-code-task-Implement/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/models/m3/hermes/supercode-super-code-task-Review/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/models/m3/worlds/supercode-super-code-task-Fix/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/models/m3/worlds/supercode-super-code-task-Implement/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/models/m3/worlds/supercode-super-code-task-Review/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl"
   ],
   "journalRoots": [
    "runs",
@@ -30,11 +47,12 @@
  "summary": {
   "states": 143,
   "edges": 411,
-  "denominator": 411,
+  "denominator": 410,
   "triggers": {
-   "derived": 376,
-   "recorded": 7,
-   "unknown": 28
+   "derived": 375,
+   "recorded": 8,
+   "unknown": 27,
+   "unreachable": 1
   },
   "drivers": {
    "budget": 9,
@@ -44,23 +62,23 @@
    "observation": 132,
    "person-gate": 19,
    "retry-exhausted": 73,
-   "unit-result": 21
+   "unit-result": 20
   },
   "covered": {
-   "any": 89,
+   "any": 90,
    "checker": 81,
-   "recorded": 62
+   "recorded": 64
   },
   "tiers": {
    "engine": {
     "edges": 338,
-    "known": 310,
+    "known": 311,
     "covered": 77
    },
    "model": {
-    "edges": 73,
-    "known": 73,
-    "covered": 12
+    "edges": 72,
+    "known": 72,
+    "covered": 13
    }
   }
  },
@@ -156,7 +174,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 17
+      "recorded": 34
      }
     },
     {
@@ -253,7 +271,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 17
+      "recorded": 34
      }
     }
    ]
@@ -414,7 +432,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 9
+      "recorded": 26
      }
     }
    ]
@@ -465,7 +483,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 16
+      "recorded": 33
      }
     },
     {
@@ -558,7 +576,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 13
+      "recorded": 30
      }
     }
    ]
@@ -4132,7 +4150,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 15
+      "recorded": 32
      }
     }
    ]
@@ -4206,7 +4224,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 16
+      "recorded": 33
      }
     }
    ]
@@ -4258,7 +4276,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 16
+      "recorded": 33
      }
     },
     {
@@ -4358,7 +4376,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 16
+      "recorded": 33
      }
     }
    ]
@@ -4410,7 +4428,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 16
+      "recorded": 33
      }
     },
     {
@@ -4531,7 +4549,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 16
+      "recorded": 33
      }
     },
     {
@@ -4698,7 +4716,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 16
+      "recorded": 33
      }
     },
     {
@@ -8812,7 +8830,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 16
+      "recorded": 33
      }
     }
    ]
@@ -8977,7 +8995,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 9
+      "recorded": 26
      }
     }
    ]
@@ -9094,8 +9112,21 @@
        "times": 1
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/smoke3/0544-supercode-super-code-task-Implement-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 105,
+       "step": {
+        "op": "fail",
+        "state": "supercode/super-code/task/Implement",
+        "path": "Code#1/Round[lf2-eoe.1]",
+        "class": "blocked"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 1
      }
     },
     {
@@ -9171,7 +9202,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 8
+      "recorded": 16
      }
     },
     {
@@ -9209,13 +9240,14 @@
    "default": {
     "op": "submit",
     "state": "supercode/super-code/task/Review",
-    "path": "Code#1/Round[lf2-eoe.13]",
+    "path": "Code#1/Round[lf2-eoe.9]",
     "output": {
-     "verdict": "CLEAN",
-     "head": "2a22ac3a37bd02955968240536b76e6a32cf5b69"
+     "verdict": "NEEDS_FIX",
+     "head": "d87e2af797da14179db73a55e804a0cb73e98da3",
+     "reason": "Important: Missing Colors() \u003c 8 check (spec requirement) at internal/screen/color.go:14 / internal/screen/session.go:361 — chooseColorMode() does not check tcell Screen.Colors() after Init. Important: Plan-mandated TERM override for dumb/empty at internal/screen/session.go:367-371 — brief mandates overriding TERM, contradicting spec's 'never rewrite TERM' and TERM=dumb→error rules."
     }
    },
-   "defaultEdge": "supercode/super-code/task/Review/edge[2]",
+   "defaultEdge": "supercode/super-code/task/Review/edge[3]",
    "defaultSource": "recorded",
    "outcomes": [
     {
@@ -9449,7 +9481,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 8
+      "recorded": 12
      }
     },
     {
@@ -9465,16 +9497,8 @@
       "inc failed-Review/resolves"
      ],
      "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "submit",
-       "state": "supercode/super-code/task/Review",
-       "output": {
-        "verdict": "INVALID"
-       },
-       "value": "INVALID",
-       "partial": true
-      }
+      "status": "unreachable",
+      "reason": "the review-valid check refuses an INVALID verdict before routing, so the case row only covers the enum value (go/superauto/code.go review.Spec, review.RouteCases)"
      },
      "coverage": {
       "checker": false
@@ -10813,13 +10837,14 @@
    "default": {
     "op": "compute",
     "state": "supercode/super-code/task/Blocker",
-    "path": "Code#1/Round[h3c-ju3.1]",
+    "path": "Code#1/Round[lf2-eoe.1]",
     "output": {
-     "reason": "task h3c-ju3.1: an edge effect failed: git.worktree_remove failed: git worktree remove /var/home/alepar/AleCode/super-workflow-e2e/runs/h3c-auto-hermes/.worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-h3c-ju3.1: exit 128: fatal: '/var/home/alepar/AleCode/super-workflow-e2e/runs/h3c-auto-hermes/.worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-h3c-ju3.1' contains modified or untracked files, use --force to delete it"
+     "known": "",
+     "reason": "task lf2-eoe.1: stage Implement blocked: manufactured blocked failure"
     }
    },
    "defaultEdge": "supercode/super-code/task/Blocker/edge[0]",
-   "defaultSource": "recorded via superauto/super-code/task/Blocker",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "supercode/super-code/task/Blocker/edge[0]",
@@ -10835,12 +10860,37 @@
       "bd.create key=bd/blocker/{id}/{run} issue=bd.Issue{ID: \"\", Title: \"blocker: {id}\", Description: \"Blocked task: {id}\\nCause: {reason}\\n\\nWhat to do: clear the cause above (grant the access, approve the action or decide the scope it names), or amend the task bead {id} with what its implementer needs. Then close this bead: it blocks {id}, so closing it makes {id} ready again.\\n\\nResume: close this bead; {id} is offered at the coordinator's next `next` while the run is going, or by the run's own `super run` command if the run has ended (it continues as a successor from its code phase).\", Type: \"task\", Status: \"\", Priority: 0, Labels: [\"blocker\"], Parent: \"\", NoInheritLabels: false, RootLabel: \"\"}"
      ],
      "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1654"
+      "status": "recorded",
+      "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fanout-sweep/manufacture/smoke3/0544-supercode-super-code-task-Implement-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@109",
+      "source": "go/superauto/code.go:1654",
+      "step": {
+       "op": "compute",
+       "state": "supercode/super-code/task/Blocker",
+       "path": "Code#1/Round[lf2-eoe.1]",
+       "output": {
+        "known": "",
+        "reason": "task lf2-eoe.1: stage Implement blocked: manufactured blocked failure"
+       }
+      }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/smoke3/0544-supercode-super-code-task-Implement-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 109,
+       "step": {
+        "op": "compute",
+        "state": "supercode/super-code/task/Blocker",
+        "path": "Code#1/Round[lf2-eoe.1]",
+        "output": {
+         "known": "",
+         "reason": "task lf2-eoe.1: stage Implement blocked: manufactured blocked failure"
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": true
+      "checker": true,
+      "recorded": 1
      }
     },
     {
@@ -11119,11 +11169,11 @@
    "default": {
     "op": "compute",
     "state": "supercode/super-code/task/BlockerEdge",
-    "path": "Code#1/Round[h3c-ju3.2]",
+    "path": "Code#1/Round[fo2b3-yb8.21]",
     "output": {
-     "blockerId": "h3c-kmh",
-     "reopen": false,
-     "quarantine": false
+     "blockerId": "fo2b3-yr2",
+     "quarantine": false,
+     "reopen": false
     }
    },
    "defaultEdge": "supercode/super-code/task/BlockerEdge/edge[0]",

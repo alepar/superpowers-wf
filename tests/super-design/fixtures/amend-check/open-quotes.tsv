@@ -1,0 +1,5 @@
+e1	[Blocking] "src/a.sh:10"
+e2	[Should-fix] src/b.sh:5; src/c.sh:7
+e3	[Should-fix] src/d.sh:3
+e4	[Must-fix] reviewer item, with comma
+e5	[Nit] a | b

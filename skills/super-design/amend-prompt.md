@@ -41,6 +41,8 @@ Task tool (general-purpose), model tier: strong:
       stand unchanged. The baseline holds the human's own words, with any later human scope changes;
       they outrank every restatement of them in the specs)
     - Spec files you may edit, root first, then nested: [SPEC_PATHS]
+    - Open items: [OPEN_ITEMS] (the canonical open set, one open item per line: its id, then each of
+      its keys, tab-separated; absent for a code loop)
     - Findings ledger: [LEDGER_PATH]
     - Ledger work items: [LEDGER_WORK_ITEMS] (the run's open design findings, one each: a line
       `<id> [SEV] <anchor>` followed by the finding's full text, indented)
@@ -51,9 +53,15 @@ Task tool (general-purpose), model tier: strong:
       [REPORT_PATHS — one `<report round="M" path="…"/>` per report]
     - Amend record to write: [AMEND_RECORD_PATH] (named `amend-[LOOP]-[K].md`)
 
-    ## Findings ledger
-    Open means status `open` or `open (returned rN)`, roast and final-review rows alike. The
-    ledger decides what is open; do not re-derive it from the reports. A row's key is its
+    ## Open items and the findings ledger
+    When [OPEN_ITEMS] exists, it alone decides what is open: every line is one open item, and the
+    check that validates your record reads the same file. Name items by their id: each `owners:`
+    line starts with one item's id (`- <id> -> owner: ...`), and `covers:` is a comma-separated list
+    of ids (`covers: <id>, <id>`). Name every open item exactly once in `owners:`.
+    The findings ledger is then history: read a finding's text there or in the reports, but a row
+    the ledger still shows open is not an open item unless [OPEN_ITEMS] lists it.
+    Without [OPEN_ITEMS], open means a ledger row with status `open` or `open (returned rN)`, roast
+    and final-review rows alike; do not re-derive it from the reports. A row's key is its
     canonical form `[SEV] <location>`, copied verbatim into your record. Read a finding's
     text in the report its row's `text` pointer names, looked up by key.
 

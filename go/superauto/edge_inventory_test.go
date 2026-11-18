@@ -344,6 +344,8 @@ func structuralEdge(s wf.StateView, i int, e wf.EdgeView, src map[string]string)
 	ie.Tier = edgeTier(s.Kind, ie.Driver, e.Class)
 	if e.Unreachable {
 		ie.Trigger = edgeTrigger{Status: triggerUnreachable, Reason: e.UnreachableReason}
+	} else if reason, ok := deadEdges[stateName(s.Path)+"\x00"+e.Label]; ok {
+		ie.Trigger = edgeTrigger{Status: triggerUnreachable, Reason: reason}
 	} else if reason := s.DefaultEdgeInapplicable(i); reason != "" {
 		ie.Trigger = edgeTrigger{Status: triggerNA, Reason: reason}
 	}
@@ -468,6 +470,14 @@ func normalEdges(s wf.StateView) int {
 }
 
 func stateName(path string) string { return path[strings.LastIndex(path, "/")+1:] }
+
+// deadEdges are declared edges no run can take, read by hand and not marked
+// with wf's Unreachable (which would change the definition hash and send held
+// runs through adoption). Keyed by state name and label, like handReadRoutes;
+// the reason cites the source. They leave the coverage denominator.
+var deadEdges = map[string]string{
+	"Review\x00INVALID (refused before routing)": "the review-valid check refuses an INVALID verdict before routing, so the case row only covers the enum value (go/superauto/code.go review.Spec, review.RouteCases)",
+}
 
 // handReadRoutes are route closures with several candidates, read by hand:
 // state name and label to the routing field values (for a compute, the
@@ -899,6 +909,35 @@ func TestEdgeInventoryHandReadRoutes(t *testing.T) {
 	for key := range handReadRoutes {
 		if !found[key] {
 			t.Errorf("handReadRoutes %q: no registered state routes to this label; re-read the closure", strings.ReplaceAll(key, "\x00", " -> "))
+		}
+	}
+}
+
+// TestEdgeInventoryDeadEdges fails when a hand-marked dead edge no longer
+// names a declared edge, or when wf's own Unreachable now marks it.
+func TestEdgeInventoryDeadEdges(t *testing.T) {
+	found := map[string]bool{}
+	for _, reg := range Registrations() {
+		var walk func(wf.DefView)
+		walk = func(v wf.DefView) {
+			for _, s := range v.States {
+				for _, e := range s.Edges {
+					key := stateName(s.Path) + "\x00" + e.Label
+					if _, ok := deadEdges[key]; ok && e.Unreachable {
+						t.Errorf("deadEdges %q: the definition marks it Unreachable now; drop the entry", strings.ReplaceAll(key, "\x00", " -> "))
+					}
+					found[key] = true
+				}
+			}
+			for _, c := range v.Children {
+				walk(c)
+			}
+		}
+		walk(wf.Inspect(reg.Def))
+	}
+	for key := range deadEdges {
+		if !found[key] {
+			t.Errorf("deadEdges %q: no registered state declares this edge", strings.ReplaceAll(key, "\x00", " -> "))
 		}
 	}
 }

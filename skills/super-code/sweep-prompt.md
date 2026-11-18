@@ -17,14 +17,15 @@ only full-suite measurement, so report what the command did and nothing else.
    first. That is the tip you measure.
 2. Run EXACTLY the command [SWEEP_COMMAND]: unchanged, no added or removed selections, no
    retries of individual tests.
-3. Run to completion. When the command may outlast your shell tool's timeout, run it in the
-   background with its output and exit status redirected to a file, then wait in bounded
-   calls, each well under that timeout (`for i in $(seq 50); do kill -0 <pid> 2>/dev/null || break; sleep 6; done`),
-   or by your harness's background-run notification where it has one. `wait <pid>` fails in a
-   later call, which is a new shell; never `until ! pgrep -f <pattern>`, which matches its own
-   command line and never ends. A command killed by a timeout or a signal before it printed a
-   verdict did not fail: it has no result. Start every command with an absolute `cd`. Report
-   only once the command has exited, never an interim status.
+3. Run to completion. When the command may outlast your shell tool's timeout, start it with your
+   harness's own background-task tool, its output redirected to a file, and wait for that tool's
+   completion notification, which carries the exit status. That notification is the wait: never
+   a loop, never a PID probe (`kill -0` succeeds for an exited child nobody has reaped), never
+   `wait <pid>` in a later call, which is a new shell. Without such a tool, run it in the
+   foreground. A command killed by a timeout or a signal before it printed a verdict did not
+   fail, and a command whose exit status you never saw did not pass: neither has a result, so
+   report `MEASUREMENT INVALID: <cause>` (step 4). Start every command with an absolute `cd`.
+   Report only once the command has exited, never an interim status.
 4. Measurement-validity floor. Before reporting counts, check that the run actually collected
    and finished a plausible suite. Collection errors, a passed count near zero for a suite
    known to be large, or a runner that terminated before finalizing its report are NOT
