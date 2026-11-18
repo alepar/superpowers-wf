@@ -370,3 +370,30 @@ func TestUpstreamFeedbackPromptCarriesFrictionAndMetrics(t *testing.T) {
 		t.Errorf("the UpstreamFeedback prompt lists the friction log or the run metrics as missing:\n%s", ins.Prompt)
 	}
 }
+
+// Fix-loop-depth 2, review round 2: the super-auto reporter (not only the
+// standalone super-code one) lists every parked promotion finding, root and
+// local, in its rendered report.md.
+func TestSuperAutoReportListsParkedPromotionFindings(t *testing.T) {
+	r := newTopRun(t)
+	ledgers := "== " + promoLedgerPath + "\n## Review 6: parked\n- [parked] UNIQ-ROOT the sweep owns no file\n<!-- end: ## Review 6: parked -->\n\n" +
+		"== E1.2-" + promoLedgerPath + "\n## Review 1: repaired\n- [open] UNIQ-REPAIRED fixed\n<!-- end: ## Review 1: repaired -->\n\n## Review 3: parked\n- [parked] UNIQ-LOCAL lacks a criterion\n<!-- end: ## Review 3: parked -->\n\n"
+	wftest.WrapRead(r.world, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
+		return func(d wf.ObservationDesc) (json.RawMessage, bool) {
+			if b, _ := json.Marshal(d.Args); strings.Contains(string(b), `"promo-ledgers"`) {
+				out, _ := json.Marshal(shell.Result{Stdout: ledgers})
+				return out, true
+			}
+			return next(d)
+		}
+	})
+	p := renderedReport(t, r)
+	for _, want := range []string{"(" + promoLedgerPath + "): UNIQ-ROOT the sweep owns no file", "(E1.2-" + promoLedgerPath + "): UNIQ-LOCAL lacks a criterion"} {
+		if !strings.Contains(p, want) {
+			t.Errorf("report.md lacks %q:\n%s", want, p)
+		}
+	}
+	if strings.Contains(p, "UNIQ-REPAIRED") {
+		t.Errorf("a repaired finding reached the report:\n%s", p)
+	}
+}

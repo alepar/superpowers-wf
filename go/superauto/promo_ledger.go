@@ -1,0 +1,173 @@
+package superauto
+
+import (
+	"encoding/base64"
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+)
+
+// The promotion ledger is one design level's history of promotion review
+// findings (fix-loop-depth §1): every review that came back ISSUES appends
+// its findings with what the loop did with them (repaired, stepped back or
+// parked). A finding listed under one review and absent from the next was
+// fixed. Every repair and step-back reads the whole ledger, not only the
+// review in front of it. The engine writes it on the edge out of the fix
+// round, so the round's own review is in front of the writer as its input
+// and every earlier one is in the ledger.
+const (
+	promoLedgerPath      = "promotion-ledger.md"
+	localPromoLedgerPath = "{localEpicId}-promotion-ledger.md"
+)
+
+// promoLedgerScript appends one review's entry: $1 the ledger, $2 the entry's
+// heading line, $3 the entry's body (base64). The entry ends with its own end
+// marker, and the ledger is rewritten whole through a temp file and a rename,
+// so a reader never sees half an entry. An entry is done only when its end
+// marker is present: a heading left without one (an older writer cut short)
+// is completed by appending the whole entry again.
+const promoLedgerScript = `set -euo pipefail
+mkdir -p "$(dirname "$1")"; touch "$1"
+end="<!-- end: $2 -->"
+grep -qxF -- "$end" "$1" && exit 0
+t=$(mktemp "$1.XXXXXX")
+{ cat "$1"; printf '%s\n' "$2"; printf '%s' "$3" | base64 -d; printf '%s\n\n' "$end"; } > "$t" && chmod 644 "$t" && mv "$t" "$1" || { rm -f "$t"; exit 1; }`
+
+// The dispositions a ledger entry records.
+const (
+	ledgerRepaired   = "repaired"
+	ledgerSteppedBak = "step-back"
+	ledgerParked     = "parked"
+)
+
+// promoLedgerEffect appends review number review's findings to the ledger at
+// path, with the loop's disposition of them.
+func promoLedgerEffect(level, path string, review int, disposition string, issues []string) wf.Effect {
+	status := "open"
+	if disposition == ledgerParked {
+		status = ledgerParked
+	}
+	var body strings.Builder
+	for _, issue := range issues {
+		fmt.Fprintf(&body, "- [%s] %s\n", status, strings.Join(strings.Fields(issue), " "))
+	}
+	if len(issues) == 0 {
+		body.WriteString("- (the review listed no findings)\n")
+	}
+	heading := fmt.Sprintf("## Review %d: %s", review, disposition)
+	return shell.Effect(wf.KeyOf("promo-ledger", level, fmt.Sprint(review)),
+		shell.Run("bash", "-c", promoLedgerScript, "promo-ledger", inRecords(path), heading, base64.StdEncoding.EncodeToString([]byte(body.String()))).In("{workdir}"))
+}
+
+// promoLedgerDeclared is the template candidate the ledger edge is rendered
+// and hashed with.
+func promoLedgerDeclared(level, path string) wf.Effect {
+	return shell.Effect(wf.KeyOf("promo-ledger", level, "{review}"),
+		shell.Run("bash", "-c", promoLedgerScript, "promo-ledger", inRecords(path), "## Review {review}: {disposition}", "{entry}").In("{workdir}"))
+}
+
+// promoLedgerRead is the REPAIR_MODE sentence that hands a fix round the
+// ledger.
+func promoLedgerRead(path string) string {
+	return " Read the promotion ledger at " + inRecords(path) + " first: every earlier review's findings and what became of them. A finding an earlier round fixed must stay fixed; a repair that would bring one back is not a repair."
+}
+
+// promoWithheld is one promotion a parked review proposed that the graph gate
+// would refuse, with the gate lines it would add.
+type promoWithheld struct {
+	ID       string   `json:"id"`
+	Findings []string `json:"findings"`
+}
+
+// parkedPromotionDecision is sizedPromotionDecision for the review being
+// applied. A COMPLETE review's promotions passed the graph-gate-promotion
+// check; a parked ISSUES review's did not (that check lets ISSUES through to
+// repair, and parking applies it instead). So each of a parked review's
+// promotions is revalidated in order against the ones kept before it: one
+// the gate would refuse is withheld, the bead left unchanged (no promotion
+// and no size correction) and its findings parked in the ledger.
+func parkedPromotionDecision(o promoOut, tree gateTree, parent string, limits leafSizeLimits) (applyOut, error) {
+	out, err := sizedPromotionDecision(o, tree, parent, limits)
+	if err != nil || o.Status != promoIssues {
+		return out, err
+	}
+	var kept []string
+	for _, id := range out.Promoted {
+		if added := promotionFindings(tree, append(slices.Clone(kept), id)); len(added) > 0 {
+			out.Withheld = append(out.Withheld, promoWithheld{ID: id, Findings: added})
+			continue
+		}
+		kept = append(kept, id)
+	}
+	out.Promoted = kept
+	out.Corrections = slices.DeleteFunc(out.Corrections, func(s sizeCorrection) bool {
+		return slices.ContainsFunc(out.Withheld, func(w promoWithheld) bool { return w.ID == s.ID })
+	})
+	return out, nil
+}
+
+// promoWithheldEffect parks a parked review's withheld promotions in the
+// ledger, under the same review number as its parked findings.
+func promoWithheldEffect(level, path string, review int, withheld []promoWithheld) wf.Effect {
+	var body strings.Builder
+	for _, w := range withheld {
+		for _, f := range w.Findings {
+			fmt.Fprintf(&body, "- [parked] promotion of %s withheld: %s\n", w.ID, strings.Join(strings.Fields(f), " "))
+		}
+	}
+	heading := fmt.Sprintf("## Review %d: promotions withheld", review)
+	return shell.Effect(wf.KeyOf("promo-ledger", level, fmt.Sprint(review), "withheld"),
+		shell.Run("bash", "-c", promoLedgerScript, "promo-ledger", inRecords(path), heading, base64.StdEncoding.EncodeToString([]byte(body.String()))).In("{workdir}"))
+}
+
+func promoWithheldDeclared(level, path string) wf.Effect {
+	return shell.Effect(wf.KeyOf("promo-ledger", level, "{review}", "withheld"),
+		shell.Run("bash", "-c", promoLedgerScript, "promo-ledger", inRecords(path), "## Review {review}: promotions withheld", "{entry}").In("{workdir}"))
+}
+
+// parkedPromotionFindings is the binding that hands a later phase the
+// promotion ledgers (fix-loop-depth §5: parked findings are carried forward).
+var parkedPromotionFindings = "every promotion ledger in " + inRecords("") + " (" + promoLedgerPath +
+	" for the root and <epic id>-" + promoLedgerPath + " for each designed subepic; none when the promotion reviews all settled)"
+
+// promoLedgersScript prints every promotion ledger in the records dir $1, each
+// after a `== <file>` line; nothing when there is none.
+const promoLedgersScript = `for f in "$1"/*` + promoLedgerPath + `; do [ -f "$f" ] && { printf '== %s\n' "${f##*/}"; cat "$f"; }; done; exit 0`
+
+// promoLedgersObs is the reports' read of every promotion ledger (both the
+// super-auto and the standalone super-code ReportRender).
+var promoLedgersObs = shell.Observe(shell.Run("bash", "-c", promoLedgersScript, "promo-ledgers", inRecords("")))
+
+// reportParkedPromotions adds the parked promotion findings to report.md's
+// Needs your decision: known issues the run set aside.
+func reportParkedPromotions(c wf.Ctx, in *ReportInput) error {
+	r, err := wf.Observed(c, promoLedgersObs)
+	if err == nil && r.Exit != 0 {
+		err = fmt.Errorf("promotion ledgers read exited %d: %s", r.Exit, strings.TrimSpace(r.Stderr))
+	}
+	if err != nil {
+		return err
+	}
+	in.Escalations = append(in.Escalations, parkedPromotionLines(r.Stdout)...)
+	return nil
+}
+
+// parkedPromotionLines are the report's lines for every [parked] line of the
+// promotion ledgers, each naming its ledger.
+func parkedPromotionLines(out string) []string {
+	var lines []string
+	file := ""
+	for _, l := range strings.Split(out, "\n") {
+		if f, ok := strings.CutPrefix(l, "== "); ok {
+			file = f
+			continue
+		}
+		if text, ok := strings.CutPrefix(l, "- [parked] "); ok {
+			lines = append(lines, fmt.Sprintf("parked by the promotion review (%s): %s", file, text))
+		}
+	}
+	return lines
+}

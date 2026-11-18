@@ -52,6 +52,12 @@ Task tool (general-purpose), model tier: strong:
     [COVERAGE_LEDGER — every finding disposed so far, applied or rejected.] If a finding of
     yours matches an entry, still report it, tagged `ledger: <entry id>`, with any new evidence.
 
+    ## Parked promotion findings
+    [PARKED_PROMOTION_FINDINGS — the promotion ledgers, whose `[parked]` lines are findings the
+    promotion review raised and the run set aside when its fix rounds ran out.] They are known
+    issues, already in the run's report: read them, and judge coverage with them in view. Report one
+    again only when it leaves a baseline row unmet, and then name the parked line.
+
     [APPENDED_SPECS — present only on a NEEDS-SPEC re-run: `## Full spec: <subepic id>` with
     that spec's text.]
 

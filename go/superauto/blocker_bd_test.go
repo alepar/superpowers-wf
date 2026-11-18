@@ -2,7 +2,9 @@ package superauto
 
 import (
 	"encoding/json"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -311,5 +313,144 @@ func TestScopeSizeWriteAgainstRealBd(t *testing.T) {
 		if s := sizeOf(id); s != nil {
 			t.Errorf("%s was written: %+v", id, s)
 		}
+	}
+}
+
+// Review round 1, item 1: the step-back close keeps any child that is not
+// unstarted (claimed, in progress, or with started, merged or claimed work
+// below it) and closes the rest; a replay of the same close keeps the closed
+// child and changes nothing.
+func TestStepBackCloseAgainstRealBd(t *testing.T) {
+	for _, tool := range []string{"bd", "git", "jq"} {
+		if _, err := exec.LookPath(tool); err != nil {
+			t.Skipf("%s not on PATH", tool)
+		}
+	}
+	dir := t.TempDir()
+	t.Setenv("HOME", t.TempDir())
+	bdIn := func(args ...string) string {
+		t.Helper()
+		cmd := exec.Command("bd", args...)
+		cmd.Dir = dir
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("bd %v: %v: %s", args, err, out)
+		}
+		return string(out)
+	}
+	for _, c := range [][]string{{"git", "init", "-q"}, {"bd", "init", "--quiet", "--prefix", "ts"}} {
+		cmd := exec.Command(c[0], c[1:]...)
+		cmd.Dir = dir
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%v: %v: %s", c, err, out)
+		}
+	}
+	create := func(title string, args ...string) string {
+		var is struct {
+			ID string `json:"id"`
+		}
+		_ = json.Unmarshal([]byte(bdIn(append([]string{"create", title, "--json"}, args...)...)), &is)
+		return is.ID
+	}
+	epic := create("E", "--type", "epic")
+	free := create("free", "--parent", epic)
+	claimed := create("claimed", "--parent", epic)
+	working := create("working", "--parent", epic)
+	startedBelow := create("started below", "--type", "epic", "--parent", epic)
+	mergedBelow := create("merged below", "--type", "epic", "--parent", epic)
+	bdIn("update", claimed, "--assignee", "someone")
+	bdIn("update", working, "--status", "in_progress")
+	bdIn("update", create("started", "--parent", startedBelow), "--status", "in_progress")
+	bdIn("close", create("merged", "--parent", mergedBelow), "--reason", "merged")
+	closeOf := func(id string) string {
+		t.Helper()
+		cmd := exec.Command("bash", "-c", stepBackCloseScript, "stepback-close", id, epic)
+		cmd.Dir = dir
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("close %s: %v: %s", id, err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	status := func(id string) string {
+		var rows []struct {
+			Status string `json:"status"`
+		}
+		_ = json.Unmarshal([]byte(bdIn("show", id, "--json")), &rows)
+		return rows[0].Status
+	}
+	if got := closeOf(free); got != "closed "+free || status(free) != "closed" {
+		t.Errorf("an unstarted child: %q, status %s", got, status(free))
+	}
+	for id, why := range map[string]string{claimed: "claimed", working: "status in_progress", startedBelow: "is in_progress", mergedBelow: "is closed", free: "status closed"} {
+		if got := closeOf(id); !strings.HasPrefix(got, "kept "+id+": ") || !strings.Contains(got, why) {
+			t.Errorf("%s: %q, want kept for %s", id, got, why)
+		}
+	}
+	for _, id := range []string{claimed, working, startedBelow, mergedBelow} {
+		if s := status(id); s == "closed" {
+			t.Errorf("%s was closed", id)
+		}
+	}
+}
+
+// Review round 2: the close keeps the bead when any descendant listing fails
+// to read (at the first level or below), and when a claim lands during the
+// walk (the close's --if-assignee ” guard exits 13). A stub bd plays the
+// tracker: show answers an open unassigned child, children answers per id,
+// and an update with --if-assignee ” after the walk's claim exits 13.
+func TestStepBackCloseKeepsOnUnreadableOrClaimedDuringTheWalk(t *testing.T) {
+	needBash(t)
+	if _, err := exec.LookPath("jq"); err != nil {
+		t.Skip("jq not installed")
+	}
+	const openBead = `echo '[{"id":"t","parent":"e","status":"open"}]'`
+	for _, tc := range []struct{ name, children, want, show string }{
+		{"first level unreadable", `[ "$2" = t ] && exit 1; echo '[]'`, "kept t: descendants of t unreadable", ""},
+		{"second level unreadable", `case $2 in t) echo '[{"id":"t.1","status":"open"}]';; t.1) exit 1;; *) echo '[]';; esac`, "kept t: descendants of t.1 unreadable", ""},
+		{"unparsable listing", `echo 'not json'`, "kept t: descendants of t unparsable", ""},
+		{"a child with no fields", `echo '[{}]'`, "kept t: descendants of t unparsable", ""},
+		{"an empty array then a truncated one", `printf '[]\n['`, "kept t: descendants of t unparsable", ""},
+		{"an empty response", `true`, "kept t: descendants of t unparsable", ""},
+		{"a child without a status", `echo '[{"id":"t.1"}]'`, "kept t: descendants of t unparsable", ""},
+		{"claimed during the walk", `touch "$STATE/claimed"; echo '[]'`, "kept t: status or claim changed at the close", ""},
+		{"unstarted", `echo '[]'`, "closed t", ""},
+		// An assignee is null or a string; anything else (false, 0, an
+		// array) is no proof the bead is unclaimed (fix-loop-depth 2 review).
+		{"a descendant with assignee false", `echo '[{"id":"t.1","status":"open","assignee":false}]'`, "kept t: descendants of t unparsable", ""},
+		{"a descendant with assignee 0", `echo '[{"id":"t.1","status":"open","assignee":0}]'`, "kept t: descendants of t unparsable", ""},
+		{"a descendant with an array assignee", `echo '[{"id":"t.1","status":"open","assignee":[]}]'`, "kept t: descendants of t unparsable", ""},
+		{"a descendant with a null assignee", `case $2 in t) echo '[{"id":"t.1","status":"open","assignee":null}]';; *) echo '[]';; esac`, "closed t", ""},
+		{"the bead's own assignee false", `echo '[]'`, "kept t: assignee unreadable", `echo '[{"id":"t","parent":"e","status":"open","assignee":false}]'`},
+	} {
+		if tc.show == "" {
+			tc.show = openBead
+		}
+		t.Run(tc.name, func(t *testing.T) {
+			bin, state := t.TempDir(), t.TempDir()
+			stub := `#!/usr/bin/env bash
+case $1 in
+show) ` + tc.show + ` ;;
+children) ` + tc.children + ` ;;
+update) for a in "$@"; do [ "$a" = --if-assignee ] && [ -f "$STATE/claimed" ] && exit 13; done; touch "$STATE/closed" ;;
+esac
+`
+			if err := os.WriteFile(filepath.Join(bin, "bd"), []byte(stub), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			cmd := exec.Command("bash", "-c", stepBackCloseScript, "stepback-close", "t", "e")
+			cmd.Env = append(os.Environ(), "PATH="+bin+":"+os.Getenv("PATH"), "STATE="+state)
+			out, err := cmd.CombinedOutput()
+			if err != nil {
+				t.Fatalf("%v: %s", err, out)
+			}
+			if got := strings.TrimSpace(string(out)); got != tc.want {
+				t.Errorf("printed %q, want %q", got, tc.want)
+			}
+			_, closed := os.Stat(filepath.Join(state, "closed"))
+			if (closed == nil) != (tc.want == "closed t") {
+				t.Errorf("closed=%v, want closed only for an unstarted child", closed == nil)
+			}
+		})
 	}
 }

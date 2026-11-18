@@ -433,19 +433,22 @@ func TestCapDispatchCounts(t *testing.T) {
 func TestDesignCapDispatchCounts(t *testing.T) {
 	design := findDef(t, topView(t), "super-design").States
 	over := map[string]string{
-		"PromoReview": promoIssuesStopCause,
-		"PromoRepair": promoIssuesStopCause,
-		"StepLedger":  "ledger input never repaired",
-		"StepCheck":   "step-back call never repaired: branch decides (local without a record)",
-		"DesignRoast": "cap reached",
-		"Amend":       "redesign budget spent: park, local fix",
-		"Coverage":    "two coverage rounds spent: no round 3",
+		"PromoReview":   promoIssuesParkedLabel,
+		"PromoRepair":   promoIssuesParkedLabel,
+		"PromoStepBack": promoIssuesParkedLabel,
+		"StepLedger":    "ledger input never repaired",
+		"StepCheck":     "step-back call never repaired: branch decides (local without a record)",
+		"DesignRoast":   "cap reached",
+		"Amend":         "redesign budget spent: park, local fix",
+		"Coverage":      "two coverage rounds spent: no round 3",
 	}
 
-	t.Run("PromoReview: three reviews, then stop", func(t *testing.T) {
-		issues := follow(map[string]string{"PromoReview": "ISSUES: repair before fresh review", "PromoRepair": "promotion issues repaired: fresh review", "PromoStopWrite": promoIssuesStopCause}, nil)
+	// The depth schedule routes inside these caps; the caps are backstops
+	// past the deepest schedule, and they park rather than stop.
+	t.Run("PromoReview: the backstop parks and applies, never stops", func(t *testing.T) {
+		issues := follow(map[string]string{"PromoReview": "ISSUES: repair before fresh review", "PromoRepair": "promotion issues repaired: fresh review", "PromoStopWrite": promoIssuesParkedLabel}, nil)
 		entries, end := capWalk(t, design, "PromoReview", over, issues, map[string]int{})
-		assertWalk(t, entries, end, "DesignStopped", map[string]int{"PromoReview": 3, "PromoRepair": 2, "over:PromoRepair": 1, "PromoStopWrite": 1})
+		assertWalk(t, entries, end, "ApplyPromo", map[string]int{"PromoReview": maxFixRounds + 1, "PromoRepair": maxFixRounds, "over:PromoRepair": 1, "PromoStopWrite": 1})
 	})
 
 	roastLoop := map[string]string{

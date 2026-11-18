@@ -1084,38 +1084,62 @@ func TestDesignPromoOffSpecStatusRefusedNotApplied(t *testing.T) {
 	}
 }
 
-func TestDesignPromoIssuesThreeTimesStopsWithTheCause(t *testing.T) {
-	steps := promoIssuesSteps()
-	steps = append(steps, wftest.SubmitAt("PromoRepair", designPlan{EpicID: "e1"}),
-		wftest.SubmitAt("PromoReview", promoOut{Status: promoIssues, Issues: []string{"t1 lacks a spec"}}),
-		wftest.SubmitAt("PromoRepair", designPlan{EpicID: "e1"}),
-		wftest.SubmitAt("PromoReview", promoOut{Status: promoIssues, Issues: []string{"t1 lacks a spec"}}))
-	tr := runDesign(t, Options{Autonomous: true}, designWorld(), steps...)
-	if got := tr.Terminal(); got != "DesignStopped" {
-		t.Fatalf("terminal %q, want DesignStopped; route %v", got, tr.Route())
-	}
-	if n := visitsOf(tr, "PromoReview"); n != 3 {
-		t.Errorf("PromoReview entered %d times, want 3", n)
-	}
-	if n := visitsOf(tr, "PromoRepair"); n != 2 {
-		t.Errorf("PromoRepair entered %d times, want 2 (no repair after the third review)", n)
-	}
-	// The over-cap edge carries the blocked cause to PromoStopWrite, which
-	// writes the open findings on its way to the stop.
-	found := false
-	for _, e := range designState(t, "PromoRepair").Edges {
-		if e.To == "PromoStopWrite" && e.Label == promoIssuesStopCause {
-			found = true
-		}
-	}
-	if !found {
-		t.Errorf("PromoRepair has no over-cap edge labelled %q", promoIssuesStopCause)
+// The promotion loop follows the run's depth (fix-loop-depth §4): FixRounds
+// fix rounds, the cycle's third a forced step-back, then the open findings
+// are parked and the last review's verdicts applied. It never stops design.
+func TestPromotionLoopFollowsTheDepthSchedule(t *testing.T) {
+	for _, tc := range []struct {
+		depth string
+		want  []string // the fix rounds, in order
+	}{
+		{"quick", []string{"PromoRepair", "PromoRepair"}},
+		{"standard", []string{"PromoRepair", "PromoRepair", "PromoStepBack", "PromoRepair", "PromoRepair"}},
+		{"deep", []string{"PromoRepair", "PromoRepair", "PromoStepBack", "PromoRepair", "PromoRepair", "PromoStepBack", "PromoRepair", "PromoRepair"}},
+		{"3", []string{"PromoRepair", "PromoRepair", "PromoStepBack", "PromoRepair", "PromoRepair", "PromoStepBack", "PromoRepair", "PromoRepair", "PromoStepBack", "PromoRepair", "PromoRepair"}},
+		{"0", []string{"PromoRepair", "PromoRepair"}},
+	} {
+		t.Run(tc.depth, func(t *testing.T) {
+			steps := promoIssuesSteps()
+			for i, state := range tc.want {
+				steps = append(steps, wftest.SubmitAt(state, designPlan{EpicID: "e1"}),
+					wftest.SubmitAt("PromoReview", promoOut{Status: promoIssues, Issues: []string{fmt.Sprintf("finding of review %d", i+2)}}))
+			}
+			tr := runDesignWithParams(t, "", Options{Autonomous: true}, designWorld(), map[string]string{DepthParam: tc.depth}, steps...)
+			var fixes []string
+			for _, st := range tr.Route() {
+				if st == "super-design/PromoRepair" || st == "super-design/PromoStepBack" {
+					fixes = append(fixes, strings.TrimPrefix(st, "super-design/"))
+				}
+			}
+			if !slices.Equal(fixes, tc.want) {
+				t.Errorf("fix rounds %v, want %v", fixes, tc.want)
+			}
+			route := tr.Route()
+			park := slices.Index(route, "super-design/PromoStopWrite")
+			if tr.Terminal() == "DesignStopped" || park < 0 || visitsOf(tr, "PromoReview") != len(tc.want)+1 ||
+				!slices.Contains(route[park:], "super-design/ApplyPromo") {
+				t.Errorf("terminal %q: the last review's ISSUES were not parked on to ApplyPromo: %v", tr.Terminal(), route)
+			}
+		})
 	}
 }
 
-func TestPromotionAndLocalReviewsKeepMaxVisitsThree(t *testing.T) {
-	if got := designState(t, "PromoReview").MaxVisits; got != "3" {
-		t.Errorf("PromoReview max visits %q, want 3", got)
+// An adopted run has no depth param: it reads as standard.
+func TestPromotionLoopWithoutADepthIsStandard(t *testing.T) {
+	steps := promoIssuesSteps()
+	for _, state := range []string{"PromoRepair", "PromoRepair", "PromoStepBack"} {
+		steps = append(steps, wftest.SubmitAt(state, designPlan{EpicID: "e1"}), wftest.SubmitAt("PromoReview", promoOut{Status: promoIssues, Issues: []string{"x"}}))
+	}
+	tr := runDesign(t, Options{Autonomous: true}, designWorld(), steps...)
+	if visitsOf(tr, "PromoStepBack") != 1 || visitsOf(tr, "PromoRepair") < 3 {
+		t.Errorf("no depth did not run the standard schedule: %v", tr.Route())
+	}
+}
+
+// The visit caps are backstops past the deepest schedule, and they park.
+func TestPromotionAndLocalReviewsCapsParkPastTheDeepestSchedule(t *testing.T) {
+	if got, want := designState(t, "PromoReview").MaxVisits, fmt.Sprint(maxFixRounds+1); got != want {
+		t.Errorf("PromoReview max visits %q, want %s", got, want)
 	}
 	var local wf.StateView
 	for _, s := range wf.Inspect(localDesign().Def()).States {
@@ -1123,67 +1147,64 @@ func TestPromotionAndLocalReviewsKeepMaxVisitsThree(t *testing.T) {
 			local = s
 		}
 	}
-	if local.MaxVisits != "3" {
-		t.Errorf("LocalPromoReview max visits %q, want 3", local.MaxVisits)
+	if local.MaxVisits != fmt.Sprint(maxFixRounds+1) {
+		t.Errorf("LocalPromoReview max visits %q, want %d", local.MaxVisits, maxFixRounds+1)
+	}
+	for _, e := range designState(t, "PromoStopWrite").Edges {
+		if e.Label == promoIssuesParkedLabel && e.To != "ApplyPromo" {
+			t.Errorf("PromoStopWrite parks to %s, want ApplyPromo", e.To)
+		}
 	}
 }
 
-// The third unresolved promotion ISSUES leaves its cause and open findings in the
-// run's records, and a stopped design-status.json carries them.
-func TestDesignPromoIssuesStopRecordsCauseAndFindings(t *testing.T) {
+// Every ISSUES review that a fix round handles, and the parked one, is
+// written to the promotion ledger with its disposition.
+func TestPromotionLedgerRecordsEveryReview(t *testing.T) {
 	needBash(t)
-	if _, err := exec.LookPath("jq"); err != nil {
-		t.Skip("jq not installed")
-	}
-	findings := []string{"t1 lacks a spec", "-t2 has no AC", "t3 names {nosuch}", "t4 names {slug}"}
 	steps := promoIssuesSteps()
-	steps = append(steps, wftest.SubmitAt("PromoRepair", designPlan{EpicID: "e1"}),
-		wftest.SubmitAt("PromoReview", promoOut{Status: promoIssues, Issues: []string{"t1 lacks a spec"}}),
-		wftest.SubmitAt("PromoRepair", designPlan{EpicID: "e1"}),
-		wftest.SubmitAt("PromoReview", promoOut{Status: promoIssues, Issues: findings}))
+	for _, state := range []string{"PromoRepair", "PromoRepair"} {
+		steps = append(steps, wftest.SubmitAt(state, designPlan{EpicID: "e1"}), wftest.SubmitAt("PromoReview", promoOut{Status: promoIssues, Issues: []string{"t1 lacks a spec", "t2 has\nno AC"}}))
+	}
 	w := designWorld()
-	var bound []wf.ExternalEffect
+	var ledger []wf.ExternalEffect
 	wftest.OnApply(w, func(e wf.ExternalEffect) {
-		if strings.HasPrefix(fmt.Sprint(e.Key), "promo-stop/") {
-			bound = append(bound, e)
+		if strings.HasPrefix(fmt.Sprint(e.Key), "promo-ledger/") {
+			ledger = append(ledger, e)
 		}
 	})
-	tr := runDesign(t, Options{Autonomous: true}, w, steps...)
-	records := t.TempDir()
-	if len(bound) != 1 {
-		t.Fatalf("%d promo-stop effects, want 1 on the third review's stop; route %v", len(bound), tr.Route())
+	tr := runDesignWithParams(t, "", Options{Autonomous: true}, w, map[string]string{DepthParam: "quick"}, steps...)
+	if len(ledger) != 3 {
+		t.Fatalf("%d ledger writes, want 3 (two repairs and the park): %v", len(ledger), tr.Route())
 	}
-	// The effect as the engine bound it: findings must not have been touched by binding.
-	argv := argvStrings(bound[0].Args["argv"])
-	if len(argv) == 0 {
-		t.Fatalf("effect args %v carry no argv", bound[0].Args)
-	}
-	for i, s := range argv {
-		if strings.HasPrefix(s, "/records/") {
-			argv[i] = filepath.Join(records, strings.TrimPrefix(s, "/records/"))
+	path := filepath.Join(t.TempDir(), "records", promoLedgerPath)
+	for _, e := range append(ledger, ledger[0]) { // a re-applied entry appends nothing
+		argv := argvStrings(e.Args["argv"])
+		argv[4] = path
+		if out, err := exec.Command(argv[0], argv[1:]...).CombinedOutput(); err != nil {
+			t.Fatalf("%v: %v\n%s", argv, err, out)
 		}
 	}
-	cmd := exec.Command(argv[0], argv[1:]...)
-	stdin, _ := bound[0].Args["stdin"].(string)
-	cmd.Stdin = strings.NewReader(stdin)
-	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("%v: %v\n%s", argv, err, out)
+	b, _ := os.ReadFile(path)
+	want := "## Review 1: repaired\n- [open] t1 lacks a spec\n<!-- end: ## Review 1: repaired -->\n\n" +
+		"## Review 2: repaired\n- [open] t1 lacks a spec\n- [open] t2 has no AC\n<!-- end: ## Review 2: repaired -->\n\n" +
+		"## Review 3: parked\n- [parked] t1 lacks a spec\n- [parked] t2 has no AC\n<!-- end: ## Review 3: parked -->\n\n"
+	if string(b) != want {
+		t.Errorf("ledger:\n%s\nwant:\n%s", b, want)
 	}
-	status := filepath.Join(records, DesignStatusPath)
-	if out, err := exec.Command("bash", "-c", designStatusScript, "design-status", status, "e1", "stopped", filepath.Join(records, PromoStopPath)).CombinedOutput(); err != nil {
-		t.Fatalf("status script: %v\n%s", err, out)
-	}
-	b, err := os.ReadFile(status)
-	if err != nil {
+	// Review round 1: an entry cut short after its heading (an interrupted
+	// write) is not done. Replaying the park over a ledger holding only its
+	// heading appends the whole entry with its findings.
+	cut := filepath.Join(t.TempDir(), promoLedgerPath)
+	if err := os.WriteFile(cut, []byte("## Review 3: parked\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	var st struct {
-		Epic, Outcome, Cause string
-		Issues               []string
+	argv := argvStrings(ledger[2].Args["argv"])
+	argv[4] = cut
+	if out, err := exec.Command(argv[0], argv[1:]...).CombinedOutput(); err != nil {
+		t.Fatalf("%v: %v\n%s", argv, err, out)
 	}
-	if err := json.Unmarshal(b, &st); err != nil || st.Epic != "e1" || st.Outcome != "stopped" || st.Cause != promoIssuesStopCause ||
-		!slices.Equal(st.Issues, findings) {
-		t.Errorf("%s = %s (%v), want stopped with cause %q and both open findings", DesignStatusPath, b, err, promoIssuesStopCause)
+	if b, _ := os.ReadFile(cut); !strings.Contains(string(b), "- [parked] t2 has no AC\n<!-- end: ## Review 3: parked -->") {
+		t.Errorf("an interrupted entry was trusted on its heading alone:\n%s", b)
 	}
 }
 
@@ -1277,5 +1298,170 @@ func TestSweepWireRefusedWriteIsRepaired(t *testing.T) {
 	}
 	if applied["design/sweep-dep/l1"] != 2 || applied["design/sweep-dep/l2"] != 2 {
 		t.Errorf("sweep edges applied %v, want both before and after the repair", applied)
+	}
+}
+
+// Acceptance (fix-loop-depth): the Opus baseline (2026-11-17, bl-opus seq
+// 105-156) reviewed its promotion three times, each with a different finding,
+// and stopped DesignStopped. Fed the recorded reviews, the loop parks the
+// third review's finding and design runs on to the coverage check: at depth
+// quick (the old two repairs) it parks there, and at the default standard
+// depth the third review takes the cycle's step-back instead.
+func TestPromotionLoopRunsOnPastTheOpusBaseline(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join("testdata", "replay", "bl-opus-promo.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var reviews []promoOut
+	for _, line := range strings.Split(strings.TrimSpace(string(b)), "\n") {
+		var r promoOut
+		if err := json.Unmarshal([]byte(line), &r); err != nil {
+			t.Fatal(err)
+		}
+		reviews = append(reviews, r)
+	}
+	if len(reviews) != 3 || reviews[2].Status != promoIssues || slices.Equal(reviews[1].Issues, reviews[2].Issues) {
+		t.Fatalf("recorded reviews %+v", reviews)
+	}
+	steps := designThroughCoverage()[:3]
+	steps = append(steps, wftest.SubmitAt("PromoReview", reviews[0]), wftest.SubmitAt("PromoRepair", designPlan{EpicID: "e1"}),
+		wftest.SubmitAt("PromoReview", reviews[1]), wftest.SubmitAt("PromoRepair", designPlan{EpicID: "e1"}),
+		wftest.SubmitAt("PromoReview", reviews[2]))
+	w := designWorld()
+	var parked []string
+	wftest.OnApply(w, func(e wf.ExternalEffect) {
+		if strings.HasPrefix(fmt.Sprint(e.Key), "promo-ledger/root/3") {
+			parked = argvStrings(e.Args["argv"])
+		}
+	})
+	tr := runDesignWithParams(t, "", Options{Autonomous: true}, w, map[string]string{DepthParam: "quick"}, append(steps, designThroughCoverage()[4:]...)...)
+	route := tr.Route()
+	park := slices.Index(route, "super-design/PromoStopWrite")
+	if tr.Terminal() == "DesignStopped" || park < 0 || !slices.Contains(route[park:], "super-design/ApplyPromo") || !slices.Contains(route[park:], "super-design/CoverageRound") {
+		t.Fatalf("terminal %q: the baseline's third review did not park on to coverage: %v", tr.Terminal(), route)
+	}
+	if len(parked) < 7 || parked[5] != "## Review 3: parked" {
+		t.Errorf("the third review's ledger entry: %v", parked)
+	}
+
+	standard := runDesign(t, Options{Autonomous: true}, designWorld(), steps...)
+	if standard.Terminal() == "DesignStopped" || visitsOf(standard, "PromoStepBack") != 1 || visitsOf(standard, "PromoStopWrite") != 0 {
+		t.Errorf("standard depth: terminal %q, route %v", standard.Terminal(), standard.Route())
+	}
+}
+
+// Review round 1, item 3: a parked ISSUES review's promotions never passed the
+// graph-gate-promotion check (it lets ISSUES through to repair). Applied at
+// exhaustion, the check's own ISSUES example, a one-file task promoted, is
+// withheld: the bead stays a task with no size correction, and the gate's
+// no-progress finding is parked. The same rows in a COMPLETE review still
+// promote (the check refuses that answer before it gets here).
+func TestParkedReviewPromotionsAreRevalidated(t *testing.T) {
+	tree, err := parseGateDump([]byte(strings.ReplaceAll(promotionExampleTree, "Worker", "worker.go")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := []promoRow{{ID: "example-task", Verdict: promoPromote, Test: promoSize, Reason: "multiple subsystems", Size: &TaskSize{Files: []string{"worker.go"}, Criteria: 13, Interfaces: []string{}, OpenQuestions: []string{}}}}
+	parked, err := parkedPromotionDecision(promoOut{Status: promoIssues, Rows: rows, Issues: []string{"repair the single-file decomposition before promotion"}}, tree, tree.Root, defaultLeafSizeLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(parked.Promoted) != 0 || len(parked.Corrections) != 0 || len(parked.Withheld) != 1 || parked.Withheld[0].ID != "example-task" ||
+		!strings.Contains(strings.Join(parked.Withheld[0].Findings, "\n"), "no-progress") {
+		t.Fatalf("parked ISSUES review applied %+v", parked)
+	}
+	complete, err := parkedPromotionDecision(promoOut{Status: promoComplete, Rows: rows}, tree, tree.Root, defaultLeafSizeLimits())
+	if err != nil || len(complete.Promoted) != 1 || len(complete.Withheld) != 0 {
+		t.Fatalf("a COMPLETE review's decision changed: %+v %v", complete, err)
+	}
+	e := promoWithheldEffect("root", promoLedgerPath, 3, parked.Withheld).(wf.ExternalEffect)
+	if argv := argvStrings(e.Args["argv"]); len(argv) < 6 || argv[5] != "## Review 3: promotions withheld" {
+		t.Errorf("withheld ledger entry argv %v", argv)
+	}
+}
+
+// Review round 1, item 2: parked findings are carried forward. A unique
+// finding parked at the root and one parked at a local level are written by
+// the real ledger effects, read back by the report's promotion-ledgers read,
+// and both appear in report.md's Needs your decision; the coverage reviewers
+// are handed the promotion ledgers.
+func TestParkedPromotionFindingsReachCoverageAndTheReport(t *testing.T) {
+	needBash(t)
+	records := t.TempDir()
+	run := func(file string, e wf.Effect) {
+		argv := argvStrings(e.(wf.ExternalEffect).Args["argv"])
+		argv[4] = filepath.Join(records, file)
+		if out, err := exec.Command(argv[0], argv[1:]...).CombinedOutput(); err != nil {
+			t.Fatalf("%v: %v %s", argv, err, out)
+		}
+	}
+	run(promoLedgerPath, promoLedgerEffect("root", promoLedgerPath, 6, ledgerParked, []string{"UNIQ-ROOT the sweep owns no file"}))
+	run("e1.2-"+promoLedgerPath, promoLedgerEffect("e1.2", localPromoLedgerPath, 3, ledgerParked, []string{"UNIQ-LOCAL e1.2.1 lacks a criterion"}))
+	run("e1.2-"+promoLedgerPath, promoLedgerEffect("e1.2", localPromoLedgerPath, 1, ledgerRepaired, []string{"UNIQ-REPAIRED fixed later"}))
+	out, err := exec.Command("bash", "-c", promoLedgersScript, "promo-ledgers", records+"/").CombinedOutput()
+	if err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+	lines := parkedPromotionLines(string(out))
+	report := composeReport(ReportInput{StatusLine: "status", Escalations: lines})
+	for _, want := range []string{"(" + promoLedgerPath + "): UNIQ-ROOT the sweep owns no file", "(e1.2-" + promoLedgerPath + "): UNIQ-LOCAL e1.2.1 lacks a criterion"} {
+		if !strings.Contains(report, want) {
+			t.Errorf("report.md lacks %q:\n%s\nledgers:\n%s", want, report, out)
+		}
+	}
+	if strings.Contains(report, "UNIQ-REPAIRED") {
+		t.Errorf("a repaired (not parked) finding reached the report:\n%s", report)
+	}
+
+	tr := runDesign(t, Options{Autonomous: true}, designWorld(), designThroughCoverage()[:6]...)
+	found := false
+	for _, r := range tr.Journal() {
+		if r.Kind == wf.JournalInstructionIssued && r.State == "CoverageReview" {
+			var x wf.InstructionIssuedData
+			_ = json.Unmarshal(r.Data, &x)
+			found = strings.Contains(x.Prompt, promoLedgerPath) || strings.Contains(fmt.Sprint(x.Inputs), promoLedgerPath)
+		}
+	}
+	if !found {
+		t.Errorf("the coverage reviewer was not handed the promotion ledgers: %v", tr.Route())
+	}
+}
+
+// Review round 1, item 1: a step-back names the children it drops; it never
+// closes one. Its edge records the plan before any close, then closes each
+// dropped child through the guarded script, in that order. An application
+// interrupted after the plan record resumes the same plan: the record and
+// each close are applied once.
+func TestStepBackRecordsItsPlanBeforeAnyCloseAndResumes(t *testing.T) {
+	steps := promoIssuesSteps()
+	for _, state := range []string{"PromoRepair", "PromoRepair"} {
+		steps = append(steps, wftest.SubmitAt(state, designPlan{EpicID: "e1"}), wftest.SubmitAt("PromoReview", promoOut{Status: promoIssues, Issues: []string{"x"}}))
+	}
+	steps = append(steps, wftest.SubmitAt("PromoStepBack", designPlan{EpicID: "e1", Drop: []string{"e1.1", "e1.2"}}),
+		wftest.CrashAt(wf.JournalEffectResult), wftest.Resume())
+	w := designWorld()
+	applied := map[string]int{}
+	var order []string
+	wftest.OnApply(w, func(e wf.ExternalEffect) {
+		k := fmt.Sprint(e.Key)
+		for _, p := range []string{"stepback-plan/", "stepback-close/", "tree-dump/promo-repair/e1/2", "promo-ledger/root/3"} {
+			if strings.HasPrefix(k, p) {
+				applied[k]++
+				order = append(order, k)
+			}
+		}
+	})
+	tr := runDesign(t, Options{Autonomous: true}, w, steps...)
+	if visitsOf(tr, "PromoStepBack") != 1 {
+		t.Fatalf("no step-back: %v", tr.Route())
+	}
+	want := []string{"stepback-plan/root/3", "stepback-close/root/3/e1.1", "stepback-close/root/3/e1.2"}
+	for i, k := range want {
+		if applied[k] != 1 {
+			t.Errorf("%s applied %d times, want once (order %v)", k, applied[k], order)
+		}
+		if i < len(order) && !strings.HasPrefix(order[i], k) {
+			t.Errorf("effect %d is %s, want %s first: the plan, then the closes (order %v)", i, order[i], k, order)
+		}
 	}
 }

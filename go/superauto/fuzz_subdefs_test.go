@@ -373,9 +373,7 @@ func TestFuzzDesign(t *testing.T) {
 			"Fix":        {fixOut{Fixed: true}},
 			"GraphJudge": {graphProposal{Applied: 1, Proposed: 1}, graphProposal{}},
 		},
-		known: with(fakeRoastStops, map[string]string{
-			`ends-silent super-design/PromoReview edge "blocked: promotion review ISSUES not fixed after three reviews" -> DesignStopped`: "wf-graph-soundness A1: a counted stop chosen by the route closure needs Ends(reason)",
-		}),
+		known: fakeRoastStops,
 		seeds: fuzzDesignSeeds + 16,
 		unreachable: map[string]string{
 			"super-design/CursorGateRepair":                          "fixture limit: this world has no pending task for cursor correction; graph refusal after correction is exercised by TestCursorAutomaticSizeRepair/graph_refusal",
@@ -386,6 +384,7 @@ func TestFuzzDesign(t *testing.T) {
 			"super-design/design-local-s1/LocalDecompose":            "as LocalBrainstorm",
 			"super-design/design-local-s1/LocalPromoReview":          "as LocalBrainstorm",
 			"super-design/design-local-s1/LocalRepair":               "as LocalBrainstorm",
+			"super-design/design-local-s1/LocalStepBack":             "as LocalBrainstorm",
 			"super-design/redesign-cycle/Started":                    "entered on a step-back redesign decision; fuzzed by TestFuzzRedesign",
 			"super-design/redesign-cycle/super-roast/fakeRoastRound": "as redesign-cycle/Started",
 			"super-design/design-local-s1/LocalPromoteGateRepair":    "as LocalBrainstorm",

@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -207,9 +208,11 @@ func TestDesignLocalIssuesUseBoundedFreshReviews(t *testing.T) {
 			steps = append(steps, wftest.SubmitAt("LocalRepair", designPlan{EpicID: "child"}))
 		}
 	}
+	// The third review's ISSUES no longer stop the level: at the default
+	// standard depth it takes the cycle's step-back (fix-loop-depth 2).
 	tr := runLocalDesign(t, w, steps...)
-	if tr.Terminal() != "LocalDesignStopped" {
-		t.Fatalf("terminal %s", tr.Terminal())
+	if route := tr.Route(); tr.Terminal() != "" || route[len(route)-1] != "design-local-s1/LocalStepBack" {
+		t.Fatalf("terminal %q, route %v", tr.Terminal(), route)
 	}
 	if localMarkerClears(w) != 0 {
 		t.Fatal("unfinished ISSUES cleared marker")
@@ -557,4 +560,33 @@ func localPromotionWorld() *wftest.World {
 		return soundGateRead(d)
 	})
 	return w
+}
+
+// The local promotion loop follows the depth as the root's does: at quick,
+// the third review's ISSUES are parked in this level's ledger and its
+// verdicts applied, never LocalDesignStopped.
+func TestLocalPromotionLoopParksAtQuickDepth(t *testing.T) {
+	w := newGateWorld()
+	var ledger []string
+	wftest.OnApply(w, func(e wf.ExternalEffect) {
+		if strings.HasPrefix(fmt.Sprint(e.Key), "promo-ledger/") {
+			ledger = append(ledger, fmt.Sprint(e.Key))
+		}
+	})
+	steps := localDesignSteps()[:3]
+	for i := 0; i < 3; i++ {
+		steps = append(steps, wftest.SubmitAt("LocalPromoReview", promoOut{Status: promoIssues, Issues: []string{fmt.Sprintf("finding %d", i+1)}}))
+		if i < 2 {
+			steps = append(steps, wftest.SubmitAt("LocalRepair", designPlan{EpicID: "child"}))
+		}
+	}
+	tr := wftest.New(localDesignHarness(), wftest.WithWorld(w), wftest.WithTB(t), wftest.WithAssets(skillsRootFor(t)), wftest.WithParams(map[string]string{"records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "workdir": "/wt", DepthParam: "quick"})).Run(steps...)
+	route := tr.Route()
+	park := slices.Index(route, "design-local-s1/LocalPromoPark")
+	if tr.Terminal() == "LocalDesignStopped" || park < 0 || !slices.Contains(route[park:], "design-local-s1/LocalPromote") {
+		t.Fatalf("terminal %q: the third review was not parked on to LocalPromote: %v", tr.Terminal(), route)
+	}
+	if len(ledger) != 3 {
+		t.Errorf("ledger writes %v, want two repairs and the park", ledger)
+	}
 }

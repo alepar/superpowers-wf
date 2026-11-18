@@ -166,6 +166,11 @@ type (
 		Epic   EpicRecord `json:"epic"`
 		EpicID string     `json:"epicId" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 		Items  []WorkItem `json:"items"`
+		// Drop is a step-back's children of the level that its new
+		// decomposition drops. The step-back never closes them itself: the
+		// engine records the plan, then closes each one only while it is
+		// unstarted (stepBackEffects).
+		Drop []string `json:"drop,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 	}
 	// brainstormOut is the root brainstorm: the committed spec.
 	brainstormOut struct {
@@ -189,6 +194,9 @@ type (
 		Corrections []sizeCorrection `json:"corrections,omitempty"`
 		Split       bool             `json:"split"`
 		Promoted    []string         `json:"promoted" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
+		// Withheld are a parked review's promotions the graph gate would
+		// refuse: left unchanged, their findings parked (parkedPromotionDecision).
+		Withheld []promoWithheld `json:"withheld,omitempty"`
 	}
 	// descendOut is one pass of the descent cursor; Next names the epic the
 	// re-query found when Status is more.
@@ -531,6 +539,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	scopeDepth := d.Param("scope-depth")
 	scopeFiles := d.Param("scope-files")
 	d.Param(measurementExecutableParam)
+	depthP := d.Param(DepthParam)
 	scopeIndex := d.Counter("coverageScopeIndex", wf.ScopedTo(coverageRound))
 	scopeChanges := d.Counter("coverageScopeChanges", wf.ScopedTo(coverageRound))
 	// stepBackRecords rises on each step-back record written; it stays run-wide
@@ -551,6 +560,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		Decompose              struct{}
 		PromoReview            struct{}
 		PromoRepair            struct{}
+		PromoStepBack          struct{}
 		PromoStopWrite         struct{}
 		ApplyPromo             struct{}
 		TopSplit               struct{}
@@ -657,7 +667,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		if err != nil {
 			return applyOut{}, err
 		}
-		return sizedPromotionDecision(o, tree, tree.Root, limits)
+		return parkedPromotionDecision(o, tree, tree.Root, limits)
 	})
 	apply.Observes(promoTree)
 	split := wf.NewGate[TopSplit, splitAnswer](d,
@@ -1206,7 +1216,10 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		bd.Create(bd.IssueKey("sp:{epicId}", "{work.title}"), designIssueIn("{epicId}", "{work.title}", "{work.description}", "sp:{epicId}")),
 		bd.DepAdd(wf.KeyOf("design", "dep", "{work.title}", "{blocker.title}"),
 			"{work.id}", "{blocker.id}", "blocked-by {blocker.id}: consumes {work.consumes}"))
-	decompose.Route(func(designPlan, wf.Ctx) wf.Edge[Decompose] { return decomposeBase }, decomposeDeclared)
+	// The tree is filed: the first fix loop starts, so run.md records the
+	// run's depth here.
+	decompose.Route(func(_ designPlan, c wf.Ctx) wf.Edge[Decompose] { return decomposeBase.With(depthRecord(c, depthP)) },
+		decomposeDeclared.With(setRunField(wf.KeyOf("run-depth", "{slug}"), "depth", "{depthRecord}")))
 
 	// PROMO_REVIEW: ISSUES are fixed and re-reviewed; promotion happens only
 	// when the verdicts settle complete (D2 §3 gates).
@@ -1218,20 +1231,49 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.Retry[PromoReview](wf.Const(2), promo.To(tStopped, "promotion review failed twice")), promotionGateCheckWithLimits("{epicId}", limitsOf))
 	// The repair's check reads its own previous output, so the variable is
 	// declared before the state it holds.
+	// PromoStopWrite parks a review's findings (below).
+	promoStop := wf.NewCompute[PromoStopWrite, promoStopOut](d, func(c wf.Ctx) (promoStopOut, error) {
+		return promoStopOut{Issues: wf.OutputOf(c, promo).Issues}, nil
+	})
+	// A fix round's edge out dumps the tree and writes its review into the
+	// promotion ledger (repairs and step-backs share the round counter: a
+	// step-back is its cycle's third fix round).
+	// A step-back's edge first records its plan and closes the children it
+	// dropped, guarded (stepBackEffects); a repair closes nothing.
+	fixRound := func(disposition string) (func(o designPlan, c wf.Ctx) []wf.Effect, []wf.Effect) {
+		return func(o designPlan, c wf.Ctx) []wf.Effect {
+				var effs []wf.Effect
+				if disposition == ledgerSteppedBak {
+					effs = stepBackEffects("root", epicIDOf(c), c.Count(promoRepairRound)+1, o)
+				}
+				return append(effs, treeDumpEffect(wf.KeyOf("tree-dump", "promo-repair", "{epicId}", fmt.Sprint(c.Count(promoRepairRound))), "{epicId}"),
+					promoLedgerEffect("root", promoLedgerPath, c.Count(promoRepairRound)+1, disposition, wf.OutputOf(c, promo).Issues))
+			}, append(stepBackDeclared(disposition, "root", "{epicId}"), treeDumpEffect(wf.KeyOf("tree-dump", "promo-repair", "{epicId}", "{round}"), "{epicId}"),
+				promoLedgerDeclared("root", promoLedgerPath))
+	}
+	// The gate reads the whole tree, so a repair that reports only the
+	// beads it changed is checked over every bead; its own items must
+	// match their beads.
+	fixChecks := func() []wf.Check[designPlan] {
+		return []wf.Check[designPlan]{decompositionSizeCheck(boundEpic[designPlan]),
+			graphGateCheck(boundEpic[designPlan], func(p designPlan, _ wf.Ctx) []WorkItem { return p.Items }, designPlan{EpicID: "example-root"})}
+	}
 	var promoRepair *wf.Agent[PromoRepair, designPlan]
+	repairDump, repairDeclared := fixRound(ledgerRepaired)
 	promoRepair = repairState[PromoRepair](d, "PromoRepair", promo, tStopped, promoRepairRound, decomposeInputs,
-		"Repair only the preceding promotion review ISSUES. Adopt all existing children of the root by title and spec; never duplicate a child or create a second sweep.",
-		"promotion repair failed twice", "promotion issues repaired: fresh review",
-		func(c wf.Ctx) wf.Effect {
-			return treeDumpEffect(wf.KeyOf("tree-dump", "promo-repair", "{epicId}", fmt.Sprint(c.Count(promoRepairRound))), "{epicId}")
-		}, treeDumpEffect(wf.KeyOf("tree-dump", "promo-repair", "{epicId}", "{round}"), "{epicId}"),
-		// The gate reads the whole tree, so a repair that reports only the
-		// beads it changed is checked over every bead; its own items must
-		// match their beads.
-		decompositionSizeCheck(boundEpic[designPlan]),
-		graphGateCheck(boundEpic[designPlan], func(p designPlan, _ wf.Ctx) []WorkItem { return p.Items }, designPlan{EpicID: "example-root"}))
+		"Repair only the preceding promotion review ISSUES. Adopt all existing children of the root by title and spec; never duplicate a child or create a second sweep."+promoLedgerRead(promoLedgerPath),
+		"promotion repair failed twice", "promotion issues repaired: fresh review", repairDump, repairDeclared, fixChecks()...)
+	// The forced step-back (fix-loop-depth §3, vision Q1): Decompose runs
+	// again in step-back mode with the ledger and the original input, and the
+	// level's tree is regenerated, not repaired.
+	stepBackDump, stepBackDeclared := fixRound(ledgerSteppedBak)
+	promoStepBack := repairState[PromoStepBack](d, "PromoStepBack", promo, tStopped, promoRepairRound, decomposeInputs,
+		promoStepBackMode("the root", promoLedgerPath),
+		"promotion step-back failed twice", "promotion step-back: fresh review", stepBackDump, stepBackDeclared, fixChecks()...)
 	toApply := promo.To(apply, "verdicts settled")
 	toRepair := promo.To(promoRepair, "ISSUES: repair before fresh review")
+	toStepBack := promo.To(promoStepBack, "ISSUES at the cycle's step-back round: regenerate the decomposition")
+	toPark := promo.To(promoStop, promoIssuesParkedLabel)
 	// The status is a typed enum: the case table below has no Otherwise, so an
 	// off-spec value (ISSUES, empty, unknown) is refused by the engine and the
 	// review retries; it never routes to ApplyPromo. The cases only validate the
@@ -1239,23 +1281,30 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// edge (OutputOf is not this round's output inside a case route).
 	promo.RouteCases(wf.Cases[PromoReview, promoOut](func(o promoOut) promoStatus { return o.Status }, promos,
 		wf.On(promoComplete, toApply),
-		wf.On(promoIssues, toRepair),
+		// The depth schedule (fix-loop-depth §4) picks the round: a repair,
+		// the cycle's forced step-back, or, with every round spent, parking.
+		wf.OnRoute(promoIssues, func(c wf.Ctx) wf.Edge[PromoReview] {
+			switch fixDepthOf(c, depthP).Step(c.Count(promoRepairRound)) {
+			case fixStepBack:
+				return toStepBack
+			case fixPark:
+				return toPark
+			}
+			return toRepair
+		}, toRepair, toStepBack, toPark),
 	))
-	// The budget is the engine's: two repairs follow reviews 1 and 2, and a
-	// third ISSUES arrives at PromoRepair over its cap. The over edge goes to
-	// PromoStopWrite, which writes PromoStopPath (the cause and the third
-	// review's open findings, folded into design-status.json) on its way to
-	// the stop: the bd tree is never repaired without a review after it.
-	promoStop := wf.NewCompute[PromoStopWrite, promoStopOut](d, func(c wf.Ctx) (promoStopOut, error) {
-		return promoStopOut{Issues: wf.OutputOf(c, promo).Issues}, nil
-	})
-	stop := promoStop.To(tStopped, promoIssuesStopCause).Ends(endsCap)
-	promoStop.Route(func(o promoStopOut, _ wf.Ctx) wf.Edge[PromoStopWrite] {
-		return stop.With(promoStopEffect(o.Issues))
-	}, stop.With(promoStopEffect(nil)))
-	wf.MaxVisits(wf.Const(2), promoRepair.To(promoStop, promoIssuesStopCause))
-	// Backstop: the review is entered at most three times.
-	wf.MaxVisits(wf.Const(3), promo.To(tStopped, promoIssuesStopCause))
+	// Exhaustion never stops the run (fix-loop-depth §5): PromoStopWrite
+	// parks the last review's open findings in the ledger and the settled
+	// verdicts are applied; the coverage check and the roasts see the parked
+	// findings there. The visit caps are backstops far past any depth's
+	// schedule, and they park too.
+	parked := promoStop.To(apply, promoIssuesParkedLabel)
+	promoStop.Route(func(o promoStopOut, c wf.Ctx) wf.Edge[PromoStopWrite] {
+		return parked.With(promoLedgerEffect("root", promoLedgerPath, c.Count(promoRepairRound)+1, ledgerParked, o.Issues))
+	}, parked.With(promoLedgerDeclared("root", promoLedgerPath)))
+	wf.MaxVisits(wf.Const(maxFixRounds), promoRepair.To(promoStop, promoIssuesParkedLabel))
+	wf.MaxVisits(wf.Const(MaxFixDepthCycles), promoStepBack.To(promoStop, promoIssuesParkedLabel))
+	wf.MaxVisits(wf.Const(maxFixRounds+1), promo.To(promoStop, promoIssuesParkedLabel))
 
 	// APPLY_PROMO: each promotion is `bd update <id> -t epic` plus the depth,
 	// order and needs-design markers. bd has no typed update beyond status, so
@@ -1271,14 +1320,17 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 			"--set-metadata", "sp_depth={depth}", "--set-metadata", "sp_order={order}", "--add-label", "sp:needs-design").In(".")))
 	apply.Retry(wf.Retry[ApplyPromo](wf.Const(1), apply.To(tStopped, "promotions not applied")).
 		OnClass(wf.Blocked, apply.To(trackerRepair[ApplyPromoTrackerRefused, ApplyPromoTrackerRepair](d, "{epicId}", apply, tStopped), TrackerRefusedLabel)))
-	apply.Route(func(o applyOut, _ wf.Ctx) wf.Edge[ApplyPromo] {
+	apply.Route(func(o applyOut, c wf.Ctx) wf.Edge[ApplyPromo] {
 		effs := sizeCorrectionEffects(o)
 		for i, id := range o.Promoted {
 			effs = append(effs, shell.Effect(wf.KeyOf("promote", id), shell.Run("bd", "update", id, "-t", "epic",
 				"--set-metadata", "sp_depth=1", "--set-metadata", fmt.Sprintf("sp_order=%d", i+1), "--add-label", "sp:needs-design").In(".")))
 		}
+		if len(o.Withheld) > 0 {
+			effs = append(effs, promoWithheldEffect("root", promoLedgerPath, c.Count(promoRepairRound)+1, o.Withheld))
+		}
 		return applyBase.With(effs...)
-	}, applyDeclared)
+	}, applyDeclared, applyDeclared.With(promoWithheldDeclared("root", promoLedgerPath)))
 
 	// TOP_SPLIT: asked in Mode A; applied in Mode B and when autonomous (a
 	// recorded default, parked). Declining keeps the root flat, so there is
@@ -1478,7 +1530,8 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 			wf.Bound("GOALS", "the Goals block of the BASELINE text above"), wf.Bound("TASK_TREE", "the task-tree block of the BASELINE text above"),
 			wf.Bound("PRECHECK", "{precheck}"),
 			wf.Bound("CHANGED_TASKS", "none in round 1; from round 2, the tasks the earlier round changed, listed in "+inRecords(coverageLedgerPath)),
-			wf.Bound("COVERAGE_LEDGER", inRecords(coverageLedgerPath)), wf.Bound("APPENDED_SPECS", "none"),
+			wf.Bound("COVERAGE_LEDGER", inRecords(coverageLedgerPath)), wf.Bound("PARKED_PROMOTION_FINDINGS", parkedPromotionFindings),
+			wf.Bound("APPENDED_SPECS", "none"),
 			wf.Out(covCanon)}
 	}
 	covReview.Spec(tieredPromptFile(stateOf(d, "CoverageReview"), SkillPrompt("super-design/coverage-reviewer-prompt.md"), reviewerInputs()...),
@@ -1887,13 +1940,19 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	return wf.Typed[DesignInput, DesignResult](d)
 }
 
-// promoIssuesStopCause is the label of the edge a third unresolved promotion
-// ISSUES takes into DesignStopped. The engine's run cause is the label of the
-// last edge into the stop, so the run ends "stopped, cause: blocked: <cause>"
-// (the 12.3 shape).
-const promoIssuesStopCause = "blocked: promotion review ISSUES not fixed after three reviews"
+// promoIssuesParkedLabel is the label of the edge a promotion review's
+// ISSUES takes once the depth's fix rounds are spent: the findings are parked
+// in the promotion ledger and the review's verdicts applied.
+const promoIssuesParkedLabel = "promotion ISSUES parked after the depth's fix rounds: apply the settled verdicts"
 
-// promoStopOut is PromoStopWrite's output: the third review's open findings.
+// promoStepBackMode is the REPAIR_MODE of a forced step-back round at a
+// design level (fix-loop-depth §3, vision Q1).
+func promoStepBackMode(level, ledger string) string {
+	return "STEP-BACK: this round regenerates the decomposition of " + level + "; it does not patch it." + promoLedgerRead(ledger) +
+		" Then read the original input again (the goal and the spec). Find the decomposition decision the recurring findings trace back to, replace it with one true to the original input, and refile this level's children for the new decomposition: adopt a child it keeps by title and spec and file the new ones. Never close a child yourself: list every child the new decomposition drops, by id, in the result's `drop`. The engine records that plan and closes a dropped child only while it is unstarted; a claimed or started child, or one with started, merged or claimed work below it, is kept whatever the plan says, so the new decomposition must still hold together with it. Append exactly one line to the ledger: 'step-back: redesign — <the decision changed and what replaced it>'. If the ledger shows no design-level cause, repair the findings as an ordinary round instead, drop nothing, and append 'step-back: local — <the ledger's recurrence pattern that shows it>'."
+}
+
+// promoStopOut is PromoStopWrite's output: the parked review's open findings.
 type promoStopOut struct {
 	Issues []string `json:"issues"`
 }

@@ -38,7 +38,7 @@ Gates row says so.
 
 ## Options
 - `--param k=v` overrides a default. To continue in the worktree a super-design run left, add `--param slug=<that slug>`. `.superpowers/bin/super run --help supercode` lists each param with its default and source.
-- A fix-loop depth the person names: `--param depth=quick|standard|deep|<N cycles>`.
+- A fix-loop depth the person names: `--param depth=quick|standard|deep|<N cycles, 0-20>`.
 - Models the person names ("sonnet for everything", "opus for review"): `.superpowers/bin/super models supercode` prints the run flag, its keys, the steps each tier runs and the steps that keep their own effort. Map their words to keys; before starting, state the map back quoting, for each changed tier, the steps that output lists under it, and get their confirmation when that is broader than their words or names a tier this entry does not use.
 - `--options <file>` (JSON) overrides the option defaults: autonomous, both roasts on.
 - The binary resolves prompts and scripts; old `skillsRoot` params do not select them.

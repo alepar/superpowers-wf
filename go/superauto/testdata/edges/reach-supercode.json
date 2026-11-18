@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:c11605ad78be15db",
+ "hash": "sha256:b0fe3cae398527cd",
  "agents": {
   "total": 15,
   "noStub": 6,
@@ -2108,13 +2108,13 @@
     },
     {
      "state": "supercode/super-code/task/Close",
-     "edge": "supercode/super-code/task/Close/edge[0]",
+     "edge": "supercode/super-code/task/Close/edge[1]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "supercode/super-code/task/Close",
-      "path": "Code#1/Round[lf2-eoe.13]",
-      "output": "merged"
+      "value": "already-merged",
+      "partial": true
      }
     },
     {

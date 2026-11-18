@@ -2,11 +2,14 @@ package superauto
 
 import (
 	"encoding/json"
+	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
 )
 
 // The fix-loop-depth schedule (docs/plans/fix-loop-depth.md section 4): fix
@@ -148,5 +151,41 @@ func TestTaskSizeDecodesOneUnwrapToAnObject(t *testing.T) {
 	}
 	if size, err := metaTaskSize(map[string]json.RawMessage{}); size != nil || err != nil {
 		t.Errorf("missing sp_size: %+v %v", size, err)
+	}
+}
+
+// Fix-loop-depth commit 2: run.md records the depth when the first fix loop
+// starts (the root tree is filed).
+func TestDepthIsRecordedInRunMD(t *testing.T) {
+	for depth, want := range map[string]string{"": "standard (1 cycle; at most 5 fix rounds per loop)", "deep": "deep (2 cycles; at most 8 fix rounds per loop)", "3": "3 (3 cycles; at most 11 fix rounds per loop)", "quick": "quick (0 cycles; at most 2 fix rounds per loop)"} {
+		w := designWorld()
+		var got []string
+		wftest.OnApply(w, func(e wf.ExternalEffect) {
+			if strings.HasPrefix(fmt.Sprint(e.Key), "run-depth/") {
+				got = argvStrings(e.Args["argv"])
+			}
+		})
+		params := map[string]string{}
+		if depth != "" {
+			params[DepthParam] = depth
+		}
+		runDesignWithParams(t, "", Options{Autonomous: true}, w, params, designThroughCoverage()[:4]...)
+		if len(got) < 6 || got[4] != "depth" || got[5] != want {
+			t.Errorf("depth %q: run.md effect %v, want depth: %s", depth, got, want)
+		}
+	}
+}
+
+// The tracker path reads a string-encoded null, however spaced or escaped,
+// as no size, as admission does (reviewer detail, commit 1).
+func TestMetaTaskSizeDecodedTrimmedNull(t *testing.T) {
+	for _, raw := range []string{`null`, `"null"`, `" null "`, `"null"`, ` null `} {
+		s, err := metaTaskSize(map[string]json.RawMessage{metaSize: json.RawMessage(raw)})
+		if s != nil || err != nil {
+			t.Errorf("%s: %+v %v, want no size", raw, s, err)
+		}
+		if _, declared, err := scopeSizeFiles(json.RawMessage(raw)); declared || err != nil {
+			t.Errorf("%s: admission reads it declared=%v err=%v", raw, declared, err)
+		}
 	}
 }

@@ -1,7 +1,6 @@
 package superauto
 
 import (
-	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -244,18 +243,6 @@ const PromoStopPath = "promo-stop.json"
 
 const promoStopScript = `mkdir -p "$(dirname "$1")" && t=$(mktemp "$1.XXXXXX") || exit 1
 base64 -d | jq --arg cause "$2" '{cause: $cause, issues: .}' > "$t" && chmod 644 "$t" && mv "$t" "$1" || { rm -f "$t"; exit 1; }`
-
-// promoStopEffect records the cause and the open findings of the promotion review that
-// hit the cap.
-func promoStopEffect(issues []string) wf.Effect {
-	if issues == nil {
-		issues = []string{}
-	}
-	b, _ := json.Marshal(issues)
-	return shell.Effect(wf.KeyOf("promo-stop", "{slug}"),
-		shell.Run("bash", "-c", promoStopScript, "promo-stop", inRecords(PromoStopPath), promoIssuesStopCause).
-			WithStdin(base64.StdEncoding.EncodeToString(b)))
-}
 
 // designStatusScript writes the terminal status JSON ($1 path, $2 epic id, $3
 // outcome, $4 the promotion stop record and $5 the graph gate's, each merged in
@@ -580,6 +567,9 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 		}
 		reportLedger(c, &in)
 		reportScope(c, &in)
+		if err := reportParkedPromotions(c, &in); err != nil {
+			return topReportOut{}, err
+		}
 		if result.Measurement != nil {
 			in.SweepEvidencePath = sweepEvidencePath(records, strings.ReplaceAll(ProgressLedgerPath, "{epic}", c.Param(epic)))
 		}
@@ -596,7 +586,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 		return topReportOut{Report: composeReport(in), Handback: composeHandback(in)}, nil
 	}
 	render := wf.NewCompute[ReportRender, topReportOut](d, renderValue)
-	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, treeBeadsObs, blockerBeads, reportLedgerObs, reportScopeObs, verifyElsewhere("{epic}"))
+	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, treeBeadsObs, blockerBeads, reportLedgerObs, reportScopeObs, verifyElsewhere("{epic}"), promoLedgersObs)
 	report := Invoke[Report](d, ReportStatus, inRecords(RunMDPath), "--tip", "{tip}")
 
 	reportArt := wf.NewArtifact[FinalReport](render, "report", inRecords(ReportPath))

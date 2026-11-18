@@ -1,9 +1,9 @@
 {
  "definition": "superdesign",
- "hash": "sha256:8ba2529fd3ce6f2f",
+ "hash": "sha256:1aefdcb5c858b86f",
  "agents": {
-  "total": 59,
-  "noStub": 35,
+  "total": 61,
+  "noStub": 37,
   "withStubs": 24
  },
  "ranking": [

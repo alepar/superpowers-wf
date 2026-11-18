@@ -808,7 +808,13 @@ func metaList[T any](m map[string]json.RawMessage, k string) ([]T, error) {
 // object as a JSON string) decode through TaskSize's single unwrap.
 func metaTaskSize(m map[string]json.RawMessage) (*TaskSize, error) {
 	raw, ok := m[metaSize]
-	if v := strings.TrimSpace(string(raw)); !ok || v == "null" || v == `"null"` {
+	if v := strings.TrimSpace(string(raw)); !ok || v == "null" {
+		return nil, nil
+	}
+	// bd hands metadata back string-encoded: a string whose decoded, trimmed
+	// text is null is no size, as admission (scopeSizeFiles) reads it.
+	var s string
+	if json.Unmarshal(raw, &s) == nil && strings.TrimSpace(s) == "null" {
 		return nil, nil
 	}
 	var out TaskSize

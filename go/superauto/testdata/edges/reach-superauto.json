@@ -1,9 +1,9 @@
 {
  "definition": "superauto",
- "hash": "sha256:1e5656abfd511491",
+ "hash": "sha256:80ce483cb4ea4dbe",
  "agents": {
-  "total": 104,
-  "noStub": 48,
+  "total": 106,
+  "noStub": 50,
   "withStubs": 56
  },
  "ranking": [
@@ -1521,7 +1521,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "bl-terra2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@1721 (33447 bytes, sha256:1347cdfbfcfa1dc7)"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
      }
     },
     {
@@ -1542,7 +1542,7 @@
       "state": "superauto/super-code/CodePaths",
       "path": "Code#1",
       "output": {
-       "codeProgressPath": "sdd/blu-a6n-plan/progress.md"
+       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
       }
      }
     },
@@ -1555,7 +1555,7 @@
       "state": "superauto/super-code/Preflight",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"planner\":475000,\"implementer\":475000,\"reviewer\":475000,\"finalReview\":475000,\"assembler\":475000}\n"
+      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
      }
     },
     {
@@ -1579,7 +1579,7 @@
       "state": "superauto/super-code/Launch",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "run-marker: registered 01a1ef9e-0077-7a62-a8c5-6f0903e0004e\n"
+      "stdout": "run-marker: registered 9da7ea75-9266-4beb-b043-e7b8b37c43de\n"
      }
     },
     {
@@ -1614,7 +1614,7 @@
       "state": "superauto/super-code/ReadyProbe",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"ids\":[\"blu-a6n.1\"],\"reviews\":[]}\n"
+      "stdout": "{\"ids\":[\"bls-zg4.1\",\"bls-zg4.2\",\"bls-zg4.3\",\"bls-zg4.4\",\"bls-zg4.5\",\"bls-zg4.6\",\"bls-zg4.26\",\"bls-zg4.27\",\"bls-zg4.28\",\"bls-zg4.29\"],\"reviews\":[]}\n"
      }
     },
     {
@@ -1624,12 +1624,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/TaskBrief",
-      "path": "Code#1/Round[blu-a6n.1]",
-      "output": {
-       "description": "Implement the immutable time-to-scene contract without clock or terminal I/O.\n\nSpec abstraction contract:\n**Timeline** — new module, the fixed film schedule and scene selection.\n- Owns: duration, half-open scene spans, and conversion from film time to scene-local time.\n- Hides: boundary selection and cue timing shared by playback and rendering.\n- Must not: read a clock or perform terminal I/O; playback supplies time and scenes draw.\n- Relationships: the renderer consults the timeline, whose fixed scene entries associate spans with drawing functions.\n- Lifecycle: immutable process-wide film data; no resources or mutable global state.\n\nFiles: go.mod, internal/film/timeline.go, internal/film/timeline_test.go, go.sum\nowns: Timeline, go.mod, internal/film/timeline.go, internal/film/timeline_test.go, go.sum\n\nAcceptance:\n- [ ] Before implementation, verify and document from available evidence whether docs/research/terminal-film/report.md was read before design; explicitly record if this cannot be verified. Re-evaluate the design against the report and resolve material discrepancies before implementation.\n- [ ] Go module is lanternfall and declares tcell as its sole direct terminal library, including required module sums.\n- [ ] Timeline declares 300 seconds and the five exact contiguous half-open scene spans; 300 has no scene.\n- [ ] Tests cover scene selection immediately before and at every boundary and correct local time.\n- [ ] The Timeline responsibility comment describes ownership, exclusions, extension location, and role.",
-       "id": "blu-a6n.1",
-       "title": "Timeline: fixed film schedule"
-      }
+      "path": "Code#1/Round[bls-zg4.1]",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3267 (2132 bytes, sha256:c116fa706b886d1e)"
      }
     },
     {
@@ -1639,12 +1635,12 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/TaskPrepare",
-      "path": "Code#1/Round[blu-a6n.1]",
+      "path": "Code#1/Round[bls-zg4.1]",
       "output": {
        "integrationBranch": "super-auto/idea-lanternfall-a-five-minute-space",
-       "taskBase": "5d8a60d7e437b668599e6de965805d43081c9448",
-       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-blu-a6n.1",
-       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-blu-a6n.1"
+       "taskBase": "b733b7528e538a7a1aeaee853f8f8303f45a1ccb",
+       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1"
       }
      }
     },
@@ -1663,13 +1659,13 @@
     },
     {
      "state": "superauto/super-code/task/Close",
-     "edge": "superauto/super-code/task/Close/edge[0]",
+     "edge": "superauto/super-code/task/Close/edge[1]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/Close",
-      "path": "Code#1/Round[blu-a6n.1]",
-      "output": "merged"
+      "value": "already-merged",
+      "partial": true
      }
     },
     {
@@ -2203,7 +2199,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "bl-terra2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@1721 (33447 bytes, sha256:1347cdfbfcfa1dc7)"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
      }
     },
     {
@@ -2224,7 +2220,7 @@
       "state": "superauto/super-code/CodePaths",
       "path": "Code#1",
       "output": {
-       "codeProgressPath": "sdd/blu-a6n-plan/progress.md"
+       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
       }
      }
     },
@@ -2237,7 +2233,7 @@
       "state": "superauto/super-code/Preflight",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"planner\":475000,\"implementer\":475000,\"reviewer\":475000,\"finalReview\":475000,\"assembler\":475000}\n"
+      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
      }
     },
     {
@@ -2261,7 +2257,7 @@
       "state": "superauto/super-code/Launch",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "run-marker: registered 01a1ef9e-0077-7a62-a8c5-6f0903e0004e\n"
+      "stdout": "run-marker: registered 9da7ea75-9266-4beb-b043-e7b8b37c43de\n"
      }
     },
     {
@@ -2296,7 +2292,7 @@
       "state": "superauto/super-code/ReadyProbe",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"ids\":[\"blu-a6n.1\"],\"reviews\":[]}\n"
+      "stdout": "{\"ids\":[\"bls-zg4.1\",\"bls-zg4.2\",\"bls-zg4.3\",\"bls-zg4.4\",\"bls-zg4.5\",\"bls-zg4.6\",\"bls-zg4.26\",\"bls-zg4.27\",\"bls-zg4.28\",\"bls-zg4.29\"],\"reviews\":[]}\n"
      }
     },
     {
@@ -2306,12 +2302,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/TaskBrief",
-      "path": "Code#1/Round[blu-a6n.1]",
-      "output": {
-       "description": "Implement the immutable time-to-scene contract without clock or terminal I/O.\n\nSpec abstraction contract:\n**Timeline** — new module, the fixed film schedule and scene selection.\n- Owns: duration, half-open scene spans, and conversion from film time to scene-local time.\n- Hides: boundary selection and cue timing shared by playback and rendering.\n- Must not: read a clock or perform terminal I/O; playback supplies time and scenes draw.\n- Relationships: the renderer consults the timeline, whose fixed scene entries associate spans with drawing functions.\n- Lifecycle: immutable process-wide film data; no resources or mutable global state.\n\nFiles: go.mod, internal/film/timeline.go, internal/film/timeline_test.go, go.sum\nowns: Timeline, go.mod, internal/film/timeline.go, internal/film/timeline_test.go, go.sum\n\nAcceptance:\n- [ ] Before implementation, verify and document from available evidence whether docs/research/terminal-film/report.md was read before design; explicitly record if this cannot be verified. Re-evaluate the design against the report and resolve material discrepancies before implementation.\n- [ ] Go module is lanternfall and declares tcell as its sole direct terminal library, including required module sums.\n- [ ] Timeline declares 300 seconds and the five exact contiguous half-open scene spans; 300 has no scene.\n- [ ] Tests cover scene selection immediately before and at every boundary and correct local time.\n- [ ] The Timeline responsibility comment describes ownership, exclusions, extension location, and role.",
-       "id": "blu-a6n.1",
-       "title": "Timeline: fixed film schedule"
-      }
+      "path": "Code#1/Round[bls-zg4.1]",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3267 (2132 bytes, sha256:c116fa706b886d1e)"
      }
     },
     {
@@ -2321,12 +2313,12 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/TaskPrepare",
-      "path": "Code#1/Round[blu-a6n.1]",
+      "path": "Code#1/Round[bls-zg4.1]",
       "output": {
        "integrationBranch": "super-auto/idea-lanternfall-a-five-minute-space",
-       "taskBase": "5d8a60d7e437b668599e6de965805d43081c9448",
-       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-blu-a6n.1",
-       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-blu-a6n.1"
+       "taskBase": "b733b7528e538a7a1aeaee853f8f8303f45a1ccb",
+       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1"
       }
      }
     },
@@ -2345,13 +2337,13 @@
     },
     {
      "state": "superauto/super-code/task/Close",
-     "edge": "superauto/super-code/task/Close/edge[0]",
+     "edge": "superauto/super-code/task/Close/edge[1]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/Close",
-      "path": "Code#1/Round[blu-a6n.1]",
-      "output": "merged"
+      "value": "already-merged",
+      "partial": true
      }
     },
     {
@@ -3024,7 +3016,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "bl-terra2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@1721 (33447 bytes, sha256:1347cdfbfcfa1dc7)"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
      }
     },
     {
@@ -3045,7 +3037,7 @@
       "state": "superauto/super-code/CodePaths",
       "path": "Code#1",
       "output": {
-       "codeProgressPath": "sdd/blu-a6n-plan/progress.md"
+       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
       }
      }
     },
@@ -3058,7 +3050,7 @@
       "state": "superauto/super-code/Preflight",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"planner\":475000,\"implementer\":475000,\"reviewer\":475000,\"finalReview\":475000,\"assembler\":475000}\n"
+      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
      }
     },
     {
@@ -3082,7 +3074,7 @@
       "state": "superauto/super-code/Launch",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "run-marker: registered 01a1ef9e-0077-7a62-a8c5-6f0903e0004e\n"
+      "stdout": "run-marker: registered 9da7ea75-9266-4beb-b043-e7b8b37c43de\n"
      }
     },
     {
@@ -3117,7 +3109,7 @@
       "state": "superauto/super-code/ReadyProbe",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"ids\":[\"blu-a6n.1\"],\"reviews\":[]}\n"
+      "stdout": "{\"ids\":[\"bls-zg4.1\",\"bls-zg4.2\",\"bls-zg4.3\",\"bls-zg4.4\",\"bls-zg4.5\",\"bls-zg4.6\",\"bls-zg4.26\",\"bls-zg4.27\",\"bls-zg4.28\",\"bls-zg4.29\"],\"reviews\":[]}\n"
      }
     },
     {
@@ -3127,12 +3119,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/TaskBrief",
-      "path": "Code#1/Round[blu-a6n.1]",
-      "output": {
-       "description": "Implement the immutable time-to-scene contract without clock or terminal I/O.\n\nSpec abstraction contract:\n**Timeline** — new module, the fixed film schedule and scene selection.\n- Owns: duration, half-open scene spans, and conversion from film time to scene-local time.\n- Hides: boundary selection and cue timing shared by playback and rendering.\n- Must not: read a clock or perform terminal I/O; playback supplies time and scenes draw.\n- Relationships: the renderer consults the timeline, whose fixed scene entries associate spans with drawing functions.\n- Lifecycle: immutable process-wide film data; no resources or mutable global state.\n\nFiles: go.mod, internal/film/timeline.go, internal/film/timeline_test.go, go.sum\nowns: Timeline, go.mod, internal/film/timeline.go, internal/film/timeline_test.go, go.sum\n\nAcceptance:\n- [ ] Before implementation, verify and document from available evidence whether docs/research/terminal-film/report.md was read before design; explicitly record if this cannot be verified. Re-evaluate the design against the report and resolve material discrepancies before implementation.\n- [ ] Go module is lanternfall and declares tcell as its sole direct terminal library, including required module sums.\n- [ ] Timeline declares 300 seconds and the five exact contiguous half-open scene spans; 300 has no scene.\n- [ ] Tests cover scene selection immediately before and at every boundary and correct local time.\n- [ ] The Timeline responsibility comment describes ownership, exclusions, extension location, and role.",
-       "id": "blu-a6n.1",
-       "title": "Timeline: fixed film schedule"
-      }
+      "path": "Code#1/Round[bls-zg4.1]",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3267 (2132 bytes, sha256:c116fa706b886d1e)"
      }
     },
     {
@@ -3142,12 +3130,12 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/TaskPrepare",
-      "path": "Code#1/Round[blu-a6n.1]",
+      "path": "Code#1/Round[bls-zg4.1]",
       "output": {
        "integrationBranch": "super-auto/idea-lanternfall-a-five-minute-space",
-       "taskBase": "5d8a60d7e437b668599e6de965805d43081c9448",
-       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-blu-a6n.1",
-       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-blu-a6n.1"
+       "taskBase": "b733b7528e538a7a1aeaee853f8f8303f45a1ccb",
+       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1"
       }
      }
     },
@@ -3166,13 +3154,13 @@
     },
     {
      "state": "superauto/super-code/task/Close",
-     "edge": "superauto/super-code/task/Close/edge[0]",
+     "edge": "superauto/super-code/task/Close/edge[1]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/Close",
-      "path": "Code#1/Round[blu-a6n.1]",
-      "output": "merged"
+      "value": "already-merged",
+      "partial": true
      }
     },
     {
@@ -3746,7 +3734,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "bl-terra2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@1721 (33447 bytes, sha256:1347cdfbfcfa1dc7)"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
      }
     },
     {
@@ -3767,7 +3755,7 @@
       "state": "superauto/super-code/CodePaths",
       "path": "Code#1",
       "output": {
-       "codeProgressPath": "sdd/blu-a6n-plan/progress.md"
+       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
       }
      }
     },
@@ -3780,7 +3768,7 @@
       "state": "superauto/super-code/Preflight",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"planner\":475000,\"implementer\":475000,\"reviewer\":475000,\"finalReview\":475000,\"assembler\":475000}\n"
+      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
      }
     },
     {
@@ -3804,7 +3792,7 @@
       "state": "superauto/super-code/Launch",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "run-marker: registered 01a1ef9e-0077-7a62-a8c5-6f0903e0004e\n"
+      "stdout": "run-marker: registered 9da7ea75-9266-4beb-b043-e7b8b37c43de\n"
      }
     },
     {
@@ -3839,7 +3827,7 @@
       "state": "superauto/super-code/ReadyProbe",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"ids\":[\"blu-a6n.1\"],\"reviews\":[]}\n"
+      "stdout": "{\"ids\":[\"bls-zg4.1\",\"bls-zg4.2\",\"bls-zg4.3\",\"bls-zg4.4\",\"bls-zg4.5\",\"bls-zg4.6\",\"bls-zg4.26\",\"bls-zg4.27\",\"bls-zg4.28\",\"bls-zg4.29\"],\"reviews\":[]}\n"
      }
     },
     {
@@ -3849,12 +3837,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/TaskBrief",
-      "path": "Code#1/Round[blu-a6n.1]",
-      "output": {
-       "description": "Implement the immutable time-to-scene contract without clock or terminal I/O.\n\nSpec abstraction contract:\n**Timeline** — new module, the fixed film schedule and scene selection.\n- Owns: duration, half-open scene spans, and conversion from film time to scene-local time.\n- Hides: boundary selection and cue timing shared by playback and rendering.\n- Must not: read a clock or perform terminal I/O; playback supplies time and scenes draw.\n- Relationships: the renderer consults the timeline, whose fixed scene entries associate spans with drawing functions.\n- Lifecycle: immutable process-wide film data; no resources or mutable global state.\n\nFiles: go.mod, internal/film/timeline.go, internal/film/timeline_test.go, go.sum\nowns: Timeline, go.mod, internal/film/timeline.go, internal/film/timeline_test.go, go.sum\n\nAcceptance:\n- [ ] Before implementation, verify and document from available evidence whether docs/research/terminal-film/report.md was read before design; explicitly record if this cannot be verified. Re-evaluate the design against the report and resolve material discrepancies before implementation.\n- [ ] Go module is lanternfall and declares tcell as its sole direct terminal library, including required module sums.\n- [ ] Timeline declares 300 seconds and the five exact contiguous half-open scene spans; 300 has no scene.\n- [ ] Tests cover scene selection immediately before and at every boundary and correct local time.\n- [ ] The Timeline responsibility comment describes ownership, exclusions, extension location, and role.",
-       "id": "blu-a6n.1",
-       "title": "Timeline: fixed film schedule"
-      }
+      "path": "Code#1/Round[bls-zg4.1]",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3267 (2132 bytes, sha256:c116fa706b886d1e)"
      }
     },
     {
@@ -3864,12 +3848,12 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/TaskPrepare",
-      "path": "Code#1/Round[blu-a6n.1]",
+      "path": "Code#1/Round[bls-zg4.1]",
       "output": {
        "integrationBranch": "super-auto/idea-lanternfall-a-five-minute-space",
-       "taskBase": "5d8a60d7e437b668599e6de965805d43081c9448",
-       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-blu-a6n.1",
-       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-blu-a6n.1"
+       "taskBase": "b733b7528e538a7a1aeaee853f8f8303f45a1ccb",
+       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1"
       }
      }
     },
@@ -3888,13 +3872,13 @@
     },
     {
      "state": "superauto/super-code/task/Close",
-     "edge": "superauto/super-code/task/Close/edge[0]",
+     "edge": "superauto/super-code/task/Close/edge[1]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/Close",
-      "path": "Code#1/Round[blu-a6n.1]",
-      "output": "merged"
+      "value": "already-merged",
+      "partial": true
      }
     },
     {
@@ -4468,7 +4452,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "bl-terra2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@1721 (33447 bytes, sha256:1347cdfbfcfa1dc7)"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
      }
     },
     {
@@ -4489,7 +4473,7 @@
       "state": "superauto/super-code/CodePaths",
       "path": "Code#1",
       "output": {
-       "codeProgressPath": "sdd/blu-a6n-plan/progress.md"
+       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
       }
      }
     },
@@ -4502,7 +4486,7 @@
       "state": "superauto/super-code/Preflight",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"planner\":475000,\"implementer\":475000,\"reviewer\":475000,\"finalReview\":475000,\"assembler\":475000}\n"
+      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
      }
     },
     {
@@ -4526,7 +4510,7 @@
       "state": "superauto/super-code/Launch",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "run-marker: registered 01a1ef9e-0077-7a62-a8c5-6f0903e0004e\n"
+      "stdout": "run-marker: registered 9da7ea75-9266-4beb-b043-e7b8b37c43de\n"
      }
     },
     {
@@ -4561,7 +4545,7 @@
       "state": "superauto/super-code/ReadyProbe",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"ids\":[\"blu-a6n.1\"],\"reviews\":[]}\n"
+      "stdout": "{\"ids\":[\"bls-zg4.1\",\"bls-zg4.2\",\"bls-zg4.3\",\"bls-zg4.4\",\"bls-zg4.5\",\"bls-zg4.6\",\"bls-zg4.26\",\"bls-zg4.27\",\"bls-zg4.28\",\"bls-zg4.29\"],\"reviews\":[]}\n"
      }
     },
     {
@@ -4571,12 +4555,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/TaskBrief",
-      "path": "Code#1/Round[blu-a6n.1]",
-      "output": {
-       "description": "Implement the immutable time-to-scene contract without clock or terminal I/O.\n\nSpec abstraction contract:\n**Timeline** — new module, the fixed film schedule and scene selection.\n- Owns: duration, half-open scene spans, and conversion from film time to scene-local time.\n- Hides: boundary selection and cue timing shared by playback and rendering.\n- Must not: read a clock or perform terminal I/O; playback supplies time and scenes draw.\n- Relationships: the renderer consults the timeline, whose fixed scene entries associate spans with drawing functions.\n- Lifecycle: immutable process-wide film data; no resources or mutable global state.\n\nFiles: go.mod, internal/film/timeline.go, internal/film/timeline_test.go, go.sum\nowns: Timeline, go.mod, internal/film/timeline.go, internal/film/timeline_test.go, go.sum\n\nAcceptance:\n- [ ] Before implementation, verify and document from available evidence whether docs/research/terminal-film/report.md was read before design; explicitly record if this cannot be verified. Re-evaluate the design against the report and resolve material discrepancies before implementation.\n- [ ] Go module is lanternfall and declares tcell as its sole direct terminal library, including required module sums.\n- [ ] Timeline declares 300 seconds and the five exact contiguous half-open scene spans; 300 has no scene.\n- [ ] Tests cover scene selection immediately before and at every boundary and correct local time.\n- [ ] The Timeline responsibility comment describes ownership, exclusions, extension location, and role.",
-       "id": "blu-a6n.1",
-       "title": "Timeline: fixed film schedule"
-      }
+      "path": "Code#1/Round[bls-zg4.1]",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3267 (2132 bytes, sha256:c116fa706b886d1e)"
      }
     },
     {
@@ -4586,12 +4566,12 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/TaskPrepare",
-      "path": "Code#1/Round[blu-a6n.1]",
+      "path": "Code#1/Round[bls-zg4.1]",
       "output": {
        "integrationBranch": "super-auto/idea-lanternfall-a-five-minute-space",
-       "taskBase": "5d8a60d7e437b668599e6de965805d43081c9448",
-       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-blu-a6n.1",
-       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-blu-a6n.1"
+       "taskBase": "b733b7528e538a7a1aeaee853f8f8303f45a1ccb",
+       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1"
       }
      }
     },
@@ -4610,13 +4590,13 @@
     },
     {
      "state": "superauto/super-code/task/Close",
-     "edge": "superauto/super-code/task/Close/edge[0]",
+     "edge": "superauto/super-code/task/Close/edge[1]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/Close",
-      "path": "Code#1/Round[blu-a6n.1]",
-      "output": "merged"
+      "value": "already-merged",
+      "partial": true
      }
     },
     {
@@ -5189,7 +5169,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "bl-terra2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@1721 (33447 bytes, sha256:1347cdfbfcfa1dc7)"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
      }
     },
     {
@@ -5210,7 +5190,7 @@
       "state": "superauto/super-code/CodePaths",
       "path": "Code#1",
       "output": {
-       "codeProgressPath": "sdd/blu-a6n-plan/progress.md"
+       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
       }
      }
     },
@@ -5223,7 +5203,7 @@
       "state": "superauto/super-code/Preflight",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"planner\":475000,\"implementer\":475000,\"reviewer\":475000,\"finalReview\":475000,\"assembler\":475000}\n"
+      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
      }
     },
     {
@@ -5247,7 +5227,7 @@
       "state": "superauto/super-code/Launch",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "run-marker: registered 01a1ef9e-0077-7a62-a8c5-6f0903e0004e\n"
+      "stdout": "run-marker: registered 9da7ea75-9266-4beb-b043-e7b8b37c43de\n"
      }
     },
     {
@@ -5282,7 +5262,7 @@
       "state": "superauto/super-code/ReadyProbe",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"ids\":[\"blu-a6n.1\"],\"reviews\":[]}\n"
+      "stdout": "{\"ids\":[\"bls-zg4.1\",\"bls-zg4.2\",\"bls-zg4.3\",\"bls-zg4.4\",\"bls-zg4.5\",\"bls-zg4.6\",\"bls-zg4.26\",\"bls-zg4.27\",\"bls-zg4.28\",\"bls-zg4.29\"],\"reviews\":[]}\n"
      }
     },
     {
@@ -5292,12 +5272,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/TaskBrief",
-      "path": "Code#1/Round[blu-a6n.1]",
-      "output": {
-       "description": "Implement the immutable time-to-scene contract without clock or terminal I/O.\n\nSpec abstraction contract:\n**Timeline** — new module, the fixed film schedule and scene selection.\n- Owns: duration, half-open scene spans, and conversion from film time to scene-local time.\n- Hides: boundary selection and cue timing shared by playback and rendering.\n- Must not: read a clock or perform terminal I/O; playback supplies time and scenes draw.\n- Relationships: the renderer consults the timeline, whose fixed scene entries associate spans with drawing functions.\n- Lifecycle: immutable process-wide film data; no resources or mutable global state.\n\nFiles: go.mod, internal/film/timeline.go, internal/film/timeline_test.go, go.sum\nowns: Timeline, go.mod, internal/film/timeline.go, internal/film/timeline_test.go, go.sum\n\nAcceptance:\n- [ ] Before implementation, verify and document from available evidence whether docs/research/terminal-film/report.md was read before design; explicitly record if this cannot be verified. Re-evaluate the design against the report and resolve material discrepancies before implementation.\n- [ ] Go module is lanternfall and declares tcell as its sole direct terminal library, including required module sums.\n- [ ] Timeline declares 300 seconds and the five exact contiguous half-open scene spans; 300 has no scene.\n- [ ] Tests cover scene selection immediately before and at every boundary and correct local time.\n- [ ] The Timeline responsibility comment describes ownership, exclusions, extension location, and role.",
-       "id": "blu-a6n.1",
-       "title": "Timeline: fixed film schedule"
-      }
+      "path": "Code#1/Round[bls-zg4.1]",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3267 (2132 bytes, sha256:c116fa706b886d1e)"
      }
     },
     {
@@ -5307,12 +5283,12 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/TaskPrepare",
-      "path": "Code#1/Round[blu-a6n.1]",
+      "path": "Code#1/Round[bls-zg4.1]",
       "output": {
        "integrationBranch": "super-auto/idea-lanternfall-a-five-minute-space",
-       "taskBase": "5d8a60d7e437b668599e6de965805d43081c9448",
-       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-blu-a6n.1",
-       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-blu-a6n.1"
+       "taskBase": "b733b7528e538a7a1aeaee853f8f8303f45a1ccb",
+       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1"
       }
      }
     },
@@ -5331,13 +5307,13 @@
     },
     {
      "state": "superauto/super-code/task/Close",
-     "edge": "superauto/super-code/task/Close/edge[0]",
+     "edge": "superauto/super-code/task/Close/edge[1]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/Close",
-      "path": "Code#1/Round[blu-a6n.1]",
-      "output": "merged"
+      "value": "already-merged",
+      "partial": true
      }
     },
     {
@@ -5911,7 +5887,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "bl-terra2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@1721 (33447 bytes, sha256:1347cdfbfcfa1dc7)"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
      }
     },
     {
@@ -5932,7 +5908,7 @@
       "state": "superauto/super-code/CodePaths",
       "path": "Code#1",
       "output": {
-       "codeProgressPath": "sdd/blu-a6n-plan/progress.md"
+       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
       }
      }
     },
@@ -5945,7 +5921,7 @@
       "state": "superauto/super-code/Preflight",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"planner\":475000,\"implementer\":475000,\"reviewer\":475000,\"finalReview\":475000,\"assembler\":475000}\n"
+      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
      }
     },
     {
@@ -5969,7 +5945,7 @@
       "state": "superauto/super-code/Launch",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "run-marker: registered 01a1ef9e-0077-7a62-a8c5-6f0903e0004e\n"
+      "stdout": "run-marker: registered 9da7ea75-9266-4beb-b043-e7b8b37c43de\n"
      }
     },
     {
@@ -6004,7 +5980,7 @@
       "state": "superauto/super-code/ReadyProbe",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"ids\":[\"blu-a6n.1\"],\"reviews\":[]}\n"
+      "stdout": "{\"ids\":[\"bls-zg4.1\",\"bls-zg4.2\",\"bls-zg4.3\",\"bls-zg4.4\",\"bls-zg4.5\",\"bls-zg4.6\",\"bls-zg4.26\",\"bls-zg4.27\",\"bls-zg4.28\",\"bls-zg4.29\"],\"reviews\":[]}\n"
      }
     },
     {
@@ -6014,12 +5990,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/TaskBrief",
-      "path": "Code#1/Round[blu-a6n.1]",
-      "output": {
-       "description": "Implement the immutable time-to-scene contract without clock or terminal I/O.\n\nSpec abstraction contract:\n**Timeline** — new module, the fixed film schedule and scene selection.\n- Owns: duration, half-open scene spans, and conversion from film time to scene-local time.\n- Hides: boundary selection and cue timing shared by playback and rendering.\n- Must not: read a clock or perform terminal I/O; playback supplies time and scenes draw.\n- Relationships: the renderer consults the timeline, whose fixed scene entries associate spans with drawing functions.\n- Lifecycle: immutable process-wide film data; no resources or mutable global state.\n\nFiles: go.mod, internal/film/timeline.go, internal/film/timeline_test.go, go.sum\nowns: Timeline, go.mod, internal/film/timeline.go, internal/film/timeline_test.go, go.sum\n\nAcceptance:\n- [ ] Before implementation, verify and document from available evidence whether docs/research/terminal-film/report.md was read before design; explicitly record if this cannot be verified. Re-evaluate the design against the report and resolve material discrepancies before implementation.\n- [ ] Go module is lanternfall and declares tcell as its sole direct terminal library, including required module sums.\n- [ ] Timeline declares 300 seconds and the five exact contiguous half-open scene spans; 300 has no scene.\n- [ ] Tests cover scene selection immediately before and at every boundary and correct local time.\n- [ ] The Timeline responsibility comment describes ownership, exclusions, extension location, and role.",
-       "id": "blu-a6n.1",
-       "title": "Timeline: fixed film schedule"
-      }
+      "path": "Code#1/Round[bls-zg4.1]",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3267 (2132 bytes, sha256:c116fa706b886d1e)"
      }
     },
     {
@@ -6029,12 +6001,12 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/TaskPrepare",
-      "path": "Code#1/Round[blu-a6n.1]",
+      "path": "Code#1/Round[bls-zg4.1]",
       "output": {
        "integrationBranch": "super-auto/idea-lanternfall-a-five-minute-space",
-       "taskBase": "5d8a60d7e437b668599e6de965805d43081c9448",
-       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-blu-a6n.1",
-       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-blu-a6n.1"
+       "taskBase": "b733b7528e538a7a1aeaee853f8f8303f45a1ccb",
+       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1"
       }
      }
     },
@@ -6053,13 +6025,13 @@
     },
     {
      "state": "superauto/super-code/task/Close",
-     "edge": "superauto/super-code/task/Close/edge[0]",
+     "edge": "superauto/super-code/task/Close/edge[1]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/Close",
-      "path": "Code#1/Round[blu-a6n.1]",
-      "output": "merged"
+      "value": "already-merged",
+      "partial": true
      }
     },
     {
@@ -6633,7 +6605,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "bl-terra2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@1721 (33447 bytes, sha256:1347cdfbfcfa1dc7)"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
      }
     },
     {
@@ -6654,7 +6626,7 @@
       "state": "superauto/super-code/CodePaths",
       "path": "Code#1",
       "output": {
-       "codeProgressPath": "sdd/blu-a6n-plan/progress.md"
+       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
       }
      }
     },
@@ -6667,7 +6639,7 @@
       "state": "superauto/super-code/Preflight",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"planner\":475000,\"implementer\":475000,\"reviewer\":475000,\"finalReview\":475000,\"assembler\":475000}\n"
+      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
      }
     },
     {
@@ -6691,7 +6663,7 @@
       "state": "superauto/super-code/Launch",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "run-marker: registered 01a1ef9e-0077-7a62-a8c5-6f0903e0004e\n"
+      "stdout": "run-marker: registered 9da7ea75-9266-4beb-b043-e7b8b37c43de\n"
      }
     },
     {
@@ -6726,7 +6698,7 @@
       "state": "superauto/super-code/ReadyProbe",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"ids\":[\"blu-a6n.1\"],\"reviews\":[]}\n"
+      "stdout": "{\"ids\":[\"bls-zg4.1\",\"bls-zg4.2\",\"bls-zg4.3\",\"bls-zg4.4\",\"bls-zg4.5\",\"bls-zg4.6\",\"bls-zg4.26\",\"bls-zg4.27\",\"bls-zg4.28\",\"bls-zg4.29\"],\"reviews\":[]}\n"
      }
     },
     {
@@ -6736,12 +6708,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/TaskBrief",
-      "path": "Code#1/Round[blu-a6n.1]",
-      "output": {
-       "description": "Implement the immutable time-to-scene contract without clock or terminal I/O.\n\nSpec abstraction contract:\n**Timeline** — new module, the fixed film schedule and scene selection.\n- Owns: duration, half-open scene spans, and conversion from film time to scene-local time.\n- Hides: boundary selection and cue timing shared by playback and rendering.\n- Must not: read a clock or perform terminal I/O; playback supplies time and scenes draw.\n- Relationships: the renderer consults the timeline, whose fixed scene entries associate spans with drawing functions.\n- Lifecycle: immutable process-wide film data; no resources or mutable global state.\n\nFiles: go.mod, internal/film/timeline.go, internal/film/timeline_test.go, go.sum\nowns: Timeline, go.mod, internal/film/timeline.go, internal/film/timeline_test.go, go.sum\n\nAcceptance:\n- [ ] Before implementation, verify and document from available evidence whether docs/research/terminal-film/report.md was read before design; explicitly record if this cannot be verified. Re-evaluate the design against the report and resolve material discrepancies before implementation.\n- [ ] Go module is lanternfall and declares tcell as its sole direct terminal library, including required module sums.\n- [ ] Timeline declares 300 seconds and the five exact contiguous half-open scene spans; 300 has no scene.\n- [ ] Tests cover scene selection immediately before and at every boundary and correct local time.\n- [ ] The Timeline responsibility comment describes ownership, exclusions, extension location, and role.",
-       "id": "blu-a6n.1",
-       "title": "Timeline: fixed film schedule"
-      }
+      "path": "Code#1/Round[bls-zg4.1]",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3267 (2132 bytes, sha256:c116fa706b886d1e)"
      }
     },
     {
@@ -6751,12 +6719,12 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/TaskPrepare",
-      "path": "Code#1/Round[blu-a6n.1]",
+      "path": "Code#1/Round[bls-zg4.1]",
       "output": {
        "integrationBranch": "super-auto/idea-lanternfall-a-five-minute-space",
-       "taskBase": "5d8a60d7e437b668599e6de965805d43081c9448",
-       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-blu-a6n.1",
-       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-blu-a6n.1"
+       "taskBase": "b733b7528e538a7a1aeaee853f8f8303f45a1ccb",
+       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1"
       }
      }
     },
@@ -6775,13 +6743,13 @@
     },
     {
      "state": "superauto/super-code/task/Close",
-     "edge": "superauto/super-code/task/Close/edge[0]",
+     "edge": "superauto/super-code/task/Close/edge[1]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/Close",
-      "path": "Code#1/Round[blu-a6n.1]",
-      "output": "merged"
+      "value": "already-merged",
+      "partial": true
      }
     },
     {
@@ -7345,7 +7313,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "bl-terra2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@1721 (33447 bytes, sha256:1347cdfbfcfa1dc7)"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
      }
     },
     {
@@ -7366,7 +7334,7 @@
       "state": "superauto/super-code/CodePaths",
       "path": "Code#1",
       "output": {
-       "codeProgressPath": "sdd/blu-a6n-plan/progress.md"
+       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
       }
      }
     },
@@ -7379,7 +7347,7 @@
       "state": "superauto/super-code/Preflight",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"planner\":475000,\"implementer\":475000,\"reviewer\":475000,\"finalReview\":475000,\"assembler\":475000}\n"
+      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
      }
     },
     {
@@ -7403,7 +7371,7 @@
       "state": "superauto/super-code/Launch",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "run-marker: registered 01a1ef9e-0077-7a62-a8c5-6f0903e0004e\n"
+      "stdout": "run-marker: registered 9da7ea75-9266-4beb-b043-e7b8b37c43de\n"
      }
     },
     {
@@ -7438,7 +7406,7 @@
       "state": "superauto/super-code/ReadyProbe",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"ids\":[\"blu-a6n.1\"],\"reviews\":[]}\n"
+      "stdout": "{\"ids\":[\"bls-zg4.1\",\"bls-zg4.2\",\"bls-zg4.3\",\"bls-zg4.4\",\"bls-zg4.5\",\"bls-zg4.6\",\"bls-zg4.26\",\"bls-zg4.27\",\"bls-zg4.28\",\"bls-zg4.29\"],\"reviews\":[]}\n"
      }
     },
     {
@@ -7448,12 +7416,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/TaskBrief",
-      "path": "Code#1/Round[blu-a6n.1]",
-      "output": {
-       "description": "Implement the immutable time-to-scene contract without clock or terminal I/O.\n\nSpec abstraction contract:\n**Timeline** — new module, the fixed film schedule and scene selection.\n- Owns: duration, half-open scene spans, and conversion from film time to scene-local time.\n- Hides: boundary selection and cue timing shared by playback and rendering.\n- Must not: read a clock or perform terminal I/O; playback supplies time and scenes draw.\n- Relationships: the renderer consults the timeline, whose fixed scene entries associate spans with drawing functions.\n- Lifecycle: immutable process-wide film data; no resources or mutable global state.\n\nFiles: go.mod, internal/film/timeline.go, internal/film/timeline_test.go, go.sum\nowns: Timeline, go.mod, internal/film/timeline.go, internal/film/timeline_test.go, go.sum\n\nAcceptance:\n- [ ] Before implementation, verify and document from available evidence whether docs/research/terminal-film/report.md was read before design; explicitly record if this cannot be verified. Re-evaluate the design against the report and resolve material discrepancies before implementation.\n- [ ] Go module is lanternfall and declares tcell as its sole direct terminal library, including required module sums.\n- [ ] Timeline declares 300 seconds and the five exact contiguous half-open scene spans; 300 has no scene.\n- [ ] Tests cover scene selection immediately before and at every boundary and correct local time.\n- [ ] The Timeline responsibility comment describes ownership, exclusions, extension location, and role.",
-       "id": "blu-a6n.1",
-       "title": "Timeline: fixed film schedule"
-      }
+      "path": "Code#1/Round[bls-zg4.1]",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3267 (2132 bytes, sha256:c116fa706b886d1e)"
      }
     },
     {
@@ -7463,12 +7427,12 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/TaskPrepare",
-      "path": "Code#1/Round[blu-a6n.1]",
+      "path": "Code#1/Round[bls-zg4.1]",
       "output": {
        "integrationBranch": "super-auto/idea-lanternfall-a-five-minute-space",
-       "taskBase": "5d8a60d7e437b668599e6de965805d43081c9448",
-       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-blu-a6n.1",
-       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-blu-a6n.1"
+       "taskBase": "b733b7528e538a7a1aeaee853f8f8303f45a1ccb",
+       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1"
       }
      }
     },
@@ -7487,13 +7451,13 @@
     },
     {
      "state": "superauto/super-code/task/Close",
-     "edge": "superauto/super-code/task/Close/edge[0]",
+     "edge": "superauto/super-code/task/Close/edge[1]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/Close",
-      "path": "Code#1/Round[blu-a6n.1]",
-      "output": "merged"
+      "value": "already-merged",
+      "partial": true
      }
     },
     {
@@ -8008,7 +7972,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "bl-terra2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@1721 (33447 bytes, sha256:1347cdfbfcfa1dc7)"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
      }
     },
     {
@@ -8029,7 +7993,7 @@
       "state": "superauto/super-code/CodePaths",
       "path": "Code#1",
       "output": {
-       "codeProgressPath": "sdd/blu-a6n-plan/progress.md"
+       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
       }
      }
     },
@@ -8042,7 +8006,7 @@
       "state": "superauto/super-code/Preflight",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"planner\":475000,\"implementer\":475000,\"reviewer\":475000,\"finalReview\":475000,\"assembler\":475000}\n"
+      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
      }
     },
     {
@@ -8066,7 +8030,7 @@
       "state": "superauto/super-code/Launch",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "run-marker: registered 01a1ef9e-0077-7a62-a8c5-6f0903e0004e\n"
+      "stdout": "run-marker: registered 9da7ea75-9266-4beb-b043-e7b8b37c43de\n"
      }
     },
     {
@@ -8101,7 +8065,7 @@
       "state": "superauto/super-code/ReadyProbe",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"ids\":[\"blu-a6n.1\"],\"reviews\":[]}\n"
+      "stdout": "{\"ids\":[\"bls-zg4.1\",\"bls-zg4.2\",\"bls-zg4.3\",\"bls-zg4.4\",\"bls-zg4.5\",\"bls-zg4.6\",\"bls-zg4.26\",\"bls-zg4.27\",\"bls-zg4.28\",\"bls-zg4.29\"],\"reviews\":[]}\n"
      }
     },
     {
@@ -8111,12 +8075,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/TaskBrief",
-      "path": "Code#1/Round[blu-a6n.1]",
-      "output": {
-       "description": "Implement the immutable time-to-scene contract without clock or terminal I/O.\n\nSpec abstraction contract:\n**Timeline** — new module, the fixed film schedule and scene selection.\n- Owns: duration, half-open scene spans, and conversion from film time to scene-local time.\n- Hides: boundary selection and cue timing shared by playback and rendering.\n- Must not: read a clock or perform terminal I/O; playback supplies time and scenes draw.\n- Relationships: the renderer consults the timeline, whose fixed scene entries associate spans with drawing functions.\n- Lifecycle: immutable process-wide film data; no resources or mutable global state.\n\nFiles: go.mod, internal/film/timeline.go, internal/film/timeline_test.go, go.sum\nowns: Timeline, go.mod, internal/film/timeline.go, internal/film/timeline_test.go, go.sum\n\nAcceptance:\n- [ ] Before implementation, verify and document from available evidence whether docs/research/terminal-film/report.md was read before design; explicitly record if this cannot be verified. Re-evaluate the design against the report and resolve material discrepancies before implementation.\n- [ ] Go module is lanternfall and declares tcell as its sole direct terminal library, including required module sums.\n- [ ] Timeline declares 300 seconds and the five exact contiguous half-open scene spans; 300 has no scene.\n- [ ] Tests cover scene selection immediately before and at every boundary and correct local time.\n- [ ] The Timeline responsibility comment describes ownership, exclusions, extension location, and role.",
-       "id": "blu-a6n.1",
-       "title": "Timeline: fixed film schedule"
-      }
+      "path": "Code#1/Round[bls-zg4.1]",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3267 (2132 bytes, sha256:c116fa706b886d1e)"
      }
     },
     {
@@ -8126,12 +8086,12 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/TaskPrepare",
-      "path": "Code#1/Round[blu-a6n.1]",
+      "path": "Code#1/Round[bls-zg4.1]",
       "output": {
        "integrationBranch": "super-auto/idea-lanternfall-a-five-minute-space",
-       "taskBase": "5d8a60d7e437b668599e6de965805d43081c9448",
-       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-blu-a6n.1",
-       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-blu-a6n.1"
+       "taskBase": "b733b7528e538a7a1aeaee853f8f8303f45a1ccb",
+       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1"
       }
      }
     },
@@ -8150,13 +8110,13 @@
     },
     {
      "state": "superauto/super-code/task/Close",
-     "edge": "superauto/super-code/task/Close/edge[0]",
+     "edge": "superauto/super-code/task/Close/edge[1]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/Close",
-      "path": "Code#1/Round[blu-a6n.1]",
-      "output": "merged"
+      "value": "already-merged",
+      "partial": true
      }
     },
     {
@@ -8704,7 +8664,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "bl-terra2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@1721 (33447 bytes, sha256:1347cdfbfcfa1dc7)"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
      }
     },
     {
@@ -8725,7 +8685,7 @@
       "state": "superauto/super-code/CodePaths",
       "path": "Code#1",
       "output": {
-       "codeProgressPath": "sdd/blu-a6n-plan/progress.md"
+       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
       }
      }
     },
@@ -8738,7 +8698,7 @@
       "state": "superauto/super-code/Preflight",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"planner\":475000,\"implementer\":475000,\"reviewer\":475000,\"finalReview\":475000,\"assembler\":475000}\n"
+      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
      }
     },
     {
@@ -8762,7 +8722,7 @@
       "state": "superauto/super-code/Launch",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "run-marker: registered 01a1ef9e-0077-7a62-a8c5-6f0903e0004e\n"
+      "stdout": "run-marker: registered 9da7ea75-9266-4beb-b043-e7b8b37c43de\n"
      }
     },
     {
@@ -8797,7 +8757,7 @@
       "state": "superauto/super-code/ReadyProbe",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"ids\":[\"blu-a6n.1\"],\"reviews\":[]}\n"
+      "stdout": "{\"ids\":[\"bls-zg4.1\",\"bls-zg4.2\",\"bls-zg4.3\",\"bls-zg4.4\",\"bls-zg4.5\",\"bls-zg4.6\",\"bls-zg4.26\",\"bls-zg4.27\",\"bls-zg4.28\",\"bls-zg4.29\"],\"reviews\":[]}\n"
      }
     },
     {
@@ -8807,12 +8767,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/TaskBrief",
-      "path": "Code#1/Round[blu-a6n.1]",
-      "output": {
-       "description": "Implement the immutable time-to-scene contract without clock or terminal I/O.\n\nSpec abstraction contract:\n**Timeline** — new module, the fixed film schedule and scene selection.\n- Owns: duration, half-open scene spans, and conversion from film time to scene-local time.\n- Hides: boundary selection and cue timing shared by playback and rendering.\n- Must not: read a clock or perform terminal I/O; playback supplies time and scenes draw.\n- Relationships: the renderer consults the timeline, whose fixed scene entries associate spans with drawing functions.\n- Lifecycle: immutable process-wide film data; no resources or mutable global state.\n\nFiles: go.mod, internal/film/timeline.go, internal/film/timeline_test.go, go.sum\nowns: Timeline, go.mod, internal/film/timeline.go, internal/film/timeline_test.go, go.sum\n\nAcceptance:\n- [ ] Before implementation, verify and document from available evidence whether docs/research/terminal-film/report.md was read before design; explicitly record if this cannot be verified. Re-evaluate the design against the report and resolve material discrepancies before implementation.\n- [ ] Go module is lanternfall and declares tcell as its sole direct terminal library, including required module sums.\n- [ ] Timeline declares 300 seconds and the five exact contiguous half-open scene spans; 300 has no scene.\n- [ ] Tests cover scene selection immediately before and at every boundary and correct local time.\n- [ ] The Timeline responsibility comment describes ownership, exclusions, extension location, and role.",
-       "id": "blu-a6n.1",
-       "title": "Timeline: fixed film schedule"
-      }
+      "path": "Code#1/Round[bls-zg4.1]",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3267 (2132 bytes, sha256:c116fa706b886d1e)"
      }
     },
     {
@@ -8822,12 +8778,12 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/TaskPrepare",
-      "path": "Code#1/Round[blu-a6n.1]",
+      "path": "Code#1/Round[bls-zg4.1]",
       "output": {
        "integrationBranch": "super-auto/idea-lanternfall-a-five-minute-space",
-       "taskBase": "5d8a60d7e437b668599e6de965805d43081c9448",
-       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-blu-a6n.1",
-       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-blu-a6n.1"
+       "taskBase": "b733b7528e538a7a1aeaee853f8f8303f45a1ccb",
+       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1"
       }
      }
     },
@@ -8846,13 +8802,13 @@
     },
     {
      "state": "superauto/super-code/task/Close",
-     "edge": "superauto/super-code/task/Close/edge[0]",
+     "edge": "superauto/super-code/task/Close/edge[1]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/Close",
-      "path": "Code#1/Round[blu-a6n.1]",
-      "output": "merged"
+      "value": "already-merged",
+      "partial": true
      }
     },
     {
@@ -9491,7 +9447,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "bl-terra2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@1721 (33447 bytes, sha256:1347cdfbfcfa1dc7)"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
      }
     },
     {
@@ -9512,7 +9468,7 @@
       "state": "superauto/super-code/CodePaths",
       "path": "Code#1",
       "output": {
-       "codeProgressPath": "sdd/blu-a6n-plan/progress.md"
+       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
       }
      }
     },
@@ -9525,7 +9481,7 @@
       "state": "superauto/super-code/Preflight",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"planner\":475000,\"implementer\":475000,\"reviewer\":475000,\"finalReview\":475000,\"assembler\":475000}\n"
+      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
      }
     },
     {
@@ -9549,7 +9505,7 @@
       "state": "superauto/super-code/Launch",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "run-marker: registered 01a1ef9e-0077-7a62-a8c5-6f0903e0004e\n"
+      "stdout": "run-marker: registered 9da7ea75-9266-4beb-b043-e7b8b37c43de\n"
      }
     },
     {
@@ -9584,7 +9540,7 @@
       "state": "superauto/super-code/ReadyProbe",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"ids\":[\"blu-a6n.1\"],\"reviews\":[]}\n"
+      "stdout": "{\"ids\":[\"bls-zg4.1\",\"bls-zg4.2\",\"bls-zg4.3\",\"bls-zg4.4\",\"bls-zg4.5\",\"bls-zg4.6\",\"bls-zg4.26\",\"bls-zg4.27\",\"bls-zg4.28\",\"bls-zg4.29\"],\"reviews\":[]}\n"
      }
     },
     {
@@ -9594,12 +9550,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/TaskBrief",
-      "path": "Code#1/Round[blu-a6n.1]",
-      "output": {
-       "description": "Implement the immutable time-to-scene contract without clock or terminal I/O.\n\nSpec abstraction contract:\n**Timeline** — new module, the fixed film schedule and scene selection.\n- Owns: duration, half-open scene spans, and conversion from film time to scene-local time.\n- Hides: boundary selection and cue timing shared by playback and rendering.\n- Must not: read a clock or perform terminal I/O; playback supplies time and scenes draw.\n- Relationships: the renderer consults the timeline, whose fixed scene entries associate spans with drawing functions.\n- Lifecycle: immutable process-wide film data; no resources or mutable global state.\n\nFiles: go.mod, internal/film/timeline.go, internal/film/timeline_test.go, go.sum\nowns: Timeline, go.mod, internal/film/timeline.go, internal/film/timeline_test.go, go.sum\n\nAcceptance:\n- [ ] Before implementation, verify and document from available evidence whether docs/research/terminal-film/report.md was read before design; explicitly record if this cannot be verified. Re-evaluate the design against the report and resolve material discrepancies before implementation.\n- [ ] Go module is lanternfall and declares tcell as its sole direct terminal library, including required module sums.\n- [ ] Timeline declares 300 seconds and the five exact contiguous half-open scene spans; 300 has no scene.\n- [ ] Tests cover scene selection immediately before and at every boundary and correct local time.\n- [ ] The Timeline responsibility comment describes ownership, exclusions, extension location, and role.",
-       "id": "blu-a6n.1",
-       "title": "Timeline: fixed film schedule"
-      }
+      "path": "Code#1/Round[bls-zg4.1]",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3267 (2132 bytes, sha256:c116fa706b886d1e)"
      }
     },
     {
@@ -9609,12 +9561,12 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/TaskPrepare",
-      "path": "Code#1/Round[blu-a6n.1]",
+      "path": "Code#1/Round[bls-zg4.1]",
       "output": {
        "integrationBranch": "super-auto/idea-lanternfall-a-five-minute-space",
-       "taskBase": "5d8a60d7e437b668599e6de965805d43081c9448",
-       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-blu-a6n.1",
-       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-blu-a6n.1"
+       "taskBase": "b733b7528e538a7a1aeaee853f8f8303f45a1ccb",
+       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1"
       }
      }
     },
@@ -9633,13 +9585,13 @@
     },
     {
      "state": "superauto/super-code/task/Close",
-     "edge": "superauto/super-code/task/Close/edge[0]",
+     "edge": "superauto/super-code/task/Close/edge[1]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/Close",
-      "path": "Code#1/Round[blu-a6n.1]",
-      "output": "merged"
+      "value": "already-merged",
+      "partial": true
      }
     },
     {
@@ -10277,7 +10229,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "bl-terra2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@1721 (33447 bytes, sha256:1347cdfbfcfa1dc7)"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
      }
     },
     {
@@ -10298,7 +10250,7 @@
       "state": "superauto/super-code/CodePaths",
       "path": "Code#1",
       "output": {
-       "codeProgressPath": "sdd/blu-a6n-plan/progress.md"
+       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
       }
      }
     },
@@ -10311,7 +10263,7 @@
       "state": "superauto/super-code/Preflight",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"planner\":475000,\"implementer\":475000,\"reviewer\":475000,\"finalReview\":475000,\"assembler\":475000}\n"
+      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
      }
     },
     {
@@ -10335,7 +10287,7 @@
       "state": "superauto/super-code/Launch",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "run-marker: registered 01a1ef9e-0077-7a62-a8c5-6f0903e0004e\n"
+      "stdout": "run-marker: registered 9da7ea75-9266-4beb-b043-e7b8b37c43de\n"
      }
     },
     {
@@ -10370,7 +10322,7 @@
       "state": "superauto/super-code/ReadyProbe",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"ids\":[\"blu-a6n.1\"],\"reviews\":[]}\n"
+      "stdout": "{\"ids\":[\"bls-zg4.1\",\"bls-zg4.2\",\"bls-zg4.3\",\"bls-zg4.4\",\"bls-zg4.5\",\"bls-zg4.6\",\"bls-zg4.26\",\"bls-zg4.27\",\"bls-zg4.28\",\"bls-zg4.29\"],\"reviews\":[]}\n"
      }
     },
     {
@@ -10380,12 +10332,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/TaskBrief",
-      "path": "Code#1/Round[blu-a6n.1]",
-      "output": {
-       "description": "Implement the immutable time-to-scene contract without clock or terminal I/O.\n\nSpec abstraction contract:\n**Timeline** — new module, the fixed film schedule and scene selection.\n- Owns: duration, half-open scene spans, and conversion from film time to scene-local time.\n- Hides: boundary selection and cue timing shared by playback and rendering.\n- Must not: read a clock or perform terminal I/O; playback supplies time and scenes draw.\n- Relationships: the renderer consults the timeline, whose fixed scene entries associate spans with drawing functions.\n- Lifecycle: immutable process-wide film data; no resources or mutable global state.\n\nFiles: go.mod, internal/film/timeline.go, internal/film/timeline_test.go, go.sum\nowns: Timeline, go.mod, internal/film/timeline.go, internal/film/timeline_test.go, go.sum\n\nAcceptance:\n- [ ] Before implementation, verify and document from available evidence whether docs/research/terminal-film/report.md was read before design; explicitly record if this cannot be verified. Re-evaluate the design against the report and resolve material discrepancies before implementation.\n- [ ] Go module is lanternfall and declares tcell as its sole direct terminal library, including required module sums.\n- [ ] Timeline declares 300 seconds and the five exact contiguous half-open scene spans; 300 has no scene.\n- [ ] Tests cover scene selection immediately before and at every boundary and correct local time.\n- [ ] The Timeline responsibility comment describes ownership, exclusions, extension location, and role.",
-       "id": "blu-a6n.1",
-       "title": "Timeline: fixed film schedule"
-      }
+      "path": "Code#1/Round[bls-zg4.1]",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3267 (2132 bytes, sha256:c116fa706b886d1e)"
      }
     },
     {
@@ -10395,12 +10343,12 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/TaskPrepare",
-      "path": "Code#1/Round[blu-a6n.1]",
+      "path": "Code#1/Round[bls-zg4.1]",
       "output": {
        "integrationBranch": "super-auto/idea-lanternfall-a-five-minute-space",
-       "taskBase": "5d8a60d7e437b668599e6de965805d43081c9448",
-       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-blu-a6n.1",
-       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-blu-a6n.1"
+       "taskBase": "b733b7528e538a7a1aeaee853f8f8303f45a1ccb",
+       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1"
       }
      }
     },
@@ -10419,13 +10367,13 @@
     },
     {
      "state": "superauto/super-code/task/Close",
-     "edge": "superauto/super-code/task/Close/edge[0]",
+     "edge": "superauto/super-code/task/Close/edge[1]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/Close",
-      "path": "Code#1/Round[blu-a6n.1]",
-      "output": "merged"
+      "value": "already-merged",
+      "partial": true
      }
     },
     {
@@ -10820,7 +10768,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "bl-terra2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@1721 (33447 bytes, sha256:1347cdfbfcfa1dc7)"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
      }
     },
     {
@@ -10841,7 +10789,7 @@
       "state": "superauto/super-code/CodePaths",
       "path": "Code#1",
       "output": {
-       "codeProgressPath": "sdd/blu-a6n-plan/progress.md"
+       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
       }
      }
     },
@@ -10854,7 +10802,7 @@
       "state": "superauto/super-code/Preflight",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"planner\":475000,\"implementer\":475000,\"reviewer\":475000,\"finalReview\":475000,\"assembler\":475000}\n"
+      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
      }
     },
     {
@@ -10878,7 +10826,7 @@
       "state": "superauto/super-code/Launch",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "run-marker: registered 01a1ef9e-0077-7a62-a8c5-6f0903e0004e\n"
+      "stdout": "run-marker: registered 9da7ea75-9266-4beb-b043-e7b8b37c43de\n"
      }
     },
     {
@@ -10913,7 +10861,7 @@
       "state": "superauto/super-code/ReadyProbe",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"ids\":[\"blu-a6n.1\"],\"reviews\":[]}\n"
+      "stdout": "{\"ids\":[\"bls-zg4.1\",\"bls-zg4.2\",\"bls-zg4.3\",\"bls-zg4.4\",\"bls-zg4.5\",\"bls-zg4.6\",\"bls-zg4.26\",\"bls-zg4.27\",\"bls-zg4.28\",\"bls-zg4.29\"],\"reviews\":[]}\n"
      }
     },
     {
@@ -10923,12 +10871,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/TaskBrief",
-      "path": "Code#1/Round[blu-a6n.1]",
-      "output": {
-       "description": "Implement the immutable time-to-scene contract without clock or terminal I/O.\n\nSpec abstraction contract:\n**Timeline** — new module, the fixed film schedule and scene selection.\n- Owns: duration, half-open scene spans, and conversion from film time to scene-local time.\n- Hides: boundary selection and cue timing shared by playback and rendering.\n- Must not: read a clock or perform terminal I/O; playback supplies time and scenes draw.\n- Relationships: the renderer consults the timeline, whose fixed scene entries associate spans with drawing functions.\n- Lifecycle: immutable process-wide film data; no resources or mutable global state.\n\nFiles: go.mod, internal/film/timeline.go, internal/film/timeline_test.go, go.sum\nowns: Timeline, go.mod, internal/film/timeline.go, internal/film/timeline_test.go, go.sum\n\nAcceptance:\n- [ ] Before implementation, verify and document from available evidence whether docs/research/terminal-film/report.md was read before design; explicitly record if this cannot be verified. Re-evaluate the design against the report and resolve material discrepancies before implementation.\n- [ ] Go module is lanternfall and declares tcell as its sole direct terminal library, including required module sums.\n- [ ] Timeline declares 300 seconds and the five exact contiguous half-open scene spans; 300 has no scene.\n- [ ] Tests cover scene selection immediately before and at every boundary and correct local time.\n- [ ] The Timeline responsibility comment describes ownership, exclusions, extension location, and role.",
-       "id": "blu-a6n.1",
-       "title": "Timeline: fixed film schedule"
-      }
+      "path": "Code#1/Round[bls-zg4.1]",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3267 (2132 bytes, sha256:c116fa706b886d1e)"
      }
     },
     {
@@ -10938,12 +10882,12 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/TaskPrepare",
-      "path": "Code#1/Round[blu-a6n.1]",
+      "path": "Code#1/Round[bls-zg4.1]",
       "output": {
        "integrationBranch": "super-auto/idea-lanternfall-a-five-minute-space",
-       "taskBase": "5d8a60d7e437b668599e6de965805d43081c9448",
-       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-blu-a6n.1",
-       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-blu-a6n.1"
+       "taskBase": "b733b7528e538a7a1aeaee853f8f8303f45a1ccb",
+       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1"
       }
      }
     },
@@ -10962,13 +10906,13 @@
     },
     {
      "state": "superauto/super-code/task/Close",
-     "edge": "superauto/super-code/task/Close/edge[0]",
+     "edge": "superauto/super-code/task/Close/edge[1]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/Close",
-      "path": "Code#1/Round[blu-a6n.1]",
-      "output": "merged"
+      "value": "already-merged",
+      "partial": true
      }
     },
     {
@@ -11552,7 +11496,7 @@
       "op": "compute",
       "state": "superauto/super-design/ScopeAdmission",
       "path": "Design#1",
-      "outputRef": "bl-terra2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@1721 (33447 bytes, sha256:1347cdfbfcfa1dc7)"
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3209 (128017 bytes, sha256:449ca6942a67ef39)"
      }
     },
     {
@@ -11573,7 +11517,7 @@
       "state": "superauto/super-code/CodePaths",
       "path": "Code#1",
       "output": {
-       "codeProgressPath": "sdd/blu-a6n-plan/progress.md"
+       "codeProgressPath": "sdd/bls-zg4-plan/progress.md"
       }
      }
     },
@@ -11586,7 +11530,7 @@
       "state": "superauto/super-code/Preflight",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"planner\":475000,\"implementer\":475000,\"reviewer\":475000,\"finalReview\":475000,\"assembler\":475000}\n"
+      "stdout": "{\"planner\":200000,\"implementer\":200000,\"reviewer\":200000,\"finalReview\":200000,\"assembler\":200000}\n"
      }
     },
     {
@@ -11610,7 +11554,7 @@
       "state": "superauto/super-code/Launch",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "run-marker: registered 01a1ef9e-0077-7a62-a8c5-6f0903e0004e\n"
+      "stdout": "run-marker: registered 9da7ea75-9266-4beb-b043-e7b8b37c43de\n"
      }
     },
     {
@@ -11645,7 +11589,7 @@
       "state": "superauto/super-code/ReadyProbe",
       "path": "Code#1",
       "exit": 0,
-      "stdout": "{\"ids\":[\"blu-a6n.1\"],\"reviews\":[]}\n"
+      "stdout": "{\"ids\":[\"bls-zg4.1\",\"bls-zg4.2\",\"bls-zg4.3\",\"bls-zg4.4\",\"bls-zg4.5\",\"bls-zg4.6\",\"bls-zg4.26\",\"bls-zg4.27\",\"bls-zg4.28\",\"bls-zg4.29\"],\"reviews\":[]}\n"
      }
     },
     {
@@ -11655,12 +11599,8 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/TaskBrief",
-      "path": "Code#1/Round[blu-a6n.1]",
-      "output": {
-       "description": "Implement the immutable time-to-scene contract without clock or terminal I/O.\n\nSpec abstraction contract:\n**Timeline** — new module, the fixed film schedule and scene selection.\n- Owns: duration, half-open scene spans, and conversion from film time to scene-local time.\n- Hides: boundary selection and cue timing shared by playback and rendering.\n- Must not: read a clock or perform terminal I/O; playback supplies time and scenes draw.\n- Relationships: the renderer consults the timeline, whose fixed scene entries associate spans with drawing functions.\n- Lifecycle: immutable process-wide film data; no resources or mutable global state.\n\nFiles: go.mod, internal/film/timeline.go, internal/film/timeline_test.go, go.sum\nowns: Timeline, go.mod, internal/film/timeline.go, internal/film/timeline_test.go, go.sum\n\nAcceptance:\n- [ ] Before implementation, verify and document from available evidence whether docs/research/terminal-film/report.md was read before design; explicitly record if this cannot be verified. Re-evaluate the design against the report and resolve material discrepancies before implementation.\n- [ ] Go module is lanternfall and declares tcell as its sole direct terminal library, including required module sums.\n- [ ] Timeline declares 300 seconds and the five exact contiguous half-open scene spans; 300 has no scene.\n- [ ] Tests cover scene selection immediately before and at every boundary and correct local time.\n- [ ] The Timeline responsibility comment describes ownership, exclusions, extension location, and role.",
-       "id": "blu-a6n.1",
-       "title": "Timeline: fixed film schedule"
-      }
+      "path": "Code#1/Round[bls-zg4.1]",
+      "outputRef": "bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@3267 (2132 bytes, sha256:c116fa706b886d1e)"
      }
     },
     {
@@ -11670,12 +11610,12 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/TaskPrepare",
-      "path": "Code#1/Round[blu-a6n.1]",
+      "path": "Code#1/Round[bls-zg4.1]",
       "output": {
        "integrationBranch": "super-auto/idea-lanternfall-a-five-minute-space",
-       "taskBase": "5d8a60d7e437b668599e6de965805d43081c9448",
-       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-blu-a6n.1",
-       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-blu-a6n.1"
+       "taskBase": "b733b7528e538a7a1aeaee853f8f8303f45a1ccb",
+       "taskWorktree": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1",
+       "workdir": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space--task-bls-zg4.1"
       }
      }
     },
@@ -11694,13 +11634,13 @@
     },
     {
      "state": "superauto/super-code/task/Close",
-     "edge": "superauto/super-code/task/Close/edge[0]",
+     "edge": "superauto/super-code/task/Close/edge[1]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/Close",
-      "path": "Code#1/Round[blu-a6n.1]",
-      "output": "merged"
+      "value": "already-merged",
+      "partial": true
      }
     },
     {

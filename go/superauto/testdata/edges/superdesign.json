@@ -1,6 +1,6 @@
 {
  "definition": "superdesign",
- "hash": "sha256:8ba2529fd3ce6f2f",
+ "hash": "sha256:1aefdcb5c858b86f",
  "sources": {
   "journals": [
    "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
@@ -75,39 +75,39 @@
   "checker": "wftest.Check MaxRuns=16 Seeds=4 MaxSteps=16 (TestRegisteredWorkflowCheck)"
  },
  "summary": {
-  "states": 260,
-  "edges": 729,
-  "denominator": 727,
+  "states": 263,
+  "edges": 743,
+  "denominator": 741,
   "triggers": {
-   "derived": 693,
+   "derived": 701,
    "n/a": 2,
-   "recorded": 11,
-   "unknown": 23
+   "recorded": 12,
+   "unknown": 28
   },
   "drivers": {
-   "budget": 23,
+   "budget": 25,
    "child-exit": 38,
    "command-exit": 52,
-   "failure-class": 199,
-   "observation": 180,
+   "failure-class": 202,
+   "observation": 181,
    "person-gate": 23,
-   "retry-exhausted": 143,
-   "unit-result": 69
+   "retry-exhausted": 145,
+   "unit-result": 75
   },
   "covered": {
-   "any": 100,
-   "checker": 79,
+   "any": 99,
+   "checker": 78,
    "recorded": 80
   },
   "tiers": {
    "engine": {
-    "edges": 504,
-    "known": 484,
-    "covered": 77
+    "edges": 506,
+    "known": 486,
+    "covered": 76
    },
    "model": {
-    "edges": 223,
-    "known": 220,
+    "edges": 235,
+    "known": 227,
     "covered": 23
    }
   }
@@ -344,7 +344,7 @@
       }
      },
      "coverage": {
-      "checker": true
+      "checker": false
      }
     },
     {
@@ -1576,7 +1576,8 @@
      "effects": [
       "shell.run key=tree-dump/promo/{epicId} argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nbd list --label \\\"$1\\\" --all --json --limit 0 \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"tree-dump\", \"sp:{epicId}\", \"\\x1ewf.path:{records}/tree-dump.json\"] dir=\"{workdir}\"",
       "bd.create key=bd/sp:{epicId}/{work.title} issue=bd.Issue{ID: \"\", Title: \"{work.title}\", Description: \"{work.description}\", Type: \"\", Status: \"\", Priority: 0, Labels: [\"sp:{epicId}\"], Parent: \"{epicId}\", NoInheritLabels: true, RootLabel: \"sp:{epicId}\"}",
-      "bd.dep_add key=design/dep/{work.title}/{blocker.title} blocker=\"{blocker.id}\" dependent=\"{work.id}\" reason=\"blocked-by {blocker.id}: consumes {work.consumes}\""
+      "bd.dep_add key=design/dep/{work.title}/{blocker.title} blocker=\"{blocker.id}\" dependent=\"{work.id}\" reason=\"blocked-by {blocker.id}: consumes {work.consumes}\"",
+      "shell.run key=run-depth/{slug} argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$3.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$2\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$3\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$3\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"depth\", \"{depthRecord}\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\""
      ],
      "trigger": {
       "status": "derived",
@@ -1652,7 +1653,7 @@
    "kind": "agent",
    "output": "promoOut",
    "retry": "2",
-   "maxVisits": "3",
+   "maxVisits": "63",
    "default": {
     "op": "submit",
     "state": "superdesign/super-design/PromoReview",
@@ -1722,7 +1723,7 @@
       "class": "blocked",
       "times": 1
      },
-     "edge": "superdesign/super-design/PromoReview/edge[4]"
+     "edge": "superdesign/super-design/PromoReview/edge[6]"
     }
    ],
    "edges": [
@@ -1818,17 +1819,25 @@
      "index": 2,
      "driver": "unit-result",
      "tier": "model",
-     "guard": "case promo-status = issues",
+     "guard": "case promo-status = issues, then a route closure picks this candidate",
      "trigger": {
-      "status": "derived",
+      "status": "recorded",
+      "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at p1r5-design-codex/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@68",
+      "source": "go/superauto/design.go:1274",
       "step": {
        "op": "submit",
        "state": "superdesign/super-design/PromoReview",
+       "path": "Design#1",
        "output": {
-        "status": "issues"
-       },
-       "value": "issues",
-       "partial": true
+        "status": "issues",
+        "split": false,
+        "promoted": [],
+        "issues": [
+         "hn5-jjv.7 is missing a blocking dependency on hn5-jjv.4. Its contact GET/422/thank-you smoke tests require actual Page renderer behavior using template fixtures, but hn5-jjv.1 supplies only inert concrete renderer stubs. The task explicitly consumes the concrete renderer contract, provides no independent render-function seam, and depends only on hn5-jjv.1. Fixture templates cannot make an inert renderer execute. Add the implementation dependency or describe a concrete independently executable test boundary that preserves the committed abstraction.",
+         "hn5-jjv.8 is missing implementation/artifact dependencies needed by its own acceptance. assets.go must embed templates/*.html, static/site.css and content/events/*.md, but those files belong to hn5-jjv.4 and hn5-jjv.3; hn5-jjv.1 explicitly excludes templates/assets. Its constructor-failure tests also require real catalog/template/store constructors from hn5-jjv.3, hn5-jjv.4 and hn5-jjv.5, since the seam task supplies inert stubs. With only hn5-jjv.1 as a blocker, this child cannot reliably compile its embed declarations or pass its specified construction-failure checks. Add the necessary artifact/implementation dependencies and keep the integration sweep dependent on the finished children.",
+         "Resolve the conflicting duplicate csrf_token status in the spec before implementation: section 6 says duplicate values for all four defined fields, explicitly including csrf_token, return 400; section 7 says duplicate tokens return 403. hn5-jjv.7 chooses a 403 exception, matching section 7 but contradicting section 6. Make the authoritative spec and the child acceptance agree on one rule and its test."
+        ]
+       }
       }
      },
      "examples": [
@@ -1887,18 +1896,24 @@
     {
      "id": "superdesign/super-design/PromoReview/edge[3]",
      "from": "superdesign/super-design/PromoReview",
-     "to": "DesignStopped",
-     "label": "blocked: promotion review ISSUES not fixed after three reviews",
+     "to": "PromoStepBack",
+     "label": "ISSUES at the cycle's step-back round: regenerate the decomposition",
      "index": 3,
-     "driver": "budget",
+     "driver": "unit-result",
      "tier": "model",
-     "guard": "MaxVisits 3 spent",
+     "guard": "case promo-status = issues, then a route closure picks this candidate",
      "trigger": {
-      "status": "derived",
+      "status": "unknown",
+      "reason": "case value is derived; the closure that picks among its candidates is opaque",
+      "source": "go/superauto/design.go:1275",
       "step": {
-       "op": "visit",
+       "op": "submit",
        "state": "superdesign/super-design/PromoReview",
-       "times": 3
+       "output": {
+        "status": "issues"
+       },
+       "value": "issues",
+       "partial": true
       }
      },
      "coverage": {
@@ -1908,9 +1923,57 @@
     {
      "id": "superdesign/super-design/PromoReview/edge[4]",
      "from": "superdesign/super-design/PromoReview",
+     "to": "PromoStopWrite",
+     "label": "promotion ISSUES parked after the depth's fix rounds: apply the settled verdicts",
+     "index": 4,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "case promo-status = issues, then a route closure picks this candidate",
+     "trigger": {
+      "status": "unknown",
+      "reason": "case value is derived; the closure that picks among its candidates is opaque",
+      "source": "go/superauto/design.go:1946",
+      "step": {
+       "op": "submit",
+       "state": "superdesign/super-design/PromoReview",
+       "output": {
+        "status": "issues"
+       },
+       "value": "issues",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/PromoReview/edge[5]",
+     "from": "superdesign/super-design/PromoReview",
+     "to": "PromoStopWrite",
+     "label": "promotion ISSUES parked after the depth's fix rounds: apply the settled verdicts",
+     "index": 5,
+     "driver": "budget",
+     "tier": "model",
+     "guard": "MaxVisits 63 spent",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "visit",
+       "state": "superdesign/super-design/PromoReview",
+       "times": 63
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/PromoReview/edge[6]",
+     "from": "superdesign/super-design/PromoReview",
      "to": "DesignStopped",
      "label": "default blocked route",
-     "index": 4,
+     "index": 6,
      "driver": "failure-class",
      "tier": "model",
      "guard": "attempt fails with class blocked",
@@ -1994,7 +2057,8 @@
      "world": "needs-stub",
      "effects": [
       "bd.set_metadata key=promotion-size/{id}/{size} fields={\"sp_size\": \"{size}\"} id=\"{id}\"",
-      "shell.run key=promote/{id} argv=[\"bd\", \"update\", \"{id}\", \"-t\", \"epic\", \"--set-metadata\", \"sp_depth={depth}\", \"--set-metadata\", \"sp_order={order}\", \"--add-label\", \"sp:needs-design\"] dir=\".\""
+      "shell.run key=promote/{id} argv=[\"bd\", \"update\", \"{id}\", \"-t\", \"epic\", \"--set-metadata\", \"sp_depth={depth}\", \"--set-metadata\", \"sp_order={order}\", \"--add-label\", \"sp:needs-design\"] dir=\".\"",
+      "shell.run key=promo-ledger/root/{review}/withheld argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"\\x1ewf.path:{records}/promotion-ledger.md\", \"## Review {review}: promotions withheld\", \"{entry}\"] dir=\"{workdir}\""
      ],
      "trigger": {
       "status": "derived",
@@ -2600,7 +2664,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1309"
+      "source": "go/superauto/design.go:1361"
      },
      "coverage": {
       "checker": false
@@ -2619,7 +2683,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fanout-sweep/models/m2/claude/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@111",
-      "source": "go/superauto/design.go:1310",
+      "source": "go/superauto/design.go:1362",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/ScopeAdmission",
@@ -2677,7 +2741,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1311"
+      "source": "go/superauto/design.go:1363"
      },
      "coverage": {
       "checker": false
@@ -2696,7 +2760,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1312"
+      "source": "go/superauto/design.go:1364"
      },
      "coverage": {
       "checker": true
@@ -2715,7 +2779,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1313"
+      "source": "go/superauto/design.go:1365"
      },
      "coverage": {
       "checker": false
@@ -2734,7 +2798,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1314"
+      "source": "go/superauto/design.go:1366"
      },
      "coverage": {
       "checker": false
@@ -2753,7 +2817,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1315"
+      "source": "go/superauto/design.go:1367"
      },
      "coverage": {
       "checker": false
@@ -3238,7 +3302,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1405",
+      "source": "go/superauto/design.go:1457",
       "step": {
        "op": "answer",
        "state": "superdesign/super-design/ScopeExtension",
@@ -3265,7 +3329,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1406",
+      "source": "go/superauto/design.go:1458",
       "step": {
        "op": "answer",
        "state": "superdesign/super-design/ScopeExtension",
@@ -3465,7 +3529,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1424"
+      "source": "go/superauto/design.go:1476"
      },
      "coverage": {
       "checker": false
@@ -3488,7 +3552,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1425"
+      "source": "go/superauto/design.go:1477"
      },
      "coverage": {
       "checker": false
@@ -5133,7 +5197,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@153",
-      "source": "go/superauto/design.go:1528",
+      "source": "go/superauto/design.go:1581",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageScope",
@@ -5217,7 +5281,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1542"
+      "source": "go/superauto/design.go:1595"
      },
      "coverage": {
       "checker": false
@@ -5239,7 +5303,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@234",
-      "source": "go/superauto/design.go:1543",
+      "source": "go/superauto/design.go:1596",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageScope",
@@ -5980,7 +6044,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@256",
-      "source": "go/superauto/design.go:1586",
+      "source": "go/superauto/design.go:1639",
       "step": {
        "op": "submit",
        "state": "superdesign/super-design/CoverageDisposition",
@@ -6023,7 +6087,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1587"
+      "source": "go/superauto/design.go:1640"
      },
      "coverage": {
       "checker": false
@@ -6086,7 +6150,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@155",
-      "source": "go/superauto/design.go:1605",
+      "source": "go/superauto/design.go:1658",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageSettled",
@@ -6133,7 +6197,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@263",
-      "source": "go/superauto/design.go:1606",
+      "source": "go/superauto/design.go:1659",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageSettled",
@@ -6210,7 +6274,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at p1r5-design-codex/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@291",
-      "source": "go/superauto/design.go:1610",
+      "source": "go/superauto/design.go:1663",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageSettled",
@@ -6365,7 +6429,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1627",
+      "source": "go/superauto/design.go:1680",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/Sweep",
@@ -6544,7 +6608,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "guarded by a predicate closure; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@311",
-      "source": "go/superauto/design.go:1659",
+      "source": "go/superauto/design.go:1712",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/RoastOffer",
@@ -6591,7 +6655,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/design.go:1661"
+      "source": "go/superauto/design.go:1714"
      },
      "coverage": {
       "checker": false
@@ -7366,7 +7430,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1741",
+      "source": "go/superauto/design.go:1794",
       "step": {
        "op": "settle",
        "state": "superdesign/super-design/StepCheck",
@@ -7391,7 +7455,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1742",
+      "source": "go/superauto/design.go:1795",
       "step": {
        "op": "settle",
        "state": "superdesign/super-design/StepCheck",
@@ -7543,7 +7607,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1753",
+      "source": "go/superauto/design.go:1806",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/StepBranch",
@@ -7568,7 +7632,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1754",
+      "source": "go/superauto/design.go:1807",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/StepBranch",
@@ -7951,7 +8015,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@2466",
-      "source": "go/superauto/design.go:1821",
+      "source": "go/superauto/design.go:1874",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/RoastExit",
@@ -7989,7 +8053,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@2469",
-      "source": "go/superauto/design.go:1823",
+      "source": "go/superauto/design.go:1876",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/RoastExit",
@@ -10816,11 +10880,73 @@
    ]
   },
   {
+   "path": "superdesign/super-design/PromoStopWrite",
+   "kind": "compute",
+   "output": "promoStopOut",
+   "default": {
+    "op": "compute",
+    "state": "superdesign/super-design/PromoStopWrite",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/PromoStopWrite/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superdesign/super-design/PromoStopWrite/edge[0]",
+     "from": "superdesign/super-design/PromoStopWrite",
+     "to": "ApplyPromo",
+     "label": "promotion ISSUES parked after the depth's fix rounds: apply the settled verdicts",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=promo-ledger/root/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"\\x1ewf.path:{records}/promotion-ledger.md\", \"## Review {review}: {disposition}\", \"{entry}\"] dir=\"{workdir}\""
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/super-design/PromoStopWrite",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/PromoStopWrite/edge[1]",
+     "from": "superdesign/super-design/PromoStopWrite",
+     "to": "DesignStopped",
+     "label": "default blocked route",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/PromoStopWrite",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "superdesign/super-design/PromoRepair",
    "kind": "agent",
    "output": "designPlan",
    "retry": "2",
-   "maxVisits": "2",
+   "maxVisits": "62",
    "default": {
     "op": "submit",
     "state": "superdesign/super-design/PromoRepair",
@@ -10938,7 +11064,8 @@
      "guard": "route closure's only candidate: any accepted result",
      "effects": [
       "inc promoRepairRound",
-      "shell.run key=tree-dump/promo-repair/{epicId}/{round} argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nbd list --label \\\"$1\\\" --all --json --limit 0 \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"tree-dump\", \"sp:{epicId}\", \"\\x1ewf.path:{records}/tree-dump.json\"] dir=\"{workdir}\""
+      "shell.run key=tree-dump/promo-repair/{epicId}/{round} argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nbd list --label \\\"$1\\\" --all --json --limit 0 \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"tree-dump\", \"sp:{epicId}\", \"\\x1ewf.path:{records}/tree-dump.json\"] dir=\"{workdir}\"",
+      "shell.run key=promo-ledger/root/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"\\x1ewf.path:{records}/promotion-ledger.md\", \"## Review {review}: {disposition}\", \"{entry}\"] dir=\"{workdir}\""
      ],
      "trigger": {
       "status": "derived",
@@ -10956,17 +11083,17 @@
      "id": "superdesign/super-design/PromoRepair/edge[3]",
      "from": "superdesign/super-design/PromoRepair",
      "to": "PromoStopWrite",
-     "label": "blocked: promotion review ISSUES not fixed after three reviews",
+     "label": "promotion ISSUES parked after the depth's fix rounds: apply the settled verdicts",
      "index": 3,
      "driver": "budget",
      "tier": "model",
-     "guard": "MaxVisits 2 spent",
+     "guard": "MaxVisits 62 spent",
      "trigger": {
       "status": "derived",
       "step": {
        "op": "visit",
        "state": "superdesign/super-design/PromoRepair",
-       "times": 2
+       "times": 62
       }
      },
      "coverage": {
@@ -10976,35 +11103,138 @@
    ]
   },
   {
-   "path": "superdesign/super-design/PromoStopWrite",
-   "kind": "compute",
-   "output": "promoStopOut",
+   "path": "superdesign/super-design/PromoStepBack",
+   "kind": "agent",
+   "output": "designPlan",
+   "retry": "2",
+   "maxVisits": "20",
    "default": {
-    "op": "compute",
-    "state": "superdesign/super-design/PromoStopWrite",
+    "op": "submit",
+    "state": "superdesign/super-design/PromoStepBack",
     "partial": true
    },
-   "defaultEdge": "superdesign/super-design/PromoStopWrite/edge[0]",
+   "defaultEdge": "superdesign/super-design/PromoStepBack/edge[2]",
    "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superdesign/super-design/PromoStepBack",
+      "output": {
+       "epic": {
+        "id": ""
+       },
+       "epicId": "example-root",
+       "items": [
+        {
+         "title": "worker",
+         "description": "",
+         "blockedBy": null
+        }
+       ]
+      },
+      "refusal": "decompose size: worker has no declaration"
+     },
+     "note": "check decompose-size refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/PromoStepBack",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/PromoStepBack",
+      "class": "transient",
+      "times": 2
+     },
+     "edge": "superdesign/super-design/PromoStepBack/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/PromoStepBack",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superdesign/super-design/PromoStepBack/edge[1]"
+    }
+   ],
    "edges": [
     {
-     "id": "superdesign/super-design/PromoStopWrite/edge[0]",
-     "from": "superdesign/super-design/PromoStopWrite",
+     "id": "superdesign/super-design/PromoStepBack/edge[0]",
+     "from": "superdesign/super-design/PromoStepBack",
      "to": "DesignStopped",
-     "label": "blocked: promotion review ISSUES not fixed after three reviews",
+     "label": "promotion step-back failed twice",
      "index": 0,
-     "driver": "observation",
-     "tier": "engine",
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/PromoStepBack",
+       "class": "transient",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/PromoStepBack/edge[1]",
+     "from": "superdesign/super-design/PromoStepBack",
+     "to": "DesignStopped",
+     "label": "repair blocked: the design stops",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/PromoStepBack",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/PromoStepBack/edge[2]",
+     "from": "superdesign/super-design/PromoStepBack",
+     "to": "PromoReview",
+     "label": "promotion step-back: fresh review",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
      "guard": "route closure's only candidate: any accepted result",
-     "world": "needs-stub",
      "effects": [
-      "shell.run key=promo-stop/{slug} argv=[\"bash\", \"-c\", \"mkdir -p \\\"$(dirname \\\"$1\\\")\\\" \u0026\u0026 t=$(mktemp \\\"$1.XXXXXX\\\") || exit 1\\nbase64 -d | jq --arg cause \\\"$2\\\" '{cause: $cause, issues: .}' \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-stop\", \"\\x1ewf.path:{records}/promo-stop.json\", \"blocked: promotion review ISSUES not fixed after three reviews\"] dir=\"\" stdin=\"W10=\""
+      "inc promoRepairRound",
+      "shell.run key=stepback-plan/root/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/promo-stepback-root-r{round}.json\"] dir=\"{workdir}\" stdin=\"e3BsYW59\"",
+      "shell.run key=stepback-close/root/{round}/{id} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nid=$1 epic=$2\\none() { jq -c 'if type == \\\"array\\\" then .[0] else . end'; }\\nkeep() { printf 'kept %s: %s\\\\n' \\\"$id\\\" \\\"$1\\\"; exit 0; }\\nrow=$(bd show \\\"$id\\\" --json 2\u003e/dev/null | one) || keep \\\"not found\\\"\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\\" = \\\"$epic\\\" ] || keep \\\"not a child of $epic\\\"\\nst=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n[ \\\"$st\\\" = open ] || keep \\\"status $st\\\"\\n# An assignee is null (unclaimed) or a string; any other value is no proof.\\nas=$(printf '%s' \\\"$row\\\" | jq -er 'if .assignee == null then \\\"\\\" elif (.assignee | type) == \\\"string\\\" then .assignee else error(\\\"assignee\\\") end' 2\u003e/dev/null) || keep \\\"assignee unreadable\\\"\\n[ -z \\\"$as\\\" ] || keep \\\"claimed\\\"\\nqueue=$id n=0\\nwhile [ -n \\\"$queue\\\" ]; do\\n  set -- $queue; at=$1; shift; queue=\\\"$*\\\"; n=$((n + 1)); [ \\\"$n\\\" -le 500 ] || keep \\\"descendants unreadable\\\"\\n  # The whole listing, read and parsed before any of it is used: a failed\\n  # read or parse at any level keeps the bead (its unread work may be\\n  # started, merged or claimed).\\n  raw=$(bd children \\\"$at\\\" --json) || keep \\\"descendants of $at unreadable\\\"\\n  # Exactly one JSON array, every element a child with a non-empty string id\\n  # and status, and an assignee that is null or a string (false, 0 or an\\n  # array is no proof of unclaimed); jq -s fails on any parse\\n  # error, and only a verified empty array means no children.\\n  rows=$(printf '%s' \\\"$raw\\\" | jq -sr 'if length == 1 and (.[0] | type) == \\\"array\\\" and all(.[0][]; type == \\\"object\\\" and (.id | type) == \\\"string\\\" and .id != \\\"\\\" and (.status | type) == \\\"string\\\" and .status != \\\"\\\" and (.assignee == null or (.assignee | type) == \\\"string\\\"))\\n    then .[0][] | [.id, .status, (.assignee // \\\"\\\")] | @tsv else error(\\\"not one array of children\\\") end' 2\u003e/dev/null) || keep \\\"descendants of $at unparsable\\\"\\n  while IFS=$'\\\\t' read -r kid kst kas; do\\n    [ -n \\\"$kid\\\" ] || continue\\n    { [ \\\"$kst\\\" = open ] \u0026\u0026 [ -z \\\"$kas\\\" ]; } || keep \\\"descendant $kid is $kst${kas:+, claimed}\\\"\\n    queue=\\\"$queue $kid\\\"\\n  done \u003c\u003c\u003c \\\"$rows\\\"\\ndone\\nrc=0\\nbd update \\\"$id\\\" --status closed --if-status open --if-assignee '' --append-notes \\\"superseded by a step-back\\\" \u003e/dev/null || rc=$?\\n[ \\\"$rc\\\" != 13 ] || keep \\\"status or claim changed at the close\\\"\\n[ \\\"$rc\\\" = 0 ] || exit \\\"$rc\\\"\\nprintf 'closed %s\\\\n' \\\"$id\\\"\", \"stepback-close\", \"{id}\", \"{epicId}\"] dir=\"{workdir}\"",
+      "shell.run key=tree-dump/promo-repair/{epicId}/{round} argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nbd list --label \\\"$1\\\" --all --json --limit 0 \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"tree-dump\", \"sp:{epicId}\", \"\\x1ewf.path:{records}/tree-dump.json\"] dir=\"{workdir}\"",
+      "shell.run key=promo-ledger/root/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"\\x1ewf.path:{records}/promotion-ledger.md\", \"## Review {review}: {disposition}\", \"{entry}\"] dir=\"{workdir}\""
      ],
      "trigger": {
       "status": "derived",
       "step": {
-       "op": "compute",
-       "state": "superdesign/super-design/PromoStopWrite",
+       "op": "submit",
+       "state": "superdesign/super-design/PromoStepBack",
        "partial": true
       }
      },
@@ -11013,22 +11243,20 @@
      }
     },
     {
-     "id": "superdesign/super-design/PromoStopWrite/edge[1]",
-     "from": "superdesign/super-design/PromoStopWrite",
-     "to": "DesignStopped",
-     "label": "default blocked route",
-     "index": 1,
-     "driver": "failure-class",
-     "tier": "engine",
-     "guard": "attempt fails with class blocked",
-     "world": "needs-fault-stub",
+     "id": "superdesign/super-design/PromoStepBack/edge[3]",
+     "from": "superdesign/super-design/PromoStepBack",
+     "to": "PromoStopWrite",
+     "label": "promotion ISSUES parked after the depth's fix rounds: apply the settled verdicts",
+     "index": 3,
+     "driver": "budget",
+     "tier": "model",
+     "guard": "MaxVisits 20 spent",
      "trigger": {
       "status": "derived",
       "step": {
-       "op": "fail",
-       "state": "superdesign/super-design/PromoStopWrite",
-       "class": "blocked",
-       "times": 1
+       "op": "visit",
+       "state": "superdesign/super-design/PromoStepBack",
+       "times": 20
       }
      },
      "coverage": {
@@ -12566,7 +12794,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1530"
+      "source": "go/superauto/design.go:1583"
      },
      "coverage": {
       "checker": false
@@ -12585,7 +12813,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@238",
-      "source": "go/superauto/design.go:1531",
+      "source": "go/superauto/design.go:1584",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageRequestChecked",
@@ -12623,7 +12851,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1532"
+      "source": "go/superauto/design.go:1585"
      },
      "coverage": {
       "checker": false
@@ -13033,7 +13261,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:1801",
+      "source": "go/superauto/design.go:1854",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/AmendRounds",
@@ -14123,14 +14351,14 @@
    "kind": "agent",
    "output": "promoOut",
    "retry": "2",
-   "maxVisits": "3",
+   "maxVisits": "63",
    "default": {
     "op": "submit",
     "state": "superdesign/super-design/design-local-s1/LocalPromoReview",
     "output": {
-     "status": "complete"
+     "status": "issues"
     },
-    "value": "complete",
+    "value": "issues",
     "partial": true
    },
    "defaultEdge": "superdesign/super-design/design-local-s1/LocalPromoReview/edge[1]",
@@ -14192,7 +14420,7 @@
       "class": "blocked",
       "times": 1
      },
-     "edge": "superdesign/super-design/design-local-s1/LocalPromoReview/edge[4]"
+     "edge": "superdesign/super-design/design-local-s1/LocalPromoReview/edge[6]"
     }
    ],
    "edges": [
@@ -14221,9 +14449,89 @@
     {
      "id": "superdesign/super-design/design-local-s1/LocalPromoReview/edge[1]",
      "from": "superdesign/super-design/design-local-s1/LocalPromoReview",
+     "to": "LocalRepair",
+     "label": "ISSUES: repair before fresh review",
+     "index": 1,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "case local-promo-status = issues, then a route closure picks this candidate",
+     "trigger": {
+      "status": "unknown",
+      "reason": "case value is derived; the closure that picks among its candidates is opaque",
+      "source": "go/superauto/design.go:1274",
+      "step": {
+       "op": "submit",
+       "state": "superdesign/super-design/design-local-s1/LocalPromoReview",
+       "output": {
+        "status": "issues"
+       },
+       "value": "issues",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/design-local-s1/LocalPromoReview/edge[2]",
+     "from": "superdesign/super-design/design-local-s1/LocalPromoReview",
+     "to": "LocalStepBack",
+     "label": "ISSUES at the cycle's step-back round: regenerate the decomposition",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "case local-promo-status = issues, then a route closure picks this candidate",
+     "trigger": {
+      "status": "unknown",
+      "reason": "case value is derived; the closure that picks among its candidates is opaque",
+      "source": "go/superauto/design.go:1275",
+      "step": {
+       "op": "submit",
+       "state": "superdesign/super-design/design-local-s1/LocalPromoReview",
+       "output": {
+        "status": "issues"
+       },
+       "value": "issues",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/design-local-s1/LocalPromoReview/edge[3]",
+     "from": "superdesign/super-design/design-local-s1/LocalPromoReview",
+     "to": "LocalPromoPark",
+     "label": "local promotion ISSUES parked after the depth's fix rounds: apply the settled verdicts",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "case local-promo-status = issues, then a route closure picks this candidate",
+     "trigger": {
+      "status": "unknown",
+      "reason": "case value is derived; the closure that picks among its candidates is opaque",
+      "step": {
+       "op": "submit",
+       "state": "superdesign/super-design/design-local-s1/LocalPromoReview",
+       "output": {
+        "status": "issues"
+       },
+       "value": "issues",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/design-local-s1/LocalPromoReview/edge[4]",
+     "from": "superdesign/super-design/design-local-s1/LocalPromoReview",
      "to": "LocalPromote",
      "label": "local verdicts complete",
-     "index": 1,
+     "index": 4,
      "driver": "unit-result",
      "tier": "model",
      "guard": "case local-promo-status = complete",
@@ -14244,45 +14552,20 @@
      }
     },
     {
-     "id": "superdesign/super-design/design-local-s1/LocalPromoReview/edge[2]",
+     "id": "superdesign/super-design/design-local-s1/LocalPromoReview/edge[5]",
      "from": "superdesign/super-design/design-local-s1/LocalPromoReview",
-     "to": "LocalRepair",
-     "label": "ISSUES: repair before fresh review",
-     "index": 2,
-     "driver": "unit-result",
-     "tier": "model",
-     "guard": "case local-promo-status = issues",
-     "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "submit",
-       "state": "superdesign/super-design/design-local-s1/LocalPromoReview",
-       "output": {
-        "status": "issues"
-       },
-       "value": "issues",
-       "partial": true
-      }
-     },
-     "coverage": {
-      "checker": false
-     }
-    },
-    {
-     "id": "superdesign/super-design/design-local-s1/LocalPromoReview/edge[3]",
-     "from": "superdesign/super-design/design-local-s1/LocalPromoReview",
-     "to": "LocalDesignStopped",
-     "label": "local ISSUES not fixed after three reviews",
-     "index": 3,
+     "to": "LocalPromoPark",
+     "label": "local promotion ISSUES parked after the depth's fix rounds: apply the settled verdicts",
+     "index": 5,
      "driver": "budget",
      "tier": "model",
-     "guard": "MaxVisits 3 spent",
+     "guard": "MaxVisits 63 spent",
      "trigger": {
       "status": "derived",
       "step": {
        "op": "visit",
        "state": "superdesign/super-design/design-local-s1/LocalPromoReview",
-       "times": 3
+       "times": 63
       }
      },
      "coverage": {
@@ -14290,11 +14573,11 @@
      }
     },
     {
-     "id": "superdesign/super-design/design-local-s1/LocalPromoReview/edge[4]",
+     "id": "superdesign/super-design/design-local-s1/LocalPromoReview/edge[6]",
      "from": "superdesign/super-design/design-local-s1/LocalPromoReview",
      "to": "LocalDesignStopped",
      "label": "default blocked route",
-     "index": 4,
+     "index": 6,
      "driver": "failure-class",
      "tier": "model",
      "guard": "attempt fails with class blocked",
@@ -14384,7 +14667,8 @@
      "world": "needs-stub",
      "effects": [
       "bd.set_metadata key=promotion-size/{id}/{size} fields={\"sp_size\": \"{size}\"} id=\"{id}\"",
-      "shell.run key=local-promote/{localEpicId}/{id} argv=[\"bd\", \"update\", \"{id}\", \"-t\", \"epic\", \"--set-metadata\", \"sp_depth=2\", \"--set-metadata\", \"sp_order=1\", \"--add-label\", \"sp:needs-design\"] dir=\"{workdir}\""
+      "shell.run key=local-promote/{localEpicId}/{id} argv=[\"bd\", \"update\", \"{id}\", \"-t\", \"epic\", \"--set-metadata\", \"sp_depth=2\", \"--set-metadata\", \"sp_order=1\", \"--add-label\", \"sp:needs-design\"] dir=\"{workdir}\"",
+      "shell.run key=promo-ledger/{localEpicId}/{review}/withheld argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"\\x1ewf.path:{records}/{localEpicId}-promotion-ledger.md\", \"## Review {review}: promotions withheld\", \"{entry}\"] dir=\"{workdir}\""
      ],
      "trigger": {
       "status": "derived",
@@ -14499,7 +14783,7 @@
    "kind": "agent",
    "output": "designPlan",
    "retry": "2",
-   "maxVisits": "2",
+   "maxVisits": "62",
    "default": {
     "op": "submit",
     "state": "superdesign/super-design/design-local-s1/LocalRepair",
@@ -14617,7 +14901,8 @@
      "guard": "route closure's only candidate: any accepted result",
      "effects": [
       "inc localRepairRound",
-      "shell.run key=local-tree-repair/{localEpicId}/{round} argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nbd list --label \\\"$1\\\" --all --json --limit 0 \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"local-tree-dump\", \"sp:{treeRootId}\", \"\\x1ewf.path:{records}/{localEpicId}-tree.json\"] dir=\"{workdir}\""
+      "shell.run key=local-tree-repair/{localEpicId}/{round} argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nbd list --label \\\"$1\\\" --all --json --limit 0 \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"local-tree-dump\", \"sp:{treeRootId}\", \"\\x1ewf.path:{records}/{localEpicId}-tree.json\"] dir=\"{workdir}\"",
+      "shell.run key=promo-ledger/{localEpicId}/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"\\x1ewf.path:{records}/{localEpicId}-promotion-ledger.md\", \"## Review {review}: {disposition}\", \"{entry}\"] dir=\"{workdir}\""
      ],
      "trigger": {
       "status": "derived",
@@ -14634,18 +14919,243 @@
     {
      "id": "superdesign/super-design/design-local-s1/LocalRepair/edge[3]",
      "from": "superdesign/super-design/design-local-s1/LocalRepair",
-     "to": "LocalDesignStopped",
-     "label": "local ISSUES not fixed after three reviews",
+     "to": "LocalPromoPark",
+     "label": "local promotion ISSUES parked after the depth's fix rounds: apply the settled verdicts",
      "index": 3,
      "driver": "budget",
      "tier": "model",
-     "guard": "MaxVisits 2 spent",
+     "guard": "MaxVisits 62 spent",
      "trigger": {
       "status": "derived",
       "step": {
        "op": "visit",
        "state": "superdesign/super-design/design-local-s1/LocalRepair",
+       "times": 62
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/design-local-s1/LocalStepBack",
+   "kind": "agent",
+   "output": "designPlan",
+   "retry": "2",
+   "maxVisits": "20",
+   "default": {
+    "op": "submit",
+    "state": "superdesign/super-design/design-local-s1/LocalStepBack",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/design-local-s1/LocalStepBack/edge[2]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superdesign/super-design/design-local-s1/LocalStepBack",
+      "output": {
+       "epic": {
+        "id": ""
+       },
+       "epicId": "example-root",
+       "items": [
+        {
+         "title": "worker",
+         "description": "",
+         "blockedBy": null
+        }
+       ]
+      },
+      "refusal": "decompose size: worker has no declaration"
+     },
+     "note": "check decompose-size refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/design-local-s1/LocalStepBack",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/design-local-s1/LocalStepBack",
+      "class": "transient",
+      "times": 2
+     },
+     "edge": "superdesign/super-design/design-local-s1/LocalStepBack/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/design-local-s1/LocalStepBack",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superdesign/super-design/design-local-s1/LocalStepBack/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superdesign/super-design/design-local-s1/LocalStepBack/edge[0]",
+     "from": "superdesign/super-design/design-local-s1/LocalStepBack",
+     "to": "LocalDesignStopped",
+     "label": "local step-back failed",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/design-local-s1/LocalStepBack",
+       "class": "transient",
        "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/design-local-s1/LocalStepBack/edge[1]",
+     "from": "superdesign/super-design/design-local-s1/LocalStepBack",
+     "to": "LocalDesignStopped",
+     "label": "repair blocked: the design stops",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/design-local-s1/LocalStepBack",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/design-local-s1/LocalStepBack/edge[2]",
+     "from": "superdesign/super-design/design-local-s1/LocalStepBack",
+     "to": "LocalPromoReview",
+     "label": "local step-back: fresh review",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "effects": [
+      "inc localRepairRound",
+      "shell.run key=stepback-plan/{localEpicId}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/promo-stepback-{localEpicId}-r{round}.json\"] dir=\"{workdir}\" stdin=\"e3BsYW59\"",
+      "shell.run key=stepback-close/{localEpicId}/{round}/{id} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nid=$1 epic=$2\\none() { jq -c 'if type == \\\"array\\\" then .[0] else . end'; }\\nkeep() { printf 'kept %s: %s\\\\n' \\\"$id\\\" \\\"$1\\\"; exit 0; }\\nrow=$(bd show \\\"$id\\\" --json 2\u003e/dev/null | one) || keep \\\"not found\\\"\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\\" = \\\"$epic\\\" ] || keep \\\"not a child of $epic\\\"\\nst=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n[ \\\"$st\\\" = open ] || keep \\\"status $st\\\"\\n# An assignee is null (unclaimed) or a string; any other value is no proof.\\nas=$(printf '%s' \\\"$row\\\" | jq -er 'if .assignee == null then \\\"\\\" elif (.assignee | type) == \\\"string\\\" then .assignee else error(\\\"assignee\\\") end' 2\u003e/dev/null) || keep \\\"assignee unreadable\\\"\\n[ -z \\\"$as\\\" ] || keep \\\"claimed\\\"\\nqueue=$id n=0\\nwhile [ -n \\\"$queue\\\" ]; do\\n  set -- $queue; at=$1; shift; queue=\\\"$*\\\"; n=$((n + 1)); [ \\\"$n\\\" -le 500 ] || keep \\\"descendants unreadable\\\"\\n  # The whole listing, read and parsed before any of it is used: a failed\\n  # read or parse at any level keeps the bead (its unread work may be\\n  # started, merged or claimed).\\n  raw=$(bd children \\\"$at\\\" --json) || keep \\\"descendants of $at unreadable\\\"\\n  # Exactly one JSON array, every element a child with a non-empty string id\\n  # and status, and an assignee that is null or a string (false, 0 or an\\n  # array is no proof of unclaimed); jq -s fails on any parse\\n  # error, and only a verified empty array means no children.\\n  rows=$(printf '%s' \\\"$raw\\\" | jq -sr 'if length == 1 and (.[0] | type) == \\\"array\\\" and all(.[0][]; type == \\\"object\\\" and (.id | type) == \\\"string\\\" and .id != \\\"\\\" and (.status | type) == \\\"string\\\" and .status != \\\"\\\" and (.assignee == null or (.assignee | type) == \\\"string\\\"))\\n    then .[0][] | [.id, .status, (.assignee // \\\"\\\")] | @tsv else error(\\\"not one array of children\\\") end' 2\u003e/dev/null) || keep \\\"descendants of $at unparsable\\\"\\n  while IFS=$'\\\\t' read -r kid kst kas; do\\n    [ -n \\\"$kid\\\" ] || continue\\n    { [ \\\"$kst\\\" = open ] \u0026\u0026 [ -z \\\"$kas\\\" ]; } || keep \\\"descendant $kid is $kst${kas:+, claimed}\\\"\\n    queue=\\\"$queue $kid\\\"\\n  done \u003c\u003c\u003c \\\"$rows\\\"\\ndone\\nrc=0\\nbd update \\\"$id\\\" --status closed --if-status open --if-assignee '' --append-notes \\\"superseded by a step-back\\\" \u003e/dev/null || rc=$?\\n[ \\\"$rc\\\" != 13 ] || keep \\\"status or claim changed at the close\\\"\\n[ \\\"$rc\\\" = 0 ] || exit \\\"$rc\\\"\\nprintf 'closed %s\\\\n' \\\"$id\\\"\", \"stepback-close\", \"{id}\", \"{localEpicId}\"] dir=\"{workdir}\"",
+      "shell.run key=local-tree-repair/{localEpicId}/{round} argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nbd list --label \\\"$1\\\" --all --json --limit 0 \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"local-tree-dump\", \"sp:{treeRootId}\", \"\\x1ewf.path:{records}/{localEpicId}-tree.json\"] dir=\"{workdir}\"",
+      "shell.run key=promo-ledger/{localEpicId}/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"\\x1ewf.path:{records}/{localEpicId}-promotion-ledger.md\", \"## Review {review}: {disposition}\", \"{entry}\"] dir=\"{workdir}\""
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superdesign/super-design/design-local-s1/LocalStepBack",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/design-local-s1/LocalStepBack/edge[3]",
+     "from": "superdesign/super-design/design-local-s1/LocalStepBack",
+     "to": "LocalPromoPark",
+     "label": "local promotion ISSUES parked after the depth's fix rounds: apply the settled verdicts",
+     "index": 3,
+     "driver": "budget",
+     "tier": "model",
+     "guard": "MaxVisits 20 spent",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "visit",
+       "state": "superdesign/super-design/design-local-s1/LocalStepBack",
+       "times": 20
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/design-local-s1/LocalPromoPark",
+   "kind": "compute",
+   "output": "promoStopOut",
+   "default": {
+    "op": "compute",
+    "state": "superdesign/super-design/design-local-s1/LocalPromoPark",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/design-local-s1/LocalPromoPark/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superdesign/super-design/design-local-s1/LocalPromoPark/edge[0]",
+     "from": "superdesign/super-design/design-local-s1/LocalPromoPark",
+     "to": "LocalPromote",
+     "label": "local promotion ISSUES parked after the depth's fix rounds: apply the settled verdicts",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=promo-ledger/{localEpicId}/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"\\x1ewf.path:{records}/{localEpicId}-promotion-ledger.md\", \"## Review {review}: {disposition}\", \"{entry}\"] dir=\"{workdir}\""
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/super-design/design-local-s1/LocalPromoPark",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/design-local-s1/LocalPromoPark/edge[1]",
+     "from": "superdesign/super-design/design-local-s1/LocalPromoPark",
+     "to": "LocalDesignStopped",
+     "label": "default blocked route",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/design-local-s1/LocalPromoPark",
+       "class": "blocked",
+       "times": 1
       }
      },
      "coverage": {

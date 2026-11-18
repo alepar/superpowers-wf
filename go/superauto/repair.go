@@ -14,10 +14,11 @@ import (
 // stop, the edge back into the review, and the tree dump (with the round
 // counter rising) on the edge out of the repair.
 //
-// Does not own: the review, its wf.MaxVisits(3), the repair's wf.MaxVisits(2)
-// and the over-cap stops (each caller keeps those, identically: two repairs
-// follow reviews 1 and 2, the third review's ISSUES stops unrepaired), the review's
-// route into repair, or the decompose state itself.
+// Does not own: the review, the visit caps, the depth schedule that routes a
+// review's ISSUES to a repair, a step-back or parking (each caller keeps
+// those, identically), or the decompose state itself. A level's forced
+// step-back is a second repairState with a STEP-BACK REPAIR_MODE sharing the
+// round counter.
 //
 // New behavior goes in the values each caller passes: prompt inputs, the
 // REPAIR_MODE text, the dump effect, the review and stop states, the round
@@ -27,19 +28,19 @@ import (
 //
 // name is the repair state's own name, which its scratch dir is named by.
 //
-// dump builds the tree-dump effect for the round the runtime is in; declared is
-// the same effect with template binds, the candidate the edge is hashed and
-// rendered with.
+// dump builds the round's effects (the tree dump and the ledger entry) for the
+// round the runtime is in; declared is the same effects with template binds,
+// the candidate the edge is hashed and rendered with.
 func repairState[S any](d *wf.Def, name string, review, stop wf.State, round wf.Counter, inputs []wf.Input, repairMode, retryLabel, label string,
-	dump func(c wf.Ctx) wf.Effect, declared wf.Effect, checks ...wf.Check[designPlan]) *wf.Agent[S, designPlan] {
+	dump func(o designPlan, c wf.Ctx) []wf.Effect, declared []wf.Effect, checks ...wf.Check[designPlan]) *wf.Agent[S, designPlan] {
 	repair := wf.NewAgent[S, designPlan](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	repair.Spec(tieredPromptFile(stateOf(d, name), SkillPrompt("super-design/decompose-prompt.md"),
 		append(append([]wf.Input{}, inputs...), wf.Out(review), wf.Bound("REPAIR_MODE", repairMode))...),
 		wf.Retry[S](wf.Const(2), repair.To(stop, retryLabel)).
 			OnClass(wf.Blocked, repair.To(stop, "repair blocked: the design stops")), checks...)
 	next := repair.To(review, label)
-	repair.Route(func(_ designPlan, c wf.Ctx) wf.Edge[S] {
-		return next.With(round.Inc(), dump(c))
-	}, next.With(round.Inc(), declared))
+	repair.Route(func(o designPlan, c wf.Ctx) wf.Edge[S] {
+		return next.With(append([]wf.Effect{round.Inc()}, dump(o, c)...)...)
+	}, next.With(append([]wf.Effect{round.Inc()}, declared...)...))
 	return repair
 }

@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:c11605ad78be15db",
+ "hash": "sha256:b0fe3cae398527cd",
  "sources": {
   "journals": [
    "flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
@@ -20,6 +20,9 @@
    "fanout-sweep/c971415d/flash-code-3b/probes/0002/state/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/c971415d/flash-code-3b/probes/0003/state/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/code-3b/journal.jsonl",
+   "fanout-sweep/manufacture/r5/0528-supercode-FindingDecision-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/manufacture/r5/0529-supercode-FindingDecision-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/manufacture/r5/0530-supercode-FixGate-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/manufacture/smoke3/0544-supercode-super-code-task-Implement-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/m1/claude/supercode-super-code-task-Implement/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/m1/codex/supercode-super-code-task-Implement/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
@@ -68,20 +71,20 @@
    "unit-result": 20
   },
   "covered": {
-   "any": 90,
+   "any": 92,
    "checker": 81,
-   "recorded": 64
+   "recorded": 66
   },
   "tiers": {
    "engine": {
     "edges": 344,
     "known": 311,
-    "covered": 77
+    "covered": 78
    },
    "model": {
     "edges": 72,
     "known": 72,
-    "covered": 13
+    "covered": 14
    }
   }
  },
@@ -177,7 +180,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 37
+      "recorded": 40
      }
     },
     {
@@ -270,11 +273,25 @@
          "skipCodeRoast": false
         }
        }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r5/0528-supercode-FindingDecision-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 9,
+       "step": {
+        "op": "compute",
+        "state": "supercode/Flags",
+        "output": {
+         "autonomous": false,
+         "planOneShot": false,
+         "skipCodeRoast": false,
+         "skipPlanRoast": false
+        }
+       }
       }
      ],
      "coverage": {
       "checker": true,
-      "recorded": 37
+      "recorded": 40
      }
     }
    ]
@@ -435,7 +452,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 29
+      "recorded": 32
      }
     }
    ]
@@ -486,7 +503,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 36
+      "recorded": 39
      }
     },
     {
@@ -579,7 +596,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 33
+      "recorded": 36
      }
     }
    ]
@@ -1166,7 +1183,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/entries.go:635",
+      "source": "go/superauto/entries.go:625",
       "step": {
        "op": "compute",
        "state": "supercode/ReportEntry",
@@ -3530,7 +3547,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/entries.go:646",
+      "source": "go/superauto/entries.go:636",
       "step": {
        "op": "compute",
        "state": "supercode/ReportInputs",
@@ -3812,7 +3829,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/entries.go:659",
+      "source": "go/superauto/entries.go:649",
       "step": {
        "op": "compute",
        "state": "supercode/ReportRender",
@@ -4153,7 +4170,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 35
+      "recorded": 38
      }
     }
    ]
@@ -4227,7 +4244,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 36
+      "recorded": 39
      }
     }
    ]
@@ -4279,7 +4296,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 36
+      "recorded": 39
      }
     },
     {
@@ -4379,7 +4396,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 36
+      "recorded": 39
      }
     }
    ]
@@ -4431,7 +4448,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 36
+      "recorded": 39
      }
     },
     {
@@ -4552,7 +4569,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 36
+      "recorded": 39
      }
     },
     {
@@ -4719,7 +4736,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 36
+      "recorded": 39
      }
     },
     {
@@ -8833,7 +8850,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 36
+      "recorded": 39
      }
     }
    ]
@@ -8998,7 +9015,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 29
+      "recorded": 32
      }
     }
    ]
@@ -9229,8 +9246,56 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r5/0528-supercode-FindingDecision-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 109,
+       "step": {
+        "op": "submit",
+        "state": "supercode/super-code/task/Implement",
+        "path": "Code#1/Round[lf2-eoe.1]",
+        "output": {
+         "status": "already-merged",
+         "head": "635a327a79002006523a6aab54f0e7b51b6717af",
+         "completionKind": "synthetic",
+         "testPathspecs": "synthetic"
+        }
+       }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r5/0528-supercode-FindingDecision-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 161,
+       "step": {
+        "op": "submit",
+        "state": "supercode/super-code/task/Implement",
+        "path": "Code#1/Round[lf2-eoe.13]",
+        "output": {
+         "status": "already-merged",
+         "head": "a604f1c799c7f868fd7314ef021a56d27de2a52d",
+         "completionKind": "synthetic",
+         "testPathspecs": "synthetic"
+        }
+       }
+      },
+      {
+       "source": "fanout-sweep/manufacture/r5/0528-supercode-FindingDecision-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 200,
+       "step": {
+        "op": "submit",
+        "state": "supercode/super-code/task/Implement",
+        "path": "Code#1/Round[lf2-eoe.2]",
+        "output": {
+         "status": "already-merged",
+         "head": "3fadeffc36ce49b382c97094b8a714f969fc66a1",
+         "completionKind": "synthetic",
+         "testPathspecs": "synthetic"
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 3
      }
     }
    ]
@@ -10882,8 +10947,21 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "fanout-sweep/manufacture/r5/0528-supercode-FindingDecision-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+       "seq": 112,
+       "step": {
+        "op": "compute",
+        "state": "supercode/super-code/task/Close",
+        "path": "Code#1/Round[lf2-eoe.1]",
+        "output": "already-merged"
+       }
+      }
+     ],
      "coverage": {
-      "checker": false
+      "checker": false,
+      "recorded": 3
      }
     },
     {

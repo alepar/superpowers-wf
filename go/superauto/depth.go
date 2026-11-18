@@ -30,7 +30,7 @@ const (
 
 // depthParamSpec registers the depth for the entries that run fix loops.
 var depthParamSpec = wf.ParamSpec{Name: DepthParam, Value: DepthStandard,
-	Source: "fix-loop depth for every fix loop: quick, standard, deep, or a number N of (2 fix + 1 step-back) cycles before 2 finishing iterations"}
+	Source: "fix-loop depth for every fix loop: quick, standard, deep, or a number N from 0 to 20 of (2 fix + 1 step-back) cycles before 2 finishing iterations"}
 
 // FixDepth is a parsed depth: Cycles is N.
 type FixDepth struct{ Cycles int }
@@ -79,6 +79,61 @@ func (d FixDepth) String() string {
 		return DepthDeep
 	}
 	return strconv.Itoa(d.Cycles)
+}
+
+// Describe is the depth as run.md's depth: line records it.
+func (d FixDepth) Describe() string {
+	cycles := "cycles"
+	if d.Cycles == 1 {
+		cycles = "cycle"
+	}
+	return fmt.Sprintf("%s (%d %s; at most %d fix rounds per loop)", d, d.Cycles, cycles, d.FixRounds())
+}
+
+// fixStep is what a fix loop does with a review that still has open
+// findings.
+type fixStep int
+
+const (
+	fixRepair   fixStep = iota // an ordinary fix round
+	fixStepBack                // the cycle's forced step-back round
+	fixPark                    // the schedule is spent: park the open findings and go on
+)
+
+// Step is the loop's next move after done fix rounds: the next round when
+// the schedule has one, a step-back when that round is a cycle's third, and
+// parking once all FixRounds have run.
+func (d FixDepth) Step(done int) fixStep {
+	switch r := done + 1; {
+	case r > d.FixRounds():
+		return fixPark
+	case d.ForcedStepBack(r):
+		return fixStepBack
+	}
+	return fixRepair
+}
+
+// maxFixRounds bounds every fix loop whatever the depth: the engine's visit
+// caps are constants, and the depth schedule routes well inside them.
+var maxFixRounds = FixDepth{Cycles: MaxFixDepthCycles}.FixRounds()
+
+// fixDepthOf is the run's depth. The preflight refuses a malformed value, so
+// one here (an adopted run's) reads as standard.
+func fixDepthOf(c wf.Ctx, p wf.Param) FixDepth {
+	d, err := ParseFixDepth(c.Param(p))
+	if err != nil {
+		return FixDepth{Cycles: 1}
+	}
+	return d
+}
+
+// depthRecord writes run.md's depth: line, on the edge a design level's tree
+// is first filed on (the first fix loop starts there). A run adopted from
+// before fix-loop depth that is already past Decompose does not backfill it,
+// nor the promotion ledger entries of the reviews it ran before; it reads the
+// depth as standard from here on.
+func depthRecord(c wf.Ctx, p wf.Param) wf.Effect {
+	return setRunField(wf.KeyOf("run-depth", "{slug}"), "depth", fixDepthOf(c, p).Describe())
 }
 
 // depthPreflight refuses a malformed depth before the run starts.

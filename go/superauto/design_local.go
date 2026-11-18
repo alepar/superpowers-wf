@@ -176,12 +176,15 @@ func buildLocalDesign(gate func(gateTree) []gateFinding) wf.Child[LocalDesignInp
 	sizeLimits := wf.NewCompute[LocalLeafSizeLimits, sizeLimitsOutput](d, func(c wf.Ctx) (sizeLimitsOutput, error) { l, err := limitsOf(c); return sizeLimitsValue(l), err })
 	promotionEnums(d)
 	repairRound := d.Counter("localRepairRound")
+	depthP := d.Param(DepthParam)
 	type (
 		LocalBrainstorm  struct{}
 		LocalKeyAbs      struct{}
 		LocalDecompose   struct{}
 		LocalPromoReview struct{}
 		LocalRepair      struct{}
+		LocalStepBack    struct{}
+		LocalPromoPark   struct{}
 		LocalPromote     struct{}
 		LocalClear       struct{}
 	)
@@ -201,7 +204,7 @@ func buildLocalDesign(gate func(gateTree) []gateFinding) wf.Child[LocalDesignInp
 		if err != nil {
 			return applyOut{}, err
 		}
-		o, err := sizedPromotionDecision(wf.OutputOf(c, promo), tree, wf.InputOf[LocalDesignInput](c).LocalEpicID, limits)
+		o, err := parkedPromotionDecision(wf.OutputOf(c, promo), tree, wf.InputOf[LocalDesignInput](c).LocalEpicID, limits)
 		if err != nil {
 			return applyOut{}, err
 		}
@@ -254,17 +257,57 @@ func buildLocalDesign(gate func(gateTree) []gateFinding) wf.Child[LocalDesignInp
 	promo.Spec(tieredPromptFile(stateOf(d, "LocalPromoReview"), SkillPrompt("super-design/promotion-reviewer-prompt.md"), wf.ChildInput(), spec, leafFilesInput, leafCriteriaInput, leafInterfacesInput,
 		wf.Bound("SPEC_FILE_PATH", inWorktree("{localSpecPath}")), wf.Bound("spec name", "{localEpicId}"), wf.Bound("for each child task", "Read "+localTreePath+"; judge only direct children of {localEpicId}, with their dependency ids"), wf.Bound("chain of ## Goal sections", "Read ancestorSpecs and rootSpec in the local input"), wf.Bound("specs of already-designed siblings", "Read siblingSpecs in the local input")), wf.Retry[LocalPromoReview](wf.Const(2), promo.To(stopped, "local promotion review failed")), promotionGateCheckWithLimits("{treeRootId}", limitsOf, "{localEpicId}"))
 	statuses := wf.NewEnum(d, "local-promo-status", promoComplete, promoIssues)
+	// As at the root: a fix round's edge out dumps the tree and writes its
+	// review into this level's promotion ledger; repairs and step-backs share
+	// the round counter.
+	fixRound := func(disposition string) (func(o designPlan, c wf.Ctx) []wf.Effect, []wf.Effect) {
+		return func(o designPlan, c wf.Ctx) []wf.Effect {
+				local := wf.InputOf[LocalDesignInput](c).LocalEpicID
+				var effs []wf.Effect
+				if disposition == ledgerSteppedBak {
+					effs = stepBackEffects(local, local, c.Count(repairRound)+1, o)
+				}
+				return append(effs, dump(wf.KeyOf("local-tree-repair", local, fmt.Sprint(c.Count(repairRound)))),
+					promoLedgerEffect(local, localPromoLedgerPath, c.Count(repairRound)+1, disposition, wf.OutputOf(c, promo).Issues))
+			}, append(stepBackDeclared(disposition, "{localEpicId}", "{localEpicId}"), dump(wf.KeyOf("local-tree-repair", "{localEpicId}", "{round}")),
+				promoLedgerDeclared("{localEpicId}", localPromoLedgerPath))
+	}
+	repairDump, repairDeclared := fixRound(ledgerRepaired)
 	repair := repairState[LocalRepair](d, "LocalRepair", promo, stopped, repairRound, inputs(),
-		"Repair only the preceding promotion review ISSUES. Adopt all existing local children by title and spec; never duplicate or create a sweep.",
-		"local repair failed", "local issues repaired: fresh review",
-		func(c wf.Ctx) wf.Effect {
-			return dump(wf.KeyOf("local-tree-repair", wf.InputOf[LocalDesignInput](c).LocalEpicID, fmt.Sprint(c.Count(repairRound))))
-		}, dump(wf.KeyOf("local-tree-repair", "{localEpicId}", "{round}")), decompositionSizeCheck(func(designPlan) string { return "{treeRootId}" }, "{localEpicId}"), localGate)
-	promo.RouteCases(wf.Cases[LocalPromoReview, promoOut](func(o promoOut) promoStatus { return o.Status }, statuses, wf.On(promoComplete, promo.To(promote, "local verdicts complete")), wf.On(promoIssues, promo.To(repair, "ISSUES: repair before fresh review"))))
-	// Two repairs follow reviews 1 and 2; the third review's ISSUES takes the over
-	// edge straight to the stop, as at the root: no repair goes unreviewed.
-	wf.MaxVisits(wf.Const(2), repair.To(stopped, "local ISSUES not fixed after three reviews"))
-	wf.MaxVisits(wf.Const(3), promo.To(stopped, "local ISSUES not fixed after three reviews"))
+		"Repair only the preceding promotion review ISSUES. Adopt all existing local children by title and spec; never duplicate or create a sweep."+promoLedgerRead(localPromoLedgerPath),
+		"local repair failed", "local issues repaired: fresh review", repairDump, repairDeclared,
+		decompositionSizeCheck(func(designPlan) string { return "{treeRootId}" }, "{localEpicId}"), localGate)
+	stepBackDump, stepBackDeclared := fixRound(ledgerSteppedBak)
+	stepBack := repairState[LocalStepBack](d, "LocalStepBack", promo, stopped, repairRound, inputs(),
+		promoStepBackMode("{localEpicId}", localPromoLedgerPath),
+		"local step-back failed", "local step-back: fresh review", stepBackDump, stepBackDeclared,
+		decompositionSizeCheck(func(designPlan) string { return "{treeRootId}" }, "{localEpicId}"), localGate)
+	// Exhaustion parks, as at the root: the last review's open findings go to
+	// the ledger and its verdicts are applied.
+	park := wf.NewCompute[LocalPromoPark, promoStopOut](d, func(c wf.Ctx) (promoStopOut, error) {
+		return promoStopOut{Issues: wf.OutputOf(c, promo).Issues}, nil
+	})
+	parked := park.To(promote, "local "+promoIssuesParkedLabel)
+	park.Route(func(o promoStopOut, c wf.Ctx) wf.Edge[LocalPromoPark] {
+		return parked.With(promoLedgerEffect(wf.InputOf[LocalDesignInput](c).LocalEpicID, localPromoLedgerPath, c.Count(repairRound)+1, ledgerParked, o.Issues))
+	}, parked.With(promoLedgerDeclared("{localEpicId}", localPromoLedgerPath)))
+	toRepair := promo.To(repair, "ISSUES: repair before fresh review")
+	toStepBack := promo.To(stepBack, "ISSUES at the cycle's step-back round: regenerate the decomposition")
+	toPark := promo.To(park, "local "+promoIssuesParkedLabel)
+	promo.RouteCases(wf.Cases[LocalPromoReview, promoOut](func(o promoOut) promoStatus { return o.Status }, statuses, wf.On(promoComplete, promo.To(promote, "local verdicts complete")),
+		wf.OnRoute(promoIssues, func(c wf.Ctx) wf.Edge[LocalPromoReview] {
+			switch fixDepthOf(c, depthP).Step(c.Count(repairRound)) {
+			case fixStepBack:
+				return toStepBack
+			case fixPark:
+				return toPark
+			}
+			return toRepair
+		}, toRepair, toStepBack, toPark)))
+	// Backstops far past any depth's schedule; they park too.
+	wf.MaxVisits(wf.Const(maxFixRounds), repair.To(park, "local "+promoIssuesParkedLabel))
+	wf.MaxVisits(wf.Const(MaxFixDepthCycles), stepBack.To(park, "local "+promoIssuesParkedLabel))
+	wf.MaxVisits(wf.Const(maxFixRounds+1), promo.To(park, "local "+promoIssuesParkedLabel))
 	promoteChecked := graphGateStateWith[LocalPromoteGated, LocalPromoteGateRepair](gate, d, "{treeRootId}", clear, stopped)
 	promote.Retry(wf.Retry[LocalPromote](wf.Const(1), promote.To(stopped, "local promotions not applied")).
 		OnClass(wf.Blocked, promote.To(trackerRepair[LocalPromoteTrackerRefused, LocalPromoteTrackerRepair](d, "{treeRootId}", promote, stopped), TrackerRefusedLabel)))
@@ -279,8 +322,12 @@ func buildLocalDesign(gate func(gateTree) []gateFinding) wf.Child[LocalDesignInp
 		for i, id := range o.Promoted {
 			effects = append(effects, promotion(id, wf.InputOf[LocalDesignInput](c).LocalDepth+1, i+1))
 		}
+		if len(o.Withheld) > 0 {
+			effects = append(effects, promoWithheldEffect(wf.InputOf[LocalDesignInput](c).LocalEpicID, localPromoLedgerPath, c.Count(repairRound)+1, o.Withheld))
+		}
 		return promoteBase.With(effects...)
-	}, promoteBase.With(bd.SetMetadata(wf.KeyOf("promotion-size", "{id}", "{size}"), "{id}", map[string]string{metaSize: "{size}"}), promotion("{id}", 2, 1)))
+	}, promoteBase.With(bd.SetMetadata(wf.KeyOf("promotion-size", "{id}", "{size}"), "{id}", map[string]string{metaSize: "{size}"}), promotion("{id}", 2, 1)),
+		promoteBase.With(bd.SetMetadata(wf.KeyOf("promotion-size", "{id}", "{size}"), "{id}", map[string]string{metaSize: "{size}"}), promotion("{id}", 2, 1), promoWithheldDeclared("{localEpicId}", localPromoLedgerPath)))
 	clearNext := clear.To(done, "clear completed local marker last").With(shell.Effect(wf.KeyOf("local-designed", "{localEpicId}"), shell.Run("bd", "update", "{localEpicId}", "--remove-label", "sp:needs-design").In("{workdir}")))
 	clear.Then(clearNext)
 	return wf.Typed[LocalDesignInput, LocalDesignResult](d)

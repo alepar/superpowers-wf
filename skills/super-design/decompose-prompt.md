@@ -30,6 +30,8 @@ unit neither runs reviewers nor spawns agents nor clears needs-design.
 typed `issues` are your only work. Read the root epic's existing children and adopt each by title and
 spec; fix only what an issue names, never file a duplicate child, and return the same `epicId`.
 
+**Step-back pass.** A `REPAIR_MODE` that begins `STEP-BACK` replaces the repair pass for this round: it regenerates the level's decomposition from the original input instead of patching it, as that text directs. The flag triple, the metadata and the size declarations below apply to every child it files, and it still never files a duplicate of a child it keeps. It closes nothing: the result's `drop` lists, by id, every existing child the new decomposition drops, and the engine closes each one only while it is unstarted.
+
 **The root epic.** One epic is the root. Decompose into it and never insert a layer beneath it, and never create an "implementation" epic under it: a root written as consider, investigate or evaluate describes the approval that produced the run, not a request for a sub-epic. Its direct children are the top split. Label the root epic `sp:<its own id>` with `bd update <id> --add-label sp:<id>` and read its id back as `epicId`.
 
 **Filing a bead.** For every child: `bd create ... --parent <epic> --no-inherit-labels -l sp:<root-epic-id>`, both flags together, every time. Together with `--parent` these are the flag triple. `--no-inherit-labels` alone strips the wanted root label; without it, parent labels (including `sp:needs-design`) smear onto every leaf. A child carries a title, a short description and a files-touched hint. Every leaf's acceptance criteria are a checkable list, one `- [ ]` item per criterion; the implementer's planner carries the list verbatim into the task, and each item is what the task reviewer checks.
@@ -166,6 +168,7 @@ Return one JSON object and nothing else:
 - `epic`: object (required)
   - `id`: string (required), the root epic's id
 - `epicId`: string (required), the root epic's id again
+- `drop`: array of strings (optional), a step-back pass only: the ids of the existing children its new decomposition drops (the engine closes each only while it is unstarted); omit it otherwise
 - `items`: array (required), one entry per bead you filed under the root, in filing order. Each entry:
   - `title`: string (required)
   - `description`: string (required), the bead's description as filed
