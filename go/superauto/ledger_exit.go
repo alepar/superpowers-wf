@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
@@ -252,7 +253,27 @@ func keptSeq(e LedgerEntry) int {
 // decision files once, and a later decision (after the first bead closed) files
 // a new bead.
 func keptBeadTitle(e LedgerEntry) string {
-	return fmt.Sprintf("ledger-kept: [k%d] %s [%s] %s", keptSeq(e), e.ID, e.Severity, e.Anchor)
+	return fmt.Sprintf("ledger-kept: [k%d] %s [%s] %s", keptSeq(e), e.ID, e.Severity, keptAnchor(e))
+}
+
+// maxKeptAnchor bounds the anchor a kept bead's title and size carry: the
+// title is the bead's identity and reaches bd in argv, where one argument
+// is capped at 128 KiB. A longer anchor keeps its first part and a hash of
+// the whole, so two long anchors stay distinct.
+const maxKeptAnchor = 4096
+
+// keptAnchor is the entry's anchor within maxKeptAnchor bytes.
+func keptAnchor(e LedgerEntry) string {
+	a := strings.TrimSpace(e.Anchor)
+	if len(a) <= maxKeptAnchor {
+		return a
+	}
+	sum := sha256.Sum256([]byte(a))
+	cut := maxKeptAnchor - 64
+	for cut > 0 && !utf8.RuneStart(a[cut]) {
+		cut--
+	}
+	return a[:cut] + " … sha256:" + hex.EncodeToString(sum[:6])
 }
 
 // keptBeadEffect files a kept entry's bead under its latest kept event.
@@ -274,7 +295,7 @@ func keptBeadEffect(epic string, e LedgerEntry) wf.Effect {
 // so the label is computed on the same bound text the adapter hashes.
 func keptCreate(key wf.Key, epic, title, desc, size string) wf.Effect {
 	keyID := bd.Create(key, bd.Issue{Title: title}).KeyID()
-	return shell.Effect(key, shell.Run("bash", "-c", keptCreateScript, "ledger-kept", keyID, title, desc, epic, size).In("{workdir}"))
+	return shell.Effect(key, shell.Run("bash", "-c", keptCreateScript, "ledger-kept", keyID, title, epic, size).WithStdin(desc).In("{workdir}"))
 }
 
 // keptKeyLabel is the key label the bd adapter stamps on a bead it creates
@@ -295,17 +316,22 @@ func keptKeyLabel(keyID string) string {
 const keptSizedJQ = `((.metadata // {}).sp_size // null) as $s | ($s != null and $s != "null")`
 
 // keptCreateScript files or reconciles the kept bead: $1 the bound key ID,
-// $2 title, $3 description, $4 parent epic, $5 the size object. No bead with
+// $2 title, $3 parent epic, $4 the size object, and the description on stdin
+// (an entry's text is unbounded, and one argv argument is capped at 128 KiB;
+// bd reads it from a file). No bead with
 // the key label, title and parent: create it with the size as metadata. One
 // such bead: give it the size only when it has none (a later, corrected size
 // stays). More than one: refuse. Each success prints the bead's id.
 const keptCreateScript = `set -euo pipefail
-kid=$1 title=$2 desc=$3 epic=$4 size=$5
+kid=$1 title=$2 epic=$3 size=$4
+desc=$(mktemp)
+trap 'rm -f "$desc"' EXIT
+cat > "$desc"
 key="key:${kid//,/%2C}"
 if [ "$(printf %s "$key" | LC_ALL=C wc -c)" -gt 200 ]; then key="key:sha256-$(printf %s "$kid" | sha256sum | cut -d' ' -f1)"; fi
 match=$(bd list --label "$key" --all --limit 0 --json | jq -c --arg t "$title" --arg p "$epic" '[.[] | select(.title == $t and (.parent // "") == $p) | {id, sized: (` + keptSizedJQ + `)}]')
 case $(printf '%s' "$match" | jq length) in
-0) bd create "$title" --json --description "$desc" --labels "sp:$epic,$key" --parent "$epic" --no-inherit-labels --metadata "$(jq -cn --argjson s "$size" '{sp_size: $s}')" | jq -er .id ;;
+0) bd create "$title" --json --labels "sp:$epic,$key" --parent "$epic" --no-inherit-labels --metadata "$(printf '%s' "$size" | jq -c '{sp_size: .}')" --body-file "$desc" | jq -er .id ;;
 1) id=$(printf '%s' "$match" | jq -r '.[0].id')
    [ "$(printf '%s' "$match" | jq -r '.[0].sized')" = true ] || bd update "$id" --set-metadata "sp_size=$size" >/dev/null
    printf '%s\n' "$id" ;;
@@ -378,7 +404,7 @@ func adoptedKeptBeads(l Ledger, ids []string, beads []bd.Issue, epic string) []k
 // section anchor; a dotted identifier is not a path).
 func keptBeadSize(e LedgerEntry) TaskSize {
 	size := TaskSize{Files: []string{}, Criteria: 1, Interfaces: []string{},
-		OpenQuestions: []string{fmt.Sprintf("implementation scope not sized: kept finding %s was observed at %s", e.ID, strings.TrimSpace(e.Anchor))}}
+		OpenQuestions: []string{fmt.Sprintf("implementation scope not sized: kept finding %s was observed at %s", e.ID, keptAnchor(e))}}
 	for _, loc := range entryLocations(e) {
 		for _, m := range keptPathRE.FindAllStringSubmatch(loc, -1) {
 			file := m[1]

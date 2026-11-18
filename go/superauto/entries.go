@@ -30,8 +30,10 @@ import (
 // the root epic $2 itself (epic-tree's first line): the report lists the work under it.
 // jq missing is an error: epic-tree itself prints the JQ_UNAVAILABLE line and exits 4.
 const epicTreeBeadsScript = `set -euo pipefail
-ids=$(bash "$1" "$2")
-bd list --all --json --limit 0 | jq -c --arg ids "$ids" --arg epic "$2" '($ids | split("\n")) as $t | [.[] | select(.id != $epic and (.id as $i | $t | index($i))) | {id, title, status, labels}]'`
+ids=$(mktemp)
+trap 'rm -f "$ids"' EXIT
+bash "$1" "$2" > "$ids"
+bd list --all --json --limit 0 | jq -c --rawfile ids "$ids" --arg epic "$2" '($ids | split("\n") | map(select(. != ""))) as $t | [.[] | select(.id != $epic and (.id as $i | $t | index($i))) | {id, title, status, labels}]'`
 
 // Entry definition names: what `./super run <entry>` takes.
 const (
@@ -257,20 +259,24 @@ func promoStopEffect(issues []string) wf.Effect {
 
 // designStatusScript writes the terminal status JSON ($1 path, $2 epic id, $3
 // outcome, $4 the promotion stop record and $5 the graph gate's, each merged in
-// on a stopped outcome when present, the gate's last) through a temp file and a rename.
+// on a stopped outcome when present, the gate's last, and $6 the scope
+// decisions log) through a temp file and a rename. jq reads every record from
+// its file: a document in argv dies past the kernel's 128 KiB per-argument
+// limit, and these records grow with the scope.
 const designStatusScript = `mkdir -p "$(dirname "$1")" && t=$(mktemp "$1.XXXXXX") || exit 1
-extra='{}'; if [ "$3" = stopped ] && [ -f "$4" ]; then extra=$(cat "$4") || exit 1; fi
-if [ "$3" = stopped ] && [ -n "${5:-}" ] && [ -f "$5" ]; then extra=$(jq -c --argjson a "$extra" '$a + .' "$5") || exit 1; fi
-if [ -n "${6:-}" ] && [ -f "$6" ]; then
- scope=$(jq -sc '
-  (map(select(.id == "scope-initial") | .record) | last) as $initial
-  | if $initial == null then null else
-    (map(select(.id | startswith("scope/")) | .record)) as $decisions
-    | {initial: $initial, limits: (reduce $decisions[] as $d ($initial; if $d.answer == "extend" then .[$d.dimension] = $d.value else . end)), frozen: any($decisions[]; .answer == "freeze"), decisions: $decisions}
-    end' "$6") || exit 1
- if [ "$scope" != null ]; then extra=$(jq -cn --argjson extra "$extra" --argjson scope "$scope" '$extra + {scope: $scope}') || exit 1; fi
-fi
-jq -n --arg epic "$2" --arg outcome "$3" --argjson extra "$extra" '{epic: $epic, outcome: $outcome} + $extra' > "$t" && chmod 644 "$t" && mv "$t" "$1" || { rm -f "$t"; exit 1; }`
+records=()
+if [ "$3" = stopped ] && [ -f "$4" ]; then records+=("$4"); fi
+if [ "$3" = stopped ] && [ -n "${5:-}" ] && [ -f "$5" ]; then records+=("$5"); fi
+decisions=/dev/null
+if [ -n "${6:-}" ] && [ -f "$6" ]; then decisions=$6; fi
+jq -n --arg epic "$2" --arg outcome "$3" --slurpfile decisions "$decisions" '
+  (reduce inputs as $r ({}; . + $r)) as $extra
+  | ($decisions | (map(select(.id == "scope-initial") | .record) | last) as $initial
+    | if $initial == null then null else
+      (map(select(.id | startswith("scope/")) | .record)) as $ds
+      | {initial: $initial, limits: (reduce $ds[] as $d ($initial; if $d.answer == "extend" then .[$d.dimension] = $d.value else . end)), frozen: any($ds[]; .answer == "freeze"), decisions: $ds}
+      end) as $scope
+  | {epic: $epic, outcome: $outcome} + $extra + (if $scope == null then {} else {scope: $scope} end)' "${records[@]}" /dev/null > "$t" && chmod 644 "$t" && mv "$t" "$1" || { rm -f "$t"; exit 1; }`
 
 // designEpicRecord is the superdesign exit effects: the epic into run.md and
 // the terminal status JSON.

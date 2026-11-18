@@ -87,10 +87,11 @@ func withKeptSizes(t *testing.T, tree string, kept []LedgerEntry) string {
 // records it; false for any other effect.
 func keptCreatedIssue(e wf.ExternalEffect) (bd.Issue, bool) {
 	argv := argvOf(e)
-	if e.Adapter != "shell" || len(argv) != 9 || argv[3] != "ledger-kept" {
+	if e.Adapter != "shell" || len(argv) != 8 || argv[3] != "ledger-kept" {
 		return bd.Issue{}, false
 	}
-	return bd.Issue{Title: argv[5], Description: argv[6], Parent: argv[7], Labels: []string{"sp:" + argv[7]}}, true
+	desc, _ := e.Args["stdin"].(string)
+	return bd.Issue{Title: argv[5], Description: desc, Parent: argv[6], Labels: []string{"sp:" + argv[6]}}, true
 }
 
 // Codex baseline: LedgerKeep filed four ledger-kept beads with no sp_size and
@@ -116,7 +117,7 @@ func TestLedgerKeptBeadsCarryTheirSize(t *testing.T) {
 	for _, e := range rec.Kept {
 		x, ok := keptBeadEffect(rec.Epic, e).(wf.ExternalEffect)
 		argv := argvOf(x)
-		if !ok || len(argv) != 9 || argv[3] != "ledger-kept" || argv[5] != keptBeadTitle(e) || argv[7] != rec.Epic {
+		if !ok || len(argv) != 8 || argv[3] != "ledger-kept" || argv[5] != keptBeadTitle(e) || argv[6] != rec.Epic {
 			t.Fatalf("%s: kept create %v", e.ID, argv)
 		}
 		// The key label derived from the key ID is the one the adapter
@@ -131,8 +132,8 @@ func TestLedgerKeptBeadsCarryTheirSize(t *testing.T) {
 			t.Errorf("%s: key label %q is not the recorded bead's", e.ID, keptKeyLabel(argv[4]))
 		}
 		var size TaskSize
-		if err := json.Unmarshal([]byte(argv[8]), &size); err != nil || validateTaskSize(size) != nil || len(size.OpenQuestions) != 1 {
-			t.Errorf("%s: size %s (%v)", e.ID, argv[8], err)
+		if err := json.Unmarshal([]byte(argv[7]), &size); err != nil || validateTaskSize(size) != nil || len(size.OpenQuestions) != 1 {
+			t.Errorf("%s: size %s (%v)", e.ID, argv[7], err)
 		}
 	}
 	after, err := collectScopeFacts(rec.Epic, withKeptSizes(t, rec.Tree, rec.Kept))
@@ -184,7 +185,7 @@ func TestKeptCreateScript(t *testing.T) {
 		want         string // the write it makes, "" for none
 		fails        bool
 	}{
-		{"none: create with the size", `[]`, `create ledger-kept: t --json --description d --labels sp:e,key:bd/sp:e/ledger-kept: t --parent e --no-inherit-labels --metadata {"sp_size":{"files":[],"criteria":1,"interfaces":[],"open_questions":["q"]}}`, false},
+		{"none: create with the size", `[]`, `create ledger-kept: t --json --labels sp:e,key:bd/sp:e/ledger-kept: t --parent e --no-inherit-labels --metadata {"sp_size":{"files":[],"criteria":1,"interfaces":[],"open_questions":["q"]}} --body-file `, false},
 		{"created but unsized: size it", `[{"id":"e.1","title":"ledger-kept: t","parent":"e"}]`, `update e.1 --set-metadata sp_size=` + size, false},
 		{"sized: keep it", `[{"id":"e.1","title":"ledger-kept: t","parent":"e","metadata":{"sp_size":{"files":["a.go"],"criteria":2,"interfaces":[],"open_questions":[]}}}]`, "", false},
 		{"stored \"null\": size it", `[{"id":"e.1","title":"ledger-kept: t","parent":"e","metadata":{"sp_size":"null"}}]`, `update e.1 --set-metadata sp_size=` + size, false},
@@ -199,11 +200,12 @@ func TestKeptCreateScript(t *testing.T) {
 				t.Fatal(err)
 			}
 			// list answers only for the key label, as bd list --label does.
-			stub := "#!/bin/sh\ncase \"$1\" in\nlist) [ \"$3\" = '" + key + "' ] && cat '" + listed + "' || echo '[]' ;;\ncreate) echo \"$*\" >> '" + log + "'; echo '{\"id\":\"e.9\"}' ;;\n*) echo \"$*\" >> '" + log + "' ;;\nesac\n"
+			stub := "#!/bin/sh\ncase \"$1\" in\nlist) [ \"$3\" = '" + key + "' ] && cat '" + listed + "' || echo '[]' ;;\ncreate) eval \"body=\\${$#}\"; echo \"$* body=$(cat \"$body\")\" >> '" + log + "'; echo '{\"id\":\"e.9\"}' ;;\n*) echo \"$*\" >> '" + log + "' ;;\nesac\n"
 			if err := os.WriteFile(filepath.Join(dir, "bd"), []byte(stub), 0o755); err != nil {
 				t.Fatal(err)
 			}
-			cmd := exec.Command("bash", "-c", keptCreateScript, "ledger-kept", kid, title, "d", epic, size)
+			cmd := exec.Command("bash", "-c", keptCreateScript, "ledger-kept", kid, title, epic, size)
+			cmd.Stdin = strings.NewReader("d")
 			cmd.Env = append(os.Environ(), "PATH="+dir+":"+os.Getenv("PATH"))
 			out, err := cmd.CombinedOutput()
 			if (err != nil) != tc.fails {
@@ -213,6 +215,10 @@ func TestKeptCreateScript(t *testing.T) {
 			got := strings.TrimSpace(string(b))
 			if tc.want == "" && got != "" || tc.want != "" && !strings.HasPrefix(got, tc.want) {
 				t.Errorf("writes %q, want %q", got, tc.want)
+			}
+			// A create reads its description from stdin, through a file.
+			if strings.HasPrefix(got, "create ") && !strings.HasSuffix(got, " body=d") {
+				t.Errorf("create %q does not carry the description from stdin", got)
 			}
 			// Every success prints the bead's id (the create's receipt).
 			if !tc.fails && !regexp.MustCompile(`^e\.[0-9]+\n$`).Match(out) {
@@ -413,5 +419,45 @@ func TestScopeSizeHoldRetryRechecksTheTree(t *testing.T) {
 	}
 	if i := slices.Index(after, "super-design/ScopeAdmission"); i >= 0 {
 		t.Errorf("admitted past a standing graph refusal: %v", after)
+	}
+}
+
+// TestKeptCreateLargeEntry: a kept entry with a 150 KB text and a 150 KB
+// anchor files its bead (spw-ccl). The text reaches bd on stdin, through a
+// file; the anchor is bounded where it lands in the title and the size, both
+// of which bd takes in argv, where one argument is capped at 128 KiB.
+func TestKeptCreateLargeEntry(t *testing.T) {
+	if _, err := exec.LookPath("jq"); err != nil {
+		t.Skip("jq not installed")
+	}
+	text := strings.Repeat("a finding's long reasoning. ", 150_000/28)
+	anchor := "docs/spec.md, " + strings.Repeat("section ", 150_000/8)
+	e := LedgerEntry{ID: "big1", Severity: "Should-fix", Anchor: anchor, Text: text, History: []LedgerEvent{{Event: EventKept, Seq: 3}}}
+	x := keptBeadEffect("e", e).(wf.ExternalEffect)
+	argv := argvOf(x)
+	for i, a := range argv {
+		if len(a) >= 128*1024 {
+			t.Fatalf("argv[%d] is %d bytes, at or over the 128 KiB per-argument limit", i, len(a))
+		}
+	}
+	if title := keptBeadTitle(e); len(title) > maxKeptAnchor+100 || !strings.Contains(title, "sha256:") {
+		t.Errorf("title of %d bytes not bounded with a hash: %.80q", len(title), title)
+	}
+	dir := t.TempDir()
+	log := filepath.Join(dir, "body")
+	stub := "#!/bin/sh\ncase \"$1\" in\nlist) echo '[]' ;;\ncreate) eval \"body=\\${$#}\"; cp \"$body\" '" + log + "'; echo '{\"id\":\"e.9\"}' ;;\nesac\n"
+	if err := os.WriteFile(filepath.Join(dir, "bd"), []byte(stub), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	stdin, _ := x.Args["stdin"].(string)
+	cmd := exec.Command(argv[0], argv[1:]...)
+	cmd.Stdin = strings.NewReader(stdin)
+	cmd.Env = append(os.Environ(), "PATH="+dir+":"+os.Getenv("PATH"))
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("kept create of a %d-byte entry: %v: %.300s", len(text)+len(anchor), err, out)
+	}
+	body, err := os.ReadFile(log)
+	if err != nil || !strings.HasPrefix(string(body), strings.TrimSpace(text)) {
+		t.Errorf("bd got a %d-byte description, want the entry's %d-byte text (%v)", len(body), len(text), err)
 	}
 }

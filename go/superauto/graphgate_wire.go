@@ -3,6 +3,7 @@ package superauto
 import (
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"runtime"
@@ -47,11 +48,13 @@ func hostFactParams() []wf.ParamSpec {
 var environmentInput = wf.Bound("ENVIRONMENT", "os:{"+HostOSParam+"} · arch:{"+HostArchParam+"} · network {"+NetworkParam+"} · devices {"+DevicesParam+"}")
 
 // gateTreeScript prints the gate's dump: $1 the root epic, $2 os, $3 arch,
-// $4 network, $5 devices; the tree is every bead labelled sp:<root>.
+// $4 network, $5 devices; the tree is every bead labelled sp:<root>. The tree
+// reaches jq on stdin: a document in argv dies past the kernel's 128 KiB
+// per-argument limit (a 25-bead tree is about that size).
 const gateTreeScript = `set -euo pipefail
-tree=$(bd list --label "sp:$1" --all --json --limit 0)
-jq -cn --arg root "$1" --arg os "$2" --arg arch "$3" --arg network "$4" --arg devices "$5" --argjson tree "$tree" \
-  '{root: $root, os: $os, arch: $arch, network: $network, devices: $devices, tree: ($tree | sort_by(.id))}'`
+bd list --label "sp:$1" --all --json --limit 0 |
+  jq -c --arg root "$1" --arg os "$2" --arg arch "$3" --arg network "$4" --arg devices "$5" \
+  '{root: $root, os: $os, arch: $arch, network: $network, devices: $devices, tree: sort_by(.id)}'`
 
 // gateTreeObs is the gate's read of the tree under epic (a template).
 func gateTreeObs(epic string) wf.Observation[shell.Result] {
@@ -60,22 +63,43 @@ func gateTreeObs(epic string) wf.Observation[shell.Result] {
 }
 
 // readGateTree reads and decodes the gate's observation. A dump too long for
-// the result's stream is read from its full output file.
+// the result's stream is read from its full output file. A failure of the
+// read itself (the adapter, the command's exit, the output file) is a
+// gateReadFault; a dump that does not decode, such as a bead's malformed
+// metadata, is a plain error: the tree's data, which a writer can fix.
 func readGateTree(c wf.Ctx, obs wf.Observation[shell.Result]) (gateTree, error) {
 	r, err := wf.Observed(c, obs)
 	if err != nil {
-		return gateTree{}, err
+		return gateTree{}, gateReadFault{err}
 	}
 	if r.Exit != 0 {
-		return gateTree{}, fmt.Errorf("graph gate: the tree read exited %d: %s", r.Exit, strings.TrimSpace(r.Stderr))
+		return gateTree{}, gateReadFault{fmt.Errorf("graph gate: the tree read exited %d: %s", r.Exit, strings.TrimSpace(r.Stderr))}
 	}
 	raw := []byte(r.Stdout)
 	if r.Output != "" {
 		if raw, err = os.ReadFile(r.Output); err != nil {
-			return gateTree{}, fmt.Errorf("graph gate: the tree read's full output: %w", err)
+			return gateTree{}, gateReadFault{fmt.Errorf("graph gate: the tree read's full output: %w", err)}
 		}
 	}
 	return parseGateDump(raw)
+}
+
+// gateReadFault is a failure of the gate's tree read itself, at the transport
+// boundary: the adapter, the read command's exit, or its output file. It says
+// nothing about the tree's content.
+type gateReadFault struct{ err error }
+
+func (f gateReadFault) Error() string { return f.err.Error() }
+func (f gateReadFault) Unwrap() error { return f.err }
+
+// gateCouldNotRun is a submission check's error when the gate's own read
+// failed (a gateReadFault): a workflow fault, not a verdict on the writer's
+// result. It wraps
+// wf.ErrUnavailable, so validate says done would end the attempt as
+// Unavailable and done journals that failure, instead of a refusal the
+// writer cannot fix.
+func gateCouldNotRun(err error) error {
+	return fmt.Errorf("%w: the graph gate could not run: %v; this is not your result's fault; tell your coordinator", wf.ErrUnavailable, err)
 }
 
 // gateRefusalText is the refusal a writer is shown: a first line naming the
@@ -130,8 +154,10 @@ func graphGateCheckWith[O any](gate func(gateTree) []gateFinding, epicOf func(O)
 			return nil // no epic named: the writer's own check refuses that
 		}
 		tree, err := readGateTree(c, gateTreeObs(epicOf(out)))
-		if err != nil {
-			return err
+		if fault := (gateReadFault{}); errors.As(err, &fault) {
+			return gateCouldNotRun(err)
+		} else if err != nil {
+			return err // the tree's own data: the writer's to fix
 		}
 		lines := gateLinesOf(gate(tree))
 		if typed != nil {

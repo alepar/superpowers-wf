@@ -63,8 +63,10 @@ items=$(
     seen[$title]=$n
     description=''
     [ "$head" = "$s" ] || description=${s#"$head | "}
-    jq -n --arg title "$title" --arg description "$description" '
+    # The description reaches jq on stdin, never argv (the kernel's 128 KiB per-argument limit).
+    printf '%s' "$description" | jq -Rs --arg title "$title" '
       def trim: gsub("^[ \t]+|[ \t]+$"; "");
+      . as $description |
       ($description | split(" | ") | map(trim)) as $fields |
       {title: $title, description: $description,
        parent: ([$fields[] | select(startswith("parent:")) | ltrimstr("parent:") | trim] | first // ""),
@@ -78,7 +80,11 @@ supersedes=$(field supersedes | jq -Rsc '
       capture("^(?<old>[A-Za-z0-9._-]+) (?:->|→) (?<replacement>.+)$") |
       .replacement |= trim
     else error("invalid supersedes mapping") end)') || exit 2
-printf '%s' "$items" | jq -s --argjson supersedes "$supersedes" '
+supersedes_file=$(mktemp)
+trap 'rm -f "$supersedes_file"' EXIT
+printf '%s' "$supersedes" > "$supersedes_file"
+printf '%s' "$items" | jq -s --slurpfile supersedes_doc "$supersedes_file" '
+  $supersedes_doc[0] as $supersedes |
   . as $items |
   if any($supersedes[]; .replacement as $title | all($items[]; .title != $title)) then
     error("supersedes replacement is not a work title") else

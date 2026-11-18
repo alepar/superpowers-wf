@@ -125,8 +125,11 @@ func TestKeptCreateAgainstRealBd(t *testing.T) {
 	}
 	run := func(e LedgerEntry) {
 		t.Helper()
-		argv := argvOf(keptBeadEffect(epic.ID, e).(wf.ExternalEffect))
+		x := keptBeadEffect(epic.ID, e).(wf.ExternalEffect)
+		argv := argvOf(x)
+		stdin, _ := x.Args["stdin"].(string)
 		cmd := exec.Command(argv[0], argv[1:]...)
+		cmd.Stdin = strings.NewReader(stdin)
 		cmd.Dir = dir
 		if out, err := cmd.CombinedOutput(); err != nil {
 			t.Fatalf("kept create: %v: %s", err, out)

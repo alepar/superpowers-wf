@@ -58,9 +58,14 @@ section() {
     sed -e '/./,$!d' | awk '{ lines[NR] = $0 } END { n = NR; while (n > 0 && lines[n] ~ /^[[:space:]]*$/) n--; for (i = 1; i <= n; i++) print lines[i] }'
 }
 
+out='' map='' beads_file=''
+trap 'rm -f "$out" "$map" "$beads_file"' EXIT
 out=$(mktemp)
 map=$(mktemp)
-trap 'rm -f "$out" "$map"' EXIT
+beads_file=$(mktemp)
+# jq reads the dump from a file: a document in argv dies past the kernel's
+# 128 KiB per-argument limit.
+printf '%s' "$dump" > "$beads_file"
 
 {
   b=$(section "$root_spec" "Requirement baseline")
@@ -80,10 +85,10 @@ trap 'rm -f "$out" "$map"' EXIT
   # fall back to their first exact tree id in reading order, with ambiguity visible.
   for f in "$@"; do
     hdr=$(head -n 15 "$f")
-    match=$(printf '%s\n' "$hdr" | jq -Rrs --argjson beads "$dump" --arg root "$root" '
+    match=$(printf '%s\n' "$hdr" | jq -Rrs --slurpfile beads "$beads_file" --arg root "$root" '
       def distinct: reduce .[] as $x ([]; if index($x) == null then . + [$x] else . end);
       def id: "[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)*";
-      ($beads | map(.id) | map(select(. != $root))) as $ids
+      ($beads[0] | map(.id) | map(select(. != $root))) as $ids
       | gsub("[*`]"; "") as $header
       | ([$header | match("(?<![A-Za-z0-9_])Bead:[ \\t]*(?<owner>[^ \\t\\r\\n]*)"; "g")
           | .captures[0].string] | distinct) as $owners

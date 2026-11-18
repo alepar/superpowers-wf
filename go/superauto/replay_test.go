@@ -56,7 +56,7 @@ func keptJournal(t *testing.T, name string) []wf.JournalRecord {
 func TestReplayH3RefusesLegacyPromotion(t *testing.T) {
 	journal := keptJournal(t, "h3-auto-hermes")
 	requireKeptLegacyPromotionRefused(t, journal)
-	rep, err := wf.ReplayWith(journal, Definition(), "", wf.ReplayOptions{Observe: noCarriedRounds, SameKey: true})
+	rep, err := wf.ReplayWith(journal, Definition(), "", wf.ReplayOptions{Observe: observeFirst(recordedGateTreeReads(journal), noCarriedRounds), SameKey: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,6 +64,9 @@ func TestReplayH3RefusesLegacyPromotion(t *testing.T) {
 	// spw-666 changed: h3 was a first run, so it had none to carry.
 	modes := map[string]bool{}
 	for _, k := range rep.Injected {
+		if strings.Contains(k, `"graph-gate-tree"`) {
+			continue // answered from the recorded read of the earlier script
+		}
 		if !strings.Contains(k, `"carried-rounds"`) {
 			t.Fatalf("an injected read other than carried-rounds: %s\n%s", k, rep)
 		}
@@ -110,6 +113,57 @@ func noCarriedRounds(d wf.ObservationDesc) (json.RawMessage, bool) {
 	return raw, err == nil
 }
 
+// recordedGateTreeReads answers the graph gate's tree read, in today's
+// script, with what a kept journal recorded for the same read in the earlier
+// script: spw-ccl moved the tree from jq's argv to its stdin, which changed
+// the script text but not the read's arguments or its result. A read is
+// matched by its arguments after the script (graph-gate-tree, the root, the
+// environment facts, and a local promotion's review parent) and its directory.
+// Recorded values are handed out in recorded order, so a read whose tree
+// changed between visits gets each visit's own tree; past the last, the last.
+func recordedGateTreeReads(journal []wf.JournalRecord) func(wf.ObservationDesc) (json.RawMessage, bool) {
+	key := func(d wf.ObservationDesc) (string, bool) {
+		argv, _ := d.Args["argv"].([]any)
+		if d.Adapter != "shell" || len(argv) < 4 || argv[0] != "bash" || argv[3] != "graph-gate-tree" {
+			return "", false
+		}
+		b, err := json.Marshal([]any{argv[3:], d.Args["dir"]})
+		return string(b), err == nil
+	}
+	recorded := map[string][]json.RawMessage{}
+	for _, r := range journal {
+		var d wf.ObservedData
+		if r.Kind != wf.JournalObserved || json.Unmarshal(r.Data, &d) != nil || d.Error != "" || d.Unavailable {
+			continue
+		}
+		if k, ok := key(d.Desc); ok {
+			recorded[k] = append(recorded[k], d.Value)
+		}
+	}
+	next := map[string]int{}
+	return func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		k, ok := key(d)
+		if !ok || len(recorded[k]) == 0 {
+			return nil, false
+		}
+		i := min(next[k], len(recorded[k])-1)
+		next[k]++
+		return recorded[k][i], true
+	}
+}
+
+// observeFirst answers a read with the first function that answers it.
+func observeFirst(fs ...func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
+	return func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		for _, f := range fs {
+			if v, ok := f(d); ok {
+				return v, true
+			}
+		}
+		return nil, false
+	}
+}
+
 // The kept h3c run promoted a sweep and later failed at SweepWire. Its old
 // independent split/promoted answer is refused by the production promotion
 // contract, while full replay stops at its unsized decomposition. The journal
@@ -129,7 +183,7 @@ func TestReplayH3cRefusesLegacyPromotion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rep, err := wf.ReplayWith(journal, Definition(), "", wf.ReplayOptions{Observe: observe, SameKey: true})
+	rep, err := wf.ReplayWith(journal, Definition(), "", wf.ReplayOptions{Observe: observeFirst(recordedGateTreeReads(journal), observe), SameKey: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -137,8 +191,8 @@ func TestReplayH3cRefusesLegacyPromotion(t *testing.T) {
 		t.Fatalf("historical decomposition without size was not refused precisely:\n%s", rep)
 	}
 	for _, k := range rep.Injected {
-		if !strings.Contains(k, `"carried-rounds"`) {
-			t.Fatalf("the fixture answered a read other than carried-rounds: %s", k)
+		if !strings.Contains(k, `"carried-rounds"`) && !strings.Contains(k, `"graph-gate-tree"`) {
+			t.Fatalf("the fixture answered a read other than carried-rounds or the recorded gate tree: %s", k)
 		}
 	}
 

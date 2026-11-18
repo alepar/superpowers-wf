@@ -67,7 +67,11 @@ fi
 reviews=$(ready_rows --label sp:review --label "sp:${epic}")
 [ -n "$reviews" ] || reviews=$(in_tree "$(ready_rows --label sp:review)") || exit $?
 
-printf '%s\n' "$work" | jq -R -s -c --arg rv "$reviews" '
+# The review rows reach jq from a file, never argv (the kernel's 128 KiB per-argument limit).
+reviews_file=$(mktemp)
+trap 'rm -f "$reviews_file"' EXIT
+printf '%s' "$reviews" > "$reviews_file"
+printf '%s\n' "$work" | jq -R -s -c --rawfile rv "$reviews_file" '
   { ids: [ split("\n")[] | select(length > 0) | split("\t")[0] ],
     reviews: [ $rv | split("\n")[] | select(length > 0) | split("\t") as [$id, $title]
                | ($title | capture("^review: (?<t>\\S+)$")?.t) as $task | select($task != null)
