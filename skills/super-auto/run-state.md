@@ -31,6 +31,7 @@ The schema home for `run.md`: every field's name and line format. The numbered i
 | `skillSource` | `skillSource: <abs skills path> @ <sha>[+dirty:<hash>] (<version>)`, only after a mid-run definitions switch or a pre-flight that proceeded on the updated cache | 3 | super-auto |
 | `codeMechanism` | `codeMechanism: Workflow \| ordinary-subagents`, chosen from the calling session's loaded tools, updated before a code re-entry when capability changes | 3 | super-auto |
 | `runTag` | `runTag: <slug>-<UTC yyyymmddThhmmss>`, minted once; passed to every super-code invocation as `args.runTag` | 3 | super-auto, at pre-flight |
+| `models` | `models: <tier>=<model> …`, lightest tier first, the tiers the run's definition uses as the engine resolved them (harness table, then `--model-map`); `models: harness defaults` when none resolved; placed after `phase:` | 2 | super-* binary, with every `phase` write: a snapshot labelled `(as of phase <token>; wf status shows the current map)`. A stop and resume with a new `--model-map` shows at the next phase write; standalone super-code first writes it at report. `wf status` always shows the current segment's map |
 | `context` | `context: <the context-preflight line, verbatim>` | 3 | super-auto, at pre-flight |
 | `migrated` | `migrated: <recorded field or ledger line> → <what it maps to now, or dropped>`, beside `skillSource` | 3 | super-auto |
 | `feedback` | `feedback: <issue-url>`, optional: present only when upstream-feedback filed an issue | 3 | super-auto, from `superpowers:upstream-feedback` |

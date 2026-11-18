@@ -460,3 +460,63 @@ func TestRunMDFreshPathRewritesCarriedRunMD(t *testing.T) {
 		t.Errorf("WriteRunMD's written edge records no predecessor line: %+v", w.Edges)
 	}
 }
+
+// runPhase runs runPhaseScript on a run.md holding carried, with models (JSON)
+// on stdin, and returns the file after.
+func runPhase(t *testing.T, carried, token, models string) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "run.md")
+	if err := os.WriteFile(path, []byte(carried), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command("bash", "-c", runPhaseScript, "run-field", "phase", token, path)
+	cmd.Stdin = strings.NewReader(models)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("phase script: %v\n%s", err, out)
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(raw)
+}
+
+// A phase write sets the phase line and, from the run's resolved models (the
+// {resolvedModels} binding on stdin), the models line: lightest tier first,
+// replaced in place or added after the phase line; none resolved reads
+// "harness defaults", and empty stdin leaves the models line alone.
+func TestRunPhaseRecordsTheResolvedModels(t *testing.T) {
+	needBash(t)
+	needJQ(t)
+	const head = "# super-auto run — demo\n\nflags: x\n"
+	for name, c := range map[string]struct{ carried, models, want string }{
+		"added after phase": {
+			head + "phase: design\nrunTag: t\ncodeBuckets:\n  stalled: false\n", `{"strong":"opus","light":"haiku","standard":"sonnet"}`,
+			head + "phase: code\nmodels: light=haiku standard=sonnet strong=opus (as of phase code; wf status shows the current map)\nrunTag: t\ncodeBuckets:\n  stalled: false\n",
+		},
+		"replaced in place": {
+			head + "phase: code\nrunTag: t\nmodels: top=fable\n", `{"top":"gpt-6.2-astra","strong":"gpt-6.2-astra"}`,
+			head + "phase: report\nrunTag: t\nmodels: strong=gpt-6.2-astra top=gpt-6.2-astra (as of phase report; wf status shows the current map)\n",
+		},
+		"none resolved": {
+			head + "phase: code\n", `{}`,
+			head + "phase: report\nmodels: harness defaults (as of phase report; wf status shows the current map)\n",
+		},
+		"no stdin": {
+			head + "phase: code\nmodels: top=fable\n", ``,
+			head + "phase: report\nmodels: top=fable\n",
+		},
+		"no phase line yet": {
+			head, `{"light":"haiku"}`,
+			head + "phase: report\nmodels: light=haiku (as of phase report; wf status shows the current map)\n",
+		},
+	} {
+		token := "report"
+		if name == "added after phase" {
+			token = "code"
+		}
+		if got := runPhase(t, c.carried, token, c.models); got != c.want {
+			t.Errorf("%s:\n%s\nwant:\n%s", name, got, c.want)
+		}
+	}
+}

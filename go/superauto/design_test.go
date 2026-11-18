@@ -539,6 +539,7 @@ func argvString(e wf.ExternalEffect) string {
 	// The run.md writer scripts are fixed text; the argv after them is the data.
 	a := strings.Join(argv, " ")
 	a = strings.ReplaceAll(a, runFieldScript, "<run-field-script>")
+	a = strings.ReplaceAll(a, runPhaseScript, "<run-phase-script>")
 	a = strings.ReplaceAll(a, runBucketsScript, "<run-buckets-script>")
 	a = strings.ReplaceAll(a, treeDumpScript, "<tree-dump-script>")
 	a = strings.ReplaceAll(a, progressLaunchScript, "<progress-launch-script>")
@@ -571,7 +572,7 @@ func TestDesignSkipPlanRoast(t *testing.T) {
 	}
 	var phase string
 	for _, e := range wftest.Applied(w) {
-		if a := argvString(e); strings.Contains(a, "<run-field-script> run-field phase ") {
+		if a := argvString(e); strings.Contains(a, "<run-phase-script> run-field phase ") {
 			phase = a
 		}
 	}

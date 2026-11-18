@@ -124,6 +124,29 @@ func readRunField(field string) wf.Observation[shell.Result] {
 	return shell.Observe(shell.Run("bash", "-c", runFieldReadScript, "run-field-read", inRecords(RunMDPath), field))
 }
 
+// runPhaseScript sets run.md's ($3) $1 line (phase) to $2, replaced or appended
+// (runFieldScript's argv),
+// and, given the run's resolved tier models as JSON on stdin, its models line:
+// "models: <tier>=<model> ... (as of phase <token>; wf status shows the current
+// map)", lightest tier first ("harness defaults" when none resolved), replaced
+// in place or added after the phase line. It is a snapshot at the phase write:
+// a stop and resume with a new map inside a phase shows only at the next one,
+// and wf status always has the current segment's map. Empty stdin leaves the
+// models line alone.
+const runPhaseScript = `f=$1 p=$3
+raw=$(cat)
+models=
+if [ -n "$raw" ]; then
+ models=$(printf '%s' "$raw" | jq -r '. as $m | ["light", "standard", "strong", "top"] | map(select($m[.] != null) | "\(.)=\($m[.])") | join(" ")' 2>/dev/null) || models=$(printf '%s' "$raw" | tr '\n' ' ')
+ [ -n "$models" ] || models="harness defaults"
+fi
+t=$(mktemp "$p.XXXXXX") || exit 1
+F="$f" P="$2" M="$models" awk 'BEGIN { f = ENVIRON["F"] ":"; ph = f " " ENVIRON["P"]; m = ENVIRON["M"]; ml = "models: " m " (as of phase " ENVIRON["P"] "; wf status shows the current map)" }
+index($0, f) == 1 && !pd { print ph; pd = 1; if (m != "" && !hasm) { print ml; md = 1 }; next }
+/^models:/ && m != "" { if (!md) print ml; md = 1; next }
+{ print }
+END { if (!pd) print ph; if (m != "" && !md) print ml }' hasm=$(grep -c '^models:' "$p") "$p" > "$t" && chmod 644 "$t" && mv "$t" "$p" || { rm -f "$t"; exit 1; }`
+
 // setRunField is the keyed write of one single-valued run.md field in the
 // integration worktree: replaced when present, appended when absent. The field
 // and value are argv, never part of the script text.

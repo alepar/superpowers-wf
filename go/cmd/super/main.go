@@ -50,6 +50,7 @@ func config() wf.MainConfig {
 			shell.DetachedVerb: shell.RunDetached,
 			installVerb:        install,
 			evalVerb:           evalCommand,
+			modelsVerb:         models,
 		},
 		Binary:          "super",
 		DefaultStateDir: ".superpowers/state/" + entry,

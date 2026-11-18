@@ -32,9 +32,9 @@ Run from the repo root. The goal is inline text or `@<path>` to a file:
 The slug (from the goal), run tag, base (the current branch) and tools are derived.
 
 ## Options
-- `--param k=v` overrides a default. `.superpowers/bin/super run --help superdesign`
-  lists each param with its default and source.
+- `--param k=v` overrides a default. `.superpowers/bin/super run --help superdesign` lists each param with its default and source.
 - A fix-loop depth the person names: `--param depth=quick|standard|deep|<N cycles>`.
+- Models the person names ("sonnet for everything", "opus for review"): `.superpowers/bin/super models superdesign` prints the run flag, its keys, the steps each tier runs and the steps that keep their own effort. Map their words to keys; before starting, state the map back quoting, for each changed tier, the steps that output lists under it, and get their confirmation when that is broader than their words or names a tier this entry does not use.
 - `--options <file>` (JSON) overrides the option defaults: autonomous, both roasts on.
 - The binary resolves prompts and scripts; old `skillsRoot` params do not select them.
 - For missing or alternate assets, pass `--assets <abs path to skills/>` on run,

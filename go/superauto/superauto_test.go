@@ -1635,7 +1635,7 @@ func runMDWrites(t *testing.T, w *wftest.World, phase Phase) [][]string {
 		}
 		var argv []string
 		_ = json.Unmarshal(raw, &argv)
-		if len(argv) != 7 || argv[2] != runFieldScript {
+		if len(argv) != 7 || (argv[2] != runFieldScript && argv[2] != runPhaseScript) {
 			continue
 		}
 		out = append(out, argv)

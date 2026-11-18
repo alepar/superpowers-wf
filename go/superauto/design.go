@@ -395,9 +395,13 @@ const (
 )
 
 // setPhase is the keyed run.md write of a phase token: a single-valued field,
-// replaced, never appended (D2 §2 "single-valued fields are replaced").
+// replaced, never appended (D2 §2 "single-valued fields are replaced"). It
+// also writes the models line from the current segment's resolved models (the
+// {resolvedModels} binding), so run.md names the models the run is using as of
+// its latest phase, a resume with a new --model-map included.
 func setPhase(token string) wf.Effect {
-	return setRunField(wf.KeyOf("run-phase", "{slug}", token), "phase", token)
+	return shell.Effect(wf.KeyOf("run-phase", "{slug}", token),
+		shell.Run("bash", "-c", runPhaseScript, "run-field", "phase", token, inRecords(RunMDPath)).WithStdin("{resolvedModels}").In("{workdir}"))
 }
 
 // sweepTitlePrefix starts the title of the Integration sweep bead.
