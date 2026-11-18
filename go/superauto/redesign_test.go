@@ -176,17 +176,26 @@ type (
 // numbers after (spw-666): its Round is that base plus the harness's own 2.
 var redesignHarnessBase int
 
+// redesignHarnessRounds is the caller's design roast rounds after the base:
+// the harness cycle runs at Round = base + rounds.
+var redesignHarnessRounds = 2
+
 func redesignHarness(loops ...LoopKind) *wf.Def {
 	loop := LoopDesign
 	if len(loops) > 0 {
 		loop = loops[0]
 	}
+	return redesignHarnessFor("e1", loop)
+}
+
+// redesignHarnessFor is redesignHarness over a recorded run's epic.
+func redesignHarnessFor(epic string, loop LoopKind) *wf.Def {
 	d := wf.New("redesign-harness")
 	opts := wf.Options[Options](d)
 	// The top level binds {workdir} at P5; the harness stands in for it.
 	bind := wf.NewCompute[redesignBind, finishBound](d, func(wf.Ctx) (finishBound, error) { return finishBound{Workdir: "/wt"}, nil })
 	sub := wf.NewSub[redesignRun](d, buildRedesign(fakeRoast()), func(c wf.Ctx) RedesignInput {
-		return RedesignInput{Loop: loop, Cycle: 1, Round: redesignHarnessBase + 2, RoundBase: redesignHarnessBase, EpicID: "e1", IntegrationWorktree: "/wt", Options: wf.OptionsOf(c, opts)}
+		return RedesignInput{Loop: loop, Cycle: 1, Round: redesignHarnessBase + redesignHarnessRounds, RoundBase: redesignHarnessBase, EpicID: epic, IntegrationWorktree: "/wt", Options: wf.OptionsOf(c, opts)}
 	})
 	applied := wf.NewTerminal[RedesignApplied](d, wf.Success)
 	aborted := wf.NewTerminal[RedesignAborted](d, wf.Stopped)
@@ -239,6 +248,9 @@ func redesignLedgerReads(d wf.ObservationDesc) (json.RawMessage, bool) {
 		switch {
 		case strings.Contains(string(argv), `"findings"`), strings.Contains(string(argv), `"finding-decisions"`):
 			out, _ := json.Marshal(shell.Result{})
+			return out, true
+		case strings.Contains(string(argv), `"design-reports"`):
+			out, _ := json.Marshal(shell.Result{}) // no design report files
 			return out, true
 		case strings.Contains(string(argv), `"amend-diff"`):
 			out, _ := json.Marshal(shell.Result{Stdout: "changed\n"})
@@ -998,6 +1010,9 @@ func TestRedesignReplayAdoptsParentQualifiedCycleTitle(t *testing.T) {
 }
 
 // Trusting an amendment ID or its root label must not authorize tracker writes.
+// An unresolvable identity is a deterministic data fault: it holds for a
+// person after one BeadsFiled attempt instead of being retried identically
+// into RedesignUnfiled (spw-8qw); the person's stop still ends it unfiled.
 func TestAmendRejectsForeignTrackerIdentities(t *testing.T) {
 	for _, tc := range []struct {
 		name, parent, old string
@@ -1005,7 +1020,7 @@ func TestAmendRejectsForeignTrackerIdentities(t *testing.T) {
 		unavailable       bool
 	}{
 		{name: "foreign parent", parent: "foreign", tree: []bd.Issue{{ID: "foreign", Type: "epic", Parent: "other"}}},
-		{name: "non epic parent", parent: "leaf", tree: []bd.Issue{{ID: "leaf", Type: "task", Parent: "e1"}}},
+		{name: "leaf parent outside the tree", parent: "leaf", tree: []bd.Issue{{ID: "leaf", Type: "task", Parent: "other"}}},
 		{name: "missing parent", parent: "missing"},
 		{name: "foreign old", old: "foreign", tree: []bd.Issue{{ID: "foreign", Type: "task", Parent: "other"}}},
 		{name: "missing old", old: "missing"},
@@ -1024,14 +1039,93 @@ func TestAmendRejectsForeignTrackerIdentities(t *testing.T) {
 			if tc.old != "" {
 				plan.Supersedes = []beadReplacement{{Old: tc.old, Replacement: "t1"}}
 			}
-			tr := runRedesign(t, w, planOut(t, plan), amendDraft(AmendWritten, "last-good"), wftest.Resume(), wftest.Resume(), wftest.Resume())
+			steps := []wftest.Step{amendDraft(AmendWritten, "last-good"), wftest.Resume(), wftest.Resume(), wftest.Resume()}
+			if !tc.unavailable {
+				steps = []wftest.Step{amendDraft(AmendWritten, "last-good"), wftest.AnswerAt("redesign-cycle/BeadsFiledHold", string(beadsFiledStop))}
+			}
+			tr := runRedesign(t, w, planOut(t, plan), steps...)
 			for _, e := range wftest.Applied(w) {
 				if e.Adapter == "bd" {
 					t.Errorf("invalid identity escaped as %s: %v", e.Op, e.Args)
 				}
 			}
-			if !tc.unavailable && tr.Terminal() != "RedesignUnfiled" {
-				t.Errorf("terminal %q, want RedesignUnfiled; route %v", tr.Terminal(), tr.Route())
+			if tc.unavailable {
+				return
+			}
+			if tr.Terminal() != "RedesignUnfiled" || slices.Index(tr.Route(), "redesign-cycle/BeadsFiledHold") < 0 {
+				t.Errorf("terminal %q, want RedesignUnfiled through BeadsFiledHold; route %v", tr.Terminal(), tr.Route())
+			}
+			if n := countRoute(tr.Route(), "redesign-cycle/BeadsFiled"); n != 1 {
+				t.Errorf("BeadsFiled entered %d times before the hold, want 1: the fault is deterministic; route %v", n, tr.Route())
+			}
+		})
+	}
+}
+
+func countRoute(route []string, state string) int {
+	n := 0
+	for _, s := range route {
+		if s == state {
+			n++
+		}
+	}
+	return n
+}
+
+// A leaf named as an amendment parent (FANOUT-2 B3, seq 2991) is repaired, not
+// refused: the item is filed under the leaf's nearest epic and blocked by the
+// leaf; the leaf keeps its type. Under a nested epic the item stays there, and
+// the Integration sweep never gets a reverse edge.
+func TestAmendLeafParentFilesUnderItsEpic(t *testing.T) {
+	for _, tc := range []struct {
+		name, leaf, epic, blocker string
+		tree                      []bd.Issue
+	}{
+		{name: "root leaf", leaf: "leaf", epic: "e1", blocker: "leaf",
+			tree: []bd.Issue{{ID: "leaf", Type: "task", Title: "Seam contract: Palette", Parent: "e1"}}},
+		{name: "nested leaf", leaf: "e1.2.1", epic: "e1.2", blocker: "e1.2.1",
+			tree: []bd.Issue{{ID: "e1.2", Type: "epic", Parent: "e1"}, {ID: "e1.2.1", Type: "task", Parent: "e1.2"}}},
+		{name: "leaf under a leaf", leaf: "e1.4.1", epic: "e1", blocker: "e1.4.1",
+			tree: []bd.Issue{{ID: "e1.4", Type: "task", Parent: "e1"}, {ID: "e1.4.1", Type: "task", Parent: "e1.4"}}},
+		{name: "integration sweep", leaf: "sweep", epic: "e1",
+			tree: []bd.Issue{{ID: "sweep", Type: "task", Title: "Integration sweep: demo", Parent: "e1"}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := redesignWorld()
+			wftest.Set(w, bd.ListByLabel("sp:e1"), tc.tree)
+			wftest.Set(w, bd.ListByLabel("sp:redesign-design-1"), []bd.Issue{{ID: "b1", Title: "t1", Parent: tc.epic}})
+			tr := runRedesign(t, w, planOut(t, BeadPlan{Items: []WorkItem{{Title: "t1", Parent: tc.leaf}}}),
+				amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "r.md"))
+			if tr.Terminal() != "RedesignApplied" {
+				t.Fatalf("terminal %q, want RedesignApplied; route %v", tr.Terminal(), tr.Route())
+			}
+			var parents, blockers []string
+			for _, e := range wftest.Applied(w) {
+				switch e.Op {
+				case "create":
+					b, _ := json.Marshal(e.Args["issue"])
+					var is bd.Issue
+					_ = json.Unmarshal(b, &is)
+					parents = append(parents, is.Parent)
+				case "dep_add":
+					if e.Args["dependent"] == "b1" {
+						blockers = append(blockers, fmt.Sprint(e.Args["blocker"]))
+					}
+				case "update_type", "update":
+					if fmt.Sprint(e.Args["id"]) == tc.leaf {
+						t.Errorf("leaf %s rewritten: %v", tc.leaf, e.Args)
+					}
+				}
+			}
+			if !slices.Equal(parents, []string{tc.epic}) {
+				t.Errorf("filed under %v, want [%s]", parents, tc.epic)
+			}
+			want := []string{}
+			if tc.blocker != "" {
+				want = []string{tc.blocker}
+			}
+			if !slices.Equal(append([]string{}, blockers...), want) {
+				t.Errorf("t1 blocked by %v, want %v", blockers, want)
 			}
 		})
 	}

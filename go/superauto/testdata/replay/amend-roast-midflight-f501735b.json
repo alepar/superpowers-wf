@@ -1,0 +1,3378 @@
+{
+ "Source": "wf-amend f501735b (before AmendRoastSettled), harness redesignHarness at caller round 0",
+ "Finding": "9673c961223f",
+ "Ledger": "{\n  \"version\": 2,\n  \"seq\": 5,\n  \"entries\": [\n    {\n      \"id\": \"9673c961223f\",\n      \"severity\": \"Should-fix\",\n      \"anchor\": \"§ goal\",\n      \"text\": \"the goal omits rollback\",\n      \"keys\": [\n        \"[Should-fix] § Goal\"\n      ],\n      \"source\": \"design-roast\",\n      \"owner\": \"design\",\n      \"status\": \"open\",\n      \"history\": [\n        {\n          \"seq\": 1,\n          \"round\": 1,\n          \"source\": \"design-roast\",\n          \"event\": \"merged\",\n          \"severity\": \"Should-fix\"\n        },\n        {\n          \"seq\": 3,\n          \"round\": 1,\n          \"source\": \"design-roast\",\n          \"event\": \"claimed\",\n          \"severity\": \"Should-fix\"\n        },\n        {\n          \"seq\": 4,\n          \"round\": 1,\n          \"source\": \"design-roast\",\n          \"event\": \"attempt\",\n          \"severity\": \"Should-fix\",\n          \"site\": \"amend-design-1\"\n        },\n        {\n          \"seq\": 5,\n          \"round\": 1,\n          \"source\": \"design-roast\",\n          \"event\": \"claimed\",\n          \"severity\": \"Should-fix\"\n        }\n      ]\n    }\n  ],\n  \"rounds\": [\n    {\n      \"seq\": 2,\n      \"source\": \"design-roast\",\n      \"round\": 1\n    }\n  ],\n  \"counts\": {},\n  \"routeBacks\": {\n    \"amend-design-1\": 1\n  }\n}\n",
+ "Records": [
+  {
+   "Seq": 1,
+   "Kind": 1,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "State": "",
+   "Attempt": 0,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.602975758-08:00",
+   "Data": {
+    "Assets": "/tmp/TestZZGenerateMidRoastJournal1755892543/001",
+    "AssetRoots": {
+     "redesign-harness": "/tmp/TestZZGenerateMidRoastJournal1755892543/001",
+     "redesign-harness/redesign-cycle": "/tmp/TestZZGenerateMidRoastJournal1755892543/001",
+     "redesign-harness/redesign-cycle/super-roast": "/tmp/TestZZGenerateMidRoastJournal1755892543/001"
+    },
+    "Shape": {
+     "redesign-cycle/": "AmendItems",
+     "redesign-cycle/:seam": "superauto.RedesignInput{Loop superauto.LoopKind; Cycle int; Round int; RoundBase int; EpicID string; Spec wf.Ref[github.com/alepar/superpowers-wf/go/superauto.Spec]; Findings wf.Ref[github.com/alepar/superpowers-wf/go/superauto.FindingsLedger]; Run wf.Ref[github.com/alepar/superpowers-wf/go/superauto.RunMD]; Options superauto.Options; IntegrationWorktree string} -\u003e superauto.RedesignResult{Outcome superauto.RedesignOutcome; Amend wf.Ref[github.com/alepar/superpowers-wf/go/superauto.AmendRecord]; AmendRounds int}",
+     "redesign-cycle/AmendChecked": "command",
+     "redesign-cycle/AmendClaims": "compute Ledger",
+     "redesign-cycle/AmendDelta": "compute amendDeltaOut",
+     "redesign-cycle/AmendGiveUp": "compute bool",
+     "redesign-cycle/AmendItems": "compute amendItemsOut",
+     "redesign-cycle/AmendRoast": "sub child super-roast",
+     "redesign-cycle/AmendRouteBack": "compute bool",
+     "redesign-cycle/BeadsFiled": "compute beadFiling",
+     "redesign-cycle/BeadsFiledHold": "gate",
+     "redesign-cycle/BeadsFiledTrackerRefused": "compute gateOut",
+     "redesign-cycle/BeadsFiledTrackerRepair": "agent gateRepairOut",
+     "redesign-cycle/BeadsWire": "compute beadWiring",
+     "redesign-cycle/BeadsWireTrackerRefused": "compute gateOut",
+     "redesign-cycle/BeadsWireTrackerRepair": "agent gateRepairOut",
+     "redesign-cycle/FindingDecision": "gate",
+     "redesign-cycle/LedgerCheck": "compute ledgerCheckOut",
+     "redesign-cycle/LedgerDecide": "compute ledgerDecidedOut",
+     "redesign-cycle/LedgerDecisionGateRepair": "agent gateRepairOut",
+     "redesign-cycle/LedgerDecisionGated": "compute gateOut",
+     "redesign-cycle/LedgerFixerGateRepair": "agent gateRepairOut",
+     "redesign-cycle/LedgerFixerGated": "compute gateOut",
+     "redesign-cycle/LedgerKeep": "compute ledgerDecidedOut",
+     "redesign-cycle/LedgerOnwardGateRepair": "agent gateRepairOut",
+     "redesign-cycle/LedgerOnwardGated": "compute gateOut",
+     "redesign-cycle/RedesignAborted": "terminal yields superauto.RedesignResult{Outcome superauto.RedesignOutcome; Amend wf.Ref[github.com/alepar/superpowers-wf/go/superauto.AmendRecord]; AmendRounds int}",
+     "redesign-cycle/RedesignApplied": "terminal yields superauto.RedesignResult{Outcome superauto.RedesignOutcome; Amend wf.Ref[github.com/alepar/superpowers-wf/go/superauto.AmendRecord]; AmendRounds int}",
+     "redesign-cycle/RedesignGateRepair": "agent gateRepairOut",
+     "redesign-cycle/RedesignGated": "compute gateOut",
+     "redesign-cycle/RedesignThrash": "terminal yields superauto.RedesignResult{Outcome superauto.RedesignOutcome; Amend wf.Ref[github.com/alepar/superpowers-wf/go/superauto.AmendRecord]; AmendRounds int}",
+     "redesign-cycle/RedesignUnfiled": "terminal yields superauto.RedesignResult{Outcome superauto.RedesignOutcome; Amend wf.Ref[github.com/alepar/superpowers-wf/go/superauto.AmendRecord]; AmendRounds int}",
+     "redesign-cycle/SpecsCommitted": "compute bool",
+     "redesign-cycle/Started": "agent AmendDraft",
+     "redesign-harness/": "redesignBind",
+     "redesign-harness/RedesignAborted": "terminal",
+     "redesign-harness/RedesignApplied": "terminal",
+     "redesign-harness/RedesignThrash": "terminal",
+     "redesign-harness/RedesignUnfiled": "terminal",
+     "redesign-harness/redesignBind": "compute finishBound",
+     "redesign-harness/redesignRun": "sub child redesign-cycle",
+     "super-roast/": "fakeRoastRound",
+     "super-roast/:seam": "superauto.RoastInput{SinglePass bool; Mode superauto.RoastMode; Readiness superauto.ReadinessSource; Target wf.Ref[github.com/alepar/superpowers-wf/go/superauto.Spec]; Head string; Iteration int; EpicID string; Prior wf.Ref[github.com/alepar/superpowers-wf/go/superauto.RoastReport]; PunchList wf.Ref[github.com/alepar/superpowers-wf/go/superauto.PunchList]; Run wf.Ref[github.com/alepar/superpowers-wf/go/superauto.RunMD]; Options superauto.Options; Cap int; Disposition superauto.FindingDisposition; Profile string; Delta []string; Source superauto.Source} -\u003e superauto.RoastResult{Verdict superauto.RoastVerdict; Blocking int; Report wf.Ref[github.com/alepar/superpowers-wf/go/superauto.RoastReport]; Findings wf.Ref[github.com/alepar/superpowers-wf/go/superauto.FindingsLedger]; Disposition superauto.FindingDisposition; ReviewInputsUnavailable string}",
+     "super-roast/RoastCapped": "terminal yields superauto.RoastResult{Verdict superauto.RoastVerdict; Blocking int; Report wf.Ref[github.com/alepar/superpowers-wf/go/superauto.RoastReport]; Findings wf.Ref[github.com/alepar/superpowers-wf/go/superauto.FindingsLedger]; Disposition superauto.FindingDisposition; ReviewInputsUnavailable string}",
+     "super-roast/RoastConverged": "terminal yields superauto.RoastResult{Verdict superauto.RoastVerdict; Blocking int; Report wf.Ref[github.com/alepar/superpowers-wf/go/superauto.RoastReport]; Findings wf.Ref[github.com/alepar/superpowers-wf/go/superauto.FindingsLedger]; Disposition superauto.FindingDisposition; ReviewInputsUnavailable string}",
+     "super-roast/RoastDegraded": "terminal yields superauto.RoastResult{Verdict superauto.RoastVerdict; Blocking int; Report wf.Ref[github.com/alepar/superpowers-wf/go/superauto.RoastReport]; Findings wf.Ref[github.com/alepar/superpowers-wf/go/superauto.FindingsLedger]; Disposition superauto.FindingDisposition; ReviewInputsUnavailable string}",
+     "super-roast/RoastNotConverged": "terminal yields superauto.RoastResult{Verdict superauto.RoastVerdict; Blocking int; Report wf.Ref[github.com/alepar/superpowers-wf/go/superauto.RoastReport]; Findings wf.Ref[github.com/alepar/superpowers-wf/go/superauto.FindingsLedger]; Disposition superauto.FindingDisposition; ReviewInputsUnavailable string}",
+     "super-roast/fakeRoastRound": "agent RoastResult"
+    },
+    "Harness": "claude",
+    "Def": "redesign-harness",
+    "Version": 0,
+    "Params": {
+     "devices": "",
+     "hostArch": "amd64",
+     "hostOS": "linux",
+     "measurementExecutable": "/super",
+     "network": "available",
+     "records": "/records",
+     "slug": "demo"
+    },
+    "Workspace": "/var/home/alepar/AleCode/superpowers-wf/.worktrees/wf-amend-old/go/superauto",
+    "Models": {
+     "strong": "opus"
+    },
+    "Efforts": {
+     "strong": "high"
+    },
+    "Budget": {}
+   }
+  },
+  {
+   "Seq": 2,
+   "Kind": 4,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "State": "redesignBind",
+   "Attempt": 1,
+   "Class": 1,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.605574028-08:00",
+   "Data": {
+    "Output": {
+     "workdir": "/wt"
+    },
+    "Computed": true,
+    "Plan": {
+     "Steps": [
+      {
+       "From": "redesignBind",
+       "Index": 0,
+       "To": "redesignRun",
+       "Label": "worktree bound"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "Seq": 3,
+   "Kind": 11,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "State": "redesignBind",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.605590853-08:00",
+   "Data": {
+    "To": "redesignRun"
+   }
+  },
+  {
+   "Seq": 4,
+   "Kind": 17,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "State": "redesignRun",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.60569348-08:00",
+   "Data": {
+    "ID": "redesignRun#1",
+    "Def": "redesign-cycle",
+    "State": "redesignRun",
+    "Input": {
+     "cycle": 1,
+     "epic": "e1",
+     "findings": {
+      "Hash": "",
+      "Path": ""
+     },
+     "integrationWorktree": "/wt",
+     "loop": "design",
+     "options": {
+      "autonomous": false,
+      "planOneShot": false,
+      "skipCodeRoast": false,
+      "skipPlanRoast": false
+     },
+     "round": 0,
+     "run": {
+      "Hash": "",
+      "Path": ""
+     },
+     "spec": {
+      "Hash": "",
+      "Path": ""
+     }
+    }
+   }
+  },
+  {
+   "Seq": 5,
+   "Kind": 8,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendItems",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.605756666-08:00",
+   "Data": {
+    "Desc": {
+     "Adapter": "shell",
+     "Op": "run",
+     "Args": {
+      "argv": [
+       "bash",
+       "-c",
+       "cat -- \"$1\" 2\u003e/dev/null; exit 0",
+       "findings",
+       "/records/findings.json"
+      ],
+      "dir": ""
+     },
+     "Result": "wf.RunResult"
+    },
+    "Value": {
+     "Exit": 0,
+     "Stdout": "{\n  \"version\": 2,\n  \"seq\": 2,\n  \"entries\": [\n    {\n      \"id\": \"9673c961223f\",\n      \"severity\": \"Should-fix\",\n      \"anchor\": \"§ goal\",\n      \"text\": \"the goal omits rollback\",\n      \"keys\": [\n        \"[Should-fix] § Goal\"\n      ],\n      \"source\": \"design-roast\",\n      \"owner\": \"design\",\n      \"status\": \"open\",\n      \"history\": [\n        {\n          \"seq\": 1,\n          \"round\": 1,\n          \"source\": \"design-roast\",\n          \"event\": \"merged\",\n          \"severity\": \"Should-fix\"\n        }\n      ]\n    }\n  ],\n  \"rounds\": [\n    {\n      \"seq\": 2,\n      \"source\": \"design-roast\",\n      \"round\": 1\n    }\n  ],\n  \"counts\": {}\n}\n",
+     "Stderr": ""
+    },
+    "Purpose": "compute"
+   }
+  },
+  {
+   "Seq": 6,
+   "Kind": 4,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendItems",
+   "Attempt": 1,
+   "Class": 1,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.605861682-08:00",
+   "Data": {
+    "Output": {
+     "items": "9673c961223f [Should-fix] § goal\n  the goal omits rollback\n",
+     "startSeq": 2
+    },
+    "Computed": true,
+    "Plan": {
+     "Steps": [
+      {
+       "From": "AmendItems",
+       "Index": 3,
+       "To": "Started",
+       "Label": "work items written",
+       "Effects": [
+        {
+         "Kind": "external",
+         "Adapter": "shell",
+         "Op": "run",
+         "Args": {
+          "argv": [
+           "bash",
+           "-c",
+           "set -e\nmkdir -p \"$(dirname \"$1\")\"\nt=$(mktemp \"$1.XXXXXX\")\ntrap 'rm -f \"$t\"' EXIT\nnode -e 'process.stdout.write(Buffer.from(require(\"node:fs\").readFileSync(0, \"utf8\"), \"base64\"))' \u003e \"$t\"\nmv -f \"$t\" \"$1\"",
+           "coverage-file",
+           {
+            "$wf.path": {
+             "base": "external",
+             "path": "/records/ledger-work-items.md"
+            }
+           }
+          ],
+          "dir": "{workdir}",
+          "stdin": "OTY3M2M5NjEyMjNmIFtTaG91bGQtZml4XSDCpyBnb2FsCiAgdGhlIGdvYWwgb21pdHMgcm9sbGJhY2sK"
+         },
+         "Key": "ledger-work/amend-{loop}-{cycle}/0"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "Seq": 7,
+   "Kind": 6,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendItems",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.605915364-08:00",
+   "Data": {
+    "Index": 0,
+    "Effect": {
+     "Kind": "external",
+     "Adapter": "shell",
+     "Op": "run",
+     "Args": {
+      "argv": [
+       "bash",
+       "-c",
+       "set -e\nmkdir -p \"$(dirname \"$1\")\"\nt=$(mktemp \"$1.XXXXXX\")\ntrap 'rm -f \"$t\"' EXIT\nnode -e 'process.stdout.write(Buffer.from(require(\"node:fs\").readFileSync(0, \"utf8\"), \"base64\"))' \u003e \"$t\"\nmv -f \"$t\" \"$1\"",
+       "coverage-file",
+       {
+        "$wf.path": {
+         "base": "external",
+         "path": "/records/ledger-work-items.md"
+        }
+       }
+      ],
+      "dir": "/wt",
+      "stdin": "OTY3M2M5NjEyMjNmIFtTaG91bGQtZml4XSDCpyBnb2FsCiAgdGhlIGdvYWwgb21pdHMgcm9sbGJhY2sK"
+     },
+     "Key": "ledger-work/amend-design-1/0"
+    }
+   }
+  },
+  {
+   "Seq": 8,
+   "Kind": 7,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendItems",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.605946435-08:00",
+   "Data": {
+    "Intent": 7,
+    "Index": 0,
+    "OK": true,
+    "Outcome": "applied",
+    "Result": {
+     "Exit": 0,
+     "Stdout": "",
+     "Stderr": ""
+    }
+   }
+  },
+  {
+   "Seq": 9,
+   "Kind": 11,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendItems",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.605956744-08:00",
+   "Data": {
+    "To": "Started"
+   }
+  },
+  {
+   "Seq": 10,
+   "Kind": 2,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "Started",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.606137182-08:00",
+   "Data": {
+    "Token": "ae61fb75c9c24152",
+    "Prompt": "prompt amend\n\n## Inputs\n\n### item\n\n{\"cycle\":1,\"epic\":\"e1\",\"findings\":{\"Hash\":\"\",\"Path\":\"\"},\"integrationWorktree\":\"/wt\",\"loop\":\"design\",\"options\":{\"autonomous\":false,\"planOneShot\":false,\"skipCodeRoast\":false,\"skipPlanRoast\":false},\"round\":0,\"run\":{\"Hash\":\"\",\"Path\":\"\"},\"spec\":{\"Hash\":\"\",\"Path\":\"\"}}\n\n### amend\n\n/records/amend-design-1.md\n\n### LOOP\n\ndesign\n\n### K\n\n1\n\n### SPEC_PATHS\n\nthe root spec /wt/docs/superpowers/specs/demo/demo-design.md, then every nested spec matching /wt/docs/superpowers/specs/demo/*-design.md\n\n### ROOT_SPEC_PATH\n\n/wt/docs/superpowers/specs/demo/demo-design.md\n\n### AMEND_RECORD_PATH\n\n/records/amend-design-1.md\n\n### LEDGER_PATH\n\n/records/findings-ledger-design.md\n\n### STEP_BACK_PATH\n\nthe step-back record of round 0 in /records/ (demo-roast-\u003cmode\u003e-0-step-back.md; mode design for the design loop, pr for the code loop)\n\n### TASK_TREE_DUMP_PATH\n\n/records/tree-dump.json\n\n### REPORT_PATHS\n\nthe roast reports in /records/, oldest first (demo-roast-\u003cmode\u003e-\u003cround\u003e.md)\n\n### REJECTS\n\nthe reject: lines of the failed amend-check run in /records/amend-design-1-rejects.txt (none when that file is absent or empty: the first attempt)\n\n### LEDGER_WORK_ITEMS\n\n/records/ledger-work-items.md\n\n### harness\n\nclaude\n\n### resolvedModels\n\n{\"strong\":\"opus\"}\n\n### SCRATCH\n\nUse only `/records/scratch/redesign-cycle-Started/` and your task worktree; never delete a file you did not create; never touch the coordinator's files.\n\n\n## Submission\n\nWork in /wt. Use absolute paths under it for every file you read, edit or test.\n\nWhen the work is done, write your result as JSON to a file outside /wt and outside any other git worktree, for example in a directory made by mktemp -d: a result file left in a worktree stops its removal. It must match this JSON schema:\n\n{\n  \"properties\": {\n    \"amend\": {\n      \"properties\": {\n        \"cycle\": {\n          \"type\": \"integer\"\n        },\n        \"loop\": {\n          \"pattern\": \"^[a-z][a-z0-9-]*$\",\n          \"type\": \"string\"\n        }\n      },\n      \"required\": [\n        \"loop\",\n        \"cycle\"\n      ],\n      \"type\": \"object\"\n    },\n    \"claimed\": {\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"type\": \"array\"\n    },\n    \"deferrals\": {\n      \"items\": {\n        \"properties\": {\n          \"entry\": {\n            \"type\": \"string\"\n          },\n          \"reason\": {\n            \"type\": \"string\"\n          }\n        },\n        \"required\": [\n          \"entry\",\n          \"reason\"\n        ],\n        \"type\": \"object\"\n      },\n      \"type\": \"array\"\n    },\n    \"lastGood\": {\n      \"pattern\": \"^[A-Za-z0-9][A-Za-z0-9._/-]*$\",\n      \"type\": \"string\"\n    },\n    \"status\": {\n      \"enum\": [\n        \"amend-written\",\n        \"lastgood-breach\"\n      ],\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\n    \"status\",\n    \"lastGood\",\n    \"amend\"\n  ],\n  \"type\": \"object\"\n}\n\nThen run this exact command, with \u003cfile\u003e replaced by that file's absolute path:\n\ncd /var/home/alepar/AleCode/superpowers-wf/.worktrees/wf-amend-old/go/superauto \u0026\u0026 workflow submit redesign-harness-a5cf90f1a13141f3 --token ae61fb75c9c24152 --output \u003cfile\u003e\n",
+    "Inputs": {
+     "AMEND_RECORD_PATH": "/records/amend-design-1.md",
+     "K": "1",
+     "LEDGER_PATH": "/records/findings-ledger-design.md",
+     "LEDGER_WORK_ITEMS": "/records/ledger-work-items.md",
+     "LOOP": "design",
+     "REJECTS": "the reject: lines of the failed amend-check run in /records/amend-design-1-rejects.txt (none when that file is absent or empty: the first attempt)",
+     "REPORT_PATHS": "the roast reports in /records/, oldest first (demo-roast-\u003cmode\u003e-\u003cround\u003e.md)",
+     "ROOT_SPEC_PATH": "/wt/docs/superpowers/specs/demo/demo-design.md",
+     "SCRATCH": "Use only `/records/scratch/redesign-cycle-Started/` and your task worktree; never delete a file you did not create; never touch the coordinator's files.",
+     "SPEC_PATHS": "the root spec /wt/docs/superpowers/specs/demo/demo-design.md, then every nested spec matching /wt/docs/superpowers/specs/demo/*-design.md",
+     "STEP_BACK_PATH": "the step-back record of round 0 in /records/ (demo-roast-\u003cmode\u003e-0-step-back.md; mode design for the design loop, pr for the code loop)",
+     "TASK_TREE_DUMP_PATH": "/records/tree-dump.json",
+     "amend": "/records/amend-design-1.md",
+     "harness": "claude",
+     "item": "{\"cycle\":1,\"epic\":\"e1\",\"findings\":{\"Hash\":\"\",\"Path\":\"\"},\"integrationWorktree\":\"/wt\",\"loop\":\"design\",\"options\":{\"autonomous\":false,\"planOneShot\":false,\"skipCodeRoast\":false,\"skipPlanRoast\":false},\"round\":0,\"run\":{\"Hash\":\"\",\"Path\":\"\"},\"spec\":{\"Hash\":\"\",\"Path\":\"\"}}",
+     "resolvedModels": "{\"strong\":\"opus\"}"
+    },
+    "Submit": "cd /var/home/alepar/AleCode/superpowers-wf/.worktrees/wf-amend-old/go/superauto \u0026\u0026 workflow submit redesign-harness-a5cf90f1a13141f3 --token ae61fb75c9c24152 --output \u003cfile\u003e",
+    "Dispatch": {
+     "model": "opus",
+     "effort": "high",
+     "agentType": "general-purpose",
+     "tier": "strong"
+    },
+    "Digest": "e3b0c44298fc1c14",
+    "Workspace": "/wt"
+   }
+  },
+  {
+   "Seq": 11,
+   "Kind": 29,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "Started",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.606744327-08:00",
+   "Data": {
+    "Name": "redesignRun/Started#1",
+    "Token": "ae61fb75c9c24152",
+    "Expires": "2026-11-17T19:28:49.606698831-08:00",
+    "Claim": "46e09668e7207e30",
+    "Output": "redesignRun-Started-1-13b624b52e29.md"
+   }
+  },
+  {
+   "Seq": 12,
+   "Kind": 30,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "Started",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.606765981-08:00",
+   "Data": {
+    "Name": "redesignRun/Started#1",
+    "Harness": "wave",
+    "Session": "wave",
+    "Agent": "wave"
+   }
+  },
+  {
+   "Seq": 13,
+   "Kind": 31,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "Started",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.606838019-08:00",
+   "Data": {
+    "PromptHash": "sha256:75ff4421b467d4afcfc875cd1e4bbb2ae955df437447d95f8be60429282419c3",
+    "PromptShapeHash": "sha256:0471fafc2fe63ce5c307ddf9ddb81453940192505f0303e8bbbd639a24ef1f4b",
+    "Name": "redesignRun/Started#1"
+   }
+  },
+  {
+   "Seq": 14,
+   "Kind": 3,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "Started",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.610440242-08:00",
+   "Data": {
+    "PromptHash": "sha256:75ff4421b467d4afcfc875cd1e4bbb2ae955df437447d95f8be60429282419c3",
+    "PromptShapeHash": "sha256:0471fafc2fe63ce5c307ddf9ddb81453940192505f0303e8bbbd639a24ef1f4b",
+    "Token": "ae61fb75c9c24152",
+    "Output": {
+     "status": "amend-written",
+     "lastGood": "last-good",
+     "amend": {
+      "loop": "design",
+      "cycle": 1
+     },
+     "claimed": [
+      "9673c961223f"
+     ]
+    }
+   }
+  },
+  {
+   "Seq": 15,
+   "Kind": 4,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "Started",
+   "Attempt": 1,
+   "Class": 1,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.610497266-08:00",
+   "Data": {
+    "Context": {
+     "Version": 1,
+     "Checks": [
+      {
+       "Name": "lastGood recorded",
+       "Reads": null
+      }
+     ]
+    },
+    "Output": {
+     "status": "amend-written",
+     "lastGood": "last-good",
+     "amend": {
+      "loop": "design",
+      "cycle": 1
+     },
+     "claimed": [
+      "9673c961223f"
+     ]
+    },
+    "Plan": {
+     "Steps": [
+      {
+       "From": "Started",
+       "Index": 0,
+       "To": "AmendChecked",
+       "Label": "amend written"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "Seq": 16,
+   "Kind": 11,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "Started",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.610507393-08:00",
+   "Data": {
+    "To": "AmendChecked"
+   }
+  },
+  {
+   "Seq": 17,
+   "Kind": 6,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendChecked",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.610549127-08:00",
+   "Data": {
+    "Command": true,
+    "Index": 0,
+    "Effect": {
+     "Kind": "external",
+     "Adapter": "shell",
+     "Op": "run",
+     "Args": {
+      "argv": [
+       "bash",
+       "-c",
+       "check=$1; pat=$2; root=$3; rej=$4; shift 4\n: \u003e \"$rej\"\n[ -f \"$root\" ] || { echo \"amend specs: root spec not found: $root\" \u003e\u00262; exit 2; }\nshopt -s nullglob\nset -- \"$@\" --specs \"$root\"\nfor s in $pat; do [ \"$s\" = \"$root\" ] || set -- \"$@\" \"$s\"; done\nout=$(bash \"$check\" \"$@\"); rc=$?\nprintf '%s\\n' \"$out\"\nprintf '%s\\n' \"$out\" | grep '^reject:' \u003e \"$rej\"\nexit $rc",
+       "amend-check-specs",
+       "/tmp/TestZZGenerateMidRoastJournal1755892543/001/super-design/scripts/amend-check",
+       "docs/superpowers/specs/demo/*-design.md",
+       "docs/superpowers/specs/demo/demo-design.md",
+       {
+        "$wf.path": {
+         "base": "external",
+         "path": "/records/amend-design-1-rejects.txt"
+        }
+       },
+       "--loop",
+       "design",
+       "--amend",
+       {
+        "$wf.path": {
+         "base": "external",
+         "path": "/records/amend-design-1.md"
+        }
+       },
+       "--ledger",
+       {
+        "$wf.path": {
+         "base": "external",
+         "path": "/records/findings-ledger-design.md"
+        }
+       }
+      ],
+      "dir": "/wt"
+     }
+    }
+   }
+  },
+  {
+   "Seq": 18,
+   "Kind": 7,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendChecked",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.610570867-08:00",
+   "Data": {
+    "Intent": 17,
+    "Index": 0,
+    "OK": true,
+    "Outcome": "applied",
+    "Result": {
+     "Exit": 0,
+     "Stdout": "",
+     "Stderr": ""
+    }
+   }
+  },
+  {
+   "Seq": 19,
+   "Kind": 4,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendChecked",
+   "Attempt": 1,
+   "Class": 1,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.610584568-08:00",
+   "Data": {
+    "Output": {
+     "Exit": 0,
+     "Stdout": "",
+     "Stderr": ""
+    },
+    "Computed": true,
+    "Plan": {
+     "Steps": [
+      {
+       "From": "AmendChecked",
+       "Index": 0,
+       "To": "SpecsCommitted",
+       "Label": "ok",
+       "Effects": [
+        {
+         "Kind": "external",
+         "Adapter": "git",
+         "Op": "commit",
+         "Args": {
+          "message": "redesign {loop}-{cycle}: amend specs",
+          "paths": [
+           "docs/superpowers/specs/{slug}/*-design.md"
+          ],
+          "worktree": "{integrationWorktree}"
+         },
+         "Key": "redesign/{loop}/{cycle}/specs/{lastGood}"
+        }
+       ],
+       "Optional": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "Seq": 20,
+   "Kind": 6,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendChecked",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.610599526-08:00",
+   "Data": {
+    "Index": 0,
+    "Effect": {
+     "Kind": "external",
+     "Adapter": "git",
+     "Op": "commit",
+     "Args": {
+      "message": "redesign design-1: amend specs",
+      "paths": [
+       "docs/superpowers/specs/demo/*-design.md"
+      ],
+      "worktree": "/wt"
+     },
+     "Key": "redesign/design/1/specs/last-good"
+    }
+   }
+  },
+  {
+   "Seq": 21,
+   "Kind": 7,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendChecked",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.610604146-08:00",
+   "Data": {
+    "Intent": 20,
+    "Index": 0,
+    "OK": true,
+    "Outcome": "applied",
+    "Result": {
+     "ok": true
+    }
+   }
+  },
+  {
+   "Seq": 22,
+   "Kind": 11,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendChecked",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.6106064-08:00",
+   "Data": {
+    "To": "SpecsCommitted"
+   }
+  },
+  {
+   "Seq": 23,
+   "Kind": 8,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "SpecsCommitted",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.610617711-08:00",
+   "Data": {
+    "Desc": {
+     "Adapter": "git",
+     "Op": "head",
+     "Args": {
+      "worktree": "/wt"
+     },
+     "Result": "string"
+    },
+    "Value": "head-after",
+    "Purpose": "compute"
+   }
+  },
+  {
+   "Seq": 24,
+   "Kind": 8,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "SpecsCommitted",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.610622713-08:00",
+   "Data": {
+    "Desc": {
+     "Adapter": "git",
+     "Op": "rev_parse",
+     "Args": {
+      "ref": "last-good",
+      "worktree": "/wt"
+     },
+     "Result": "string"
+    },
+    "Value": "head-before",
+    "Purpose": "compute"
+   }
+  },
+  {
+   "Seq": 25,
+   "Kind": 4,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "SpecsCommitted",
+   "Attempt": 1,
+   "Class": 1,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.610655832-08:00",
+   "Data": {
+    "Output": true,
+    "Computed": true,
+    "Plan": {
+     "Steps": [
+      {
+       "From": "SpecsCommitted",
+       "Index": 2,
+       "To": "AmendClaims",
+       "Label": "specs at HEAD"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "Seq": 26,
+   "Kind": 11,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "SpecsCommitted",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.61065901-08:00",
+   "Data": {
+    "To": "AmendClaims"
+   }
+  },
+  {
+   "Seq": 27,
+   "Kind": 8,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendClaims",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.610684558-08:00",
+   "Data": {
+    "Desc": {
+     "Adapter": "shell",
+     "Op": "run",
+     "Args": {
+      "argv": [
+       "bash",
+       "-c",
+       "cat -- \"$1\" 2\u003e/dev/null; exit 0",
+       "findings",
+       "/records/findings.json"
+      ],
+      "dir": ""
+     },
+     "Result": "wf.RunResult"
+    },
+    "Value": {
+     "Exit": 0,
+     "Stdout": "{\n  \"version\": 2,\n  \"seq\": 2,\n  \"entries\": [\n    {\n      \"id\": \"9673c961223f\",\n      \"severity\": \"Should-fix\",\n      \"anchor\": \"§ goal\",\n      \"text\": \"the goal omits rollback\",\n      \"keys\": [\n        \"[Should-fix] § Goal\"\n      ],\n      \"source\": \"design-roast\",\n      \"owner\": \"design\",\n      \"status\": \"open\",\n      \"history\": [\n        {\n          \"seq\": 1,\n          \"round\": 1,\n          \"source\": \"design-roast\",\n          \"event\": \"merged\",\n          \"severity\": \"Should-fix\"\n        }\n      ]\n    }\n  ],\n  \"rounds\": [\n    {\n      \"seq\": 2,\n      \"source\": \"design-roast\",\n      \"round\": 1\n    }\n  ],\n  \"counts\": {}\n}\n",
+     "Stderr": ""
+    },
+    "Purpose": "compute"
+   }
+  },
+  {
+   "Seq": 28,
+   "Kind": 4,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendClaims",
+   "Attempt": 1,
+   "Class": 1,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.61082349-08:00",
+   "Data": {
+    "Output": {
+     "counts": {},
+     "entries": [
+      {
+       "anchor": "§ goal",
+       "history": [
+        {
+         "event": "merged",
+         "round": 1,
+         "seq": 1,
+         "severity": "Should-fix",
+         "source": "design-roast"
+        },
+        {
+         "event": "claimed",
+         "round": 1,
+         "seq": 3,
+         "severity": "Should-fix",
+         "source": "design-roast"
+        }
+       ],
+       "id": "9673c961223f",
+       "keys": [
+        "[Should-fix] § Goal"
+       ],
+       "owner": "design",
+       "severity": "Should-fix",
+       "source": "design-roast",
+       "status": "open",
+       "text": "the goal omits rollback"
+      }
+     ],
+     "rounds": [
+      {
+       "round": 1,
+       "seq": 2,
+       "source": "design-roast"
+      }
+     ],
+     "seq": 3,
+     "version": 2
+    },
+    "Computed": true,
+    "Plan": {
+     "Steps": [
+      {
+       "From": "AmendClaims",
+       "Index": 3,
+       "To": "BeadsFiled",
+       "Label": "claims recorded",
+       "Effects": [
+        {
+         "Kind": "external",
+         "Adapter": "shell",
+         "Op": "run",
+         "Args": {
+          "argv": [
+           "bash",
+           "-c",
+           "set -e\nmkdir -p \"$(dirname \"$1\")\"\nt=$(mktemp \"$1.XXXXXX\")\ntrap 'rm -f \"$t\"' EXIT\nnode -e 'process.stdout.write(Buffer.from(require(\"node:fs\").readFileSync(0, \"utf8\"), \"base64\"))' \u003e \"$t\"\nmv -f \"$t\" \"$1\"",
+           "coverage-file",
+           {
+            "$wf.path": {
+             "base": "external",
+             "path": "/records/findings.json"
+            }
+           }
+          ],
+          "dir": "",
+          "stdin": "ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMywKICAiZW50cmllcyI6IFsKICAgIHsKICAgICAgImlkIjogIjk2NzNjOTYxMjIzZiIsCiAgICAgICJzZXZlcml0eSI6ICJTaG91bGQtZml4IiwKICAgICAgImFuY2hvciI6ICLCpyBnb2FsIiwKICAgICAgInRleHQiOiAidGhlIGdvYWwgb21pdHMgcm9sbGJhY2siLAogICAgICAia2V5cyI6IFsKICAgICAgICAiW1Nob3VsZC1maXhdIMKnIEdvYWwiCiAgICAgIF0sCiAgICAgICJzb3VyY2UiOiAiZGVzaWduLXJvYXN0IiwKICAgICAgIm93bmVyIjogImRlc2lnbiIsCiAgICAgICJzdGF0dXMiOiAib3BlbiIsCiAgICAgICJoaXN0b3J5IjogWwogICAgICAgIHsKICAgICAgICAgICJzZXEiOiAxLAogICAgICAgICAgInJvdW5kIjogMSwKICAgICAgICAgICJzb3VyY2UiOiAiZGVzaWduLXJvYXN0IiwKICAgICAgICAgICJldmVudCI6ICJtZXJnZWQiLAogICAgICAgICAgInNldmVyaXR5IjogIlNob3VsZC1maXgiCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAic2VxIjogMywKICAgICAgICAgICJyb3VuZCI6IDEsCiAgICAgICAgICAic291cmNlIjogImRlc2lnbi1yb2FzdCIsCiAgICAgICAgICAiZXZlbnQiOiAiY2xhaW1lZCIsCiAgICAgICAgICAic2V2ZXJpdHkiOiAiU2hvdWxkLWZpeCIKICAgICAgICB9CiAgICAgIF0KICAgIH0KICBdLAogICJyb3VuZHMiOiBbCiAgICB7CiAgICAgICJzZXEiOiAyLAogICAgICAic291cmNlIjogImRlc2lnbi1yb2FzdCIsCiAgICAgICJyb3VuZCI6IDEKICAgIH0KICBdLAogICJjb3VudHMiOiB7fQp9Cg=="
+         },
+         "Key": "ledger/amend-{loop}-{cycle}/{lastGood}/3"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "Seq": 29,
+   "Kind": 6,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendClaims",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.610857559-08:00",
+   "Data": {
+    "Index": 0,
+    "Effect": {
+     "Kind": "external",
+     "Adapter": "shell",
+     "Op": "run",
+     "Args": {
+      "argv": [
+       "bash",
+       "-c",
+       "set -e\nmkdir -p \"$(dirname \"$1\")\"\nt=$(mktemp \"$1.XXXXXX\")\ntrap 'rm -f \"$t\"' EXIT\nnode -e 'process.stdout.write(Buffer.from(require(\"node:fs\").readFileSync(0, \"utf8\"), \"base64\"))' \u003e \"$t\"\nmv -f \"$t\" \"$1\"",
+       "coverage-file",
+       {
+        "$wf.path": {
+         "base": "external",
+         "path": "/records/findings.json"
+        }
+       }
+      ],
+      "dir": "",
+      "stdin": "ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMywKICAiZW50cmllcyI6IFsKICAgIHsKICAgICAgImlkIjogIjk2NzNjOTYxMjIzZiIsCiAgICAgICJzZXZlcml0eSI6ICJTaG91bGQtZml4IiwKICAgICAgImFuY2hvciI6ICLCpyBnb2FsIiwKICAgICAgInRleHQiOiAidGhlIGdvYWwgb21pdHMgcm9sbGJhY2siLAogICAgICAia2V5cyI6IFsKICAgICAgICAiW1Nob3VsZC1maXhdIMKnIEdvYWwiCiAgICAgIF0sCiAgICAgICJzb3VyY2UiOiAiZGVzaWduLXJvYXN0IiwKICAgICAgIm93bmVyIjogImRlc2lnbiIsCiAgICAgICJzdGF0dXMiOiAib3BlbiIsCiAgICAgICJoaXN0b3J5IjogWwogICAgICAgIHsKICAgICAgICAgICJzZXEiOiAxLAogICAgICAgICAgInJvdW5kIjogMSwKICAgICAgICAgICJzb3VyY2UiOiAiZGVzaWduLXJvYXN0IiwKICAgICAgICAgICJldmVudCI6ICJtZXJnZWQiLAogICAgICAgICAgInNldmVyaXR5IjogIlNob3VsZC1maXgiCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAic2VxIjogMywKICAgICAgICAgICJyb3VuZCI6IDEsCiAgICAgICAgICAic291cmNlIjogImRlc2lnbi1yb2FzdCIsCiAgICAgICAgICAiZXZlbnQiOiAiY2xhaW1lZCIsCiAgICAgICAgICAic2V2ZXJpdHkiOiAiU2hvdWxkLWZpeCIKICAgICAgICB9CiAgICAgIF0KICAgIH0KICBdLAogICJyb3VuZHMiOiBbCiAgICB7CiAgICAgICJzZXEiOiAyLAogICAgICAic291cmNlIjogImRlc2lnbi1yb2FzdCIsCiAgICAgICJyb3VuZCI6IDEKICAgIH0KICBdLAogICJjb3VudHMiOiB7fQp9Cg=="
+     },
+     "Key": "ledger/amend-design-1/last-good/3"
+    }
+   }
+  },
+  {
+   "Seq": 30,
+   "Kind": 7,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendClaims",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.610881462-08:00",
+   "Data": {
+    "Intent": 29,
+    "Index": 0,
+    "OK": true,
+    "Outcome": "applied",
+    "Result": {
+     "Exit": 0,
+     "Stdout": "",
+     "Stderr": ""
+    }
+   }
+  },
+  {
+   "Seq": 31,
+   "Kind": 11,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendClaims",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.610883811-08:00",
+   "Data": {
+    "To": "BeadsFiled"
+   }
+  },
+  {
+   "Seq": 32,
+   "Kind": 8,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "BeadsFiled",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.610912674-08:00",
+   "Data": {
+    "Desc": {
+     "Adapter": "shell",
+     "Op": "run",
+     "Args": {
+      "argv": [
+       "bash",
+       "/tmp/TestZZGenerateMidRoastJournal1755892543/001/super-design/scripts/amend-file-beads",
+       "--amend",
+       "/records/amend-design-1.md"
+      ],
+      "dir": "/wt"
+     },
+     "Result": "wf.RunResult"
+    },
+    "Value": {
+     "Exit": 0,
+     "Stdout": "{\"items\":null}\n",
+     "Stderr": ""
+    },
+    "Purpose": "compute"
+   }
+  },
+  {
+   "Seq": 33,
+   "Kind": 8,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "BeadsFiled",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.610918596-08:00",
+   "Data": {
+    "Desc": {
+     "Adapter": "bd",
+     "Op": "list",
+     "Args": {
+      "label": "sp:redesign-design-1"
+     },
+     "Result": "[]bd.Issue"
+    },
+    "Value": [],
+    "Purpose": "compute"
+   }
+  },
+  {
+   "Seq": 34,
+   "Kind": 8,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "BeadsFiled",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.610924013-08:00",
+   "Data": {
+    "Desc": {
+     "Adapter": "bd",
+     "Op": "show",
+     "Args": {
+      "id": "e1"
+     },
+     "Result": "bd.Issue"
+    },
+    "Value": {
+     "ID": "e1",
+     "Title": "",
+     "Description": "",
+     "Type": "epic",
+     "Status": "",
+     "Priority": 0,
+     "Labels": null,
+     "Parent": "",
+     "NoInheritLabels": false,
+     "RootLabel": ""
+    },
+    "Purpose": "compute"
+   }
+  },
+  {
+   "Seq": 35,
+   "Kind": 8,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "BeadsFiled",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.610932268-08:00",
+   "Data": {
+    "Desc": {
+     "Adapter": "bd",
+     "Op": "list",
+     "Args": {
+      "label": "sp:e1"
+     },
+     "Result": "[]bd.Issue"
+    },
+    "Value": [
+     {
+      "ID": "e1.2",
+      "Title": "",
+      "Description": "",
+      "Type": "epic",
+      "Status": "",
+      "Priority": 0,
+      "Labels": null,
+      "Parent": "e1",
+      "NoInheritLabels": false,
+      "RootLabel": ""
+     },
+     {
+      "ID": "e1.3",
+      "Title": "",
+      "Description": "",
+      "Type": "epic",
+      "Status": "",
+      "Priority": 0,
+      "Labels": null,
+      "Parent": "e1",
+      "NoInheritLabels": false,
+      "RootLabel": ""
+     },
+     {
+      "ID": "old",
+      "Title": "",
+      "Description": "",
+      "Type": "",
+      "Status": "",
+      "Priority": 0,
+      "Labels": null,
+      "Parent": "e1.2",
+      "NoInheritLabels": false,
+      "RootLabel": ""
+     }
+    ],
+    "Purpose": "compute"
+   }
+  },
+  {
+   "Seq": 36,
+   "Kind": 8,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "BeadsFiled",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.610952587-08:00",
+   "Data": {
+    "Desc": {
+     "Adapter": "shell",
+     "Op": "run",
+     "Args": {
+      "argv": [
+       "bash",
+       "-c",
+       "cat -- \"$1\" 2\u003e/dev/null; exit 0",
+       "findings",
+       "/records/findings.json"
+      ],
+      "dir": ""
+     },
+     "Result": "wf.RunResult"
+    },
+    "Value": {
+     "Exit": 0,
+     "Stdout": "{\n  \"version\": 2,\n  \"seq\": 3,\n  \"entries\": [\n    {\n      \"id\": \"9673c961223f\",\n      \"severity\": \"Should-fix\",\n      \"anchor\": \"§ goal\",\n      \"text\": \"the goal omits rollback\",\n      \"keys\": [\n        \"[Should-fix] § Goal\"\n      ],\n      \"source\": \"design-roast\",\n      \"owner\": \"design\",\n      \"status\": \"open\",\n      \"history\": [\n        {\n          \"seq\": 1,\n          \"round\": 1,\n          \"source\": \"design-roast\",\n          \"event\": \"merged\",\n          \"severity\": \"Should-fix\"\n        },\n        {\n          \"seq\": 3,\n          \"round\": 1,\n          \"source\": \"design-roast\",\n          \"event\": \"claimed\",\n          \"severity\": \"Should-fix\"\n        }\n      ]\n    }\n  ],\n  \"rounds\": [\n    {\n      \"seq\": 2,\n      \"source\": \"design-roast\",\n      \"round\": 1\n    }\n  ],\n  \"counts\": {}\n}\n",
+     "Stderr": ""
+    },
+    "Purpose": "compute"
+   }
+  },
+  {
+   "Seq": 37,
+   "Kind": 4,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "BeadsFiled",
+   "Attempt": 1,
+   "Class": 1,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.611025018-08:00",
+   "Data": {
+    "Output": {
+     "existing": [],
+     "plan": {
+      "items": null
+     }
+    },
+    "Computed": true,
+    "Plan": {
+     "Steps": [
+      {
+       "From": "BeadsFiled",
+       "Index": 4,
+       "To": "AmendDelta",
+       "Label": "no work items"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "Seq": 38,
+   "Kind": 11,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "BeadsFiled",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.611028657-08:00",
+   "Data": {
+    "To": "AmendDelta"
+   }
+  },
+  {
+   "Seq": 39,
+   "Kind": 8,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendDelta",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.611064835-08:00",
+   "Data": {
+    "Desc": {
+     "Adapter": "shell",
+     "Op": "run",
+     "Args": {
+      "argv": [
+       "bash",
+       "-c",
+       "set -e\nfiles=$(git diff --name-only \"$1\" HEAD -- \"$2\")\n[ -n \"$files\" ] || exit 0\nif [ \"$files\" != \"$3\" ]; then printf 'diff --git a/x b/x\\ndiff --git a/y b/y\\n'; exit 0; fi\ngit diff \"$1\" HEAD -- \"$3\"",
+       "amend-diff",
+       "last-good",
+       "docs/superpowers/specs/demo/*-design.md",
+       "docs/superpowers/specs/demo/demo-design.md"
+      ],
+      "dir": "/wt"
+     },
+     "Result": "wf.RunResult"
+    },
+    "Value": {
+     "Exit": 0,
+     "Stdout": "diff --git a/s.md b/s.md\n--- a/s.md\n+++ b/s.md\n@@ -1,10 +1,10 @@\n # Spec\n \n ## Goal\n \n goal text\n \n ## Data\n \n-old data\n+data text\n \n",
+     "Stderr": ""
+    },
+    "Purpose": "compute"
+   }
+  },
+  {
+   "Seq": 40,
+   "Kind": 8,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendDelta",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.611076379-08:00",
+   "Data": {
+    "Desc": {
+     "Adapter": "shell",
+     "Op": "run",
+     "Args": {
+      "argv": [
+       "bash",
+       "-c",
+       "cat -- \"$1\" 2\u003e/dev/null; exit 0",
+       "spec",
+       "docs/superpowers/specs/demo/demo-design.md"
+      ],
+      "dir": "/wt"
+     },
+     "Result": "wf.RunResult"
+    },
+    "Value": {
+     "Exit": 0,
+     "Stdout": "# Spec\n\n## Goal\n\ngoal text\n\n## Data\n\ndata text\n",
+     "Stderr": ""
+    },
+    "Purpose": "compute"
+   }
+  },
+  {
+   "Seq": 41,
+   "Kind": 8,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendDelta",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.611097551-08:00",
+   "Data": {
+    "Desc": {
+     "Adapter": "shell",
+     "Op": "run",
+     "Args": {
+      "argv": [
+       "bash",
+       "-c",
+       "cat -- \"$1\" 2\u003e/dev/null; exit 0",
+       "findings",
+       "/records/findings.json"
+      ],
+      "dir": ""
+     },
+     "Result": "wf.RunResult"
+    },
+    "Value": {
+     "Exit": 0,
+     "Stdout": "{\n  \"version\": 2,\n  \"seq\": 3,\n  \"entries\": [\n    {\n      \"id\": \"9673c961223f\",\n      \"severity\": \"Should-fix\",\n      \"anchor\": \"§ goal\",\n      \"text\": \"the goal omits rollback\",\n      \"keys\": [\n        \"[Should-fix] § Goal\"\n      ],\n      \"source\": \"design-roast\",\n      \"owner\": \"design\",\n      \"status\": \"open\",\n      \"history\": [\n        {\n          \"seq\": 1,\n          \"round\": 1,\n          \"source\": \"design-roast\",\n          \"event\": \"merged\",\n          \"severity\": \"Should-fix\"\n        },\n        {\n          \"seq\": 3,\n          \"round\": 1,\n          \"source\": \"design-roast\",\n          \"event\": \"claimed\",\n          \"severity\": \"Should-fix\"\n        }\n      ]\n    }\n  ],\n  \"rounds\": [\n    {\n      \"seq\": 2,\n      \"source\": \"design-roast\",\n      \"round\": 1\n    }\n  ],\n  \"counts\": {}\n}\n",
+     "Stderr": ""
+    },
+    "Purpose": "compute"
+   }
+  },
+  {
+   "Seq": 42,
+   "Kind": 4,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendDelta",
+   "Attempt": 1,
+   "Class": 1,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.611209782-08:00",
+   "Data": {
+    "Output": {
+     "changed": [
+      "Data"
+     ],
+     "delta": [
+      "Goal",
+      "Data"
+     ],
+     "landed": null,
+     "noChange": false
+    },
+    "Computed": true,
+    "Plan": {
+     "Steps": [
+      {
+       "From": "AmendDelta",
+       "Index": 2,
+       "To": "AmendRoast",
+       "Label": "delta computed: the amend roast",
+       "Effects": [
+        {
+         "Kind": "inc",
+         "Counter": "amendRoasts"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "Seq": 43,
+   "Kind": 11,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendDelta",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.611214521-08:00",
+   "Data": {
+    "To": "AmendRoast",
+    "Incs": [
+     "amendRoasts"
+    ]
+   }
+  },
+  {
+   "Seq": 44,
+   "Kind": 17,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendRoast",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.611291025-08:00",
+   "Data": {
+    "ID": "redesignRun#1/AmendRoast#1",
+    "Def": "super-roast",
+    "State": "AmendRoast",
+    "Input": {
+     "cap": 4,
+     "delta": [
+      "Goal",
+      "Data"
+     ],
+     "disposition": {},
+     "epic": "e1",
+     "head": "HEAD",
+     "mode": "design",
+     "options": {
+      "autonomous": false,
+      "planOneShot": false,
+      "skipCodeRoast": false,
+      "skipPlanRoast": false
+     },
+     "prior": {
+      "Hash": "",
+      "Path": ""
+     },
+     "punchList": {
+      "Hash": "",
+      "Path": ""
+     },
+     "round": 1,
+     "run": {
+      "Hash": "",
+      "Path": ""
+     },
+     "source": "amend-roast",
+     "target": {
+      "Hash": "",
+      "Path": ""
+     }
+    }
+   }
+  },
+  {
+   "Seq": 45,
+   "Kind": 2,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1/AmendRoast#1",
+   "State": "fakeRoastRound",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.611347047-08:00",
+   "Data": {
+    "Token": "48d3357710556764",
+    "Prompt": "fake roast round\n\n## Submission\n\nWork in /wt. Use absolute paths under it for every file you read, edit or test.\n\nWhen the work is done, write your result as JSON to a file outside /wt and outside any other git worktree, for example in a directory made by mktemp -d: a result file left in a worktree stops its removal. It must match this JSON schema:\n\n{\n  \"properties\": {\n    \"blocking\": {\n      \"type\": \"integer\"\n    },\n    \"disposition\": {\n      \"properties\": {\n        \"applied\": {\n          \"items\": {\n            \"type\": \"string\"\n          },\n          \"type\": \"array\"\n        },\n        \"confirmed\": {\n          \"items\": {\n            \"properties\": {\n              \"claim\": {\n                \"type\": \"string\"\n              },\n              \"evidence\": {\n                \"type\": \"string\"\n              },\n              \"fixShape\": {\n                \"type\": \"string\"\n              },\n              \"location\": {\n                \"type\": \"string\"\n              },\n              \"severity\": {\n                \"type\": \"string\"\n              },\n              \"votes\": {\n                \"type\": \"string\"\n              }\n            },\n            \"required\": [\n              \"severity\",\n              \"location\",\n              \"claim\",\n              \"evidence\"\n            ],\n            \"type\": \"object\"\n          },\n          \"type\": \"array\"\n        },\n        \"deferred\": {\n          \"items\": {\n            \"type\": \"string\"\n          },\n          \"type\": \"array\"\n        },\n        \"redesigns\": {\n          \"type\": \"integer\"\n        }\n      },\n      \"type\": \"object\"\n    },\n    \"findings\": {\n      \"properties\": {\n        \"Hash\": {\n          \"type\": \"string\"\n        },\n        \"Path\": {\n          \"pattern\": \"^[^-\\\\x00\\\\n][^\\\\x00\\\\n]*$\",\n          \"type\": \"string\"\n        }\n      },\n      \"required\": [\n        \"Path\",\n        \"Hash\"\n      ],\n      \"type\": \"object\"\n    },\n    \"report\": {\n      \"properties\": {\n        \"Hash\": {\n          \"type\": \"string\"\n        },\n        \"Path\": {\n          \"pattern\": \"^[^-\\\\x00\\\\n][^\\\\x00\\\\n]*$\",\n          \"type\": \"string\"\n        }\n      },\n      \"required\": [\n        \"Path\",\n        \"Hash\"\n      ],\n      \"type\": \"object\"\n    },\n    \"reviewInputsUnavailable\": {\n      \"type\": \"string\"\n    },\n    \"verdict\": {\n      \"enum\": [\n        \"converged\",\n        \"not-converged\",\n        \"capped\",\n        \"degraded\"\n      ],\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\n    \"verdict\",\n    \"blocking\",\n    \"report\",\n    \"findings\",\n    \"disposition\"\n  ],\n  \"type\": \"object\"\n}\n\nThen run this exact command, with \u003cfile\u003e replaced by that file's absolute path:\n\ncd /var/home/alepar/AleCode/superpowers-wf/.worktrees/wf-amend-old/go/superauto \u0026\u0026 workflow submit redesign-harness-a5cf90f1a13141f3 --token 48d3357710556764 --output \u003cfile\u003e\n",
+    "Submit": "cd /var/home/alepar/AleCode/superpowers-wf/.worktrees/wf-amend-old/go/superauto \u0026\u0026 workflow submit redesign-harness-a5cf90f1a13141f3 --token 48d3357710556764 --output \u003cfile\u003e",
+    "Dispatch": {
+     "agentType": "general-purpose"
+    },
+    "Digest": "e3b0c44298fc1c14",
+    "Workspace": "/wt"
+   }
+  },
+  {
+   "Seq": 46,
+   "Kind": 29,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1/AmendRoast#1",
+   "State": "fakeRoastRound",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.613431764-08:00",
+   "Data": {
+    "Name": "redesignRun/AmendRoast/fakeRoastRound#1",
+    "Token": "48d3357710556764",
+    "Expires": "2026-11-17T19:28:49.613429135-08:00",
+    "Claim": "5cdbf53bde6bd999",
+    "Output": "redesignRun-AmendRoast-fakeRoastRound-1-c93b024d0ff6.md"
+   }
+  },
+  {
+   "Seq": 47,
+   "Kind": 30,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1/AmendRoast#1",
+   "State": "fakeRoastRound",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.613438229-08:00",
+   "Data": {
+    "Name": "redesignRun/AmendRoast/fakeRoastRound#1",
+    "Harness": "wave",
+    "Session": "wave",
+    "Agent": "wave"
+   }
+  },
+  {
+   "Seq": 48,
+   "Kind": 31,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1/AmendRoast#1",
+   "State": "fakeRoastRound",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.61349048-08:00",
+   "Data": {
+    "PromptHash": "sha256:e90ec45091b41c0826a0793038301b09ffd80658d7fac9b14387352c80b0eb78",
+    "PromptShapeHash": "sha256:7685992386926265ac2f6a1192e295cab7c9a8b2a309c1dd4ab7591b42c8dd76",
+    "Name": "redesignRun/AmendRoast/fakeRoastRound#1"
+   }
+  },
+  {
+   "Seq": 49,
+   "Kind": 3,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1/AmendRoast#1",
+   "State": "fakeRoastRound",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.616200666-08:00",
+   "Data": {
+    "PromptHash": "sha256:e90ec45091b41c0826a0793038301b09ffd80658d7fac9b14387352c80b0eb78",
+    "PromptShapeHash": "sha256:7685992386926265ac2f6a1192e295cab7c9a8b2a309c1dd4ab7591b42c8dd76",
+    "Token": "48d3357710556764",
+    "Output": {
+     "verdict": "not-converged",
+     "blocking": 0,
+     "report": {
+      "Path": "/records/demo-roast-design-1.md",
+      "Hash": ""
+     },
+     "findings": {
+      "Path": "",
+      "Hash": ""
+     },
+     "disposition": {}
+    }
+   }
+  },
+  {
+   "Seq": 50,
+   "Kind": 4,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1/AmendRoast#1",
+   "State": "fakeRoastRound",
+   "Attempt": 1,
+   "Class": 1,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.616310691-08:00",
+   "Data": {
+    "Context": {
+     "Version": 1,
+     "Checks": []
+    },
+    "Output": {
+     "verdict": "not-converged",
+     "blocking": 0,
+     "report": {
+      "Path": "/records/demo-roast-design-1.md",
+      "Hash": ""
+     },
+     "findings": {
+      "Path": "",
+      "Hash": ""
+     },
+     "disposition": {}
+    },
+    "Plan": {
+     "Steps": [
+      {
+       "From": "fakeRoastRound",
+       "Index": 2,
+       "To": "RoastNotConverged",
+       "Label": "not converged"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "Seq": 51,
+   "Kind": 11,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1/AmendRoast#1",
+   "State": "fakeRoastRound",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.616322567-08:00",
+   "Data": {
+    "To": "RoastNotConverged"
+   }
+  },
+  {
+   "Seq": 52,
+   "Kind": 18,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendRoast",
+   "Attempt": 1,
+   "Class": 1,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.616385082-08:00",
+   "Data": {
+    "ID": "redesignRun#1/AmendRoast#1",
+    "State": "AmendRoast",
+    "Terminal": "RoastNotConverged",
+    "Outcome": "success",
+    "Class": 1,
+    "Result": {
+     "blocking": 0,
+     "disposition": {},
+     "findings": {
+      "Hash": "",
+      "Path": ""
+     },
+     "report": {
+      "Hash": "",
+      "Path": {
+       "$wf.path": {
+        "base": "external",
+        "path": "/records/demo-roast-design-1.md"
+       }
+      }
+     },
+     "verdict": "not-converged"
+    }
+   }
+  },
+  {
+   "Seq": 53,
+   "Kind": 4,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendRoast",
+   "Attempt": 1,
+   "Class": 1,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.61639983-08:00",
+   "Data": {
+    "Output": {
+     "blocking": 0,
+     "disposition": {},
+     "findings": {
+      "Hash": "",
+      "Path": ""
+     },
+     "report": {
+      "Hash": "",
+      "Path": {
+       "$wf.path": {
+        "base": "external",
+        "path": "/records/demo-roast-design-1.md"
+       }
+      }
+     },
+     "verdict": "not-converged"
+    },
+    "Computed": true,
+    "Plan": {
+     "Steps": [
+      {
+       "From": "AmendRoast",
+       "Index": 1,
+       "To": "LedgerCheck",
+       "Label": "not converged: the ledger exit",
+       "Effects": [
+        {
+         "Kind": "inc",
+         "Counter": "amendJudged"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "Seq": 54,
+   "Kind": 11,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendRoast",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.616407637-08:00",
+   "Data": {
+    "To": "LedgerCheck",
+    "Incs": [
+     "amendJudged"
+    ]
+   }
+  },
+  {
+   "Seq": 55,
+   "Kind": 8,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "LedgerCheck",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.616465523-08:00",
+   "Data": {
+    "Desc": {
+     "Adapter": "shell",
+     "Op": "run",
+     "Args": {
+      "argv": [
+       "bash",
+       "-c",
+       "cat -- \"$1\" 2\u003e/dev/null; exit 0",
+       "findings",
+       "/records/findings.json"
+      ],
+      "dir": ""
+     },
+     "Result": "wf.RunResult"
+    },
+    "Value": {
+     "Exit": 0,
+     "Stdout": "{\n  \"version\": 2,\n  \"seq\": 3,\n  \"entries\": [\n    {\n      \"id\": \"9673c961223f\",\n      \"severity\": \"Should-fix\",\n      \"anchor\": \"§ goal\",\n      \"text\": \"the goal omits rollback\",\n      \"keys\": [\n        \"[Should-fix] § Goal\"\n      ],\n      \"source\": \"design-roast\",\n      \"owner\": \"design\",\n      \"status\": \"open\",\n      \"history\": [\n        {\n          \"seq\": 1,\n          \"round\": 1,\n          \"source\": \"design-roast\",\n          \"event\": \"merged\",\n          \"severity\": \"Should-fix\"\n        },\n        {\n          \"seq\": 3,\n          \"round\": 1,\n          \"source\": \"design-roast\",\n          \"event\": \"claimed\",\n          \"severity\": \"Should-fix\"\n        }\n      ]\n    }\n  ],\n  \"rounds\": [\n    {\n      \"seq\": 2,\n      \"source\": \"design-roast\",\n      \"round\": 1\n    }\n  ],\n  \"counts\": {}\n}\n",
+     "Stderr": ""
+    },
+    "Purpose": "compute"
+   }
+  },
+  {
+   "Seq": 56,
+   "Kind": 8,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "LedgerCheck",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.616487999-08:00",
+   "Data": {
+    "Desc": {
+     "Adapter": "bd",
+     "Op": "list",
+     "Args": {
+      "label": "sp:e1"
+     },
+     "Result": "[]bd.Issue"
+    },
+    "Value": [
+     {
+      "ID": "e1.2",
+      "Title": "",
+      "Description": "",
+      "Type": "epic",
+      "Status": "",
+      "Priority": 0,
+      "Labels": null,
+      "Parent": "e1",
+      "NoInheritLabels": false,
+      "RootLabel": ""
+     },
+     {
+      "ID": "e1.3",
+      "Title": "",
+      "Description": "",
+      "Type": "epic",
+      "Status": "",
+      "Priority": 0,
+      "Labels": null,
+      "Parent": "e1",
+      "NoInheritLabels": false,
+      "RootLabel": ""
+     },
+     {
+      "ID": "old",
+      "Title": "",
+      "Description": "",
+      "Type": "",
+      "Status": "",
+      "Priority": 0,
+      "Labels": null,
+      "Parent": "e1.2",
+      "NoInheritLabels": false,
+      "RootLabel": ""
+     }
+    ],
+    "Purpose": "compute"
+   }
+  },
+  {
+   "Seq": 57,
+   "Kind": 8,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "LedgerCheck",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.616500259-08:00",
+   "Data": {
+    "Desc": {
+     "Adapter": "git",
+     "Op": "rev_parse",
+     "Args": {
+      "ref": "HEAD",
+      "worktree": "/wt"
+     },
+     "Result": "string"
+    },
+    "Value": "head-after",
+    "Purpose": "compute"
+   }
+  },
+  {
+   "Seq": 58,
+   "Kind": 4,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "LedgerCheck",
+   "Attempt": 1,
+   "Class": 1,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.616825868-08:00",
+   "Data": {
+    "Output": {
+     "decide": null,
+     "ledger": {
+      "counts": {},
+      "entries": [
+       {
+        "anchor": "§ goal",
+        "history": [
+         {
+          "event": "merged",
+          "round": 1,
+          "seq": 1,
+          "severity": "Should-fix",
+          "source": "design-roast"
+         },
+         {
+          "event": "claimed",
+          "round": 1,
+          "seq": 3,
+          "severity": "Should-fix",
+          "source": "design-roast"
+         },
+         {
+          "event": "attempt",
+          "round": 1,
+          "seq": 4,
+          "severity": "Should-fix",
+          "site": "amend-design-1",
+          "source": "design-roast"
+         }
+        ],
+        "id": "9673c961223f",
+        "keys": [
+         "[Should-fix] § Goal"
+        ],
+        "owner": "design",
+        "severity": "Should-fix",
+        "source": "design-roast",
+        "status": "open",
+        "text": "the goal omits rollback"
+       }
+      ],
+      "rounds": [
+       {
+        "round": 1,
+        "seq": 2,
+        "source": "design-roast"
+       }
+      ],
+      "routeBacks": {
+       "amend-design-1": 1
+      },
+      "seq": 4,
+      "version": 2
+     },
+     "route": "fix",
+     "routeBack": [
+      "9673c961223f"
+     ],
+     "site": "amend-design-1"
+    },
+    "Computed": true,
+    "Plan": {
+     "Steps": [
+      {
+       "From": "LedgerCheck",
+       "Index": 5,
+       "To": "LedgerFixerGated",
+       "Label": "route-back: the fixer",
+       "Effects": [
+        {
+         "Kind": "external",
+         "Adapter": "shell",
+         "Op": "run",
+         "Args": {
+          "argv": [
+           "bash",
+           "-c",
+           "set -e\nmkdir -p \"$(dirname \"$1\")\"\nt=$(mktemp \"$1.XXXXXX\")\ntrap 'rm -f \"$t\"' EXIT\nnode -e 'process.stdout.write(Buffer.from(require(\"node:fs\").readFileSync(0, \"utf8\"), \"base64\"))' \u003e \"$t\"\nmv -f \"$t\" \"$1\"",
+           "coverage-file",
+           {
+            "$wf.path": {
+             "base": "external",
+             "path": "/records/findings.json"
+            }
+           }
+          ],
+          "dir": "",
+          "stdin": "ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogNCwKICAiZW50cmllcyI6IFsKICAgIHsKICAgICAgImlkIjogIjk2NzNjOTYxMjIzZiIsCiAgICAgICJzZXZlcml0eSI6ICJTaG91bGQtZml4IiwKICAgICAgImFuY2hvciI6ICLCpyBnb2FsIiwKICAgICAgInRleHQiOiAidGhlIGdvYWwgb21pdHMgcm9sbGJhY2siLAogICAgICAia2V5cyI6IFsKICAgICAgICAiW1Nob3VsZC1maXhdIMKnIEdvYWwiCiAgICAgIF0sCiAgICAgICJzb3VyY2UiOiAiZGVzaWduLXJvYXN0IiwKICAgICAgIm93bmVyIjogImRlc2lnbiIsCiAgICAgICJzdGF0dXMiOiAib3BlbiIsCiAgICAgICJoaXN0b3J5IjogWwogICAgICAgIHsKICAgICAgICAgICJzZXEiOiAxLAogICAgICAgICAgInJvdW5kIjogMSwKICAgICAgICAgICJzb3VyY2UiOiAiZGVzaWduLXJvYXN0IiwKICAgICAgICAgICJldmVudCI6ICJtZXJnZWQiLAogICAgICAgICAgInNldmVyaXR5IjogIlNob3VsZC1maXgiCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAic2VxIjogMywKICAgICAgICAgICJyb3VuZCI6IDEsCiAgICAgICAgICAic291cmNlIjogImRlc2lnbi1yb2FzdCIsCiAgICAgICAgICAiZXZlbnQiOiAiY2xhaW1lZCIsCiAgICAgICAgICAic2V2ZXJpdHkiOiAiU2hvdWxkLWZpeCIKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJzZXEiOiA0LAogICAgICAgICAgInJvdW5kIjogMSwKICAgICAgICAgICJzb3VyY2UiOiAiZGVzaWduLXJvYXN0IiwKICAgICAgICAgICJldmVudCI6ICJhdHRlbXB0IiwKICAgICAgICAgICJzZXZlcml0eSI6ICJTaG91bGQtZml4IiwKICAgICAgICAgICJzaXRlIjogImFtZW5kLWRlc2lnbi0xIgogICAgICAgIH0KICAgICAgXQogICAgfQogIF0sCiAgInJvdW5kcyI6IFsKICAgIHsKICAgICAgInNlcSI6IDIsCiAgICAgICJzb3VyY2UiOiAiZGVzaWduLXJvYXN0IiwKICAgICAgInJvdW5kIjogMQogICAgfQogIF0sCiAgImNvdW50cyI6IHt9LAogICJyb3V0ZUJhY2tzIjogewogICAgImFtZW5kLWRlc2lnbi0xIjogMQogIH0KfQo="
+         },
+         "Key": "ledger/exit-amend-design-1/4/23f5ff504e54"
+        },
+        {
+         "Kind": "external",
+         "Adapter": "shell",
+         "Op": "run",
+         "Args": {
+          "argv": [
+           "bash",
+           "-c",
+           "set -e\nmkdir -p \"$(dirname \"$1\")\"\nt=$(mktemp \"$1.XXXXXX\")\ntrap 'rm -f \"$t\"' EXIT\nnode -e 'process.stdout.write(Buffer.from(require(\"node:fs\").readFileSync(0, \"utf8\"), \"base64\"))' \u003e \"$t\"\nmv -f \"$t\" \"$1\"",
+           "coverage-file",
+           {
+            "$wf.path": {
+             "base": "external",
+             "path": "/records/ledger-work-items.md"
+            }
+           }
+          ],
+          "dir": "{workdir}",
+          "stdin": "OTY3M2M5NjEyMjNmIFtTaG91bGQtZml4XSDCpyBnb2FsCiAgdGhlIGdvYWwgb21pdHMgcm9sbGJhY2sK"
+         },
+         "Key": "ledger-work/amend-design-1/4"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "Seq": 59,
+   "Kind": 6,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "LedgerCheck",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.616875336-08:00",
+   "Data": {
+    "Index": 0,
+    "Effect": {
+     "Kind": "external",
+     "Adapter": "shell",
+     "Op": "run",
+     "Args": {
+      "argv": [
+       "bash",
+       "-c",
+       "set -e\nmkdir -p \"$(dirname \"$1\")\"\nt=$(mktemp \"$1.XXXXXX\")\ntrap 'rm -f \"$t\"' EXIT\nnode -e 'process.stdout.write(Buffer.from(require(\"node:fs\").readFileSync(0, \"utf8\"), \"base64\"))' \u003e \"$t\"\nmv -f \"$t\" \"$1\"",
+       "coverage-file",
+       {
+        "$wf.path": {
+         "base": "external",
+         "path": "/records/findings.json"
+        }
+       }
+      ],
+      "dir": "",
+      "stdin": "ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogNCwKICAiZW50cmllcyI6IFsKICAgIHsKICAgICAgImlkIjogIjk2NzNjOTYxMjIzZiIsCiAgICAgICJzZXZlcml0eSI6ICJTaG91bGQtZml4IiwKICAgICAgImFuY2hvciI6ICLCpyBnb2FsIiwKICAgICAgInRleHQiOiAidGhlIGdvYWwgb21pdHMgcm9sbGJhY2siLAogICAgICAia2V5cyI6IFsKICAgICAgICAiW1Nob3VsZC1maXhdIMKnIEdvYWwiCiAgICAgIF0sCiAgICAgICJzb3VyY2UiOiAiZGVzaWduLXJvYXN0IiwKICAgICAgIm93bmVyIjogImRlc2lnbiIsCiAgICAgICJzdGF0dXMiOiAib3BlbiIsCiAgICAgICJoaXN0b3J5IjogWwogICAgICAgIHsKICAgICAgICAgICJzZXEiOiAxLAogICAgICAgICAgInJvdW5kIjogMSwKICAgICAgICAgICJzb3VyY2UiOiAiZGVzaWduLXJvYXN0IiwKICAgICAgICAgICJldmVudCI6ICJtZXJnZWQiLAogICAgICAgICAgInNldmVyaXR5IjogIlNob3VsZC1maXgiCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAic2VxIjogMywKICAgICAgICAgICJyb3VuZCI6IDEsCiAgICAgICAgICAic291cmNlIjogImRlc2lnbi1yb2FzdCIsCiAgICAgICAgICAiZXZlbnQiOiAiY2xhaW1lZCIsCiAgICAgICAgICAic2V2ZXJpdHkiOiAiU2hvdWxkLWZpeCIKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJzZXEiOiA0LAogICAgICAgICAgInJvdW5kIjogMSwKICAgICAgICAgICJzb3VyY2UiOiAiZGVzaWduLXJvYXN0IiwKICAgICAgICAgICJldmVudCI6ICJhdHRlbXB0IiwKICAgICAgICAgICJzZXZlcml0eSI6ICJTaG91bGQtZml4IiwKICAgICAgICAgICJzaXRlIjogImFtZW5kLWRlc2lnbi0xIgogICAgICAgIH0KICAgICAgXQogICAgfQogIF0sCiAgInJvdW5kcyI6IFsKICAgIHsKICAgICAgInNlcSI6IDIsCiAgICAgICJzb3VyY2UiOiAiZGVzaWduLXJvYXN0IiwKICAgICAgInJvdW5kIjogMQogICAgfQogIF0sCiAgImNvdW50cyI6IHt9LAogICJyb3V0ZUJhY2tzIjogewogICAgImFtZW5kLWRlc2lnbi0xIjogMQogIH0KfQo="
+     },
+     "Key": "ledger/exit-amend-design-1/4/23f5ff504e54"
+    }
+   }
+  },
+  {
+   "Seq": 60,
+   "Kind": 7,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "LedgerCheck",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.616915-08:00",
+   "Data": {
+    "Intent": 59,
+    "Index": 0,
+    "OK": true,
+    "Outcome": "applied",
+    "Result": {
+     "Exit": 0,
+     "Stdout": "",
+     "Stderr": ""
+    }
+   }
+  },
+  {
+   "Seq": 61,
+   "Kind": 6,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "LedgerCheck",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.616981976-08:00",
+   "Data": {
+    "Index": 1,
+    "Effect": {
+     "Kind": "external",
+     "Adapter": "shell",
+     "Op": "run",
+     "Args": {
+      "argv": [
+       "bash",
+       "-c",
+       "set -e\nmkdir -p \"$(dirname \"$1\")\"\nt=$(mktemp \"$1.XXXXXX\")\ntrap 'rm -f \"$t\"' EXIT\nnode -e 'process.stdout.write(Buffer.from(require(\"node:fs\").readFileSync(0, \"utf8\"), \"base64\"))' \u003e \"$t\"\nmv -f \"$t\" \"$1\"",
+       "coverage-file",
+       {
+        "$wf.path": {
+         "base": "external",
+         "path": "/records/ledger-work-items.md"
+        }
+       }
+      ],
+      "dir": "/wt",
+      "stdin": "OTY3M2M5NjEyMjNmIFtTaG91bGQtZml4XSDCpyBnb2FsCiAgdGhlIGdvYWwgb21pdHMgcm9sbGJhY2sK"
+     },
+     "Key": "ledger-work/amend-design-1/4"
+    }
+   }
+  },
+  {
+   "Seq": 62,
+   "Kind": 7,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "LedgerCheck",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.617009313-08:00",
+   "Data": {
+    "Intent": 61,
+    "Index": 1,
+    "OK": true,
+    "Outcome": "applied",
+    "Result": {
+     "Exit": 0,
+     "Stdout": "",
+     "Stderr": ""
+    }
+   }
+  },
+  {
+   "Seq": 63,
+   "Kind": 11,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "LedgerCheck",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.617077231-08:00",
+   "Data": {
+    "To": "LedgerFixerGated"
+   }
+  },
+  {
+   "Seq": 64,
+   "Kind": 8,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "LedgerFixerGated",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.617143585-08:00",
+   "Data": {
+    "Desc": {
+     "Adapter": "shell",
+     "Op": "run",
+     "Args": {
+      "argv": [
+       "bash",
+       "-c",
+       "set -euo pipefail\ntree=$(bd list --label \"sp:$1\" --all --json --limit 0)\njq -cn --arg root \"$1\" --arg os \"$2\" --arg arch \"$3\" --arg network \"$4\" --arg devices \"$5\" --argjson tree \"$tree\" \\\n  '{root: $root, os: $os, arch: $arch, network: $network, devices: $devices, tree: ($tree | sort_by(.id))}'",
+       "graph-gate-tree",
+       "e1",
+       "linux",
+       "amd64",
+       "available",
+       ""
+      ],
+      "dir": "/wt"
+     },
+     "Result": "wf.RunResult"
+    },
+    "Value": {
+     "Exit": 0,
+     "Stdout": "{\"arch\":\"amd64\",\"devices\":\"\",\"network\":\"available\",\"os\":\"linux\",\"reviewParent\":\"e1\",\"root\":\"e1\",\"tree\":[]}",
+     "Stderr": ""
+    },
+    "Purpose": "compute"
+   }
+  },
+  {
+   "Seq": 65,
+   "Kind": 4,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "LedgerFixerGated",
+   "Attempt": 1,
+   "Class": 1,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.617272445-08:00",
+   "Data": {
+    "Output": {
+     "refused": false
+    },
+    "Computed": true,
+    "Plan": {
+     "Steps": [
+      {
+       "From": "LedgerFixerGated",
+       "Index": 0,
+       "To": "AmendRouteBack",
+       "Label": "graph gate: tree sound"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "Seq": 66,
+   "Kind": 11,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "LedgerFixerGated",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.617281422-08:00",
+   "Data": {
+    "To": "AmendRouteBack"
+   }
+  },
+  {
+   "Seq": 67,
+   "Kind": 4,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendRouteBack",
+   "Attempt": 1,
+   "Class": 1,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.617289399-08:00",
+   "Data": {
+    "Output": true,
+    "Computed": true,
+    "Plan": {
+     "Steps": [
+      {
+       "From": "AmendRouteBack",
+       "Index": 0,
+       "To": "AmendItems",
+       "Label": "route-back: amend again",
+       "Effects": [
+        {
+         "Kind": "inc",
+         "Counter": "amendRouteBacks"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "Seq": 68,
+   "Kind": 11,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendRouteBack",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.617296302-08:00",
+   "Data": {
+    "To": "AmendItems",
+    "Incs": [
+     "amendRouteBacks"
+    ]
+   }
+  },
+  {
+   "Seq": 69,
+   "Kind": 8,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendItems",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.617354773-08:00",
+   "Data": {
+    "Desc": {
+     "Adapter": "shell",
+     "Op": "run",
+     "Args": {
+      "argv": [
+       "bash",
+       "-c",
+       "cat -- \"$1\" 2\u003e/dev/null; exit 0",
+       "findings",
+       "/records/findings.json"
+      ],
+      "dir": ""
+     },
+     "Result": "wf.RunResult"
+    },
+    "Value": {
+     "Exit": 0,
+     "Stdout": "{\n  \"version\": 2,\n  \"seq\": 4,\n  \"entries\": [\n    {\n      \"id\": \"9673c961223f\",\n      \"severity\": \"Should-fix\",\n      \"anchor\": \"§ goal\",\n      \"text\": \"the goal omits rollback\",\n      \"keys\": [\n        \"[Should-fix] § Goal\"\n      ],\n      \"source\": \"design-roast\",\n      \"owner\": \"design\",\n      \"status\": \"open\",\n      \"history\": [\n        {\n          \"seq\": 1,\n          \"round\": 1,\n          \"source\": \"design-roast\",\n          \"event\": \"merged\",\n          \"severity\": \"Should-fix\"\n        },\n        {\n          \"seq\": 3,\n          \"round\": 1,\n          \"source\": \"design-roast\",\n          \"event\": \"claimed\",\n          \"severity\": \"Should-fix\"\n        },\n        {\n          \"seq\": 4,\n          \"round\": 1,\n          \"source\": \"design-roast\",\n          \"event\": \"attempt\",\n          \"severity\": \"Should-fix\",\n          \"site\": \"amend-design-1\"\n        }\n      ]\n    }\n  ],\n  \"rounds\": [\n    {\n      \"seq\": 2,\n      \"source\": \"design-roast\",\n      \"round\": 1\n    }\n  ],\n  \"counts\": {},\n  \"routeBacks\": {\n    \"amend-design-1\": 1\n  }\n}\n",
+     "Stderr": ""
+    },
+    "Purpose": "compute"
+   }
+  },
+  {
+   "Seq": 70,
+   "Kind": 4,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendItems",
+   "Attempt": 1,
+   "Class": 1,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.617447006-08:00",
+   "Data": {
+    "Output": {
+     "items": "9673c961223f [Should-fix] § goal\n  the goal omits rollback\n",
+     "startSeq": 2
+    },
+    "Computed": true,
+    "Plan": {
+     "Steps": [
+      {
+       "From": "AmendItems",
+       "Index": 3,
+       "To": "Started",
+       "Label": "work items written"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "Seq": 71,
+   "Kind": 11,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendItems",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.61745329-08:00",
+   "Data": {
+    "To": "Started"
+   }
+  },
+  {
+   "Seq": 72,
+   "Kind": 2,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "Started",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.617605881-08:00",
+   "Data": {
+    "Token": "b0bd54c2168ed761",
+    "Prompt": "prompt amend\n\n## Inputs\n\n### item\n\n{\"cycle\":1,\"epic\":\"e1\",\"findings\":{\"Hash\":\"\",\"Path\":\"\"},\"integrationWorktree\":\"/wt\",\"loop\":\"design\",\"options\":{\"autonomous\":false,\"planOneShot\":false,\"skipCodeRoast\":false,\"skipPlanRoast\":false},\"round\":0,\"run\":{\"Hash\":\"\",\"Path\":\"\"},\"spec\":{\"Hash\":\"\",\"Path\":\"\"}}\n\n### amend\n\n/records/amend-design-1.md\n\n### LOOP\n\ndesign\n\n### K\n\n1\n\n### SPEC_PATHS\n\nthe root spec /wt/docs/superpowers/specs/demo/demo-design.md, then every nested spec matching /wt/docs/superpowers/specs/demo/*-design.md\n\n### ROOT_SPEC_PATH\n\n/wt/docs/superpowers/specs/demo/demo-design.md\n\n### AMEND_RECORD_PATH\n\n/records/amend-design-1.md\n\n### LEDGER_PATH\n\n/records/findings-ledger-design.md\n\n### STEP_BACK_PATH\n\nthe step-back record of round 0 in /records/ (demo-roast-\u003cmode\u003e-0-step-back.md; mode design for the design loop, pr for the code loop)\n\n### TASK_TREE_DUMP_PATH\n\n/records/tree-dump.json\n\n### REPORT_PATHS\n\nthe roast reports in /records/, oldest first (demo-roast-\u003cmode\u003e-\u003cround\u003e.md)\n\n### REJECTS\n\nthe reject: lines of the failed amend-check run in /records/amend-design-1-rejects.txt (none when that file is absent or empty: the first attempt)\n\n### LEDGER_WORK_ITEMS\n\n/records/ledger-work-items.md\n\n### harness\n\nclaude\n\n### resolvedModels\n\n{\"strong\":\"opus\"}\n\n### SCRATCH\n\nUse only `/records/scratch/redesign-cycle-Started/` and your task worktree; never delete a file you did not create; never touch the coordinator's files.\n\n\n## Submission\n\nWork in /wt. Use absolute paths under it for every file you read, edit or test.\n\nWhen the work is done, write your result as JSON to a file outside /wt and outside any other git worktree, for example in a directory made by mktemp -d: a result file left in a worktree stops its removal. It must match this JSON schema:\n\n{\n  \"properties\": {\n    \"amend\": {\n      \"properties\": {\n        \"cycle\": {\n          \"type\": \"integer\"\n        },\n        \"loop\": {\n          \"pattern\": \"^[a-z][a-z0-9-]*$\",\n          \"type\": \"string\"\n        }\n      },\n      \"required\": [\n        \"loop\",\n        \"cycle\"\n      ],\n      \"type\": \"object\"\n    },\n    \"claimed\": {\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"type\": \"array\"\n    },\n    \"deferrals\": {\n      \"items\": {\n        \"properties\": {\n          \"entry\": {\n            \"type\": \"string\"\n          },\n          \"reason\": {\n            \"type\": \"string\"\n          }\n        },\n        \"required\": [\n          \"entry\",\n          \"reason\"\n        ],\n        \"type\": \"object\"\n      },\n      \"type\": \"array\"\n    },\n    \"lastGood\": {\n      \"pattern\": \"^[A-Za-z0-9][A-Za-z0-9._/-]*$\",\n      \"type\": \"string\"\n    },\n    \"status\": {\n      \"enum\": [\n        \"amend-written\",\n        \"lastgood-breach\"\n      ],\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\n    \"status\",\n    \"lastGood\",\n    \"amend\"\n  ],\n  \"type\": \"object\"\n}\n\nThen run this exact command, with \u003cfile\u003e replaced by that file's absolute path:\n\ncd /var/home/alepar/AleCode/superpowers-wf/.worktrees/wf-amend-old/go/superauto \u0026\u0026 workflow submit redesign-harness-a5cf90f1a13141f3 --token b0bd54c2168ed761 --output \u003cfile\u003e\n",
+    "Inputs": {
+     "AMEND_RECORD_PATH": "/records/amend-design-1.md",
+     "K": "1",
+     "LEDGER_PATH": "/records/findings-ledger-design.md",
+     "LEDGER_WORK_ITEMS": "/records/ledger-work-items.md",
+     "LOOP": "design",
+     "REJECTS": "the reject: lines of the failed amend-check run in /records/amend-design-1-rejects.txt (none when that file is absent or empty: the first attempt)",
+     "REPORT_PATHS": "the roast reports in /records/, oldest first (demo-roast-\u003cmode\u003e-\u003cround\u003e.md)",
+     "ROOT_SPEC_PATH": "/wt/docs/superpowers/specs/demo/demo-design.md",
+     "SCRATCH": "Use only `/records/scratch/redesign-cycle-Started/` and your task worktree; never delete a file you did not create; never touch the coordinator's files.",
+     "SPEC_PATHS": "the root spec /wt/docs/superpowers/specs/demo/demo-design.md, then every nested spec matching /wt/docs/superpowers/specs/demo/*-design.md",
+     "STEP_BACK_PATH": "the step-back record of round 0 in /records/ (demo-roast-\u003cmode\u003e-0-step-back.md; mode design for the design loop, pr for the code loop)",
+     "TASK_TREE_DUMP_PATH": "/records/tree-dump.json",
+     "amend": "/records/amend-design-1.md",
+     "harness": "claude",
+     "item": "{\"cycle\":1,\"epic\":\"e1\",\"findings\":{\"Hash\":\"\",\"Path\":\"\"},\"integrationWorktree\":\"/wt\",\"loop\":\"design\",\"options\":{\"autonomous\":false,\"planOneShot\":false,\"skipCodeRoast\":false,\"skipPlanRoast\":false},\"round\":0,\"run\":{\"Hash\":\"\",\"Path\":\"\"},\"spec\":{\"Hash\":\"\",\"Path\":\"\"}}",
+     "resolvedModels": "{\"strong\":\"opus\"}"
+    },
+    "Submit": "cd /var/home/alepar/AleCode/superpowers-wf/.worktrees/wf-amend-old/go/superauto \u0026\u0026 workflow submit redesign-harness-a5cf90f1a13141f3 --token b0bd54c2168ed761 --output \u003cfile\u003e",
+    "Dispatch": {
+     "model": "opus",
+     "effort": "high",
+     "agentType": "general-purpose",
+     "tier": "strong"
+    },
+    "Digest": "e3b0c44298fc1c14",
+    "Workspace": "/wt"
+   }
+  },
+  {
+   "Seq": 73,
+   "Kind": 29,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "Started",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.619789087-08:00",
+   "Data": {
+    "Name": "redesignRun/Started#2",
+    "Token": "b0bd54c2168ed761",
+    "Expires": "2026-11-17T19:28:49.619787122-08:00",
+    "Claim": "a3c94432c03a74ba",
+    "Output": "redesignRun-Started-2-ee0f6d61f18b.md"
+   }
+  },
+  {
+   "Seq": 74,
+   "Kind": 30,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "Started",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.619795125-08:00",
+   "Data": {
+    "Name": "redesignRun/Started#2",
+    "Harness": "wave",
+    "Session": "wave",
+    "Agent": "wave"
+   }
+  },
+  {
+   "Seq": 75,
+   "Kind": 31,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "Started",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.619859205-08:00",
+   "Data": {
+    "PromptHash": "sha256:d577a041249385c582fa50e890b0a876b77ea376ef16f8f3707add737c79bf8e",
+    "PromptShapeHash": "sha256:0471fafc2fe63ce5c307ddf9ddb81453940192505f0303e8bbbd639a24ef1f4b",
+    "Name": "redesignRun/Started#2"
+   }
+  },
+  {
+   "Seq": 76,
+   "Kind": 3,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "Started",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.623532027-08:00",
+   "Data": {
+    "PromptHash": "sha256:d577a041249385c582fa50e890b0a876b77ea376ef16f8f3707add737c79bf8e",
+    "PromptShapeHash": "sha256:0471fafc2fe63ce5c307ddf9ddb81453940192505f0303e8bbbd639a24ef1f4b",
+    "Token": "b0bd54c2168ed761",
+    "Output": {
+     "status": "amend-written",
+     "lastGood": "last-good",
+     "amend": {
+      "loop": "design",
+      "cycle": 1
+     },
+     "claimed": [
+      "9673c961223f"
+     ]
+    }
+   }
+  },
+  {
+   "Seq": 77,
+   "Kind": 4,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "Started",
+   "Attempt": 1,
+   "Class": 1,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.623579613-08:00",
+   "Data": {
+    "Context": {
+     "Version": 1,
+     "Checks": [
+      {
+       "Name": "lastGood recorded",
+       "Reads": null
+      }
+     ]
+    },
+    "Output": {
+     "status": "amend-written",
+     "lastGood": "last-good",
+     "amend": {
+      "loop": "design",
+      "cycle": 1
+     },
+     "claimed": [
+      "9673c961223f"
+     ]
+    },
+    "Plan": {
+     "Steps": [
+      {
+       "From": "Started",
+       "Index": 0,
+       "To": "AmendChecked",
+       "Label": "amend written"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "Seq": 78,
+   "Kind": 11,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "Started",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.623590945-08:00",
+   "Data": {
+    "To": "AmendChecked"
+   }
+  },
+  {
+   "Seq": 79,
+   "Kind": 6,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendChecked",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.623658855-08:00",
+   "Data": {
+    "Command": true,
+    "Index": 0,
+    "Effect": {
+     "Kind": "external",
+     "Adapter": "shell",
+     "Op": "run",
+     "Args": {
+      "argv": [
+       "bash",
+       "-c",
+       "check=$1; pat=$2; root=$3; rej=$4; shift 4\n: \u003e \"$rej\"\n[ -f \"$root\" ] || { echo \"amend specs: root spec not found: $root\" \u003e\u00262; exit 2; }\nshopt -s nullglob\nset -- \"$@\" --specs \"$root\"\nfor s in $pat; do [ \"$s\" = \"$root\" ] || set -- \"$@\" \"$s\"; done\nout=$(bash \"$check\" \"$@\"); rc=$?\nprintf '%s\\n' \"$out\"\nprintf '%s\\n' \"$out\" | grep '^reject:' \u003e \"$rej\"\nexit $rc",
+       "amend-check-specs",
+       "/tmp/TestZZGenerateMidRoastJournal1755892543/001/super-design/scripts/amend-check",
+       "docs/superpowers/specs/demo/*-design.md",
+       "docs/superpowers/specs/demo/demo-design.md",
+       {
+        "$wf.path": {
+         "base": "external",
+         "path": "/records/amend-design-1-rejects.txt"
+        }
+       },
+       "--loop",
+       "design",
+       "--amend",
+       {
+        "$wf.path": {
+         "base": "external",
+         "path": "/records/amend-design-1.md"
+        }
+       },
+       "--ledger",
+       {
+        "$wf.path": {
+         "base": "external",
+         "path": "/records/findings-ledger-design.md"
+        }
+       }
+      ],
+      "dir": "/wt"
+     }
+    }
+   }
+  },
+  {
+   "Seq": 80,
+   "Kind": 7,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendChecked",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.623680645-08:00",
+   "Data": {
+    "Intent": 79,
+    "Index": 0,
+    "OK": true,
+    "Outcome": "applied",
+    "Result": {
+     "Exit": 0,
+     "Stdout": "",
+     "Stderr": ""
+    }
+   }
+  },
+  {
+   "Seq": 81,
+   "Kind": 4,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendChecked",
+   "Attempt": 1,
+   "Class": 1,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.623694561-08:00",
+   "Data": {
+    "Output": {
+     "Exit": 0,
+     "Stdout": "",
+     "Stderr": ""
+    },
+    "Computed": true,
+    "Plan": {
+     "Steps": [
+      {
+       "From": "AmendChecked",
+       "Index": 0,
+       "To": "SpecsCommitted",
+       "Label": "ok",
+       "Effects": [
+        {
+         "Kind": "external",
+         "Adapter": "git",
+         "Op": "commit",
+         "Args": {
+          "message": "redesign {loop}-{cycle}: amend specs",
+          "paths": [
+           "docs/superpowers/specs/{slug}/*-design.md"
+          ],
+          "worktree": "{integrationWorktree}"
+         },
+         "Key": "redesign/{loop}/{cycle}/specs/{lastGood}"
+        }
+       ],
+       "Optional": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "Seq": 82,
+   "Kind": 6,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendChecked",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.623709378-08:00",
+   "Data": {
+    "Index": 0,
+    "Effect": {
+     "Kind": "external",
+     "Adapter": "git",
+     "Op": "commit",
+     "Args": {
+      "message": "redesign design-1: amend specs",
+      "paths": [
+       "docs/superpowers/specs/demo/*-design.md"
+      ],
+      "worktree": "/wt"
+     },
+     "Key": "redesign/design/1/specs/last-good"
+    }
+   }
+  },
+  {
+   "Seq": 83,
+   "Kind": 7,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendChecked",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.623714233-08:00",
+   "Data": {
+    "Intent": 82,
+    "Index": 0,
+    "OK": true,
+    "Outcome": "applied",
+    "Result": {
+     "ok": true
+    }
+   }
+  },
+  {
+   "Seq": 84,
+   "Kind": 11,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendChecked",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.62371639-08:00",
+   "Data": {
+    "To": "SpecsCommitted"
+   }
+  },
+  {
+   "Seq": 85,
+   "Kind": 8,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "SpecsCommitted",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.623727134-08:00",
+   "Data": {
+    "Desc": {
+     "Adapter": "git",
+     "Op": "head",
+     "Args": {
+      "worktree": "/wt"
+     },
+     "Result": "string"
+    },
+    "Value": "head-after",
+    "Purpose": "compute"
+   }
+  },
+  {
+   "Seq": 86,
+   "Kind": 8,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "SpecsCommitted",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.623732195-08:00",
+   "Data": {
+    "Desc": {
+     "Adapter": "git",
+     "Op": "rev_parse",
+     "Args": {
+      "ref": "last-good",
+      "worktree": "/wt"
+     },
+     "Result": "string"
+    },
+    "Value": "head-before",
+    "Purpose": "compute"
+   }
+  },
+  {
+   "Seq": 87,
+   "Kind": 4,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "SpecsCommitted",
+   "Attempt": 1,
+   "Class": 1,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.623758206-08:00",
+   "Data": {
+    "Output": true,
+    "Computed": true,
+    "Plan": {
+     "Steps": [
+      {
+       "From": "SpecsCommitted",
+       "Index": 2,
+       "To": "AmendClaims",
+       "Label": "specs at HEAD"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "Seq": 88,
+   "Kind": 11,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "SpecsCommitted",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.623761156-08:00",
+   "Data": {
+    "To": "AmendClaims"
+   }
+  },
+  {
+   "Seq": 89,
+   "Kind": 8,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendClaims",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.623792786-08:00",
+   "Data": {
+    "Desc": {
+     "Adapter": "shell",
+     "Op": "run",
+     "Args": {
+      "argv": [
+       "bash",
+       "-c",
+       "cat -- \"$1\" 2\u003e/dev/null; exit 0",
+       "findings",
+       "/records/findings.json"
+      ],
+      "dir": ""
+     },
+     "Result": "wf.RunResult"
+    },
+    "Value": {
+     "Exit": 0,
+     "Stdout": "{\n  \"version\": 2,\n  \"seq\": 4,\n  \"entries\": [\n    {\n      \"id\": \"9673c961223f\",\n      \"severity\": \"Should-fix\",\n      \"anchor\": \"§ goal\",\n      \"text\": \"the goal omits rollback\",\n      \"keys\": [\n        \"[Should-fix] § Goal\"\n      ],\n      \"source\": \"design-roast\",\n      \"owner\": \"design\",\n      \"status\": \"open\",\n      \"history\": [\n        {\n          \"seq\": 1,\n          \"round\": 1,\n          \"source\": \"design-roast\",\n          \"event\": \"merged\",\n          \"severity\": \"Should-fix\"\n        },\n        {\n          \"seq\": 3,\n          \"round\": 1,\n          \"source\": \"design-roast\",\n          \"event\": \"claimed\",\n          \"severity\": \"Should-fix\"\n        },\n        {\n          \"seq\": 4,\n          \"round\": 1,\n          \"source\": \"design-roast\",\n          \"event\": \"attempt\",\n          \"severity\": \"Should-fix\",\n          \"site\": \"amend-design-1\"\n        }\n      ]\n    }\n  ],\n  \"rounds\": [\n    {\n      \"seq\": 2,\n      \"source\": \"design-roast\",\n      \"round\": 1\n    }\n  ],\n  \"counts\": {},\n  \"routeBacks\": {\n    \"amend-design-1\": 1\n  }\n}\n",
+     "Stderr": ""
+    },
+    "Purpose": "compute"
+   }
+  },
+  {
+   "Seq": 90,
+   "Kind": 4,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendClaims",
+   "Attempt": 1,
+   "Class": 1,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.623947681-08:00",
+   "Data": {
+    "Output": {
+     "counts": {},
+     "entries": [
+      {
+       "anchor": "§ goal",
+       "history": [
+        {
+         "event": "merged",
+         "round": 1,
+         "seq": 1,
+         "severity": "Should-fix",
+         "source": "design-roast"
+        },
+        {
+         "event": "claimed",
+         "round": 1,
+         "seq": 3,
+         "severity": "Should-fix",
+         "source": "design-roast"
+        },
+        {
+         "event": "attempt",
+         "round": 1,
+         "seq": 4,
+         "severity": "Should-fix",
+         "site": "amend-design-1",
+         "source": "design-roast"
+        },
+        {
+         "event": "claimed",
+         "round": 1,
+         "seq": 5,
+         "severity": "Should-fix",
+         "source": "design-roast"
+        }
+       ],
+       "id": "9673c961223f",
+       "keys": [
+        "[Should-fix] § Goal"
+       ],
+       "owner": "design",
+       "severity": "Should-fix",
+       "source": "design-roast",
+       "status": "open",
+       "text": "the goal omits rollback"
+      }
+     ],
+     "rounds": [
+      {
+       "round": 1,
+       "seq": 2,
+       "source": "design-roast"
+      }
+     ],
+     "routeBacks": {
+      "amend-design-1": 1
+     },
+     "seq": 5,
+     "version": 2
+    },
+    "Computed": true,
+    "Plan": {
+     "Steps": [
+      {
+       "From": "AmendClaims",
+       "Index": 3,
+       "To": "BeadsFiled",
+       "Label": "claims recorded",
+       "Effects": [
+        {
+         "Kind": "external",
+         "Adapter": "shell",
+         "Op": "run",
+         "Args": {
+          "argv": [
+           "bash",
+           "-c",
+           "set -e\nmkdir -p \"$(dirname \"$1\")\"\nt=$(mktemp \"$1.XXXXXX\")\ntrap 'rm -f \"$t\"' EXIT\nnode -e 'process.stdout.write(Buffer.from(require(\"node:fs\").readFileSync(0, \"utf8\"), \"base64\"))' \u003e \"$t\"\nmv -f \"$t\" \"$1\"",
+           "coverage-file",
+           {
+            "$wf.path": {
+             "base": "external",
+             "path": "/records/findings.json"
+            }
+           }
+          ],
+          "dir": "",
+          "stdin": "ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogNSwKICAiZW50cmllcyI6IFsKICAgIHsKICAgICAgImlkIjogIjk2NzNjOTYxMjIzZiIsCiAgICAgICJzZXZlcml0eSI6ICJTaG91bGQtZml4IiwKICAgICAgImFuY2hvciI6ICLCpyBnb2FsIiwKICAgICAgInRleHQiOiAidGhlIGdvYWwgb21pdHMgcm9sbGJhY2siLAogICAgICAia2V5cyI6IFsKICAgICAgICAiW1Nob3VsZC1maXhdIMKnIEdvYWwiCiAgICAgIF0sCiAgICAgICJzb3VyY2UiOiAiZGVzaWduLXJvYXN0IiwKICAgICAgIm93bmVyIjogImRlc2lnbiIsCiAgICAgICJzdGF0dXMiOiAib3BlbiIsCiAgICAgICJoaXN0b3J5IjogWwogICAgICAgIHsKICAgICAgICAgICJzZXEiOiAxLAogICAgICAgICAgInJvdW5kIjogMSwKICAgICAgICAgICJzb3VyY2UiOiAiZGVzaWduLXJvYXN0IiwKICAgICAgICAgICJldmVudCI6ICJtZXJnZWQiLAogICAgICAgICAgInNldmVyaXR5IjogIlNob3VsZC1maXgiCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAic2VxIjogMywKICAgICAgICAgICJyb3VuZCI6IDEsCiAgICAgICAgICAic291cmNlIjogImRlc2lnbi1yb2FzdCIsCiAgICAgICAgICAiZXZlbnQiOiAiY2xhaW1lZCIsCiAgICAgICAgICAic2V2ZXJpdHkiOiAiU2hvdWxkLWZpeCIKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJzZXEiOiA0LAogICAgICAgICAgInJvdW5kIjogMSwKICAgICAgICAgICJzb3VyY2UiOiAiZGVzaWduLXJvYXN0IiwKICAgICAgICAgICJldmVudCI6ICJhdHRlbXB0IiwKICAgICAgICAgICJzZXZlcml0eSI6ICJTaG91bGQtZml4IiwKICAgICAgICAgICJzaXRlIjogImFtZW5kLWRlc2lnbi0xIgogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInNlcSI6IDUsCiAgICAgICAgICAicm91bmQiOiAxLAogICAgICAgICAgInNvdXJjZSI6ICJkZXNpZ24tcm9hc3QiLAogICAgICAgICAgImV2ZW50IjogImNsYWltZWQiLAogICAgICAgICAgInNldmVyaXR5IjogIlNob3VsZC1maXgiCiAgICAgICAgfQogICAgICBdCiAgICB9CiAgXSwKICAicm91bmRzIjogWwogICAgewogICAgICAic2VxIjogMiwKICAgICAgInNvdXJjZSI6ICJkZXNpZ24tcm9hc3QiLAogICAgICAicm91bmQiOiAxCiAgICB9CiAgXSwKICAiY291bnRzIjoge30sCiAgInJvdXRlQmFja3MiOiB7CiAgICAiYW1lbmQtZGVzaWduLTEiOiAxCiAgfQp9Cg=="
+         },
+         "Key": "ledger/amend-{loop}-{cycle}/{lastGood}/5"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "Seq": 91,
+   "Kind": 6,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendClaims",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.623988042-08:00",
+   "Data": {
+    "Index": 0,
+    "Effect": {
+     "Kind": "external",
+     "Adapter": "shell",
+     "Op": "run",
+     "Args": {
+      "argv": [
+       "bash",
+       "-c",
+       "set -e\nmkdir -p \"$(dirname \"$1\")\"\nt=$(mktemp \"$1.XXXXXX\")\ntrap 'rm -f \"$t\"' EXIT\nnode -e 'process.stdout.write(Buffer.from(require(\"node:fs\").readFileSync(0, \"utf8\"), \"base64\"))' \u003e \"$t\"\nmv -f \"$t\" \"$1\"",
+       "coverage-file",
+       {
+        "$wf.path": {
+         "base": "external",
+         "path": "/records/findings.json"
+        }
+       }
+      ],
+      "dir": "",
+      "stdin": "ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogNSwKICAiZW50cmllcyI6IFsKICAgIHsKICAgICAgImlkIjogIjk2NzNjOTYxMjIzZiIsCiAgICAgICJzZXZlcml0eSI6ICJTaG91bGQtZml4IiwKICAgICAgImFuY2hvciI6ICLCpyBnb2FsIiwKICAgICAgInRleHQiOiAidGhlIGdvYWwgb21pdHMgcm9sbGJhY2siLAogICAgICAia2V5cyI6IFsKICAgICAgICAiW1Nob3VsZC1maXhdIMKnIEdvYWwiCiAgICAgIF0sCiAgICAgICJzb3VyY2UiOiAiZGVzaWduLXJvYXN0IiwKICAgICAgIm93bmVyIjogImRlc2lnbiIsCiAgICAgICJzdGF0dXMiOiAib3BlbiIsCiAgICAgICJoaXN0b3J5IjogWwogICAgICAgIHsKICAgICAgICAgICJzZXEiOiAxLAogICAgICAgICAgInJvdW5kIjogMSwKICAgICAgICAgICJzb3VyY2UiOiAiZGVzaWduLXJvYXN0IiwKICAgICAgICAgICJldmVudCI6ICJtZXJnZWQiLAogICAgICAgICAgInNldmVyaXR5IjogIlNob3VsZC1maXgiCiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAic2VxIjogMywKICAgICAgICAgICJyb3VuZCI6IDEsCiAgICAgICAgICAic291cmNlIjogImRlc2lnbi1yb2FzdCIsCiAgICAgICAgICAiZXZlbnQiOiAiY2xhaW1lZCIsCiAgICAgICAgICAic2V2ZXJpdHkiOiAiU2hvdWxkLWZpeCIKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJzZXEiOiA0LAogICAgICAgICAgInJvdW5kIjogMSwKICAgICAgICAgICJzb3VyY2UiOiAiZGVzaWduLXJvYXN0IiwKICAgICAgICAgICJldmVudCI6ICJhdHRlbXB0IiwKICAgICAgICAgICJzZXZlcml0eSI6ICJTaG91bGQtZml4IiwKICAgICAgICAgICJzaXRlIjogImFtZW5kLWRlc2lnbi0xIgogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInNlcSI6IDUsCiAgICAgICAgICAicm91bmQiOiAxLAogICAgICAgICAgInNvdXJjZSI6ICJkZXNpZ24tcm9hc3QiLAogICAgICAgICAgImV2ZW50IjogImNsYWltZWQiLAogICAgICAgICAgInNldmVyaXR5IjogIlNob3VsZC1maXgiCiAgICAgICAgfQogICAgICBdCiAgICB9CiAgXSwKICAicm91bmRzIjogWwogICAgewogICAgICAic2VxIjogMiwKICAgICAgInNvdXJjZSI6ICJkZXNpZ24tcm9hc3QiLAogICAgICAicm91bmQiOiAxCiAgICB9CiAgXSwKICAiY291bnRzIjoge30sCiAgInJvdXRlQmFja3MiOiB7CiAgICAiYW1lbmQtZGVzaWduLTEiOiAxCiAgfQp9Cg=="
+     },
+     "Key": "ledger/amend-design-1/last-good/5"
+    }
+   }
+  },
+  {
+   "Seq": 92,
+   "Kind": 7,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendClaims",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.624017144-08:00",
+   "Data": {
+    "Intent": 91,
+    "Index": 0,
+    "OK": true,
+    "Outcome": "applied",
+    "Result": {
+     "Exit": 0,
+     "Stdout": "",
+     "Stderr": ""
+    }
+   }
+  },
+  {
+   "Seq": 93,
+   "Kind": 11,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendClaims",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.624019647-08:00",
+   "Data": {
+    "To": "BeadsFiled"
+   }
+  },
+  {
+   "Seq": 94,
+   "Kind": 8,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "BeadsFiled",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.624052704-08:00",
+   "Data": {
+    "Desc": {
+     "Adapter": "shell",
+     "Op": "run",
+     "Args": {
+      "argv": [
+       "bash",
+       "/tmp/TestZZGenerateMidRoastJournal1755892543/001/super-design/scripts/amend-file-beads",
+       "--amend",
+       "/records/amend-design-1.md"
+      ],
+      "dir": "/wt"
+     },
+     "Result": "wf.RunResult"
+    },
+    "Value": {
+     "Exit": 0,
+     "Stdout": "{\"items\":null}\n",
+     "Stderr": ""
+    },
+    "Purpose": "compute"
+   }
+  },
+  {
+   "Seq": 95,
+   "Kind": 8,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "BeadsFiled",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.62405901-08:00",
+   "Data": {
+    "Desc": {
+     "Adapter": "bd",
+     "Op": "list",
+     "Args": {
+      "label": "sp:redesign-design-1"
+     },
+     "Result": "[]bd.Issue"
+    },
+    "Value": [],
+    "Purpose": "compute"
+   }
+  },
+  {
+   "Seq": 96,
+   "Kind": 8,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "BeadsFiled",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.624064907-08:00",
+   "Data": {
+    "Desc": {
+     "Adapter": "bd",
+     "Op": "show",
+     "Args": {
+      "id": "e1"
+     },
+     "Result": "bd.Issue"
+    },
+    "Value": {
+     "ID": "e1",
+     "Title": "",
+     "Description": "",
+     "Type": "epic",
+     "Status": "",
+     "Priority": 0,
+     "Labels": null,
+     "Parent": "",
+     "NoInheritLabels": false,
+     "RootLabel": ""
+    },
+    "Purpose": "compute"
+   }
+  },
+  {
+   "Seq": 97,
+   "Kind": 8,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "BeadsFiled",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.624072864-08:00",
+   "Data": {
+    "Desc": {
+     "Adapter": "bd",
+     "Op": "list",
+     "Args": {
+      "label": "sp:e1"
+     },
+     "Result": "[]bd.Issue"
+    },
+    "Value": [
+     {
+      "ID": "e1.2",
+      "Title": "",
+      "Description": "",
+      "Type": "epic",
+      "Status": "",
+      "Priority": 0,
+      "Labels": null,
+      "Parent": "e1",
+      "NoInheritLabels": false,
+      "RootLabel": ""
+     },
+     {
+      "ID": "e1.3",
+      "Title": "",
+      "Description": "",
+      "Type": "epic",
+      "Status": "",
+      "Priority": 0,
+      "Labels": null,
+      "Parent": "e1",
+      "NoInheritLabels": false,
+      "RootLabel": ""
+     },
+     {
+      "ID": "old",
+      "Title": "",
+      "Description": "",
+      "Type": "",
+      "Status": "",
+      "Priority": 0,
+      "Labels": null,
+      "Parent": "e1.2",
+      "NoInheritLabels": false,
+      "RootLabel": ""
+     }
+    ],
+    "Purpose": "compute"
+   }
+  },
+  {
+   "Seq": 98,
+   "Kind": 8,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "BeadsFiled",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.624098222-08:00",
+   "Data": {
+    "Desc": {
+     "Adapter": "shell",
+     "Op": "run",
+     "Args": {
+      "argv": [
+       "bash",
+       "-c",
+       "cat -- \"$1\" 2\u003e/dev/null; exit 0",
+       "findings",
+       "/records/findings.json"
+      ],
+      "dir": ""
+     },
+     "Result": "wf.RunResult"
+    },
+    "Value": {
+     "Exit": 0,
+     "Stdout": "{\n  \"version\": 2,\n  \"seq\": 5,\n  \"entries\": [\n    {\n      \"id\": \"9673c961223f\",\n      \"severity\": \"Should-fix\",\n      \"anchor\": \"§ goal\",\n      \"text\": \"the goal omits rollback\",\n      \"keys\": [\n        \"[Should-fix] § Goal\"\n      ],\n      \"source\": \"design-roast\",\n      \"owner\": \"design\",\n      \"status\": \"open\",\n      \"history\": [\n        {\n          \"seq\": 1,\n          \"round\": 1,\n          \"source\": \"design-roast\",\n          \"event\": \"merged\",\n          \"severity\": \"Should-fix\"\n        },\n        {\n          \"seq\": 3,\n          \"round\": 1,\n          \"source\": \"design-roast\",\n          \"event\": \"claimed\",\n          \"severity\": \"Should-fix\"\n        },\n        {\n          \"seq\": 4,\n          \"round\": 1,\n          \"source\": \"design-roast\",\n          \"event\": \"attempt\",\n          \"severity\": \"Should-fix\",\n          \"site\": \"amend-design-1\"\n        },\n        {\n          \"seq\": 5,\n          \"round\": 1,\n          \"source\": \"design-roast\",\n          \"event\": \"claimed\",\n          \"severity\": \"Should-fix\"\n        }\n      ]\n    }\n  ],\n  \"rounds\": [\n    {\n      \"seq\": 2,\n      \"source\": \"design-roast\",\n      \"round\": 1\n    }\n  ],\n  \"counts\": {},\n  \"routeBacks\": {\n    \"amend-design-1\": 1\n  }\n}\n",
+     "Stderr": ""
+    },
+    "Purpose": "compute"
+   }
+  },
+  {
+   "Seq": 99,
+   "Kind": 4,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "BeadsFiled",
+   "Attempt": 1,
+   "Class": 1,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.624186222-08:00",
+   "Data": {
+    "Output": {
+     "existing": [],
+     "plan": {
+      "items": null
+     }
+    },
+    "Computed": true,
+    "Plan": {
+     "Steps": [
+      {
+       "From": "BeadsFiled",
+       "Index": 4,
+       "To": "AmendDelta",
+       "Label": "no work items"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "Seq": 100,
+   "Kind": 11,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "BeadsFiled",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.624189749-08:00",
+   "Data": {
+    "To": "AmendDelta"
+   }
+  },
+  {
+   "Seq": 101,
+   "Kind": 8,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendDelta",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.624229737-08:00",
+   "Data": {
+    "Desc": {
+     "Adapter": "shell",
+     "Op": "run",
+     "Args": {
+      "argv": [
+       "bash",
+       "-c",
+       "set -e\nfiles=$(git diff --name-only \"$1\" HEAD -- \"$2\")\n[ -n \"$files\" ] || exit 0\nif [ \"$files\" != \"$3\" ]; then printf 'diff --git a/x b/x\\ndiff --git a/y b/y\\n'; exit 0; fi\ngit diff \"$1\" HEAD -- \"$3\"",
+       "amend-diff",
+       "last-good",
+       "docs/superpowers/specs/demo/*-design.md",
+       "docs/superpowers/specs/demo/demo-design.md"
+      ],
+      "dir": "/wt"
+     },
+     "Result": "wf.RunResult"
+    },
+    "Value": {
+     "Exit": 0,
+     "Stdout": "diff --git a/s.md b/s.md\n--- a/s.md\n+++ b/s.md\n@@ -1,10 +1,10 @@\n # Spec\n \n ## Goal\n \n goal text\n \n ## Data\n \n-old data\n+data text\n \n",
+     "Stderr": ""
+    },
+    "Purpose": "compute"
+   }
+  },
+  {
+   "Seq": 102,
+   "Kind": 8,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendDelta",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.624240732-08:00",
+   "Data": {
+    "Desc": {
+     "Adapter": "shell",
+     "Op": "run",
+     "Args": {
+      "argv": [
+       "bash",
+       "-c",
+       "cat -- \"$1\" 2\u003e/dev/null; exit 0",
+       "spec",
+       "docs/superpowers/specs/demo/demo-design.md"
+      ],
+      "dir": "/wt"
+     },
+     "Result": "wf.RunResult"
+    },
+    "Value": {
+     "Exit": 0,
+     "Stdout": "# Spec\n\n## Goal\n\ngoal text\n\n## Data\n\ndata text\n",
+     "Stderr": ""
+    },
+    "Purpose": "compute"
+   }
+  },
+  {
+   "Seq": 103,
+   "Kind": 8,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendDelta",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.624273517-08:00",
+   "Data": {
+    "Desc": {
+     "Adapter": "shell",
+     "Op": "run",
+     "Args": {
+      "argv": [
+       "bash",
+       "-c",
+       "cat -- \"$1\" 2\u003e/dev/null; exit 0",
+       "findings",
+       "/records/findings.json"
+      ],
+      "dir": ""
+     },
+     "Result": "wf.RunResult"
+    },
+    "Value": {
+     "Exit": 0,
+     "Stdout": "{\n  \"version\": 2,\n  \"seq\": 5,\n  \"entries\": [\n    {\n      \"id\": \"9673c961223f\",\n      \"severity\": \"Should-fix\",\n      \"anchor\": \"§ goal\",\n      \"text\": \"the goal omits rollback\",\n      \"keys\": [\n        \"[Should-fix] § Goal\"\n      ],\n      \"source\": \"design-roast\",\n      \"owner\": \"design\",\n      \"status\": \"open\",\n      \"history\": [\n        {\n          \"seq\": 1,\n          \"round\": 1,\n          \"source\": \"design-roast\",\n          \"event\": \"merged\",\n          \"severity\": \"Should-fix\"\n        },\n        {\n          \"seq\": 3,\n          \"round\": 1,\n          \"source\": \"design-roast\",\n          \"event\": \"claimed\",\n          \"severity\": \"Should-fix\"\n        },\n        {\n          \"seq\": 4,\n          \"round\": 1,\n          \"source\": \"design-roast\",\n          \"event\": \"attempt\",\n          \"severity\": \"Should-fix\",\n          \"site\": \"amend-design-1\"\n        },\n        {\n          \"seq\": 5,\n          \"round\": 1,\n          \"source\": \"design-roast\",\n          \"event\": \"claimed\",\n          \"severity\": \"Should-fix\"\n        }\n      ]\n    }\n  ],\n  \"rounds\": [\n    {\n      \"seq\": 2,\n      \"source\": \"design-roast\",\n      \"round\": 1\n    }\n  ],\n  \"counts\": {},\n  \"routeBacks\": {\n    \"amend-design-1\": 1\n  }\n}\n",
+     "Stderr": ""
+    },
+    "Purpose": "compute"
+   }
+  },
+  {
+   "Seq": 104,
+   "Kind": 4,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendDelta",
+   "Attempt": 1,
+   "Class": 1,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.624389215-08:00",
+   "Data": {
+    "Output": {
+     "changed": [
+      "Data"
+     ],
+     "delta": [
+      "Goal",
+      "Data"
+     ],
+     "landed": null,
+     "noChange": false
+    },
+    "Computed": true,
+    "Plan": {
+     "Steps": [
+      {
+       "From": "AmendDelta",
+       "Index": 2,
+       "To": "AmendRoast",
+       "Label": "delta computed: the amend roast",
+       "Effects": [
+        {
+         "Kind": "inc",
+         "Counter": "amendRoasts"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "Seq": 105,
+   "Kind": 11,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendDelta",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.624399412-08:00",
+   "Data": {
+    "To": "AmendRoast",
+    "Incs": [
+     "amendRoasts"
+    ]
+   }
+  },
+  {
+   "Seq": 106,
+   "Kind": 17,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1",
+   "State": "AmendRoast",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.62446968-08:00",
+   "Data": {
+    "ID": "redesignRun#1/AmendRoast#2",
+    "Def": "super-roast",
+    "State": "AmendRoast",
+    "Input": {
+     "cap": 4,
+     "delta": [
+      "Goal",
+      "Data"
+     ],
+     "disposition": {},
+     "epic": "e1",
+     "head": "HEAD",
+     "mode": "design",
+     "options": {
+      "autonomous": false,
+      "planOneShot": false,
+      "skipCodeRoast": false,
+      "skipPlanRoast": false
+     },
+     "prior": {
+      "Hash": "",
+      "Path": {
+       "$wf.path": {
+        "base": "external",
+        "path": "/records/demo-roast-design-1.md"
+       }
+      }
+     },
+     "punchList": {
+      "Hash": "",
+      "Path": ""
+     },
+     "round": 2,
+     "run": {
+      "Hash": "",
+      "Path": ""
+     },
+     "source": "amend-roast",
+     "target": {
+      "Hash": "",
+      "Path": ""
+     }
+    }
+   }
+  },
+  {
+   "Seq": 107,
+   "Kind": 2,
+   "Run": "redesign-harness-a5cf90f1a13141f3",
+   "Instance": "redesignRun#1/AmendRoast#2",
+   "State": "fakeRoastRound",
+   "Attempt": 1,
+   "Class": 0,
+   "DefHash": "sha256:a7fb56f56e8c9b7b",
+   "At": "2026-11-17T19:26:49.624528802-08:00",
+   "Data": {
+    "Token": "e2f7ff71450c97f6",
+    "Prompt": "fake roast round\n\n## Submission\n\nWork in /wt. Use absolute paths under it for every file you read, edit or test.\n\nWhen the work is done, write your result as JSON to a file outside /wt and outside any other git worktree, for example in a directory made by mktemp -d: a result file left in a worktree stops its removal. It must match this JSON schema:\n\n{\n  \"properties\": {\n    \"blocking\": {\n      \"type\": \"integer\"\n    },\n    \"disposition\": {\n      \"properties\": {\n        \"applied\": {\n          \"items\": {\n            \"type\": \"string\"\n          },\n          \"type\": \"array\"\n        },\n        \"confirmed\": {\n          \"items\": {\n            \"properties\": {\n              \"claim\": {\n                \"type\": \"string\"\n              },\n              \"evidence\": {\n                \"type\": \"string\"\n              },\n              \"fixShape\": {\n                \"type\": \"string\"\n              },\n              \"location\": {\n                \"type\": \"string\"\n              },\n              \"severity\": {\n                \"type\": \"string\"\n              },\n              \"votes\": {\n                \"type\": \"string\"\n              }\n            },\n            \"required\": [\n              \"severity\",\n              \"location\",\n              \"claim\",\n              \"evidence\"\n            ],\n            \"type\": \"object\"\n          },\n          \"type\": \"array\"\n        },\n        \"deferred\": {\n          \"items\": {\n            \"type\": \"string\"\n          },\n          \"type\": \"array\"\n        },\n        \"redesigns\": {\n          \"type\": \"integer\"\n        }\n      },\n      \"type\": \"object\"\n    },\n    \"findings\": {\n      \"properties\": {\n        \"Hash\": {\n          \"type\": \"string\"\n        },\n        \"Path\": {\n          \"pattern\": \"^[^-\\\\x00\\\\n][^\\\\x00\\\\n]*$\",\n          \"type\": \"string\"\n        }\n      },\n      \"required\": [\n        \"Path\",\n        \"Hash\"\n      ],\n      \"type\": \"object\"\n    },\n    \"report\": {\n      \"properties\": {\n        \"Hash\": {\n          \"type\": \"string\"\n        },\n        \"Path\": {\n          \"pattern\": \"^[^-\\\\x00\\\\n][^\\\\x00\\\\n]*$\",\n          \"type\": \"string\"\n        }\n      },\n      \"required\": [\n        \"Path\",\n        \"Hash\"\n      ],\n      \"type\": \"object\"\n    },\n    \"reviewInputsUnavailable\": {\n      \"type\": \"string\"\n    },\n    \"verdict\": {\n      \"enum\": [\n        \"converged\",\n        \"not-converged\",\n        \"capped\",\n        \"degraded\"\n      ],\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\n    \"verdict\",\n    \"blocking\",\n    \"report\",\n    \"findings\",\n    \"disposition\"\n  ],\n  \"type\": \"object\"\n}\n\nThen run this exact command, with \u003cfile\u003e replaced by that file's absolute path:\n\ncd /var/home/alepar/AleCode/superpowers-wf/.worktrees/wf-amend-old/go/superauto \u0026\u0026 workflow submit redesign-harness-a5cf90f1a13141f3 --token e2f7ff71450c97f6 --output \u003cfile\u003e\n",
+    "Submit": "cd /var/home/alepar/AleCode/superpowers-wf/.worktrees/wf-amend-old/go/superauto \u0026\u0026 workflow submit redesign-harness-a5cf90f1a13141f3 --token e2f7ff71450c97f6 --output \u003cfile\u003e",
+    "Dispatch": {
+     "agentType": "general-purpose"
+    },
+    "Digest": "e3b0c44298fc1c14",
+    "Workspace": "/wt"
+   }
+  }
+ ]
+}

@@ -1,0 +1,76 @@
+{
+  "source": "fork of super-workflow-e2e/runs/fo2-golden-b3 run superauto-158eea91b436, rewound at died and adopted on fork 4a029392 (wf-amend evidence fork-journal-tail.jsonl.gz)",
+  "records": [
+    {
+      "Seq": 3028,
+      "Kind": 17,
+      "Instance": "Design#1/Amend#1",
+      "State": "AmendRoast",
+      "Data": {
+        "Input": {
+          "round": 3,
+          "prior": {
+            "Hash": "",
+            "Path": ""
+          },
+          "source": "amend-roast",
+          "mode": "design"
+        }
+      }
+    },
+    {
+      "Seq": 3040,
+      "Kind": 6,
+      "Instance": "Design#1/Amend#1/AmendRoast#1",
+      "State": "RoastAssembleArgs",
+      "Data": {
+        "argv": [
+          "bash",
+          "skills/super-roast/scripts/assemble-args",
+          "--quiet",
+          "--mode",
+          "design",
+          "--inputs",
+          "docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md",
+          "--iteration",
+          "3",
+          "--out",
+          {
+            "$wf.path": {
+              "base": "run",
+              "path": "records/idea-lanternfall-a-five-minute-space-roast-design-3-args.json"
+            }
+          },
+          "--spec",
+          {
+            "$wf.path": {
+              "base": "workspace",
+              "path": ".worktrees/super-auto/idea-lanternfall-a-five-minute-space/docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md"
+            }
+          },
+          "--repo",
+          ".",
+          "--base",
+          "main",
+          "--head",
+          "HEAD",
+          "--prior-report",
+          ""
+        ]
+      }
+    },
+    {
+      "Seq": 3042,
+      "Kind": 4,
+      "Instance": "Design#1/Amend#1/AmendRoast#1",
+      "State": "RoastAssembleArgs",
+      "Data": {
+        "Output": {
+          "Exit": 2,
+          "Stdout": "",
+          "Stderr": "assemble-args: iteration 3 needs --prior-report (rounds >= 2 run the late-round shape)\n"
+        }
+      }
+    }
+  ]
+}

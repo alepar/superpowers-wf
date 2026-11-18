@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -194,6 +195,17 @@ type WorkItem struct {
 type BeadPlan struct {
 	Items      []WorkItem        `json:"items"`
 	Supersedes []beadReplacement `json:"supersedes,omitempty"`
+	// Extends is set by the BeadsFiled repair, never by amend-file-beads: each
+	// work item whose record named a leaf task as parent, now filed under that
+	// leaf's nearest epic and blocked by the leaf (graph-gate plan section E).
+	Extends []beadExtension `json:"extends,omitempty"`
+}
+
+// beadExtension is one work item (by title) that follows a leaf task.
+type beadExtension struct {
+	Work      string `json:"work"`
+	Leaf      string `json:"leaf"`
+	LeafTitle string `json:"leafTitle"`
 }
 
 // beadReplacement maps an obsolete bead to a replacement work title. The
@@ -206,6 +218,12 @@ type beadReplacement struct {
 type beadFiling struct {
 	Plan     BeadPlan   `json:"plan"`
 	Existing []bd.Issue `json:"existing"`
+	// Repairs lists the deterministic corrections applied to the parsed plan.
+	Repairs []string `json:"repairs,omitempty"`
+	// Hold is the invalid tracker identity no repair can resolve. It is data,
+	// not an error: retrying the same record against the same tree cannot change
+	// it (spw-8qw), so the cycle waits at BeadsFiledHold instead of retrying.
+	Hold string `json:"hold,omitempty"`
 }
 
 type beadWiring struct {
@@ -214,6 +232,10 @@ type beadWiring struct {
 	// Facts are the typed facts of each filed item, by its resolved ID: what
 	// the graph gate reads back from the bead's metadata (graph-gate A1).
 	Facts []beadFacts `json:"facts,omitempty"`
+	// Repairs lists leaf-extension edges left out: the leaf left the run tree
+	// after BeadsFiled, or the edge would close a cycle with the tree or this
+	// wiring (a repointed dependent wins).
+	Repairs []string `json:"repairs,omitempty"`
 }
 
 // beadFacts is one filed bead's typed allocation.
@@ -261,6 +283,18 @@ type BeadsFiled struct{}
 // from. An effect's result is not in bind scope, so the ids come from this
 // observation, never from bd.Create.
 type BeadsWire struct{}
+
+// BeadsFiledHold is the Reserved hold for amendment tracker identities that the
+// BeadsFiled repair cannot resolve (a parent or superseded bead outside the run
+// tree). A person repairs the record or the tree and retries, or stops.
+type BeadsFiledHold struct{}
+
+type beadsFiledHoldAnswer string
+
+const (
+	beadsFiledRetry beadsFiledHoldAnswer = "retry"
+	beadsFiledStop  beadsFiledHoldAnswer = "stop"
+)
 
 // AmendRoast is the extra state between beads-filed and applied: the amend
 // design roast, a Sub running super-roast in ModeDesign.
@@ -313,10 +347,20 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		return head != last, err
 	})
 	amendFileBeads := shell.Observe(shell.Run(append(slices.Clone(AmendFileBeads.Argv), "--amend", inRecords(AmendPath))...).In("{workdir}"))
-	filed := wf.NewCompute[BeadsFiled, beadFiling](d, func(c wf.Ctx) (beadFiling, error) {
+	// The compute reads its own previous output (a held record), so the
+	// variable is declared before the state it holds.
+	var filed *wf.Compute[BeadsFiled, beadFiling]
+	filed = wf.NewCompute[BeadsFiled, beadFiling](d, func(c wf.Ctx) (beadFiling, error) {
 		res, err := wf.Observed(c, amendFileBeads)
 		if err != nil {
 			return beadFiling{}, err
+		}
+		prev := wf.ComputedOf(c, filed)
+		if prev.Hold != "" && res.Exit == int(AmendFileBeadsBadInput) {
+			// The person's retried record does not parse: a repeat would fail
+			// the same way, so hold again on the held baseline. An adapter
+			// failure (no jq) keeps the retry policy.
+			return beadFiling{Plan: prev.Plan, Hold: "the retried amend record does not parse: " + strings.TrimSpace(res.Stderr)}, nil
 		}
 		if res.Exit != 0 {
 			return beadFiling{}, fmt.Errorf("amend-file-beads exited %s: %s", AmendFileBeadsExit(res.Exit), strings.TrimSpace(res.Stderr))
@@ -328,6 +372,14 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		existing, err := wf.Observed(c, bd.ListByLabel("sp:redesign-{loop}-{cycle}"))
 		if err != nil {
 			return beadFiling{}, err
+		}
+		// A retry from BeadsFiledHold skips amend-check, whose coverage the
+		// claims already recorded rely on: the person may change only the
+		// identities the hold names (each item's parent:, the supersedes:).
+		if prev.Hold != "" {
+			if why := identityOnlyEdit(prev.Plan, plan); why != "" {
+				return beadFiling{Plan: prev.Plan, Existing: existing, Hold: why}, nil
+			}
 		}
 		if len(plan.Items) != 0 || len(plan.Supersedes) != 0 {
 			in := wf.InputOf[RedesignInput](c)
@@ -342,9 +394,20 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 			if err != nil {
 				return beadFiling{}, err
 			}
-			if err := validateAmendTrackerIdentities(plan, tree, in); err != nil {
-				return beadFiling{}, err
+			isFinding := func(string) bool { return false }
+			if len(plan.Supersedes) != 0 {
+				l, err := observedLedger(c, ledgerRead)
+				if err != nil {
+					return beadFiling{}, err
+				}
+				isFinding = func(id string) bool { _, ok := l.Entry(id); return ok }
 			}
+			repaired, repairs := repairAmendTrackerIdentities(plan, tree, isFinding, in)
+			if err := validateAmendTrackerIdentities(repaired, tree, in); err != nil {
+				return beadFiling{Plan: plan, Existing: existing, Repairs: repairs, Hold: err.Error()}, nil
+			}
+			plan = repaired
+			return beadFiling{Plan: plan, Existing: existing, Repairs: repairs}, nil
 		}
 		return beadFiling{Plan: plan, Existing: existing}, nil
 	})
@@ -362,19 +425,28 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 				return beadWiring{}, err
 			}
 		}
-		w, err := resolveBeadWiring(wf.ComputedOf(c, filed).Plan, beads, tree, in)
-		if err != nil || len(w.Supersedes) == 0 {
+		plan := wf.ComputedOf(c, filed).Plan
+		w, err := resolveBeadWiring(plan, beads, tree, in)
+		if err != nil {
 			return w, err
 		}
+		ext, drifted, err := extensionDeps(plan, beads, tree, in)
+		if err != nil {
+			return beadWiring{}, err
+		}
+		w.Repairs = append(w.Repairs, drifted...)
+		if len(w.Supersedes)+len(ext) == 0 {
+			return w, nil
+		}
 		// A superseded bead's open dependents move onto its replacement (item
-		// 85): the dependency rows are in the gate's tree read.
+		// 85): the dependency rows are in the gate's tree read. Leaf extensions
+		// go last: a repointed dependent carries a real consumption, an
+		// extension edge only an ordering, so the extension yields on a cycle.
 		gt, err := readGateTree(c, wireTree)
 		if err != nil {
 			return beadWiring{}, err
 		}
-		w.Deps = append(w.Deps, repointDependents(gt, w.Supersedes, w.Deps)...)
-		w.Facts = inheritFacts(gt, w.Supersedes, w.Facts)
-		return w, nil
+		return completeWiring(gt, w, ext), nil
 	})
 	specRead := shell.Observe(shell.Run("bash", "-c", receiptReadScript, "spec", SpecPath).In("{integrationWorktree}"))
 	diffRead := shell.Observe(shell.Run("bash", "-c", amendDiffScript, "amend-diff", "{lastGood}", amendSpecPathspec, SpecPath).In("{integrationWorktree}"))
@@ -419,7 +491,12 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		return amendDeltaOut{NoChange: res.NoChange, Delta: res.Delta, Changed: res.Changed,
 			Landed: amendLanded(l, claimed, spec.Stdout, res.Changed)}, nil
 	})
-	roast := wf.NewSub[AmendRoast](d, roastChild, func(c wf.Ctx) RoastInput {
+	var roast *wf.Sub[AmendRoast, RoastInput, RoastResult]
+	var settled *wf.Compute[AmendRoastSettled, amendRoastMark]
+	// The run's design roast report filenames (basenames): which earlier
+	// rounds actually wrote a report.
+	designReportsRead := shell.Observe(shell.Run("bash", "-c", designReportsScript, "design-reports", wf.PathTemplate("{records}"), "{slug}").In("{workdir}"))
+	roast = wf.NewSub[AmendRoast](d, roastChild, func(c wf.Ctx) RoastInput {
 		in := wf.InputOf[RedesignInput](c)
 		// Amend Mode's design roast spends the design cap (invariant 6). The
 		// parent counts it: super-design's Amend and the top level's AmendDesign
@@ -429,10 +506,56 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		// one, under the cap that includes this cycle.
 		// A route-back's amend roast is one round further (spec II2: it judges
 		// only the delta).
+		// Its round follows the last report an amend roast of this cycle
+		// emitted, whatever its verdict, else the caller's (spw-ftp).
+		iteration, prior := amendRoastNext(wf.ComputedOf(c, settled), in.Round)
 		return RoastInput{Mode: ModeDesign, Source: SourceAmendRoast, Head: "HEAD", Target: in.Spec,
-			Iteration: in.Round + 1 + c.Count(routeBacks), Cap: in.RoundBase + 3 + in.Cycle,
+			Iteration: iteration, Cap: in.RoundBase + 3 + in.Cycle, Prior: prior,
 			Delta: wf.ComputedOf(c, delta).Delta, EpicID: in.EpicID, Run: in.Run, Options: in.Options}
 	})
+	// AmendRoastSettled records the last emitted amend roast report and its
+	// round. It reads only the settling child's own result, never its own
+	// history, so a run adopted with a roast in flight (no earlier Settled
+	// output) marks the same as a fresh one: a degraded roast may still emit a
+	// report, and a reportless one must not lose the previous report.
+	settled = wf.NewCompute[AmendRoastSettled, amendRoastMark](d, func(c wf.Ctx) (amendRoastMark, error) {
+		res := wf.ChildResult(c, roast)
+		prev := wf.ComputedOf(c, settled)
+		prev.Hold = ""
+		existing := func() (map[int]bool, error) {
+			r, err := wf.Observed(c, designReportsRead)
+			if err != nil {
+				return nil, err
+			}
+			if r.Exit != 0 {
+				return nil, fmt.Errorf("design report listing exited %d: %s", r.Exit, strings.TrimSpace(r.Stderr))
+			}
+			return designReportRounds(r.Stdout), nil
+		}
+		mark, ok, err := amendRoastSettledMark(res, existing)
+		if err != nil {
+			// A failed listing is no evidence of an empty one. A mark this
+			// cycle already recorded stays trustworthy; without one (the first
+			// visit, as after adopting a run mid-roast) a guess could reissue
+			// a round whose report exists, so a person decides.
+			if prev.Known {
+				return prev, nil
+			}
+			prev.Hold = err.Error()
+			return prev, nil
+		}
+		if ok {
+			mark.Known = true
+			return mark, nil
+		}
+		// A result that names no round (not a roast record path): number it
+		// from this cycle's own history.
+		if res.Report.Path == "" {
+			return prev, nil
+		}
+		round, _ := amendRoastNext(prev, wf.InputOf[RedesignInput](c).Round)
+		return amendRoastMark{Report: res.Report, Round: round, Known: true}, nil
+	}).Observes(designReportsRead)
 
 	applied := wf.NewTerminal[RedesignApplied](d, wf.Success)
 	// Aborted is written state-first (`aborted — <reason>`, invariant 11): the
@@ -609,11 +732,19 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	wireBase := filed.To(wire, "beads filed")
 	toWire := wireBase.With(bd.UpdateStatus(wf.KeyOf("redesign", "{epic}", "{loop}", "{cycle}", "reopen"), "{epic}", bd.Open), bd.Create(wf.KeyOf("bd", label, "{epic}", "{work.parent}", "{work.title}"), issue))
 	filedGiveUp := filed.To(unfiled, "bead filing exhausted after the specs commit: stop, record stays specs-committed")
-	filed.Observes(amendFileBeads, bd.ListByLabel(label), bd.Show("{epic}"), bd.ListByLabel("sp:{epic}"))
+	filed.Observes(amendFileBeads, bd.ListByLabel(label), bd.Show("{epic}"), bd.ListByLabel("sp:{epic}"), ledgerRead)
+	holdAnswers := wf.NewEnum(d, "beads-filed-hold-answer", beadsFiledRetry, beadsFiledStop)
+	hold := wf.NewGate[BeadsFiledHold, beadsFiledHoldAnswer](d, "The amendment names a parent or superseded bead outside the run's task tree. Read the BeadsFiled journal hold reason, then repair the tree, or only the parent: fields and supersedes: lines of the amend record (any other change to its work is refused), and retry; stop ends the cycle unfiled. Only a person may answer.", holdAnswers, wf.Reserved)
+	hold.Answers(wf.On(beadsFiledRetry, hold.To(filed, "identities repaired: file the beads again")),
+		wf.On(beadsFiledStop, hold.To(unfiled, "person stopped bead filing").Ends(wf.Stalled, endsHuman)))
+	toHold := filed.To(hold, "unresolvable amendment tracker identity: hold for a person")
 	filed.Retry(wf.Retry[BeadsFiled](wf.Const(2), filedGiveUp).
 		OnClass(wf.Blocked, filed.To(trackerRepair[BeadsFiledTrackerRefused, BeadsFiledTrackerRepair](d, "{epic}", filed, unfiled), TrackerRefusedLabel)))
 	noWork := filed.To(delta, "no work items")
 	filed.Route(func(p beadFiling, c wf.Ctx) wf.Edge[BeadsFiled] {
+		if p.Hold != "" {
+			return toHold
+		}
 		if len(p.Plan.Items) == 0 {
 			return noWork
 		}
@@ -632,7 +763,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 				Labels: []string{lbl}, Parent: parent, NoInheritLabels: true, RootLabel: "sp:" + in.EpicID}))
 		}
 		return wireBase.With(effs...)
-	}, toWire, noWork)
+	}, toWire, noWork, toHold)
 
 	// beads-wire
 	wire.Observes(bd.ListByLabel(label), bd.ListByLabel("sp:{epic}"), wireTree)
@@ -676,11 +807,26 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	// The amend roast's verdicts all go through the site-2 exit (spec I3: not
 	// converged no longer means applied); its onward route is applied.
 	roast.Exits(
-		wf.OnExit[RoastConverged](roast.To(exit.Check, "converged: the ledger exit")),
-		wf.OnExit[RoastNotConverged](roast.To(exit.Check, "not converged: the ledger exit")),
-		wf.OnExit[RoastCapped](roast.To(exit.Check, "design cap spent: the ledger exit")),
-		wf.OnExit[RoastDegraded](roast.To(exit.Check, "degraded: the ledger exit")),
+		wf.OnExit[RoastConverged](roast.To(settled, "converged: record the report")),
+		wf.OnExit[RoastNotConverged](roast.To(settled, "not converged: record the report")),
+		wf.OnExit[RoastCapped](roast.To(settled, "design cap spent: record the report")),
+		wf.OnExit[RoastDegraded](roast.To(settled, "degraded: record any report")),
 	)
+	settledAnswers := wf.NewEnum(d, "amend-roast-settled-hold-answer", amendSettledRetry, amendSettledStop)
+	settledHold := wf.NewGate[AmendRoastSettledHold, amendSettledHoldAnswer](d, "The design report listing failed with no recorded amend roast round to fall back on, so the next amend roast's round and prior cannot be told. Read the AmendRoastSettled journal reason, make the run's records directory listable, then retry; stop ends the cycle unfiled. Only a person may answer.", settledAnswers, wf.Reserved)
+	settledHold.Answers(wf.On(amendSettledRetry, settledHold.To(settled, "listing repaired: settle the amend roast again")),
+		wf.On(amendSettledStop, settledHold.To(unfiled, "person stopped after an unreadable report listing").Ends(wf.Stalled, endsHuman)))
+	toExit := settled.To(exit.Check, "the ledger exit")
+	toSettledHold := settled.To(settledHold, "report listing failed with no trustworthy mark: hold for a person")
+	settled.Route(func(m amendRoastMark, _ wf.Ctx) wf.Edge[AmendRoastSettled] {
+		if m.Hold != "" {
+			return toSettledHold
+		}
+		return toExit
+	}, toExit, toSettledHold)
+	// An adapter failure of the listing is no evidence either: hold.
+	settled.Retry(wf.Retry[AmendRoastSettled](wf.Const(1), settled.To(settledHold, "report listing failed: hold for a person")).
+		OnClass(wf.Unavailable, settled.To(settledHold, "report listing unavailable: hold for a person")))
 	return wf.Typed[RedesignInput, RedesignResult](d)
 }
 
@@ -803,6 +949,167 @@ func wireDeps(plan BeadPlan, beads []bd.Issue, in RedesignInput) ([]beadDep, err
 	return out, nil
 }
 
+// extensionDeps revalidates each BeadsFiled leaf extension against the wiring
+// read, which may postdate the filing. An edge is written only to a leaf still
+// inside the run tree: a leaf that left it gets no cross-tree dependency, and
+// the drop is returned as a repair. The edge is only an ordering hint, so the
+// filed work stands without it; the strict identity check (resolveBeadWiring)
+// already covers the work's own parent. A work item adopted as the leaf
+// itself gets no edge.
+func extensionDeps(plan BeadPlan, beads, tree []bd.Issue, in RedesignInput) (deps []beadDep, drifted []string, err error) {
+	if len(plan.Extends) == 0 {
+		return nil, nil, nil
+	}
+	ids, err := filedIDs(plan, beads, in)
+	if err != nil {
+		return nil, nil, err
+	}
+	byID := map[string]bd.Issue{}
+	for _, b := range tree {
+		byID[b.ID] = b
+	}
+	for _, x := range plan.Extends {
+		leaf, ok := byID[x.Leaf]
+		if _, inTree := nearestEpic(byID, leaf.Parent, in.EpicID); !ok || !inTree {
+			drifted = append(drifted, fmt.Sprintf("extension %s blocked by leaf %s left out: the leaf left %s after filing", ids[x.Work], x.Leaf, in.EpicID))
+			continue
+		}
+		if ids[x.Work] == "" {
+			continue
+		}
+		// A work item adopted as the leaf itself is a self-edge, which
+		// acyclicDeps drops and completeWiring journals.
+		deps = append(deps, beadDep{Work: x.Work, Blocker: x.LeafTitle, WorkID: ids[x.Work], BlockerID: x.Leaf})
+	}
+	return deps, drifted, nil
+}
+
+// nearestEpic is the nearest epic on id's parent chain, the root included.
+// It answers only once the whole chain is proven to reach root: a labelled
+// subepic moved out of the run, with its leaves, is still in the candidate
+// list, so stopping at the first epic would accept a foreign one. False when
+// the chain leaves the tree or cycles.
+func nearestEpic(byID map[string]bd.Issue, id, root string) (string, bool) {
+	seen := map[string]bool{}
+	nearest := ""
+	for id != root {
+		b, ok := byID[id]
+		if id == "" || seen[id] || !ok {
+			return "", false
+		}
+		seen[id] = true
+		if nearest == "" && b.Type == "epic" {
+			nearest = id
+		}
+		id = b.Parent
+	}
+	if root == "" {
+		return "", false
+	}
+	if nearest == "" {
+		nearest = root
+	}
+	return nearest, true
+}
+
+// amendCoversDelimiter is amend-check's covers: delimiter (its work()
+// function: match(rest, /[ \t]\|[ \t]*covers:/), last match wins). Keep the
+// two identical: the hold retry's identity check reads coverage as
+// amend-check does.
+var amendCoversDelimiter = regexp.MustCompile(`[ \t]\|[ \t]*covers:`)
+
+// amendCoversSplit splits a work: item line at its last covers: delimiter
+// into the head before it and the literal key tail after it; with no
+// delimiter the whole line is the head.
+func amendCoversSplit(item string) (head, tail string) {
+	m := amendCoversDelimiter.FindAllStringIndex(item, -1)
+	if len(m) == 0 {
+		return item, ""
+	}
+	last := m[len(m)-1]
+	return item[:last[0]], "covers:" + item[last[1]:]
+}
+
+// identityOnlyEdit reports why a record retried from BeadsFiledHold changed
+// more than identities, or "" when it did not: the same work items in order,
+// equal but for the parent: field (the supersedes: lines may change freely).
+func identityOnlyEdit(held, now BeadPlan) string {
+	const why = "the retried amend record changed its work beyond parent: and supersedes: (amend-check does not run again); restore it and repair only identities"
+	if len(held.Items) != len(now.Items) {
+		return why
+	}
+	// The coverage keys are what amend-check reads: everything after the last
+	// covers: delimiter of the item line. That tail must stay literal; a
+	// parent: field may change only in the head before it.
+	strip := func(it WorkItem) string {
+		head, tail := amendCoversSplit(it.Title + " | " + it.Description)
+		var kept []string
+		for _, f := range strings.Split(head, " | ") {
+			if !strings.HasPrefix(strings.TrimSpace(f), "parent:") {
+				kept = append(kept, f)
+			}
+		}
+		it.Parent, it.Description = "", strings.Join(kept, " | ")+"\x00"+tail
+		b, _ := json.Marshal(it)
+		return string(b)
+	}
+	for i := range held.Items {
+		if strip(held.Items[i]) != strip(now.Items[i]) {
+			return why
+		}
+	}
+	return ""
+}
+
+// repairAmendTrackerIdentities applies the graph-gate plan section E repairs
+// to a parsed amendment before any tracker write:
+//   - a work item whose parent is a leaf task in the run tree is filed under
+//     that leaf's nearest epic ancestor and blocked by the leaf. The promotion
+//     review's leaf verdict and size rows stay as they are; the amendment
+//     extends the leaf's boundary after the leaf's own work, not inside it.
+//   - a supersedes mapping whose old id is a findings-ledger entry, not a bead,
+//     supersedes nothing in the tracker and is dropped.
+//
+// Anything else (a parent or old id outside the tree) is left for
+// validateAmendTrackerIdentities, the strict check of the repaired plan, whose
+// refusal holds at BeadsFiledHold.
+func repairAmendTrackerIdentities(plan BeadPlan, tree []bd.Issue, isFinding func(string) bool, in RedesignInput) (BeadPlan, []string) {
+	byID := make(map[string]bd.Issue, len(tree))
+	for _, b := range tree {
+		if b.ID != "" {
+			byID[b.ID] = b
+		}
+	}
+	var repairs []string
+	out := BeadPlan{Items: slices.Clone(plan.Items)}
+	for i, it := range out.Items {
+		parent := workParent(it, in)
+		leaf, ok := byID[parent]
+		if parent == in.EpicID || !ok || leaf.Type == "epic" {
+			continue
+		}
+		epic, ok := nearestEpic(byID, leaf.Parent, in.EpicID)
+		if !ok {
+			continue // outside the tree: the strict check names it
+		}
+		out.Items[i].Parent = epic
+		repairs = append(repairs, fmt.Sprintf("work %q: parent %s is a leaf; filed under %s", it.Title, parent, epic))
+		if strings.HasPrefix(leaf.Title, "Integration sweep:") {
+			continue // the sweep is blocked by every leaf; a reverse edge would cycle
+		}
+		out.Extends = append(out.Extends, beadExtension{Work: it.Title, Leaf: parent, LeafTitle: leaf.Title})
+		repairs[len(repairs)-1] += " blocked by " + parent
+	}
+	for _, r := range plan.Supersedes {
+		if _, inTree := byID[r.Old]; !inTree && r.Old != in.EpicID && isFinding(r.Old) {
+			repairs = append(repairs, fmt.Sprintf("supersedes %s: a findings-ledger entry, not a bead; dropped", r.Old))
+			continue
+		}
+		out.Supersedes = append(out.Supersedes, r)
+	}
+	return out, repairs
+}
+
 // The all-status root-label list is only a candidate set: a copied label does
 // not establish ownership. Follow actual parent relationships back to the root.
 // Closed (including superseded) descendants remain members during replay.
@@ -888,4 +1195,135 @@ func resolveBeadWiring(plan BeadPlan, beads, tree []bd.Issue, in RedesignInput) 
 		}
 	}
 	return out, nil
+}
+
+// AmendRoastSettled is the state after every amend roast exit: it records the
+// last report an amend roast of this cycle emitted (amendRoastMark).
+type AmendRoastSettled struct{}
+
+// AmendRoastSettledHold is the Reserved hold for a failed report listing
+// when no trustworthy mark exists: a person makes the listing work and
+// retries, or stops.
+type AmendRoastSettledHold struct{}
+
+type amendSettledHoldAnswer string
+
+const (
+	amendSettledRetry amendSettledHoldAnswer = "retry"
+	amendSettledStop  amendSettledHoldAnswer = "stop"
+)
+
+// amendRoastMark is the last emitted amend roast report and its round.
+// Known is set once AmendRoastSettled recorded a mark in this cycle (empty
+// or not); Hold is why the settle holds.
+type amendRoastMark struct {
+	Report wf.Ref[RoastReport] `json:"report"`
+	Round  int                 `json:"round"`
+	Known  bool                `json:"known,omitempty"`
+	Hold   string              `json:"hold,omitempty"`
+}
+
+// amendRoastRoundPath is the round in a design roast record path:
+// {slug}-roast-design-{round}.md or its -findings.json.
+var amendRoastRoundPath = regexp.MustCompile(`-roast-design-([1-9][0-9]*)(\.md|-findings\.json)$`)
+
+// designReportsScript prints, for each file in the records directory $1
+// named $2-roast-design-*.md ($2 the slug), what follows that exact prefix,
+// one per line; nothing when there are none. A missing or unlistable records
+// directory exits 1: a failed scan is not an empty one.
+const designReportsScript = `d=$1 p=$2-roast-design-
+[ -d "$d" ] && [ -r "$d" ] && [ -x "$d" ] || { echo "design-reports: the records directory is missing or unlistable" >&2; exit 1; }
+cd -- "$d" || exit 1
+for f in "$p"*.md; do [ -f "$f" ] && printf '%s\n' "${f#"$p"}"; done
+exit 0`
+
+// designReportSuffix is a listed remainder that is exactly a report: a
+// canonical positive round and .md. Another slug sharing the prefix, a
+// leading zero and every other per-round record fail it, so a reconstructed
+// {slug}-roast-design-<N>.md always names the observed file.
+var designReportSuffix = regexp.MustCompile(`^[1-9][0-9]*\.md$`)
+
+// designReportRounds is the rounds with a report in designReportsScript's
+// listing.
+func designReportRounds(listing string) map[int]bool {
+	out := map[int]bool{}
+	for _, line := range strings.Split(listing, "\n") {
+		if designReportSuffix.MatchString(line) {
+			n, _ := strconv.Atoi(strings.TrimSuffix(line, ".md"))
+			out[n] = true
+		}
+	}
+	return out
+}
+
+// amendRoastSettledMark is the mark after an amend roast settled, from that
+// roast's own result and the reports that exist: its findings ref is bound to
+// the round's declared path on every exit, so it names the round N even when
+// the roast degraded. With a report, the mark is that report at N. Without
+// one, it is the highest-numbered design report that exists below N, or none:
+// a definition that numbered rounds by route-backs may have left gaps, so the
+// prior cannot be inferred from N alone. False when the result names no round.
+func amendRoastSettledMark(r RoastResult, existing func() (map[int]bool, error)) (amendRoastMark, bool, error) {
+	round := 0
+	for _, p := range []string{r.Report.Path, r.Findings.Path} {
+		if m := amendRoastRoundPath.FindStringSubmatch(p); m != nil {
+			round, _ = strconv.Atoi(m[1])
+			break
+		}
+	}
+	switch {
+	case round < 1:
+		return amendRoastMark{}, false, nil
+	case r.Report.Path != "":
+		return amendRoastMark{Report: r.Report, Round: round}, true, nil
+	}
+	have, err := existing()
+	if err != nil {
+		return amendRoastMark{}, false, err
+	}
+	for k := round - 1; k >= 1; k-- {
+		if have[k] {
+			return amendRoastMark{Report: designRoastReportRef(k), Round: k}, true, nil
+		}
+	}
+	return amendRoastMark{}, true, nil
+}
+
+// designRoastReportRef is the run's design roast report of round.
+func designRoastReportRef(round int) wf.Ref[RoastReport] {
+	return wf.Ref[RoastReport]{Path: inRecords(strings.ReplaceAll(strings.ReplaceAll(RoastReportPath, "{mode}", string(ModeDesign)), "{round}", strconv.Itoa(round)))}
+}
+
+// amendRoastNext is the next amend roast's round and prior report.
+// assemble-args takes a prior exactly when the round is >= 2 (spw-ftp): the
+// round after the last emitted amend report, with that report as prior; with
+// none, the round after the caller's, with the caller's last design report
+// (round `round`) as prior, or none at caller round 0. A roast that emitted
+// no report leaves its round number free for the next.
+func amendRoastNext(mark amendRoastMark, round int) (int, wf.Ref[RoastReport]) {
+	if mark.Report.Path != "" {
+		return mark.Round + 1, mark.Report
+	}
+	if round < 1 {
+		return round + 1, wf.Ref[RoastReport]{}
+	}
+	return round + 1, designRoastReportRef(round)
+}
+
+// completeWiring adds, over the gate's tree read, the repoints of each
+// superseded bead's open dependents and then the leaf-extension edges that
+// close no cycle with the tree and every edge proposed before them.
+func completeWiring(gt gateTree, w beadWiring, ext []beadDep) beadWiring {
+	w.Deps = append(w.Deps, repointDependents(gt, w.Supersedes, w.Deps)...)
+	w.Facts = inheritFacts(gt, w.Supersedes, w.Facts)
+	kept, dropped := acyclicDeps(gt, w.Deps, ext)
+	w.Deps = append(w.Deps, kept...)
+	for _, d := range dropped {
+		why := "it would close a cycle"
+		if d.WorkID == d.BlockerID {
+			why = "the work was adopted as the leaf itself"
+		}
+		w.Repairs = append(w.Repairs, fmt.Sprintf("extension %s blocked by leaf %s left out: %s", d.WorkID, d.BlockerID, why))
+	}
+	return w
 }

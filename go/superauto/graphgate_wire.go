@@ -684,6 +684,18 @@ func repointDependents(t gateTree, sup []beadReplacement, have []beadDep) []bead
 	for _, b := range t.Beads {
 		by[b.ID] = b
 	}
+	// Reachability includes the edges this wiring proposes and the repoints
+	// already chosen, not only the pre-write tree: bd refuses an edge that
+	// closes a cycle with an edge applied earlier in the same wiring.
+	propose := func(work, blocker string) {
+		if b, ok := by[work]; ok {
+			b.Blocks = append(slices.Clone(b.Blocks), blocker)
+			by[work] = b
+		}
+	}
+	for _, d := range have {
+		propose(d.WorkID, d.BlockerID)
+	}
 	w := newWaits(t.Root, t.Beads, by)
 	for _, r := range sup {
 		for _, b := range t.Beads {
@@ -694,9 +706,39 @@ func repointDependents(t gateTree, sup []beadReplacement, have []beadDep) []bead
 				continue // the replacement waits on this dependent: an edge would close a cycle
 			}
 			out = append(out, beadDep{Work: b.Title, Blocker: "replacement of " + r.Old, WorkID: b.ID, BlockerID: r.Replacement})
+			propose(b.ID, r.Replacement)
 		}
 	}
 	return out
+}
+
+// acyclicDeps keeps each candidate edge whose blocker does not already wait on
+// its dependent through the tree plus the edges in have and those kept before
+// it, and a self-edge never; it returns the kept and the dropped edges.
+func acyclicDeps(t gateTree, have, candidates []beadDep) (kept, dropped []beadDep) {
+	by := map[string]gateBead{}
+	for _, b := range t.Beads {
+		by[b.ID] = b
+	}
+	propose := func(work, blocker string) {
+		if b, ok := by[work]; ok {
+			b.Blocks = append(slices.Clone(b.Blocks), blocker)
+			by[work] = b
+		}
+	}
+	for _, d := range have {
+		propose(d.WorkID, d.BlockerID)
+	}
+	w := newWaits(t.Root, t.Beads, by)
+	for _, d := range candidates {
+		if d.WorkID == d.BlockerID || w.waitsOn(d.BlockerID, d.WorkID) {
+			dropped = append(dropped, d)
+			continue
+		}
+		kept = append(kept, d)
+		propose(d.WorkID, d.BlockerID)
+	}
+	return kept, dropped
 }
 
 // inheritFacts gives each replacement that carries no facts of its own (the

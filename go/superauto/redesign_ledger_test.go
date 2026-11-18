@@ -18,6 +18,11 @@ const site2Spec = "# Spec\n\n## Goal\n\ngoal text\n\n## Data\n\ndata text\n"
 // site2World is redesignWorld with an in-memory findings.json and a given spec
 // diff (the amend's lastGood..HEAD).
 func site2World(t *testing.T, l *Ledger, diff string) *wftest.World {
+	return site2WorldDiff(t, l, func() string { return diff })
+}
+
+// site2WorldDiff is site2World whose spec diff is read from diff on each read.
+func site2WorldDiff(t *testing.T, l *Ledger, diff func() string) *wftest.World {
 	w := redesignWorld()
 	created := false
 	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
@@ -31,7 +36,7 @@ func site2World(t *testing.T, l *Ledger, diff string) *wftest.World {
 				out, _ := json.Marshal(shell.Result{Stdout: l.Render()})
 				return out, true
 			case strings.Contains(string(argv), `"amend-diff"`):
-				out, _ := json.Marshal(shell.Result{Stdout: diff})
+				out, _ := json.Marshal(shell.Result{Stdout: diff()})
 				return out, true
 			case strings.Contains(string(argv), `"spec"`):
 				out, _ := json.Marshal(shell.Result{Stdout: site2Spec})

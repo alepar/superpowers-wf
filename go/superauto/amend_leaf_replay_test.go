@@ -1,0 +1,339 @@
+package superauto
+
+import (
+	"compress/gzip"
+	"encoding/json"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
+)
+
+// amendRecording is FANOUT-2 golden run B3's redesign-cycle BeadsFiled state
+// (Design#1/Amend#1), trimmed from its journal: the amend record, and the
+// observations BeadsFiled read at seq 2981 (findings ledger, from AmendClaims)
+// and 2987-2990, with the refusal recorded at 2991.
+type amendRecording struct {
+	Source         string       `json:"source"`
+	SHA256         string       `json:"sha256"`
+	Sequences      []int        `json:"sequences"`
+	Fault          string       `json:"fault"`
+	Amend          string       `json:"amend"`
+	Ledger         shell.Result `json:"ledger"`
+	AmendFileBeads shell.Result `json:"amendFileBeads"`
+	Existing       []bd.Issue   `json:"existing"`
+	Root           bd.Issue     `json:"root"`
+	Tree           []bd.Issue   `json:"tree"`
+	// Shape is the definition shape B3's run_started recorded (engine 312312a,
+	// fork cddf4530): what next --adopt compares live and visited states to.
+	Shape map[string]string `json:"shape"`
+}
+
+func loadAmendRecording(t *testing.T) amendRecording {
+	t.Helper()
+	f, err := os.Open("testdata/replay/fanout2-b3-amend.json.gz")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	z, err := gzip.NewReader(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer z.Close()
+	var out amendRecording
+	if err := json.NewDecoder(z).Decode(&out); err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+// B3 stopped at StopDesign because its amendment hung work under two leaves
+// (fo2b3-yb8.3 Palette and .12 Player loop) and mapped six findings-ledger IDs
+// in supersedes:. The recorded state now reaches BeadsFiled, repairs both, files
+// and wires the work, and the cycle continues through the amend roast instead
+// of ending RedesignUnfiled.
+// The real amend-file-beads parses the recorded record; full-journal replay is
+// not used for the same reason as TestCursorRecordedTreeContinues.
+func TestAmendRecordedLeafParentContinues(t *testing.T) {
+	rec := loadAmendRecording(t)
+	if rec.Fault != `amendment parent "fo2b3-yb8.3" is not an epic in fo2b3-yb8` {
+		t.Fatalf("fixture fault %q", rec.Fault)
+	}
+	root := skillsRootFor(t)
+	records := t.TempDir()
+	amendPath := filepath.Join(records, "amend-design-1.md")
+	if err := os.WriteFile(amendPath, []byte(rec.Amend), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	script, err := filepath.Abs("../../skills/super-design/scripts/amend-file-beads")
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := exec.Command("bash", script, "--amend", amendPath).Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got, want BeadPlan
+	if json.Unmarshal(out, &got) != nil || json.Unmarshal([]byte(rec.AmendFileBeads.Stdout), &want) != nil {
+		t.Fatalf("unparseable plan:\n%s", out)
+	}
+	if b1, _ := json.Marshal(got); string(b1) != func() string { b2, _ := json.Marshal(want); return string(b2) }() {
+		t.Fatalf("amend-file-beads no longer reproduces the recorded plan:\n%s", out)
+	}
+
+	epic := rec.Root.ID
+	w := redesignWorld()
+	filed := map[string]bd.Issue{}
+	wftest.OnApply(w, func(e wf.ExternalEffect) {
+		if e.Op == "create" {
+			b, _ := json.Marshal(e.Args["issue"])
+			var is bd.Issue
+			_ = json.Unmarshal(b, &is)
+			is.ID = "new-" + string(rune('a'+len(filed)))
+			filed[is.Title] = is
+		}
+	})
+	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		if d.Adapter == "bd" && d.Op == "list" && d.Args["label"] == "sp:redesign-design-1" {
+			rows := slices.Clone(rec.Existing)
+			for _, is := range filed {
+				rows = append(rows, is)
+			}
+			b, _ := json.Marshal(rows)
+			return b, true
+		}
+		if d.Adapter == "shell" {
+			if argv, _ := json.Marshal(d.Args["argv"]); strings.Contains(string(argv), `"findings"`) {
+				b, _ := json.Marshal(rec.Ledger)
+				return b, true
+			}
+		}
+		return redesignLedgerReads(d)
+	})
+	wftest.Set(w, bd.Show(epic), rec.Root)
+	wftest.Set(w, bd.ListByLabel("sp:"+epic), rec.Tree)
+	wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.md").In("/wt")), shell.Result{Stdout: string(out)})
+	params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}
+	tr := wftest.New(redesignHarnessFor(epic, LoopDesign), wftest.WithAssets(root), wftest.WithParams(params), wftest.WithWorld(w), wftest.WithTB(t)).
+		Run(amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "r.md"))
+	// Past the amend roast, the recorded ledger's open findings route back to
+	// the designer (site 2): the cycle goes on, it does not end unfiled.
+	route := tr.Route()
+	if tr.Terminal() == "RedesignUnfiled" || slices.Contains(route, "redesign-cycle/RedesignUnfiled") || !slices.Contains(route, "redesign-cycle/AmendRoast") {
+		t.Fatalf("terminal %q, want the cycle past AmendRoast; route %v", tr.Terminal(), route)
+	}
+	if n := countRoute(tr.Route(), "redesign-cycle/BeadsFiled"); n != 1 {
+		t.Errorf("BeadsFiled entered %d times, want 1; route %v", n, tr.Route())
+	}
+	leafOf := map[string]string{
+		"Replace env-var Unicode detection with tcell charset and capability probe": epic + ".3",
+		"Fix timing pseudocode: add seek offset and correct frame counter variable": epic + ".12",
+	}
+	deps := map[string]bool{}
+	for _, e := range wftest.Applied(w) {
+		switch e.Op {
+		case "dep_add":
+			deps[e.Args["dependent"].(string)+"<"+e.Args["blocker"].(string)] = true
+		case "supersede":
+			t.Errorf("a findings-ledger ID superseded a bead: %v", e.Args)
+		}
+	}
+	for title, leaf := range leafOf {
+		is, ok := filed[title]
+		if !ok || is.Parent != epic {
+			t.Errorf("%q filed %v under %q, want under %s", title, ok, is.Parent, epic)
+			continue
+		}
+		if !deps[is.ID+"<"+leaf] {
+			t.Errorf("%q (%s) is not blocked by its leaf %s; deps %v", title, is.ID, leaf, deps)
+		}
+	}
+}
+
+// The registered checker worlds never reach this fault: their fake shell
+// returns empty stdout, so amend-file-beads yields no parseable plan, and their
+// trees name no leaf as a parent. Unfiled is a declared Stalled terminal, so a
+// hostile run ending there is not a finding either. Here the all-good
+// premise (a written amend, a converged roast) runs over a leaf-parent
+// amendment, so liveness reports any route that ends unfiled or holds.
+func TestCheckerAmendLeafParent(t *testing.T) {
+	root := skillsRootFor(t)
+	factory := func() *wftest.Sim {
+		w := redesignWorld()
+		wftest.Set(w, bd.ListByLabel("sp:e1"), []bd.Issue{{ID: "leaf", Type: "task", Title: "Seam contract: Palette", Parent: "e1"}})
+		wftest.Set(w, bd.ListByLabel("sp:redesign-design-1"), []bd.Issue{{ID: "b1", Title: "t1", Parent: "e1"}})
+		filed, _ := json.Marshal(BeadPlan{Items: []WorkItem{{Title: "t1", Parent: "leaf"}}})
+		wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.md").In("/wt")), shell.Result{Stdout: string(filed)})
+		params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}
+		return wftest.New(redesignCheckerHarness(root), wftest.WithAssets(root), wftest.WithParams(params), wftest.WithWorld(w))
+	}
+	progress := map[string][]json.RawMessage{
+		"Started":           {marshalCheckerExample(AmendDraft{Status: AmendWritten, LastGood: "last-good", Amend: AmendRecord{Loop: LoopDesign, Cycle: 1}})},
+		"checkerRoastRound": {marshalCheckerExample(RoastResult{Verdict: Converged, Report: wf.Ref[RoastReport]{Path: "r.md"}})},
+	}
+	result := wftest.Check(factory, wftest.CheckConfig{MaxRuns: 16, CalibrationConfig: wftest.CalibrationConfig{Progress: progress, Seeds: 2, MaxSteps: 64}})
+	for _, p := range result.RealProblems {
+		t.Errorf("leaf-parent amendment: %s", p)
+	}
+	if result.LivenessSeeds == 0 {
+		t.Errorf("no liveness simulation ran: %v", result)
+	}
+}
+
+// The amend roast numbers its round after the caller's, so it is round >= 2
+// whenever the caller roasted, and assemble-args then needs a prior report
+// (spw-ftp). The registered checker worlds fake every command's success, so
+// the refusal never happened in simulation; and a degraded amend roast is a
+// sanctioned continuation (the cycle routes back or ends applied), so liveness
+// cannot see it either. Coverage can: under the all-good premise the roast's
+// judging round must be issued.
+func TestCheckerAmendRoastGetsPrior(t *testing.T) {
+	root := skillsRootFor(t)
+	factory := func() *wftest.Sim {
+		w := redesignWorld()
+		filed, _ := json.Marshal(BeadPlan{})
+		wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.md").In("/wt")), shell.Result{Stdout: string(filed)})
+		params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}
+		return wftest.New(redesignCheckerHarness(root), wftest.WithAssets(root), wftest.WithParams(params), wftest.WithWorld(w))
+	}
+	progress := map[string][]json.RawMessage{
+		"Started":           {marshalCheckerExample(AmendDraft{Status: AmendWritten, LastGood: "last-good", Amend: AmendRecord{Loop: LoopDesign, Cycle: 1}})},
+		"checkerRoastRound": {marshalCheckerExample(RoastResult{Verdict: Converged, Report: wf.Ref[RoastReport]{Path: "r.md"}})},
+	}
+	result := wftest.Check(factory, wftest.CheckConfig{MaxRuns: 16, CalibrationConfig: wftest.CalibrationConfig{Progress: progress, Seeds: 2, MaxSteps: 64}})
+	for _, p := range result.RealProblems {
+		t.Errorf("amend roast: %s", p)
+	}
+	issued := 0
+	for path, n := range result.Coverage.Reached {
+		if strings.HasSuffix(path, "/checkerRoastRound") {
+			issued += n
+		}
+	}
+	if issued == 0 {
+		t.Errorf("the amend roast never reached its judging round: %v", result.Coverage.Reached)
+	}
+}
+
+type checkerRoastRound struct{}
+type checkerRoastArgs struct{}
+type checkerCallerContinues struct{}
+
+// redesignCheckerHarness is redesignHarness made lint-clean for wftest.Check,
+// which simulates nothing while the definition has lint problems: assets are
+// declared, the fake roast has a Blocked route, and the stops the harness
+// stands in for are marked. The fake roast keeps the real roast's input
+// contract (assemble-args: a round >= 2 needs a prior report), refusing to
+// Degraded as RoastAssembleArgs does, since checker worlds fake the script.
+func redesignCheckerHarness(root string) *wf.Def {
+	rd := wf.New("super-roast")
+	verdicts := roastOutcomes(rd)
+	args := wf.NewCompute[checkerRoastArgs, bool](rd, func(c wf.Ctx) (bool, error) {
+		in := wf.InputOf[RoastInput](c)
+		if in.Iteration >= 2 && in.Prior.Path == "" {
+			return false, fmt.Errorf("assemble-args: iteration %d needs --prior-report", in.Iteration)
+		}
+		return true, nil
+	})
+	round := wf.NewAgent[checkerRoastRound, RoastResult](rd)
+	conv := wf.NewTerminal[RoastConverged](rd, wf.Success)
+	notConv := wf.NewTerminal[RoastNotConverged](rd, wf.Success)
+	capped := wf.NewTerminal[RoastCapped](rd, wf.Stopped)
+	degraded := wf.NewTerminal[RoastDegraded](rd, wf.Stopped)
+	args.Retry(wf.Retry[checkerRoastArgs](wf.Const(1), args.To(degraded, "degraded: bad input to assemble-args")))
+	args.Then(args.To(round, "args assembled"))
+	round.Spec(wf.PromptText("fake roast round"), wf.Retry[checkerRoastRound](wf.Const(1), round.To(degraded, "dead")).
+		OnClass(wf.Blocked, round.To(degraded, "blocked")))
+	round.RouteCases(wf.Cases[checkerRoastRound, RoastResult](func(o RoastResult) RoastVerdict { return o.Verdict }, verdicts,
+		wf.On(Converged, round.To(conv, "converged")), wf.On(NotConverged, round.To(notConv, "not converged")),
+		wf.On(Capped, round.To(capped, "capped").Ends(wf.Stopped, "fake roast capped")), wf.On(Degraded, round.To(degraded, "degraded").Ends(wf.Stopped, "fake roast degraded"))))
+	yield := func(c wf.Ctx) RoastResult { return wf.OutputOf(c, round) }
+	wf.Yield(conv, yield)
+	wf.Yield(notConv, yield)
+	wf.Yield(capped, yield)
+	wf.Yield(degraded, yield)
+	roast := wf.Typed[RoastInput, RoastResult](rd)
+
+	d := wf.New("redesign-harness")
+	opts := wf.Options[Options](d)
+	bind := wf.NewCompute[redesignBind, finishBound](d, func(wf.Ctx) (finishBound, error) { return finishBound{Workdir: "/wt"}, nil })
+	sub := wf.NewSub[redesignRun](d, buildRedesign(roast), func(c wf.Ctx) RedesignInput {
+		return RedesignInput{Loop: LoopDesign, Cycle: 1, Round: redesignHarnessBase + 2, RoundBase: redesignHarnessBase, EpicID: "e1", IntegrationWorktree: "/wt", Options: wf.OptionsOf(c, opts)}
+	})
+	applied := wf.NewTerminal[RedesignApplied](d, wf.Success)
+	// super-design continues after an abort (local fix) or thrash (its exit);
+	// only unfiled stops it.
+	continues := wf.NewTerminal[checkerCallerContinues](d, wf.Success)
+	unfiled := wf.NewTerminal[RedesignUnfiled](d, wf.Stalled)
+	sub.Exits(
+		wf.OnExit[RedesignApplied](sub.To(applied, "applied")),
+		wf.OnExit[RedesignAborted](sub.To(continues, "aborted: the caller's local fix")),
+		wf.OnExit[RedesignThrash](sub.To(continues, "thrash: the caller's exit")),
+		wf.OnExit[RedesignUnfiled](sub.To(unfiled, "unfiled")),
+	)
+	toSub := bind.To(sub, "worktree bound")
+	bind.Route(func(finishBound, wf.Ctx) wf.Edge[redesignBind] { return toSub }, toSub)
+	return d.Assets(root)
+}
+
+// B3 resumes by wf dev rewind --to died and next --adopt on this fork, with no
+// Migration. Adopt (wf engine_migrate.go) compares the shape run_started
+// recorded with the definition's shape and refuses a run whose live or
+// visited state vanished or changed kind or type, or whose spawned child
+// changed its seam. The engine's own run_started shape for today's
+// definition must therefore carry every recorded entry unchanged: states,
+// terminal yields, entry states and seams alike; BeadsFiledHold,
+// AmendRoastSettled and AmendRoastSettledHold are the only additions.
+func TestAmendFixAdoptsRecordedB3Shape(t *testing.T) {
+	rec := loadAmendRecording(t)
+	if len(rec.Shape) < 300 || rec.Shape["redesign-cycle/BeadsFiled"] != "compute beadFiling" {
+		t.Fatalf("fixture shape: %d entries", len(rec.Shape))
+	}
+	var now map[string]string
+	for _, r := range Registrations() {
+		if r.Def.Name() != EntrySuperAuto {
+			continue
+		}
+		tr := registeredCheckerFactory(t, r)().Run()
+		for _, j := range tr.Journal() {
+			if j.Kind != wf.JournalRunStarted {
+				continue
+			}
+			var data wf.RunStartedData
+			if err := json.Unmarshal(j.Data, &data); err != nil {
+				t.Fatal(err)
+			}
+			now = data.Shape
+			break
+		}
+	}
+	if len(now) == 0 {
+		t.Fatal("the engine recorded no run_started shape")
+	}
+	for key, was := range rec.Shape {
+		if got, ok := now[key]; !ok || got != was {
+			t.Errorf("%s: recorded %q, now %q (present %v)", key, was, got, ok)
+		}
+	}
+	var added []string
+	for key := range now {
+		if _, ok := rec.Shape[key]; !ok {
+			added = append(added, key)
+		}
+	}
+	// Adopt accepts states B3 never visited: the filing hold (spw-yqz), the
+	// amend roast's report record and its listing hold (spw-ftp).
+	slices.Sort(added)
+	if !slices.Equal(added, []string{"redesign-cycle/AmendRoastSettled", "redesign-cycle/AmendRoastSettledHold", "redesign-cycle/BeadsFiledHold"}) {
+		t.Errorf("shape entries added since B3: %v", added)
+	}
+}

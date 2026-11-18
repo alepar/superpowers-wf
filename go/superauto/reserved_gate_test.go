@@ -2,6 +2,9 @@ package superauto
 
 import (
 	"reflect"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"strings"
 	"testing"
 
@@ -57,6 +60,8 @@ func TestEveryRegisteredReservedGateHasDeliveryScenario(t *testing.T) {
 	}
 	tested["ScopeExtension"] = designState(t, "ScopeExtension")
 	tested["CursorRepairHold"] = designState(t, "CursorRepairHold")
+	tested["BeadsFiledHold"] = redesignState(t, "BeadsFiledHold")
+	tested["AmendRoastSettledHold"] = redesignState(t, "AmendRoastSettledHold")
 	for _, entry := range Registrations() {
 		var walk func(wf.DefView)
 		walk = func(def wf.DefView) {
@@ -83,6 +88,51 @@ func TestReservedCursorRepairGateDelivery(t *testing.T) {
 		return wftest.New(designHarness(""), wftest.WithAssets(skillsRootFor(t)), wftest.WithParams(params), wftest.WithOptions(Options{Autonomous: true}), wftest.WithWorld(cursorInconsistentWorld()))
 	}
 	report := wftest.CheckReservedGateDelivery(factory, "super-design/CursorRepairHold", "stop", designThroughCoverage()[:4]...)
+	if report.PositiveControls != 8 || len(report.FixtureGaps) > 0 || len(report.Problems) > 0 {
+		t.Fatal(report)
+	}
+}
+
+func redesignState(t *testing.T, name string) wf.StateView {
+	t.Helper()
+	for _, s := range wf.Inspect(Redesign().Def()).States {
+		if s.Name == name {
+			return s
+		}
+	}
+	t.Fatalf("no state %s", name)
+	return wf.StateView{}
+}
+
+func TestReservedBeadsFiledHoldDelivery(t *testing.T) {
+	root := skillsRootFor(t)
+	factory := func() *wftest.Sim {
+		w := redesignWorld()
+		wftest.Set(w, bd.ListByLabel("sp:e1"), []bd.Issue{})
+		filed := planOut(t, BeadPlan{Items: []WorkItem{{Title: "t1", Parent: "missing"}}})
+		wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.md").In("/wt")), filed)
+		params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}
+		return wftest.New(redesignHarness(), wftest.WithAssets(root), wftest.WithParams(params), wftest.WithOptions(Options{Autonomous: true}), wftest.WithWorld(w))
+	}
+	report := wftest.CheckReservedGateDelivery(factory, "redesign-cycle/BeadsFiledHold", string(beadsFiledStop), amendDraft(AmendWritten, "last-good"))
+	if report.PositiveControls != 8 || len(report.FixtureGaps) > 0 || len(report.Problems) > 0 {
+		t.Fatal(report)
+	}
+}
+
+// A failed report listing with no trustworthy mark holds at
+// AmendRoastSettledHold: the first amend roast degraded without a report.
+func TestReservedAmendRoastSettledHoldDelivery(t *testing.T) {
+	root := skillsRootFor(t)
+	factory := func() *wftest.Sim {
+		w := redesignWorld()
+		withDesignReportsResult(w, func() shell.Result { return shell.Result{Exit: 1} })
+		wftest.Set(w, shell.Observe(shell.Run("bash", root+"/super-design/scripts/amend-file-beads", "--amend", "/records/amend-design-1.md").In("/wt")), planOut(t, BeadPlan{}))
+		params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: ""}
+		return wftest.New(redesignHarness(), wftest.WithAssets(root), wftest.WithParams(params), wftest.WithOptions(Options{Autonomous: true}), wftest.WithWorld(w))
+	}
+	degraded := wftest.SubmitAt("fakeRoastRound", RoastResult{Verdict: Degraded, Findings: wf.Ref[FindingsLedger]{Path: "/records/demo-roast-design-3-findings.json"}})
+	report := wftest.CheckReservedGateDelivery(factory, "redesign-cycle/AmendRoastSettledHold", string(amendSettledStop), amendDraft(AmendWritten, "last-good"), degraded)
 	if report.PositiveControls != 8 || len(report.FixtureGaps) > 0 || len(report.Problems) > 0 {
 		t.Fatal(report)
 	}
