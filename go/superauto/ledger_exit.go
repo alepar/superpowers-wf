@@ -253,27 +253,28 @@ func keptSeq(e LedgerEntry) int {
 // decision files once, and a later decision (after the first bead closed) files
 // a new bead.
 func keptBeadTitle(e LedgerEntry) string {
-	return fmt.Sprintf("ledger-kept: [k%d] %s [%s] %s", keptSeq(e), e.ID, e.Severity, keptAnchor(e))
+	return boundKeptTitle(fmt.Sprintf("ledger-kept: [k%d] %s [%s] %s", keptSeq(e), e.ID, e.Severity, e.Anchor))
 }
 
-// maxKeptAnchor bounds the anchor a kept bead's title and size carry: the
-// title is the bead's identity and reaches bd in argv, where one argument
-// is capped at 128 KiB. A longer anchor keeps its first part and a hash of
-// the whole, so two long anchors stay distinct.
-const maxKeptAnchor = 4096
+// maxKeptTitle is bd's title limit, in bytes ("title must be 500 characters
+// or less", counted in bytes).
+const maxKeptTitle = 500
 
-// keptAnchor is the entry's anchor within maxKeptAnchor bytes.
-func keptAnchor(e LedgerEntry) string {
-	a := strings.TrimSpace(e.Anchor)
-	if len(a) <= maxKeptAnchor {
-		return a
+// boundKeptTitle is t when bd accepts it, else its first part and a hash of
+// the whole, maxKeptTitle bytes in all: two long titles stay distinct. bd
+// refuses a longer title, so no bead was ever filed under one, and bounding
+// it changes no filed bead's identity.
+func boundKeptTitle(t string) string {
+	if len(t) <= maxKeptTitle {
+		return t
 	}
-	sum := sha256.Sum256([]byte(a))
-	cut := maxKeptAnchor - 64
-	for cut > 0 && !utf8.RuneStart(a[cut]) {
+	sum := sha256.Sum256([]byte(t))
+	suffix := " … sha256:" + hex.EncodeToString(sum[:6])
+	cut := maxKeptTitle - len(suffix)
+	for cut > 0 && !utf8.RuneStart(t[cut]) {
 		cut--
 	}
-	return a[:cut] + " … sha256:" + hex.EncodeToString(sum[:6])
+	return t[:cut] + suffix
 }
 
 // keptBeadEffect files a kept entry's bead under its latest kept event.
@@ -295,8 +296,14 @@ func keptBeadEffect(epic string, e LedgerEntry) wf.Effect {
 // so the label is computed on the same bound text the adapter hashes.
 func keptCreate(key wf.Key, epic, title, desc, size string) wf.Effect {
 	keyID := bd.Create(key, bd.Issue{Title: title}).KeyID()
-	return shell.Effect(key, shell.Run("bash", "-c", keptCreateScript, "ledger-kept", keyID, title, epic, size).WithStdin(desc).In("{workdir}"))
+	return shell.Effect(key, shell.Run("bash", "-c", keptCreateScript, "ledger-kept", keyID, title, epic).WithStdin(keptStdin(size, desc)).In("{workdir}"))
 }
+
+// keptStdin is what keptCreateScript reads on stdin: the size object, compact
+// JSON on one line, then the description verbatim. Both are unbounded (the
+// size lists every path the entry names), so neither goes in argv, where one
+// argument is capped at 128 KiB; bd reads each from a file.
+func keptStdin(size, desc string) string { return size + "\n" + desc }
 
 // keptKeyLabel is the key label the bd adapter stamps on a bead it creates
 // under keyID (bd keyLabel): commas escaped, a sha256 form past 200 bytes.
@@ -316,24 +323,26 @@ func keptKeyLabel(keyID string) string {
 const keptSizedJQ = `((.metadata // {}).sp_size // null) as $s | ($s != null and $s != "null")`
 
 // keptCreateScript files or reconciles the kept bead: $1 the bound key ID,
-// $2 title, $3 parent epic, $4 the size object, and the description on stdin
-// (an entry's text is unbounded, and one argv argument is capped at 128 KiB;
-// bd reads it from a file). No bead with
+// $2 title (within bd's limit), $3 parent epic, and on stdin the size object
+// and the description (keptStdin), which bd reads from files. No bead with
 // the key label, title and parent: create it with the size as metadata. One
 // such bead: give it the size only when it has none (a later, corrected size
 // stays). More than one: refuse. Each success prints the bead's id.
 const keptCreateScript = `set -euo pipefail
-kid=$1 title=$2 epic=$3 size=$4
-desc=$(mktemp)
-trap 'rm -f "$desc"' EXIT
-cat > "$desc"
+kid=$1 title=$2 epic=$3
+in='' desc='' meta=''
+trap 'rm -f "$in" "$desc" "$meta"' EXIT
+in=$(mktemp) desc=$(mktemp) meta=$(mktemp)
+cat > "$in"
+head -n 1 "$in" | jq -c '{sp_size: .}' > "$meta"
+tail -n +2 "$in" > "$desc"
 key="key:${kid//,/%2C}"
 if [ "$(printf %s "$key" | LC_ALL=C wc -c)" -gt 200 ]; then key="key:sha256-$(printf %s "$kid" | sha256sum | cut -d' ' -f1)"; fi
 match=$(bd list --label "$key" --all --limit 0 --json | jq -c --arg t "$title" --arg p "$epic" '[.[] | select(.title == $t and (.parent // "") == $p) | {id, sized: (` + keptSizedJQ + `)}]')
 case $(printf '%s' "$match" | jq length) in
-0) bd create "$title" --json --labels "sp:$epic,$key" --parent "$epic" --no-inherit-labels --metadata "$(printf '%s' "$size" | jq -c '{sp_size: .}')" --body-file "$desc" | jq -er .id ;;
+0) bd create "$title" --json --labels "sp:$epic,$key" --parent "$epic" --no-inherit-labels --metadata "@$meta" --body-file "$desc" | jq -er .id ;;
 1) id=$(printf '%s' "$match" | jq -r '.[0].id')
-   [ "$(printf '%s' "$match" | jq -r '.[0].sized')" = true ] || bd update "$id" --set-metadata "sp_size=$size" >/dev/null
+   [ "$(printf '%s' "$match" | jq -r '.[0].sized')" = true ] || bd update "$id" --metadata "@$meta" >/dev/null
    printf '%s\n' "$id" ;;
 *) echo "ledger-kept: more than one bead carries $key" >&2; exit 1 ;;
 esac`
@@ -347,22 +356,27 @@ type keptReconcile struct {
 	Size TaskSize `json:"size"`
 }
 
-// keptReconcileScript gives bead $1 the size $2 when it has none, keeping a
-// declared (possibly corrected) one, and prints its id. It refuses unless the
-// bead's parent is still the run's epic $3: the decision adopted it under
-// that parent, and a bead moved since is outside the run.
+// keptReconcileScript gives bead $1 the size on stdin (unbounded: bd reads it
+// from a file) when it has none, keeping a declared (possibly corrected) one,
+// and prints its id. It refuses unless the bead's parent is still the run's
+// epic $2: the decision adopted it under that parent, and a bead moved since
+// is outside the run.
 const keptReconcileScript = `set -euo pipefail
+meta=''
+trap 'rm -f "$meta"' EXIT
+meta=$(mktemp)
+jq -c '{sp_size: .}' > "$meta"
 row=$(bd show "$1" --json | jq -c 'if type == "array" then .[0] else . end')
 parent=$(printf '%s' "$row" | jq -r '.parent // ""')
-[ "$parent" = "$3" ] || { echo "ledger-kept: $1 is under $parent, not $3: not sized" >&2; exit 1; }
-[ "$(printf '%s' "$row" | jq -r '` + keptSizedJQ + `')" = true ] || bd update "$1" --set-metadata "sp_size=$2" >/dev/null
+[ "$parent" = "$2" ] || { echo "ledger-kept: $1 is under $parent, not $2: not sized" >&2; exit 1; }
+[ "$(printf '%s' "$row" | jq -r '` + keptSizedJQ + `')" = true ] || bd update "$1" --metadata "@$meta" >/dev/null
 printf '%s\n' "$1"`
 
 // keptReconcileEffect sizes an adopted kept bead by id, keyed by id and size.
 func keptReconcileEffect(r keptReconcile) wf.Effect {
 	raw, _ := json.Marshal(r.Size)
 	return shell.Effect(wf.KeyOf("ledger-kept-size", r.ID, string(raw)),
-		shell.Run("bash", "-c", keptReconcileScript, "ledger-kept-size", r.ID, string(raw), r.Epic).In("{workdir}"))
+		shell.Run("bash", "-c", keptReconcileScript, "ledger-kept-size", r.ID, r.Epic).WithStdin(string(raw)).In("{workdir}"))
 }
 
 // keptInEpic is beads without the ledger-kept beads whose parent is not epic.
@@ -404,7 +418,7 @@ func adoptedKeptBeads(l Ledger, ids []string, beads []bd.Issue, epic string) []k
 // section anchor; a dotted identifier is not a path).
 func keptBeadSize(e LedgerEntry) TaskSize {
 	size := TaskSize{Files: []string{}, Criteria: 1, Interfaces: []string{},
-		OpenQuestions: []string{fmt.Sprintf("implementation scope not sized: kept finding %s was observed at %s", e.ID, keptAnchor(e))}}
+		OpenQuestions: []string{fmt.Sprintf("implementation scope not sized: kept finding %s was observed at %s", e.ID, strings.TrimSpace(e.Anchor))}}
 	for _, loc := range entryLocations(e) {
 		for _, m := range keptPathRE.FindAllStringSubmatch(loc, -1) {
 			file := m[1]
@@ -778,7 +792,7 @@ func decisionEffects(c wf.Ctx, in LedgerExitInputs, how string, out ledgerDecide
 // keptReconcileDeclared is keptReconcileEffect as the definition declares it.
 func keptReconcileDeclared() wf.Effect {
 	return shell.Effect(wf.KeyOf("ledger-kept-size", "{bead.id}", "{entry.size}"),
-		shell.Run("bash", "-c", keptReconcileScript, "ledger-kept-size", "{bead.id}", "{entry.size}", "{epic}").In("{workdir}"))
+		shell.Run("bash", "-c", keptReconcileScript, "ledger-kept-size", "{bead.id}", "{epic}").WithStdin("{entry.size}").In("{workdir}"))
 }
 
 func keptBeadDeclared() wf.Effect {

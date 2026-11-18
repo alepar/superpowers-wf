@@ -3,6 +3,7 @@ package superauto
 import (
 	"compress/gzip"
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -10,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
@@ -87,11 +89,46 @@ func withKeptSizes(t *testing.T, tree string, kept []LedgerEntry) string {
 // records it; false for any other effect.
 func keptCreatedIssue(e wf.ExternalEffect) (bd.Issue, bool) {
 	argv := argvOf(e)
-	if e.Adapter != "shell" || len(argv) != 8 || argv[3] != "ledger-kept" {
+	if e.Adapter != "shell" || len(argv) != 7 || argv[3] != "ledger-kept" {
 		return bd.Issue{}, false
 	}
-	desc, _ := e.Args["stdin"].(string)
+	_, desc := keptStdinParts(e)
 	return bd.Issue{Title: argv[5], Description: desc, Parent: argv[6], Labels: []string{"sp:" + argv[6]}}, true
+}
+
+// expandingBdStub is a stub bd (bash) that answers list with the file
+// listed (only for label key) and show with the file shown, and logs every
+// other call with each @file argument and the --body-file argument replaced
+// by the file's content, as bd reads them.
+func expandingBdStub(t *testing.T, dir, log, key, listed, shown string) {
+	t.Helper()
+	stub := `#!/usr/bin/env bash
+case "$1" in
+list) if [ "$3" = '` + key + `' ]; then cat '` + listed + `'; else echo '[]'; fi; exit ;;
+show) cat '` + shown + `'; exit ;;
+esac
+out=() body=0
+for a in "$@"; do
+  if [ "$body" = 1 ]; then out+=("$(cat "$a")"); body=0
+  elif [ "$a" = --body-file ]; then out+=("$a"); body=1
+  elif [ "${a#@}" != "$a" ]; then out+=("$(cat "${a#@}")")
+  else out+=("$a"); fi
+done
+echo "${out[*]}" >> '` + log + `'
+[ "$1" = create ] && echo '{"id":"e.9"}'
+exit 0
+`
+	if err := os.WriteFile(filepath.Join(dir, "bd"), []byte(stub), 0o755); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// keptStdinParts splits a kept create's stdin (keptStdin) into its size and
+// its description.
+func keptStdinParts(e wf.ExternalEffect) (size, desc string) {
+	in, _ := e.Args["stdin"].(string)
+	size, desc, _ = strings.Cut(in, "\n")
+	return size, desc
 }
 
 // Codex baseline: LedgerKeep filed four ledger-kept beads with no sp_size and
@@ -117,7 +154,7 @@ func TestLedgerKeptBeadsCarryTheirSize(t *testing.T) {
 	for _, e := range rec.Kept {
 		x, ok := keptBeadEffect(rec.Epic, e).(wf.ExternalEffect)
 		argv := argvOf(x)
-		if !ok || len(argv) != 8 || argv[3] != "ledger-kept" || argv[5] != keptBeadTitle(e) || argv[6] != rec.Epic {
+		if !ok || len(argv) != 7 || argv[3] != "ledger-kept" || argv[5] != keptBeadTitle(e) || argv[6] != rec.Epic {
 			t.Fatalf("%s: kept create %v", e.ID, argv)
 		}
 		// The key label derived from the key ID is the one the adapter
@@ -132,8 +169,9 @@ func TestLedgerKeptBeadsCarryTheirSize(t *testing.T) {
 			t.Errorf("%s: key label %q is not the recorded bead's", e.ID, keptKeyLabel(argv[4]))
 		}
 		var size TaskSize
-		if err := json.Unmarshal([]byte(argv[7]), &size); err != nil || validateTaskSize(size) != nil || len(size.OpenQuestions) != 1 {
-			t.Errorf("%s: size %s (%v)", e.ID, argv[7], err)
+		sz, _ := keptStdinParts(x)
+		if err := json.Unmarshal([]byte(sz), &size); err != nil || validateTaskSize(size) != nil || len(size.OpenQuestions) != 1 {
+			t.Errorf("%s: size %s (%v)", e.ID, sz, err)
 		}
 	}
 	after, err := collectScopeFacts(rec.Epic, withKeptSizes(t, rec.Tree, rec.Kept))
@@ -185,10 +223,10 @@ func TestKeptCreateScript(t *testing.T) {
 		want         string // the write it makes, "" for none
 		fails        bool
 	}{
-		{"none: create with the size", `[]`, `create ledger-kept: t --json --labels sp:e,key:bd/sp:e/ledger-kept: t --parent e --no-inherit-labels --metadata {"sp_size":{"files":[],"criteria":1,"interfaces":[],"open_questions":["q"]}} --body-file `, false},
-		{"created but unsized: size it", `[{"id":"e.1","title":"ledger-kept: t","parent":"e"}]`, `update e.1 --set-metadata sp_size=` + size, false},
+		{"none: create with the size", `[]`, `create ledger-kept: t --json --labels sp:e,key:bd/sp:e/ledger-kept: t --parent e --no-inherit-labels --metadata {"sp_size":{"files":[],"criteria":1,"interfaces":[],"open_questions":["q"]}} --body-file d`, false},
+		{"created but unsized: size it", `[{"id":"e.1","title":"ledger-kept: t","parent":"e"}]`, `update e.1 --metadata {"sp_size":` + size + `}`, false},
 		{"sized: keep it", `[{"id":"e.1","title":"ledger-kept: t","parent":"e","metadata":{"sp_size":{"files":["a.go"],"criteria":2,"interfaces":[],"open_questions":[]}}}]`, "", false},
-		{"stored \"null\": size it", `[{"id":"e.1","title":"ledger-kept: t","parent":"e","metadata":{"sp_size":"null"}}]`, `update e.1 --set-metadata sp_size=` + size, false},
+		{"stored \"null\": size it", `[{"id":"e.1","title":"ledger-kept: t","parent":"e","metadata":{"sp_size":"null"}}]`, `update e.1 --metadata {"sp_size":` + size + `}`, false},
 		{"other parent: create", `[{"id":"x.1","title":"ledger-kept: t","parent":"x"}]`, "create ledger-kept: t", false},
 		{"two: refuse", `[{"id":"e.1","title":"ledger-kept: t","parent":"e"},{"id":"e.2","title":"ledger-kept: t","parent":"e"}]`, "", true},
 	} {
@@ -200,12 +238,9 @@ func TestKeptCreateScript(t *testing.T) {
 				t.Fatal(err)
 			}
 			// list answers only for the key label, as bd list --label does.
-			stub := "#!/bin/sh\ncase \"$1\" in\nlist) [ \"$3\" = '" + key + "' ] && cat '" + listed + "' || echo '[]' ;;\ncreate) eval \"body=\\${$#}\"; echo \"$* body=$(cat \"$body\")\" >> '" + log + "'; echo '{\"id\":\"e.9\"}' ;;\n*) echo \"$*\" >> '" + log + "' ;;\nesac\n"
-			if err := os.WriteFile(filepath.Join(dir, "bd"), []byte(stub), 0o755); err != nil {
-				t.Fatal(err)
-			}
-			cmd := exec.Command("bash", "-c", keptCreateScript, "ledger-kept", kid, title, epic, size)
-			cmd.Stdin = strings.NewReader("d")
+			expandingBdStub(t, dir, log, key, listed, "/dev/null")
+			cmd := exec.Command("bash", "-c", keptCreateScript, "ledger-kept", kid, title, epic)
+			cmd.Stdin = strings.NewReader(keptStdin(size, "d"))
 			cmd.Env = append(os.Environ(), "PATH="+dir+":"+os.Getenv("PATH"))
 			out, err := cmd.CombinedOutput()
 			if (err != nil) != tc.fails {
@@ -215,10 +250,6 @@ func TestKeptCreateScript(t *testing.T) {
 			got := strings.TrimSpace(string(b))
 			if tc.want == "" && got != "" || tc.want != "" && !strings.HasPrefix(got, tc.want) {
 				t.Errorf("writes %q, want %q", got, tc.want)
-			}
-			// A create reads its description from stdin, through a file.
-			if strings.HasPrefix(got, "create ") && !strings.HasSuffix(got, " body=d") {
-				t.Errorf("create %q does not carry the description from stdin", got)
 			}
 			// Every success prints the bead's id (the create's receipt).
 			if !tc.fails && !regexp.MustCompile(`^e\.[0-9]+\n$`).Match(out) {
@@ -422,42 +453,96 @@ func TestScopeSizeHoldRetryRechecksTheTree(t *testing.T) {
 	}
 }
 
-// TestKeptCreateLargeEntry: a kept entry with a 150 KB text and a 150 KB
-// anchor files its bead (spw-ccl). The text reaches bd on stdin, through a
-// file; the anchor is bounded where it lands in the title and the size, both
-// of which bd takes in argv, where one argument is capped at 128 KiB.
+// TestKeptCreateLargeEntry files, with real bd, a kept entry whose text is
+// 150 KB and whose anchor names 80 long paths in over 500 bytes of
+// multi-byte text (spw-ccl): its size object is past the kernel's 128 KiB
+// per-argument limit and its full title past bd's 500-byte title limit. The
+// text and the size reach bd from files, never argv; the title is bounded to
+// bd's limit with a hash of the whole; every path the entry names is kept;
+// and filing it again files nothing.
 func TestKeptCreateLargeEntry(t *testing.T) {
-	if _, err := exec.LookPath("jq"); err != nil {
-		t.Skip("jq not installed")
+	for _, tool := range []string{"bd", "jq", "git"} {
+		if _, err := exec.LookPath(tool); err != nil {
+			t.Skipf("%s not on PATH", tool)
+		}
 	}
+	dir := t.TempDir()
+	t.Setenv("HOME", t.TempDir())
+	for _, c := range [][]string{{"git", "init", "-q"}, {"bd", "init", "--quiet", "--prefix", "tl"}} {
+		cmd := exec.Command(c[0], c[1:]...)
+		cmd.Dir = dir
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%v: %v: %s", c, err, out)
+		}
+	}
+	raw, err := bd.Runtime(bd.Config{}).Apply(dir, bd.Create(wf.KeyOf("epic"), bd.Issue{Title: "E", Type: "epic"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var epic bd.Issue
+	_ = json.Unmarshal(raw, &epic)
+
+	var paths []string
+	for i := range 80 {
+		paths = append(paths, fmt.Sprintf("pkg/%sfile%02d.go", strings.Repeat("deeply/nested/", 130), i))
+	}
+	anchor := "§ Überblick — " + strings.Join(paths, ":1, ") + ":1"
 	text := strings.Repeat("a finding's long reasoning. ", 150_000/28)
-	anchor := "docs/spec.md, " + strings.Repeat("section ", 150_000/8)
 	e := LedgerEntry{ID: "big1", Severity: "Should-fix", Anchor: anchor, Text: text, History: []LedgerEvent{{Event: EventKept, Seq: 3}}}
-	x := keptBeadEffect("e", e).(wf.ExternalEffect)
-	argv := argvOf(x)
-	for i, a := range argv {
+	sizeRaw, _ := json.Marshal(keptBeadSize(e))
+	if len(sizeRaw) < 128*1024 {
+		t.Fatalf("the size object is %d bytes, want past 128 KiB", len(sizeRaw))
+	}
+	title := keptBeadTitle(e)
+	if len(title) > maxKeptTitle || !strings.Contains(title, "sha256:") || !utf8.ValidString(title) {
+		t.Fatalf("title of %d bytes is not bounded to %d with a hash: %.80q", len(title), maxKeptTitle, title)
+	}
+	x := keptBeadEffect(epic.ID, e).(wf.ExternalEffect)
+	for i, a := range argvOf(x) {
 		if len(a) >= 128*1024 {
 			t.Fatalf("argv[%d] is %d bytes, at or over the 128 KiB per-argument limit", i, len(a))
 		}
 	}
-	if title := keptBeadTitle(e); len(title) > maxKeptAnchor+100 || !strings.Contains(title, "sha256:") {
-		t.Errorf("title of %d bytes not bounded with a hash: %.80q", len(title), title)
+	file := func() {
+		t.Helper()
+		argv := argvOf(x)
+		stdin, _ := x.Args["stdin"].(string)
+		cmd := exec.Command(argv[0], argv[1:]...)
+		cmd.Stdin = strings.NewReader(stdin)
+		cmd.Dir = dir
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("kept create: %v: %.400s", err, out)
+		}
 	}
-	dir := t.TempDir()
-	log := filepath.Join(dir, "body")
-	stub := "#!/bin/sh\ncase \"$1\" in\nlist) echo '[]' ;;\ncreate) eval \"body=\\${$#}\"; cp \"$body\" '" + log + "'; echo '{\"id\":\"e.9\"}' ;;\nesac\n"
-	if err := os.WriteFile(filepath.Join(dir, "bd"), []byte(stub), 0o755); err != nil {
+	file()
+	file() // a replay files nothing twice
+	cmd := exec.Command("bd", "list", "--label", "sp:"+epic.ID, "--all", "--limit", "0", "--json")
+	cmd.Dir = dir
+	out, err := cmd.Output()
+	if err != nil {
 		t.Fatal(err)
 	}
-	stdin, _ := x.Args["stdin"].(string)
-	cmd := exec.Command(argv[0], argv[1:]...)
-	cmd.Stdin = strings.NewReader(stdin)
-	cmd.Env = append(os.Environ(), "PATH="+dir+":"+os.Getenv("PATH"))
-	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("kept create of a %d-byte entry: %v: %.300s", len(text)+len(anchor), err, out)
+	var rows []struct {
+		Title       string
+		Description string
+		Metadata    map[string]json.RawMessage
 	}
-	body, err := os.ReadFile(log)
-	if err != nil || !strings.HasPrefix(string(body), strings.TrimSpace(text)) {
-		t.Errorf("bd got a %d-byte description, want the entry's %d-byte text (%v)", len(body), len(text), err)
+	_ = json.Unmarshal(out, &rows)
+	var kept []int
+	for i, r := range rows {
+		if r.Title == title {
+			kept = append(kept, i)
+		}
+	}
+	if len(kept) != 1 {
+		t.Fatalf("%d beads titled %.60q, want one", len(kept), title)
+	}
+	r := rows[kept[0]]
+	if !strings.HasPrefix(r.Description, strings.TrimSpace(text)) {
+		t.Errorf("the bead's description is %d bytes, want the entry's %d-byte text", len(r.Description), len(text))
+	}
+	var size TaskSize
+	if err := json.Unmarshal(r.Metadata[metaSize], &size); err != nil || !slices.Equal(size.Files, paths) {
+		t.Errorf("the bead's sp_size names %d files, want all %d the entry names (%v)", len(size.Files), len(paths), err)
 	}
 }

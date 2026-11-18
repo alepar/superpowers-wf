@@ -508,10 +508,11 @@ func TestKeptAdoptedLegacyBeadIsSized(t *testing.T) {
 	}
 	reconciled := 0
 	for _, x := range wftest.Applied(r.world) {
-		if a := argvOf(x); x.Adapter == "shell" && len(a) == 7 && a[3] == "ledger-kept-size" && a[4] == "e1.7" && a[6] == "e1" {
+		if a := argvOf(x); x.Adapter == "shell" && len(a) == 6 && a[3] == "ledger-kept-size" && a[4] == "e1.7" && a[5] == "e1" {
 			var size TaskSize
-			if err := json.Unmarshal([]byte(a[5]), &size); err != nil || validateTaskSize(size) != nil {
-				t.Errorf("reconcile size %q: %v", a[5], err)
+			sz, _ := x.Args["stdin"].(string)
+			if err := json.Unmarshal([]byte(sz), &size); err != nil || validateTaskSize(size) != nil {
+				t.Errorf("reconcile size %q: %v", sz, err)
 			}
 			reconciled++
 		}
@@ -568,11 +569,9 @@ func TestKeptReconcileScript(t *testing.T) {
 			if err := os.WriteFile(shown, []byte(tc.shown), 0o644); err != nil {
 				t.Fatal(err)
 			}
-			stub := "#!/bin/sh\ncase \"$1\" in\nshow) cat '" + shown + "' ;;\n*) echo \"$*\" >> '" + log + "' ;;\nesac\n"
-			if err := os.WriteFile(filepath.Join(dir, "bd"), []byte(stub), 0o755); err != nil {
-				t.Fatal(err)
-			}
-			cmd := exec.Command("bash", "-c", keptReconcileScript, "ledger-kept-size", "e.1", size, "e")
+			expandingBdStub(t, dir, log, "", "/dev/null", shown)
+			cmd := exec.Command("bash", "-c", keptReconcileScript, "ledger-kept-size", "e.1", "e")
+			cmd.Stdin = strings.NewReader(size)
 			cmd.Env = append(os.Environ(), "PATH="+dir+":"+os.Getenv("PATH"))
 			out, err := cmd.CombinedOutput()
 			if moved := strings.Contains(tc.shown, "foreign"); moved {
@@ -583,7 +582,7 @@ func TestKeptReconcileScript(t *testing.T) {
 				t.Fatalf("%v: %q", err, out)
 			}
 			b, _ := os.ReadFile(log)
-			if wrote := strings.Contains(string(b), "update e.1 --set-metadata sp_size="+size); wrote != tc.write {
+			if wrote := strings.Contains(string(b), `update e.1 --metadata {"sp_size":`+size+`}`); wrote != tc.write {
 				t.Errorf("wrote %v (%q), want %v", wrote, b, tc.write)
 			}
 		})

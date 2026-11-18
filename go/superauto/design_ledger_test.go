@@ -185,8 +185,9 @@ func TestDesignSiteOneKeepsAndFilesAtTheBudget(t *testing.T) {
 	for _, e := range wftest.Applied(w) {
 		if is, ok := keptCreatedIssue(e); ok && is.Title == kept[0].Title {
 			var size TaskSize
-			if err := json.Unmarshal([]byte(argvOf(e)[7]), &size); err != nil || validateTaskSize(size) != nil || len(size.OpenQuestions) != 1 {
-				t.Errorf("kept size %q: %v", argvOf(e)[7], err)
+			sz, _ := keptStdinParts(e)
+			if err := json.Unmarshal([]byte(sz), &size); err != nil || validateTaskSize(size) != nil || len(size.OpenQuestions) != 1 {
+				t.Errorf("kept size %q: %v", sz, err)
 			}
 			sized++
 		}
