@@ -1169,6 +1169,9 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// rebase per implementation pass, shared by a conflict and a red build, zeroed
 	// with resolves.
 	rebases := d.Counter("rebases", wf.ScopedTo(resolves))
+	// rebaseRetries rises on Rebase's failed-attempt edge into RebaseCleanup:
+	// the second failure of a pass ends at the Blocker.
+	rebaseRetries := d.Counter("rebase-retries", wf.ScopedTo(resolves))
 	// failedAt[stage] rises on each edge into Blocker from that stage, so the
 	// Blocker names the stage that failed in this implementation pass.
 	failedStages := []string{"Implement", "Review", "Fix", "Rebase", "Merge", "Build"}
@@ -1209,6 +1212,8 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		ClosedReopen        struct{}
 		ClosedUnmerged      struct{}
 		TaskLeftClosed      struct{}
+		RebaseReset         struct{}
+		RebaseCleanup       struct{}
 	)
 
 	// TaskBrief is the start state: it reads the bead the implementer works from.
@@ -1290,6 +1295,12 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	wf.Hold(buildCheck, mergeLock)
 	buildReset := wf.NewCommand[BuildReset](d, "bash", "-c", buildResetScript, "build-reset", "{head}", inRecords(taskFile("build-{head}.log"))).In("{integrationWorktree}")
 	wf.Hold(buildReset, mergeLock)
+	rebaseReset := wf.NewCommand[RebaseReset](d, "bash", "-c", taskRebaseResetScript, "rebase-reset",
+		wf.PathTemplate("{taskWorktree}"), wf.PathTemplate("{workspace}"), "task-{id}", "{head}").In("{workdir}")
+	wf.Hold(rebaseReset, mergeLock)
+	rebaseCleanup := wf.NewCommand[RebaseCleanup](d, "bash", "-c", taskRebaseResetScript, "rebase-reset",
+		wf.PathTemplate("{taskWorktree}"), wf.PathTemplate("{workspace}"), "task-{id}", "{head}").In("{workdir}")
+	wf.Hold(rebaseCleanup, mergeLock)
 	// The build-output write on the red edge into BuildReset is checked by
 	// BuildReset's own script, which leaves a stub log when the write failed.
 	closeBead := wf.NewCompute[Close, codeCloseKind](d, func(c wf.Ctx) (codeCloseKind, error) {
@@ -1575,7 +1586,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// this route skips BuildCheck and goes straight to Close.
 	landed := merge.To(buildCheck, "merged and contained: build the integration tip")
 	landedUnbuilt := merge.To(closeBead, "merged and contained; build not checked: no build-command")
-	toRebase := merge.To(rebase, "not merged: rebase onto the integration branch").With(rebases.Inc())
+	toRebase := merge.To(rebaseReset, "not merged: reset the task branch, then rebase it onto the integration branch").With(rebases.Inc())
 	notMerged := merge.To(blocker, "not merged after a rebase").With(failedAt["Merge"].Inc())
 	merge.Route(func(r wf.RunResult, c wf.Ctx) wf.Edge[Merge] {
 		switch {
@@ -1605,7 +1616,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// reset or an already-done reset: the tip no longer holds the merge, so the
 	// task takes its one Rebase pass (shared with a merge conflict), else the
 	// Blocker. Any other exit leaves the tip alone and goes to the Blocker.
-	resetRebase := buildReset.To(rebase, "build red: rebase onto the reset tip").With(rebases.Inc())
+	resetRebase := buildReset.To(rebaseReset, "build red: reset the task branch, then rebase it onto the reset tip").With(rebases.Inc())
 	resetBlocked := buildReset.To(blocker, "build red after a rebase, or the tip moved under the merge lock").With(failedAt["Build"].Inc())
 	buildReset.Route(func(r wf.RunResult, c wf.Ctx) wf.Edge[BuildReset] {
 		if r.Exit == 0 && onceLeft(c.Count(rebases)) {
@@ -1614,18 +1625,54 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		return resetBlocked
 	}, resetRebase, resetBlocked)
 
-	// Rebase: the agent resets task-{id} to the accepted {head} (post-done
-	// commits were journaled post_done_mutation by the conflicting merge and are
-	// discarded), rebases it onto the integration branch in the task worktree
-	// and reports the new head and the integration commit it rebased onto; the
+	// RebaseReset and RebaseCleanup: before the Rebase agent starts, the
+	// workflow checks that task-{id} is checked out at the accepted {head},
+	// clean, with nothing in progress (taskRebaseResetScript). It moves and
+	// discards nothing: anything else (an operation in progress, a change, a
+	// tip past {head}) leaves the worktree untouched and the task goes to the
+	// Blocker. Destructive git steps are never the model's: a harness's approval
+	// policy may refuse them (Hermes refuses reset --hard in query mode), so
+	// the agent only rebases, resolves, commits and ends its own rebase.
+	// RebaseReset is the pass's first entry, from Merge or BuildReset;
+	// RebaseCleanup follows a Rebase attempt that failed or was blocked, and
+	// after a blocked attempt, or the second failed one, goes on to the Blocker
+	// even when its check passed.
+	resetToRebase := rebaseReset.To(rebase, "task branch at the accepted head: rebase it")
+	resetFailed := rebaseReset.To(blocker, "the task worktree is not the clean task branch at the accepted head").With(failedAt["Rebase"].Inc())
+	rebaseReset.Route(func(r wf.RunResult, _ wf.Ctx) wf.Edge[RebaseReset] {
+		if r.Exit != 0 {
+			return resetFailed
+		}
+		return resetToRebase
+	}, resetToRebase, resetFailed)
+	cleanToRebase := rebaseCleanup.To(rebase, "the failed attempt left the branch at the accepted head: rebase again")
+	cleanFailed := rebaseCleanup.To(blocker, "the failed attempt did not leave the clean task branch at the accepted head").With(failedAt["Rebase"].Inc())
+	retriesSpent := rebaseCleanup.To(blocker, "rebase failed twice").With(failedAt["Rebase"].Inc())
+	rebaseBlocked := rebaseCleanup.To(blocker, "rebase blocked")
+	rebaseCleanup.Route(func(r wf.RunResult, c wf.Ctx) wf.Edge[RebaseCleanup] {
+		switch {
+		case r.Exit != 0:
+			return cleanFailed
+		case c.Count(blockedAt["Rebase"]) > 0:
+			return rebaseBlocked
+		case c.Count(rebaseRetries) >= 2:
+			return retriesSpent
+		}
+		return cleanToRebase
+	}, cleanToRebase, cleanFailed, retriesSpent, rebaseBlocked)
+
+	// Rebase: the agent rebases task-{id}, which RebaseReset left at the
+	// accepted {head}, onto the integration branch in the task worktree and
+	// reports the new head and the integration commit it rebased onto; the
 	// merge is then retried at that head (a new effect key) under the merge lock.
 	// Both ways in (Merge, BuildReset) take a rebase only while onceLeft
 	// (rebases, which a RESOLVE zeroes): one per pass, and a pass per RESOLVE
-	// (converge A3).
-	wf.MaxVisits(wf.Const(1).Plus(wf.Count(resolves)), rebase.To(blocker, "rebase already used this pass").With(failedAt["Rebase"].Inc()))
+	// (converge A3). A failed attempt goes through RebaseCleanup, so each of
+	// the pass's two attempts starts from the accepted head.
+	wf.MaxVisits(wf.Const(2).Plus(wf.Count(resolves)).Plus(wf.Count(resolves)), rebase.To(blocker, "rebase already used this pass").With(failedAt["Rebase"].Inc()))
 	rebase.Spec(tieredPromptFile(taskState(d, "Rebase"), SkillPrompt("super-code/rebase-prompt.md"), append([]wf.Input{wf.ChildInput(), wf.Out(impl)}, rebaseParams()...)...),
-		wf.Retry[Rebase](wf.Const(2), rebase.To(blocker, "rebase failed twice").With(failedAt["Rebase"].Inc())).
-			OnClass(wf.Blocked, rebase.To(blocker, "rebase blocked").With(blockedAt["Rebase"].Inc())),
+		wf.Retry[Rebase](wf.Const(1), rebase.To(rebaseCleanup, "rebase attempt failed: clean it up for the second attempt").With(rebaseRetries.Inc())).
+			OnClass(wf.Blocked, rebase.To(rebaseCleanup, "rebase blocked: clean up the attempt, then the Blocker").With(blockedAt["Rebase"].Inc())),
 		taskHeadCheck(func(o codeRebaseOut) git.HeadFacts {
 			return git.HeadFacts{Head: o.Head, Onto: o.Onto, AlreadyMerged: o.Status == rebaseSuperseded}
 		}, codeRebaseOut{Status: rebaseDone, Head: checkExampleHead, Onto: checkExampleBase}, codeRebaseOut{Status: rebaseDone}),
@@ -1799,7 +1846,7 @@ func implementerParams() []wf.Input {
 }
 
 // rebaseParams are the bracket parameters of the Rebase prompt. HEAD is the
-// accepted {head} the rebase starts from (BRANCH is reset to it first).
+// accepted {head} the rebase starts from (RebaseReset checked BRANCH is at it).
 func rebaseParams() []wf.Input {
 	return []wf.Input{
 		wf.Bound("WORKTREE", "{workspace}/{taskWorktree}"),
@@ -1809,6 +1856,47 @@ func rebaseParams() []wf.Input {
 		wf.Bound("BUILD_OUTPUT", taskAbs("build-{head}.log")),
 	}
 }
+
+// taskRebaseResetScript is RebaseReset's and RebaseCleanup's script, run in
+// the task worktree $1 (relative to the workspace $2) for branch $3 and
+// accepted head $4. It moves and writes nothing: it is the check that the
+// Rebase agent may start. It passes (exit 0) only when it runs in exactly that
+// registered worktree of the run's repository, $4 is a commit, and $3 is
+// checked out at $4 with no operation in progress (rebase, merge,
+// cherry-pick, revert, bisect: whoever started it) and no tracked or staged
+// change. Anything else, a tip past $4 included (a commit made after the
+// accepted head, or a failed attempt's finished rebase: the definition cannot
+// tell whose it is), is exit 1 with the cause and the commits involved on
+// stderr, the worktree and every ref untouched, and the task goes to the
+// Blocker for a person. Every exit ends with the branch and HEAD it observed.
+// A failed read is a failure. The status probe takes no optional locks, so it
+// does not even refresh the index.
+const taskRebaseResetScript = `wt=$1 ws=$2 br=$3 head=$4
+state() { echo "$br is at $(git rev-parse -q --verify "refs/heads/$br" || echo none); the task worktree has $(git symbolic-ref -q --short HEAD || echo 'a detached HEAD') at $(git rev-parse -q --verify HEAD || echo none)"; }
+die() { echo "rebase-reset: $*; $(state); nothing was changed" >&2; exit 1; }
+case $wt in /*) ;; *) wt=$ws/$wt ;; esac
+top=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "rebase-reset: $PWD is not in a git worktree; nothing was changed" >&2; exit 1; }
+[ "$top" -ef "$wt" ] && [ "$PWD" -ef "$wt" ] || { echo "rebase-reset: running in $PWD (worktree $top), not the task worktree $wt; nothing was changed" >&2; exit 1; }
+mine=$(cd "$(git rev-parse --git-common-dir)" && pwd -P) || die "cannot read the git directory of $wt"
+run=$(cd "$ws" && cd "$(git rev-parse --git-common-dir)" && pwd -P) || die "cannot read the git directory of the run repository $ws"
+[ "$mine" = "$run" ] || die "$wt belongs to $mine, not the run repository $run"
+git -C "$ws" worktree list --porcelain | awk '/^worktree /{print substr($0, 10)}' | while IFS= read -r at; do [ "$at" -ef "$wt" ] && echo registered; done | grep -q registered || die "$wt is not a registered worktree of $ws"
+[ "$(git cat-file -t "$head" 2>/dev/null)" = commit ] || die "the accepted head $head is not a commit"
+want=$(git rev-parse --verify -q "$head") || die "cannot resolve the accepted head $head"
+gd=$(git rev-parse --git-dir) || die "cannot read the git directory of $wt"
+for f in rebase-merge rebase-apply MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD BISECT_LOG; do
+  [ -e "$gd/$f" ] && die "$wt has an operation in progress ($f); the run leaves it, and the task, to a person"
+done
+cur=$(git symbolic-ref -q HEAD) || die "$wt has a detached HEAD"
+[ "$cur" = "refs/heads/$br" ] || die "$wt has $cur checked out, not $br"
+st=$(git --no-optional-locks status --porcelain --untracked-files=no) || die "cannot read the status of $wt"
+[ -z "$st" ] || die "$wt has tracked or staged changes; the run leaves them to a person: $(printf '%s' "$st" | head -n 5 | tr '\n' ' ')"
+tip=$(git rev-parse --verify -q "refs/heads/$br") || die "cannot read $br"
+if [ "$tip" != "$want" ]; then
+  past=$(git log --format='%h %s' "$want..$tip" 2>/dev/null | head -n 5 | tr '\n' ';')
+  die "$br is at $tip, not the accepted head $want (commits after it: ${past:-none on top of it}); the run does not drop or move them"
+fi
+echo "rebase-reset: $br is checked out at the accepted head, clean; $(state)"`
 
 // buildResetScript is BuildReset's one script, safe to re-run after a crash.
 // $1 is the accepted {head} the merge brought in (merges are --no-ff), $2 the

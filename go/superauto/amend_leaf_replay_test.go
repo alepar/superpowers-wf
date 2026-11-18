@@ -340,7 +340,7 @@ func TestAmendFixAdoptsRecordedB3Shape(t *testing.T) {
 	if !slices.Equal(added, []string{"redesign-cycle/AmendRoastSettled", "redesign-cycle/AmendRoastSettledHold", "redesign-cycle/BeadsFiledHold",
 		"super-code/ExternalChange", "super-code/ExternalRecord", "super-code/ExternalReopen", "super-code/ExternalRepair",
 		"super-design/ScopeSizeGateRepair", "super-design/ScopeSizeGated", "super-design/ScopeSizeHold", "super-design/ScopeSizeRepair",
-		"task/ClosedCheck", "task/ClosedReopen", "task/ClosedUnmerged", "task/TaskLeftClosed"}) {
+		"task/ClosedCheck", "task/ClosedReopen", "task/ClosedUnmerged", "task/RebaseCleanup", "task/RebaseReset", "task/TaskLeftClosed"}) {
 		t.Errorf("shape entries added since B3: %v", added)
 	}
 }

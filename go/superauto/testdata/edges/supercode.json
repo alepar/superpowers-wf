@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:c2c2764c03cab02c",
+ "hash": "sha256:c11605ad78be15db",
  "sources": {
   "journals": [
    "flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
@@ -36,7 +36,10 @@
    "fanout-sweep/models/m3/hermes/supercode-super-code-task-Review/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/m3/worlds/supercode-super-code-task-Fix/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/m3/worlds/supercode-super-code-task-Implement/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-   "fanout-sweep/models/m3/worlds/supercode-super-code-task-Review/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl"
+   "fanout-sweep/models/m3/worlds/supercode-super-code-task-Review/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/models/p-before/claude/supercode-super-code-task-Fix/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/models/p-before/claude/supercode-super-code-task-Implement/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/models/p-before/claude/supercode-super-code-task-Review/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl"
   ],
   "journalRoots": [
    "runs",
@@ -45,19 +48,19 @@
   "checker": "wftest.Check MaxRuns=64 Seeds=4 MaxSteps=128 (TestRegisteredWorkflowCheck)"
  },
  "summary": {
-  "states": 143,
-  "edges": 411,
-  "denominator": 410,
+  "states": 145,
+  "edges": 417,
+  "denominator": 416,
   "triggers": {
    "derived": 375,
    "recorded": 8,
-   "unknown": 27,
+   "unknown": 33,
    "unreachable": 1
   },
   "drivers": {
    "budget": 9,
    "child-exit": 17,
-   "command-exit": 57,
+   "command-exit": 63,
    "failure-class": 83,
    "observation": 132,
    "person-gate": 19,
@@ -71,7 +74,7 @@
   },
   "tiers": {
    "engine": {
-    "edges": 338,
+    "edges": 344,
     "known": 311,
     "covered": 77
    },
@@ -174,7 +177,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 34
+      "recorded": 37
      }
     },
     {
@@ -271,7 +274,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 34
+      "recorded": 37
      }
     }
    ]
@@ -432,7 +435,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 26
+      "recorded": 29
      }
     }
    ]
@@ -483,7 +486,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 33
+      "recorded": 36
      }
     },
     {
@@ -576,7 +579,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 30
+      "recorded": 33
      }
     }
    ]
@@ -1158,12 +1161,12 @@
      "world": "needs-stub",
      "effects": [
       "shell.run key=sweep-facts/UNAVAILABLE measurement argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$1.XXXXXX\\\") || exit 1\\nV=\\\"$2\\\" awk '\\n/^codeBuckets:/ { bucket=1; seen=1; print; print \\\"  sweep: \\\" ENVIRON[\\\"V\\\"]; next }\\nbucket \u0026\u0026 /^[ \\\\t]+sweep:/ { next }\\nbucket \u0026\u0026 /^[^ \\\\t]/ { bucket=0 }\\n{ print }\\nEND { if (!seen) { print \\\"codeBuckets:\\\"; print \\\"  sweep: \\\" ENVIRON[\\\"V\\\"] } }\\n' \\\"$1\\\" \u003e \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || exit 1\", \"sweep-facts\", \"\\x1ewf.path:{records}/run.md\", \"UNAVAILABLE measurement\"] dir=\"{workdir}\"",
-      "shell.run key=run-phase/{slug}/report argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$3.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$2\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$3\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$3\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"phase\", \"report\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\""
+      "shell.run key=run-phase/{slug}/report argv=[\"bash\", \"-c\", \"f=$1 p=$3\\nraw=$(cat)\\nmodels=\\nif [ -n \\\"$raw\\\" ]; then\\n models=$(printf '%s' \\\"$raw\\\" | jq -r '. as $m | [\\\"light\\\", \\\"standard\\\", \\\"strong\\\", \\\"top\\\"] | map(select($m[.] != null) | \\\"\\\\(.)=\\\\($m[.])\\\") | join(\\\" \\\")' 2\u003e/dev/null) || models=$(printf '%s' \\\"$raw\\\" | tr '\\\\n' ' ')\\n [ -n \\\"$models\\\" ] || models=\\\"harness defaults\\\"\\nfi\\nt=$(mktemp \\\"$p.XXXXXX\\\") || exit 1\\nF=\\\"$f\\\" P=\\\"$2\\\" M=\\\"$models\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"] \\\":\\\"; ph = f \\\" \\\" ENVIRON[\\\"P\\\"]; m = ENVIRON[\\\"M\\\"]; ml = \\\"models: \\\" m \\\" (as of phase \\\" ENVIRON[\\\"P\\\"] \\\"; wf status shows the current map)\\\" }\\nindex($0, f) == 1 \u0026\u0026 !pd { print ph; pd = 1; if (m != \\\"\\\" \u0026\u0026 !hasm) { print ml; md = 1 }; next }\\n/^models:/ \u0026\u0026 m != \\\"\\\" { if (!md) print ml; md = 1; next }\\n{ print }\\nEND { if (!pd) print ph; if (m != \\\"\\\" \u0026\u0026 !md) print ml }' hasm=$(grep -c '^models:' \\\"$p\\\") \\\"$p\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$p\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"phase\", \"report\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\" stdin=\"{resolvedModels}\""
      ],
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/entries.go:617",
+      "source": "go/superauto/entries.go:635",
       "step": {
        "op": "compute",
        "state": "supercode/ReportEntry",
@@ -1630,8 +1633,8 @@
      "guard": "route is neither decide nor (fix at a site with a fixer)",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nkid=$1 title=$2 desc=$3 epic=$4 size=$5\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nmatch=$(bd list --label \\\"$key\\\" --all --limit 0 --json | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p) | {id, sized: (((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\"))}]')\\ncase $(printf '%s' \\\"$match\\\" | jq length) in\\n0) bd create \\\"$title\\\" --json --description \\\"$desc\\\" --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"$(jq -cn --argjson s \\\"$size\\\" '{sp_size: $s}')\\\" | jq -er .id ;;\\n1) id=$(printf '%s' \\\"$match\\\" | jq -r '.[0].id')\\n   [ \\\"$(printf '%s' \\\"$match\\\" | jq -r '.[0].sized')\\\" = true ] || bd update \\\"$id\\\" --set-metadata \\\"sp_size=$size\\\" \u003e/dev/null\\n   printf '%s\\\\n' \\\"$id\\\" ;;\\n*) echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1 ;;\\nesac\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{entry.text}\\nentry: {entry.id} seq: {entry.seq}\", \"{epic}\", \"{entry.size}\"] dir=\"{workdir}\"",
-      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$3\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $3: not sized\\\" \u003e\u00262; exit 1; }\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\\" = true ] || bd update \\\"$1\\\" --set-metadata \\\"sp_size=$2\\\" \u003e/dev/null\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{entry.size}\", \"{epic}\"] dir=\"{workdir}\"",
+      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nkid=$1 title=$2 epic=$3\\nin='' desc='' meta=''\\ntrap 'rm -f \\\"$in\\\" \\\"$desc\\\" \\\"$meta\\\"' EXIT\\nin=$(mktemp) desc=$(mktemp) meta=$(mktemp)\\ncat \u003e \\\"$in\\\"\\nhead -n 1 \\\"$in\\\" | jq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\ntail -n +2 \\\"$in\\\" \u003e \\\"$desc\\\"\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nmatch=$(bd list --label \\\"$key\\\" --all --limit 0 --json | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p) | {id, sized: (((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\"))}]')\\ncase $(printf '%s' \\\"$match\\\" | jq length) in\\n0) bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" | jq -er .id ;;\\n1) id=$(printf '%s' \\\"$match\\\" | jq -r '.[0].id')\\n   [ \\\"$(printf '%s' \\\"$match\\\" | jq -r '.[0].sized')\\\" = true ] || bd update \\\"$id\\\" --metadata \\\"@$meta\\\" \u003e/dev/null\\n   printf '%s\\\\n' \\\"$id\\\" ;;\\n*) echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1 ;;\\nesac\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\\n{entry.text}\\nentry: {entry.id} seq: {entry.seq}\"",
+      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmeta=''\\ntrap 'rm -f \\\"$meta\\\"' EXIT\\nmeta=$(mktemp)\\njq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $2: not sized\\\" \u003e\u00262; exit 1; }\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\\" = true ] || bd update \\\"$1\\\" --metadata \\\"@$meta\\\" \u003e/dev/null\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\"",
       "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\""
      ],
      "trigger": {
@@ -1663,8 +1666,8 @@
      "guard": "route = fix: open route-back entries at a site with a fixer",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nkid=$1 title=$2 desc=$3 epic=$4 size=$5\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nmatch=$(bd list --label \\\"$key\\\" --all --limit 0 --json | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p) | {id, sized: (((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\"))}]')\\ncase $(printf '%s' \\\"$match\\\" | jq length) in\\n0) bd create \\\"$title\\\" --json --description \\\"$desc\\\" --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"$(jq -cn --argjson s \\\"$size\\\" '{sp_size: $s}')\\\" | jq -er .id ;;\\n1) id=$(printf '%s' \\\"$match\\\" | jq -r '.[0].id')\\n   [ \\\"$(printf '%s' \\\"$match\\\" | jq -r '.[0].sized')\\\" = true ] || bd update \\\"$id\\\" --set-metadata \\\"sp_size=$size\\\" \u003e/dev/null\\n   printf '%s\\\\n' \\\"$id\\\" ;;\\n*) echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1 ;;\\nesac\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{entry.text}\\nentry: {entry.id} seq: {entry.seq}\", \"{epic}\", \"{entry.size}\"] dir=\"{workdir}\"",
-      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$3\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $3: not sized\\\" \u003e\u00262; exit 1; }\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\\" = true ] || bd update \\\"$1\\\" --set-metadata \\\"sp_size=$2\\\" \u003e/dev/null\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{entry.size}\", \"{epic}\"] dir=\"{workdir}\"",
+      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nkid=$1 title=$2 epic=$3\\nin='' desc='' meta=''\\ntrap 'rm -f \\\"$in\\\" \\\"$desc\\\" \\\"$meta\\\"' EXIT\\nin=$(mktemp) desc=$(mktemp) meta=$(mktemp)\\ncat \u003e \\\"$in\\\"\\nhead -n 1 \\\"$in\\\" | jq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\ntail -n +2 \\\"$in\\\" \u003e \\\"$desc\\\"\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nmatch=$(bd list --label \\\"$key\\\" --all --limit 0 --json | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p) | {id, sized: (((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\"))}]')\\ncase $(printf '%s' \\\"$match\\\" | jq length) in\\n0) bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" | jq -er .id ;;\\n1) id=$(printf '%s' \\\"$match\\\" | jq -r '.[0].id')\\n   [ \\\"$(printf '%s' \\\"$match\\\" | jq -r '.[0].sized')\\\" = true ] || bd update \\\"$id\\\" --metadata \\\"@$meta\\\" \u003e/dev/null\\n   printf '%s\\\\n' \\\"$id\\\" ;;\\n*) echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1 ;;\\nesac\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\\n{entry.text}\\nentry: {entry.id} seq: {entry.seq}\"",
+      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmeta=''\\ntrap 'rm -f \\\"$meta\\\"' EXIT\\nmeta=$(mktemp)\\njq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $2: not sized\\\" \u003e\u00262; exit 1; }\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\\" = true ] || bd update \\\"$1\\\" --metadata \\\"@$meta\\\" \u003e/dev/null\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\"",
       "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\"",
       "shell.run key=ledger-work/{site}/{seq} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/ledger-work-items.md\"] dir=\"{workdir}\" stdin=\"e2l0ZW1zfQ==\""
      ],
@@ -1789,8 +1792,8 @@
      "guard": "route is neither decide nor (fix at a site with a fixer)",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nkid=$1 title=$2 desc=$3 epic=$4 size=$5\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nmatch=$(bd list --label \\\"$key\\\" --all --limit 0 --json | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p) | {id, sized: (((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\"))}]')\\ncase $(printf '%s' \\\"$match\\\" | jq length) in\\n0) bd create \\\"$title\\\" --json --description \\\"$desc\\\" --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"$(jq -cn --argjson s \\\"$size\\\" '{sp_size: $s}')\\\" | jq -er .id ;;\\n1) id=$(printf '%s' \\\"$match\\\" | jq -r '.[0].id')\\n   [ \\\"$(printf '%s' \\\"$match\\\" | jq -r '.[0].sized')\\\" = true ] || bd update \\\"$id\\\" --set-metadata \\\"sp_size=$size\\\" \u003e/dev/null\\n   printf '%s\\\\n' \\\"$id\\\" ;;\\n*) echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1 ;;\\nesac\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{entry.text}\\nentry: {entry.id} seq: {entry.seq}\", \"{epic}\", \"{entry.size}\"] dir=\"{workdir}\"",
-      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$3\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $3: not sized\\\" \u003e\u00262; exit 1; }\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\\" = true ] || bd update \\\"$1\\\" --set-metadata \\\"sp_size=$2\\\" \u003e/dev/null\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{entry.size}\", \"{epic}\"] dir=\"{workdir}\"",
+      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nkid=$1 title=$2 epic=$3\\nin='' desc='' meta=''\\ntrap 'rm -f \\\"$in\\\" \\\"$desc\\\" \\\"$meta\\\"' EXIT\\nin=$(mktemp) desc=$(mktemp) meta=$(mktemp)\\ncat \u003e \\\"$in\\\"\\nhead -n 1 \\\"$in\\\" | jq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\ntail -n +2 \\\"$in\\\" \u003e \\\"$desc\\\"\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nmatch=$(bd list --label \\\"$key\\\" --all --limit 0 --json | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p) | {id, sized: (((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\"))}]')\\ncase $(printf '%s' \\\"$match\\\" | jq length) in\\n0) bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" | jq -er .id ;;\\n1) id=$(printf '%s' \\\"$match\\\" | jq -r '.[0].id')\\n   [ \\\"$(printf '%s' \\\"$match\\\" | jq -r '.[0].sized')\\\" = true ] || bd update \\\"$id\\\" --metadata \\\"@$meta\\\" \u003e/dev/null\\n   printf '%s\\\\n' \\\"$id\\\" ;;\\n*) echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1 ;;\\nesac\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\\n{entry.text}\\nentry: {entry.id} seq: {entry.seq}\"",
+      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmeta=''\\ntrap 'rm -f \\\"$meta\\\"' EXIT\\nmeta=$(mktemp)\\njq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $2: not sized\\\" \u003e\u00262; exit 1; }\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\\" = true ] || bd update \\\"$1\\\" --metadata \\\"@$meta\\\" \u003e/dev/null\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\"",
       "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\""
      ],
      "trigger": {
@@ -1822,8 +1825,8 @@
      "guard": "route = fix: open route-back entries at a site with a fixer",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nkid=$1 title=$2 desc=$3 epic=$4 size=$5\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nmatch=$(bd list --label \\\"$key\\\" --all --limit 0 --json | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p) | {id, sized: (((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\"))}]')\\ncase $(printf '%s' \\\"$match\\\" | jq length) in\\n0) bd create \\\"$title\\\" --json --description \\\"$desc\\\" --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"$(jq -cn --argjson s \\\"$size\\\" '{sp_size: $s}')\\\" | jq -er .id ;;\\n1) id=$(printf '%s' \\\"$match\\\" | jq -r '.[0].id')\\n   [ \\\"$(printf '%s' \\\"$match\\\" | jq -r '.[0].sized')\\\" = true ] || bd update \\\"$id\\\" --set-metadata \\\"sp_size=$size\\\" \u003e/dev/null\\n   printf '%s\\\\n' \\\"$id\\\" ;;\\n*) echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1 ;;\\nesac\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{entry.text}\\nentry: {entry.id} seq: {entry.seq}\", \"{epic}\", \"{entry.size}\"] dir=\"{workdir}\"",
-      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$3\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $3: not sized\\\" \u003e\u00262; exit 1; }\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\\" = true ] || bd update \\\"$1\\\" --set-metadata \\\"sp_size=$2\\\" \u003e/dev/null\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{entry.size}\", \"{epic}\"] dir=\"{workdir}\"",
+      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nkid=$1 title=$2 epic=$3\\nin='' desc='' meta=''\\ntrap 'rm -f \\\"$in\\\" \\\"$desc\\\" \\\"$meta\\\"' EXIT\\nin=$(mktemp) desc=$(mktemp) meta=$(mktemp)\\ncat \u003e \\\"$in\\\"\\nhead -n 1 \\\"$in\\\" | jq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\ntail -n +2 \\\"$in\\\" \u003e \\\"$desc\\\"\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nmatch=$(bd list --label \\\"$key\\\" --all --limit 0 --json | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p) | {id, sized: (((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\"))}]')\\ncase $(printf '%s' \\\"$match\\\" | jq length) in\\n0) bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" | jq -er .id ;;\\n1) id=$(printf '%s' \\\"$match\\\" | jq -r '.[0].id')\\n   [ \\\"$(printf '%s' \\\"$match\\\" | jq -r '.[0].sized')\\\" = true ] || bd update \\\"$id\\\" --metadata \\\"@$meta\\\" \u003e/dev/null\\n   printf '%s\\\\n' \\\"$id\\\" ;;\\n*) echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1 ;;\\nesac\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\\n{entry.text}\\nentry: {entry.id} seq: {entry.seq}\"",
+      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmeta=''\\ntrap 'rm -f \\\"$meta\\\"' EXIT\\nmeta=$(mktemp)\\njq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $2: not sized\\\" \u003e\u00262; exit 1; }\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\\" = true ] || bd update \\\"$1\\\" --metadata \\\"@$meta\\\" \u003e/dev/null\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\"",
       "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\"",
       "shell.run key=ledger-work/{site}/{seq} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/ledger-work-items.md\"] dir=\"{workdir}\" stdin=\"e2l0ZW1zfQ==\""
      ],
@@ -1859,8 +1862,8 @@
      "guard": "route = decide: entries the decision left undecided",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nkid=$1 title=$2 desc=$3 epic=$4 size=$5\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nmatch=$(bd list --label \\\"$key\\\" --all --limit 0 --json | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p) | {id, sized: (((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\"))}]')\\ncase $(printf '%s' \\\"$match\\\" | jq length) in\\n0) bd create \\\"$title\\\" --json --description \\\"$desc\\\" --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"$(jq -cn --argjson s \\\"$size\\\" '{sp_size: $s}')\\\" | jq -er .id ;;\\n1) id=$(printf '%s' \\\"$match\\\" | jq -r '.[0].id')\\n   [ \\\"$(printf '%s' \\\"$match\\\" | jq -r '.[0].sized')\\\" = true ] || bd update \\\"$id\\\" --set-metadata \\\"sp_size=$size\\\" \u003e/dev/null\\n   printf '%s\\\\n' \\\"$id\\\" ;;\\n*) echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1 ;;\\nesac\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{entry.text}\\nentry: {entry.id} seq: {entry.seq}\", \"{epic}\", \"{entry.size}\"] dir=\"{workdir}\"",
-      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$3\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $3: not sized\\\" \u003e\u00262; exit 1; }\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\\" = true ] || bd update \\\"$1\\\" --set-metadata \\\"sp_size=$2\\\" \u003e/dev/null\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{entry.size}\", \"{epic}\"] dir=\"{workdir}\"",
+      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nkid=$1 title=$2 epic=$3\\nin='' desc='' meta=''\\ntrap 'rm -f \\\"$in\\\" \\\"$desc\\\" \\\"$meta\\\"' EXIT\\nin=$(mktemp) desc=$(mktemp) meta=$(mktemp)\\ncat \u003e \\\"$in\\\"\\nhead -n 1 \\\"$in\\\" | jq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\ntail -n +2 \\\"$in\\\" \u003e \\\"$desc\\\"\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nmatch=$(bd list --label \\\"$key\\\" --all --limit 0 --json | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p) | {id, sized: (((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\"))}]')\\ncase $(printf '%s' \\\"$match\\\" | jq length) in\\n0) bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" | jq -er .id ;;\\n1) id=$(printf '%s' \\\"$match\\\" | jq -r '.[0].id')\\n   [ \\\"$(printf '%s' \\\"$match\\\" | jq -r '.[0].sized')\\\" = true ] || bd update \\\"$id\\\" --metadata \\\"@$meta\\\" \u003e/dev/null\\n   printf '%s\\\\n' \\\"$id\\\" ;;\\n*) echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1 ;;\\nesac\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\\n{entry.text}\\nentry: {entry.id} seq: {entry.seq}\"",
+      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmeta=''\\ntrap 'rm -f \\\"$meta\\\"' EXIT\\nmeta=$(mktemp)\\njq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $2: not sized\\\" \u003e\u00262; exit 1; }\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\\" = true ] || bd update \\\"$1\\\" --metadata \\\"@$meta\\\" \u003e/dev/null\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\"",
       "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\"",
       "shell.run key=finding-decision/{site}/{seq} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/finding-decision.json\"] dir=\"{workdir}\" stdin=\"e2RlY2lzaW9ufQ==\""
      ],
@@ -3527,7 +3530,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/entries.go:628",
+      "source": "go/superauto/entries.go:646",
       "step": {
        "op": "compute",
        "state": "supercode/ReportInputs",
@@ -3809,7 +3812,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/entries.go:641",
+      "source": "go/superauto/entries.go:659",
       "step": {
        "op": "compute",
        "state": "supercode/ReportRender",
@@ -3948,7 +3951,7 @@
      "tier": "engine",
      "guard": "child ends at FinishMerged",
      "effects": [
-      "shell.run key=run-phase/{slug}/done argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$3.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$2\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$3\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$3\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"phase\", \"done\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\""
+      "shell.run key=run-phase/{slug}/done argv=[\"bash\", \"-c\", \"f=$1 p=$3\\nraw=$(cat)\\nmodels=\\nif [ -n \\\"$raw\\\" ]; then\\n models=$(printf '%s' \\\"$raw\\\" | jq -r '. as $m | [\\\"light\\\", \\\"standard\\\", \\\"strong\\\", \\\"top\\\"] | map(select($m[.] != null) | \\\"\\\\(.)=\\\\($m[.])\\\") | join(\\\" \\\")' 2\u003e/dev/null) || models=$(printf '%s' \\\"$raw\\\" | tr '\\\\n' ' ')\\n [ -n \\\"$models\\\" ] || models=\\\"harness defaults\\\"\\nfi\\nt=$(mktemp \\\"$p.XXXXXX\\\") || exit 1\\nF=\\\"$f\\\" P=\\\"$2\\\" M=\\\"$models\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"] \\\":\\\"; ph = f \\\" \\\" ENVIRON[\\\"P\\\"]; m = ENVIRON[\\\"M\\\"]; ml = \\\"models: \\\" m \\\" (as of phase \\\" ENVIRON[\\\"P\\\"] \\\"; wf status shows the current map)\\\" }\\nindex($0, f) == 1 \u0026\u0026 !pd { print ph; pd = 1; if (m != \\\"\\\" \u0026\u0026 !hasm) { print ml; md = 1 }; next }\\n/^models:/ \u0026\u0026 m != \\\"\\\" { if (!md) print ml; md = 1; next }\\n{ print }\\nEND { if (!pd) print ph; if (m != \\\"\\\" \u0026\u0026 !md) print ml }' hasm=$(grep -c '^models:' \\\"$p\\\") \\\"$p\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$p\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"phase\", \"done\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\" stdin=\"{resolvedModels}\""
      ],
      "trigger": {
       "status": "derived",
@@ -3972,7 +3975,7 @@
      "tier": "engine",
      "guard": "child ends at FinishPR",
      "effects": [
-      "shell.run key=run-phase/{slug}/done argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$3.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$2\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$3\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$3\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"phase\", \"done\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\""
+      "shell.run key=run-phase/{slug}/done argv=[\"bash\", \"-c\", \"f=$1 p=$3\\nraw=$(cat)\\nmodels=\\nif [ -n \\\"$raw\\\" ]; then\\n models=$(printf '%s' \\\"$raw\\\" | jq -r '. as $m | [\\\"light\\\", \\\"standard\\\", \\\"strong\\\", \\\"top\\\"] | map(select($m[.] != null) | \\\"\\\\(.)=\\\\($m[.])\\\") | join(\\\" \\\")' 2\u003e/dev/null) || models=$(printf '%s' \\\"$raw\\\" | tr '\\\\n' ' ')\\n [ -n \\\"$models\\\" ] || models=\\\"harness defaults\\\"\\nfi\\nt=$(mktemp \\\"$p.XXXXXX\\\") || exit 1\\nF=\\\"$f\\\" P=\\\"$2\\\" M=\\\"$models\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"] \\\":\\\"; ph = f \\\" \\\" ENVIRON[\\\"P\\\"]; m = ENVIRON[\\\"M\\\"]; ml = \\\"models: \\\" m \\\" (as of phase \\\" ENVIRON[\\\"P\\\"] \\\"; wf status shows the current map)\\\" }\\nindex($0, f) == 1 \u0026\u0026 !pd { print ph; pd = 1; if (m != \\\"\\\" \u0026\u0026 !hasm) { print ml; md = 1 }; next }\\n/^models:/ \u0026\u0026 m != \\\"\\\" { if (!md) print ml; md = 1; next }\\n{ print }\\nEND { if (!pd) print ph; if (m != \\\"\\\" \u0026\u0026 !md) print ml }' hasm=$(grep -c '^models:' \\\"$p\\\") \\\"$p\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$p\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"phase\", \"done\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\" stdin=\"{resolvedModels}\""
      ],
      "trigger": {
       "status": "derived",
@@ -3996,7 +3999,7 @@
      "tier": "engine",
      "guard": "child ends at FinishKept",
      "effects": [
-      "shell.run key=run-phase/{slug}/done argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$3.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$2\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$3\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$3\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"phase\", \"done\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\""
+      "shell.run key=run-phase/{slug}/done argv=[\"bash\", \"-c\", \"f=$1 p=$3\\nraw=$(cat)\\nmodels=\\nif [ -n \\\"$raw\\\" ]; then\\n models=$(printf '%s' \\\"$raw\\\" | jq -r '. as $m | [\\\"light\\\", \\\"standard\\\", \\\"strong\\\", \\\"top\\\"] | map(select($m[.] != null) | \\\"\\\\(.)=\\\\($m[.])\\\") | join(\\\" \\\")' 2\u003e/dev/null) || models=$(printf '%s' \\\"$raw\\\" | tr '\\\\n' ' ')\\n [ -n \\\"$models\\\" ] || models=\\\"harness defaults\\\"\\nfi\\nt=$(mktemp \\\"$p.XXXXXX\\\") || exit 1\\nF=\\\"$f\\\" P=\\\"$2\\\" M=\\\"$models\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"] \\\":\\\"; ph = f \\\" \\\" ENVIRON[\\\"P\\\"]; m = ENVIRON[\\\"M\\\"]; ml = \\\"models: \\\" m \\\" (as of phase \\\" ENVIRON[\\\"P\\\"] \\\"; wf status shows the current map)\\\" }\\nindex($0, f) == 1 \u0026\u0026 !pd { print ph; pd = 1; if (m != \\\"\\\" \u0026\u0026 !hasm) { print ml; md = 1 }; next }\\n/^models:/ \u0026\u0026 m != \\\"\\\" { if (!md) print ml; md = 1; next }\\n{ print }\\nEND { if (!pd) print ph; if (m != \\\"\\\" \u0026\u0026 !md) print ml }' hasm=$(grep -c '^models:' \\\"$p\\\") \\\"$p\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$p\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"phase\", \"done\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\" stdin=\"{resolvedModels}\""
      ],
      "trigger": {
       "status": "derived",
@@ -4040,7 +4043,7 @@
      "tier": "engine",
      "guard": "child ends at FinishDiscarded",
      "effects": [
-      "shell.run key=run-phase/{slug}/done argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$3.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$2\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$3\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$3\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"phase\", \"done\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\""
+      "shell.run key=run-phase/{slug}/done argv=[\"bash\", \"-c\", \"f=$1 p=$3\\nraw=$(cat)\\nmodels=\\nif [ -n \\\"$raw\\\" ]; then\\n models=$(printf '%s' \\\"$raw\\\" | jq -r '. as $m | [\\\"light\\\", \\\"standard\\\", \\\"strong\\\", \\\"top\\\"] | map(select($m[.] != null) | \\\"\\\\(.)=\\\\($m[.])\\\") | join(\\\" \\\")' 2\u003e/dev/null) || models=$(printf '%s' \\\"$raw\\\" | tr '\\\\n' ' ')\\n [ -n \\\"$models\\\" ] || models=\\\"harness defaults\\\"\\nfi\\nt=$(mktemp \\\"$p.XXXXXX\\\") || exit 1\\nF=\\\"$f\\\" P=\\\"$2\\\" M=\\\"$models\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"] \\\":\\\"; ph = f \\\" \\\" ENVIRON[\\\"P\\\"]; m = ENVIRON[\\\"M\\\"]; ml = \\\"models: \\\" m \\\" (as of phase \\\" ENVIRON[\\\"P\\\"] \\\"; wf status shows the current map)\\\" }\\nindex($0, f) == 1 \u0026\u0026 !pd { print ph; pd = 1; if (m != \\\"\\\" \u0026\u0026 !hasm) { print ml; md = 1 }; next }\\n/^models:/ \u0026\u0026 m != \\\"\\\" { if (!md) print ml; md = 1; next }\\n{ print }\\nEND { if (!pd) print ph; if (m != \\\"\\\" \u0026\u0026 !md) print ml }' hasm=$(grep -c '^models:' \\\"$p\\\") \\\"$p\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$p\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"phase\", \"done\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\" stdin=\"{resolvedModels}\""
      ],
      "trigger": {
       "status": "derived",
@@ -4150,7 +4153,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 32
+      "recorded": 35
      }
     }
    ]
@@ -4224,7 +4227,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 33
+      "recorded": 36
      }
     }
    ]
@@ -4276,7 +4279,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 33
+      "recorded": 36
      }
     },
     {
@@ -4376,7 +4379,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 33
+      "recorded": 36
      }
     }
    ]
@@ -4428,7 +4431,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 33
+      "recorded": 36
      }
     },
     {
@@ -4549,7 +4552,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 33
+      "recorded": 36
      }
     },
     {
@@ -4716,7 +4719,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 33
+      "recorded": 36
      }
     },
     {
@@ -8830,7 +8833,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 33
+      "recorded": 36
      }
     }
    ]
@@ -8995,7 +8998,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 26
+      "recorded": 29
      }
     }
    ]
@@ -9202,7 +9205,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 16
+      "recorded": 18
      }
     },
     {
@@ -9481,7 +9484,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 12
+      "recorded": 13
      }
     },
     {
@@ -9754,8 +9757,8 @@
    "path": "supercode/super-code/task/Rebase",
    "kind": "agent",
    "output": "codeRebaseOut",
-   "retry": "2",
-   "maxVisits": "1 + resolves",
+   "retry": "1",
+   "maxVisits": "2 + resolves + resolves",
    "default": {
     "op": "submit",
     "state": "supercode/super-code/task/Rebase",
@@ -9798,7 +9801,7 @@
       "op": "fail",
       "state": "supercode/super-code/task/Rebase",
       "class": "transient",
-      "times": 2
+      "times": 1
      },
      "edge": "supercode/super-code/task/Rebase/edge[1]"
     },
@@ -9822,7 +9825,7 @@
      "index": 0,
      "driver": "budget",
      "tier": "model",
-     "guard": "MaxVisits 1 + resolves spent",
+     "guard": "MaxVisits 2 + resolves + resolves spent",
      "effects": [
       "inc failed-Rebase/resolves"
      ],
@@ -9831,8 +9834,8 @@
       "step": {
        "op": "visit",
        "state": "supercode/super-code/task/Rebase",
-       "times": 1,
-       "timesExpr": "1 + resolves"
+       "times": 2,
+       "timesExpr": "2 + resolves + resolves"
       }
      },
      "coverage": {
@@ -9842,14 +9845,14 @@
     {
      "id": "supercode/super-code/task/Rebase/edge[1]",
      "from": "supercode/super-code/task/Rebase",
-     "to": "Blocker",
-     "label": "rebase failed twice",
+     "to": "RebaseCleanup",
+     "label": "rebase attempt failed: clean it up for the second attempt",
      "index": 1,
      "driver": "retry-exhausted",
      "tier": "model",
      "guard": "retry exhausted",
      "effects": [
-      "inc failed-Rebase/resolves"
+      "inc rebase-retries/resolves"
      ],
      "trigger": {
       "status": "derived",
@@ -9857,7 +9860,7 @@
        "op": "fail",
        "state": "supercode/super-code/task/Rebase",
        "class": "transient",
-       "times": 2
+       "times": 1
       }
      },
      "coverage": {
@@ -9867,8 +9870,8 @@
     {
      "id": "supercode/super-code/task/Rebase/edge[2]",
      "from": "supercode/super-code/task/Rebase",
-     "to": "Blocker",
-     "label": "rebase blocked",
+     "to": "RebaseCleanup",
+     "label": "rebase blocked: clean up the attempt, then the Blocker",
      "index": 2,
      "driver": "failure-class",
      "tier": "model",
@@ -9966,7 +9969,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@132",
-      "source": "go/superauto/code.go:1576",
+      "source": "go/superauto/code.go:1587",
       "step": {
        "op": "settle",
        "state": "supercode/super-code/task/Merge",
@@ -10004,7 +10007,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1577"
+      "source": "go/superauto/code.go:1588"
      },
      "coverage": {
       "checker": true
@@ -10013,8 +10016,8 @@
     {
      "id": "supercode/super-code/task/Merge/edge[2]",
      "from": "supercode/super-code/task/Merge",
-     "to": "Rebase",
-     "label": "not merged: rebase onto the integration branch",
+     "to": "RebaseReset",
+     "label": "not merged: reset the task branch, then rebase it onto the integration branch",
      "index": 2,
      "driver": "command-exit",
      "tier": "engine",
@@ -10026,7 +10029,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1578"
+      "source": "go/superauto/code.go:1589"
      },
      "coverage": {
       "checker": false
@@ -10048,7 +10051,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1579"
+      "source": "go/superauto/code.go:1590"
      },
      "coverage": {
       "checker": false
@@ -10086,7 +10089,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@126",
-      "source": "go/superauto/code.go:1497",
+      "source": "go/superauto/code.go:1508",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/MergeGuard",
@@ -10124,7 +10127,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1499"
+      "source": "go/superauto/code.go:1510"
      },
      "coverage": {
       "checker": false
@@ -10565,7 +10568,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@136",
-      "source": "go/superauto/code.go:1595",
+      "source": "go/superauto/code.go:1606",
       "step": {
        "op": "settle",
        "state": "supercode/super-code/task/BuildCheck",
@@ -10606,7 +10609,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1596"
+      "source": "go/superauto/code.go:1607"
      },
      "coverage": {
       "checker": false
@@ -10617,21 +10620,13 @@
   {
    "path": "supercode/super-code/task/BuildReset",
    "kind": "command",
-   "default": {
-    "op": "settle",
-    "state": "supercode/super-code/task/BuildReset",
-    "path": "Code#1/Round[h3c-ju3.2]",
-    "exit": 0,
-    "stdout": "HEAD is now at dac560b Merge commit '76610373be1d90639190d74751b66f36cc70d7e2' into super-auto/idea-lanternfall-a-five-minute-space\nbuild-reset: reset to dac560be8ef9120f8584ce3513555821e750688f\n"
-   },
    "defaultEdge": "supercode/super-code/task/BuildReset/edge[0]",
-   "defaultSource": "recorded via superauto/super-code/task/BuildReset",
    "edges": [
     {
      "id": "supercode/super-code/task/BuildReset/edge[0]",
      "from": "supercode/super-code/task/BuildReset",
-     "to": "Rebase",
-     "label": "build red: rebase onto the reset tip",
+     "to": "RebaseReset",
+     "label": "build red: reset the task branch, then rebase it onto the reset tip",
      "index": 0,
      "driver": "command-exit",
      "tier": "engine",
@@ -10643,7 +10638,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1608"
+      "source": "go/superauto/code.go:1619"
      },
      "coverage": {
       "checker": false
@@ -10665,7 +10660,144 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1609"
+      "source": "go/superauto/code.go:1620"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/super-code/task/RebaseReset",
+   "kind": "command",
+   "defaultEdge": "supercode/super-code/task/RebaseReset/edge[0]",
+   "edges": [
+    {
+     "id": "supercode/super-code/task/RebaseReset/edge[0]",
+     "from": "supercode/super-code/task/RebaseReset",
+     "to": "Rebase",
+     "label": "task branch at the accepted head: rebase it",
+     "index": 0,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/code.go:1640"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/task/RebaseReset/edge[1]",
+     "from": "supercode/super-code/task/RebaseReset",
+     "to": "Blocker",
+     "label": "the task worktree is not the clean task branch at the accepted head",
+     "index": 1,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "inc failed-Rebase/resolves"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/code.go:1641"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/super-code/task/RebaseCleanup",
+   "kind": "command",
+   "defaultEdge": "supercode/super-code/task/RebaseCleanup/edge[0]",
+   "edges": [
+    {
+     "id": "supercode/super-code/task/RebaseCleanup/edge[0]",
+     "from": "supercode/super-code/task/RebaseCleanup",
+     "to": "Rebase",
+     "label": "the failed attempt left the branch at the accepted head: rebase again",
+     "index": 0,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/code.go:1648"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/task/RebaseCleanup/edge[1]",
+     "from": "supercode/super-code/task/RebaseCleanup",
+     "to": "Blocker",
+     "label": "the failed attempt did not leave the clean task branch at the accepted head",
+     "index": 1,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "inc failed-Rebase/resolves"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/code.go:1649"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/task/RebaseCleanup/edge[2]",
+     "from": "supercode/super-code/task/RebaseCleanup",
+     "to": "Blocker",
+     "label": "rebase failed twice",
+     "index": 2,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "inc failed-Rebase/resolves"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/code.go:1650"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/task/RebaseCleanup/edge[3]",
+     "from": "supercode/super-code/task/RebaseCleanup",
+     "to": "Blocker",
+     "label": "rebase blocked",
+     "index": 3,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/code.go:1651"
      },
      "coverage": {
       "checker": false
@@ -10862,7 +10994,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fanout-sweep/manufacture/smoke3/0544-supercode-super-code-task-Implement-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@109",
-      "source": "go/superauto/code.go:1654",
+      "source": "go/superauto/code.go:1701",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/Blocker",
@@ -10906,7 +11038,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1663"
+      "source": "go/superauto/code.go:1710"
      },
      "coverage": {
       "checker": false
@@ -11169,9 +11301,9 @@
    "default": {
     "op": "compute",
     "state": "supercode/super-code/task/BlockerEdge",
-    "path": "Code#1/Round[fo2b3-yb8.21]",
+    "path": "Code#1/Round[blu-a6n.10]",
     "output": {
-     "blockerId": "fo2b3-yr2",
+     "blockerId": "blu-srn",
      "quarantine": false,
      "reopen": false
     }
@@ -11195,7 +11327,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1679"
+      "source": "go/superauto/code.go:1726"
      },
      "coverage": {
       "checker": false
@@ -11218,7 +11350,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1680"
+      "source": "go/superauto/code.go:1727"
      },
      "coverage": {
       "checker": false
@@ -11240,7 +11372,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1681"
+      "source": "go/superauto/code.go:1728"
      },
      "coverage": {
       "checker": true
@@ -11263,7 +11395,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1682"
+      "source": "go/superauto/code.go:1729"
      },
      "coverage": {
       "checker": false
@@ -11372,7 +11504,7 @@
      "guard": "case finish-ready = true",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=run-phase/{slug}/finish argv=[\"bash\", \"-c\", \"t=$(mktemp \\\"$3.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$2\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$3\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$3\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"phase\", \"finish\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\""
+      "shell.run key=run-phase/{slug}/finish argv=[\"bash\", \"-c\", \"f=$1 p=$3\\nraw=$(cat)\\nmodels=\\nif [ -n \\\"$raw\\\" ]; then\\n models=$(printf '%s' \\\"$raw\\\" | jq -r '. as $m | [\\\"light\\\", \\\"standard\\\", \\\"strong\\\", \\\"top\\\"] | map(select($m[.] != null) | \\\"\\\\(.)=\\\\($m[.])\\\") | join(\\\" \\\")' 2\u003e/dev/null) || models=$(printf '%s' \\\"$raw\\\" | tr '\\\\n' ' ')\\n [ -n \\\"$models\\\" ] || models=\\\"harness defaults\\\"\\nfi\\nt=$(mktemp \\\"$p.XXXXXX\\\") || exit 1\\nF=\\\"$f\\\" P=\\\"$2\\\" M=\\\"$models\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"] \\\":\\\"; ph = f \\\" \\\" ENVIRON[\\\"P\\\"]; m = ENVIRON[\\\"M\\\"]; ml = \\\"models: \\\" m \\\" (as of phase \\\" ENVIRON[\\\"P\\\"] \\\"; wf status shows the current map)\\\" }\\nindex($0, f) == 1 \u0026\u0026 !pd { print ph; pd = 1; if (m != \\\"\\\" \u0026\u0026 !hasm) { print ml; md = 1 }; next }\\n/^models:/ \u0026\u0026 m != \\\"\\\" { if (!md) print ml; md = 1; next }\\n{ print }\\nEND { if (!pd) print ph; if (m != \\\"\\\" \u0026\u0026 !md) print ml }' hasm=$(grep -c '^models:' \\\"$p\\\") \\\"$p\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$p\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"phase\", \"finish\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\" stdin=\"{resolvedModels}\""
      ],
      "trigger": {
       "status": "derived",
@@ -13896,8 +14028,8 @@
      "guard": "route closure's only candidate: any accepted result",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nkid=$1 title=$2 desc=$3 epic=$4 size=$5\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nmatch=$(bd list --label \\\"$key\\\" --all --limit 0 --json | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p) | {id, sized: (((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\"))}]')\\ncase $(printf '%s' \\\"$match\\\" | jq length) in\\n0) bd create \\\"$title\\\" --json --description \\\"$desc\\\" --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"$(jq -cn --argjson s \\\"$size\\\" '{sp_size: $s}')\\\" | jq -er .id ;;\\n1) id=$(printf '%s' \\\"$match\\\" | jq -r '.[0].id')\\n   [ \\\"$(printf '%s' \\\"$match\\\" | jq -r '.[0].sized')\\\" = true ] || bd update \\\"$id\\\" --set-metadata \\\"sp_size=$size\\\" \u003e/dev/null\\n   printf '%s\\\\n' \\\"$id\\\" ;;\\n*) echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1 ;;\\nesac\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{entry.text}\\nentry: {entry.id} seq: {entry.seq}\", \"{epic}\", \"{entry.size}\"] dir=\"{workdir}\"",
-      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$3\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $3: not sized\\\" \u003e\u00262; exit 1; }\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\\" = true ] || bd update \\\"$1\\\" --set-metadata \\\"sp_size=$2\\\" \u003e/dev/null\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{entry.size}\", \"{epic}\"] dir=\"{workdir}\"",
+      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nkid=$1 title=$2 epic=$3\\nin='' desc='' meta=''\\ntrap 'rm -f \\\"$in\\\" \\\"$desc\\\" \\\"$meta\\\"' EXIT\\nin=$(mktemp) desc=$(mktemp) meta=$(mktemp)\\ncat \u003e \\\"$in\\\"\\nhead -n 1 \\\"$in\\\" | jq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\ntail -n +2 \\\"$in\\\" \u003e \\\"$desc\\\"\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nmatch=$(bd list --label \\\"$key\\\" --all --limit 0 --json | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p) | {id, sized: (((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\"))}]')\\ncase $(printf '%s' \\\"$match\\\" | jq length) in\\n0) bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" | jq -er .id ;;\\n1) id=$(printf '%s' \\\"$match\\\" | jq -r '.[0].id')\\n   [ \\\"$(printf '%s' \\\"$match\\\" | jq -r '.[0].sized')\\\" = true ] || bd update \\\"$id\\\" --metadata \\\"@$meta\\\" \u003e/dev/null\\n   printf '%s\\\\n' \\\"$id\\\" ;;\\n*) echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1 ;;\\nesac\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\\n{entry.text}\\nentry: {entry.id} seq: {entry.seq}\"",
+      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmeta=''\\ntrap 'rm -f \\\"$meta\\\"' EXIT\\nmeta=$(mktemp)\\njq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $2: not sized\\\" \u003e\u00262; exit 1; }\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\\" = true ] || bd update \\\"$1\\\" --metadata \\\"@$meta\\\" \u003e/dev/null\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\"",
       "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\""
      ],
      "trigger": {
@@ -14012,8 +14144,8 @@
      "guard": "route is neither decide nor (fix at a site with a fixer)",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nkid=$1 title=$2 desc=$3 epic=$4 size=$5\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nmatch=$(bd list --label \\\"$key\\\" --all --limit 0 --json | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p) | {id, sized: (((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\"))}]')\\ncase $(printf '%s' \\\"$match\\\" | jq length) in\\n0) bd create \\\"$title\\\" --json --description \\\"$desc\\\" --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"$(jq -cn --argjson s \\\"$size\\\" '{sp_size: $s}')\\\" | jq -er .id ;;\\n1) id=$(printf '%s' \\\"$match\\\" | jq -r '.[0].id')\\n   [ \\\"$(printf '%s' \\\"$match\\\" | jq -r '.[0].sized')\\\" = true ] || bd update \\\"$id\\\" --set-metadata \\\"sp_size=$size\\\" \u003e/dev/null\\n   printf '%s\\\\n' \\\"$id\\\" ;;\\n*) echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1 ;;\\nesac\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{entry.text}\\nentry: {entry.id} seq: {entry.seq}\", \"{epic}\", \"{entry.size}\"] dir=\"{workdir}\"",
-      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$3\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $3: not sized\\\" \u003e\u00262; exit 1; }\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\\" = true ] || bd update \\\"$1\\\" --set-metadata \\\"sp_size=$2\\\" \u003e/dev/null\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{entry.size}\", \"{epic}\"] dir=\"{workdir}\"",
+      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nkid=$1 title=$2 epic=$3\\nin='' desc='' meta=''\\ntrap 'rm -f \\\"$in\\\" \\\"$desc\\\" \\\"$meta\\\"' EXIT\\nin=$(mktemp) desc=$(mktemp) meta=$(mktemp)\\ncat \u003e \\\"$in\\\"\\nhead -n 1 \\\"$in\\\" | jq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\ntail -n +2 \\\"$in\\\" \u003e \\\"$desc\\\"\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nmatch=$(bd list --label \\\"$key\\\" --all --limit 0 --json | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p) | {id, sized: (((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\"))}]')\\ncase $(printf '%s' \\\"$match\\\" | jq length) in\\n0) bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" | jq -er .id ;;\\n1) id=$(printf '%s' \\\"$match\\\" | jq -r '.[0].id')\\n   [ \\\"$(printf '%s' \\\"$match\\\" | jq -r '.[0].sized')\\\" = true ] || bd update \\\"$id\\\" --metadata \\\"@$meta\\\" \u003e/dev/null\\n   printf '%s\\\\n' \\\"$id\\\" ;;\\n*) echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1 ;;\\nesac\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\\n{entry.text}\\nentry: {entry.id} seq: {entry.seq}\"",
+      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmeta=''\\ntrap 'rm -f \\\"$meta\\\"' EXIT\\nmeta=$(mktemp)\\njq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $2: not sized\\\" \u003e\u00262; exit 1; }\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\\" = true ] || bd update \\\"$1\\\" --metadata \\\"@$meta\\\" \u003e/dev/null\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\"",
       "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\""
      ],
      "trigger": {
@@ -14045,8 +14177,8 @@
      "guard": "route = decide: entries the decision left undecided",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nkid=$1 title=$2 desc=$3 epic=$4 size=$5\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nmatch=$(bd list --label \\\"$key\\\" --all --limit 0 --json | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p) | {id, sized: (((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\"))}]')\\ncase $(printf '%s' \\\"$match\\\" | jq length) in\\n0) bd create \\\"$title\\\" --json --description \\\"$desc\\\" --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"$(jq -cn --argjson s \\\"$size\\\" '{sp_size: $s}')\\\" | jq -er .id ;;\\n1) id=$(printf '%s' \\\"$match\\\" | jq -r '.[0].id')\\n   [ \\\"$(printf '%s' \\\"$match\\\" | jq -r '.[0].sized')\\\" = true ] || bd update \\\"$id\\\" --set-metadata \\\"sp_size=$size\\\" \u003e/dev/null\\n   printf '%s\\\\n' \\\"$id\\\" ;;\\n*) echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1 ;;\\nesac\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{entry.text}\\nentry: {entry.id} seq: {entry.seq}\", \"{epic}\", \"{entry.size}\"] dir=\"{workdir}\"",
-      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$3\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $3: not sized\\\" \u003e\u00262; exit 1; }\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\\" = true ] || bd update \\\"$1\\\" --set-metadata \\\"sp_size=$2\\\" \u003e/dev/null\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{entry.size}\", \"{epic}\"] dir=\"{workdir}\"",
+      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nkid=$1 title=$2 epic=$3\\nin='' desc='' meta=''\\ntrap 'rm -f \\\"$in\\\" \\\"$desc\\\" \\\"$meta\\\"' EXIT\\nin=$(mktemp) desc=$(mktemp) meta=$(mktemp)\\ncat \u003e \\\"$in\\\"\\nhead -n 1 \\\"$in\\\" | jq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\ntail -n +2 \\\"$in\\\" \u003e \\\"$desc\\\"\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nmatch=$(bd list --label \\\"$key\\\" --all --limit 0 --json | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p) | {id, sized: (((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\"))}]')\\ncase $(printf '%s' \\\"$match\\\" | jq length) in\\n0) bd create \\\"$title\\\" --json --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"@$meta\\\" --body-file \\\"$desc\\\" | jq -er .id ;;\\n1) id=$(printf '%s' \\\"$match\\\" | jq -r '.[0].id')\\n   [ \\\"$(printf '%s' \\\"$match\\\" | jq -r '.[0].sized')\\\" = true ] || bd update \\\"$id\\\" --metadata \\\"@$meta\\\" \u003e/dev/null\\n   printf '%s\\\\n' \\\"$id\\\" ;;\\n*) echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1 ;;\\nesac\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\\n{entry.text}\\nentry: {entry.id} seq: {entry.seq}\"",
+      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmeta=''\\ntrap 'rm -f \\\"$meta\\\"' EXIT\\nmeta=$(mktemp)\\njq -c '{sp_size: .}' \u003e \\\"$meta\\\"\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $2: not sized\\\" \u003e\u00262; exit 1; }\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\\" = true ] || bd update \\\"$1\\\" --metadata \\\"@$meta\\\" \u003e/dev/null\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{epic}\"] dir=\"{workdir}\" stdin=\"{entry.size}\"",
       "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\"",
       "shell.run key=finding-decision/{site}/{seq} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/finding-decision.json\"] dir=\"{workdir}\" stdin=\"e2RlY2lzaW9ufQ==\""
      ],

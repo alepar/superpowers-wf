@@ -1,10 +1,10 @@
 {
  "definition": "supercode",
- "hash": "sha256:c2c2764c03cab02c",
+ "hash": "sha256:c11605ad78be15db",
  "agents": {
   "total": 15,
-  "noStub": 7,
-  "withStubs": 8
+  "noStub": 6,
+  "withStubs": 9
  },
  "ranking": [
   {
@@ -299,6 +299,30 @@
    "unblocks": 1,
    "agents": [
     "supercode/super-code/RoundSuiteTrackerRepair"
+   ]
+  },
+  {
+   "edge": "supercode/super-code/task/Merge/edge[2]",
+   "from": "supercode/super-code/task/Merge",
+   "to": "RebaseReset",
+   "label": "not merged: reset the task branch, then rebase it onto the integration branch",
+   "driver": "command-exit",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/super-code/task/Rebase"
+   ]
+  },
+  {
+   "edge": "supercode/super-code/task/RebaseReset/edge[0]",
+   "from": "supercode/super-code/task/RebaseReset",
+   "to": "Rebase",
+   "label": "task branch at the accepted head: rebase it",
+   "driver": "command-exit",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/super-code/task/Rebase"
    ]
   }
  ],

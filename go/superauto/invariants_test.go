@@ -879,7 +879,7 @@ func TestInvariant13SingleFlightMerge(t *testing.T) {
 	}
 	// Only the readers and rewriters of the integration tip hold the lock
 	// (spec III): nothing else can interleave a merge.
-	tipStates := []string{"Merge", "BuildCheck", "BuildReset", "TaskPrepare", "Rebase", "ClosedCheck"}
+	tipStates := []string{"Merge", "BuildCheck", "BuildReset", "TaskPrepare", "Rebase", "ClosedCheck", "RebaseReset", "RebaseCleanup"}
 	for _, s := range task.States {
 		if holds := len(s.Locks) > 0; holds != slices.Contains(tipStates, s.Name) {
 			t.Errorf("task/%s holds %v; exactly %v hold the lock", s.Name, s.Locks, tipStates)

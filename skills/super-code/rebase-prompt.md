@@ -1,9 +1,12 @@
 # Rebase Prompt
 
 Rebase a task branch whose merge conflicted onto the current integration branch. The merge is
-retried by the engine after you report; you do not merge, close beads or clean up. Never claim
-(`bd update --claim`), change the status of, or close any bead of the run's epic, even where the
-project's beads guidance says to: the run alone writes bead status.
+retried by the engine after you report; you do not merge, close beads or clean up. The workflow
+has checked that `[BRANCH]` is checked out at [HEAD] before you start, and never moves or
+discards anything: never run `git reset --hard`, `git checkout --`, `git clean`, `git branch -D`
+or a force push. The one operation you may end is your own rebase, with `git rebase --abort`.
+Never claim (`bd update --claim`), change the status of, or close any bead of the run's epic, even
+where the project's beads guidance says to: the run alone writes bead status.
 **Model tier: standard** (harness {{harness}}; tier map {{resolvedModels}}).
 
 ## Inputs
@@ -19,9 +22,11 @@ project's beads guidance says to: the run alone writes bead status.
 
 ## Procedure
 
-1. First, reset `[BRANCH]` to [HEAD]: in [WORKTREE], with `[BRANCH]` checked out, run
-   `git reset --hard [HEAD]`. This discards any commit made on `[BRANCH]` after the accepted head;
-   never replay one.
+1. The workflow has checked that `[BRANCH]` is checked out at [HEAD] in [WORKTREE]. Confirm that
+   `git rev-parse HEAD` prints [HEAD]; if it does not, run `wf failed --class transient --reason
+   "task branch not at the accepted head"` and stop (the workflow checks again, and stops the task
+   for a person if the branch moved). Never replay a commit made on `[BRANCH]` after the accepted
+   head.
 2. Record `git rev-parse [INTEGRATION_BRANCH]`: that full SHA is `onto`. Rebase `[BRANCH]` onto it.
    When the task is stacked, its branch carries its stack parents' earlier commits below a
    `stack: <id>` merge; those parents have since merged into [INTEGRATION_BRANCH], so replay only
@@ -30,9 +35,10 @@ project's beads guidance says to: the run alone writes bead status.
 3. If the rebase conflicts, make ONE bounded attempt that resolves the conflicted hunks only,
    keeping both sides' intent. Edit nothing outside the conflicted hunks. Do not run, add,
    delete, skip or loosen any test.
-4. If you cannot resolve the conflict in that one attempt, `git rebase --abort`, leave the
-   branch at [HEAD], and run `wf failed --class blocked --reason "BLOCKED_CONFLICT: <the
-   conflicted files and why the two sides cannot both be kept>"`.
+4. If you cannot resolve the conflict in that one attempt, end your rebase with
+   `git rebase --abort` (it puts `[BRANCH]` back at [HEAD] and loses no commit) and run
+   `wf failed --class blocked --reason "BLOCKED_CONFLICT: <the conflicted files and why the two
+   sides cannot both be kept>"`. A rebase left in progress stops the task for a person.
 5. Make it build. If [BUILD_OUTPUT] exists, the merge of [HEAD] made the integration branch fail
    its build (for example two tasks defining the same symbol): read it, and after the rebase fix
    the build failure in this task's own commits, in the smallest change that makes the branch

@@ -390,18 +390,25 @@ func TestGitWritingPromptsBlockedAndDoneLast(t *testing.T) {
 		t.Errorf("implementer Last action section does not make wf done the last action in both jobs:\n%s", last)
 	}
 
-	// Rebase: the first step resets BRANCH to HEAD; HEAD is an input; the
-	// output contract offers rebased and superseded (item 84); a conflict, and
-	// an empty rebase whose change did not land, fail blocked.
+	// Rebase: the workflow (RebaseReset) checks BRANCH is at HEAD, and the first
+	// step only confirms it; the agent runs no destructive git command (spw-714);
+	// HEAD is an input; the output contract offers rebased and superseded (item
+	// 84); a conflict, and an empty rebase whose change did not land, fail
+	// blocked, after the agent ends its own unresolved rebase.
 	if !strings.Contains(section(rebase, "## Inputs"), "[HEAD]") {
 		t.Error("rebase prompt Inputs do not name [HEAD]")
 	}
 	proc := section(rebase, "## Procedure")
 	first, _, _ := strings.Cut(strings.TrimSpace(proc), "\n2. ")
-	if !strings.HasPrefix(first, "1. First, reset `[BRANCH]` to [HEAD]") || !strings.Contains(first, "`git reset --hard [HEAD]`") {
-		t.Errorf("rebase step 1 is not the reset to [HEAD]:\n%s", first)
+	if !strings.HasPrefix(first, "1. The workflow has checked that `[BRANCH]` is checked out at [HEAD]") || !strings.Contains(first, "`git rev-parse HEAD` prints [HEAD]") {
+		t.Errorf("rebase step 1 does not confirm the workflow's check of [HEAD]:\n%s", first)
 	}
-	for _, want := range []string{"`git rebase --abort`, leave the\n   branch at [HEAD], and run `wf failed --class blocked --reason \"BLOCKED_CONFLICT:", "If it equals `onto`, the rebase\n   left no task commit, and that is not `rebased`.", "Report status `superseded`, with `head`\n     and `onto` both set to `onto`", "run `wf failed --class blocked --reason \"BLOCKED_EMPTY: no task commit left after rebasing\n     onto <onto>\"`"} {
+	for _, cmd := range []string{"git reset --hard", "git checkout --", "git clean", "git branch -D"} {
+		if strings.Contains(proc, cmd) {
+			t.Errorf("the rebase procedure asks the agent to run %s; nothing in the rebase discards work", cmd)
+		}
+	}
+	for _, want := range []string{"end your rebase with\n   `git rebase --abort` (it puts `[BRANCH]` back at [HEAD] and loses no commit) and run\n   `wf failed --class blocked --reason \"BLOCKED_CONFLICT:", "If it equals `onto`, the rebase\n   left no task commit, and that is not `rebased`.", "Report status `superseded`, with `head`\n     and `onto` both set to `onto`", "run `wf failed --class blocked --reason \"BLOCKED_EMPTY: no task commit left after rebasing\n     onto <onto>\"`"} {
 		if !strings.Contains(proc, want) {
 			t.Errorf("rebase procedure missing %q", want)
 		}

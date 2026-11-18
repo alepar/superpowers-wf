@@ -109,7 +109,7 @@ func TestReplayCode2ShapeAdopts(t *testing.T) {
 	for _, p := range problems {
 		t.Error(p)
 	}
-	if !slices.Equal(added, []string{"super-code/ExternalChange", "super-code/ExternalRecord", "super-code/ExternalReopen", "super-code/ExternalRepair", "task/ClosedCheck", "task/ClosedReopen", "task/ClosedUnmerged", "task/TaskLeftClosed"}) {
+	if !slices.Equal(added, []string{"super-code/ExternalChange", "super-code/ExternalRecord", "super-code/ExternalReopen", "super-code/ExternalRepair", "task/ClosedCheck", "task/ClosedReopen", "task/ClosedUnmerged", "task/RebaseCleanup", "task/RebaseReset", "task/TaskLeftClosed"}) {
 		t.Errorf("shape entries added since Code2: %v", added)
 	}
 }

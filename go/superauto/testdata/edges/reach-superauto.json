@@ -1,10 +1,10 @@
 {
  "definition": "superauto",
- "hash": "sha256:5a4ae73db80a03ce",
+ "hash": "sha256:1e5656abfd511491",
  "agents": {
   "total": 104,
-  "noStub": 49,
-  "withStubs": 55
+  "noStub": 48,
+  "withStubs": 56
  },
  "ranking": [
   {
@@ -751,6 +751,30 @@
    "unblocks": 1,
    "agents": [
     "superauto/super-code/RoundSuiteTrackerRepair"
+   ]
+  },
+  {
+   "edge": "superauto/super-code/task/Merge/edge[2]",
+   "from": "superauto/super-code/task/Merge",
+   "to": "RebaseReset",
+   "label": "not merged: reset the task branch, then rebase it onto the integration branch",
+   "driver": "command-exit",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superauto/super-code/task/Rebase"
+   ]
+  },
+  {
+   "edge": "superauto/super-code/task/RebaseReset/edge[0]",
+   "from": "superauto/super-code/task/RebaseReset",
+   "to": "Rebase",
+   "label": "task branch at the accepted head: rebase it",
+   "driver": "command-exit",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superauto/super-code/task/Rebase"
    ]
   },
   {
@@ -1644,7 +1668,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/Close",
-      "path": "Code#1/Round[fo2b3-yb8.29]",
+      "path": "Code#1/Round[blu-a6n.1]",
       "output": "merged"
      }
     },
@@ -1666,34 +1690,31 @@
       "state": "superauto/super-code/RoundEnd",
       "path": "Code#1",
       "output": {
-       "snapshot": "  completed: h3c-ju3.1, h3c-ju3.18, h3c-ju3.3.1, h3c-ju3.3.10, h3c-ju3.3.2, h3c-ju3.3.3, h3c-ju3.3.4, h3c-ju3.3.9, h3c-ju3.4\n  escalated: h3c-ju3.2\n  pendingRetry: \n  parked: h3c-ju3.17\n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "progressRecords": "h3c-ju3.1\tcomplete\nh3c-ju3.18\tcomplete\nh3c-ju3.3.1\tcomplete\nh3c-ju3.3.10\tcomplete\nh3c-ju3.3.2\tcomplete\nh3c-ju3.3.3\tcomplete\nh3c-ju3.3.4\tcomplete\nh3c-ju3.3.9\tcomplete\nh3c-ju3.4\tcomplete\nh3c-ju3.2\tBLOCKED\nh3c-ju3.17\tcomplete, parked\n",
-       "snapshotKey": "51c0a460ce5a9e582e4dd76916cec38406e399be19ef4e640719e730b973b1b1",
+       "blocked": 3,
+       "closed": 6,
+       "completed": [
+        "blu-a6n.1",
+        "blu-a6n.2",
+        "blu-a6n.3",
+        "blu-a6n.4",
+        "blu-a6n.5",
+        "blu-a6n.6"
+       ],
+       "deferred": 0,
+       "escalated": [
+        "blu-a6n.10",
+        "blu-a6n.7",
+        "blu-a6n.9"
+       ],
        "evidence": "",
        "ledgerRound": 1,
        "ledgerWrite": "",
-       "round": "progress",
-       "closed": 9,
-       "blocked": 2,
-       "deferred": 0,
-       "completed": [
-        "h3c-ju3.1",
-        "h3c-ju3.18",
-        "h3c-ju3.3.1",
-        "h3c-ju3.3.10",
-        "h3c-ju3.3.2",
-        "h3c-ju3.3.3",
-        "h3c-ju3.3.4",
-        "h3c-ju3.3.9",
-        "h3c-ju3.4"
-       ],
-       "escalated": [
-        "h3c-ju3.2"
-       ],
+       "parked": [],
        "pendingRetry": [],
-       "parked": [
-        "h3c-ju3.17"
-       ]
+       "progressRecords": "blu-a6n.1\tcomplete\nblu-a6n.2\tcomplete\nblu-a6n.3\tcomplete\nblu-a6n.4\tcomplete\nblu-a6n.5\tcomplete\nblu-a6n.6\tcomplete\nblu-a6n.10\tBLOCKED\nblu-a6n.7\tBLOCKED\nblu-a6n.9\tBLOCKED\n",
+       "round": "progress",
+       "snapshot": "  completed: blu-a6n.1, blu-a6n.2, blu-a6n.3, blu-a6n.4, blu-a6n.5, blu-a6n.6\n  escalated: blu-a6n.10, blu-a6n.7, blu-a6n.9\n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "d1769f2d6ad146b4cc38971aef4ccbc79a24c38e6ee584a143e7d7966c54291b"
       }
      }
     },
@@ -1717,11 +1738,11 @@
       "state": "superauto/super-code/BlockedSnapshot",
       "path": "Code#1",
       "output": {
+       "evidence": "",
+       "progressRecords": "fo2b3-yb8.1\tcomplete\nfo2b3-yb8.10\tcomplete\nfo2b3-yb8.11\tcomplete\nfo2b3-yb8.12\tcomplete\nfo2b3-yb8.13\tcomplete\nfo2b3-yb8.15\tcomplete\nfo2b3-yb8.16\tcomplete\nfo2b3-yb8.17\tcomplete\nfo2b3-yb8.18\tcomplete\nfo2b3-yb8.19\tcomplete\nfo2b3-yb8.2\tcomplete\nfo2b3-yb8.20\tcomplete\nfo2b3-yb8.22\tcomplete\nfo2b3-yb8.23\tcomplete\nfo2b3-yb8.24\tcomplete\nfo2b3-yb8.25\tcomplete\nfo2b3-yb8.27\tcomplete\nfo2b3-yb8.28\tcomplete\nfo2b3-yb8.29\tcomplete\nfo2b3-yb8.3\tcomplete\nfo2b3-yb8.5\tcomplete\nfo2b3-yb8.6\tcomplete\nfo2b3-yb8.21\tBLOCKED\nfo2b3-yb8.26\tBLOCKED\nfo2b3-yb8.4\tBLOCKED\n",
        "round": "",
-       "snapshot": "  completed: h3c-ju3.1, h3c-ju3.18, h3c-ju3.3.1, h3c-ju3.3.10, h3c-ju3.3.2, h3c-ju3.3.3, h3c-ju3.3.4, h3c-ju3.3.9, h3c-ju3.4\n  escalated: h3c-ju3.2\n  pendingRetry: \n  parked: h3c-ju3.17\n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "progressRecords": "h3c-ju3.1\tcomplete\nh3c-ju3.18\tcomplete\nh3c-ju3.3.1\tcomplete\nh3c-ju3.3.10\tcomplete\nh3c-ju3.3.2\tcomplete\nh3c-ju3.3.3\tcomplete\nh3c-ju3.3.4\tcomplete\nh3c-ju3.3.9\tcomplete\nh3c-ju3.4\tcomplete\nh3c-ju3.2\tBLOCKED\nh3c-ju3.17\tcomplete, parked\n",
-       "snapshotKey": "880d254a7b85dde3e40abf6b8d87ca850c1232e721753feeef81c9369254a1c6",
-       "evidence": ""
+       "snapshot": "  completed: fo2b3-yb8.1, fo2b3-yb8.10, fo2b3-yb8.11, fo2b3-yb8.12, fo2b3-yb8.13, fo2b3-yb8.15, fo2b3-yb8.16, fo2b3-yb8.17, fo2b3-yb8.18, fo2b3-yb8.19, fo2b3-yb8.2, fo2b3-yb8.20, fo2b3-yb8.22, fo2b3-yb8.23, fo2b3-yb8.24, fo2b3-yb8.25, fo2b3-yb8.27, fo2b3-yb8.28, fo2b3-yb8.29, fo2b3-yb8.3, fo2b3-yb8.5, fo2b3-yb8.6\n  escalated: fo2b3-yb8.21, fo2b3-yb8.26, fo2b3-yb8.4\n  pendingRetry: \n  parked: \n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "9fa2523f67663556f14d52d8ee952038e49b0e32c38e14bdcde1c1133aad52db"
       }
      }
     },
@@ -1743,44 +1764,63 @@
       "op": "child",
       "state": "superauto/Code",
       "output": {
-       "outcome": "blocked",
-       "ledger": {
-        "Path": "run.md#codeBuckets",
-        "Hash": ""
-       },
-       "review": {
-        "Path": "",
-        "Hash": ""
-       },
        "counts": {
+        "blocked": 3,
+        "closed": 22,
         "completed": [
-         "h3c-ju3.1",
-         "h3c-ju3.18",
-         "h3c-ju3.3.1",
-         "h3c-ju3.3.10",
-         "h3c-ju3.3.2",
-         "h3c-ju3.3.3",
-         "h3c-ju3.3.4",
-         "h3c-ju3.3.9",
-         "h3c-ju3.4"
+         "fo2b3-yb8.1",
+         "fo2b3-yb8.10",
+         "fo2b3-yb8.11",
+         "fo2b3-yb8.12",
+         "fo2b3-yb8.13",
+         "fo2b3-yb8.15",
+         "fo2b3-yb8.16",
+         "fo2b3-yb8.17",
+         "fo2b3-yb8.18",
+         "fo2b3-yb8.19",
+         "fo2b3-yb8.2",
+         "fo2b3-yb8.20",
+         "fo2b3-yb8.22",
+         "fo2b3-yb8.23",
+         "fo2b3-yb8.24",
+         "fo2b3-yb8.25",
+         "fo2b3-yb8.27",
+         "fo2b3-yb8.28",
+         "fo2b3-yb8.29",
+         "fo2b3-yb8.3",
+         "fo2b3-yb8.5",
+         "fo2b3-yb8.6"
         ],
-        "escalated": [
-         "h3c-ju3.2"
-        ],
-        "pendingRetry": [],
-        "parked": [
-         "h3c-ju3.17"
-        ],
-        "closed": 9,
-        "blocked": 2,
         "deferred": 0,
+        "escalated": [
+         "fo2b3-yb8.21",
+         "fo2b3-yb8.26",
+         "fo2b3-yb8.4"
+        ],
+        "parked": [],
+        "pendingRetry": [],
         "stopReason": "blocked"
        },
-       "sweep": "not-run: engine sweep follows",
-       "reviewVerdict": "not-run",
-       "reviewArg": "none",
+       "epic": "fo2b3-yb8",
        "invocationId": "code",
-       "epic": "h3c-ju3"
+       "ledger": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "fragment": "#codeBuckets",
+          "path": "records/run.md"
+         }
+        }
+       },
+       "outcome": "blocked",
+       "review": {
+        "Hash": "",
+        "Path": ""
+       },
+       "reviewArg": "none",
+       "reviewVerdict": "not-run",
+       "sweep": "not-run: engine sweep follows"
       }
      }
     },
@@ -2310,7 +2350,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/Close",
-      "path": "Code#1/Round[fo2b3-yb8.29]",
+      "path": "Code#1/Round[blu-a6n.1]",
       "output": "merged"
      }
     },
@@ -2332,34 +2372,31 @@
       "state": "superauto/super-code/RoundEnd",
       "path": "Code#1",
       "output": {
-       "snapshot": "  completed: h3c-ju3.1, h3c-ju3.18, h3c-ju3.3.1, h3c-ju3.3.10, h3c-ju3.3.2, h3c-ju3.3.3, h3c-ju3.3.4, h3c-ju3.3.9, h3c-ju3.4\n  escalated: h3c-ju3.2\n  pendingRetry: \n  parked: h3c-ju3.17\n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "progressRecords": "h3c-ju3.1\tcomplete\nh3c-ju3.18\tcomplete\nh3c-ju3.3.1\tcomplete\nh3c-ju3.3.10\tcomplete\nh3c-ju3.3.2\tcomplete\nh3c-ju3.3.3\tcomplete\nh3c-ju3.3.4\tcomplete\nh3c-ju3.3.9\tcomplete\nh3c-ju3.4\tcomplete\nh3c-ju3.2\tBLOCKED\nh3c-ju3.17\tcomplete, parked\n",
-       "snapshotKey": "51c0a460ce5a9e582e4dd76916cec38406e399be19ef4e640719e730b973b1b1",
+       "blocked": 3,
+       "closed": 6,
+       "completed": [
+        "blu-a6n.1",
+        "blu-a6n.2",
+        "blu-a6n.3",
+        "blu-a6n.4",
+        "blu-a6n.5",
+        "blu-a6n.6"
+       ],
+       "deferred": 0,
+       "escalated": [
+        "blu-a6n.10",
+        "blu-a6n.7",
+        "blu-a6n.9"
+       ],
        "evidence": "",
        "ledgerRound": 1,
        "ledgerWrite": "",
-       "round": "progress",
-       "closed": 9,
-       "blocked": 2,
-       "deferred": 0,
-       "completed": [
-        "h3c-ju3.1",
-        "h3c-ju3.18",
-        "h3c-ju3.3.1",
-        "h3c-ju3.3.10",
-        "h3c-ju3.3.2",
-        "h3c-ju3.3.3",
-        "h3c-ju3.3.4",
-        "h3c-ju3.3.9",
-        "h3c-ju3.4"
-       ],
-       "escalated": [
-        "h3c-ju3.2"
-       ],
+       "parked": [],
        "pendingRetry": [],
-       "parked": [
-        "h3c-ju3.17"
-       ]
+       "progressRecords": "blu-a6n.1\tcomplete\nblu-a6n.2\tcomplete\nblu-a6n.3\tcomplete\nblu-a6n.4\tcomplete\nblu-a6n.5\tcomplete\nblu-a6n.6\tcomplete\nblu-a6n.10\tBLOCKED\nblu-a6n.7\tBLOCKED\nblu-a6n.9\tBLOCKED\n",
+       "round": "progress",
+       "snapshot": "  completed: blu-a6n.1, blu-a6n.2, blu-a6n.3, blu-a6n.4, blu-a6n.5, blu-a6n.6\n  escalated: blu-a6n.10, blu-a6n.7, blu-a6n.9\n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "d1769f2d6ad146b4cc38971aef4ccbc79a24c38e6ee584a143e7d7966c54291b"
       }
      }
     },
@@ -2383,11 +2420,11 @@
       "state": "superauto/super-code/BlockedSnapshot",
       "path": "Code#1",
       "output": {
+       "evidence": "",
+       "progressRecords": "fo2b3-yb8.1\tcomplete\nfo2b3-yb8.10\tcomplete\nfo2b3-yb8.11\tcomplete\nfo2b3-yb8.12\tcomplete\nfo2b3-yb8.13\tcomplete\nfo2b3-yb8.15\tcomplete\nfo2b3-yb8.16\tcomplete\nfo2b3-yb8.17\tcomplete\nfo2b3-yb8.18\tcomplete\nfo2b3-yb8.19\tcomplete\nfo2b3-yb8.2\tcomplete\nfo2b3-yb8.20\tcomplete\nfo2b3-yb8.22\tcomplete\nfo2b3-yb8.23\tcomplete\nfo2b3-yb8.24\tcomplete\nfo2b3-yb8.25\tcomplete\nfo2b3-yb8.27\tcomplete\nfo2b3-yb8.28\tcomplete\nfo2b3-yb8.29\tcomplete\nfo2b3-yb8.3\tcomplete\nfo2b3-yb8.5\tcomplete\nfo2b3-yb8.6\tcomplete\nfo2b3-yb8.21\tBLOCKED\nfo2b3-yb8.26\tBLOCKED\nfo2b3-yb8.4\tBLOCKED\n",
        "round": "",
-       "snapshot": "  completed: h3c-ju3.1, h3c-ju3.18, h3c-ju3.3.1, h3c-ju3.3.10, h3c-ju3.3.2, h3c-ju3.3.3, h3c-ju3.3.4, h3c-ju3.3.9, h3c-ju3.4\n  escalated: h3c-ju3.2\n  pendingRetry: \n  parked: h3c-ju3.17\n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "progressRecords": "h3c-ju3.1\tcomplete\nh3c-ju3.18\tcomplete\nh3c-ju3.3.1\tcomplete\nh3c-ju3.3.10\tcomplete\nh3c-ju3.3.2\tcomplete\nh3c-ju3.3.3\tcomplete\nh3c-ju3.3.4\tcomplete\nh3c-ju3.3.9\tcomplete\nh3c-ju3.4\tcomplete\nh3c-ju3.2\tBLOCKED\nh3c-ju3.17\tcomplete, parked\n",
-       "snapshotKey": "880d254a7b85dde3e40abf6b8d87ca850c1232e721753feeef81c9369254a1c6",
-       "evidence": ""
+       "snapshot": "  completed: fo2b3-yb8.1, fo2b3-yb8.10, fo2b3-yb8.11, fo2b3-yb8.12, fo2b3-yb8.13, fo2b3-yb8.15, fo2b3-yb8.16, fo2b3-yb8.17, fo2b3-yb8.18, fo2b3-yb8.19, fo2b3-yb8.2, fo2b3-yb8.20, fo2b3-yb8.22, fo2b3-yb8.23, fo2b3-yb8.24, fo2b3-yb8.25, fo2b3-yb8.27, fo2b3-yb8.28, fo2b3-yb8.29, fo2b3-yb8.3, fo2b3-yb8.5, fo2b3-yb8.6\n  escalated: fo2b3-yb8.21, fo2b3-yb8.26, fo2b3-yb8.4\n  pendingRetry: \n  parked: \n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "9fa2523f67663556f14d52d8ee952038e49b0e32c38e14bdcde1c1133aad52db"
       }
      }
     },
@@ -2409,44 +2446,63 @@
       "op": "child",
       "state": "superauto/Code",
       "output": {
-       "outcome": "blocked",
-       "ledger": {
-        "Path": "run.md#codeBuckets",
-        "Hash": ""
-       },
-       "review": {
-        "Path": "",
-        "Hash": ""
-       },
        "counts": {
+        "blocked": 3,
+        "closed": 22,
         "completed": [
-         "h3c-ju3.1",
-         "h3c-ju3.18",
-         "h3c-ju3.3.1",
-         "h3c-ju3.3.10",
-         "h3c-ju3.3.2",
-         "h3c-ju3.3.3",
-         "h3c-ju3.3.4",
-         "h3c-ju3.3.9",
-         "h3c-ju3.4"
+         "fo2b3-yb8.1",
+         "fo2b3-yb8.10",
+         "fo2b3-yb8.11",
+         "fo2b3-yb8.12",
+         "fo2b3-yb8.13",
+         "fo2b3-yb8.15",
+         "fo2b3-yb8.16",
+         "fo2b3-yb8.17",
+         "fo2b3-yb8.18",
+         "fo2b3-yb8.19",
+         "fo2b3-yb8.2",
+         "fo2b3-yb8.20",
+         "fo2b3-yb8.22",
+         "fo2b3-yb8.23",
+         "fo2b3-yb8.24",
+         "fo2b3-yb8.25",
+         "fo2b3-yb8.27",
+         "fo2b3-yb8.28",
+         "fo2b3-yb8.29",
+         "fo2b3-yb8.3",
+         "fo2b3-yb8.5",
+         "fo2b3-yb8.6"
         ],
-        "escalated": [
-         "h3c-ju3.2"
-        ],
-        "pendingRetry": [],
-        "parked": [
-         "h3c-ju3.17"
-        ],
-        "closed": 9,
-        "blocked": 2,
         "deferred": 0,
+        "escalated": [
+         "fo2b3-yb8.21",
+         "fo2b3-yb8.26",
+         "fo2b3-yb8.4"
+        ],
+        "parked": [],
+        "pendingRetry": [],
         "stopReason": "blocked"
        },
-       "sweep": "not-run: engine sweep follows",
-       "reviewVerdict": "not-run",
-       "reviewArg": "none",
+       "epic": "fo2b3-yb8",
        "invocationId": "code",
-       "epic": "h3c-ju3"
+       "ledger": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "fragment": "#codeBuckets",
+          "path": "records/run.md"
+         }
+        }
+       },
+       "outcome": "blocked",
+       "review": {
+        "Hash": "",
+        "Path": ""
+       },
+       "reviewArg": "none",
+       "reviewVerdict": "not-run",
+       "sweep": "not-run: engine sweep follows"
       }
      }
     },
@@ -3115,7 +3171,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/Close",
-      "path": "Code#1/Round[fo2b3-yb8.29]",
+      "path": "Code#1/Round[blu-a6n.1]",
       "output": "merged"
      }
     },
@@ -3137,34 +3193,31 @@
       "state": "superauto/super-code/RoundEnd",
       "path": "Code#1",
       "output": {
-       "snapshot": "  completed: h3c-ju3.1, h3c-ju3.18, h3c-ju3.3.1, h3c-ju3.3.10, h3c-ju3.3.2, h3c-ju3.3.3, h3c-ju3.3.4, h3c-ju3.3.9, h3c-ju3.4\n  escalated: h3c-ju3.2\n  pendingRetry: \n  parked: h3c-ju3.17\n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "progressRecords": "h3c-ju3.1\tcomplete\nh3c-ju3.18\tcomplete\nh3c-ju3.3.1\tcomplete\nh3c-ju3.3.10\tcomplete\nh3c-ju3.3.2\tcomplete\nh3c-ju3.3.3\tcomplete\nh3c-ju3.3.4\tcomplete\nh3c-ju3.3.9\tcomplete\nh3c-ju3.4\tcomplete\nh3c-ju3.2\tBLOCKED\nh3c-ju3.17\tcomplete, parked\n",
-       "snapshotKey": "51c0a460ce5a9e582e4dd76916cec38406e399be19ef4e640719e730b973b1b1",
+       "blocked": 3,
+       "closed": 6,
+       "completed": [
+        "blu-a6n.1",
+        "blu-a6n.2",
+        "blu-a6n.3",
+        "blu-a6n.4",
+        "blu-a6n.5",
+        "blu-a6n.6"
+       ],
+       "deferred": 0,
+       "escalated": [
+        "blu-a6n.10",
+        "blu-a6n.7",
+        "blu-a6n.9"
+       ],
        "evidence": "",
        "ledgerRound": 1,
        "ledgerWrite": "",
-       "round": "progress",
-       "closed": 9,
-       "blocked": 2,
-       "deferred": 0,
-       "completed": [
-        "h3c-ju3.1",
-        "h3c-ju3.18",
-        "h3c-ju3.3.1",
-        "h3c-ju3.3.10",
-        "h3c-ju3.3.2",
-        "h3c-ju3.3.3",
-        "h3c-ju3.3.4",
-        "h3c-ju3.3.9",
-        "h3c-ju3.4"
-       ],
-       "escalated": [
-        "h3c-ju3.2"
-       ],
+       "parked": [],
        "pendingRetry": [],
-       "parked": [
-        "h3c-ju3.17"
-       ]
+       "progressRecords": "blu-a6n.1\tcomplete\nblu-a6n.2\tcomplete\nblu-a6n.3\tcomplete\nblu-a6n.4\tcomplete\nblu-a6n.5\tcomplete\nblu-a6n.6\tcomplete\nblu-a6n.10\tBLOCKED\nblu-a6n.7\tBLOCKED\nblu-a6n.9\tBLOCKED\n",
+       "round": "progress",
+       "snapshot": "  completed: blu-a6n.1, blu-a6n.2, blu-a6n.3, blu-a6n.4, blu-a6n.5, blu-a6n.6\n  escalated: blu-a6n.10, blu-a6n.7, blu-a6n.9\n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "d1769f2d6ad146b4cc38971aef4ccbc79a24c38e6ee584a143e7d7966c54291b"
       }
      }
     },
@@ -3188,11 +3241,11 @@
       "state": "superauto/super-code/BlockedSnapshot",
       "path": "Code#1",
       "output": {
+       "evidence": "",
+       "progressRecords": "fo2b3-yb8.1\tcomplete\nfo2b3-yb8.10\tcomplete\nfo2b3-yb8.11\tcomplete\nfo2b3-yb8.12\tcomplete\nfo2b3-yb8.13\tcomplete\nfo2b3-yb8.15\tcomplete\nfo2b3-yb8.16\tcomplete\nfo2b3-yb8.17\tcomplete\nfo2b3-yb8.18\tcomplete\nfo2b3-yb8.19\tcomplete\nfo2b3-yb8.2\tcomplete\nfo2b3-yb8.20\tcomplete\nfo2b3-yb8.22\tcomplete\nfo2b3-yb8.23\tcomplete\nfo2b3-yb8.24\tcomplete\nfo2b3-yb8.25\tcomplete\nfo2b3-yb8.27\tcomplete\nfo2b3-yb8.28\tcomplete\nfo2b3-yb8.29\tcomplete\nfo2b3-yb8.3\tcomplete\nfo2b3-yb8.5\tcomplete\nfo2b3-yb8.6\tcomplete\nfo2b3-yb8.21\tBLOCKED\nfo2b3-yb8.26\tBLOCKED\nfo2b3-yb8.4\tBLOCKED\n",
        "round": "",
-       "snapshot": "  completed: h3c-ju3.1, h3c-ju3.18, h3c-ju3.3.1, h3c-ju3.3.10, h3c-ju3.3.2, h3c-ju3.3.3, h3c-ju3.3.4, h3c-ju3.3.9, h3c-ju3.4\n  escalated: h3c-ju3.2\n  pendingRetry: \n  parked: h3c-ju3.17\n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "progressRecords": "h3c-ju3.1\tcomplete\nh3c-ju3.18\tcomplete\nh3c-ju3.3.1\tcomplete\nh3c-ju3.3.10\tcomplete\nh3c-ju3.3.2\tcomplete\nh3c-ju3.3.3\tcomplete\nh3c-ju3.3.4\tcomplete\nh3c-ju3.3.9\tcomplete\nh3c-ju3.4\tcomplete\nh3c-ju3.2\tBLOCKED\nh3c-ju3.17\tcomplete, parked\n",
-       "snapshotKey": "880d254a7b85dde3e40abf6b8d87ca850c1232e721753feeef81c9369254a1c6",
-       "evidence": ""
+       "snapshot": "  completed: fo2b3-yb8.1, fo2b3-yb8.10, fo2b3-yb8.11, fo2b3-yb8.12, fo2b3-yb8.13, fo2b3-yb8.15, fo2b3-yb8.16, fo2b3-yb8.17, fo2b3-yb8.18, fo2b3-yb8.19, fo2b3-yb8.2, fo2b3-yb8.20, fo2b3-yb8.22, fo2b3-yb8.23, fo2b3-yb8.24, fo2b3-yb8.25, fo2b3-yb8.27, fo2b3-yb8.28, fo2b3-yb8.29, fo2b3-yb8.3, fo2b3-yb8.5, fo2b3-yb8.6\n  escalated: fo2b3-yb8.21, fo2b3-yb8.26, fo2b3-yb8.4\n  pendingRetry: \n  parked: \n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "9fa2523f67663556f14d52d8ee952038e49b0e32c38e14bdcde1c1133aad52db"
       }
      }
     },
@@ -3214,44 +3267,63 @@
       "op": "child",
       "state": "superauto/Code",
       "output": {
-       "outcome": "blocked",
-       "ledger": {
-        "Path": "run.md#codeBuckets",
-        "Hash": ""
-       },
-       "review": {
-        "Path": "",
-        "Hash": ""
-       },
        "counts": {
+        "blocked": 3,
+        "closed": 22,
         "completed": [
-         "h3c-ju3.1",
-         "h3c-ju3.18",
-         "h3c-ju3.3.1",
-         "h3c-ju3.3.10",
-         "h3c-ju3.3.2",
-         "h3c-ju3.3.3",
-         "h3c-ju3.3.4",
-         "h3c-ju3.3.9",
-         "h3c-ju3.4"
+         "fo2b3-yb8.1",
+         "fo2b3-yb8.10",
+         "fo2b3-yb8.11",
+         "fo2b3-yb8.12",
+         "fo2b3-yb8.13",
+         "fo2b3-yb8.15",
+         "fo2b3-yb8.16",
+         "fo2b3-yb8.17",
+         "fo2b3-yb8.18",
+         "fo2b3-yb8.19",
+         "fo2b3-yb8.2",
+         "fo2b3-yb8.20",
+         "fo2b3-yb8.22",
+         "fo2b3-yb8.23",
+         "fo2b3-yb8.24",
+         "fo2b3-yb8.25",
+         "fo2b3-yb8.27",
+         "fo2b3-yb8.28",
+         "fo2b3-yb8.29",
+         "fo2b3-yb8.3",
+         "fo2b3-yb8.5",
+         "fo2b3-yb8.6"
         ],
-        "escalated": [
-         "h3c-ju3.2"
-        ],
-        "pendingRetry": [],
-        "parked": [
-         "h3c-ju3.17"
-        ],
-        "closed": 9,
-        "blocked": 2,
         "deferred": 0,
+        "escalated": [
+         "fo2b3-yb8.21",
+         "fo2b3-yb8.26",
+         "fo2b3-yb8.4"
+        ],
+        "parked": [],
+        "pendingRetry": [],
         "stopReason": "blocked"
        },
-       "sweep": "not-run: engine sweep follows",
-       "reviewVerdict": "not-run",
-       "reviewArg": "none",
+       "epic": "fo2b3-yb8",
        "invocationId": "code",
-       "epic": "h3c-ju3"
+       "ledger": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "fragment": "#codeBuckets",
+          "path": "records/run.md"
+         }
+        }
+       },
+       "outcome": "blocked",
+       "review": {
+        "Hash": "",
+        "Path": ""
+       },
+       "reviewArg": "none",
+       "reviewVerdict": "not-run",
+       "sweep": "not-run: engine sweep follows"
       }
      }
     },
@@ -3821,7 +3893,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/Close",
-      "path": "Code#1/Round[fo2b3-yb8.29]",
+      "path": "Code#1/Round[blu-a6n.1]",
       "output": "merged"
      }
     },
@@ -3843,34 +3915,31 @@
       "state": "superauto/super-code/RoundEnd",
       "path": "Code#1",
       "output": {
-       "snapshot": "  completed: h3c-ju3.1, h3c-ju3.18, h3c-ju3.3.1, h3c-ju3.3.10, h3c-ju3.3.2, h3c-ju3.3.3, h3c-ju3.3.4, h3c-ju3.3.9, h3c-ju3.4\n  escalated: h3c-ju3.2\n  pendingRetry: \n  parked: h3c-ju3.17\n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "progressRecords": "h3c-ju3.1\tcomplete\nh3c-ju3.18\tcomplete\nh3c-ju3.3.1\tcomplete\nh3c-ju3.3.10\tcomplete\nh3c-ju3.3.2\tcomplete\nh3c-ju3.3.3\tcomplete\nh3c-ju3.3.4\tcomplete\nh3c-ju3.3.9\tcomplete\nh3c-ju3.4\tcomplete\nh3c-ju3.2\tBLOCKED\nh3c-ju3.17\tcomplete, parked\n",
-       "snapshotKey": "51c0a460ce5a9e582e4dd76916cec38406e399be19ef4e640719e730b973b1b1",
+       "blocked": 3,
+       "closed": 6,
+       "completed": [
+        "blu-a6n.1",
+        "blu-a6n.2",
+        "blu-a6n.3",
+        "blu-a6n.4",
+        "blu-a6n.5",
+        "blu-a6n.6"
+       ],
+       "deferred": 0,
+       "escalated": [
+        "blu-a6n.10",
+        "blu-a6n.7",
+        "blu-a6n.9"
+       ],
        "evidence": "",
        "ledgerRound": 1,
        "ledgerWrite": "",
-       "round": "progress",
-       "closed": 9,
-       "blocked": 2,
-       "deferred": 0,
-       "completed": [
-        "h3c-ju3.1",
-        "h3c-ju3.18",
-        "h3c-ju3.3.1",
-        "h3c-ju3.3.10",
-        "h3c-ju3.3.2",
-        "h3c-ju3.3.3",
-        "h3c-ju3.3.4",
-        "h3c-ju3.3.9",
-        "h3c-ju3.4"
-       ],
-       "escalated": [
-        "h3c-ju3.2"
-       ],
+       "parked": [],
        "pendingRetry": [],
-       "parked": [
-        "h3c-ju3.17"
-       ]
+       "progressRecords": "blu-a6n.1\tcomplete\nblu-a6n.2\tcomplete\nblu-a6n.3\tcomplete\nblu-a6n.4\tcomplete\nblu-a6n.5\tcomplete\nblu-a6n.6\tcomplete\nblu-a6n.10\tBLOCKED\nblu-a6n.7\tBLOCKED\nblu-a6n.9\tBLOCKED\n",
+       "round": "progress",
+       "snapshot": "  completed: blu-a6n.1, blu-a6n.2, blu-a6n.3, blu-a6n.4, blu-a6n.5, blu-a6n.6\n  escalated: blu-a6n.10, blu-a6n.7, blu-a6n.9\n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "d1769f2d6ad146b4cc38971aef4ccbc79a24c38e6ee584a143e7d7966c54291b"
       }
      }
     },
@@ -3894,11 +3963,11 @@
       "state": "superauto/super-code/BlockedSnapshot",
       "path": "Code#1",
       "output": {
+       "evidence": "",
+       "progressRecords": "fo2b3-yb8.1\tcomplete\nfo2b3-yb8.10\tcomplete\nfo2b3-yb8.11\tcomplete\nfo2b3-yb8.12\tcomplete\nfo2b3-yb8.13\tcomplete\nfo2b3-yb8.15\tcomplete\nfo2b3-yb8.16\tcomplete\nfo2b3-yb8.17\tcomplete\nfo2b3-yb8.18\tcomplete\nfo2b3-yb8.19\tcomplete\nfo2b3-yb8.2\tcomplete\nfo2b3-yb8.20\tcomplete\nfo2b3-yb8.22\tcomplete\nfo2b3-yb8.23\tcomplete\nfo2b3-yb8.24\tcomplete\nfo2b3-yb8.25\tcomplete\nfo2b3-yb8.27\tcomplete\nfo2b3-yb8.28\tcomplete\nfo2b3-yb8.29\tcomplete\nfo2b3-yb8.3\tcomplete\nfo2b3-yb8.5\tcomplete\nfo2b3-yb8.6\tcomplete\nfo2b3-yb8.21\tBLOCKED\nfo2b3-yb8.26\tBLOCKED\nfo2b3-yb8.4\tBLOCKED\n",
        "round": "",
-       "snapshot": "  completed: h3c-ju3.1, h3c-ju3.18, h3c-ju3.3.1, h3c-ju3.3.10, h3c-ju3.3.2, h3c-ju3.3.3, h3c-ju3.3.4, h3c-ju3.3.9, h3c-ju3.4\n  escalated: h3c-ju3.2\n  pendingRetry: \n  parked: h3c-ju3.17\n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "progressRecords": "h3c-ju3.1\tcomplete\nh3c-ju3.18\tcomplete\nh3c-ju3.3.1\tcomplete\nh3c-ju3.3.10\tcomplete\nh3c-ju3.3.2\tcomplete\nh3c-ju3.3.3\tcomplete\nh3c-ju3.3.4\tcomplete\nh3c-ju3.3.9\tcomplete\nh3c-ju3.4\tcomplete\nh3c-ju3.2\tBLOCKED\nh3c-ju3.17\tcomplete, parked\n",
-       "snapshotKey": "880d254a7b85dde3e40abf6b8d87ca850c1232e721753feeef81c9369254a1c6",
-       "evidence": ""
+       "snapshot": "  completed: fo2b3-yb8.1, fo2b3-yb8.10, fo2b3-yb8.11, fo2b3-yb8.12, fo2b3-yb8.13, fo2b3-yb8.15, fo2b3-yb8.16, fo2b3-yb8.17, fo2b3-yb8.18, fo2b3-yb8.19, fo2b3-yb8.2, fo2b3-yb8.20, fo2b3-yb8.22, fo2b3-yb8.23, fo2b3-yb8.24, fo2b3-yb8.25, fo2b3-yb8.27, fo2b3-yb8.28, fo2b3-yb8.29, fo2b3-yb8.3, fo2b3-yb8.5, fo2b3-yb8.6\n  escalated: fo2b3-yb8.21, fo2b3-yb8.26, fo2b3-yb8.4\n  pendingRetry: \n  parked: \n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "9fa2523f67663556f14d52d8ee952038e49b0e32c38e14bdcde1c1133aad52db"
       }
      }
     },
@@ -3920,44 +3989,63 @@
       "op": "child",
       "state": "superauto/Code",
       "output": {
-       "outcome": "blocked",
-       "ledger": {
-        "Path": "run.md#codeBuckets",
-        "Hash": ""
-       },
-       "review": {
-        "Path": "",
-        "Hash": ""
-       },
        "counts": {
+        "blocked": 3,
+        "closed": 22,
         "completed": [
-         "h3c-ju3.1",
-         "h3c-ju3.18",
-         "h3c-ju3.3.1",
-         "h3c-ju3.3.10",
-         "h3c-ju3.3.2",
-         "h3c-ju3.3.3",
-         "h3c-ju3.3.4",
-         "h3c-ju3.3.9",
-         "h3c-ju3.4"
+         "fo2b3-yb8.1",
+         "fo2b3-yb8.10",
+         "fo2b3-yb8.11",
+         "fo2b3-yb8.12",
+         "fo2b3-yb8.13",
+         "fo2b3-yb8.15",
+         "fo2b3-yb8.16",
+         "fo2b3-yb8.17",
+         "fo2b3-yb8.18",
+         "fo2b3-yb8.19",
+         "fo2b3-yb8.2",
+         "fo2b3-yb8.20",
+         "fo2b3-yb8.22",
+         "fo2b3-yb8.23",
+         "fo2b3-yb8.24",
+         "fo2b3-yb8.25",
+         "fo2b3-yb8.27",
+         "fo2b3-yb8.28",
+         "fo2b3-yb8.29",
+         "fo2b3-yb8.3",
+         "fo2b3-yb8.5",
+         "fo2b3-yb8.6"
         ],
-        "escalated": [
-         "h3c-ju3.2"
-        ],
-        "pendingRetry": [],
-        "parked": [
-         "h3c-ju3.17"
-        ],
-        "closed": 9,
-        "blocked": 2,
         "deferred": 0,
+        "escalated": [
+         "fo2b3-yb8.21",
+         "fo2b3-yb8.26",
+         "fo2b3-yb8.4"
+        ],
+        "parked": [],
+        "pendingRetry": [],
         "stopReason": "blocked"
        },
-       "sweep": "not-run: engine sweep follows",
-       "reviewVerdict": "not-run",
-       "reviewArg": "none",
+       "epic": "fo2b3-yb8",
        "invocationId": "code",
-       "epic": "h3c-ju3"
+       "ledger": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "fragment": "#codeBuckets",
+          "path": "records/run.md"
+         }
+        }
+       },
+       "outcome": "blocked",
+       "review": {
+        "Hash": "",
+        "Path": ""
+       },
+       "reviewArg": "none",
+       "reviewVerdict": "not-run",
+       "sweep": "not-run: engine sweep follows"
       }
      }
     },
@@ -4527,7 +4615,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/Close",
-      "path": "Code#1/Round[fo2b3-yb8.29]",
+      "path": "Code#1/Round[blu-a6n.1]",
       "output": "merged"
      }
     },
@@ -4549,34 +4637,31 @@
       "state": "superauto/super-code/RoundEnd",
       "path": "Code#1",
       "output": {
-       "snapshot": "  completed: h3c-ju3.1, h3c-ju3.18, h3c-ju3.3.1, h3c-ju3.3.10, h3c-ju3.3.2, h3c-ju3.3.3, h3c-ju3.3.4, h3c-ju3.3.9, h3c-ju3.4\n  escalated: h3c-ju3.2\n  pendingRetry: \n  parked: h3c-ju3.17\n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "progressRecords": "h3c-ju3.1\tcomplete\nh3c-ju3.18\tcomplete\nh3c-ju3.3.1\tcomplete\nh3c-ju3.3.10\tcomplete\nh3c-ju3.3.2\tcomplete\nh3c-ju3.3.3\tcomplete\nh3c-ju3.3.4\tcomplete\nh3c-ju3.3.9\tcomplete\nh3c-ju3.4\tcomplete\nh3c-ju3.2\tBLOCKED\nh3c-ju3.17\tcomplete, parked\n",
-       "snapshotKey": "51c0a460ce5a9e582e4dd76916cec38406e399be19ef4e640719e730b973b1b1",
+       "blocked": 3,
+       "closed": 6,
+       "completed": [
+        "blu-a6n.1",
+        "blu-a6n.2",
+        "blu-a6n.3",
+        "blu-a6n.4",
+        "blu-a6n.5",
+        "blu-a6n.6"
+       ],
+       "deferred": 0,
+       "escalated": [
+        "blu-a6n.10",
+        "blu-a6n.7",
+        "blu-a6n.9"
+       ],
        "evidence": "",
        "ledgerRound": 1,
        "ledgerWrite": "",
-       "round": "progress",
-       "closed": 9,
-       "blocked": 2,
-       "deferred": 0,
-       "completed": [
-        "h3c-ju3.1",
-        "h3c-ju3.18",
-        "h3c-ju3.3.1",
-        "h3c-ju3.3.10",
-        "h3c-ju3.3.2",
-        "h3c-ju3.3.3",
-        "h3c-ju3.3.4",
-        "h3c-ju3.3.9",
-        "h3c-ju3.4"
-       ],
-       "escalated": [
-        "h3c-ju3.2"
-       ],
+       "parked": [],
        "pendingRetry": [],
-       "parked": [
-        "h3c-ju3.17"
-       ]
+       "progressRecords": "blu-a6n.1\tcomplete\nblu-a6n.2\tcomplete\nblu-a6n.3\tcomplete\nblu-a6n.4\tcomplete\nblu-a6n.5\tcomplete\nblu-a6n.6\tcomplete\nblu-a6n.10\tBLOCKED\nblu-a6n.7\tBLOCKED\nblu-a6n.9\tBLOCKED\n",
+       "round": "progress",
+       "snapshot": "  completed: blu-a6n.1, blu-a6n.2, blu-a6n.3, blu-a6n.4, blu-a6n.5, blu-a6n.6\n  escalated: blu-a6n.10, blu-a6n.7, blu-a6n.9\n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "d1769f2d6ad146b4cc38971aef4ccbc79a24c38e6ee584a143e7d7966c54291b"
       }
      }
     },
@@ -4600,11 +4685,11 @@
       "state": "superauto/super-code/BlockedSnapshot",
       "path": "Code#1",
       "output": {
+       "evidence": "",
+       "progressRecords": "fo2b3-yb8.1\tcomplete\nfo2b3-yb8.10\tcomplete\nfo2b3-yb8.11\tcomplete\nfo2b3-yb8.12\tcomplete\nfo2b3-yb8.13\tcomplete\nfo2b3-yb8.15\tcomplete\nfo2b3-yb8.16\tcomplete\nfo2b3-yb8.17\tcomplete\nfo2b3-yb8.18\tcomplete\nfo2b3-yb8.19\tcomplete\nfo2b3-yb8.2\tcomplete\nfo2b3-yb8.20\tcomplete\nfo2b3-yb8.22\tcomplete\nfo2b3-yb8.23\tcomplete\nfo2b3-yb8.24\tcomplete\nfo2b3-yb8.25\tcomplete\nfo2b3-yb8.27\tcomplete\nfo2b3-yb8.28\tcomplete\nfo2b3-yb8.29\tcomplete\nfo2b3-yb8.3\tcomplete\nfo2b3-yb8.5\tcomplete\nfo2b3-yb8.6\tcomplete\nfo2b3-yb8.21\tBLOCKED\nfo2b3-yb8.26\tBLOCKED\nfo2b3-yb8.4\tBLOCKED\n",
        "round": "",
-       "snapshot": "  completed: h3c-ju3.1, h3c-ju3.18, h3c-ju3.3.1, h3c-ju3.3.10, h3c-ju3.3.2, h3c-ju3.3.3, h3c-ju3.3.4, h3c-ju3.3.9, h3c-ju3.4\n  escalated: h3c-ju3.2\n  pendingRetry: \n  parked: h3c-ju3.17\n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "progressRecords": "h3c-ju3.1\tcomplete\nh3c-ju3.18\tcomplete\nh3c-ju3.3.1\tcomplete\nh3c-ju3.3.10\tcomplete\nh3c-ju3.3.2\tcomplete\nh3c-ju3.3.3\tcomplete\nh3c-ju3.3.4\tcomplete\nh3c-ju3.3.9\tcomplete\nh3c-ju3.4\tcomplete\nh3c-ju3.2\tBLOCKED\nh3c-ju3.17\tcomplete, parked\n",
-       "snapshotKey": "880d254a7b85dde3e40abf6b8d87ca850c1232e721753feeef81c9369254a1c6",
-       "evidence": ""
+       "snapshot": "  completed: fo2b3-yb8.1, fo2b3-yb8.10, fo2b3-yb8.11, fo2b3-yb8.12, fo2b3-yb8.13, fo2b3-yb8.15, fo2b3-yb8.16, fo2b3-yb8.17, fo2b3-yb8.18, fo2b3-yb8.19, fo2b3-yb8.2, fo2b3-yb8.20, fo2b3-yb8.22, fo2b3-yb8.23, fo2b3-yb8.24, fo2b3-yb8.25, fo2b3-yb8.27, fo2b3-yb8.28, fo2b3-yb8.29, fo2b3-yb8.3, fo2b3-yb8.5, fo2b3-yb8.6\n  escalated: fo2b3-yb8.21, fo2b3-yb8.26, fo2b3-yb8.4\n  pendingRetry: \n  parked: \n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "9fa2523f67663556f14d52d8ee952038e49b0e32c38e14bdcde1c1133aad52db"
       }
      }
     },
@@ -4626,44 +4711,63 @@
       "op": "child",
       "state": "superauto/Code",
       "output": {
-       "outcome": "blocked",
-       "ledger": {
-        "Path": "run.md#codeBuckets",
-        "Hash": ""
-       },
-       "review": {
-        "Path": "",
-        "Hash": ""
-       },
        "counts": {
+        "blocked": 3,
+        "closed": 22,
         "completed": [
-         "h3c-ju3.1",
-         "h3c-ju3.18",
-         "h3c-ju3.3.1",
-         "h3c-ju3.3.10",
-         "h3c-ju3.3.2",
-         "h3c-ju3.3.3",
-         "h3c-ju3.3.4",
-         "h3c-ju3.3.9",
-         "h3c-ju3.4"
+         "fo2b3-yb8.1",
+         "fo2b3-yb8.10",
+         "fo2b3-yb8.11",
+         "fo2b3-yb8.12",
+         "fo2b3-yb8.13",
+         "fo2b3-yb8.15",
+         "fo2b3-yb8.16",
+         "fo2b3-yb8.17",
+         "fo2b3-yb8.18",
+         "fo2b3-yb8.19",
+         "fo2b3-yb8.2",
+         "fo2b3-yb8.20",
+         "fo2b3-yb8.22",
+         "fo2b3-yb8.23",
+         "fo2b3-yb8.24",
+         "fo2b3-yb8.25",
+         "fo2b3-yb8.27",
+         "fo2b3-yb8.28",
+         "fo2b3-yb8.29",
+         "fo2b3-yb8.3",
+         "fo2b3-yb8.5",
+         "fo2b3-yb8.6"
         ],
-        "escalated": [
-         "h3c-ju3.2"
-        ],
-        "pendingRetry": [],
-        "parked": [
-         "h3c-ju3.17"
-        ],
-        "closed": 9,
-        "blocked": 2,
         "deferred": 0,
+        "escalated": [
+         "fo2b3-yb8.21",
+         "fo2b3-yb8.26",
+         "fo2b3-yb8.4"
+        ],
+        "parked": [],
+        "pendingRetry": [],
         "stopReason": "blocked"
        },
-       "sweep": "not-run: engine sweep follows",
-       "reviewVerdict": "not-run",
-       "reviewArg": "none",
+       "epic": "fo2b3-yb8",
        "invocationId": "code",
-       "epic": "h3c-ju3"
+       "ledger": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "fragment": "#codeBuckets",
+          "path": "records/run.md"
+         }
+        }
+       },
+       "outcome": "blocked",
+       "review": {
+        "Hash": "",
+        "Path": ""
+       },
+       "reviewArg": "none",
+       "reviewVerdict": "not-run",
+       "sweep": "not-run: engine sweep follows"
       }
      }
     },
@@ -5232,7 +5336,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/Close",
-      "path": "Code#1/Round[fo2b3-yb8.29]",
+      "path": "Code#1/Round[blu-a6n.1]",
       "output": "merged"
      }
     },
@@ -5254,34 +5358,31 @@
       "state": "superauto/super-code/RoundEnd",
       "path": "Code#1",
       "output": {
-       "snapshot": "  completed: h3c-ju3.1, h3c-ju3.18, h3c-ju3.3.1, h3c-ju3.3.10, h3c-ju3.3.2, h3c-ju3.3.3, h3c-ju3.3.4, h3c-ju3.3.9, h3c-ju3.4\n  escalated: h3c-ju3.2\n  pendingRetry: \n  parked: h3c-ju3.17\n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "progressRecords": "h3c-ju3.1\tcomplete\nh3c-ju3.18\tcomplete\nh3c-ju3.3.1\tcomplete\nh3c-ju3.3.10\tcomplete\nh3c-ju3.3.2\tcomplete\nh3c-ju3.3.3\tcomplete\nh3c-ju3.3.4\tcomplete\nh3c-ju3.3.9\tcomplete\nh3c-ju3.4\tcomplete\nh3c-ju3.2\tBLOCKED\nh3c-ju3.17\tcomplete, parked\n",
-       "snapshotKey": "51c0a460ce5a9e582e4dd76916cec38406e399be19ef4e640719e730b973b1b1",
+       "blocked": 3,
+       "closed": 6,
+       "completed": [
+        "blu-a6n.1",
+        "blu-a6n.2",
+        "blu-a6n.3",
+        "blu-a6n.4",
+        "blu-a6n.5",
+        "blu-a6n.6"
+       ],
+       "deferred": 0,
+       "escalated": [
+        "blu-a6n.10",
+        "blu-a6n.7",
+        "blu-a6n.9"
+       ],
        "evidence": "",
        "ledgerRound": 1,
        "ledgerWrite": "",
-       "round": "progress",
-       "closed": 9,
-       "blocked": 2,
-       "deferred": 0,
-       "completed": [
-        "h3c-ju3.1",
-        "h3c-ju3.18",
-        "h3c-ju3.3.1",
-        "h3c-ju3.3.10",
-        "h3c-ju3.3.2",
-        "h3c-ju3.3.3",
-        "h3c-ju3.3.4",
-        "h3c-ju3.3.9",
-        "h3c-ju3.4"
-       ],
-       "escalated": [
-        "h3c-ju3.2"
-       ],
+       "parked": [],
        "pendingRetry": [],
-       "parked": [
-        "h3c-ju3.17"
-       ]
+       "progressRecords": "blu-a6n.1\tcomplete\nblu-a6n.2\tcomplete\nblu-a6n.3\tcomplete\nblu-a6n.4\tcomplete\nblu-a6n.5\tcomplete\nblu-a6n.6\tcomplete\nblu-a6n.10\tBLOCKED\nblu-a6n.7\tBLOCKED\nblu-a6n.9\tBLOCKED\n",
+       "round": "progress",
+       "snapshot": "  completed: blu-a6n.1, blu-a6n.2, blu-a6n.3, blu-a6n.4, blu-a6n.5, blu-a6n.6\n  escalated: blu-a6n.10, blu-a6n.7, blu-a6n.9\n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "d1769f2d6ad146b4cc38971aef4ccbc79a24c38e6ee584a143e7d7966c54291b"
       }
      }
     },
@@ -5305,11 +5406,11 @@
       "state": "superauto/super-code/BlockedSnapshot",
       "path": "Code#1",
       "output": {
+       "evidence": "",
+       "progressRecords": "fo2b3-yb8.1\tcomplete\nfo2b3-yb8.10\tcomplete\nfo2b3-yb8.11\tcomplete\nfo2b3-yb8.12\tcomplete\nfo2b3-yb8.13\tcomplete\nfo2b3-yb8.15\tcomplete\nfo2b3-yb8.16\tcomplete\nfo2b3-yb8.17\tcomplete\nfo2b3-yb8.18\tcomplete\nfo2b3-yb8.19\tcomplete\nfo2b3-yb8.2\tcomplete\nfo2b3-yb8.20\tcomplete\nfo2b3-yb8.22\tcomplete\nfo2b3-yb8.23\tcomplete\nfo2b3-yb8.24\tcomplete\nfo2b3-yb8.25\tcomplete\nfo2b3-yb8.27\tcomplete\nfo2b3-yb8.28\tcomplete\nfo2b3-yb8.29\tcomplete\nfo2b3-yb8.3\tcomplete\nfo2b3-yb8.5\tcomplete\nfo2b3-yb8.6\tcomplete\nfo2b3-yb8.21\tBLOCKED\nfo2b3-yb8.26\tBLOCKED\nfo2b3-yb8.4\tBLOCKED\n",
        "round": "",
-       "snapshot": "  completed: h3c-ju3.1, h3c-ju3.18, h3c-ju3.3.1, h3c-ju3.3.10, h3c-ju3.3.2, h3c-ju3.3.3, h3c-ju3.3.4, h3c-ju3.3.9, h3c-ju3.4\n  escalated: h3c-ju3.2\n  pendingRetry: \n  parked: h3c-ju3.17\n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "progressRecords": "h3c-ju3.1\tcomplete\nh3c-ju3.18\tcomplete\nh3c-ju3.3.1\tcomplete\nh3c-ju3.3.10\tcomplete\nh3c-ju3.3.2\tcomplete\nh3c-ju3.3.3\tcomplete\nh3c-ju3.3.4\tcomplete\nh3c-ju3.3.9\tcomplete\nh3c-ju3.4\tcomplete\nh3c-ju3.2\tBLOCKED\nh3c-ju3.17\tcomplete, parked\n",
-       "snapshotKey": "880d254a7b85dde3e40abf6b8d87ca850c1232e721753feeef81c9369254a1c6",
-       "evidence": ""
+       "snapshot": "  completed: fo2b3-yb8.1, fo2b3-yb8.10, fo2b3-yb8.11, fo2b3-yb8.12, fo2b3-yb8.13, fo2b3-yb8.15, fo2b3-yb8.16, fo2b3-yb8.17, fo2b3-yb8.18, fo2b3-yb8.19, fo2b3-yb8.2, fo2b3-yb8.20, fo2b3-yb8.22, fo2b3-yb8.23, fo2b3-yb8.24, fo2b3-yb8.25, fo2b3-yb8.27, fo2b3-yb8.28, fo2b3-yb8.29, fo2b3-yb8.3, fo2b3-yb8.5, fo2b3-yb8.6\n  escalated: fo2b3-yb8.21, fo2b3-yb8.26, fo2b3-yb8.4\n  pendingRetry: \n  parked: \n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "9fa2523f67663556f14d52d8ee952038e49b0e32c38e14bdcde1c1133aad52db"
       }
      }
     },
@@ -5331,44 +5432,63 @@
       "op": "child",
       "state": "superauto/Code",
       "output": {
-       "outcome": "blocked",
-       "ledger": {
-        "Path": "run.md#codeBuckets",
-        "Hash": ""
-       },
-       "review": {
-        "Path": "",
-        "Hash": ""
-       },
        "counts": {
+        "blocked": 3,
+        "closed": 22,
         "completed": [
-         "h3c-ju3.1",
-         "h3c-ju3.18",
-         "h3c-ju3.3.1",
-         "h3c-ju3.3.10",
-         "h3c-ju3.3.2",
-         "h3c-ju3.3.3",
-         "h3c-ju3.3.4",
-         "h3c-ju3.3.9",
-         "h3c-ju3.4"
+         "fo2b3-yb8.1",
+         "fo2b3-yb8.10",
+         "fo2b3-yb8.11",
+         "fo2b3-yb8.12",
+         "fo2b3-yb8.13",
+         "fo2b3-yb8.15",
+         "fo2b3-yb8.16",
+         "fo2b3-yb8.17",
+         "fo2b3-yb8.18",
+         "fo2b3-yb8.19",
+         "fo2b3-yb8.2",
+         "fo2b3-yb8.20",
+         "fo2b3-yb8.22",
+         "fo2b3-yb8.23",
+         "fo2b3-yb8.24",
+         "fo2b3-yb8.25",
+         "fo2b3-yb8.27",
+         "fo2b3-yb8.28",
+         "fo2b3-yb8.29",
+         "fo2b3-yb8.3",
+         "fo2b3-yb8.5",
+         "fo2b3-yb8.6"
         ],
-        "escalated": [
-         "h3c-ju3.2"
-        ],
-        "pendingRetry": [],
-        "parked": [
-         "h3c-ju3.17"
-        ],
-        "closed": 9,
-        "blocked": 2,
         "deferred": 0,
+        "escalated": [
+         "fo2b3-yb8.21",
+         "fo2b3-yb8.26",
+         "fo2b3-yb8.4"
+        ],
+        "parked": [],
+        "pendingRetry": [],
         "stopReason": "blocked"
        },
-       "sweep": "not-run: engine sweep follows",
-       "reviewVerdict": "not-run",
-       "reviewArg": "none",
+       "epic": "fo2b3-yb8",
        "invocationId": "code",
-       "epic": "h3c-ju3"
+       "ledger": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "fragment": "#codeBuckets",
+          "path": "records/run.md"
+         }
+        }
+       },
+       "outcome": "blocked",
+       "review": {
+        "Hash": "",
+        "Path": ""
+       },
+       "reviewArg": "none",
+       "reviewVerdict": "not-run",
+       "sweep": "not-run: engine sweep follows"
       }
      }
     },
@@ -5938,7 +6058,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/Close",
-      "path": "Code#1/Round[fo2b3-yb8.29]",
+      "path": "Code#1/Round[blu-a6n.1]",
       "output": "merged"
      }
     },
@@ -5960,34 +6080,31 @@
       "state": "superauto/super-code/RoundEnd",
       "path": "Code#1",
       "output": {
-       "snapshot": "  completed: h3c-ju3.1, h3c-ju3.18, h3c-ju3.3.1, h3c-ju3.3.10, h3c-ju3.3.2, h3c-ju3.3.3, h3c-ju3.3.4, h3c-ju3.3.9, h3c-ju3.4\n  escalated: h3c-ju3.2\n  pendingRetry: \n  parked: h3c-ju3.17\n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "progressRecords": "h3c-ju3.1\tcomplete\nh3c-ju3.18\tcomplete\nh3c-ju3.3.1\tcomplete\nh3c-ju3.3.10\tcomplete\nh3c-ju3.3.2\tcomplete\nh3c-ju3.3.3\tcomplete\nh3c-ju3.3.4\tcomplete\nh3c-ju3.3.9\tcomplete\nh3c-ju3.4\tcomplete\nh3c-ju3.2\tBLOCKED\nh3c-ju3.17\tcomplete, parked\n",
-       "snapshotKey": "51c0a460ce5a9e582e4dd76916cec38406e399be19ef4e640719e730b973b1b1",
+       "blocked": 3,
+       "closed": 6,
+       "completed": [
+        "blu-a6n.1",
+        "blu-a6n.2",
+        "blu-a6n.3",
+        "blu-a6n.4",
+        "blu-a6n.5",
+        "blu-a6n.6"
+       ],
+       "deferred": 0,
+       "escalated": [
+        "blu-a6n.10",
+        "blu-a6n.7",
+        "blu-a6n.9"
+       ],
        "evidence": "",
        "ledgerRound": 1,
        "ledgerWrite": "",
-       "round": "progress",
-       "closed": 9,
-       "blocked": 2,
-       "deferred": 0,
-       "completed": [
-        "h3c-ju3.1",
-        "h3c-ju3.18",
-        "h3c-ju3.3.1",
-        "h3c-ju3.3.10",
-        "h3c-ju3.3.2",
-        "h3c-ju3.3.3",
-        "h3c-ju3.3.4",
-        "h3c-ju3.3.9",
-        "h3c-ju3.4"
-       ],
-       "escalated": [
-        "h3c-ju3.2"
-       ],
+       "parked": [],
        "pendingRetry": [],
-       "parked": [
-        "h3c-ju3.17"
-       ]
+       "progressRecords": "blu-a6n.1\tcomplete\nblu-a6n.2\tcomplete\nblu-a6n.3\tcomplete\nblu-a6n.4\tcomplete\nblu-a6n.5\tcomplete\nblu-a6n.6\tcomplete\nblu-a6n.10\tBLOCKED\nblu-a6n.7\tBLOCKED\nblu-a6n.9\tBLOCKED\n",
+       "round": "progress",
+       "snapshot": "  completed: blu-a6n.1, blu-a6n.2, blu-a6n.3, blu-a6n.4, blu-a6n.5, blu-a6n.6\n  escalated: blu-a6n.10, blu-a6n.7, blu-a6n.9\n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "d1769f2d6ad146b4cc38971aef4ccbc79a24c38e6ee584a143e7d7966c54291b"
       }
      }
     },
@@ -6011,11 +6128,11 @@
       "state": "superauto/super-code/BlockedSnapshot",
       "path": "Code#1",
       "output": {
+       "evidence": "",
+       "progressRecords": "fo2b3-yb8.1\tcomplete\nfo2b3-yb8.10\tcomplete\nfo2b3-yb8.11\tcomplete\nfo2b3-yb8.12\tcomplete\nfo2b3-yb8.13\tcomplete\nfo2b3-yb8.15\tcomplete\nfo2b3-yb8.16\tcomplete\nfo2b3-yb8.17\tcomplete\nfo2b3-yb8.18\tcomplete\nfo2b3-yb8.19\tcomplete\nfo2b3-yb8.2\tcomplete\nfo2b3-yb8.20\tcomplete\nfo2b3-yb8.22\tcomplete\nfo2b3-yb8.23\tcomplete\nfo2b3-yb8.24\tcomplete\nfo2b3-yb8.25\tcomplete\nfo2b3-yb8.27\tcomplete\nfo2b3-yb8.28\tcomplete\nfo2b3-yb8.29\tcomplete\nfo2b3-yb8.3\tcomplete\nfo2b3-yb8.5\tcomplete\nfo2b3-yb8.6\tcomplete\nfo2b3-yb8.21\tBLOCKED\nfo2b3-yb8.26\tBLOCKED\nfo2b3-yb8.4\tBLOCKED\n",
        "round": "",
-       "snapshot": "  completed: h3c-ju3.1, h3c-ju3.18, h3c-ju3.3.1, h3c-ju3.3.10, h3c-ju3.3.2, h3c-ju3.3.3, h3c-ju3.3.4, h3c-ju3.3.9, h3c-ju3.4\n  escalated: h3c-ju3.2\n  pendingRetry: \n  parked: h3c-ju3.17\n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "progressRecords": "h3c-ju3.1\tcomplete\nh3c-ju3.18\tcomplete\nh3c-ju3.3.1\tcomplete\nh3c-ju3.3.10\tcomplete\nh3c-ju3.3.2\tcomplete\nh3c-ju3.3.3\tcomplete\nh3c-ju3.3.4\tcomplete\nh3c-ju3.3.9\tcomplete\nh3c-ju3.4\tcomplete\nh3c-ju3.2\tBLOCKED\nh3c-ju3.17\tcomplete, parked\n",
-       "snapshotKey": "880d254a7b85dde3e40abf6b8d87ca850c1232e721753feeef81c9369254a1c6",
-       "evidence": ""
+       "snapshot": "  completed: fo2b3-yb8.1, fo2b3-yb8.10, fo2b3-yb8.11, fo2b3-yb8.12, fo2b3-yb8.13, fo2b3-yb8.15, fo2b3-yb8.16, fo2b3-yb8.17, fo2b3-yb8.18, fo2b3-yb8.19, fo2b3-yb8.2, fo2b3-yb8.20, fo2b3-yb8.22, fo2b3-yb8.23, fo2b3-yb8.24, fo2b3-yb8.25, fo2b3-yb8.27, fo2b3-yb8.28, fo2b3-yb8.29, fo2b3-yb8.3, fo2b3-yb8.5, fo2b3-yb8.6\n  escalated: fo2b3-yb8.21, fo2b3-yb8.26, fo2b3-yb8.4\n  pendingRetry: \n  parked: \n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "9fa2523f67663556f14d52d8ee952038e49b0e32c38e14bdcde1c1133aad52db"
       }
      }
     },
@@ -6037,44 +6154,63 @@
       "op": "child",
       "state": "superauto/Code",
       "output": {
-       "outcome": "blocked",
-       "ledger": {
-        "Path": "run.md#codeBuckets",
-        "Hash": ""
-       },
-       "review": {
-        "Path": "",
-        "Hash": ""
-       },
        "counts": {
+        "blocked": 3,
+        "closed": 22,
         "completed": [
-         "h3c-ju3.1",
-         "h3c-ju3.18",
-         "h3c-ju3.3.1",
-         "h3c-ju3.3.10",
-         "h3c-ju3.3.2",
-         "h3c-ju3.3.3",
-         "h3c-ju3.3.4",
-         "h3c-ju3.3.9",
-         "h3c-ju3.4"
+         "fo2b3-yb8.1",
+         "fo2b3-yb8.10",
+         "fo2b3-yb8.11",
+         "fo2b3-yb8.12",
+         "fo2b3-yb8.13",
+         "fo2b3-yb8.15",
+         "fo2b3-yb8.16",
+         "fo2b3-yb8.17",
+         "fo2b3-yb8.18",
+         "fo2b3-yb8.19",
+         "fo2b3-yb8.2",
+         "fo2b3-yb8.20",
+         "fo2b3-yb8.22",
+         "fo2b3-yb8.23",
+         "fo2b3-yb8.24",
+         "fo2b3-yb8.25",
+         "fo2b3-yb8.27",
+         "fo2b3-yb8.28",
+         "fo2b3-yb8.29",
+         "fo2b3-yb8.3",
+         "fo2b3-yb8.5",
+         "fo2b3-yb8.6"
         ],
-        "escalated": [
-         "h3c-ju3.2"
-        ],
-        "pendingRetry": [],
-        "parked": [
-         "h3c-ju3.17"
-        ],
-        "closed": 9,
-        "blocked": 2,
         "deferred": 0,
+        "escalated": [
+         "fo2b3-yb8.21",
+         "fo2b3-yb8.26",
+         "fo2b3-yb8.4"
+        ],
+        "parked": [],
+        "pendingRetry": [],
         "stopReason": "blocked"
        },
-       "sweep": "not-run: engine sweep follows",
-       "reviewVerdict": "not-run",
-       "reviewArg": "none",
+       "epic": "fo2b3-yb8",
        "invocationId": "code",
-       "epic": "h3c-ju3"
+       "ledger": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "fragment": "#codeBuckets",
+          "path": "records/run.md"
+         }
+        }
+       },
+       "outcome": "blocked",
+       "review": {
+        "Hash": "",
+        "Path": ""
+       },
+       "reviewArg": "none",
+       "reviewVerdict": "not-run",
+       "sweep": "not-run: engine sweep follows"
       }
      }
     },
@@ -6644,7 +6780,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/Close",
-      "path": "Code#1/Round[fo2b3-yb8.29]",
+      "path": "Code#1/Round[blu-a6n.1]",
       "output": "merged"
      }
     },
@@ -6666,34 +6802,31 @@
       "state": "superauto/super-code/RoundEnd",
       "path": "Code#1",
       "output": {
-       "snapshot": "  completed: h3c-ju3.1, h3c-ju3.18, h3c-ju3.3.1, h3c-ju3.3.10, h3c-ju3.3.2, h3c-ju3.3.3, h3c-ju3.3.4, h3c-ju3.3.9, h3c-ju3.4\n  escalated: h3c-ju3.2\n  pendingRetry: \n  parked: h3c-ju3.17\n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "progressRecords": "h3c-ju3.1\tcomplete\nh3c-ju3.18\tcomplete\nh3c-ju3.3.1\tcomplete\nh3c-ju3.3.10\tcomplete\nh3c-ju3.3.2\tcomplete\nh3c-ju3.3.3\tcomplete\nh3c-ju3.3.4\tcomplete\nh3c-ju3.3.9\tcomplete\nh3c-ju3.4\tcomplete\nh3c-ju3.2\tBLOCKED\nh3c-ju3.17\tcomplete, parked\n",
-       "snapshotKey": "51c0a460ce5a9e582e4dd76916cec38406e399be19ef4e640719e730b973b1b1",
+       "blocked": 3,
+       "closed": 6,
+       "completed": [
+        "blu-a6n.1",
+        "blu-a6n.2",
+        "blu-a6n.3",
+        "blu-a6n.4",
+        "blu-a6n.5",
+        "blu-a6n.6"
+       ],
+       "deferred": 0,
+       "escalated": [
+        "blu-a6n.10",
+        "blu-a6n.7",
+        "blu-a6n.9"
+       ],
        "evidence": "",
        "ledgerRound": 1,
        "ledgerWrite": "",
-       "round": "progress",
-       "closed": 9,
-       "blocked": 2,
-       "deferred": 0,
-       "completed": [
-        "h3c-ju3.1",
-        "h3c-ju3.18",
-        "h3c-ju3.3.1",
-        "h3c-ju3.3.10",
-        "h3c-ju3.3.2",
-        "h3c-ju3.3.3",
-        "h3c-ju3.3.4",
-        "h3c-ju3.3.9",
-        "h3c-ju3.4"
-       ],
-       "escalated": [
-        "h3c-ju3.2"
-       ],
+       "parked": [],
        "pendingRetry": [],
-       "parked": [
-        "h3c-ju3.17"
-       ]
+       "progressRecords": "blu-a6n.1\tcomplete\nblu-a6n.2\tcomplete\nblu-a6n.3\tcomplete\nblu-a6n.4\tcomplete\nblu-a6n.5\tcomplete\nblu-a6n.6\tcomplete\nblu-a6n.10\tBLOCKED\nblu-a6n.7\tBLOCKED\nblu-a6n.9\tBLOCKED\n",
+       "round": "progress",
+       "snapshot": "  completed: blu-a6n.1, blu-a6n.2, blu-a6n.3, blu-a6n.4, blu-a6n.5, blu-a6n.6\n  escalated: blu-a6n.10, blu-a6n.7, blu-a6n.9\n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "d1769f2d6ad146b4cc38971aef4ccbc79a24c38e6ee584a143e7d7966c54291b"
       }
      }
     },
@@ -6717,11 +6850,11 @@
       "state": "superauto/super-code/BlockedSnapshot",
       "path": "Code#1",
       "output": {
+       "evidence": "",
+       "progressRecords": "fo2b3-yb8.1\tcomplete\nfo2b3-yb8.10\tcomplete\nfo2b3-yb8.11\tcomplete\nfo2b3-yb8.12\tcomplete\nfo2b3-yb8.13\tcomplete\nfo2b3-yb8.15\tcomplete\nfo2b3-yb8.16\tcomplete\nfo2b3-yb8.17\tcomplete\nfo2b3-yb8.18\tcomplete\nfo2b3-yb8.19\tcomplete\nfo2b3-yb8.2\tcomplete\nfo2b3-yb8.20\tcomplete\nfo2b3-yb8.22\tcomplete\nfo2b3-yb8.23\tcomplete\nfo2b3-yb8.24\tcomplete\nfo2b3-yb8.25\tcomplete\nfo2b3-yb8.27\tcomplete\nfo2b3-yb8.28\tcomplete\nfo2b3-yb8.29\tcomplete\nfo2b3-yb8.3\tcomplete\nfo2b3-yb8.5\tcomplete\nfo2b3-yb8.6\tcomplete\nfo2b3-yb8.21\tBLOCKED\nfo2b3-yb8.26\tBLOCKED\nfo2b3-yb8.4\tBLOCKED\n",
        "round": "",
-       "snapshot": "  completed: h3c-ju3.1, h3c-ju3.18, h3c-ju3.3.1, h3c-ju3.3.10, h3c-ju3.3.2, h3c-ju3.3.3, h3c-ju3.3.4, h3c-ju3.3.9, h3c-ju3.4\n  escalated: h3c-ju3.2\n  pendingRetry: \n  parked: h3c-ju3.17\n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "progressRecords": "h3c-ju3.1\tcomplete\nh3c-ju3.18\tcomplete\nh3c-ju3.3.1\tcomplete\nh3c-ju3.3.10\tcomplete\nh3c-ju3.3.2\tcomplete\nh3c-ju3.3.3\tcomplete\nh3c-ju3.3.4\tcomplete\nh3c-ju3.3.9\tcomplete\nh3c-ju3.4\tcomplete\nh3c-ju3.2\tBLOCKED\nh3c-ju3.17\tcomplete, parked\n",
-       "snapshotKey": "880d254a7b85dde3e40abf6b8d87ca850c1232e721753feeef81c9369254a1c6",
-       "evidence": ""
+       "snapshot": "  completed: fo2b3-yb8.1, fo2b3-yb8.10, fo2b3-yb8.11, fo2b3-yb8.12, fo2b3-yb8.13, fo2b3-yb8.15, fo2b3-yb8.16, fo2b3-yb8.17, fo2b3-yb8.18, fo2b3-yb8.19, fo2b3-yb8.2, fo2b3-yb8.20, fo2b3-yb8.22, fo2b3-yb8.23, fo2b3-yb8.24, fo2b3-yb8.25, fo2b3-yb8.27, fo2b3-yb8.28, fo2b3-yb8.29, fo2b3-yb8.3, fo2b3-yb8.5, fo2b3-yb8.6\n  escalated: fo2b3-yb8.21, fo2b3-yb8.26, fo2b3-yb8.4\n  pendingRetry: \n  parked: \n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "9fa2523f67663556f14d52d8ee952038e49b0e32c38e14bdcde1c1133aad52db"
       }
      }
     },
@@ -6743,44 +6876,63 @@
       "op": "child",
       "state": "superauto/Code",
       "output": {
-       "outcome": "blocked",
-       "ledger": {
-        "Path": "run.md#codeBuckets",
-        "Hash": ""
-       },
-       "review": {
-        "Path": "",
-        "Hash": ""
-       },
        "counts": {
+        "blocked": 3,
+        "closed": 22,
         "completed": [
-         "h3c-ju3.1",
-         "h3c-ju3.18",
-         "h3c-ju3.3.1",
-         "h3c-ju3.3.10",
-         "h3c-ju3.3.2",
-         "h3c-ju3.3.3",
-         "h3c-ju3.3.4",
-         "h3c-ju3.3.9",
-         "h3c-ju3.4"
+         "fo2b3-yb8.1",
+         "fo2b3-yb8.10",
+         "fo2b3-yb8.11",
+         "fo2b3-yb8.12",
+         "fo2b3-yb8.13",
+         "fo2b3-yb8.15",
+         "fo2b3-yb8.16",
+         "fo2b3-yb8.17",
+         "fo2b3-yb8.18",
+         "fo2b3-yb8.19",
+         "fo2b3-yb8.2",
+         "fo2b3-yb8.20",
+         "fo2b3-yb8.22",
+         "fo2b3-yb8.23",
+         "fo2b3-yb8.24",
+         "fo2b3-yb8.25",
+         "fo2b3-yb8.27",
+         "fo2b3-yb8.28",
+         "fo2b3-yb8.29",
+         "fo2b3-yb8.3",
+         "fo2b3-yb8.5",
+         "fo2b3-yb8.6"
         ],
-        "escalated": [
-         "h3c-ju3.2"
-        ],
-        "pendingRetry": [],
-        "parked": [
-         "h3c-ju3.17"
-        ],
-        "closed": 9,
-        "blocked": 2,
         "deferred": 0,
+        "escalated": [
+         "fo2b3-yb8.21",
+         "fo2b3-yb8.26",
+         "fo2b3-yb8.4"
+        ],
+        "parked": [],
+        "pendingRetry": [],
         "stopReason": "blocked"
        },
-       "sweep": "not-run: engine sweep follows",
-       "reviewVerdict": "not-run",
-       "reviewArg": "none",
+       "epic": "fo2b3-yb8",
        "invocationId": "code",
-       "epic": "h3c-ju3"
+       "ledger": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "fragment": "#codeBuckets",
+          "path": "records/run.md"
+         }
+        }
+       },
+       "outcome": "blocked",
+       "review": {
+        "Hash": "",
+        "Path": ""
+       },
+       "reviewArg": "none",
+       "reviewVerdict": "not-run",
+       "sweep": "not-run: engine sweep follows"
       }
      }
     },
@@ -7340,7 +7492,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/Close",
-      "path": "Code#1/Round[fo2b3-yb8.29]",
+      "path": "Code#1/Round[blu-a6n.1]",
       "output": "merged"
      }
     },
@@ -7362,34 +7514,31 @@
       "state": "superauto/super-code/RoundEnd",
       "path": "Code#1",
       "output": {
-       "snapshot": "  completed: h3c-ju3.1, h3c-ju3.18, h3c-ju3.3.1, h3c-ju3.3.10, h3c-ju3.3.2, h3c-ju3.3.3, h3c-ju3.3.4, h3c-ju3.3.9, h3c-ju3.4\n  escalated: h3c-ju3.2\n  pendingRetry: \n  parked: h3c-ju3.17\n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "progressRecords": "h3c-ju3.1\tcomplete\nh3c-ju3.18\tcomplete\nh3c-ju3.3.1\tcomplete\nh3c-ju3.3.10\tcomplete\nh3c-ju3.3.2\tcomplete\nh3c-ju3.3.3\tcomplete\nh3c-ju3.3.4\tcomplete\nh3c-ju3.3.9\tcomplete\nh3c-ju3.4\tcomplete\nh3c-ju3.2\tBLOCKED\nh3c-ju3.17\tcomplete, parked\n",
-       "snapshotKey": "51c0a460ce5a9e582e4dd76916cec38406e399be19ef4e640719e730b973b1b1",
+       "blocked": 3,
+       "closed": 6,
+       "completed": [
+        "blu-a6n.1",
+        "blu-a6n.2",
+        "blu-a6n.3",
+        "blu-a6n.4",
+        "blu-a6n.5",
+        "blu-a6n.6"
+       ],
+       "deferred": 0,
+       "escalated": [
+        "blu-a6n.10",
+        "blu-a6n.7",
+        "blu-a6n.9"
+       ],
        "evidence": "",
        "ledgerRound": 1,
        "ledgerWrite": "",
-       "round": "progress",
-       "closed": 9,
-       "blocked": 2,
-       "deferred": 0,
-       "completed": [
-        "h3c-ju3.1",
-        "h3c-ju3.18",
-        "h3c-ju3.3.1",
-        "h3c-ju3.3.10",
-        "h3c-ju3.3.2",
-        "h3c-ju3.3.3",
-        "h3c-ju3.3.4",
-        "h3c-ju3.3.9",
-        "h3c-ju3.4"
-       ],
-       "escalated": [
-        "h3c-ju3.2"
-       ],
+       "parked": [],
        "pendingRetry": [],
-       "parked": [
-        "h3c-ju3.17"
-       ]
+       "progressRecords": "blu-a6n.1\tcomplete\nblu-a6n.2\tcomplete\nblu-a6n.3\tcomplete\nblu-a6n.4\tcomplete\nblu-a6n.5\tcomplete\nblu-a6n.6\tcomplete\nblu-a6n.10\tBLOCKED\nblu-a6n.7\tBLOCKED\nblu-a6n.9\tBLOCKED\n",
+       "round": "progress",
+       "snapshot": "  completed: blu-a6n.1, blu-a6n.2, blu-a6n.3, blu-a6n.4, blu-a6n.5, blu-a6n.6\n  escalated: blu-a6n.10, blu-a6n.7, blu-a6n.9\n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "d1769f2d6ad146b4cc38971aef4ccbc79a24c38e6ee584a143e7d7966c54291b"
       }
      }
     },
@@ -7413,11 +7562,11 @@
       "state": "superauto/super-code/BlockedSnapshot",
       "path": "Code#1",
       "output": {
+       "evidence": "",
+       "progressRecords": "fo2b3-yb8.1\tcomplete\nfo2b3-yb8.10\tcomplete\nfo2b3-yb8.11\tcomplete\nfo2b3-yb8.12\tcomplete\nfo2b3-yb8.13\tcomplete\nfo2b3-yb8.15\tcomplete\nfo2b3-yb8.16\tcomplete\nfo2b3-yb8.17\tcomplete\nfo2b3-yb8.18\tcomplete\nfo2b3-yb8.19\tcomplete\nfo2b3-yb8.2\tcomplete\nfo2b3-yb8.20\tcomplete\nfo2b3-yb8.22\tcomplete\nfo2b3-yb8.23\tcomplete\nfo2b3-yb8.24\tcomplete\nfo2b3-yb8.25\tcomplete\nfo2b3-yb8.27\tcomplete\nfo2b3-yb8.28\tcomplete\nfo2b3-yb8.29\tcomplete\nfo2b3-yb8.3\tcomplete\nfo2b3-yb8.5\tcomplete\nfo2b3-yb8.6\tcomplete\nfo2b3-yb8.21\tBLOCKED\nfo2b3-yb8.26\tBLOCKED\nfo2b3-yb8.4\tBLOCKED\n",
        "round": "",
-       "snapshot": "  completed: h3c-ju3.1, h3c-ju3.18, h3c-ju3.3.1, h3c-ju3.3.10, h3c-ju3.3.2, h3c-ju3.3.3, h3c-ju3.3.4, h3c-ju3.3.9, h3c-ju3.4\n  escalated: h3c-ju3.2\n  pendingRetry: \n  parked: h3c-ju3.17\n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "progressRecords": "h3c-ju3.1\tcomplete\nh3c-ju3.18\tcomplete\nh3c-ju3.3.1\tcomplete\nh3c-ju3.3.10\tcomplete\nh3c-ju3.3.2\tcomplete\nh3c-ju3.3.3\tcomplete\nh3c-ju3.3.4\tcomplete\nh3c-ju3.3.9\tcomplete\nh3c-ju3.4\tcomplete\nh3c-ju3.2\tBLOCKED\nh3c-ju3.17\tcomplete, parked\n",
-       "snapshotKey": "880d254a7b85dde3e40abf6b8d87ca850c1232e721753feeef81c9369254a1c6",
-       "evidence": ""
+       "snapshot": "  completed: fo2b3-yb8.1, fo2b3-yb8.10, fo2b3-yb8.11, fo2b3-yb8.12, fo2b3-yb8.13, fo2b3-yb8.15, fo2b3-yb8.16, fo2b3-yb8.17, fo2b3-yb8.18, fo2b3-yb8.19, fo2b3-yb8.2, fo2b3-yb8.20, fo2b3-yb8.22, fo2b3-yb8.23, fo2b3-yb8.24, fo2b3-yb8.25, fo2b3-yb8.27, fo2b3-yb8.28, fo2b3-yb8.29, fo2b3-yb8.3, fo2b3-yb8.5, fo2b3-yb8.6\n  escalated: fo2b3-yb8.21, fo2b3-yb8.26, fo2b3-yb8.4\n  pendingRetry: \n  parked: \n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "9fa2523f67663556f14d52d8ee952038e49b0e32c38e14bdcde1c1133aad52db"
       }
      }
     },
@@ -7439,44 +7588,63 @@
       "op": "child",
       "state": "superauto/Code",
       "output": {
-       "outcome": "blocked",
-       "ledger": {
-        "Path": "run.md#codeBuckets",
-        "Hash": ""
-       },
-       "review": {
-        "Path": "",
-        "Hash": ""
-       },
        "counts": {
+        "blocked": 3,
+        "closed": 22,
         "completed": [
-         "h3c-ju3.1",
-         "h3c-ju3.18",
-         "h3c-ju3.3.1",
-         "h3c-ju3.3.10",
-         "h3c-ju3.3.2",
-         "h3c-ju3.3.3",
-         "h3c-ju3.3.4",
-         "h3c-ju3.3.9",
-         "h3c-ju3.4"
+         "fo2b3-yb8.1",
+         "fo2b3-yb8.10",
+         "fo2b3-yb8.11",
+         "fo2b3-yb8.12",
+         "fo2b3-yb8.13",
+         "fo2b3-yb8.15",
+         "fo2b3-yb8.16",
+         "fo2b3-yb8.17",
+         "fo2b3-yb8.18",
+         "fo2b3-yb8.19",
+         "fo2b3-yb8.2",
+         "fo2b3-yb8.20",
+         "fo2b3-yb8.22",
+         "fo2b3-yb8.23",
+         "fo2b3-yb8.24",
+         "fo2b3-yb8.25",
+         "fo2b3-yb8.27",
+         "fo2b3-yb8.28",
+         "fo2b3-yb8.29",
+         "fo2b3-yb8.3",
+         "fo2b3-yb8.5",
+         "fo2b3-yb8.6"
         ],
-        "escalated": [
-         "h3c-ju3.2"
-        ],
-        "pendingRetry": [],
-        "parked": [
-         "h3c-ju3.17"
-        ],
-        "closed": 9,
-        "blocked": 2,
         "deferred": 0,
+        "escalated": [
+         "fo2b3-yb8.21",
+         "fo2b3-yb8.26",
+         "fo2b3-yb8.4"
+        ],
+        "parked": [],
+        "pendingRetry": [],
         "stopReason": "blocked"
        },
-       "sweep": "not-run: engine sweep follows",
-       "reviewVerdict": "not-run",
-       "reviewArg": "none",
+       "epic": "fo2b3-yb8",
        "invocationId": "code",
-       "epic": "h3c-ju3"
+       "ledger": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "fragment": "#codeBuckets",
+          "path": "records/run.md"
+         }
+        }
+       },
+       "outcome": "blocked",
+       "review": {
+        "Hash": "",
+        "Path": ""
+       },
+       "reviewArg": "none",
+       "reviewVerdict": "not-run",
+       "sweep": "not-run: engine sweep follows"
       }
      }
     },
@@ -7510,16 +7678,16 @@
       "state": "superauto/SweepPrepare",
       "output": {
        "record": {
-        "receipts": null,
-        "measurements": null,
+        "beadIds": null,
         "diagnoses": null,
-        "invocations": null,
         "finalGreen": false,
         "initialFailures": 0,
-        "beadIds": null
+        "invocations": null,
+        "measurements": null,
+        "receipts": null
        },
-       "sweepAttempt": 1,
-       "reuse": false
+       "reuse": false,
+       "sweepAttempt": 1
       }
      }
     },
@@ -7530,8 +7698,8 @@
      "step": {
       "op": "settle",
       "state": "superauto/ReportSweep",
-      "exit": 0,
-      "stdout": "ok  \tlanternfall\t0.131s\nok  \tlanternfall/lanternfall\t0.003s\nok  \tlanternfall/lanternfall/scene\t0.002s\n\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/h3c-auto-hermes/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"adc2a5f761412e846c67de53213fba59910a1ced\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/h3c-auto-hermes/.superpowers/state/superauto/runs/superauto-158eea91b436.rw1/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/h3c-auto-hermes/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"adc2a5f761412e846c67de53213fba59910a1ced\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/h3c-auto-hermes/.superpowers/state/superauto/runs/superauto-158eea91b436.rw1/records\"},\"command\":\"go test ./...\",\"exit\":0,\"status\":\"pass\",\"durationMs\":297,\"tip\":\"adc2a5f761412e846c67de53213fba59910a1ced\"}\n"
+      "exit": 1,
+      "stdout": "?   \tlanternfall\t[no test files]\n?   \tlanternfall/assets\t[no test files]\nok  \tlanternfall/player\t(cached)\n--- FAIL: TestCreditsScene_CreditsScroll (0.00s)\n    credits_test.go:121: expected 'LANTERNFALL' to be visible during credits scroll\n--- FAIL: TestCreditsScene_CreditsFadeOut (0.00s)\n    credits_test.go:152: expected credit text to be visible at t=295\n--- FAIL: TestCreditsScene_AllCreditLinesPresent (0.00s)\n    credits_test.go:216: expected credit text \"LANTERNFALL\" to appear in captured frames\nFAIL\nFAIL\tlanternfall/render\t0.006s\nok  \tlanternfall/scene\t(cached)\nok  \tlanternfall/terminal\t(cached)\nFAIL\tlanternfall/timeline [build failed]\nFAIL\n\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/fo2-b3-rewind-hermes/workspace/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"1d4ccc724ac983a7bfa50924eb1d508b7306bff4\",\"clean\":false},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/fo2-b3-rewind-hermes/state/runs/superauto-158eea91b436/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/fo2-b3-rewind-hermes/workspace/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"1d4ccc724ac983a7bfa50924eb1d508b7306bff4\",\"clean\":false},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/fo2-b3-rewind-hermes/state/runs/superauto-158eea91b436/records\"},\"command\":\"go test ./...\",\"exit\":1,\"status\":\"invalid\",\"durationMs\":156,\"tip\":\"1d4ccc724ac983a7bfa50924eb1d508b7306bff4\"}\n"
      }
     },
     {
@@ -7987,7 +8155,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/Close",
-      "path": "Code#1/Round[fo2b3-yb8.29]",
+      "path": "Code#1/Round[blu-a6n.1]",
       "output": "merged"
      }
     },
@@ -8009,34 +8177,31 @@
       "state": "superauto/super-code/RoundEnd",
       "path": "Code#1",
       "output": {
-       "snapshot": "  completed: h3c-ju3.1, h3c-ju3.18, h3c-ju3.3.1, h3c-ju3.3.10, h3c-ju3.3.2, h3c-ju3.3.3, h3c-ju3.3.4, h3c-ju3.3.9, h3c-ju3.4\n  escalated: h3c-ju3.2\n  pendingRetry: \n  parked: h3c-ju3.17\n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "progressRecords": "h3c-ju3.1\tcomplete\nh3c-ju3.18\tcomplete\nh3c-ju3.3.1\tcomplete\nh3c-ju3.3.10\tcomplete\nh3c-ju3.3.2\tcomplete\nh3c-ju3.3.3\tcomplete\nh3c-ju3.3.4\tcomplete\nh3c-ju3.3.9\tcomplete\nh3c-ju3.4\tcomplete\nh3c-ju3.2\tBLOCKED\nh3c-ju3.17\tcomplete, parked\n",
-       "snapshotKey": "51c0a460ce5a9e582e4dd76916cec38406e399be19ef4e640719e730b973b1b1",
+       "blocked": 3,
+       "closed": 6,
+       "completed": [
+        "blu-a6n.1",
+        "blu-a6n.2",
+        "blu-a6n.3",
+        "blu-a6n.4",
+        "blu-a6n.5",
+        "blu-a6n.6"
+       ],
+       "deferred": 0,
+       "escalated": [
+        "blu-a6n.10",
+        "blu-a6n.7",
+        "blu-a6n.9"
+       ],
        "evidence": "",
        "ledgerRound": 1,
        "ledgerWrite": "",
-       "round": "progress",
-       "closed": 9,
-       "blocked": 2,
-       "deferred": 0,
-       "completed": [
-        "h3c-ju3.1",
-        "h3c-ju3.18",
-        "h3c-ju3.3.1",
-        "h3c-ju3.3.10",
-        "h3c-ju3.3.2",
-        "h3c-ju3.3.3",
-        "h3c-ju3.3.4",
-        "h3c-ju3.3.9",
-        "h3c-ju3.4"
-       ],
-       "escalated": [
-        "h3c-ju3.2"
-       ],
+       "parked": [],
        "pendingRetry": [],
-       "parked": [
-        "h3c-ju3.17"
-       ]
+       "progressRecords": "blu-a6n.1\tcomplete\nblu-a6n.2\tcomplete\nblu-a6n.3\tcomplete\nblu-a6n.4\tcomplete\nblu-a6n.5\tcomplete\nblu-a6n.6\tcomplete\nblu-a6n.10\tBLOCKED\nblu-a6n.7\tBLOCKED\nblu-a6n.9\tBLOCKED\n",
+       "round": "progress",
+       "snapshot": "  completed: blu-a6n.1, blu-a6n.2, blu-a6n.3, blu-a6n.4, blu-a6n.5, blu-a6n.6\n  escalated: blu-a6n.10, blu-a6n.7, blu-a6n.9\n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "d1769f2d6ad146b4cc38971aef4ccbc79a24c38e6ee584a143e7d7966c54291b"
       }
      }
     },
@@ -8060,11 +8225,11 @@
       "state": "superauto/super-code/BlockedSnapshot",
       "path": "Code#1",
       "output": {
+       "evidence": "",
+       "progressRecords": "fo2b3-yb8.1\tcomplete\nfo2b3-yb8.10\tcomplete\nfo2b3-yb8.11\tcomplete\nfo2b3-yb8.12\tcomplete\nfo2b3-yb8.13\tcomplete\nfo2b3-yb8.15\tcomplete\nfo2b3-yb8.16\tcomplete\nfo2b3-yb8.17\tcomplete\nfo2b3-yb8.18\tcomplete\nfo2b3-yb8.19\tcomplete\nfo2b3-yb8.2\tcomplete\nfo2b3-yb8.20\tcomplete\nfo2b3-yb8.22\tcomplete\nfo2b3-yb8.23\tcomplete\nfo2b3-yb8.24\tcomplete\nfo2b3-yb8.25\tcomplete\nfo2b3-yb8.27\tcomplete\nfo2b3-yb8.28\tcomplete\nfo2b3-yb8.29\tcomplete\nfo2b3-yb8.3\tcomplete\nfo2b3-yb8.5\tcomplete\nfo2b3-yb8.6\tcomplete\nfo2b3-yb8.21\tBLOCKED\nfo2b3-yb8.26\tBLOCKED\nfo2b3-yb8.4\tBLOCKED\n",
        "round": "",
-       "snapshot": "  completed: h3c-ju3.1, h3c-ju3.18, h3c-ju3.3.1, h3c-ju3.3.10, h3c-ju3.3.2, h3c-ju3.3.3, h3c-ju3.3.4, h3c-ju3.3.9, h3c-ju3.4\n  escalated: h3c-ju3.2\n  pendingRetry: \n  parked: h3c-ju3.17\n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "progressRecords": "h3c-ju3.1\tcomplete\nh3c-ju3.18\tcomplete\nh3c-ju3.3.1\tcomplete\nh3c-ju3.3.10\tcomplete\nh3c-ju3.3.2\tcomplete\nh3c-ju3.3.3\tcomplete\nh3c-ju3.3.4\tcomplete\nh3c-ju3.3.9\tcomplete\nh3c-ju3.4\tcomplete\nh3c-ju3.2\tBLOCKED\nh3c-ju3.17\tcomplete, parked\n",
-       "snapshotKey": "880d254a7b85dde3e40abf6b8d87ca850c1232e721753feeef81c9369254a1c6",
-       "evidence": ""
+       "snapshot": "  completed: fo2b3-yb8.1, fo2b3-yb8.10, fo2b3-yb8.11, fo2b3-yb8.12, fo2b3-yb8.13, fo2b3-yb8.15, fo2b3-yb8.16, fo2b3-yb8.17, fo2b3-yb8.18, fo2b3-yb8.19, fo2b3-yb8.2, fo2b3-yb8.20, fo2b3-yb8.22, fo2b3-yb8.23, fo2b3-yb8.24, fo2b3-yb8.25, fo2b3-yb8.27, fo2b3-yb8.28, fo2b3-yb8.29, fo2b3-yb8.3, fo2b3-yb8.5, fo2b3-yb8.6\n  escalated: fo2b3-yb8.21, fo2b3-yb8.26, fo2b3-yb8.4\n  pendingRetry: \n  parked: \n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "9fa2523f67663556f14d52d8ee952038e49b0e32c38e14bdcde1c1133aad52db"
       }
      }
     },
@@ -8086,44 +8251,63 @@
       "op": "child",
       "state": "superauto/Code",
       "output": {
-       "outcome": "blocked",
-       "ledger": {
-        "Path": "run.md#codeBuckets",
-        "Hash": ""
-       },
-       "review": {
-        "Path": "",
-        "Hash": ""
-       },
        "counts": {
+        "blocked": 3,
+        "closed": 22,
         "completed": [
-         "h3c-ju3.1",
-         "h3c-ju3.18",
-         "h3c-ju3.3.1",
-         "h3c-ju3.3.10",
-         "h3c-ju3.3.2",
-         "h3c-ju3.3.3",
-         "h3c-ju3.3.4",
-         "h3c-ju3.3.9",
-         "h3c-ju3.4"
+         "fo2b3-yb8.1",
+         "fo2b3-yb8.10",
+         "fo2b3-yb8.11",
+         "fo2b3-yb8.12",
+         "fo2b3-yb8.13",
+         "fo2b3-yb8.15",
+         "fo2b3-yb8.16",
+         "fo2b3-yb8.17",
+         "fo2b3-yb8.18",
+         "fo2b3-yb8.19",
+         "fo2b3-yb8.2",
+         "fo2b3-yb8.20",
+         "fo2b3-yb8.22",
+         "fo2b3-yb8.23",
+         "fo2b3-yb8.24",
+         "fo2b3-yb8.25",
+         "fo2b3-yb8.27",
+         "fo2b3-yb8.28",
+         "fo2b3-yb8.29",
+         "fo2b3-yb8.3",
+         "fo2b3-yb8.5",
+         "fo2b3-yb8.6"
         ],
-        "escalated": [
-         "h3c-ju3.2"
-        ],
-        "pendingRetry": [],
-        "parked": [
-         "h3c-ju3.17"
-        ],
-        "closed": 9,
-        "blocked": 2,
         "deferred": 0,
+        "escalated": [
+         "fo2b3-yb8.21",
+         "fo2b3-yb8.26",
+         "fo2b3-yb8.4"
+        ],
+        "parked": [],
+        "pendingRetry": [],
         "stopReason": "blocked"
        },
-       "sweep": "not-run: engine sweep follows",
-       "reviewVerdict": "not-run",
-       "reviewArg": "none",
+       "epic": "fo2b3-yb8",
        "invocationId": "code",
-       "epic": "h3c-ju3"
+       "ledger": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "fragment": "#codeBuckets",
+          "path": "records/run.md"
+         }
+        }
+       },
+       "outcome": "blocked",
+       "review": {
+        "Hash": "",
+        "Path": ""
+       },
+       "reviewArg": "none",
+       "reviewVerdict": "not-run",
+       "sweep": "not-run: engine sweep follows"
       }
      }
     },
@@ -8157,16 +8341,16 @@
       "state": "superauto/SweepPrepare",
       "output": {
        "record": {
-        "receipts": null,
-        "measurements": null,
+        "beadIds": null,
         "diagnoses": null,
-        "invocations": null,
         "finalGreen": false,
         "initialFailures": 0,
-        "beadIds": null
+        "invocations": null,
+        "measurements": null,
+        "receipts": null
        },
-       "sweepAttempt": 1,
-       "reuse": false
+       "reuse": false,
+       "sweepAttempt": 1
       }
      }
     },
@@ -8177,8 +8361,8 @@
      "step": {
       "op": "settle",
       "state": "superauto/ReportSweep",
-      "exit": 0,
-      "stdout": "ok  \tlanternfall\t0.131s\nok  \tlanternfall/lanternfall\t0.003s\nok  \tlanternfall/lanternfall/scene\t0.002s\n\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/h3c-auto-hermes/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"adc2a5f761412e846c67de53213fba59910a1ced\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/h3c-auto-hermes/.superpowers/state/superauto/runs/superauto-158eea91b436.rw1/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/h3c-auto-hermes/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"adc2a5f761412e846c67de53213fba59910a1ced\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/h3c-auto-hermes/.superpowers/state/superauto/runs/superauto-158eea91b436.rw1/records\"},\"command\":\"go test ./...\",\"exit\":0,\"status\":\"pass\",\"durationMs\":297,\"tip\":\"adc2a5f761412e846c67de53213fba59910a1ced\"}\n"
+      "exit": 1,
+      "stdout": "?   \tlanternfall\t[no test files]\n?   \tlanternfall/assets\t[no test files]\nok  \tlanternfall/player\t(cached)\n--- FAIL: TestCreditsScene_CreditsScroll (0.00s)\n    credits_test.go:121: expected 'LANTERNFALL' to be visible during credits scroll\n--- FAIL: TestCreditsScene_CreditsFadeOut (0.00s)\n    credits_test.go:152: expected credit text to be visible at t=295\n--- FAIL: TestCreditsScene_AllCreditLinesPresent (0.00s)\n    credits_test.go:216: expected credit text \"LANTERNFALL\" to appear in captured frames\nFAIL\nFAIL\tlanternfall/render\t0.006s\nok  \tlanternfall/scene\t(cached)\nok  \tlanternfall/terminal\t(cached)\nFAIL\tlanternfall/timeline [build failed]\nFAIL\n\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/fo2-b3-rewind-hermes/workspace/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"1d4ccc724ac983a7bfa50924eb1d508b7306bff4\",\"clean\":false},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/fo2-b3-rewind-hermes/state/runs/superauto-158eea91b436/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/fo2-b3-rewind-hermes/workspace/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"1d4ccc724ac983a7bfa50924eb1d508b7306bff4\",\"clean\":false},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/fo2-b3-rewind-hermes/state/runs/superauto-158eea91b436/records\"},\"command\":\"go test ./...\",\"exit\":1,\"status\":\"invalid\",\"durationMs\":156,\"tip\":\"1d4ccc724ac983a7bfa50924eb1d508b7306bff4\"}\n"
      }
     },
     {
@@ -8667,7 +8851,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/Close",
-      "path": "Code#1/Round[fo2b3-yb8.29]",
+      "path": "Code#1/Round[blu-a6n.1]",
       "output": "merged"
      }
     },
@@ -8689,34 +8873,31 @@
       "state": "superauto/super-code/RoundEnd",
       "path": "Code#1",
       "output": {
-       "snapshot": "  completed: h3c-ju3.1, h3c-ju3.18, h3c-ju3.3.1, h3c-ju3.3.10, h3c-ju3.3.2, h3c-ju3.3.3, h3c-ju3.3.4, h3c-ju3.3.9, h3c-ju3.4\n  escalated: h3c-ju3.2\n  pendingRetry: \n  parked: h3c-ju3.17\n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "progressRecords": "h3c-ju3.1\tcomplete\nh3c-ju3.18\tcomplete\nh3c-ju3.3.1\tcomplete\nh3c-ju3.3.10\tcomplete\nh3c-ju3.3.2\tcomplete\nh3c-ju3.3.3\tcomplete\nh3c-ju3.3.4\tcomplete\nh3c-ju3.3.9\tcomplete\nh3c-ju3.4\tcomplete\nh3c-ju3.2\tBLOCKED\nh3c-ju3.17\tcomplete, parked\n",
-       "snapshotKey": "51c0a460ce5a9e582e4dd76916cec38406e399be19ef4e640719e730b973b1b1",
+       "blocked": 3,
+       "closed": 6,
+       "completed": [
+        "blu-a6n.1",
+        "blu-a6n.2",
+        "blu-a6n.3",
+        "blu-a6n.4",
+        "blu-a6n.5",
+        "blu-a6n.6"
+       ],
+       "deferred": 0,
+       "escalated": [
+        "blu-a6n.10",
+        "blu-a6n.7",
+        "blu-a6n.9"
+       ],
        "evidence": "",
        "ledgerRound": 1,
        "ledgerWrite": "",
-       "round": "progress",
-       "closed": 9,
-       "blocked": 2,
-       "deferred": 0,
-       "completed": [
-        "h3c-ju3.1",
-        "h3c-ju3.18",
-        "h3c-ju3.3.1",
-        "h3c-ju3.3.10",
-        "h3c-ju3.3.2",
-        "h3c-ju3.3.3",
-        "h3c-ju3.3.4",
-        "h3c-ju3.3.9",
-        "h3c-ju3.4"
-       ],
-       "escalated": [
-        "h3c-ju3.2"
-       ],
+       "parked": [],
        "pendingRetry": [],
-       "parked": [
-        "h3c-ju3.17"
-       ]
+       "progressRecords": "blu-a6n.1\tcomplete\nblu-a6n.2\tcomplete\nblu-a6n.3\tcomplete\nblu-a6n.4\tcomplete\nblu-a6n.5\tcomplete\nblu-a6n.6\tcomplete\nblu-a6n.10\tBLOCKED\nblu-a6n.7\tBLOCKED\nblu-a6n.9\tBLOCKED\n",
+       "round": "progress",
+       "snapshot": "  completed: blu-a6n.1, blu-a6n.2, blu-a6n.3, blu-a6n.4, blu-a6n.5, blu-a6n.6\n  escalated: blu-a6n.10, blu-a6n.7, blu-a6n.9\n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "d1769f2d6ad146b4cc38971aef4ccbc79a24c38e6ee584a143e7d7966c54291b"
       }
      }
     },
@@ -8740,11 +8921,11 @@
       "state": "superauto/super-code/BlockedSnapshot",
       "path": "Code#1",
       "output": {
+       "evidence": "",
+       "progressRecords": "fo2b3-yb8.1\tcomplete\nfo2b3-yb8.10\tcomplete\nfo2b3-yb8.11\tcomplete\nfo2b3-yb8.12\tcomplete\nfo2b3-yb8.13\tcomplete\nfo2b3-yb8.15\tcomplete\nfo2b3-yb8.16\tcomplete\nfo2b3-yb8.17\tcomplete\nfo2b3-yb8.18\tcomplete\nfo2b3-yb8.19\tcomplete\nfo2b3-yb8.2\tcomplete\nfo2b3-yb8.20\tcomplete\nfo2b3-yb8.22\tcomplete\nfo2b3-yb8.23\tcomplete\nfo2b3-yb8.24\tcomplete\nfo2b3-yb8.25\tcomplete\nfo2b3-yb8.27\tcomplete\nfo2b3-yb8.28\tcomplete\nfo2b3-yb8.29\tcomplete\nfo2b3-yb8.3\tcomplete\nfo2b3-yb8.5\tcomplete\nfo2b3-yb8.6\tcomplete\nfo2b3-yb8.21\tBLOCKED\nfo2b3-yb8.26\tBLOCKED\nfo2b3-yb8.4\tBLOCKED\n",
        "round": "",
-       "snapshot": "  completed: h3c-ju3.1, h3c-ju3.18, h3c-ju3.3.1, h3c-ju3.3.10, h3c-ju3.3.2, h3c-ju3.3.3, h3c-ju3.3.4, h3c-ju3.3.9, h3c-ju3.4\n  escalated: h3c-ju3.2\n  pendingRetry: \n  parked: h3c-ju3.17\n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "progressRecords": "h3c-ju3.1\tcomplete\nh3c-ju3.18\tcomplete\nh3c-ju3.3.1\tcomplete\nh3c-ju3.3.10\tcomplete\nh3c-ju3.3.2\tcomplete\nh3c-ju3.3.3\tcomplete\nh3c-ju3.3.4\tcomplete\nh3c-ju3.3.9\tcomplete\nh3c-ju3.4\tcomplete\nh3c-ju3.2\tBLOCKED\nh3c-ju3.17\tcomplete, parked\n",
-       "snapshotKey": "880d254a7b85dde3e40abf6b8d87ca850c1232e721753feeef81c9369254a1c6",
-       "evidence": ""
+       "snapshot": "  completed: fo2b3-yb8.1, fo2b3-yb8.10, fo2b3-yb8.11, fo2b3-yb8.12, fo2b3-yb8.13, fo2b3-yb8.15, fo2b3-yb8.16, fo2b3-yb8.17, fo2b3-yb8.18, fo2b3-yb8.19, fo2b3-yb8.2, fo2b3-yb8.20, fo2b3-yb8.22, fo2b3-yb8.23, fo2b3-yb8.24, fo2b3-yb8.25, fo2b3-yb8.27, fo2b3-yb8.28, fo2b3-yb8.29, fo2b3-yb8.3, fo2b3-yb8.5, fo2b3-yb8.6\n  escalated: fo2b3-yb8.21, fo2b3-yb8.26, fo2b3-yb8.4\n  pendingRetry: \n  parked: \n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "9fa2523f67663556f14d52d8ee952038e49b0e32c38e14bdcde1c1133aad52db"
       }
      }
     },
@@ -8766,44 +8947,63 @@
       "op": "child",
       "state": "superauto/Code",
       "output": {
-       "outcome": "blocked",
-       "ledger": {
-        "Path": "run.md#codeBuckets",
-        "Hash": ""
-       },
-       "review": {
-        "Path": "",
-        "Hash": ""
-       },
        "counts": {
+        "blocked": 3,
+        "closed": 22,
         "completed": [
-         "h3c-ju3.1",
-         "h3c-ju3.18",
-         "h3c-ju3.3.1",
-         "h3c-ju3.3.10",
-         "h3c-ju3.3.2",
-         "h3c-ju3.3.3",
-         "h3c-ju3.3.4",
-         "h3c-ju3.3.9",
-         "h3c-ju3.4"
+         "fo2b3-yb8.1",
+         "fo2b3-yb8.10",
+         "fo2b3-yb8.11",
+         "fo2b3-yb8.12",
+         "fo2b3-yb8.13",
+         "fo2b3-yb8.15",
+         "fo2b3-yb8.16",
+         "fo2b3-yb8.17",
+         "fo2b3-yb8.18",
+         "fo2b3-yb8.19",
+         "fo2b3-yb8.2",
+         "fo2b3-yb8.20",
+         "fo2b3-yb8.22",
+         "fo2b3-yb8.23",
+         "fo2b3-yb8.24",
+         "fo2b3-yb8.25",
+         "fo2b3-yb8.27",
+         "fo2b3-yb8.28",
+         "fo2b3-yb8.29",
+         "fo2b3-yb8.3",
+         "fo2b3-yb8.5",
+         "fo2b3-yb8.6"
         ],
-        "escalated": [
-         "h3c-ju3.2"
-        ],
-        "pendingRetry": [],
-        "parked": [
-         "h3c-ju3.17"
-        ],
-        "closed": 9,
-        "blocked": 2,
         "deferred": 0,
+        "escalated": [
+         "fo2b3-yb8.21",
+         "fo2b3-yb8.26",
+         "fo2b3-yb8.4"
+        ],
+        "parked": [],
+        "pendingRetry": [],
         "stopReason": "blocked"
        },
-       "sweep": "not-run: engine sweep follows",
-       "reviewVerdict": "not-run",
-       "reviewArg": "none",
+       "epic": "fo2b3-yb8",
        "invocationId": "code",
-       "epic": "h3c-ju3"
+       "ledger": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "fragment": "#codeBuckets",
+          "path": "records/run.md"
+         }
+        }
+       },
+       "outcome": "blocked",
+       "review": {
+        "Hash": "",
+        "Path": ""
+       },
+       "reviewArg": "none",
+       "reviewVerdict": "not-run",
+       "sweep": "not-run: engine sweep follows"
       }
      }
     },
@@ -8837,16 +9037,16 @@
       "state": "superauto/SweepPrepare",
       "output": {
        "record": {
-        "receipts": null,
-        "measurements": null,
+        "beadIds": null,
         "diagnoses": null,
-        "invocations": null,
         "finalGreen": false,
         "initialFailures": 0,
-        "beadIds": null
+        "invocations": null,
+        "measurements": null,
+        "receipts": null
        },
-       "sweepAttempt": 1,
-       "reuse": false
+       "reuse": false,
+       "sweepAttempt": 1
       }
      }
     },
@@ -8857,8 +9057,8 @@
      "step": {
       "op": "settle",
       "state": "superauto/ReportSweep",
-      "exit": 0,
-      "stdout": "ok  \tlanternfall\t0.131s\nok  \tlanternfall/lanternfall\t0.003s\nok  \tlanternfall/lanternfall/scene\t0.002s\n\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/h3c-auto-hermes/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"adc2a5f761412e846c67de53213fba59910a1ced\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/h3c-auto-hermes/.superpowers/state/superauto/runs/superauto-158eea91b436.rw1/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/h3c-auto-hermes/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"adc2a5f761412e846c67de53213fba59910a1ced\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/h3c-auto-hermes/.superpowers/state/superauto/runs/superauto-158eea91b436.rw1/records\"},\"command\":\"go test ./...\",\"exit\":0,\"status\":\"pass\",\"durationMs\":297,\"tip\":\"adc2a5f761412e846c67de53213fba59910a1ced\"}\n"
+      "exit": 1,
+      "stdout": "?   \tlanternfall\t[no test files]\n?   \tlanternfall/assets\t[no test files]\nok  \tlanternfall/player\t(cached)\n--- FAIL: TestCreditsScene_CreditsScroll (0.00s)\n    credits_test.go:121: expected 'LANTERNFALL' to be visible during credits scroll\n--- FAIL: TestCreditsScene_CreditsFadeOut (0.00s)\n    credits_test.go:152: expected credit text to be visible at t=295\n--- FAIL: TestCreditsScene_AllCreditLinesPresent (0.00s)\n    credits_test.go:216: expected credit text \"LANTERNFALL\" to appear in captured frames\nFAIL\nFAIL\tlanternfall/render\t0.006s\nok  \tlanternfall/scene\t(cached)\nok  \tlanternfall/terminal\t(cached)\nFAIL\tlanternfall/timeline [build failed]\nFAIL\n\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/fo2-b3-rewind-hermes/workspace/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"1d4ccc724ac983a7bfa50924eb1d508b7306bff4\",\"clean\":false},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/fo2-b3-rewind-hermes/state/runs/superauto-158eea91b436/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/fo2-b3-rewind-hermes/workspace/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"1d4ccc724ac983a7bfa50924eb1d508b7306bff4\",\"clean\":false},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/fo2-b3-rewind-hermes/state/runs/superauto-158eea91b436/records\"},\"command\":\"go test ./...\",\"exit\":1,\"status\":\"invalid\",\"durationMs\":156,\"tip\":\"1d4ccc724ac983a7bfa50924eb1d508b7306bff4\"}\n"
      }
     },
     {
@@ -9438,7 +9638,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/Close",
-      "path": "Code#1/Round[fo2b3-yb8.29]",
+      "path": "Code#1/Round[blu-a6n.1]",
       "output": "merged"
      }
     },
@@ -9460,34 +9660,31 @@
       "state": "superauto/super-code/RoundEnd",
       "path": "Code#1",
       "output": {
-       "snapshot": "  completed: h3c-ju3.1, h3c-ju3.18, h3c-ju3.3.1, h3c-ju3.3.10, h3c-ju3.3.2, h3c-ju3.3.3, h3c-ju3.3.4, h3c-ju3.3.9, h3c-ju3.4\n  escalated: h3c-ju3.2\n  pendingRetry: \n  parked: h3c-ju3.17\n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "progressRecords": "h3c-ju3.1\tcomplete\nh3c-ju3.18\tcomplete\nh3c-ju3.3.1\tcomplete\nh3c-ju3.3.10\tcomplete\nh3c-ju3.3.2\tcomplete\nh3c-ju3.3.3\tcomplete\nh3c-ju3.3.4\tcomplete\nh3c-ju3.3.9\tcomplete\nh3c-ju3.4\tcomplete\nh3c-ju3.2\tBLOCKED\nh3c-ju3.17\tcomplete, parked\n",
-       "snapshotKey": "51c0a460ce5a9e582e4dd76916cec38406e399be19ef4e640719e730b973b1b1",
+       "blocked": 3,
+       "closed": 6,
+       "completed": [
+        "blu-a6n.1",
+        "blu-a6n.2",
+        "blu-a6n.3",
+        "blu-a6n.4",
+        "blu-a6n.5",
+        "blu-a6n.6"
+       ],
+       "deferred": 0,
+       "escalated": [
+        "blu-a6n.10",
+        "blu-a6n.7",
+        "blu-a6n.9"
+       ],
        "evidence": "",
        "ledgerRound": 1,
        "ledgerWrite": "",
-       "round": "progress",
-       "closed": 9,
-       "blocked": 2,
-       "deferred": 0,
-       "completed": [
-        "h3c-ju3.1",
-        "h3c-ju3.18",
-        "h3c-ju3.3.1",
-        "h3c-ju3.3.10",
-        "h3c-ju3.3.2",
-        "h3c-ju3.3.3",
-        "h3c-ju3.3.4",
-        "h3c-ju3.3.9",
-        "h3c-ju3.4"
-       ],
-       "escalated": [
-        "h3c-ju3.2"
-       ],
+       "parked": [],
        "pendingRetry": [],
-       "parked": [
-        "h3c-ju3.17"
-       ]
+       "progressRecords": "blu-a6n.1\tcomplete\nblu-a6n.2\tcomplete\nblu-a6n.3\tcomplete\nblu-a6n.4\tcomplete\nblu-a6n.5\tcomplete\nblu-a6n.6\tcomplete\nblu-a6n.10\tBLOCKED\nblu-a6n.7\tBLOCKED\nblu-a6n.9\tBLOCKED\n",
+       "round": "progress",
+       "snapshot": "  completed: blu-a6n.1, blu-a6n.2, blu-a6n.3, blu-a6n.4, blu-a6n.5, blu-a6n.6\n  escalated: blu-a6n.10, blu-a6n.7, blu-a6n.9\n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "d1769f2d6ad146b4cc38971aef4ccbc79a24c38e6ee584a143e7d7966c54291b"
       }
      }
     },
@@ -9511,11 +9708,11 @@
       "state": "superauto/super-code/BlockedSnapshot",
       "path": "Code#1",
       "output": {
+       "evidence": "",
+       "progressRecords": "fo2b3-yb8.1\tcomplete\nfo2b3-yb8.10\tcomplete\nfo2b3-yb8.11\tcomplete\nfo2b3-yb8.12\tcomplete\nfo2b3-yb8.13\tcomplete\nfo2b3-yb8.15\tcomplete\nfo2b3-yb8.16\tcomplete\nfo2b3-yb8.17\tcomplete\nfo2b3-yb8.18\tcomplete\nfo2b3-yb8.19\tcomplete\nfo2b3-yb8.2\tcomplete\nfo2b3-yb8.20\tcomplete\nfo2b3-yb8.22\tcomplete\nfo2b3-yb8.23\tcomplete\nfo2b3-yb8.24\tcomplete\nfo2b3-yb8.25\tcomplete\nfo2b3-yb8.27\tcomplete\nfo2b3-yb8.28\tcomplete\nfo2b3-yb8.29\tcomplete\nfo2b3-yb8.3\tcomplete\nfo2b3-yb8.5\tcomplete\nfo2b3-yb8.6\tcomplete\nfo2b3-yb8.21\tBLOCKED\nfo2b3-yb8.26\tBLOCKED\nfo2b3-yb8.4\tBLOCKED\n",
        "round": "",
-       "snapshot": "  completed: h3c-ju3.1, h3c-ju3.18, h3c-ju3.3.1, h3c-ju3.3.10, h3c-ju3.3.2, h3c-ju3.3.3, h3c-ju3.3.4, h3c-ju3.3.9, h3c-ju3.4\n  escalated: h3c-ju3.2\n  pendingRetry: \n  parked: h3c-ju3.17\n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "progressRecords": "h3c-ju3.1\tcomplete\nh3c-ju3.18\tcomplete\nh3c-ju3.3.1\tcomplete\nh3c-ju3.3.10\tcomplete\nh3c-ju3.3.2\tcomplete\nh3c-ju3.3.3\tcomplete\nh3c-ju3.3.4\tcomplete\nh3c-ju3.3.9\tcomplete\nh3c-ju3.4\tcomplete\nh3c-ju3.2\tBLOCKED\nh3c-ju3.17\tcomplete, parked\n",
-       "snapshotKey": "880d254a7b85dde3e40abf6b8d87ca850c1232e721753feeef81c9369254a1c6",
-       "evidence": ""
+       "snapshot": "  completed: fo2b3-yb8.1, fo2b3-yb8.10, fo2b3-yb8.11, fo2b3-yb8.12, fo2b3-yb8.13, fo2b3-yb8.15, fo2b3-yb8.16, fo2b3-yb8.17, fo2b3-yb8.18, fo2b3-yb8.19, fo2b3-yb8.2, fo2b3-yb8.20, fo2b3-yb8.22, fo2b3-yb8.23, fo2b3-yb8.24, fo2b3-yb8.25, fo2b3-yb8.27, fo2b3-yb8.28, fo2b3-yb8.29, fo2b3-yb8.3, fo2b3-yb8.5, fo2b3-yb8.6\n  escalated: fo2b3-yb8.21, fo2b3-yb8.26, fo2b3-yb8.4\n  pendingRetry: \n  parked: \n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "9fa2523f67663556f14d52d8ee952038e49b0e32c38e14bdcde1c1133aad52db"
       }
      }
     },
@@ -9537,44 +9734,63 @@
       "op": "child",
       "state": "superauto/Code",
       "output": {
-       "outcome": "blocked",
-       "ledger": {
-        "Path": "run.md#codeBuckets",
-        "Hash": ""
-       },
-       "review": {
-        "Path": "",
-        "Hash": ""
-       },
        "counts": {
+        "blocked": 3,
+        "closed": 22,
         "completed": [
-         "h3c-ju3.1",
-         "h3c-ju3.18",
-         "h3c-ju3.3.1",
-         "h3c-ju3.3.10",
-         "h3c-ju3.3.2",
-         "h3c-ju3.3.3",
-         "h3c-ju3.3.4",
-         "h3c-ju3.3.9",
-         "h3c-ju3.4"
+         "fo2b3-yb8.1",
+         "fo2b3-yb8.10",
+         "fo2b3-yb8.11",
+         "fo2b3-yb8.12",
+         "fo2b3-yb8.13",
+         "fo2b3-yb8.15",
+         "fo2b3-yb8.16",
+         "fo2b3-yb8.17",
+         "fo2b3-yb8.18",
+         "fo2b3-yb8.19",
+         "fo2b3-yb8.2",
+         "fo2b3-yb8.20",
+         "fo2b3-yb8.22",
+         "fo2b3-yb8.23",
+         "fo2b3-yb8.24",
+         "fo2b3-yb8.25",
+         "fo2b3-yb8.27",
+         "fo2b3-yb8.28",
+         "fo2b3-yb8.29",
+         "fo2b3-yb8.3",
+         "fo2b3-yb8.5",
+         "fo2b3-yb8.6"
         ],
-        "escalated": [
-         "h3c-ju3.2"
-        ],
-        "pendingRetry": [],
-        "parked": [
-         "h3c-ju3.17"
-        ],
-        "closed": 9,
-        "blocked": 2,
         "deferred": 0,
+        "escalated": [
+         "fo2b3-yb8.21",
+         "fo2b3-yb8.26",
+         "fo2b3-yb8.4"
+        ],
+        "parked": [],
+        "pendingRetry": [],
         "stopReason": "blocked"
        },
-       "sweep": "not-run: engine sweep follows",
-       "reviewVerdict": "not-run",
-       "reviewArg": "none",
+       "epic": "fo2b3-yb8",
        "invocationId": "code",
-       "epic": "h3c-ju3"
+       "ledger": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "fragment": "#codeBuckets",
+          "path": "records/run.md"
+         }
+        }
+       },
+       "outcome": "blocked",
+       "review": {
+        "Hash": "",
+        "Path": ""
+       },
+       "reviewArg": "none",
+       "reviewVerdict": "not-run",
+       "sweep": "not-run: engine sweep follows"
       }
      }
     },
@@ -9608,16 +9824,16 @@
       "state": "superauto/SweepPrepare",
       "output": {
        "record": {
-        "receipts": null,
-        "measurements": null,
+        "beadIds": null,
         "diagnoses": null,
-        "invocations": null,
         "finalGreen": false,
         "initialFailures": 0,
-        "beadIds": null
+        "invocations": null,
+        "measurements": null,
+        "receipts": null
        },
-       "sweepAttempt": 1,
-       "reuse": false
+       "reuse": false,
+       "sweepAttempt": 1
       }
      }
     },
@@ -9628,8 +9844,8 @@
      "step": {
       "op": "settle",
       "state": "superauto/ReportSweep",
-      "exit": 0,
-      "stdout": "ok  \tlanternfall\t0.131s\nok  \tlanternfall/lanternfall\t0.003s\nok  \tlanternfall/lanternfall/scene\t0.002s\n\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/h3c-auto-hermes/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"adc2a5f761412e846c67de53213fba59910a1ced\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/h3c-auto-hermes/.superpowers/state/superauto/runs/superauto-158eea91b436.rw1/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/h3c-auto-hermes/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"adc2a5f761412e846c67de53213fba59910a1ced\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/h3c-auto-hermes/.superpowers/state/superauto/runs/superauto-158eea91b436.rw1/records\"},\"command\":\"go test ./...\",\"exit\":0,\"status\":\"pass\",\"durationMs\":297,\"tip\":\"adc2a5f761412e846c67de53213fba59910a1ced\"}\n"
+      "exit": 1,
+      "stdout": "?   \tlanternfall\t[no test files]\n?   \tlanternfall/assets\t[no test files]\nok  \tlanternfall/player\t(cached)\n--- FAIL: TestCreditsScene_CreditsScroll (0.00s)\n    credits_test.go:121: expected 'LANTERNFALL' to be visible during credits scroll\n--- FAIL: TestCreditsScene_CreditsFadeOut (0.00s)\n    credits_test.go:152: expected credit text to be visible at t=295\n--- FAIL: TestCreditsScene_AllCreditLinesPresent (0.00s)\n    credits_test.go:216: expected credit text \"LANTERNFALL\" to appear in captured frames\nFAIL\nFAIL\tlanternfall/render\t0.006s\nok  \tlanternfall/scene\t(cached)\nok  \tlanternfall/terminal\t(cached)\nFAIL\tlanternfall/timeline [build failed]\nFAIL\n\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/fo2-b3-rewind-hermes/workspace/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"1d4ccc724ac983a7bfa50924eb1d508b7306bff4\",\"clean\":false},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/fo2-b3-rewind-hermes/state/runs/superauto-158eea91b436/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/fo2-b3-rewind-hermes/workspace/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"1d4ccc724ac983a7bfa50924eb1d508b7306bff4\",\"clean\":false},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/fo2-b3-rewind-hermes/state/runs/superauto-158eea91b436/records\"},\"command\":\"go test ./...\",\"exit\":1,\"status\":\"invalid\",\"durationMs\":156,\"tip\":\"1d4ccc724ac983a7bfa50924eb1d508b7306bff4\"}\n"
      }
     },
     {
@@ -10208,7 +10424,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/Close",
-      "path": "Code#1/Round[fo2b3-yb8.29]",
+      "path": "Code#1/Round[blu-a6n.1]",
       "output": "merged"
      }
     },
@@ -10230,34 +10446,31 @@
       "state": "superauto/super-code/RoundEnd",
       "path": "Code#1",
       "output": {
-       "snapshot": "  completed: h3c-ju3.1, h3c-ju3.18, h3c-ju3.3.1, h3c-ju3.3.10, h3c-ju3.3.2, h3c-ju3.3.3, h3c-ju3.3.4, h3c-ju3.3.9, h3c-ju3.4\n  escalated: h3c-ju3.2\n  pendingRetry: \n  parked: h3c-ju3.17\n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "progressRecords": "h3c-ju3.1\tcomplete\nh3c-ju3.18\tcomplete\nh3c-ju3.3.1\tcomplete\nh3c-ju3.3.10\tcomplete\nh3c-ju3.3.2\tcomplete\nh3c-ju3.3.3\tcomplete\nh3c-ju3.3.4\tcomplete\nh3c-ju3.3.9\tcomplete\nh3c-ju3.4\tcomplete\nh3c-ju3.2\tBLOCKED\nh3c-ju3.17\tcomplete, parked\n",
-       "snapshotKey": "51c0a460ce5a9e582e4dd76916cec38406e399be19ef4e640719e730b973b1b1",
+       "blocked": 3,
+       "closed": 6,
+       "completed": [
+        "blu-a6n.1",
+        "blu-a6n.2",
+        "blu-a6n.3",
+        "blu-a6n.4",
+        "blu-a6n.5",
+        "blu-a6n.6"
+       ],
+       "deferred": 0,
+       "escalated": [
+        "blu-a6n.10",
+        "blu-a6n.7",
+        "blu-a6n.9"
+       ],
        "evidence": "",
        "ledgerRound": 1,
        "ledgerWrite": "",
-       "round": "progress",
-       "closed": 9,
-       "blocked": 2,
-       "deferred": 0,
-       "completed": [
-        "h3c-ju3.1",
-        "h3c-ju3.18",
-        "h3c-ju3.3.1",
-        "h3c-ju3.3.10",
-        "h3c-ju3.3.2",
-        "h3c-ju3.3.3",
-        "h3c-ju3.3.4",
-        "h3c-ju3.3.9",
-        "h3c-ju3.4"
-       ],
-       "escalated": [
-        "h3c-ju3.2"
-       ],
+       "parked": [],
        "pendingRetry": [],
-       "parked": [
-        "h3c-ju3.17"
-       ]
+       "progressRecords": "blu-a6n.1\tcomplete\nblu-a6n.2\tcomplete\nblu-a6n.3\tcomplete\nblu-a6n.4\tcomplete\nblu-a6n.5\tcomplete\nblu-a6n.6\tcomplete\nblu-a6n.10\tBLOCKED\nblu-a6n.7\tBLOCKED\nblu-a6n.9\tBLOCKED\n",
+       "round": "progress",
+       "snapshot": "  completed: blu-a6n.1, blu-a6n.2, blu-a6n.3, blu-a6n.4, blu-a6n.5, blu-a6n.6\n  escalated: blu-a6n.10, blu-a6n.7, blu-a6n.9\n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "d1769f2d6ad146b4cc38971aef4ccbc79a24c38e6ee584a143e7d7966c54291b"
       }
      }
     },
@@ -10754,7 +10967,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/Close",
-      "path": "Code#1/Round[fo2b3-yb8.29]",
+      "path": "Code#1/Round[blu-a6n.1]",
       "output": "merged"
      }
     },
@@ -10776,34 +10989,31 @@
       "state": "superauto/super-code/RoundEnd",
       "path": "Code#1",
       "output": {
-       "snapshot": "  completed: h3c-ju3.1, h3c-ju3.18, h3c-ju3.3.1, h3c-ju3.3.10, h3c-ju3.3.2, h3c-ju3.3.3, h3c-ju3.3.4, h3c-ju3.3.9, h3c-ju3.4\n  escalated: h3c-ju3.2\n  pendingRetry: \n  parked: h3c-ju3.17\n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "progressRecords": "h3c-ju3.1\tcomplete\nh3c-ju3.18\tcomplete\nh3c-ju3.3.1\tcomplete\nh3c-ju3.3.10\tcomplete\nh3c-ju3.3.2\tcomplete\nh3c-ju3.3.3\tcomplete\nh3c-ju3.3.4\tcomplete\nh3c-ju3.3.9\tcomplete\nh3c-ju3.4\tcomplete\nh3c-ju3.2\tBLOCKED\nh3c-ju3.17\tcomplete, parked\n",
-       "snapshotKey": "51c0a460ce5a9e582e4dd76916cec38406e399be19ef4e640719e730b973b1b1",
+       "blocked": 3,
+       "closed": 6,
+       "completed": [
+        "blu-a6n.1",
+        "blu-a6n.2",
+        "blu-a6n.3",
+        "blu-a6n.4",
+        "blu-a6n.5",
+        "blu-a6n.6"
+       ],
+       "deferred": 0,
+       "escalated": [
+        "blu-a6n.10",
+        "blu-a6n.7",
+        "blu-a6n.9"
+       ],
        "evidence": "",
        "ledgerRound": 1,
        "ledgerWrite": "",
-       "round": "progress",
-       "closed": 9,
-       "blocked": 2,
-       "deferred": 0,
-       "completed": [
-        "h3c-ju3.1",
-        "h3c-ju3.18",
-        "h3c-ju3.3.1",
-        "h3c-ju3.3.10",
-        "h3c-ju3.3.2",
-        "h3c-ju3.3.3",
-        "h3c-ju3.3.4",
-        "h3c-ju3.3.9",
-        "h3c-ju3.4"
-       ],
-       "escalated": [
-        "h3c-ju3.2"
-       ],
+       "parked": [],
        "pendingRetry": [],
-       "parked": [
-        "h3c-ju3.17"
-       ]
+       "progressRecords": "blu-a6n.1\tcomplete\nblu-a6n.2\tcomplete\nblu-a6n.3\tcomplete\nblu-a6n.4\tcomplete\nblu-a6n.5\tcomplete\nblu-a6n.6\tcomplete\nblu-a6n.10\tBLOCKED\nblu-a6n.7\tBLOCKED\nblu-a6n.9\tBLOCKED\n",
+       "round": "progress",
+       "snapshot": "  completed: blu-a6n.1, blu-a6n.2, blu-a6n.3, blu-a6n.4, blu-a6n.5, blu-a6n.6\n  escalated: blu-a6n.10, blu-a6n.7, blu-a6n.9\n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "d1769f2d6ad146b4cc38971aef4ccbc79a24c38e6ee584a143e7d7966c54291b"
       }
      }
     },
@@ -10827,11 +11037,11 @@
       "state": "superauto/super-code/BlockedSnapshot",
       "path": "Code#1",
       "output": {
+       "evidence": "",
+       "progressRecords": "fo2b3-yb8.1\tcomplete\nfo2b3-yb8.10\tcomplete\nfo2b3-yb8.11\tcomplete\nfo2b3-yb8.12\tcomplete\nfo2b3-yb8.13\tcomplete\nfo2b3-yb8.15\tcomplete\nfo2b3-yb8.16\tcomplete\nfo2b3-yb8.17\tcomplete\nfo2b3-yb8.18\tcomplete\nfo2b3-yb8.19\tcomplete\nfo2b3-yb8.2\tcomplete\nfo2b3-yb8.20\tcomplete\nfo2b3-yb8.22\tcomplete\nfo2b3-yb8.23\tcomplete\nfo2b3-yb8.24\tcomplete\nfo2b3-yb8.25\tcomplete\nfo2b3-yb8.27\tcomplete\nfo2b3-yb8.28\tcomplete\nfo2b3-yb8.29\tcomplete\nfo2b3-yb8.3\tcomplete\nfo2b3-yb8.5\tcomplete\nfo2b3-yb8.6\tcomplete\nfo2b3-yb8.21\tBLOCKED\nfo2b3-yb8.26\tBLOCKED\nfo2b3-yb8.4\tBLOCKED\n",
        "round": "",
-       "snapshot": "  completed: h3c-ju3.1, h3c-ju3.18, h3c-ju3.3.1, h3c-ju3.3.10, h3c-ju3.3.2, h3c-ju3.3.3, h3c-ju3.3.4, h3c-ju3.3.9, h3c-ju3.4\n  escalated: h3c-ju3.2\n  pendingRetry: \n  parked: h3c-ju3.17\n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "progressRecords": "h3c-ju3.1\tcomplete\nh3c-ju3.18\tcomplete\nh3c-ju3.3.1\tcomplete\nh3c-ju3.3.10\tcomplete\nh3c-ju3.3.2\tcomplete\nh3c-ju3.3.3\tcomplete\nh3c-ju3.3.4\tcomplete\nh3c-ju3.3.9\tcomplete\nh3c-ju3.4\tcomplete\nh3c-ju3.2\tBLOCKED\nh3c-ju3.17\tcomplete, parked\n",
-       "snapshotKey": "880d254a7b85dde3e40abf6b8d87ca850c1232e721753feeef81c9369254a1c6",
-       "evidence": ""
+       "snapshot": "  completed: fo2b3-yb8.1, fo2b3-yb8.10, fo2b3-yb8.11, fo2b3-yb8.12, fo2b3-yb8.13, fo2b3-yb8.15, fo2b3-yb8.16, fo2b3-yb8.17, fo2b3-yb8.18, fo2b3-yb8.19, fo2b3-yb8.2, fo2b3-yb8.20, fo2b3-yb8.22, fo2b3-yb8.23, fo2b3-yb8.24, fo2b3-yb8.25, fo2b3-yb8.27, fo2b3-yb8.28, fo2b3-yb8.29, fo2b3-yb8.3, fo2b3-yb8.5, fo2b3-yb8.6\n  escalated: fo2b3-yb8.21, fo2b3-yb8.26, fo2b3-yb8.4\n  pendingRetry: \n  parked: \n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "9fa2523f67663556f14d52d8ee952038e49b0e32c38e14bdcde1c1133aad52db"
       }
      }
     },
@@ -10853,44 +11063,63 @@
       "op": "child",
       "state": "superauto/Code",
       "output": {
-       "outcome": "blocked",
-       "ledger": {
-        "Path": "run.md#codeBuckets",
-        "Hash": ""
-       },
-       "review": {
-        "Path": "",
-        "Hash": ""
-       },
        "counts": {
+        "blocked": 3,
+        "closed": 22,
         "completed": [
-         "h3c-ju3.1",
-         "h3c-ju3.18",
-         "h3c-ju3.3.1",
-         "h3c-ju3.3.10",
-         "h3c-ju3.3.2",
-         "h3c-ju3.3.3",
-         "h3c-ju3.3.4",
-         "h3c-ju3.3.9",
-         "h3c-ju3.4"
+         "fo2b3-yb8.1",
+         "fo2b3-yb8.10",
+         "fo2b3-yb8.11",
+         "fo2b3-yb8.12",
+         "fo2b3-yb8.13",
+         "fo2b3-yb8.15",
+         "fo2b3-yb8.16",
+         "fo2b3-yb8.17",
+         "fo2b3-yb8.18",
+         "fo2b3-yb8.19",
+         "fo2b3-yb8.2",
+         "fo2b3-yb8.20",
+         "fo2b3-yb8.22",
+         "fo2b3-yb8.23",
+         "fo2b3-yb8.24",
+         "fo2b3-yb8.25",
+         "fo2b3-yb8.27",
+         "fo2b3-yb8.28",
+         "fo2b3-yb8.29",
+         "fo2b3-yb8.3",
+         "fo2b3-yb8.5",
+         "fo2b3-yb8.6"
         ],
-        "escalated": [
-         "h3c-ju3.2"
-        ],
-        "pendingRetry": [],
-        "parked": [
-         "h3c-ju3.17"
-        ],
-        "closed": 9,
-        "blocked": 2,
         "deferred": 0,
+        "escalated": [
+         "fo2b3-yb8.21",
+         "fo2b3-yb8.26",
+         "fo2b3-yb8.4"
+        ],
+        "parked": [],
+        "pendingRetry": [],
         "stopReason": "blocked"
        },
-       "sweep": "not-run: engine sweep follows",
-       "reviewVerdict": "not-run",
-       "reviewArg": "none",
+       "epic": "fo2b3-yb8",
        "invocationId": "code",
-       "epic": "h3c-ju3"
+       "ledger": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "fragment": "#codeBuckets",
+          "path": "records/run.md"
+         }
+        }
+       },
+       "outcome": "blocked",
+       "review": {
+        "Hash": "",
+        "Path": ""
+       },
+       "reviewArg": "none",
+       "reviewVerdict": "not-run",
+       "sweep": "not-run: engine sweep follows"
       }
      }
     },
@@ -11470,7 +11699,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/super-code/task/Close",
-      "path": "Code#1/Round[fo2b3-yb8.29]",
+      "path": "Code#1/Round[blu-a6n.1]",
       "output": "merged"
      }
     },
@@ -11492,34 +11721,31 @@
       "state": "superauto/super-code/RoundEnd",
       "path": "Code#1",
       "output": {
-       "snapshot": "  completed: h3c-ju3.1, h3c-ju3.18, h3c-ju3.3.1, h3c-ju3.3.10, h3c-ju3.3.2, h3c-ju3.3.3, h3c-ju3.3.4, h3c-ju3.3.9, h3c-ju3.4\n  escalated: h3c-ju3.2\n  pendingRetry: \n  parked: h3c-ju3.17\n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "progressRecords": "h3c-ju3.1\tcomplete\nh3c-ju3.18\tcomplete\nh3c-ju3.3.1\tcomplete\nh3c-ju3.3.10\tcomplete\nh3c-ju3.3.2\tcomplete\nh3c-ju3.3.3\tcomplete\nh3c-ju3.3.4\tcomplete\nh3c-ju3.3.9\tcomplete\nh3c-ju3.4\tcomplete\nh3c-ju3.2\tBLOCKED\nh3c-ju3.17\tcomplete, parked\n",
-       "snapshotKey": "51c0a460ce5a9e582e4dd76916cec38406e399be19ef4e640719e730b973b1b1",
+       "blocked": 3,
+       "closed": 6,
+       "completed": [
+        "blu-a6n.1",
+        "blu-a6n.2",
+        "blu-a6n.3",
+        "blu-a6n.4",
+        "blu-a6n.5",
+        "blu-a6n.6"
+       ],
+       "deferred": 0,
+       "escalated": [
+        "blu-a6n.10",
+        "blu-a6n.7",
+        "blu-a6n.9"
+       ],
        "evidence": "",
        "ledgerRound": 1,
        "ledgerWrite": "",
-       "round": "progress",
-       "closed": 9,
-       "blocked": 2,
-       "deferred": 0,
-       "completed": [
-        "h3c-ju3.1",
-        "h3c-ju3.18",
-        "h3c-ju3.3.1",
-        "h3c-ju3.3.10",
-        "h3c-ju3.3.2",
-        "h3c-ju3.3.3",
-        "h3c-ju3.3.4",
-        "h3c-ju3.3.9",
-        "h3c-ju3.4"
-       ],
-       "escalated": [
-        "h3c-ju3.2"
-       ],
+       "parked": [],
        "pendingRetry": [],
-       "parked": [
-        "h3c-ju3.17"
-       ]
+       "progressRecords": "blu-a6n.1\tcomplete\nblu-a6n.2\tcomplete\nblu-a6n.3\tcomplete\nblu-a6n.4\tcomplete\nblu-a6n.5\tcomplete\nblu-a6n.6\tcomplete\nblu-a6n.10\tBLOCKED\nblu-a6n.7\tBLOCKED\nblu-a6n.9\tBLOCKED\n",
+       "round": "progress",
+       "snapshot": "  completed: blu-a6n.1, blu-a6n.2, blu-a6n.3, blu-a6n.4, blu-a6n.5, blu-a6n.6\n  escalated: blu-a6n.10, blu-a6n.7, blu-a6n.9\n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "d1769f2d6ad146b4cc38971aef4ccbc79a24c38e6ee584a143e7d7966c54291b"
       }
      }
     },
@@ -11543,11 +11769,11 @@
       "state": "superauto/super-code/BlockedSnapshot",
       "path": "Code#1",
       "output": {
+       "evidence": "",
+       "progressRecords": "fo2b3-yb8.1\tcomplete\nfo2b3-yb8.10\tcomplete\nfo2b3-yb8.11\tcomplete\nfo2b3-yb8.12\tcomplete\nfo2b3-yb8.13\tcomplete\nfo2b3-yb8.15\tcomplete\nfo2b3-yb8.16\tcomplete\nfo2b3-yb8.17\tcomplete\nfo2b3-yb8.18\tcomplete\nfo2b3-yb8.19\tcomplete\nfo2b3-yb8.2\tcomplete\nfo2b3-yb8.20\tcomplete\nfo2b3-yb8.22\tcomplete\nfo2b3-yb8.23\tcomplete\nfo2b3-yb8.24\tcomplete\nfo2b3-yb8.25\tcomplete\nfo2b3-yb8.27\tcomplete\nfo2b3-yb8.28\tcomplete\nfo2b3-yb8.29\tcomplete\nfo2b3-yb8.3\tcomplete\nfo2b3-yb8.5\tcomplete\nfo2b3-yb8.6\tcomplete\nfo2b3-yb8.21\tBLOCKED\nfo2b3-yb8.26\tBLOCKED\nfo2b3-yb8.4\tBLOCKED\n",
        "round": "",
-       "snapshot": "  completed: h3c-ju3.1, h3c-ju3.18, h3c-ju3.3.1, h3c-ju3.3.10, h3c-ju3.3.2, h3c-ju3.3.3, h3c-ju3.3.4, h3c-ju3.3.9, h3c-ju3.4\n  escalated: h3c-ju3.2\n  pendingRetry: \n  parked: h3c-ju3.17\n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
-       "progressRecords": "h3c-ju3.1\tcomplete\nh3c-ju3.18\tcomplete\nh3c-ju3.3.1\tcomplete\nh3c-ju3.3.10\tcomplete\nh3c-ju3.3.2\tcomplete\nh3c-ju3.3.3\tcomplete\nh3c-ju3.3.4\tcomplete\nh3c-ju3.3.9\tcomplete\nh3c-ju3.4\tcomplete\nh3c-ju3.2\tBLOCKED\nh3c-ju3.17\tcomplete, parked\n",
-       "snapshotKey": "880d254a7b85dde3e40abf6b8d87ca850c1232e721753feeef81c9369254a1c6",
-       "evidence": ""
+       "snapshot": "  completed: fo2b3-yb8.1, fo2b3-yb8.10, fo2b3-yb8.11, fo2b3-yb8.12, fo2b3-yb8.13, fo2b3-yb8.15, fo2b3-yb8.16, fo2b3-yb8.17, fo2b3-yb8.18, fo2b3-yb8.19, fo2b3-yb8.2, fo2b3-yb8.20, fo2b3-yb8.22, fo2b3-yb8.23, fo2b3-yb8.24, fo2b3-yb8.25, fo2b3-yb8.27, fo2b3-yb8.28, fo2b3-yb8.29, fo2b3-yb8.3, fo2b3-yb8.5, fo2b3-yb8.6\n  escalated: fo2b3-yb8.21, fo2b3-yb8.26, fo2b3-yb8.4\n  pendingRetry: \n  parked: \n  stalled: true\n  review: not-run\n  sweep: not-run: engine sweep follows\n",
+       "snapshotKey": "9fa2523f67663556f14d52d8ee952038e49b0e32c38e14bdcde1c1133aad52db"
       }
      }
     },
@@ -11569,44 +11795,63 @@
       "op": "child",
       "state": "superauto/Code",
       "output": {
-       "outcome": "blocked",
-       "ledger": {
-        "Path": "run.md#codeBuckets",
-        "Hash": ""
-       },
-       "review": {
-        "Path": "",
-        "Hash": ""
-       },
        "counts": {
+        "blocked": 3,
+        "closed": 22,
         "completed": [
-         "h3c-ju3.1",
-         "h3c-ju3.18",
-         "h3c-ju3.3.1",
-         "h3c-ju3.3.10",
-         "h3c-ju3.3.2",
-         "h3c-ju3.3.3",
-         "h3c-ju3.3.4",
-         "h3c-ju3.3.9",
-         "h3c-ju3.4"
+         "fo2b3-yb8.1",
+         "fo2b3-yb8.10",
+         "fo2b3-yb8.11",
+         "fo2b3-yb8.12",
+         "fo2b3-yb8.13",
+         "fo2b3-yb8.15",
+         "fo2b3-yb8.16",
+         "fo2b3-yb8.17",
+         "fo2b3-yb8.18",
+         "fo2b3-yb8.19",
+         "fo2b3-yb8.2",
+         "fo2b3-yb8.20",
+         "fo2b3-yb8.22",
+         "fo2b3-yb8.23",
+         "fo2b3-yb8.24",
+         "fo2b3-yb8.25",
+         "fo2b3-yb8.27",
+         "fo2b3-yb8.28",
+         "fo2b3-yb8.29",
+         "fo2b3-yb8.3",
+         "fo2b3-yb8.5",
+         "fo2b3-yb8.6"
         ],
-        "escalated": [
-         "h3c-ju3.2"
-        ],
-        "pendingRetry": [],
-        "parked": [
-         "h3c-ju3.17"
-        ],
-        "closed": 9,
-        "blocked": 2,
         "deferred": 0,
+        "escalated": [
+         "fo2b3-yb8.21",
+         "fo2b3-yb8.26",
+         "fo2b3-yb8.4"
+        ],
+        "parked": [],
+        "pendingRetry": [],
         "stopReason": "blocked"
        },
-       "sweep": "not-run: engine sweep follows",
-       "reviewVerdict": "not-run",
-       "reviewArg": "none",
+       "epic": "fo2b3-yb8",
        "invocationId": "code",
-       "epic": "h3c-ju3"
+       "ledger": {
+        "Hash": "",
+        "Path": {
+         "$wf.path": {
+          "base": "run",
+          "fragment": "#codeBuckets",
+          "path": "records/run.md"
+         }
+        }
+       },
+       "outcome": "blocked",
+       "review": {
+        "Hash": "",
+        "Path": ""
+       },
+       "reviewArg": "none",
+       "reviewVerdict": "not-run",
+       "sweep": "not-run: engine sweep follows"
       }
      }
     },
@@ -11640,16 +11885,16 @@
       "state": "superauto/SweepPrepare",
       "output": {
        "record": {
-        "receipts": null,
-        "measurements": null,
+        "beadIds": null,
         "diagnoses": null,
-        "invocations": null,
         "finalGreen": false,
         "initialFailures": 0,
-        "beadIds": null
+        "invocations": null,
+        "measurements": null,
+        "receipts": null
        },
-       "sweepAttempt": 1,
-       "reuse": false
+       "reuse": false,
+       "sweepAttempt": 1
       }
      }
     },
@@ -11660,8 +11905,8 @@
      "step": {
       "op": "settle",
       "state": "superauto/ReportSweep",
-      "exit": 0,
-      "stdout": "ok  \tlanternfall\t0.131s\nok  \tlanternfall/lanternfall\t0.003s\nok  \tlanternfall/lanternfall/scene\t0.002s\n\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/h3c-auto-hermes/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"adc2a5f761412e846c67de53213fba59910a1ced\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/h3c-auto-hermes/.superpowers/state/superauto/runs/superauto-158eea91b436.rw1/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/h3c-auto-hermes/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"adc2a5f761412e846c67de53213fba59910a1ced\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/h3c-auto-hermes/.superpowers/state/superauto/runs/superauto-158eea91b436.rw1/records\"},\"command\":\"go test ./...\",\"exit\":0,\"status\":\"pass\",\"durationMs\":297,\"tip\":\"adc2a5f761412e846c67de53213fba59910a1ced\"}\n"
+      "exit": 1,
+      "stdout": "?   \tlanternfall\t[no test files]\n?   \tlanternfall/assets\t[no test files]\nok  \tlanternfall/player\t(cached)\n--- FAIL: TestCreditsScene_CreditsScroll (0.00s)\n    credits_test.go:121: expected 'LANTERNFALL' to be visible during credits scroll\n--- FAIL: TestCreditsScene_CreditsFadeOut (0.00s)\n    credits_test.go:152: expected credit text to be visible at t=295\n--- FAIL: TestCreditsScene_AllCreditLinesPresent (0.00s)\n    credits_test.go:216: expected credit text \"LANTERNFALL\" to appear in captured frames\nFAIL\nFAIL\tlanternfall/render\t0.006s\nok  \tlanternfall/scene\t(cached)\nok  \tlanternfall/terminal\t(cached)\nFAIL\tlanternfall/timeline [build failed]\nFAIL\n\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/fo2-b3-rewind-hermes/workspace/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"1d4ccc724ac983a7bfa50924eb1d508b7306bff4\",\"clean\":false},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/fo2-b3-rewind-hermes/state/runs/superauto-158eea91b436/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/fo2-b3-rewind-hermes/workspace/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"1d4ccc724ac983a7bfa50924eb1d508b7306bff4\",\"clean\":false},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/fo2-b3-rewind-hermes/state/runs/superauto-158eea91b436/records\"},\"command\":\"go test ./...\",\"exit\":1,\"status\":\"invalid\",\"durationMs\":156,\"tip\":\"1d4ccc724ac983a7bfa50924eb1d508b7306bff4\"}\n"
      }
     },
     {

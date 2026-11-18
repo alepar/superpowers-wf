@@ -2269,6 +2269,10 @@ func (m realGitWorld) of(adapter string, args map[string]any) wf.AdapterRuntime 
 	if argv, _ := args["argv"].([]any); adapter == "shell" && len(argv) >= 3 && argv[0] == "git" && argv[1] == "merge-base" && argv[2] == "--is-ancestor" {
 		return m.shell
 	}
+	// RebaseReset's script runs for real in the task worktree.
+	if argv, _ := args["argv"].([]any); adapter == "shell" && len(argv) >= 4 && argv[0] == "bash" && argv[3] == "rebase-reset" {
+		return m.shell
+	}
 	return m.w
 }
 
@@ -2489,9 +2493,7 @@ func TestUnmovedTaskRefJournalsNoPostDoneMutation(t *testing.T) {
 func TestRebaseStartsFromAcceptedHead(t *testing.T) {
 	g := newGitTaskRun(t)
 	head := g.implement()
-	var rogue string
 	g.answer("Review", func(wf.Instruction) any {
-		rogue = g.commit(g.taskWorktree(), "rogue.txt", "after done\n")
 		g.commit(g.repo, "calc.txt", "uno\ntwo\nthree\n") // a sibling merge that conflicts
 		return codeReviewVerdict{Verdict: verdictClean, Head: head}
 	})
@@ -2501,7 +2503,10 @@ func TestRebaseStartsFromAcceptedHead(t *testing.T) {
 		if in.Inputs["HEAD"] != head {
 			t.Errorf("Rebase HEAD input %q, want the reviewed head %s", in.Inputs["HEAD"], head)
 		}
-		g.git(wt, "reset", "-q", "--hard", in.Inputs["HEAD"])
+		// The workflow (RebaseReset) checked task-t1 is at the accepted head.
+		if got, br := g.git(wt, "rev-parse", "HEAD"), g.git(wt, "symbolic-ref", "--short", "HEAD"); got != head || br != "task-t1" {
+			t.Fatalf("the Rebase agent starts at %s on %s, want the accepted head %s on task-t1", got, br, head)
+		}
 		onto := g.git(wt, "rev-parse", "super-auto/s1")
 		if out, err := exec.Command("git", "-C", wt, "rebase", onto).CombinedOutput(); err == nil {
 			t.Fatalf("rebase onto the conflicting sibling did not conflict: %s", out)
@@ -2524,21 +2529,92 @@ func TestRebaseStartsFromAcceptedHead(t *testing.T) {
 	if _, err := exec.Command("git", "-C", g.repo, "merge-base", "--is-ancestor", rebased, "HEAD").CombinedOutput(); err != nil {
 		t.Errorf("the rebased head %s is not on the integration branch", rebased)
 	}
-	if out, err := exec.Command("git", "-C", g.repo, "merge-base", "--is-ancestor", rogue, "HEAD").CombinedOutput(); err == nil {
-		t.Errorf("the post-done commit %s reached the integration branch (%s)", rogue, out)
-	}
-	if _, err := os.Stat(filepath.Join(g.repo, "rogue.txt")); err == nil {
-		t.Error("the integration tree holds the post-done commit's file")
-	}
 	for file, want := range map[string]string{"calc.txt": "ONE uno\ntwo\nthree\n", "other.txt": "moved on\n"} {
 		if got, err := os.ReadFile(filepath.Join(g.repo, file)); err != nil || string(got) != want {
 			t.Errorf("integration %s = %q (%v), want %q", file, got, err, want)
 		}
 	}
-	if m := g.mutations(); len(m) != 1 || m[0].RefTarget != rogue || m[0].Commit != head {
-		t.Errorf("post_done_mutation %+v, want one, from the conflicting merge of %s", m, head)
+
+}
+
+// TestPostDoneCommitStopsTheRebaseAtTheBlocker: a commit made on task-t1
+// after the accepted head (here, after review) is not the run's to drop: the
+// rebase is never offered, the task goes to the Blocker, and the commit stays
+// on task-t1 in the untouched worktree.
+func TestPostDoneCommitStopsTheRebaseAtTheBlocker(t *testing.T) {
+	g := newGitTaskRun(t)
+	head := g.implement()
+	var later string
+	g.answer("Review", func(wf.Instruction) any {
+		later = g.commit(g.taskWorktree(), "later.txt", "after done\n")
+		g.commit(g.repo, "calc.txt", "uno\ntwo\nthree\n") // a sibling merge that conflicts
+		return codeReviewVerdict{Verdict: verdictClean, Head: head}
+	})
+	open := g.openStates()
+	if slices.ContainsFunc(open, func(s string) bool { return pathMatches(s, "Rebase") }) || !slices.ContainsFunc(open, func(s string) bool { return pathMatches(s, "Triage") }) {
+		t.Fatalf("open %v: want the Blocker's triage and no Rebase", open)
+	}
+	if tip := g.git(g.taskWorktree(), "rev-parse", "task-t1"); tip != later {
+		t.Errorf("task-t1 is at %s, want the post-done commit %s kept", tip, later)
+	}
+	if _, err := os.Stat(filepath.Join(g.taskWorktree(), "later.txt")); err != nil {
+		t.Errorf("the post-done commit's file left the worktree: %v", err)
 	}
 }
+
+// TestBlockedRebaseReachesTheBlockerAndKeepsTheWorktree: an agent that cannot
+// resolve the conflict ends its own rebase (git rebase --abort) and fails
+// blocked; the run reaches the Blocker's triage with task-t1 at the accepted
+// head. An agent that leaves its rebase in progress instead also reaches the
+// Blocker, and the workflow leaves that rebase as it is, for a person.
+func TestBlockedRebaseReachesTheBlockerAndKeepsTheWorktree(t *testing.T) {
+	for _, abort := range []bool{true, false} {
+		t.Run(fmt.Sprintf("agent aborts %v", abort), func(t *testing.T) {
+			g := newGitTaskRun(t)
+			head := g.implement()
+			g.answer("Review", func(wf.Instruction) any {
+				g.commit(g.repo, "calc.txt", "uno\ntwo\nthree\n") // a sibling merge that conflicts
+				return codeReviewVerdict{Verdict: verdictClean, Head: head}
+			})
+			ins, err := g.e.Next(g.run, "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			i := slices.IndexFunc(ins, func(in wf.Instruction) bool { return in.Kind == wf.InstructionAgent && pathMatches(in.State, "Rebase") })
+			if i < 0 {
+				t.Fatalf("no open Rebase instruction; open: %+v", ins)
+			}
+			wt := g.taskWorktree()
+			if out, err := exec.Command("git", "-C", wt, "rebase", g.git(wt, "rev-parse", "super-auto/s1")).CombinedOutput(); err == nil {
+				t.Fatalf("rebase onto the conflicting sibling did not conflict: %s", out)
+			}
+			if abort {
+				g.git(wt, "rebase", "--abort")
+			}
+			res, err := g.e.FailedAs(g.run, ins[i].Name, "BLOCKED_CONFLICT: calc.txt: both sides rewrite line one", wf.FailBlocked)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if res.Class == wf.Accepted {
+				t.Fatalf("a blocked rebase was accepted: %+v", res)
+			}
+			if open := g.openStates(); !slices.ContainsFunc(open, func(s string) bool { return pathMatches(s, "Triage") }) {
+				t.Fatalf("open %v: the blocked rebase did not reach the Blocker's triage", open)
+			}
+			inProgress := fileExists(filepath.Join(g.git(wt, "rev-parse", "--absolute-git-dir"), "rebase-merge"))
+			if inProgress == abort {
+				t.Errorf("rebase in progress = %v after the agent's abort = %v; the workflow must neither end it nor start one", inProgress, abort)
+			}
+			if abort {
+				if got, br := g.git(wt, "rev-parse", "HEAD"), g.git(wt, "symbolic-ref", "--short", "HEAD"); got != head || br != "task-t1" {
+					t.Errorf("task worktree at %s on %s, want the accepted head %s on task-t1", got, br, head)
+				}
+			}
+		})
+	}
+}
+
+func fileExists(p string) bool { _, err := os.Stat(p); return err == nil }
 
 // The implement and fix states share implementer-prompt.md: it forbids
 // claiming, re-statusing or closing run-owned beads, whatever the project's
