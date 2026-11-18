@@ -73,6 +73,7 @@ SUITES=(
   'test-package-codex-plugin.sh|bash tests/codex/test-package-codex-plugin.sh'
   'test-sync-to-codex-plugin.sh|bash tests/codex-plugin-sync/test-sync-to-codex-plugin.sh'
   'test-prompt-text-fresh-rounds.sh|bash tests/skill-scripts/test-prompt-text-fresh-rounds.sh'
+  'test-prompt-text-hermes-brief.sh|bash tests/skill-scripts/test-prompt-text-hermes-brief.sh'
   'outer-cleanup-r1.sh|bash tests/super-auto/outer-cleanup-r1.sh'
   'resume-sync-contract.mjs|node tests/super-auto/resume-sync-contract.mjs'
   'current-review-selection.mjs|node tests/super-auto/current-review-selection.mjs'

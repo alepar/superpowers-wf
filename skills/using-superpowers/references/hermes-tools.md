@@ -51,6 +51,8 @@ delegate_task(goal="...", context="...", toolsets=[...], role="leaf")
 
 If `delegate_task` is unavailable, do the work inline rather than inventing tool calls.
 
+**A super-* run's children.** When `super next` says to start a child agent, its whole task is the text between the `-----` lines. Pass that text verbatim as the `goal`, with its command first, exactly as printed. Never paraphrase it, and never put the run's rules, context or your own notes before the command. Add nothing: the command prints the child's whole task. Hermes logs only about the first 500 characters of a goal, and the run finds each child's unit from the `--claim` command in that text. A rewritten brief can push the claim past the cut, and the run then refuses the child's work.
+
 ## Task tracking
 
 Use the `todo` tool for task tracking within a session. For multi-agent task boards, use `hermes kanban` CLI if available. Treat older `TodoWrite` references as the task-tracking action.
