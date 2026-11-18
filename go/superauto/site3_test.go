@@ -31,6 +31,10 @@ func TestSiteThreeRoutesBackToFixLoop(t *testing.T) {
 		return nil, false
 	}
 	rInvalidFiles[r.world] = func(e wf.ExternalEffect) {
+		if is, ok := keptCreatedIssue(e); ok {
+			created = append(created, is)
+			return
+		}
 		argv, _ := json.Marshal(e.Args["argv"])
 		if e.Adapter == "shell" && strings.Contains(string(argv), "/"+FindingsPath) {
 			if b, err := base64.StdEncoding.DecodeString(e.Args["stdin"].(string)); err == nil {

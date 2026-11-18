@@ -51,7 +51,9 @@ const (
 	TaskBlockedStatus       TaskStatus = "blocked"
 	TaskQuarantinedStatus   TaskStatus = "quarantined"
 	// TaskClosedElsewhereStatus is a task whose bead was closed outside the
-	// run (another agent, a human) before its merge: done, and not merged.
+	// run (another agent, a human) and whose accepted head was already on the
+	// integration branch: done without this run's merge. A close whose work is
+	// not integrated is never counted done: a person decides (ClosedUnmerged).
 	TaskClosedElsewhereStatus TaskStatus = "closed-elsewhere"
 )
 
@@ -80,6 +82,14 @@ const (
 	roundBudget     codeRound = "budget"      // run budget stop (turns, tokens, wall clock)
 	roundNullRetry  codeRound = "null-retry"  // no progress while swallowing a null: one more round (bounded)
 	roundNullOutage codeRound = "null-outage" // the third such round, most of its dispatches null: outage
+)
+
+// externalChangeAnswer is a person's answer to tasks changed outside the run.
+type externalChangeAnswer string
+
+const (
+	externalLeave     externalChangeAnswer = "leave"
+	externalReopenAns externalChangeAnswer = "reopen"
 )
 
 var codeRounds = []codeRound{roundProgress, roundDrained, roundBlocked, roundNoProgress, roundBudget, roundNullRetry, roundNullOutage}
@@ -595,6 +605,50 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	blocked := codeSnapshotBefore[BlockedSnapshot](d, blockedT, outageT, result(CodeBlockedOutcome))
 	stalled := codeSnapshotBefore[StalledSnapshot](d, stalledT, outageT, result(CodeStalledOutcome))
 	beforeReview := codeSnapshotBefore[ReviewSnapshot](d, final, outageT, result(CodeOutcome("review")))
+	// ExternalRepair opens every round after the first. A task whose bead was
+	// claimed or closed outside the workflow leaves bd ready, so the Map never
+	// offers it again and the run would end Blocked with the work undone, or
+	// drain without it (Code2). Nothing the run can read shows who made such a
+	// change, so none is undone automatically: ExternalRecord notes each one
+	// under externalChange in run.md, and the ExternalChange gate asks a
+	// person, who may reopen them (ExternalReopen); an autonomous run leaves
+	// them as they are and parks. A failed tree read, record or reopen stops
+	// the run blocked: a repair is never swallowed on the way to drained.
+	//
+	// These types are declared here, after every local type above: Go numbers
+	// local types in declaration order, and the snapshot states' recorded
+	// names (BlockedSnapshot·22]) carry those numbers.
+	type (
+		ExternalRepair struct{}
+		ExternalChange struct{}
+		ExternalRecord struct{}
+		ExternalReopen struct{}
+	)
+	repairTree := externalTree()
+	repair := wf.NewCompute[ExternalRepair, codeRepairOut](d, func(c wf.Ctx) (codeRepairOut, error) {
+		// Only a round that ran tasks had children that could write the
+		// tracker; an empty one leaves nothing to repair.
+		last := wf.ComputedOf(c, roundEnd)
+		if len(last.PendingRetry) == 0 && len(wf.Joined(c, taskMap).Items) == 0 {
+			return externalChanges(nil, nil, nil, c.Count(roundExits)), nil
+		}
+		seen, err := wf.Observed(c, repairTree)
+		if err != nil {
+			return codeRepairOut{}, err
+		}
+		tree, err := parseTree(seen)
+		if err != nil {
+			return codeRepairOut{}, err
+		}
+		settled := slices.Concat(last.Completed, last.Escalated, last.Parked)
+		return externalChanges(last.PendingRetry, settled, tree, c.Count(roundExits)), nil
+	}).Observes(repairTree)
+	externalRecord := wf.NewCommand[ExternalRecord](d, externalRepairArgv("record")...).In("{integrationWorktree}")
+	externalReopen := wf.NewCommand[ExternalReopen](d, externalRepairArgv("person")...).In("{integrationWorktree}")
+	externalAnswers := wf.NewEnum(d, "external-change", externalLeave, externalReopenAns)
+	externalGate := wf.NewGate[ExternalChange, externalChangeAnswer](d,
+		"Tasks of this epic were claimed or closed outside the run; run.md lists them under externalChange, with each claim's holder. Nothing shows the run's own children made the change. Leave them as they are, or reopen them so the run offers them again (a claim is released only from the holder listed)?",
+		externalAnswers, wf.PolicyAnswerable)
 	// Edges. Preflight -> LedgerRead -> Launch -> CloseReady.
 	pre.Route(wf.On(PreflightOK, pre.To(ledger.Cmd, "ok")))
 	ledger.Route(
@@ -645,7 +699,10 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	// One round: a ready-set Map over bd ready. The source is re-read at every
 	// hand-out and after every task settles, so tasks unblocked by a merge join
 	// the same round and a bead closed elsewhere is withdrawn before its task
-	// runs its first unit (the engine keeps a task that has run one). Throughput is the coordinator's own limit, not a cap here.
+	// runs its first unit (the engine keeps a task that has run one); the
+	// next round's ExternalRepair reopens one this run's own child changed
+	// and surfaces any other. Throughput is the coordinator's own
+	// limit, not a cap here.
 	// Concurrent instances may conflict at merge, which the task's Rebase route
 	// handles; they are leased so a dead instance frees its task.
 	// Settled-with-failures still ends the round: failures are task results
@@ -668,13 +725,48 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	roundSnapshot.Observes(codeSnapshotRunRead(), codeSnapshotLedgerRead())
 	roundSnapshot.Retry(wf.Retry[RoundSnapshotWritten](wf.Const(1), roundSnapshot.To(outageT, "round snapshot verification failed")).OnClass(wf.Unavailable, roundSnapshot.To(outageT, "round snapshot readback unavailable")))
 	roundSnapshot.RouteCases(wf.Cases[RoundSnapshotWritten, codeRound](func(o codeRound) codeRound { return o }, rounds,
-		wf.On(roundProgress, roundSnapshot.To(wireRoundSuite(d, suite, closeReady.Cmd, stalled), "progress snapshot persisted")),
+		wf.On(roundProgress, roundSnapshot.To(wireRoundSuite(d, suite, repair, stalled), "progress snapshot persisted")),
 		wf.On(roundDrained, roundSnapshot.To(plan, "drained snapshot persisted")),
 		wf.On(roundBlocked, roundSnapshot.To(blocked, "blocked snapshot persisted").Ends(endsBlocked)),
-		wf.On(roundNullRetry, roundSnapshot.To(closeReady.Cmd, "null retry snapshot persisted")),
+		wf.On(roundNullRetry, roundSnapshot.To(repair, "null retry snapshot persisted")),
 		wf.On(roundNullOutage, roundSnapshot.To(outage, "outage snapshot persisted").Ends(endsOutage)),
 		wf.On(roundNoProgress, roundSnapshot.To(stalled, "stalled snapshot persisted").Ends(endsStalled)),
 		wf.On(roundBudget, roundSnapshot.To(budget, "budget snapshot persisted").Ends(endsBudget)),
+	))
+	untouched := repair.To(closeReady.Cmd, "no task changed outside the run")
+	surfaced := repair.To(externalRecord, "tasks changed outside the run: record them")
+	repair.Route(func(o codeRepairOut, _ wf.Ctx) wf.Edge[ExternalRepair] {
+		if o.Surface != "" {
+			return surfaced
+		}
+		return untouched
+	}, untouched, surfaced)
+	repair.Retry(wf.Retry[ExternalRepair](wf.Const(3), repair.To(blocked, "tree read failed x3: changes outside the run unchecked").Ends(endsEnvironment)).
+		OnClassBackoff(wf.Unavailable, repair.To(blocked, "tree read unavailable after backoff: changes outside the run unchecked").Ends(endsEnvironment),
+			30*time.Second, time.Minute, 2*time.Minute))
+	recorded := externalRecord.To(externalGate, "recorded in run.md: ask")
+	unrecorded := externalRecord.To(blocked, "recording the changes failed").Ends(endsEnvironment)
+	externalRecord.Route(func(r wf.RunResult, _ wf.Ctx) wf.Edge[ExternalRecord] {
+		if r.Exit == 0 {
+			return recorded
+		}
+		return unrecorded
+	}, recorded, unrecorded)
+	externalGate.Answers(
+		wf.On(externalLeave, externalGate.To(closeReady.Cmd, "left as they are")),
+		wf.On(externalReopenAns, externalGate.To(externalReopen, "a person reopens them")),
+	)
+	reopened := externalReopen.To(closeReady.Cmd, "reopened, or left where they changed again")
+	reopenFailed := externalReopen.To(blocked, "reopening failed").Ends(endsEnvironment)
+	externalReopen.Route(func(r wf.RunResult, _ wf.Ctx) wf.Edge[ExternalReopen] {
+		if r.Exit == 0 {
+			return reopened
+		}
+		return reopenFailed
+	}, reopened, reopenFailed)
+	d.SetPolicy(wf.Policy(
+		wf.PolicyAnswer(externalGate, externalLeave, wf.Field(wf.Options[Options](d), func(o *Options) *bool { return &o.Autonomous }).Is(true)).
+			Park("tasks changed outside the run left as they are; run.md lists them under externalChange"),
 	))
 	roundEnd.RouteCases(wf.Cases[RoundEnd, codeRoundOut](func(o codeRoundOut) codeRound { return o.Round }, rounds,
 		wf.On(roundProgress, roundEnd.To(roundSnapshot, "progress").Optional().With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc(), progressRounds.Inc())),
@@ -1113,6 +1205,10 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		TaskBlocked         struct{}
 		TaskQuarantined     struct{}
 		TaskClosedElsewhere struct{}
+		ClosedCheck         struct{} // last: local type numbers carry over
+		ClosedReopen        struct{}
+		ClosedUnmerged      struct{}
+		TaskLeftClosed      struct{}
 	)
 
 	// TaskBrief is the start state: it reads the bead the implementer works from.
@@ -1156,14 +1252,32 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// task-{id}, which an agent may have moved after done.
 	merge := wf.NewCommand[Merge](d, "git", "merge-base", "--is-ancestor", "{head}", "HEAD").In("{integrationWorktree}")
 	// MergeGuard re-reads the bead before every merge (item 81): one closed
-	// outside the run while the task worked (another agent, a human) is done,
-	// and is not merged over its closer's decision. It is a compute, so its
-	// read is journaled and replays on resume.
+	// outside the run while the task worked (another agent, a human) goes to
+	// ClosedCheck, which counts it done only when its work is integrated. It
+	// is a compute, so its read is journaled and replays on resume.
 	mergeGuard := wf.NewCompute[MergeGuard, bool](d, func(c wf.Ctx) (bool, error) {
 		b, err := wf.Observed(c, bd.Show("{id}"))
 		return b.Status == bd.Closed, err
 	})
 	mergeGuard.Observes(bd.Show("{id}"))
+	// ClosedCheck tests the accepted head against the integration tip, in the
+	// integration worktree like Merge's containment check.
+	closedCheck := wf.NewCommand[ClosedCheck](d, "git", "merge-base", "--is-ancestor", "{head}", "HEAD").In("{integrationWorktree}")
+	// It reads the integration tip, so it holds the merge lock like every
+	// other reader: a sibling's red merge that carries {head} is reset by
+	// BuildReset under the same lock, never between this read and its use.
+	wf.Hold(closedCheck, mergeLock)
+	// ClosedReopen reopens the bead only while it is still closed: a bead a
+	// person changed since (deferred, say) is not overwritten.
+	closedReopen := wf.NewCommand[ClosedReopen](d, "bd", "update", "{id}", "--status", "open", "--if-status", "closed").In("{integrationWorktree}")
+	closedAnswers := wf.NewEnum(d, "closed-unmerged", externalLeave, externalReopenAns)
+	closedUnmerged := wf.NewGate[ClosedUnmerged, externalChangeAnswer](d,
+		"This task's bead was closed outside the run before its reviewed work was merged (run.md lists it under externalChange). Nothing shows whether a child closed it by mistake or a person cancelled it. Leave it closed and unmerged, or reopen it and merge the work?",
+		closedAnswers, wf.PolicyAnswerable)
+	leftClosed := wf.NewTerminal[TaskLeftClosed](d, wf.Stopped)
+	wf.Yield(leftClosed, func(c wf.Ctx) TaskResult {
+		return TaskResult{Status: TaskQuarantinedStatus, Head: wf.OutputOf(c, impl).Head, Disputes: wf.OutputOf(c, fix).Disputes}
+	})
 	wf.Hold(merge, mergeLock)
 	// The containment check below owns the outcome of the git.Merge on the edges
 	// into Merge: only its exit 0 counts as merged.
@@ -1375,20 +1489,77 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		wf.On(fixDisputed, fix.To(mergeGuard, "disputed: nothing changed")),
 	))
 
-	// MergeGuard: an open bead merges; one closed elsewhere ends the task done
-	// and unmerged, its worktree kept as the record of the unmerged work. The
+	// MergeGuard: an open bead merges; one closed elsewhere goes to
+	// ClosedCheck (below). The
 	// one keyed git.Merge rides on the edge into Merge, under the merge lock.
 	// A refused merge does not stop the edge: Merge's containment check finds
 	// the task unmerged and routes it to Rebase, then to its blocker.
 	toMerge := mergeGuard.To(merge, "bead open: merge").OptionalRoutedBy("merge refused: Merge's containment check sends the unmerged task to Rebase, then to its blocker").With(
 		git.Merge(wf.KeyOf("merge", "{id}", "{head}"), "{worktree}", "{head}", "task-{id}", true))
-	notOurs := mergeGuard.To(closedElsewhere, "bead closed elsewhere: done, not merged")
+	notOurs := mergeGuard.To(closedCheck, "bead closed elsewhere: is the work integrated?")
 	mergeGuard.Route(func(closed bool, _ wf.Ctx) wf.Edge[MergeGuard] {
 		if closed {
 			return notOurs
 		}
 		return toMerge
 	}, toMerge, notOurs)
+
+	// ClosedCheck: a bead closed outside the run counts as done only when the
+	// accepted head is already on the integration branch. Otherwise the close
+	// is a lifecycle write the run did not make (a child that closed its own
+	// task, Code2 lf2-eoe.14) or a person's cancel, and nothing tells which:
+	// ClosedUnmerged asks a person. On their reopen, ClosedReopen reopens the
+	// bead while it is still closed and goes back to MergeGuard, which now
+	// reads it open and takes the one merge edge. A reopen that fails or finds
+	// the bead changed, or a bead closed again after one, goes to Blocker.
+	// Only exit 1 (not an ancestor) authorizes a reopen; any other exit (128:
+	// an unknown object) is a failed check and goes to Blocker. One visit per
+	// implementation pass: a bead closed again after its reopen goes to
+	// Blocker instead of being reopened twice.
+	integrated := closedCheck.To(closedElsewhere, "closed elsewhere and integrated: done")
+	// Not integrated: nothing shows whether a child closed it by mistake or a
+	// person cancelled it, so a deliberate cancel is never merged over. The
+	// task is recorded under externalChange in run.md and ClosedUnmerged asks
+	// a person; an autonomous run leaves it closed and parks it.
+	reopenClosed := closedCheck.To(closedUnmerged, "closed elsewhere, not integrated: record it and ask").With(
+		shell.Effect(wf.KeyOf("closed-unmerged", "{id}", "{head}"),
+			shell.Run("bash", "-c", externalRepairScript, "external-repair", "record", inRecords(RunMDPath), "{id}=closed").In("{integrationWorktree}")))
+	checkFailed := closedCheck.To(blocker, "closed-elsewhere ancestry check failed").With(failedAt["Merge"].Inc())
+	closedCheck.Route(func(r wf.RunResult, _ wf.Ctx) wf.Edge[ClosedCheck] {
+		switch r.Exit {
+		case 0:
+			return integrated
+		case 1:
+			return reopenClosed
+		}
+		return checkFailed
+	}, integrated, reopenClosed, checkFailed)
+	wf.MaxVisits(wf.Const(1).Plus(wf.Count(resolves)), closedCheck.To(blocker, "closed outside the run again after a reopen").With(failedAt["Merge"].Inc()))
+	// Exit 0 reopened it: MergeGuard reads it open and merges. Exit 13 (the
+	// bead is no longer closed: a person changed it) and any other failure
+	// go to Blocker, which a person resolves.
+	toGuard := closedReopen.To(mergeGuard, "reopened: merge")
+	changed := closedReopen.To(blocker, "the bead changed before the reopen").With(failedAt["Merge"].Inc())
+	reopenErr := closedReopen.To(blocker, "reopening the bead failed").With(failedAt["Merge"].Inc())
+	closedReopen.Route(func(r wf.RunResult, _ wf.Ctx) wf.Edge[ClosedReopen] {
+		switch r.Exit {
+		case 0:
+			return toGuard
+		case 13:
+			return changed
+		}
+		return reopenErr
+	}, toGuard, changed, reopenErr)
+	closedUnmerged.Answers(
+		wf.On(externalLeave, closedUnmerged.To(leftClosed, "left closed and unmerged").Ends(wf.Stopped, endsHuman)),
+		wf.On(externalReopenAns, closedUnmerged.To(closedReopen, "a person reopens it: merge")),
+	)
+	d.SetPolicy(wf.Policy(
+		wf.PolicyAnswer(closedUnmerged, externalLeave, wf.Field(wf.Options[Options](d), func(o *Options) *bool { return &o.Autonomous }).Is(true)).
+			Park("a task closed outside the run with its work unmerged was left closed; run.md lists it under externalChange"),
+	))
+	closedCheck.Retry(wf.Retry[ClosedCheck](wf.Const(1), closedCheck.To(blocker, "closed-elsewhere check failed").With(failedAt["Merge"].Inc())).
+		OnClass(wf.Blocked, closedCheck.To(blocker, "reopening a bead closed outside the run failed").With(failedAt["Merge"].Inc())))
 	mergeGuard.Retry(wf.Retry[MergeGuard](wf.Const(3), mergeGuard.To(blocker, "bd show before merge failed x3").With(failedAt["Merge"].Inc())).
 		OnClass(wf.Blocked, mergeGuard.To(blocker, "bd show before merge blocked").With(failedAt["Merge"].Inc())).
 		OnClassBackoff(wf.Unavailable, mergeGuard.To(blocker, "bd show before merge unavailable after backoff").With(failedAt["Merge"].Inc()),

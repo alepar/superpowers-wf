@@ -1,7 +1,9 @@
 # Rebase Prompt
 
 Rebase a task branch whose merge conflicted onto the current integration branch. The merge is
-retried by the engine after you report; you do not merge, close beads or clean up.
+retried by the engine after you report; you do not merge, close beads or clean up. Never claim
+(`bd update --claim`), change the status of, or close any bead of the run's epic, even where the
+project's beads guidance says to: the run alone writes bead status.
 **Model tier: standard** (harness {{harness}}; tier map {{resolvedModels}}).
 
 ## Inputs

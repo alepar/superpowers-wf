@@ -193,17 +193,18 @@ func TestSuperautoDeathAfterDone(t *testing.T) { assertDeathOutcome(t, wftest.Af
 
 // The code round's bead source moves between hand-outs: t1 is handed out, then
 // t2 is closed elsewhere and t3 becomes ready. The new bead runs; the closed one
-// is withdrawn and never handed out.
+// is withdrawn and never handed out. No unit of it ran, so nothing links the
+// close to the run's own child: ExternalRepair surfaces it (the autonomous
+// policy leaves it closed and records it) and never undoes the close.
 func TestSuperautoReadySetChangesBetweenNext(t *testing.T) {
 	w := newGateWorld()
 	tk := newTracker(w, trackedBead{ID: "t1"}, trackedBead{ID: "t2"})
+	tk.liveTree = true
 	wftest.Set(w, bd.Show("t3"), bd.Issue{ID: "t3", Title: "Task t3", Description: "Body of t3", Status: bd.Open})
 	moved := false
 	wftest.OnApply(w, func(e wf.ExternalEffect) {
-		tk.files.apply(e)
+		tk.apply(e)
 		switch {
-		case e.Adapter == "bd" && e.Op == "close":
-			tk.closed[e.Args["id"].(string)] = true
 		case e.Adapter == "git" && e.Op == "worktree_add" && !moved:
 			moved = true // t1 was handed out: the source changes before the next hand-out
 			tk.closed["t2"] = true
@@ -227,6 +228,9 @@ func TestSuperautoReadySetChangesBetweenNext(t *testing.T) {
 	}
 	if !slices.Equal(closed, []string{"t1", "t3"}) {
 		t.Errorf("beads closed by the round %v, want t1 and t3 (t2 was closed elsewhere)", closed)
+	}
+	if len(tk.reopened) != 0 || !slices.Equal(tk.surfaced, []string{"t2"}) {
+		t.Errorf("reopened %v, surfaced %v; want t2 surfaced and left closed", tk.reopened, tk.surfaced)
 	}
 	var withdrawn []string
 	for _, r := range records(tr, wf.JournalWithdrawn) {

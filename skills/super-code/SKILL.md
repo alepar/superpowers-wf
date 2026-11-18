@@ -43,7 +43,7 @@ Unset, the build is not checked and the report's Gates row says so.
 
 ## Follow next
 Run `.superpowers/bin/super next --state-dir .superpowers/state/supercode` and
-follow the bootstrap it prints, exactly.
+follow the bootstrap it prints, exactly. In the final report, the ended totals count units, not tasks: a task is integrated only if run.md's `codeBuckets` `completed` lists it; report the rest as escalated, parked, pendingRetry or never offered.
 
 ## Claude Code notes
 - The engine finds each child's session, agent id, transcript and token usage itself, from

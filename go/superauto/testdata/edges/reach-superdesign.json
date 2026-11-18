@@ -1,0 +1,443 @@
+{
+ "definition": "superdesign",
+ "hash": "sha256:173c8667a1e2f51d",
+ "agents": {
+  "total": 57,
+  "noStub": 34,
+  "withStubs": 23
+ },
+ "ranking": [
+  {
+   "edge": "superdesign/super-design/ApplyPromo/edge[2]",
+   "from": "superdesign/super-design/ApplyPromo",
+   "to": "ApplyPromoTrackerRefused",
+   "label": "tracker refused a write: repair the tree",
+   "driver": "failure-class",
+   "world": "needs-fault-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/ApplyPromoTrackerRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/ApplyPromoTrackerRefused/edge[0]",
+   "from": "superdesign/super-design/ApplyPromoTrackerRefused",
+   "to": "ApplyPromoTrackerRepair",
+   "label": "refused write recorded: repair the tree",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/ApplyPromoTrackerRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/CursorRepair/edge[0]",
+   "from": "superdesign/super-design/CursorRepair",
+   "to": "CursorRepairGated",
+   "label": "cursor task corrected: check tree",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/CursorGateRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/CursorRepairGated/edge[1]",
+   "from": "superdesign/super-design/CursorRepairGated",
+   "to": "CursorGateRepair",
+   "label": "graph gate refused: repair the tree",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/CursorGateRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/DescendCursor/edge[0]",
+   "from": "superdesign/super-design/DescendCursor",
+   "to": "CursorRepair",
+   "label": "descent cursor inconsistent: repair",
+   "driver": "retry-exhausted",
+   "world": "needs-fault-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/CursorGateRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/GraphPassApply/edge[2]",
+   "from": "superdesign/super-design/GraphPassApply",
+   "to": "GraphPassTrackerRefused",
+   "label": "tracker refused a write: repair the tree",
+   "driver": "failure-class",
+   "world": "needs-fault-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/GraphPassTrackerRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/GraphPassGated/edge[1]",
+   "from": "superdesign/super-design/GraphPassGated",
+   "to": "GraphPassGateRepair",
+   "label": "graph gate refused: repair the tree",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/GraphPassGateRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/GraphPassTrackerRefused/edge[0]",
+   "from": "superdesign/super-design/GraphPassTrackerRefused",
+   "to": "GraphPassTrackerRepair",
+   "label": "refused write recorded: repair the tree",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/GraphPassTrackerRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/LedgerCheck/edge[5]",
+   "from": "superdesign/super-design/LedgerCheck",
+   "to": "LedgerFixerGated",
+   "label": "route-back: the fixer",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/LedgerFixerGateRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/LedgerDecisionGated/edge[1]",
+   "from": "superdesign/super-design/LedgerDecisionGated",
+   "to": "LedgerDecisionGateRepair",
+   "label": "graph gate refused: repair the tree",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/LedgerDecisionGateRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/LedgerFixerGated/edge[1]",
+   "from": "superdesign/super-design/LedgerFixerGated",
+   "to": "LedgerFixerGateRepair",
+   "label": "graph gate refused: repair the tree",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/LedgerFixerGateRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/LedgerOnwardGated/edge[1]",
+   "from": "superdesign/super-design/LedgerOnwardGated",
+   "to": "LedgerOnwardGateRepair",
+   "label": "graph gate refused: repair the tree",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/LedgerOnwardGateRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/PromoGated/edge[1]",
+   "from": "superdesign/super-design/PromoGated",
+   "to": "PromoGateRepair",
+   "label": "graph gate refused: repair the tree",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/PromoGateRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/Sweep/edge[2]",
+   "from": "superdesign/super-design/Sweep",
+   "to": "SweepTrackerRefused",
+   "label": "tracker refused a write: repair the tree",
+   "driver": "failure-class",
+   "world": "needs-fault-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/SweepTrackerRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/SweepGated/edge[1]",
+   "from": "superdesign/super-design/SweepGated",
+   "to": "SweepGateRepair",
+   "label": "graph gate refused: repair the tree",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/SweepGateRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/SweepTrackerRefused/edge[0]",
+   "from": "superdesign/super-design/SweepTrackerRefused",
+   "to": "SweepTrackerRepair",
+   "label": "refused write recorded: repair the tree",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/SweepTrackerRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/SweepWire/edge[2]",
+   "from": "superdesign/super-design/SweepWire",
+   "to": "SweepWireTrackerRefused",
+   "label": "tracker refused a write: repair the tree",
+   "driver": "failure-class",
+   "world": "needs-fault-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/SweepWireTrackerRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/SweepWireTrackerRefused/edge[0]",
+   "from": "superdesign/super-design/SweepWireTrackerRefused",
+   "to": "SweepWireTrackerRepair",
+   "label": "refused write recorded: repair the tree",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/SweepWireTrackerRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/design-local-s1/LocalClear/edge[1]",
+   "from": "superdesign/super-design/design-local-s1/LocalClear",
+   "to": "LocalClearTrackerRefused",
+   "label": "tracker refused a write: repair the tree",
+   "driver": "failure-class",
+   "world": "needs-fault-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/design-local-s1/LocalClearTrackerRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/design-local-s1/LocalClearTrackerRefused/edge[0]",
+   "from": "superdesign/super-design/design-local-s1/LocalClearTrackerRefused",
+   "to": "LocalClearTrackerRepair",
+   "label": "refused write recorded: repair the tree",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/design-local-s1/LocalClearTrackerRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/design-local-s1/LocalPromote/edge[1]",
+   "from": "superdesign/super-design/design-local-s1/LocalPromote",
+   "to": "LocalPromoteTrackerRefused",
+   "label": "tracker refused a write: repair the tree",
+   "driver": "failure-class",
+   "world": "needs-fault-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/design-local-s1/LocalPromoteTrackerRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/design-local-s1/LocalPromoteGated/edge[1]",
+   "from": "superdesign/super-design/design-local-s1/LocalPromoteGated",
+   "to": "LocalPromoteGateRepair",
+   "label": "graph gate refused: repair the tree",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/design-local-s1/LocalPromoteGateRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/design-local-s1/LocalPromoteTrackerRefused/edge[0]",
+   "from": "superdesign/super-design/design-local-s1/LocalPromoteTrackerRefused",
+   "to": "LocalPromoteTrackerRepair",
+   "label": "refused write recorded: repair the tree",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/design-local-s1/LocalPromoteTrackerRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/redesign-cycle/BeadsFiled/edge[3]",
+   "from": "superdesign/super-design/redesign-cycle/BeadsFiled",
+   "to": "BeadsFiledTrackerRefused",
+   "label": "tracker refused a write: repair the tree",
+   "driver": "failure-class",
+   "world": "needs-fault-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/redesign-cycle/BeadsFiledTrackerRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/redesign-cycle/BeadsFiledTrackerRefused/edge[0]",
+   "from": "superdesign/super-design/redesign-cycle/BeadsFiledTrackerRefused",
+   "to": "BeadsFiledTrackerRepair",
+   "label": "refused write recorded: repair the tree",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/redesign-cycle/BeadsFiledTrackerRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/redesign-cycle/BeadsWire/edge[1]",
+   "from": "superdesign/super-design/redesign-cycle/BeadsWire",
+   "to": "BeadsWireTrackerRefused",
+   "label": "tracker refused a write: repair the tree",
+   "driver": "failure-class",
+   "world": "needs-fault-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/redesign-cycle/BeadsWireTrackerRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/redesign-cycle/BeadsWireTrackerRefused/edge[0]",
+   "from": "superdesign/super-design/redesign-cycle/BeadsWireTrackerRefused",
+   "to": "BeadsWireTrackerRepair",
+   "label": "refused write recorded: repair the tree",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/redesign-cycle/BeadsWireTrackerRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/redesign-cycle/LedgerDecisionGated/edge[1]",
+   "from": "superdesign/super-design/redesign-cycle/LedgerDecisionGated",
+   "to": "LedgerDecisionGateRepair",
+   "label": "graph gate refused: repair the tree",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/redesign-cycle/LedgerDecisionGateRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/redesign-cycle/LedgerFixerGated/edge[1]",
+   "from": "superdesign/super-design/redesign-cycle/LedgerFixerGated",
+   "to": "LedgerFixerGateRepair",
+   "label": "graph gate refused: repair the tree",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/redesign-cycle/LedgerFixerGateRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/redesign-cycle/LedgerOnwardGated/edge[1]",
+   "from": "superdesign/super-design/redesign-cycle/LedgerOnwardGated",
+   "to": "LedgerOnwardGateRepair",
+   "label": "graph gate refused: repair the tree",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/redesign-cycle/LedgerOnwardGateRepair"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/redesign-cycle/super-roast/RoastAssembleArgs/edge[3]",
+   "from": "superdesign/super-design/redesign-cycle/super-roast/RoastAssembleArgs",
+   "to": "RoastHandAssemble",
+   "label": "node unavailable: hand assembly",
+   "driver": "command-exit",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/redesign-cycle/super-roast/RoastHandAssemble"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/redesign-cycle/super-roast/RoastAssembleText/edge[0]",
+   "from": "superdesign/super-design/redesign-cycle/super-roast/RoastAssembleText",
+   "to": "RoastAssembler",
+   "label": "assembly text written",
+   "driver": "command-exit",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/redesign-cycle/super-roast/RoastAssembler"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/redesign-cycle/super-roast/RoastPreFlight/edge[3]",
+   "from": "superdesign/super-design/redesign-cycle/super-roast/RoastPreFlight",
+   "to": "RoastAssembleText",
+   "label": "pr: diff review lanes, base..head",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/redesign-cycle/super-roast/RoastAssembler"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/super-roast/RoastAssembleArgs/edge[3]",
+   "from": "superdesign/super-design/super-roast/RoastAssembleArgs",
+   "to": "RoastHandAssemble",
+   "label": "node unavailable: hand assembly",
+   "driver": "command-exit",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/super-roast/RoastHandAssemble"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/super-roast/RoastAssembleText/edge[0]",
+   "from": "superdesign/super-design/super-roast/RoastAssembleText",
+   "to": "RoastAssembler",
+   "label": "assembly text written",
+   "driver": "command-exit",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/super-roast/RoastAssembler"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/super-roast/RoastPreFlight/edge[3]",
+   "from": "superdesign/super-design/super-roast/RoastPreFlight",
+   "to": "RoastAssembleText",
+   "label": "pr: diff review lanes, base..head",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/super-roast/RoastAssembler"
+   ]
+  }
+ ]
+}

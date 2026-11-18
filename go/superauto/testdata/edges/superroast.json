@@ -1,0 +1,5344 @@
+{
+ "definition": "superroast",
+ "hash": "sha256:2cac0e56e4916cf7",
+ "sources": {
+  "journals": [
+   "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+   "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl",
+   "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl",
+   "p1-roast-claude/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+   "p1r2-roast-codex/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+   "p1r3-roast-codex/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+   "p1r4-roast-claude/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+   "p1r5-roast-codex/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+   "p3-roast-claude/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+   "p3-roast-codex/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+   "p3b-orphan-codex/.superpowers/state/superroast/runs/superroast-acc0ad449e50/journal.jsonl"
+  ],
+  "journalRoots": [
+   "runs",
+   "evidence"
+  ],
+  "checker": "wftest.Check MaxRuns=16 Seeds=4 MaxSteps=32 (TestRegisteredWorkflowCheck)"
+ },
+ "summary": {
+  "states": 58,
+  "edges": 104,
+  "denominator": 104,
+  "triggers": {
+   "derived": 104
+  },
+  "drivers": {
+   "child-exit": 14,
+   "command-exit": 14,
+   "failure-class": 18,
+   "observation": 27,
+   "retry-exhausted": 20,
+   "unit-result": 11
+  },
+  "covered": {
+   "any": 43,
+   "checker": 27,
+   "recorded": 41
+  },
+  "tiers": {
+   "engine": {
+    "edges": 77,
+    "known": 77,
+    "covered": 35
+   },
+   "model": {
+    "edges": 27,
+    "known": 27,
+    "covered": 8
+   }
+  }
+ },
+ "states": [
+  {
+   "path": "superroast/PreflightTracker",
+   "kind": "compute",
+   "output": "bool",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superroast/PreflightTracker",
+    "output": true
+   },
+   "defaultEdge": "superroast/PreflightTracker/edge[2]",
+   "defaultSource": "recorded",
+   "edges": [
+    {
+     "id": "superroast/PreflightTracker/edge[0]",
+     "from": "superroast/PreflightTracker",
+     "to": "StopHard",
+     "label": "PreflightTracker failed x1",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/PreflightTracker",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/PreflightTracker/edge[1]",
+     "from": "superroast/PreflightTracker",
+     "to": "StopHard",
+     "label": "tracker read unavailable after backoff: check that bd answers in the workspace, then resume",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/PreflightTracker",
+       "class": "unavailable",
+       "times": 4
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/PreflightTracker/edge[2]",
+     "from": "superroast/PreflightTracker",
+     "to": "Workspace",
+     "label": "bd --version and bd list succeed",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case tracker-ok = true",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/PreflightTracker",
+       "value": "true",
+       "partial": true
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 4,
+       "step": {
+        "op": "compute",
+        "state": "superroast/PreflightTracker",
+        "output": true
+       }
+      }
+     ],
+     "coverage": {
+      "checker": true,
+      "recorded": 10
+     }
+    },
+    {
+     "id": "superroast/PreflightTracker/edge[3]",
+     "from": "superroast/PreflightTracker",
+     "to": "StopHard",
+     "label": "bd not usable in the workspace (bd --version or bd ready failed): install bd and run bd init, then resume",
+     "index": 3,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case tracker-ok = false",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/PreflightTracker",
+       "value": "false",
+       "partial": true
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl",
+       "seq": 4,
+       "step": {
+        "op": "compute",
+        "state": "superroast/PreflightTracker",
+        "output": false
+       }
+      }
+     ],
+     "coverage": {
+      "checker": true,
+      "recorded": 1
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/Workspace",
+   "kind": "compute",
+   "output": "BaseRecord",
+   "default": {
+    "op": "compute",
+    "state": "superroast/Workspace",
+    "output": {
+     "base": "2f2a5c9",
+     "commit": "",
+     "integrationWorktree": ".",
+     "workdir": "."
+    }
+   },
+   "defaultEdge": "superroast/Workspace/edge[0]",
+   "defaultSource": "recorded",
+   "edges": [
+    {
+     "id": "superroast/Workspace/edge[0]",
+     "from": "superroast/Workspace",
+     "to": "RunDir",
+     "label": "roast in the workspace",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case value matches no row (otherwise)",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "open case table: any value outside {}",
+      "step": {
+       "op": "compute",
+       "state": "superroast/Workspace",
+       "value": "1",
+       "partial": true
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 6,
+       "step": {
+        "op": "compute",
+        "state": "superroast/Workspace",
+        "output": {
+         "base": "2f2a5c9",
+         "commit": "",
+         "integrationWorktree": ".",
+         "workdir": "."
+        }
+       }
+      },
+      {
+       "source": "p1-roast-claude/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+       "seq": 6,
+       "step": {
+        "op": "compute",
+        "state": "superroast/Workspace",
+        "output": {
+         "base": "main",
+         "commit": "",
+         "integrationWorktree": ".",
+         "workdir": "."
+        }
+       }
+      }
+     ],
+     "coverage": {
+      "checker": true,
+      "recorded": 10
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/RunDir",
+   "kind": "command",
+   "default": {
+    "op": "settle",
+    "state": "superroast/RunDir",
+    "exit": 0
+   },
+   "defaultEdge": "superroast/RunDir/edge[0]",
+   "defaultSource": "recorded",
+   "edges": [
+    {
+     "id": "superroast/RunDir/edge[0]",
+     "from": "superroast/RunDir",
+     "to": "Roast",
+     "label": "run dir present",
+     "index": 0,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "case run-dir-made = true",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "settle",
+       "state": "superroast/RunDir",
+       "value": "true",
+       "partial": true
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 10,
+       "step": {
+        "op": "settle",
+        "state": "superroast/RunDir",
+        "exit": 0
+       }
+      }
+     ],
+     "coverage": {
+      "checker": true,
+      "recorded": 10
+     }
+    },
+    {
+     "id": "superroast/RunDir/edge[1]",
+     "from": "superroast/RunDir",
+     "to": "StopHard",
+     "label": "run dir not created: make the state dir writable, then resume",
+     "index": 1,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "case run-dir-made = false",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "settle",
+       "state": "superroast/RunDir",
+       "value": "false",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/Roast",
+   "kind": "sub",
+   "child": "super-roast",
+   "default": {
+    "op": "child",
+    "state": "superroast/Roast",
+    "output": {
+     "blocking": 0,
+     "disposition": {
+      "confirmed": [
+       {
+        "claim": "scr.Show() in Present blocks with no deadline, creating a deadlock where quit cannot interrupt a stuck frame write and the event goroutine cannot progress",
+        "evidence": "Both ground and reproduce seats confirmed from code analysis: Present at internal/player/run.go calls scr.Show() (session.go:99) which writes the entire frame buffer via tcell Show() -\u003e draw() -\u003e buf.WriteTo(tty). The write(2) syscall blocks when the PTY output buffer is full (SSH congestion, slow serial terminal, frozen terminal emulator). While Present blocks: the player loop cannot check quit, main's deferred sess.Restore() cannot run, Fini is never called, so PollEvent never returns nil and the event goroutine stays stuck. Closing the quit channel has no effect until Present returns. The design spec requires 'the loop exits on film end or quit' — this is unmet. tcell source confirmed at github.com/gdamore/tcell/blob/v2.13.10/tscreen.go. Linux PTY buffer capacity (~19 KiB) confirmed empirically. This is a well-known deadlock class documented in the process-compose issue tracker.",
+        "fixShape": "Use a non-blocking write or a dedicated Present goroutine with a select on quit",
+        "location": "internal/player/run.go:36",
+        "severity": "Should-fix",
+        "votes": "confirmed (ground CONFIRM / reproduce CONFIRM)"
+       }
+      ]
+     },
+     "findings": {
+      "Hash": "",
+      "Path": {
+       "$wf.path": {
+        "base": "run",
+        "path": "records/2f2a5c9-9496788-roast-pr-1-findings.json"
+       }
+      }
+     },
+     "report": {
+      "Hash": "",
+      "Path": {
+       "$wf.path": {
+        "base": "run",
+        "path": "records/2f2a5c9-9496788-roast-pr-1.md"
+       }
+      }
+     },
+     "verdict": "not-converged"
+    }
+   },
+   "defaultEdge": "superroast/Roast/edge[1]",
+   "defaultSource": "recorded",
+   "edges": [
+    {
+     "id": "superroast/Roast/edge[0]",
+     "from": "superroast/Roast",
+     "to": "Converged",
+     "label": "converged",
+     "index": 0,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "child ends at RoastConverged",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "child",
+       "state": "superroast/Roast",
+       "marker": "RoastConverged"
+      }
+     },
+     "coverage": {
+      "checker": true
+     }
+    },
+    {
+     "id": "superroast/Roast/edge[1]",
+     "from": "superroast/Roast",
+     "to": "NotConverged",
+     "label": "findings: see the report",
+     "index": 1,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "child ends at RoastNotConverged",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "child",
+       "state": "superroast/Roast",
+       "marker": "RoastNotConverged"
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 605,
+       "step": {
+        "op": "child",
+        "state": "superroast/Roast",
+        "output": {
+         "blocking": 0,
+         "disposition": {
+          "confirmed": [
+           {
+            "claim": "scr.Show() in Present blocks with no deadline, creating a deadlock where quit cannot interrupt a stuck frame write and the event goroutine cannot progress",
+            "evidence": "Both ground and reproduce seats confirmed from code analysis: Present at internal/player/run.go calls scr.Show() (session.go:99) which writes the entire frame buffer via tcell Show() -\u003e draw() -\u003e buf.WriteTo(tty). The write(2) syscall blocks when the PTY output buffer is full (SSH congestion, slow serial terminal, frozen terminal emulator). While Present blocks: the player loop cannot check quit, main's deferred sess.Restore() cannot run, Fini is never called, so PollEvent never returns nil and the event goroutine stays stuck. Closing the quit channel has no effect until Present returns. The design spec requires 'the loop exits on film end or quit' — this is unmet. tcell source confirmed at github.com/gdamore/tcell/blob/v2.13.10/tscreen.go. Linux PTY buffer capacity (~19 KiB) confirmed empirically. This is a well-known deadlock class documented in the process-compose issue tracker.",
+            "fixShape": "Use a non-blocking write or a dedicated Present goroutine with a select on quit",
+            "location": "internal/player/run.go:36",
+            "severity": "Should-fix",
+            "votes": "confirmed (ground CONFIRM / reproduce CONFIRM)"
+           }
+          ]
+         },
+         "findings": {
+          "Hash": "",
+          "Path": {
+           "$wf.path": {
+            "base": "run",
+            "path": "records/2f2a5c9-9496788-roast-pr-1-findings.json"
+           }
+          }
+         },
+         "report": {
+          "Hash": "",
+          "Path": {
+           "$wf.path": {
+            "base": "run",
+            "path": "records/2f2a5c9-9496788-roast-pr-1.md"
+           }
+          }
+         },
+         "verdict": "not-converged"
+        }
+       }
+      },
+      {
+       "source": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl",
+       "seq": 440,
+       "step": {
+        "op": "child",
+        "state": "superroast/Roast",
+        "outputRef": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl@440 (7847 bytes, sha256:139bafafabc394e0)"
+       }
+      },
+      {
+       "source": "p1r4-roast-claude/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+       "seq": 1037,
+       "step": {
+        "op": "child",
+        "state": "superroast/Roast",
+        "output": {
+         "verdict": "not-converged",
+         "blocking": 0,
+         "report": {
+          "Path": "/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-roast-claude/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/records/docs-superpowers-specs-harbor-notes-roast-design-1.md",
+          "Hash": ""
+         },
+         "findings": {
+          "Path": "/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-roast-claude/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/records/docs-superpowers-specs-harbor-notes-roast-design-1-findings.json",
+          "Hash": ""
+         }
+        }
+       }
+      }
+     ],
+     "coverage": {
+      "checker": false,
+      "recorded": 7
+     }
+    },
+    {
+     "id": "superroast/Roast/edge[2]",
+     "from": "superroast/Roast",
+     "to": "Capped",
+     "label": "roast cap reached",
+     "index": 2,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "child ends at RoastCapped",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "child",
+       "state": "superroast/Roast",
+       "marker": "RoastCapped"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/Roast/edge[3]",
+     "from": "superroast/Roast",
+     "to": "Degraded",
+     "label": "degraded round",
+     "index": 3,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "child ends at RoastDegraded",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "child",
+       "state": "superroast/Roast",
+       "marker": "RoastDegraded"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/Converged",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/NotConverged",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/Capped",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/Degraded",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/StopHard",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast/RoastPreFlight",
+   "kind": "compute",
+   "output": "RoastPlan",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast/RoastPreFlight",
+    "path": "Roast#1",
+    "output": {
+     "mode": "design",
+     "route": "design",
+     "base": "8007b2ce6293f3f70199ce8acdef4fc27e797030",
+     "head": "8007b2ce6293f3f70199ce8acdef4fc27e797030",
+     "capturedBase": "8007b2ce6293f3f70199ce8acdef4fc27e797030",
+     "capturedHead": "8007b2ce6293f3f70199ce8acdef4fc27e797030",
+     "cap": 3,
+     "rosterKey": "coreLenses",
+     "inputsText": "docs/superpowers/specs/harbor-notes-design.md",
+     "dir": "."
+    }
+   },
+   "defaultEdge": "superroast/super-roast/RoastPreFlight/edge[2]",
+   "defaultSource": "recorded",
+   "edges": [
+    {
+     "id": "superroast/super-roast/RoastPreFlight/edge[0]",
+     "from": "superroast/super-roast/RoastPreFlight",
+     "to": "RoastDegraded",
+     "label": "RoastPreFlight failed x1",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastPreFlight",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastPreFlight/edge[1]",
+     "from": "superroast/super-roast/RoastPreFlight",
+     "to": "RoastDegraded",
+     "label": "pre-flight read unavailable: degraded",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastPreFlight",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastPreFlight/edge[2]",
+     "from": "superroast/super-roast/RoastPreFlight",
+     "to": "RoastReadinessFacts",
+     "label": "design: spec review lanes",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case roast-route = design",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast/RoastPreFlight",
+       "value": "design",
+       "partial": true
+      }
+     },
+     "examples": [
+      {
+       "source": "p1-roast-claude/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+       "seq": 15,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastPreFlight",
+        "path": "Roast#1",
+        "output": {
+         "mode": "design",
+         "route": "design",
+         "base": "8007b2ce6293f3f70199ce8acdef4fc27e797030",
+         "head": "8007b2ce6293f3f70199ce8acdef4fc27e797030",
+         "capturedBase": "8007b2ce6293f3f70199ce8acdef4fc27e797030",
+         "capturedHead": "8007b2ce6293f3f70199ce8acdef4fc27e797030",
+         "cap": 3,
+         "rosterKey": "coreLenses",
+         "inputsText": "docs/superpowers/specs/harbor-notes-design.md",
+         "dir": "."
+        }
+       }
+      },
+      {
+       "source": "p1r2-roast-codex/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+       "seq": 15,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastPreFlight",
+        "path": "Roast#1",
+        "output": {
+         "mode": "design",
+         "route": "design",
+         "base": "ce26866b261fd79d41ce2e656d8dafe00b2e584d",
+         "head": "ce26866b261fd79d41ce2e656d8dafe00b2e584d",
+         "capturedBase": "ce26866b261fd79d41ce2e656d8dafe00b2e584d",
+         "capturedHead": "ce26866b261fd79d41ce2e656d8dafe00b2e584d",
+         "cap": 3,
+         "rosterKey": "coreLenses",
+         "inputsText": "docs/superpowers/specs/harbor-notes-design.md",
+         "dir": "."
+        }
+       }
+      },
+      {
+       "source": "p1r3-roast-codex/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+       "seq": 15,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastPreFlight",
+        "path": "Roast#1",
+        "output": {
+         "mode": "design",
+         "route": "design",
+         "base": "49a8905763f86af258548f167a60a2045d44f9dc",
+         "head": "49a8905763f86af258548f167a60a2045d44f9dc",
+         "capturedBase": "49a8905763f86af258548f167a60a2045d44f9dc",
+         "capturedHead": "49a8905763f86af258548f167a60a2045d44f9dc",
+         "cap": 3,
+         "rosterKey": "coreLenses",
+         "inputsText": "docs/superpowers/specs/harbor-notes-design.md",
+         "dir": "."
+        }
+       }
+      }
+     ],
+     "coverage": {
+      "checker": false,
+      "recorded": 8
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastPreFlight/edge[3]",
+     "from": "superroast/super-roast/RoastPreFlight",
+     "to": "RoastAssembleText",
+     "label": "pr: diff review lanes, base..head",
+     "index": 3,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case roast-route = pr-run",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast/RoastPreFlight",
+       "value": "pr-run",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastPreFlight/edge[4]",
+     "from": "superroast/super-roast/RoastPreFlight",
+     "to": "RoastStandaloneRange",
+     "label": "pr, no run: readiness from the range's git diff",
+     "index": 4,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case roast-route = pr-standalone",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast/RoastPreFlight",
+       "value": "pr-standalone",
+       "partial": true
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 15,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastPreFlight",
+        "path": "Roast#1",
+        "output": {
+         "base": "2f2a5c931e237f156ce2b8fd80d3d7cde9e8ab0a",
+         "cap": 3,
+         "capturedBase": "2f2a5c931e237f156ce2b8fd80d3d7cde9e8ab0a",
+         "capturedHead": "9496788e26719936126926698b517c8588fcee39",
+         "dir": ".",
+         "head": "9496788e26719936126926698b517c8588fcee39",
+         "inputsText": "9496788e26719936126926698b517c8588fcee39 vs 2f2a5c931e237f156ce2b8fd80d3d7cde9e8ab0a",
+         "mode": "pr",
+         "rosterKey": "coreLanes",
+         "route": "pr-standalone"
+        }
+       }
+      }
+     ],
+     "coverage": {
+      "checker": true,
+      "recorded": 2
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/RoastAssembleArgs",
+   "kind": "command",
+   "default": {
+    "op": "settle",
+    "state": "superroast/super-roast/RoastAssembleArgs",
+    "path": "Roast#1",
+    "exit": 0,
+    "stdout": "args: /var/home/alepar/AleCode/super-workflow-e2e/runs/flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/records/2f2a5c9-9496788-roast-pr-1-args.json\n"
+   },
+   "defaultEdge": "superroast/super-roast/RoastAssembleArgs/edge[0]",
+   "defaultSource": "recorded",
+   "edges": [
+    {
+     "id": "superroast/super-roast/RoastAssembleArgs/edge[0]",
+     "from": "superroast/super-roast/RoastAssembleArgs",
+     "to": "RoastRunFacts",
+     "label": "args assembled",
+     "index": 0,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "case AssembleArgsExit = ok",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "settle",
+       "state": "superroast/super-roast/RoastAssembleArgs",
+       "value": "ok",
+       "partial": true
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 24,
+       "step": {
+        "op": "settle",
+        "state": "superroast/super-roast/RoastAssembleArgs",
+        "path": "Roast#1",
+        "exit": 0,
+        "stdout": "args: /var/home/alepar/AleCode/super-workflow-e2e/runs/flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/records/2f2a5c9-9496788-roast-pr-1-args.json\n"
+       }
+      },
+      {
+       "source": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl",
+       "seq": 24,
+       "step": {
+        "op": "settle",
+        "state": "superroast/super-roast/RoastAssembleArgs",
+        "path": "Roast#1",
+        "exit": 0,
+        "stdout": "args: /var/home/alepar/AleCode/super-workflow-e2e/runs/flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/records/2f2a5c9-9496788-roast-pr-1-args.json\n"
+       }
+      },
+      {
+       "source": "p1-roast-claude/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+       "seq": 24,
+       "step": {
+        "op": "settle",
+        "state": "superroast/super-roast/RoastAssembleArgs",
+        "path": "Roast#1",
+        "exit": 0,
+        "stdout": "args: {records}/docs-superpowers-specs-harbor-notes-roast-design-1-args.json\n"
+       }
+      }
+     ],
+     "coverage": {
+      "checker": true,
+      "recorded": 10
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastAssembleArgs/edge[1]",
+     "from": "superroast/super-roast/RoastAssembleArgs",
+     "to": "RoastDegraded",
+     "label": "degraded: bad input to assemble-args",
+     "index": 1,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "case AssembleArgsExit = bad-input",
+     "world": "needs-stub",
+     "effects": [
+      "inc argsBadInput"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "settle",
+       "state": "superroast/super-roast/RoastAssembleArgs",
+       "value": "bad-input",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastAssembleArgs/edge[2]",
+     "from": "superroast/super-roast/RoastAssembleArgs",
+     "to": "RoastDegraded",
+     "label": "degraded: prompt-file drift",
+     "index": 2,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "case AssembleArgsExit = prompt-drift",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "settle",
+       "state": "superroast/super-roast/RoastAssembleArgs",
+       "value": "prompt-drift",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastAssembleArgs/edge[3]",
+     "from": "superroast/super-roast/RoastAssembleArgs",
+     "to": "RoastHandAssemble",
+     "label": "node unavailable: hand assembly",
+     "index": 3,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "case AssembleArgsExit = node-unavailable",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "settle",
+       "state": "superroast/super-roast/RoastAssembleArgs",
+       "value": "node-unavailable",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/RoastAssembleText",
+   "kind": "command",
+   "default": {
+    "op": "settle",
+    "state": "superroast/super-roast/RoastAssembleText",
+    "value": "ok",
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast/RoastAssembleText/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superroast/super-roast/RoastAssembleText/edge[0]",
+     "from": "superroast/super-roast/RoastAssembleText",
+     "to": "RoastAssembler",
+     "label": "assembly text written",
+     "index": 0,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "case DispatchExit = ok",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "settle",
+       "state": "superroast/super-roast/RoastAssembleText",
+       "value": "ok",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastAssembleText/edge[1]",
+     "from": "superroast/super-roast/RoastAssembleText",
+     "to": "RoastReadinessFacts",
+     "label": "assembly unavailable: bad input",
+     "index": 1,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "case DispatchExit = bad-input",
+     "world": "needs-stub",
+     "effects": [
+      "inc assemblerLost"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "settle",
+       "state": "superroast/super-roast/RoastAssembleText",
+       "value": "bad-input",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastAssembleText/edge[2]",
+     "from": "superroast/super-roast/RoastAssembleText",
+     "to": "RoastReadinessFacts",
+     "label": "assembly unavailable: no coordinator",
+     "index": 2,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "case DispatchExit = no-coordinator",
+     "world": "needs-stub",
+     "effects": [
+      "inc assemblerLost"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "settle",
+       "state": "superroast/super-roast/RoastAssembleText",
+       "value": "no-coordinator",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastAssembleText/edge[3]",
+     "from": "superroast/super-roast/RoastAssembleText",
+     "to": "RoastReadinessFacts",
+     "label": "assembly unavailable: node",
+     "index": 3,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "case DispatchExit = node-unavailable",
+     "world": "needs-stub",
+     "effects": [
+      "inc assemblerLost"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "settle",
+       "state": "superroast/super-roast/RoastAssembleText",
+       "value": "node-unavailable",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/RoastAssembler",
+   "kind": "agent",
+   "output": "RoastAssembled",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superroast/super-roast/RoastAssembler",
+    "output": {
+     "exit": 0,
+     "fits": "yes",
+     "cause": ""
+    },
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast/RoastAssembler/edge[2]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superroast/super-roast/RoastAssembler",
+      "output": {
+       "exit": 0,
+       "fits": "",
+       "cause": ""
+      },
+      "refusal": "the assembly result names no fits outcome"
+     },
+     "note": "check assembly-result refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/RoastAssembler",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/RoastAssembler",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superroast/super-roast/RoastAssembler/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/RoastAssembler",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superroast/super-roast/RoastAssembler/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superroast/super-roast/RoastAssembler/edge[0]",
+     "from": "superroast/super-roast/RoastAssembler",
+     "to": "RoastReadinessFacts",
+     "label": "assembler dead: readiness unavailable",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "effects": [
+      "inc assemblerDead",
+      "inc assemblerLost"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastAssembler",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastAssembler/edge[1]",
+     "from": "superroast/super-roast/RoastAssembler",
+     "to": "RoastReadinessFacts",
+     "label": "assembler blocked: readiness unavailable",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "effects": [
+      "inc assemblerDead",
+      "inc assemblerLost"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastAssembler",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastAssembler/edge[2]",
+     "from": "superroast/super-roast/RoastAssembler",
+     "to": "RoastReadinessFacts",
+     "label": "assembly relayed",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "cause has the bounded prefix, or exit = 0 and no cause",
+     "effects": [
+      "inc assembled"
+     ],
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go assembler.Route, assemblyFailed",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast/RoastAssembler",
+       "output": {
+        "exit": 0,
+        "fits": "yes",
+        "cause": ""
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastAssembler/edge[3]",
+     "from": "superroast/super-roast/RoastAssembler",
+     "to": "RoastReadinessFacts",
+     "label": "assembly failed: readiness unavailable",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "exit != 0 or a cause without the bounded prefix",
+     "effects": [
+      "inc assemblyFailed",
+      "inc assemblerLost"
+     ],
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go assembler.Route, assemblyFailed",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast/RoastAssembler",
+       "output": {
+        "exit": 1,
+        "fits": "no",
+        "cause": "dispatch-text failed"
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/RoastStandaloneRange",
+   "kind": "compute",
+   "output": "roastTouched",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast/RoastStandaloneRange",
+    "path": "Roast#1",
+    "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@18 (2176 bytes, sha256:ca0e41cf0f651ccd)"
+   },
+   "defaultEdge": "superroast/super-roast/RoastStandaloneRange/edge[2]",
+   "defaultSource": "recorded",
+   "edges": [
+    {
+     "id": "superroast/super-roast/RoastStandaloneRange/edge[0]",
+     "from": "superroast/super-roast/RoastStandaloneRange",
+     "to": "RoastStandaloneReadiness",
+     "label": "range read failed x1: readiness unavailable",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastStandaloneRange",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastStandaloneRange/edge[1]",
+     "from": "superroast/super-roast/RoastStandaloneRange",
+     "to": "RoastStandaloneReadiness",
+     "label": "range read unavailable: readiness unavailable",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastStandaloneRange",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastStandaloneRange/edge[2]",
+     "from": "superroast/super-roast/RoastStandaloneRange",
+     "to": "RoastStandaloneReadiness",
+     "label": "range read",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case value matches no row (otherwise)",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "open case table: any value outside {}",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast/RoastStandaloneRange",
+       "value": "1",
+       "partial": true
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 18,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastStandaloneRange",
+        "path": "Roast#1",
+        "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@18 (2176 bytes, sha256:ca0e41cf0f651ccd)"
+       }
+      },
+      {
+       "source": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl",
+       "seq": 18,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastStandaloneRange",
+        "path": "Roast#1",
+        "outputRef": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl@18 (2176 bytes, sha256:ca0e41cf0f651ccd)"
+       }
+      }
+     ],
+     "coverage": {
+      "checker": true,
+      "recorded": 2
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/RoastStandaloneReadiness",
+   "kind": "compute",
+   "output": "RoastReadinessOut",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast/RoastStandaloneReadiness",
+    "path": "Roast#1",
+    "output": {
+     "readinessJson": "{\"coverage\":\"complete\",\"provenance\":\"available\",\"basis\":\"standalone pr 2f2a5c931e237f156ce2b8fd80d3d7cde9e8ab0a..9496788e26719936126926698b517c8588fcee39: no run records in range\"}"
+    }
+   },
+   "defaultEdge": "superroast/super-roast/RoastStandaloneReadiness/edge[1]",
+   "defaultSource": "recorded",
+   "edges": [
+    {
+     "id": "superroast/super-roast/RoastStandaloneReadiness/edge[0]",
+     "from": "superroast/super-roast/RoastStandaloneReadiness",
+     "to": "RoastDegraded",
+     "label": "RoastStandaloneReadiness failed x1",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastStandaloneReadiness",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastStandaloneReadiness/edge[1]",
+     "from": "superroast/super-roast/RoastStandaloneReadiness",
+     "to": "RoastAssembleArgs",
+     "label": "review readiness derived",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast/RoastStandaloneReadiness",
+       "partial": true
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 20,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastStandaloneReadiness",
+        "path": "Roast#1",
+        "output": {
+         "readinessJson": "{\"coverage\":\"complete\",\"provenance\":\"available\",\"basis\":\"standalone pr 2f2a5c931e237f156ce2b8fd80d3d7cde9e8ab0a..9496788e26719936126926698b517c8588fcee39: no run records in range\"}"
+        }
+       }
+      }
+     ],
+     "coverage": {
+      "checker": true,
+      "recorded": 2
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/RoastReadinessFacts",
+   "kind": "compute",
+   "output": "RoastReadinessOut",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast/RoastReadinessFacts",
+    "path": "Roast#1",
+    "output": {
+     "readinessJson": "{\"coverage\":\"complete\",\"provenance\":\"available\",\"basis\":\"settled tree @8007b2ce6293f3f70199ce8acdef4fc27e797030: docs/superpowers/specs/harbor-notes-design.md\"}"
+    }
+   },
+   "defaultEdge": "superroast/super-roast/RoastReadinessFacts/edge[1]",
+   "defaultSource": "recorded",
+   "edges": [
+    {
+     "id": "superroast/super-roast/RoastReadinessFacts/edge[0]",
+     "from": "superroast/super-roast/RoastReadinessFacts",
+     "to": "RoastDegraded",
+     "label": "RoastReadinessFacts failed x1",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastReadinessFacts",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastReadinessFacts/edge[1]",
+     "from": "superroast/super-roast/RoastReadinessFacts",
+     "to": "RoastAssembleArgs",
+     "label": "review readiness derived",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast/RoastReadinessFacts",
+       "partial": true
+      }
+     },
+     "examples": [
+      {
+       "source": "p1-roast-claude/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+       "seq": 20,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastReadinessFacts",
+        "path": "Roast#1",
+        "output": {
+         "readinessJson": "{\"coverage\":\"complete\",\"provenance\":\"available\",\"basis\":\"settled tree @8007b2ce6293f3f70199ce8acdef4fc27e797030: docs/superpowers/specs/harbor-notes-design.md\"}"
+        }
+       }
+      },
+      {
+       "source": "p1r2-roast-codex/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+       "seq": 20,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastReadinessFacts",
+        "path": "Roast#1",
+        "output": {
+         "readinessJson": "{\"coverage\":\"complete\",\"provenance\":\"available\",\"basis\":\"settled tree @ce26866b261fd79d41ce2e656d8dafe00b2e584d: docs/superpowers/specs/harbor-notes-design.md\"}"
+        }
+       }
+      },
+      {
+       "source": "p1r3-roast-codex/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+       "seq": 20,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastReadinessFacts",
+        "path": "Roast#1",
+        "output": {
+         "readinessJson": "{\"coverage\":\"complete\",\"provenance\":\"available\",\"basis\":\"settled tree @49a8905763f86af258548f167a60a2045d44f9dc: docs/superpowers/specs/harbor-notes-design.md\"}"
+        }
+       }
+      }
+     ],
+     "coverage": {
+      "checker": false,
+      "recorded": 8
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/RoastHandAssemble",
+   "kind": "agent",
+   "output": "RoastHandArgs",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superroast/super-roast/RoastHandAssemble",
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast/RoastHandAssemble/edge[2]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superroast/super-roast/RoastHandAssemble"
+     },
+     "note": "no check declares a refused example; any output its checks or schema refuse"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/RoastHandAssemble",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/RoastHandAssemble",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superroast/super-roast/RoastHandAssemble/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/RoastHandAssemble",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superroast/super-roast/RoastHandAssemble/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superroast/super-roast/RoastHandAssemble/edge[0]",
+     "from": "superroast/super-roast/RoastHandAssemble",
+     "to": "RoastDegraded",
+     "label": "degraded: hand assembly failed",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastHandAssemble",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastHandAssemble/edge[1]",
+     "from": "superroast/super-roast/RoastHandAssemble",
+     "to": "RoastDegraded",
+     "label": "hand assembly blocked: degraded",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastHandAssemble",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastHandAssemble/edge[2]",
+     "from": "superroast/super-roast/RoastHandAssemble",
+     "to": "RoastRunFacts",
+     "label": "args assembled by hand",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast/RoastHandAssemble",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/RoastRunFacts",
+   "kind": "compute",
+   "output": "RoastFacts",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast/RoastRunFacts",
+    "path": "Roast#1",
+    "output": {
+     "INPUTS": "9496788e26719936126926698b517c8588fcee39 vs 2f2a5c931e237f156ce2b8fd80d3d7cde9e8ab0a",
+     "ITERATION": "1",
+     "PRIOR_REPORT": "",
+     "PROFILE": "not supplied by the caller — infer it from the repository and state it",
+     "PUNCH_LISTED": "",
+     "REVIEW_SECTIONS": "The whole spec.",
+     "domainTemplate": false,
+     "scoutPrompts": [
+      "api-contract",
+      "concurrency-async",
+      "correctness",
+      "data-migrations",
+      "dependency",
+      "deploy-safety",
+      "hot-path-perf",
+      "hygiene-docs",
+      "observability",
+      "premortem",
+      "security",
+      "simplicity-design",
+      "test-causality-lifecycle",
+      "test-isolation-environment",
+      "test-suite-cost",
+      "testing"
+     ]
+    }
+   },
+   "defaultEdge": "superroast/super-roast/RoastRunFacts/edge[2]",
+   "defaultSource": "recorded",
+   "edges": [
+    {
+     "id": "superroast/super-roast/RoastRunFacts/edge[0]",
+     "from": "superroast/super-roast/RoastRunFacts",
+     "to": "RoastDegraded",
+     "label": "RoastRunFacts failed x1",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastRunFacts",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastRunFacts/edge[1]",
+     "from": "superroast/super-roast/RoastRunFacts",
+     "to": "RoastDegraded",
+     "label": "args unreadable: degraded",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastRunFacts",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastRunFacts/edge[2]",
+     "from": "superroast/super-roast/RoastRunFacts",
+     "to": "RoastTriage",
+     "label": "prompt facts read",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast/RoastRunFacts",
+       "partial": true
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 30,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastRunFacts",
+        "path": "Roast#1",
+        "output": {
+         "INPUTS": "9496788e26719936126926698b517c8588fcee39 vs 2f2a5c931e237f156ce2b8fd80d3d7cde9e8ab0a",
+         "ITERATION": "1",
+         "PRIOR_REPORT": "",
+         "PROFILE": "not supplied by the caller — infer it from the repository and state it",
+         "PUNCH_LISTED": "",
+         "REVIEW_SECTIONS": "The whole spec.",
+         "domainTemplate": false,
+         "scoutPrompts": [
+          "api-contract",
+          "concurrency-async",
+          "correctness",
+          "data-migrations",
+          "dependency",
+          "deploy-safety",
+          "hot-path-perf",
+          "hygiene-docs",
+          "observability",
+          "premortem",
+          "security",
+          "simplicity-design",
+          "test-causality-lifecycle",
+          "test-isolation-environment",
+          "test-suite-cost",
+          "testing"
+         ]
+        }
+       }
+      },
+      {
+       "source": "p1-roast-claude/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+       "seq": 30,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastRunFacts",
+        "path": "Roast#1",
+        "output": {
+         "ITERATION": "1",
+         "INPUTS": "docs/superpowers/specs/harbor-notes-design.md",
+         "PROFILE": "not supplied by the caller — infer it from the repository and state it",
+         "PRIOR_REPORT": "",
+         "PUNCH_LISTED": "",
+         "scoutPrompts": [
+          "completeness",
+          "failure-mode",
+          "feasibility",
+          "maintainer",
+          "premortem",
+          "security",
+          "yagni"
+         ],
+         "domainTemplate": true
+        }
+       }
+      },
+      {
+       "source": "p3-roast-claude/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+       "seq": 30,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastRunFacts",
+        "path": "Roast#1",
+        "output": {
+         "ITERATION": "1",
+         "INPUTS": "docs/superpowers/specs/harbor-notes-design.md",
+         "PROFILE": "not supplied by the caller — infer it from the repository and state it",
+         "PRIOR_REPORT": "",
+         "PUNCH_LISTED": "",
+         "REVIEW_SECTIONS": "The whole spec.",
+         "scoutPrompts": [
+          "completeness",
+          "failure-mode",
+          "feasibility",
+          "maintainer",
+          "premortem",
+          "security",
+          "yagni"
+         ],
+         "domainTemplate": true
+        }
+       }
+      }
+     ],
+     "coverage": {
+      "checker": true,
+      "recorded": 10
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/RoastTriage",
+   "kind": "agent",
+   "output": "RoastTriageResult",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superroast/super-roast/RoastTriage",
+    "path": "Roast#1",
+    "output": {
+     "lanes": [
+      "dependency",
+      "testing",
+      "test-causality-lifecycle",
+      "test-isolation-environment",
+      "test-suite-cost"
+     ],
+     "domains": [],
+     "notes": "Large Go PR adding a film/animation rendering engine (lanternfall). go.mod and go.sum indicate dependency changes. Heavy test additions with golden fixtures suggest test-suite-cost. Timers/async in film/player/screen tests trigger test-causality-lifecycle. Simulated screens and temp paths trigger test-isolation-environment."
+    }
+   },
+   "defaultEdge": "superroast/super-roast/RoastTriage/edge[2]",
+   "defaultSource": "recorded",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superroast/super-roast/RoastTriage",
+      "output": {
+       "lanes": null,
+       "domains": null
+      },
+      "refusal": "lanes is required (an empty list when none)"
+     },
+     "note": "check roast-triage-schema refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/RoastTriage",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/RoastTriage",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superroast/super-roast/RoastTriage/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/RoastTriage",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superroast/super-roast/RoastTriage/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superroast/super-roast/RoastTriage/edge[0]",
+     "from": "superroast/super-roast/RoastTriage",
+     "to": "RoastCoreScouts",
+     "label": "triage dead: core lanes only, low coverage",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "effects": [
+      "inc lowCoverage",
+      "inc triageLost"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastTriage",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastTriage/edge[1]",
+     "from": "superroast/super-roast/RoastTriage",
+     "to": "RoastCoreScouts",
+     "label": "triage blocked: core lanes only, low coverage",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "effects": [
+      "inc lowCoverage",
+      "inc triageLost"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastTriage",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastTriage/edge[2]",
+     "from": "superroast/super-roast/RoastTriage",
+     "to": "RoastCoreScouts",
+     "label": "lanes activated",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast/RoastTriage",
+       "partial": true
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 39,
+       "step": {
+        "op": "submit",
+        "state": "superroast/super-roast/RoastTriage",
+        "path": "Roast#1",
+        "output": {
+         "lanes": [
+          "dependency",
+          "testing",
+          "test-causality-lifecycle",
+          "test-isolation-environment",
+          "test-suite-cost"
+         ],
+         "domains": [],
+         "notes": "Large Go PR adding a film/animation rendering engine (lanternfall). go.mod and go.sum indicate dependency changes. Heavy test additions with golden fixtures suggest test-suite-cost. Timers/async in film/player/screen tests trigger test-causality-lifecycle. Simulated screens and temp paths trigger test-isolation-environment."
+        }
+       }
+      },
+      {
+       "source": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl",
+       "seq": 39,
+       "step": {
+        "op": "submit",
+        "state": "superroast/super-roast/RoastTriage",
+        "path": "Roast#1",
+        "output": {
+         "lanes": [
+          "dependency",
+          "testing",
+          "test-causality-lifecycle",
+          "test-isolation-environment",
+          "test-suite-cost",
+          "hygiene-docs"
+         ],
+         "domains": [],
+         "notes": "PR mode: new Go CLI (lanternfall film generator). go.mod modified + go.sum added -\u003e dependency. Diff is test-heavy: ~20 test files + 20 golden fixture files + smoke test -\u003e testing, test-suite-cost, test-isolation-environment. internal/player/clock.go, internal/film/timeline.go, internal/screen/simulated.go suggest timer/background-driven tests -\u003e test-causality-lifecycle. docs/superpowers spec design.md modified alongside implementation -\u003e hygiene-docs. No CI/infra, DB schema, wire format, flags, or logging/metrics changes -\u003e deploy-safety, data-migrations, api-contract, observability not activated."
+        }
+       }
+      },
+      {
+       "source": "p1-roast-claude/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+       "seq": 37,
+       "step": {
+        "op": "submit",
+        "state": "superroast/super-roast/RoastTriage",
+        "path": "Roast#1",
+        "output": {
+         "lanes": [],
+         "domains": [
+          "web-security",
+          "http-middleware",
+          "web-app-templating"
+         ]
+        }
+       }
+      }
+     ],
+     "coverage": {
+      "checker": true,
+      "recorded": 9
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/RoastCoreScouts",
+   "kind": "map",
+   "child": "super-roast-core-scout",
+   "default": {
+    "op": "child",
+    "state": "superroast/super-roast/RoastCoreScouts",
+    "path": "Roast#1",
+    "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@106 (18027 bytes, sha256:c2a6039f1474ec1e)"
+   },
+   "defaultEdge": "superroast/super-roast/RoastCoreScouts/edge[0]",
+   "defaultSource": "recorded",
+   "edges": [
+    {
+     "id": "superroast/super-roast/RoastCoreScouts/edge[0]",
+     "from": "superroast/super-roast/RoastCoreScouts",
+     "to": "RoastExtraLanes",
+     "label": "core scouts settled",
+     "index": 0,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "map join all_settled",
+     "trigger": {
+      "status": "derived",
+      "reason": "the map's join policy settles over its children's ends",
+      "step": {
+       "op": "child",
+       "state": "superroast/super-roast/RoastCoreScouts",
+       "marker": "join"
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 106,
+       "step": {
+        "op": "child",
+        "state": "superroast/super-roast/RoastCoreScouts",
+        "path": "Roast#1",
+        "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@106 (18027 bytes, sha256:c2a6039f1474ec1e)"
+       }
+      },
+      {
+       "source": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl",
+       "seq": 107,
+       "step": {
+        "op": "child",
+        "state": "superroast/super-roast/RoastCoreScouts",
+        "path": "Roast#1",
+        "outputRef": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl@107 (31519 bytes, sha256:f8cf7cbaf024d504)"
+       }
+      },
+      {
+       "source": "p1-roast-claude/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+       "seq": 88,
+       "step": {
+        "op": "child",
+        "state": "superroast/super-roast/RoastCoreScouts",
+        "path": "Roast#1",
+        "outputRef": "p1-roast-claude/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl@88 (71144 bytes, sha256:8ac61d7078389f4b)"
+       }
+      }
+     ],
+     "coverage": {
+      "checker": true,
+      "recorded": 9
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastCoreScouts/edge[1]",
+     "from": "superroast/super-roast/RoastCoreScouts",
+     "to": "RoastExtraLanes",
+     "label": "a core scout died: low coverage",
+     "index": 1,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "map join all_settled",
+     "effects": [
+      "inc lowCoverage"
+     ],
+     "trigger": {
+      "status": "derived",
+      "reason": "the map's join policy settles over its children's ends",
+      "step": {
+       "op": "child",
+       "state": "superroast/super-roast/RoastCoreScouts",
+       "marker": "join"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/RoastExtraLanes",
+   "kind": "compute",
+   "output": "RoastLane",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast/RoastExtraLanes",
+    "path": "Roast#1",
+    "output": [
+     {
+      "core": false,
+      "name": "dependency"
+     },
+     {
+      "core": false,
+      "name": "testing"
+     },
+     {
+      "core": false,
+      "name": "test-causality-lifecycle"
+     },
+     {
+      "core": false,
+      "name": "test-isolation-environment"
+     },
+     {
+      "core": false,
+      "name": "test-suite-cost"
+     }
+    ]
+   },
+   "defaultEdge": "superroast/super-roast/RoastExtraLanes/edge[0]",
+   "defaultSource": "recorded",
+   "edges": [
+    {
+     "id": "superroast/super-roast/RoastExtraLanes/edge[0]",
+     "from": "superroast/super-roast/RoastExtraLanes",
+     "to": "RoastExtraScouts",
+     "label": "extra lanes chosen",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast/RoastExtraLanes",
+       "partial": true
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 108,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastExtraLanes",
+        "path": "Roast#1",
+        "output": [
+         {
+          "core": false,
+          "name": "dependency"
+         },
+         {
+          "core": false,
+          "name": "testing"
+         },
+         {
+          "core": false,
+          "name": "test-causality-lifecycle"
+         },
+         {
+          "core": false,
+          "name": "test-isolation-environment"
+         },
+         {
+          "core": false,
+          "name": "test-suite-cost"
+         }
+        ]
+       }
+      },
+      {
+       "source": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl",
+       "seq": 109,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastExtraLanes",
+        "path": "Roast#1",
+        "output": [
+         {
+          "core": false,
+          "name": "dependency"
+         },
+         {
+          "core": false,
+          "name": "testing"
+         },
+         {
+          "core": false,
+          "name": "test-causality-lifecycle"
+         },
+         {
+          "core": false,
+          "name": "test-isolation-environment"
+         },
+         {
+          "core": false,
+          "name": "test-suite-cost"
+         },
+         {
+          "core": false,
+          "name": "hygiene-docs"
+         }
+        ]
+       }
+      },
+      {
+       "source": "p1-roast-claude/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+       "seq": 90,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastExtraLanes",
+        "path": "Roast#1",
+        "output": [
+         {
+          "name": "domain:web-security",
+          "core": false,
+          "domain": "web-security"
+         },
+         {
+          "name": "domain:http-middleware",
+          "core": false,
+          "domain": "http-middleware"
+         },
+         {
+          "name": "domain:web-app-templating",
+          "core": false,
+          "domain": "web-app-templating"
+         }
+        ]
+       }
+      }
+     ],
+     "coverage": {
+      "checker": true,
+      "recorded": 9
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/RoastExtraScouts",
+   "kind": "map",
+   "child": "super-roast-extra-scout",
+   "default": {
+    "op": "child",
+    "state": "superroast/super-roast/RoastExtraScouts",
+    "path": "Roast#1",
+    "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@164 (20705 bytes, sha256:fabe59e83618fe70)"
+   },
+   "defaultEdge": "superroast/super-roast/RoastExtraScouts/edge[0]",
+   "defaultSource": "recorded",
+   "edges": [
+    {
+     "id": "superroast/super-roast/RoastExtraScouts/edge[0]",
+     "from": "superroast/super-roast/RoastExtraScouts",
+     "to": "RoastRawFindings",
+     "label": "extra scouts settled",
+     "index": 0,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "map join all_settled",
+     "trigger": {
+      "status": "derived",
+      "reason": "the map's join policy settles over its children's ends",
+      "step": {
+       "op": "child",
+       "state": "superroast/super-roast/RoastExtraScouts",
+       "marker": "join"
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 164,
+       "step": {
+        "op": "child",
+        "state": "superroast/super-roast/RoastExtraScouts",
+        "path": "Roast#1",
+        "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@164 (20705 bytes, sha256:fabe59e83618fe70)"
+       }
+      },
+      {
+       "source": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl",
+       "seq": 177,
+       "step": {
+        "op": "child",
+        "state": "superroast/super-roast/RoastExtraScouts",
+        "path": "Roast#1",
+        "outputRef": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl@177 (21803 bytes, sha256:fc24e3994608dab0)"
+       }
+      },
+      {
+       "source": "p1-roast-claude/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+       "seq": 120,
+       "step": {
+        "op": "child",
+        "state": "superroast/super-roast/RoastExtraScouts",
+        "path": "Roast#1",
+        "outputRef": "p1-roast-claude/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl@120 (37697 bytes, sha256:bb4895cf47fb9f49)"
+       }
+      }
+     ],
+     "coverage": {
+      "checker": true,
+      "recorded": 9
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastExtraScouts/edge[1]",
+     "from": "superroast/super-roast/RoastExtraScouts",
+     "to": "RoastRawFindings",
+     "label": "an extra scout died: low coverage",
+     "index": 1,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "map join all_settled",
+     "effects": [
+      "inc lowCoverage"
+     ],
+     "trigger": {
+      "status": "derived",
+      "reason": "the map's join policy settles over its children's ends",
+      "step": {
+       "op": "child",
+       "state": "superroast/super-roast/RoastExtraScouts",
+       "marker": "join"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/RoastRawFindings",
+   "kind": "compute",
+   "output": "RoastRawFinding",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast/RoastRawFindings",
+    "path": "Roast#1",
+    "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@166 (37568 bytes, sha256:427f215fb64e729a)"
+   },
+   "defaultEdge": "superroast/super-roast/RoastRawFindings/edge[0]",
+   "defaultSource": "recorded",
+   "edges": [
+    {
+     "id": "superroast/super-roast/RoastRawFindings/edge[0]",
+     "from": "superroast/super-roast/RoastRawFindings",
+     "to": "RoastDedupe",
+     "label": "findings pooled",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast/RoastRawFindings",
+       "partial": true
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 166,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastRawFindings",
+        "path": "Roast#1",
+        "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@166 (37568 bytes, sha256:427f215fb64e729a)"
+       }
+      },
+      {
+       "source": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl",
+       "seq": 179,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastRawFindings",
+        "path": "Roast#1",
+        "outputRef": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl@179 (52069 bytes, sha256:eb1cf078268f3a8f)"
+       }
+      },
+      {
+       "source": "p1-roast-claude/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+       "seq": 122,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastRawFindings",
+        "path": "Roast#1",
+        "outputRef": "p1-roast-claude/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl@122 (108723 bytes, sha256:6340df69c971791a)"
+       }
+      }
+     ],
+     "coverage": {
+      "checker": true,
+      "recorded": 9
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/RoastDedupe",
+   "kind": "agent",
+   "output": "RoastDedupeGroups",
+   "retry": "2",
+   "default": {
+    "op": "submit",
+    "state": "superroast/super-roast/RoastDedupe",
+    "path": "Roast#1",
+    "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@174 (2086 bytes, sha256:c5941aff79cce372)"
+   },
+   "defaultEdge": "superroast/super-roast/RoastDedupe/edge[2]",
+   "defaultSource": "recorded",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superroast/super-roast/RoastDedupe",
+      "output": {
+       "groups": []
+      },
+      "refusal": "dedupe returned no groups for 1 raw findings"
+     },
+     "note": "check groups-nonempty refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/RoastDedupe",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/RoastDedupe",
+      "class": "transient",
+      "times": 2
+     },
+     "edge": "superroast/super-roast/RoastDedupe/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/RoastDedupe",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superroast/super-roast/RoastDedupe/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superroast/super-roast/RoastDedupe/edge[0]",
+     "from": "superroast/super-roast/RoastDedupe",
+     "to": "RoastDedupeFallback",
+     "label": "dedupe-failed: raw findings, not-verified",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "effects": [
+      "inc lowCoverage"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastDedupe",
+       "class": "transient",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastDedupe/edge[1]",
+     "from": "superroast/super-roast/RoastDedupe",
+     "to": "RoastDedupeFallback",
+     "label": "dedupe blocked: raw findings, not-verified",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "effects": [
+      "inc lowCoverage"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastDedupe",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastDedupe/edge[2]",
+     "from": "superroast/super-roast/RoastDedupe",
+     "to": "RoastJudgeItems",
+     "label": "findings deduped",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast/RoastDedupe",
+       "partial": true
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 174,
+       "step": {
+        "op": "submit",
+        "state": "superroast/super-roast/RoastDedupe",
+        "path": "Roast#1",
+        "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@174 (2086 bytes, sha256:c5941aff79cce372)"
+       }
+      },
+      {
+       "source": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl",
+       "seq": 187,
+       "step": {
+        "op": "submit",
+        "state": "superroast/super-roast/RoastDedupe",
+        "path": "Roast#1",
+        "outputRef": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl@187 (3190 bytes, sha256:0def42db385d28ec)"
+       }
+      },
+      {
+       "source": "p1-roast-claude/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+       "seq": 129,
+       "step": {
+        "op": "submit",
+        "state": "superroast/super-roast/RoastDedupe",
+        "path": "Roast#1",
+        "outputRef": "go/superauto/testdata/checker/p1-roast-claude--superroast-0fa5e7225ba0/ad5f7646a4a63ccc36658d74c0a96b7cd8384c8230053ef4e195c509775dd474.json"
+       }
+      }
+     ],
+     "coverage": {
+      "checker": true,
+      "recorded": 9
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/RoastDedupeFallback",
+   "kind": "compute",
+   "output": "RoastDeduped",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast/RoastDedupeFallback",
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast/RoastDedupeFallback/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superroast/super-roast/RoastDedupeFallback/edge[0]",
+     "from": "superroast/super-roast/RoastDedupeFallback",
+     "to": "RoastJudgeItems",
+     "label": "raw findings stand in for the groups",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast/RoastDedupeFallback",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/RoastJudgeItems",
+   "kind": "compute",
+   "output": "RoastDeduped",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast/RoastJudgeItems",
+    "path": "Roast#1",
+    "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@178 (56073 bytes, sha256:15b046342977360a)"
+   },
+   "defaultEdge": "superroast/super-roast/RoastJudgeItems/edge[1]",
+   "defaultSource": "recorded",
+   "edges": [
+    {
+     "id": "superroast/super-roast/RoastJudgeItems/edge[0]",
+     "from": "superroast/super-roast/RoastJudgeItems",
+     "to": "RoastDegraded",
+     "label": "RoastJudgeItems failed x1",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastJudgeItems",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastJudgeItems/edge[1]",
+     "from": "superroast/super-roast/RoastJudgeItems",
+     "to": "RoastWriteFindings",
+     "label": "findings to judge",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast/RoastJudgeItems",
+       "partial": true
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 178,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastJudgeItems",
+        "path": "Roast#1",
+        "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@178 (56073 bytes, sha256:15b046342977360a)"
+       }
+      },
+      {
+       "source": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl",
+       "seq": 191,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastJudgeItems",
+        "path": "Roast#1",
+        "outputRef": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl@191 (65406 bytes, sha256:626a32525e8d25c7)"
+       }
+      },
+      {
+       "source": "p1-roast-claude/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+       "seq": 132,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastJudgeItems",
+        "path": "Roast#1",
+        "outputRef": "p1-roast-claude/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl@132 (210455 bytes, sha256:51b9b09acecaf06b)"
+       }
+      }
+     ],
+     "coverage": {
+      "checker": true,
+      "recorded": 9
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/RoastWriteFindings",
+   "kind": "command",
+   "retry": "2",
+   "default": {
+    "op": "settle",
+    "state": "superroast/super-roast/RoastWriteFindings",
+    "path": "Roast#1",
+    "exit": 0
+   },
+   "defaultEdge": "superroast/super-roast/RoastWriteFindings/edge[2]",
+   "defaultSource": "recorded",
+   "edges": [
+    {
+     "id": "superroast/super-roast/RoastWriteFindings/edge[0]",
+     "from": "superroast/super-roast/RoastWriteFindings",
+     "to": "RoastDegraded",
+     "label": "findings writer failed twice: degraded",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastWriteFindings",
+       "class": "transient",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastWriteFindings/edge[1]",
+     "from": "superroast/super-roast/RoastWriteFindings",
+     "to": "RoastDegraded",
+     "label": "findings writer blocked: degraded",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastWriteFindings",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastWriteFindings/edge[2]",
+     "from": "superroast/super-roast/RoastWriteFindings",
+     "to": "RoastJudges",
+     "label": "findings files written",
+     "index": 2,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "case value = 0",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "settle",
+       "state": "superroast/super-roast/RoastWriteFindings",
+       "exit": 0
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 182,
+       "step": {
+        "op": "settle",
+        "state": "superroast/super-roast/RoastWriteFindings",
+        "path": "Roast#1",
+        "exit": 0
+       }
+      }
+     ],
+     "coverage": {
+      "checker": true,
+      "recorded": 9
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastWriteFindings/edge[3]",
+     "from": "superroast/super-roast/RoastWriteFindings",
+     "to": "RoastDegraded",
+     "label": "findings files not written: degraded",
+     "index": 3,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "case value matches no row (otherwise)",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "open case table: any value outside {0}",
+      "step": {
+       "op": "settle",
+       "state": "superroast/super-roast/RoastWriteFindings",
+       "exit": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/RoastJudges",
+   "kind": "map",
+   "child": "super-roast-judge-panel",
+   "default": {
+    "op": "child",
+    "state": "superroast/super-roast/RoastJudges",
+    "path": "Roast#1",
+    "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@576 (41691 bytes, sha256:eeff1d876ad40388)"
+   },
+   "defaultEdge": "superroast/super-roast/RoastJudges/edge[0]",
+   "defaultSource": "recorded",
+   "edges": [
+    {
+     "id": "superroast/super-roast/RoastJudges/edge[0]",
+     "from": "superroast/super-roast/RoastJudges",
+     "to": "RoastRouteCoverage",
+     "label": "panels settled",
+     "index": 0,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "map join all_settled",
+     "trigger": {
+      "status": "derived",
+      "reason": "the map's join policy settles over its children's ends",
+      "step": {
+       "op": "child",
+       "state": "superroast/super-roast/RoastJudges",
+       "marker": "join"
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 576,
+       "step": {
+        "op": "child",
+        "state": "superroast/super-roast/RoastJudges",
+        "path": "Roast#1",
+        "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@576 (41691 bytes, sha256:eeff1d876ad40388)"
+       }
+      },
+      {
+       "source": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl",
+       "seq": 411,
+       "step": {
+        "op": "child",
+        "state": "superroast/super-roast/RoastJudges",
+        "path": "Roast#1",
+        "outputRef": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl@411 (33115 bytes, sha256:7f742493eac8430a)"
+       }
+      },
+      {
+       "source": "p1r3-roast-codex/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+       "seq": 557,
+       "step": {
+        "op": "child",
+        "state": "superroast/super-roast/RoastJudges",
+        "path": "Roast#1",
+        "outputRef": "p1r3-roast-codex/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl@557 (33215 bytes, sha256:b458489f3f5ce5df)"
+       }
+      }
+     ],
+     "coverage": {
+      "checker": true,
+      "recorded": 8
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastJudges/edge[1]",
+     "from": "superroast/super-roast/RoastJudges",
+     "to": "RoastRouteCoverage",
+     "label": "a panel was lost: not-verified, low coverage",
+     "index": 1,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "map join all_settled",
+     "effects": [
+      "inc lowCoverage"
+     ],
+     "trigger": {
+      "status": "derived",
+      "reason": "the map's join policy settles over its children's ends",
+      "step": {
+       "op": "child",
+       "state": "superroast/super-roast/RoastJudges",
+       "marker": "join"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/RoastRouteCoverage",
+   "kind": "compute",
+   "output": "RoastCoverage",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast/RoastRouteCoverage",
+    "path": "Roast#1",
+    "output": {
+     "blocking": 0,
+     "confirmedFindings": 1,
+     "converged": false,
+     "lowCoverage": false,
+     "notVerifiedCount": 0,
+     "openConfirmed": 1,
+     "overflowedFindings": 0,
+     "panelCapped": false,
+     "qualifiers": null,
+     "readinessComplete": true,
+     "rejectedFindings": 9,
+     "unjudgedFindings": 22
+    }
+   },
+   "defaultEdge": "superroast/super-roast/RoastRouteCoverage/edge[2]",
+   "defaultSource": "recorded",
+   "edges": [
+    {
+     "id": "superroast/super-roast/RoastRouteCoverage/edge[0]",
+     "from": "superroast/super-roast/RoastRouteCoverage",
+     "to": "RoastDegraded",
+     "label": "RoastRouteCoverage failed x1",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastRouteCoverage",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastRouteCoverage/edge[1]",
+     "from": "superroast/super-roast/RoastRouteCoverage",
+     "to": "RoastDegraded",
+     "label": "args unreadable: degraded",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastRouteCoverage",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastRouteCoverage/edge[2]",
+     "from": "superroast/super-roast/RoastRouteCoverage",
+     "to": "RoastReporterInputs",
+     "label": "coverage computed",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast/RoastRouteCoverage",
+       "partial": true
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 579,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastRouteCoverage",
+        "path": "Roast#1",
+        "output": {
+         "blocking": 0,
+         "confirmedFindings": 1,
+         "converged": false,
+         "lowCoverage": false,
+         "notVerifiedCount": 0,
+         "openConfirmed": 1,
+         "overflowedFindings": 0,
+         "panelCapped": false,
+         "qualifiers": null,
+         "readinessComplete": true,
+         "rejectedFindings": 9,
+         "unjudgedFindings": 22
+        }
+       }
+      },
+      {
+       "source": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl",
+       "seq": 414,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastRouteCoverage",
+        "path": "Roast#1",
+        "output": {
+         "blocking": 2,
+         "confirmedFindings": 5,
+         "converged": false,
+         "lowCoverage": false,
+         "notVerifiedCount": 0,
+         "openConfirmed": 5,
+         "overflowedFindings": 0,
+         "panelCapped": false,
+         "qualifiers": null,
+         "readinessComplete": true,
+         "rejectedFindings": 1,
+         "unjudgedFindings": 31
+        }
+       }
+      },
+      {
+       "source": "p1r3-roast-codex/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+       "seq": 560,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastRouteCoverage",
+        "path": "Roast#1",
+        "output": {
+         "qualifiers": null,
+         "blocking": 0,
+         "panelCapped": false,
+         "readinessComplete": true,
+         "lowCoverage": false,
+         "converged": false,
+         "notVerifiedCount": 0,
+         "confirmedFindings": 4,
+         "rejectedFindings": 7,
+         "overflowedFindings": 0,
+         "unjudgedFindings": 3
+        }
+       }
+      }
+     ],
+     "coverage": {
+      "checker": true,
+      "recorded": 8
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/RoastReporterInputs",
+   "kind": "compute",
+   "output": "RoastReporterIn",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast/RoastReporterInputs",
+    "path": "Roast#1",
+    "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@581 (84436 bytes, sha256:6b91f5a06fe9db33)"
+   },
+   "defaultEdge": "superroast/super-roast/RoastReporterInputs/edge[0]",
+   "defaultSource": "recorded",
+   "edges": [
+    {
+     "id": "superroast/super-roast/RoastReporterInputs/edge[0]",
+     "from": "superroast/super-roast/RoastReporterInputs",
+     "to": "RoastReporter",
+     "label": "reporter inputs rendered",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast/RoastReporterInputs",
+       "partial": true
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 581,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastReporterInputs",
+        "path": "Roast#1",
+        "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@581 (84436 bytes, sha256:6b91f5a06fe9db33)"
+       }
+      },
+      {
+       "source": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl",
+       "seq": 416,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastReporterInputs",
+        "path": "Roast#1",
+        "outputRef": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl@416 (92263 bytes, sha256:11bc5a102038eaa8)"
+       }
+      },
+      {
+       "source": "p1r3-roast-codex/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+       "seq": 562,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastReporterInputs",
+        "path": "Roast#1",
+        "outputRef": "p1r3-roast-codex/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl@562 (54213 bytes, sha256:8bd74d1fb90546fd)"
+       }
+      }
+     ],
+     "coverage": {
+      "checker": true,
+      "recorded": 8
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/RoastReporter",
+   "kind": "agent",
+   "output": "RoastReportResult",
+   "retry": "2",
+   "default": {
+    "op": "submit",
+    "state": "superroast/super-roast/RoastReporter",
+    "path": "Roast#1",
+    "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@589 (11524 bytes, sha256:9429fcce49a522c4)"
+   },
+   "defaultEdge": "superroast/super-roast/RoastReporter/edge[2]",
+   "defaultSource": "recorded",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superroast/super-roast/RoastReporter",
+      "output": {
+       "verdict": "clean",
+       "qualifiers": null,
+       "confirmed": null,
+       "rejected": null,
+       "nits": null,
+       "escalations": null,
+       "seatAgreement": ""
+      },
+      "refusal": "qualifiers is required (an empty list when none)"
+     },
+     "note": "check roast-report-schema refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/RoastReporter",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/RoastReporter",
+      "class": "transient",
+      "times": 2
+     },
+     "edge": "superroast/super-roast/RoastReporter/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/RoastReporter",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superroast/super-roast/RoastReporter/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superroast/super-roast/RoastReporter/edge[0]",
+     "from": "superroast/super-roast/RoastReporter",
+     "to": "RoastFallbackReport",
+     "label": "reporter dead twice: fallback report",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "effects": [
+      "inc reporterFallbacks"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastReporter",
+       "class": "transient",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastReporter/edge[1]",
+     "from": "superroast/super-roast/RoastReporter",
+     "to": "RoastFallbackReport",
+     "label": "reporter blocked: fallback report",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "effects": [
+      "inc reporterFallbacks"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastReporter",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastReporter/edge[2]",
+     "from": "superroast/super-roast/RoastReporter",
+     "to": "RoastEnforce",
+     "label": "report returned",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast/RoastReporter",
+       "partial": true
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 589,
+       "step": {
+        "op": "submit",
+        "state": "superroast/super-roast/RoastReporter",
+        "path": "Roast#1",
+        "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@589 (11524 bytes, sha256:9429fcce49a522c4)"
+       }
+      },
+      {
+       "source": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl",
+       "seq": 424,
+       "step": {
+        "op": "submit",
+        "state": "superroast/super-roast/RoastReporter",
+        "path": "Roast#1",
+        "outputRef": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl@424 (17161 bytes, sha256:11aa4149f5ea19f7)"
+       }
+      },
+      {
+       "source": "p1r4-roast-claude/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+       "seq": 1026,
+       "step": {
+        "op": "submit",
+        "state": "superroast/super-roast/RoastReporter",
+        "path": "Roast#1",
+        "outputRef": "go/superauto/testdata/checker/p1r4-roast-claude--superroast-0fa5e7225ba0/1851d1d5867d5abf5abe396767e221bf38513a5455e3f15396a71e65173be731.json"
+       }
+      }
+     ],
+     "coverage": {
+      "checker": true,
+      "recorded": 7
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/RoastFallbackReport",
+   "kind": "compute",
+   "output": "RoastReportResult",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast/RoastFallbackReport",
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast/RoastFallbackReport/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superroast/super-roast/RoastFallbackReport/edge[0]",
+     "from": "superroast/super-roast/RoastFallbackReport",
+     "to": "RoastEnforce",
+     "label": "fallback report",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast/RoastFallbackReport",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/RoastEnforce",
+   "kind": "compute",
+   "output": "RoastEnforced",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast/RoastEnforce",
+    "path": "Roast#1",
+    "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@591 (37197 bytes, sha256:48b550cd60938404)"
+   },
+   "defaultEdge": "superroast/super-roast/RoastEnforce/edge[0]",
+   "defaultSource": "recorded",
+   "edges": [
+    {
+     "id": "superroast/super-roast/RoastEnforce/edge[0]",
+     "from": "superroast/super-roast/RoastEnforce",
+     "to": "RoastWriteReport",
+     "label": "report rendered",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast/RoastEnforce",
+       "partial": true
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 591,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastEnforce",
+        "path": "Roast#1",
+        "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@591 (37197 bytes, sha256:48b550cd60938404)"
+       }
+      },
+      {
+       "source": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl",
+       "seq": 426,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastEnforce",
+        "path": "Roast#1",
+        "outputRef": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl@426 (59929 bytes, sha256:93a738e845540414)"
+       }
+      },
+      {
+       "source": "p1r4-roast-claude/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+       "seq": 1028,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastEnforce",
+        "path": "Roast#1",
+        "outputRef": "p1r4-roast-claude/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl@1028 (176044 bytes, sha256:8e167266bf9bb1ea)"
+       }
+      }
+     ],
+     "coverage": {
+      "checker": true,
+      "recorded": 7
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/RoastWriteReport",
+   "kind": "command",
+   "retry": "2",
+   "default": {
+    "op": "settle",
+    "state": "superroast/super-roast/RoastWriteReport",
+    "path": "Roast#1",
+    "exit": 0
+   },
+   "defaultEdge": "superroast/super-roast/RoastWriteReport/edge[2]",
+   "defaultSource": "recorded",
+   "edges": [
+    {
+     "id": "superroast/super-roast/RoastWriteReport/edge[0]",
+     "from": "superroast/super-roast/RoastWriteReport",
+     "to": "RoastDegraded",
+     "label": "report writer failed twice: degraded",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastWriteReport",
+       "class": "transient",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastWriteReport/edge[1]",
+     "from": "superroast/super-roast/RoastWriteReport",
+     "to": "RoastDegraded",
+     "label": "report writer blocked: degraded",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastWriteReport",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastWriteReport/edge[2]",
+     "from": "superroast/super-roast/RoastWriteReport",
+     "to": "RoastLedgerMerge",
+     "label": "report written",
+     "index": 2,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "case value = 0",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "settle",
+       "state": "superroast/super-roast/RoastWriteReport",
+       "exit": 0
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 595,
+       "step": {
+        "op": "settle",
+        "state": "superroast/super-roast/RoastWriteReport",
+        "path": "Roast#1",
+        "exit": 0
+       }
+      }
+     ],
+     "coverage": {
+      "checker": true,
+      "recorded": 5
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastWriteReport/edge[3]",
+     "from": "superroast/super-roast/RoastWriteReport",
+     "to": "RoastDegraded",
+     "label": "report not written: degraded",
+     "index": 3,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "case value matches no row (otherwise)",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "open case table: any value outside {0}",
+      "step": {
+       "op": "settle",
+       "state": "superroast/super-roast/RoastWriteReport",
+       "exit": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/RoastLedgerMerge",
+   "kind": "compute",
+   "output": "Ledger",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast/RoastLedgerMerge",
+    "path": "Roast#1",
+    "output": {
+     "counts": {},
+     "entries": [
+      {
+       "anchor": "internal/player/run.go:36",
+       "history": [
+        {
+         "event": "merged",
+         "round": 1,
+         "seq": 1,
+         "severity": "Should-fix",
+         "source": "code-roast"
+        }
+       ],
+       "id": "95cfaecf6ac5",
+       "keys": [
+        "[Should-fix] internal/player/run.go:36"
+       ],
+       "owner": "code",
+       "severity": "Should-fix",
+       "source": "code-roast",
+       "status": "open",
+       "text": "scr.Show() in Present blocks with no deadline, creating a deadlock where quit cannot interrupt a stuck frame write and the event goroutine cannot progress"
+      }
+     ],
+     "rounds": [
+      {
+       "round": 1,
+       "seq": 2,
+       "source": "code-roast",
+       "unjudged": [
+        "87b45234707e",
+        "e846317959b6",
+        "5d9cddcbb4e7",
+        "093441dab4bd",
+        "b3edb1658e30",
+        "e9a645391e31",
+        "81e80210e903",
+        "44bfce1235ad",
+        "b9334730a44d",
+        "4e7dffab6ebb",
+        "e0b119f68abc",
+        "b7f9c6bbf5f5",
+        "5100f446a9ab",
+        "ec11c38a863b",
+        "483aee8ac78f",
+        "f7b3471d9aa5",
+        "376261b66083",
+        "6a1fdcd7158a",
+        "655dc9f88d0c",
+        "81a4ee12d588",
+        "686ac497be13",
+        "2c48712bfbea"
+       ]
+      }
+     ],
+     "seq": 2,
+     "version": 2
+    }
+   },
+   "defaultEdge": "superroast/super-roast/RoastLedgerMerge/edge[3]",
+   "defaultSource": "recorded",
+   "edges": [
+    {
+     "id": "superroast/super-roast/RoastLedgerMerge/edge[0]",
+     "from": "superroast/super-roast/RoastLedgerMerge",
+     "to": "RoastDegraded",
+     "label": "RoastLedgerMerge failed x1",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastLedgerMerge",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastLedgerMerge/edge[1]",
+     "from": "superroast/super-roast/RoastLedgerMerge",
+     "to": "RoastDegraded",
+     "label": "ledger unreadable: degraded",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastLedgerMerge",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastLedgerMerge/edge[2]",
+     "from": "superroast/super-roast/RoastLedgerMerge",
+     "to": "RoastDegraded",
+     "label": "roast ledger not written: degraded",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastLedgerMerge",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastLedgerMerge/edge[3]",
+     "from": "superroast/super-roast/RoastLedgerMerge",
+     "to": "RoastVerdictRoute",
+     "label": "ledger merged",
+     "index": 3,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=ledger/{source}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\""
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast/RoastLedgerMerge",
+       "partial": true
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 598,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastLedgerMerge",
+        "path": "Roast#1",
+        "output": {
+         "counts": {},
+         "entries": [
+          {
+           "anchor": "internal/player/run.go:36",
+           "history": [
+            {
+             "event": "merged",
+             "round": 1,
+             "seq": 1,
+             "severity": "Should-fix",
+             "source": "code-roast"
+            }
+           ],
+           "id": "95cfaecf6ac5",
+           "keys": [
+            "[Should-fix] internal/player/run.go:36"
+           ],
+           "owner": "code",
+           "severity": "Should-fix",
+           "source": "code-roast",
+           "status": "open",
+           "text": "scr.Show() in Present blocks with no deadline, creating a deadlock where quit cannot interrupt a stuck frame write and the event goroutine cannot progress"
+          }
+         ],
+         "rounds": [
+          {
+           "round": 1,
+           "seq": 2,
+           "source": "code-roast",
+           "unjudged": [
+            "87b45234707e",
+            "e846317959b6",
+            "5d9cddcbb4e7",
+            "093441dab4bd",
+            "b3edb1658e30",
+            "e9a645391e31",
+            "81e80210e903",
+            "44bfce1235ad",
+            "b9334730a44d",
+            "4e7dffab6ebb",
+            "e0b119f68abc",
+            "b7f9c6bbf5f5",
+            "5100f446a9ab",
+            "ec11c38a863b",
+            "483aee8ac78f",
+            "f7b3471d9aa5",
+            "376261b66083",
+            "6a1fdcd7158a",
+            "655dc9f88d0c",
+            "81a4ee12d588",
+            "686ac497be13",
+            "2c48712bfbea"
+           ]
+          }
+         ],
+         "seq": 2,
+         "version": 2
+        }
+       }
+      },
+      {
+       "source": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl",
+       "seq": 433,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastLedgerMerge",
+        "path": "Roast#1",
+        "outputRef": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl@433 (5994 bytes, sha256:147b1bc9ead253b6)"
+       }
+      }
+     ],
+     "coverage": {
+      "checker": true,
+      "recorded": 2
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/RoastVerdictRoute",
+   "kind": "compute",
+   "output": "RoastVerdict",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast/RoastVerdictRoute",
+    "path": "Roast#1",
+    "output": "not-converged"
+   },
+   "defaultEdge": "superroast/super-roast/RoastVerdictRoute/edge[1]",
+   "defaultSource": "recorded",
+   "edges": [
+    {
+     "id": "superroast/super-roast/RoastVerdictRoute/edge[0]",
+     "from": "superroast/super-roast/RoastVerdictRoute",
+     "to": "RoastConverged",
+     "label": "converged",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case roast-verdict = converged",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast/RoastVerdictRoute",
+       "value": "converged",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": true
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastVerdictRoute/edge[1]",
+     "from": "superroast/super-roast/RoastVerdictRoute",
+     "to": "RoastNotConverged",
+     "label": "not converged",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case roast-verdict = not-converged",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast/RoastVerdictRoute",
+       "value": "not-converged",
+       "partial": true
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 602,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/RoastVerdictRoute",
+        "path": "Roast#1",
+        "output": "not-converged"
+       }
+      }
+     ],
+     "coverage": {
+      "checker": false,
+      "recorded": 7
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastVerdictRoute/edge[2]",
+     "from": "superroast/super-roast/RoastVerdictRoute",
+     "to": "RoastCapped",
+     "label": "capped",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case roast-verdict = capped",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast/RoastVerdictRoute",
+       "value": "capped",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastVerdictRoute/edge[3]",
+     "from": "superroast/super-roast/RoastVerdictRoute",
+     "to": "RoastDegraded",
+     "label": "degraded",
+     "index": 3,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case roast-verdict = degraded",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast/RoastVerdictRoute",
+       "value": "degraded",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/RoastConverged",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast/RoastNotConverged",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast/RoastCapped",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast/RoastDegraded",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast/super-roast-core-scout/RoastScoutRun",
+   "kind": "agent",
+   "output": "RoastScoutResult",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superroast/super-roast/super-roast-core-scout/RoastScoutRun",
+    "path": "Roast#1/RoastCoreScouts[hot-path-perf]",
+    "output": {
+     "lane": "hot-path-perf",
+     "findings": [
+      {
+       "claim": "drawCrawl allocates a new []rune slice on every frame for every visible crawl row, converting the same static text strings to runes repeatedly on the 24fps hot path instead of precomputing them at init time",
+       "location": "internal/film/crawl.go:54",
+       "category": "hot-path-perf",
+       "external": false,
+       "evidence": "crawl.go line 54: `line := []rune(crawlText[l])` is inside the per-frame inner loop of drawCrawl (lines 45-63), which runs 24 times per second for the 44-second crawl scene. crawlText is a package-level []string that is never mutated. The []rune conversion allocates a new heap slice on every frame for every visible row (~20 rows at 80x24). Across the 44-second crawl at 24fps this is ~21,000 small heap allocations. The fix is to precompute `var crawlTextRunes = func() [][]rune { ... }()` once at init time and index into that instead.",
+       "kind": "ISSUE"
+      },
+      {
+       "claim": "drawLanternfall allocates a new rand.Rand and rand.Source on every frame via rand.New(rand.NewSource(constantSeed)), discarding it immediately after drawing ~38-96 random stars, instead of using a package-level source",
+       "location": "internal/film/lanternfall.go:188",
+       "category": "hot-path-perf",
+       "external": false,
+       "evidence": "lanternfall.go line 188: `rng := rand.New(rand.NewSource(0x1a47))` creates a new locked random source and Rand wrapper on every call to drawLanternfall (24fps for 80 seconds = 1920 frames). The seed is a constant, so the sequence is deterministic; a package-level `var rng = rand.New(rand.NewSource(0x1a47))` would produce the same sequence and eliminate the per-frame allocation. This allocation sits on the rendering hot path inside the scene that runs longest (80 seconds).",
+       "kind": "ISSUE"
+      }
+     ]
+    }
+   },
+   "defaultEdge": "superroast/super-roast/super-roast-core-scout/RoastScoutRun/edge[0]",
+   "defaultSource": "recorded",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superroast/super-roast/super-roast-core-scout/RoastScoutRun",
+      "output": {
+       "findings": [
+        {
+         "claim": "",
+         "location": "",
+         "category": "",
+         "external": false,
+         "evidence": ""
+        }
+       ]
+      },
+      "refusal": "finding 0 has no claim"
+     },
+     "note": "check findings-schema refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/super-roast-core-scout/RoastScoutRun",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/super-roast-core-scout/RoastScoutRun",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superroast/super-roast/super-roast-core-scout/RoastScoutRun/edge[1]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/super-roast-core-scout/RoastScoutRun",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superroast/super-roast/super-roast-core-scout/RoastScoutRun/edge[2]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superroast/super-roast/super-roast-core-scout/RoastScoutRun/edge[0]",
+     "from": "superroast/super-roast/super-roast-core-scout/RoastScoutRun",
+     "to": "RoastScoutDone",
+     "label": "findings returned",
+     "index": 0,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast/super-roast-core-scout/RoastScoutRun",
+       "partial": true
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 79,
+       "step": {
+        "op": "submit",
+        "state": "superroast/super-roast/super-roast-core-scout/RoastScoutRun",
+        "path": "Roast#1/RoastCoreScouts[hot-path-perf]",
+        "output": {
+         "lane": "hot-path-perf",
+         "findings": [
+          {
+           "claim": "drawCrawl allocates a new []rune slice on every frame for every visible crawl row, converting the same static text strings to runes repeatedly on the 24fps hot path instead of precomputing them at init time",
+           "location": "internal/film/crawl.go:54",
+           "category": "hot-path-perf",
+           "external": false,
+           "evidence": "crawl.go line 54: `line := []rune(crawlText[l])` is inside the per-frame inner loop of drawCrawl (lines 45-63), which runs 24 times per second for the 44-second crawl scene. crawlText is a package-level []string that is never mutated. The []rune conversion allocates a new heap slice on every frame for every visible row (~20 rows at 80x24). Across the 44-second crawl at 24fps this is ~21,000 small heap allocations. The fix is to precompute `var crawlTextRunes = func() [][]rune { ... }()` once at init time and index into that instead.",
+           "kind": "ISSUE"
+          },
+          {
+           "claim": "drawLanternfall allocates a new rand.Rand and rand.Source on every frame via rand.New(rand.NewSource(constantSeed)), discarding it immediately after drawing ~38-96 random stars, instead of using a package-level source",
+           "location": "internal/film/lanternfall.go:188",
+           "category": "hot-path-perf",
+           "external": false,
+           "evidence": "lanternfall.go line 188: `rng := rand.New(rand.NewSource(0x1a47))` creates a new locked random source and Rand wrapper on every call to drawLanternfall (24fps for 80 seconds = 1920 frames). The seed is a constant, so the sequence is deterministic; a package-level `var rng = rand.New(rand.NewSource(0x1a47))` would produce the same sequence and eliminate the per-frame allocation. This allocation sits on the rendering hot path inside the scene that runs longest (80 seconds).",
+           "kind": "ISSUE"
+          }
+         ]
+        }
+       }
+      },
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 86,
+       "step": {
+        "op": "submit",
+        "state": "superroast/super-roast/super-roast-core-scout/RoastScoutRun",
+        "path": "Roast#1/RoastCoreScouts[security]",
+        "output": {
+         "lane": "security",
+         "findings": []
+        }
+       }
+      },
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 90,
+       "step": {
+        "op": "submit",
+        "state": "superroast/super-roast/super-roast-core-scout/RoastScoutRun",
+        "path": "Roast#1/RoastCoreScouts[simplicity-design]",
+        "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@90 (4143 bytes, sha256:ab3f8f9f390b3b95)"
+       }
+      }
+     ],
+     "coverage": {
+      "checker": true,
+      "recorded": 9
+     }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-core-scout/RoastScoutRun/edge[1]",
+     "from": "superroast/super-roast/super-roast-core-scout/RoastScoutRun",
+     "to": "RoastScoutDead",
+     "label": "scout dead: counted, lane lost",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/super-roast-core-scout/RoastScoutRun",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-core-scout/RoastScoutRun/edge[2]",
+     "from": "superroast/super-roast/super-roast-core-scout/RoastScoutRun",
+     "to": "RoastScoutDead",
+     "label": "scout blocked: counted, lane lost",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/super-roast-core-scout/RoastScoutRun",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/super-roast-core-scout/RoastScoutDone",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast/super-roast-core-scout/RoastScoutDead",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast/super-roast-extra-scout/RoastScoutRun",
+   "kind": "agent",
+   "output": "RoastScoutResult",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superroast/super-roast/super-roast-extra-scout/RoastScoutRun",
+    "path": "Roast#1/RoastExtraScouts[test-isolation-environment]",
+    "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@141 (7531 bytes, sha256:e8038ea0dae027ad)"
+   },
+   "defaultEdge": "superroast/super-roast/super-roast-extra-scout/RoastScoutRun/edge[0]",
+   "defaultSource": "recorded",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superroast/super-roast/super-roast-extra-scout/RoastScoutRun",
+      "output": {
+       "findings": [
+        {
+         "claim": "",
+         "location": "",
+         "category": "",
+         "external": false,
+         "evidence": ""
+        }
+       ]
+      },
+      "refusal": "finding 0 has no claim"
+     },
+     "note": "check findings-schema refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/super-roast-extra-scout/RoastScoutRun",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/super-roast-extra-scout/RoastScoutRun",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superroast/super-roast/super-roast-extra-scout/RoastScoutRun/edge[1]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/super-roast-extra-scout/RoastScoutRun",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superroast/super-roast/super-roast-extra-scout/RoastScoutRun/edge[2]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superroast/super-roast/super-roast-extra-scout/RoastScoutRun/edge[0]",
+     "from": "superroast/super-roast/super-roast-extra-scout/RoastScoutRun",
+     "to": "RoastScoutDone",
+     "label": "findings returned",
+     "index": 0,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast/super-roast-extra-scout/RoastScoutRun",
+       "partial": true
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 141,
+       "step": {
+        "op": "submit",
+        "state": "superroast/super-roast/super-roast-extra-scout/RoastScoutRun",
+        "path": "Roast#1/RoastExtraScouts[test-isolation-environment]",
+        "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@141 (7531 bytes, sha256:e8038ea0dae027ad)"
+       }
+      },
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 149,
+       "step": {
+        "op": "submit",
+        "state": "superroast/super-roast/super-roast-extra-scout/RoastScoutRun",
+        "path": "Roast#1/RoastExtraScouts[testing]",
+        "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@149 (8201 bytes, sha256:bb5ccea6cfafbfd6)"
+       }
+      },
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 153,
+       "step": {
+        "op": "submit",
+        "state": "superroast/super-roast/super-roast-extra-scout/RoastScoutRun",
+        "path": "Roast#1/RoastExtraScouts[test-suite-cost]",
+        "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@153 (2327 bytes, sha256:b178c2591a170d56)"
+       }
+      }
+     ],
+     "coverage": {
+      "checker": false,
+      "recorded": 9
+     }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-extra-scout/RoastScoutRun/edge[1]",
+     "from": "superroast/super-roast/super-roast-extra-scout/RoastScoutRun",
+     "to": "RoastScoutDead",
+     "label": "scout dead: counted, lane lost",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/super-roast-extra-scout/RoastScoutRun",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-extra-scout/RoastScoutRun/edge[2]",
+     "from": "superroast/super-roast/super-roast-extra-scout/RoastScoutRun",
+     "to": "RoastScoutDead",
+     "label": "scout blocked: counted, lane lost",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/super-roast-extra-scout/RoastScoutRun",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/super-roast-extra-scout/RoastScoutDone",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast/super-roast-extra-scout/RoastScoutDead",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast/super-roast-judge-panel/RoastPanelRoster",
+   "kind": "compute",
+   "output": "RoastSeat",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast/super-roast-judge-panel/RoastPanelRoster",
+    "path": "Roast#1/RoastJudges[f000000001]",
+    "outputRef": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl@206 (4316 bytes, sha256:65ef5fe3a6ceeb99)"
+   },
+   "defaultEdge": "superroast/super-roast/super-roast-judge-panel/RoastPanelRoster/edge[2]",
+   "defaultSource": "recorded",
+   "edges": [
+    {
+     "id": "superroast/super-roast/super-roast-judge-panel/RoastPanelRoster/edge[0]",
+     "from": "superroast/super-roast/super-roast-judge-panel/RoastPanelRoster",
+     "to": "RoastPanelLost",
+     "label": "finding file unreadable: panel lost",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/super-roast-judge-panel/RoastPanelRoster",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-judge-panel/RoastPanelRoster/edge[1]",
+     "from": "superroast/super-roast/super-roast-judge-panel/RoastPanelRoster",
+     "to": "RoastPanelLost",
+     "label": "finding file unavailable: panel lost",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/super-roast-judge-panel/RoastPanelRoster",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-judge-panel/RoastPanelRoster/edge[2]",
+     "from": "superroast/super-roast/super-roast-judge-panel/RoastPanelRoster",
+     "to": "RoastPanelSeats",
+     "label": "initial independent seats",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast/super-roast-judge-panel/RoastPanelRoster",
+       "partial": true
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl",
+       "seq": 206,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/super-roast-judge-panel/RoastPanelRoster",
+        "path": "Roast#1/RoastJudges[f000000001]",
+        "outputRef": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl@206 (4316 bytes, sha256:65ef5fe3a6ceeb99)"
+       }
+      },
+      {
+       "source": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl",
+       "seq": 209,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/super-roast-judge-panel/RoastPanelRoster",
+        "path": "Roast#1/RoastJudges[f000000002]",
+        "outputRef": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl@209 (4186 bytes, sha256:f8340737d0ad5b49)"
+       }
+      },
+      {
+       "source": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl",
+       "seq": 212,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/super-roast-judge-panel/RoastPanelRoster",
+        "path": "Roast#1/RoastJudges[f000000003]",
+        "outputRef": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl@212 (3570 bytes, sha256:4bc48af9a5826b59)"
+       }
+      }
+     ],
+     "coverage": {
+      "checker": false,
+      "recorded": 1
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/super-roast-judge-panel/RoastPanelSeats",
+   "kind": "map",
+   "child": "super-roast-judge-seat",
+   "default": {
+    "op": "child",
+    "state": "superroast/super-roast/super-roast-judge-panel/RoastPanelSeats",
+    "path": "Roast#1/RoastJudges[f000000002]",
+    "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@487 (7647 bytes, sha256:cbd64db704fe3376)"
+   },
+   "defaultEdge": "superroast/super-roast/super-roast-judge-panel/RoastPanelSeats/edge[0]",
+   "defaultSource": "recorded",
+   "edges": [
+    {
+     "id": "superroast/super-roast/super-roast-judge-panel/RoastPanelSeats/edge[0]",
+     "from": "superroast/super-roast/super-roast-judge-panel/RoastPanelSeats",
+     "to": "RoastPanelDecision",
+     "label": "initial seats settled",
+     "index": 0,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "map join all_settled",
+     "trigger": {
+      "status": "derived",
+      "reason": "the map's join policy settles over its children's ends",
+      "step": {
+       "op": "child",
+       "state": "superroast/super-roast/super-roast-judge-panel/RoastPanelSeats",
+       "marker": "join"
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 487,
+       "step": {
+        "op": "child",
+        "state": "superroast/super-roast/super-roast-judge-panel/RoastPanelSeats",
+        "path": "Roast#1/RoastJudges[f000000002]",
+        "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@487 (7647 bytes, sha256:cbd64db704fe3376)"
+       }
+      },
+      {
+       "source": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl",
+       "seq": 332,
+       "step": {
+        "op": "child",
+        "state": "superroast/super-roast/super-roast-judge-panel/RoastPanelSeats",
+        "path": "Roast#1/RoastJudges[f000000006]",
+        "outputRef": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl@332 (3936 bytes, sha256:a7233ce608599cd2)"
+       }
+      },
+      {
+       "source": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl",
+       "seq": 342,
+       "step": {
+        "op": "child",
+        "state": "superroast/super-roast/super-roast-judge-panel/RoastPanelSeats",
+        "path": "Roast#1/RoastJudges[f000000001]",
+        "outputRef": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl@342 (5610 bytes, sha256:554229ae81c0ebd8)"
+       }
+      }
+     ],
+     "coverage": {
+      "checker": false,
+      "recorded": 8
+     }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-judge-panel/RoastPanelSeats/edge[1]",
+     "from": "superroast/super-roast/super-roast-judge-panel/RoastPanelSeats",
+     "to": "RoastPanelDecision",
+     "label": "initial seat lost",
+     "index": 1,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "map join all_settled",
+     "trigger": {
+      "status": "derived",
+      "reason": "the map's join policy settles over its children's ends",
+      "step": {
+       "op": "child",
+       "state": "superroast/super-roast/super-roast-judge-panel/RoastPanelSeats",
+       "marker": "join"
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 385,
+       "step": {
+        "op": "child",
+        "state": "superroast/super-roast/super-roast-judge-panel/RoastPanelSeats",
+        "path": "Roast#1/RoastJudges[f000000010]",
+        "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@385 (3460 bytes, sha256:debb64c7dd9c38c9)"
+       }
+      },
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 397,
+       "step": {
+        "op": "child",
+        "state": "superroast/super-roast/super-roast-judge-panel/RoastPanelSeats",
+        "path": "Roast#1/RoastJudges[f000000004]",
+        "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@397 (2744 bytes, sha256:0045dab41af35ec9)"
+       }
+      },
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 415,
+       "step": {
+        "op": "child",
+        "state": "superroast/super-roast/super-roast-judge-panel/RoastPanelSeats",
+        "path": "Roast#1/RoastJudges[f000000005]",
+        "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@415 (2453 bytes, sha256:fd30ae39dba04e50)"
+       }
+      }
+     ],
+     "coverage": {
+      "checker": false,
+      "recorded": 8
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/super-roast-judge-panel/RoastPanelDecision",
+   "kind": "compute",
+   "output": "string",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast/super-roast-judge-panel/RoastPanelDecision",
+    "path": "Roast#1/RoastJudges[f000000006]",
+    "output": "settled"
+   },
+   "defaultEdge": "superroast/super-roast/super-roast-judge-panel/RoastPanelDecision/edge[1]",
+   "defaultSource": "recorded",
+   "edges": [
+    {
+     "id": "superroast/super-roast/super-roast-judge-panel/RoastPanelDecision/edge[0]",
+     "from": "superroast/super-roast/super-roast-judge-panel/RoastPanelDecision",
+     "to": "RoastPanelRefuteRoster",
+     "label": "disagreement or missing decision: refute",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "the initial votes disagree or one is missing (result refute)",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go decision.Route",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast/super-roast-judge-panel/RoastPanelDecision",
+       "output": "refute",
+       "partial": true
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl",
+       "seq": 368,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/super-roast-judge-panel/RoastPanelDecision",
+        "path": "Roast#1/RoastJudges[f000000004]",
+        "output": "refute"
+       }
+      }
+     ],
+     "coverage": {
+      "checker": false,
+      "recorded": 1
+     }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-judge-panel/RoastPanelDecision/edge[1]",
+     "from": "superroast/super-roast/super-roast-judge-panel/RoastPanelDecision",
+     "to": "RoastPanelSettled",
+     "label": "initial agreement",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "usual": true,
+     "guard": "the initial votes agree (result settled)",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go decision.Route",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast/super-roast-judge-panel/RoastPanelDecision",
+       "output": "settled",
+       "partial": true
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl",
+       "seq": 334,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/super-roast-judge-panel/RoastPanelDecision",
+        "path": "Roast#1/RoastJudges[f000000006]",
+        "output": "settled"
+       }
+      }
+     ],
+     "coverage": {
+      "checker": false,
+      "recorded": 1
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/super-roast-judge-panel/RoastPanelRefuteRoster",
+   "kind": "compute",
+   "output": "RoastSeat",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast/super-roast-judge-panel/RoastPanelRefuteRoster",
+    "path": "Roast#1/RoastJudges[f000000010]",
+    "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@389 (2135 bytes, sha256:47fc9d9772ef2fd6)"
+   },
+   "defaultEdge": "superroast/super-roast/super-roast-judge-panel/RoastPanelRefuteRoster/edge[0]",
+   "defaultSource": "recorded",
+   "edges": [
+    {
+     "id": "superroast/super-roast/super-roast-judge-panel/RoastPanelRefuteRoster/edge[0]",
+     "from": "superroast/super-roast/super-roast-judge-panel/RoastPanelRefuteRoster",
+     "to": "RoastPanelRefute",
+     "label": "one fresh refute seat",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast/super-roast-judge-panel/RoastPanelRefuteRoster",
+       "partial": true
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 389,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/super-roast-judge-panel/RoastPanelRefuteRoster",
+        "path": "Roast#1/RoastJudges[f000000010]",
+        "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@389 (2135 bytes, sha256:47fc9d9772ef2fd6)"
+       }
+      },
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 441,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/super-roast-judge-panel/RoastPanelRefuteRoster",
+        "path": "Roast#1/RoastJudges[f000000008]",
+        "output": [
+         {
+          "finding": {
+           "category": "test-isolation-environment",
+           "claim": "signal.Notify in run() registers process-wide signal handlers for SIGINT/SIGTERM/SIGHUP during tests, altering default disposition for any concurrently running test in another package.",
+           "evidence": "main.go lines 129-133: `sigs := make(chan os.Signal, 1); signal.Notify(sigs, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP); defer signal.Stop(sigs)`. Tests that call run() (TestRunQuitBeforePlaybackExitsZero at main_test.go:134, TestRunMainReportsEventGoroutinePanic at main_panic_test.go:92, TestRunReportsPanicAfterKeyQuit at main_panic_test.go:181, TestRunReportsPanicAfterSignalQuit at main_panic_test.go:194, TestRunRestoresTerminalBeforePrintingPanic at main_panic_test.go:204) all invoke run(), which installs these handlers for the test's duration. `go test -p N ./...` runs packages concurrently (default GOMAXPROCS). A real SIGINT sent by the test runner or CI infrastructure during one of these tests would be captured by the test's channel instead of reaching the default handler (which would kill the process). While defer signal.Stop(sigs) cleans up on return, the window is open from run() entry to exit — a real signal arriving there is silently consumed. Source risk only, not observed.",
+           "external": false,
+           "id": "f8",
+           "kind": "ISSUE",
+           "location": "main.go:130-133",
+           "spike": "Run `go test -p 4 -count=1 ./internal/screen/ ./...` while sending SIGTERM from another shell during the window — confirm the signal is captured and the test suite does not terminate."
+          },
+          "name": "refute"
+         }
+        ]
+       }
+      },
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 453,
+       "step": {
+        "op": "compute",
+        "state": "superroast/super-roast/super-roast-judge-panel/RoastPanelRefuteRoster",
+        "path": "Roast#1/RoastJudges[f000000003]",
+        "outputRef": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl@453 (3129 bytes, sha256:5d816c6ecc995a1a)"
+       }
+      }
+     ],
+     "coverage": {
+      "checker": false,
+      "recorded": 8
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/super-roast-judge-panel/RoastPanelRefute",
+   "kind": "map",
+   "child": "super-roast-judge-seat",
+   "default": {
+    "op": "child",
+    "state": "superroast/super-roast/super-roast-judge-panel/RoastPanelRefute",
+    "path": "Roast#1/RoastJudges[f000000009]",
+    "output": {
+     "Items": {
+      "refute": {
+       "Result": {
+        "evidence": "The finding's factual description is correct — main.go has three package-level vars (stderr, newSession, panicHook) and tests mutate them with save/restore. However, the finding is not material against the spec's stated requirements. Refutation checks: (b) The spec's test section defines specific coverage goals — golden frames, determinism, resize safety, CLI, panic reporting, restore ordering — none of which require parallel test execution. The save/restore pattern on globals is standard Go idiom for testable vars, and the tests verify every spec requirement correctly in sequence. (c) The spec never promises or requires parallel test execution; it does not mention t.Parallel() or parallel package testing. Demanding that the main package be parallel-safe is outside the spec's stated scope. (d) All 16-17 tests pass. The main package is 202 lines; serial execution adds negligible wall time. The signal.Notify registration is additive per process and each run() call's deferred signal.Stop cleans up correctly. The finding describes a genuine property of the code (not parallel-safe) but one the spec neither requires nor depends on.",
+        "seat": "refute",
+        "severity": "FYI",
+        "verdict": "REJECT"
+       },
+       "Class": 3,
+       "Terminal": "RoastSeatRefuted",
+       "BudgetStopped": false
+      }
+     }
+    }
+   },
+   "defaultEdge": "superroast/super-roast/super-roast-judge-panel/RoastPanelRefute/edge[1]",
+   "defaultSource": "recorded",
+   "edges": [
+    {
+     "id": "superroast/super-roast/super-roast-judge-panel/RoastPanelRefute/edge[0]",
+     "from": "superroast/super-roast/super-roast-judge-panel/RoastPanelRefute",
+     "to": "RoastPanelSettled",
+     "label": "tiebreak settled",
+     "index": 0,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "map join all_settled",
+     "trigger": {
+      "status": "derived",
+      "reason": "the map's join policy settles over its children's ends",
+      "step": {
+       "op": "child",
+       "state": "superroast/super-roast/super-roast-judge-panel/RoastPanelRefute",
+       "marker": "join"
+      }
+     },
+     "examples": [
+      {
+       "source": "p1r3-roast-codex/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+       "seq": 523,
+       "step": {
+        "op": "child",
+        "state": "superroast/super-roast/super-roast-judge-panel/RoastPanelRefute",
+        "path": "Roast#1/RoastJudges[f000000002]",
+        "output": {
+         "Items": {
+          "refute": {
+           "Result": {
+            "seat": "refute",
+            "verdict": "CONFIRM",
+            "severity": "Should-fix",
+            "evidence": "(a) Whole-spec review found no equivalent timeout, deadline, cancellation policy, or proxy boundary. Contact bounded parsing means a 32 KiB byte limit; response buffering and panic recovery cannot interrupt a blocked body read. (b) The spec accepts several explicit limitations, including crash durability and cross-process writes, but never accepts indefinitely stalled requests. (c) No deployment config and local unauthenticated operation do not exclude finite deadlines in the explicitly owned Go server startup; this finding requires no external deployment mechanism or scale guarantee. (d) A client can declare a small URL-encoded body and withhold its last byte, retaining a connection and request state indefinitely; repeated requests create a significant availability/resource risk to the single serving process and defeat the stated reliable security/error-handling goal. External verification: fetched Go 1.22 documentation https://pkg.go.dev/net/http@go1.22.0#Server, which states: \"A zero or negative value means there will be no timeout.\" This applies to ReadTimeout, documented as covering the entire request including its body. Therefore the byte bound alone does not ensure eventual request completion. Finite server read deadlines address the gap within the existing command boundary."
+           },
+           "Class": 1,
+           "Terminal": "RoastSeatConfirmed",
+           "BudgetStopped": false
+          }
+         }
+        }
+       }
+      },
+      {
+       "source": "p1r5-roast-codex/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+       "seq": 428,
+       "step": {
+        "op": "child",
+        "state": "superroast/super-roast/super-roast-judge-panel/RoastPanelRefute",
+        "path": "Roast#1/RoastJudges[f000000002]",
+        "output": {
+         "Items": {
+          "refute": {
+           "Result": {
+            "seat": "refute",
+            "verdict": "CONFIRM",
+            "severity": "Should-fix",
+            "evidence": "(a) Present elsewhere: read the entire design. Process construction specifies address/startup only; Contact bounds bytes and Unicode length; ResponseLifecycle releases buffers after finalization. None supplies a deadline, cancellation trigger, or equivalent slow-client release mechanism. Small and finite content bounds output size, not input arrival time. (b) Accepted tradeoff: explicit limitations cover unrelated-goroutine recovery, no streaming, filesystem durability, multiple writers, and local unauthenticated sessions; none accepts indefinitely stalled requests. (c) Scope: this concerns the single standalone listener the design delivers, not deployment configuration or a larger-scale capacity guarantee. No section excludes listener timeouts or slow-client handling. (d) Materiality: a POST /contact with an allowed Content-Length but an incomplete body can retain the parser/request and prevent lifecycle finalization indefinitely; repeated such connections consume resources needed to serve the required pages. Finite read deadlines address this without changing application scope. Actual fetched reference: https://pkg.go.dev/net/http#Server documents ReadTimeout as bounding reading the entire request including its body and states, \"A zero or negative value means there will be no timeout.\" ReadHeaderTimeout also falls back to ReadTimeout. Thus the 32 KiB limit alone does not supply the missing elapsed-time bound. The spec does not mandate zero settings, but leaves a consequential server policy unspecified; confirmation is of that gap, not a claim that an implementation already uses particular settings."
+           },
+           "Class": 1,
+           "Terminal": "RoastSeatConfirmed",
+           "BudgetStopped": false
+          }
+         }
+        }
+       }
+      },
+      {
+       "source": "p3-roast-codex/.superpowers/state/superroast/runs/superroast-0fa5e7225ba0/journal.jsonl",
+       "seq": 572,
+       "step": {
+        "op": "child",
+        "state": "superroast/super-roast/super-roast-judge-panel/RoastPanelRefute",
+        "path": "Roast#1/RoastJudges[f000000001]",
+        "output": {
+         "Items": {
+          "refute": {
+           "Result": {
+            "seat": "refute",
+            "verdict": "CONFIRM",
+            "severity": "Should-fix",
+            "evidence": "Refutation checks against the whole harbor-notes-design.md: (a) No equivalent mechanism exists: Configuration and startup specifies only ReadHeaderTimeout: 10s, and Contact form validation specifies MaxBytesReader plus ParseForm before CSRF; the remaining middleware, CSRF and lifecycle sections supply no body deadline. (b) The spec explicitly accepts several trades, including wrong-method 404s and ignored Range headers, but never accepts indefinitely retained body reads. (c) Rate limiting and deployment configuration are excluded, but a finite body-read deadline is a separate request-lifecycle bound in the already-specified http.Server configuration; this does not require a traffic-capacity or deployment feature. (d) An unauthenticated client can send Content-Type: application/x-www-form-urlencoded and a small nonzero Content-Length, then withhold the body. The parser cannot finish, no byte limit is exceeded, and repeated connections retain handlers and file descriptors indefinitely, threatening the standalone server serving the required pages (B18). This is material availability risk, not merely a missing explanatory note. External grounding: fetched https://pkg.go.dev/net/http@go1.22.0#Server, which documents ReadHeaderTimeout: \"The connection's read deadline is reset after reading the headers\" and ReadTimeout: \"A zero or negative value means there will be no timeout.\" Thus the header timeout does not bound the pending body read. No attempted refutation lands."
+           },
+           "Class": 1,
+           "Terminal": "RoastSeatConfirmed",
+           "BudgetStopped": false
+          }
+         }
+        }
+       }
+      }
+     ],
+     "coverage": {
+      "checker": false,
+      "recorded": 3
+     }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-judge-panel/RoastPanelRefute/edge[1]",
+     "from": "superroast/super-roast/super-roast-judge-panel/RoastPanelRefute",
+     "to": "RoastPanelSettled",
+     "label": "tiebreak lost",
+     "index": 1,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "map join all_settled",
+     "trigger": {
+      "status": "derived",
+      "reason": "the map's join policy settles over its children's ends",
+      "step": {
+       "op": "child",
+       "state": "superroast/super-roast/super-roast-judge-panel/RoastPanelRefute",
+       "marker": "join"
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 540,
+       "step": {
+        "op": "child",
+        "state": "superroast/super-roast/super-roast-judge-panel/RoastPanelRefute",
+        "path": "Roast#1/RoastJudges[f000000009]",
+        "output": {
+         "Items": {
+          "refute": {
+           "Result": {
+            "evidence": "The finding's factual description is correct — main.go has three package-level vars (stderr, newSession, panicHook) and tests mutate them with save/restore. However, the finding is not material against the spec's stated requirements. Refutation checks: (b) The spec's test section defines specific coverage goals — golden frames, determinism, resize safety, CLI, panic reporting, restore ordering — none of which require parallel test execution. The save/restore pattern on globals is standard Go idiom for testable vars, and the tests verify every spec requirement correctly in sequence. (c) The spec never promises or requires parallel test execution; it does not mention t.Parallel() or parallel package testing. Demanding that the main package be parallel-safe is outside the spec's stated scope. (d) All 16-17 tests pass. The main package is 202 lines; serial execution adds negligible wall time. The signal.Notify registration is additive per process and each run() call's deferred signal.Stop cleans up correctly. The finding describes a genuine property of the code (not parallel-safe) but one the spec neither requires nor depends on.",
+            "seat": "refute",
+            "severity": "FYI",
+            "verdict": "REJECT"
+           },
+           "Class": 3,
+           "Terminal": "RoastSeatRefuted",
+           "BudgetStopped": false
+          }
+         }
+        }
+       }
+      },
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 548,
+       "step": {
+        "op": "child",
+        "state": "superroast/super-roast/super-roast-judge-panel/RoastPanelRefute",
+        "path": "Roast#1/RoastJudges[f000000010]",
+        "output": {
+         "Items": {
+          "refute": {
+           "Result": {
+            "evidence": "REJECT via check (d) Immaterial. The finding is literally true — TestRunWaitsForEventsDoneAndReportsLatePanic calls q.Request(ReasonPanic) instead of q.RecordPanic(), so quit.Panic() returns false and the fallback exitFor(quit.Reason()) path is exercised. However this is not a regression gap because: (1) the quit.Panic() path in run() is thoroughly tested by three separate tests in main_panic_test.go — TestRunReportsPanicAfterKeyQuit, TestRunReportsPanicAfterSignalQuit, and TestRunRestoresTerminalBeforePrintingPanic — all of which call q.Request(quitReason) first, then InjectResize to trigger a real event-goroutine panic whose recovery calls RecordPanic(), making quit.Panic() return the stored panic. (2) TestRunWaitsForEventsDoneAndReportsLatePanic tests a distinct scenario: a panic that arrives after main has already called Restore(). The mock purposefully uses Request instead of RecordPanic to model a late-arriving panic reason; the test verifies the restore→wait→report ordering and that the correct exit code and output are produced, which it does. (3) A change that removed the quit.Panic() check from run() would fail TestRunReportsPanicAfterKeyQuit and TestRunReportsPanicAfterSignalQuit, which depend on quit.Panic() returning the recorded panic. The finding does not demonstrate a material gap in test coverage.",
+            "seat": "refute",
+            "severity": "FYI",
+            "verdict": "REJECT"
+           },
+           "Class": 3,
+           "Terminal": "RoastSeatRefuted",
+           "BudgetStopped": false
+          }
+         }
+        }
+       }
+      },
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 556,
+       "step": {
+        "op": "child",
+        "state": "superroast/super-roast/super-roast-judge-panel/RoastPanelRefute",
+        "path": "Roast#1/RoastJudges[f000000008]",
+        "output": {
+         "Items": {
+          "refute": {
+           "Result": {
+            "evidence": "The finding claims signal.Notify in run() alters default disposition for any concurrently running test in another package. This is incorrect because `go test` runs each package's tests as a separate test binary (separate process). Go docs: \"Each listed package causes the execution of a separate test binary\" (https://pkg.go.dev/cmd/go#hdr-Test_packages). Signal handlers installed via signal.Notify are per-process and do not cross process boundaries. All five tests cited (TestRunQuitBeforePlaybackExitsZero, TestRunMainReportsEventGoroutinePanic, TestRunReportsPanicAfterKeyQuit, TestRunReportsPanicAfterSignalQuit, TestRunRestoresTerminalBeforePrintingPanic) are in package main, whose test binary is isolated from other packages' test binaries. The finding's cross-package concern is unfounded.\n\nCheck (a) Present under another name: Go's test architecture (separate test binaries per package) already provides the isolation the finding claims is missing — the mechanism is the process boundary, not a code pattern in this repo.\nCheck (b) Within stated contract: The spec's design explicitly includes signal.Notify in run() as intended behavior. The testing section lists CLI signal-to-exit-code tests as a requirement.\nCheck (c) Out of stated scope: Cross-package test isolation from signal handlers is not a concern the spec needs to address, since Go's toolchain already provides it.\nCheck (d) Immaterial: The finding is immaterial because different packages run in different processes; signal handlers cannot affect other packages.\nCheck (e) Pre-existing: New codebase (all files new mode 100644), not applicable.\nCheck (f) Linter territory: Not applicable.",
+            "seat": "refute",
+            "severity": "FYI",
+            "verdict": "REJECT"
+           },
+           "Class": 3,
+           "Terminal": "RoastSeatRefuted",
+           "BudgetStopped": false
+          }
+         }
+        }
+       }
+      }
+     ],
+     "coverage": {
+      "checker": false,
+      "recorded": 8
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/super-roast-judge-panel/RoastPanelSettled",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast/super-roast-judge-panel/RoastPanelLost",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+   "kind": "agent",
+   "output": "RoastSeatVote",
+   "retry": "2",
+   "default": {
+    "op": "submit",
+    "state": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+    "path": "Roast#1/RoastJudges[f000000010]/RoastPanelSeats[reproduce]",
+    "output": {
+     "verdict": "CONFIRM",
+     "severity": "Nit",
+     "evidence": "The finding is real: `panicOnRestoreSession.Restore()` (main_test.go:197-205) calls `s.q.Request(screen.Reason{Kind: screen.ReasonPanic, PanicValue: \"late boom\", Stack: []byte(\"STACK\")})` instead of `s.q.RecordPanic(\"late boom\", []byte(\"STACK\"))`. `Request` (quit.go:39-47) sets only `q.reason` and closes `q.done` via `sync.Once`; it never touches `q.panicked` or `q.panicR`. `RecordPanic` (quit.go:72-80) sets `q.panicked=true`, stores the panic in `q.panicR`, THEN calls `Request`. Because the mock never calls `RecordPanic`, `quit.Panic()` (quit.go:83-87) returns `(Reason{}, false)` in `run()` (main.go:199), so the `if p, ok := quit.Panic(); ok { return exitFor(p) }` block is never entered. The test falls through to `case \u003c-quit.Done(): return exitFor(quit.Reason())` (main.go:201-202), where `quit.Reason()` returns `ReasonPanic` (set by `Request`), so `exitFor` produces exit code 2 and the same stderr output. The test asserts code==2 and stderr containing \"late boom\" and \"STACK\" (main_test.go:218-226), all satisfied by the fallback. The `quit.Panic()` check is dead code for this test; removing it from `run()` would not fail this test. However, three other tests (`TestRunReportsPanicAfterKeyQuit`, `TestRunReportsPanicAfterSignalQuit`, `TestRunRestoresTerminalBeforePrintingPanic` via `runWithQuitBeforePanic` at main_panic_test.go:149-179) DO exercise the `quit.Panic()` path: they call `q.Request(quitReason)` first, then `InjectResize` which triggers a real panic in the event goroutine whose deferred recover calls `RecordPanic` (session.go:99-101). The `quit.Panic()` path is therefore covered elsewhere; this test's mock should use `RecordPanic` for correctness but the gap is not material to the change's safety."
+    }
+   },
+   "defaultEdge": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge/edge[0]",
+   "defaultSource": "recorded",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+      "output": {
+       "verdict": "CONFIRM",
+       "severity": "Blocking",
+       "evidence": ""
+      },
+      "refusal": "vote has no evidence"
+     },
+     "note": "check vote-schema refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+      "class": "transient",
+      "times": 2
+     },
+     "edge": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge/edge[3]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge/edge[4]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge/edge[0]",
+     "from": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+     "to": "RoastSeatConfirmed",
+     "label": "confirm",
+     "index": 0,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "verdict = CONFIRM",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go seatChild judge.Route",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+       "output": {
+        "verdict": "CONFIRM"
+       },
+       "partial": true
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 382,
+       "step": {
+        "op": "submit",
+        "state": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+        "path": "Roast#1/RoastJudges[f000000010]/RoastPanelSeats[reproduce]",
+        "output": {
+         "verdict": "CONFIRM",
+         "severity": "Nit",
+         "evidence": "The finding is real: `panicOnRestoreSession.Restore()` (main_test.go:197-205) calls `s.q.Request(screen.Reason{Kind: screen.ReasonPanic, PanicValue: \"late boom\", Stack: []byte(\"STACK\")})` instead of `s.q.RecordPanic(\"late boom\", []byte(\"STACK\"))`. `Request` (quit.go:39-47) sets only `q.reason` and closes `q.done` via `sync.Once`; it never touches `q.panicked` or `q.panicR`. `RecordPanic` (quit.go:72-80) sets `q.panicked=true`, stores the panic in `q.panicR`, THEN calls `Request`. Because the mock never calls `RecordPanic`, `quit.Panic()` (quit.go:83-87) returns `(Reason{}, false)` in `run()` (main.go:199), so the `if p, ok := quit.Panic(); ok { return exitFor(p) }` block is never entered. The test falls through to `case \u003c-quit.Done(): return exitFor(quit.Reason())` (main.go:201-202), where `quit.Reason()` returns `ReasonPanic` (set by `Request`), so `exitFor` produces exit code 2 and the same stderr output. The test asserts code==2 and stderr containing \"late boom\" and \"STACK\" (main_test.go:218-226), all satisfied by the fallback. The `quit.Panic()` check is dead code for this test; removing it from `run()` would not fail this test. However, three other tests (`TestRunReportsPanicAfterKeyQuit`, `TestRunReportsPanicAfterSignalQuit`, `TestRunRestoresTerminalBeforePrintingPanic` via `runWithQuitBeforePanic` at main_panic_test.go:149-179) DO exercise the `quit.Panic()` path: they call `q.Request(quitReason)` first, then `InjectResize` which triggers a real panic in the event goroutine whose deferred recover calls `RecordPanic` (session.go:99-101). The `quit.Panic()` path is therefore covered elsewhere; this test's mock should use `RecordPanic` for correctness but the gap is not material to the change's safety."
+        }
+       }
+      },
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 404,
+       "step": {
+        "op": "submit",
+        "state": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+        "path": "Roast#1/RoastJudges[f000000006]/RoastPanelSeats[ground]",
+        "output": {
+         "seat": "ground",
+         "verdict": "CONFIRM",
+         "severity": "Nit",
+         "evidence": "Finding f6 is factually accurate. Internal premises verified against the head commit (9496788e): main.go lines 146-149 show `out, ok := stdout.(io.Writer); if !ok { out = os.Stdout }` (line number cited as 128 in the finding — slightly off, but the described code is correct). The `run()` signature is `run(args []string, stdin, stdout statter, errw io.Writer)` and `statter` only requires `Stat() (os.FileInfo, error)` (main.go lines 82-84). `fakeFile` in main_test.go (line 65-67) implements `Stat()` but not `io.Writer`, so the type assertion would fail and fall back to `os.Stdout`. No test calls `run()` directly with `--duration`; `TestBinaryDuration` (line 159) tests only through the built binary where `os.Stdout` is `*os.File` (implements both interfaces), so the fallback branch is never exercised. This is a real code quality issue — a test calling `run()` with `--duration` and a non-`io.Writer` statter would silently lose output to real stdout. However, it is low-impact: production behavior is correct (the spec's `--duration` requirement is met), no existing test is broken, and the fix is straightforward (change `stdout` to `io.Writer` or add `Write` to `fakeFile`). Not pre-existing — `main.go` is a new file in this diff. Not linter territory."
+        }
+       }
+      },
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 426,
+       "step": {
+        "op": "submit",
+        "state": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+        "path": "Roast#1/RoastJudges[f000000008]/RoastPanelSeats[ground]",
+        "output": {
+         "seat": "ground",
+         "verdict": "CONFIRM",
+         "severity": "FYI",
+         "evidence": "signal.Notify is called in run() at main.go:161 with os.Interrupt, syscall.SIGTERM, syscall.SIGHUP — confirmed by reading the source. The 5 named tests (TestRunQuitBeforePlaybackExitsZero, TestRunMainReportsEventGoroutinePanic, TestRunReportsPanicAfterKeyQuit, TestRunReportsPanicAfterSignalQuit, TestRunRestoresTerminalBeforePrintingPanic) all call run() which installs these handlers. Go's signal.Notify docs confirm it 'disables the default behavior for a given set of asynchronous signals and instead delivers them over one or more registered channels' (https://pkg.go.dev/os/signal). The line numbers cited (129-133) are off (actual: 160-162 on disk) but the quoted code is correct. However, the finding is not material against the spec: `go test -p N ./...` runs each package in its own OS process, so the main package's handler cannot affect other packages. Within the main package, these tests are sequential (no t.Parallel()). defer signal.Stop(sigs) ensures cleanup on return. The spec does not require test signal isolation, and this is inherent to testing production code that uses signal.Notify."
+        }
+       }
+      }
+     ],
+     "coverage": {
+      "checker": false,
+      "recorded": 9
+     }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge/edge[1]",
+     "from": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+     "to": "RoastSeatRefuted",
+     "label": "refute",
+     "index": 1,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "verdict is neither CONFIRM nor UNVERIFIED",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go seatChild judge.Route",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+       "output": {
+        "verdict": "REFUTE"
+       },
+       "partial": true
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 347,
+       "step": {
+        "op": "submit",
+        "state": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+        "path": "Roast#1/RoastJudges[f000000004]/RoastPanelSeats[ground]",
+        "output": {
+         "seat": "ground",
+         "verdict": "REJECT",
+         "severity": "FYI",
+         "evidence": "The finding correctly observes that exitFor() writes to the package-level `stderr` variable rather than run()'s `errw` parameter. However, this is not a material correctness gap against the spec. The spec says \"main prints its value and stack to stderr\" — which it does. The global `stderr` variable is an intentional design choice documented in the code comment: \"stderr is where exitFor reports a panic; a variable so tests can capture it.\" In production via main(), both `errw` and `stderr` resolve to `os.Stderr`, so no behavioral difference exists. The spec nowhere promises panic traces go through run()'s `errw` parameter, which is used for startup diagnostics (flag errors, seek errors, \"not a terminal\"). The design explicitly separates panic reporting (via the global stderr) from run's diagnostic output (via errw). Tests reassign the global stderr variable to capture output, which is the documented mechanism."
+        }
+       }
+      },
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 368,
+       "step": {
+        "op": "submit",
+        "state": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+        "path": "Roast#1/RoastJudges[f000000009]/RoastPanelSeats[reproduce]",
+        "output": {
+         "verdict": "REJECT",
+         "severity": "FYI",
+         "evidence": "The finding is real: main.go declares three package-level variables (stderr io.Writer at line 28, newSession func at line 44, panicHook func() at line 52), and tests in main_test.go and main_panic_test.go save and restore them using the defer pattern (e.g., main_test.go:118-119 `oldNew, oldHook := newSession, panicHook; defer func() { newSession, panicHook = oldNew, oldHook }()`; main_panic_test.go:143-144 same pattern). No test calls t.Parallel() (confirmed: zero matches across all _test.go files). However, the spec's stated requirements — the design document at docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md — never require or promise parallel test execution, test isolation guarantees, or t.Parallel() usage. The test section lists coverage areas (golden frames, determinism, resize safety, player, CLI, panic reporting, restore, real-clock runtime) with no test-architecture requirements. The save/restore pattern is correct for sequential execution, which is the actual execution mode. The REPRODUCE demonstration breaks down at the final step: there is no stated requirement of the spec that this finding contradicts. All three files are new (do not exist on the base commit 2f2a5c931e237f156ce2b8fd80d3d7cde9e8ab0a), so pre-existing check (e) does not apply — the finding is not pre-existing because the code did not exist. Linter check (f) does not apply: this is not a style/formatting concern."
+        }
+       }
+      },
+      {
+       "source": "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
+       "seq": 372,
+       "step": {
+        "op": "submit",
+        "state": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+        "path": "Roast#1/RoastJudges[f000000003]/RoastPanelSeats[reproduce]",
+        "output": {
+         "verdict": "REJECT",
+         "severity": "FYI",
+         "evidence": "The goroutine leak is real: signal.Stop (verified against Go source at https://go.dev/src/os/signal/signal.go) does not close the channel, so the goroutine blocked on \u003c-sigs never returns when run() finishes without receiving a signal. However, the demonstration breaks down at the final step: no stated requirement of the spec is contradicted. The spec's stated requirements (design doc \"Unchanged behavior\" section) cover: film timeline and scene art, player.Run's deadline loop, quit sources and exit codes, Quit's close-once semantics, main as single owner of terminal teardown, restore/EventsDone/report order, CLI surface, golden frames, and tcell as the only terminal library. None promise goroutine-leak-free code, resource hygiene, or joinable goroutines. In production, os.Exit in main() kills the process (and all goroutines) immediately after run() returns, so the leak has zero effect on any promised behavior. In tests, each run() call leaks one parked goroutine (~2KB stack); no test calls run() in a loop or accumulates more than one, and the repo does not use goleak or any leak detector. A parked goroutine that never runs again is harmless to correctness, timing, and resource exhaustion at this scale. There is no stated requirement this violates, so the finding is not material."
+        }
+       }
+      }
+     ],
+     "coverage": {
+      "checker": false,
+      "recorded": 9
+     }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge/edge[2]",
+     "from": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+     "to": "RoastSeatUnverified",
+     "label": "unverified",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "verdict = UNVERIFIED",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go seatChild judge.Route",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+       "output": {
+        "verdict": "UNVERIFIED"
+       },
+       "partial": true
+      }
+     },
+     "examples": [
+      {
+       "source": "flash-pr-2/.superpowers/state/superroast/runs/superroast-9cdcd6800904/journal.jsonl",
+       "seq": 363,
+       "step": {
+        "op": "submit",
+        "state": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+        "path": "Roast#1/RoastJudges[f000000004]/RoastPanelSeats[reproduce]",
+        "output": {
+         "seat": "reproduce",
+         "verdict": "UNVERIFIED",
+         "severity": "FYI",
+         "evidence": "tcell v2.13.10 has a confirmed shutdown race in tScreen.finish() (issue #1129, https://github.com/gdamore/tcell/issues/1129): finish() calls close(t.quit) then immediately finalize() -\u003e close(t.eventQ) without waiting for the filterEvents goroutine to exit. The filterEvents goroutine does a bare send on t.eventQ with no select-on-quit escape hatch, so a close-then-send interleaving produces a 'panic: send on closed channel'. The fix (commit 243630d, https://github.com/gdamore/tcell/commit/243630d) adds eventWg.Wait() before close(t.eventQ) in finalize() and wraps the bare send in a select with case \u003c-t.quit. No v2 release beyond v2.13.10 exists on the Go module proxy (confirmed: 'go list -m -versions' shows v2.13.10 as last v2 tag). The project's Session.Restore() calls scr.Fini() at internal/screen/session.go:70 via restoreOnce.Do(s.scr.Fini), which exercises the exact tcell code path that has the race. Reproduction attempted: (1) direct /dev/tty via tcell.NewScreen() — no controlling terminal ('no such device or address'); (2) PTY slave via NewTerminfoScreenFromTty — slave open fails with EIO (no terminal emulator on master side); (3) -race flag — requires CGO_ENABLED=1 and gcc, not installed. Without a controlling terminal for tcell's tScreen or a C compiler for -race, a fair reproduction cannot be constructed. The finding is grounded in the tcell project's own confirmed issue and fix."
+        }
+       }
+      }
+     ],
+     "coverage": {
+      "checker": false,
+      "recorded": 1
+     }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge/edge[3]",
+     "from": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+     "to": "RoastSeatDead",
+     "label": "seat dead twice: judge lost",
+     "index": 3,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+       "class": "transient",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge/edge[4]",
+     "from": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+     "to": "RoastSeatDead",
+     "label": "seat blocked: judge lost",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatConfirmed",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatRefuted",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatUnverified",
+   "kind": "terminal"
+  },
+  {
+   "path": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatDead",
+   "kind": "terminal"
+  }
+ ]
+}

@@ -60,6 +60,10 @@ func designLedgerWorld(t *testing.T, l *Ledger, onRead func(*Ledger), leaves ...
 		return designScriptReads(d)
 	})
 	wftest.OnApply(w, func(e wf.ExternalEffect) {
+		if is, ok := keptCreatedIssue(e); ok {
+			created = append(created, is)
+			return
+		}
 		switch e.Adapter + "." + e.Op {
 		case "shell.run":
 			if !strings.Contains(argvString(e), "/"+FindingsPath) {
@@ -173,5 +177,21 @@ func TestDesignSiteOneKeepsAndFilesAtTheBudget(t *testing.T) {
 	}
 	if len(kept) != 1 || !strings.Contains(kept[0].Description, "entry: "+f.ID) {
 		t.Errorf("kept beads %+v", kept)
+	}
+	// The kept bead is created with its complete sp_size in the one keyed
+	// step that files it (Codex baseline: kept beads without one stopped
+	// design).
+	sized := 0
+	for _, e := range wftest.Applied(w) {
+		if is, ok := keptCreatedIssue(e); ok && is.Title == kept[0].Title {
+			var size TaskSize
+			if err := json.Unmarshal([]byte(argvOf(e)[8]), &size); err != nil || validateTaskSize(size) != nil || len(size.OpenQuestions) != 1 {
+				t.Errorf("kept size %q: %v", argvOf(e)[8], err)
+			}
+			sized++
+		}
+	}
+	if sized != 1 {
+		t.Errorf("kept bead created with its size %d times, want once", sized)
 	}
 }

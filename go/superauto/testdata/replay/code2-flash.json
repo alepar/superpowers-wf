@@ -1,0 +1,463 @@
+{
+ "closedHead": "cdf7418098c945e66f5f8ab997c04c053ed60934",
+ "join": {
+  "lf2-eoe.1": {
+   "class": 1,
+   "result": {
+    "head": "5216866a2d70c8b64cf4320e34c156b9f0e7dc63",
+    "status": "merged"
+   },
+   "terminal": "TaskDone"
+  },
+  "lf2-eoe.10": {
+   "class": 2,
+   "result": null,
+   "terminal": ""
+  },
+  "lf2-eoe.11": {
+   "class": 2,
+   "result": null,
+   "terminal": ""
+  },
+  "lf2-eoe.13": {
+   "class": 1,
+   "result": {
+    "head": "1ebdad9be25dd236496c7d6c606c68bcc547ee25",
+    "status": "merged"
+   },
+   "terminal": "TaskDone"
+  },
+  "lf2-eoe.14": {
+   "class": 1,
+   "result": {
+    "head": "cdf7418098c945e66f5f8ab997c04c053ed60934",
+    "status": "closed-elsewhere"
+   },
+   "terminal": "TaskClosedElsewhere"
+  },
+  "lf2-eoe.2": {
+   "class": 1,
+   "result": {
+    "head": "98496567ab95e099f8d427623970aa99f8224096",
+    "status": "merged"
+   },
+   "terminal": "TaskDone"
+  },
+  "lf2-eoe.3": {
+   "class": 1,
+   "result": {
+    "head": "4f105875af96049ca9c8af0509b546d8ce04cd80",
+    "status": "merged"
+   },
+   "terminal": "TaskDone"
+  },
+  "lf2-eoe.4": {
+   "class": 1,
+   "result": {
+    "head": "e6d6e30f845f7288ed8429e1b652a9b599959aff",
+    "status": "merged"
+   },
+   "terminal": "TaskDone"
+  },
+  "lf2-eoe.5": {
+   "class": 1,
+   "result": {
+    "head": "f3c648c78c2c52a3eba1884ea530b4a76e61f923",
+    "status": "merged"
+   },
+   "terminal": "TaskDone"
+  },
+  "lf2-eoe.6": {
+   "class": 1,
+   "result": {
+    "head": "01a5ca0a7fb7e0c6f95826d3e9910acdf6ef19d0",
+    "status": "merged"
+   },
+   "terminal": "TaskDone"
+  },
+  "lf2-eoe.7": {
+   "class": 1,
+   "result": {
+    "head": "a58e991e1b487a7a0ada753ba2dd77627e0d5076",
+    "status": "merged"
+   },
+   "terminal": "TaskDone"
+  },
+  "lf2-eoe.8": {
+   "class": 1,
+   "result": {
+    "head": "31d07274560cead1d88d0b3a45c5af17b6f3ecc1",
+    "status": "merged"
+   },
+   "terminal": "TaskDone"
+  },
+  "lf2-eoe.9": {
+   "class": 1,
+   "result": {
+    "disputes": [
+     {
+      "finding": "Plan-mandated TERM override for dumb/empty contradicts spec",
+      "reason": "The brief explicitly mandates overriding TERM=dumb/empty to vt100 with ansi fallback. The review itself calls this 'plan-mandated' and says it requires reconciling the brief with the spec at the plan/spec level. Per fix pass rules: a plan-mandated item that contradicts the spec is declined, not fixed by the implementer."
+     }
+    ],
+    "head": "d87e2af797da14179db73a55e804a0cb73e98da3",
+    "status": "merged"
+   },
+   "terminal": "TaskDone"
+  }
+ },
+ "mergeGuardBead": {
+  "ID": "lf2-eoe.14",
+  "Status": "closed"
+ },
+ "roundEnd": {
+  "completed": [
+   "lf2-eoe.1",
+   "lf2-eoe.13",
+   "lf2-eoe.14",
+   "lf2-eoe.2",
+   "lf2-eoe.3",
+   "lf2-eoe.4",
+   "lf2-eoe.5",
+   "lf2-eoe.6",
+   "lf2-eoe.7",
+   "lf2-eoe.8",
+   "lf2-eoe.9"
+  ],
+  "escalated": [],
+  "parked": [],
+  "pendingRetry": [
+   "lf2-eoe.10",
+   "lf2-eoe.11"
+  ],
+  "round": "progress"
+ },
+ "sequences": [
+  1,
+  569,
+  570,
+  571,
+  572,
+  747,
+  748,
+  750,
+  752,
+  756,
+  790,
+  813
+ ],
+ "sha256": "7bcc5053fb7d1ed834051ef86b3594ee4add94159378f48f01371f6cd8e8cec4",
+ "shape": {
+  "finish/": "FinishReady",
+  "finish/:seam": "superauto.FinishInput{Report wf.Ref[github.com/alepar/superpowers-wf/go/superauto.FinalReport]; Branch string; BaseBranch string; Base wf.Ref[github.com/alepar/superpowers-wf/go/superauto.BaseRecord]; EpicID string; WorktreePath string; Worktree wf.Ref[github.com/alepar/superpowers-wf/go/superauto.WorktreeRecord]; Outermost bool; Phase superauto.Phase; Tip string; Review superauto.FinalReview; RequireLandedTip bool; Options superauto.Options} -> superauto.FinishResult{Outcome superauto.FinishOutcome; Cleanup wf.Ref[github.com/alepar/superpowers-wf/go/superauto.CleanupFacts]; Workdir string; RootAcceptance string}",
+  "finish/CleanupRemove": "command",
+  "finish/CleanupStop": "command",
+  "finish/ClearMarker": "command",
+  "finish/Conclude": "compute FinishOutcome",
+  "finish/ConfirmDiscard": "gate",
+  "finish/Discard": "compute FinishOutcome",
+  "finish/DiscardRemove": "command",
+  "finish/Disposition": "compute FinishOutcome",
+  "finish/FeedbackFacts": "compute FeedbackFactsOut",
+  "finish/FeedbackGate": "gate",
+  "finish/FeedbackScope": "compute bool",
+  "finish/FindingDecision": "gate",
+  "finish/FinishDiscarded": "terminal yields superauto.FinishResult{Outcome superauto.FinishOutcome; Cleanup wf.Ref[github.com/alepar/superpowers-wf/go/superauto.CleanupFacts]; Workdir string; RootAcceptance string}",
+  "finish/FinishKept": "terminal yields superauto.FinishResult{Outcome superauto.FinishOutcome; Cleanup wf.Ref[github.com/alepar/superpowers-wf/go/superauto.CleanupFacts]; Workdir string; RootAcceptance string}",
+  "finish/FinishMerged": "terminal yields superauto.FinishResult{Outcome superauto.FinishOutcome; Cleanup wf.Ref[github.com/alepar/superpowers-wf/go/superauto.CleanupFacts]; Workdir string; RootAcceptance string}",
+  "finish/FinishPR": "terminal yields superauto.FinishResult{Outcome superauto.FinishOutcome; Cleanup wf.Ref[github.com/alepar/superpowers-wf/go/superauto.CleanupFacts]; Workdir string; RootAcceptance string}",
+  "finish/FinishReady": "compute ReadyFacts",
+  "finish/FinishStalled": "terminal yields superauto.FinishResult{Outcome superauto.FinishOutcome; Cleanup wf.Ref[github.com/alepar/superpowers-wf/go/superauto.CleanupFacts]; Workdir string; RootAcceptance string}",
+  "finish/Keep": "compute FinishOutcome",
+  "finish/LedgerCheck": "compute ledgerCheckOut",
+  "finish/LedgerDecide": "compute ledgerDecidedOut",
+  "finish/LedgerDecisionGateRepair": "agent gateRepairOut",
+  "finish/LedgerDecisionGated": "compute gateOut",
+  "finish/LedgerKeep": "compute ledgerDecidedOut",
+  "finish/LedgerOnwardGateRepair": "agent gateRepairOut",
+  "finish/LedgerOnwardGated": "compute gateOut",
+  "finish/Menu": "gate",
+  "finish/Merge": "compute landOut",
+  "finish/OpenPR": "compute landOut",
+  "finish/RecordCleanup": "compute CleanupFacts",
+  "finish/RootAcceptance": "compute RootGate",
+  "finish/RootPendingLine": "compute rootPendingOut",
+  "finish/StallStatus": "command",
+  "finish/UpstreamFeedback": "agent FeedbackDraft",
+  "finish/VerifyRecorded": "compute VerifyOutcome",
+  "finish/VerifyTests": "command",
+  "super-code/": "CodePaths",
+  "super-code/:seam": "superauto.CodeInput{EpicID string; Epic wf.Ref[github.com/alepar/superpowers-wf/go/superauto.EpicRecord]; WorktreePath string; Worktree wf.Ref[github.com/alepar/superpowers-wf/go/superauto.WorktreeRecord]; RunTag string; LedgerPath string; ProgressPath string; InvocationID string; DeferSweep bool; RootAcceptance string; Options superauto.Options} -> superauto.CodeResult{Outcome superauto.CodeOutcome; Ledger wf.Ref[github.com/alepar/superpowers-wf/go/superauto.CodeLedger]; Review wf.Ref[github.com/alepar/superpowers-wf/go/superauto.FinalReview]; Counts superauto.CodeLedger; Sweep string; Measurement *superauto.SuiteMeasurement; ReviewVerdict string; ReviewResult *superauto.FinalReview; ReviewArg string; InvocationID string; EpicID string}",
+  "super-code/BlockedSnapshot": "compute codeSnapshot",
+  "super-code/BlockedSnapshot\u00b722]": "compute persisted",
+  "super-code/BudgetSnapshot": "compute codeSnapshot",
+  "super-code/BudgetSnapshot\u00b720]": "compute persisted",
+  "super-code/CloseReady": "command",
+  "super-code/CodeBlocked": "terminal yields superauto.CodeResult{Outcome superauto.CodeOutcome; Ledger wf.Ref[github.com/alepar/superpowers-wf/go/superauto.CodeLedger]; Review wf.Ref[github.com/alepar/superpowers-wf/go/superauto.FinalReview]; Counts superauto.CodeLedger; Sweep string; Measurement *superauto.SuiteMeasurement; ReviewVerdict string; ReviewResult *superauto.FinalReview; ReviewArg string; InvocationID string; EpicID string}",
+  "super-code/CodeBudget": "terminal yields superauto.CodeResult{Outcome superauto.CodeOutcome; Ledger wf.Ref[github.com/alepar/superpowers-wf/go/superauto.CodeLedger]; Review wf.Ref[github.com/alepar/superpowers-wf/go/superauto.FinalReview]; Counts superauto.CodeLedger; Sweep string; Measurement *superauto.SuiteMeasurement; ReviewVerdict string; ReviewResult *superauto.FinalReview; ReviewArg string; InvocationID string; EpicID string}",
+  "super-code/CodeDrained": "terminal yields superauto.CodeResult{Outcome superauto.CodeOutcome; Ledger wf.Ref[github.com/alepar/superpowers-wf/go/superauto.CodeLedger]; Review wf.Ref[github.com/alepar/superpowers-wf/go/superauto.FinalReview]; Counts superauto.CodeLedger; Sweep string; Measurement *superauto.SuiteMeasurement; ReviewVerdict string; ReviewResult *superauto.FinalReview; ReviewArg string; InvocationID string; EpicID string}",
+  "super-code/CodeOutage": "terminal yields superauto.CodeResult{Outcome superauto.CodeOutcome; Ledger wf.Ref[github.com/alepar/superpowers-wf/go/superauto.CodeLedger]; Review wf.Ref[github.com/alepar/superpowers-wf/go/superauto.FinalReview]; Counts superauto.CodeLedger; Sweep string; Measurement *superauto.SuiteMeasurement; ReviewVerdict string; ReviewResult *superauto.FinalReview; ReviewArg string; InvocationID string; EpicID string}",
+  "super-code/CodePaths": "compute codePaths",
+  "super-code/CodeStalled": "terminal yields superauto.CodeResult{Outcome superauto.CodeOutcome; Ledger wf.Ref[github.com/alepar/superpowers-wf/go/superauto.CodeLedger]; Review wf.Ref[github.com/alepar/superpowers-wf/go/superauto.FinalReview]; Counts superauto.CodeLedger; Sweep string; Measurement *superauto.SuiteMeasurement; ReviewVerdict string; ReviewResult *superauto.FinalReview; ReviewArg string; InvocationID string; EpicID string}",
+  "super-code/DrainedSnapshot": "compute codeSnapshot",
+  "super-code/DrainedSnapshot\u00b719]": "compute persisted",
+  "super-code/FinalRev": "agent FinalReviewSubmission",
+  "super-code/FinalRevLedger": "compute Ledger",
+  "super-code/Finish": "compute codePlan",
+  "super-code/Launch": "command",
+  "super-code/LedgerRead": "command",
+  "super-code/OutageSnapshot": "compute codeSnapshot",
+  "super-code/OutageSnapshot\u00b721]": "compute persisted",
+  "super-code/Preflight": "command",
+  "super-code/ReadyProbe": "command",
+  "super-code/ReviewShape": "compute codeReviewOut",
+  "super-code/ReviewSnapshot": "compute codeSnapshot",
+  "super-code/ReviewSnapshot\u00b724]": "compute persisted",
+  "super-code/RootState": "compute codeRootState",
+  "super-code/Round": "map child task",
+  "super-code/RoundEnd": "compute codeRoundOut",
+  "super-code/RoundSnapshotWritten": "compute codeRound",
+  "super-code/RoundSuite": "command",
+  "super-code/RoundSuiteGate": "compute bool",
+  "super-code/RoundSuiteRed": "compute roundSuiteRedOut",
+  "super-code/RoundSuiteTrackerRefused": "compute gateOut",
+  "super-code/RoundSuiteTrackerRepair": "agent gateRepairOut",
+  "super-code/StalledSnapshot": "compute codeSnapshot",
+  "super-code/StalledSnapshot\u00b723]": "compute persisted",
+  "super-code/StandaloneAcceptance": "compute codeAcceptance",
+  "super-code/StandaloneReviewSource": "compute codeReviewSource",
+  "super-code/StandaloneSuite": "command",
+  "super-code/Sweep": "agent codeSweepOut",
+  "supercode/": "PreflightTracker",
+  "supercode/:seam": "superauto.EntryInput{} -> superauto.EntryResult{EpicID string; RootAcceptance string}",
+  "supercode/Blocked": "terminal yields superauto.EntryResult{EpicID string; RootAcceptance string}",
+  "supercode/Budget": "terminal yields superauto.EntryResult{EpicID string; RootAcceptance string}",
+  "supercode/Code": "sub child super-code",
+  "supercode/CreateRunMD": "command",
+  "supercode/Drained": "terminal yields superauto.EntryResult{EpicID string; RootAcceptance string}",
+  "supercode/FileFixBeads": "compute bool",
+  "supercode/FindingDecision": "gate",
+  "supercode/Finish": "sub child finish",
+  "supercode/FixGate": "gate",
+  "supercode/FixGateCheck": "compute string",
+  "supercode/FixGateRepair": "agent gateRepairOut",
+  "supercode/FixGated": "compute gateOut",
+  "supercode/FixWire": "compute topFixBeads",
+  "supercode/Flags": "compute Options",
+  "supercode/LedgerCheck": "compute ledgerCheckOut",
+  "supercode/LedgerDecide": "compute ledgerDecidedOut",
+  "supercode/LedgerDecisionGateRepair": "agent gateRepairOut",
+  "supercode/LedgerDecisionGated": "compute gateOut",
+  "supercode/LedgerFixerGateRepair": "agent gateRepairOut",
+  "supercode/LedgerFixerGated": "compute gateOut",
+  "supercode/LedgerItems": "compute topFixBeads",
+  "supercode/LedgerKeep": "compute ledgerDecidedOut",
+  "supercode/LedgerOnwardGateRepair": "agent gateRepairOut",
+  "supercode/LedgerOnwardGated": "compute gateOut",
+  "supercode/Outage": "terminal yields superauto.EntryResult{EpicID string; RootAcceptance string}",
+  "supercode/PreflightTracker": "compute bool",
+  "supercode/PunchItems": "compute topFixBeads",
+  "supercode/ReenterCode": "sub child super-code",
+  "supercode/Report": "command",
+  "supercode/ReportEntry": "compute reportEntryOut",
+  "supercode/ReportHead": "compute topReportHead",
+  "supercode/ReportInputs": "compute topReportInputs",
+  "supercode/ReportRender": "compute topReportOut",
+  "supercode/ReportStalled": "command",
+  "supercode/ReportStatusSnapshot": "command",
+  "supercode/ReviewRouteBack": "compute bool",
+  "supercode/Stalled": "terminal yields superauto.EntryResult{EpicID string; RootAcceptance string}",
+  "supercode/StopHard": "terminal yields superauto.EntryResult{EpicID string; RootAcceptance string}",
+  "supercode/Workspace": "compute BaseRecord",
+  "supercode/WriteRunMD": "command",
+  "task/": "TaskBrief",
+  "task/:seam": "superauto.TaskItem{ID string} -> superauto.TaskResult{Status superauto.TaskStatus; Head string; Disputes []superauto.codeDispute}",
+  "task/Blocker": "compute codeBlockerOut",
+  "task/BlockerEdge": "compute codeBlockerEdgeOut",
+  "task/BuildCheck": "command",
+  "task/BuildReset": "command",
+  "task/Close": "compute codeCloseKind",
+  "task/Fix": "agent codeFixOut",
+  "task/Implement": "agent codeImplOut",
+  "task/Merge": "command",
+  "task/MergeGuard": "compute bool",
+  "task/Rebase": "agent codeRebaseOut",
+  "task/Review": "agent codeReviewVerdict",
+  "task/TaskAlready": "terminal yields superauto.TaskResult{Status superauto.TaskStatus; Head string; Disputes []superauto.codeDispute}",
+  "task/TaskBlocked": "terminal yields superauto.TaskResult{Status superauto.TaskStatus; Head string; Disputes []superauto.codeDispute}",
+  "task/TaskBrief": "compute codeBriefOut",
+  "task/TaskClosedElsewhere": "terminal yields superauto.TaskResult{Status superauto.TaskStatus; Head string; Disputes []superauto.codeDispute}",
+  "task/TaskDone": "terminal yields superauto.TaskResult{Status superauto.TaskStatus; Head string; Disputes []superauto.codeDispute}",
+  "task/TaskPrepare": "compute codePrepared",
+  "task/TaskQuarantined": "terminal yields superauto.TaskResult{Status superauto.TaskStatus; Head string; Disputes []superauto.codeDispute}",
+  "task/Triage": "agent codeTriageOut"
+ },
+ "source": "super-workflow-e2e/evidence/e2e-flash/code-2/journal.jsonl",
+ "terminal": "Blocked",
+ "tree": [
+  {
+   "Assignee": "",
+   "BlockedBy": [],
+   "ID": "lf2-eoe.1",
+   "Parent": "lf2-eoe",
+   "Status": "closed",
+   "Type": "task"
+  },
+  {
+   "Assignee": "",
+   "BlockedBy": [
+    "lf2-eoe.1"
+   ],
+   "ID": "lf2-eoe.2",
+   "Parent": "lf2-eoe",
+   "Status": "closed",
+   "Type": "task"
+  },
+  {
+   "Assignee": "",
+   "BlockedBy": [
+    "lf2-eoe.2"
+   ],
+   "ID": "lf2-eoe.3",
+   "Parent": "lf2-eoe",
+   "Status": "closed",
+   "Type": "task"
+  },
+  {
+   "Assignee": "",
+   "BlockedBy": [
+    "lf2-eoe.2"
+   ],
+   "ID": "lf2-eoe.4",
+   "Parent": "lf2-eoe",
+   "Status": "closed",
+   "Type": "task"
+  },
+  {
+   "Assignee": "",
+   "BlockedBy": [
+    "lf2-eoe.2"
+   ],
+   "ID": "lf2-eoe.5",
+   "Parent": "lf2-eoe",
+   "Status": "closed",
+   "Type": "task"
+  },
+  {
+   "Assignee": "",
+   "BlockedBy": [
+    "lf2-eoe.2"
+   ],
+   "ID": "lf2-eoe.6",
+   "Parent": "lf2-eoe",
+   "Status": "closed",
+   "Type": "task"
+  },
+  {
+   "Assignee": "",
+   "BlockedBy": [
+    "lf2-eoe.2"
+   ],
+   "ID": "lf2-eoe.7",
+   "Parent": "lf2-eoe",
+   "Status": "closed",
+   "Type": "task"
+  },
+  {
+   "Assignee": "",
+   "BlockedBy": [
+    "lf2-eoe.1"
+   ],
+   "ID": "lf2-eoe.8",
+   "Parent": "lf2-eoe",
+   "Status": "closed",
+   "Type": "task"
+  },
+  {
+   "Assignee": "",
+   "BlockedBy": [
+    "lf2-eoe.1",
+    "lf2-eoe.13"
+   ],
+   "ID": "lf2-eoe.9",
+   "Parent": "lf2-eoe",
+   "Status": "closed",
+   "Type": "task"
+  },
+  {
+   "Assignee": "e2e fixture",
+   "BlockedBy": [
+    "lf2-eoe.13",
+    "lf2-eoe.2",
+    "lf2-eoe.8",
+    "lf2-eoe.9"
+   ],
+   "ID": "lf2-eoe.10",
+   "Parent": "lf2-eoe",
+   "Status": "closed",
+   "Type": "task"
+  },
+  {
+   "Assignee": "e2e fixture",
+   "BlockedBy": [
+    "lf2-eoe.2",
+    "lf2-eoe.9"
+   ],
+   "ID": "lf2-eoe.11",
+   "Parent": "lf2-eoe",
+   "Status": "in_progress",
+   "Type": "task"
+  },
+  {
+   "Assignee": "",
+   "BlockedBy": [
+    "lf2-eoe.1",
+    "lf2-eoe.10",
+    "lf2-eoe.11",
+    "lf2-eoe.13",
+    "lf2-eoe.14",
+    "lf2-eoe.2",
+    "lf2-eoe.3",
+    "lf2-eoe.4",
+    "lf2-eoe.5",
+    "lf2-eoe.6",
+    "lf2-eoe.7",
+    "lf2-eoe.8",
+    "lf2-eoe.9"
+   ],
+   "ID": "lf2-eoe.12",
+   "Parent": "lf2-eoe",
+   "Status": "open",
+   "Type": "task"
+  },
+  {
+   "Assignee": "",
+   "BlockedBy": [],
+   "ID": "lf2-eoe.13",
+   "Parent": "lf2-eoe",
+   "Status": "closed",
+   "Type": "task"
+  },
+  {
+   "Assignee": "",
+   "BlockedBy": [
+    "lf2-eoe.10",
+    "lf2-eoe.9"
+   ],
+   "ID": "lf2-eoe.14",
+   "Parent": "lf2-eoe",
+   "Status": "closed",
+   "Type": "task"
+  }
+ ],
+ "withdrawn": [
+  {
+   "Name": "Code/Round/lf2-eoe.10/Implement#1",
+   "Reason": "item left the source"
+  },
+  {
+   "Name": "Code/Round/lf2-eoe.11/Implement#1",
+   "Reason": "item left the source"
+  }
+ ]
+}

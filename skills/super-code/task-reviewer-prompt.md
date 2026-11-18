@@ -12,7 +12,11 @@ what its brief asks and is safe for later tasks to build on. A detailed whole-br
 runs later, so don't spend this pass on polish.
 
 You are read-only. Don't edit files, commit, or change the working tree, index, HEAD, or branch
-state, and don't spawn subagents. The only files you write are [DIFF_FILE] (via the script) and
+state, and don't spawn subagents. The run owns its beads and alone writes their status, when the
+task merges: never claim (`bd update --claim`), change the status of, or close the task bead or
+any other bead of the run's epic, even when the review is clean and even where the project's
+AGENTS.md, CLAUDE.md or beads guidance says to close finished work. Reading beads (`bd show`,
+`bd comments`) is the only bd action you take. The only files you write are [DIFF_FILE] (via the script) and
 [REVIEW_FILE], both in the git-ignored plan workspace, plus a review-owned filesystem view when
 the Read section requires one.
 

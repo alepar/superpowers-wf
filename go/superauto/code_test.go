@@ -546,6 +546,17 @@ type tracker struct {
 	// (TaskBrief's): another agent or a human closed them while the task ran.
 	closedElsewhere map[string]bool
 	shows           map[string]int
+	// reopened lists, in order, the beads ExternalRepair reopened.
+	reopened []string
+	// liveTree serves epic E1's tree from the tracker's state, claims and
+	// closes made outside the run included; off, a test's static Set answers.
+	liveTree bool
+	// foreign claims are held by "someone-else", the others by "runner".
+	foreign map[string]bool
+	// surfaced lists, in order, the beads ExternalRepair left alone.
+	surfaced []string
+	// reclose beads are closed again as soon as they are reopened.
+	reclose map[string]bool
 }
 
 type trackedBead struct {
@@ -555,7 +566,7 @@ type trackedBead struct {
 
 func newTracker(w *wftest.World, beads ...trackedBead) *tracker {
 	tr := &tracker{beads: beads, closed: map[string]bool{}, claimed: map[string]bool{}, files: make(codeSnapshotFiles), reviewWrites: map[string]int{},
-		closedElsewhere: map[string]bool{}, shows: map[string]int{}}
+		closedElsewhere: map[string]bool{}, shows: map[string]int{}, foreign: map[string]bool{}}
 	wftest.Set(w, bd.Show("E1"), bd.Issue{ID: "E1", Status: bd.Open})
 	wftest.Set(w, git.RevParse("/wt", "HEAD"), "tip0")
 	for _, b := range beads {
@@ -598,6 +609,25 @@ func newTracker(w *wftest.World, beads ...trackedBead) *tracker {
 			}
 			raw, _ := json.Marshal(ready)
 			return raw, true
+		case tr.liveTree && isTreeRead(d):
+			// The epic's tree with assignees, as ExternalRepair reads it.
+			tree := []treeRow{}
+			for _, b := range tr.beads {
+				r := treeRow{ID: b.ID, Status: string(bd.Open), Type: "task"}
+				switch {
+				case tr.closed[b.ID]:
+					r.Status = string(bd.Closed)
+				case tr.claimed[b.ID]:
+					r.Status, r.Assignee = string(bd.InProgress), "runner"
+					if tr.foreign[b.ID] {
+						r.Assignee = "someone-else"
+					}
+				}
+				tree = append(tree, r)
+			}
+			out, _ := json.Marshal(tree)
+			raw, _ := json.Marshal(shell.Result{Stdout: string(out)})
+			return raw, true
 		case d.Adapter == "bd" && d.Op == "epic_close_eligible":
 			ids := []string{}
 			if len(tr.closed) == len(tr.beads) {
@@ -608,20 +638,62 @@ func newTracker(w *wftest.World, beads ...trackedBead) *tracker {
 		}
 		return nil, false
 	})
-	wftest.OnApply(w, func(e wf.ExternalEffect) {
-		tr.files.apply(e)
-		var argv []string
-		raw, _ := json.Marshal(e.Args["argv"])
-		_ = json.Unmarshal(raw, &argv)
-		if e.Adapter == "shell" && e.Op == "run" && len(argv) == 5 && argv[2] == receiptWriteScript && argv[3] == "final-review" {
-			dir, _ := e.Args["dir"].(string)
-			tr.reviewWrites[snapshotFixturePath(dir, argv[4])]++
-		}
-		if e.Adapter == "bd" && e.Op == "close" {
-			tr.closed[e.Args["id"].(string)] = true
-		}
-	})
+	wftest.OnApply(w, tr.apply)
 	return tr
+}
+
+// apply is the tracker's effect hook. A test that installs its own OnApply
+// (which replaces this one) calls it first.
+func (tr *tracker) apply(e wf.ExternalEffect) {
+	tr.files.apply(e)
+	var argv []string
+	raw, _ := json.Marshal(e.Args["argv"])
+	_ = json.Unmarshal(raw, &argv)
+	if e.Adapter == "shell" && e.Op == "run" && len(argv) == 5 && argv[2] == receiptWriteScript && argv[3] == "final-review" {
+		dir, _ := e.Args["dir"].(string)
+		tr.reviewWrites[snapshotFixturePath(dir, argv[4])]++
+	}
+	if e.Adapter == "bd" && e.Op == "close" {
+		tr.closed[e.Args["id"].(string)] = true
+	}
+	// A reopen, by ClosedCheck's bd.UpdateStatus or ExternalRepair's
+	// script, puts the bead back to open: ready again, and read open.
+	reopen := func(id string) {
+		if tr.reclose[id] {
+			return // closed again at once, as by a child that keeps closing it
+		}
+		delete(tr.closed, id)
+		delete(tr.claimed, id)
+		delete(tr.closedElsewhere, id)
+	}
+	// ClosedReopen's guarded bd update (the fake world exits 0 unless a test
+	// says otherwise): a closed bead reopens.
+	if e.Adapter == "shell" && e.Op == "run" && len(argv) == 7 && argv[0] == "bd" && argv[1] == "update" && argv[6] == "closed" && tr.closed[argv[2]] {
+		reopen(argv[2])
+	}
+	// ExternalRepair's record and a person's reopen, as the real script does
+	// them when every guard holds (TestExternalRepairScript runs the real
+	// script against a scratch bd, guards included).
+	if e.Adapter == "shell" && e.Op == "run" && len(argv) == 7 && argv[2] == externalRepairScript {
+		for _, pair := range strings.Fields(argv[6]) {
+			id, _, _ := strings.Cut(pair, "=")
+			if argv[4] == "record" {
+				tr.surfaced = append(tr.surfaced, id)
+				continue
+			}
+			tr.reopened = append(tr.reopened, id)
+			reopen(id)
+			delete(tr.foreign, id)
+		}
+	}
+}
+
+// isTreeRead reports whether d is ExternalRepair's tree read.
+func isTreeRead(d wf.ObservationDesc) bool {
+	var argv []string
+	raw, _ := json.Marshal(d.Args["argv"])
+	_ = json.Unmarshal(raw, &argv)
+	return d.Adapter == "shell" && len(argv) > 3 && argv[2] == externalTreeScript
 }
 
 // stampRead models both content and write metadata; an identical rewrite is
@@ -1023,7 +1095,7 @@ func TestScenarioNullRetryThenNoProgressStalls(t *testing.T) {
 	if !slices.Equal(ends, want) {
 		t.Errorf("RoundEnd took %v, want %v (two null retries, then the no-progress stall)", ends, want)
 	}
-	if !slices.Equal(checked, []string{"CloseReady", "CloseReady", "StalledSnapshot"}) {
+	if !slices.Equal(checked, []string{"ExternalRepair", "ExternalRepair", "StalledSnapshot"}) {
 		t.Errorf("verified snapshots took %v, want two null retries then StalledSnapshot", checked)
 	}
 	if failedRounds != 3 {
@@ -3083,9 +3155,12 @@ func (ce *codeEngine) haltRecord(t *testing.T) (wf.RefusedData, bool) {
 }
 
 // Item 81: a bead closed elsewhere while its task ran (another agent, a
-// human) is not merged: the guard before Merge reads it closed and the task
-// ends closed-elsewhere, counted complete, with no git.merge and no bd.close.
-func TestTaskClosedElsewhereIsNotMerged(t *testing.T) {
+// human) whose accepted head is already on the integration branch is not
+// merged again: the guard before Merge reads it closed, ClosedCheck finds the
+// head integrated (every ancestry read of the fake world succeeds), and the
+// task ends closed-elsewhere, counted complete, with no git.merge and no
+// bd.close.
+func TestTaskClosedElsewhereIntegratedIsNotMerged(t *testing.T) {
 	w := newGateWorld()
 	tr0 := newTracker(w, trackedBead{ID: "t1"})
 	tr0.closedElsewhere["t1"] = true
@@ -3101,6 +3176,46 @@ func TestTaskClosedElsewhereIsNotMerged(t *testing.T) {
 	}
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want the run drained with the task complete; route %v", tr.Terminal(), tr.Route())
+	}
+}
+
+// Code2 D2 (lf2-eoe.14): a review child closed its own task bead, so
+// MergeGuard read it closed while the accepted head was only on the task
+// branch. An external close is not done unless the work is integrated:
+// ClosedCheck's ancestry test fails and ClosedUnmerged asks the person. On
+// their reopen the bead is reopened, MergeGuard reads it open, and the task
+// merges and closes as merged, never closed-elsewhere.
+func TestTaskClosedElsewhereUnintegratedIsReopenedAndMerged(t *testing.T) {
+	w := newGateWorld()
+	tr0 := newTracker(w, trackedBead{ID: "t1"})
+	tr0.closedElsewhere["t1"] = true
+	// The first ancestry read is ClosedCheck's: the head is not integrated.
+	wftest.ExitOnce(w, 1, "git", "merge-base", "--is-ancestor")
+	steps := append(append(taskScript(headH1), wftest.AnswerAt("ClosedUnmerged", string(externalReopenAns))), finishScript()...)
+	tr := wftest.New(codeHarness(false), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
+	if tr.Terminal() != "harnessDrained" {
+		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
+	}
+	route := tr.Route()
+	if slices.ContainsFunc(route, func(s string) bool { return strings.HasSuffix(s, "task/TaskClosedElsewhere") }) {
+		t.Errorf("route %v ends the task closed-elsewhere with its work unmerged", route)
+	}
+	if !slices.ContainsFunc(route, func(s string) bool { return strings.HasSuffix(s, "task/TaskDone") }) {
+		t.Errorf("route %v, want the task merged at TaskDone", route)
+	}
+	var ops []string
+	for _, e := range wftest.Applied(w) {
+		switch {
+		case e.Adapter == "shell" && strings.Contains(argvString(e), "bd update t1 --status open --if-status closed"):
+			ops = append(ops, "reopen")
+		case e.Adapter == "git" && e.Op == "merge":
+			ops = append(ops, "merge")
+		case e.Adapter == "bd" && e.Op == "close":
+			ops = append(ops, "close:"+fmt.Sprint(e.Args["reason"]))
+		}
+	}
+	if !slices.Equal(ops, []string{"reopen", "merge", "close:merged"}) {
+		t.Errorf("applied %v, want the bead reopened, then merged and closed as merged", ops)
 	}
 }
 

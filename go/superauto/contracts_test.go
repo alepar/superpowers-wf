@@ -208,7 +208,7 @@ var wireTypes = []reflect.Type{
 	reflect.TypeFor[codeLaunchOut](), reflect.TypeFor[codeSweepOut](), reflect.TypeFor[codeReviewOut](),
 	reflect.TypeFor[codeReviewSource](), reflect.TypeFor[codeAcceptance](),
 	reflect.TypeFor[sweepPreparation](), reflect.TypeFor[sweepSuiteRead](), reflect.TypeFor[sweepRepairRecord](),
-	reflect.TypeFor[codePaths](), reflect.TypeFor[codeSnapshot](), reflect.TypeFor[codeRoundOut](), reflect.TypeFor[codePlan](), reflect.TypeFor[codeImplOut](),
+	reflect.TypeFor[codePaths](), reflect.TypeFor[codeSnapshot](), reflect.TypeFor[codeRoundOut](), reflect.TypeFor[codeRepairOut](), reflect.TypeFor[codePlan](), reflect.TypeFor[codeImplOut](),
 	reflect.TypeFor[codeReviewVerdict](), reflect.TypeFor[codeFixOut](), reflect.TypeFor[codeRebaseOut](), reflect.TypeFor[codeTriageOut](),
 	reflect.TypeFor[codeBlockerOut](), reflect.TypeFor[codeBlockerEdgeOut](), reflect.TypeFor[codeBriefOut](), reflect.TypeFor[codePrepared](), reflect.TypeFor[codeRootState](), reflect.TypeFor[codeRound](),
 	reflect.TypeFor[codeCloseKind](),

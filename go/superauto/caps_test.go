@@ -354,6 +354,7 @@ func TestCapDispatchCounts(t *testing.T) {
 				"CloseReady": "closed eligible epics", "RootState": "root open",
 				"ReadyProbe": "ready listed", "Round": "round settled",
 				"RoundSuiteGate": "no suite command: round not measured",
+				"ExternalRepair": "no task changed outside the run",
 			}[state]
 		}
 		entries, end := capWalk(t, code, "RoundEnd", nil, round, map[string]int{})

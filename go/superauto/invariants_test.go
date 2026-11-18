@@ -823,6 +823,7 @@ func TestInvariant12WriteFences(t *testing.T) {
 					strings.HasPrefix(ef, "shell.run key=ledger/round-end/") || // RoundEnd's task-fix dispute write to the run records (spec I1: no task child writes the ledger)
 					strings.HasPrefix(ef, "shell.run key=ledger/final-review/") || // FinalRev's merge of its findings into the run records' ledger (writer 2)
 					strings.HasPrefix(ef, "shell.run key=progress-launch/") || // the code ledger's Launch line, written before any task runs
+					strings.HasPrefix(ef, "shell.run key=closed-unmerged/") || // ClosedCheck's externalChange note in run.md for a task closed outside the run with its work unmerged
 					strings.HasPrefix(ef, "shell.run key=task-worktree-sweep/") // Finish's removal of task worktrees and its kept file in the plan workspace
 				if !ok {
 					t.Errorf("%s/%s: effect %q writes inside the Code window; only bd, counters, the keyed merge, bounded run.md/progress snapshots, a task's own worktree, brief and diff, and the Finish task-worktree sweep are allowed", dv.Name, s.Name, ef)
@@ -878,7 +879,7 @@ func TestInvariant13SingleFlightMerge(t *testing.T) {
 	}
 	// Only the readers and rewriters of the integration tip hold the lock
 	// (spec III): nothing else can interleave a merge.
-	tipStates := []string{"Merge", "BuildCheck", "BuildReset", "TaskPrepare", "Rebase"}
+	tipStates := []string{"Merge", "BuildCheck", "BuildReset", "TaskPrepare", "Rebase", "ClosedCheck"}
 	for _, s := range task.States {
 		if holds := len(s.Locks) > 0; holds != slices.Contains(tipStates, s.Name) {
 			t.Errorf("task/%s holds %v; exactly %v hold the lock", s.Name, s.Locks, tipStates)
@@ -1198,7 +1199,7 @@ func TestInvariantRuntimeElements(t *testing.T) {
 	for _, route := range []struct{ label, persisted, target string }{
 		{"no progress", "stalled snapshot persisted", "StalledSnapshot"},
 		{"third null round, most dispatches null", "outage snapshot persisted", "OutageSnapshot"},
-		{"no progress, null swallowed: one more round", "null retry snapshot persisted", "CloseReady"},
+		{"no progress, null swallowed: one more round", "null retry snapshot persisted", "ExternalRepair"},
 	} {
 		requireRoundSnapshotRoute(t, code, route.label, route.persisted, route.target)
 	}

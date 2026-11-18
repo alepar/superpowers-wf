@@ -113,6 +113,13 @@ func TestFixLoopLedgerHooks(t *testing.T) {
 	})
 	wftest.OnApply(w, func(e wf.ExternalEffect) {
 		raw, _ := json.Marshal(e.Args)
+		if is, ok := keptCreatedIssue(e); ok {
+			is.ID = fmt.Sprintf("spw-%d", len(created)+1)
+			is.Status = bd.Open
+			created = append(created, is)
+			beads = append(beads, is)
+			return
+		}
 		switch e.Adapter + "." + e.Op {
 		case "shell.run":
 			var a struct {

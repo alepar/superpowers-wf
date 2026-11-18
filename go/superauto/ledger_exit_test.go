@@ -109,6 +109,12 @@ func newExitRun(t *testing.T, owner Owner, site string, budget int, withFixer, a
 		return nil, false
 	})
 	wftest.OnApply(r.world, func(e wf.ExternalEffect) {
+		if is, ok := keptCreatedIssue(e); ok {
+			is.ID = fmt.Sprintf("spw-k%d", len(r.created)+1)
+			r.created = append(r.created, is)
+			r.beads = append(r.beads, is)
+			return
+		}
 		switch e.Adapter + "." + e.Op {
 		case "shell.run":
 			var argv []string
@@ -337,7 +343,12 @@ func withNoLedger(w *wftest.World) *wftest.World {
 func TestLedgerExitFailedBeadLeavesNoKeptEvent(t *testing.T) {
 	f := roastIn("a.go:1", "c", "Should-fix")
 	r := newExitRun(t, OwnerCode, "finish", 0, false, true, codeEntryLedger(f))
-	wftest.FailApply(r.world, "bd", "create", "bd is down")
+	wftest.FailApplyIf(r.world, func(e wf.ExternalEffect) string {
+		if _, ok := keptCreatedIssue(e); ok {
+			return "bd is down"
+		}
+		return ""
+	})
 	tr := r.run(wftest.Resume())
 	if tr.Terminal() != "ExitStopped" {
 		t.Fatalf("terminal %q, route %v", tr.Terminal(), tr.Route())
@@ -414,5 +425,167 @@ func TestLedgerExitDecisionRoundsCapKeepsAndParks(t *testing.T) {
 	}
 	if lines := RenderNeedsDecision(out); len(lines) != 1 || !strings.HasPrefix(lines[0], b.ID) {
 		t.Errorf("Needs your decision %v, want the capped entry", lines)
+	}
+}
+
+// Review round 3: wf binds placeholders inside an effect's key, and bd
+// hashes the bound key into the key label. Through the normal keep path, an
+// anchor long enough for the sha256 label and ending in a literal {workdir}
+// gives a kept create whose bound argv key ID equals its bound effect key,
+// and the real script stamps the label bd derives from that bound key.
+func TestKeptCreateLabelFromTheBoundKey(t *testing.T) {
+	f := roastIn("a.go:1", "leaks the handle", "Should-fix")
+	l := codeEntryLedger(f)
+	l.Entries[0].Anchor = "a.go:1 " + strings.Repeat("x", 220) + " {workdir}"
+	r := newExitRun(t, OwnerCode, "finish", 0, false, true, l)
+	tr := r.run(wftest.Resume())
+	if tr.Terminal() != "ExitDone" {
+		t.Fatalf("terminal %q, route %v", tr.Terminal(), tr.Route())
+	}
+	var e wf.ExternalEffect
+	n := 0
+	for _, x := range wftest.Applied(r.world) {
+		if _, ok := keptCreatedIssue(x); ok {
+			e, n = x, n+1
+		}
+	}
+	if n != 1 {
+		t.Fatalf("%d kept creates applied", n)
+	}
+	argv := argvOf(e)
+	if argv[4] != e.KeyID() || strings.Contains(e.KeyID(), "{workdir}") {
+		t.Fatalf("argv key ID %q, bound effect key %q", argv[4], e.KeyID())
+	}
+	want := keptKeyLabel(e.KeyID())
+	if !strings.HasPrefix(want, "key:sha256-") {
+		t.Fatalf("label %q: the case needs the sha256 form", want)
+	}
+	// The case discriminates: the label derived before binding is another.
+	if !strings.HasSuffix(argv[5], " .") {
+		t.Fatalf("bound title %q: {workdir} did not bind to .", argv[5])
+	}
+	unboundTitle := strings.TrimSuffix(argv[5], " .") + " {workdir}"
+	unbound := keptKeyLabel(bd.Create(bd.IssueKey("sp:e1", unboundTitle), bd.Issue{}).KeyID())
+	if unbound == want {
+		t.Fatalf("the unbound key gives the same label %q: the case does not test binding", want)
+	}
+	dir := t.TempDir()
+	log := filepath.Join(dir, "writes")
+	stub := "#!/bin/sh\ncase \"$1\" in\nlist) echo '[]' ;;\ncreate) echo \"$*\" >> '" + log + "'; echo '{\"id\":\"e1.9\"}' ;;\nesac\n"
+	if err := os.WriteFile(filepath.Join(dir, "bd"), []byte(stub), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(argv[0], argv[1:]...)
+	cmd.Env = append(os.Environ(), "PATH="+dir+":"+os.Getenv("PATH"))
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	b, _ := os.ReadFile(log)
+	if !strings.Contains(string(b), "--labels sp:e1,"+want+" ") {
+		t.Errorf("created with %q, want the label %q bd derives from the bound key", b, want)
+	}
+}
+
+// Review round 3: a legacy kept bead (filed by an earlier run, open, carrying
+// the kept-entry marker, no size) is adopted by the keep decision on the
+// normal retry path from the pre-write ledger. The decision files no new bead
+// and reconciles the adopted one by id.
+func TestKeptAdoptedLegacyBeadIsSized(t *testing.T) {
+	f := roastIn("a.go:1", "leaks the handle", "Should-fix")
+	first := newExitRun(t, OwnerCode, "finish", 0, false, true, codeEntryLedger(f))
+	if tr := first.run(wftest.Resume()); tr.Terminal() != "ExitDone" || len(first.created) != 1 {
+		t.Fatalf("first run: terminal %q, created %+v", tr.Terminal(), first.created)
+	}
+	legacy := first.created[0]
+	legacy.ID, legacy.Status = "e1.7", bd.Open
+	r := newExitRun(t, OwnerCode, "finish", 0, false, true, codeEntryLedger(f), legacy)
+	tr := r.run(wftest.Resume())
+	if tr.Terminal() != "ExitDone" {
+		t.Fatalf("terminal %q, route %v", tr.Terminal(), tr.Route())
+	}
+	if len(r.created) != 0 {
+		t.Errorf("a new kept bead was filed beside the adopted one: %+v", r.created)
+	}
+	reconciled := 0
+	for _, x := range wftest.Applied(r.world) {
+		if a := argvOf(x); x.Adapter == "shell" && len(a) == 7 && a[3] == "ledger-kept-size" && a[4] == "e1.7" && a[6] == "e1" {
+			var size TaskSize
+			if err := json.Unmarshal([]byte(a[5]), &size); err != nil || validateTaskSize(size) != nil {
+				t.Errorf("reconcile size %q: %v", a[5], err)
+			}
+			reconciled++
+		}
+	}
+	if reconciled != 1 {
+		t.Errorf("adopted legacy bead reconciled %d times, want once; applied %v", reconciled, appliedOps(r.world))
+	}
+}
+
+// Final review: the same legacy bead moved under another epic (it still
+// carries the run's root label and the kept-entry marker) is not this run's.
+// The decision neither sizes it nor lets it suppress filing: the in-epic
+// kept bead is filed.
+func TestKeptForeignLegacyBeadIsNotAdopted(t *testing.T) {
+	f := roastIn("a.go:1", "leaks the handle", "Should-fix")
+	first := newExitRun(t, OwnerCode, "finish", 0, false, true, codeEntryLedger(f))
+	if tr := first.run(wftest.Resume()); tr.Terminal() != "ExitDone" || len(first.created) != 1 {
+		t.Fatalf("first run: terminal %q, created %+v", tr.Terminal(), first.created)
+	}
+	foreign := first.created[0]
+	foreign.ID, foreign.Status, foreign.Parent = "foreign.7", bd.Open, "foreign"
+	r := newExitRun(t, OwnerCode, "finish", 0, false, true, codeEntryLedger(f), foreign)
+	if tr := r.run(wftest.Resume()); tr.Terminal() != "ExitDone" {
+		t.Fatalf("terminal %q, route %v", tr.Terminal(), tr.Route())
+	}
+	for _, x := range wftest.Applied(r.world) {
+		if a := argvOf(x); x.Adapter == "shell" && len(a) > 4 && a[3] == "ledger-kept-size" {
+			t.Errorf("a size write was scheduled outside the run: %v", a[3:5])
+		}
+	}
+	if len(r.created) != 1 || r.created[0].Parent != "e1" {
+		t.Errorf("the in-epic kept bead was not filed: %+v", r.created)
+	}
+}
+
+// keptReconcileScript against a stub bd: an unsized or "null"-sized bead is
+// sized, a sized one is kept; every run prints the id.
+func TestKeptReconcileScript(t *testing.T) {
+	const size = `{"files":[],"criteria":1,"interfaces":[],"open_questions":["q"]}`
+	for _, tc := range []struct {
+		name, shown string
+		write       bool
+	}{
+		{"no metadata", `[{"id":"e.1","parent":"e"}]`, true},
+		{"stored null", `[{"id":"e.1","parent":"e","metadata":{"sp_size":"null"}}]`, true},
+		{"declared", `[{"id":"e.1","parent":"e","metadata":{"sp_size":{"files":["a.go"],"criteria":2,"interfaces":[],"open_questions":[]}}}]`, false},
+		{"declared as a string", `{"id":"e.1","parent":"e","metadata":{"sp_size":"{\"files\":[],\"criteria\":1,\"interfaces\":[],\"open_questions\":[]}"}}`, false},
+		{"moved to another epic", `[{"id":"e.1","parent":"foreign"}]`, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			log := filepath.Join(dir, "writes")
+			shown := filepath.Join(dir, "shown.json")
+			if err := os.WriteFile(shown, []byte(tc.shown), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			stub := "#!/bin/sh\ncase \"$1\" in\nshow) cat '" + shown + "' ;;\n*) echo \"$*\" >> '" + log + "' ;;\nesac\n"
+			if err := os.WriteFile(filepath.Join(dir, "bd"), []byte(stub), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			cmd := exec.Command("bash", "-c", keptReconcileScript, "ledger-kept-size", "e.1", size, "e")
+			cmd.Env = append(os.Environ(), "PATH="+dir+":"+os.Getenv("PATH"))
+			out, err := cmd.CombinedOutput()
+			if moved := strings.Contains(tc.shown, "foreign"); moved {
+				if err == nil {
+					t.Fatalf("sized a bead under another epic: %q", out)
+				}
+			} else if err != nil || string(out) != "e.1\n" {
+				t.Fatalf("%v: %q", err, out)
+			}
+			b, _ := os.ReadFile(log)
+			if wrote := strings.Contains(string(b), "update e.1 --set-metadata sp_size="+size); wrote != tc.write {
+				t.Errorf("wrote %v (%q), want %v", wrote, b, tc.write)
+			}
+		})
 	}
 }

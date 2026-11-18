@@ -298,9 +298,8 @@ func TestFinishLedgerEntryKeepsTheRootOpen(t *testing.T) {
 	}
 	var kept bool
 	for _, e := range wftest.Applied(w) {
-		if e.Adapter == "bd" && e.Op == "create" {
-			raw, _ := json.Marshal(e.Args["issue"])
-			kept = kept || strings.Contains(string(raw), "entry: "+f.ID)
+		if is, ok := keptCreatedIssue(e); ok {
+			kept = kept || strings.Contains(is.Description, "entry: "+f.ID)
 		}
 	}
 	if !kept {

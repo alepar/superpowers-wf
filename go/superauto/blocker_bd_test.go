@@ -84,3 +84,94 @@ func TestBlockerEffectsAgainstRealBd(t *testing.T) {
 		t.Errorf("ready after closing the blocker = %v, want the task %s again (its dependent still waits on it)", got, task.ID)
 	}
 }
+
+// The kept-bead create against a real bd tracker: the bead is filed with its
+// sp_size object, under the identity the bd adapter's own Check recognises
+// for that bd.Create; a re-run files nothing twice; and a bead the adapter
+// filed earlier without a size (the old LedgerKeep) is sized, not duplicated.
+func TestKeptCreateAgainstRealBd(t *testing.T) {
+	for _, tool := range []string{"bd", "git", "jq"} {
+		if _, err := exec.LookPath(tool); err != nil {
+			t.Skipf("%s not on PATH", tool)
+		}
+	}
+	dir := t.TempDir()
+	t.Setenv("HOME", t.TempDir())
+	for _, c := range [][]string{{"git", "init", "-q"}, {"bd", "init", "--quiet", "--prefix", "tk"}} {
+		cmd := exec.Command(c[0], c[1:]...)
+		cmd.Dir = dir
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%v: %v: %s", c, err, out)
+		}
+	}
+	rt := bd.Runtime(bd.Config{})
+	raw, err := rt.Apply(dir, bd.Create(wf.KeyOf("epic"), bd.Issue{Title: "E", Type: "epic"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var epic bd.Issue
+	_ = json.Unmarshal(raw, &epic)
+	tree := func() []map[string]any {
+		t.Helper()
+		cmd := exec.Command("bd", "list", "--label", "sp:"+epic.ID, "--all", "--limit", "0", "--json")
+		cmd.Dir = dir
+		out, err := cmd.Output()
+		if err != nil {
+			t.Fatal(err)
+		}
+		var rows []map[string]any
+		_ = json.Unmarshal(out, &rows)
+		return rows
+	}
+	run := func(e LedgerEntry) {
+		t.Helper()
+		argv := argvOf(keptBeadEffect(epic.ID, e).(wf.ExternalEffect))
+		cmd := exec.Command(argv[0], argv[1:]...)
+		cmd.Dir = dir
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("kept create: %v: %s", err, out)
+		}
+	}
+	sized := func(title string) bool {
+		n := 0
+		ok := false
+		for _, row := range tree() {
+			if row["title"] != title {
+				continue
+			}
+			n++
+			meta, _ := row["metadata"].(map[string]any)
+			size, err := metaTaskSize(map[string]json.RawMessage{metaSize: json.RawMessage(must(json.Marshal(meta[metaSize])))})
+			ok = err == nil && size != nil && validateTaskSize(*size) == nil
+		}
+		if n != 1 {
+			t.Fatalf("%d beads titled %q", n, title)
+		}
+		return ok
+	}
+	fresh := LedgerEntry{ID: "f1", Severity: "Should-fix", Anchor: "timeline, lines 1-2", Text: "t", History: []LedgerEvent{{Event: EventKept, Seq: 3}}}
+	run(fresh)
+	run(fresh) // a replay files nothing twice
+	if !sized(keptBeadTitle(fresh)) {
+		t.Fatalf("fresh kept bead has no valid sp_size: %v", tree())
+	}
+	// The adapter's own replay check sees the same identity.
+	t2 := keptBeadTitle(fresh)
+	status, err := rt.Check(dir, bd.Create(bd.IssueKey("sp:"+epic.ID, t2), designIssueIn(epic.ID, t2, "", "sp:"+epic.ID)))
+	if err != nil || status != wf.EffectDone {
+		t.Errorf("adapter Check of the kept create: %v %v", status, err)
+	}
+	// An unsized bead the adapter filed before is sized in place.
+	old := LedgerEntry{ID: "f2", Severity: "Nit", Anchor: "a.go:3", Text: "o", History: []LedgerEvent{{Event: EventKept, Seq: 4}}}
+	t3 := keptBeadTitle(old)
+	if _, err := rt.Apply(dir, bd.Create(bd.IssueKey("sp:"+epic.ID, t3), designIssueIn(epic.ID, t3, "o", "sp:"+epic.ID))); err != nil {
+		t.Fatal(err)
+	}
+	if sized(t3) {
+		t.Fatal("the adapter-filed bead already had a size")
+	}
+	run(old)
+	if !sized(t3) {
+		t.Errorf("the adapter-filed bead was not sized: %v", tree())
+	}
+}

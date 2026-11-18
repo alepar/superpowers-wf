@@ -157,7 +157,9 @@ func TestCheckerFactoriesReachAgents(t *testing.T) {
 }
 
 // Every probe gets fresh mutable world state while sharing immutable assets.
-func registeredCheckerFactory(t *testing.T, registration wf.Registration) func() *wftest.Sim {
+// codeBeads, when given, replaces supercode's one-task tracker; the epic tree
+// then comes from the tracker, so writes made outside the run show in it.
+func registeredCheckerFactory(t *testing.T, registration wf.Registration, codeBeads ...func(*wftest.World) *tracker) func() *wftest.Sim {
 	t.Helper()
 	assets := fixtureAssets(t)
 	params := entryParamsFor(t)
@@ -207,8 +209,12 @@ func registeredCheckerFactory(t *testing.T, registration wf.Registration) func()
 			})
 		case EntrySuperCode:
 			checkerCodeReportFacts(world, runParams, assets)
-			newTracker(world, trackedBead{ID: "t1"})
-			wftest.Set(world, bd.ListByLabel("sp:E1"), []bd.Issue{{ID: "t1", Parent: "E1"}})
+			if len(codeBeads) > 0 {
+				codeBeads[0](world)
+			} else {
+				newTracker(world, trackedBead{ID: "t1"})
+				wftest.Set(world, bd.ListByLabel("sp:E1"), []bd.Issue{{ID: "t1", Parent: "E1"}})
+			}
 			world = withNoLedger(world)
 			wftest.Set(world, shell.Observe(shell.Run("bash", "-c", receiptReadScript, "deferrals", "/records/final-review-deferrals.json").In(runParams["integrationWorktree"])), shell.Result{})
 			// Match the receipt and current identity, as the standalone acceptance fixtures do.

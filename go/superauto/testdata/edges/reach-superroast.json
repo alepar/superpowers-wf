@@ -1,0 +1,23 @@
+{
+ "definition": "superroast",
+ "hash": "sha256:2cac0e56e4916cf7",
+ "agents": {
+  "total": 8,
+  "noStub": 7,
+  "withStubs": 1
+ },
+ "ranking": [
+  {
+   "edge": "superroast/super-roast/RoastAssembleArgs/edge[3]",
+   "from": "superroast/super-roast/RoastAssembleArgs",
+   "to": "RoastHandAssemble",
+   "label": "node unavailable: hand assembly",
+   "driver": "command-exit",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superroast/super-roast/RoastHandAssemble"
+   ]
+  }
+ ]
+}

@@ -292,7 +292,9 @@ func redesignCheckerHarness(root string) *wf.Def {
 // changed its seam. The engine's own run_started shape for today's
 // definition must therefore carry every recorded entry unchanged: states,
 // terminal yields, entry states and seams alike; BeadsFiledHold,
-// AmendRoastSettled and AmendRoastSettledHold are the only additions.
+// AmendRoastSettled, AmendRoastSettledHold, super-code's External* states
+// and the task's Closed* states and TaskLeftClosed are the only
+// additions.
 //
 // The held baseline runs bl-opus and bl-codex (super-workflow-e2e/runs, run
 // superauto-158eea91b436) recorded the same definition hash and a
@@ -335,9 +337,11 @@ func TestAmendFixAdoptsRecordedB3Shape(t *testing.T) {
 		}
 	}
 	// Adopt accepts states B3 never visited: the filing hold (spw-yqz), the
-	// amend roast's report record and its listing hold (spw-ftp).
+	// amend roast's report record and its listing hold (spw-ftp), and the
+	// Code2 repairs of tracker writes made outside the run (the External*
+	// states, the task's Closed* states and TaskLeftClosed).
 	slices.Sort(added)
-	if !slices.Equal(added, []string{"redesign-cycle/AmendRoastSettled", "redesign-cycle/AmendRoastSettledHold", "redesign-cycle/BeadsFiledHold"}) {
+	if !slices.Equal(added, []string{"redesign-cycle/AmendRoastSettled", "redesign-cycle/AmendRoastSettledHold", "redesign-cycle/BeadsFiledHold", "super-code/ExternalChange", "super-code/ExternalRecord", "super-code/ExternalReopen", "super-code/ExternalRepair", "task/ClosedCheck", "task/ClosedReopen", "task/ClosedUnmerged", "task/TaskLeftClosed"}) {
 		t.Errorf("shape entries added since B3: %v", added)
 	}
 }

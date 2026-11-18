@@ -284,11 +284,26 @@ func TestGraphGateOwnershipEdgeCases(t *testing.T) {
 	wantGate(t, linuxTree(gb("a", owns("x"), consumes("x"))))
 }
 
-// newGateWorld is a world whose graph gate reads see a sound, empty tree.
+// newGateWorld is a world whose graph gate reads see a sound, empty tree, and
+// whose epic E1 lists no bead claimed or closed outside the run (the tree
+// ExternalRepair reads after a round that ran tasks; a test's own Set wins).
 func newGateWorld() *wftest.World {
 	w := wftest.NewWorld()
-	wftest.OnRead(w, soundGateRead)
+	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		if isTreeRead(d) {
+			return emptyTree()
+		}
+		return soundGateRead(d)
+	})
+	wftest.Set(w, bd.ListByLabel("sp:E1"), []bd.Issue{})
 	return w
+}
+
+// emptyTree answers ExternalRepair's tree read: no bead claimed or closed
+// outside the run.
+func emptyTree() (json.RawMessage, bool) {
+	raw, _ := json.Marshal(shell.Result{Stdout: "[]"})
+	return raw, true
 }
 
 // gateOnRead installs a test's read hook; a graph gate read it does not
@@ -296,6 +311,9 @@ func newGateWorld() *wftest.World {
 func gateOnRead(w *wftest.World, f func(d wf.ObservationDesc) (json.RawMessage, bool)) {
 	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
 		out, ok := f(d)
+		if !ok && isTreeRead(d) {
+			return emptyTree()
+		}
 		if ok && (gateReadArgs(d) == nil || strings.Contains(string(out), `\"tree\"`)) {
 			return out, true // a catch-all that hands the gate no dump is not an answer to it
 		}
