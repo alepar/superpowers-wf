@@ -153,6 +153,9 @@ func TestConfigurationSmoke(t *testing.T) {
 	if !strings.HasPrefix(head, "# Root brainstorm prompt") || len(head) < 80 {
 		t.Fatalf("unexpected opening of %s:\n%s", promptFile, head)
 	}
+	// An engine that opens every agent prompt with the rules for the run
+	// (wf.RulesForAnyAgent, then a blank line) puts them ahead of the file.
+	prompt = strings.TrimPrefix(prompt, wf.RulesForAnyAgent+"\n\n")
 	if !strings.HasPrefix(prompt, head) {
 		t.Errorf("the bound prompt does not start with the opening of %s:\nwant prefix:\n%s\ngot:\n%.400s", promptFile, head, prompt)
 	}

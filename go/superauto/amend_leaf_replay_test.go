@@ -290,11 +290,13 @@ func redesignCheckerHarness(root string) *wf.Def {
 // recorded with the definition's shape and refuses a run whose live or
 // visited state vanished or changed kind or type, or whose spawned child
 // changed its seam. The engine's own run_started shape for today's
-// definition must therefore carry every recorded entry unchanged: states,
-// terminal yields, entry states and seams alike; BeadsFiledHold,
-// AmendRoastSettled, AmendRoastSettledHold, super-code's External* states
-// and the task's Closed* states and TaskLeftClosed are the only
-// additions.
+// definition must therefore carry every recorded entry unchanged, under its
+// name as the adoption carries it over (adoptableShape: the engine renames
+// super-code's legacy-named snapshot states, DrainedSnapshot·19], to
+// codeSnapshotWritten[DrainedSnapshot]): states, terminal yields, entry
+// states and seams alike; BeadsFiledHold, AmendRoastSettled,
+// AmendRoastSettledHold, super-code's External* states and the task's
+// Closed* states and TaskLeftClosed are the only additions.
 //
 // The held baseline runs bl-opus and bl-codex (super-workflow-e2e/runs, run
 // superauto-158eea91b436) recorded the same definition hash and a
@@ -325,22 +327,14 @@ func TestAmendFixAdoptsRecordedB3Shape(t *testing.T) {
 	if len(now) == 0 {
 		t.Fatal("the engine recorded no run_started shape")
 	}
-	for key, was := range rec.Shape {
-		if got, ok := now[key]; !ok || got != was {
-			t.Errorf("%s: recorded %q, now %q (present %v)", key, was, got, ok)
-		}
-	}
-	var added []string
-	for key := range now {
-		if _, ok := rec.Shape[key]; !ok {
-			added = append(added, key)
-		}
+	added, problems := adoptableShape(rec.Shape, now)
+	for _, p := range problems {
+		t.Error(p)
 	}
 	// Adopt accepts states B3 never visited: the filing hold (spw-yqz), the
 	// amend roast's report record and its listing hold (spw-ftp), and the
 	// Code2 repairs of tracker writes made outside the run (the External*
 	// states, the task's Closed* states and TaskLeftClosed).
-	slices.Sort(added)
 	if !slices.Equal(added, []string{"redesign-cycle/AmendRoastSettled", "redesign-cycle/AmendRoastSettledHold", "redesign-cycle/BeadsFiledHold", "super-code/ExternalChange", "super-code/ExternalRecord", "super-code/ExternalReopen", "super-code/ExternalRepair", "task/ClosedCheck", "task/ClosedReopen", "task/ClosedUnmerged", "task/TaskLeftClosed"}) {
 		t.Errorf("shape entries added since B3: %v", added)
 	}

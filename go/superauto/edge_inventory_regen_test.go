@@ -173,16 +173,19 @@ type edgeIndex struct {
 	byID    map[string]*inventoryEdge
 	kinds   map[string]string   // state path -> kind
 	byState map[string][]string // state name -> state paths, for records without a spawn chain
+	byDef   map[string][]string // definition path -> its state names
 }
 
 func newEdgeIndex(invs []*edgeInventory) *edgeIndex {
-	ix := &edgeIndex{byKey: map[string]*inventoryEdge{}, byID: map[string]*inventoryEdge{}, kinds: map[string]string{}, byState: map[string][]string{}}
+	ix := &edgeIndex{byKey: map[string]*inventoryEdge{}, byID: map[string]*inventoryEdge{}, kinds: map[string]string{}, byState: map[string][]string{}, byDef: map[string][]string{}}
 	for _, inv := range invs {
 		for si := range inv.States {
 			st := &inv.States[si]
 			ix.kinds[st.Path] = st.Kind
-			name := st.Path[strings.LastIndex(st.Path, "/")+1:]
+			cut := strings.LastIndex(st.Path, "/")
+			name := st.Path[cut+1:]
 			ix.byState[name] = append(ix.byState[name], st.Path)
+			ix.byDef[st.Path[:cut]] = append(ix.byDef[st.Path[:cut]], name)
 			for ei := range st.Edges {
 				e := &st.Edges[ei]
 				ix.byID[e.ID] = e
@@ -201,6 +204,7 @@ func newEdgeIndex(invs []*edgeInventory) *edgeIndex {
 
 func (ix *edgeIndex) resolve(tk edgeTaken) (*inventoryEdge, string) {
 	if tk.def != "" {
+		tk.state, tk.to = ix.current(tk.def, tk.state), ix.current(tk.def, tk.to)
 		path := tk.def + "/" + tk.state
 		if e := ix.byID[fmt.Sprintf("%s/edge[%d]", path, tk.index)]; e != nil && e.Label == tk.label && e.To == tk.to {
 			return e, path
@@ -217,6 +221,32 @@ func (ix *edgeIndex) resolve(tk edgeTaken) (*inventoryEdge, string) {
 		return ix.byKey[hits[0]+"\x00"+tk.label+"\x00"+tk.to], hits[0]
 	}
 	return nil, ""
+}
+
+// current is today's name for a state an engine before stable state names
+// recorded: a generic marker's name was then the %T string cut after its last
+// '.', e.g. "DrainedSnapshot·19]" for codeSnapshotWritten[DrainedSnapshot]
+// (wf.legacyStateName). It maps to the one state of def whose last type
+// argument is that identifier; any other name is returned unchanged.
+func (ix *edgeIndex) current(def, name string) string {
+	if !strings.HasSuffix(name, "]") || strings.Contains(name, "[") {
+		return name
+	}
+	ident, _, _ := strings.Cut(strings.TrimRight(name, "]"), "·")
+	var hit string
+	for _, n := range ix.byDef[def] {
+		head := strings.TrimRight(n, "]")
+		if i := strings.LastIndexAny(head, "[,."); i >= 0 && strings.TrimSpace(head[i+1:]) == ident {
+			if hit != "" {
+				return name
+			}
+			hit = n
+		}
+	}
+	if hit == "" {
+		return name
+	}
+	return hit
 }
 
 // corpusRef maps (journal-relative path, seq) to a checker corpus file, so an
@@ -674,4 +704,23 @@ func checkerBudget(name string) (runs, steps int) {
 		return 16, 16
 	}
 	return 64, 128
+}
+
+// TestEdgeInventoryLegacyStateNames pins the mapping of state names recorded
+// before stable names to today's: journals from those runs still count.
+func TestEdgeInventoryLegacyStateNames(t *testing.T) {
+	ix := &edgeIndex{byDef: map[string][]string{"superauto/super-code": {
+		"codeSnapshotWritten[DrainedSnapshot]", "codeSnapshotWritten[BlockedSnapshot]", "Drain",
+	}}}
+	for _, c := range []struct{ in, want string }{
+		{"DrainedSnapshot·19]", "codeSnapshotWritten[DrainedSnapshot]"},
+		{"BlockedSnapshot·7]", "codeSnapshotWritten[BlockedSnapshot]"},
+		{"OutageSnapshot·3]", "OutageSnapshot·3]"}, // no such state: unchanged
+		{"Drain", "Drain"},
+		{"codeSnapshotWritten[DrainedSnapshot]", "codeSnapshotWritten[DrainedSnapshot]"},
+	} {
+		if got := ix.current("superauto/super-code", c.in); got != c.want {
+			t.Errorf("current(%q) = %q, want %q", c.in, got, c.want)
+		}
+	}
 }

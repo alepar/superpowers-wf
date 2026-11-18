@@ -75,9 +75,11 @@ func (rec code2Recording) tree() []treeRow {
 // Code2 was started at a definition whose shape run_started recorded; a
 // successor binary adopts such a run only if every state it recorded keeps
 // its kind and result type. Today's supercode shape must carry every recorded
-// entry unchanged, and add only ExternalRepair, its ExternalRecord,
-// ExternalChange and ExternalReopen states, and ClosedCheck, ClosedReopen, ClosedUnmerged and
-// TaskLeftClosed.
+// entry unchanged, under its name as the adoption carries it over
+// (adoptableShape: an engine with stable state names renames Code2's
+// BlockedSnapshot·22] and the other legacy-named snapshot states), and add
+// only ExternalRepair, ExternalRecord, ExternalChange and ExternalReopen,
+// and the task's ClosedCheck, ClosedReopen, ClosedUnmerged and TaskLeftClosed.
 func TestReplayCode2ShapeAdopts(t *testing.T) {
 	rec := loadCode2(t)
 	if len(rec.Shape) < 100 || rec.Shape["task/MergeGuard"] != "compute bool" {
@@ -103,18 +105,10 @@ func TestReplayCode2ShapeAdopts(t *testing.T) {
 	if len(now) == 0 {
 		t.Fatal("the engine recorded no run_started shape")
 	}
-	for key, was := range rec.Shape {
-		if got, ok := now[key]; !ok || got != was {
-			t.Errorf("%s: recorded %q, now %q (present %v)", key, was, got, ok)
-		}
+	added, problems := adoptableShape(rec.Shape, now)
+	for _, p := range problems {
+		t.Error(p)
 	}
-	var added []string
-	for key := range now {
-		if _, ok := rec.Shape[key]; !ok {
-			added = append(added, key)
-		}
-	}
-	slices.Sort(added)
 	if !slices.Equal(added, []string{"super-code/ExternalChange", "super-code/ExternalRecord", "super-code/ExternalReopen", "super-code/ExternalRepair", "task/ClosedCheck", "task/ClosedReopen", "task/ClosedUnmerged", "task/TaskLeftClosed"}) {
 		t.Errorf("shape entries added since Code2: %v", added)
 	}

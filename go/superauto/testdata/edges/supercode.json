@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:3880458781346819",
+ "hash": "sha256:258422b5b7cd6224",
  "sources": {
   "journals": [
    "flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
@@ -49,7 +49,7 @@
   "covered": {
    "any": 89,
    "checker": 81,
-   "recorded": 58
+   "recorded": 62
   },
   "tiers": {
    "engine": {
@@ -1612,7 +1612,8 @@
      "guard": "route is neither decide nor (fix at a site with a fixer)",
      "world": "needs-stub",
      "effects": [
-      "bd.create key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} issue=bd.Issue{ID: \"\", Title: \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", Description: \"{entry.text}\\nentry: {entry.id} seq: {entry.seq}\", Type: \"\", Status: \"\", Priority: 0, Labels: [\"sp:{epic}\"], Parent: \"{epic}\", NoInheritLabels: true, RootLabel: \"sp:{epic}\"}",
+      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nkid=$1 title=$2 desc=$3 epic=$4 size=$5\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nmatch=$(bd list --label \\\"$key\\\" --all --limit 0 --json | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p) | {id, sized: (((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\"))}]')\\ncase $(printf '%s' \\\"$match\\\" | jq length) in\\n0) bd create \\\"$title\\\" --json --description \\\"$desc\\\" --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"$(jq -cn --argjson s \\\"$size\\\" '{sp_size: $s}')\\\" | jq -er .id ;;\\n1) id=$(printf '%s' \\\"$match\\\" | jq -r '.[0].id')\\n   [ \\\"$(printf '%s' \\\"$match\\\" | jq -r '.[0].sized')\\\" = true ] || bd update \\\"$id\\\" --set-metadata \\\"sp_size=$size\\\" \u003e/dev/null\\n   printf '%s\\\\n' \\\"$id\\\" ;;\\n*) echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1 ;;\\nesac\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{entry.text}\\nentry: {entry.id} seq: {entry.seq}\", \"{epic}\", \"{entry.size}\"] dir=\"{workdir}\"",
+      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$3\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $3: not sized\\\" \u003e\u00262; exit 1; }\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\\" = true ] || bd update \\\"$1\\\" --set-metadata \\\"sp_size=$2\\\" \u003e/dev/null\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{entry.size}\", \"{epic}\"] dir=\"{workdir}\"",
       "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\""
      ],
      "trigger": {
@@ -1644,7 +1645,8 @@
      "guard": "route = fix: open route-back entries at a site with a fixer",
      "world": "needs-stub",
      "effects": [
-      "bd.create key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} issue=bd.Issue{ID: \"\", Title: \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", Description: \"{entry.text}\\nentry: {entry.id} seq: {entry.seq}\", Type: \"\", Status: \"\", Priority: 0, Labels: [\"sp:{epic}\"], Parent: \"{epic}\", NoInheritLabels: true, RootLabel: \"sp:{epic}\"}",
+      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nkid=$1 title=$2 desc=$3 epic=$4 size=$5\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nmatch=$(bd list --label \\\"$key\\\" --all --limit 0 --json | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p) | {id, sized: (((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\"))}]')\\ncase $(printf '%s' \\\"$match\\\" | jq length) in\\n0) bd create \\\"$title\\\" --json --description \\\"$desc\\\" --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"$(jq -cn --argjson s \\\"$size\\\" '{sp_size: $s}')\\\" | jq -er .id ;;\\n1) id=$(printf '%s' \\\"$match\\\" | jq -r '.[0].id')\\n   [ \\\"$(printf '%s' \\\"$match\\\" | jq -r '.[0].sized')\\\" = true ] || bd update \\\"$id\\\" --set-metadata \\\"sp_size=$size\\\" \u003e/dev/null\\n   printf '%s\\\\n' \\\"$id\\\" ;;\\n*) echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1 ;;\\nesac\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{entry.text}\\nentry: {entry.id} seq: {entry.seq}\", \"{epic}\", \"{entry.size}\"] dir=\"{workdir}\"",
+      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$3\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $3: not sized\\\" \u003e\u00262; exit 1; }\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\\" = true ] || bd update \\\"$1\\\" --set-metadata \\\"sp_size=$2\\\" \u003e/dev/null\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{entry.size}\", \"{epic}\"] dir=\"{workdir}\"",
       "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\"",
       "shell.run key=ledger-work/{site}/{seq} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/ledger-work-items.md\"] dir=\"{workdir}\" stdin=\"e2l0ZW1zfQ==\""
      ],
@@ -1769,7 +1771,8 @@
      "guard": "route is neither decide nor (fix at a site with a fixer)",
      "world": "needs-stub",
      "effects": [
-      "bd.create key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} issue=bd.Issue{ID: \"\", Title: \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", Description: \"{entry.text}\\nentry: {entry.id} seq: {entry.seq}\", Type: \"\", Status: \"\", Priority: 0, Labels: [\"sp:{epic}\"], Parent: \"{epic}\", NoInheritLabels: true, RootLabel: \"sp:{epic}\"}",
+      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nkid=$1 title=$2 desc=$3 epic=$4 size=$5\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nmatch=$(bd list --label \\\"$key\\\" --all --limit 0 --json | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p) | {id, sized: (((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\"))}]')\\ncase $(printf '%s' \\\"$match\\\" | jq length) in\\n0) bd create \\\"$title\\\" --json --description \\\"$desc\\\" --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"$(jq -cn --argjson s \\\"$size\\\" '{sp_size: $s}')\\\" | jq -er .id ;;\\n1) id=$(printf '%s' \\\"$match\\\" | jq -r '.[0].id')\\n   [ \\\"$(printf '%s' \\\"$match\\\" | jq -r '.[0].sized')\\\" = true ] || bd update \\\"$id\\\" --set-metadata \\\"sp_size=$size\\\" \u003e/dev/null\\n   printf '%s\\\\n' \\\"$id\\\" ;;\\n*) echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1 ;;\\nesac\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{entry.text}\\nentry: {entry.id} seq: {entry.seq}\", \"{epic}\", \"{entry.size}\"] dir=\"{workdir}\"",
+      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$3\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $3: not sized\\\" \u003e\u00262; exit 1; }\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\\" = true ] || bd update \\\"$1\\\" --set-metadata \\\"sp_size=$2\\\" \u003e/dev/null\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{entry.size}\", \"{epic}\"] dir=\"{workdir}\"",
       "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\""
      ],
      "trigger": {
@@ -1801,7 +1804,8 @@
      "guard": "route = fix: open route-back entries at a site with a fixer",
      "world": "needs-stub",
      "effects": [
-      "bd.create key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} issue=bd.Issue{ID: \"\", Title: \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", Description: \"{entry.text}\\nentry: {entry.id} seq: {entry.seq}\", Type: \"\", Status: \"\", Priority: 0, Labels: [\"sp:{epic}\"], Parent: \"{epic}\", NoInheritLabels: true, RootLabel: \"sp:{epic}\"}",
+      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nkid=$1 title=$2 desc=$3 epic=$4 size=$5\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nmatch=$(bd list --label \\\"$key\\\" --all --limit 0 --json | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p) | {id, sized: (((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\"))}]')\\ncase $(printf '%s' \\\"$match\\\" | jq length) in\\n0) bd create \\\"$title\\\" --json --description \\\"$desc\\\" --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"$(jq -cn --argjson s \\\"$size\\\" '{sp_size: $s}')\\\" | jq -er .id ;;\\n1) id=$(printf '%s' \\\"$match\\\" | jq -r '.[0].id')\\n   [ \\\"$(printf '%s' \\\"$match\\\" | jq -r '.[0].sized')\\\" = true ] || bd update \\\"$id\\\" --set-metadata \\\"sp_size=$size\\\" \u003e/dev/null\\n   printf '%s\\\\n' \\\"$id\\\" ;;\\n*) echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1 ;;\\nesac\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{entry.text}\\nentry: {entry.id} seq: {entry.seq}\", \"{epic}\", \"{entry.size}\"] dir=\"{workdir}\"",
+      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$3\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $3: not sized\\\" \u003e\u00262; exit 1; }\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\\" = true ] || bd update \\\"$1\\\" --set-metadata \\\"sp_size=$2\\\" \u003e/dev/null\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{entry.size}\", \"{epic}\"] dir=\"{workdir}\"",
       "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\"",
       "shell.run key=ledger-work/{site}/{seq} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/ledger-work-items.md\"] dir=\"{workdir}\" stdin=\"e2l0ZW1zfQ==\""
      ],
@@ -1837,7 +1841,8 @@
      "guard": "route = decide: entries the decision left undecided",
      "world": "needs-stub",
      "effects": [
-      "bd.create key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} issue=bd.Issue{ID: \"\", Title: \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", Description: \"{entry.text}\\nentry: {entry.id} seq: {entry.seq}\", Type: \"\", Status: \"\", Priority: 0, Labels: [\"sp:{epic}\"], Parent: \"{epic}\", NoInheritLabels: true, RootLabel: \"sp:{epic}\"}",
+      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nkid=$1 title=$2 desc=$3 epic=$4 size=$5\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nmatch=$(bd list --label \\\"$key\\\" --all --limit 0 --json | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p) | {id, sized: (((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\"))}]')\\ncase $(printf '%s' \\\"$match\\\" | jq length) in\\n0) bd create \\\"$title\\\" --json --description \\\"$desc\\\" --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"$(jq -cn --argjson s \\\"$size\\\" '{sp_size: $s}')\\\" | jq -er .id ;;\\n1) id=$(printf '%s' \\\"$match\\\" | jq -r '.[0].id')\\n   [ \\\"$(printf '%s' \\\"$match\\\" | jq -r '.[0].sized')\\\" = true ] || bd update \\\"$id\\\" --set-metadata \\\"sp_size=$size\\\" \u003e/dev/null\\n   printf '%s\\\\n' \\\"$id\\\" ;;\\n*) echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1 ;;\\nesac\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{entry.text}\\nentry: {entry.id} seq: {entry.seq}\", \"{epic}\", \"{entry.size}\"] dir=\"{workdir}\"",
+      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$3\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $3: not sized\\\" \u003e\u00262; exit 1; }\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\\" = true ] || bd update \\\"$1\\\" --set-metadata \\\"sp_size=$2\\\" \u003e/dev/null\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{entry.size}\", \"{epic}\"] dir=\"{workdir}\"",
       "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\"",
       "shell.run key=finding-decision/{site}/{seq} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/finding-decision.json\"] dir=\"{workdir}\" stdin=\"e2RlY2lzaW9ufQ==\""
      ],
@@ -6500,15 +6505,16 @@
    "default": {
     "op": "compute",
     "state": "supercode/super-code/DrainedSnapshot",
-    "partial": true
+    "path": "Code#1",
+    "outputRef": "p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl@765 (2814 bytes, sha256:a816d5b7085314ef)"
    },
    "defaultEdge": "supercode/super-code/DrainedSnapshot/edge[0]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "supercode/super-code/DrainedSnapshot/edge[0]",
      "from": "supercode/super-code/DrainedSnapshot",
-     "to": "DrainedSnapshot·19]",
+     "to": "codeSnapshotWritten[DrainedSnapshot]",
      "label": "write snapshot",
      "index": 0,
      "driver": "observation",
@@ -6526,28 +6532,44 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl",
+       "seq": 765,
+       "step": {
+        "op": "compute",
+        "state": "supercode/super-code/DrainedSnapshot",
+        "path": "Code#1",
+        "outputRef": "p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl@765 (2814 bytes, sha256:a816d5b7085314ef)"
+       }
+      }
+     ],
      "coverage": {
-      "checker": true
+      "checker": true,
+      "recorded": 1
      }
     }
    ]
   },
   {
-   "path": "supercode/super-code/DrainedSnapshot·19]",
+   "path": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
    "kind": "compute",
    "output": "persisted",
    "retry": "1",
    "default": {
     "op": "compute",
-    "state": "supercode/super-code/DrainedSnapshot·19]",
-    "partial": true
+    "state": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
+    "path": "Code#1",
+    "output": {
+     "failed": false
+    }
    },
-   "defaultEdge": "supercode/super-code/DrainedSnapshot·19]/edge[2]",
-   "defaultSource": "derived",
+   "defaultEdge": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
+   "defaultSource": "recorded",
    "edges": [
     {
-     "id": "supercode/super-code/DrainedSnapshot·19]/edge[0]",
-     "from": "supercode/super-code/DrainedSnapshot·19]",
+     "id": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[0]",
+     "from": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
      "to": "CodeOutage",
      "label": "snapshot verification failed",
      "index": 0,
@@ -6559,7 +6581,7 @@
       "status": "derived",
       "step": {
        "op": "fail",
-       "state": "supercode/super-code/DrainedSnapshot·19]",
+       "state": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
        "class": "transient",
        "times": 1
       }
@@ -6569,8 +6591,8 @@
      }
     },
     {
-     "id": "supercode/super-code/DrainedSnapshot·19]/edge[1]",
-     "from": "supercode/super-code/DrainedSnapshot·19]",
+     "id": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[1]",
+     "from": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
      "to": "CodeOutage",
      "label": "snapshot readback unavailable",
      "index": 1,
@@ -6582,7 +6604,7 @@
       "status": "derived",
       "step": {
        "op": "fail",
-       "state": "supercode/super-code/DrainedSnapshot·19]",
+       "state": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
        "class": "unavailable",
        "times": 1
       }
@@ -6592,8 +6614,8 @@
      }
     },
     {
-     "id": "supercode/super-code/DrainedSnapshot·19]/edge[2]",
-     "from": "supercode/super-code/DrainedSnapshot·19]",
+     "id": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
+     "from": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
      "to": "CodeDrained",
      "label": "snapshot persisted",
      "index": 2,
@@ -6605,12 +6627,27 @@
       "status": "derived",
       "step": {
        "op": "compute",
-       "state": "supercode/super-code/DrainedSnapshot·19]",
+       "state": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl",
+       "seq": 771,
+       "step": {
+        "op": "compute",
+        "state": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
+        "path": "Code#1",
+        "output": {
+         "failed": false
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": true
+      "checker": true,
+      "recorded": 1
      }
     }
    ]
@@ -6630,7 +6667,7 @@
     {
      "id": "supercode/super-code/BudgetSnapshot/edge[0]",
      "from": "supercode/super-code/BudgetSnapshot",
-     "to": "BudgetSnapshot·20]",
+     "to": "codeSnapshotWritten[BudgetSnapshot]",
      "label": "write snapshot",
      "index": 0,
      "driver": "observation",
@@ -6655,21 +6692,21 @@
    ]
   },
   {
-   "path": "supercode/super-code/BudgetSnapshot·20]",
+   "path": "supercode/super-code/codeSnapshotWritten[BudgetSnapshot]",
    "kind": "compute",
    "output": "persisted",
    "retry": "1",
    "default": {
     "op": "compute",
-    "state": "supercode/super-code/BudgetSnapshot·20]",
+    "state": "supercode/super-code/codeSnapshotWritten[BudgetSnapshot]",
     "partial": true
    },
-   "defaultEdge": "supercode/super-code/BudgetSnapshot·20]/edge[2]",
+   "defaultEdge": "supercode/super-code/codeSnapshotWritten[BudgetSnapshot]/edge[2]",
    "defaultSource": "derived",
    "edges": [
     {
-     "id": "supercode/super-code/BudgetSnapshot·20]/edge[0]",
-     "from": "supercode/super-code/BudgetSnapshot·20]",
+     "id": "supercode/super-code/codeSnapshotWritten[BudgetSnapshot]/edge[0]",
+     "from": "supercode/super-code/codeSnapshotWritten[BudgetSnapshot]",
      "to": "CodeOutage",
      "label": "snapshot verification failed",
      "index": 0,
@@ -6681,7 +6718,7 @@
       "status": "derived",
       "step": {
        "op": "fail",
-       "state": "supercode/super-code/BudgetSnapshot·20]",
+       "state": "supercode/super-code/codeSnapshotWritten[BudgetSnapshot]",
        "class": "transient",
        "times": 1
       }
@@ -6691,8 +6728,8 @@
      }
     },
     {
-     "id": "supercode/super-code/BudgetSnapshot·20]/edge[1]",
-     "from": "supercode/super-code/BudgetSnapshot·20]",
+     "id": "supercode/super-code/codeSnapshotWritten[BudgetSnapshot]/edge[1]",
+     "from": "supercode/super-code/codeSnapshotWritten[BudgetSnapshot]",
      "to": "CodeOutage",
      "label": "snapshot readback unavailable",
      "index": 1,
@@ -6704,7 +6741,7 @@
       "status": "derived",
       "step": {
        "op": "fail",
-       "state": "supercode/super-code/BudgetSnapshot·20]",
+       "state": "supercode/super-code/codeSnapshotWritten[BudgetSnapshot]",
        "class": "unavailable",
        "times": 1
       }
@@ -6714,8 +6751,8 @@
      }
     },
     {
-     "id": "supercode/super-code/BudgetSnapshot·20]/edge[2]",
-     "from": "supercode/super-code/BudgetSnapshot·20]",
+     "id": "supercode/super-code/codeSnapshotWritten[BudgetSnapshot]/edge[2]",
+     "from": "supercode/super-code/codeSnapshotWritten[BudgetSnapshot]",
      "to": "CodeBudget",
      "label": "snapshot persisted",
      "index": 2,
@@ -6727,7 +6764,7 @@
       "status": "derived",
       "step": {
        "op": "compute",
-       "state": "supercode/super-code/BudgetSnapshot·20]",
+       "state": "supercode/super-code/codeSnapshotWritten[BudgetSnapshot]",
        "partial": true
       }
      },
@@ -6752,7 +6789,7 @@
     {
      "id": "supercode/super-code/OutageSnapshot/edge[0]",
      "from": "supercode/super-code/OutageSnapshot",
-     "to": "OutageSnapshot·21]",
+     "to": "codeSnapshotWritten[OutageSnapshot]",
      "label": "write snapshot",
      "index": 0,
      "driver": "observation",
@@ -6777,21 +6814,21 @@
    ]
   },
   {
-   "path": "supercode/super-code/OutageSnapshot·21]",
+   "path": "supercode/super-code/codeSnapshotWritten[OutageSnapshot]",
    "kind": "compute",
    "output": "persisted",
    "retry": "1",
    "default": {
     "op": "compute",
-    "state": "supercode/super-code/OutageSnapshot·21]",
+    "state": "supercode/super-code/codeSnapshotWritten[OutageSnapshot]",
     "partial": true
    },
-   "defaultEdge": "supercode/super-code/OutageSnapshot·21]/edge[2]",
+   "defaultEdge": "supercode/super-code/codeSnapshotWritten[OutageSnapshot]/edge[2]",
    "defaultSource": "derived",
    "edges": [
     {
-     "id": "supercode/super-code/OutageSnapshot·21]/edge[0]",
-     "from": "supercode/super-code/OutageSnapshot·21]",
+     "id": "supercode/super-code/codeSnapshotWritten[OutageSnapshot]/edge[0]",
+     "from": "supercode/super-code/codeSnapshotWritten[OutageSnapshot]",
      "to": "CodeOutage",
      "label": "snapshot verification failed",
      "index": 0,
@@ -6803,7 +6840,7 @@
       "status": "derived",
       "step": {
        "op": "fail",
-       "state": "supercode/super-code/OutageSnapshot·21]",
+       "state": "supercode/super-code/codeSnapshotWritten[OutageSnapshot]",
        "class": "transient",
        "times": 1
       }
@@ -6813,8 +6850,8 @@
      }
     },
     {
-     "id": "supercode/super-code/OutageSnapshot·21]/edge[1]",
-     "from": "supercode/super-code/OutageSnapshot·21]",
+     "id": "supercode/super-code/codeSnapshotWritten[OutageSnapshot]/edge[1]",
+     "from": "supercode/super-code/codeSnapshotWritten[OutageSnapshot]",
      "to": "CodeOutage",
      "label": "snapshot readback unavailable",
      "index": 1,
@@ -6826,7 +6863,7 @@
       "status": "derived",
       "step": {
        "op": "fail",
-       "state": "supercode/super-code/OutageSnapshot·21]",
+       "state": "supercode/super-code/codeSnapshotWritten[OutageSnapshot]",
        "class": "unavailable",
        "times": 1
       }
@@ -6836,8 +6873,8 @@
      }
     },
     {
-     "id": "supercode/super-code/OutageSnapshot·21]/edge[2]",
-     "from": "supercode/super-code/OutageSnapshot·21]",
+     "id": "supercode/super-code/codeSnapshotWritten[OutageSnapshot]/edge[2]",
+     "from": "supercode/super-code/codeSnapshotWritten[OutageSnapshot]",
      "to": "CodeOutage",
      "label": "snapshot persisted",
      "index": 2,
@@ -6849,7 +6886,7 @@
       "status": "derived",
       "step": {
        "op": "compute",
-       "state": "supercode/super-code/OutageSnapshot·21]",
+       "state": "supercode/super-code/codeSnapshotWritten[OutageSnapshot]",
        "partial": true
       }
      },
@@ -6881,7 +6918,7 @@
     {
      "id": "supercode/super-code/BlockedSnapshot/edge[0]",
      "from": "supercode/super-code/BlockedSnapshot",
-     "to": "BlockedSnapshot·22]",
+     "to": "codeSnapshotWritten[BlockedSnapshot]",
      "label": "write snapshot",
      "index": 0,
      "driver": "observation",
@@ -6915,32 +6952,58 @@
          "snapshotKey": "e5ddb118b01ec6f80ba8e7367f161582c3a7d0c97b4f8070e0ca43ed95f98fe2"
         }
        }
+      },
+      {
+       "source": "p1r4-code-claude/.superpowers/state/supercode/runs/supercode-d06f71492814/journal.jsonl",
+       "seq": 387,
+       "step": {
+        "op": "compute",
+        "state": "supercode/super-code/BlockedSnapshot",
+        "path": "Code#1",
+        "outputRef": "p1r4-code-claude/.superpowers/state/supercode/runs/supercode-d06f71492814/journal.jsonl@387 (2547 bytes, sha256:141199e1ea2dfa8d)"
+       }
+      },
+      {
+       "source": "p1r5-design-codex/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl",
+       "seq": 121,
+       "step": {
+        "op": "compute",
+        "state": "supercode/super-code/BlockedSnapshot",
+        "path": "Code#1",
+        "output": {
+         "round": "",
+         "snapshot": "  completed: \n  escalated: \n  pendingRetry: hn5-jjv.1\n  parked: \n  stalled: true\n  review: not-run\n  sweep: not-run\n",
+         "progressRecords": "hn5-jjv.1\tpending retry\n",
+         "snapshotKey": "84ce7b4d21ce89438f12ad0f7bfb6599d468e96c7ef6164662a5bc1dc3035add",
+         "evidence": ""
+        }
+       }
       }
      ],
      "coverage": {
       "checker": true,
-      "recorded": 2
+      "recorded": 4
      }
     }
    ]
   },
   {
-   "path": "supercode/super-code/BlockedSnapshot·22]",
+   "path": "supercode/super-code/codeSnapshotWritten[BlockedSnapshot]",
    "kind": "compute",
    "output": "persisted",
    "retry": "1",
    "default": {
     "op": "compute",
-    "state": "supercode/super-code/BlockedSnapshot·22]",
+    "state": "supercode/super-code/codeSnapshotWritten[BlockedSnapshot]",
     "path": "Code#1",
     "output": {}
    },
-   "defaultEdge": "supercode/super-code/BlockedSnapshot·22]/edge[2]",
+   "defaultEdge": "supercode/super-code/codeSnapshotWritten[BlockedSnapshot]/edge[2]",
    "defaultSource": "recorded",
    "edges": [
     {
-     "id": "supercode/super-code/BlockedSnapshot·22]/edge[0]",
-     "from": "supercode/super-code/BlockedSnapshot·22]",
+     "id": "supercode/super-code/codeSnapshotWritten[BlockedSnapshot]/edge[0]",
+     "from": "supercode/super-code/codeSnapshotWritten[BlockedSnapshot]",
      "to": "CodeOutage",
      "label": "snapshot verification failed",
      "index": 0,
@@ -6952,7 +7015,7 @@
       "status": "derived",
       "step": {
        "op": "fail",
-       "state": "supercode/super-code/BlockedSnapshot·22]",
+       "state": "supercode/super-code/codeSnapshotWritten[BlockedSnapshot]",
        "class": "transient",
        "times": 1
       }
@@ -6962,8 +7025,8 @@
      }
     },
     {
-     "id": "supercode/super-code/BlockedSnapshot·22]/edge[1]",
-     "from": "supercode/super-code/BlockedSnapshot·22]",
+     "id": "supercode/super-code/codeSnapshotWritten[BlockedSnapshot]/edge[1]",
+     "from": "supercode/super-code/codeSnapshotWritten[BlockedSnapshot]",
      "to": "CodeOutage",
      "label": "snapshot readback unavailable",
      "index": 1,
@@ -6975,7 +7038,7 @@
       "status": "derived",
       "step": {
        "op": "fail",
-       "state": "supercode/super-code/BlockedSnapshot·22]",
+       "state": "supercode/super-code/codeSnapshotWritten[BlockedSnapshot]",
        "class": "unavailable",
        "times": 1
       }
@@ -6985,8 +7048,8 @@
      }
     },
     {
-     "id": "supercode/super-code/BlockedSnapshot·22]/edge[2]",
-     "from": "supercode/super-code/BlockedSnapshot·22]",
+     "id": "supercode/super-code/codeSnapshotWritten[BlockedSnapshot]/edge[2]",
+     "from": "supercode/super-code/codeSnapshotWritten[BlockedSnapshot]",
      "to": "CodeBlocked",
      "label": "snapshot persisted",
      "index": 2,
@@ -6998,7 +7061,7 @@
       "status": "derived",
       "step": {
        "op": "compute",
-       "state": "supercode/super-code/BlockedSnapshot·22]",
+       "state": "supercode/super-code/codeSnapshotWritten[BlockedSnapshot]",
        "partial": true
       }
      },
@@ -7008,15 +7071,27 @@
        "seq": 808,
        "step": {
         "op": "compute",
-        "state": "supercode/super-code/BlockedSnapshot·22]",
+        "state": "supercode/super-code/codeSnapshotWritten[BlockedSnapshot]",
         "path": "Code#1",
         "output": {}
+       }
+      },
+      {
+       "source": "p1r4-code-claude/.superpowers/state/supercode/runs/supercode-d06f71492814/journal.jsonl",
+       "seq": 393,
+       "step": {
+        "op": "compute",
+        "state": "supercode/super-code/codeSnapshotWritten[BlockedSnapshot]",
+        "path": "Code#1",
+        "output": {
+         "failed": false
+        }
        }
       }
      ],
      "coverage": {
       "checker": true,
-      "recorded": 2
+      "recorded": 4
      }
     }
    ]
@@ -7036,7 +7111,7 @@
     {
      "id": "supercode/super-code/StalledSnapshot/edge[0]",
      "from": "supercode/super-code/StalledSnapshot",
-     "to": "StalledSnapshot·23]",
+     "to": "codeSnapshotWritten[StalledSnapshot]",
      "label": "write snapshot",
      "index": 0,
      "driver": "observation",
@@ -7061,21 +7136,21 @@
    ]
   },
   {
-   "path": "supercode/super-code/StalledSnapshot·23]",
+   "path": "supercode/super-code/codeSnapshotWritten[StalledSnapshot]",
    "kind": "compute",
    "output": "persisted",
    "retry": "1",
    "default": {
     "op": "compute",
-    "state": "supercode/super-code/StalledSnapshot·23]",
+    "state": "supercode/super-code/codeSnapshotWritten[StalledSnapshot]",
     "partial": true
    },
-   "defaultEdge": "supercode/super-code/StalledSnapshot·23]/edge[2]",
+   "defaultEdge": "supercode/super-code/codeSnapshotWritten[StalledSnapshot]/edge[2]",
    "defaultSource": "derived",
    "edges": [
     {
-     "id": "supercode/super-code/StalledSnapshot·23]/edge[0]",
-     "from": "supercode/super-code/StalledSnapshot·23]",
+     "id": "supercode/super-code/codeSnapshotWritten[StalledSnapshot]/edge[0]",
+     "from": "supercode/super-code/codeSnapshotWritten[StalledSnapshot]",
      "to": "CodeOutage",
      "label": "snapshot verification failed",
      "index": 0,
@@ -7087,7 +7162,7 @@
       "status": "derived",
       "step": {
        "op": "fail",
-       "state": "supercode/super-code/StalledSnapshot·23]",
+       "state": "supercode/super-code/codeSnapshotWritten[StalledSnapshot]",
        "class": "transient",
        "times": 1
       }
@@ -7097,8 +7172,8 @@
      }
     },
     {
-     "id": "supercode/super-code/StalledSnapshot·23]/edge[1]",
-     "from": "supercode/super-code/StalledSnapshot·23]",
+     "id": "supercode/super-code/codeSnapshotWritten[StalledSnapshot]/edge[1]",
+     "from": "supercode/super-code/codeSnapshotWritten[StalledSnapshot]",
      "to": "CodeOutage",
      "label": "snapshot readback unavailable",
      "index": 1,
@@ -7110,7 +7185,7 @@
       "status": "derived",
       "step": {
        "op": "fail",
-       "state": "supercode/super-code/StalledSnapshot·23]",
+       "state": "supercode/super-code/codeSnapshotWritten[StalledSnapshot]",
        "class": "unavailable",
        "times": 1
       }
@@ -7120,8 +7195,8 @@
      }
     },
     {
-     "id": "supercode/super-code/StalledSnapshot·23]/edge[2]",
-     "from": "supercode/super-code/StalledSnapshot·23]",
+     "id": "supercode/super-code/codeSnapshotWritten[StalledSnapshot]/edge[2]",
+     "from": "supercode/super-code/codeSnapshotWritten[StalledSnapshot]",
      "to": "CodeStalled",
      "label": "snapshot persisted",
      "index": 2,
@@ -7133,7 +7208,7 @@
       "status": "derived",
       "step": {
        "op": "compute",
-       "state": "supercode/super-code/StalledSnapshot·23]",
+       "state": "supercode/super-code/codeSnapshotWritten[StalledSnapshot]",
        "partial": true
       }
      },
@@ -7150,15 +7225,16 @@
    "default": {
     "op": "compute",
     "state": "supercode/super-code/ReviewSnapshot",
-    "partial": true
+    "path": "Code#1",
+    "outputRef": "p1r4-code-claude/.superpowers/state/supercode/runs/supercode-d06f71492814/journal.jsonl@357 (2443 bytes, sha256:0d3d0ca934684530)"
    },
    "defaultEdge": "supercode/super-code/ReviewSnapshot/edge[0]",
-   "defaultSource": "derived",
+   "defaultSource": "recorded",
    "edges": [
     {
      "id": "supercode/super-code/ReviewSnapshot/edge[0]",
      "from": "supercode/super-code/ReviewSnapshot",
-     "to": "ReviewSnapshot·24]",
+     "to": "codeSnapshotWritten[ReviewSnapshot]",
      "label": "write snapshot",
      "index": 0,
      "driver": "observation",
@@ -7176,28 +7252,54 @@
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "p1r4-code-claude/.superpowers/state/supercode/runs/supercode-d06f71492814/journal.jsonl",
+       "seq": 357,
+       "step": {
+        "op": "compute",
+        "state": "supercode/super-code/ReviewSnapshot",
+        "path": "Code#1",
+        "outputRef": "p1r4-code-claude/.superpowers/state/supercode/runs/supercode-d06f71492814/journal.jsonl@357 (2443 bytes, sha256:0d3d0ca934684530)"
+       }
+      },
+      {
+       "source": "p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl",
+       "seq": 735,
+       "step": {
+        "op": "compute",
+        "state": "supercode/super-code/ReviewSnapshot",
+        "path": "Code#1",
+        "outputRef": "p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl@735 (2816 bytes, sha256:ca92cbf50cc859f2)"
+       }
+      }
+     ],
      "coverage": {
-      "checker": true
+      "checker": true,
+      "recorded": 2
      }
     }
    ]
   },
   {
-   "path": "supercode/super-code/ReviewSnapshot·24]",
+   "path": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]",
    "kind": "compute",
    "output": "persisted",
    "retry": "1",
    "default": {
     "op": "compute",
-    "state": "supercode/super-code/ReviewSnapshot·24]",
-    "partial": true
+    "state": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]",
+    "path": "Code#1",
+    "output": {
+     "failed": false
+    }
    },
-   "defaultEdge": "supercode/super-code/ReviewSnapshot·24]/edge[2]",
-   "defaultSource": "derived",
+   "defaultEdge": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]/edge[2]",
+   "defaultSource": "recorded",
    "edges": [
     {
-     "id": "supercode/super-code/ReviewSnapshot·24]/edge[0]",
-     "from": "supercode/super-code/ReviewSnapshot·24]",
+     "id": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]/edge[0]",
+     "from": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]",
      "to": "CodeOutage",
      "label": "snapshot verification failed",
      "index": 0,
@@ -7209,7 +7311,7 @@
       "status": "derived",
       "step": {
        "op": "fail",
-       "state": "supercode/super-code/ReviewSnapshot·24]",
+       "state": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]",
        "class": "transient",
        "times": 1
       }
@@ -7219,8 +7321,8 @@
      }
     },
     {
-     "id": "supercode/super-code/ReviewSnapshot·24]/edge[1]",
-     "from": "supercode/super-code/ReviewSnapshot·24]",
+     "id": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]/edge[1]",
+     "from": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]",
      "to": "CodeOutage",
      "label": "snapshot readback unavailable",
      "index": 1,
@@ -7232,7 +7334,7 @@
       "status": "derived",
       "step": {
        "op": "fail",
-       "state": "supercode/super-code/ReviewSnapshot·24]",
+       "state": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]",
        "class": "unavailable",
        "times": 1
       }
@@ -7242,8 +7344,8 @@
      }
     },
     {
-     "id": "supercode/super-code/ReviewSnapshot·24]/edge[2]",
-     "from": "supercode/super-code/ReviewSnapshot·24]",
+     "id": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]/edge[2]",
+     "from": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]",
      "to": "FinalRev",
      "label": "snapshot persisted",
      "index": 2,
@@ -7255,12 +7357,27 @@
       "status": "derived",
       "step": {
        "op": "compute",
-       "state": "supercode/super-code/ReviewSnapshot·24]",
+       "state": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]",
        "partial": true
       }
      },
+     "examples": [
+      {
+       "source": "p1r4-code-claude/.superpowers/state/supercode/runs/supercode-d06f71492814/journal.jsonl",
+       "seq": 363,
+       "step": {
+        "op": "compute",
+        "state": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]",
+        "path": "Code#1",
+        "output": {
+         "failed": false
+        }
+       }
+      }
+     ],
      "coverage": {
-      "checker": true
+      "checker": true,
+      "recorded": 2
      }
     }
    ]
@@ -13729,7 +13846,8 @@
      "guard": "route closure's only candidate: any accepted result",
      "world": "needs-stub",
      "effects": [
-      "bd.create key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} issue=bd.Issue{ID: \"\", Title: \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", Description: \"{entry.text}\\nentry: {entry.id} seq: {entry.seq}\", Type: \"\", Status: \"\", Priority: 0, Labels: [\"sp:{epic}\"], Parent: \"{epic}\", NoInheritLabels: true, RootLabel: \"sp:{epic}\"}",
+      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nkid=$1 title=$2 desc=$3 epic=$4 size=$5\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nmatch=$(bd list --label \\\"$key\\\" --all --limit 0 --json | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p) | {id, sized: (((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\"))}]')\\ncase $(printf '%s' \\\"$match\\\" | jq length) in\\n0) bd create \\\"$title\\\" --json --description \\\"$desc\\\" --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"$(jq -cn --argjson s \\\"$size\\\" '{sp_size: $s}')\\\" | jq -er .id ;;\\n1) id=$(printf '%s' \\\"$match\\\" | jq -r '.[0].id')\\n   [ \\\"$(printf '%s' \\\"$match\\\" | jq -r '.[0].sized')\\\" = true ] || bd update \\\"$id\\\" --set-metadata \\\"sp_size=$size\\\" \u003e/dev/null\\n   printf '%s\\\\n' \\\"$id\\\" ;;\\n*) echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1 ;;\\nesac\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{entry.text}\\nentry: {entry.id} seq: {entry.seq}\", \"{epic}\", \"{entry.size}\"] dir=\"{workdir}\"",
+      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$3\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $3: not sized\\\" \u003e\u00262; exit 1; }\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\\" = true ] || bd update \\\"$1\\\" --set-metadata \\\"sp_size=$2\\\" \u003e/dev/null\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{entry.size}\", \"{epic}\"] dir=\"{workdir}\"",
       "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\""
      ],
      "trigger": {
@@ -13844,7 +13962,8 @@
      "guard": "route is neither decide nor (fix at a site with a fixer)",
      "world": "needs-stub",
      "effects": [
-      "bd.create key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} issue=bd.Issue{ID: \"\", Title: \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", Description: \"{entry.text}\\nentry: {entry.id} seq: {entry.seq}\", Type: \"\", Status: \"\", Priority: 0, Labels: [\"sp:{epic}\"], Parent: \"{epic}\", NoInheritLabels: true, RootLabel: \"sp:{epic}\"}",
+      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nkid=$1 title=$2 desc=$3 epic=$4 size=$5\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nmatch=$(bd list --label \\\"$key\\\" --all --limit 0 --json | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p) | {id, sized: (((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\"))}]')\\ncase $(printf '%s' \\\"$match\\\" | jq length) in\\n0) bd create \\\"$title\\\" --json --description \\\"$desc\\\" --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"$(jq -cn --argjson s \\\"$size\\\" '{sp_size: $s}')\\\" | jq -er .id ;;\\n1) id=$(printf '%s' \\\"$match\\\" | jq -r '.[0].id')\\n   [ \\\"$(printf '%s' \\\"$match\\\" | jq -r '.[0].sized')\\\" = true ] || bd update \\\"$id\\\" --set-metadata \\\"sp_size=$size\\\" \u003e/dev/null\\n   printf '%s\\\\n' \\\"$id\\\" ;;\\n*) echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1 ;;\\nesac\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{entry.text}\\nentry: {entry.id} seq: {entry.seq}\", \"{epic}\", \"{entry.size}\"] dir=\"{workdir}\"",
+      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$3\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $3: not sized\\\" \u003e\u00262; exit 1; }\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\\" = true ] || bd update \\\"$1\\\" --set-metadata \\\"sp_size=$2\\\" \u003e/dev/null\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{entry.size}\", \"{epic}\"] dir=\"{workdir}\"",
       "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\""
      ],
      "trigger": {
@@ -13876,7 +13995,8 @@
      "guard": "route = decide: entries the decision left undecided",
      "world": "needs-stub",
      "effects": [
-      "bd.create key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} issue=bd.Issue{ID: \"\", Title: \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", Description: \"{entry.text}\\nentry: {entry.id} seq: {entry.seq}\", Type: \"\", Status: \"\", Priority: 0, Labels: [\"sp:{epic}\"], Parent: \"{epic}\", NoInheritLabels: true, RootLabel: \"sp:{epic}\"}",
+      "shell.run key=bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nkid=$1 title=$2 desc=$3 epic=$4 size=$5\\nkey=\\\"key:${kid//,/%2C}\\\"\\nif [ \\\"$(printf %s \\\"$key\\\" | LC_ALL=C wc -c)\\\" -gt 200 ]; then key=\\\"key:sha256-$(printf %s \\\"$kid\\\" | sha256sum | cut -d' ' -f1)\\\"; fi\\nmatch=$(bd list --label \\\"$key\\\" --all --limit 0 --json | jq -c --arg t \\\"$title\\\" --arg p \\\"$epic\\\" '[.[] | select(.title == $t and (.parent // \\\"\\\") == $p) | {id, sized: (((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\"))}]')\\ncase $(printf '%s' \\\"$match\\\" | jq length) in\\n0) bd create \\\"$title\\\" --json --description \\\"$desc\\\" --labels \\\"sp:$epic,$key\\\" --parent \\\"$epic\\\" --no-inherit-labels --metadata \\\"$(jq -cn --argjson s \\\"$size\\\" '{sp_size: $s}')\\\" | jq -er .id ;;\\n1) id=$(printf '%s' \\\"$match\\\" | jq -r '.[0].id')\\n   [ \\\"$(printf '%s' \\\"$match\\\" | jq -r '.[0].sized')\\\" = true ] || bd update \\\"$id\\\" --set-metadata \\\"sp_size=$size\\\" \u003e/dev/null\\n   printf '%s\\\\n' \\\"$id\\\" ;;\\n*) echo \\\"ledger-kept: more than one bead carries $key\\\" \u003e\u00262; exit 1 ;;\\nesac\", \"ledger-kept\", \"bd/sp:{epic}/ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}\", \"{entry.text}\\nentry: {entry.id} seq: {entry.seq}\", \"{epic}\", \"{entry.size}\"] dir=\"{workdir}\"",
+      "shell.run key=ledger-kept-size/{bead.id}/{entry.size} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nrow=$(bd show \\\"$1\\\" --json | jq -c 'if type == \\\"array\\\" then .[0] else . end')\\nparent=$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$3\\\" ] || { echo \\\"ledger-kept: $1 is under $parent, not $3: not sized\\\" \u003e\u00262; exit 1; }\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '((.metadata // {}).sp_size // null) as $s | ($s != null and $s != \\\"null\\\")')\\\" = true ] || bd update \\\"$1\\\" --set-metadata \\\"sp_size=$2\\\" \u003e/dev/null\\nprintf '%s\\\\n' \\\"$1\\\"\", \"ledger-kept-size\", \"{bead.id}\", \"{entry.size}\", \"{epic}\"] dir=\"{workdir}\"",
       "shell.run key=ledger/exit-{site}/{seq}/{hash} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/findings.json\"] dir=\"\" stdin=\"ewogICJ2ZXJzaW9uIjogMiwKICAic2VxIjogMCwKICAiZW50cmllcyI6IFtdLAogICJyb3VuZHMiOiBbXSwKICAiY291bnRzIjoge30KfQo=\"",
       "shell.run key=finding-decision/{site}/{seq} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"\\x1ewf.path:{records}/finding-decision.json\"] dir=\"{workdir}\" stdin=\"e2RlY2lzaW9ufQ==\""
      ],

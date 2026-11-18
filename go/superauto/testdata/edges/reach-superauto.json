@@ -1,6 +1,6 @@
 {
  "definition": "superauto",
- "hash": "sha256:f65dd8053c185263",
+ "hash": "sha256:3b58b41715f0c6c9",
  "agents": {
   "total": 102,
   "noStub": 34,
@@ -774,30 +774,6 @@
    ]
   },
   {
-   "edge": "superauto/super-code/ReviewSnapshot/edge[0]",
-   "from": "superauto/super-code/ReviewSnapshot",
-   "to": "ReviewSnapshot·24]",
-   "label": "write snapshot",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-code/FinalRev"
-   ]
-  },
-  {
-   "edge": "superauto/super-code/ReviewSnapshot·24]/edge[2]",
-   "from": "superauto/super-code/ReviewSnapshot·24]",
-   "to": "FinalRev",
-   "label": "snapshot persisted",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-code/FinalRev"
-   ]
-  },
-  {
    "edge": "superauto/super-code/RoundSuite/edge[2]",
    "from": "superauto/super-code/RoundSuite",
    "to": "RoundSuiteRed",
@@ -1543,12 +1519,12 @@
      }
     },
     {
-     "state": "superauto/super-code/BlockedSnapshot·22]",
-     "edge": "superauto/super-code/BlockedSnapshot·22]/edge[2]",
+     "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
+     "edge": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/BlockedSnapshot·22]",
+      "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
       "path": "Code#1",
       "output": {}
      }
@@ -1958,12 +1934,12 @@
      }
     },
     {
-     "state": "superauto/super-code/BlockedSnapshot·22]",
-     "edge": "superauto/super-code/BlockedSnapshot·22]/edge[2]",
+     "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
+     "edge": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/BlockedSnapshot·22]",
+      "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
       "path": "Code#1",
       "output": {}
      }
@@ -2512,12 +2488,12 @@
      }
     },
     {
-     "state": "superauto/super-code/BlockedSnapshot·22]",
-     "edge": "superauto/super-code/BlockedSnapshot·22]/edge[2]",
+     "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
+     "edge": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/BlockedSnapshot·22]",
+      "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
       "path": "Code#1",
       "output": {}
      }
@@ -2967,12 +2943,12 @@
      }
     },
     {
-     "state": "superauto/super-code/BlockedSnapshot·22]",
-     "edge": "superauto/super-code/BlockedSnapshot·22]/edge[2]",
+     "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
+     "edge": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/BlockedSnapshot·22]",
+      "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
       "path": "Code#1",
       "output": {}
      }
@@ -3422,12 +3398,12 @@
      }
     },
     {
-     "state": "superauto/super-code/BlockedSnapshot·22]",
-     "edge": "superauto/super-code/BlockedSnapshot·22]/edge[2]",
+     "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
+     "edge": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/BlockedSnapshot·22]",
+      "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
       "path": "Code#1",
       "output": {}
      }
@@ -3876,12 +3852,12 @@
      }
     },
     {
-     "state": "superauto/super-code/BlockedSnapshot·22]",
-     "edge": "superauto/super-code/BlockedSnapshot·22]/edge[2]",
+     "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
+     "edge": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/BlockedSnapshot·22]",
+      "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
       "path": "Code#1",
       "output": {}
      }
@@ -4331,12 +4307,12 @@
      }
     },
     {
-     "state": "superauto/super-code/BlockedSnapshot·22]",
-     "edge": "superauto/super-code/BlockedSnapshot·22]/edge[2]",
+     "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
+     "edge": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/BlockedSnapshot·22]",
+      "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
       "path": "Code#1",
       "output": {}
      }
@@ -4786,12 +4762,12 @@
      }
     },
     {
-     "state": "superauto/super-code/BlockedSnapshot·22]",
-     "edge": "superauto/super-code/BlockedSnapshot·22]/edge[2]",
+     "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
+     "edge": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/BlockedSnapshot·22]",
+      "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
       "path": "Code#1",
       "output": {}
      }
@@ -5231,12 +5207,12 @@
      }
     },
     {
-     "state": "superauto/super-code/BlockedSnapshot·22]",
-     "edge": "superauto/super-code/BlockedSnapshot·22]/edge[2]",
+     "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
+     "edge": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/BlockedSnapshot·22]",
+      "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
       "path": "Code#1",
       "output": {}
      }
@@ -5627,12 +5603,12 @@
      }
     },
     {
-     "state": "superauto/super-code/BlockedSnapshot·22]",
-     "edge": "superauto/super-code/BlockedSnapshot·22]/edge[2]",
+     "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
+     "edge": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/BlockedSnapshot·22]",
+      "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
       "path": "Code#1",
       "output": {}
      }
@@ -6056,12 +6032,12 @@
      }
     },
     {
-     "state": "superauto/super-code/BlockedSnapshot·22]",
-     "edge": "superauto/super-code/BlockedSnapshot·22]/edge[2]",
+     "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
+     "edge": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/BlockedSnapshot·22]",
+      "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
       "path": "Code#1",
       "output": {}
      }
@@ -6576,12 +6552,12 @@
      }
     },
     {
-     "state": "superauto/super-code/BlockedSnapshot·22]",
-     "edge": "superauto/super-code/BlockedSnapshot·22]/edge[2]",
+     "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
+     "edge": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/BlockedSnapshot·22]",
+      "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
       "path": "Code#1",
       "output": {}
      }
@@ -6834,7 +6810,7 @@
   {
    "target": "superauto/super-code/FinalRev",
    "recorded": false,
-   "stubs": 3,
+   "stubs": 1,
    "script": [
     {
      "state": "superauto/PreflightTracker",
@@ -7093,23 +7069,30 @@
     {
      "state": "superauto/super-code/ReviewSnapshot",
      "edge": "superauto/super-code/ReviewSnapshot/edge[0]",
-     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/super-code/ReviewSnapshot",
-      "partial": true
+      "path": "Code#1",
+      "output": {
+       "round": "",
+       "snapshot": "  completed: lf2-eoe.1, lf2-eoe.10, lf2-eoe.11, lf2-eoe.12, lf2-eoe.13, lf2-eoe.14, lf2-eoe.2, lf2-eoe.3, lf2-eoe.4, lf2-eoe.5, lf2-eoe.6, lf2-eoe.7, lf2-eoe.8, lf2-eoe.9\n  escalated: \n  pendingRetry: \n  parked: \n  stalled: false\n  review: not-run\n  sweep: SWEEP DEFERRED (caller-owned)\n",
+       "progressRecords": "lf2-eoe.1\tcomplete\nlf2-eoe.10\tcomplete\nlf2-eoe.11\tcomplete\nlf2-eoe.12\tcomplete\nlf2-eoe.13\tcomplete\nlf2-eoe.14\tcomplete\nlf2-eoe.2\tcomplete\nlf2-eoe.3\tcomplete\nlf2-eoe.4\tcomplete\nlf2-eoe.5\tcomplete\nlf2-eoe.6\tcomplete\nlf2-eoe.7\tcomplete\nlf2-eoe.8\tcomplete\nlf2-eoe.9\tcomplete\n",
+       "snapshotKey": "c7e2c4771d9de7211454de8cc979db17884b68b0ee0bf2542939a85c2c0732fa"
+      }
      }
     },
     {
-     "state": "superauto/super-code/ReviewSnapshot·24]",
-     "edge": "superauto/super-code/ReviewSnapshot·24]/edge[2]",
-     "stub": true,
+     "state": "superauto/super-code/codeSnapshotWritten[ReviewSnapshot]",
+     "edge": "superauto/super-code/codeSnapshotWritten[ReviewSnapshot]/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/ReviewSnapshot·24]",
-      "partial": true
+      "state": "superauto/super-code/codeSnapshotWritten[ReviewSnapshot]",
+      "path": "Code#1",
+      "output": {
+       "failed": false
+      }
      }
     }
    ],
@@ -7383,12 +7366,12 @@
      }
     },
     {
-     "state": "superauto/super-code/BlockedSnapshot·22]",
-     "edge": "superauto/super-code/BlockedSnapshot·22]/edge[2]",
+     "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
+     "edge": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/BlockedSnapshot·22]",
+      "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
       "path": "Code#1",
       "output": {}
      }
@@ -7848,12 +7831,12 @@
      }
     },
     {
-     "state": "superauto/super-code/BlockedSnapshot·22]",
-     "edge": "superauto/super-code/BlockedSnapshot·22]/edge[2]",
+     "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
+     "edge": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "superauto/super-code/BlockedSnapshot·22]",
+      "state": "superauto/super-code/codeSnapshotWritten[BlockedSnapshot]",
       "path": "Code#1",
       "output": {}
      }

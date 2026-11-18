@@ -148,7 +148,10 @@ over the denominator, and covered edges by source.
 Recorded transitions are matched to today's edges by state path and
 declaration index when the label and target still agree, otherwise by state
 path, label and target. A transition from an older definition whose label
-changed since is not counted.
+changed since is not counted. A state name recorded before the engine's stable
+state names (a generic marker's `%T` tail, such as `DrainedSnapshot·19]`) is
+read as today's state with that last type argument, here
+`codeSnapshotWritten[DrainedSnapshot]`.
 
 ## Reachability
 

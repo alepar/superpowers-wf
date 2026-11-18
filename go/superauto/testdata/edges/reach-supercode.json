@@ -1,48 +1,12 @@
 {
  "definition": "supercode",
- "hash": "sha256:3880458781346819",
+ "hash": "sha256:258422b5b7cd6224",
  "agents": {
   "total": 15,
-  "noStub": 6,
-  "withStubs": 9
+  "noStub": 7,
+  "withStubs": 8
  },
  "ranking": [
-  {
-   "edge": "supercode/super-code/DrainedSnapshot/edge[0]",
-   "from": "supercode/super-code/DrainedSnapshot",
-   "to": "DrainedSnapshot·19]",
-   "label": "write snapshot",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 7,
-   "agents": [
-    "supercode/FixGateRepair",
-    "supercode/LedgerDecisionGateRepair",
-    "supercode/LedgerFixerGateRepair",
-    "supercode/LedgerOnwardGateRepair",
-    "supercode/finish/LedgerDecisionGateRepair",
-    "supercode/finish/LedgerOnwardGateRepair",
-    "supercode/finish/UpstreamFeedback"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/DrainedSnapshot·19]/edge[2]",
-   "from": "supercode/super-code/DrainedSnapshot·19]",
-   "to": "CodeDrained",
-   "label": "snapshot persisted",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 7,
-   "agents": [
-    "supercode/FixGateRepair",
-    "supercode/LedgerDecisionGateRepair",
-    "supercode/LedgerFixerGateRepair",
-    "supercode/LedgerOnwardGateRepair",
-    "supercode/finish/LedgerDecisionGateRepair",
-    "supercode/finish/LedgerOnwardGateRepair",
-    "supercode/finish/UpstreamFeedback"
-   ]
-  },
   {
    "edge": "supercode/super-code/RootState/edge[0]",
    "from": "supercode/super-code/RootState",
@@ -302,30 +266,6 @@
    ]
   },
   {
-   "edge": "supercode/super-code/ReviewSnapshot/edge[0]",
-   "from": "supercode/super-code/ReviewSnapshot",
-   "to": "ReviewSnapshot·24]",
-   "label": "write snapshot",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/FinalRev"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/ReviewSnapshot·24]/edge[2]",
-   "from": "supercode/super-code/ReviewSnapshot·24]",
-   "to": "FinalRev",
-   "label": "snapshot persisted",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/FinalRev"
-   ]
-  },
-  {
    "edge": "supercode/super-code/RoundSuite/edge[2]",
    "from": "supercode/super-code/RoundSuite",
    "to": "RoundSuiteRed",
@@ -365,6 +305,912 @@
  "seeds": [
   {
    "target": "supercode/FixGateRepair",
+   "recorded": false,
+   "stubs": 5,
+   "script": [
+    {
+     "state": "supercode/PreflightTracker",
+     "edge": "supercode/PreflightTracker/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/PreflightTracker",
+      "output": true
+     }
+    },
+    {
+     "state": "supercode/Flags",
+     "edge": "supercode/Flags/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/Flags",
+      "output": {
+       "autonomous": true,
+       "planOneShot": false,
+       "skipCodeRoast": false,
+       "skipPlanRoast": false
+      }
+     }
+    },
+    {
+     "state": "supercode/Workspace",
+     "edge": "supercode/Workspace/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/Workspace",
+      "output": {
+       "base": "flash-code-1",
+       "commit": "5f2306dc6db8dc8a4d5f122e1077ca0bec93161c",
+       "integrationWorktree": ".worktrees/super-auto/lf2-eoe",
+       "workdir": ".worktrees/super-auto/lf2-eoe"
+      }
+     }
+    },
+    {
+     "state": "supercode/WriteRunMD",
+     "edge": "supercode/WriteRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "supercode/WriteRunMD",
+      "exit": 0
+     }
+    },
+    {
+     "state": "supercode/CreateRunMD",
+     "edge": "supercode/CreateRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "supercode/CreateRunMD",
+      "exit": 0,
+      "stdout": "run-marker: no session id — skipped\n"
+     }
+    },
+    {
+     "state": "supercode/super-code/CodePaths",
+     "edge": "supercode/super-code/CodePaths/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/CodePaths",
+      "path": "Code#1",
+      "output": {
+       "codeProgressPath": "sdd/lf2-eoe-plan/progress.md"
+      }
+     }
+    },
+    {
+     "state": "supercode/super-code/Preflight",
+     "edge": "supercode/super-code/Preflight/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "supercode/super-code/Preflight",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "{}\n"
+     }
+    },
+    {
+     "state": "supercode/super-code/LedgerRead",
+     "edge": "supercode/super-code/LedgerRead/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "supercode/super-code/LedgerRead",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "# ledger-status: missing\n"
+     }
+    },
+    {
+     "state": "supercode/super-code/Launch",
+     "edge": "supercode/super-code/Launch/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "supercode/super-code/Launch",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "run-marker: no session id — skipped\n"
+     }
+    },
+    {
+     "state": "supercode/super-code/CloseReady",
+     "edge": "supercode/super-code/CloseReady/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "supercode/super-code/CloseReady",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "{\"rootClosed\":false,\"closedThisRun\":[]}\n"
+     }
+    },
+    {
+     "state": "supercode/super-code/RootState",
+     "edge": "supercode/super-code/RootState/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/RootState",
+      "value": "closed",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/super-code/DrainedSnapshot",
+     "edge": "supercode/super-code/DrainedSnapshot/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/DrainedSnapshot",
+      "path": "Code#1",
+      "outputRef": "p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl@765 (2814 bytes, sha256:a816d5b7085314ef)"
+     }
+    },
+    {
+     "state": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
+     "edge": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
+      "path": "Code#1",
+      "output": {
+       "failed": false
+      }
+     }
+    },
+    {
+     "state": "supercode/Code",
+     "edge": "supercode/Code/edge[0]",
+     "step": {
+      "op": "child",
+      "state": "supercode/Code",
+      "marker": "CodeDrained"
+     }
+    },
+    {
+     "state": "supercode/FixGateCheck",
+     "edge": "supercode/FixGateCheck/edge[3]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/FixGateCheck",
+      "value": "ask",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/FixGate",
+     "edge": "supercode/FixGate/edge[1]",
+     "step": {
+      "op": "answer",
+      "state": "supercode/FixGate",
+      "value": "fix"
+     }
+    },
+    {
+     "state": "supercode/PunchItems",
+     "edge": "supercode/PunchItems/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/PunchItems",
+      "value": "1",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/FileFixBeads",
+     "edge": "supercode/FileFixBeads/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/FileFixBeads",
+      "value": "true",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/FixWire",
+     "edge": "supercode/FixWire/edge[3]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/FixWire",
+      "value": "true",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/FixGated",
+     "edge": "supercode/FixGated/edge[1]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/FixGated",
+      "value": "true",
+      "partial": true
+     }
+    }
+   ],
+   "targetEdges": [
+    "supercode/FixGateRepair/edge[0]",
+    "supercode/FixGateRepair/edge[1]",
+    "supercode/FixGateRepair/edge[2]"
+   ]
+  },
+  {
+   "target": "supercode/LedgerDecisionGateRepair",
+   "recorded": false,
+   "stubs": 4,
+   "script": [
+    {
+     "state": "supercode/PreflightTracker",
+     "edge": "supercode/PreflightTracker/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/PreflightTracker",
+      "output": true
+     }
+    },
+    {
+     "state": "supercode/Flags",
+     "edge": "supercode/Flags/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/Flags",
+      "output": {
+       "autonomous": true,
+       "planOneShot": false,
+       "skipCodeRoast": false,
+       "skipPlanRoast": false
+      }
+     }
+    },
+    {
+     "state": "supercode/Workspace",
+     "edge": "supercode/Workspace/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/Workspace",
+      "output": {
+       "base": "flash-code-1",
+       "commit": "5f2306dc6db8dc8a4d5f122e1077ca0bec93161c",
+       "integrationWorktree": ".worktrees/super-auto/lf2-eoe",
+       "workdir": ".worktrees/super-auto/lf2-eoe"
+      }
+     }
+    },
+    {
+     "state": "supercode/WriteRunMD",
+     "edge": "supercode/WriteRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "supercode/WriteRunMD",
+      "exit": 0
+     }
+    },
+    {
+     "state": "supercode/CreateRunMD",
+     "edge": "supercode/CreateRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "supercode/CreateRunMD",
+      "exit": 0,
+      "stdout": "run-marker: no session id — skipped\n"
+     }
+    },
+    {
+     "state": "supercode/super-code/CodePaths",
+     "edge": "supercode/super-code/CodePaths/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/CodePaths",
+      "path": "Code#1",
+      "output": {
+       "codeProgressPath": "sdd/lf2-eoe-plan/progress.md"
+      }
+     }
+    },
+    {
+     "state": "supercode/super-code/Preflight",
+     "edge": "supercode/super-code/Preflight/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "supercode/super-code/Preflight",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "{}\n"
+     }
+    },
+    {
+     "state": "supercode/super-code/LedgerRead",
+     "edge": "supercode/super-code/LedgerRead/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "supercode/super-code/LedgerRead",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "# ledger-status: missing\n"
+     }
+    },
+    {
+     "state": "supercode/super-code/Launch",
+     "edge": "supercode/super-code/Launch/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "supercode/super-code/Launch",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "run-marker: no session id — skipped\n"
+     }
+    },
+    {
+     "state": "supercode/super-code/CloseReady",
+     "edge": "supercode/super-code/CloseReady/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "supercode/super-code/CloseReady",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "{\"rootClosed\":false,\"closedThisRun\":[]}\n"
+     }
+    },
+    {
+     "state": "supercode/super-code/RootState",
+     "edge": "supercode/super-code/RootState/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/RootState",
+      "value": "closed",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/super-code/DrainedSnapshot",
+     "edge": "supercode/super-code/DrainedSnapshot/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/DrainedSnapshot",
+      "path": "Code#1",
+      "outputRef": "p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl@765 (2814 bytes, sha256:a816d5b7085314ef)"
+     }
+    },
+    {
+     "state": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
+     "edge": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
+      "path": "Code#1",
+      "output": {
+       "failed": false
+      }
+     }
+    },
+    {
+     "state": "supercode/Code",
+     "edge": "supercode/Code/edge[0]",
+     "step": {
+      "op": "child",
+      "state": "supercode/Code",
+      "marker": "CodeDrained"
+     }
+    },
+    {
+     "state": "supercode/FixGateCheck",
+     "edge": "supercode/FixGateCheck/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/FixGateCheck",
+      "value": "ready",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/LedgerCheck",
+     "edge": "supercode/LedgerCheck/edge[3]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/LedgerCheck",
+      "output": {
+       "route": "decide",
+       "decide": [
+        "\u003centry id\u003e"
+       ]
+      },
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/LedgerDecisionGated",
+     "edge": "supercode/LedgerDecisionGated/edge[1]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/LedgerDecisionGated",
+      "value": "true",
+      "partial": true
+     }
+    }
+   ],
+   "targetEdges": [
+    "supercode/LedgerDecisionGateRepair/edge[0]",
+    "supercode/LedgerDecisionGateRepair/edge[1]",
+    "supercode/LedgerDecisionGateRepair/edge[2]"
+   ]
+  },
+  {
+   "target": "supercode/LedgerFixerGateRepair",
+   "recorded": false,
+   "stubs": 4,
+   "script": [
+    {
+     "state": "supercode/PreflightTracker",
+     "edge": "supercode/PreflightTracker/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/PreflightTracker",
+      "output": true
+     }
+    },
+    {
+     "state": "supercode/Flags",
+     "edge": "supercode/Flags/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/Flags",
+      "output": {
+       "autonomous": true,
+       "planOneShot": false,
+       "skipCodeRoast": false,
+       "skipPlanRoast": false
+      }
+     }
+    },
+    {
+     "state": "supercode/Workspace",
+     "edge": "supercode/Workspace/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/Workspace",
+      "output": {
+       "base": "flash-code-1",
+       "commit": "5f2306dc6db8dc8a4d5f122e1077ca0bec93161c",
+       "integrationWorktree": ".worktrees/super-auto/lf2-eoe",
+       "workdir": ".worktrees/super-auto/lf2-eoe"
+      }
+     }
+    },
+    {
+     "state": "supercode/WriteRunMD",
+     "edge": "supercode/WriteRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "supercode/WriteRunMD",
+      "exit": 0
+     }
+    },
+    {
+     "state": "supercode/CreateRunMD",
+     "edge": "supercode/CreateRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "supercode/CreateRunMD",
+      "exit": 0,
+      "stdout": "run-marker: no session id — skipped\n"
+     }
+    },
+    {
+     "state": "supercode/super-code/CodePaths",
+     "edge": "supercode/super-code/CodePaths/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/CodePaths",
+      "path": "Code#1",
+      "output": {
+       "codeProgressPath": "sdd/lf2-eoe-plan/progress.md"
+      }
+     }
+    },
+    {
+     "state": "supercode/super-code/Preflight",
+     "edge": "supercode/super-code/Preflight/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "supercode/super-code/Preflight",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "{}\n"
+     }
+    },
+    {
+     "state": "supercode/super-code/LedgerRead",
+     "edge": "supercode/super-code/LedgerRead/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "supercode/super-code/LedgerRead",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "# ledger-status: missing\n"
+     }
+    },
+    {
+     "state": "supercode/super-code/Launch",
+     "edge": "supercode/super-code/Launch/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "supercode/super-code/Launch",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "run-marker: no session id — skipped\n"
+     }
+    },
+    {
+     "state": "supercode/super-code/CloseReady",
+     "edge": "supercode/super-code/CloseReady/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "supercode/super-code/CloseReady",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "{\"rootClosed\":false,\"closedThisRun\":[]}\n"
+     }
+    },
+    {
+     "state": "supercode/super-code/RootState",
+     "edge": "supercode/super-code/RootState/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/RootState",
+      "value": "closed",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/super-code/DrainedSnapshot",
+     "edge": "supercode/super-code/DrainedSnapshot/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/DrainedSnapshot",
+      "path": "Code#1",
+      "outputRef": "p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl@765 (2814 bytes, sha256:a816d5b7085314ef)"
+     }
+    },
+    {
+     "state": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
+     "edge": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
+      "path": "Code#1",
+      "output": {
+       "failed": false
+      }
+     }
+    },
+    {
+     "state": "supercode/Code",
+     "edge": "supercode/Code/edge[0]",
+     "step": {
+      "op": "child",
+      "state": "supercode/Code",
+      "marker": "CodeDrained"
+     }
+    },
+    {
+     "state": "supercode/FixGateCheck",
+     "edge": "supercode/FixGateCheck/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/FixGateCheck",
+      "value": "ready",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/LedgerCheck",
+     "edge": "supercode/LedgerCheck/edge[5]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/LedgerCheck",
+      "output": {
+       "route": "fix",
+       "routeBack": [
+        "\u003centry id\u003e"
+       ]
+      },
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/LedgerFixerGated",
+     "edge": "supercode/LedgerFixerGated/edge[1]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/LedgerFixerGated",
+      "value": "true",
+      "partial": true
+     }
+    }
+   ],
+   "targetEdges": [
+    "supercode/LedgerFixerGateRepair/edge[0]",
+    "supercode/LedgerFixerGateRepair/edge[1]",
+    "supercode/LedgerFixerGateRepair/edge[2]"
+   ]
+  },
+  {
+   "target": "supercode/LedgerOnwardGateRepair",
+   "recorded": false,
+   "stubs": 4,
+   "script": [
+    {
+     "state": "supercode/PreflightTracker",
+     "edge": "supercode/PreflightTracker/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/PreflightTracker",
+      "output": true
+     }
+    },
+    {
+     "state": "supercode/Flags",
+     "edge": "supercode/Flags/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/Flags",
+      "output": {
+       "autonomous": true,
+       "planOneShot": false,
+       "skipCodeRoast": false,
+       "skipPlanRoast": false
+      }
+     }
+    },
+    {
+     "state": "supercode/Workspace",
+     "edge": "supercode/Workspace/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/Workspace",
+      "output": {
+       "base": "flash-code-1",
+       "commit": "5f2306dc6db8dc8a4d5f122e1077ca0bec93161c",
+       "integrationWorktree": ".worktrees/super-auto/lf2-eoe",
+       "workdir": ".worktrees/super-auto/lf2-eoe"
+      }
+     }
+    },
+    {
+     "state": "supercode/WriteRunMD",
+     "edge": "supercode/WriteRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "supercode/WriteRunMD",
+      "exit": 0
+     }
+    },
+    {
+     "state": "supercode/CreateRunMD",
+     "edge": "supercode/CreateRunMD/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "supercode/CreateRunMD",
+      "exit": 0,
+      "stdout": "run-marker: no session id — skipped\n"
+     }
+    },
+    {
+     "state": "supercode/super-code/CodePaths",
+     "edge": "supercode/super-code/CodePaths/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/CodePaths",
+      "path": "Code#1",
+      "output": {
+       "codeProgressPath": "sdd/lf2-eoe-plan/progress.md"
+      }
+     }
+    },
+    {
+     "state": "supercode/super-code/Preflight",
+     "edge": "supercode/super-code/Preflight/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "supercode/super-code/Preflight",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "{}\n"
+     }
+    },
+    {
+     "state": "supercode/super-code/LedgerRead",
+     "edge": "supercode/super-code/LedgerRead/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "supercode/super-code/LedgerRead",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "# ledger-status: missing\n"
+     }
+    },
+    {
+     "state": "supercode/super-code/Launch",
+     "edge": "supercode/super-code/Launch/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "supercode/super-code/Launch",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "run-marker: no session id — skipped\n"
+     }
+    },
+    {
+     "state": "supercode/super-code/CloseReady",
+     "edge": "supercode/super-code/CloseReady/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "settle",
+      "state": "supercode/super-code/CloseReady",
+      "path": "Code#1",
+      "exit": 0,
+      "stdout": "{\"rootClosed\":false,\"closedThisRun\":[]}\n"
+     }
+    },
+    {
+     "state": "supercode/super-code/RootState",
+     "edge": "supercode/super-code/RootState/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/RootState",
+      "value": "closed",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/super-code/DrainedSnapshot",
+     "edge": "supercode/super-code/DrainedSnapshot/edge[0]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/DrainedSnapshot",
+      "path": "Code#1",
+      "outputRef": "p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl@765 (2814 bytes, sha256:a816d5b7085314ef)"
+     }
+    },
+    {
+     "state": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
+     "edge": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
+      "path": "Code#1",
+      "output": {
+       "failed": false
+      }
+     }
+    },
+    {
+     "state": "supercode/Code",
+     "edge": "supercode/Code/edge[0]",
+     "step": {
+      "op": "child",
+      "state": "supercode/Code",
+      "marker": "CodeDrained"
+     }
+    },
+    {
+     "state": "supercode/FixGateCheck",
+     "edge": "supercode/FixGateCheck/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/FixGateCheck",
+      "value": "ready",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/LedgerCheck",
+     "edge": "supercode/LedgerCheck/edge[4]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/LedgerCheck",
+      "output": {
+       "route": "onward",
+       "decide": [],
+       "routeBack": []
+      },
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/LedgerOnwardGated",
+     "edge": "supercode/LedgerOnwardGated/edge[1]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/LedgerOnwardGated",
+      "value": "true",
+      "partial": true
+     }
+    }
+   ],
+   "targetEdges": [
+    "supercode/LedgerOnwardGateRepair/edge[0]",
+    "supercode/LedgerOnwardGateRepair/edge[1]",
+    "supercode/LedgerOnwardGateRepair/edge[2]"
+   ]
+  },
+  {
+   "target": "supercode/finish/LedgerDecisionGateRepair",
    "recorded": false,
    "stubs": 7,
    "script": [
@@ -505,921 +1351,25 @@
     {
      "state": "supercode/super-code/DrainedSnapshot",
      "edge": "supercode/super-code/DrainedSnapshot/edge[0]",
-     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "supercode/super-code/DrainedSnapshot",
-      "partial": true
+      "path": "Code#1",
+      "outputRef": "p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl@765 (2814 bytes, sha256:a816d5b7085314ef)"
      }
     },
     {
-     "state": "supercode/super-code/DrainedSnapshot·19]",
-     "edge": "supercode/super-code/DrainedSnapshot·19]/edge[2]",
-     "stub": true,
+     "state": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
+     "edge": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "supercode/super-code/DrainedSnapshot·19]",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/Code",
-     "edge": "supercode/Code/edge[0]",
-     "step": {
-      "op": "child",
-      "state": "supercode/Code",
-      "marker": "CodeDrained"
-     }
-    },
-    {
-     "state": "supercode/FixGateCheck",
-     "edge": "supercode/FixGateCheck/edge[3]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/FixGateCheck",
-      "value": "ask",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/FixGate",
-     "edge": "supercode/FixGate/edge[1]",
-     "step": {
-      "op": "answer",
-      "state": "supercode/FixGate",
-      "value": "fix"
-     }
-    },
-    {
-     "state": "supercode/PunchItems",
-     "edge": "supercode/PunchItems/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/PunchItems",
-      "value": "1",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/FileFixBeads",
-     "edge": "supercode/FileFixBeads/edge[0]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/FileFixBeads",
-      "value": "true",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/FixWire",
-     "edge": "supercode/FixWire/edge[3]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/FixWire",
-      "value": "true",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/FixGated",
-     "edge": "supercode/FixGated/edge[1]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/FixGated",
-      "value": "true",
-      "partial": true
-     }
-    }
-   ],
-   "targetEdges": [
-    "supercode/FixGateRepair/edge[0]",
-    "supercode/FixGateRepair/edge[1]",
-    "supercode/FixGateRepair/edge[2]"
-   ]
-  },
-  {
-   "target": "supercode/LedgerDecisionGateRepair",
-   "recorded": false,
-   "stubs": 6,
-   "script": [
-    {
-     "state": "supercode/PreflightTracker",
-     "edge": "supercode/PreflightTracker/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/PreflightTracker",
-      "output": true
-     }
-    },
-    {
-     "state": "supercode/Flags",
-     "edge": "supercode/Flags/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/Flags",
+      "state": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
+      "path": "Code#1",
       "output": {
-       "autonomous": true,
-       "planOneShot": false,
-       "skipCodeRoast": false,
-       "skipPlanRoast": false
+       "failed": false
       }
-     }
-    },
-    {
-     "state": "supercode/Workspace",
-     "edge": "supercode/Workspace/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/Workspace",
-      "output": {
-       "base": "flash-code-1",
-       "commit": "5f2306dc6db8dc8a4d5f122e1077ca0bec93161c",
-       "integrationWorktree": ".worktrees/super-auto/lf2-eoe",
-       "workdir": ".worktrees/super-auto/lf2-eoe"
-      }
-     }
-    },
-    {
-     "state": "supercode/WriteRunMD",
-     "edge": "supercode/WriteRunMD/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/WriteRunMD",
-      "exit": 0
-     }
-    },
-    {
-     "state": "supercode/CreateRunMD",
-     "edge": "supercode/CreateRunMD/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/CreateRunMD",
-      "exit": 0,
-      "stdout": "run-marker: no session id — skipped\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/CodePaths",
-     "edge": "supercode/super-code/CodePaths/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/CodePaths",
-      "path": "Code#1",
-      "output": {
-       "codeProgressPath": "sdd/lf2-eoe-plan/progress.md"
-      }
-     }
-    },
-    {
-     "state": "supercode/super-code/Preflight",
-     "edge": "supercode/super-code/Preflight/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/Preflight",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{}\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/LedgerRead",
-     "edge": "supercode/super-code/LedgerRead/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/LedgerRead",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "# ledger-status: missing\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/Launch",
-     "edge": "supercode/super-code/Launch/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/Launch",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "run-marker: no session id — skipped\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/CloseReady",
-     "edge": "supercode/super-code/CloseReady/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/CloseReady",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{\"rootClosed\":false,\"closedThisRun\":[]}\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/RootState",
-     "edge": "supercode/super-code/RootState/edge[0]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/RootState",
-      "value": "closed",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/super-code/DrainedSnapshot",
-     "edge": "supercode/super-code/DrainedSnapshot/edge[0]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/DrainedSnapshot",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/super-code/DrainedSnapshot·19]",
-     "edge": "supercode/super-code/DrainedSnapshot·19]/edge[2]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/DrainedSnapshot·19]",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/Code",
-     "edge": "supercode/Code/edge[0]",
-     "step": {
-      "op": "child",
-      "state": "supercode/Code",
-      "marker": "CodeDrained"
-     }
-    },
-    {
-     "state": "supercode/FixGateCheck",
-     "edge": "supercode/FixGateCheck/edge[0]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/FixGateCheck",
-      "value": "ready",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/LedgerCheck",
-     "edge": "supercode/LedgerCheck/edge[3]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/LedgerCheck",
-      "output": {
-       "route": "decide",
-       "decide": [
-        "\u003centry id\u003e"
-       ]
-      },
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/LedgerDecisionGated",
-     "edge": "supercode/LedgerDecisionGated/edge[1]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/LedgerDecisionGated",
-      "value": "true",
-      "partial": true
-     }
-    }
-   ],
-   "targetEdges": [
-    "supercode/LedgerDecisionGateRepair/edge[0]",
-    "supercode/LedgerDecisionGateRepair/edge[1]",
-    "supercode/LedgerDecisionGateRepair/edge[2]"
-   ]
-  },
-  {
-   "target": "supercode/LedgerFixerGateRepair",
-   "recorded": false,
-   "stubs": 6,
-   "script": [
-    {
-     "state": "supercode/PreflightTracker",
-     "edge": "supercode/PreflightTracker/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/PreflightTracker",
-      "output": true
-     }
-    },
-    {
-     "state": "supercode/Flags",
-     "edge": "supercode/Flags/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/Flags",
-      "output": {
-       "autonomous": true,
-       "planOneShot": false,
-       "skipCodeRoast": false,
-       "skipPlanRoast": false
-      }
-     }
-    },
-    {
-     "state": "supercode/Workspace",
-     "edge": "supercode/Workspace/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/Workspace",
-      "output": {
-       "base": "flash-code-1",
-       "commit": "5f2306dc6db8dc8a4d5f122e1077ca0bec93161c",
-       "integrationWorktree": ".worktrees/super-auto/lf2-eoe",
-       "workdir": ".worktrees/super-auto/lf2-eoe"
-      }
-     }
-    },
-    {
-     "state": "supercode/WriteRunMD",
-     "edge": "supercode/WriteRunMD/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/WriteRunMD",
-      "exit": 0
-     }
-    },
-    {
-     "state": "supercode/CreateRunMD",
-     "edge": "supercode/CreateRunMD/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/CreateRunMD",
-      "exit": 0,
-      "stdout": "run-marker: no session id — skipped\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/CodePaths",
-     "edge": "supercode/super-code/CodePaths/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/CodePaths",
-      "path": "Code#1",
-      "output": {
-       "codeProgressPath": "sdd/lf2-eoe-plan/progress.md"
-      }
-     }
-    },
-    {
-     "state": "supercode/super-code/Preflight",
-     "edge": "supercode/super-code/Preflight/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/Preflight",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{}\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/LedgerRead",
-     "edge": "supercode/super-code/LedgerRead/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/LedgerRead",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "# ledger-status: missing\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/Launch",
-     "edge": "supercode/super-code/Launch/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/Launch",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "run-marker: no session id — skipped\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/CloseReady",
-     "edge": "supercode/super-code/CloseReady/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/CloseReady",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{\"rootClosed\":false,\"closedThisRun\":[]}\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/RootState",
-     "edge": "supercode/super-code/RootState/edge[0]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/RootState",
-      "value": "closed",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/super-code/DrainedSnapshot",
-     "edge": "supercode/super-code/DrainedSnapshot/edge[0]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/DrainedSnapshot",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/super-code/DrainedSnapshot·19]",
-     "edge": "supercode/super-code/DrainedSnapshot·19]/edge[2]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/DrainedSnapshot·19]",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/Code",
-     "edge": "supercode/Code/edge[0]",
-     "step": {
-      "op": "child",
-      "state": "supercode/Code",
-      "marker": "CodeDrained"
-     }
-    },
-    {
-     "state": "supercode/FixGateCheck",
-     "edge": "supercode/FixGateCheck/edge[0]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/FixGateCheck",
-      "value": "ready",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/LedgerCheck",
-     "edge": "supercode/LedgerCheck/edge[5]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/LedgerCheck",
-      "output": {
-       "route": "fix",
-       "routeBack": [
-        "\u003centry id\u003e"
-       ]
-      },
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/LedgerFixerGated",
-     "edge": "supercode/LedgerFixerGated/edge[1]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/LedgerFixerGated",
-      "value": "true",
-      "partial": true
-     }
-    }
-   ],
-   "targetEdges": [
-    "supercode/LedgerFixerGateRepair/edge[0]",
-    "supercode/LedgerFixerGateRepair/edge[1]",
-    "supercode/LedgerFixerGateRepair/edge[2]"
-   ]
-  },
-  {
-   "target": "supercode/LedgerOnwardGateRepair",
-   "recorded": false,
-   "stubs": 6,
-   "script": [
-    {
-     "state": "supercode/PreflightTracker",
-     "edge": "supercode/PreflightTracker/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/PreflightTracker",
-      "output": true
-     }
-    },
-    {
-     "state": "supercode/Flags",
-     "edge": "supercode/Flags/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/Flags",
-      "output": {
-       "autonomous": true,
-       "planOneShot": false,
-       "skipCodeRoast": false,
-       "skipPlanRoast": false
-      }
-     }
-    },
-    {
-     "state": "supercode/Workspace",
-     "edge": "supercode/Workspace/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/Workspace",
-      "output": {
-       "base": "flash-code-1",
-       "commit": "5f2306dc6db8dc8a4d5f122e1077ca0bec93161c",
-       "integrationWorktree": ".worktrees/super-auto/lf2-eoe",
-       "workdir": ".worktrees/super-auto/lf2-eoe"
-      }
-     }
-    },
-    {
-     "state": "supercode/WriteRunMD",
-     "edge": "supercode/WriteRunMD/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/WriteRunMD",
-      "exit": 0
-     }
-    },
-    {
-     "state": "supercode/CreateRunMD",
-     "edge": "supercode/CreateRunMD/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/CreateRunMD",
-      "exit": 0,
-      "stdout": "run-marker: no session id — skipped\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/CodePaths",
-     "edge": "supercode/super-code/CodePaths/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/CodePaths",
-      "path": "Code#1",
-      "output": {
-       "codeProgressPath": "sdd/lf2-eoe-plan/progress.md"
-      }
-     }
-    },
-    {
-     "state": "supercode/super-code/Preflight",
-     "edge": "supercode/super-code/Preflight/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/Preflight",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{}\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/LedgerRead",
-     "edge": "supercode/super-code/LedgerRead/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/LedgerRead",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "# ledger-status: missing\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/Launch",
-     "edge": "supercode/super-code/Launch/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/Launch",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "run-marker: no session id — skipped\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/CloseReady",
-     "edge": "supercode/super-code/CloseReady/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/CloseReady",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{\"rootClosed\":false,\"closedThisRun\":[]}\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/RootState",
-     "edge": "supercode/super-code/RootState/edge[0]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/RootState",
-      "value": "closed",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/super-code/DrainedSnapshot",
-     "edge": "supercode/super-code/DrainedSnapshot/edge[0]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/DrainedSnapshot",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/super-code/DrainedSnapshot·19]",
-     "edge": "supercode/super-code/DrainedSnapshot·19]/edge[2]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/DrainedSnapshot·19]",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/Code",
-     "edge": "supercode/Code/edge[0]",
-     "step": {
-      "op": "child",
-      "state": "supercode/Code",
-      "marker": "CodeDrained"
-     }
-    },
-    {
-     "state": "supercode/FixGateCheck",
-     "edge": "supercode/FixGateCheck/edge[0]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/FixGateCheck",
-      "value": "ready",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/LedgerCheck",
-     "edge": "supercode/LedgerCheck/edge[4]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/LedgerCheck",
-      "output": {
-       "route": "onward",
-       "decide": [],
-       "routeBack": []
-      },
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/LedgerOnwardGated",
-     "edge": "supercode/LedgerOnwardGated/edge[1]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/LedgerOnwardGated",
-      "value": "true",
-      "partial": true
-     }
-    }
-   ],
-   "targetEdges": [
-    "supercode/LedgerOnwardGateRepair/edge[0]",
-    "supercode/LedgerOnwardGateRepair/edge[1]",
-    "supercode/LedgerOnwardGateRepair/edge[2]"
-   ]
-  },
-  {
-   "target": "supercode/finish/LedgerDecisionGateRepair",
-   "recorded": false,
-   "stubs": 9,
-   "script": [
-    {
-     "state": "supercode/PreflightTracker",
-     "edge": "supercode/PreflightTracker/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/PreflightTracker",
-      "output": true
-     }
-    },
-    {
-     "state": "supercode/Flags",
-     "edge": "supercode/Flags/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/Flags",
-      "output": {
-       "autonomous": true,
-       "planOneShot": false,
-       "skipCodeRoast": false,
-       "skipPlanRoast": false
-      }
-     }
-    },
-    {
-     "state": "supercode/Workspace",
-     "edge": "supercode/Workspace/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/Workspace",
-      "output": {
-       "base": "flash-code-1",
-       "commit": "5f2306dc6db8dc8a4d5f122e1077ca0bec93161c",
-       "integrationWorktree": ".worktrees/super-auto/lf2-eoe",
-       "workdir": ".worktrees/super-auto/lf2-eoe"
-      }
-     }
-    },
-    {
-     "state": "supercode/WriteRunMD",
-     "edge": "supercode/WriteRunMD/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/WriteRunMD",
-      "exit": 0
-     }
-    },
-    {
-     "state": "supercode/CreateRunMD",
-     "edge": "supercode/CreateRunMD/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/CreateRunMD",
-      "exit": 0,
-      "stdout": "run-marker: no session id — skipped\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/CodePaths",
-     "edge": "supercode/super-code/CodePaths/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/CodePaths",
-      "path": "Code#1",
-      "output": {
-       "codeProgressPath": "sdd/lf2-eoe-plan/progress.md"
-      }
-     }
-    },
-    {
-     "state": "supercode/super-code/Preflight",
-     "edge": "supercode/super-code/Preflight/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/Preflight",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{}\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/LedgerRead",
-     "edge": "supercode/super-code/LedgerRead/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/LedgerRead",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "# ledger-status: missing\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/Launch",
-     "edge": "supercode/super-code/Launch/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/Launch",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "run-marker: no session id — skipped\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/CloseReady",
-     "edge": "supercode/super-code/CloseReady/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/CloseReady",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{\"rootClosed\":false,\"closedThisRun\":[]}\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/RootState",
-     "edge": "supercode/super-code/RootState/edge[0]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/RootState",
-      "value": "closed",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/super-code/DrainedSnapshot",
-     "edge": "supercode/super-code/DrainedSnapshot/edge[0]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/DrainedSnapshot",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/super-code/DrainedSnapshot·19]",
-     "edge": "supercode/super-code/DrainedSnapshot·19]/edge[2]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/DrainedSnapshot·19]",
-      "partial": true
      }
     },
     {
@@ -1602,7 +1552,7 @@
   {
    "target": "supercode/finish/LedgerOnwardGateRepair",
    "recorded": false,
-   "stubs": 9,
+   "stubs": 7,
    "script": [
     {
      "state": "supercode/PreflightTracker",
@@ -1741,23 +1691,25 @@
     {
      "state": "supercode/super-code/DrainedSnapshot",
      "edge": "supercode/super-code/DrainedSnapshot/edge[0]",
-     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "supercode/super-code/DrainedSnapshot",
-      "partial": true
+      "path": "Code#1",
+      "outputRef": "p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl@765 (2814 bytes, sha256:a816d5b7085314ef)"
      }
     },
     {
-     "state": "supercode/super-code/DrainedSnapshot·19]",
-     "edge": "supercode/super-code/DrainedSnapshot·19]/edge[2]",
-     "stub": true,
+     "state": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
+     "edge": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "supercode/super-code/DrainedSnapshot·19]",
-      "partial": true
+      "state": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
+      "path": "Code#1",
+      "output": {
+       "failed": false
+      }
      }
     },
     {
@@ -1939,7 +1891,7 @@
   {
    "target": "supercode/super-code/FinalRev",
    "recorded": false,
-   "stubs": 2,
+   "stubs": 0,
    "script": [
     {
      "state": "supercode/PreflightTracker",
@@ -2181,23 +2133,25 @@
     {
      "state": "supercode/super-code/ReviewSnapshot",
      "edge": "supercode/super-code/ReviewSnapshot/edge[0]",
-     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "supercode/super-code/ReviewSnapshot",
-      "partial": true
+      "path": "Code#1",
+      "outputRef": "p1r4-code-claude/.superpowers/state/supercode/runs/supercode-d06f71492814/journal.jsonl@357 (2443 bytes, sha256:0d3d0ca934684530)"
      }
     },
     {
-     "state": "supercode/super-code/ReviewSnapshot·24]",
-     "edge": "supercode/super-code/ReviewSnapshot·24]/edge[2]",
-     "stub": true,
+     "state": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]",
+     "edge": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "supercode/super-code/ReviewSnapshot·24]",
-      "partial": true
+      "state": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]",
+      "path": "Code#1",
+      "output": {
+       "failed": false
+      }
      }
     }
    ],
@@ -2210,7 +2164,7 @@
   {
    "target": "supercode/finish/UpstreamFeedback",
    "recorded": true,
-   "stubs": 9,
+   "stubs": 7,
    "script": [
     {
      "state": "supercode/PreflightTracker",
@@ -2349,23 +2303,25 @@
     {
      "state": "supercode/super-code/DrainedSnapshot",
      "edge": "supercode/super-code/DrainedSnapshot/edge[0]",
-     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "supercode/super-code/DrainedSnapshot",
-      "partial": true
+      "path": "Code#1",
+      "outputRef": "p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl@765 (2814 bytes, sha256:a816d5b7085314ef)"
      }
     },
     {
-     "state": "supercode/super-code/DrainedSnapshot·19]",
-     "edge": "supercode/super-code/DrainedSnapshot·19]/edge[2]",
-     "stub": true,
+     "state": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
+     "edge": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "supercode/super-code/DrainedSnapshot·19]",
-      "partial": true
+      "state": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
+      "path": "Code#1",
+      "output": {
+       "failed": false
+      }
      }
     },
     {

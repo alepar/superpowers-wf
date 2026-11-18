@@ -222,7 +222,9 @@ const scratchInstruction = "Use only `{records}/scratch/%s/` and your task workt
 
 // withScratch appends the {harness} and {resolvedModels} bindings and the
 // SCRATCH binding of the qualified state (with its "-{id}" suffix inside the
-// task child) to inputs.
+// task child) to inputs. The rules for the run are not bound here: the
+// engine writes wf.RulesForAnyAgent ahead of every agent prompt it issues,
+// and the templates, also handed out raw, name no token for them.
 func withScratch(state string, inputs []wf.Input) []wf.Input {
 	out := append(slices.Clone(inputs), tierBindings()...)
 	return append(out, wf.Bound("SCRATCH", fmt.Sprintf(scratchInstruction, state)))
