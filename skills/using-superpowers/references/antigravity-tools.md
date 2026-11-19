@@ -44,3 +44,6 @@ command.
 covering every command the run uses. Auto mode sandboxes commands and hides other
 conversations' records, and an unlisted command under `-p` ends the run silently.
 `tests/antigravity/install-eval-home.sh` lays out such a home.
+
+agy's own sandbox is off in Default mode: isolation comes from outside agy (an
+isolated `HOME`, a scratch workspace, and bwrap where the eval harness provides it).

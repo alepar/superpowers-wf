@@ -17,20 +17,27 @@ if [ $# -eq 3 ]; then [ "$3" = "--allow-all" ] || usage; ALLOW_ALL=1; fi
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
-mkdir -p "$HOME_ARG"
-TARGET="$(realpath "$HOME_ARG")"
-REAL="$(realpath "${HOME:-/nonexistent}" 2>/dev/null || true)"
-if [ -n "$REAL" ] && [ "$TARGET" = "$REAL" ]; then
+[ -n "$ENGINE" ] || { echo "empty <engine binary>" >&2; exit 2; }
+
+TARGET="$(realpath -m -- "$HOME_ARG")"
+REAL_HOME="${HOME:-$(getent passwd "$(id -u)" | cut -d: -f6)}"
+REAL="$(realpath -m -- "$REAL_HOME")"
+if [ "$TARGET" = "$REAL" ]; then
   echo "refusing: <home> is the real \$HOME ($REAL)" >&2
   exit 1
 fi
+mkdir -p -- "$TARGET"
 
-HOME="$TARGET" agy plugin install "$REPO_ROOT"
+# Clear every ANTIGRAVITY_* variable (e.g. ANTIGRAVITY_APP_DATA_DIR, the records
+# root when set) so agy cannot be pointed at real data outside the eval home.
+UNSET=()
+while IFS= read -r v; do UNSET+=(-u "$v"); done < <(compgen -e | grep '^ANTIGRAVITY_' || true)
+env "${UNSET[@]}" HOME="$TARGET" agy plugin install "$REPO_ROOT"
 
 if [ "$ALLOW_ALL" = 1 ]; then RULE='command(*)'; else RULE="command($ENGINE)"; fi
 
 SETTINGS_DIR="$TARGET/.gemini/antigravity-cli"
-mkdir -p "$SETTINGS_DIR"
+mkdir -p -- "$SETTINGS_DIR"
 python3 - "$SETTINGS_DIR/settings.json" "$RULE" <<'PY'
 import json, os, sys
 path, rule = sys.argv[1], sys.argv[2]
@@ -39,14 +46,19 @@ if os.path.exists(path):
     with open(path) as f:
         text = f.read().strip()
     if text:
-        data = json.loads(text)
+        try:
+            data = json.loads(text)
+        except json.JSONDecodeError as e:
+            sys.exit("settings.json is not valid JSON: %s" % e)
 data["agentMode"] = ""
 perms = data.setdefault("permissions", {})
 allow = perms.setdefault("allow", [])
 if rule not in allow:
     allow.append(rule)
-with open(path, "w") as f:
+tmp = path + ".tmp"
+with open(tmp, "w") as f:
     json.dump(data, f, indent=2)
     f.write("\n")
+os.replace(tmp, path)
 PY
 echo "eval home ready: $TARGET (allow $RULE)"
