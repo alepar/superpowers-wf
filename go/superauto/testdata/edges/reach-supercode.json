@@ -1,12 +1,26 @@
 {
  "definition": "supercode",
- "hash": "sha256:e48abc1a8e7676f7",
+ "hash": "sha256:1c2035b6cc3b5d08",
  "agents": {
   "total": 15,
-  "noStub": 8,
-  "withStubs": 7
+  "noStub": 5,
+  "withStubs": 10
  },
  "ranking": [
+  {
+   "edge": "supercode/super-code/task/ReviewPackage/edge[0]",
+   "from": "supercode/super-code/task/ReviewPackage",
+   "to": "Review",
+   "label": "verification-only: reviewed without a package",
+   "driver": "command-exit",
+   "world": "needs-stub",
+   "unblocks": 3,
+   "agents": [
+    "supercode/super-code/task/Fix",
+    "supercode/super-code/task/Rebase",
+    "supercode/super-code/task/Review"
+   ]
+  },
   {
    "edge": "supercode/FixGateCheck/edge[3]",
    "from": "supercode/FixGateCheck",
@@ -179,8 +193,8 @@
       "op": "compute",
       "state": "supercode/Workspace",
       "output": {
-       "base": "flash-code-1",
-       "commit": "5f2306dc6db8dc8a4d5f122e1077ca0bec93161c",
+       "base": "main",
+       "commit": "e12c95f494d4b3b503d77eb18eb27dbb6341c0bc",
        "integrationWorktree": ".worktrees/super-auto/lf2-eoe",
        "workdir": ".worktrees/super-auto/lf2-eoe"
       }
@@ -423,8 +437,8 @@
       "op": "compute",
       "state": "supercode/Workspace",
       "output": {
-       "base": "flash-code-1",
-       "commit": "5f2306dc6db8dc8a4d5f122e1077ca0bec93161c",
+       "base": "main",
+       "commit": "e12c95f494d4b3b503d77eb18eb27dbb6341c0bc",
        "integrationWorktree": ".worktrees/super-auto/lf2-eoe",
        "workdir": ".worktrees/super-auto/lf2-eoe"
       }
@@ -639,8 +653,8 @@
       "op": "compute",
       "state": "supercode/Workspace",
       "output": {
-       "base": "flash-code-1",
-       "commit": "5f2306dc6db8dc8a4d5f122e1077ca0bec93161c",
+       "base": "main",
+       "commit": "e12c95f494d4b3b503d77eb18eb27dbb6341c0bc",
        "integrationWorktree": ".worktrees/super-auto/lf2-eoe",
        "workdir": ".worktrees/super-auto/lf2-eoe"
       }
@@ -856,8 +870,8 @@
       "op": "compute",
       "state": "supercode/Workspace",
       "output": {
-       "base": "flash-code-1",
-       "commit": "5f2306dc6db8dc8a4d5f122e1077ca0bec93161c",
+       "base": "main",
+       "commit": "e12c95f494d4b3b503d77eb18eb27dbb6341c0bc",
        "integrationWorktree": ".worktrees/super-auto/lf2-eoe",
        "workdir": ".worktrees/super-auto/lf2-eoe"
       }
@@ -1078,8 +1092,8 @@
       "op": "compute",
       "state": "supercode/Workspace",
       "output": {
-       "base": "flash-code-1",
-       "commit": "5f2306dc6db8dc8a4d5f122e1077ca0bec93161c",
+       "base": "main",
+       "commit": "e12c95f494d4b3b503d77eb18eb27dbb6341c0bc",
        "integrationWorktree": ".worktrees/super-auto/lf2-eoe",
        "workdir": ".worktrees/super-auto/lf2-eoe"
       }
@@ -1493,8 +1507,8 @@
       "op": "compute",
       "state": "supercode/Workspace",
       "output": {
-       "base": "flash-code-1",
-       "commit": "5f2306dc6db8dc8a4d5f122e1077ca0bec93161c",
+       "base": "main",
+       "commit": "e12c95f494d4b3b503d77eb18eb27dbb6341c0bc",
        "integrationWorktree": ".worktrees/super-auto/lf2-eoe",
        "workdir": ".worktrees/super-auto/lf2-eoe"
       }
@@ -1914,8 +1928,8 @@
       "op": "compute",
       "state": "supercode/Workspace",
       "output": {
-       "base": "flash-code-1",
-       "commit": "5f2306dc6db8dc8a4d5f122e1077ca0bec93161c",
+       "base": "main",
+       "commit": "e12c95f494d4b3b503d77eb18eb27dbb6341c0bc",
        "integrationWorktree": ".worktrees/super-auto/lf2-eoe",
        "workdir": ".worktrees/super-auto/lf2-eoe"
       }
@@ -2051,7 +2065,7 @@
       "path": "Code#1/Round[lf2-eoe.1]",
       "output": {
        "integrationBranch": "super-auto/lf2-eoe",
-       "taskBase": "5f2306dc6db8dc8a4d5f122e1077ca0bec93161c",
+       "taskBase": "e12c95f494d4b3b503d77eb18eb27dbb6341c0bc",
        "taskWorktree": ".worktrees/super-auto/lf2-eoe--task-lf2-eoe.1",
        "workdir": ".worktrees/super-auto/lf2-eoe--task-lf2-eoe.1"
       }
@@ -2063,11 +2077,13 @@
      "step": {
       "op": "submit",
       "state": "supercode/super-code/task/Implement",
+      "path": "Code#1/Round[lf2-eoe.1]",
       "output": {
-       "status": "already-merged"
-      },
-      "value": "already-merged",
-      "partial": true
+       "status": "already-merged",
+       "head": "2e9a0b4d2c8926081b29eb5a6e7fd570d5ba27f4",
+       "completionKind": "synthetic",
+       "testPathspecs": "synthetic"
+      }
      }
     },
     {
@@ -2187,8 +2203,8 @@
       "op": "compute",
       "state": "supercode/Workspace",
       "output": {
-       "base": "flash-code-1",
-       "commit": "5f2306dc6db8dc8a4d5f122e1077ca0bec93161c",
+       "base": "main",
+       "commit": "e12c95f494d4b3b503d77eb18eb27dbb6341c0bc",
        "integrationWorktree": ".worktrees/super-auto/lf2-eoe",
        "workdir": ".worktrees/super-auto/lf2-eoe"
       }

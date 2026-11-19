@@ -1,10 +1,10 @@
 {
  "definition": "superauto",
- "hash": "sha256:5049c0b5cbedb29a",
+ "hash": "sha256:6d5fd6bf9b73ea3c",
  "agents": {
   "total": 109,
-  "noStub": 50,
-  "withStubs": 59
+  "noStub": 47,
+  "withStubs": 62
  },
  "ranking": [
   {
@@ -153,6 +153,20 @@
     "superauto/redesign-cycle/LedgerDecisionGateRepair",
     "superauto/redesign-cycle/LedgerFixerGateRepair",
     "superauto/redesign-cycle/LedgerOnwardGateRepair"
+   ]
+  },
+  {
+   "edge": "superauto/super-code/task/ReviewPackage/edge[0]",
+   "from": "superauto/super-code/task/ReviewPackage",
+   "to": "Review",
+   "label": "verification-only: reviewed without a package",
+   "driver": "command-exit",
+   "world": "needs-stub",
+   "unblocks": 3,
+   "agents": [
+    "superauto/super-code/task/Fix",
+    "superauto/super-code/task/Rebase",
+    "superauto/super-code/task/Review"
    ]
   },
   {
@@ -9598,11 +9612,13 @@
      "step": {
       "op": "submit",
       "state": "superauto/super-code/task/Implement",
+      "path": "Code#1/Round[h3c-ju3.17]",
       "output": {
-       "status": "already-merged"
-      },
-      "value": "already-merged",
-      "partial": true
+       "status": "already-merged",
+       "head": "b2489ec83dbc1249fff322fc76549292935f16cd",
+       "completionKind": "implementation",
+       "testPathspecs": "scene/testdata/crawl-frame.golden lanternfall/testdata/deterministic-frame.golden testdata/sample.golden"
+      }
      }
     },
     {

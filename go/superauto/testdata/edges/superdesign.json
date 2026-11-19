@@ -1,6 +1,6 @@
 {
  "definition": "superdesign",
- "hash": "sha256:2f2b6b1f4bc863d5",
+ "hash": "sha256:bf0326bebba24d21",
  "sources": {
   "journals": [
    "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
@@ -21,13 +21,6 @@
    "fanout-sweep/manufacture/r7-probe4/0228-superdesign-super-design-LedgerOnwardGateRepair-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
    "fanout-sweep/manufacture/r7-probe4/0229-superdesign-super-design-LedgerOnwardGateRepair-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
    "fanout-sweep/manufacture/r7-probe4/0230-superdesign-super-design-LedgerOnwardGateRepair-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0212-superdesign-super-design-CursorGateRepair-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0213-superdesign-super-design-CursorGateRepair-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0214-superdesign-super-design-CursorGateRepair-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0215-superdesign-super-design-GraphPassGateRepair-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0216-superdesign-super-design-GraphPassGateRepair-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0217-superdesign-super-design-GraphPassGateRepair-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0218-superdesign-super-design-GraphPassTrackerRepair-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
    "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageApply/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
    "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageCanon/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
    "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
@@ -129,6 +122,9 @@
    "runs",
    "evidence"
   ],
+  "replay": [
+   "disposition-carried-1aefdcb5.jsonl.gz"
+  ],
   "checker": "wftest.Check MaxRuns=16 Seeds=4 MaxSteps=16 (TestRegisteredWorkflowCheck)"
  },
  "summary": {
@@ -154,7 +150,8 @@
   "covered": {
    "any": 105,
    "checker": 83,
-   "recorded": 81
+   "recorded": 81,
+   "replay": 32
   },
   "tiers": {
    "engine": {
@@ -250,8 +247,8 @@
      },
      "examples": [
       {
-       "source": "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
-       "seq": 4,
+       "source": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz",
+       "seq": 6,
        "step": {
         "op": "compute",
         "state": "superdesign/PreflightTracker",
@@ -261,7 +258,10 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 121
+      "replay": [
+       "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
+      ],
+      "recorded": 114
      }
     },
     {
@@ -299,8 +299,8 @@
     "output": {
      "autonomous": true,
      "planOneShot": false,
-     "skipPlanRoast": false,
-     "skipCodeRoast": false
+     "skipCodeRoast": false,
+     "skipPlanRoast": false
     }
    },
    "defaultEdge": "superdesign/Flags/edge[0]",
@@ -328,6 +328,20 @@
      },
      "examples": [
       {
+       "source": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz",
+       "seq": 9,
+       "step": {
+        "op": "compute",
+        "state": "superdesign/Flags",
+        "output": {
+         "autonomous": true,
+         "planOneShot": false,
+         "skipCodeRoast": false,
+         "skipPlanRoast": false
+        }
+       }
+      },
+      {
        "source": "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
        "seq": 6,
        "step": {
@@ -354,25 +368,14 @@
          "skipPlanRoast": true
         }
        }
-      },
-      {
-       "source": "fanout-sweep/manufacture/r7-probe4/0222-superdesign-super-design-LedgerDecisionGateRepair-edge-0-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 9,
-       "step": {
-        "op": "compute",
-        "state": "superdesign/Flags",
-        "output": {
-         "autonomous": true,
-         "planOneShot": false,
-         "skipCodeRoast": false,
-         "skipPlanRoast": false
-        }
-       }
       }
      ],
      "coverage": {
       "checker": true,
-      "recorded": 121
+      "replay": [
+       "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
+      ],
+      "recorded": 114
      }
     }
    ]
@@ -489,7 +492,7 @@
      },
      "examples": [
       {
-       "source": "fanout-sweep/manufacture/r7-probe4/0219-superdesign-super-design-GraphPassTrackerRepair-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+       "source": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz",
        "seq": 14,
        "step": {
         "op": "compute",
@@ -505,7 +508,10 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 115
+      "replay": [
+       "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
+      ],
+      "recorded": 108
      }
     }
    ]
@@ -545,8 +551,8 @@
      },
      "examples": [
       {
-       "source": "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
-       "seq": 18,
+       "source": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz",
+       "seq": 21,
        "step": {
         "op": "settle",
         "state": "superdesign/WriteRunMD",
@@ -556,7 +562,10 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 120
+      "replay": [
+       "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
+      ],
+      "recorded": 113
      }
     },
     {
@@ -617,8 +626,8 @@
      },
      "examples": [
       {
-       "source": "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
-       "seq": 24,
+       "source": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz",
+       "seq": 28,
        "step": {
         "op": "settle",
         "state": "superdesign/CreateRunMD",
@@ -649,7 +658,10 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 118
+      "replay": [
+       "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
+      ],
+      "recorded": 111
      }
     }
    ]
@@ -942,7 +954,7 @@
      },
      "examples": [
       {
-       "source": "fanout-sweep/manufacture/r7-probe4/0219-superdesign-super-design-GraphPassTrackerRepair-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+       "source": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz",
        "seq": 32,
        "step": {
         "op": "compute",
@@ -958,7 +970,10 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 115
+      "replay": [
+       "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
+      ],
+      "recorded": 108
      }
     },
     {
@@ -1043,8 +1058,8 @@
      },
      "examples": [
       {
-       "source": "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
-       "seq": 27,
+       "source": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz",
+       "seq": 35,
        "step": {
         "op": "compute",
         "state": "superdesign/super-design/Launch",
@@ -1055,7 +1070,10 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 120
+      "replay": [
+       "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
+      ],
+      "recorded": 113
      }
     },
     {
@@ -1225,8 +1243,7 @@
     "path": "Design#1",
     "output": {
      "spec": {
-      "path": "/var/home/alepar/AleCode/super-workflow-e2e/runs/h2a-design-hermes/.worktrees/super-auto/idea-harbor-notes-a-small-website/docs/superpowers/specs/idea-harbor-notes-a-small-website/idea-harbor-notes-a-small-website-design.md",
-      "goal": "Build \"Harbor Notes,\" a small website for a fictional harbor-side bookshop, served by a single Go binary using only the standard library, with four public pages (home, events, visit, contact), shared layout and styles, and cross-cutting security, logging, and error-recovery concerns."
+      "goal": "Build lanternfall, a cross-platform Go command that plays an original five-minute terminal space opera, supports deterministic seeking and resizing, and restores the terminal when playback ends or the viewer quits."
      }
     }
    },
@@ -1314,6 +1331,20 @@
      },
      "examples": [
       {
+       "source": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz",
+       "seq": 44,
+       "step": {
+        "op": "submit",
+        "state": "superdesign/super-design/RootBrainstorm",
+        "path": "Design#1",
+        "output": {
+         "spec": {
+          "goal": "Build lanternfall, a cross-platform Go command that plays an original five-minute terminal space opera, supports deterministic seeking and resizing, and restores the terminal when playback ends or the viewer quits."
+         }
+        }
+       }
+      },
+      {
        "source": "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
        "seq": 34,
        "step": {
@@ -1342,26 +1373,14 @@
          }
         }
        }
-      },
-      {
-       "source": "p1r3-design-codex/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
-       "seq": 37,
-       "step": {
-        "op": "submit",
-        "state": "superdesign/super-design/RootBrainstorm",
-        "path": "Design#1",
-        "output": {
-         "spec": {
-          "path": "{records}/idea-harbor-notes-a-small-website-design.md",
-          "goal": "Serve Harbor Notes, a fictional harbor-side bookshop website, from a single standard-library Go HTTP server with event browsing, a validated contact form, consistent layouts, and reliable security and error handling. The documented run command serves all requested pages and go test ./... verifies their behavior."
-         }
-        }
-       }
       }
      ],
      "coverage": {
       "checker": true,
-      "recorded": 112
+      "replay": [
+       "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
+      ],
+      "recorded": 105
      }
     },
     {
@@ -1397,7 +1416,7 @@
     "op": "submit",
     "state": "superdesign/super-design/KeyAbs",
     "path": "Design#1",
-    "outputRef": "fanout-sweep/manufacture/r7-probe4/0219-superdesign-super-design-GraphPassTrackerRepair-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@53 (10263 bytes, sha256:17d6473cb4b14ffb)"
+    "outputRef": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@53 (10263 bytes, sha256:17d6473cb4b14ffb)"
    },
    "defaultEdge": "superdesign/super-design/KeyAbs/edge[1]",
    "defaultSource": "recorded",
@@ -1492,6 +1511,16 @@
      },
      "examples": [
       {
+       "source": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz",
+       "seq": 53,
+       "step": {
+        "op": "submit",
+        "state": "superdesign/super-design/KeyAbs",
+        "path": "Design#1",
+        "outputRef": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@53 (10263 bytes, sha256:17d6473cb4b14ffb)"
+       }
+      },
+      {
        "source": "fanout-sweep/manufacture/r7-probe4/0219-superdesign-super-design-GraphPassTrackerRepair-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
        "seq": 53,
        "step": {
@@ -1510,21 +1539,14 @@
         "path": "Design#1",
         "outputRef": "fanout-sweep/manufacture/r7-probe4/0220-superdesign-super-design-GraphPassTrackerRepair-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@53 (10263 bytes, sha256:17d6473cb4b14ffb)"
        }
-      },
-      {
-       "source": "fanout-sweep/manufacture/r7-probe4/0221-superdesign-super-design-GraphPassTrackerRepair-edge-3-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 53,
-       "step": {
-        "op": "submit",
-        "state": "superdesign/super-design/KeyAbs",
-        "path": "Design#1",
-        "outputRef": "fanout-sweep/manufacture/r7-probe4/0221-superdesign-super-design-GraphPassTrackerRepair-edge-3-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@53 (10263 bytes, sha256:17d6473cb4b14ffb)"
-       }
       }
      ],
      "coverage": {
       "checker": true,
-      "recorded": 98
+      "replay": [
+       "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
+      ],
+      "recorded": 91
      }
     },
     {
@@ -1560,7 +1582,7 @@
     "op": "submit",
     "state": "superdesign/super-design/Decompose",
     "path": "Design#1",
-    "outputRef": "fanout-sweep/manufacture/r7-probe4/0219-superdesign-super-design-GraphPassTrackerRepair-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@69 (40512 bytes, sha256:d66b67456e2017af)"
+    "outputRef": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@69 (40512 bytes, sha256:d66b67456e2017af)"
    },
    "defaultEdge": "superdesign/super-design/Decompose/edge[1]",
    "defaultSource": "recorded",
@@ -1660,6 +1682,16 @@
      },
      "examples": [
       {
+       "source": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz",
+       "seq": 69,
+       "step": {
+        "op": "submit",
+        "state": "superdesign/super-design/Decompose",
+        "path": "Design#1",
+        "outputRef": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@69 (40512 bytes, sha256:d66b67456e2017af)"
+       }
+      },
+      {
        "source": "fanout-sweep/manufacture/r7-probe4/0219-superdesign-super-design-GraphPassTrackerRepair-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
        "seq": 69,
        "step": {
@@ -1678,20 +1710,13 @@
         "path": "Design#1",
         "outputRef": "fanout-sweep/manufacture/r7-probe4/0220-superdesign-super-design-GraphPassTrackerRepair-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@69 (40512 bytes, sha256:d66b67456e2017af)"
        }
-      },
-      {
-       "source": "fanout-sweep/manufacture/r7-probe4/0221-superdesign-super-design-GraphPassTrackerRepair-edge-3-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 69,
-       "step": {
-        "op": "submit",
-        "state": "superdesign/super-design/Decompose",
-        "path": "Design#1",
-        "outputRef": "fanout-sweep/manufacture/r7-probe4/0221-superdesign-super-design-GraphPassTrackerRepair-edge-3-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@69 (40512 bytes, sha256:d66b67456e2017af)"
-       }
       }
      ],
      "coverage": {
       "checker": true,
+      "replay": [
+       "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
+      ],
       "recorded": 75
      }
     },
@@ -1729,11 +1754,7 @@
     "op": "submit",
     "state": "superdesign/super-design/PromoReview",
     "path": "Design#1",
-    "output": {
-     "status": "complete",
-     "split": false,
-     "promoted": []
-    }
+    "outputRef": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@83 (3509 bytes, sha256:5837fa391e79fa54)"
    },
    "defaultEdge": "superdesign/super-design/PromoReview/edge[1]",
    "defaultSource": "recorded",
@@ -1843,6 +1864,16 @@
      },
      "examples": [
       {
+       "source": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz",
+       "seq": 83,
+       "step": {
+        "op": "submit",
+        "state": "superdesign/super-design/PromoReview",
+        "path": "Design#1",
+        "outputRef": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@83 (3509 bytes, sha256:5837fa391e79fa54)"
+       }
+      },
+      {
        "source": "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
        "seq": 67,
        "step": {
@@ -1865,20 +1896,13 @@
         "path": "Design#1",
         "outputRef": "fanout-sweep/manufacture/r7-probe4/0219-superdesign-super-design-GraphPassTrackerRepair-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@83 (3509 bytes, sha256:5837fa391e79fa54)"
        }
-      },
-      {
-       "source": "fanout-sweep/manufacture/r7-probe4/0220-superdesign-super-design-GraphPassTrackerRepair-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 83,
-       "step": {
-        "op": "submit",
-        "state": "superdesign/super-design/PromoReview",
-        "path": "Design#1",
-        "outputRef": "fanout-sweep/manufacture/r7-probe4/0220-superdesign-super-design-GraphPassTrackerRepair-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@83 (3509 bytes, sha256:5837fa391e79fa54)"
-       }
       }
      ],
      "coverage": {
       "checker": true,
+      "replay": [
+       "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
+      ],
       "recorded": 61
      }
     },
@@ -1921,7 +1945,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2326",
+      "source": "go/superauto/design.go:2332",
       "step": {
        "op": "submit",
        "state": "superdesign/super-design/PromoReview",
@@ -2059,7 +2083,7 @@
      },
      "examples": [
       {
-       "source": "fanout-sweep/manufacture/r7-probe4/0219-superdesign-super-design-GraphPassTrackerRepair-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+       "source": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz",
        "seq": 87,
        "step": {
         "op": "compute",
@@ -2110,6 +2134,9 @@
      ],
      "coverage": {
       "checker": true,
+      "replay": [
+       "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
+      ],
       "recorded": 56
      }
     },
@@ -2192,7 +2219,7 @@
      },
      "examples": [
       {
-       "source": "fanout-sweep/manufacture/r7-probe4/0219-superdesign-super-design-GraphPassTrackerRepair-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+       "source": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz",
        "seq": 98,
        "step": {
         "op": "answer",
@@ -2204,6 +2231,9 @@
      ],
      "coverage": {
       "checker": true,
+      "replay": [
+       "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
+      ],
       "recorded": 56
      }
     },
@@ -2389,7 +2419,7 @@
      },
      "examples": [
       {
-       "source": "fanout-sweep/manufacture/r7-probe4/0219-superdesign-super-design-GraphPassTrackerRepair-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+       "source": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz",
        "seq": 108,
        "step": {
         "op": "compute",
@@ -2431,6 +2461,9 @@
      ],
      "coverage": {
       "checker": true,
+      "replay": [
+       "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
+      ],
       "recorded": 56
      }
     }
@@ -2556,7 +2589,7 @@
      },
      "examples": [
       {
-       "source": "fanout-sweep/manufacture/r7-probe4/0219-superdesign-super-design-GraphPassTrackerRepair-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+       "source": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz",
        "seq": 101,
        "step": {
         "op": "compute",
@@ -2572,6 +2605,9 @@
      ],
      "coverage": {
       "checker": true,
+      "replay": [
+       "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
+      ],
       "recorded": 56
      }
     },
@@ -2632,7 +2668,7 @@
     "op": "compute",
     "state": "superdesign/super-design/ScopeAdmission",
     "path": "Design#1",
-    "outputRef": "fanout-sweep/manufacture/r7-probe4/0219-superdesign-super-design-GraphPassTrackerRepair-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@115 (54255 bytes, sha256:ff900e59346b1213)"
+    "outputRef": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@113 (54255 bytes, sha256:f8cb036772a0bd17)"
    },
    "defaultEdge": "superdesign/super-design/ScopeAdmission/edge[1]",
    "defaultSource": "recorded",
@@ -2671,16 +2707,26 @@
      "world": "needs-stub",
      "trigger": {
       "status": "recorded",
-      "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fanout-sweep/manufacture/r7-probe4/0219-superdesign-super-design-GraphPassTrackerRepair-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@115",
+      "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@113",
       "source": "go/superauto/design.go:1518",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/ScopeAdmission",
        "path": "Design#1",
-       "outputRef": "fanout-sweep/manufacture/r7-probe4/0219-superdesign-super-design-GraphPassTrackerRepair-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@115 (54255 bytes, sha256:ff900e59346b1213)"
+       "outputRef": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@113 (54255 bytes, sha256:f8cb036772a0bd17)"
       }
      },
      "examples": [
+      {
+       "source": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz",
+       "seq": 113,
+       "step": {
+        "op": "compute",
+        "state": "superdesign/super-design/ScopeAdmission",
+        "path": "Design#1",
+        "outputRef": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@113 (54255 bytes, sha256:f8cb036772a0bd17)"
+       }
+      },
       {
        "source": "fanout-sweep/manufacture/r7-probe4/0219-superdesign-super-design-GraphPassTrackerRepair-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
        "seq": 115,
@@ -2700,20 +2746,13 @@
         "path": "Design#1",
         "outputRef": "fanout-sweep/manufacture/r7-probe4/0220-superdesign-super-design-GraphPassTrackerRepair-edge-2-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@115 (54255 bytes, sha256:51ad712bf89d85dd)"
        }
-      },
-      {
-       "source": "fanout-sweep/manufacture/r7-probe4/0221-superdesign-super-design-GraphPassTrackerRepair-edge-3-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 115,
-       "step": {
-        "op": "compute",
-        "state": "superdesign/super-design/ScopeAdmission",
-        "path": "Design#1",
-        "outputRef": "fanout-sweep/manufacture/r7-probe4/0221-superdesign-super-design-GraphPassTrackerRepair-edge-3-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@115 (54255 bytes, sha256:0a5bebd1fc61b8c1)"
-       }
       }
      ],
      "coverage": {
       "checker": true,
+      "replay": [
+       "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
+      ],
       "recorded": 56
      }
     },
@@ -3618,8 +3657,8 @@
     "state": "superdesign/super-design/CoverageRound",
     "path": "Design#1",
     "output": {
-     "round": 1,
-     "prevRound": 1
+     "prevRound": 1,
+     "round": 1
     }
    },
    "defaultEdge": "superdesign/super-design/CoverageRound/edge[0]",
@@ -3645,6 +3684,19 @@
      },
      "examples": [
       {
+       "source": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz",
+       "seq": 116,
+       "step": {
+        "op": "compute",
+        "state": "superdesign/super-design/CoverageRound",
+        "path": "Design#1",
+        "output": {
+         "prevRound": 1,
+         "round": 1
+        }
+       }
+      },
+      {
        "source": "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
        "seq": 79,
        "step": {
@@ -3669,23 +3721,13 @@
          "prevRound": 1
         }
        }
-      },
-      {
-       "source": "fanout-sweep/manufacture/r7-probe4/0219-superdesign-super-design-GraphPassTrackerRepair-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 118,
-       "step": {
-        "op": "compute",
-        "state": "superdesign/super-design/CoverageRound",
-        "path": "Design#1",
-        "output": {
-         "prevRound": 1,
-         "round": 1
-        }
-       }
       }
      ],
      "coverage": {
       "checker": true,
+      "replay": [
+       "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
+      ],
       "recorded": 60
      }
     },
@@ -3723,7 +3765,7 @@
     "state": "superdesign/super-design/Coverage",
     "path": "Design#1",
     "exit": 0,
-    "stdout": "## Requirement baseline\n\nSource: `docs/idea.md` at the root of the repository, authored by the human before launch.\n\n### Human request\n\n\u003e # Idea: \"Harbor Notes\", a small website served by a Go HTTP server\n\u003e\n\u003e Build a small website for a fictional harbor-side bookshop, served by a single Go binary\n\u003e (standard library only, `net/http` and `html/template`; no third-party modules, no JavaScript\n\u003e framework). `go test ./...` must pass at the end.\n\u003e\n\u003e ## Pages\n\u003e\n\u003e 1. `GET /`: home page with a short welcome text and the three newest events.\n\u003e 2. `GET /events`: list of events read from `content/events/*.md` (front matter: title, date,\n\u003e    summary), newest first. `GET /events/{slug}` renders one event's Markdown body as HTML\n\u003e    (headings, paragraphs, links, emphasis only; a small converter is fine). An unknown slug\n\u003e    is a 404 using the site's own error page.\n\u003e 3. `GET /visit`: static page with opening hours and an address.\n\u003e 4. `GET /contact` shows a form (name, email, message); `POST /contact` validates it (all\n\u003e    required, email must contain one `@`, message 10..2000 chars). On error the form\n\u003e    re-renders with per-field messages and the user's input preserved. On success, append one\n\u003e    JSON line to `data/messages.jsonl` and redirect to `/contact?sent=1`, which shows a thank-you notice.\n\u003e\n\u003e ## Shared parts\n\u003e\n\u003e - One base layout template (header with site name and nav linking all four sections, the\n\u003e   current section highlighted, a footer) used by every page, including the 404 and 500 pages.\n\u003e - One stylesheet `static/site.css` served under `/static/`, with long-cache headers and a\n\u003e   content-hash or version query string in the layout so a changed stylesheet is not served stale.\n\u003e\n\u003e ## Cross-cutting requirements (apply to every response)\n\u003e\n\u003e - Security headers on every response, including static files, 404s and redirects:\n\u003e   `Content-Security-Policy: default-src 'self'`, `X-Content-Type-Options: nosniff`,\n\u003e   `Referrer-Policy: same-origin`.\n\u003e - One access-log line per request on stderr: method, path, statu…"
+    "stdout": "## Goals\n\n### blc-v3i (root)\nBuild lanternfall, a cross-platform Go command that plays an original five-minute terminal space opera, supports deterministic seeking and resizing, and restores the terminal when playback ends or the viewer quits.\n\n## Task tree\n\n```text\n- blc-v3i · idea-lanternfall-a-five-minute-space (epic) · (no description) · deps: none\n  - blc-v3i.1 · Seam contract: bounded terminal-independent Frame · Create the minimal reusable image boundary. · deps: none\n      owns: internal/film/frame.go; internal/film/frame_test.go; Frame; Cell; NewFrame; Frame.Set; Frame.At\n      - [ ] Frame responsibility comment describes ownership, exclusions, extension location and value-boundary role.\n      - [ ] Blank construction and safe clipped writes/read access preserve a rectangular ASCII cell image, including zero and undersized dimensions.\n      - [ ] Tests exercise bounds, blank reset/recreation and palette preservation without any terminal dependency.\n  - blc-v3i.2 · Seam contract: film timeline and shared scene primitives · Establish the film package and only the common artifacts required by scene authors: timeline, viewport/caption geometry, clipped text/sprite placement, normaliz · deps: blc-v3i.1\n      owns: internal/film/doc.go; internal/film/timeline.go; internal/film/layout.go; internal/film/sprites.go; internal/film/timeline_test.go; internal/film/layout_test.go; film; viewport; scene drawing convention; shared sprite/text helpers; Duration; SceneID; SceneAt\n      consumes: Frame\n      - [ ] Package responsibility comment captures the full film contract, its closed scene switch and pure-function role. (needs: blc-v3i.1)\n      - [ ] Timeline tests prove five contiguous half-open spans [0,50), [50,110), [110,180), [180,260), [260,300), duration exactly 300 seconds, negative clamping and finished selection at 300. (needs: blc-v3i.1)\n      - [ ] Viewport geometry centers and caps at 160x48, reserves three caption rows, handles arbitrary smaller dimensions and exposes the below-80x24 state. (nee…"
    },
    "defaultEdge": "superdesign/super-design/Coverage/edge[0]",
    "defaultSource": "recorded",
@@ -3749,6 +3791,17 @@
      },
      "examples": [
       {
+       "source": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz",
+       "seq": 121,
+       "step": {
+        "op": "settle",
+        "state": "superdesign/super-design/Coverage",
+        "path": "Design#1",
+        "exit": 0,
+        "stdout": "## Goals\n\n### blc-v3i (root)\nBuild lanternfall, a cross-platform Go command that plays an original five-minute terminal space opera, supports deterministic seeking and resizing, and restores the terminal when playback ends or the viewer quits.\n\n## Task tree\n\n```text\n- blc-v3i · idea-lanternfall-a-five-minute-space (epic) · (no description) · deps: none\n  - blc-v3i.1 · Seam contract: bounded terminal-independent Frame · Create the minimal reusable image boundary. · deps: none\n      owns: internal/film/frame.go; internal/film/frame_test.go; Frame; Cell; NewFrame; Frame.Set; Frame.At\n      - [ ] Frame responsibility comment describes ownership, exclusions, extension location and value-boundary role.\n      - [ ] Blank construction and safe clipped writes/read access preserve a rectangular ASCII cell image, including zero and undersized dimensions.\n      - [ ] Tests exercise bounds, blank reset/recreation and palette preservation without any terminal dependency.\n  - blc-v3i.2 · Seam contract: film timeline and shared scene primitives · Establish the film package and only the common artifacts required by scene authors: timeline, viewport/caption geometry, clipped text/sprite placement, normaliz · deps: blc-v3i.1\n      owns: internal/film/doc.go; internal/film/timeline.go; internal/film/layout.go; internal/film/sprites.go; internal/film/timeline_test.go; internal/film/layout_test.go; film; viewport; scene drawing convention; shared sprite/text helpers; Duration; SceneID; SceneAt\n      consumes: Frame\n      - [ ] Package responsibility comment captures the full film contract, its closed scene switch and pure-function role. (needs: blc-v3i.1)\n      - [ ] Timeline tests prove five contiguous half-open spans [0,50), [50,110), [110,180), [180,260), [260,300), duration exactly 300 seconds, negative clamping and finished selection at 300. (needs: blc-v3i.1)\n      - [ ] Viewport geometry centers and caps at 160x48, reserves three caption rows, handles arbitrary smaller dimensions and exposes the below-80x24 state. (nee…"
+       }
+      },
+      {
        "source": "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
        "seq": 83,
        "step": {
@@ -3769,21 +3822,13 @@
         "exit": 0,
         "stdout": "## Requirement baseline\n\nSource: the human's idea text, handed in as the goal of this super-auto run at launch\n(2026-11-09; also committed as `docs/idea.md`).\n\n### Human request\n\n\u003e # Idea: \"Harbor Notes\", a small website served by a Go HTTP server\n\u003e\n\u003e Build a small website for a fictional harbor-side bookshop, served by a single Go binary\n\u003e (standard library only, `net/http` and `html/template`; no third-party modules, no JavaScript\n\u003e framework). `go test ./...` must pass at the end.\n\u003e\n\u003e ## Pages\n\u003e\n\u003e 1. `GET /`: home page with a short welcome text and the three newest events.\n\u003e 2. `GET /events`: list of events read from `content/events/*.md` (front matter: title, date,\n\u003e    summary), newest first. `GET /events/{slug}` renders one event's Markdown body as HTML\n\u003e    (headings, paragraphs, links, emphasis only; a small converter is fine). An unknown slug\n\u003e    is a 404 using the site's own error page.\n\u003e 3. `GET /visit`: static page with opening hours and an address.\n\u003e 4. `GET /contact` shows a form (name, email, message); `POST /contact` validates it (all\n\u003e    required, email must contain one `@`, message 10..2000 chars). On error the form\n\u003e    re-renders with per-field messages and the user's input preserved. On success, append one\n\u003e    JSON line to `data/messages.jsonl` and redirect to `/contact?sent=1`, which shows a thank-you notice.\n\u003e\n\u003e ## Shared parts\n\u003e\n\u003e - One base layout template (header with site name and nav linking all four sections, the\n\u003e   current section highlighted, a footer) used by every page, including the 404 and 500 pages.\n\u003e - One stylesheet `static/site.css` served under `/static/`, with long-cache headers and a\n\u003e   content-hash or version query string in the layout so a changed stylesheet is not served stale.\n\u003e\n\u003e ## Cross-cutting requirements (apply to every response)\n\u003e\n\u003e - Security headers on every response, including static files, 404s and redirects:\n\u003e   `Content-Security-Policy: default-src 'self'`, `X-Content-Type-Options: nosniff`,\n\u003e   `Referrer-Policy: same-origin`.\n\u003e - One access-log line…"
        }
-      },
-      {
-       "source": "p1r4-design-claude/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
-       "seq": 85,
-       "step": {
-        "op": "settle",
-        "state": "superdesign/super-design/Coverage",
-        "path": "Design#1",
-        "exit": 0,
-        "stdout": "## Requirement baseline\n\nSource: the goal text of the superdesign run input (run `superdesign-f1f1e04f1b22`), handed in by the launching human at run start on 2026-11-12.\n\n### Human request\n\n\u003e # Idea: \"Harbor Notes\", a small website served by a Go HTTP server\n\u003e \n\u003e Build a small website for a fictional harbor-side bookshop, served by a single Go binary\n\u003e (standard library only, `net/http` and `html/template`; no third-party modules, no JavaScript\n\u003e framework). `go test ./...` must pass at the end.\n\u003e \n\u003e ## Pages\n\u003e \n\u003e 1. `GET /`: home page with a short welcome text and the three newest events.\n\u003e 2. `GET /events`: list of events read from `content/events/*.md` (front matter: title, date,\n\u003e    summary), newest first. `GET /events/{slug}` renders one event's Markdown body as HTML\n\u003e    (headings, paragraphs, links, emphasis only; a small converter is fine). An unknown slug\n\u003e    is a 404 using the site's own error page.\n\u003e 3. `GET /visit`: static page with opening hours and an address.\n\u003e 4. `GET /contact` shows a form (name, email, message); `POST /contact` validates it (all\n\u003e    required, email must contain one `@`, message 10..2000 chars). On error the form\n\u003e    re-renders with per-field messages and the user's input preserved. On success, append one\n\u003e    JSON line to `data/messages.jsonl` and redirect to `/contact?sent=1`, which shows a thank-you notice.\n\u003e \n\u003e ## Shared parts\n\u003e \n\u003e - One base layout template (header with site name and nav linking all four sections, the\n\u003e   current section highlighted, a footer) used by every page, including the 404 and 500 pages.\n\u003e - One stylesheet `static/site.css` served under `/static/`, with long-cache headers and a\n\u003e   content-hash or version query string in the layout so a changed stylesheet is not served stale.\n\u003e \n\u003e ## Cross-cutting requirements (apply to every response)\n\u003e \n\u003e - Security headers on every response, including static files, 404s and redirects:\n\u003e   `Content-Security-Policy: default-src 'self'`, `X-Content-Type-Options: nosniff`,\n\u003e   `Referrer-Policy: same-origin`.\n\u003e - …"
-       }
       }
      ],
      "coverage": {
       "checker": true,
+      "replay": [
+       "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
+      ],
       "recorded": 60
      }
     },
@@ -3887,7 +3932,7 @@
     "state": "superdesign/super-design/CoveragePre",
     "path": "Design#1",
     "exit": 0,
-    "stdout": "summary: flag-sweep 0 · unstated 0 · citations 0 (dependent 0, unwired 0, unknown 0)\n"
+    "stdout": "citation: blc-v3i.14 needs blc-v3i.13 blocker\ncitation: blc-v3i.14 needs blc-v3i.11 blocker\ncitation: blc-v3i.14 needs blc-v3i.9 blocker\ncitation: blc-v3i.14 needs os:linux unknown\ncitation: blc-v3i.14 needs blc-v3i.12 blocker\ncitation: blc-v3i.13 needs blc-v3i.9 blocker\ncitation: blc-v3i.13 needs blc-v3i.10 blocker\ncitation: blc-v3i.13 needs blc-v3i.11 blocker\ncitation: blc-v3i.12 needs blc-v3i.11 blocker\ncitation: blc-v3i.12 needs blc-v3i.10 blocker\ncitation: blc-v3i.12 needs os:linux unknown\ncitation: blc-v3i.11 needs blc-v3i.3 blocker\ncitation: blc-v3i.10 needs blc-v3i.3 blocker\ncitation: blc-v3i.10 needs blc-v3i.2 blocker\ncitation: blc-v3i.9 needs blc-v3i.4 blocker\ncitation: blc-v3i.9 needs blc-v3i.5 blocker\ncitation: blc-v3i.9 needs blc-v3i.6 blocker\ncitation: blc-v3i.9 needs blc-v3i.7 blocker\ncitation: blc-v3i.9 needs blc-v3i.8 blocker\ncitation: blc-v3i.8 needs blc-v3i.2 blocker\ncitation: blc-v3i.7 needs blc-v3i.2 blocker\ncitation: blc-v3i.6 needs blc-v3i.2 blocker\ncitation: blc-v3i.5 needs blc-v3i.2 blocker\ncitation: blc-v3i.4 needs blc-v3i.2 blocker\ncitation: blc-v3i.3 needs blc-v3i.1 blocker\ncitation: blc-v3i.2 needs blc-v3i.1 blocker\nsummary: flag-sweep 0 · unstated 0 · citations 26 (dependent 0, unwired 0, unknown 2)\n"
    },
    "defaultEdge": "superdesign/super-design/CoveragePre/edge[0]",
    "defaultSource": "recorded",
@@ -3913,6 +3958,17 @@
      },
      "examples": [
       {
+       "source": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz",
+       "seq": 126,
+       "step": {
+        "op": "settle",
+        "state": "superdesign/super-design/CoveragePre",
+        "path": "Design#1",
+        "exit": 0,
+        "stdout": "citation: blc-v3i.14 needs blc-v3i.13 blocker\ncitation: blc-v3i.14 needs blc-v3i.11 blocker\ncitation: blc-v3i.14 needs blc-v3i.9 blocker\ncitation: blc-v3i.14 needs os:linux unknown\ncitation: blc-v3i.14 needs blc-v3i.12 blocker\ncitation: blc-v3i.13 needs blc-v3i.9 blocker\ncitation: blc-v3i.13 needs blc-v3i.10 blocker\ncitation: blc-v3i.13 needs blc-v3i.11 blocker\ncitation: blc-v3i.12 needs blc-v3i.11 blocker\ncitation: blc-v3i.12 needs blc-v3i.10 blocker\ncitation: blc-v3i.12 needs os:linux unknown\ncitation: blc-v3i.11 needs blc-v3i.3 blocker\ncitation: blc-v3i.10 needs blc-v3i.3 blocker\ncitation: blc-v3i.10 needs blc-v3i.2 blocker\ncitation: blc-v3i.9 needs blc-v3i.4 blocker\ncitation: blc-v3i.9 needs blc-v3i.5 blocker\ncitation: blc-v3i.9 needs blc-v3i.6 blocker\ncitation: blc-v3i.9 needs blc-v3i.7 blocker\ncitation: blc-v3i.9 needs blc-v3i.8 blocker\ncitation: blc-v3i.8 needs blc-v3i.2 blocker\ncitation: blc-v3i.7 needs blc-v3i.2 blocker\ncitation: blc-v3i.6 needs blc-v3i.2 blocker\ncitation: blc-v3i.5 needs blc-v3i.2 blocker\ncitation: blc-v3i.4 needs blc-v3i.2 blocker\ncitation: blc-v3i.3 needs blc-v3i.1 blocker\ncitation: blc-v3i.2 needs blc-v3i.1 blocker\nsummary: flag-sweep 0 · unstated 0 · citations 26 (dependent 0, unwired 0, unknown 2)\n"
+       }
+      },
+      {
        "source": "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
        "seq": 87,
        "step": {
@@ -3933,21 +3989,13 @@
         "exit": 0,
         "stdout": "unstated: hd1-tf1.15 \u003c- hd1-tf1.14\nunstated: hd1-tf1.13 \u003c- hd1-tf1.12\nsummary: flag-sweep 0 · unstated 2 · citations 0 (dependent 0, unwired 0, unknown 0)\n"
        }
-      },
-      {
-       "source": "p1-design-claude/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
-       "seq": 93,
-       "step": {
-        "op": "settle",
-        "state": "superdesign/super-design/CoveragePre",
-        "path": "Design#1",
-        "exit": 0,
-        "stdout": "citation: hbc-2ym.8 needs hbc-2ym.2 blocker\ncitation: hbc-2ym.7 needs hbc-2ym.3 blocker\ncitation: hbc-2ym.3 needs hbc-2ym.1 blocker\nsummary: flag-sweep 0 · unstated 0 · citations 3 (dependent 0, unwired 0, unknown 0)\n"
-       }
       }
      ],
      "coverage": {
       "checker": true,
+      "replay": [
+       "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
+      ],
       "recorded": 60
      }
     },
@@ -4031,7 +4079,7 @@
     "op": "compute",
     "state": "superdesign/super-design/CoverageBrief",
     "path": "Design#1",
-    "outputRef": "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@91 (16600 bytes, sha256:c19a4dd007c53441)"
+    "outputRef": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@131 (19292 bytes, sha256:e4d351bfe7b595ab)"
    },
    "defaultEdge": "superdesign/super-design/CoverageBrief/edge[0]",
    "defaultSource": "recorded",
@@ -4056,6 +4104,16 @@
      },
      "examples": [
       {
+       "source": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz",
+       "seq": 131,
+       "step": {
+        "op": "compute",
+        "state": "superdesign/super-design/CoverageBrief",
+        "path": "Design#1",
+        "outputRef": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@131 (19292 bytes, sha256:e4d351bfe7b595ab)"
+       }
+      },
+      {
        "source": "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
        "seq": 91,
        "step": {
@@ -4074,20 +4132,13 @@
         "path": "Design#1",
         "outputRef": "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@174 (19447 bytes, sha256:8d6a87a896a75439)"
        }
-      },
-      {
-       "source": "p1-design-claude/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
-       "seq": 97,
-       "step": {
-        "op": "compute",
-        "state": "superdesign/super-design/CoverageBrief",
-        "path": "Design#1",
-        "outputRef": "p1-design-claude/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@97 (21123 bytes, sha256:64f778af55a97979)"
-       }
       }
      ],
      "coverage": {
       "checker": true,
+      "replay": [
+       "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
+      ],
       "recorded": 60
      }
     },
@@ -4148,7 +4199,7 @@
     "op": "submit",
     "state": "superdesign/super-design/CoverageCanon",
     "path": "Design#1",
-    "outputRef": "go/superauto/testdata/checker/h2a-design-hermes--superdesign-f1f1e04f1b22/b8a0c7d8ffbbb974819be701b1a0d10be233f0fe53c0679ed073cf89f5a0eb45.json"
+    "outputRef": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@140 (14789 bytes, sha256:2e4715be380cdd64)"
    },
    "defaultEdge": "superdesign/super-design/CoverageCanon/edge[1]",
    "defaultSource": "recorded",
@@ -4241,6 +4292,16 @@
      },
      "examples": [
       {
+       "source": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz",
+       "seq": 140,
+       "step": {
+        "op": "submit",
+        "state": "superdesign/super-design/CoverageCanon",
+        "path": "Design#1",
+        "outputRef": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@140 (14789 bytes, sha256:2e4715be380cdd64)"
+       }
+      },
+      {
        "source": "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
        "seq": 98,
        "step": {
@@ -4259,22 +4320,13 @@
         "path": "Design#1",
         "outputRef": "go/superauto/testdata/checker/h2a-design-hermes--superdesign-f1f1e04f1b22/7e9656d25bf8f2287e562a09eca8eb8ae66722526b617aa6ec5f9431ab984f53.json"
        }
-      },
-      {
-       "source": "p1-design-claude/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
-       "seq": 104,
-       "step": {
-        "op": "submit",
-        "state": "superdesign/super-design/CoverageCanon",
-        "path": "Design#1",
-        "output": {
-         "requirements": 43
-        }
-       }
       }
      ],
      "coverage": {
       "checker": true,
+      "replay": [
+       "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
+      ],
       "recorded": 52
      }
     },
@@ -4311,7 +4363,7 @@
     "op": "submit",
     "state": "superdesign/super-design/CoverageReview",
     "path": "Design#1",
-    "outputRef": "go/superauto/testdata/checker/h2a-design-hermes--superdesign-f1f1e04f1b22/b32a9e8ab64e43f5bc0439e69dcad0b483d5dbdd16a1b104d701fc6d9bc6663d.json"
+    "outputRef": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@151 (9680 bytes, sha256:a5288b716d3c1e58)"
    },
    "defaultEdge": "superdesign/super-design/CoverageReview/edge[1]",
    "defaultSource": "recorded",
@@ -4403,6 +4455,16 @@
      },
      "examples": [
       {
+       "source": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz",
+       "seq": 151,
+       "step": {
+        "op": "submit",
+        "state": "superdesign/super-design/CoverageReview",
+        "path": "Design#1",
+        "outputRef": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@151 (9680 bytes, sha256:a5288b716d3c1e58)"
+       }
+      },
+      {
        "source": "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
        "seq": 107,
        "step": {
@@ -4421,22 +4483,13 @@
         "path": "Design#1",
         "outputRef": "go/superauto/testdata/checker/h2a-design-hermes--superdesign-f1f1e04f1b22/46daf76d4e5055adb40def21df01031c545dee0060caa113436e526c65648b09.json"
        }
-      },
-      {
-       "source": "p1-design-claude/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
-       "seq": 113,
-       "step": {
-        "op": "submit",
-        "state": "superdesign/super-design/CoverageReview",
-        "path": "Design#1",
-        "output": {
-         "path": "{records}/coverage-round-1-review-1.md"
-        }
-       }
       }
      ],
      "coverage": {
       "checker": true,
+      "replay": [
+       "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
+      ],
       "recorded": 43
      }
     },
@@ -4473,7 +4526,7 @@
     "op": "submit",
     "state": "superdesign/super-design/CoverageReview2",
     "path": "Design#1",
-    "outputRef": "go/superauto/testdata/checker/h2a-design-hermes--superdesign-f1f1e04f1b22/9a1921c7fe11fa323fab22c8cd43e38b2553fecab65f71ada12d0392cc1112f1.json"
+    "outputRef": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@160 (10208 bytes, sha256:198fffc36d14a51b)"
    },
    "defaultEdge": "superdesign/super-design/CoverageReview2/edge[1]",
    "defaultSource": "recorded",
@@ -4565,6 +4618,16 @@
      },
      "examples": [
       {
+       "source": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz",
+       "seq": 160,
+       "step": {
+        "op": "submit",
+        "state": "superdesign/super-design/CoverageReview2",
+        "path": "Design#1",
+        "outputRef": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@160 (10208 bytes, sha256:198fffc36d14a51b)"
+       }
+      },
+      {
        "source": "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
        "seq": 116,
        "step": {
@@ -4583,22 +4646,13 @@
         "path": "Design#1",
         "outputRef": "go/superauto/testdata/checker/h2a-design-hermes--superdesign-f1f1e04f1b22/8cd5200c3481a458d215ef15914572ceffe57201bd82d62d71c8867de18b28ca.json"
        }
-      },
-      {
-       "source": "p1-design-claude/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
-       "seq": 120,
-       "step": {
-        "op": "submit",
-        "state": "superdesign/super-design/CoverageReview2",
-        "path": "Design#1",
-        "output": {
-         "path": "{records}/coverage-round-1-review-2.md"
-        }
-       }
       }
      ],
      "coverage": {
       "checker": true,
+      "replay": [
+       "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
+      ],
       "recorded": 35
      }
     },
@@ -4635,10 +4689,7 @@
     "op": "submit",
     "state": "superdesign/super-design/CoverageUnion",
     "path": "Design#1",
-    "output": {
-     "valid": 2,
-     "findings": 20
-    }
+    "outputRef": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@169 (8776 bytes, sha256:426c47fbf5135fb5)"
    },
    "defaultEdge": "superdesign/super-design/CoverageUnion/edge[1]",
    "defaultSource": "recorded",
@@ -4735,6 +4786,16 @@
      },
      "examples": [
       {
+       "source": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz",
+       "seq": 169,
+       "step": {
+        "op": "submit",
+        "state": "superdesign/super-design/CoverageUnion",
+        "path": "Design#1",
+        "outputRef": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@169 (8776 bytes, sha256:426c47fbf5135fb5)"
+       }
+      },
+      {
        "source": "p1-design-claude/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
        "seq": 127,
        "step": {
@@ -4759,20 +4820,13 @@
          "findings": 6
         }
        }
-      },
-      {
-       "source": "fanout-sweep/manufacture/r7-probe4/0219-superdesign-super-design-GraphPassTrackerRepair-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 171,
-       "step": {
-        "op": "submit",
-        "state": "superdesign/super-design/CoverageUnion",
-        "path": "Design#1",
-        "outputRef": "fanout-sweep/manufacture/r7-probe4/0219-superdesign-super-design-GraphPassTrackerRepair-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@171 (8776 bytes, sha256:426c47fbf5135fb5)"
-       }
       }
      ],
      "coverage": {
       "checker": true,
+      "replay": [
+       "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
+      ],
       "recorded": 24
      }
     },
@@ -4808,7 +4862,7 @@
     "state": "superdesign/super-design/CoverageTally",
     "path": "Design#1",
     "exit": 0,
-    "stdout": "requirements: 31 · mapped: 31 · unmapped: 0\nr-new: [B4] Contact form must reject whitespace-only name values (a name consisting entirely of spaces or tabs is not a meaningful required field)\n"
+    "stdout": "requirements: 85 · mapped: 84 · unmapped: 2 (R4, R39)\n"
    },
    "defaultEdge": "superdesign/super-design/CoverageTally/edge[0]",
    "defaultSource": "recorded",
@@ -4834,6 +4888,17 @@
      },
      "examples": [
       {
+       "source": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz",
+       "seq": 182,
+       "step": {
+        "op": "settle",
+        "state": "superdesign/super-design/CoverageTally",
+        "path": "Design#1",
+        "exit": 0,
+        "stdout": "requirements: 85 · mapped: 84 · unmapped: 2 (R4, R39)\n"
+       }
+      },
+      {
        "source": "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
        "seq": 137,
        "step": {
@@ -4854,21 +4919,13 @@
         "exit": 0,
         "stdout": "requirements: 32 · mapped: 32 · unmapped: 0\nr-new: [B5] GET on any path not matching a defined route returns HTTP 404 using the site's styled error page (not just event slugs)\n"
        }
-      },
-      {
-       "source": "p1-design-claude/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
-       "seq": 131,
-       "step": {
-        "op": "settle",
-        "state": "superdesign/super-design/CoverageTally",
-        "path": "Design#1",
-        "exit": 0,
-        "stdout": "requirements: 43 · mapped: 43 · unmapped: 0\n"
-       }
       }
      ],
      "coverage": {
       "checker": true,
+      "replay": [
+       "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
+      ],
       "recorded": 27
      }
     },
@@ -4928,7 +4985,7 @@
     "state": "superdesign/super-design/CoverageDiverge",
     "path": "Design#1",
     "exit": 0,
-    "stdout": "findings: 6 → 6\nnovel: 0/6 (0%)\nwidening: no\n"
+    "stdout": "findings: 11 → 11\nnovel: 0/11 (0%)\nwidening: no\n"
    },
    "defaultEdge": "superdesign/super-design/CoverageDiverge/edge[0]",
    "defaultSource": "recorded",
@@ -4954,6 +5011,17 @@
      },
      "examples": [
       {
+       "source": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz",
+       "seq": 187,
+       "step": {
+        "op": "settle",
+        "state": "superdesign/super-design/CoverageDiverge",
+        "path": "Design#1",
+        "exit": 0,
+        "stdout": "findings: 11 → 11\nnovel: 0/11 (0%)\nwidening: no\n"
+       }
+      },
+      {
        "source": "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
        "seq": 141,
        "step": {
@@ -4974,21 +5042,13 @@
         "exit": 0,
         "stdout": "findings: 6 → 10\nnovel: 10/10 (100%)\nwidening: yes\n"
        }
-      },
-      {
-       "source": "p1-design-claude/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
-       "seq": 135,
-       "step": {
-        "op": "settle",
-        "state": "superdesign/super-design/CoverageDiverge",
-        "path": "Design#1",
-        "exit": 0,
-        "stdout": "findings: 20 → 20\nnovel: 0/20 (0%)\nwidening: no\n"
-       }
       }
      ],
      "coverage": {
       "checker": true,
+      "replay": [
+       "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
+      ],
       "recorded": 27
      }
     },
@@ -5051,7 +5111,15 @@
     "path": "Design#1",
     "output": {
      "treeChanged": true,
-     "degraded": false
+     "degraded": false,
+     "requests": [
+      {
+       "kind": "GAP",
+       "subject": "B12",
+       "evidence": "not checked: reviewer assessment retained for subsequent tree verification. blc-v3i.3 requires 'Present is synchronous'; blc-v3i.10 checks film end before presentation, with one presentation in flight. No acceptance line requires a production operation that interrupts or bounds an in-flight write or cleanup drain. A finite presentation starting at 299 seconds and taking 10 seconds satisfies frame dropping but violates 295–305 seconds. blc-v3i.12/.14 test only a 'bounded slow-reader variant', without establishing its bound or covering a write that crosses the end deadline.",
+       "proposal": "No safe production task can be established from the reviewed contracts: Session Present is synchronous, Screen owns output, cleanup must complete Screen.Fini or Tty.Drain before Stop, and no verified interruptible write/drain mechanism is supplied. A finite output stall spanning the deadline or quit can delay required restoration beyond the promised exit time. Adding a context or abandoning a writer would not establish completed restoration and worker join. Resolve this exact unmet baseline outcome through the scope gate before claiming coverage; do not narrow the baseline, assume bounded readers prove arbitrary stalls, invent a library cancellation API, or weaken restoration."
+      }
+     ]
     }
    },
    "defaultEdge": "superdesign/super-design/CoverageApply/edge[1]",
@@ -5064,11 +5132,19 @@
       "state": "superdesign/super-design/CoverageApply",
       "output": {
        "treeChanged": false,
-       "degraded": false
+       "degraded": false,
+       "requests": [
+        {
+         "kind": "ORPHAN",
+         "subject": "R30 / spw-example.1 - no goal",
+         "evidence": "no goal",
+         "proposal": "delete"
+        }
+       ]
       },
-      "refusal": "cursor eligibility: t is a non-epic marked for design; repair declaration/ancestry before returning: missing sp_size declaration"
+      "refusal": "requests[0].subject \"R30 / spw-example.1 - no goal\": use the orphaned task ID alone, without the finding slot or prose"
      },
-     "note": "check cursor-eligibility refuses it; the unit is re-offered and the attempt is spent"
+     "note": "check coverage-scope-requests refuses it; the unit is re-offered and the attempt is spent"
     },
     {
      "outcome": "failed",
@@ -5143,6 +5219,27 @@
      },
      "examples": [
       {
+       "source": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz",
+       "seq": 199,
+       "step": {
+        "op": "submit",
+        "state": "superdesign/super-design/CoverageApply",
+        "path": "Design#1",
+        "output": {
+         "treeChanged": true,
+         "degraded": false,
+         "requests": [
+          {
+           "kind": "GAP",
+           "subject": "B12",
+           "evidence": "not checked: reviewer assessment retained for subsequent tree verification. blc-v3i.3 requires 'Present is synchronous'; blc-v3i.10 checks film end before presentation, with one presentation in flight. No acceptance line requires a production operation that interrupts or bounds an in-flight write or cleanup drain. A finite presentation starting at 299 seconds and taking 10 seconds satisfies frame dropping but violates 295–305 seconds. blc-v3i.12/.14 test only a 'bounded slow-reader variant', without establishing its bound or covering a write that crosses the end deadline.",
+           "proposal": "No safe production task can be established from the reviewed contracts: Session Present is synchronous, Screen owns output, cleanup must complete Screen.Fini or Tty.Drain before Stop, and no verified interruptible write/drain mechanism is supplied. A finite output stall spanning the deadline or quit can delay required restoration beyond the promised exit time. Adding a context or abandoning a writer would not establish completed restoration and worker join. Resolve this exact unmet baseline outcome through the scope gate before claiming coverage; do not narrow the baseline, assume bounded readers prove arbitrary stalls, invent a library cancellation API, or weaken restoration."
+          }
+         ]
+        }
+       }
+      },
+      {
        "source": "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
        "seq": 148,
        "step": {
@@ -5175,23 +5272,13 @@
          ]
         }
        }
-      },
-      {
-       "source": "p1r5-design-codex/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
-       "seq": 284,
-       "step": {
-        "op": "submit",
-        "state": "superdesign/super-design/CoverageApply",
-        "path": "Design#1",
-        "output": {
-         "treeChanged": false,
-         "degraded": false
-        }
-       }
       }
      ],
      "coverage": {
       "checker": true,
+      "replay": [
+       "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
+      ],
       "recorded": 16
      }
     },
@@ -5228,7 +5315,7 @@
     "op": "compute",
     "state": "superdesign/super-design/CoverageScope",
     "path": "Design#1",
-    "outputRef": "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@234 (112569 bytes, sha256:82bbc51964b0e4dc)"
+    "outputRef": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@205 (107567 bytes, sha256:164d4beeea259f50)"
    },
    "defaultEdge": "superdesign/super-design/CoverageScope/edge[2]",
    "defaultSource": "recorded",
@@ -5372,16 +5459,26 @@
      ],
      "trigger": {
       "status": "recorded",
-      "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@234",
+      "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@205",
       "source": "go/superauto/design.go:1827",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageScope",
        "path": "Design#1",
-       "outputRef": "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@234 (112569 bytes, sha256:82bbc51964b0e4dc)"
+       "outputRef": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@205 (107567 bytes, sha256:164d4beeea259f50)"
       }
      },
      "examples": [
+      {
+       "source": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz",
+       "seq": 205,
+       "step": {
+        "op": "compute",
+        "state": "superdesign/super-design/CoverageScope",
+        "path": "Design#1",
+        "outputRef": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@205 (107567 bytes, sha256:164d4beeea259f50)"
+       }
+      },
       {
        "source": "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
        "seq": 234,
@@ -5401,20 +5498,13 @@
         "path": "Design#1",
         "outputRef": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@205 (107567 bytes, sha256:164d4beeea259f50)"
        }
-      },
-      {
-       "source": "fanout-sweep/models/h-old/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 205,
-       "step": {
-        "op": "compute",
-        "state": "superdesign/super-design/CoverageScope",
-        "path": "Design#1",
-        "outputRef": "fanout-sweep/models/h-old/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@205 (107567 bytes, sha256:164d4beeea259f50)"
-       }
       }
      ],
      "coverage": {
       "checker": false,
+      "replay": [
+       "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
+      ],
       "recorded": 9
      }
     },
@@ -5575,8 +5665,8 @@
      },
      "examples": [
       {
-       "source": "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
-       "seq": 240,
+       "source": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz",
+       "seq": 213,
        "step": {
         "op": "answer",
         "state": "superdesign/super-design/CoverageGap",
@@ -5587,6 +5677,9 @@
      ],
      "coverage": {
       "checker": false,
+      "replay": [
+       "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
+      ],
       "recorded": 9
      }
     },
@@ -5817,7 +5910,7 @@
     "op": "compute",
     "state": "superdesign/super-design/CoverageParkDecision",
     "path": "Design#1",
-    "outputRef": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@219 (107611 bytes, sha256:de508b23a1effda6)"
+    "outputRef": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@219 (107611 bytes, sha256:de508b23a1effda6)"
    },
    "defaultEdge": "superdesign/super-design/CoverageParkDecision/edge[1]",
    "defaultSource": "recorded",
@@ -5868,6 +5961,16 @@
      },
      "examples": [
       {
+       "source": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz",
+       "seq": 219,
+       "step": {
+        "op": "compute",
+        "state": "superdesign/super-design/CoverageParkDecision",
+        "path": "Design#1",
+        "outputRef": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@219 (107611 bytes, sha256:de508b23a1effda6)"
+       }
+      },
+      {
        "source": "fanout-sweep/models/h-mm/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
        "seq": 219,
        "step": {
@@ -5886,20 +5989,13 @@
         "path": "Design#1",
         "outputRef": "fanout-sweep/models/h-old/hermes/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@219 (107611 bytes, sha256:de508b23a1effda6)"
        }
-      },
-      {
-       "source": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl",
-       "seq": 217,
-       "step": {
-        "op": "compute",
-        "state": "superdesign/super-design/CoverageParkDecision",
-        "path": "Design#1",
-        "outputRef": "fanout-sweep/models/m2/claude/superdesign-super-design-CoverageDisposition/probes/0001/state/runs/superdesign-158eea91b436/journal.jsonl@217 (107611 bytes, sha256:1863224f5864eda2)"
-       }
       }
      ],
      "coverage": {
       "checker": false,
+      "replay": [
+       "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
+      ],
       "recorded": 8
      }
     },
@@ -6114,7 +6210,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@256",
-      "source": "go/superauto/design.go:1870",
+      "source": "go/superauto/design.go:1876",
       "step": {
        "op": "submit",
        "state": "superdesign/super-design/CoverageDisposition",
@@ -6157,7 +6253,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/design.go:1871"
+      "source": "go/superauto/design.go:1877"
      },
      "coverage": {
       "checker": false
@@ -6221,7 +6317,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@155",
-      "source": "go/superauto/design.go:1889",
+      "source": "go/superauto/design.go:1895",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageSettled",
@@ -6269,7 +6365,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@263",
-      "source": "go/superauto/design.go:1890",
+      "source": "go/superauto/design.go:1896",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageSettled",
@@ -6347,7 +6443,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at p1r5-design-codex/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@291",
-      "source": "go/superauto/design.go:1894",
+      "source": "go/superauto/design.go:1900",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/CoverageSettled",
@@ -6515,7 +6611,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fanout-sweep/manufacture/r7-probe4/0219-superdesign-super-design-GraphPassTrackerRepair-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@215",
-      "source": "go/superauto/design.go:1922",
+      "source": "go/superauto/design.go:1928",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/Sweep",
@@ -6756,7 +6852,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "guarded by a predicate closure; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@311",
-      "source": "go/superauto/design.go:1954",
+      "source": "go/superauto/design.go:1960",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/RoastOffer",
@@ -6803,7 +6899,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "guarded by a predicate closure; recorded at fanout-sweep/manufacture/r7-probe4/0219-superdesign-super-design-GraphPassTrackerRepair-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl@252",
-      "source": "go/superauto/design.go:1956",
+      "source": "go/superauto/design.go:1962",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/RoastOffer",
@@ -7602,7 +7698,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2032",
+      "source": "go/superauto/design.go:2038",
       "step": {
        "op": "settle",
        "state": "superdesign/super-design/StepCheck",
@@ -7627,7 +7723,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2033",
+      "source": "go/superauto/design.go:2039",
       "step": {
        "op": "settle",
        "state": "superdesign/super-design/StepCheck",
@@ -7780,7 +7876,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2044",
+      "source": "go/superauto/design.go:2050",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/StepBranch",
@@ -7805,7 +7901,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2045",
+      "source": "go/superauto/design.go:2051",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/StepBranch",
@@ -8317,7 +8413,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2155",
+      "source": "go/superauto/design.go:2161",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/FixConflicts",
@@ -8779,7 +8875,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2198",
+      "source": "go/superauto/design.go:2204",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/ConflictBranch",
@@ -12359,7 +12455,7 @@
      },
      "examples": [
       {
-       "source": "fanout-sweep/manufacture/r7-probe4/0219-superdesign-super-design-GraphPassTrackerRepair-edge-1-/world/workspace/.superpowers/state/superdesign/runs/superdesign-158eea91b436/journal.jsonl",
+       "source": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz",
        "seq": 95,
        "step": {
         "op": "compute",
@@ -12373,6 +12469,9 @@
      ],
      "coverage": {
       "checker": true,
+      "replay": [
+       "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
+      ],
       "recorded": 56
      }
     },
@@ -14215,7 +14314,7 @@
      "world": "needs-stub",
      "trigger": {
       "status": "recorded",
-      "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl@238",
+      "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz@210",
       "source": "go/superauto/design.go:1815",
       "step": {
        "op": "compute",
@@ -14226,8 +14325,8 @@
      },
      "examples": [
       {
-       "source": "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
-       "seq": 238,
+       "source": "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz",
+       "seq": 210,
        "step": {
         "op": "compute",
         "state": "superdesign/super-design/CoverageRequestChecked",
@@ -14238,6 +14337,9 @@
      ],
      "coverage": {
       "checker": false,
+      "replay": [
+       "go/superauto/testdata/replay/disposition-carried-1aefdcb5.jsonl.gz"
+      ],
       "recorded": 9
      }
     },
@@ -14682,7 +14784,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/design.go:2238",
+      "source": "go/superauto/design.go:2244",
       "step": {
        "op": "compute",
        "state": "superdesign/super-design/AmendRounds",
@@ -22162,7 +22264,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/redesign.go:728",
+      "source": "go/superauto/redesign.go:821",
       "step": {
        "op": "settle",
        "state": "superdesign/super-design/redesign-cycle/AmendChecked",
@@ -22190,7 +22292,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/redesign.go:729",
+      "source": "go/superauto/redesign.go:822",
       "step": {
        "op": "settle",
        "state": "superdesign/super-design/redesign-cycle/AmendChecked",
