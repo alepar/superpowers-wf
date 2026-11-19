@@ -569,3 +569,34 @@ func TestRefusalRulesInCoordinatorText(t *testing.T) {
 		}
 	}
 }
+
+// TestStepPromptsAskForNoDestructiveCommand sweeps every super-* agent prompt
+// for a destructive command: discarding git state (reset --hard, clean,
+// branch -D, checkout --) or deleting files (rm -r, rm -f). Harness approval
+// policies refuse them, so they are workflow steps, never model actions
+// (spw-714). A line that forbids one ("never run ...") is allowed.
+func TestStepPromptsAskForNoDestructiveCommand(t *testing.T) {
+	destructive := regexp.MustCompile(`git reset --hard|git clean\b|git branch -D|git checkout -- |\brm -(r|f|rf|fr)\b`)
+	var files []string
+	for _, pat := range []string{"super-*/*prompt*.md", "super-*/scout-prompts*.md"} {
+		m, err := filepath.Glob(filepath.Join(skillsRootDir(t), pat))
+		if err != nil {
+			t.Fatal(err)
+		}
+		files = append(files, m...)
+	}
+	if len(files) < 10 {
+		t.Fatalf("found only %d step prompts: %v", len(files), files)
+	}
+	for _, f := range files {
+		raw, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i, line := range strings.Split(string(raw), "\n") {
+			if destructive.MatchString(line) && !strings.Contains(strings.ToLower(line), "never") {
+				t.Errorf("%s:%d asks the agent to run a destructive command: %s", filepath.Base(f), i+1, strings.TrimSpace(line))
+			}
+		}
+	}
+}

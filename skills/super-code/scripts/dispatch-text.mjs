@@ -10,7 +10,7 @@
 // declared before the round loop. So a `return` of the builders goes just before the first top-level
 // `while (true) {`; the rest of the body stays in place, unreachable. Everything before the return runs
 // against an `agent` stub that returns null (the Resume ledger read degrades as on a null dispatch).
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, lstatSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, lstatSync, rmSync } from 'node:fs'
 import { dirname, join, resolve, posix } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -119,7 +119,7 @@ function loadBuilders(cfg) {
   // Keep the whole source for hoisted real builders; no public startup bypass or fake identity.
   const cut = src.search(/^\/\/ Resume from the ledger, read once before the round loop:/m)
   if (cut < 0) { console.error('dispatch-text: coordinator.js has no operational Resume boundary'); process.exit(3) }
-  const ret = `return { SWEEP_DEFERRED, planPrompt, implementPrompt, taskReviewPrompt, fixPrompt, seamReviewPrompt, checkFixReviewPrompt, finalReviewPrompt, finalClusterReviewPrompt, finalSeamReviewPrompt, finalReviewStubPrompt, mergePrompt, triagePrompt, assemblePrompt, reviewBeadOf, mergeCheckCommand, recordCheckEvidence, classifyCheckEvidence, verificationClosePrompt, verificationProblem }\n`
+  const ret = `return { SWEEP_DEFERRED, planPrompt, implementPrompt, taskReviewPrompt, fixPrompt, seamReviewPrompt, checkFixReviewPrompt, finalReviewPrompt, finalClusterReviewPrompt, finalSeamReviewPrompt, finalReviewStubPrompt, mergePrompt, triagePrompt, assemblePrompt, assembleOutDir, reviewBeadOf, mergeCheckCommand, recordCheckEvidence, classifyCheckEvidence, verificationClosePrompt, verificationProblem }\n`
   const body = (src.slice(0, cut) + ret + src.slice(cut)).replace(/^export const meta/m, 'const meta')
   const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor
   const fn = new AsyncFunction('args', 'agent', 'log', 'phase', 'pipeline', 'parallel', 'budget', 'workflow', body)
@@ -663,6 +663,11 @@ switch (kind) {
     if (['final-review', 'roast-code'].includes(o.consumer) && (!opts.base || !opts.head)) fail('assemble needs captured --base and --head (or Launch reviewBase/reviewHead)')
     if (['final-review', 'roast-code'].includes(o.consumer)) { commitId(opts.base); commitId(opts.head) }
     text = B.assemblePrompt(o.consumer, o.instance, opts)
+    // The workflow, not the assembler agent, empties the instance directory:
+    // harness approval policies refuse an agent's rm -rf (spw-714).
+    const outDir = B.assembleOutDir(o.consumer, o.instance)
+    rmSync(outDir, { recursive: true, force: true })
+    mkdirSync(join(outDir, 'slices'), { recursive: true })
     label = `assemble-${o.consumer}-${o.consumer === 'final-review' ? invocationId + '-' : ''}${o.instance}`
     break
   }

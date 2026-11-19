@@ -2581,6 +2581,13 @@ function blockerBeadRule() {
 // The brief assembler (spec §B2): final-review directories use invocationId; other consumers use runTag.
 // One profile table (declared inside the builder, because dispatch-text returns before operational Resume); a new consumer is one entry. The template (assembler-prompt.md) is generic: each
 // [SECTIONS] line below is `name: definition`, so a profile carries only its own sections' wording.
+// assembleOutDir is the instance directory one assembly writes: dispatch-text
+// empties it and creates its slices/ before the assembler runs, so the agent
+// never deletes anything.
+function assembleOutDir(consumer, instance) {
+  return workspaceAbs + '/assembled/' + consumer + '-' + (consumer === 'final-review' ? invocationId : runTag) + '-' + instance
+}
+
 function assemblePrompt(consumer, instance, { threshold = 80000, base = null, head = integrationBranch, specPaths = [] } = {}) {
   const ASSEMBLER_SECTIONS = {
     diffstat: 'diffstat: the contents of diffstat.txt',
@@ -2608,10 +2615,10 @@ function assemblePrompt(consumer, instance, { threshold = 80000, base = null, he
   const sections = profile.sections.map(k => ASSEMBLER_SECTIONS[k]).join('\n')
   if (['final-review', 'roast-code'].includes(consumer) && (!base || !head)) throw new Error('assemblePrompt: captured base and head are required')
   const baseText = base || `the output of \`git merge-base ${integrationBranch} <the repository's default branch>\``
-  const outDir = workspaceAbs + '/assembled/' + consumer + '-' + (consumer === 'final-review' ? invocationId : runTag) + '-' + instance
+  const outDir = assembleOutDir(consumer, instance)
   const quote = v => "'" + String(v).replace(/'/g, "'\"'\"'") + "'"
   const selection = ['final-review', 'roast-code'].includes(consumer) ? ['node', quote(codeSkill + '/scripts/dispatch-text.mjs'), 'review-inputs', '--ledger', quote(ledgerAbs), '--base', quote(base), '--head', quote(head), '--out-dir', quote(outDir), ...(consumer === 'final-review' && A.reviewRunFile ? ['--review-run-file', quote(A.reviewRunFile)] : [])].join(' ') : 'none'
-  return (consumer === 'final-review' ? reviewWriteGuard(base, head, outDir) : '') + `Read ${codeSkill}/assembler-prompt.md and follow it, with these parameter values: [CONSUMER] = ${consumer}; [INSTANCE] = ${instance}; [OUT_DIR] = ${workspaceAbs}/assembled/${consumer}-${consumer === 'final-review' ? invocationId : runTag}-${instance}; [WORKTREE] = ${integrationWorktree}; [BASE] = ${baseText}; [HEAD] = ${head}; [SECTIONS] =\n${sections}\n; [CLUSTERS] = ${profile.clusters ? 'yes' : 'no'}; [THRESHOLD] = ${threshold}; [ASSEMBLED_SIZE] = bash ${codeSkill}/scripts/assembled-size; [REVIEW_INPUTS] = ${selection}; [LEDGER] = ${ledgerAbs}; [WORKSPACE] = ${workspaceAbs}; [SPEC_PATHS] = ${specPaths.length ? specPaths.join(', ') : 'none'}. Return the result contract in assembler-prompt.md: use the engine output schema when supplied, otherwise the legacy coordinator fields. ${authRefusalRule()} ${finalAnswerRule(true)}`
+  return (consumer === 'final-review' ? reviewWriteGuard(base, head, outDir) : '') + `Read ${codeSkill}/assembler-prompt.md and follow it, with these parameter values: [CONSUMER] = ${consumer}; [INSTANCE] = ${instance}; [OUT_DIR] = ${outDir}; [WORKTREE] = ${integrationWorktree}; [BASE] = ${baseText}; [HEAD] = ${head}; [SECTIONS] =\n${sections}\n; [CLUSTERS] = ${profile.clusters ? 'yes' : 'no'}; [THRESHOLD] = ${threshold}; [ASSEMBLED_SIZE] = bash ${codeSkill}/scripts/assembled-size; [REVIEW_INPUTS] = ${selection}; [LEDGER] = ${ledgerAbs}; [WORKSPACE] = ${workspaceAbs}; [SPEC_PATHS] = ${specPaths.length ? specPaths.join(', ') : 'none'}. Return the result contract in assembler-prompt.md: use the engine output schema when supplied, otherwise the legacy coordinator fields. ${authRefusalRule()} ${finalAnswerRule(true)}`
 }
 
 function planPrompt(epicId, ids, planFileName, reentryIds = [], mode = 'refill') {

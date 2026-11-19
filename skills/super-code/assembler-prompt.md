@@ -25,8 +25,8 @@ Describe a failure by the failed operation and evidence gap, using repository-re
 1. `cd [WORKTREE]`. Review consumers (`final-review`, `roast-code`) receive captured commit
    identities as [BASE] and [HEAD]; verify both with `git rev-parse --verify <sha>^{commit}`.
    Other consumers resolve command-valued inputs once before collecting their data.
-   Empty the instance directory first:
-   `rm -rf [OUT_DIR] && mkdir -p [OUT_DIR]/slices`.
+   The workflow has emptied the instance directory [OUT_DIR] and created [OUT_DIR]/slices; write
+   only under it, and delete nothing.
 2. For `final-review` and `roast-code`, run `[REVIEW_INPUTS]` exactly once. It reads collection
    claims and payload hashes from captured Git, writes selected `diffstat.txt`, `slices/`,
    `review-inputs.json` (changed paths and path-to-slice mapping) and

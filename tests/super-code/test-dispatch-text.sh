@@ -300,8 +300,15 @@ last=$(printf '%s\n' "$out" | awk 'NF{l=$0} END{print l}')
 case "$last" in *"$SCHEMA_RULE") pass "assemble roast-code ends with the final-answer rule" ;; *) fail "assemble roast-code ends with the final-answer rule" ;; esac
 run bash "$D" --ledger "$T/ws/rt.md" --stdout assemble --consumer roast-code --instance r3 --spec docs/a.md,docs/b.md
 assert_has "$out" "[SPEC_PATHS] = docs/a.md, docs/b.md" "--spec lists the spec paths"
+mkdir -p "$AW/history-rt-1-ep.4/slices" && : > "$AW/history-rt-1-ep.4/stale.txt" && : > "$AW/history-rt-1-ep.4/slices/old.diff"
 asm history ep.4
 assert_has "$out" "[OUT_DIR] = $AW/history-rt-1-ep.4" "history instance is a bead id"
+if [ -d "$AW/history-rt-1-ep.4/slices" ] && [ ! -e "$AW/history-rt-1-ep.4/stale.txt" ] && [ -z "$(ls -A "$AW/history-rt-1-ep.4/slices")" ]; then
+  pass "assemble empties the instance directory and creates slices/ (the agent deletes nothing)"
+else
+  fail "assemble empties the instance directory and creates slices/ (the agent deletes nothing)"
+fi
+assert_lacks "$out" "rm -rf" "the assembler dispatch asks for no rm -rf"
 assert_has "$out" "ledger lines" "history section: ledger lines"
 assert_has "$out" "bead comments" "history section: bead comments"
 assert_has "$out" "report summaries" "history section: report summaries"
@@ -322,7 +329,8 @@ run bash "$D" --ledger "$L" --stdout assemble --consumer final-review --instance
 assert_has "$out" "assembled/final-review-ep-final" "final-review assembly uses the persisted identity without runTag"
 ASMT="$REPO_ROOT/skills/super-code/assembler-prompt.md"
 has_f "assembler-prompt.md states it judges nothing" "judges nothing" "$ASMT"
-has_f "assembler-prompt.md empties the instance dir first" 'rm -rf [OUT_DIR] && mkdir -p [OUT_DIR]/slices' "$ASMT"
+has_f "assembler-prompt.md says the workflow emptied the instance dir" 'The workflow has emptied the instance directory [OUT_DIR] and created [OUT_DIR]/slices' "$ASMT"
+if grep -qE '\brm -(r|f|rf|fr)\b' "$ASMT"; then fail "assembler-prompt.md asks the agent to run no rm"; else pass "assembler-prompt.md asks the agent to run no rm"; fi
 has_f "assembler-prompt.md relays the exit code and the fits: line" 'its `fits:` line verbatim' "$ASMT"
 for m in opus sonnet haiku gpt; do lacks_f "assembler-prompt.md names no model ($m)" "$m" "$ASMT"; done
 run bash "$D" --ledger "$L" --stdout assemble --consumer bogus --instance final
