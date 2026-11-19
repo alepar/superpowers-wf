@@ -49,28 +49,33 @@ func TestFixDepthSchedule(t *testing.T) {
 	}
 }
 
-// A step-back is taken at most once per cycle and N times in all: the third
-// round of a cycle is forced only while its cycle has none, an early one
-// counts as the cycle's and adds no rounds, and quick takes none.
+// A step-back is taken at most once per cycle, inside the N cycles: the
+// third round of a cycle is forced only while its cycle has none, an early
+// one is the cycle's and adds no rounds, a cycle that took none banks nothing
+// for the next (review round 1: deep allowed round 4 after none and round 5
+// after one), and the finishing rounds and quick take none. lastCycle is the
+// cycle of the latest step-back.
 func TestFixDepthStepBacks(t *testing.T) {
 	std, deep, quick := FixDepth{Cycles: 1}, FixDepth{Cycles: 2}, FixDepth{Cycles: 0}
 	for _, tc := range []struct {
 		name            string
 		d               FixDepth
-		done, stepBacks int
+		done, lastCycle int
 		allowed, forced bool
 	}{
 		{"standard round 1 may step back early", std, 0, 0, true, false},
 		{"standard round 3 is forced", std, 2, 0, true, true},
 		{"standard round 3 after an early step-back is ordinary", std, 2, 1, false, false},
-		{"standard finishing round 4, step-back spent", std, 3, 1, false, false},
-		{"standard finishing round 4, none taken yet", std, 3, 0, true, false},
-		{"deep round 4 may not take cycle 2's twice", deep, 3, 2, false, false},
-		{"deep round 6 is forced after cycle 1's", deep, 5, 1, true, true},
-		{"deep round 2 may not take cycle 2's early", deep, 1, 1, false, false},
+		{"standard finishing round 4 takes none", std, 3, 0, false, false},
+		{"deep round 4 after none in cycle 1: cycle 2's own", deep, 3, 0, true, false},
+		{"deep round 5 after cycle 2's: none banked", deep, 4, 2, false, false},
+		{"deep round 6 forced after cycle 1's", deep, 5, 1, true, true},
+		{"deep round 6 after cycle 2's early one is ordinary", deep, 5, 2, false, false},
+		{"deep round 2 after cycle 1's", deep, 1, 1, false, false},
+		{"deep finishing round 7 takes none", deep, 6, 1, false, false},
 		{"quick never steps back", quick, 0, 0, false, false},
 	} {
-		if a, f := tc.d.StepBackAllowed(tc.done, tc.stepBacks), tc.d.StepBackForced(tc.done, tc.stepBacks); a != tc.allowed || f != tc.forced {
+		if a, f := tc.d.StepBackAllowed(tc.done, tc.lastCycle), tc.d.StepBackForced(tc.done, tc.lastCycle); a != tc.allowed || f != tc.forced {
 			t.Errorf("%s: allowed %v forced %v, want %v %v", tc.name, a, f, tc.allowed, tc.forced)
 		}
 	}
@@ -78,6 +83,15 @@ func TestFixDepthStepBacks(t *testing.T) {
 	// uncapped before it.
 	if designRoastCap(5, std, 4) != 0 || designRoastCap(6, std, 5) != 6 || designRoastCap(3, quick, 2) != 3 {
 		t.Error("designRoastCap does not follow the schedule")
+	}
+	// An adopted run's fix rounds, from its old counters: the first round,
+	// each applied redesign as two, the extension round.
+	for _, tc := range []struct{ roast, applied, ext, want int }{
+		{1, 0, 0, 0}, {3, 0, 0, 2}, {4, 1, 0, 2}, {5, 0, 1, 3}, {0, 0, 0, 0},
+	} {
+		if got := legacyFixRounds(tc.roast, tc.applied, tc.ext); got != tc.want {
+			t.Errorf("legacyFixRounds(%d, %d, %d) = %d, want %d", tc.roast, tc.applied, tc.ext, got, tc.want)
+		}
 	}
 }
 

@@ -3,6 +3,7 @@ package superauto
 import (
 	"encoding/json"
 	"fmt"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
@@ -13,6 +14,32 @@ import (
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
 )
+
+// realStepBackRoot is the design fixture assets with the real step-back
+// prompt, so a test reads the step-back instruction as issued.
+func realStepBackRoot(t *testing.T) string {
+	t.Helper()
+	root := skillsRootFor(t)
+	b, err := os.ReadFile("../../skills/super-design/step-back-prompt.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "super-design", "step-back-prompt.md"), b, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return root
+}
+
+// runDesignAt is runDesignWithParams over the assets at root.
+func runDesignAt(t *testing.T, root string, o Options, w *wftest.World, overrides map[string]string, steps ...wftest.Step) *wftest.Trace {
+	t.Helper()
+	params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "workdir": "/wt", "runTag": "demo-tag"}
+	for k, v := range overrides {
+		params[k] = v
+	}
+	return wftest.New(designHarness(""), wftest.WithOptions(o), wftest.WithAssets(root), wftest.WithParams(params),
+		wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+}
 
 // The design roast follows the depth schedule (fix-loop-depth §4, §5): a
 // loop that never converges runs the depth's fix rounds, the cycle's third
@@ -41,7 +68,7 @@ func TestDesignRoastFollowsTheDepthSchedule(t *testing.T) {
 			last := tc.fixes + 1
 			steps = append(steps, roastRound(Capped, 1, fmt.Sprintf("/records/demo-roast-design-%d.md", last)),
 				wftest.SubmitAt("GraphJudge", graphProposal{Applied: 1, Proposed: 1}))
-			tr := runDesignWithParams(t, "", Options{Autonomous: true}, w, map[string]string{DepthParam: tc.depth}, steps...)
+			tr := runDesignAt(t, realStepBackRoot(t), Options{Autonomous: true}, w, map[string]string{DepthParam: tc.depth}, steps...)
 			if tr.Terminal() != "DesignReady" {
 				t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
 			}
@@ -69,9 +96,15 @@ func TestDesignRoastFollowsTheDepthSchedule(t *testing.T) {
 					step1++
 					var d struct{ Prompt string }
 					_ = json.Unmarshal(j.Data, &d)
-					if strings.Contains(d.Prompt, roundKindForced) {
+					switch {
+					case strings.Contains(d.Prompt, "This round is: "+roundKindForced):
 						forced = append(forced, step1)
-					} else if !strings.Contains(d.Prompt, roundKindOrdinary) {
+						// The forced round's instructions are the prompt's own
+						// text, outside the placeholder the binding replaces.
+						if !strings.Contains(d.Prompt, "justify it in `pattern`") {
+							t.Errorf("forced step-back %d lacks the justification instruction", step1)
+						}
+					case !strings.Contains(d.Prompt, "This round is: "+roundKindOrdinary):
 						t.Errorf("step-back %d names no round kind", step1)
 					}
 				}
@@ -157,5 +190,201 @@ func TestDegradedCoverageRoundWritesItsNote(t *testing.T) {
 		if want := map[int]int{1: 1, 2: 0}[valid]; notes != want {
 			t.Errorf("%d valid reviews: %d notes, want %d", valid, notes, want)
 		}
+	}
+}
+
+// A run journaled before the depth schedule, adopted partway through its
+// design roast loop, keeps the fix rounds it spent (review ruling: backfill
+// at adoption). The journal is a real design run two fix rounds in, with the
+// schedule's counters stripped and an older definition hash; the engine
+// adopts it onto the current definition. Its round-3 step-back is the forced
+// one (two fix rounds read back from roastDesignRound), its first fix edge
+// journals the backfill, and the roast is capped at round 6, not 8.
+func TestAdoptedDesignLoopKeepsItsSpentFixRounds(t *testing.T) {
+	f := roastIn("§ Rollback", "the rollback path is undefined", "Blocking")
+	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
+	w, _ := designLedgerWorld(t, &l, func(*Ledger) {}, bd.Issue{ID: "l1"})
+	steps := designThroughCoverage()
+	for r := 1; r <= 2; r++ {
+		steps = append(steps, roastRound(NotConverged, 1, fmt.Sprintf("/records/demo-roast-design-%d.md", r)),
+			wftest.SubmitAt("Step1", stepBackLocal()), wftest.SubmitAt("Fix", fixOut{Fixed: true}))
+	}
+	root := realStepBackRoot(t)
+	tr := runDesignAt(t, root, Options{Autonomous: true}, w, map[string]string{DepthParam: DepthStandard}, steps...)
+	if visitsOf(tr, "DesignRoast") != 3 || tr.Terminal() != "" {
+		t.Fatalf("the recorded run did not stop at round 3: %v", tr.Route())
+	}
+	schedule := []string{"designFixRound", "designScheduleTracked", "designStepBackCycle"}
+	var old []wf.JournalRecord
+	for _, r := range tr.Journal() {
+		r.DefHash = "sha256:before-depth"
+		if r.Kind == wf.JournalTransition {
+			var td wf.TransitionData
+			if err := json.Unmarshal(r.Data, &td); err == nil && len(td.Incs) > 0 {
+				td.Incs = slices.DeleteFunc(td.Incs, func(n string) bool {
+					return slices.ContainsFunc(schedule, func(s string) bool { return strings.HasSuffix(n, s) })
+				})
+				r.Data, _ = json.Marshal(td)
+			}
+		}
+		old = append(old, r)
+	}
+	j := wf.MemJournal()
+	run := old[0].Run
+	unlock, err := j.Lock(run)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range old {
+		if err := j.Append(r); err != nil {
+			t.Fatal(err)
+		}
+	}
+	unlock()
+	reg := wf.NewAdapters()
+	if err := reg.Register(w); err != nil {
+		t.Fatal(err)
+	}
+	e := wf.NewEngine(j, reg, wf.EngineOptions{Workspace: absoluteTestPath(t, "."), Assets: root, Defs: []*wf.Def{designHarness("")}, Adopt: true, RunDir: func(wf.RunID) string { return t.TempDir() }})
+	var kinds []string
+	roastRounds := 3
+	done := false
+	for step := 0; step < 60 && !done; step++ {
+		ins, err := e.Next(run, "")
+		if err != nil {
+			t.Fatalf("next: %v", err)
+		}
+		if len(ins) == 0 {
+			t.Fatal("nothing to do")
+		}
+		for _, in := range ins {
+			var out any
+			switch {
+			case strings.HasSuffix(in.State, "fakeRoastRound"):
+				if roastRounds == 6 {
+					done = true
+					continue
+				}
+				out = RoastResult{Verdict: NotConverged, Blocking: 1, Report: wf.Ref[RoastReport]{Path: fmt.Sprintf("/records/demo-roast-design-%d.md", roastRounds)}}
+				roastRounds++
+			case strings.HasSuffix(in.State, "Step1"):
+				out = stepBackLocal()
+			case strings.HasSuffix(in.State, "Fix"):
+				out = fixOut{Fixed: true}
+			default:
+				t.Fatalf("unexpected instruction %s %s", in.Kind, in.State)
+			}
+			b, _ := json.Marshal(out)
+			if _, err := e.Submit(run, wf.Submission{Token: in.Token, Child: in.Child, Output: b}); err != nil {
+				t.Fatalf("submit %s: %v", in.State, err)
+			}
+		}
+	}
+	if !done {
+		t.Fatal("the adopted run never reached round 6")
+	}
+	unlock, err = j.Lock(run)
+	if err != nil {
+		t.Fatal(err)
+	}
+	recs, err := j.Records(run)
+	unlock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	adopted, backfilled := false, false
+	var caps []int
+	for _, r := range recs[len(old):] {
+		switch r.Kind {
+		case wf.JournalMigrated:
+			adopted = true
+		case wf.JournalInstructionIssued:
+			if r.State == "Step1" {
+				var d struct{ Prompt string }
+				_ = json.Unmarshal(r.Data, &d)
+				switch {
+				case strings.Contains(d.Prompt, "This round is: "+roundKindForced):
+					kinds = append(kinds, "forced")
+				case strings.Contains(d.Prompt, "This round is: "+roundKindOrdinary):
+					kinds = append(kinds, "ordinary")
+				default:
+					kinds = append(kinds, "?")
+				}
+			}
+		case wf.JournalTransition:
+			var td wf.TransitionData
+			_ = json.Unmarshal(r.Data, &td)
+			n := 0
+			for _, inc := range td.Incs {
+				if strings.HasSuffix(inc, "designFixRound") {
+					n++
+				}
+			}
+			if slices.ContainsFunc(td.Incs, func(s string) bool { return strings.HasSuffix(s, "designScheduleTracked") }) && n == 3 {
+				backfilled = true
+			}
+		case wf.JournalChildSpawned:
+			if r.State == "DesignRoast" {
+				var spawn struct {
+					Input durableRoastInput `json:"input"`
+				}
+				_ = json.Unmarshal(r.Data, &spawn)
+				caps = append(caps, spawn.Input.Cap)
+			}
+		}
+	}
+	if !adopted {
+		t.Error("the run was not adopted")
+	}
+	if !backfilled {
+		t.Error("the first fix edge after adoption did not journal the two earlier fix rounds plus its own")
+	}
+	if !slices.Equal(kinds, []string{"forced", "ordinary", "ordinary"}) {
+		t.Errorf("adopted step-backs %v, want round 3 forced, rounds 4 and 5 ordinary", kinds)
+	}
+	if !slices.Equal(caps, []int{0, 0, 6}) {
+		t.Errorf("adopted roast caps %v, want rounds 4 and 5 uncapped and round 6 capped", caps)
+	}
+}
+
+// A cycle that took no step-back banks none for the next (review round 1):
+// at deep depth, cycle 1's forced round answered local takes no step-back;
+// round 4's redesign is cycle 2's own, and its edge journals cycle 2 as the
+// latest step-back's, so cycle 2 takes no second one (StepBackAllowed).
+func TestDesignStepBackIsJournaledPerCycle(t *testing.T) {
+	f := roastIn("§ Rollback", "the rollback path is undefined", "Blocking")
+	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
+	w, _ := designLedgerWorld(t, &l, func(*Ledger) {}, bd.Issue{ID: "l1"})
+	steps := designThroughCoverage()
+	for r := 1; r <= 3; r++ {
+		steps = append(steps, roastRound(NotConverged, 1, fmt.Sprintf("/records/demo-roast-design-%d.md", r)),
+			wftest.SubmitAt("Step1", stepBackLocal()), wftest.SubmitAt("Fix", fixOut{Fixed: true}))
+	}
+	redesign := StepBackResult{Decision: "redesign", Triggers: []string{"recurrence"}, Summary: "one decision", Pattern: "r1 [Blocking] § Rollback", Clusters: []StepBackCluster{},
+		Redesign: &StepBackRedesign{Changes: "§ Rollback", To: "a journaled rollback", Dissolves: []string{}, Remains: []string{}, Scope: "inside", Recommendation: "change the owner"}}
+	steps = append(steps, roastRound(NotConverged, 1, "/records/demo-roast-design-4.md"), wftest.SubmitAt("Step1", redesign))
+	tr := runDesignWithParams(t, "", Options{Autonomous: true}, w, map[string]string{DepthParam: DepthDeep}, steps...)
+	var toAmend []string
+	cycleIncs := 0
+	for _, r := range tr.Journal() {
+		if r.Kind != wf.JournalTransition {
+			continue
+		}
+		var td wf.TransitionData
+		_ = json.Unmarshal(r.Data, &td)
+		for _, inc := range td.Incs {
+			if strings.HasSuffix(inc, "designStepBackCycle") {
+				cycleIncs++
+			}
+		}
+		if r.State == "StepBranch" && td.To == "Amend" {
+			toAmend = append(toAmend, strings.Join(td.Incs, ","))
+		}
+	}
+	if len(toAmend) != 1 {
+		t.Fatalf("round 4's redesign did not reach Amend: %v (route %v)", toAmend, tr.Route())
+	}
+	if cycleIncs != 2 {
+		t.Errorf("the step-back cycle rose %d times, want 2 (cycle 2): %v", cycleIncs, toAmend)
 	}
 }

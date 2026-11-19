@@ -118,20 +118,31 @@ func (d FixDepth) Step(done int) fixStep {
 func cycleOf(r int) int { return (r + 2) / 3 }
 
 // StepBackAllowed reports whether the fix round after done rounds may take a
-// step-back (a redesign), given the step-backs already taken: at most one per
-// cycle and N in all, so a step-back the model chooses early in a cycle is
-// that cycle's step-back, and adds no rounds (fix-loop-depth §3). quick (N =
-// 0) takes none.
-func (d FixDepth) StepBackAllowed(done, stepBacks int) bool {
-	return stepBacks < min(cycleOf(done+1), d.Cycles)
+// step-back (a redesign), given lastCycle, the cycle of the latest step-back
+// taken (0 for none): one per cycle, inside the N cycles, so a step-back the
+// model chooses early in a cycle is that cycle's and adds no rounds
+// (fix-loop-depth §3), and a cycle that took none banks nothing for the next.
+// The finishing rounds and quick (N = 0) take none.
+func (d FixDepth) StepBackAllowed(done, lastCycle int) bool {
+	k := cycleOf(done + 1)
+	return k <= d.Cycles && lastCycle < k
 }
 
 // StepBackForced reports whether the fix round after done rounds is a forced
 // step-back: the third round of a cycle that has not yet taken its
 // step-back.
-func (d FixDepth) StepBackForced(done, stepBacks int) bool {
-	r := done + 1
-	return d.ForcedStepBack(r) && d.StepBackAllowed(done, stepBacks)
+func (d FixDepth) StepBackForced(done, lastCycle int) bool {
+	return d.ForcedStepBack(done+1) && d.StepBackAllowed(done, lastCycle)
+}
+
+// legacyFixRounds is the fix rounds a design loop journaled before
+// designFixRound existed had done, from the counters it did journal: one
+// roast round to start, plus one per fix round, plus at least two per applied
+// redesign (its amend rounds and the re-roast) and one for the extension
+// round. Reading each redesign as exactly two can only overcount the fix
+// rounds, so an adopted run never gets more than its remaining budget.
+func legacyFixRounds(roastRounds, redesignsApplied, extensionRounds int) int {
+	return max(0, roastRounds-1-redesignsApplied-extensionRounds)
 }
 
 // maxFixRounds bounds every fix loop whatever the depth: the engine's visit

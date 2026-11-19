@@ -531,13 +531,65 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	promoRepairRound := d.Counter("promoRepairRound")
 	redesignCyclesDesign := d.Counter(redesignCyclesDesignName)
 	// extensionRound counted the extension round the depth schedule replaced;
-	// it stays declared so a run journaled before the schedule adopts.
-	d.Counter("extensionRound")
+	// it stays declared so a run journaled before the schedule adopts, and
+	// that run's fix rounds are read back from it (legacyFixRounds).
+	extensionRound := d.Counter("extensionRound")
 	// designFixRound counts the design loop's fix rounds done: it rises on
 	// every edge back into the roast after a fix (a local fix or an applied
 	// redesign), so the depth schedule reads the round about to run as
 	// designFixRound + 1 (fix-loop-depth §4).
+	depthP := d.Param(DepthParam)
 	designFixRound := d.Counter("designFixRound")
+	// designStepBackCycle is the cycle of the latest step-back taken (0 for
+	// none): the redesign edge raises it to that cycle, so a cycle that took
+	// none banks nothing (StepBackAllowed).
+	designStepBackCycle := d.Counter("designStepBackCycle")
+	// designScheduleTracked rises on the first edge into the roast: a run
+	// journaled before the schedule was adopted past it never raised it, and
+	// its fix rounds are read from its old counters until its first fix edge
+	// journals them into designFixRound (scheduleBackfill).
+	designScheduleTracked := d.Counter("designScheduleTracked")
+	legacy := func(c wf.Ctx) bool {
+		return c.Count(designScheduleTracked) == 0 && c.Count(roastDesignRound) > 0
+	}
+	legacyDone := func(c wf.Ctx) int {
+		return legacyFixRounds(c.Count(roastDesignRound), c.Count(redesignsApplied), c.Count(extensionRound))
+	}
+	// schedule is the loop's fix rounds done and the cycle of its latest
+	// step-back, an adopted run's backfilled from its old counters (a
+	// redesign it took counts as the latest cycle's, the conservative read).
+	schedule := func(c wf.Ctx) (done, lastCycle int) {
+		done, lastCycle = c.Count(designFixRound), c.Count(designStepBackCycle)
+		if legacy(c) {
+			done += legacyDone(c)
+			if lastCycle == 0 && c.Count(redesignCyclesDesign) > 0 {
+				lastCycle = cycleOf(legacyDone(c))
+			}
+		}
+		return done, lastCycle
+	}
+	// scheduleBackfill journals an adopted run's backfill on its first fix
+	// edge: designFixRound and designStepBackCycle take the values schedule
+	// read, and the run is tracked from then on.
+	scheduleBackfill := func(c wf.Ctx) []wf.Effect {
+		if !legacy(c) {
+			return nil
+		}
+		var effs []wf.Effect
+		for range legacyDone(c) {
+			effs = append(effs, designFixRound.Inc())
+		}
+		if c.Count(designStepBackCycle) == 0 && c.Count(redesignCyclesDesign) > 0 {
+			for range cycleOf(legacyDone(c)) {
+				effs = append(effs, designStepBackCycle.Inc())
+			}
+		}
+		return append(effs, designScheduleTracked.Inc())
+	}
+	scheduleStep := func(c wf.Ctx) fixStep {
+		done, _ := schedule(c)
+		return fixDepthOf(c, depthP).Step(done)
+	}
 	coverageRound := d.Counter("coverageRound")
 	coverageFinished := d.Counter("coverageFinished")
 	scopeDecisions := d.Counter("scopeDecisions")
@@ -549,7 +601,6 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	scopeDepth := d.Param("scope-depth")
 	scopeFiles := d.Param("scope-files")
 	d.Param(measurementExecutableParam)
-	depthP := d.Param(DepthParam)
 	scopeIndex := d.Counter("coverageScopeIndex", wf.ScopedTo(coverageRound))
 	scopeChanges := d.Counter("coverageScopeChanges", wf.ScopedTo(coverageRound))
 	// stepBackRecords rises on each step-back record written; it stays run-wide
@@ -957,7 +1008,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 			Head:      "HEAD", // pre-flight resolves it; a design roast has no PR head
 			Target:    wf.RefOf(c, spec),
 			Iteration: in.RoundBase + c.Count(roastDesignRound),
-			Cap:       designRoastCap(in.RoundBase+c.Count(roastDesignRound), fixDepthOf(c, depthP), c.Count(designFixRound)),
+			Cap:       designRoastCap(in.RoundBase+c.Count(roastDesignRound), fixDepthOf(c, depthP), func() int { done, _ := schedule(c); return done }()),
 			EpicID:    epicIDOf(c),
 			Prior:     prior,
 			Run:       in.Run,
@@ -977,7 +1028,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		path := wf.ChildResult(c, designRoast).Report.Path
 		out := reportsOut{Round: round, Mode: "design", ReportPath: wf.PathTemplate(path), ReportJSONPath: wf.PathTemplate(roastReportJSONPathOf(path)),
 			RoundKind: roundKindOrdinary}
-		if fixDepthOf(c, depthP).StepBackForced(c.Count(designFixRound), c.Count(redesignCyclesDesign)) {
+		if done, last := schedule(c); fixDepthOf(c, depthP).StepBackForced(done, last) {
 			out.RoundKind = roundKindForced
 		}
 		prefix := fmt.Sprintf("%d=", round)
@@ -1021,7 +1072,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		switch {
 		case out.Thrash:
 			return branchThrash, nil
-		case out.Decision == "redesign" && fixDepthOf(c, depthP).StepBackAllowed(c.Count(designFixRound), c.Count(redesignCyclesDesign)):
+		case out.Decision == "redesign" && func() bool { done, last := schedule(c); return fixDepthOf(c, depthP).StepBackAllowed(done, last) }():
 			return branchRedesign, nil
 		}
 		return branchLocal, nil
@@ -1109,7 +1160,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		// fix round left: every spec-fixer dispatch is then followed by a
 		// judging round. With the rounds spent the exit parks.
 		Budget: func(c wf.Ctx) int {
-			if fixDepthOf(c, depthP).Step(c.Count(designFixRound)) == fixPark {
+			if scheduleStep(c) == fixPark {
 				return 0
 			}
 			return maxFixRounds
@@ -1117,7 +1168,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		// With the schedule spent the open design findings are parked, never
 		// offered to FindingDecision (fix-loop-depth §5, user ruling 2026-11-18).
 		Spent: func(c wf.Ctx) (int, bool) {
-			return wf.InputOf[DesignInput](c).RoundBase + c.Count(roastDesignRound), fixDepthOf(c, depthP).Step(c.Count(designFixRound)) == fixPark
+			return wf.InputOf[DesignInput](c).RoundBase + c.Count(roastDesignRound), scheduleStep(c) == fixPark
 		},
 		Fixer: fix, Onward: graph.Cmd, Restart: tStopped,
 		// Budget's ceiling: every fixer dispatch is a fix round of the schedule.
@@ -1840,7 +1891,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// skipPlanRoast pre-decides the offer (D2 ROAST_R declined): the skipped
 	// token is written (S2a) and the roast loop is bypassed.
 	toRoast := offer.To(designRoast, "roast the design").Optional().With(
-		setPhase(string(PhaseRoastDesign)), roastDesignRound.Inc()).When(wf.Not(skipPlanRoast))
+		setPhase(string(PhaseRoastDesign)), roastDesignRound.Inc(), designScheduleTracked.Inc()).When(wf.Not(skipPlanRoast))
 	toSkip := offer.To(graph.Cmd, "skipPlanRoast: write the skipped token (S2a)").Optional().With(
 		setPhase("{skippedToken}")).When(skipPlanRoast)
 	offer.Route(func(o offerOut, _ wf.Ctx) wf.Edge[RoastOffer] {
@@ -1937,8 +1988,14 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 			if c.Count(scopeFreezePass) > 0 {
 				return frozenFixEdge
 			}
-			return redesignEdge
-		}, redesignEdge, frozenFixEdge),
+			// The step-back is this cycle's: designStepBackCycle rises to it.
+			done, _ := schedule(c)
+			var incs []wf.Effect
+			for range max(0, cycleOf(done+1)-c.Count(designStepBackCycle)) {
+				incs = append(incs, designStepBackCycle.Inc())
+			}
+			return redesignEdge.With(incs...)
+		}, redesignEdge, redesignEdge.With(designStepBackCycle.Inc()), frozenFixEdge),
 		wf.On(branchThrash, branch.To(exit, "thrash")),
 	))
 
@@ -1961,8 +2018,8 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		git.Commit(wf.KeyOf("design-fix-specs", "{slug}", "{round}"), "{integrationWorktree}", "{slug}: design fix, round {round}", SpecDirPath))
 	fix.Then(fixNext)
 	claimsBase := fixClaims.To(designRoast, "fixed: re-roast")
-	fixClaims.Route(func(l Ledger, _ wf.Ctx) wf.Edge[DesignFixClaims] {
-		return claimsBase.With(ledgerWriteEffect(ledgerWriteKey("design-fix", "{round}", strconv.Itoa(l.Seq)), l), roastDesignRound.Inc(), designFixRound.Inc())
+	fixClaims.Route(func(l Ledger, c wf.Ctx) wf.Edge[DesignFixClaims] {
+		return claimsBase.With(append(scheduleBackfill(c), ledgerWriteEffect(ledgerWriteKey("design-fix", "{round}", strconv.Itoa(l.Seq)), l), roastDesignRound.Inc(), designFixRound.Inc())...)
 	}, claimsBase.With(
 		bd.Create(bd.IssueKey("sp:{epicId}", "fix-design-{round}: {finding.title}"),
 			designIssueIn("{epicId}", "fix-design-{round}: {finding.title}", "{finding.description}", "sp:{epicId}")),
@@ -1981,7 +2038,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	reRoastDeclared := reRoast.With(roastDesignRound.Inc(), roastDesignRound.Inc(), redesignsApplied.Inc(), designFixRound.Inc())
 	amendRounds.RouteCases(wf.CasesOpen[AmendRounds, int](func(int) bool { return true },
 		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[AmendRounds] {
-			return reRoast.With(amendRoundIncs(roastDesignRound, max(1, wf.ChildResult(c, amend).AmendRounds), roastDesignRound.Inc(), redesignsApplied.Inc(), designFixRound.Inc())...)
+			return reRoast.With(amendRoundIncs(roastDesignRound, max(1, wf.ChildResult(c, amend).AmendRounds), append(scheduleBackfill(c), roastDesignRound.Inc(), redesignsApplied.Inc(), designFixRound.Inc())...)...)
 		}, reRoastDeclared)).Otherwise(reRoastDeclared))
 	amend.Exits(
 		wf.OnExit[RedesignApplied](amend.To(amendRounds, "amend applied: count its rounds")),
