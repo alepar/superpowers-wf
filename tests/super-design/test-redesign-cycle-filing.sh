@@ -82,5 +82,18 @@ assert_eq "$out" "ok" "supersedes: of a bead that is not a sweep passes"
 case_run se0 design amend-design-sweep.md --sweeps ''
 assert_eq "$out" "ok" "an empty --sweeps (no sweep in the run) passes"
 
+# r1-sol rewind2: a route-back round re-listed beads round 1 had already superseded (.1, .3, .5;
+# .2 is still open). Each closed one is refused by name with its replacement; the open one passes.
+case_run rr design amend-design-reround.md --closed 'r1x-8gp.1>r1x-8gp.17,r1x-8gp.5>r1x-8gp.18,r1x-8gp.3>r1x-8gp.19,r1x-8gp.9'
+assert_eq "$code" 3 "supersedes: of beads an earlier round superseded: exit 3"
+assert_has "$out" "reject: supersedes: r1x-8gp.1 is already closed (superseded by r1x-8gp.17): list only open beads; drop this line, or supersede r1x-8gp.17 if it is what the amendment replaces" ".1 named with its replacement"
+assert_has "$out" "reject: supersedes: r1x-8gp.3 is already closed (superseded by r1x-8gp.19)" ".3 named"
+assert_has "$out" "reject: supersedes: r1x-8gp.5 is already closed (superseded by r1x-8gp.18)" ".5 named"
+assert_eq "$(printf '%s\n' "$out" | grep -c '^reject:')" 3 "the open .2 is not refused"
+case_run rc design amend-design-reround.md --closed 'r1x-8gp.9'
+assert_eq "$out" "ok" "closed beads the record does not name: passes"
+case_run rk design amend-design-reround.md --closed 'r1x-8gp.2'
+assert_has "$out" "reject: supersedes: r1x-8gp.2 is already closed: list only open beads; drop this line" "a closed bead with no supersedes link is refused too"
+
 echo
 if [ "$FAILURES" -eq 0 ]; then echo "All redesign-cycle-filing tests passed"; else echo "$FAILURES redesign-cycle-filing test(s) failed"; exit 1; fi

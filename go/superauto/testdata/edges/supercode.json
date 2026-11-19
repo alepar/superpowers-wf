@@ -8125,61 +8125,25 @@
     "output": {
      "items": [
       {
-       "id": "r1x-rmu.10",
+       "id": "r1h-76u.15",
        "kind": "task-stranded",
-       "reason": "stranded behind r1x-rmu.9",
+       "reason": "stranded behind r1h-76u.6",
        "unclaimed": true
       },
       {
-       "id": "r1x-rmu.12",
+       "id": "r1h-76u.16",
        "kind": "task-stranded",
-       "reason": "stranded behind r1x-rmu.15, r1x-rmu.17, r1x-rmu.9",
+       "reason": "stranded behind r1h-76u.6",
        "unclaimed": true
       },
       {
-       "id": "r1x-rmu.13",
-       "kind": "task-stranded",
-       "reason": "stranded behind r1x-rmu.9",
-       "unclaimed": true
-      },
-      {
-       "id": "r1x-rmu.15",
+       "id": "r1h-76u.6",
        "kind": "task-blocked",
-       "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1x-rmu.15) names the cause",
-       "unclaimed": true
-      },
-      {
-       "id": "r1x-rmu.16",
-       "kind": "task-stranded",
-       "reason": "stranded behind r1x-rmu.9",
-       "unclaimed": true
-      },
-      {
-       "id": "r1x-rmu.17",
-       "kind": "task-blocked",
-       "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1x-rmu.17) names the cause",
-       "unclaimed": true
-      },
-      {
-       "id": "r1x-rmu.18",
-       "kind": "task-stranded",
-       "reason": "stranded behind r1x-rmu.9",
-       "unclaimed": true
-      },
-      {
-       "id": "r1x-rmu.19",
-       "kind": "task-blocked",
-       "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1x-rmu.19) names the cause",
-       "unclaimed": true
-      },
-      {
-       "id": "r1x-rmu.9",
-       "kind": "task-blocked",
-       "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1x-rmu.9) names the cause",
+       "reason": "blocked after its Triage repair attempt; its blocker bead (bd dep list r1h-76u.6) names the cause",
        "unclaimed": true
       }
      ],
-     "landed": 11,
+     "landed": 18,
      "ready": []
     }
    },
@@ -10981,7 +10945,15 @@
   {
    "path": "supercode/super-code/task/BuildReset",
    "kind": "command",
+   "default": {
+    "op": "settle",
+    "state": "supercode/super-code/task/BuildReset",
+    "path": "Code#1/Round[r1h-76u.5]",
+    "exit": 0,
+    "stdout": "HEAD is now at 0d8d3b6 Merge commit '5d9f75f86f6e8adccc34f2cd13981ac39799141f' into super-auto/idea-lanternfall-a-five-minute-space\nbuild-reset: reset to 0d8d3b6b16e14d8aa6b308978939c2cd95d5d179\n"
+   },
    "defaultEdge": "supercode/super-code/task/BuildReset/edge[0]",
+   "defaultSource": "recorded via superauto/super-code/task/BuildReset",
    "edges": [
     {
      "id": "supercode/super-code/task/BuildReset/edge[0]",
@@ -11035,9 +11007,9 @@
    "default": {
     "op": "settle",
     "state": "supercode/super-code/task/RebaseReset",
-    "path": "ReenterCode#1/Round[r1x-rmu.22]",
+    "path": "Code#1/Round[r1h-76u.18]",
     "exit": 0,
-    "stdout": "rebase-reset: task-r1x-rmu.22 is checked out at the accepted head, clean; task-r1x-rmu.22 is at f575ebbc60cfcf9d5e9de45e7c93cc9fd0e6bc1b; the task worktree has task-r1x-rmu.22 at f575ebbc60cfcf9d5e9de45e7c93cc9fd0e6bc1b\n"
+    "stdout": "rebase-reset: task-r1h-76u.18 is checked out at the accepted head, clean; task-r1h-76u.18 is at 7d3525b7c4b713711448b86767e61f374f4a1df7; the task worktree has task-r1h-76u.18 at 7d3525b7c4b713711448b86767e61f374f4a1df7\n"
    },
    "defaultEdge": "supercode/super-code/task/RebaseReset/edge[0]",
    "defaultSource": "recorded via superauto/super-code/task/RebaseReset",

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Validates one amend record before Amend Mode, or a resume, acts on it.
 #
-#   amend-check --loop code|design --amend AMEND_FILE --ledger LEDGER_FILE [--open OPEN_FILE] [--sweeps SWEEP_IDS] --specs SPEC... [--base REV]
+#   amend-check --loop code|design --amend AMEND_FILE --ledger LEDGER_FILE [--open OPEN_FILE] [--sweeps SWEEP_IDS] [--closed CLOSED] --specs SPEC... [--base REV]
 #
 # AMEND_FILE: the amend designer's record, `amend-<loop>-<K>.md`. LEDGER_FILE: the findings ledger
 # findings-ledger wrote. OPEN_FILE: the canonical open set, when the run wrote one: one open item per
@@ -11,6 +11,8 @@
 # 2026-11-18: the two had drifted apart and the check rejected the designer's exact keys). Only an
 # absent OPEN_FILE falls back to LEDGER_FILE (the code loop writes none). SPEC...: the spec paths the designer may edit; the first is the root spec.
 # SWEEP_IDS: the run's open Integration sweep beads, comma-separated (empty or absent: none).
+# CLOSED: the tree's closed beads, comma-separated, each `<id>` or `<id>><replacement>` when a
+# supersedes link names its replacement (empty or absent: none).
 # REV: the git revision the spec diff is taken against (default HEAD); the specs are compared in
 # the working tree, so the check runs before anything is committed.
 #
@@ -42,7 +44,8 @@
 #             is `owner:` a section listed in amended: also passes (a `local` key still needs a work:
 #             line); under --loop code it does not, since only a bead changes code
 #   supersedes under --loop code any item rejects; under --loop design each item is `<id> -> <title>`
-#             (id a single `[A-Za-z0-9._-]+` token) and its title equals a work: line title; the items
+#             (id a single `[A-Za-z0-9._-]+` token), its title equals a work: line title, and its id is
+#             not a CLOSED bead (closed or already superseded, as by an earlier round); the items
 #             together do not supersede every SWEEP_IDS bead: the epic keeps an open Integration sweep,
 #             which consumes every leaf and is not amend work
 #   amended   every `<spec> §<section>` in amended: has a changed line inside that section in
@@ -72,8 +75,8 @@
 # Exit 0 ok, 3 rejected, 2 bad input; a git failure is exit 2, never a reject.
 set -euo pipefail
 
-usage() { echo "usage: amend-check --loop code|design --amend AMEND_FILE --ledger LEDGER_FILE [--open OPEN_FILE] [--sweeps SWEEP_IDS] --specs SPEC... [--base REV]" >&2; exit 2; }
-loop='' amend='' ledger='' openset='' sweeps='' base=HEAD specs=()
+usage() { echo "usage: amend-check --loop code|design --amend AMEND_FILE --ledger LEDGER_FILE [--open OPEN_FILE] [--sweeps SWEEP_IDS] [--closed CLOSED] --specs SPEC... [--base REV]" >&2; exit 2; }
+loop='' amend='' ledger='' openset='' sweeps='' closed='' base=HEAD specs=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --loop) [ $# -ge 2 ] || usage; loop=$2; shift 2 ;;
@@ -81,6 +84,7 @@ while [ $# -gt 0 ]; do
     --ledger) [ $# -ge 2 ] || usage; ledger=$2; shift 2 ;;
     --open) [ $# -ge 2 ] || usage; openset=$2; shift 2 ;;
     --sweeps) [ $# -ge 2 ] || usage; sweeps=$2; shift 2 ;;
+    --closed) [ $# -ge 2 ] || usage; closed=$2; shift 2 ;;
     --base) [ $# -ge 2 ] || usage; base=$2; shift 2 ;;
     --specs)
       shift
@@ -307,11 +311,16 @@ LC_ALL=C awk -F'\t' -v loop="$loop" -v dir="$tmp" -v canon="$canon" '
 
 # --- check 3b: supersedes: lines (code loop supersedes nothing; design titles match a work: line;
 # the epic keeps an open Integration sweep) ---
-awk -F'\t' -v loop="$loop" -v sweeps="$sweeps" -v dir="$tmp" '
+awk -F'\t' -v loop="$loop" -v sweeps="$sweeps" -v closed="$closed" -v dir="$tmp" '
+  BEGIN {
+    n = split(closed, cl, ",")
+    for (i = 1; i <= n; i++) { p = index(cl[i], ">"); if (p) shut[substr(cl[i], 1, p - 1)] = substr(cl[i], p + 1); else shut[cl[i]] = "" }
+  }
   FILENAME == ARGV[1] { wt[$1] = 1; next }
   {
     if (loop == "code") { print "reject: supersedes: code loop supersedes nothing: " $1 >> (dir "/rejects"); next }
     if (!($2 in wt)) print "reject: supersedes: no work: line titled: " $2 >> (dir "/rejects")
+    if ($1 in shut) print "reject: supersedes: " $1 " is already closed" (shut[$1] != "" ? " (superseded by " shut[$1] ")" : "") ": list only open beads; drop this line" (shut[$1] != "" ? ", or supersede " shut[$1] " if it is what the amendment replaces" : "") >> (dir "/rejects")
     gone[$1] = 1
   }
   END {

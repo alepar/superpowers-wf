@@ -65,33 +65,6 @@
    ]
   },
   {
-   "edge": "supercode/finish/VerifyTests/edge[1]",
-   "from": "supercode/finish/VerifyTests",
-   "to": "LedgerCheck",
-   "label": "suite failed to run twice: not verified, on to the menu",
-   "driver": "retry-exhausted",
-   "world": "needs-fault-stub",
-   "unblocks": 3,
-   "agents": [
-    "supercode/finish/LedgerDecisionGateRepair",
-    "supercode/finish/LedgerOnwardGateRepair",
-    "supercode/finish/UpstreamFeedback"
-   ]
-  },
-  {
-   "edge": "supercode/finish/LedgerCheck/edge[4]",
-   "from": "supercode/finish/LedgerCheck",
-   "to": "LedgerOnwardGated",
-   "label": "no open work: onward",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 2,
-   "agents": [
-    "supercode/finish/LedgerOnwardGateRepair",
-    "supercode/finish/UpstreamFeedback"
-   ]
-  },
-  {
    "edge": "supercode/FixGated/edge[1]",
    "from": "supercode/FixGated",
    "to": "FixGateRepair",
@@ -173,18 +146,6 @@
    "unblocks": 1,
    "agents": [
     "supercode/finish/LedgerDecisionGateRepair"
-   ]
-  },
-  {
-   "edge": "supercode/finish/LedgerOnwardGated/edge[0]",
-   "from": "supercode/finish/LedgerOnwardGated",
-   "to": "RootPendingLine",
-   "label": "graph gate: tree sound",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/finish/UpstreamFeedback"
    ]
   },
   {
@@ -1769,7 +1730,7 @@
   {
    "target": "supercode/finish/LedgerDecisionGateRepair",
    "recorded": false,
-   "stubs": 6,
+   "stubs": 5,
    "script": [
     {
      "state": "supercode/PreflightTracker",
@@ -2199,14 +2160,25 @@
     },
     {
      "state": "supercode/finish/VerifyTests",
-     "edge": "supercode/finish/VerifyTests/edge[1]",
-     "stub": true,
-     "world": "needs-fault-stub",
+     "edge": "supercode/finish/VerifyTests/edge[0]",
+     "world": "needs-stub",
      "step": {
-      "op": "fail",
+      "op": "settle",
       "state": "supercode/finish/VerifyTests",
-      "class": "transient",
-      "times": 2
+      "path": "Finish#1",
+      "exit": 10,
+      "stdout": "skipped: green at 95c48fd6e6315a612dd52ef78460cb9520d04368\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.worktrees/super-auto/idea-harbor-notes-a-small-website\",\"revision\":\"95c48fd6e6315a612dd52ef78460cb9520d04368\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.worktrees/super-auto/idea-harbor-notes-a-small-website\",\"revision\":\"95c48fd6e6315a612dd52ef78460cb9520d04368\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/records\"},\"command\":\"go test ./...\",\"exit\":0,\"status\":\"pass\",\"durationMs\":318,\"tip\":\"95c48fd6e6315a612dd52ef78460cb9520d04368\"}\n"
+     }
+    },
+    {
+     "state": "supercode/finish/VerifyRecorded",
+     "edge": "supercode/finish/VerifyRecorded/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/finish/VerifyRecorded",
+      "value": "10",
+      "partial": true
      }
     },
     {
@@ -2248,7 +2220,7 @@
   {
    "target": "supercode/finish/LedgerOnwardGateRepair",
    "recorded": false,
-   "stubs": 6,
+   "stubs": 4,
    "script": [
     {
      "state": "supercode/PreflightTracker",
@@ -2678,20 +2650,30 @@
     },
     {
      "state": "supercode/finish/VerifyTests",
-     "edge": "supercode/finish/VerifyTests/edge[1]",
-     "stub": true,
-     "world": "needs-fault-stub",
+     "edge": "supercode/finish/VerifyTests/edge[0]",
+     "world": "needs-stub",
      "step": {
-      "op": "fail",
+      "op": "settle",
       "state": "supercode/finish/VerifyTests",
-      "class": "transient",
-      "times": 2
+      "path": "Finish#1",
+      "exit": 10,
+      "stdout": "skipped: green at 95c48fd6e6315a612dd52ef78460cb9520d04368\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.worktrees/super-auto/idea-harbor-notes-a-small-website\",\"revision\":\"95c48fd6e6315a612dd52ef78460cb9520d04368\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.worktrees/super-auto/idea-harbor-notes-a-small-website\",\"revision\":\"95c48fd6e6315a612dd52ef78460cb9520d04368\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/records\"},\"command\":\"go test ./...\",\"exit\":0,\"status\":\"pass\",\"durationMs\":318,\"tip\":\"95c48fd6e6315a612dd52ef78460cb9520d04368\"}\n"
+     }
+    },
+    {
+     "state": "supercode/finish/VerifyRecorded",
+     "edge": "supercode/finish/VerifyRecorded/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/finish/VerifyRecorded",
+      "value": "10",
+      "partial": true
      }
     },
     {
      "state": "supercode/finish/LedgerCheck",
      "edge": "supercode/finish/LedgerCheck/edge[4]",
-     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",
@@ -2999,7 +2981,7 @@
   {
    "target": "supercode/finish/UpstreamFeedback",
    "recorded": true,
-   "stubs": 6,
+   "stubs": 3,
    "script": [
     {
      "state": "supercode/PreflightTracker",
@@ -3429,20 +3411,30 @@
     },
     {
      "state": "supercode/finish/VerifyTests",
-     "edge": "supercode/finish/VerifyTests/edge[1]",
-     "stub": true,
-     "world": "needs-fault-stub",
+     "edge": "supercode/finish/VerifyTests/edge[0]",
+     "world": "needs-stub",
      "step": {
-      "op": "fail",
+      "op": "settle",
       "state": "supercode/finish/VerifyTests",
-      "class": "transient",
-      "times": 2
+      "path": "Finish#1",
+      "exit": 10,
+      "stdout": "skipped: green at 95c48fd6e6315a612dd52ef78460cb9520d04368\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.worktrees/super-auto/idea-harbor-notes-a-small-website\",\"revision\":\"95c48fd6e6315a612dd52ef78460cb9520d04368\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.worktrees/super-auto/idea-harbor-notes-a-small-website\",\"revision\":\"95c48fd6e6315a612dd52ef78460cb9520d04368\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/records\"},\"command\":\"go test ./...\",\"exit\":0,\"status\":\"pass\",\"durationMs\":318,\"tip\":\"95c48fd6e6315a612dd52ef78460cb9520d04368\"}\n"
+     }
+    },
+    {
+     "state": "supercode/finish/VerifyRecorded",
+     "edge": "supercode/finish/VerifyRecorded/edge[3]",
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/finish/VerifyRecorded",
+      "value": "10",
+      "partial": true
      }
     },
     {
      "state": "supercode/finish/LedgerCheck",
      "edge": "supercode/finish/LedgerCheck/edge[4]",
-     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",
@@ -3458,7 +3450,6 @@
     {
      "state": "supercode/finish/LedgerOnwardGated",
      "edge": "supercode/finish/LedgerOnwardGated/edge[0]",
-     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",

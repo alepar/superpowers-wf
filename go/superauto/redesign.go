@@ -100,6 +100,45 @@ type amendItemsOut struct {
 	// leave the epic with none (r1-sol): the sweep consumes every leaf and is
 	// not amend work, so Amend Mode redoes the record.
 	Sweeps string `json:"amendSweeps" pattern:"^([A-Za-z0-9][A-Za-z0-9._:-]*(,[A-Za-z0-9][A-Za-z0-9._:-]*)*)?$"`
+	// Closed are the tree's closed beads, comma-separated, each <id> or
+	// <id>><replacement> (its supersedes link). amend-check --closed refuses
+	// a supersedes: line naming one (r1-sol rewind2: a route-back round
+	// re-listed the beads round 1 had superseded).
+	Closed string `json:"amendClosed" pattern:"^([A-Za-z0-9][A-Za-z0-9._:-]*(>[A-Za-z0-9][A-Za-z0-9._:-]*)?(,[A-Za-z0-9][A-Za-z0-9._:-]*(>[A-Za-z0-9][A-Za-z0-9._:-]*)?)*)?$"`
+}
+
+// amendClosedList is the --closed list of the gate tree: every closed bead of the
+// epic, with its replacement when a supersedes link names one.
+func amendClosedList(gt gateTree) string {
+	var out []string
+	for _, b := range gt.Beads {
+		if b.open() || b.ID == "" {
+			continue
+		}
+		if b.superseded() {
+			out = append(out, b.ID+">"+b.SupersededBy)
+		} else {
+			out = append(out, b.ID)
+		}
+	}
+	return strings.Join(out, ",")
+}
+
+// closedSupersedes refuses a supersedes mapping whose old bead is already
+// closed. A replay of this plan's own filing sees the beads it superseded
+// closed by design: when this cycle has already filed the mapping's
+// replacement (existing, the cycle-label list), the closure is its own and
+// passes. It runs at BeadsFiled only, not in the wiring's identity check.
+func closedSupersedes(plan BeadPlan, tree, existing []bd.Issue) error {
+	for _, r := range plan.Supersedes {
+		if slices.ContainsFunc(existing, func(b bd.Issue) bool { return b.ID != "" && b.Title == r.Replacement }) {
+			continue
+		}
+		if i := slices.IndexFunc(tree, func(b bd.Issue) bool { return b.ID == r.Old }); i >= 0 && tree[i].Status == bd.Closed {
+			return fmt.Errorf("superseded issue %q is already closed: list only open beads in supersedes:; drop the line", r.Old)
+		}
+	}
+	return nil
 }
 
 // openSweeps are the open Integration sweeps of epic in tree. The tree is
@@ -390,6 +429,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 	routeBacks := d.Counter("amendRouteBacks")
 	opts := wf.Options[Options](d)
 	ledgerRead := ledgerObservation()
+	amendTreeObs := gateTreeObs("{epic}") // the tree with supersedes links, for --closed
 
 	amendRoasts := d.Counter("amendRoasts") // amend roasts run this cycle (RedesignResult.AmendRounds)
 	// The compute reads its own previous output (the cycle's start Seq), so
@@ -412,12 +452,15 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 			if tree, err := wf.Observed(c, bd.ListByLabel("sp:{epic}")); err == nil {
 				out.Sweeps = strings.Join(openSweeps(tree, wf.InputOf[RedesignInput](c).EpicID), ",")
 			}
+			if gt, err := readGateTree(c, amendTreeObs); err == nil {
+				out.Closed = amendClosedList(gt)
+			}
 		}
 		return out, nil
 	})
 	started := wf.NewAgent[Started, AmendDraft](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	chk := Invoke[AmendChecked](d, amendCheckOverSpecs,
-		"--loop", "{loop}", "--amend", inRecords(AmendPath), "--ledger", inRecords(FindingsLedgerPath), "--open", inRecords(amendOpenPath), "--sweeps", "{amendSweeps}")
+		"--loop", "{loop}", "--amend", inRecords(AmendPath), "--ledger", inRecords(FindingsLedgerPath), "--open", inRecords(amendOpenPath), "--sweeps", "{amendSweeps}", "--closed", "{amendClosed}")
 	committed := wf.NewCompute[SpecsCommitted, bool](d, func(c wf.Ctx) (bool, error) {
 		if r := wf.EdgeOutcome(c); r.Failed() {
 			return false, errors.New("the specs commit on the edge into this state failed")
@@ -486,7 +529,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 				isFinding = func(id string) bool { _, ok := l.Entry(id); return ok }
 			}
 			repaired, repairs := repairAmendTrackerIdentities(plan, tree, isFinding, in)
-			if err := validateAmendTrackerIdentities(repaired, tree, in); err != nil {
+			if err := errors.Join(validateAmendTrackerIdentities(repaired, tree, in), closedSupersedes(repaired, tree, existing)); err != nil {
 				return beadFiling{Plan: plan, Existing: existing, Repairs: repairs, Hold: err.Error()}, nil
 			}
 			plan = repaired
@@ -714,7 +757,7 @@ func buildRedesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[Redesi
 		wf.On(true, giveUp.To(exit.Check, "route-back attempt: no amend, back to the exit"))))
 
 	// AmendItems: the work items, then the designer.
-	items.Observes(ledgerRead, bd.ListByLabel("sp:{epic}"))
+	items.Observes(ledgerRead, bd.ListByLabel("sp:{epic}"), amendTreeObs)
 	items.Retry(wf.Retry[AmendItems](wf.Const(1), items.To(giveUp, "AmendItems failed x1: ledger unreadable")).
 		OnClass(wf.Unavailable, items.To(giveUp, "ledger unavailable: give up the attempt")).
 		OnClass(wf.Blocked, items.To(giveUp, "work items not written: give up")))

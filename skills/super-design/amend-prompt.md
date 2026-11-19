@@ -115,7 +115,9 @@ Task tool (general-purpose), model tier: strong:
     accounting is a claim an independent reviewer checks, not proof.
 
     `[LOOP]` = `design` only: list each open bead in the task-tree dump whose decision your
-    amendment replaces, with the `work:` title that replaces it, in `supersedes:`. `[LOOP]` =
+    amendment replaces, with the `work:` title that replaces it, in `supersedes:`. Only open
+    beads: a closed or already-superseded bead (such as one an earlier amend round replaced) is
+    never listed. Never list every open Integration sweep: the sweep is not amend work. `[LOOP]` =
     `code`: write `supersedes: none`.
 
     ## Coverage rule (amend-check enforces it)
@@ -128,7 +130,9 @@ Task tool (general-purpose), model tier: strong:
     - Every `work:` line covers at least one key. `covers:` is the last `|` field of the line,
       keys separated by `, `.
     - `[LOOP]` = `code`: `supersedes:` lists nothing. `[LOOP]` = `design`: each `supersedes:` item
-      is `<old bead id> → <title>` (the id one token), and its title equals a `work:` line's title.
+      is `<old bead id> → <title>` (the id one token), its title equals a `work:` line's title,
+      and the id is an open bead (not closed, not already superseded); the items leave the epic
+      at least one open Integration sweep.
     - Every section listed in `amended:` has at least one changed line in the spec diff.
     - No change inside any `## Goal` section or the `## Requirement baseline`; `## Unchanged behavior` exists.
     - With a baseline: `requirements:` is present, each row id exists in the baseline and has a reason.

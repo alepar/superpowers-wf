@@ -1374,3 +1374,55 @@ func TestRedesignPassesTheSweepToAmendCheck(t *testing.T) {
 		t.Fatalf("no amend-check intent with --sweeps e1.9:\n%s", tr)
 	}
 }
+
+// r1-sol rewind2: round 1 superseded .1 -> .17 (and others); the route-back
+// round listed .1 again. AmendItems hands amend-check every closed bead with
+// its replacement (--closed), and BeadsFiled refuses the plan as a backstop.
+func TestRedesignRefusesSupersedingAClosedBead(t *testing.T) {
+	gt := linuxTree(gb("r.1", func(b *gateBead) { b.Status = "closed"; b.SupersededBy = "r.17" }),
+		gb("r.4", func(b *gateBead) { b.Status = "closed" }), gb("r.2"), gb("r.17"))
+	if got, want := amendClosedList(gt), "r.1>r.17,r.4"; got != want {
+		t.Fatalf("amendClosedList = %q, want %q", got, want)
+	}
+	tree := []bd.Issue{{ID: "r", Type: "epic"}, {ID: "r.1", Parent: "r", Status: bd.Closed}, {ID: "r.2", Parent: "r", Status: bd.Open}}
+	plan := BeadPlan{Items: []WorkItem{{Title: "Round two"}}, Supersedes: []beadReplacement{{Old: "r.1", Replacement: "Round two"}}}
+	if err := closedSupersedes(plan, tree, nil); err == nil || !strings.Contains(err.Error(), `"r.1" is already closed`) {
+		t.Fatalf("err = %v, want r.1 refused", err)
+	}
+	// A replay of this cycle's own filing: its replacement is filed, so the
+	// closure is this plan's own supersede.
+	if err := closedSupersedes(plan, tree, []bd.Issue{{ID: "r.28", Title: "Round two"}}); err != nil {
+		t.Errorf("replay of the plan's own supersede: %v", err)
+	}
+	plan.Supersedes[0].Old = "r.2"
+	if err := closedSupersedes(plan, tree, nil); err != nil {
+		t.Errorf("an open bead: %v", err)
+	}
+
+	w := redesignWorld()
+	gateOnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		if gateReadArgs(d) != nil {
+			return gateRead(d,
+				map[string]any{"id": "e1.1", "title": "Old", "status": "closed", "issue_type": "task", "parent": "e1",
+					"dependencies": []map[string]any{{"depends_on_id": "e1.17", "type": "supersedes"}}},
+				map[string]any{"id": "e1.17", "title": "New", "status": "open", "issue_type": "task", "parent": "e1"})
+		}
+		if d.Adapter == "bd" && d.Op == "list" && strings.HasPrefix(fmt.Sprint(d.Args["label"]), "sp:redesign-") {
+			return json.RawMessage(`[]`), true
+		}
+		return redesignLedgerReads(d)
+	})
+	tr := runRedesign(t, w, planOut(t, BeadPlan{}), amendDraft(AmendWritten, "last-good"), roastRound(Converged, 0, "r.md"))
+	if tr.Terminal() != "RedesignApplied" {
+		t.Fatalf("route %v", tr.Route())
+	}
+	found := false
+	for _, r := range tr.Journal() {
+		if r.Kind == wf.JournalEffectIntent && strings.Contains(string(r.Data), `"--closed","e1.1\u003ee1.17"`) {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("no amend-check intent with --closed e1.1>e1.17:\n%s", tr)
+	}
+}
