@@ -826,6 +826,7 @@ func readEdgeInventory(t *testing.T, def string) edgeInventory {
 	// Only the identity and coverage fields are read back, so a change of the
 	// step format never breaks the guard or a WF_EDGES_CHECKER=keep regeneration.
 	var file struct {
+		Hash    string
 		Sources *inventorySource
 		States  []struct {
 			Path  string
@@ -838,7 +839,7 @@ func readEdgeInventory(t *testing.T, def string) edgeInventory {
 	if err := json.Unmarshal(raw, &file); err != nil {
 		t.Fatal(err)
 	}
-	inv := edgeInventory{Definition: def, Sources: file.Sources}
+	inv := edgeInventory{Definition: def, Hash: file.Hash, Sources: file.Sources}
 	for _, st := range file.States {
 		is := inventoryState{Path: st.Path}
 		for _, e := range st.Edges {
@@ -864,6 +865,12 @@ func TestEdgeInventoryCurrent(t *testing.T) {
 				}
 			}
 			var problems []string
+			// The hash covers what the edges cannot show (prompt and script
+			// assets, effect args): a stale hash makes `wf dev manufacture`
+			// refuse every script against this inventory.
+			if got.Hash != want.Hash {
+				problems = append(problems, fmt.Sprintf("definition hash: inventory has %q, the built definition has %q (its prompts, scripts or effect args changed)", got.Hash, want.Hash))
+			}
 			for _, st := range want.States {
 				for _, e := range st.Edges {
 					g, ok := have[e.ID]
