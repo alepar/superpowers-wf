@@ -16,8 +16,8 @@ state, and don't spawn subagents. The run owns its beads and alone writes their 
 task merges: never claim (`bd update --claim`), change the status of, or close the task bead or
 any other bead of the run's epic, even when the review is clean and even where the project's
 AGENTS.md, CLAUDE.md or beads guidance says to close finished work. Reading beads (`bd show`,
-`bd comments`) is the only bd action you take. The only files you write are [DIFF_FILE] (via the script) and
-[REVIEW_FILE], both in the git-ignored plan workspace, plus a review-owned filesystem view when
+`bd comments`) is the only bd action you take. The only files you write are [DIFF_FILE] (only when your caller has you build
+the package) and [REVIEW_FILE], both in the git-ignored plan workspace, plus a review-owned filesystem view when
 the Read section requires one.
 
 ## Select the review path
@@ -40,27 +40,25 @@ When it is `verification-only`, use this evidence review before package construc
    CLEAN only when coverage is complete, plus `completionKind: "verification-only"`, `base`,
    `head`, `sourceTree`, `files: []`, `evidence` (the reviewed original records, unchanged), and
    `requiredLiveChecks`. Unreadable identities or evidence return INVALID; incomplete coverage
-   returns NEEDS_FIX. Do not build [DIFF_FILE] or call review-package for this path.
+   returns NEEDS_FIX. There is no review package ([DIFF_FILE]) on this path.
 
 This path ends at that verdict. The remaining package, test-diff and code-review steps apply
 when `[COMPLETION_KIND]` is `implementation`.
 
-## Build the review package
+## The review package
 
 `cd [WORKTREE]` first. Verify `[BASE]` and `[HEAD]` with
 `git rev-parse --verify <sha>^{commit}`; a missing or unresolved identity is INVALID.
-The captured commits define the review even if the caller's branch advances. Then run:
+The captured commits define the review even if the caller's branch advances.
 
-`bash [SDD_SCRIPTS]/review-package [REVIEW_EXCLUDES] [PLAN_FILE] [BASE] [HEAD] [DIFF_FILE]`
+The review package for [BASE]..[HEAD] is [DIFF_FILE]: the commit list, the stat and the net diff
+with extended context. The workflow builds it before this review; a caller that does not gives you
+the exact command to build it. It states the review scope as code only and names each excluded
+glob; review code only, never the excluded paths.
 
-`[REVIEW_EXCLUDES]` is the `--exclude GLOB` options the caller passes, pasted verbatim (empty when
-none were passed). The package states the review scope as code only and names each excluded glob;
-review code only, never the excluded paths.
-
-If that exits 3 (an empty range, or a [HEAD] that doesn't descend from [BASE]), or the package's
-"## Files changed" section lists no files, stop there: return status INVALID with `finding` set to
-your working directory (`pwd`), the exact command, and its output. An empty package means no review
-happened; it is never a clean review.
+If [DIFF_FILE] is missing, or its "## Files changed" section lists no files, stop there: return
+status INVALID with `finding` naming [DIFF_FILE] and what you found. An empty package means no
+review happened; it is never a clean review.
 
 ## Test changes
 

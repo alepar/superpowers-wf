@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Stub of skills/subagent-driven-development/scripts/review-package: same name and arguments,
+# deterministic success path (a one-file package at OUTFILE).
+# STUB_EXIT_REVIEW_PACKAGE forces an exit code.
+set -euo pipefail
+. "$(dirname "$0")/../../_stub/lib.sh"
+stub_begin review-package
+while [ $# -gt 0 ] && [ "$1" = "--exclude" ]; do shift 2; done
+# The contract probe calls the success path bare; a definition call passes all four.
+[ $# -eq 4 ] || exit 0
+stub_need_file "$1"
+mkdir -p "$(dirname "$4")"
+printf '# Review package %s..%s\n\n## Files changed\n- stub.go\n' "$2" "$3" > "$4"

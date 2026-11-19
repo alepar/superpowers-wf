@@ -1330,7 +1330,7 @@ func TestReduceRoundSourceErrorIsNull(t *testing.T) {
 // prompt) and task-reviewer-prompt.md.
 var (
 	implementerTokens = []string{"BASE", "BRANCH", "BRIEF_FILE", "INTEGRATION_BRANCH", "REPORT_FILE", "REVIEW_FILE", "TASK_ID", "WORKSPACE_SETUP", "WORKTREE"}
-	reviewerTokens    = []string{"BASE", "BRIEF_FILE", "COMPLETION_KIND", "DIFF_FILE", "HEAD", "PLAN_FILE", "REPORT_FILE", "REVIEW_FILE", "SDD_SCRIPTS", "TEST_PATHSPECS", "WORKTREE"}
+	reviewerTokens    = []string{"BASE", "BRIEF_FILE", "COMPLETION_KIND", "DIFF_FILE", "HEAD", "REPORT_FILE", "REVIEW_FILE", "TEST_PATHSPECS", "WORKTREE"}
 )
 
 // taskPromptsRoot is a skills root for the task prompts: the real 6.8 skills
@@ -1417,8 +1417,8 @@ func TestTaskPromptsGetEveryBracketParameter(t *testing.T) {
 	if rev["BASE"] != "tip0" || rev["HEAD"] != headH1 || rev["COMPLETION_KIND"] != "implementation" || rev["TEST_PATHSPECS"] != "calc_test.go" {
 		t.Errorf("Review inputs %v lack the observed base, the implementer's head, completion kind and pathspecs", rev)
 	}
-	if rev["DIFF_FILE"] != "/records/sdd/E1-plan/task-t1-diff.patch" || rev["PLAN_FILE"] != rev["BRIEF_FILE"] {
-		t.Errorf("Review DIFF_FILE %q PLAN_FILE %q BRIEF_FILE %q", rev["DIFF_FILE"], rev["PLAN_FILE"], rev["BRIEF_FILE"])
+	if rev["DIFF_FILE"] != "/records/sdd/E1-plan/task-t1-diff.patch" || rev["BRIEF_FILE"] != "/records/sdd/E1-plan/task-t1-brief.md" {
+		t.Errorf("Review DIFF_FILE %q BRIEF_FILE %q", rev["DIFF_FILE"], rev["BRIEF_FILE"])
 	}
 }
 
@@ -2086,6 +2086,56 @@ func TestVerificationOnlyAtTaskBaseIsAccepted(t *testing.T) {
 	if got := refusals(t, tr, "Review"); len(got) != 0 {
 		t.Errorf("Review refusals %v, want none", got)
 	}
+}
+
+// TestReviewPackageEmptyRange: the workflow builds the review package, and
+// decides an empty range itself (review-package exit 3). An implementation
+// goes to the Blocker as a failed Review stage without dispatching a reviewer;
+// a verification-only task, which commits nothing, is reviewed without one.
+func TestReviewPackageEmptyRange(t *testing.T) {
+	root := skillsRootDir(t)
+	pkg := []string{"bash", filepath.Join(root, "subagent-driven-development", "scripts", "review-package")}
+	run := func(w *wftest.World, steps ...wftest.Step) *wftest.Trace {
+		wftest.Exit(w, 3, pkg...)
+		return wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(root), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
+	}
+	t.Run("implementation", func(t *testing.T) {
+		w := newGateWorld()
+		newTracker(w, trackedBead{ID: "t1"})
+		tr := run(w, wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: headH1, CompletionKind: "implementation"}),
+			wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))
+		if tr.Terminal() != "harnessBlocked" {
+			t.Fatalf("terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
+		}
+		if n := routeVisits(tr, "Review"); n != 0 {
+			t.Errorf("a reviewer was dispatched %d times for an empty range: %v", n, tr.Route())
+		}
+		created := false
+		for _, e := range wftest.Applied(w) {
+			if e.Adapter == "bd" && e.Op == "create" {
+				created = true
+				if got := fmt.Sprint(e.Args); !strings.Contains(got, "task t1: stage Review failed") {
+					t.Errorf("blocker bead args %s lack the Review stage", got)
+				}
+			}
+		}
+		if !created {
+			t.Error("no blocker bead was filed")
+		}
+	})
+	t.Run("verification-only", func(t *testing.T) {
+		w := newGateWorld()
+		newTracker(w, trackedBead{ID: "t1"})
+		base := strings.Repeat("c", 40)
+		wftest.Set(w, git.RevParse("/wt", "HEAD"), base)
+		tr := run(w, append([]wftest.Step{
+			wftest.SubmitAt("Implement", codeImplOut{Status: implDone, Head: base, CompletionKind: "verification-only"}),
+			wftest.SubmitAt("Review", codeReviewVerdict{Verdict: verdictClean, Head: base}),
+		}, finishScript()...)...)
+		if tr.Terminal() != "harnessDrained" || routeVisits(tr, "Review") != 1 {
+			t.Fatalf("terminal %q, route %v: want one review and harnessDrained", tr.Terminal(), tr.Route())
+		}
+	})
 }
 
 // TestFixAtTaskBase: a Fix that commits nothing reports head == task base. A

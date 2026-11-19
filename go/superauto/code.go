@@ -1254,6 +1254,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 		TaskBrief           struct{}
 		TaskPrepare         struct{}
 		Implement           struct{}
+		ReviewPackage       struct{}
 		Review              struct{}
 		Fix                 struct{}
 		Rebase              struct{}
@@ -1305,6 +1306,11 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 	// run's records, outside every worktree: evidence left in the task
 	// worktree made Close's worktree remove refuse it (h3c ju3.1, ju3.17).
 	wf.NewArtifact[string](impl, "evidence").Optional()
+	// The workflow builds the review package the reviewer reads, in the task
+	// worktree, so no agent runs a skill script (a command a permission
+	// checker cannot match as one program).
+	reviewPkg := Invoke[ReviewPackage](d, ReviewPackageScript, append(reviewExcludeFlags(), taskAbs("brief.md"), "{taskBase}", "{head}", taskAbs("diff.patch"))...)
+	reviewPkg.Cmd.In("{workdir}") // the task worktree
 	review := wf.NewAgent[Review, codeReviewVerdict](d).Dispatch(wf.ModelTier(wf.TierStandard))
 	fix := wf.NewAgent[Fix, codeFixOut](d).Dispatch(wf.ModelTier(wf.TierStandard)).GitAuthority(GitAuthorityFor())
 	rebase := wf.NewAgent[Rebase, codeRebaseOut](d).Dispatch(wf.ModelTier(wf.TierStandard)).GitAuthority(GitAuthorityFor())
@@ -1468,11 +1474,27 @@ func taskChild() wf.Child[TaskItem, TaskResult] {
 			return git.HeadFacts{Head: o.Head, AlreadyMerged: o.Status == implAlreadyMerged || o.CompletionKind == completionVerificationOnly}
 		}, codeImplOut{Status: implDone, Head: checkExampleHead}, codeImplOut{Status: implDone}))
 	impl.RouteCases(wf.Cases[Implement, codeImplOut](func(o codeImplOut) codeImplStatus { return o.Status }, impls,
-		wf.On(implDone, impl.To(review, "implemented").With(
-			shell.Effect(wf.KeyOf("task-diff", "{id}", "{head}"), shell.Run(append([]string{"bash", "-c", `mkdir -p "$(dirname "$3")" && git diff "$1..$2" -- . "${@:4}" > "$3"`,
-				"_", "{taskBase}", "{head}", inRecords(taskFile("diff.patch"))}, reviewPathspec()...)...).In("{integrationWorktree}")))),
+		wf.On(implDone, impl.To(reviewPkg.Cmd, "implemented")),
 		wf.On(implAlreadyMerged, impl.To(closeBead, "already merged: close only")),
 	))
+
+	// ReviewPackage: a built package goes to review. An empty range (or a
+	// head that does not descend from the task base) is no review: a
+	// verification-only task, which commits nothing, is reviewed without a
+	// package; any other is the INVALID the reviewer used to return, decided
+	// here without dispatching one.
+	pkgVerification := reviewPkg.To(review, "verification-only: reviewed without a package")
+	pkgEmpty := reviewPkg.To(blocker, "empty review range: nothing to review (INVALID)").With(failedAt["Review"].Inc())
+	reviewPkg.Route(
+		wf.On(ReviewPackageOK, reviewPkg.To(review, "review package built")),
+		wf.On(ReviewPackageBadInput, reviewPkg.To(blocker, "review package: bad input").With(failedAt["Review"].Inc())),
+		wf.OnRoute(ReviewPackageEmptyRange, func(c wf.Ctx) wf.Edge[ReviewPackage] {
+			if wf.OutputOf(c, impl).CompletionKind == completionVerificationOnly {
+				return pkgVerification
+			}
+			return pkgEmpty
+		}, pkgVerification, pkgEmpty),
+	)
 
 	// Review: an INVALID verdict is refused at submission (the review-valid
 	// check). The reviewer sees the refusal first with validate and fixes its
@@ -2187,8 +2209,8 @@ func supersededReads(o codeRebaseOut) ([2]wf.Observation[bool], string, error) {
 var fullCommitSHA = regexp.MustCompile(`^[0-9a-f]{40}([0-9a-f]{24})?$`)
 
 // reviewerParams are the bracket parameters of super-code's
-// task-reviewer-prompt.md. A definition run has no plan file: the brief is its
-// one task section.
+// task-reviewer-prompt.md. [DIFF_FILE] is the review package ReviewPackage
+// built; a definition run has no plan file, so the brief is its plan.
 func reviewerParams() []wf.Input {
 	return []wf.Input{
 		wf.Bound("WORKTREE", "{workspace}/{taskWorktree}"),
@@ -2199,10 +2221,7 @@ func reviewerParams() []wf.Input {
 		wf.Bound("REVIEW_FILE", taskAbs("review.md")),
 		wf.Bound("DIFF_FILE", taskAbs("diff.patch")),
 		wf.Bound("COMPLETION_KIND", "{completionKind}"),
-		wf.Bound("PLAN_FILE", taskAbs("brief.md")),
-		wf.Bound("SDD_SCRIPTS", "{assets}/subagent-driven-development/scripts"),
 		wf.Bound("TEST_PATHSPECS", "{testPathspecs}"),
-		wf.Bound("REVIEW_EXCLUDES", reviewExcludeShell()),
 	}
 }
 

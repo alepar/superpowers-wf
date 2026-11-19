@@ -771,6 +771,30 @@ var ReviewBead = Script[ReviewBeadExit]{
 	Codes: []ReviewBeadExit{ReviewBeadOK, ReviewBeadBadInput, ReviewBeadCreateRefused, ReviewBeadJQUnavailable},
 }
 
+// ReviewPackageExit is review-package's exit set.
+type ReviewPackageExit int
+
+// ReviewPackageExit values.
+const (
+	ReviewPackageOK         ReviewPackageExit = 0
+	ReviewPackageBadInput   ReviewPackageExit = 2
+	ReviewPackageEmptyRange ReviewPackageExit = 3
+)
+
+func (e ReviewPackageExit) String() string {
+	return exitName(int(e), map[int]string{0: "ok", 2: "bad-input", 3: "empty-range"})
+}
+
+// ReviewPackageScript writes a task's review package (commit list, stat and
+// net diff, code only) for the reviewer. Exit 3: the range is empty or HEAD
+// does not descend from BASE, and no package is written.
+var ReviewPackageScript = Script[ReviewPackageExit]{
+	Name: "review-package", Source: "superpowers-wf:skills/subagent-driven-development/scripts/review-package", Exit: "ReviewPackageExit",
+	Argv:  argv("subagent-driven-development", "review-package"),
+	Usage: "[--exclude GLOB]... PLAN_FILE BASE HEAD OUTFILE",
+	Codes: []ReviewPackageExit{ReviewPackageOK, ReviewPackageBadInput, ReviewPackageEmptyRange},
+}
+
 // SplitExit is split-oversized's exit set.
 type SplitExit int
 
@@ -852,7 +876,7 @@ func allScripts() []scriptInfo {
 		info(RunMarkerRegister), info(RunMarkerClear), info(RunMarkerPrune), info(RunMarkerGet),
 		info(LedgerDigest), info(RunDigest), info(AlreadyMerged), info(AlreadyMergedLanded),
 		info(StopRunProcesses), info(RemoveTaskWorktree),
-		info(ReadyInTree), info(CloseInTreeEpics), info(EpicTree), info(TreeDeps), info(ReviewBead), info(SplitOversized),
+		info(ReadyInTree), info(CloseInTreeEpics), info(EpicTree), info(TreeDeps), info(ReviewBead), info(ReviewPackageScript), info(SplitOversized),
 		info(AssembleArgs),
 	}
 }

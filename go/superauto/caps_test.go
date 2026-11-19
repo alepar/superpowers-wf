@@ -384,7 +384,7 @@ func TestCapDispatchCounts(t *testing.T) {
 	t.Run("task Review: exhausted attempts block, a RESOLVE buys a fresh pass, Triage once", func(t *testing.T) {
 		task := findDef(t, topView(t), "task").States
 		exhausted := follow(map[string]string{
-			"Blocker": "blocker filed", "BlockerEdge": "blocker edged: quarantined", "Triage": "RESOLVE: re-implement", "Implement": "implemented",
+			"Blocker": "blocker filed", "BlockerEdge": "blocker edged: quarantined", "Triage": "RESOLVE: re-implement", "Implement": "implemented", "ReviewPackage": "review package built",
 			"Review": "review failed twice or INVALID twice",
 		}, nil)
 		over := map[string]string{"Triage": "RESOLVE already used: quarantine"}

@@ -183,7 +183,6 @@ var wantFailureRoutes = []string{
 	"task/Close: closed (superseded) => TaskAlready | blocked -> Blocker",
 	"task/Close: closed => TaskDone | blocked -> Blocker",
 	"task/ClosedCheck: closed elsewhere, not integrated: record it and ask => ClosedUnmerged | blocked -> Blocker",
-	"task/Implement: implemented => Review | blocked -> Blocker",
 	"task/TaskPrepare: task worktree prepared => Implement | blocked -> TaskBlocked",
 }
 

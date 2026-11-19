@@ -1359,7 +1359,7 @@ var runFiles = []runFile{
 	// The Finish sweep writes the kept facts that setCodeBuckets folds into codeBuckets.worktreesKept.
 	{path: sddDir + "worktrees-kept-{invocationId}.txt", producer: code + "Finish", via: "effect"},
 	{path: sddDir + "task-{id}-brief.md", producer: code + "task/TaskPrepare", via: "effect"},
-	{path: sddDir + "task-{id}-diff.patch", producer: code + "task/Implement", via: "effect"},
+	{path: sddDir + "task-{id}-diff.patch", producer: code + "task/ReviewPackage", via: "argv"},
 	// A red build's output tail for the Rebase agent, written on the BuildCheck red edge.
 	{path: sddDir + "task-{id}-build-{head}.log", producer: code + "task/BuildCheck", via: "effect"},
 	// The implementer writes its report and the reviewer its review; both prompts bind the path, so the prompt is the evidence.

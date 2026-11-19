@@ -2,7 +2,6 @@ package superauto
 
 import (
 	"encoding/json"
-	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -89,29 +88,49 @@ func TestStandaloneRoastRangeIsScopedAndReadsNoPlanWorkspace(t *testing.T) {
 	}
 }
 
-// The task reviewer's diff file, built by the very argv the Implement edge
-// issues, holds the code file and none of the run artifacts.
+// The task reviewer's package, built by the very argv the ReviewPackage
+// state runs (the real review-package script, on a fixture repository),
+// holds the code file and none of the run artifacts, and says it is scoped to
+// code.
 func TestTaskDiffFileIsScopedToCode(t *testing.T) {
 	_, w := runOneTask(t, taskPromptsRoot(t))
 	var argv []string
 	for _, e := range wftest.Applied(w) {
-		if e.Adapter == "shell" && strings.HasPrefix(fmt.Sprint(e.Key), "task-diff") {
-			raw, _ := json.Marshal(e.Args["argv"])
-			_ = json.Unmarshal(raw, &argv)
+		raw, _ := json.Marshal(e.Args["argv"])
+		var a []string
+		if json.Unmarshal(raw, &a) == nil && len(a) > 1 && strings.HasSuffix(a[1], "/review-package") {
+			argv = a
 		}
 	}
-	if len(argv) < 7 {
-		t.Fatalf("no task-diff effect (argv %v)", argv)
+	if len(argv) < 6 || argv[0] != "bash" {
+		t.Fatalf("no review-package run (argv %v)", argv)
 	}
 	run := scopeFixture(t)
-	// $1 base, $2 head, $3 output file; the rest is the pathspec.
-	argv[4], argv[5], argv[6] = "HEAD~1", "HEAD", "out/diff.patch"
-	run(argv...)
-	patch, err := os.ReadFile(filepath.Join(strings.TrimSpace(run("git", "rev-parse", "--show-toplevel")), "out", "diff.patch"))
+	top := strings.TrimSpace(run("git", "rev-parse", "--show-toplevel"))
+	script, err := filepath.Abs("../../skills/subagent-driven-development/scripts/review-package")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s := string(patch); !strings.Contains(s, "go/code.go") || strings.Contains(s, "run.md") || strings.Contains(s, "evidence/") || strings.Contains(s, ".superpowers") {
-		t.Errorf("task diff not scoped to code:\n%s", s)
+	brief := filepath.Join(t.TempDir(), "brief.md")
+	if err := os.WriteFile(brief, []byte("# Task\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out := filepath.Join(t.TempDir(), "diff.patch")
+	// The script, its --exclude options, then PLAN_FILE BASE HEAD OUTFILE.
+	n := len(argv)
+	argv[1], argv[n-4], argv[n-3], argv[n-2], argv[n-1] = script, brief, "HEAD~1", "HEAD", out
+	run(argv...)
+	patch, err := os.ReadFile(out)
+	if err != nil {
+		t.Fatalf("%v wrote no package in %s: %v", argv, top, err)
+	}
+	s := string(patch)
+	if !strings.Contains(s, "go/code.go") || strings.Contains(s, "run.md") || strings.Contains(s, "evidence/e") || strings.Contains(s, "progress.md") {
+		t.Errorf("review package not scoped to code:\n%s", s)
+	}
+	for _, g := range ReviewExcludes {
+		if !strings.Contains(s, g) {
+			t.Errorf("the package does not name the excluded glob %s:\n%s", g, s)
+		}
 	}
 }

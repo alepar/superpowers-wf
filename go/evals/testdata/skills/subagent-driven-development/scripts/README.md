@@ -1,1 +1,1 @@
-The offline oracle supplies task review results directly; these script references are assets for that fixture and are not executed.
+Stub sdd scripts. review-package is run by the workflow (the ReviewPackage state) and writes a one-file package; the offline oracle supplies the task review results.
