@@ -235,6 +235,10 @@ func TestDesignFixDecisionChangeIsCompletable(t *testing.T) {
 	if !strings.Contains(procedure, "changes a decision") || !strings.Contains(procedure, "rewrite the spec's decision") {
 		t.Error("the Fix procedure does not tell the unit how to make a decision-changing fix itself")
 	}
+	if !strings.Contains(procedure, "Assess coverage against the tasks' approved scope before editing them") ||
+		!strings.Contains(procedure, "including when that work could be written into an existing bead") {
+		t.Error("the Fix procedure does not judge coverage before the rewrite, so a frozen fix can pass new work off as a correction")
+	}
 	if _, frozen, _ := strings.Cut(string(raw), "## Frozen decomposition"); !strings.Contains(frozen, "do not run a nested design pass") {
 		t.Error("the frozen-decomposition rule lost its nested-pass ban")
 	}
