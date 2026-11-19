@@ -30,6 +30,9 @@ type treeRow struct {
 	Assignee string   `json:"assignee"`
 	Type     string   `json:"type"`
 	Labels   []string `json:"labels"`
+	// Deps are the ids this bead depends on by a blocks edge (ParkTasks's
+	// dependency closure).
+	Deps []string `json:"deps,omitempty"`
 }
 
 // externalChanges lists the unsettled tasks whose bead left the ready set
@@ -82,7 +85,7 @@ func workTask(r treeRow) bool {
 // which bd.ListByLabel does not carry.
 const externalTreeScript = `set -o pipefail
 bd list --label "sp:$1" --all --limit 0 --json |
-  jq -ce '[.[] | { id, status, assignee: (.assignee // ""), type: (.issue_type // ""), labels: (.labels // []) }]'`
+  jq -ce '[.[] | { id, status, assignee: (.assignee // ""), type: (.issue_type // ""), labels: (.labels // []), deps: [(.dependencies // [])[] | select(.type == "blocks") | .depends_on_id] }]'`
 
 // externalTree is ExternalRepair's tree read.
 func externalTree() wf.Observation[shell.Result] {

@@ -1465,6 +1465,9 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		if err := reportParkedPromotions(c, &in); err != nil {
 			return topReportOut{}, err
 		}
+		if err := reportParkedBeads(c, &in); err != nil {
+			return topReportOut{}, err
+		}
 		if held := heldTasks(codeResults...); len(held) > 0 {
 			// An unreadable blocker list still prints the resume line, naming
 			// how to find the beads.
@@ -1476,7 +1479,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		return topReportOut{Report: composeReport(in), Handback: composeHandback(in)}, nil
 	}
 	render := wf.NewCompute[ReportRender, topReportOut](d, renderValue)
-	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, gateBeads, roastResultObs, statusFile, blockerBeads, reportLedgerObs, reportScopeObs, verifyElsewhere("{epicId}"), promoLedgersObs)
+	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, gateBeads, roastResultObs, statusFile, blockerBeads, reportLedgerObs, reportScopeObs, verifyElsewhere("{epicId}"), promoLedgersObs, parkedObs)
 	// Rendering may add run artifacts, but may not silently change either tested
 	// product input before the successful report. The fresh shared observation
 	// journals its proof without mutating the captured measurement.

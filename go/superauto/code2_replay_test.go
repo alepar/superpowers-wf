@@ -109,7 +109,7 @@ func TestReplayCode2ShapeAdopts(t *testing.T) {
 	for _, p := range problems {
 		t.Error(p)
 	}
-	if !slices.Equal(added, []string{"super-code/ExternalChange", "super-code/ExternalRecord", "super-code/ExternalReopen", "super-code/ExternalRepair", "task/ClosedCheck", "task/ClosedReopen", "task/ClosedUnmerged", "task/RebaseCleanup", "task/RebaseReset", "task/TaskLeftClosed"}) {
+	if !slices.Equal(added, []string{"super-code/ExternalChange", "super-code/ExternalRecord", "super-code/ExternalReopen", "super-code/ExternalRepair", "super-code/ParkGate", "super-code/ParkTasks", "task/ClosedCheck", "task/ClosedReopen", "task/ClosedUnmerged", "task/RebaseCleanup", "task/RebaseReset", "task/TaskLeftClosed"}) {
 		t.Errorf("shape entries added since Code2: %v", added)
 	}
 }
@@ -197,9 +197,20 @@ func TestReplayCode2DirectTrackerWritesGoToAPerson(t *testing.T) {
 		}
 	}
 
-	tr, tk, _ = run(true, taskScript(headH1)...)
-	if tr.Terminal() != "harnessBlocked" || len(tk.reopened) != 0 || !slices.Equal(tk.surfaced, []string{"lf2-eoe.10", "lf2-eoe.11"}) {
-		t.Errorf("autonomous: terminal %q, surfaced %v, reopened %v; want both recorded, none reopened, the run blocked (route %v)", tr.Terminal(), tk.surfaced, tk.reopened, tr.Route())
+	// Autonomous: the changes are recorded and left as they are, and since
+	// lf2-eoe.9 landed, the round that leaves only stuck work is partial: the
+	// run parks the rest (lf2-eoe.12, stranded behind the claimed lf2-eoe.11)
+	// and carries on to Finish instead of stopping blocked (fix-loop-depth §7).
+	tr, tk, w = run(true, append(taskScript(headH1), finishScript()...)...)
+	if tr.Terminal() != "harnessDrained" || len(tk.reopened) != 0 || !slices.Equal(tk.surfaced, []string{"lf2-eoe.10", "lf2-eoe.11"}) {
+		t.Errorf("autonomous: terminal %q, surfaced %v, reopened %v; want both recorded, none reopened, the rest parked and Code drained (route %v)", tr.Terminal(), tk.surfaced, tk.reopened, tr.Route())
+	}
+	parked := false
+	for _, e := range wftest.Applied(w) {
+		parked = parked || (e.Adapter == "shell" && e.KeyID() == "park/"+ParkTaskStranded+"/lf2-eoe.12")
+	}
+	if !parked || !slices.Contains(tr.Route(), "super-code/ParkTasks") {
+		t.Errorf("autonomous: lf2-eoe.12 was not parked (route %v)", tr.Route())
 	}
 }
 

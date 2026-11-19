@@ -45,6 +45,7 @@ var argvScalars = map[string]string{
 	"skills/super-code/scripts/close-in-tree-epics:status":       "one bead's status word",
 	"skills/super-code/scripts/context-preflight:model":          "a model name",
 	"skills/super-design/scripts/amend-file-beads:title":         "one work item's title, a single trimmed line",
+	"go/superauto/park.go:parked":                                "true or false",
 }
 
 // guardArgvDocuments returns one line per jq argument that may carry a

@@ -823,6 +823,7 @@ func TestInvariant12WriteFences(t *testing.T) {
 					strings.HasPrefix(ef, "shell.run key=ledger/round-end/") || // RoundEnd's task-fix dispute write to the run records (spec I1: no task child writes the ledger)
 					strings.HasPrefix(ef, "shell.run key=ledger/final-review/") || // FinalRev's merge of its findings into the run records' ledger (writer 2)
 					strings.HasPrefix(ef, "shell.run key=progress-launch/") || // the code ledger's Launch line, written before any task runs
+					strings.HasPrefix(ef, "shell.run key=park/") || // parking: a bd deferral and the run records' parked.json (fix-loop-depth §7)
 					strings.HasPrefix(ef, "shell.run key=closed-unmerged/") || // ClosedCheck's externalChange note in run.md for a task closed outside the run with its work unmerged
 					strings.HasPrefix(ef, "shell.run key=task-worktree-sweep/") // Finish's removal of task worktrees and its kept file in the plan workspace
 				if !ok {

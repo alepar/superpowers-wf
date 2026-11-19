@@ -570,6 +570,9 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 		if err := reportParkedPromotions(c, &in); err != nil {
 			return topReportOut{}, err
 		}
+		if err := reportParkedBeads(c, &in); err != nil {
+			return topReportOut{}, err
+		}
 		if result.Measurement != nil {
 			in.SweepEvidencePath = sweepEvidencePath(records, strings.ReplaceAll(ProgressLedgerPath, "{epic}", c.Param(epic)))
 		}
@@ -586,7 +589,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 		return topReportOut{Report: composeReport(in), Handback: composeHandback(in)}, nil
 	}
 	render := wf.NewCompute[ReportRender, topReportOut](d, renderValue)
-	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, treeBeadsObs, blockerBeads, reportLedgerObs, reportScopeObs, verifyElsewhere("{epic}"), promoLedgersObs)
+	render.Observes(recordsObs, statusLineObs, commitsObs, diffObs, treeBeadsObs, blockerBeads, reportLedgerObs, reportScopeObs, verifyElsewhere("{epic}"), promoLedgersObs, parkedObs)
 	report := Invoke[Report](d, ReportStatus, inRecords(RunMDPath), "--tip", "{tip}")
 
 	reportArt := wf.NewArtifact[FinalReport](render, "report", inRecords(ReportPath))

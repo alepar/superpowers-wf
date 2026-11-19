@@ -82,6 +82,9 @@ const (
 	roundBudget     codeRound = "budget"      // run budget stop (turns, tokens, wall clock)
 	roundNullRetry  codeRound = "null-retry"  // no progress while swallowing a null: one more round (bounded)
 	roundNullOutage codeRound = "null-outage" // the third such round, most of its dispatches null: outage
+	// roundPartial is a blocked round after at least one task landed: the run
+	// parks what is left and carries on to Finish (fix-loop-depth.md §7).
+	roundPartial codeRound = "partial"
 )
 
 // externalChangeAnswer is a person's answer to tasks changed outside the run.
@@ -92,7 +95,7 @@ const (
 	externalReopenAns externalChangeAnswer = "reopen"
 )
 
-var codeRounds = []codeRound{roundProgress, roundDrained, roundBlocked, roundNoProgress, roundBudget, roundNullRetry, roundNullOutage}
+var codeRounds = []codeRound{roundProgress, roundDrained, roundBlocked, roundNoProgress, roundBudget, roundNullRetry, roundNullOutage, roundPartial}
 
 // nullRetryRounds is the bounded null-retry of coordinator-workflow.md: a
 // round with no forward progress that swallowed a null is retried up to two
@@ -405,6 +408,7 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		}
 		j := wf.Joined(c, taskMap)
 		out := tallyRound(wf.ComputedOf(c, roundEnd), j, reduceRound(j, slices.Contains(ids, epic), c.Count(nullRounds)))
+		out = partialRound(out)
 		// The one task-fix dispute write of the round: observe the ledger
 		// (a malformed one fails the state, never reads as empty), merge every
 		// task's disputes, and hand the rendering to the outgoing edge.
@@ -624,6 +628,11 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		ExternalRecord struct{}
 		ExternalReopen struct{}
 	)
+	// Parking (fix-loop-depth.md §7), declared after every type above.
+	type (
+		ParkGate  struct{}
+		ParkTasks struct{}
+	)
 	repairTree := externalTree()
 	repair := wf.NewCompute[ExternalRepair, codeRepairOut](d, func(c wf.Ctx) (codeRepairOut, error) {
 		// Only a round that ran tasks had children that could write the
@@ -724,10 +733,55 @@ func Code() wf.Child[CodeInput, CodeResult] {
 	})
 	roundSnapshot.Observes(codeSnapshotRunRead(), codeSnapshotLedgerRead())
 	roundSnapshot.Retry(wf.Retry[RoundSnapshotWritten](wf.Const(1), roundSnapshot.To(outageT, "round snapshot verification failed")).OnClass(wf.Unavailable, roundSnapshot.To(outageT, "round snapshot readback unavailable")))
+	// A partly blocked Code parks and carries on (fix-loop-depth.md §7): once
+	// at least one task landed, a round that leaves only blocked work (each
+	// blocked task already had its Blocker and Triage repair attempt) does not
+	// stop the run. An autonomous run sets the rest aside; otherwise a person
+	// chooses once: set it aside and carry on, or give direction, which stops
+	// blocked as before (the direction is applied through Triage on resume).
+	// ParkTasks parks every open work task left under the epic, the blocked
+	// and quarantined ones (task-blocked) and those stranded behind them
+	// (task-stranded), with parkBeadEffect, then Code goes to Finish: the code
+	// roast runs on what landed and the report says partial.
+	parkAnswers := wf.NewEnum(d, "park-rest", parkSetAside, parkDirection)
+	parkGate := wf.NewGate[ParkGate, parkAnswer](d,
+		"Some of this epic's tasks landed and the rest are blocked or stranded behind blocked ones. Set the rest aside (parked: deferred under the epic, listed in the report) and carry on to the code review and finish, or stop so you can give direction?",
+		parkAnswers, wf.PolicyAnswerable)
+	parkTree := externalTree()
+	parkTasks := wf.NewCompute[ParkTasks, codeParkPlan](d, func(c wf.Ctx) (codeParkPlan, error) {
+		seen, err := wf.Observed(c, parkTree)
+		if err != nil {
+			return codeParkPlan{}, err
+		}
+		tree, err := parseTree(seen)
+		if err != nil {
+			return codeParkPlan{}, err
+		}
+		return planParking(wf.ComputedOf(c, roundEnd), tree), nil
+	})
+	parkTasks.Observes(parkTree)
+	parked := parkTasks.To(plan, "the rest parked: carry on to Finish")
+	// A task ready since RoundEnd means the round is not done: back to the
+	// round (through the external-change check), nothing parked.
+	readyAgain := parkTasks.To(repair, "work ready again: back to the round, nothing parked")
+	parkTasks.Route(func(o codeParkPlan, c wf.Ctx) wf.Edge[ParkTasks] {
+		if len(o.Ready) > 0 {
+			return readyAgain
+		}
+		return parked.With(parkTaskEffects(o)...)
+	}, readyAgain, parked.With(parkBeadEffect(wf.KeyOf("park", "{kind}", "{id}"), ParkSpec{ID: "{id}", Kind: "{kind}", Step: "ParkTasks", Reason: "{reason}"})))
+	parkTasks.Retry(wf.Retry[ParkTasks](wf.Const(3), parkTasks.To(blocked, "tree read failed x3: nothing parked").Ends(endsEnvironment)).
+		OnClassBackoff(wf.Unavailable, parkTasks.To(blocked, "tree read unavailable after backoff: nothing parked").Ends(endsEnvironment), 30*time.Second, 2*time.Minute).
+		OnClass(wf.Blocked, parkTasks.To(blocked, "parking failed: the rest left as they are").Ends(endsEnvironment)))
+	parkGate.Answers(
+		wf.On(parkSetAside, parkGate.To(parkTasks, "set aside: park the rest")),
+		wf.On(parkDirection, parkGate.To(blocked, "a person gives direction: stop blocked").Ends(endsBlocked)),
+	)
 	roundSnapshot.RouteCases(wf.Cases[RoundSnapshotWritten, codeRound](func(o codeRound) codeRound { return o }, rounds,
 		wf.On(roundProgress, roundSnapshot.To(wireRoundSuite(d, suite, repair, stalled), "progress snapshot persisted")),
 		wf.On(roundDrained, roundSnapshot.To(plan, "drained snapshot persisted")),
 		wf.On(roundBlocked, roundSnapshot.To(blocked, "blocked snapshot persisted").Ends(endsBlocked)),
+		wf.On(roundPartial, roundSnapshot.To(parkGate, "partial snapshot persisted: set the rest aside?")),
 		wf.On(roundNullRetry, roundSnapshot.To(repair, "null retry snapshot persisted")),
 		wf.On(roundNullOutage, roundSnapshot.To(outage, "outage snapshot persisted").Ends(endsOutage)),
 		wf.On(roundNoProgress, roundSnapshot.To(stalled, "stalled snapshot persisted").Ends(endsStalled)),
@@ -764,14 +818,18 @@ func Code() wf.Child[CodeInput, CodeResult] {
 		}
 		return reopenFailed
 	}, reopened, reopenFailed)
+	autonomous := wf.Field(wf.Options[Options](d), func(o *Options) *bool { return &o.Autonomous }).Is(true)
 	d.SetPolicy(wf.Policy(
-		wf.PolicyAnswer(externalGate, externalLeave, wf.Field(wf.Options[Options](d), func(o *Options) *bool { return &o.Autonomous }).Is(true)).
+		wf.PolicyAnswer(externalGate, externalLeave, autonomous).
 			Park("tasks changed outside the run left as they are; run.md lists them under externalChange"),
+		wf.PolicyAnswer(parkGate, parkSetAside, autonomous).
+			Park("blocked and stranded tasks parked; the report lists them"),
 	))
 	roundEnd.RouteCases(wf.Cases[RoundEnd, codeRoundOut](func(o codeRoundOut) codeRound { return o.Round }, rounds,
 		wf.On(roundProgress, roundEnd.To(roundSnapshot, "progress").Optional().With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc(), progressRounds.Inc())),
 		wf.On(roundDrained, roundEnd.To(roundSnapshot, "ready drained").Optional().With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc())),
 		wf.On(roundBlocked, roundEnd.To(roundSnapshot, "only blocked work remains").Optional().With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc(), taskWorktreeSweep())),
+		wf.On(roundPartial, roundEnd.To(roundSnapshot, "only blocked work remains after some landed").Optional().With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc(), taskWorktreeSweep())),
 		wf.On(roundNullRetry, roundEnd.To(roundSnapshot, "no progress, null swallowed: one more round").Optional().With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc(), nullRounds.Inc())),
 		wf.On(roundNullOutage, roundEnd.To(roundSnapshot, "third null round, most dispatches null").Optional().With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc())),
 		wf.On(roundNoProgress, roundEnd.To(roundSnapshot, "no progress").Optional().With(codeSnapshotEffect(), roundEndLedgerEffect(), roundExits.Inc(), taskWorktreeSweep())),

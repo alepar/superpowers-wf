@@ -724,6 +724,7 @@ func newSuperCodeReportWorld(t *testing.T, result CodeResult) *superCodeReportWo
 	wftest.Set(w, shell.Observe(shell.Run("cat", "/records/suite-receipt.json").In(scReportWT)), shell.Result{Stdout: string(b)})
 	ib, _ := json.Marshal(id)
 	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", suiteIdentityScript+`dir=$1; capture; exit 0`, "suite-identity", "/records").In(scReportWT)), shell.Result{Stdout: string(ib)})
+	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", parkedReadScript, "parked-read", "/records/"+ParkedPath)), shell.Result{}) // nothing parked
 
 	// The real run.md: Code's snapshot of this result, then (when the ReportEntry
 	// edge applies) its sweep-facts effect; report-status reads it for real.

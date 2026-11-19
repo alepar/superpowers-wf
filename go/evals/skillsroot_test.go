@@ -1268,6 +1268,7 @@ var runFiles = []runFile{
 	{path: runDir + superauto.RoastReportJSONPath, producer: roast + "RoastWriteReport", via: "argv"},
 	{path: runDir + "{slug}-roast-design-{round}.report.json", producer: roast + "RoastWriteReport", via: "argv", evidence: "report.json"},
 	{path: runDir + "keys-{round}.txt", producer: top + "StepKeys", via: "effect"},
+	{path: runDir + superauto.ParkedPath, producer: code + "ParkTasks", via: "effect"}, // parkBeadEffect; the reports read it absent as nothing parked
 	{path: runDir + "findings-ledger-code.md", producer: top + "StepLedger", via: "argv"},
 	{path: runDir + "findings-ledger-design.md", producer: design + "StepLedger", via: "argv"},
 	{path: runDir + "findings-ledger-{loop}.md", producer: design + "StepLedger", via: "argv", evidence: "findings-ledger-design.md"},

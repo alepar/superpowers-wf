@@ -161,13 +161,16 @@ func TestSuperBlockedTaskHandsBackThenSuccessorMergesIt(t *testing.T) {
 	if st.Terminal == "" {
 		t.Errorf("the blocked run ended with no terminal: %+v", st)
 	}
-	if !s.reached("CodeBlocked") || !s.reached("Finish") {
-		t.Errorf("CodeBlocked reached %v, Finish reached %v: want Code to exit blocked and the run to reach Finish", s.reached("CodeBlocked"), s.reached("Finish"))
+	// Add and Mul landed, so the round that leaves Sub blocked is partial: the
+	// run parks Sub (and the sweep stranded behind it) and carries on to
+	// Finish instead of exiting Code blocked (fix-loop-depth §7).
+	if !s.reached("ParkTasks") || s.reached("CodeBlocked") || !s.reached("Finish") {
+		t.Errorf("ParkTasks reached %v, CodeBlocked %v, Finish %v: want the rest parked, Code drained and the run at Finish", s.reached("ParkTasks"), s.reached("CodeBlocked"), s.reached("Finish"))
 	}
 	t.Logf("first run %s: terminal %s", first, st.Terminal)
 	add, sub, mul := s.beadByTitle("Add with tests"), s.beadByTitle("Sub with tests"), s.beadByTitle("Mul with tests")
-	if add.Status != "closed" || mul.Status != "closed" || sub.Status == "closed" {
-		t.Errorf("statuses Add %s, Sub %s, Mul %s: want the siblings merged and Sub held", add.Status, sub.Status, mul.Status)
+	if add.Status != "closed" || mul.Status != "closed" || sub.Status != "deferred" {
+		t.Errorf("statuses Add %s, Sub %s, Mul %s: want the siblings merged and Sub parked (deferred)", add.Status, sub.Status, mul.Status)
 	}
 	var blocker bdIssue
 	for _, d := range sub.Dependencies {
@@ -192,12 +195,22 @@ func TestSuperBlockedTaskHandsBackThenSuccessorMergesIt(t *testing.T) {
 	}
 	s.requireStatusSnapshot(first, "")
 	decision := section(s.recordsFile(superauto.ReportPath), "Needs your decision")
-	if !strings.Contains(decision, sub.ID) || !strings.Contains(decision, "resume: close "+blocker.ID+" once cleared, then super run") {
-		t.Errorf("Needs your decision lacks the held task or the resume line:\n%s", decision)
+	if !strings.Contains(decision, "parked "+sub.ID) {
+		t.Errorf("Needs your decision does not list the parked task:\n%s", decision)
 	}
 
-	// 2. The human clears the cause; the successor takes the held task.
+	// 2. The human clears the cause and brings the parked work back; the
+	// successor takes it.
 	s.sh(s.dir, "bd", "close", blocker.ID, "--reason", "network granted")
+	var parked []superauto.ParkedEntry
+	if err := json.Unmarshal([]byte(s.recordsFile(superauto.ParkedPath)), &parked); err != nil {
+		t.Fatalf("parked.json: %v", err)
+	}
+	for _, p := range parked {
+		if p.Parked {
+			s.sh(s.dir, "bd", "update", p.ID, "--status", "open")
+		}
+	}
 	var stdout, stderr bytes.Buffer
 	cmd := exec.Command(s.bin, s.runArgs...)
 	cmd.Dir, cmd.Stdout, cmd.Stderr = s.dir, &stdout, &stderr

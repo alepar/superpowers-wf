@@ -397,3 +397,30 @@ func TestSuperAutoReportListsParkedPromotionFindings(t *testing.T) {
 		t.Errorf("a repaired finding reached the report:\n%s", p)
 	}
 }
+
+// Parking (fix-loop-depth §7): the super-auto reporter lists every bead still
+// parked in records/parked.json under Needs your decision, with its count, and
+// leaves out one that was un-parked.
+func TestSuperAutoReportListsParkedBeads(t *testing.T) {
+	r := newTopRun(t)
+	parked := `[{"id":"E1.4","title":"UNIQ-PARKED wire the CLI","kind":"task-blocked","step":"Blocker","reason":"BLOCKED_CONFLICT: main.go","parked":true,"prior":"open"},` +
+		`{"id":"E1.5","title":"UNIQ-UNPARKED","kind":"task-stranded","step":"Blocker","reason":"behind E1.4","parked":false,"unparked":"direction given","prior":"open"}]`
+	wftest.WrapRead(r.world, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
+		return func(d wf.ObservationDesc) (json.RawMessage, bool) {
+			if b, _ := json.Marshal(d.Args); strings.Contains(string(b), `"parked-read"`) {
+				out, _ := json.Marshal(shell.Result{Stdout: parked})
+				return out, true
+			}
+			return next(d)
+		}
+	})
+	p := renderedReport(t, r)
+	for _, want := range []string{"Parked: 1 (bd status deferred", "parked E1.4 UNIQ-PARKED wire the CLI (task-blocked): BLOCKED_CONFLICT: main.go"} {
+		if !strings.Contains(p, want) {
+			t.Errorf("report.md lacks %q:\n%s", want, p)
+		}
+	}
+	if strings.Contains(p, "UNIQ-UNPARKED") {
+		t.Errorf("an un-parked bead reached the report:\n%s", p)
+	}
+}

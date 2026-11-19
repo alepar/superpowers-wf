@@ -233,9 +233,21 @@ func TestForeignClaimGoesToAPerson(t *testing.T) {
 	if !pinned {
 		t.Error("the person's reopen does not carry the holder they were shown")
 	}
-	tr, tk, _ = run(true, taskScript(headH1)...)
-	if tr.Terminal() != "harnessBlocked" || len(tk.reopened) != 0 || !tk.claimed["t2"] {
-		t.Errorf("autonomous: terminal %q, reopened %v, t2 claimed %v; want t2 left claimed and the run blocked, not out", tr.Terminal(), tk.reopened, tk.claimed["t2"])
+	// Autonomous: t2 is left claimed and, since t1 landed, the round is
+	// partial. t2 is someone else's, so the run never parks it (it is left
+	// alone, claimed) and carries on to Finish instead of stopping blocked
+	// (fix-loop-depth §7).
+	tr, tk, w = run(true, append(taskScript(headH1), finishScript()...)...)
+	if tr.Terminal() != "harnessDrained" || len(tk.reopened) != 0 || !tk.claimed["t2"] {
+		t.Errorf("autonomous: terminal %q, reopened %v, t2 claimed %v; want t2 left claimed and Code drained past it", tr.Terminal(), tk.reopened, tk.claimed["t2"])
+	}
+	if !slices.Contains(tr.Route(), "super-code/ParkTasks") {
+		t.Errorf("autonomous: the partial round did not reach ParkTasks: %v", tr.Route())
+	}
+	for _, e := range wftest.Applied(w) {
+		if strings.HasPrefix(e.KeyID(), "park/") {
+			t.Errorf("autonomous: parked %s, which another actor holds", e.KeyID())
+		}
 	}
 }
 

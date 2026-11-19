@@ -1,0 +1,188 @@
+package superauto
+
+import (
+	"encoding/json"
+	"fmt"
+	"strings"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+)
+
+// Parking sets work aside without ending the run (fix-loop-depth.md §5, §7):
+// the bead goes to bd status deferred, stays under its epic with the cause in
+// its notes, and is listed in records/parked.json, which every reporter renders
+// under Needs your decision. One helper serves every caller: Code's blocked and
+// stranded tasks, and the kept findings scope admission could not brief or
+// size. Un-parking brings a bead back to open with its notes intact.
+
+// ParkedPath is the run's record of parked beads, under its records directory.
+const ParkedPath = "parked.json"
+
+// The kinds of parked bead.
+const (
+	ParkTaskBlocked   = "task-blocked"   // a task that stayed blocked after its repair attempt
+	ParkTaskStranded  = "task-stranded"  // a task left behind a blocked one
+	ParkKeptUnbriefed = "kept-unbriefed" // a kept finding no brief could be written for
+	ParkKeptUnsized   = "kept-unsized"   // a kept finding briefed whose size stayed unusable
+)
+
+// ParkSpec is one bead to park. ID, Kind and Step are tokens (argv); Reason is
+// free text and rides stdin, so it may be a {placeholder} bound to agent text.
+// The title is read from the tracker. Unclaimed adds --if-assignee ”: only an
+// unclaimed bead is parked.
+type ParkSpec struct {
+	ID, Kind, Step, Reason string
+	Unclaimed              bool
+}
+
+// ParkedEntry is one record of parked.json.
+type ParkedEntry struct {
+	ID     string `json:"id"`
+	Title  string `json:"title"`
+	Kind   string `json:"kind"`
+	Step   string `json:"step"`
+	Reason string `json:"reason"`
+	// Parked is true while the bead is deferred by the run. A park whose guard
+	// failed (the bead changed meanwhile) records false and NotParked why; an
+	// un-park sets it false and Unparked.
+	Parked    bool   `json:"parked"`
+	NotParked string `json:"notParked,omitempty"`
+	Unparked  string `json:"unparked,omitempty"`
+	Prior     string `json:"prior"` // the status it was parked from
+}
+
+// parkScript parks bead $1 (kind $2, parking step $3, $4 true for the
+// unclaimed guard) and upserts its parked.json entry at $5; the reason is
+// stdin. The update is guarded by --if-status open (and --if-assignee ”): a
+// bead that changed meanwhile (exit 13) is recorded as not parked, never
+// forced, unless it is already deferred, which is an earlier attempt of this
+// park. The record is written whole, through a temp file and a rename.
+const parkScript = `set -o pipefail
+id=$1 kind=$2 step=$3 unclaimed=$4 rec=$5 mark=$6
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "$tmp"' EXIT
+cat > "$tmp/reason" || exit 1
+reason=$(cat "$tmp/reason")
+show() { bd show "$id" --json 2>/dev/null | jq --arg m "$mark" -r "(if type == \"array\" then .[0] else . end) | $1"; }
+title=$(show '.title // ""') || { echo "park: cannot read $id" >&2; exit 1; }
+set -- --status deferred --if-status open
+[ "$unclaimed" = true ] && set -- "$@" --if-assignee ''
+rc=0
+bd update "$id" "$@" --add-label "$mark" --append-notes "parked ($kind): $reason" >/dev/null || rc=$?
+parked=true why=
+case $rc in
+  0|13) now=$(show '"\(.status)/\([.labels // [] | .[] | select(. == $m)] | length)/\(.assignee // "")"') || { echo "park: cannot read $id" >&2; exit 1; }
+      case $now in deferred/1/*) ;; *) parked=false why="changed meanwhile: $now" ;; esac ;;
+  *) echo "park: bd update $id exited $rc" >&2; exit 1 ;;
+esac
+mkdir -p "$(dirname "$rec")" || exit 1
+old='[]'
+if [ -s "$rec" ]; then old=$(cat "$rec") || exit 1; fi
+t=$(mktemp "$rec.XXXXXX") || exit 1
+printf '%s' "$title" > "$tmp/title" && printf '%s' "$why" > "$tmp/why" || exit 1
+printf '%s' "$old" | jq --arg id "$id" --rawfile title "$tmp/title" --arg kind "$kind" --arg step "$step" --rawfile reason "$tmp/reason" --argjson parked "$parked" --rawfile why "$tmp/why" \
+  '[.[] | select(.id != $id)] + [{id: $id, title: $title, kind: $kind, step: $step, reason: $reason, parked: $parked, prior: "open"} + (if $why == "" then {} else {notParked: $why} end)]' > "$t" &&
+  chmod 644 "$t" && mv "$t" "$rec" || { rm -f "$t"; exit 1; }
+echo "$([ "$parked" = true ] && echo parked || echo "not parked ($why)") $id ($kind)"`
+
+// unparkScript brings parked bead $1 back to open, guarded by --if-status
+// deferred, appending stdin's reason to its notes, removes the run's marker
+// label $3, and marks its parked.json entry ($2) unparked. Its notes, parking
+// cause included, stay. Only a bead carrying the marker is the run's park to
+// undo: one deferred without it (a person's) is refused. A bead already open
+// without the marker is an earlier attempt of this un-park.
+const unparkScript = `set -o pipefail
+id=$1 rec=$2 mark=$3
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "$tmp"' EXIT
+cat > "$tmp/why" || exit 1
+why=$(cat "$tmp/why")
+state() { bd show "$id" --json 2>/dev/null | jq --arg m "$mark" -r '(if type == "array" then .[0] else . end) | "\(.status)/\([.labels // [] | .[] | select(. == $m)] | length)"'; }
+now=$(state) || { echo "unpark: cannot read $id" >&2; exit 1; }
+case $now in
+  deferred/1)
+    rc=0
+    bd update "$id" --status open --if-status deferred --remove-label "$mark" --append-notes "unparked: $why" >/dev/null || rc=$?
+    [ $rc = 0 ] || { echo "unpark: bd update $id exited $rc" >&2; exit 1; } ;;
+  open/0) ;;
+  *) echo "unpark: $id is $now (status/run marker): not this run's park" >&2; exit 1 ;;
+esac
+[ -s "$rec" ] || exit 0
+t=$(mktemp "$rec.XXXXXX") || exit 1
+jq --arg id "$id" --rawfile why "$tmp/why" 'map(if .id == $id then .parked = false | .unparked = $why else . end)' "$rec" > "$t" &&
+  chmod 644 "$t" && mv "$t" "$rec" || { rm -f "$t"; exit 1; }
+echo "unparked $id"`
+
+// parkBeadEffect parks p.ID (see parkScript), keyed so a retry applies it once.
+func parkBeadEffect(key wf.Key, p ParkSpec) wf.Effect {
+	unclaimed := "false"
+	if p.Unclaimed {
+		unclaimed = "true"
+	}
+	return shell.Effect(key, shell.Run("bash", "-c", parkScript, "park", p.ID, p.Kind, p.Step, unclaimed, inRecords(ParkedPath), parkMarker).WithStdin(p.Reason))
+}
+
+// parkMarker is the run-specific label a park adds in its guarded update: a
+// park counts only when the bead carries it afterwards, and an un-park undoes
+// only a bead that carries it.
+const parkMarker = "sp:parked:{runTag}"
+
+// unparkBeadEffect brings id back to open (see unparkScript); why rides stdin.
+func unparkBeadEffect(key wf.Key, id, why string) wf.Effect {
+	return shell.Effect(key, shell.Run("bash", "-c", unparkScript, "unpark", id, inRecords(ParkedPath), parkMarker).WithStdin(why))
+}
+
+// parkedReadScript prints parked.json ($1), or nothing when it is absent; a
+// path that exists but is not a readable regular file is a read failure.
+const parkedReadScript = `[ -e "$1" ] || [ -L "$1" ] || exit 0
+[ -f "$1" ] || { echo "parked-read: $1 is not a regular file" >&2; exit 1; }
+cat "$1"`
+
+// parkedObs is the reports' read of parked.json: empty when nothing was parked.
+var parkedObs = shell.Observe(shell.Run("bash", "-c", parkedReadScript, "parked-read", inRecords(ParkedPath)))
+
+// readParked decodes parkedObs's output; empty output is no entries.
+func readParked(r shell.Result) ([]ParkedEntry, error) {
+	if r.Exit != 0 {
+		return nil, fmt.Errorf("parked read exited %d: %s", r.Exit, strings.TrimSpace(r.Stderr))
+	}
+	if strings.TrimSpace(r.Stdout) == "" {
+		return nil, nil
+	}
+	var es []ParkedEntry
+	if err := json.Unmarshal([]byte(r.Stdout), &es); err != nil {
+		return nil, fmt.Errorf("parked.json: %w", err)
+	}
+	return es, nil
+}
+
+// parkedLines are report.md's lines for the beads still parked: a count, then
+// one line per bead with its kind and cause and how to bring it back.
+func parkedLines(es []ParkedEntry) []string {
+	var lines []string
+	for _, e := range es {
+		if e.Parked {
+			lines = append(lines, fmt.Sprintf("parked %s %s (%s): %s", e.ID, e.Title, e.Kind, e.Reason))
+		}
+	}
+	if len(lines) == 0 {
+		return nil
+	}
+	head := fmt.Sprintf("Parked: %d (bd status deferred, kept under the epic; `bd update <id> --status open` brings one back with its notes)", len(lines))
+	return append([]string{head}, lines...)
+}
+
+// reportParkedBeads adds the parked beads to report.md's Needs your decision.
+func reportParkedBeads(c wf.Ctx, in *ReportInput) error {
+	r, err := wf.Observed(c, parkedObs)
+	if err != nil {
+		return err
+	}
+	es, err := readParked(r)
+	if err != nil {
+		return err
+	}
+	in.Escalations = append(in.Escalations, parkedLines(es)...)
+	return nil
+}

@@ -266,7 +266,7 @@ func TestReduceRound(t *testing.T) {
 		seen[r.want] = true
 	}
 	for _, r := range codeRounds {
-		if !seen[r] {
+		if !seen[r] && r != roundPartial { // RoundEnd's, from a blocked round (partialRound)
 			t.Errorf("no row produces %q", r)
 		}
 	}
@@ -533,8 +533,13 @@ func (files codeSnapshotFiles) read(d wf.ObservationDesc) (json.RawMessage, bool
 // open beads whose blockers are closed and nobody claimed, close-eligible
 // lists the epic once nothing is open, and applying bd.close closes a bead.
 type tracker struct {
-	beads        []trackedBead
-	closed       map[string]bool
+	beads  []trackedBead
+	closed map[string]bool
+	// blockerFor holds each task a blocker bead was filed for; with
+	// blockersHold set, as in the real tracker, the blocker keeps it out of bd
+	// ready (opt-in: other tests script a blocked task being offered again).
+	blockerFor   map[string]bool
+	blockersHold bool
 	files        codeSnapshotFiles
 	reviewWrites map[string]int
 	// claimed beads are in_progress (an agent ran bd update --claim): out of
@@ -565,7 +570,7 @@ type trackedBead struct {
 }
 
 func newTracker(w *wftest.World, beads ...trackedBead) *tracker {
-	tr := &tracker{beads: beads, closed: map[string]bool{}, claimed: map[string]bool{}, files: make(codeSnapshotFiles), reviewWrites: map[string]int{},
+	tr := &tracker{beads: beads, closed: map[string]bool{}, blockerFor: map[string]bool{}, claimed: map[string]bool{}, files: make(codeSnapshotFiles), reviewWrites: map[string]int{},
 		closedElsewhere: map[string]bool{}, shows: map[string]int{}, foreign: map[string]bool{}}
 	wftest.Set(w, bd.Show("E1"), bd.Issue{ID: "E1", Status: bd.Open})
 	wftest.Set(w, git.RevParse("/wt", "HEAD"), "tip0")
@@ -598,7 +603,7 @@ func newTracker(w *wftest.World, beads ...trackedBead) *tracker {
 		case d.Adapter == "bd" && d.Op == "ready":
 			ready := []TaskItem{}
 			for _, b := range tr.beads {
-				if !tr.closed[b.ID] && !tr.claimed[b.ID] && (b.BlockedBy == "" || tr.closed[b.BlockedBy]) {
+				if !tr.closed[b.ID] && !tr.claimed[b.ID] && !(tr.blockersHold && tr.blockerFor[b.ID]) && (b.BlockedBy == "" || tr.closed[b.BlockedBy]) {
 					ready = append(ready, TaskItem{ID: b.ID})
 				}
 			}
@@ -614,6 +619,9 @@ func newTracker(w *wftest.World, beads ...trackedBead) *tracker {
 			tree := []treeRow{}
 			for _, b := range tr.beads {
 				r := treeRow{ID: b.ID, Status: string(bd.Open), Type: "task"}
+				if b.BlockedBy != "" {
+					r.Deps = []string{b.BlockedBy}
+				}
 				switch {
 				case tr.closed[b.ID]:
 					r.Status = string(bd.Closed)
@@ -655,6 +663,15 @@ func (tr *tracker) apply(e wf.ExternalEffect) {
 	}
 	if e.Adapter == "bd" && e.Op == "close" {
 		tr.closed[e.Args["id"].(string)] = true
+	}
+	if e.Adapter == "bd" && e.Op == "create" {
+		var is bd.Issue
+		raw, _ := json.Marshal(e.Args["issue"])
+		if json.Unmarshal(raw, &is) == nil {
+			if id, ok := strings.CutPrefix(is.Title, "blocker: "); ok {
+				tr.blockerFor[id] = true
+			}
+		}
 	}
 	// A reopen, by ClosedCheck's bd.UpdateStatus or ExternalRepair's
 	// script, puts the bead back to open: ready again, and read open.
@@ -3475,5 +3492,61 @@ func TestImplementerEvidenceIsOutsideTheWorktree(t *testing.T) {
 	}
 	if strings.Contains(string(real), "evidence/[TASK_ID]") || !strings.Contains(string(real), "goes into the `evidence`\ndirectory listed under Artifacts") {
 		t.Fatal("implementer-prompt.md does not send evidence to the evidence artifact")
+	}
+}
+
+// TestPartlyBlockedCodeParksAndCarriesOn (fix-loop-depth §7): t1 lands, then
+// t2 (behind it) stays blocked after its Triage repair attempt. That round is
+// partial, not blocked: the ParkGate asks a person once (an autonomous run
+// answers set-aside), set-aside parks t2 as task-blocked and Code drains
+// through Finish, and direction stops blocked as before.
+func TestPartlyBlockedCodeParksAndCarriesOn(t *testing.T) {
+	run := func(answer parkAnswer) (*wftest.Trace, *wftest.World) {
+		w := newGateWorld()
+		tk := newTracker(w, trackedBead{ID: "t1"}, trackedBead{ID: "t2", BlockedBy: "t1"})
+		tk.liveTree, tk.blockersHold = true, true
+		bad := wftest.SubmitAt("Implement", codeImplOut{})
+		steps := script(taskScript(headH1), exhaust(2, bad), wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}), wftest.AnswerAt("ParkGate", string(answer)))
+		if answer == parkSetAside {
+			steps = append(steps, finishScript()...)
+		}
+		tr := wftest.New(codeHarness(false), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...)
+		return tr, w
+	}
+	tr, w := run(parkSetAside)
+	if tr.Terminal() != "harnessDrained" {
+		t.Fatalf("set-aside: terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
+	}
+	var keys []string
+	for _, e := range wftest.Applied(w) {
+		if strings.HasPrefix(e.KeyID(), "park/") {
+			keys = append(keys, e.KeyID())
+		}
+	}
+	if !slices.Equal(keys, []string{"park/" + ParkTaskBlocked + "/t2"}) {
+		t.Errorf("set-aside: park effects %v, want t2 parked as task-blocked", keys)
+	}
+	tr, w = run(parkDirection)
+	if tr.Terminal() != "harnessBlocked" {
+		t.Fatalf("direction: terminal %q, want harnessBlocked (route %v)", tr.Terminal(), tr.Route())
+	}
+	for _, e := range wftest.Applied(w) {
+		if strings.HasPrefix(e.KeyID(), "park/") {
+			t.Errorf("direction parked %s", e.KeyID())
+		}
+	}
+}
+
+// partialRound: a blocked round is partial once a task of the launch landed,
+// and stays blocked when nothing did.
+func TestPartialRound(t *testing.T) {
+	if got := partialRound(codeRoundOut{Round: roundBlocked, Completed: []string{"t1"}}).Round; got != roundPartial {
+		t.Errorf("blocked after a landing: %q", got)
+	}
+	if got := partialRound(codeRoundOut{Round: roundBlocked, Completed: []string{}}).Round; got != roundBlocked {
+		t.Errorf("blocked with nothing landed: %q", got)
+	}
+	if got := partialRound(codeRoundOut{Round: roundProgress, Completed: []string{"t1"}}).Round; got != roundProgress {
+		t.Errorf("progress: %q", got)
 	}
 }

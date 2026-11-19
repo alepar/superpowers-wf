@@ -86,6 +86,7 @@ var wantFailureRoutes = []string{
 	"redesign-cycle/LedgerKeep: kept: route-back: the fixer => LedgerFixerGated | blocked -> RedesignUnfiled",
 	"super-code/FinalRev: review returned => FinalRevLedger | blocked -> BlockedSnapshot",
 	"super-code/FinalRevLedger: review findings merged => ReviewShape | blocked -> BlockedSnapshot",
+	"super-code/ParkTasks: the rest parked: carry on to Finish => Finish | blocked -> BlockedSnapshot",
 	"super-code/RoundSuite: round suite red => RoundSuiteRed | blocked -> ExternalRepair",
 	"super-code/RoundSuiteRed: fix bead filed => ExternalRepair | blocked -> RoundSuiteTrackerRefused",
 	"super-code/StandaloneSuite: retain standalone suite receipt => StandaloneReviewSource | blocked -> BlockedSnapshot",
