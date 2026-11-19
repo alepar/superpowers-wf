@@ -159,7 +159,7 @@ func newEntryPrelude(d *wf.Def, slug wf.Param, base wf.Param, skill string, phas
 	writeRunMD.RouteCases(wf.Cases[WriteRunMD, wf.RunResult](func(r wf.RunResult) bool { return r.Exit == 0 }, wrote,
 		// A successor finds its predecessor's run.md carried into its records
 		// (the script leaves it alone) and records the predecessor line.
-		wf.On(true, writeRunMD.To(createRunMD.Cmd, "run.md written").Optional().With(setPredecessor(), coordinatorLine())),
+		wf.On(true, writeRunMD.To(createRunMD.Cmd, "run.md written").Optional().With(setPredecessor())),
 		wf.On(false, writeRunMD.To(stopHard, "run.md not written: make the run's records dir writable, then resume").Ends(endsEnvironment)),
 	))
 	p.connect = func(next wf.State) {

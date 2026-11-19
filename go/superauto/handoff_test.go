@@ -71,6 +71,46 @@ func TestFinishHandsOffToARecordedCoordinator(t *testing.T) {
 	noLanding(t, w)
 }
 
+// runFieldLines is the values the finish wrote to run.md field name.
+func runFieldLines(w *wftest.World, name string) []string {
+	var out []string
+	for _, e := range wftest.Applied(w) {
+		if strings.Contains(e.KeyID(), "run-field/") && strings.Contains(e.KeyID(), "/"+name+"/") {
+			s, _ := e.Args["stdin"].(string)
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+// run.md's coordinator line is written at the hand-off check, from the
+// coordinatorSource param resolved at launch; a run created before the
+// coordinator params (no such param in its journal) gets the legacy line and
+// the menu, and its launch never binds the params (the H3 replays).
+func TestFinishWritesTheCoordinatorLine(t *testing.T) {
+	assetsRoot := skillsRootDir(t)
+	params := finishParams(t)
+	params[CoordinatorParam], params[HandoffParam], params[CoordinatorSourceParam] = "seatC", "deliver", "handoff from seatC"
+	w := finishWorld(assetsRoot)
+	if tr := runFinish(t, w, params, assetsRoot, false, wftest.Resume()); tr.Terminal() != "finishHHandedOff" {
+		t.Fatalf("terminal %q, route %v", tr.Terminal(), tr.Route())
+	}
+	if got := runFieldLines(w, "coordinator"); !slices.Equal(got, []string{"handoff from seatC"}) {
+		t.Errorf("coordinator lines %q", got)
+	}
+
+	legacy := finishParams(t)
+	delete(legacy, CoordinatorSourceParam)
+	w = finishWorld(assetsRoot)
+	tr := runFinish(t, w, legacy, assetsRoot, false, wftest.Resume())
+	if r := tr.Route(); len(r) == 0 || r[len(r)-1] != "finish/Menu" {
+		t.Fatalf("legacy run: route %v, want the menu", r)
+	}
+	if got := runFieldLines(w, "coordinator"); !slices.Equal(got, []string{legacyCoordinatorSource}) {
+		t.Errorf("legacy coordinator lines %q", got)
+	}
+}
+
 // A not-ready run is still sent, its status line carrying what is outstanding.
 func TestFinishHandOffCarriesTheOutstandingStatus(t *testing.T) {
 	assetsRoot := skillsRootDir(t)

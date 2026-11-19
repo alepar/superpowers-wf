@@ -349,13 +349,17 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		HandedOff        struct{} // compute: handed-off chosen
 		CoordinatorCheck struct{} // compute: menu option 1, a recorded coordinator or none
 	)
-	coordinatorP, handoffP := d.Param(CoordinatorParam), d.Param(HandoffParam)
+	coordinatorP, handoffP, sourceP := d.Param(CoordinatorParam), d.Param(HandoffParam), d.Param(CoordinatorSourceParam)
 	planHandoff := func(c wf.Ctx) (handoffPlan, error) {
 		st, err := wf.Observed(c, readyStatus)
 		if err != nil {
 			return handoffPlan{}, err
 		}
-		return handoffPlanOf(wf.InputOf[FinishInput](c), c.Param(coordinatorP), c.Param(handoffP), st), nil
+		p := handoffPlanOf(wf.InputOf[FinishInput](c), c.Param(coordinatorP), c.Param(handoffP), st)
+		if p.Source = strings.TrimSpace(c.Param(sourceP)); p.Source == "" {
+			p.Source = legacyCoordinatorSource
+		}
+		return p, nil
 	}
 	handoffCheck := wf.NewCompute[HandOffCheck, handoffPlan](d, planHandoff).Observes(readyStatus)
 	coordinatorCheck := wf.NewCompute[CoordinatorCheck, handoffPlan](d, planHandoff).Observes(readyStatus)
@@ -619,8 +623,8 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	)
 
 	// ------------------------------------------------ the hand-off
-	checkSend := handoffCheck.To(handOff, "coordinator recorded: hand off")
-	checkMenu := handoffCheck.To(menu, "no coordinator recorded: the menu").Optional().With(handoffLine("{handoffWhy}"))
+	checkSend := handoffCheck.To(handOff, "coordinator recorded: hand off").Optional().With(coordinatorLine())
+	checkMenu := handoffCheck.To(menu, "no coordinator recorded: the menu").Optional().With(coordinatorLine(), handoffLine("{handoffWhy}"))
 	handoffCheck.Route(func(p handoffPlan, _ wf.Ctx) wf.Edge[HandOffCheck] {
 		if p.Send {
 			return checkSend
@@ -842,6 +846,7 @@ type handoffPlan struct {
 	Message     string `json:"handoffMessage"`
 	Why         string `json:"handoffWhy"`
 	Failure     string `json:"handoffFailure"`
+	Source      string `json:"handoffSource"` // run.md's coordinator line: the coordinatorSource param, or the legacy line
 }
 
 // handoffPlanOf builds the plan from the finish input, the recorded

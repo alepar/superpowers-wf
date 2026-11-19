@@ -1,6 +1,6 @@
 {
  "definition": "superauto",
- "hash": "sha256:4b6087518aeb92c4",
+ "hash": "sha256:5049c0b5cbedb29a",
  "sources": {
   "journals": [
    "bl-codex/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
@@ -157,11 +157,7 @@
    "fanout-sweep/manufacture/r7-probe3/0167-superauto-super-design-design-local-s1-LocalClearTrackerRepair-edge-3-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
    "fanout-sweep/manufacture/r7-probe3/0168-superauto-super-design-design-local-s1-LocalPromoteGateRepair-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
    "fanout-sweep/manufacture/r7-probe3/0169-superauto-super-design-design-local-s1-LocalPromoteGateRepair-edge-1-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0041-superauto-super-code-FinalRev-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0042-superauto-super-code-FinalRev-edge-1-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0043-superauto-super-code-FinalRev-edge-2-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0047-superauto-ConflictAgent-edge-0-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0048-superauto-ConflictAgent-edge-1-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0203-superauto-super-roast-RoastHandAssemble-edge-2-/world/workspace/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
    "fanout-sweep/models/h-mm/hermes/superauto-super-design-CoverageApply/probes/0001/state/runs/superauto-158eea91b436/journal.jsonl",
    "fanout-sweep/models/h-mm/hermes/superauto-super-design-CoverageCanon/probes/0001/state/runs/superauto-158eea91b436/journal.jsonl",
    "fanout-sweep/models/h-mm/hermes/superauto-super-design-CoverageDisposition/probes/0001/state/runs/superauto-158eea91b436/journal.jsonl",
@@ -461,7 +457,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 311
+      "recorded": 307
      }
     },
     {
@@ -560,7 +556,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 311
+      "recorded": 307
      }
     },
     {
@@ -683,7 +679,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 290
+      "recorded": 286
      }
     },
     {
@@ -942,7 +938,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 306
+      "recorded": 302
      }
     },
     {
@@ -1146,7 +1142,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 310
+      "recorded": 306
      }
     }
    ]
@@ -1310,7 +1306,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 303
+      "recorded": 299
      }
     }
    ]
@@ -1337,8 +1333,7 @@
      "guard": "case run-md-written = true",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=run-field/{slug}/predecessor/{run} argv=[\"bash\", \"-c\", \"p=$1; run=$2\\nn=$(printf %s \\\"$run\\\" | sed -n 's/^.*\\\\.\\\\([0-9][0-9]*\\\\)$/\\\\1/p')\\n[ -n \\\"$n\\\" ] \u0026\u0026 [ \\\"$n\\\" -ge 2 ] || exit 0\\nb=$(printf %s \\\"$run\\\" | sed 's/\\\\.[0-9][0-9]*$//')\\nif [ \\\"$n\\\" -eq 2 ]; then pred=$b; else pred=$b.$((n - 1)); fi\\nruns=$(dirname \\\"$(dirname \\\"$(dirname \\\"$p\\\")\\\")\\\")\\n[ -d \\\"$runs/$pred\\\" ] || exit 0\\nset -- predecessor \\\"$pred\\\" \\\"$p\\\"\\nt=$(mktemp \\\"$3.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$2\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$3\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$3\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-predecessor\", \"\\x1ewf.path:{records}/run.md\", \"{run}\"] dir=\"\"",
-      "shell.run key=run-field/{slug}/coordinator/{coordinatorSource} argv=[\"bash\", \"-c\", \"v=$(cat) || exit 1\\nt=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$v\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$2\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"coordinator\", \"\\x1ewf.path:{records}/run.md\"] dir=\"\" stdin=\"{coordinatorSource}\""
+      "shell.run key=run-field/{slug}/predecessor/{run} argv=[\"bash\", \"-c\", \"p=$1; run=$2\\nn=$(printf %s \\\"$run\\\" | sed -n 's/^.*\\\\.\\\\([0-9][0-9]*\\\\)$/\\\\1/p')\\n[ -n \\\"$n\\\" ] \u0026\u0026 [ \\\"$n\\\" -ge 2 ] || exit 0\\nb=$(printf %s \\\"$run\\\" | sed 's/\\\\.[0-9][0-9]*$//')\\nif [ \\\"$n\\\" -eq 2 ]; then pred=$b; else pred=$b.$((n - 1)); fi\\nruns=$(dirname \\\"$(dirname \\\"$(dirname \\\"$p\\\")\\\")\\\")\\n[ -d \\\"$runs/$pred\\\" ] || exit 0\\nset -- predecessor \\\"$pred\\\" \\\"$p\\\"\\nt=$(mktemp \\\"$3.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$2\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$3\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$3\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-predecessor\", \"\\x1ewf.path:{records}/run.md\", \"{run}\"] dir=\"\""
      ],
      "trigger": {
       "status": "derived",
@@ -1366,7 +1361,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 310
+      "recorded": 306
      }
     },
     {
@@ -1463,7 +1458,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 309
+      "recorded": 305
      }
     }
    ]
@@ -11169,7 +11164,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 291
+      "recorded": 287
      }
     },
     {
@@ -11270,7 +11265,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 307
+      "recorded": 303
      }
     },
     {
@@ -11592,7 +11587,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 282
+      "recorded": 278
      }
     },
     {
@@ -11771,7 +11766,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 253
+      "recorded": 249
      }
     },
     {
@@ -11942,7 +11937,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 226
+      "recorded": 222
      }
     },
     {
@@ -12162,7 +12157,7 @@
        "go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz",
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 203
+      "recorded": 199
      }
     },
     {
@@ -12394,7 +12389,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 196
+      "recorded": 192
      }
     },
     {
@@ -12488,7 +12483,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 185
+      "recorded": 181
      }
     },
     {
@@ -12820,7 +12815,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 185
+      "recorded": 181
      }
     }
    ]
@@ -13054,7 +13049,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 185
+      "recorded": 181
      }
     },
     {
@@ -13238,7 +13233,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 175
+      "recorded": 171
      }
     },
     {
@@ -13296,7 +13291,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 46
+      "recorded": 47
      }
     },
     {
@@ -14505,7 +14500,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 191
+      "recorded": 187
      }
     },
     {
@@ -14606,7 +14601,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 191
+      "recorded": 187
      }
     },
     {
@@ -14785,7 +14780,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 191
+      "recorded": 187
      }
     },
     {
@@ -14928,7 +14923,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 191
+      "recorded": 187
      }
     },
     {
@@ -15116,7 +15111,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 182
+      "recorded": 178
      }
     },
     {
@@ -15292,7 +15287,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 170
+      "recorded": 166
      }
     },
     {
@@ -15455,7 +15450,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 160
+      "recorded": 157
      }
     },
     {
@@ -15623,7 +15618,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 148
+      "recorded": 145
      }
     },
     {
@@ -15722,7 +15717,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 151
+      "recorded": 148
      }
     },
     {
@@ -15845,7 +15840,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 151
+      "recorded": 148
      }
     },
     {
@@ -16040,7 +16035,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 139
+      "recorded": 137
      }
     },
     {
@@ -16207,7 +16202,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 126
+      "recorded": 124
      }
     },
     {
@@ -17284,7 +17279,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 124
+      "recorded": 122
      }
     },
     {
@@ -17604,7 +17599,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 83
+      "recorded": 84
      }
     },
     {
@@ -17844,7 +17839,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 80
+      "recorded": 81
      }
     }
    ]
@@ -17911,7 +17906,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 83
+      "recorded": 84
      }
     },
     {
@@ -24255,7 +24250,7 @@
       "replay": [
        "go/superauto/testdata/replay/h3c-auto-hermes.jsonl.gz"
       ],
-      "recorded": 197
+      "recorded": 193
      }
     },
     {
@@ -26397,7 +26392,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 80
+      "recorded": 81
      }
     },
     {
@@ -30158,7 +30153,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 83
+      "recorded": 84
      }
     },
     {
@@ -30276,7 +30271,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 83
+      "recorded": 84
      }
     },
     {
@@ -30892,7 +30887,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 83
+      "recorded": 84
      }
     }
    ]
@@ -31163,7 +31158,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 83
+      "recorded": 84
      }
     }
    ]
@@ -31358,7 +31353,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 83
+      "recorded": 84
      }
     }
    ]
@@ -31485,7 +31480,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 80
+      "recorded": 81
      }
     },
     {
@@ -31644,7 +31639,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 80
+      "recorded": 81
      }
     }
    ]
@@ -33681,7 +33676,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 83
+      "recorded": 84
      }
     },
     {
@@ -33855,7 +33850,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 79
+      "recorded": 80
      }
     },
     {
@@ -66838,10 +66833,13 @@
      "tier": "engine",
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
+     "effects": [
+      "shell.run key=run-field/{slug}/coordinator/{handoffSource} argv=[\"bash\", \"-c\", \"v=$(cat) || exit 1\\nt=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$v\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$2\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"coordinator\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\" stdin=\"{handoffSource}\""
+     ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:622"
+      "source": "go/superauto/finish.go:626"
      },
      "coverage": {
       "checker": false
@@ -66858,12 +66856,13 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
+      "shell.run key=run-field/{slug}/coordinator/{handoffSource} argv=[\"bash\", \"-c\", \"v=$(cat) || exit 1\\nt=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$v\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$2\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"coordinator\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\" stdin=\"{handoffSource}\"",
       "shell.run key=run-field/{slug}/handoff/{handoffWhy} argv=[\"bash\", \"-c\", \"v=$(cat) || exit 1\\nt=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$v\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$2\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"handoff\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\" stdin=\"{handoffWhy}\""
      ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:623"
+      "source": "go/superauto/finish.go:627"
      },
      "coverage": {
       "checker": true
@@ -66914,7 +66913,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:622"
+      "source": "go/superauto/finish.go:626"
      },
      "coverage": {
       "checker": false
@@ -66936,7 +66935,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:632"
+      "source": "go/superauto/finish.go:636"
      },
      "coverage": {
       "checker": false
@@ -66989,7 +66988,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:642"
+      "source": "go/superauto/finish.go:646"
      },
      "coverage": {
       "checker": false
@@ -67008,7 +67007,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:643"
+      "source": "go/superauto/finish.go:647"
      },
      "coverage": {
       "checker": false
@@ -67126,7 +67125,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:700",
+      "source": "go/superauto/finish.go:704",
       "step": {
        "op": "settle",
        "state": "superauto/finish/CleanupStop",
@@ -67151,7 +67150,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:701",
+      "source": "go/superauto/finish.go:705",
       "step": {
        "op": "settle",
        "state": "superauto/finish/CleanupStop",
@@ -67259,7 +67258,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:792",
+      "source": "go/superauto/finish.go:796",
       "step": {
        "op": "settle",
        "state": "superauto/finish/CleanupRemove",
@@ -67284,7 +67283,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:793",
+      "source": "go/superauto/finish.go:797",
       "step": {
        "op": "settle",
        "state": "superauto/finish/CleanupRemove",
@@ -67369,7 +67368,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:792",
+      "source": "go/superauto/finish.go:796",
       "step": {
        "op": "settle",
        "state": "superauto/finish/DiscardRemove",
@@ -67394,7 +67393,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:793",
+      "source": "go/superauto/finish.go:797",
       "step": {
        "op": "settle",
        "state": "superauto/finish/DiscardRemove",
@@ -67827,7 +67826,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:735"
+      "source": "go/superauto/finish.go:739"
      },
      "coverage": {
       "checker": false
@@ -67849,7 +67848,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at p2b-auto-claude/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@7780",
-      "source": "go/superauto/finish.go:737",
+      "source": "go/superauto/finish.go:741",
       "step": {
        "op": "compute",
        "state": "superauto/finish/RootAcceptance",

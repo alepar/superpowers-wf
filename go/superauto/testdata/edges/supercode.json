@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:a3de0252ac754cc5",
+ "hash": "sha256:e48abc1a8e7676f7",
  "sources": {
   "journals": [
    "flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
@@ -50,9 +50,10 @@
    "fanout-sweep/manufacture/r7/0038-supercode-finish-UpstreamFeedback-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/manufacture/r7/0039-supercode-finish-UpstreamFeedback-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/manufacture/r7/0040-supercode-finish-UpstreamFeedback-edge-2-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0044-supercode-super-code-FinalRev-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0045-supercode-super-code-FinalRev-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
-   "fanout-sweep/manufacture/r7/0046-supercode-super-code-FinalRev-edge-2-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0204-supercode-super-code-RoundSuiteTrackerRepair-edge-0-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0205-supercode-super-code-RoundSuiteTrackerRepair-edge-1-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0206-supercode-super-code-RoundSuiteTrackerRepair-edge-2-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/manufacture/r7/0207-supercode-super-code-RoundSuiteTrackerRepair-edge-3-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/h-mm/hermes/supercode-super-code-task-Fix/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/h-mm/hermes/supercode-super-code-task-Implement/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/h-mm/hermes/supercode-super-code-task-Review/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
@@ -71,9 +72,11 @@
    "fanout-sweep/models/m3/hermes/supercode-super-code-task-Fix/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/m3/hermes/supercode-super-code-task-Implement/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/m3/hermes/supercode-super-code-task-Review/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/models/m4/codex/supercode-finish-UpstreamFeedback/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/m4/worlds/supercode-finish-ConfirmDiscard/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/m4/worlds/supercode-finish-FeedbackGate/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/m4/worlds/supercode-finish-Menu/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
+   "fanout-sweep/models/m4/worlds/supercode-finish-UpstreamFeedback/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/p-after/claude/supercode-super-code-task-Fix/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/p-after/claude/supercode-super-code-task-Implement/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
    "fanout-sweep/models/p-after/claude/supercode-super-code-task-Review/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl",
@@ -220,7 +223,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 80
+      "recorded": 83
      }
     },
     {
@@ -331,7 +334,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 80
+      "recorded": 83
      }
     }
    ]
@@ -492,7 +495,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 71
+      "recorded": 74
      }
     }
    ]
@@ -519,8 +522,7 @@
      "guard": "case run-md-written = true",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=run-field/{slug}/predecessor/{run} argv=[\"bash\", \"-c\", \"p=$1; run=$2\\nn=$(printf %s \\\"$run\\\" | sed -n 's/^.*\\\\.\\\\([0-9][0-9]*\\\\)$/\\\\1/p')\\n[ -n \\\"$n\\\" ] \u0026\u0026 [ \\\"$n\\\" -ge 2 ] || exit 0\\nb=$(printf %s \\\"$run\\\" | sed 's/\\\\.[0-9][0-9]*$//')\\nif [ \\\"$n\\\" -eq 2 ]; then pred=$b; else pred=$b.$((n - 1)); fi\\nruns=$(dirname \\\"$(dirname \\\"$(dirname \\\"$p\\\")\\\")\\\")\\n[ -d \\\"$runs/$pred\\\" ] || exit 0\\nset -- predecessor \\\"$pred\\\" \\\"$p\\\"\\nt=$(mktemp \\\"$3.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$2\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$3\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$3\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-predecessor\", \"\\x1ewf.path:{records}/run.md\", \"{run}\"] dir=\"\"",
-      "shell.run key=run-field/{slug}/coordinator/{coordinatorSource} argv=[\"bash\", \"-c\", \"v=$(cat) || exit 1\\nt=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$v\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$2\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"coordinator\", \"\\x1ewf.path:{records}/run.md\"] dir=\"\" stdin=\"{coordinatorSource}\""
+      "shell.run key=run-field/{slug}/predecessor/{run} argv=[\"bash\", \"-c\", \"p=$1; run=$2\\nn=$(printf %s \\\"$run\\\" | sed -n 's/^.*\\\\.\\\\([0-9][0-9]*\\\\)$/\\\\1/p')\\n[ -n \\\"$n\\\" ] \u0026\u0026 [ \\\"$n\\\" -ge 2 ] || exit 0\\nb=$(printf %s \\\"$run\\\" | sed 's/\\\\.[0-9][0-9]*$//')\\nif [ \\\"$n\\\" -eq 2 ]; then pred=$b; else pred=$b.$((n - 1)); fi\\nruns=$(dirname \\\"$(dirname \\\"$(dirname \\\"$p\\\")\\\")\\\")\\n[ -d \\\"$runs/$pred\\\" ] || exit 0\\nset -- predecessor \\\"$pred\\\" \\\"$p\\\"\\nt=$(mktemp \\\"$3.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$2\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$3\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$3\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-predecessor\", \"\\x1ewf.path:{records}/run.md\", \"{run}\"] dir=\"\""
      ],
      "trigger": {
       "status": "derived",
@@ -544,7 +546,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 78
+      "recorded": 81
      }
     },
     {
@@ -637,7 +639,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 75
+      "recorded": 78
      }
     }
    ]
@@ -743,7 +745,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 9
+      "recorded": 18
      }
     },
     {
@@ -1022,7 +1024,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 8
+      "recorded": 17
      }
     },
     {
@@ -1377,7 +1379,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 8
+      "recorded": 17
      }
     },
     {
@@ -1649,7 +1651,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 8
+      "recorded": 17
      }
     },
     {
@@ -2410,7 +2412,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 8
+      "recorded": 17
      }
     },
     {
@@ -3720,7 +3722,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 8
+      "recorded": 17
      }
     },
     {
@@ -3875,7 +3877,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 8
+      "recorded": 17
      }
     },
     {
@@ -4066,7 +4068,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 9
+      "recorded": 18
      }
     }
    ]
@@ -4208,7 +4210,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 8
+      "recorded": 17
      }
     }
    ]
@@ -4269,7 +4271,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 9
+      "recorded": 18
      }
     },
     {
@@ -4675,7 +4677,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 77
+      "recorded": 80
      }
     }
    ]
@@ -4749,7 +4751,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 78
+      "recorded": 81
      }
     }
    ]
@@ -4801,7 +4803,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 78
+      "recorded": 81
      }
     },
     {
@@ -4901,7 +4903,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 78
+      "recorded": 81
      }
     }
    ]
@@ -4964,7 +4966,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 77
+      "recorded": 80
      }
     },
     {
@@ -5062,7 +5064,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 8
+      "recorded": 17
      }
     },
     {
@@ -5098,7 +5100,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 77
+      "recorded": 80
      }
     },
     {
@@ -5265,7 +5267,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 77
+      "recorded": 80
      }
     },
     {
@@ -5431,7 +5433,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 15
+      "recorded": 24
      }
     },
     {
@@ -5620,7 +5622,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 13
+      "recorded": 22
      }
     },
     {
@@ -7166,7 +7168,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 9
+      "recorded": 18
      }
     }
    ]
@@ -7277,7 +7279,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 9
+      "recorded": 18
      }
     }
    ]
@@ -8071,7 +8073,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 8
+      "recorded": 17
      }
     },
     {
@@ -8428,7 +8430,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 10
+      "recorded": 19
      }
     },
     {
@@ -8876,7 +8878,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 10
+      "recorded": 19
      }
     },
     {
@@ -9035,7 +9037,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 8
+      "recorded": 17
      }
     },
     {
@@ -9254,7 +9256,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 8
+      "recorded": 17
      }
     },
     {
@@ -9776,7 +9778,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 77
+      "recorded": 80
      }
     }
    ]
@@ -9941,7 +9943,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 70
+      "recorded": 73
      }
     }
    ]
@@ -10135,7 +10137,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 42
+      "recorded": 45
      }
     },
     {
@@ -10462,7 +10464,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 34
+      "recorded": 37
      }
     },
     {
@@ -10679,7 +10681,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 25
+      "recorded": 28
      }
     },
     {
@@ -10969,7 +10971,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 26
+      "recorded": 29
      }
     },
     {
@@ -11089,7 +11091,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 26
+      "recorded": 29
      }
     },
     {
@@ -11568,7 +11570,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 26
+      "recorded": 29
      }
     },
     {
@@ -11850,7 +11852,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 26
+      "recorded": 29
      }
     },
     {
@@ -12535,7 +12537,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 9
+      "recorded": 18
      }
     },
     {
@@ -12635,7 +12637,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 9
+      "recorded": 18
      }
     },
     {
@@ -12772,7 +12774,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 9
+      "recorded": 18
      }
     },
     {
@@ -12892,7 +12894,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 9
+      "recorded": 18
      }
     },
     {
@@ -13055,7 +13057,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 9
+      "recorded": 14
      }
     }
    ]
@@ -13271,7 +13273,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 2
+      "recorded": 4
      }
     }
    ]
@@ -13727,10 +13729,13 @@
      "tier": "engine",
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
+     "effects": [
+      "shell.run key=run-field/{slug}/coordinator/{handoffSource} argv=[\"bash\", \"-c\", \"v=$(cat) || exit 1\\nt=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$v\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$2\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"coordinator\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\" stdin=\"{handoffSource}\""
+     ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:622"
+      "source": "go/superauto/finish.go:626"
      },
      "coverage": {
       "checker": false
@@ -13747,12 +13752,13 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
+      "shell.run key=run-field/{slug}/coordinator/{handoffSource} argv=[\"bash\", \"-c\", \"v=$(cat) || exit 1\\nt=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$v\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$2\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"coordinator\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\" stdin=\"{handoffSource}\"",
       "shell.run key=run-field/{slug}/handoff/{handoffWhy} argv=[\"bash\", \"-c\", \"v=$(cat) || exit 1\\nt=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$v\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$2\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"handoff\", \"\\x1ewf.path:{records}/run.md\"] dir=\"{workdir}\" stdin=\"{handoffWhy}\""
      ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:623"
+      "source": "go/superauto/finish.go:627"
      },
      "coverage": {
       "checker": true
@@ -13803,7 +13809,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:622"
+      "source": "go/superauto/finish.go:626"
      },
      "coverage": {
       "checker": false
@@ -13825,7 +13831,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:632"
+      "source": "go/superauto/finish.go:636"
      },
      "coverage": {
       "checker": false
@@ -13878,7 +13884,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:642"
+      "source": "go/superauto/finish.go:646"
      },
      "coverage": {
       "checker": false
@@ -13897,7 +13903,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:643"
+      "source": "go/superauto/finish.go:647"
      },
      "coverage": {
       "checker": false
@@ -14016,7 +14022,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:700",
+      "source": "go/superauto/finish.go:704",
       "step": {
        "op": "settle",
        "state": "supercode/finish/CleanupStop",
@@ -14041,7 +14047,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:701",
+      "source": "go/superauto/finish.go:705",
       "step": {
        "op": "settle",
        "state": "supercode/finish/CleanupStop",
@@ -14174,7 +14180,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:792",
+      "source": "go/superauto/finish.go:796",
       "step": {
        "op": "settle",
        "state": "supercode/finish/CleanupRemove",
@@ -14199,7 +14205,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:793",
+      "source": "go/superauto/finish.go:797",
       "step": {
        "op": "settle",
        "state": "supercode/finish/CleanupRemove",
@@ -14284,7 +14290,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:792",
+      "source": "go/superauto/finish.go:796",
       "step": {
        "op": "settle",
        "state": "supercode/finish/DiscardRemove",
@@ -14309,7 +14315,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:793",
+      "source": "go/superauto/finish.go:797",
       "step": {
        "op": "settle",
        "state": "supercode/finish/DiscardRemove",
@@ -14756,7 +14762,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 9
+      "recorded": 18
      }
     }
    ]
@@ -14800,7 +14806,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:735"
+      "source": "go/superauto/finish.go:739"
      },
      "coverage": {
       "checker": true
@@ -14822,7 +14828,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl@860",
-      "source": "go/superauto/finish.go:737",
+      "source": "go/superauto/finish.go:741",
       "step": {
        "op": "compute",
        "state": "supercode/finish/RootAcceptance",
@@ -15378,7 +15384,7 @@
      ],
      "coverage": {
       "checker": false,
-      "recorded": 8
+      "recorded": 17
      }
     }
    ]
@@ -15567,7 +15573,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 8
+      "recorded": 17
      }
     }
    ]
@@ -16211,7 +16217,7 @@
      ],
      "coverage": {
       "checker": true,
-      "recorded": 8
+      "recorded": 17
      }
     },
     {

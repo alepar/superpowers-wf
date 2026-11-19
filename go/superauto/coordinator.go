@@ -5,7 +5,6 @@ import (
 	"os/exec"
 	"strings"
 
-	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
 
@@ -15,7 +14,8 @@ import (
 // run.md's coordinator line) says how it was found, the coordinator param is
 // the seat, and the handoff param is the command that delivers the hand-off
 // message (stdin) to it, reading the seat as "$SUPER_COORDINATOR". Finish only
-// reads these; a resumed run may sit in another session.
+// reads these (and writes run.md's coordinator line from them); a resumed run
+// may sit in another session.
 //
 // Only an explicit coordinator param makes a coordinator known. The plan
 // derives one from the herdr-threads handoff that gave the launching session
@@ -97,12 +97,18 @@ func deriveHandoffCommand(rc wf.RunContext) (string, error) {
 	return "", nil
 }
 
-// coordinatorLine records, at launch, run.md's coordinator line: the seat and
-// how it was found, or none and why (the coordinatorSource param).
+// coordinatorLine is run.md's coordinator line: the seat and how it was found,
+// or none and why (the coordinatorSource param, resolved at launch). Finish's
+// HandOffCheck writes it, from the plan's handoffSource, rather than the
+// launch: a run created before these params has none to read, and a launch
+// edge that bound it would stop that run's replay at WriteRunMD.
 func coordinatorLine() wf.Effect {
-	return shell.Effect(wf.KeyOf("run-field", "{slug}", "coordinator", "{coordinatorSource}"),
-		shell.Run("bash", "-c", runFieldTextScript, "run-field", "coordinator", inRecords(RunMDPath)).WithStdin("{coordinatorSource}"))
+	return setRunFieldText(wf.KeyOf("run-field", "{slug}", "coordinator", "{handoffSource}"), "coordinator", "{handoffSource}")
 }
+
+// legacyCoordinatorSource is the coordinator line of a run created before the
+// coordinator params.
+const legacyCoordinatorSource = "none: this run was created before the coordinator params"
 
 // StatedCoordinator is the coordinator params of a run whose caller states the
 // coordinator instead of `super run` deriving it (the offline evals): the
