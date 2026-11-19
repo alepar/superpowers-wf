@@ -34,9 +34,10 @@ Use `todowrite` for task tracking within a session. Treat older `TodoWrite` refe
 
 ## OpenRouter credentials in evals
 
-Tool shells must never see a real provider key. Launch through
-`super-workflow-e2e/scripts/run-openrouter-eval.py` to keep the key in
-a host-side proxy and hide the original dotenv and host processes from tools.
+Tool shells must never see a real provider key. Use the protected host
+installation of `run-openrouter-eval.py` described in
+`super-workflow-e2e/scripts/openrouter-proxy/README.md`. It keeps the key in
+a host-side proxy and hides the original dotenv and host processes from tools.
 Set `provider.openrouter.options.baseURL` to the
 loopback URL and `provider.openrouter.options.apiKey` to the per-run proxy
 token in the eval’s `opencode.json`.

@@ -61,9 +61,10 @@ Use the `todo` tool for task tracking within a session. For multi-agent task boa
 
 ## OpenRouter credentials in evals
 
-Tool shells must never see a real provider key. Launch through
-`super-workflow-e2e/scripts/run-openrouter-eval.py` to keep the key in
-a host-side proxy and hide the original dotenv and host processes from tools.
+Tool shells must never see a real provider key. Use the protected host
+installation of `run-openrouter-eval.py` described in
+`super-workflow-e2e/scripts/openrouter-proxy/README.md`. It keeps the key in
+a host-side proxy and hides the original dotenv and host processes from tools.
 Use a fresh `HERMES_HOME/config.yaml` with `model.provider` set
 to `openrouter` and `model.base_url` set to the loopback URL. Set
 `OPENROUTER_API_KEY` to the per-run proxy token.

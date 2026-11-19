@@ -23,9 +23,10 @@ Pi core does not ship a standard task-list tool. If a todo/task extension is ins
 
 ## OpenRouter credentials in evals
 
-Tool shells must never see a real provider key. Launch through
-`super-workflow-e2e/scripts/run-openrouter-eval.py` to keep the key in
-a host-side proxy and hide the original dotenv and host processes from tools.
+Tool shells must never see a real provider key. Use the protected host
+installation of `run-openrouter-eval.py` described in
+`super-workflow-e2e/scripts/openrouter-proxy/README.md`. It keeps the key in
+a host-side proxy and hides the original dotenv and host processes from tools.
 Set `providers.openrouter.baseUrl` in
 the fresh `models.json`. Set `OPENROUTER_API_KEY` to the per-run proxy token.
 
