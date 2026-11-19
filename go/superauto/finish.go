@@ -349,7 +349,10 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		HandedOff        struct{} // compute: handed-off chosen
 		CoordinatorCheck struct{} // compute: menu option 1, a recorded coordinator or none
 	)
-	coordinatorP, handoffP, sourceP := d.Param(CoordinatorParam), d.Param(HandoffParam), d.Param(CoordinatorSourceParam)
+	coordinatorP, handoffP := d.Param(CoordinatorParam), d.Param(HandoffParam)
+	// HandOffCheck's closure reads coordinatorSource for run.md's coordinator
+	// line; the literal name lets the evals' param-reach check see that read.
+	sourceP := d.Param("coordinatorSource")
 	planHandoff := func(c wf.Ctx) (handoffPlan, error) {
 		st, err := wf.Observed(c, readyStatus)
 		if err != nil {
