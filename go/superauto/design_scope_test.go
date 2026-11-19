@@ -74,7 +74,7 @@ esac
 }
 
 func TestDesignCoverageScopeSourceOrderReplayAndRoundCap(t *testing.T) {
-	requests := []coverageScopeRequest{{Kind: "ORPHAN", Subject: "task", Evidence: "no goal", Proposal: "delete"}, {Kind: "GAP", Subject: "R7", Evidence: "row text", Proposal: "no safe task"}}
+	requests := []coverageScopeRequest{{Kind: "ORPHAN", Subject: "task", Evidence: "no goal", Proposal: "delete"}, {Kind: "GAP", Subject: "B7", Evidence: "row text", Proposal: "no safe task"}}
 	w := designWorld()
 	steps := designThroughCoverage()
 	steps[8] = wftest.SubmitAt("CoverageApply", coverageApplied{Requests: requests})
@@ -142,7 +142,11 @@ func TestDesignCoverageScopeHumanInputReread(t *testing.T) {
 func TestDesignCoverageScopeInteractiveAndAutonomous(t *testing.T) {
 	for _, kind := range []string{"ORPHAN", "GAP"} {
 		t.Run(kind, func(t *testing.T) {
-			req := coverageScopeRequest{Kind: kind, Subject: "R7", Evidence: "R7 quote", Proposal: "reviewer proposal"}
+			subject := "task"
+			if kind == "GAP" {
+				subject = "B7"
+			}
+			req := coverageScopeRequest{Kind: kind, Subject: subject, Evidence: "verified quote", Proposal: "reviewer proposal"}
 			steps := designThroughCoverage()
 			steps[8] = wftest.SubmitAt("CoverageApply", coverageApplied{Requests: []coverageScopeRequest{req}})
 			interactive := append([]wftest.Step{}, steps[:4]...)
@@ -178,6 +182,46 @@ func TestDesignCoverageScopeInteractiveAndAutonomous(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestDesignCoverageApplyRefusesOrphanProseAndAcceptsCorrection(t *testing.T) {
+	const badSubject = "R30 / r1h-l6e.10 - render.Grid.Line, render.Grid.Circle and render.Grid.Blend are delivered but consumed by no scene"
+	bad := coverageScopeRequest{Kind: "ORPHAN", Subject: badSubject, Evidence: "the render primitives have no consumers", Proposal: "delete the task"}
+	corrected := bad
+	corrected.Subject = "r1h-l6e.10"
+
+	prefix := designThroughCoverage()
+	steps := append([]wftest.Step{}, prefix[:4]...)
+	steps = append(steps, wftest.AnswerAt("TopSplit", "apply"))
+	steps = append(steps, prefix[4:8]...)
+	steps = append(steps,
+		wftest.SubmitAt("CoverageApply", coverageApplied{Requests: []coverageScopeRequest{bad}}),
+		wftest.SubmitAt("CoverageApply", coverageApplied{Requests: []coverageScopeRequest{corrected}}))
+	world := designWorld()
+	tr := runDesign(t, Options{}, world, steps...)
+
+	wftest.AssertClass(t, tr, "CoverageApply", wf.Refused)
+	for _, rec := range tr.Journal() {
+		if rec.Kind != wf.JournalRefused || rec.State != "CoverageApply" {
+			continue
+		}
+		var refusal wf.RefusedData
+		if err := json.Unmarshal(rec.Data, &refusal); err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Join(refusal.Reasons, "; "); !strings.Contains(got, "requests[0].subject") || !strings.Contains(got, badSubject) || !strings.Contains(got, "orphaned task ID alone") {
+			t.Fatalf("refusal lacks a subject correction: %s", got)
+		}
+	}
+	if visitsOf(tr, "CoverageApply") != 1 || visitsOf(tr, "CoverageScope") != 1 || visitsOf(tr, "CoverageOrphan") != 1 {
+		t.Fatalf("correction did not reach CoverageOrphan on the same attempt: %v", tr.Route())
+	}
+	for _, effect := range wftest.Applied(world) {
+		if effect.KeyID() == "scope-request/r1/ORPHAN/r1h-l6e.10" {
+			return
+		}
+	}
+	t.Fatal("CoverageScope did not present the corrected task ID")
 }
 
 func TestDesignCoverageRequestsRejectInvalidAndDeduplicate(t *testing.T) {
@@ -306,16 +350,16 @@ func TestDesignScopeLargePayloadPersistence(t *testing.T) {
 	steps := append(designThroughCoverage()[:4], wftest.AnswerAt("TopSplit", "apply"), wftest.SubmitAt("ScopeReason", scopeProposal{Reason: "The tree needs two epics.", Proposed: 20}), wftest.AnswerAt("ScopeExtension", "stop"))
 	runDesignWithParams(t, "", Options{}, w, map[string]string{"scope-epics": "1"}, steps...)
 	for _, answer := range []string{"apply", "retain", "park", "stop"} {
-		kind, gate := "ORPHAN", "CoverageOrphan"
+		kind, subject, gate := "ORPHAN", "R7", "CoverageOrphan"
 		if answer == "park" || answer == "stop" {
-			kind, gate = "GAP", "CoverageGap"
+			kind, subject, gate = "GAP", "B7", "CoverageGap"
 		}
 		w = designWorld()
 		capture(w, false)
 		steps = append([]wftest.Step{}, designThroughCoverage()[:4]...)
 		steps = append(steps, wftest.AnswerAt("TopSplit", "apply"))
 		rest := designThroughCoverage()[4:]
-		rest[4] = wftest.SubmitAt("CoverageApply", coverageApplied{Requests: []coverageScopeRequest{{Kind: kind, Subject: "R7", Evidence: payload, Proposal: "reviewer proposal"}}})
+		rest[4] = wftest.SubmitAt("CoverageApply", coverageApplied{Requests: []coverageScopeRequest{{Kind: kind, Subject: subject, Evidence: payload, Proposal: "reviewer proposal"}}})
 		steps = append(steps, rest...)
 		steps = append(steps, wftest.AnswerAt(gate, answer))
 		runDesign(t, Options{}, w, steps...)
@@ -332,7 +376,7 @@ func TestDesignScopeLargePayloadPersistence(t *testing.T) {
 			args[4] = path
 			e.Args["argv"], e.Args["dir"] = args, dir
 			runtime := shell.Runtime(shell.Config{})
-			wantKeys := []string{"scope-checkpoint/1", "design-scope/scope-1", "scope-request/r1/ORPHAN/R7", "design-scope/r1/ORPHAN/R7", "scope-request/r1/ORPHAN/R7", "design-scope/r1/ORPHAN/R7", "scope-request/r1/GAP/R7", "design-scope/r1/GAP/R7", "scope-request/r1/GAP/R7", "design-scope/r1/GAP/R7"}
+			wantKeys := []string{"scope-checkpoint/1", "design-scope/scope-1", "scope-request/r1/ORPHAN/R7", "design-scope/r1/ORPHAN/R7", "scope-request/r1/ORPHAN/R7", "design-scope/r1/ORPHAN/R7", "scope-request/r1/GAP/B7", "design-scope/r1/GAP/B7", "scope-request/r1/GAP/B7", "design-scope/r1/GAP/B7"}
 			if e.KeyID() != wantKeys[i] {
 				t.Fatalf("writer key=%q, want %q", e.KeyID(), wantKeys[i])
 			}
@@ -413,11 +457,11 @@ func TestDesignScopeLargePayloadPersistence(t *testing.T) {
 						}
 					} else {
 						answer := []string{"apply", "retain", "park", "stop"}[(i-3)/2]
-						kind := "ORPHAN"
+						identity := "r1/ORPHAN/R7"
 						if answer == "park" || answer == "stop" {
-							kind = "GAP"
+							identity = "r1/GAP/B7"
 						}
-						if doc.ID != "r1/"+kind+"/R7" || doc.Record.Request.Evidence != payload || doc.Record.Decision != answer || !scopeSnapshotMatches(doc.Record.Input, string(rawTree)) {
+						if doc.ID != identity || doc.Record.Request.Evidence != payload || doc.Record.Decision != answer || !scopeSnapshotMatches(doc.Record.Input, string(rawTree)) {
 							t.Fatal("coverage decision lost identity/answer/snapshot")
 						}
 					}

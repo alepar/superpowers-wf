@@ -4,6 +4,8 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"reflect"
+	"regexp"
 	"strings"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
@@ -73,8 +75,7 @@ done < <(printf '%s' "$tree" | jq -r '.[] | select(.issue_type == "epic" and .st
 
 type coverageScopeRequest struct {
 	Kind string `json:"kind"`
-	// Subject is one bare id: for a baseline-row GAP (any GAP whose finding has
-	// baselineRow set) the row id Bn, never the composite finding slot.
+	// Subject is the orphaned task ID or the baseline GAP row ID (Bn).
 	Subject  string `json:"subject"`
 	Evidence string `json:"evidence"`
 	Proposal string `json:"proposal"`
@@ -114,6 +115,52 @@ const (
 	scopeStop   coverageScopeAnswer = "stop"
 )
 
+// Use the same pattern as the engine's CoverageScope output validation.
+var coverageScopeIdentityRE = func() *regexp.Regexp {
+	field, _ := reflect.TypeFor[coverageScopeSelection]().FieldByName("Identity")
+	pattern := field.Tag.Get("pattern")
+	if pattern == "" {
+		panic("coverageScopeSelection.Identity requires a pattern")
+	}
+	return regexp.MustCompile(pattern)
+}()
+
+func coverageScopeIdentity(round int, r coverageScopeRequest) string {
+	return fmt.Sprintf("r%d/%s/%s", round, r.Kind, r.Subject)
+}
+
+func coverageScopeRequestsCheck(coverageRound wf.Counter) wf.Check[coverageApplied] {
+	return wf.Checkf("coverage-scope-requests", func(o coverageApplied, c wf.Ctx) error {
+		for i, r := range o.Requests {
+			validIdentity := coverageScopeIdentityRE.MatchString(coverageScopeIdentity(c.Count(coverageRound)+1, r))
+			switch r.Kind {
+			case "ORPHAN":
+				if !validIdentity || !coverageScopeIdentityRE.MatchString(r.Subject) || strings.Contains(r.Subject, "/") {
+					return fmt.Errorf("requests[%d].subject %q: use the orphaned task ID alone, without the finding slot or prose", i, r.Subject)
+				}
+			case "GAP":
+				if !validIdentity || !baselineRowIDRE.MatchString(r.Subject) {
+					return fmt.Errorf("requests[%d].subject %q: use the baseline row ID alone (for example B1)", i, r.Subject)
+				}
+			default:
+				return fmt.Errorf("requests[%d].kind: use ORPHAN or GAP", i)
+			}
+			if strings.TrimSpace(r.Evidence) == "" {
+				return fmt.Errorf("requests[%d].evidence: supply the verified evidence", i)
+			}
+			if strings.TrimSpace(r.Proposal) == "" {
+				return fmt.Errorf("requests[%d].proposal: supply the proposed fix or explain why no safe task exists", i)
+			}
+		}
+		return nil
+	}).Accepts(coverageApplied{Requests: []coverageScopeRequest{
+		{Kind: "ORPHAN", Subject: "spw-example.1", Evidence: "no goal", Proposal: "delete"},
+		{Kind: "GAP", Subject: "B1", Evidence: "row is unmet", Proposal: "no safe task"},
+	}}).Refuses(coverageApplied{Requests: []coverageScopeRequest{
+		{Kind: "ORPHAN", Subject: "R30 / spw-example.1 - no goal", Evidence: "no goal", Proposal: "delete"},
+	}}, `requests[0].subject "R30 / spw-example.1 - no goal": use the orphaned task ID alone, without the finding slot or prose`)
+}
+
 func selectCoverageScope(requests []coverageScopeRequest, round, index int) (coverageScopeSelection, error) {
 	seen := map[string]bool{}
 	unique := []coverageScopeRequest{}
@@ -131,7 +178,7 @@ func selectCoverageScope(requests []coverageScopeRequest, round, index int) (cov
 		return coverageScopeSelection{Done: true, Round: round}, nil
 	}
 	r := unique[index]
-	return coverageScopeSelection{Round: round, Identity: fmt.Sprintf("r%d/%s/%s", round, r.Kind, r.Subject), Request: r}, nil
+	return coverageScopeSelection{Round: round, Identity: coverageScopeIdentity(round, r), Request: r}, nil
 }
 
 // coverageLedgerRead reads the coverage ledger the disposition writes.

@@ -1806,7 +1806,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.Bound("COVERAGE_LEDGER", inRecords(coverageLedgerPath)), wf.Bound("ROOT_EPIC_ID", "{epicId}"),
 		wf.Bound("DUMP_PATH", inRecords(treeDumpPath)), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath)),
 		wf.Bound("EDGE_RULES_PATH", "{assets}/super-design/edge-rules.md")),
-		wf.Retry[CoverageApply](wf.Const(2), covApply.To(tStopped, "coverage apply failed twice")), graphGateCheck(boundEpic[coverageApplied], nil, coverageApplied{}), cursorWriterCheck(limitsOf, func(c wf.Ctx) bool { return c.Count(scopeFreezePass) > 0 }, coverageApplied{}), frozenScopeCheck(scopeRawTree, coverageApplied{}))
+		wf.Retry[CoverageApply](wf.Const(2), covApply.To(tStopped, "coverage apply failed twice")), coverageScopeRequestsCheck(coverageRound), graphGateCheck(boundEpic[coverageApplied], nil, coverageApplied{}), cursorWriterCheck(limitsOf, func(c wf.Ctx) bool { return c.Count(scopeFreezePass) > 0 }, coverageApplied{}), frozenScopeCheck(scopeRawTree, coverageApplied{}))
 	covApplyNext := covApply.To(covScope, "ordinary fixes verified: process scope requests")
 	covApply.Then(covApplyNext)
 	scopeDone := covScope.To(covSettled, "scope requests disposed")
