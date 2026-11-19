@@ -169,7 +169,7 @@ func relocationRefusals(journal string, recs []wf.JournalRecord) (out []relocati
 var relocationKnown = map[string]string{
 	"superauto SweepMeasurementRead accepted Output.measurement.after.artifactDirectory": "fixed: suite evidence carries portable roots (portableIdentity) and masked receipt text",
 	"superauto StepBack effect_intent Effect.Args.argv[]":                                "fixed: roastCodeCapped's report path is its own typed argument (setRunFieldPath)",
-	"superauto ReportRender accepted Output.handback":                                    "fixed: the computed report and handback carry the records directory as reportRecordsToken, expanded only when report.md is written",
+	"superauto ReportRender accepted Output.handback":                                    "fixed: the computed report and handback carry the records directory as an encoded reference, resolved when report.md and handback.md are written",
 	"superauto RoastSeatJudge submitted Output.evidence":                                 "open: a judge's evidence prose cites absolute workspace paths",
 	"superauto RoastSeatJudge accepted Output.evidence":                                  "open: a judge's evidence prose cites absolute workspace paths",
 	"superauto RoastPanelSeats child_settled Result.evidence":                            "open: carries the judge's evidence prose",

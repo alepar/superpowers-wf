@@ -674,8 +674,8 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 	render.RouteCases(wf.CasesOpen[ReportRender, topReportOut](func(topReportOut) bool { return true },
 		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[ReportRender] {
 			out, _ := renderValue(c)
-			return rendered.With(writeReport(out.Report))
-		}, rendered.With(writeReport("")))).Otherwise(rendered))
+			return rendered.With(writeReport(out.Report), writeHandback(out.Handback))
+		}, rendered.With(writeReport(""), writeHandback("")))).Otherwise(rendered))
 	// Finish writes no phase: its first state, gate I2, reads phase == report.
 	report.Route(
 		wf.On(StatusOK, report.To(finish, "status line spliced; gate I2 holds")),

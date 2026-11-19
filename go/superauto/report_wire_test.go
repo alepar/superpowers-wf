@@ -27,31 +27,49 @@ func setReportFacts(w *wftest.World, tip, log, stat string) {
 	wftest.Set(w, shell.Observe(shell.Run(append([]string{"git", "diff", "--stat=4096,4000", rng, "--", "."}, reviewPathspec()...)...).In(topWT)), shell.Result{Stdout: stat})
 }
 
-// appliedReport is the text the report write effect carried to report.md.
-func appliedReport(t *testing.T, w *wftest.World) string {
+// deliveredText runs the production writer of the applied effect named name
+// for records path (argv: bash -c reportWriteScript <name> <path> <records>)
+// and returns the file it writes: the text as delivered.
+func deliveredText(t *testing.T, applied []wf.ExternalEffect, name, path string) string {
 	t.Helper()
-	for _, e := range wftest.Applied(w) {
+	for _, e := range applied {
 		if e.Adapter != "shell" {
 			continue
 		}
 		var argv []string
 		raw, _ := json.Marshal(e.Args["argv"])
 		_ = json.Unmarshal(raw, &argv)
-		// argv: bash -c script report <report.md> <records>; the writer expands
-		// the records token, so the test reads what lands in the file.
-		if len(argv) == 6 && argv[3] == "report" && argv[4] == rec(ReportPath) {
-			return strings.ReplaceAll(appliedStdin(t, w, rec(ReportPath)), reportRecordsToken, argv[5])
+		if len(argv) != 6 || argv[3] != name || argv[4] != path {
+			continue
 		}
+		out := filepath.Join(t.TempDir(), "out", filepath.Base(path))
+		cmd := exec.Command(argv[0], argv[1], argv[2], argv[3], out, argv[5])
+		stdin, _ := e.Args["stdin"].(string)
+		cmd.Stdin = strings.NewReader(stdin)
+		if b, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%s writer: %v\n%s", name, err, b)
+		}
+		b, err := os.ReadFile(out)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
 	}
-	t.Fatal("no effect wrote report.md")
+	t.Fatalf("no effect wrote %s", path)
 	return ""
 }
 
-// renderedHandback is the handback ReportRender computed, its records token
-// read as the world's records directory (/records).
-func renderedHandback(t *testing.T, tr *wftest.Trace) string {
+// appliedReport is report.md as its production writer writes it.
+func appliedReport(t *testing.T, w *wftest.World) string {
 	t.Helper()
-	return strings.ReplaceAll(computedHandback(t, tr), reportRecordsToken, "/records")
+	return deliveredText(t, wftest.Applied(w), "report", rec(ReportPath))
+}
+
+// deliveredHandback is the handback as delivered: handback.md as its
+// production writer writes it.
+func deliveredHandback(t *testing.T, w *wftest.World) string {
+	t.Helper()
+	return deliveredText(t, wftest.Applied(w), "handback", rec(HandbackPath))
 }
 
 // computedHandback is the handback exactly as ReportRender journaled it.
@@ -131,12 +149,12 @@ func TestReportIsRenderedAndWrittenNotDrafted(t *testing.T) {
 // The report opens with the computed report-status line (section 1), and the
 // handback is sections 1, 2, 5 and 6 followed by the records and report lines.
 func TestHandbackIsSectionsOneTwoFiveSixThenLocations(t *testing.T) {
-	r, tr := scriptedReportRun(t)
+	r, _ := scriptedReportRun(t)
 	report := appliedReport(t, r.world)
 	if !strings.HasPrefix(report, "status: clean\n") {
 		t.Errorf("section 1 is not the computed status line:\n%s", report)
 	}
-	hand := renderedHandback(t, tr)
+	hand := deliveredHandback(t, r.world)
 	if !strings.HasPrefix(hand, "status: clean\n") || !strings.HasSuffix(hand, "\nrecords: /records\nreport: /records/report.md\n") {
 		t.Errorf("handback lacks the status opener or the location lines:\n%s", hand)
 	}
@@ -326,38 +344,51 @@ func TestReportPointsAtSweepEvidenceWhenMeasured(t *testing.T) {
 }
 
 // bl-terra2's fork stopped at ReportRender: the computed report and handback
-// named the records directory as absolute text. The computed text carries
-// reportRecordsToken instead, and the writer expands it, so report.md on disk
-// still names the run's records directory.
-func TestReportTextCarriesRecordsToken(t *testing.T) {
-	_, tr := scriptedReportRun(t)
+// named the records directory as absolute text. The computed text carries an
+// encoded reference instead, which the production writer resolves into
+// report.md and the delivered handback.md, and literal text (a "<records>",
+// a sentinel byte) survives the round trip unchanged.
+func TestReportTextRecordsReference(t *testing.T) {
+	r, tr := scriptedReportRun(t)
 	hand := computedHandback(t, tr)
-	if !strings.HasSuffix(hand, "\nrecords: <records>\nreport: <records>/report.md\n") || strings.Contains(hand, "/records") {
-		t.Errorf("the computed handback names an absolute records path:\n%s", hand)
+	if strings.Contains(hand, "/records") || !strings.HasSuffix(hand, "\nrecords: "+reportSentinel+"r\nreport: "+reportSentinel+"r/report.md\n") {
+		t.Errorf("the computed handback names an absolute records path:\n%q", hand)
 	}
-	for _, r := range tr.Journal() {
-		if r.Kind != wf.JournalAccepted || !strings.HasSuffix(r.State, "ReportRender") {
+	if got := deliveredHandback(t, r.world); !strings.HasSuffix(got, "\nrecords: /records\nreport: /records/report.md\n") {
+		t.Errorf("the delivered handback lacks its absolute locations:\n%s", got)
+	}
+	for _, rec := range tr.Journal() {
+		if rec.Kind != wf.JournalAccepted || !strings.HasSuffix(rec.State, "ReportRender") {
 			continue
 		}
 		roots := wf.PathRoots{Workspace: "/repo", State: "/records"}
 		start := wf.JournalRecord{Roots: &roots, Kind: wf.JournalRunStarted, Run: "r", Data: json.RawMessage(`{}`)}
 		var out struct{ Output json.RawMessage }
-		_ = json.Unmarshal(r.Data, &out)
+		_ = json.Unmarshal(rec.Data, &out)
 		data, _ := json.Marshal(map[string]any{"Output": out.Output})
-		if err := wf.CheckJournalRelocation([]wf.JournalRecord{start, {Seq: 1, Kind: wf.JournalAccepted, Run: "r", State: r.State, Data: data}}, wf.PathRoots{}); err != nil {
+		if err := wf.CheckJournalRelocation([]wf.JournalRecord{start, {Seq: 1, Kind: wf.JournalAccepted, Run: "r", State: rec.State, Data: data}}, wf.PathRoots{}); err != nil {
 			t.Errorf("ReportRender's output is not relocatable: %v", err)
 		}
 	}
-	// The production writer expands the token.
+	// Lossless: literal text that looks like a reference is written as it is,
+	// through the production writer.
 	dir := t.TempDir()
-	path := filepath.Join(dir, "records", "report.md")
-	cmd := exec.Command("bash", "-c", reportWriteScript, "report", path, filepath.Join(dir, "records"))
-	cmd.Stdin = strings.NewReader(base64.StdEncoding.EncodeToString([]byte("see <records>/reviews/x.md\nrecords: <records>\n")))
+	records := filepath.Join(dir, "records")
+	text := "preserve literal \"<records>\" in XML; a sentinel " + reportSentinel + "r stays; see " + records + "/reviews/x.md\nrecords: " + records + "\n"
+	encoded := portableReportText(text, records)
+	if resolveReportText(encoded, records) != text || strings.Contains(encoded, records) {
+		t.Fatalf("not lossless: %q", encoded)
+	}
+	if portableReportText("a <records> b", records) == portableReportText("a "+records+" b", records) {
+		t.Error("a literal and a reference encode alike")
+	}
+	path := filepath.Join(records, "report.md")
+	cmd := exec.Command("bash", "-c", reportWriteScript, "report", path, records)
+	cmd.Stdin = strings.NewReader(base64.StdEncoding.EncodeToString([]byte(encoded)))
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
-	got, _ := os.ReadFile(path)
-	if want := "see " + dir + "/records/reviews/x.md\nrecords: " + dir + "/records\n"; string(got) != want {
-		t.Errorf("report.md:\n%s\nwant:\n%s", got, want)
+	if got, _ := os.ReadFile(path); string(got) != text {
+		t.Errorf("report.md:\n%q\nwant:\n%q", got, text)
 	}
 }

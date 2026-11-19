@@ -1290,6 +1290,7 @@ var runFiles = []runFile{
 	{path: runDir + "amend-{loop}-{cycle}-open.tsv", producer: design + "redesign-cycle/AmendItems", via: "effect"},
 	{path: "docs/superpowers/specs/{slug}/*-design.md", producer: design + "redesign-cycle/AmendChecked", via: "argv", evidence: "*-design.md"},
 	{path: runDir + superauto.ReportPath, producer: top + "ReportRender", via: "effect", artifact: "report"},
+	{path: runDir + superauto.HandbackPath, producer: top + "ReportRender", via: "effect"},
 	{path: runDir + superauto.FinalReviewPath, producer: code + "FinalRev", via: "effect", artifact: "final-review"},
 	// The readiness receipts: the collection script writes its own outcome, the
 	// ReportInputs edge writes the computed review. final-review-deferrals.json has no

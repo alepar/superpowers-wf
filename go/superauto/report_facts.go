@@ -101,36 +101,74 @@ func reportLocations(records string) string {
 	return "records: " + records + "\nreport: " + records + "/" + ReportPath + "\n"
 }
 
-// reportRecordsToken stands for the records directory in the report and
-// handback text ReportRender outputs: the computed text names no absolute
-// path, so a fork relocates it, and writeReport expands it to the records
-// directory the run has when it writes report.md.
-const reportRecordsToken = "<records>"
+// The report and handback text ReportRender outputs names no absolute path,
+// so a fork relocates it: the records directory is written as
+// reportSentinel followed by 'r', and a literal reportSentinel in the
+// rendered text as reportSentinel followed by 's'. The encoding is lossless
+// (resolveReportText reverses it exactly) and injective, so text the
+// renderer wrote, a "<records>" in a finding included, is never mistaken for
+// a path reference. reportWriteScript resolves it when the text is written.
+const reportSentinel = "\x1f"
 
-// portableReportText is text with the absolute records directory replaced by
-// reportRecordsToken.
+// HandbackPath is the handback, resolved, beside report.md.
+const HandbackPath = "handback.md"
+
+// portableReportText encodes text for a computed output: every literal
+// reportSentinel escaped, then the absolute records directory written as a
+// reference.
 func portableReportText(text, records string) string {
-	if records == "" || !strings.HasPrefix(records, "/") {
-		return text
+	text = strings.ReplaceAll(text, reportSentinel, reportSentinel+"s")
+	if records != "" && strings.HasPrefix(records, "/") {
+		text = strings.ReplaceAll(text, records, reportSentinel+"r")
 	}
-	return strings.ReplaceAll(text, records, reportRecordsToken)
+	return text
 }
 
-// reportWriteScript writes report.md ($1) from base64 on stdin, expanding
-// reportRecordsToken to the records directory ($2).
+// resolveReportText decodes portableReportText with the records directory
+// the reader has.
+func resolveReportText(text, records string) string {
+	var b strings.Builder
+	for {
+		i := strings.Index(text, reportSentinel)
+		if i < 0 || i+1 >= len(text) {
+			b.WriteString(text)
+			return b.String()
+		}
+		b.WriteString(text[:i])
+		switch text[i+1] {
+		case 's':
+			b.WriteString(reportSentinel)
+		case 'r':
+			b.WriteString(records)
+		default:
+			b.WriteString(text[i : i+2])
+		}
+		text = text[i+2:]
+	}
+}
+
+// reportWriteScript writes $1 from base64 on stdin, resolving the text
+// (resolveReportText) with the records directory $2.
 const reportWriteScript = `mkdir -p "$(dirname -- "$1")" || exit 1
 t=$(mktemp "$1.XXXXXX") || exit 1
-node -e 'const [records] = process.argv.slice(1); process.stdout.write(Buffer.from(require("node:fs").readFileSync(0, "utf8"), "base64").toString("utf8").split("<records>").join(records))' "$2" > "$t" && mv "$t" "$1" || exit 1`
+node -e 'const records = process.argv[1]; const text = Buffer.from(require("node:fs").readFileSync(0, "utf8"), "base64").toString("utf8"); process.stdout.write(text.replace(/\x1f([sr])/g, (m, c) => c === "s" ? "\x1f" : records))' "$2" > "$t" && mv "$t" "$1" || exit 1`
 
-// writeReport writes report.md at ReportPath. The text is the renderer's
-// output, its records directory as reportRecordsToken; no agent writes it.
-// The key carries the text's hash, so a changed report is a new effect.
-func writeReport(text string) wf.Effect {
+// writeResolvedText writes text, resolved, at path under the records
+// directory, keyed on name and the computed text's hash.
+func writeResolvedText(name, path, text string) wf.Effect {
 	sum := sha256.Sum256([]byte(text))
-	return shell.Effect(wf.KeyOf("report", "{run}", hex.EncodeToString(sum[:8])),
-		shell.Run("bash", "-c", reportWriteScript, "report", inRecords(ReportPath), wf.PathTemplate("{records}")).
+	return shell.Effect(wf.KeyOf(name, "{run}", hex.EncodeToString(sum[:8])),
+		shell.Run("bash", "-c", reportWriteScript, name, inRecords(path), wf.PathTemplate("{records}")).
 			WithStdin(base64.StdEncoding.EncodeToString([]byte(text))).In("{workdir}"))
 }
+
+// writeReport writes report.md at ReportPath from the renderer's computed
+// text; no agent writes it.
+func writeReport(text string) wf.Effect { return writeResolvedText("report", ReportPath, text) }
+
+// writeHandback delivers the handback, resolved, at HandbackPath: the
+// message to the coordinator with its absolute records and report lines.
+func writeHandback(text string) wf.Effect { return writeResolvedText("handback", HandbackPath, text) }
 
 // assembleOpenIssues is the one assembly of section 5. Its inputs are separate:
 // the roast's open-confirmed findings (openConfirmedFindings), which default

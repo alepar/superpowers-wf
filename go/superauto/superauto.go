@@ -2343,8 +2343,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	render.RouteCases(wf.CasesOpen[ReportRender, topReportOut](func(topReportOut) bool { return true },
 		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[ReportRender] {
 			out, _ := renderValue(c)
-			return rendered.With(writeReport(out.Report))
-		}, rendered.With(writeReport("")))).Otherwise(rendered))
+			return rendered.With(writeReport(out.Report), writeHandback(out.Handback))
+		}, rendered.With(writeReport(""), writeHandback("")))).Otherwise(rendered))
 
 	// The status line is computed, never composed (invariant 18). The edge into
 	// Finish writes no phase: the Finish child's first state is gate I2, which
