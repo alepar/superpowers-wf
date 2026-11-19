@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bytes"
+	"encoding/json"
 	"io"
 	"os"
 	"path/filepath"
@@ -10,69 +12,77 @@ import (
 	"github.com/alepar/superpowers-wf/go/superauto"
 )
 
-// endedExit is the engine's exit code for a next that found the run ended.
-var endedExit = func() int {
-	for _, e := range wf.ExitCodes {
-		if e.Name == "ended" {
-			return e.Code
-		}
-	}
-	return -1
-}()
-
-// isTextNext reports whether args are `next` or `wf next` without --json: the
-// calls whose ended instruction a coordinator reads as text.
-func isTextNext(args []string) bool {
-	if len(args) == 0 {
-		return false
-	}
-	rest := args[1:]
-	if args[0] == "wf" {
-		if len(args) < 2 || args[1] != "next" {
-			return false
-		}
-		rest = args[2:]
-	} else if args[0] != "next" {
-		return false
-	}
-	for _, a := range rest {
-		if a == "--json" || a == "--json=true" {
-			return false
-		}
-	}
-	return true
+// isNext reports whether args are `next` or `wf next`: the calls that can
+// hand out a run's ended instruction.
+func isNext(args []string) bool {
+	return len(args) > 0 && (args[0] == "next" || args[0] == "wf" && len(args) > 1 && args[1] == "next")
 }
 
-// handbackLines is what the ended instruction gains when the run delivered its
-// handback: the absolute handback path, the handback's own records: and
-// report: lines, and the instruction to hand it to the person. It is empty when
-// the run has no handback.md, or when the one there names another run's
-// records directory (a predecessor's, carried over to a successor that ended
-// before its own report).
+// nextWithHandback runs a next and passes its stdout through. When the engine
+// rendered text (its output is not a JSON document) and the run has ended (the
+// engine's own status says so: phase ended, not a stop, and never inferred
+// from the exit code, which a waiting human gate shares), the delivered
+// handback's lines follow (handbackLines).
+func nextWithHandback(cfg wf.MainConfig, args []string, stdout, stderr io.Writer) int {
+	var out bytes.Buffer
+	code := wf.CLI(cfg, args, &out, stderr)
+	if _, err := stdout.Write(out.Bytes()); err != nil {
+		return code
+	}
+	if json.Valid(bytes.TrimSpace(out.Bytes())) {
+		return code
+	}
+	if s := handbackLines(cfg, args); s != "" {
+		_, _ = io.WriteString(stdout, s)
+	}
+	return code
+}
+
+// driveFlags are the engine's run-identity flags of a driving verb, copied from
+// args unchanged so the status call names the run the next did.
+func driveFlags(args []string) (flags []string, stateDir string) {
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		for _, name := range []string{"state-dir", "run-id", "assets", "workspace"} {
+			if v, ok := strings.CutPrefix(a, "--"+name+"="); ok {
+				flags = append(flags, a)
+				if name == "state-dir" {
+					stateDir = v
+				}
+			} else if a == "--"+name && i+1 < len(args) {
+				flags = append(flags, a, args[i+1])
+				if name == "state-dir" {
+					stateDir = args[i+1]
+				}
+				i++
+			}
+		}
+	}
+	return flags, stateDir
+}
+
+// handbackLines is what an ended run's text next gains when the run delivered
+// its handback: the absolute handback path, the handback's own records: and
+// report: lines, and the instruction to hand it to the person. It is empty
+// unless the engine reports the run ended (not stopped), and when the run has
+// no handback.md or the one there names another run's records directory (a
+// predecessor's, carried over to a successor that ended before its own
+// report).
 func handbackLines(cfg wf.MainConfig, args []string) string {
-	stateDir, runID := cfg.DefaultStateDir, ""
-	for i, a := range args {
-		next := ""
-		if i+1 < len(args) {
-			next = args[i+1]
-		}
-		if v, ok := strings.CutPrefix(a, "--state-dir="); ok {
-			stateDir = v
-		} else if a == "--state-dir" {
-			stateDir = next
-		} else if v, ok := strings.CutPrefix(a, "--run-id="); ok {
-			runID = v
-		} else if a == "--run-id" {
-			runID = next
-		}
+	flags, stateDir := driveFlags(args)
+	if stateDir == "" {
+		stateDir = cfg.DefaultStateDir
+		flags = append(flags, "--state-dir", stateDir)
 	}
-	if runID == "" {
-		runID = soleRun(stateDir)
-	}
-	if stateDir == "" || runID == "" {
+	var out bytes.Buffer
+	if wf.CLI(cfg, append([]string{"wf", "status", "--json"}, flags...), &out, io.Discard) != 0 {
 		return ""
 	}
-	records, err := filepath.Abs(filepath.Join(stateDir, "runs", runID, "records"))
+	var st wf.RunStatus
+	if json.Unmarshal(out.Bytes(), &st) != nil || st.Phase != wf.RunEnded || st.Stopped || st.Run == "" {
+		return ""
+	}
+	records, err := filepath.Abs(filepath.Join(stateDir, "runs", string(st.Run), "records"))
 	if err != nil {
 		return ""
 	}
@@ -96,27 +106,6 @@ func handbackLines(cfg wf.MainConfig, args []string) string {
 		"  Your final report to the person is that handback: relay it whole, ending with its records: and report: lines.\n"
 }
 
-// soleRun is the run a named binary drives without --run-id: the state dir's
-// run-id sidecar, else its only run.
-func soleRun(stateDir string) string {
-	if raw, err := os.ReadFile(filepath.Join(stateDir, "run-id")); err == nil {
-		if id := strings.TrimSpace(string(raw)); id != "" {
-			return id
-		}
-	}
-	entries, _ := os.ReadDir(filepath.Join(stateDir, "runs"))
-	var runs []string
-	for _, e := range entries {
-		if e.IsDir() {
-			runs = append(runs, e.Name())
-		}
-	}
-	if len(runs) == 1 {
-		return runs[0]
-	}
-	return ""
-}
-
 // sameDir reports whether a and b are the same existing directory.
 func sameDir(a, b string) bool {
 	sa, err := os.Stat(a)
@@ -125,14 +114,4 @@ func sameDir(a, b string) bool {
 	}
 	sb, err := os.Stat(b)
 	return err == nil && os.SameFile(sa, sb)
-}
-
-// printHandback appends handbackLines to an ended text next.
-func printHandback(cfg wf.MainConfig, args []string, code int, stdout io.Writer) {
-	if code != endedExit || !isTextNext(args) {
-		return
-	}
-	if s := handbackLines(cfg, args); s != "" {
-		_, _ = io.WriteString(stdout, s)
-	}
 }

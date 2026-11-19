@@ -17,14 +17,15 @@ import (
 // on stderr, and the line gains ` from <phase>`, the entry the successor's
 // definition selects from the run.md it carried over (superauto.SuccessorPhase).
 //
-// On a text `next` or `wf next` that finds the run ended, the ended
-// instruction is followed by the delivered handback's path and its records:
-// and report: lines (printHandback).
+// On `next` or `wf next` whose text output is an ended run's instruction, the
+// delivered handback's path and its records: and report: lines follow
+// (nextWithHandback).
 func cli(cfg wf.MainConfig, args []string, stdout, stderr io.Writer) int {
+	if isNext(args) {
+		return nextWithHandback(cfg, args, stdout, stderr)
+	}
 	if len(args) == 0 || args[0] != "run" {
-		code := wf.CLI(cfg, args, stdout, stderr)
-		printHandback(cfg, args, code, stdout)
-		return code
+		return wf.CLI(cfg, args, stdout, stderr)
 	}
 	entry, stateDir := runTarget(cfg, args[1:])
 	w := &successorWriter{w: stderr, phase: func(id string) string {
