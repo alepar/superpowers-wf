@@ -99,22 +99,35 @@ ${toolMapping}`;
     return _bootstrapCache;
   };
 
+  // A session's parent never changes: look each one up once. A failed lookup
+  // is not cached, so a later command can verify it.
+  const parents = new Map();
+  const parentOf = async (sessionID) => {
+    if (parents.has(sessionID)) return parents.get(sessionID);
+    try {
+      const res = await client.session.get({ path: { id: sessionID } });
+      if (!res?.data) return 'unknown';
+      const parent = res.data.parentID || '';
+      parents.set(sessionID, parent);
+      return parent;
+    } catch {
+      return 'unknown';
+    }
+  };
+
   return {
     // OpenCode puts no session id in a bash command's environment, and a
     // task subagent's commands inherit its parent's process environment.
-    // Export the calling session, and its parent session when it is a
-    // subagent, so the workflow engine can tell a child from its coordinator
-    // (OPENCODE_SESSION_ID, OPENCODE_PARENT_SESSION_ID).
+    // Export the calling session and its parent session, so the workflow
+    // engine can tell a child from its coordinator. OpenCode merges this
+    // overlay over its own process environment, which may carry another
+    // OpenCode's values (an OpenCode started from a task shell), so both
+    // variables are always set: the parent is empty for a verified root
+    // session and "unknown" when the lookup failed, never left inherited.
     'shell.env': async (input, output) => {
       if (!input?.sessionID) return;
       output.env.OPENCODE_SESSION_ID = input.sessionID;
-      try {
-        const res = await client.session.get({ path: { id: input.sessionID } });
-        const parent = res?.data?.parentID;
-        if (parent) output.env.OPENCODE_PARENT_SESSION_ID = parent;
-      } catch {
-        // No parent known: the command runs as its own session's agent.
-      }
+      output.env.OPENCODE_PARENT_SESSION_ID = await parentOf(input.sessionID);
     },
 
     // Inject skills path into live config so OpenCode discovers superpowers skills
