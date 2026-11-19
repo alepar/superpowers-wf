@@ -3,9 +3,11 @@ package superauto
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -511,6 +513,69 @@ func TestSuiteScriptDirtyTreeIsInvalid(t *testing.T) {
 	}
 	if m := r.measurement(); m.Status != "invalid" {
 		t.Errorf("staged change measured %+v, want invalid", m)
+	}
+}
+
+// A dirty tree's identity names its first suiteDirtyCap paths and counts them
+// all (9 deleted tracked files stopped bl-sonnet's sweep as INVALID with no
+// path named); a clean tree's identity carries neither field, so receipts
+// written before the fields existed still compare equal for the skip.
+func TestSuiteScriptDirtyTreeNamesPaths(t *testing.T) {
+	r := newScriptRepo(t)
+	for i := range 12 {
+		r.commit(fmt.Sprintf(".beads/f%02d", i), "x\n")
+	}
+	if code, _ := r.suite(finishFlags, "true"); code != 0 || r.measurement().Status != "pass" {
+		t.Fatalf("clean finish: exit %d, measured %+v", code, r.measurement())
+	}
+	if strings.Contains(r.last.Stdout, `"dirty`) {
+		t.Errorf("a clean identity carries dirty fields:\n%s", r.last.Stdout)
+	}
+	if err := os.RemoveAll(filepath.Join(r.dir, ".beads")); err != nil {
+		t.Fatal(err)
+	}
+	if code, _ := r.suite(finishFlags, "true"); code != 0 {
+		t.Fatalf("dirty finish: exit %d", code)
+	}
+	m := r.measurement()
+	var want []string
+	for i := range suiteDirtyCap {
+		want = append(want, fmt.Sprintf(".beads/f%02d", i))
+	}
+	for _, id := range []SuiteIdentity{m.Before, m.After} {
+		if id.Client.Clean || id.Client.DirtyCount != 12 || id.Client.Dirty != strings.Join(want, "\n") || id.Engine.DirtyCount != 0 {
+			t.Errorf("dirty identity %+v, want 12 paths, the first %d named", id.Client, suiteDirtyCap)
+		}
+	}
+	if m.Status != "invalid" {
+		t.Errorf("measured %s, want invalid", m.Status)
+	}
+}
+
+// However long the dirty paths, an identity's list stays within 4096 bytes of
+// whole quoted ASCII lines; the count is still every path.
+func TestSuiteScriptDirtyListBounded(t *testing.T) {
+	r := newScriptRepo(t)
+	deep := strings.Repeat("каталог-длинное-имя/", 15)
+	for i := range 10 {
+		r.write(fmt.Sprintf("%sf%02d", deep, i), "x\n")
+	}
+	if code, _ := r.suite(finishFlags, "true"); code != 0 {
+		t.Fatalf("exit %d", code)
+	}
+	c := r.measurement().After.Client
+	if c.DirtyCount != 10 || len(c.Dirty) > 4096 || c.Dirty == "" {
+		t.Fatalf("bounded list: count %d, %d bytes", c.DirtyCount, len(c.Dirty))
+	}
+	for _, line := range strings.Split(c.Dirty, "\n") {
+		if !regexp.MustCompile(`^"[^"]*/f0[0-9]"$`).MatchString(line) {
+			t.Errorf("not a whole quoted path: %q", line)
+		}
+		for _, b := range []byte(line) {
+			if b >= 0x80 {
+				t.Fatalf("non-ASCII byte in %q", line)
+			}
+		}
 	}
 }
 

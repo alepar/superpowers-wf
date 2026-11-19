@@ -145,11 +145,16 @@ bucket && /^[^ \t]/ { bucket=0 }
 END { if (!seen) { print "codeBuckets:"; print "  sweep: " ENVIRON["V"] } }
 ' "$1" > "$t" && mv "$t" "$1" || exit 1`
 
-func sweepFacts(m SuiteMeasurement) wf.Effect {
-	fact := "INVALID measurement"
-	if m.Status == "unavailable" {
-		fact = "UNAVAILABLE measurement"
+// sweepFactOf is the sweep fact an invalid or unavailable measurement writes.
+func sweepFactOf(status string) string {
+	if status == "unavailable" {
+		return "UNAVAILABLE measurement"
 	}
+	return "INVALID measurement"
+}
+
+func sweepFacts(m SuiteMeasurement) wf.Effect {
+	fact := sweepFactOf(m.Status)
 	if m.Status == "pass" {
 		fact = "unified suite command: 1 passed, 0 failed, 0 errors @ " + m.Before.Client.Revision
 	}
@@ -157,6 +162,83 @@ func sweepFacts(m SuiteMeasurement) wf.Effect {
 		fact = "FAIL unified suite @ " + m.Before.Client.Revision
 	}
 	return shell.Effect(wf.KeyOf("sweep-facts", fact), shell.Run("bash", "-c", sweepFactsScript, "sweep-facts", inRecords(RunMDPath), fact).In("{workdir}"))
+}
+
+// sweepDirtyNoteCap bounds, in bytes, the dirty-tree note the sweep's run.md
+// facts carry; sweepDirtyFactsScript passes the same number to its renderer.
+const sweepDirtyNoteCap = 2048
+
+// sweepDirtyFactsScript names a dirty tree in run.md's sweep line and
+// sweepFix, after the plain invalid facts are written. No path reaches it as
+// argument or stdin text, where the workflow would bind a literal {name} in a
+// file name and an argument has a size limit: it reads the receipt's
+// measurement from disk and, when that names no dirty tree, captures the
+// identity now. The first dirty tree among the measurement's before and
+// after and the identity now is rendered as "client tree dirty, N paths: a,
+// b, …" within sweepDirtyNoteCap bytes, then "… (+K more)" for paths the
+// identity did not name, or "… (+K more, truncated)" when the byte cap cut
+// it. Nothing dirty: nothing is written.
+// Arguments: the records directory, run.md, the invalid sweep fact and the
+// sweepFix text the note follows.
+const sweepDirtyFactsScript = suiteIdentityScript + `recs=$1; runmd=$2; fact=$3; fix=$4
+dir=$recs
+now=$(capture)
+note=$(printf '%s' "$now" | node -e '
+const fs = require("fs");
+const cap = Number(process.argv[2]);
+const ids = [];
+try {
+ const r = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+ const l = String(r.Stdout).split("\n").filter(x => x.startsWith("suite-measurement: ")).pop();
+ if (l) { const m = JSON.parse(l.slice(19)); ids.push(m.before, m.after); }
+} catch (e) {}
+try { ids.push(JSON.parse(fs.readFileSync(0, "utf8"))); } catch (e) {}
+const bytes = s => Buffer.byteLength(s);
+for (const id of ids) for (const name of ["client", "engine"]) {
+ const t = id && id[name];
+ if (!t || t.clean || !(t.dirtyCount > 0)) continue;
+ const paths = String(t.dirty || "").split("\n").filter(Boolean);
+ let out = name + " tree dirty, " + t.dirtyCount + (t.dirtyCount === 1 ? " path: " : " paths: ");
+ let shown = 0, cut = false;
+ for (const p of paths) {
+  const next = (shown ? ", " : "") + p;
+  if (bytes(out + next) + 40 > cap) { cut = true; break; }
+  out += next; shown++;
+ }
+ if (shown < t.dirtyCount) out += (shown ? ", " : "") + "… (+" + (t.dirtyCount - shown) + " more" + (cut ? ", truncated" : "") + ")";
+ process.stdout.write(out);
+ process.exit(0);
+}
+' "$recs/suite-receipt.json" 2048) || exit 1
+[ -n "$note" ] || exit 0
+sweep_facts() (
+` + sweepFactsScript + `
+)
+run_field() (
+` + runFieldScript + `
+)
+sweep_facts "$runmd" "$fact — $note" && run_field sweepFix "$fix; $note" "$runmd"`
+
+// sweepDirtyFacts is the run.md write that names a dirty tree after the
+// invalid facts fact and fix (sweepDirtyFactsScript), when one of ids is
+// dirty with its paths named; none otherwise. Its key is a digest of the
+// dirty paths and counts, which never pass through workflow binding.
+func sweepDirtyFacts(fact, fix string, ids ...SuiteIdentity) []wf.Effect {
+	h := sha256.New()
+	dirty := false
+	for _, id := range ids {
+		for _, tree := range []SuiteRepository{id.Client, id.Engine} {
+			if !tree.Clean && tree.DirtyCount > 0 {
+				dirty = true
+			}
+			fmt.Fprintf(h, "%d\x00%s\x00", tree.DirtyCount, tree.Dirty)
+		}
+	}
+	if !dirty {
+		return nil
+	}
+	return []wf.Effect{shell.Effect(wf.KeyOf("sweep-dirty-facts", "{run}", fmt.Sprintf("%x", h.Sum(nil))),
+		shell.Run("bash", "-c", sweepDirtyFactsScript, "sweep-dirty-facts", inRecords(""), inRecords(RunMDPath), fact, fix).In("{workdir}"))}
 }
 
 // Collection intent uses the existing collection schema and history validator.

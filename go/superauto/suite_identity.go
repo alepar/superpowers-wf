@@ -8,11 +8,20 @@ import (
 
 // SuiteRepository is an observation of committed product inputs. Clean excludes
 // only the declared run directory in the client, and nothing in the engine.
+// A dirty tree also names what made it dirty: Dirty holds the first
+// suiteDirtyCap paths git status lists, one per line, quoted ASCII, within
+// 4096 bytes, and DirtyCount all of them. Both are empty on a clean tree, so a clean identity reads as before.
 type SuiteRepository struct {
-	Root     string `json:"root"`
-	Revision string `json:"revision"`
-	Clean    bool   `json:"clean"`
+	Root       string `json:"root"`
+	Revision   string `json:"revision"`
+	Clean      bool   `json:"clean"`
+	Dirty      string `json:"dirty,omitempty"`
+	DirtyCount int    `json:"dirtyCount,omitempty"`
 }
+
+// suiteDirtyCap is how many dirty paths an identity names; DirtyCount counts
+// the rest. suiteIdentityScript's head -n carries the same number.
+const suiteDirtyCap = 10
 
 type SuiteIdentity struct {
 	Client            SuiteRepository `json:"client"`
@@ -69,8 +78,21 @@ const suiteIdentityScript = `q() (
  done < <(printf '%s' "$1")
  printf '"'
 )
+# dirty prints a dirty tree's paths and their count as JSON members; nothing
+# for a clean tree. The paths are the first ten git status lists, after its
+# two-letter code, in its quoted ASCII form (core.quotePath), cut to whole
+# lines within 4096 bytes: an identity stays small whatever the tree holds.
+dirty() (
+ [ -n "$1" ] || exit 0
+ list=$(printf '%s\n' "$1" | head -n 10 | cut -c4-)
+ if [ "$(printf '%s' "$list" | wc -c)" -gt 4096 ]; then
+  list=$(printf '%s' "$list" | head -c 4096 | sed '$d')
+ fi
+ printf ',"dirty":'; q "$list"
+ printf ',"dirtyCount":%s' "$(printf '%s\n' "$1" | grep -c .)"
+)
 capture() (
- available=true; cc=false; ec=true; cr=; cv=; target=; er=; ev=
+ available=true; cc=false; ec=true; cr=; cv=; target=; er=; ev=; cdirt=; edirt=
  cr=$(git rev-parse --show-toplevel 2>/dev/null) || available=false
  cv=$(git rev-parse --verify HEAD 2>/dev/null) || available=false
  # The run dir is the checkout itself (never), a subtree of it (excluded from
@@ -79,10 +101,10 @@ capture() (
  absdir=$(realpath -m -- "$dir") || available=false
  rel=$(realpath --relative-to="$cr" -- "$absdir") || available=false
  case "$rel" in ''|.) available=false ;; ..|../*)
-  dirt=$(git -C "$cr" status --porcelain --untracked-files=all -- . 2>/dev/null)
-  if [ $? -ne 0 ]; then available=false; elif [ -z "$dirt" ]; then cc=true; fi ;; *)
-  dirt=$(git -C "$cr" status --porcelain --untracked-files=all -- . ":(literal,exclude)$rel" 2>/dev/null)
-  if [ $? -ne 0 ]; then available=false; elif [ -z "$dirt" ]; then cc=true; fi ;;
+  dirt=$(git -c core.quotePath=true -C "$cr" status --porcelain --untracked-files=all -- . 2>/dev/null)
+  if [ $? -ne 0 ]; then available=false; elif [ -z "$dirt" ]; then cc=true; else cdirt=$dirt; fi ;; *)
+  dirt=$(git -c core.quotePath=true -C "$cr" status --porcelain --untracked-files=all -- . ":(literal,exclude)$rel" 2>/dev/null)
+  if [ $? -ne 0 ]; then available=false; elif [ -z "$dirt" ]; then cc=true; else cdirt=$dirt; fi ;;
  esac
  if [ -e "$cr/go/.engine" ] || [ -L "$cr/go/.engine" ]; then
   target=$(realpath -e -- "$cr/go/.engine" 2>/dev/null) || available=false
@@ -91,13 +113,13 @@ capture() (
    er=$(git -C "$target" rev-parse --show-toplevel 2>/dev/null) || available=false
    ev=$(git -C "$target" rev-parse --verify HEAD 2>/dev/null) || available=false
    if [ -n "$er" ]; then
-    dirt=$(git -C "$er" status --porcelain --untracked-files=all 2>/dev/null)
-    if [ $? -ne 0 ]; then available=false; elif [ -z "$dirt" ]; then ec=true; fi
+    dirt=$(git -c core.quotePath=true -C "$er" status --porcelain --untracked-files=all 2>/dev/null)
+    if [ $? -ne 0 ]; then available=false; elif [ -z "$dirt" ]; then ec=true; else edirt=$dirt; fi
    fi
   fi
  fi
- printf '\173"client":\173"root":'; q "$cr"; printf ',"revision":'; q "$cv"; printf ',"clean":%s\175,"engine":\173"root":' "$cc"
- q "$er"; printf ',"revision":'; q "$ev"; printf ',"clean":%s\175,"engineTarget":' "$ec"; q "$target"; printf ',"available":%s,"artifactDirectory":' "$available"; q "$absdir"; printf '\175\n'
+ printf '\173"client":\173"root":'; q "$cr"; printf ',"revision":'; q "$cv"; printf ',"clean":%s' "$cc"; dirty "$cdirt"; printf '\175,"engine":\173"root":'
+ q "$er"; printf ',"revision":'; q "$ev"; printf ',"clean":%s' "$ec"; dirty "$edirt"; printf '\175,"engineTarget":'; q "$target"; printf ',"available":%s,"artifactDirectory":' "$available"; q "$absdir"; printf '\175\n'
  [ "$available" = true ] && [ "$cc" = true ] && [ "$ec" = true ]
 )
 `

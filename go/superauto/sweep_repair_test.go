@@ -1264,7 +1264,7 @@ func TestPhaseOneFinalPairAcceptance(t *testing.T) {
 						if len(argv) > 3 && argv[3] == "status-snapshot" {
 							snapshotted = true
 						}
-						if len(argv) > 5 && (argv[3] == "sweep-facts" && argv[5] == "INVALID measurement" || argv[3] == "run-field" && argv[4] == "sweepFix" && strings.HasPrefix(argv[5], "INVALID post-draft")) {
+						if len(argv) > 5 && (argv[3] == "sweep-facts" && strings.HasPrefix(argv[5], "INVALID measurement") || argv[3] == "run-field" && argv[4] == "sweepFix" && strings.HasPrefix(argv[5], "INVALID post-draft")) || len(argv) > 3 && argv[3] == "sweep-dirty-facts" {
 							execute(argv)
 						}
 					}
@@ -1403,6 +1403,10 @@ func TestPhaseOneFinalPairAcceptance(t *testing.T) {
 					if err != nil || !strings.Contains(string(raw), "INVALID measurement") {
 						t.Fatalf("invalid facts not durable: %s %v", raw, err)
 					}
+					// Before the draft, a dirty client tree is named by its path.
+					if mutation == "client-dirty" && checkpoint != "post-draft" && !strings.Contains(string(raw), "INVALID measurement — client tree dirty, 1 path: a.go") {
+						t.Fatalf("invalid facts do not name the dirty path: %s", raw)
+					}
 					if mutation == "product-remeasure" {
 						// Start an actual fresh report measurement after rejection: the new
 						// product input is measured again, not inherited.
@@ -1417,5 +1421,140 @@ func TestPhaseOneFinalPairAcceptance(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+// sweepDirtyWorld is a records directory holding run.md with the invalid facts
+// and a receipt whose measurement's before identity is client.
+func sweepDirtyWorld(t *testing.T, client SuiteRepository) (records, runmd string) {
+	t.Helper()
+	records = t.TempDir()
+	runmd = filepath.Join(records, "run.md")
+	if err := os.WriteFile(runmd, []byte("phase: report\ncodeBuckets:\n  sweep: INVALID measurement\nsweepFix: INVALID or unavailable measurement; repair/report blocked\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m := SuiteMeasurement{Before: SuiteIdentity{Client: client, Engine: SuiteRepository{Clean: true}}, After: SuiteIdentity{Client: client, Engine: SuiteRepository{Clean: true}}, Status: "invalid"}
+	line, _ := json.Marshal(m)
+	receipt, _ := json.Marshal(wf.RunResult{Stdout: "ok\nsuite-measurement: " + string(line) + "\n"})
+	if err := os.WriteFile(filepath.Join(records, "suite-receipt.json"), receipt, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return records, runmd
+}
+
+// runSweepDirtyFacts runs the production writer in a clean git checkout (the
+// identity now is clean, so only the receipt names dirt).
+func runSweepDirtyFacts(t *testing.T, records, runmd string) string {
+	t.Helper()
+	repo := newScriptRepo(t)
+	cmd := exec.Command("bash", "-c", sweepDirtyFactsScript, "sweep-dirty-facts", records, runmd, "INVALID measurement", "INVALID or unavailable measurement; repair/report blocked")
+	cmd.Dir = repo.dir
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("sweep-dirty-facts: %v\n%s", err, out)
+	}
+	raw, err := os.ReadFile(runmd)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(raw)
+}
+
+// The writer takes the dirty paths from the receipt on disk, so a file name
+// with a literal {name} in it is named as it is (workflow binding would have
+// substituted or refused it), and nothing but record paths and fixed text is
+// in its argv.
+func TestSweepDirtyFactsLiteralBraces(t *testing.T) {
+	records, runmd := sweepDirtyWorld(t, SuiteRepository{Dirty: ".beads/{slug}-f00\n.beads/{run}", DirtyCount: 3})
+	got := runSweepDirtyFacts(t, records, runmd)
+	note := "client tree dirty, 3 paths: .beads/{slug}-f00, .beads/{run}, … (+1 more)"
+	want := "phase: report\ncodeBuckets:\n  sweep: INVALID measurement — " + note + "\nsweepFix: INVALID or unavailable measurement; repair/report blocked; " + note + "\n"
+	if got != want {
+		t.Errorf("run.md:\n%s\nwant:\n%s", got, want)
+	}
+	ids := []SuiteIdentity{{Client: SuiteRepository{Dirty: ".beads/{slug}-f00", DirtyCount: 1}}}
+	effects := sweepDirtyFacts("INVALID measurement", "fix", ids...)
+	if len(effects) != 1 {
+		t.Fatalf("effects %v", effects)
+	}
+	b, _ := json.Marshal(effects[0])
+	if strings.Contains(string(b), "f00") {
+		t.Errorf("a dirty path reached the effect's argv or key: %s", b)
+	}
+	if sweepDirtyFacts("INVALID measurement", "fix", SuiteIdentity{Client: SuiteRepository{Clean: true}}) != nil {
+		t.Error("a clean identity wrote dirty facts")
+	}
+	// Another dirty list is another key.
+	other, _ := json.Marshal(sweepDirtyFacts("INVALID measurement", "fix", SuiteIdentity{Client: SuiteRepository{Dirty: "g", DirtyCount: 1}})[0])
+	if string(other) == string(b) {
+		t.Error("two dirty lists share a key")
+	}
+}
+
+// The rendered note is bounded in bytes with a truncation marker, however long
+// the paths the identity names.
+func TestSweepDirtyFactsByteBound(t *testing.T) {
+	var paths []string
+	for i := range 10 {
+		paths = append(paths, fmt.Sprintf(`"%s/f%02d"`, strings.Repeat(`\320\272\320\260`, 100), i))
+	}
+	records, runmd := sweepDirtyWorld(t, SuiteRepository{Dirty: strings.Join(paths, "\n"), DirtyCount: 40})
+	got := runSweepDirtyFacts(t, records, runmd)
+	for _, line := range strings.Split(got, "\n") {
+		if strings.Contains(line, "tree dirty") {
+			_, note, _ := strings.Cut(line, "client tree dirty")
+			if len(note) > sweepDirtyNoteCap || !strings.Contains(line, " more, truncated)") || !strings.Contains(line, paths[0]) {
+				t.Errorf("unbounded or unmarked note (%d bytes): %.300s", len(note), line)
+			}
+		}
+	}
+	if !strings.Contains(got, "40 paths") {
+		t.Errorf("count lost:\n%.500s", got)
+	}
+}
+
+// A run.md with no dirt anywhere is left as it is.
+func TestSweepDirtyFactsCleanNoop(t *testing.T) {
+	records, runmd := sweepDirtyWorld(t, SuiteRepository{Clean: true})
+	before, _ := os.ReadFile(runmd)
+	if got := runSweepDirtyFacts(t, records, runmd); got != string(before) {
+		t.Errorf("clean run.md changed:\n%s", got)
+	}
+}
+
+// The invalid edge over a dirty tree applies the writer that names its paths,
+// and no path, braces and all, is in any applied effect.
+func TestReportSweepInvalidAppliesDirtyFacts(t *testing.T) {
+	r := newTopRun(t)
+	repairWorld(t, r, "pass")
+	rInvalidReads[r.world] = func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		data, _ := json.Marshal(d.Args)
+		if !strings.Contains(string(data), "suite-identity") {
+			return nil, false
+		}
+		identity := worldIdentity(1)
+		identity.Client.Clean = false
+		identity.Client.Dirty = ".beads/{slug}-f00"
+		identity.Client.DirtyCount = 1
+		raw, _ := json.Marshal(identity)
+		b, _ := json.Marshal(shell.Result{Stdout: string(raw)})
+		return b, true
+	}
+	t.Cleanup(func() { delete(rInvalidReads, r.world) })
+	tr := sweepRun(t, r, nil)
+	if tr.Terminal() != "StopStalled" {
+		t.Fatalf("a dirty tree did not stall the report: %v", tr.Route())
+	}
+	writes := 0
+	for _, effect := range wftest.Applied(r.world) {
+		b, _ := json.Marshal(effect)
+		if strings.Contains(string(b), "f00") {
+			t.Errorf("a dirty path reached an effect: %s", b)
+		}
+		if argv := runFieldArgv(effect); len(argv) > 3 && argv[3] == "sweep-dirty-facts" {
+			writes++
+		}
+	}
+	if writes != 1 {
+		t.Errorf("sweep-dirty-facts applied %d times, want 1", writes)
 	}
 }

@@ -2160,7 +2160,13 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			if check.Measurement.Status == "unavailable" || check.Receipt.Exit == 124 || check.Receipt.Exit == 125 || check.Receipt.Exit == 126 || check.Receipt.Exit == 127 {
 				status = "unavailable"
 			}
-			return sweepInvalid.With(persistSweepRepair(check.Record), sweepFacts(SuiteMeasurement{Status: status}), topSetField("sweepFix", "INVALID or unavailable measurement; repair/report blocked"))
+			// A dirty tree is then named, with its paths read from disk, in
+			// run.md's sweep line and sweepFix (and so in the report's status
+			// qualifiers).
+			const fix = "INVALID or unavailable measurement; repair/report blocked"
+			facts := append([]wf.Effect{persistSweepRepair(check.Record), sweepFacts(SuiteMeasurement{Status: status}), topSetField("sweepFix", fix)},
+				sweepDirtyFacts(sweepFactOf(status), fix, check.Measurement.Before, check.Measurement.After, check.Source.Current)...)
+			return sweepInvalid.With(facts...)
 		}
 		if len(check.Record.Measurements) > 1 && !wf.ComputedOf(c, sweepPrepare).Reuse {
 			previous := check.Record.Measurements[len(check.Record.Measurements)-2]
