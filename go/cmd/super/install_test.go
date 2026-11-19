@@ -732,3 +732,12 @@ func TestInstallNamesCompanionsBare(t *testing.T) {
 		}
 	}
 }
+
+// Snapshot forks reinstall the running binary where install puts it, so a
+// restored or fanned-out world can run the printed .superpowers/bin/super
+// commands (engine sw-75a).
+func TestConfigInstallsBinaryOnFork(t *testing.T) {
+	if got := config().InstalledBinary; got != installBinPath {
+		t.Errorf("MainConfig.InstalledBinary = %q, want %q", got, installBinPath)
+	}
+}

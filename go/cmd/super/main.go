@@ -54,6 +54,10 @@ func config() wf.MainConfig {
 		},
 		Binary:          "super",
 		DefaultStateDir: ".superpowers/state/" + entry,
+		// A snapshot fork (dev rewind --out, dev restore, fanout) installs the
+		// running binary here when the restored world lacks it: git leaves the
+		// ignored .superpowers/bin/ out.
+		InstalledBinary: installBinPath,
 	}
 }
 
