@@ -71,7 +71,12 @@ func promotionStopSeed(t *testing.T) (func() *wftest.Sim, wftest.FuzzConfig) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	config := wftest.FuzzConfig{Seed: 3001, MaxSteps: 32, Prefix: []wftest.FuzzAction{
+	// The witness is the promotion stop at PromoGated, four actions in. The
+	// walk is capped inside design: past coverage it reaches the graph pass,
+	// the roasts and the code phase, whose worlds this seed does not hold.
+	// It used to end early by accident, when CoverageScope stopped the run on
+	// a malformed scope subject that CoverageApply now refuses and retries.
+	config := wftest.FuzzConfig{Seed: 3001, MaxSteps: 20, Prefix: []wftest.FuzzAction{
 		{State: "RootBrainstorm", Kind: wftest.FuzzSubmit, Output: json.RawMessage(`{"spec":{"path":"docs/superpowers/specs/demo/demo-design.md","goal":"demo goal"}}`)},
 		{State: "KeyAbs", Kind: wftest.FuzzSubmit, Output: json.RawMessage(`{"keyAbstractions":"## Key abstractions\n\nNo new abstractions; extends demo."}`)},
 		{State: "Decompose", Kind: wftest.FuzzSubmit, Output: decomposition},
