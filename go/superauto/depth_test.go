@@ -49,6 +49,38 @@ func TestFixDepthSchedule(t *testing.T) {
 	}
 }
 
+// A step-back is taken at most once per cycle and N times in all: the third
+// round of a cycle is forced only while its cycle has none, an early one
+// counts as the cycle's and adds no rounds, and quick takes none.
+func TestFixDepthStepBacks(t *testing.T) {
+	std, deep, quick := FixDepth{Cycles: 1}, FixDepth{Cycles: 2}, FixDepth{Cycles: 0}
+	for _, tc := range []struct {
+		name            string
+		d               FixDepth
+		done, stepBacks int
+		allowed, forced bool
+	}{
+		{"standard round 1 may step back early", std, 0, 0, true, false},
+		{"standard round 3 is forced", std, 2, 0, true, true},
+		{"standard round 3 after an early step-back is ordinary", std, 2, 1, false, false},
+		{"standard finishing round 4, step-back spent", std, 3, 1, false, false},
+		{"standard finishing round 4, none taken yet", std, 3, 0, true, false},
+		{"deep round 4 may not take cycle 2's twice", deep, 3, 2, false, false},
+		{"deep round 6 is forced after cycle 1's", deep, 5, 1, true, true},
+		{"deep round 2 may not take cycle 2's early", deep, 1, 1, false, false},
+		{"quick never steps back", quick, 0, 0, false, false},
+	} {
+		if a, f := tc.d.StepBackAllowed(tc.done, tc.stepBacks), tc.d.StepBackForced(tc.done, tc.stepBacks); a != tc.allowed || f != tc.forced {
+			t.Errorf("%s: allowed %v forced %v, want %v %v", tc.name, a, f, tc.allowed, tc.forced)
+		}
+	}
+	// The design roast is capped at the round after the last fix round, and
+	// uncapped before it.
+	if designRoastCap(5, std, 4) != 0 || designRoastCap(6, std, 5) != 6 || designRoastCap(3, quick, 2) != 3 {
+		t.Error("designRoastCap does not follow the schedule")
+	}
+}
+
 // The preflight refuses a malformed depth before the run starts, and every
 // fix-loop entry runs it and registers the parameter with its default.
 func TestDepthPreflightAndRegistration(t *testing.T) {

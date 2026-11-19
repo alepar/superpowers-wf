@@ -113,6 +113,27 @@ func (d FixDepth) Step(done int) fixStep {
 	return fixRepair
 }
 
+// cycleOf is the 1-based cycle fix round r falls in; the finishing rounds
+// after the N cycles fall past N.
+func cycleOf(r int) int { return (r + 2) / 3 }
+
+// StepBackAllowed reports whether the fix round after done rounds may take a
+// step-back (a redesign), given the step-backs already taken: at most one per
+// cycle and N in all, so a step-back the model chooses early in a cycle is
+// that cycle's step-back, and adds no rounds (fix-loop-depth §3). quick (N =
+// 0) takes none.
+func (d FixDepth) StepBackAllowed(done, stepBacks int) bool {
+	return stepBacks < min(cycleOf(done+1), d.Cycles)
+}
+
+// StepBackForced reports whether the fix round after done rounds is a forced
+// step-back: the third round of a cycle that has not yet taken its
+// step-back.
+func (d FixDepth) StepBackForced(done, stepBacks int) bool {
+	r := done + 1
+	return d.ForcedStepBack(r) && d.StepBackAllowed(done, stepBacks)
+}
+
 // maxFixRounds bounds every fix loop whatever the depth: the engine's visit
 // caps are constants, and the depth schedule routes well inside them.
 var maxFixRounds = FixDepth{Cycles: MaxFixDepthCycles}.FixRounds()

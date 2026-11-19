@@ -121,8 +121,8 @@ func TestSuccessorNumbersDesignRoundsAfterCarriedOnes(t *testing.T) {
 		t.Fatalf("design input round base %d, carried %q; want 2 and the round-2 report", din.RoundBase, din.CarriedReport)
 	}
 
-	// Inside super-design: the first design roast is round 3, capped at 5,
-	// with the carried report as its prior.
+	// Inside super-design: the first design roast is round 3, with the
+	// carried report as its prior.
 	d := wf.New("design-base-harness")
 	opts := wf.Options[Options](d)
 	sub := wf.NewSub[harnessRun](d, buildDesign(fakeRoast()), func(c wf.Ctx) DesignInput {
@@ -151,8 +151,10 @@ func TestSuccessorNumbersDesignRoundsAfterCarriedOnes(t *testing.T) {
 			rin = spawn.Input
 		}
 	}
-	if rin.Iteration != 3 || rin.Cap != 2+3 || externalFixturePath(t, rin.Prior.Path) != "/records/demo-roast-design-2.md" {
-		t.Errorf("design roast input iteration %d cap %d prior %q, want 3, 5 and the carried round-2 report (route %v)", rin.Iteration, rin.Cap, rin.Prior.Path, dt.Route())
+	// The cap follows the depth schedule, not the round number: the
+	// successor's first round has its fix rounds ahead (no cap).
+	if rin.Iteration != 3 || rin.Cap != 0 || externalFixturePath(t, rin.Prior.Path) != "/records/demo-roast-design-2.md" {
+		t.Errorf("design roast input iteration %d cap %d prior %q, want 3, no cap and the carried round-2 report (route %v)", rin.Iteration, rin.Cap, rin.Prior.Path, dt.Route())
 	}
 }
 

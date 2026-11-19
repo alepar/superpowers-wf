@@ -1311,6 +1311,8 @@ var runFiles = []runFile{
 	// A step-back round's plan record, written before any of its guarded closes.
 	{path: runDir + "promo-stepback-root-r{round}.json", producer: design + "PromoStepBack", via: "effect"},
 	{path: runDir + "promo-stepback-{localEpicId}-r{round}.json", producer: design + "design-local-s1/LocalStepBack", via: "effect"},
+	// A degraded design coverage round's note: the report's records read lists it as untested scope.
+	{path: runDir + "{epicId}-round-{round}-coverage-degraded.md", producer: design + "CoverageSettled", via: "effect"},
 	{path: runDir + "collection.json", producer: top + "ReportCollect", via: "argv", evidence: "--receipt"},
 	{path: runDir + "final-readiness.json", producer: top + "ReportInputs", via: "effect"},
 	{path: runDir + "status.json", producer: top + "ReportStatusSnapshot", via: "argv", evidence: "status.json"},

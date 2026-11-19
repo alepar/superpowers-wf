@@ -84,6 +84,11 @@ type LedgerExitInputs struct {
 	Parked     func(c wf.Ctx) bool
 	// Landed overrides defaultLanding (site 2's changed-set rule).
 	Landed LedgerLanding
+	// Spent reports that the site's fix loop has run its depth schedule out,
+	// and the round it ended on: the owner's open entries are then escalated
+	// with SpentCause and kept Parked with their beads filed (LedgerKeep),
+	// never offered to FindingDecision. Nil is never spent.
+	Spent func(c wf.Ctx) (round int, spent bool)
 }
 
 // LedgerExitStates are the handles ledgerExit returns. The caller routes into
@@ -100,6 +105,9 @@ const (
 	ledgerRouteDecide ledgerRoute = "decide"
 	ledgerRouteFix    ledgerRoute = "fix"
 	ledgerRouteOnward ledgerRoute = "onward"
+	// ledgerRouteKeep keeps and files, parked, a decide set that is all
+	// schedule-spent escalations: no gate, in any mode.
+	ledgerRouteKeep ledgerRoute = "keep"
 )
 
 // ledgerCheckOut is one exit visit: the ledger to write (claims settled, the
@@ -689,6 +697,11 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 		}
 		l = l.Settle(in.Owner, func(e LedgerEntry) (string, string, bool) { return landed(c, e, beads, head) })
 		site := in.Site(c)
+		if in.Spent != nil {
+			if round, spent := in.Spent(c); spent {
+				l = EscalateSpent(l, in.Owner, round)
+			}
+		}
 		l, w := l.WorkSet(in.Owner, site, budget(c))
 		out := ledgerCheckOut{Site: site, Route: ledgerRouteOnward}
 		for _, e := range w.Decide {
@@ -698,6 +711,8 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 			out.RouteBack = append(out.RouteBack, e.ID)
 		}
 		switch {
+		case spentOnly(w.Decide):
+			out.Route = ledgerRouteKeep
 		case len(out.Decide) > 0:
 			out.Route = ledgerRouteDecide
 		case len(out.RouteBack) > 0:
@@ -742,6 +757,10 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 				l, kept = applyFindingDecisions(l, in.Owner, dr.Stdout)
 			} else {
 				parked := (in.Parked != nil && in.Parked(c)) || c.Count(decisionCapped) > 0
+				if in.Spent != nil {
+					_, spent := in.Spent(c)
+					parked = parked || spent
+				}
 				for _, e := range l.Entries {
 					if (in.Owner == OwnerAll || e.Owner == in.Owner) && NeedsDecision(e) {
 						k, err := KeepEntry(e, parked)
@@ -802,6 +821,10 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 	toDecision := graphGateState[LedgerDecisionGated, LedgerDecisionGateRepair](d, epic, gate, in.Restart)
 	toOnward := graphGateState[LedgerOnwardGated, LedgerOnwardGateRepair](d, epic, in.Onward, in.Restart)
 	decideBase := check.To(toDecision, "undecided escalations: FindingDecision")
+	var keepBase wf.Edge[LedgerCheck]
+	if in.Spent != nil {
+		keepBase = check.To(keep, "fix budget spent: keep, park and file the open findings")
+	}
 	onwardBase := check.To(toOnward, "no open work: onward")
 	declaredWrite := ledgerWriteEffect(ledgerWriteKey("exit-{site}", "{seq}", "{hash}"), NewLedger())
 	var toFixer wf.State
@@ -820,6 +843,9 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 		decideBase.With(declaredWrite, coverageFileEffect(wf.KeyOf("finding-decision", "{site}", "{seq}"), inRecords(FindingDecisionPath), "{decision}")),
 		onwardBase.With(declaredWrite),
 	}
+	if in.Spent != nil {
+		decl = append(decl, keepBase.With(declaredWrite))
+	}
 	var fixBase wf.Edge[LedgerCheck]
 	if toFixer != nil {
 		fixBase = check.To(toFixer, "route-back: the fixer")
@@ -828,6 +854,12 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 	check.Route(func(out ledgerCheckOut, c wf.Ctx) wf.Edge[LedgerCheck] {
 		write := ledgerExitWrite(out.Site, out.Ledger)
 		switch out.Route {
+		case ledgerRouteKeep:
+			if in.Spent != nil {
+				return keepBase.With(write)
+			}
+			return decideBase.With(write,
+				coverageFileEffect(wf.KeyOf("finding-decision", out.Site, strconv.Itoa(out.Ledger.Seq)), inRecords(FindingDecisionPath), findingDecisionDoc(out.Ledger, out.Decide)))
 		case ledgerRouteDecide:
 			return decideBase.With(write,
 				coverageFileEffect(wf.KeyOf("finding-decision", out.Site, strconv.Itoa(out.Ledger.Seq)), inRecords(FindingDecisionPath), findingDecisionDoc(out.Ledger, out.Decide)))

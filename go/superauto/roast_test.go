@@ -173,6 +173,48 @@ func openRound(n int) ([]RoastFinding, wf.MapResult[string, RoastPanelVerdict]) 
 	return items, j
 }
 
+// A clean final round at the cap ends converged (fix-loop-depth §8;
+// bl-sonnet, baseline-1118/sonnet2 journal-rewind1 seq 7860-7893, RoastCode#3):
+// the round confirmed nothing, no Blocking, readiness complete, but two Nits
+// confirmed in earlier rounds were never applied or deferred
+// (openConfirmed 2). The verdict was capped and the code loop stepped back;
+// convergence is tested before the cap, and a clean round converges.
+func TestRoastCleanFinalRoundAtTheCapConverges(t *testing.T) {
+	cov := RoastCoverage{ReadinessComplete: true, RejectedFindings: 1, UnjudgedFindings: 2, OpenConfirmed: 2}
+	if v := roastVerdict(RoastInput{Iteration: 3, Cap: 3}, false, cov); v != Converged {
+		t.Errorf("clean round 3 of 3: verdict %v, want converged", v)
+	}
+	// The same round with a finding of its own confirmed is capped.
+	cov.RoundConfirmed = 1
+	if v := roastVerdict(RoastInput{Iteration: 3, Cap: 3}, false, cov); v != Capped {
+		t.Errorf("round 3 of 3 confirming a finding: verdict %v, want capped", v)
+	}
+	// Clean is not enough on a degraded or low-coverage round.
+	cov.RoundConfirmed = 0
+	if v := roastVerdict(RoastInput{Iteration: 3, Cap: 3}, true, cov); v != Degraded {
+		t.Errorf("degraded clean round: %v", v)
+	}
+	cov.LowCoverage = true
+	if v := roastVerdict(RoastInput{Iteration: 3, Cap: 3}, false, cov); v != Capped {
+		t.Errorf("low-coverage clean round: %v, want capped", v)
+	}
+}
+
+// The recorded round itself: RoastRouteCoverage's output at seq 7860 of
+// bl-sonnet's journal (RoastCode#3, cap 3), recomputed under the current rule,
+// now converges where the run went capped at seq 7890.
+func TestBlSonnetRoastCode3Converges(t *testing.T) {
+	const recorded = `{"blocking":0,"confirmedFindings":0,"converged":false,"lowCoverage":false,"notVerifiedCount":0,"openConfirmed":2,"overflowedFindings":0,"panelCapped":false,"qualifiers":null,"readinessComplete":true,"rejectedFindings":1,"unjudgedFindings":2}`
+	var cov RoastCoverage
+	if err := json.Unmarshal([]byte(recorded), &cov); err != nil {
+		t.Fatal(err)
+	}
+	cov.RoundConfirmed = cov.ConfirmedFindings // the reviewed scope held every finding of the round (none)
+	if v := roastVerdict(RoastInput{Iteration: 3, Cap: 3}, false, cov); v != Converged {
+		t.Errorf("bl-sonnet RoastCode#3: verdict %v, want converged", v)
+	}
+}
+
 // The evidence path (wf-impl design roast round 2): no Blocking, readiness
 // complete, nine Should-fix findings confirmed and none applied. The old rule
 // read only cov.Blocking and stamped it converged, so design routed past the
@@ -181,6 +223,7 @@ func TestRoastRoundTwoWithOpenConfirmedDoesNotConverge(t *testing.T) {
 	items, j := openRound(9)
 	cov := RoastCoverage{ReadinessComplete: true}
 	tallyJudges(&cov, j)
+	cov.RoundConfirmed = len(judgedConfirmed(items, j))
 	cov.OpenConfirmed = len(openConfirmed(judgedConfirmed(items, j), FindingDisposition{}))
 	if cov.Blocking != 0 || cov.OpenConfirmed != 9 {
 		t.Fatalf("blocking %d, open %d; want 0, 9", cov.Blocking, cov.OpenConfirmed)
@@ -193,7 +236,7 @@ func TestRoastRoundTwoWithOpenConfirmedDoesNotConverge(t *testing.T) {
 	}
 	// One confirmed finding unapplied is enough.
 	items, j = openRound(1)
-	cov = RoastCoverage{ReadinessComplete: true, OpenConfirmed: len(openConfirmed(judgedConfirmed(items, j), FindingDisposition{}))}
+	cov = RoastCoverage{ReadinessComplete: true, RoundConfirmed: 1, OpenConfirmed: len(openConfirmed(judgedConfirmed(items, j), FindingDisposition{}))}
 	if roastConverged(RoastInput{Iteration: 2}, false, cov) {
 		t.Error("round 2 with one open confirmed finding converged")
 	}
@@ -265,8 +308,8 @@ func roastResultOf(t *testing.T, tr *wftest.Trace) RoastResult {
 // (design fixOut, the code loop's drained fix beads) is round 2's
 // Disposition, as design.go and superauto.go build it; round 2 confirms
 // nothing. Applied: round 2 converges and Open issues is empty. Not applied:
-// round 2 does not converge (nothing new is not convergence) and the round-1
-// finding is in Open issues.
+// round 2, clean, still converges (fix-loop-depth §8) and the round-1 finding
+// is in Open issues.
 func TestRoastFixedFindingAcrossRounds(t *testing.T) {
 	type mode struct {
 		name, roster string
@@ -322,8 +365,11 @@ func TestRoastFixedFindingAcrossRounds(t *testing.T) {
 				}
 				continue
 			}
-			if !routed(tr, "super-roast/RoastNotConverged") || routed(tr, "super-roast/RoastConverged") {
-				t.Errorf("%s: an unapplied round-1 finding let round 2 converge: route %v", m.name, tr.Route())
+			// A clean round converges even with the round-1 finding unapplied
+			// (fix-loop-depth §8); the finding stays open, for the loop's ledger
+			// exit and in the report's Open issues.
+			if !routed(tr, "super-roast/RoastConverged") {
+				t.Errorf("%s: a clean round 2 with an unapplied round-1 finding did not converge: route %v", m.name, tr.Route())
 			}
 			if len(open) != 1 || !strings.Contains(report, "claim a ("+m.finding.Location+")") {
 				t.Errorf("%s: Open issues lacks the unapplied finding: %+v\n%s", m.name, open, report)

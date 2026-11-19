@@ -790,3 +790,33 @@ func TestRouteBackVisitsBoundTheSite(t *testing.T) {
 		t.Errorf("an own-round attempt counted a visit")
 	}
 }
+
+// A fix loop whose depth schedule is spent escalates its owner's open
+// entries with the cause naming the round; a set of only such escalations is
+// kept without a gate (spentOnly), and any other escalation in it brings the
+// set to FindingDecision. Other owners' and settled entries are left.
+func TestEscalateSpent(t *testing.T) {
+	d, c, a := roastIn("a.go:1", "d", "Blocking"), roastIn("b.go:1", "c", "Should-fix"), roastIn("e.go:1", "a", "Should-fix")
+	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{d, a}).Merge(SourceCodeRoast, 1, []Finding{c})
+	ap, _ := Apply(mustEntry(t, l, a.ID), "b", "s")
+	l = l.Update(ap)
+	got := EscalateSpent(l, OwnerDesign, 6)
+	e := mustEntry(t, got, d.ID)
+	if e.Status != StatusEscalated || e.Reason != "fix budget spent (round 6)" || !NeedsDecision(e) {
+		t.Errorf("design entry %+v", e)
+	}
+	if mustEntry(t, got, c.ID).Status != StatusOpen || mustEntry(t, got, a.ID).Status != StatusApplied {
+		t.Error("escalation touched another owner's or a settled entry")
+	}
+	_, w := got.WorkSet(OwnerDesign, "design", 0)
+	if len(w.Decide) != 1 || !spentOnly(w.Decide) {
+		t.Errorf("decide set %+v is not spent-only", w.Decide)
+	}
+	other, _ := Escalate(mustEntry(t, got, c.ID), "needs a decision: the cache key")
+	if spentOnly(append(w.Decide, other)) || spentOnly(nil) {
+		t.Error("a real escalation, or no escalation, reads as spent-only")
+	}
+	if l.Entries[0].Status != StatusOpen {
+		t.Error("EscalateSpent mutated its input")
+	}
+}

@@ -687,6 +687,38 @@ func CapEscalate(l Ledger, owner Owner) Ledger {
 	return out
 }
 
+// SpentCause is the cause an entry is escalated with when its fix loop has
+// run its depth schedule out at round N (fix-loop-depth §5).
+func SpentCause(round int) string { return fmt.Sprintf("fix budget spent (round %d)", round) }
+
+// EscalateSpent escalates every open entry of owner whose fix loop spent its
+// depth schedule at round, with SpentCause. The exit then keeps them Parked
+// and files their beads without asking anyone (spentOnly): exhaustion needs
+// no decision in any mode, and report.md and the finish menu show them.
+func EscalateSpent(l Ledger, owner Owner, round int) Ledger {
+	out := l.copied()
+	for i, e := range out.Entries {
+		if e.Status == StatusOpen && (owner == OwnerAll || e.Owner == owner) {
+			esc, _ := Escalate(e, SpentCause(round))
+			out.put(i, esc)
+		}
+	}
+	return out
+}
+
+// spentOnly reports whether every entry awaiting a decision was escalated
+// only because its loop's schedule was spent: such a set is kept and parked
+// without a gate; any other escalation (a finding that needs a design
+// decision) brings the whole set to FindingDecision.
+func spentOnly(es []LedgerEntry) bool {
+	for _, e := range es {
+		if !strings.HasPrefix(e.Reason, "fix budget spent (round ") {
+			return false
+		}
+	}
+	return len(es) > 0
+}
+
 // Known is the I5 filter predicate: true only for a deferred entry. An applied
 // entry is never known, so its re-report reaches the judges.
 func (l Ledger) Known(id string) bool {
@@ -1066,7 +1098,13 @@ func RenderNeedsDecision(l Ledger) []string {
 	var out []string
 	for _, e := range l.Entries {
 		if e.Status == StatusEscalated && e.Parked {
-			out = append(out, fmt.Sprintf("%s [%s] %s: %s (escalated: %s)", e.ID, e.Severity, e.Anchor, oneLineText(e.Text), e.Reason))
+			// A finding parked because its loop's schedule ran out was never
+			// escalated for a decision: it says so.
+			verb := "escalated"
+			if spentOnly([]LedgerEntry{e}) {
+				verb = "parked"
+			}
+			out = append(out, fmt.Sprintf("%s [%s] %s: %s (%s: %s)", e.ID, e.Severity, e.Anchor, oneLineText(e.Text), verb, e.Reason))
 		}
 	}
 	return out

@@ -494,8 +494,11 @@ type RoastCoverage struct {
 	RejectedFindings   int      `json:"rejectedFindings"`
 	OverflowedFindings int      `json:"overflowedFindings"`
 	UnjudgedFindings   int      `json:"unjudgedFindings"`
-	OpenConfirmed      int      `json:"openConfirmed"`   // confirmed findings neither applied nor deferred (openConfirmed)
-	Known              int      `json:"known,omitempty"` // groups the ledger judge filter dropped before the judges
+	OpenConfirmed      int      `json:"openConfirmed"` // confirmed findings neither applied nor deferred (openConfirmed)
+	// RoundConfirmed is this round's confirmed findings in the reviewed scope
+	// (keptReportFindings): a round that confirms none is clean.
+	RoundConfirmed int `json:"roundConfirmed"`
+	Known          int `json:"known,omitempty"` // groups the ledger judge filter dropped before the judges
 	// ReadinessGap says why readiness is incomplete (empty when complete); the
 	// report header carries it, so a degraded round never reads as silent.
 	ReadinessGap string `json:"readinessGap,omitempty"`
@@ -647,12 +650,15 @@ type RoastEnforced struct {
 
 // roastConverged preserves the iterative two-round minimum. A standalone
 // single-pass review can converge on round 1, and never on a degraded, panel-capped, readiness-incomplete or
-// Blocking round, nor while a confirmed finding is open (cov.OpenConfirmed:
-// "nothing new this round" is not convergence), nor when a stage was lost
-// (low coverage).
+// Blocking round, nor when a stage was lost (low coverage). A confirmed
+// finding still open holds the loop open only while the round confirms
+// findings of its own: a clean round (it confirms none) converges whatever
+// the round number, and the earlier findings it leaves open go to the
+// loop's ledger exit, which fixes or parks them (fix-loop-depth §8: a clean
+// round is never a cap stall). roastVerdict tests this before the cap.
 func roastConverged(in RoastInput, degraded bool, cov RoastCoverage) bool {
 	return (in.SinglePass || in.Iteration >= 2) && !degraded && !cov.PanelCapped && cov.ReadinessComplete &&
-		cov.Blocking == 0 && cov.OpenConfirmed == 0 && !cov.LowCoverage
+		cov.Blocking == 0 && (cov.OpenConfirmed == 0 || cov.RoundConfirmed == 0) && !cov.LowCoverage
 }
 
 // roastVerdict is the round's verdict: degraded when a pipeline stage's
@@ -1465,8 +1471,9 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		tallyJudges(&cov, wf.Joined(c, judges))
 		cov.UnjudgedFindings = len(wf.ComputedOf(c, judgeItems).Unjudged)
 		cov.Known = wf.ComputedOf(c, judgeItems).Known
-		cov.OpenConfirmed = len(openConfirmed(judgedConfirmed(wf.ComputedOf(c, judgeItems).Findings, wf.Joined(c, judges)),
-			wf.InputOf[RoastInput](c).Disposition))
+		round := judgedConfirmed(wf.ComputedOf(c, judgeItems).Findings, wf.Joined(c, judges))
+		cov.RoundConfirmed = len(keptReportFindings(round))
+		cov.OpenConfirmed = len(openConfirmed(round, wf.InputOf[RoastInput](c).Disposition))
 		cov.LowCoverage = cov.LowCoverage || cov.NotVerifiedCount > 0 // a lost judge or seat is a lost stage
 		in := wf.InputOf[RoastInput](c)
 		cov.Converged = roastConverged(in, c.Count(reporterFallbacks) > 0, cov)

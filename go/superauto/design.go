@@ -242,6 +242,9 @@ type (
 		ReportJSONPath string `json:"reportJsonPath"`
 		Round          int    `json:"round"`
 		Mode           string `json:"mode" pattern:"^[a-z][a-z0-9-]*$"`
+		// RoundKind tells the step-back whether the depth schedule forces
+		// this round's step-back (design loop only; empty elsewhere).
+		RoundKind string `json:"roundKind,omitempty"`
 	}
 	// coverageApplied is the verified-and-applied findings.
 	coverageApplied struct {
@@ -523,11 +526,18 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	roastDesignRound := d.Counter("roastDesignRound")
 	// redesignsApplied rises only on the amend edge of an applied redesign; the
 	// roast input's disposition reset keys on it (roastDesignRound also rises on
-	// fix and extension edges).
+	// fix edges).
 	redesignsApplied := d.Counter("redesignsApplied")
 	promoRepairRound := d.Counter("promoRepairRound")
 	redesignCyclesDesign := d.Counter(redesignCyclesDesignName)
-	extensionRound := d.Counter("extensionRound")
+	// extensionRound counted the extension round the depth schedule replaced;
+	// it stays declared so a run journaled before the schedule adopts.
+	d.Counter("extensionRound")
+	// designFixRound counts the design loop's fix rounds done: it rises on
+	// every edge back into the roast after a fix (a local fix or an applied
+	// redesign), so the depth schedule reads the round about to run as
+	// designFixRound + 1 (fix-loop-depth §4).
+	designFixRound := d.Counter("designFixRound")
 	coverageRound := d.Counter("coverageRound")
 	coverageFinished := d.Counter("coverageFinished")
 	scopeDecisions := d.Counter("scopeDecisions")
@@ -947,7 +957,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 			Head:      "HEAD", // pre-flight resolves it; a design roast has no PR head
 			Target:    wf.RefOf(c, spec),
 			Iteration: in.RoundBase + c.Count(roastDesignRound),
-			Cap:       in.RoundBase + 3 + c.Count(redesignCyclesDesign),
+			Cap:       designRoastCap(in.RoundBase+c.Count(roastDesignRound), fixDepthOf(c, depthP), c.Count(designFixRound)),
 			EpicID:    epicIDOf(c),
 			Prior:     prior,
 			Run:       in.Run,
@@ -965,7 +975,11 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	reportsArg = wf.NewCompute[ReportsArg, reportsOut](d, func(c wf.Ctx) (reportsOut, error) {
 		round := wf.InputOf[DesignInput](c).RoundBase + c.Count(roastDesignRound)
 		path := wf.ChildResult(c, designRoast).Report.Path
-		out := reportsOut{Round: round, Mode: "design", ReportPath: wf.PathTemplate(path), ReportJSONPath: wf.PathTemplate(roastReportJSONPathOf(path))}
+		out := reportsOut{Round: round, Mode: "design", ReportPath: wf.PathTemplate(path), ReportJSONPath: wf.PathTemplate(roastReportJSONPathOf(path)),
+			RoundKind: roundKindOrdinary}
+		if fixDepthOf(c, depthP).StepBackForced(c.Count(designFixRound), c.Count(redesignCyclesDesign)) {
+			out.RoundKind = roundKindForced
+		}
 		prefix := fmt.Sprintf("%d=", round)
 		for _, p := range wf.ComputedOf(c, reportsArg).Pairs {
 			if !strings.HasPrefix(p, prefix) {
@@ -1007,7 +1021,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		switch {
 		case out.Thrash:
 			return branchThrash, nil
-		case out.Decision == "redesign" && c.Count(redesignCyclesDesign) < 2:
+		case out.Decision == "redesign" && fixDepthOf(c, depthP).StepBackAllowed(c.Count(designFixRound), c.Count(redesignCyclesDesign)):
 			return branchRedesign, nil
 		}
 		return branchLocal, nil
@@ -1042,7 +1056,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		return exitCapped, nil
 	})
 	capped := wf.NewGate[CappedGate, cappedAnswer](d,
-		"The design roast hit its cap with Blocking findings: stop for review, or park and proceed?", cappeds, wf.PolicyAnswerable)
+		"The design roast loop is thrashing (another round cannot help): stop for review, or park and proceed?", cappeds, wf.PolicyAnswerable)
 
 	graph := Invoke[GraphPass](d, GraphShape, "{epicId}")
 	graphShapeOut := shell.Observe(shell.Run(append(slices.Clone(GraphShape.Argv), "{epicId}")...).In("{workdir}"))
@@ -1091,19 +1105,23 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	designExit := ledgerExit(d, LedgerExitInputs{
 		Owner: OwnerDesign,
 		Site:  func(wf.Ctx) string { return "design" },
-		// A route-back is worth an attempt only while a design roast round is
-		// left (the roast's cap, 3 + redesignCycles.design + the extension):
-		// every spec-fixer dispatch is then followed by a judging round. With
-		// the rounds spent the exit is escalate-only.
+		// A route-back is worth an attempt only while the depth schedule has a
+		// fix round left: every spec-fixer dispatch is then followed by a
+		// judging round. With the rounds spent the exit parks.
 		Budget: func(c wf.Ctx) int {
-			if c.Count(roastDesignRound) >= 3+c.Count(redesignCyclesDesign)+c.Count(extensionRound) {
+			if fixDepthOf(c, depthP).Step(c.Count(designFixRound)) == fixPark {
 				return 0
 			}
-			return 3 + c.Count(redesignCyclesDesign)
+			return maxFixRounds
+		},
+		// With the schedule spent the open design findings are parked, never
+		// offered to FindingDecision (fix-loop-depth §5, user ruling 2026-11-18).
+		Spent: func(c wf.Ctx) (int, bool) {
+			return wf.InputOf[DesignInput](c).RoundBase + c.Count(roastDesignRound), fixDepthOf(c, depthP).Step(c.Count(designFixRound)) == fixPark
 		},
 		Fixer: fix, Onward: graph.Cmd, Restart: tStopped,
-		// Budget's ceiling: 3 + redesignCycles.design, a counter that only rises.
-		FixerVisits: ptr(wf.Const(3).Plus(wf.Count(redesignCyclesDesign))),
+		// Budget's ceiling: every fixer dispatch is a fix round of the schedule.
+		FixerVisits: ptr(wf.Const(maxFixRounds)),
 		EpicBeads:   designBeads, Head: git.RevParse("{integrationWorktree}", "HEAD"),
 		Epic: epicIDOf, Autonomous: autonomous,
 		Parked: func(c wf.Ctx) bool { return wf.OptionsOf(c, opts).Autonomous },
@@ -1370,7 +1388,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.PolicyAnswer(gapGate, scopePark, autonomous).Park("requirement unmet: exact baseline row in design-scope-decisions.jsonl"),
 		wf.PolicyAnswer(split, splitApply, autonomous).Park("top split applied without asking"),
 		wf.PolicyAnswer(split, splitApply, planOneShot),
-		wf.PolicyAnswer(capped, cappedProceed, autonomous).Park("design roast capped with Blocking findings; proceeding"),
+		wf.PolicyAnswer(capped, cappedProceed, autonomous).Park("design roast thrashing; proceeding"),
 		wf.PolicyAnswer(capped, cappedStop, wf.Not(autonomous)),
 		designExit.Policy,
 	))
@@ -1762,15 +1780,26 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// stable round. Reserve fresh artifact and decision identities for its
 	// remaining coverage pass, just as the changed-tree route does.
 	covDone := covSettled.To(sweep, "coverage settled").With(coverageFinished.Inc(), coverageRound.Inc())
+	// A degraded round (fewer than two valid reviews) leaves a note the
+	// report lists as untested scope (degradedCoverageLines).
+	degradedNote := func(c wf.Ctx) wf.Effect {
+		round := strconv.Itoa(c.Count(coverageRound) + 1)
+		return coverageFileEffect(wf.KeyOf("coverage-degraded", "{epicId}", round), inRecords(coverageDegradedPath("{epicId}", round)), coverageDegradedNote(epicIDOf(c), round))
+	}
+	degradedDeclared := coverageFileEffect(wf.KeyOf("coverage-degraded", "{epicId}", "{round}"), inRecords(coverageDegradedPath("{epicId}", "{round}")), "{note}")
 	covSettled.Route(func(o coverageApplied, c wf.Ctx) wf.Edge[CoverageSettled] {
+		e := covDone
 		if o.TreeChanged {
+			e = lastChanged
 			if c.Count(coverageRound) < 1 {
-				return nextRound
+				e = nextRound
 			}
-			return lastChanged
 		}
-		return covDone
-	}, nextRound, lastChanged, covDone)
+		if o.Degraded {
+			return e.With(degradedNote(c))
+		}
+		return e
+	}, nextRound, lastChanged, covDone, nextRound.With(degradedDeclared), lastChanged.With(degradedDeclared), covDone.With(degradedDeclared))
 
 	// SWEEP: one Integration sweep: bead, blocked by every leaf, with the fixed
 	// reason token (invariants 3 and 15). With fewer than two leaves there is
@@ -1821,14 +1850,10 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		return toRoast
 	}, toSkip, toRoast)
 
-	// Cap: 3 + redesignCycles.design rounds, plus the one extension round. One
-	// arrival per round: arrivals 1..3 enter, round 4 takes "cap reached" and
-	// RoastExit grants the extension (extensionRound rises on that edge, which
-	// lifts the cap to 4 for the next arrival).
-	// roastDesignRound only rises on edges into DesignRoast; the budget caps
-	// visits of the state, and the over edge hands the loop to RoastExit.
-	wf.MaxVisits(wf.Const(3).Plus(wf.Count(redesignCyclesDesign)).Plus(wf.Count(extensionRound)),
-		designRoast.To(exit, "cap reached"))
+	// The depth schedule ends the loop (designRoastCap: the round after the
+	// last fix round is the roast's capped round); this visit cap is a backstop
+	// past any depth, and its over edge hands the loop to RoastExit too.
+	wf.MaxVisits(wf.Const(maxFixRounds+1), designRoast.To(exit, "cap reached"))
 	designRoast.Exits(
 		wf.OnExit[RoastConverged](designRoast.To(exit, "converged")),
 		wf.OnExit[RoastNotConverged](designRoast.To(reportsArg, "findings: Step 1")),
@@ -1864,7 +1889,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// StepLedger); the arrival past it stops.
 	wf.MaxVisits(wf.Count(roastDesignRound).Plus(wf.Const(1)), ledgerCall.To(tStopped, "ledger input never repaired"))
 	step1.Spec(tieredPromptFile(stateOf(d, "Step1"), SkillPrompt("super-design/step-back-prompt.md"), wf.ChildInput(), ledger,
-		wf.Bound("MODE", "design"), wf.Bound("ARTIFACT", inWorktree(SpecPath)+" and the task-tree dump "+inRecords(treeDumpPath)),
+		wf.Bound("MODE", "design"), wf.Bound("ROUND_KIND", "{roundKind}"), wf.Bound("ARTIFACT", inWorktree(SpecPath)+" and the task-tree dump "+inRecords(treeDumpPath)),
 		wf.Bound("LEDGER_PATH", inRecords(designLedgerPath)), wf.Bound("KEYS_FILE", inRecords(topKeysPath)),
 		wf.Bound("ROOT_SPEC_PATH", inWorktree(SpecPath)), wf.Bound("ROOT_TOPIC", "{slug}"), wf.Bound("N", "{round}"),
 		wf.Bound("ABS_PATH", "{reportPath}"), // already absolute: a {records} path
@@ -1937,11 +1962,11 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	fix.Then(fixNext)
 	claimsBase := fixClaims.To(designRoast, "fixed: re-roast")
 	fixClaims.Route(func(l Ledger, _ wf.Ctx) wf.Edge[DesignFixClaims] {
-		return claimsBase.With(ledgerWriteEffect(ledgerWriteKey("design-fix", "{round}", strconv.Itoa(l.Seq)), l), roastDesignRound.Inc())
+		return claimsBase.With(ledgerWriteEffect(ledgerWriteKey("design-fix", "{round}", strconv.Itoa(l.Seq)), l), roastDesignRound.Inc(), designFixRound.Inc())
 	}, claimsBase.With(
 		bd.Create(bd.IssueKey("sp:{epicId}", "fix-design-{round}: {finding.title}"),
 			designIssueIn("{epicId}", "fix-design-{round}: {finding.title}", "{finding.description}", "sp:{epicId}")),
-		ledgerWriteEffect(ledgerWriteKey("design-fix", "{round}", "{seq}"), NewLedger()), roastDesignRound.Inc()))
+		ledgerWriteEffect(ledgerWriteKey("design-fix", "{round}", "{seq}"), NewLedger()), roastDesignRound.Inc(), designFixRound.Inc()))
 
 	// AMEND: the redesign cycle's exits. Applied re-roasts; an aborted cycle
 	// falls back to a local fix; a thrash ends the loop; a cycle whose specs
@@ -1953,10 +1978,10 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 	// route-back) and once for the re-roast this edge enters.
 	amendRounds := wf.NewCompute[AmendRounds, int](d, func(c wf.Ctx) (int, error) { return wf.ChildResult(c, amend).AmendRounds, nil })
 	reRoast := amendRounds.To(designRoast, "amend applied: re-roast")
-	reRoastDeclared := reRoast.With(roastDesignRound.Inc(), roastDesignRound.Inc(), redesignsApplied.Inc())
+	reRoastDeclared := reRoast.With(roastDesignRound.Inc(), roastDesignRound.Inc(), redesignsApplied.Inc(), designFixRound.Inc())
 	amendRounds.RouteCases(wf.CasesOpen[AmendRounds, int](func(int) bool { return true },
 		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[AmendRounds] {
-			return reRoast.With(amendRoundIncs(roastDesignRound, max(1, wf.ChildResult(c, amend).AmendRounds), roastDesignRound.Inc(), redesignsApplied.Inc())...)
+			return reRoast.With(amendRoundIncs(roastDesignRound, max(1, wf.ChildResult(c, amend).AmendRounds), roastDesignRound.Inc(), redesignsApplied.Inc(), designFixRound.Inc())...)
 		}, reRoastDeclared)).Otherwise(reRoastDeclared))
 	amend.Exits(
 		wf.OnExit[RedesignApplied](amend.To(amendRounds, "amend applied: count its rounds")),
@@ -1964,26 +1989,22 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult]) wf.Child[DesignIn
 		wf.OnExit[RedesignThrash](amend.To(exit, "thrash")),
 		wf.OnExit[RedesignUnfiled](amend.To(tStopped, "specs committed, beads not filed: stop (resume replays specs-committed)")),
 	)
-	// Arrivals 1 and 2 are the two redesign cycles; the third parks as a local fix.
-	wf.MaxVisits(wf.Const(2), amend.To(fixItems, "redesign budget spent: park, local fix"))
+	// The branch takes a redesign only while the depth schedule allows one
+	// (StepBackAllowed: at most N); the visit cap is a backstop past any depth.
+	wf.MaxVisits(wf.Const(MaxFixDepthCycles), amend.To(fixItems, "redesign budget spent: park, local fix"))
 
 	// ------------------------------------------------ ROAST_EXIT
-	// clear -> GraphPass. capped -> one extension round (extensionRound < 1),
-	// then the CappedGate. thrash -> the gate directly (another round cannot
-	// help). Autonomous parks and proceeds; otherwise the run stops with
-	// capped-blocking.
-	extend := exit.To(designRoast, "extension round (extensionRound < 1)").With(extensionRound.Inc(), roastDesignRound.Inc())
-	wf.Measure(exit, "1 - extensionRound: RoastExit goes back into DesignRoast only on the extension edge, taken while extensionRound < 1, and that edge raises it")
-	toGate := exit.To(capped, "cap spent with Blocking findings")
+	// clear and capped -> the ledger exit. Exhaustion never stops the run
+	// (fix-loop-depth §5): with the depth schedule spent, the exit parks every
+	// open design finding ("fix budget spent (round N)") in every mode, and
+	// report.md and the finish menu show them. thrash -> the CappedGate
+	// (another round cannot help): autonomous parks and proceeds; otherwise
+	// the person may stop the run.
+	parkSpent := exit.To(designExit.Check, "fix budget spent: the ledger exit parks the open findings")
 	thrashGate := exit.To(capped, "thrash: no further round").Optional()
 	exit.RouteCases(wf.Cases[RoastExit, roastExitKind](func(k roastExitKind) roastExitKind { return k }, exits,
 		wf.On(exitClear, exit.To(designExit.Check, "clear: the ledger exit")),
-		wf.OnRoute(exitCapped, func(c wf.Ctx) wf.Edge[RoastExit] {
-			if c.Count(extensionRound) < 1 {
-				return extend
-			}
-			return toGate
-		}, extend, toGate),
+		wf.On(exitCapped, parkSpent),
 		wf.On(exitThrash, thrashGate),
 	))
 	capped.Answers(
@@ -2056,4 +2077,21 @@ func promoStepBackMode(level, ledger string) string {
 // promoStopOut is PromoStopWrite's output: the parked review's open findings.
 type promoStopOut struct {
 	Issues []string `json:"issues"`
+}
+
+// The step-back's ROUND_KIND (reportsOut.RoundKind).
+const (
+	roundKindOrdinary = "ordinary round"
+	roundKindForced   = "forced step-back round"
+)
+
+// designRoastCap is the design roast's Cap for the round at iteration: that
+// round itself once the depth schedule's fix rounds are spent (done of them),
+// so a round that does not converge there returns Capped and the loop parks;
+// 0 (no cap) while a fix round is left. Convergence is judged first.
+func designRoastCap(iteration int, depth FixDepth, done int) int {
+	if depth.Step(done) == fixPark {
+		return iteration
+	}
+	return 0
 }

@@ -136,17 +136,30 @@ func TestDesignSiteOneSettlesAClaim(t *testing.T) {
 }
 
 // Site 1 with an entry no fix pass claims (spw-1b4.32): it routes back to the
-// spec fixer only while a design roast round is left, every dispatch followed
-// by a judging round; with the rounds spent it is escalated cap reached, the
-// policy keeps it and files one bead, and the design still reaches ready.
+// spec fixer only while the depth schedule has a fix round left, every
+// dispatch followed by a judging round; with the schedule spent it is
+// escalated "fix budget spent (round N)", kept Parked with one bead filed and
+// no one asked, in an attended run too (fix-loop-depth §5, user ruling
+// 2026-11-18), and the design still reaches ready.
 func TestDesignSiteOneKeepsAndFilesAtTheBudget(t *testing.T) {
+	for _, o := range []Options{{Autonomous: true}, {}} {
+		siteOneAtTheBudget(t, o)
+	}
+}
+
+func siteOneAtTheBudget(t *testing.T, o Options) {
+	t.Helper()
 	f := roastIn("§ Goal", "the goal omits rollback", "Should-fix")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
 	w, created := designLedgerWorld(t, &l, func(*Ledger) {}, bd.Issue{ID: "l1"})
-	// Round 1 confirms it, the own-round fix leaves it unclaimed, round 2
-	// converges; the route-back's fix gets round 3, the last under the cap of
-	// 3, so the next visit is escalate-only.
-	steps := append(designThroughCoverage(),
+	// At quick depth (2 fix rounds): round 1 confirms it, the own-round fix
+	// leaves it unclaimed, round 2 converges; the route-back's fix is the
+	// second and last fix round, so round 3's exit finds the schedule spent.
+	pre := designThroughCoverage()
+	if !o.Autonomous {
+		pre = append(append(append([]wftest.Step{}, pre[:4]...), wftest.AnswerAt("TopSplit", "apply")), pre[4:]...)
+	}
+	steps := append(pre,
 		roastRound(NotConverged, 1, "/records/demo-roast-design-1.md"),
 		wftest.SubmitAt("Step1", stepBackLocal()),
 		wftest.SubmitAt("Fix", fixOut{Fixed: true}),
@@ -154,19 +167,22 @@ func TestDesignSiteOneKeepsAndFilesAtTheBudget(t *testing.T) {
 		wftest.SubmitAt("Fix", fixOut{Fixed: true}),
 		roastRound(Converged, 0, "/records/demo-roast-design-3.md"),
 		wftest.SubmitAt("GraphJudge", graphProposal{Applied: 1, Proposed: 1}))
-	tr := runDesign(t, Options{Autonomous: true}, w, steps...)
-	if tr.Terminal() != "DesignReady" {
+	tr := runDesignWithParams(t, "", o, w, map[string]string{DepthParam: DepthQuick}, steps...)
+	if visitsOf(tr, "FindingDecision") != 0 {
+		t.Errorf("autonomous %v: the spent schedule asked FindingDecision", o.Autonomous)
+	}
+	if tr.Terminal() != "DesignReady" && tr.Terminal() != "DesignReview" {
 		for _, r := range tr.Journal()[max(0, len(tr.Journal())-6):] {
 			t.Logf("%s %s %s", r.Kind, r.State, r.Data)
 		}
-		t.Fatalf("terminal %q; route %v", tr.Terminal(), tr.Route())
+		t.Fatalf("autonomous %v: terminal %q; route %v", o.Autonomous, tr.Terminal(), tr.Route())
 	}
 	e := mustEntry(t, l, f.ID)
 	// Every spec-fixer dispatch was followed by a design roast round.
 	if fixes, rounds := routeVisits(tr, "super-design/Fix"), routeVisits(tr, "super-design/DesignRoast"); fixes != 2 || rounds != 3 {
 		t.Errorf("Fix dispatched %d times, DesignRoast %d, want 2 and 3", fixes, rounds)
 	}
-	if e.Status != StatusEscalated || e.Reason != "cap reached" || !e.Parked || Attempts(e, "design") != 1 {
+	if e.Status != StatusEscalated || e.Reason != "fix budget spent (round 3)" || !e.Parked || Attempts(e, "design") != 1 {
 		t.Errorf("entry %+v", e)
 	}
 	var kept []bd.Issue

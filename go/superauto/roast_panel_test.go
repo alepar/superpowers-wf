@@ -97,7 +97,7 @@ func TestStandaloneConvergenceStillRequiresCompleteCleanReview(t *testing.T) {
 		cov      RoastCoverage
 		degraded bool
 	}{
-		{"open findings", RoastCoverage{ReadinessComplete: true, OpenConfirmed: 1}, false},
+		{"open findings confirmed this round", RoastCoverage{ReadinessComplete: true, OpenConfirmed: 1, RoundConfirmed: 1}, false},
 		{"lost coverage", RoastCoverage{ReadinessComplete: true, LowCoverage: true}, false},
 		{"readiness incomplete", RoastCoverage{}, false},
 		{"panel capped", RoastCoverage{ReadinessComplete: true, PanelCapped: true}, false},

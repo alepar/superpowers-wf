@@ -133,9 +133,25 @@ func promoWithheldDeclared(level, path string) wf.Effect {
 var parkedPromotionFindings = "every promotion ledger in " + inRecords("") + " (" + promoLedgerPath +
 	" for the root and <epic id>-" + promoLedgerPath + " for each designed subepic; none when the promotion reviews all settled)"
 
-// promoLedgersScript prints every promotion ledger in the records dir $1, each
-// after a `== <file>` line; nothing when there is none.
-const promoLedgersScript = `for f in "$1"/*` + promoLedgerPath + `; do [ -f "$f" ] && { printf '== %s\n' "${f##*/}"; cat "$f"; }; done; exit 0`
+// promoLedgersScript prints every promotion ledger in the records dir $1, then
+// every degraded coverage round's note (coverageDegradedPath), each after a
+// `== <file>` line; nothing when there is none.
+const promoLedgersScript = `for f in "$1"/*` + promoLedgerPath + ` "$1"/*` + coverageDegradedSuffix + `; do [ -f "$f" ] && { printf '== %s\n' "${f##*/}"; cat "$f"; }; done; exit 0`
+
+// coverageDegradedSuffix ends the note a degraded design coverage round
+// writes (coverageDegradedPath); the report lists each as untested scope.
+const coverageDegradedSuffix = "-coverage-degraded.md"
+
+// coverageDegradedPath is the note of epic's coverage round: one per
+// degraded round, named so no level or round overwrites another's.
+func coverageDegradedPath(epic, round string) string {
+	return epic + "-round-" + round + coverageDegradedSuffix
+}
+
+// coverageDegradedNote is the note's one line.
+func coverageDegradedNote(epic, round string) string {
+	return fmt.Sprintf("- [degraded] design coverage round %s of %s: fewer than two valid coverage reviews, so the round's findings were advisory\n", round, epic)
+}
 
 // promoLedgersObs is the reports' read of every promotion ledger (both the
 // super-auto and the standalone super-code ReportRender).
@@ -152,7 +168,20 @@ func reportParkedPromotions(c wf.Ctx, in *ReportInput) error {
 		return err
 	}
 	in.Escalations = append(in.Escalations, parkedPromotionLines(r.Stdout)...)
+	in.Untested = append(in.Untested, degradedCoverageLines(r.Stdout)...)
 	return nil
+}
+
+// degradedCoverageLines are the report's Untested lines for every degraded
+// design coverage round's note.
+func degradedCoverageLines(out string) []string {
+	var lines []string
+	for _, l := range strings.Split(out, "\n") {
+		if text, ok := strings.CutPrefix(l, "- [degraded] "); ok {
+			lines = append(lines, text)
+		}
+	}
+	return lines
 }
 
 // parkedPromotionLines are the report's lines for every [parked] line of the

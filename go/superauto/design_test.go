@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -161,11 +162,10 @@ func TestFindingsRouteIntoRedesign(t *testing.T) {
 }
 
 func TestDesignCap(t *testing.T) {
-	if got := designState(t, "DesignRoast").MaxVisits; !strings.Contains(got, "3 + redesignCycles.design") {
-		t.Errorf("DesignRoast max visits %q lacks 3 + redesignCycles.design", got)
-	}
-	if got := designState(t, "DesignRoast").MaxVisits; !strings.Contains(got, "extensionRound") {
-		t.Errorf("cap %q lacks the extension round", got)
+	// The depth schedule ends the roast loop (designRoastCap); the visit cap
+	// is a backstop past the deepest schedule.
+	if got, want := designState(t, "DesignRoast").MaxVisits, strconv.Itoa(maxFixRounds+1); got != want {
+		t.Errorf("DesignRoast max visits %q, want the backstop %s", got, want)
 	}
 	if got := designState(t, "Coverage").MaxVisits; got != "2" {
 		t.Errorf("Coverage max visits %q, want 2", got)

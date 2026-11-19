@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -467,11 +468,13 @@ func TestInvariant06MonotoneCounters(t *testing.T) {
 	if got := topState(t, "AmendDesign").MaxVisits; got != "2" {
 		t.Errorf("AmendDesign Budget %q, want 2 (redesign budget at most two)", got)
 	}
-	if got := findState(t, design, "DesignRoast").MaxVisits; !strings.Contains(got, "redesignCycles.design") {
-		t.Errorf("super-design/DesignRoast Budget %q lacks redesignCycles.design", got)
+	// The design loop follows the depth schedule (StepBackAllowed bounds the
+	// redesigns, designRoastCap the rounds); its caps are backstops.
+	if got, want := findState(t, design, "DesignRoast").MaxVisits, strconv.Itoa(maxFixRounds+1); got != want {
+		t.Errorf("super-design/DesignRoast Budget %q, want the backstop %s", got, want)
 	}
-	if got := findState(t, design, "Amend").MaxVisits; got != "2" {
-		t.Errorf("super-design/Amend Budget %q, want 2", got)
+	if got, want := findState(t, design, "Amend").MaxVisits, strconv.Itoa(MaxFixDepthCycles); got != want {
+		t.Errorf("super-design/Amend Budget %q, want the backstop %s", got, want)
 	}
 }
 
