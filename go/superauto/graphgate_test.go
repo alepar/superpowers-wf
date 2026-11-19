@@ -293,6 +293,9 @@ func newGateWorld() *wftest.World {
 		if isTreeRead(d) {
 			return emptyTree()
 		}
+		if out, ok := packageOperandsRead(d); ok {
+			return out, true
+		}
 		return soundGateRead(d)
 	})
 	wftest.Set(w, bd.ListByLabel("sp:E1"), []bd.Issue{})
@@ -320,8 +323,23 @@ func gateOnRead(w *wftest.World, f func(d wf.ObservationDesc) (json.RawMessage, 
 		if gateReadArgs(d) != nil {
 			return soundGateRead(d)
 		}
+		if !ok {
+			return packageOperandsRead(d)
+		}
 		return out, ok
 	})
+}
+
+// packageOperandsRead answers the Review prompt's packageOperands read as
+// printf would: each bound operand, NUL terminated.
+func packageOperandsRead(d wf.ObservationDesc) (json.RawMessage, bool) {
+	var argv []string
+	raw, _ := json.Marshal(d.Args["argv"])
+	if d.Adapter != "shell" || json.Unmarshal(raw, &argv) != nil || len(argv) < 3 || argv[0] != "printf" || !strings.HasSuffix(argv[2], "/review-package") {
+		return nil, false
+	}
+	out, _ := json.Marshal(shell.Result{Stdout: strings.Join(argv[2:], "\x00") + "\x00"})
+	return out, true
 }
 
 // A5: a judge-proposed missing edge passes and closes the gap; one that would

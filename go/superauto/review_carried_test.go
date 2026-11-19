@@ -120,17 +120,18 @@ func TestCarriedReviewAdoptsWithLegacyPackageBuild(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for _, want := range []string{
-		"Legacy only:",
-		"bash '" + review.Inputs["SDD_SCRIPTS"] + "/review-package' '--exclude' ",
-		"'" + review.Inputs["PLAN_FILE"] + "' " + review.Inputs["BASE"] + " " + review.Inputs["HEAD"] + " '" + diff + "'",
-		"# Review package: " + review.Inputs["BASE"] + ".." + review.Inputs["HEAD"],
-	} {
+	cmd := review.Inputs["PACKAGE_COMMAND"]
+	wantCmd := "bash " + shellQuote(filepath.Join(skills, "subagent-driven-development/scripts/review-package")) + " " + reviewExcludeShell() + " " +
+		shellQuote(strings.TrimSuffix(diff, "-diff.patch")+"-brief.md") + " " + shellQuote(review.Inputs["BASE"]) + " " + shellQuote(review.Inputs["HEAD"]) + " " + shellQuote(diff)
+	if cmd != wantCmd {
+		t.Errorf("PACKAGE_COMMAND %q, want %q", cmd, wantCmd)
+	}
+	for _, want := range []string{"Legacy only:", "`" + cmd + "`", "# Review package: " + review.Inputs["BASE"] + ".." + review.Inputs["HEAD"]} {
 		if !strings.Contains(prompt, want) {
 			t.Errorf("the carried Review's prompt lacks %q", want)
 		}
 	}
-	if strings.Contains(prompt, "[SDD_SCRIPTS]") || strings.Contains(prompt, "[DIFF_FILE]") {
+	if strings.Contains(prompt, "{{PACKAGE_COMMAND}}") || strings.Contains(prompt, "[DIFF_FILE]") {
 		t.Error("the carried Review's prompt holds an unbound parameter")
 	}
 }

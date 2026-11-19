@@ -717,10 +717,15 @@ func reviewExcludeFlags() []string {
 func reviewExcludeShell() string {
 	parts := reviewExcludeFlags()
 	for i, p := range parts {
-		parts[i] = "'" + strings.ReplaceAll(p, "'", `'\''`) + "'"
+		parts[i] = shellQuote(p)
 	}
 	return strings.Join(parts, " ")
 }
+
+// shellQuote is s as one POSIX shell word: single-quoted, each embedded
+// single quote closed, escaped and reopened. It is the one quoting of a
+// command line the definition hands an agent.
+func shellQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
 
 // ReviewExcluded reports whether a repo-relative path falls under
 // ReviewExcludes. A trailing "/**" matches the directory's whole subtree.

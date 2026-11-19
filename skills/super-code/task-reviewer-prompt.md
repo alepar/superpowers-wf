@@ -61,9 +61,9 @@ Legacy only: a run started before the workflow built packages can hand you a [DI
 plain `git diff` (its first line starts `diff --git`). For that case only, build the package
 yourself, and go on only if this exits 0:
 
-`bash '[SDD_SCRIPTS]/review-package' [REVIEW_EXCLUDES] '[PLAN_FILE]' [BASE] [HEAD] '[DIFF_FILE]'`
+`{{PACKAGE_COMMAND}}`
 
-`[REVIEW_EXCLUDES]` is the `--exclude GLOB` options, pasted verbatim. Exit 3 (an empty range, or a
+That command is the workflow's, every operand already quoted: run it exactly as given. Exit 3 (an empty range, or a
 [HEAD] that doesn't descend from [BASE]) is INVALID: give your working directory (`pwd`), the
 exact command and its output.
 

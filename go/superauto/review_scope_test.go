@@ -5,11 +5,11 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
 )
 
@@ -138,31 +138,24 @@ func TestTaskDiffFileIsScopedToCode(t *testing.T) {
 
 // A Review carried by adoption from a definition whose Implement edge wrote a
 // plain git diff reaches the reviewer without a package. The prompt's
-// legacy-only command, as the definition renders it (quoted, every parameter
-// bound), run for real over such a diff, replaces it with a package whose
-// header names the captured range.
+// legacy-only command, as the workflow renders it from the resolved operands
+// (renderPackageCommand, every operand quoted), run for real over such a diff
+// in a records directory whose path holds a space and a quote, replaces it
+// with a package whose header names the captured range. The Review prompt
+// carries that very command.
 func TestReviewPromptLegacyCommandBuildsThePackage(t *testing.T) {
 	tr, _ := runOneTask(t, taskPromptsRoot(t))
 	rev := firstIssued(t, tr)["Review"]
-	m := regexp.MustCompile("`(bash '[^`]*/review-package' [^`]*)`").FindStringSubmatch(rev.Prompt)
-	if m == nil {
-		if strings.Contains(rev.Prompt, "[SDD_SCRIPTS]") || !strings.Contains(rev.Prompt, "Legacy only") {
-			t.Fatalf("the Review prompt carries no bound legacy package command:\n%s", rev.Prompt)
-		}
-		t.Skip("stub prompts name no command; the real-root tier checks it")
+	if cmd := rev.Inputs["PACKAGE_COMMAND"]; cmd == "" || !strings.Contains(rev.Prompt, cmd) && strings.Contains(rev.Prompt, "Legacy only") {
+		t.Errorf("the Review prompt does not carry its PACKAGE_COMMAND %q", cmd)
 	}
-	cmd := m[1]
-	for _, want := range []string{"'" + rev.Inputs["SDD_SCRIPTS"] + "/review-package'", "'" + rev.Inputs["PLAN_FILE"] + "'", " " + rev.Inputs["BASE"] + " " + rev.Inputs["HEAD"] + " ", "'" + rev.Inputs["DIFF_FILE"] + "'", "'--exclude' 'evidence/**'"} {
-		if !strings.Contains(cmd, want) {
-			t.Errorf("legacy command %q lacks %q", cmd, want)
-		}
-	}
+
 	run := scopeFixture(t)
 	script, err := filepath.Abs("../../skills/subagent-driven-development/scripts/review-package")
 	if err != nil {
 		t.Fatal(err)
 	}
-	dir := filepath.Join(t.TempDir(), "run records")
+	dir := filepath.Join(t.TempDir(), "run records", "it's here")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -174,14 +167,19 @@ func TestReviewPromptLegacyCommandBuildsThePackage(t *testing.T) {
 	if err := os.WriteFile(diff, []byte(run("git", "diff", base+".."+head, "--", "go/code.go")), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	cmd = strings.NewReplacer(rev.Inputs["SDD_SCRIPTS"]+"/review-package", script, rev.Inputs["PLAN_FILE"], brief,
-		" "+rev.Inputs["BASE"]+" "+rev.Inputs["HEAD"]+" ", " "+base+" "+head+" ", rev.Inputs["DIFF_FILE"], diff).Replace(cmd)
+	cmd, err := renderPackageCommand(shell.Result{Stdout: strings.Join([]string{script, brief, base, head, diff}, "\x00") + "\x00"})
+	if err != nil {
+		t.Fatal(err)
+	}
 	run("bash", "-c", cmd)
 	pkg, err := os.ReadFile(diff)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if first, _, _ := strings.Cut(string(pkg), "\n"); first != "# Review package: "+base+".."+head || !strings.Contains(string(pkg), "go/code.go") || strings.Contains(string(pkg), "run.md") {
-		t.Errorf("the legacy command left no package for %s..%s:\n%s", base, head, pkg)
+		t.Errorf("%s left no package for %s..%s:\n%s", cmd, base, head, pkg)
+	}
+	if _, err := renderPackageCommand(shell.Result{Stdout: "only\x00two\x00"}); err == nil {
+		t.Error("a short operand read rendered a command")
 	}
 }

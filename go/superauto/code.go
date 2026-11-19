@@ -2224,11 +2224,25 @@ func reviewerParams() []wf.Input {
 		wf.Bound("TEST_PATHSPECS", "{testPathspecs}"),
 		// Legacy only: a Review carried by adoption from a definition whose
 		// Implement edge wrote a plain git diff (no ReviewPackage) builds the
-		// package itself (task-reviewer-prompt.md "Legacy only").
-		wf.Bound("SDD_SCRIPTS", "{assets}/subagent-driven-development/scripts"),
-		wf.Bound("PLAN_FILE", taskAbs("brief.md")),
-		wf.Bound("REVIEW_EXCLUDES", reviewExcludeShell()),
+		// package itself (task-reviewer-prompt.md "Legacy only"), with the
+		// command the workflow composes from the resolved paths.
+		wf.ObservedAs("PACKAGE_COMMAND", packageOperands, renderPackageCommand),
 	}
+}
+
+// packageOperands resolves the legacy review-package command's operands, NUL
+// separated: the script, the plan (the brief), the base, the head and the
+// package file. It writes nothing; it only reads the bound values back.
+var packageOperands = shell.Observe(shell.Run("printf", `%s\0`, "{assets}/subagent-driven-development/scripts/review-package", taskAbs("brief.md"), "{taskBase}", "{head}", taskAbs("diff.patch")).In("{workdir}"))
+
+// renderPackageCommand is the legacy review-package command line, every
+// operand shell-quoted (shellQuote), the excludes included.
+func renderPackageCommand(r shell.Result) (string, error) {
+	ops := strings.Split(strings.TrimSuffix(r.Stdout, "\x00"), "\x00")
+	if r.Exit != 0 || len(ops) != 5 {
+		return "", fmt.Errorf("review package operands unreadable (exit %d, %d operands)", r.Exit, len(ops))
+	}
+	return "bash " + shellQuote(ops[0]) + " " + reviewExcludeShell() + " " + shellQuote(ops[1]) + " " + shellQuote(ops[2]) + " " + shellQuote(ops[3]) + " " + shellQuote(ops[4]), nil
 }
 
 // reasonOr returns reason, or fallback when the agent gave none.
