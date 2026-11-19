@@ -7,6 +7,7 @@ import (
 	"io"
 	"reflect"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
@@ -138,6 +139,9 @@ const scopeDecisionJQ = `map(select(.id == $id)) | last | ((.record.scopeDecisio
 // equal to identity selects, and only a string scopeDecision inside an object
 // record is an answer. Anything else is "".
 func scopeDecisionFor(history, identity, kind string) string {
+	if unpairedHighSurrogate(history) {
+		return "" // jq rejects the whole history; Go would decode it as U+FFFD
+	}
 	dec := json.NewDecoder(strings.NewReader(history))
 	dec.UseNumber()
 	var last map[string]any
@@ -169,6 +173,43 @@ func scopeDecisionFor(history, identity, kind string) string {
 		return d
 	}
 	return ""
+}
+
+// unpairedHighSurrogate reports whether a JSON string anywhere in s holds a
+// \uD800-\uDBFF escape not immediately followed by a \uDC00-\uDFFF escape.
+// jq (1.8) refuses such input outright, while encoding/json replaces it with
+// U+FFFD. A lone low surrogate, and raw invalid UTF-8, jq accepts, as Go does.
+func unpairedHighSurrogate(s string) bool {
+	hex4 := func(i int) (uint64, bool) {
+		if i+6 > len(s) || s[i] != '\\' || s[i+1] != 'u' {
+			return 0, false
+		}
+		v, err := strconv.ParseUint(s[i+2:i+6], 16, 16)
+		return v, err == nil
+	}
+	inString := false
+	for i := 0; i < len(s); i++ {
+		switch c := s[i]; {
+		case !inString:
+			inString = c == '"'
+		case c == '"':
+			inString = false
+		case c == '\\':
+			v, ok := hex4(i)
+			if !ok {
+				i++ // a one-character escape
+				continue
+			}
+			if v >= 0xD800 && v <= 0xDBFF {
+				if low, ok := hex4(i + 6); !ok || low < 0xDC00 || low > 0xDFFF {
+					return true
+				}
+				i += 6
+			}
+			i += 5
+		}
+	}
+	return false
 }
 
 func coverageInputSnapshot(tree []bd.Issue, rawTree, spec string) string {

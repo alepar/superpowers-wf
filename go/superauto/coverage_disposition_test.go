@@ -106,6 +106,18 @@ func TestCoverageDispositionDecisionLookupFromB3(t *testing.T) {
 		{"an escaped decision", `{"id":"row","record":{"scopeDecision":"park"}}` + "\n", "row", "GAP", "park"},
 		{"invalid syntax", park + "{not json\n", "row", "GAP", ""},
 		{"trailing garbage", park + "]\n", "row", "GAP", ""},
+		// jq rejects a high surrogate escape not followed by a low one,
+		// anywhere in the history; Go alone would read U+FFFD and consent.
+		{"a lone high surrogate", `{"id":"r1/ORPHAN/t1","record":{"scopeDecision":"apply","evidence":"\uD800"}}` + "\n", "r1/ORPHAN/t1", "ORPHAN", ""},
+		{"a high surrogate before a non-surrogate", `{"id":"t1","record":{"scopeDecision":"apply","evidence":"\uD800\u0041"}}` + "\n", "t1", "ORPHAN", ""},
+		{"a high surrogate before text", `{"id":"t1","record":{"scopeDecision":"apply","evidence":"\uD800x"}}` + "\n", "t1", "ORPHAN", ""},
+		{"two high surrogates", `{"id":"t1","record":{"scopeDecision":"apply","evidence":"\uD800\uD800"}}` + "\n", "t1", "ORPHAN", ""},
+		{"a lone high surrogate in another record", `{"id":"t1","record":{"scopeDecision":"apply"}}` + "\n" + `{"x":"\uD800"}` + "\n", "t1", "ORPHAN", ""},
+		{"a lone high surrogate in a key", `{"\uD800":1,"id":"t1","record":{"scopeDecision":"apply"}}` + "\n", "t1", "ORPHAN", ""},
+		{"a surrogate pair", `{"id":"t1","record":{"scopeDecision":"apply","evidence":"\uD83D\uDE00 \uDBFF\uDFFF"}}` + "\n", "t1", "ORPHAN", "apply"},
+		{"a lone low surrogate", `{"id":"t1","record":{"scopeDecision":"apply","evidence":"\uDC00"}}` + "\n", "t1", "ORPHAN", "apply"},
+		{"an escaped backslash before uD800", `{"id":"t1","record":{"scopeDecision":"apply","evidence":"\\uD800"}}` + "\n", "t1", "ORPHAN", "apply"},
+		{"raw invalid UTF-8", "{\"id\":\"t1\",\"record\":{\"scopeDecision\":\"apply\",\"e\":\"\xff\"}}\n", "t1", "ORPHAN", "apply"},
 		{"a kind mismatch", park, "row", "ORPHAN", ""},
 		{"an unknown kind", park, "row", "OTHER", ""},
 	} {
