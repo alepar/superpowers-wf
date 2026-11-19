@@ -382,6 +382,15 @@ func TestReportTextRecordsReference(t *testing.T) {
 	if portableReportText("a <records> b", records) == portableReportText("a "+records+" b", records) {
 		t.Error("a literal and a reference encode alike")
 	}
+	// Only the records directory relocates: a sibling with a longer name and
+	// a longer path that ends in the same directory are text, written as
+	// they were, while the real link moves to the destination root.
+	source := "/source/run/records"
+	sibling := "quoted \"/source/run/records-old/sample\", /mnt/source/run/records/x and (" + source + ") " + source + "/report.md"
+	moved := resolveReportText(portableReportText(sibling, source), "/fork/run/records")
+	if want := "quoted \"/source/run/records-old/sample\", /mnt/source/run/records/x and (/fork/run/records) /fork/run/records/report.md"; moved != want {
+		t.Errorf("relocated text:\n%s\nwant:\n%s", moved, want)
+	}
 	path := filepath.Join(records, "report.md")
 	cmd := exec.Command("bash", "-c", reportWriteScript, "report", path, records)
 	cmd.Stdin = strings.NewReader(base64.StdEncoding.EncodeToString([]byte(encoded)))

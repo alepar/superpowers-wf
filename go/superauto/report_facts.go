@@ -118,10 +118,34 @@ const HandbackPath = "handback.md"
 // reference.
 func portableReportText(text, records string) string {
 	text = strings.ReplaceAll(text, reportSentinel, reportSentinel+"s")
-	if records != "" && strings.HasPrefix(records, "/") {
-		text = strings.ReplaceAll(text, records, reportSentinel+"r")
+	if records == "" || !strings.HasPrefix(records, "/") {
+		return text
 	}
-	return text
+	var b strings.Builder
+	for {
+		i := strings.Index(text, records)
+		if i < 0 {
+			b.WriteString(text)
+			return b.String()
+		}
+		end := i + len(records)
+		// Only the directory itself, at a path boundary: not inside a longer
+		// path (/mnt/source/run/records) nor a longer name (records-old).
+		before := i == 0 || !pathNameByte(text[i-1]) && text[i-1] != '/'
+		after := end == len(text) || text[end] == '/' || !pathNameByte(text[end])
+		b.WriteString(text[:i])
+		if before && after {
+			b.WriteString(reportSentinel + "r")
+		} else {
+			b.WriteString(records)
+		}
+		text = text[end:]
+	}
+}
+
+// pathNameByte is whether c can continue a file name.
+func pathNameByte(c byte) bool {
+	return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || strings.IndexByte("._-+~@%=,", c) >= 0 || c >= 0x80
 }
 
 // resolveReportText decodes portableReportText with the records directory
